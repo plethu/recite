@@ -12,6 +12,10 @@ on:
       native_trace:
         type: boolean
         default: false
+      # "fast" keeps only the Linux session for draft PRs; anything else runs every platform.
+      depth:
+        type: string
+        default: full
   workflow_dispatch:
     inputs:
       server_control_ref:
@@ -39,6 +43,7 @@ jobs:
             recovery_budget_ms: 40
           - os: macos-15
             recovery_budget_ms: 75
+        exclude: ${{ fromJSON(inputs.depth == 'fast' && '[{"os":"windows-2025"},{"os":"macos-15"}]' || '[]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:

@@ -311,6 +311,21 @@ class ScopeTests(unittest.TestCase):
             scope.event_scope("push", {"before": "old", "after": "new"})
             diff.assert_called_once_with("old", "new", pull_request=False)
 
+    def test_draft_pull_requests_run_the_fast_set(self):
+        draft = {"pull_request": {"draft": True, "base": {"sha": "b"}, "head": {"sha": "h"}}}
+        ready = {"pull_request": {"draft": False, "base": {"sha": "b"}, "head": {"sha": "h"}}}
+        self.assertEqual(scope.event_depth("pull_request", draft), "fast")
+        self.assertEqual(scope.event_depth("pull_request", ready), "full")
+        for event in ("push", "schedule", "workflow_dispatch"):
+            self.assertEqual(scope.event_depth(event, {}), "full")
+
+        everything = {lane: True for lane in scope.LANES}
+        fast = scope.at_depth(everything, "fast")
+        self.assertEqual({lane for lane, run in fast.items() if not run}, scope.COMPARISONS)
+        self.assertEqual(scope.at_depth(everything, "full"), everything)
+        # Depth only removes lanes; it never adds an unaffected one.
+        self.assertFalse(any(scope.at_depth(dict.fromkeys(scope.LANES, False), "fast").values()))
+
 
 class GitDiffTests(unittest.TestCase):
     def test_complete_diff_includes_deletions_rename_sources_and_unusual_names(self):
@@ -375,25 +390,44 @@ class GitDiffTests(unittest.TestCase):
                         }
                     )
                 )
-                output, summary = root / "outputs.txt", root / "summary.md"
-                subprocess.run(
-                    [sys.executable, cli],
-                    check=True,
-                    stdout=subprocess.PIPE,
-                    env={
-                        **os.environ,
-                        "GITHUB_EVENT_NAME": "pull_request",
-                        "GITHUB_EVENT_PATH": str(event),
-                        "GITHUB_OUTPUT": str(output),
-                        "GITHUB_STEP_SUMMARY": str(summary),
-                    },
-                )
-                decisions = dict(line.split("=") for line in output.read_text().splitlines())
+
+                def run_event(name):
+                    output, summary = root / f"{name}-outputs.txt", root / f"{name}-summary.md"
+                    subprocess.run(
+                        [sys.executable, cli],
+                        check=True,
+                        stdout=subprocess.PIPE,
+                        env={
+                            **os.environ,
+                            "GITHUB_EVENT_NAME": "pull_request",
+                            "GITHUB_EVENT_PATH": str(event),
+                            "GITHUB_OUTPUT": str(output),
+                            "GITHUB_STEP_SUMMARY": str(summary),
+                        },
+                    )
+                    lines = output.read_text().splitlines()
+                    return dict(line.split("=") for line in lines), summary.read_text()
+
+                decisions, summary = run_event("ready")
                 self.assertEqual(decisions["rust"], "true")
                 self.assertEqual(decisions["packages"], "false")
                 self.assertEqual(decisions["docs"], "true")
-                self.assertIn("packages: not affected", summary.read_text())
-                self.assertIn("Why these checks?", summary.read_text())
+                self.assertEqual(decisions["depth"], "full")
+                self.assertIn("packages: not affected", summary)
+                self.assertIn("Why these checks?", summary)
+                compared = {lane for lane in scope.COMPARISONS if decisions[lane] == "true"}
+                self.assertTrue(compared)
+
+                payload = json.loads(event.read_text())
+                payload["pull_request"]["draft"] = True
+                event.write_text(json.dumps(payload))
+                draft, summary = run_event("draft")
+                self.assertEqual(draft["depth"], "fast")
+                self.assertEqual(draft["rust"], "true")
+                for lane in compared:
+                    self.assertEqual(draft[lane], "false")
+                    self.assertIn(f"{lane}: ready PRs only", summary)
+                self.assertIn("Mark it ready for the full set.", summary)
                 explained = subprocess.run(
                     [sys.executable, cli, base, head, "--explain"],
                     check=True,

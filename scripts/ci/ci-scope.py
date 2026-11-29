@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from ci_scope_config import (
+    COMPARISONS,
     DISTRIBUTION,
     ENGINE,
     ENGINE_COMPANION_PREFIXES,
@@ -258,6 +259,19 @@ def select_lanes(changes, *, base=None, head=None, reasons=None):
     return {lane: lane in selected for lane in sorted(LANES)}
 
 
+def event_depth(event_name, event):
+    """Draft PRs run the fast correctness set; ready PRs and every other event run the full set."""
+    if event_name == "pull_request" and event["pull_request"].get("draft"):
+        return "fast"
+    return "full"
+
+
+def at_depth(scope, depth):
+    return {
+        lane: run and not (depth == "fast" and lane in COMPARISONS) for lane, run in scope.items()
+    }
+
+
 def event_scope(event_name, event, *, reasons=None):
     if event_name == "workflow_dispatch" and event.get("inputs", {}).get("lsp_sessions_only") in (
         True,
@@ -305,6 +319,7 @@ def main():
         if args.head != "HEAD":
             parser.error("--working-tree requires --head HEAD")
     reasons = {}
+    depth = "full"
     if args.base:
         scope = select_lanes(
             changed_files(args.base, args.head, pull_request=True, working_tree=args.working_tree),
@@ -314,26 +329,38 @@ def main():
         )
     else:
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+        depth = event_depth(os.environ["GITHUB_EVENT_NAME"], event)
         scope = event_scope(os.environ["GITHUB_EVENT_NAME"], event, reasons=reasons)
+    selected_at_depth = at_depth(scope, depth)
     if not reasons:
         reasons = {
             lane: {"count": 1, "inputs": ["explicit complete or diagnostic event"]}
             for lane, run in scope.items()
             if run
         }
-    print(json.dumps(scope, indent=2))
+    print(json.dumps(selected_at_depth, indent=2))
     explanation = json.dumps(reasons, indent=2, sort_keys=True)
     if args.explain:
         print(explanation, file=sys.stderr)
     if output := os.environ.get("GITHUB_OUTPUT"):
         with open(output, "a") as stream:
-            for lane, selected in scope.items():
+            for lane, selected in selected_at_depth.items():
                 stream.write(f"{lane}={str(selected).lower()}\n")
+            stream.write(f"depth={depth}\n")
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary, "a") as stream:
             stream.write("## Selected CI coverage\n\n")
-            for lane, selected in scope.items():
-                stream.write(f"- {lane}: {'run' if selected else 'not affected'}\n")
+            if depth == "fast":
+                stream.write("Draft PR: fast correctness set. Mark it ready for the full set.\n\n")
+            for lane, affected in scope.items():
+                status = (
+                    "run"
+                    if selected_at_depth[lane]
+                    else "ready PRs only"
+                    if affected
+                    else "not affected"
+                )
+                stream.write(f"- {lane}: {status}\n")
             stream.write(f"\n## Why these checks?\n\n```json\n{explanation}\n```\n")
 
 

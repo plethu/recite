@@ -9,6 +9,10 @@ on:
       ref:
         type: string
         default: ""
+      # "fast" skips coverage, timing and mutations for draft PRs; anything else runs them.
+      depth:
+        type: string
+        default: full
 
 permissions:
   contents: read
@@ -70,7 +74,7 @@ jobs:
   # cached target directory instead of rebuilding in sequence on one runner.
   writer-coverage:
     name: writer coverage
-    if: inputs.lane == 'writer'
+    if: inputs.lane == 'writer' && inputs.depth != 'fast'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -102,7 +106,7 @@ jobs:
 
   writer-timing:
     name: writer optimized timing
-    if: inputs.lane == 'writer'
+    if: inputs.lane == 'writer' && inputs.depth != 'fast'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -180,7 +184,7 @@ jobs:
 
   mutations:
     name: Critical mutations ${{ matrix.shard }}/2
-    if: inputs.lane == 'core'
+    if: inputs.lane == 'core' && inputs.depth != 'fast'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:

@@ -19,6 +19,8 @@ on:
       - opened
       - synchronize
       - reopened
+      # Draft PRs run the fast correctness set; marking one ready runs the full set.
+      - ready_for_review
 
   workflow_dispatch:
     inputs:
@@ -69,6 +71,7 @@ jobs:
       package-config: ${{ steps.scope.outputs.package-config }}
       packages: ${{ steps.scope.outputs.packages }}
       lsp-sessions: ${{ steps.scope.outputs.lsp-sessions }}
+      depth: ${{ steps.scope.outputs.depth }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -147,6 +150,7 @@ jobs:
     with:
       lane: core
       ref: ${{ inputs.ref || '' }}
+      depth: ${{ needs.changes.outputs.depth }}
 
   hosts:
     needs: changes
@@ -155,6 +159,7 @@ jobs:
     with:
       lane: hosts
       ref: ${{ inputs.ref || '' }}
+      depth: ${{ needs.changes.outputs.depth }}
 
   writer:
     needs: changes
@@ -163,6 +168,7 @@ jobs:
     with:
       lane: writer
       ref: ${{ inputs.ref || '' }}
+      depth: ${{ needs.changes.outputs.depth }}
 
   editor-native:
     needs: changes
@@ -171,6 +177,7 @@ jobs:
     with:
       lane: editor-native
       ref: ${{ inputs.ref || '' }}
+      depth: ${{ needs.changes.outputs.depth }}
 
   release-plan:
     needs: changes
@@ -587,6 +594,7 @@ jobs:
       server_ref: ${{ inputs.ref || '' }}
       server_control_ref: ${{ inputs.lsp_server_control_ref || '' }}
       native_trace: ${{ inputs.lsp_native_trace || false }}
+      depth: ${{ needs.changes.outputs.depth }}
 
   required-check:
     name: required-check
