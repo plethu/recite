@@ -41,7 +41,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     # Linux display packages come from the CI image; Windows and macOS run on the host.
     container:
-      image: ${{ matrix.os == 'ubuntu-24.04' && 'ghcr.io/plethu/recite-ci:latest@sha256:2039c7bf0dfe30c932b3e6c7d7e257555672eff5c7a99e9f0802c46db865dfd6' || '' }}
+      image: ${{ matrix.os == 'ubuntu-24.04' && 'ghcr.io/plethu/recite-ci:latest@sha256:f27da986c301c8368f91f5ef602c1da881e5b3e4656d4902c31c624b8497495f' || '' }}
       options: --user 1001 --shm-size=2g
     timeout-minutes: 45
     env:
