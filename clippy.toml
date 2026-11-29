@@ -12,10 +12,16 @@ excessive-nesting-threshold = 6
 # `allow-invalid` marks APIs that some workspace (root or Writer) does not
 # compile, because no dependency enables their crate or feature there. They
 # cannot be called there, and the rule applies wherever they become reachable.
+# Limits: clippy does not flag a unit-struct value such as `&mut OsRng`, and
+# only crates already in the graph are listed. Making another RNG, UUID or
+# hashing crate (for example fastrand or foldhash) a direct dependency means
+# adding its entry points here.
 disallowed-types = [
     { path = "std::collections::HashMap", reason = "iteration order is nondeterministic; use BTreeMap" },
     { path = "std::collections::HashSet", reason = "iteration order is nondeterministic; use BTreeSet" },
     { path = "std::hash::RandomState", reason = "keys are random per process; use a fixed-key or content-derived hash" },
+    { path = "hashbrown::HashMap", reason = "default hasher is seeded per process; use BTreeMap", allow-invalid = true },
+    { path = "hashbrown::HashSet", reason = "default hasher is seeded per process; use BTreeSet", allow-invalid = true },
     { path = "rand::rngs::ThreadRng", reason = "OS-seeded RNG; use a seeded RNG" },
     { path = "rand_core::OsRng", reason = "OS entropy; use a seeded RNG", allow-invalid = true },
     { path = "getrandom::SysRng", reason = "OS entropy; use a seeded RNG", allow-invalid = true },
@@ -23,6 +29,7 @@ disallowed-types = [
 disallowed-methods = [
     { path = "std::time::SystemTime::now", reason = "no wall-clock in deterministic crates" },
     { path = "std::time::Instant::now", reason = "no wall-clock in deterministic crates" },
+    { path = "std::time::SystemTime::elapsed", reason = "reads the wall clock; no wall-clock in deterministic crates" },
     { path = "time::OffsetDateTime::now_utc", reason = "no wall-clock in deterministic crates", allow-invalid = true },
     { path = "time::OffsetDateTime::now_local", reason = "no wall-clock in deterministic crates", allow-invalid = true },
     { path = "time::UtcDateTime::now", reason = "no wall-clock in deterministic crates", allow-invalid = true },
@@ -38,6 +45,7 @@ disallowed-methods = [
     { path = "rand_core::SeedableRng::from_os_rng", reason = "OS entropy; seed explicitly", allow-invalid = true },
     { path = "rand_core::SeedableRng::try_from_os_rng", reason = "OS entropy; seed explicitly", allow-invalid = true },
     { path = "getrandom::fill", reason = "OS entropy; seed explicitly" },
+    { path = "getrandom::getrandom", reason = "OS entropy; seed explicitly", allow-invalid = true },
     { path = "getrandom::u32", reason = "OS entropy; seed explicitly" },
     { path = "getrandom::u64", reason = "OS entropy; seed explicitly" },
     { path = "uuid::Uuid::new_v4", reason = "random UUID; derive the ID from content or inject it", allow-invalid = true },
