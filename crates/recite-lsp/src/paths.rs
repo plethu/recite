@@ -60,13 +60,12 @@ pub(crate) fn stable_path_identity(path: &Path) -> String {
     let identity = file_path_to_uri(path)
         .map(|uri| uri.as_str().as_bytes().to_vec())
         .unwrap_or_else(|| path_identity_bytes(path));
-    let mut encoded = String::from("~lsp/");
-    for byte in identity {
-        use std::fmt::Write as _;
+    encoded_identity(&identity)
+}
 
-        let _ = write!(&mut encoded, "{byte:02x}");
-    }
-    encoded
+/// The `~lsp/` key for identity bytes that have no project-relative form.
+pub(crate) fn encoded_identity(identity: &[u8]) -> String {
+    format!("~lsp/{}", hex::encode(identity))
 }
 
 fn path_identity_bytes(path: &Path) -> Vec<u8> {

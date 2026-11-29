@@ -5630,6 +5630,7 @@ checksum = "03251193000f4bd3b042892be858ee50e8b3719f2b08e5833ac4353724632430"
 name = "recite-adapter"
 version = "0.1.0"
 dependencies = [
+ "hex",
  "language-tags",
  "recite-compiler",
  "recite-core",
@@ -5696,6 +5697,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "crossterm",
+ "hex",
  "language-tags",
  "notify",
  "ratatui",
@@ -5727,6 +5729,7 @@ dependencies = [
 name = "recite-compiler"
 version = "0.1.0"
 dependencies = [
+ "hex",
  "insta",
  "language-tags",
  "proptest",
@@ -5766,6 +5769,7 @@ dependencies = [
  "atomic-write-file",
  "blake3",
  "compact_str 0.8.1",
+ "hex",
  "memchr",
  "proptest",
  "rmp-serde",
@@ -5842,6 +5846,7 @@ name = "recite-lsp"
 version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
+ "hex",
  "lsp-server",
  "lsp-types",
  "proptest",

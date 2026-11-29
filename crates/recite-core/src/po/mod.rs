@@ -130,10 +130,7 @@ impl PoDocumentFingerprint {
 }
 impl std::fmt::Display for PoDocumentFingerprint {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        for byte in self.0 {
-            write!(formatter, "{byte:02x}")?;
-        }
-        Ok(())
+        formatter.write_str(&hex::encode(self.0))
     }
 }
 

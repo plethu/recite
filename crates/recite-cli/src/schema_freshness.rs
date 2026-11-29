@@ -238,6 +238,6 @@ fn mismatch_json(value: &ProducerFingerprintMismatch) -> serde_json::Value {
 fn content_fingerprint(value: &recite_core::compiled::ContentFingerprint) -> serde_json::Value {
     serde_json::json!({
         "algorithm": value.algorithm().as_str(),
-        "value": value.digest().as_bytes().iter().map(|byte| format!("{byte:02x}")).collect::<String>(),
+        "value": hex::encode(value.digest().as_bytes()),
     })
 }

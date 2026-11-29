@@ -31,11 +31,6 @@ pub(crate) fn source_producer_fingerprint(
         id: producer.id().to_owned(),
         kind: producer.kind().to_owned(),
         algorithm: source_fingerprint.algorithm().as_str().to_owned(),
-        value: source_fingerprint
-            .digest()
-            .as_bytes()
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect(),
+        value: hex::encode(source_fingerprint.digest().as_bytes()),
     })
 }

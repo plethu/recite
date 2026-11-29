@@ -1,10 +1,8 @@
-use std::fmt::Write as _;
-
 use recite_core::DocumentKey;
 
 use super::project_index::SavedDocument;
 use crate::documents::OpenDocument;
-use crate::paths::stable_path_identity;
+use crate::paths::{encoded_identity, stable_path_identity};
 use crate::summary::{FileIdentity, OpenFileScope};
 
 pub(crate) fn document_key_for_saved(document: &SavedDocument) -> Option<DocumentKey> {
@@ -40,11 +38,7 @@ fn document_key(value: &str) -> Option<DocumentKey> {
 }
 
 fn fallback_document_key(value: &[u8]) -> Option<DocumentKey> {
-    let mut encoded = String::from("~lsp/");
-    for byte in value {
-        let _ = write!(&mut encoded, "{byte:02x}");
-    }
-    document_key(&encoded)
+    document_key(&encoded_identity(value))
 }
 
 pub(super) fn standalone_document_key(document: &OpenDocument) -> Option<DocumentKey> {

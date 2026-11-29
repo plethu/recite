@@ -86,12 +86,7 @@ pub(super) fn producer_fingerprint_projection(
 pub(super) fn content_fingerprint_json(value: &ContentFingerprint) -> FingerprintProjection {
     FingerprintProjection {
         algorithm: value.algorithm().as_str().to_owned(),
-        value: value
-            .digest()
-            .as_bytes()
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect(),
+        value: hex::encode(value.digest().as_bytes()),
     }
 }
 

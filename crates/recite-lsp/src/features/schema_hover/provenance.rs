@@ -172,12 +172,7 @@ fn format_fingerprint(fingerprint: &recite_core::compiled::ContentFingerprint) -
     format!(
         "{}:{}",
         fingerprint.algorithm().as_str(),
-        fingerprint
-            .digest()
-            .as_bytes()
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect::<String>()
+        hex::encode(fingerprint.digest().as_bytes())
     )
 }
 
