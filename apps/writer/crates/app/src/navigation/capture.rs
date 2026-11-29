@@ -6,7 +6,7 @@ impl Writer {
         let edit = self
             .session
             .model()
-            .structural_request(command.clone())
+            .structural_request(command.clone(), fresh_ids())
             .map_err(|error| error.to_string())?;
         let request = Arc::new(Request {
             target: Target::Structure(command),
@@ -197,4 +197,13 @@ impl Writer {
             }
         }
     }
+}
+
+/// A structural command freezes new author-visible IDs, drawn fresh for each request.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "fresh authored IDs are drawn at random by contract (spec §5.4.2)"
+)]
+fn fresh_ids() -> recite_core::StableIdGenerator {
+    recite_core::StableIdGenerator::from_system()
 }

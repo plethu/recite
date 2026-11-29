@@ -134,7 +134,11 @@ fn added_choice_uses_the_kernel_id_planner_and_one_undo_transaction()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut doc = Document::new(FIXTURE)?;
     let old = doc.passages()?;
-    let added = doc.add_choice(doc.revision(), "which_way")?;
+    let added = doc.add_choice(
+        doc.revision(),
+        "which_way",
+        &mut recite_core::StableIdGenerator::seeded(1),
+    )?;
     let passages = doc.passages()?;
     assert_eq!(passages.len(), old.len() + 1);
     assert!(old.iter().all(|p| {
@@ -190,8 +194,10 @@ fn invalid_source_survives_and_preview_uses_the_real_choice_path()
 fn real_document_names_separate_generated_choice_ids() -> Result<(), Box<dyn std::error::Error>> {
     let mut first = recite_writer_model::Workbench::open("first.recite", FIXTURE)?;
     let mut second = recite_writer_model::Workbench::open("second.recite", FIXTURE)?;
-    first.add_choice()?;
-    second.add_choice()?;
+    // One ID source across documents keeps their generated IDs apart.
+    let mut ids = recite_core::StableIdGenerator::seeded(1);
+    first.add_choice(&mut ids)?;
+    second.add_choice(&mut ids)?;
     let first_id = first.selected()?.ok_or("first choice")?.id.clone();
     let second_id = second.selected()?.ok_or("second choice")?.id.clone();
     assert_ne!(first_id, second_id);

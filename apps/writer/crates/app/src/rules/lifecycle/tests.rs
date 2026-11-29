@@ -1,4 +1,5 @@
 use super::*;
+use recite_core::StableIdGenerator;
 use tokio::sync::mpsc as async_mpsc;
 
 #[test]
@@ -86,7 +87,7 @@ fn structural_authoring_and_reload_retire_rule_presentation_and_its_picker_recei
             writer.reload();
             support::finish_navigation(writer, &mut fixture.jobs).unwrap();
         } else {
-            writer.change(recite_writer_model::Workbench::add_beat);
+            writer.change(|model| model.add_beat(&mut StableIdGenerator::seeded(1)));
         }
         assert!(writer.rules.is_none());
         assert!(!receipt.is_current(writer));
@@ -102,7 +103,7 @@ fn undo_removing_the_open_reply_retires_controls_and_preserves_redo() {
     let (sender, mut jobs) = async_mpsc::unbounded_channel();
     writer.navigation.sender = Some(sender);
     writer.navigation.runtime = Some(runtime.handle().clone());
-    writer.change(recite_writer_model::Workbench::add_choice);
+    writer.change(|model| model.add_choice(&mut StableIdGenerator::seeded(1)));
     let recite_writer_model::View::Passage(passage) = writer.session.model().view().clone() else {
         panic!("new reply must be selected")
     };

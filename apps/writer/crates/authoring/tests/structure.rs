@@ -5,7 +5,10 @@ fn the_first_project_beat_is_a_valid_undoable_entry() -> Result<(), Box<dyn std:
     use recite_writer_model::Document;
     let mut document = Document::new("# A blank scene\n")?;
     let original = document.source().to_owned();
-    document.add_beat(document.revision())?;
+    document.add_beat(
+        document.revision(),
+        &mut recite_core::StableIdGenerator::seeded(1),
+    )?;
     assert!(document.source().contains(":: new_beat_1 default\n"));
     assert!(document.diagnostics().is_empty());
     let first = document.source().to_owned();
@@ -13,7 +16,10 @@ fn the_first_project_beat_is_a_valid_undoable_entry() -> Result<(), Box<dyn std:
     assert_eq!(document.source(), original);
     document.redo()?;
     assert_eq!(document.source(), first);
-    document.add_beat(document.revision())?;
+    document.add_beat(
+        document.revision(),
+        &mut recite_core::StableIdGenerator::seeded(1),
+    )?;
     assert!(document.source().contains(":: new_beat_2\n"));
     assert!(document.diagnostics().is_empty());
     Ok(())
@@ -36,7 +42,10 @@ fn a_blank_scene_in_an_existing_project_does_not_add_another_default()
             schema: None,
         },
     )?;
-    document.add_beat(document.revision())?;
+    document.add_beat(
+        document.revision(),
+        &mut recite_core::StableIdGenerator::seeded(1),
+    )?;
     assert!(document.source().contains(":: new_beat_1\n"));
     assert!(!document.source().contains("default"));
     assert!(document.diagnostics().is_empty());
@@ -61,10 +70,16 @@ fn creation_supplies_a_missing_default_even_when_other_beats_already_exist()
                 schema: None,
             },
         )?;
-        document.add_beat(document.revision())?;
+        document.add_beat(
+            document.revision(),
+            &mut recite_core::StableIdGenerator::seeded(1),
+        )?;
         assert!(document.source().contains(":: new_beat_1 default\n"));
         assert!(document.diagnostics().is_empty());
-        document.add_beat(document.revision())?;
+        document.add_beat(
+            document.revision(),
+            &mut recite_core::StableIdGenerator::seeded(1),
+        )?;
         assert_eq!(document.source().matches(" default").count(), 1);
         document.undo()?;
         document.undo()?;
@@ -84,14 +99,14 @@ fn additions_are_unique_and_undoable_without_rewriting_existing_ids()
         .into_iter()
         .map(|p| p.id.clone())
         .collect();
-    session.add_beat()?;
+    session.add_beat(&mut recite_core::StableIdGenerator::seeded(1))?;
     assert_eq!(session.selected_block()?.as_deref(), Some("new_beat_1"));
     let added = session.document().source().to_owned();
     session.undo()?;
     assert_eq!(session.document().source(), original);
     session.redo()?;
     assert_eq!(session.document().source(), added);
-    session.add_beat()?;
+    session.add_beat(&mut recite_core::StableIdGenerator::seeded(1))?;
     assert_eq!(session.selected_block()?.as_deref(), Some("new_beat_2"));
     for id in ids {
         assert!(session.document().passages()?.iter().any(|p| p.id == id));
@@ -104,7 +119,7 @@ fn adding_a_reply_preserves_the_continuation_and_can_be_rewired()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut session = WRITER_EXAMPLES[2].open()?;
     let original = session.document().source().to_owned();
-    session.add_choice()?;
+    session.add_choice(&mut recite_core::StableIdGenerator::seeded(1))?;
     let reply = session.selected()?.ok_or("reply")?;
     assert!(
         matches!(reply.kind, PassageKind::Choice { destination: Some(ref target) } if target == "END")
@@ -125,7 +140,7 @@ fn adding_a_reply_preserves_the_continuation_and_can_be_rewired()
 fn line_insertions_precede_branching_and_survive_source_roundtrip()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut session = WRITER_EXAMPLES[0].open()?;
-    session.add_line()?;
+    session.add_line(&mut recite_core::StableIdGenerator::seeded(1))?;
     session.set_draft("One more thing.".into());
     session.apply()?;
     let source = session.document().source();
@@ -174,7 +189,7 @@ fn renaming_updates_incoming_returns_but_keeps_passage_ids()
 fn linear_continuation_can_connect_a_new_beat_without_a_choice()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut session = WRITER_EXAMPLES[2].open()?;
-    session.add_beat()?;
+    session.add_beat(&mut recite_core::StableIdGenerator::seeded(1))?;
     session.inspect_block("last_tram")?;
     session.set_continuation("new_beat_1")?;
     assert!(session.document().source().contains("\n-> new_beat_1"));
@@ -209,7 +224,7 @@ fn generated_beat_names_respect_other_project_documents() -> Result<(), Box<dyn 
     )?;
     let mut session = Workbench::from_document(document, None)?;
     for expected in ["new_beat_2", "new_beat_4"] {
-        session.add_beat()?;
+        session.add_beat(&mut recite_core::StableIdGenerator::seeded(1))?;
         assert_eq!(session.selected_block()?.as_deref(), Some(expected));
         assert!(
             session.document().diagnostics().is_empty(),
@@ -218,7 +233,7 @@ fn generated_beat_names_respect_other_project_documents() -> Result<(), Box<dyn 
         );
     }
     session.undo()?;
-    session.add_beat()?;
+    session.add_beat(&mut recite_core::StableIdGenerator::seeded(1))?;
     assert_eq!(session.selected_block()?.as_deref(), Some("new_beat_4"));
     session.start_preview()?;
     Ok(())
@@ -233,7 +248,11 @@ fn inserted_anchor_avoids_ids_in_other_documents() -> Result<(), Box<dyn std::er
         DocumentKey::new("current.recite")?,
         ":: start default\n-> END\n",
     )?;
-    let first = document.add_line(document.revision(), "start")?;
+    let first = document.add_line(
+        document.revision(),
+        "start",
+        &mut recite_core::StableIdGenerator::seeded(1),
+    )?;
     document.undo()?;
     document.refresh_project(ProjectContext {
         documents: vec![SavedDocument::new(
@@ -242,7 +261,11 @@ fn inserted_anchor_avoids_ids_in_other_documents() -> Result<(), Box<dyn std::er
         )],
         schema: None,
     })?;
-    let second = document.add_line(document.revision(), "start")?;
+    let second = document.add_line(
+        document.revision(),
+        "start",
+        &mut recite_core::StableIdGenerator::seeded(1),
+    )?;
     assert_ne!(first, second);
     assert!(
         document.diagnostics().is_empty(),
@@ -257,10 +280,10 @@ fn seeded_documents_insert_reproducible_ids() -> Result<(), Box<dyn std::error::
     use recite_core::StableIdGenerator;
     use recite_writer_model::Document;
     let insert = || -> Result<_, Box<dyn std::error::Error>> {
-        let mut document = Document::new(":: start default\n-> END\n")?
-            .with_stable_ids(StableIdGenerator::seeded(5));
-        let first = document.add_line(document.revision(), "start")?;
-        let second = document.add_line(document.revision(), "start")?;
+        let mut document = Document::new(":: start default\n-> END\n")?;
+        let mut ids = StableIdGenerator::seeded(5);
+        let first = document.add_line(document.revision(), "start", &mut ids)?;
+        let second = document.add_line(document.revision(), "start", &mut ids)?;
         Ok((first, second, document.source().to_owned()))
     };
     let (first, second, source) = insert()?;
@@ -276,7 +299,11 @@ fn insertions_after_a_passage_keep_its_neighbours_and_kind()
     use recite_writer_model::Document;
     let source = ":: start default\n> @a1\n  First.\n\n> @a2\n  Second.\n? @c1\n  Ask.\n  -> END\n? @c2\n  Leave.\n  -> END\n";
     let mut document = Document::open(DocumentKey::new("current.recite")?, source)?;
-    let line = document.insert_after(document.revision(), "a1")?;
+    let line = document.insert_after(
+        document.revision(),
+        "a1",
+        &mut recite_core::StableIdGenerator::seeded(1),
+    )?;
     let text = document.source().to_owned();
     let at = |needle: &str| text.find(needle).unwrap();
     assert!(at("First.") < at(&format!("@{line}")) && at(&format!("@{line}")) < at("Second."));
@@ -284,7 +311,11 @@ fn insertions_after_a_passage_keep_its_neighbours_and_kind()
         text.contains(&format!("> @{line}\n  New dialogue.\n")),
         "{text}"
     );
-    let reply = document.insert_after(document.revision(), "c1")?;
+    let reply = document.insert_after(
+        document.revision(),
+        "c1",
+        &mut recite_core::StableIdGenerator::seeded(1),
+    )?;
     let text = document.source().to_owned();
     let at = |needle: &str| text.find(needle).unwrap();
     assert!(at("Ask.") < at(&format!("@{reply}")) && at(&format!("@{reply}")) < at("Leave."));
@@ -302,7 +333,11 @@ fn insertions_after_a_passage_keep_its_neighbours_and_kind()
     assert_eq!(document.source(), source);
     assert!(
         document
-            .insert_after(document.revision(), "missing")
+            .insert_after(
+                document.revision(),
+                "missing",
+                &mut recite_core::StableIdGenerator::seeded(1)
+            )
             .is_err()
     );
     Ok(())

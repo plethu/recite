@@ -5,6 +5,7 @@ use crate::{
     document::{PreparedSourceEdit, SourceEditRequest},
 };
 use recite_compiler::authoring::{AuthoringError, WorkControl};
+use recite_core::StableIdGenerator;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -35,6 +36,8 @@ pub struct StructuralRequest {
     origin: NavigationRequest,
     source: SourceEditRequest,
     command: StructuralCommand,
+    /// Draws the IDs the command freezes; the caller chooses its seed.
+    ids: StableIdGenerator,
 }
 pub struct PreparedStructuralEdit {
     origin: NavigationRequest,
@@ -46,6 +49,7 @@ impl Workbench {
     pub fn structural_request(
         &self,
         command: StructuralCommand,
+        ids: StableIdGenerator,
     ) -> Result<StructuralRequest, WorkbenchError> {
         self.require_applied()?;
         self.document.check_revision(self.draft_revision)?;
@@ -57,6 +61,7 @@ impl Workbench {
             origin: self.navigation_request(),
             source,
             command,
+            ids,
         })
     }
     /// Retain the receipt for worker-side destruction of displaced projections and history.
@@ -75,14 +80,14 @@ impl Workbench {
 }
 impl StructuralRequest {
     pub fn prepare(
-        self,
+        mut self,
         control: &dyn WorkControl,
     ) -> Result<PreparedStructuralEdit, WorkbenchError> {
         let prepared = self.origin.prepare(None, control)?;
         let (origin, mut model) = prepared.into_parts();
         // Existing structural methods own source preservation, validation and stable IDs.
         // Their compiler phases finish before cancellation can reject publication.
-        self.command.apply(&mut model)?;
+        self.command.apply(&mut model, &mut self.ids)?;
         control
             .checkpoint()
             .map_err(AuthoringError::from)
@@ -98,12 +103,16 @@ impl StructuralRequest {
     }
 }
 impl StructuralCommand {
-    fn apply(self, model: &mut Workbench) -> Result<(), WorkbenchError> {
+    fn apply(
+        self,
+        model: &mut Workbench,
+        ids: &mut StableIdGenerator,
+    ) -> Result<(), WorkbenchError> {
         match self {
-            Self::AddBeat => model.add_beat(),
-            Self::AddLine => model.add_line(),
-            Self::AddReply => model.add_choice(),
-            Self::InsertAfter(passage) => model.insert_after(&passage),
+            Self::AddBeat => model.add_beat(ids),
+            Self::AddLine => model.add_line(ids),
+            Self::AddReply => model.add_choice(ids),
+            Self::InsertAfter(passage) => model.insert_after(&passage, ids),
             Self::Speaker { passage, speaker } => {
                 model.select(View::Passage(passage.clone()))?;
                 model

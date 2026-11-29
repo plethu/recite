@@ -1,5 +1,5 @@
 use crate::DocumentVersion;
-use recite_core::{SpeakerId, StatementHeader};
+use recite_core::{SpeakerId, StableIdGenerator, StatementHeader};
 use recite_parser::{ReciteSyntaxKind, ReciteSyntaxNode, metadata_assignments, parse};
 
 use crate::{DOCUMENT_NAME, Document, EditError, Passage, PassageKind, projection::offset};
@@ -153,6 +153,7 @@ impl Document {
         &mut self,
         expected: DocumentVersion,
         section: &str,
+        ids: &mut StableIdGenerator,
     ) -> Result<String, EditError> {
         self.check_revision(expected)?;
         self.passage_snapshot()?;
@@ -212,7 +213,7 @@ impl Document {
         };
         let mut next = self.source().to_owned();
         next.insert_str(insertion, &addition);
-        let (next, added) = self.freeze_inserted_passage(next, insertion + prefix.len())?;
+        let (next, added) = self.freeze_inserted_passage(next, insertion + prefix.len(), ids)?;
         self.replace_source(expected, next)?;
         Ok(added)
     }
