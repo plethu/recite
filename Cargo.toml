@@ -54,6 +54,8 @@ extend-ignore-re = [
 
 [workspace.metadata.typos.default.extend-words]
 ratatui = "ratatui"
+# GObject Introspection Repository packages, such as gir1.2-atspi-2.0.
+gir = "gir"
 # French catalogue example and intentionally incomplete LSP completion input.
 registre = "registre"
 sav = "sav"
