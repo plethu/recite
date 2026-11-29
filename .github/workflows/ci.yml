@@ -385,7 +385,7 @@ jobs:
           install_args: rust just aqua:jqlang/jq cargo:cargo-nextest
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
       - name: Install external profiling tools
-        run: sudo apt-get update && sudo apt-get install -y valgrind
+        run: scripts/ci/apt-install.sh profiling
       - run: just perf regression-setup
       - name: Compare bounded workflows
         env:
@@ -461,9 +461,7 @@ jobs:
         run: |
           # Only the manifest, desktop-file and AppStream tools are used; recommended packages pull in
           # about a hundred desktop and media libraries that a slow mirror can stall past the timeout.
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 \
-            flatpak-builder appstream desktop-file-utils
+          scripts/ci/apt-install.sh --no-install-recommends package-validation
           just writer packaging --builder
           desktop-file-validate apps/writer/packaging/flatpak/io.github.plethu.recite.desktop
           appstreamcli validate --no-net apps/writer/packaging/flatpak/io.github.plethu.recite.metainfo.xml

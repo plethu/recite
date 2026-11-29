@@ -78,7 +78,7 @@ jobs:
           bun run --filter recite-vscode build
       - name: Install Linux display dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y xvfb libasound2t64 libnss3 libgbm1 libgtk-3-0
+        run: scripts/ci/apt-install.sh lsp-display
       - name: Exercise live resource and latency faults
         run: uv run --locked python scripts/lsp/lsp.py faults --output target/lsp-sessions/faults.json
       - name: Exercise fixed working set and document churn
