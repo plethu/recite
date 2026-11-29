@@ -35,7 +35,7 @@ fmt:
     just quality fmt
 
 fmt-check:
-    mise -E quality exec -- python scripts/ci/run-checks.py fmt
+    mise -E checks,quality run check:fmt
 
 lint:
     just quality lint
@@ -121,7 +121,7 @@ unused-deps:
     cargo machete crates tools editors/zed apps/writer/crates
 
 spelling:
-    python3 scripts/ci/run-checks.py spelling
+    mise -E checks run check:spelling
 
 # Check source size, structural rules and lint-suppression regressions.
 maintainability:
@@ -164,7 +164,7 @@ _verify:
 _check-quality:
     scripts/install-js-dependencies.sh
     just quality setup
-    mise -E quality exec -- python scripts/ci/run-checks.py quality
+    mise -E checks,quality run --jobs 1 check:quality
     python3 tests/maintainability/config-discovery.py
     python3 tests/maintainability/tooling-checks.py
     tests/maintainability/check.sh

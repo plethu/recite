@@ -1,0 +1,106 @@
+# Native artifact-cache behavior is tested with this release and pinned in CI.
+min_version = "2026.11.12"
+
+[settings]
+experimental = true
+activate_aggressive = true
+task.run_auto_install = false
+# Content identity must survive tools that preserve size and modification time.
+task.source_freshness_hash_contents = true
+task.cache_max_age = "7d"
+task.cache_max_size = "512MB"
+
+[task_config]
+global_env = ["LANG", "LC_ALL", "LC_CTYPE", "TZ", "ImageOS", "ImageVersion", "RECITE_PSSA_VERSION"]
+
+[task_config.input_groups]
+# Include source and configuration, including untracked files. Exclude disposable
+# VCS/build output rather than repeating each formatter's source inventory.
+checks = [
+    "**/*",
+    "!.git",
+    "!.git/**",
+    "!.jj/**",
+    "!**/.env",
+    "!**/.env.*",
+    "!**/target/**",
+    "!**/node_modules/**",
+    "!**/{__pycache__,.venv,.ruff_cache,.rumdl_cache}/**",
+    "!docs-site/{dist,src/client/generated,.browser-artifacts,playwright-report,test-results}/**",
+    "!editors/vscode/dist/**",
+    "!Packages/**/{bin,obj}/**",
+    "!tests/unity-project/**/{bin,obj}/**",
+    "!.{turbo,flatpak-builder,vscode-test,lsp-session-control}/**",
+]
+
+[task_templates.cached-check]
+sources = ["@group:checks"]
+outputs = []
+allow_env = ["PATH", "HOME", "USER", "SHELL", "TERM", "COLORTERM"]
+pass_through_env = [
+    "MISE_ENV",
+    "MISE_EXEC_AUTO_INSTALL",
+    "MISE_TRUSTED_CONFIG_PATHS",
+    "MISE_DATA_DIR",
+    "MISE_CACHE_DIR",
+    "MISE_STATE_DIR",
+    "MISE_TASK_CACHE_DIR",
+    "DPRINT_CACHE_DIR",
+    "XDG_CACHE_HOME",
+    "XDG_RUNTIME_DIR",
+    "TMPDIR",
+    "RUSTUP_HOME",
+    "CARGO_HOME",
+    "DOTNET_ROOT",
+]
+cache = { enabled = true }
+
+[tasks."check:fmt-rust"]
+extends = "cached-check"
+run = "cargo fmt --all -- --check"
+
+[tasks."check:fmt-zed"]
+extends = "cached-check"
+run = "just editor zed fmt-check"
+
+[tasks."check:fmt-other"]
+extends = "cached-check"
+run = "just quality _fmt-check"
+
+# Include tracked discovery and the separately installed analyzer.
+[tasks."check:fmt-other".cache]
+enabled = true
+command_inputs = [
+    "git ls-files -z '*justfile' '*.just' '*.gd'",
+    '''pwsh -NoProfile -Command '$ErrorActionPreference="Stop"; Import-Module ./target/quality/powershell/PSScriptAnalyzer/$env:RECITE_PSSA_VERSION/PSScriptAnalyzer.psd1; (Get-Module PSScriptAnalyzer).Version.ToString()' ''',
+]
+
+[tasks."check:lint-other"]
+extends = "cached-check"
+run = "just quality _lint"
+
+# Include tracked discovery and the separately installed analyzer.
+[tasks."check:lint-other".cache]
+enabled = true
+command_inputs = [
+    "git ls-files -z '*justfile' '*.just' '*.gd'",
+    '''pwsh -NoProfile -Command '$ErrorActionPreference="Stop"; Import-Module ./target/quality/powershell/PSScriptAnalyzer/$env:RECITE_PSSA_VERSION/PSScriptAnalyzer.psd1; (Get-Module PSScriptAnalyzer).Version.ToString()' ''',
+]
+
+[tasks."check:spelling"]
+extends = "cached-check"
+run = "typos"
+
+[tasks."check:workflows"]
+extends = "cached-check"
+run = "actionlint -shellcheck= -pyflakes= && zizmor --offline --min-severity medium --no-progress --strict-collection .github"
+
+[tasks."check:ci-contracts"]
+extends = "cached-check"
+run = "uv run --locked --no-python-downloads python -m unittest discover -s tests/ci -p 'test_*.py'"
+
+[tasks."check:fmt"]
+depends = ["check:fmt-rust", "check:fmt-zed", "check:fmt-other"]
+
+[tasks."check:quality"]
+depends = ["check:fmt", "check:lint-other", "check:spelling", "check:workflows"]

@@ -19,6 +19,7 @@ from ci_scope_config import (
 )
 
 MISE_PROFILES = {
+    "checks": JUST,
     "quality": JUST,
     "maintainability": JUST,
     "godot": frozenset({"hosts", "maintainability"}),

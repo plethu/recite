@@ -19,7 +19,7 @@ fmt:
 
 # Check formatting without rewriting source files.
 fmt-check:
-    mise -E quality exec -- python scripts/ci/run-checks.py fmt-other
+    mise -E checks,quality run check:fmt-other
 
 [private]
 _fmt-check:
@@ -32,7 +32,7 @@ _fmt-check:
 
 # Run language linters; engine/parser contract checks remain in their own lanes.
 lint:
-    mise -E quality exec -- python scripts/ci/run-checks.py lint-other
+    mise -E checks,quality run check:lint-other
 
 [private]
 _lint:
