@@ -1,7 +1,8 @@
 use recite_core::{
     Diagnostic,
     compiled::{
-        CompiledAssetId, CompiledDialogue, CompilerVersion, SchemaFingerprint, SourceMapId,
+        CompiledAssetId, CompiledDialogue, CompiledValueError, CompilerVersion, SchemaFingerprint,
+        SourceMapId,
     },
     schema::ProjectSchema,
 };
@@ -50,6 +51,25 @@ impl CompileOptions {
             source_map_id,
             schema_fingerprint,
         }
+    }
+
+    /// Options for the asset `asset_id`: this compiler's version and `{asset_id}.map` as the
+    /// source map, as every build host names them.
+    ///
+    /// # Errors
+    /// Rejects an empty asset ID.
+    pub fn for_asset(
+        asset_id: impl Into<String>,
+        schema_fingerprint: SchemaFingerprint,
+    ) -> Result<Self, CompiledValueError> {
+        let asset_id = CompiledAssetId::new(asset_id)?;
+        let source_map_id = SourceMapId::new(format!("{}.map", asset_id.as_str()))?;
+        Ok(Self::new(
+            CompilerVersion::new(env!("CARGO_PKG_VERSION"))?,
+            asset_id,
+            source_map_id,
+            schema_fingerprint,
+        ))
     }
 }
 

@@ -8,8 +8,8 @@ use recite_compiler::{
 use recite_core::{
     Diagnostic,
     compiled::{
-        CompiledAssetHeader, CompiledAssetId, CompiledDialogue, CompilerVersion, SchemaFingerprint,
-        SourceMapId, encode_compiled_dialogue_messagepack,
+        CompiledAssetHeader, CompiledDialogue, SchemaFingerprint,
+        encode_compiled_dialogue_messagepack,
     },
 };
 
@@ -124,22 +124,9 @@ fn compile_options(
     asset_id: &str,
     schema_fingerprint: &SchemaFingerprint,
 ) -> Result<CompileOptions, BuildFailure> {
-    let compiler_version =
-        CompilerVersion::new(env!("CARGO_PKG_VERSION")).map_err(|_| BuildFailure::Engine {
-            reason: BuildFailureReason::InvalidOutput,
-        })?;
-    let asset_id = CompiledAssetId::new(asset_id.to_owned()).map_err(|_| BuildFailure::Engine {
-        reason: BuildFailureReason::InvalidOutput,
-    })?;
-    let source_map_id = SourceMapId::new(format!("{}.map", asset_id.as_str())).map_err(|_| {
+    CompileOptions::for_asset(asset_id, schema_fingerprint.clone()).map_err(|_| {
         BuildFailure::Engine {
             reason: BuildFailureReason::InvalidOutput,
         }
-    })?;
-    Ok(CompileOptions::new(
-        compiler_version,
-        asset_id,
-        source_map_id,
-        schema_fingerprint.clone(),
-    ))
+    })
 }
