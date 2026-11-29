@@ -24,7 +24,10 @@ def fixture():
     needs["docs"]["result"] = "success"
     needs["changes"] = {
         "result": "success",
-        "outputs": {lane: "true" if lane == "docs" else "false" for lane in results.LANES},
+        "outputs": {
+            **{lane: "true" if lane == "docs" else "false" for lane in results.LANES},
+            "depth": "full",
+        },
     }
     needs["git-policy"] = {"result": "success"}
     return needs
@@ -38,6 +41,15 @@ class ResultsTests(unittest.TestCase):
             needs["changes"]["outputs"][lane] = "true"
             needs[lane]["result"] = "success"
         self.assertEqual(results.failures(needs), [])
+
+    def test_depth_must_be_fast_or_full(self):
+        needs = fixture()
+        needs["changes"]["outputs"]["depth"] = "fast"
+        self.assertEqual(results.failures(needs), [])
+        needs["changes"]["outputs"]["depth"] = "partial"
+        self.assertEqual(results.failures(needs), ["invalid depth 'partial'"])
+        del needs["changes"]["outputs"]["depth"]
+        self.assertIn("scope outputs are missing or unexpected", results.failures(needs))
 
     def test_selected_lane_must_succeed(self):
         for lane in results.LANES:

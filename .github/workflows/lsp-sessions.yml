@@ -36,13 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-24.04
-            recovery_budget_ms: 20
-          - os: windows-2025
-            recovery_budget_ms: 40
-          - os: macos-15
-            recovery_budget_ms: 75
+        os: [ubuntu-24.04, windows-2025, macos-15]
         exclude: ${{ fromJSON(inputs.depth == 'fast' && '[{"os":"windows-2025"},{"os":"macos-15"}]' || '[]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -110,7 +104,7 @@ jobs:
         run: >-
           uv run --locked python scripts/lsp/lsp.py recovery
           --reports target/lsp-sessions
-          --budget-ms ${{ matrix.recovery_budget_ms }}
+          --budget-ms ${{ fromJSON('{"ubuntu-24.04":20,"windows-2025":40,"macos-15":75}')[matrix.os] }}
           --completion-budget-ms 5
           --idle-cpu-budget-ms 100
           --output target/lsp-sessions/recovery.json
