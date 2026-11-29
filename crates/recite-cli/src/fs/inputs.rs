@@ -2,13 +2,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::{compile::CompileOptions, validation::validate_source_files};
-use recite_core::{
-    compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId},
-    schema::ProjectSchema,
-};
+use recite_core::{compiled::SchemaFingerprint, schema::ProjectSchema};
 use recite_parser::parse;
 
-use super::paths::{canonical_output_path, display_path};
+use super::paths::canonical_output_path;
 use super::sources::{LooseKeys, SourceSet};
 use crate::diagnostics::InputDiagnostics;
 use crate::error::CliError;
@@ -149,18 +146,12 @@ fn collect_directory(directory: &Path, files: &mut Vec<PathBuf>) -> Result<(), C
 }
 
 pub(crate) fn compile_options(
-    output: &Path,
+    asset_id: impl Into<String>,
     schema: Option<&ProjectSchema>,
 ) -> Result<CompileOptions, CliError> {
-    let output = display_path(output);
-    let source_map = format!("{output}.map");
-    Ok(CompileOptions::new(
-        CompilerVersion::new(env!("CARGO_PKG_VERSION"))?,
-        CompiledAssetId::new(output)?,
-        SourceMapId::new(source_map)?,
-        schema.map_or(
-            SchemaFingerprint::NoSchema,
-            ProjectSchema::canonical_fingerprint,
-        ),
-    ))
+    let schema = schema.map_or(
+        SchemaFingerprint::NoSchema,
+        ProjectSchema::canonical_fingerprint,
+    );
+    Ok(CompileOptions::for_asset(asset_id, schema)?)
 }

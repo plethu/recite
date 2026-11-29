@@ -246,3 +246,25 @@ fn extract_refuses_to_overwrite_input_source() {
         "failed extract must not replace the source file"
     );
 }
+
+#[test]
+fn asset_id_does_not_depend_on_whether_the_output_directory_exists() {
+    let temp = TempDir::new().expect("tempdir");
+    let source = write_recite(
+        temp.path(),
+        "story.recite",
+        ":: start default\n> @ffee6p8\n  Hello.\n-> END\n",
+    );
+    let output = temp.path().join("compiled/story.recitec");
+    let compile = || {
+        recite()
+            .arg("compile")
+            .arg("--output")
+            .arg(&output)
+            .arg(&source)
+            .assert_success();
+        fs::read(&output).expect("compiled asset")
+    };
+    let created = compile();
+    assert_eq!(compile(), created);
+}

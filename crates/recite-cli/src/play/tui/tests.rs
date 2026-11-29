@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use crate::i18n::{Messages, UiLocale};
 use crate::play::preview::run_preview;
 use crate::tui::{Keymap, PromptMode, TextBuffer, TuiInteractionState};
@@ -71,7 +69,7 @@ fn enum_condition_variant_rejects_empty_input() {
 fn asset(source: &str) -> CompiledDialogue {
     let report = compile_inputs(
         vec![CompileInput::new("test.recite", source)],
-        crate::fs::compile_options(Path::new("test.recitec"), None).expect("options"),
+        crate::fs::compile_options("test.recitec", None).expect("options"),
     )
     .expect("compiles");
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);

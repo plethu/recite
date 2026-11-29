@@ -15,7 +15,7 @@ use recite_config::{ProjectDiscoveryReport, discover_project};
 use recite_core::Diagnostic;
 
 use super::inputs::{collect_input_files, common_path_prefix, compile_path_root};
-use super::paths::display_path;
+use super::paths::{canonical_output_path, display_path};
 use crate::error::{CliError, ProjectDefaultError};
 
 /// How sources are keyed when no project contains them.
@@ -36,6 +36,8 @@ pub(crate) struct SourceSet {
     pub(crate) context: Vec<KeyedSource>,
     project: Option<ProjectDiscoveryReport>,
     display: BTreeMap<String, String>,
+    /// The canonical directory the source keys are relative to, when they share one.
+    key_root: Option<PathBuf>,
 }
 
 pub(crate) struct KeyedSource {
@@ -61,9 +63,10 @@ impl SourceSet {
         if let Some((project, root)) = containing_project(&files[0], &canonical) {
             return Self::in_project(files, &canonical, project, &root);
         }
-        let keys = loose_keys(&files, &canonical, loose);
+        let root = loose_root(&files, &canonical, loose);
+        let keys = loose_keys(&files, &canonical, root.as_deref());
         let named = read_keyed(files.into_iter().zip(keys))?;
-        Ok(Self::new(named, Vec::new(), None))
+        Ok(Self::new(named, Vec::new(), None, root))
     }
 
     fn project_sources() -> Result<Self, CliError> {
@@ -87,7 +90,8 @@ impl SourceSet {
         if named.is_empty() {
             return Err(CliError::NoInputs);
         }
-        Ok(Self::new(named, Vec::new(), Some(project)))
+        let root = fs::canonicalize(project.manifest().project_root()).ok();
+        Ok(Self::new(named, Vec::new(), Some(project), root))
     }
 
     fn in_project(
@@ -115,13 +119,19 @@ impl SourceSet {
                 source: document.text().to_owned(),
             })
             .collect();
-        Ok(Self::new(named, context, Some(project)))
+        Ok(Self::new(
+            named,
+            context,
+            Some(project),
+            Some(root.to_owned()),
+        ))
     }
 
     fn new(
         named: Vec<KeyedSource>,
         context: Vec<KeyedSource>,
         project: Option<ProjectDiscoveryReport>,
+        key_root: Option<PathBuf>,
     ) -> Self {
         let display = named
             .iter()
@@ -133,7 +143,24 @@ impl SourceSet {
             context,
             project,
             display,
+            key_root,
         }
+    }
+
+    /// The compiled asset's ID: `output` relative to the directory the source keys share, as a
+    /// project build names its targets, else its file name. It never depends on where the
+    /// project sits on disk, so saves keyed to the asset survive a rebuild elsewhere.
+    pub(crate) fn asset_id(&self, output: &Path) -> String {
+        canonical_output_path(output)
+            .zip(self.key_root.as_deref())
+            .and_then(|(output, root)| output.strip_prefix(root).ok().map(display_path))
+            .filter(|id| !id.is_empty())
+            .or_else(|| {
+                output
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+            })
+            .unwrap_or_else(|| display_path(output))
     }
 
     /// The schema the project declares, as a path to read.
@@ -251,21 +278,23 @@ fn project_key(root: &Path, path: &Path) -> String {
         .map_or_else(|_| display_path(path), display_path)
 }
 
-fn loose_keys(files: &[PathBuf], canonical: &[PathBuf], loose: LooseKeys<'_>) -> Vec<String> {
-    let root = match loose {
+fn loose_root(files: &[PathBuf], canonical: &[PathBuf], loose: LooseKeys<'_>) -> Option<PathBuf> {
+    match loose {
         LooseKeys::AsTyped => None,
         LooseKeys::OutputRoot(output) => compile_path_root(output, files),
         LooseKeys::CommonDirectory => canonical
             .iter()
             .filter_map(|path| path.parent().map(Path::to_owned))
             .reduce(|left, right| common_path_prefix(&left, &right).unwrap_or_default()),
-    };
+    }
+}
+
+fn loose_keys(files: &[PathBuf], canonical: &[PathBuf], root: Option<&Path>) -> Vec<String> {
     files
         .iter()
         .zip(canonical)
         .map(|(file, canonical)| {
-            root.as_deref()
-                .and_then(|root| canonical.strip_prefix(root).ok())
+            root.and_then(|root| canonical.strip_prefix(root).ok())
                 .map(display_path)
                 .filter(|key| !key.is_empty())
                 .unwrap_or_else(|| display_path(file))

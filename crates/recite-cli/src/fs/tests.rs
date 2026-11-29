@@ -218,7 +218,7 @@ fn unsupported_format_producer_emits_exact_recordable_project007() {
                 "-> END\n",
             ),
         )],
-        compile_options(&asset_path, None).expect("compile options"),
+        compile_options(asset_path.display().to_string(), None).expect("compile options"),
     )
     .expect("compile asset");
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
@@ -257,7 +257,7 @@ fn stale_compatibility_producer_emits_exact_recordable_fresh003() {
                 "-> END\n",
             ),
         )],
-        compile_options(&asset_path, None).expect("compile options"),
+        compile_options(asset_path.display().to_string(), None).expect("compile options"),
     )
     .expect("compile asset");
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);

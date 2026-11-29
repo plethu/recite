@@ -1,6 +1,5 @@
 use super::*;
 use std::io::{self, Cursor, Read};
-use std::path::Path;
 
 use recite_compiler::compile::{CompileInput, compile_inputs};
 
@@ -9,7 +8,7 @@ use crate::fs::compile_options;
 fn asset(source: &str) -> CompiledDialogue {
     let report = compile_inputs(
         vec![CompileInput::new("test.recite", source)],
-        compile_options(Path::new("test.recitec"), None).expect("options"),
+        compile_options("test.recitec", None).expect("options"),
     )
     .expect("compiles");
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);

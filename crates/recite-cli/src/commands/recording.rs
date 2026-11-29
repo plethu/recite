@@ -63,7 +63,7 @@ impl Recording {
         messages: &Messages,
     ) -> Result<Self, CliError> {
         let files = ProjectFiles::load(project_root, &[], stderr, messages)?;
-        let options = compile_options(Path::new("recording.recitec"), files.schema.as_ref())?;
+        let options = compile_options("recording.recitec", files.schema.as_ref())?;
         let report = match &files.schema {
             Some(schema) => compile_inputs_with_schema(files.inputs(), options, schema),
             None => compile_inputs(files.inputs(), options),

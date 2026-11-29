@@ -313,6 +313,11 @@ Compiles source dialogue into a compiled asset.
 
 Validation errors prevent compiled output; warnings remain diagnostics.
 
+The asset ID is the output path relative to the directory the source keys share (the project root
+inside a project), or else the output's file name, and `<asset ID>.map` names its source map. It
+never records where the project sits on disk, so saves keyed to the asset still resume after a
+rebuild elsewhere.
+
 ### 13.2 `validate`
 
 Validates dialogue source without writing compiled output.

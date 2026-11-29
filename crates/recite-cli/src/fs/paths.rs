@@ -26,19 +26,29 @@ pub(crate) fn reject_output_input_alias(
     Ok(())
 }
 
+/// Where `output` will be written, with symlinks resolved: the deepest existing ancestor is
+/// canonicalised and the missing rest appended, so the answer does not depend on whether the
+/// output's directories exist yet.
 pub(super) fn canonical_output_path(output: &Path) -> Option<PathBuf> {
-    if let Ok(canonical) = fs::canonicalize(output) {
-        return Some(canonical);
+    let mut existing = output;
+    let mut missing = Vec::new();
+    loop {
+        let candidate = if existing.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            existing
+        };
+        if let Ok(canonical) = fs::canonicalize(candidate) {
+            return Some(
+                missing
+                    .into_iter()
+                    .rev()
+                    .fold(canonical, |path, name| path.join(name)),
+            );
+        }
+        missing.push(candidate.file_name()?);
+        existing = candidate.parent()?;
     }
-
-    let file_name = output.file_name()?;
-    let parent = output
-        .parent()
-        .filter(|parent| !parent.as_os_str().is_empty());
-    let parent = parent.unwrap_or_else(|| Path::new("."));
-    fs::canonicalize(parent)
-        .ok()
-        .map(|parent| parent.join(file_name))
 }
 
 pub(crate) fn display_path(path: &Path) -> String {

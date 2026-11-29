@@ -90,15 +90,16 @@ fn fresh_processes_import_and_compile_the_same_story_identically() {
         let report: serde_json::Value = serde_json::from_slice(&import.stdout).expect("report");
         let source = report["source"].as_str().expect("source");
         assert!(source.contains(" @"), "{source}");
-        // The asset ID is the output path as given, so keep it relative.
-        let directory = temp.path().join(name);
-        write_recite(&directory, "story.recite", source);
+        // Separate absolute output paths: the asset ID must not record where it was built.
+        let scene = write_recite(&temp.path().join(name), "story.recite", source);
+        let output = scene.with_extension("recitec");
         recite()
-            .current_dir(&directory)
-            .args(["compile", "--output", "story.recitec", "story.recite"])
+            .arg("compile")
+            .arg("--output")
+            .arg(&output)
+            .arg(&scene)
             .assert_success();
-        let compiled = fs::read(directory.join("story.recitec")).expect("compiled asset");
-        (import.stdout, compiled)
+        (import.stdout, fs::read(&output).expect("compiled asset"))
     });
     assert_eq!(runs[0], runs[1]);
 }

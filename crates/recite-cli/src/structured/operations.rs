@@ -226,7 +226,7 @@ fn compile(args: CompileArgs) -> Result<StructuredOutcome, CliError> {
             ));
         }
     };
-    let options = compile_options(&args.output, schema.as_deref())?;
+    let options = compile_options(sources.asset_id(&args.output), schema.as_deref())?;
     let mut report = match schema.as_deref() {
         Some(schema) => compile_inputs_to_messagepack_with_schema(inputs, options, schema)?,
         None => compile_inputs_to_messagepack(inputs, options)?,

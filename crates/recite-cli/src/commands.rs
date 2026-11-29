@@ -132,7 +132,7 @@ fn compile_command(
     let choice = sources.effective_schema(args.schema.as_deref());
     warn_schema_choice(stderr, messages, &choice)?;
     let schema = load_optional_schema(choice.path.as_deref(), stderr, messages)?;
-    let options = compile_options(&args.output, schema.as_ref())?;
+    let options = compile_options(sources.asset_id(&args.output), schema.as_ref())?;
     let inputs = sources.named_inputs();
     let mut report = if let Some(schema) = &schema {
         compile_inputs_to_messagepack_with_schema(inputs, options, schema)?

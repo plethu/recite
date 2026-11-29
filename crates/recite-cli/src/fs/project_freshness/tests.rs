@@ -73,7 +73,7 @@ fn shared_assets_keep_source_freshness_and_scene_specific_checks() {
     let path = root.path().join("z.recitec");
     let compiled = compile_inputs(
         [CompileInput::new("dialogue.recite", source)],
-        crate::fs::compile_options(&path, None).expect("options"),
+        crate::fs::compile_options(path.display().to_string(), None).expect("options"),
     )
     .expect("compile")
     .asset
