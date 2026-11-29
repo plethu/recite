@@ -183,6 +183,10 @@ impl Document {
         Ok(id)
     }
 
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "fresh authored IDs are drawn at random by contract (spec §5.4.2)"
+    )]
     pub(crate) fn freeze_inserted_passage(
         &self,
         next: String,

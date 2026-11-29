@@ -6,15 +6,40 @@ allow-expect-in-tests = true
 # cohesive exhaustive mappings can be long without hiding policy or mutable state.
 cognitive-complexity-threshold = 20
 excessive-nesting-threshold = 6
+# Domain code is deterministic: no wall clock, OS entropy or per-process hash
+# keys. An IO edge that needs one wraps it in a small item carrying
+# `#[allow(clippy::disallowed_*, reason = "...")]`. Seeded RNGs stay allowed.
+# `allow-invalid` marks APIs that some workspace (root or Writer) does not
+# compile, because no dependency enables their crate or feature there. They
+# cannot be called there, and the rule applies wherever they become reachable.
 disallowed-types = [
     { path = "std::collections::HashMap", reason = "iteration order is nondeterministic; use BTreeMap" },
     { path = "std::collections::HashSet", reason = "iteration order is nondeterministic; use BTreeSet" },
+    { path = "std::hash::RandomState", reason = "keys are random per process; use a fixed-key or content-derived hash" },
+    { path = "rand::rngs::ThreadRng", reason = "OS-seeded RNG; use a seeded RNG" },
+    { path = "rand_core::OsRng", reason = "OS entropy; use a seeded RNG", allow-invalid = true },
+    { path = "getrandom::SysRng", reason = "OS entropy; use a seeded RNG", allow-invalid = true },
 ]
 disallowed-methods = [
     { path = "std::time::SystemTime::now", reason = "no wall-clock in deterministic crates" },
     { path = "std::time::Instant::now", reason = "no wall-clock in deterministic crates" },
+    { path = "rand::rng", reason = "OS-seeded RNG; use a seeded RNG" },
+    { path = "rand::thread_rng", reason = "OS-seeded RNG; use a seeded RNG", allow-invalid = true },
+    { path = "rand::make_rng", reason = "OS-seeded RNG; use a seeded RNG" },
+    { path = "rand::random", reason = "OS-seeded RNG; use a seeded RNG" },
+    { path = "rand::random_iter", reason = "OS-seeded RNG; use a seeded RNG" },
+    { path = "rand::random_range", reason = "OS-seeded RNG; use a seeded RNG" },
+    { path = "rand::random_bool", reason = "OS-seeded RNG; use a seeded RNG" },
+    { path = "rand::random_ratio", reason = "OS-seeded RNG; use a seeded RNG" },
+    { path = "rand::fill", reason = "OS-seeded RNG; use a seeded RNG" },
+    { path = "rand_core::SeedableRng::from_os_rng", reason = "OS entropy; seed explicitly", allow-invalid = true },
+    { path = "rand_core::SeedableRng::try_from_os_rng", reason = "OS entropy; seed explicitly", allow-invalid = true },
+    { path = "getrandom::fill", reason = "OS entropy; seed explicitly" },
+    { path = "getrandom::u32", reason = "OS entropy; seed explicitly" },
+    { path = "getrandom::u64", reason = "OS entropy; seed explicitly" },
+    { path = "uuid::Uuid::new_v4", reason = "random UUID; derive the ID from content or inject it", allow-invalid = true },
+    { path = "uuid::Uuid::now_v1", reason = "clock-based UUID; derive the ID from content or inject it", allow-invalid = true },
+    { path = "uuid::Uuid::now_v6", reason = "clock-based UUID; derive the ID from content or inject it", allow-invalid = true },
+    { path = "uuid::Uuid::now_v7", reason = "clock-based UUID; derive the ID from content or inject it", allow-invalid = true },
+    { path = "recite_core::StableIdGenerator::from_system", reason = "draws OS entropy; domain code takes an injected StableIdGenerator" },
 ]
-# There is no unseeded or non-deterministic production RNG call site today.
-# The fixture generator intentionally uses a seeded ChaCha8Rng. Add a concrete
-# disallowed-method rule only alongside a deterministic fixture that exercises
-# it; an inactive rule would claim a guarantee the gate does not enforce.

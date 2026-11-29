@@ -71,6 +71,39 @@ fn same_named_inputs_get_distinct_ids_and_explicit_source_ids_survive_relocation
 }
 
 #[test]
+fn fresh_processes_import_and_compile_the_same_story_identically() {
+    // Each run is a new process with new std hasher keys and OS entropy, so
+    // per-process randomness in generated IDs, ordering or output shows here.
+    let temp = TempDir::new().expect("tempdir");
+    let input = fixture(
+        temp.path(),
+        ":: Start\nHello.\n[[North]]\n[[South]]\n:: North\nCold.\n:: South\nWarm.\n",
+    );
+    let runs = ["first", "second"].map(|name| {
+        let import = run(recite().arg("import").arg(&input).args([
+            "--from",
+            "twee",
+            "--source-id",
+            "story/input.twee",
+        ]));
+        import.assert_success();
+        let report: serde_json::Value = serde_json::from_slice(&import.stdout).expect("report");
+        let source = report["source"].as_str().expect("source");
+        assert!(source.contains(" @"), "{source}");
+        // The asset ID is the output path as given, so keep it relative.
+        let directory = temp.path().join(name);
+        write_recite(&directory, "story.recite", source);
+        recite()
+            .current_dir(&directory)
+            .args(["compile", "--output", "story.recitec", "story.recite"])
+            .assert_success();
+        let compiled = fs::read(directory.join("story.recitec")).expect("compiled asset");
+        (import.stdout, compiled)
+    });
+    assert_eq!(runs[0], runs[1]);
+}
+
+#[test]
 fn explicit_target_source_resolves_a_block_in_another_import() {
     let temp = TempDir::new().expect("tempdir");
     let north = write_file(

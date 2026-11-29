@@ -9,7 +9,7 @@ use std::io::Write;
 use recite_compiler::authoring::{
     AuthoringEditError, AuthoringKernel, AuthoringRequest, SavedDocument,
 };
-use recite_core::{DocumentKey, StableIdGenerator};
+use recite_core::DocumentKey;
 
 use crate::args::AssignIdsArgs;
 use crate::diagnostics::{Subject, report_diagnostics, report_success};
@@ -43,7 +43,7 @@ pub(super) fn run(
         .apply(AuthoringRequest::new(generation, documents, []))
         .map_err(|_| CliError::Diagnostics)?;
     let snapshot = kernel.snapshot();
-    let plan = match snapshot.plan_insert_missing_ids(&mut StableIdGenerator::from_system()) {
+    let plan = match snapshot.plan_insert_missing_ids(&mut super::fresh_ids()) {
         Ok(plan) => plan,
         Err(AuthoringEditError::NoEdits) => {
             writeln!(stderr, "{}", messages.text(MsgId::CliIdsNoneMissing))?;

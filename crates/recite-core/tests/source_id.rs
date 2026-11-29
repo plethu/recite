@@ -64,6 +64,10 @@ fn generated_ids_follow_the_authored_grammar_without_ambiguous_letters() {
 }
 
 #[test]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "checks the authoring-edge entropy source"
+)]
 fn seeded_generation_is_reproducible_and_system_generation_varies() {
     let mut first = StableIdGenerator::seeded(42);
     let mut second = StableIdGenerator::seeded(42);

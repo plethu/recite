@@ -37,7 +37,7 @@ async fn serve(proxy: MessageProxy<Output>, mut jobs: UnboundedReceiver<Job>) {
                     Job::Create { path, name } => {
                         let proxy = proxy.clone();
                         tokio::task::spawn_blocking(move || {
-                            let result = recite_config::create_starter_project(&path, &name).map(|_| path).map_err(|error| error.to_string());
+                            let result = create_starter_project(&path, &name).map(|_| path).map_err(|error| error.to_string());
                             let _ = proxy.message(Output::Created(result));
                         });
                     }
@@ -50,6 +50,22 @@ async fn serve(proxy: MessageProxy<Output>, mut jobs: UnboundedReceiver<Job>) {
             }
         }
     }
+}
+
+/// "New project…" gives the starter's first line a freshly drawn ID.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "fresh authored IDs are drawn at random by contract (spec §5.4.2)"
+)]
+fn create_starter_project(
+    folder: &std::path::Path,
+    name: &str,
+) -> Result<std::path::PathBuf, recite_config::StarterProjectError> {
+    recite_config::create_starter_project(
+        folder,
+        name,
+        &mut recite_core::StableIdGenerator::from_system(),
+    )
 }
 
 async fn open_after(

@@ -71,8 +71,12 @@ fn sample() -> tempfile::TempDir {
 /// The project a new writer gets from the welcome screen's create action.
 fn starter() -> tempfile::TempDir {
     let directory = tempfile::tempdir().expect("starter project folder");
-    recite_config::create_starter_project(&directory.path().join("harbour"), "Harbour")
-        .expect("starter project");
+    recite_config::create_starter_project(
+        &directory.path().join("harbour"),
+        "Harbour",
+        &mut recite_core::StableIdGenerator::seeded(1),
+    )
+    .expect("starter project");
     directory
 }
 
