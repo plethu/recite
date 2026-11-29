@@ -60,7 +60,5 @@ Packages/com.recite.dialogue/Tests~/Headless/obj/
 .agents/private/
 .agents/tmp/
 
-# Reusable task results; execution state is never source.
-/.turbo/
 /.jj/
 

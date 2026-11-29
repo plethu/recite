@@ -39,7 +39,6 @@ modules:
           - node_modules
           - docs-site/node_modules
           - .venv
-          - .turbo
       - cargo-sources.json
     build-commands:
       - cargo --offline --frozen build --manifest-path apps/writer/Cargo.toml -p recite-writer --release -j 4

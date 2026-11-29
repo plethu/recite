@@ -116,12 +116,13 @@ coverage from committed, staged, unstaged and untracked source using the CI sele
 build output and does not execute checks. Use `just check` at a complete integration checkpoint.
 Repeat a check when its inputs change or a failure still needs investigation.
 
-Formatting, language linting, spelling, workflow syntax and CI harness tests use the pinned native
-Turborepo runner through their existing Just commands. Git-aware input hashes include dirty and
-untracked source, repository configuration, resolved tool versions and the supported execution
-environment. The runner shares disposable results between linked Git worktrees. `turbo.json` owns
-cache policy; `package.json` scripts and the referenced Just recipes own commands. Mise provisions
-tools. Successful tasks remain reusable when a later task fails.
+Formatting, language linting, spelling, workflow syntax and CI harness tests use Mise's native
+artifact cache through their existing Just commands. The scoped `.config/mise/config.checks.toml`
+owns caching, the shared conservative source group, bounded environment and native task commands;
+referenced Just recipes still own the language-specific checks. Dirty and untracked source,
+repository configuration, resolved tool versions, supported environment and tracked file membership
+invalidate results. Successful tasks remain reusable when a later task fails, across linked Git
+worktrees and independent checkouts. Mise follows directory symlinks when collecting sources.
 
 `bun run js:unused` runs Knip with native configuration in `package.json`. Entry patterns name
 external hosts and build entrypoints; other source files remain reachable through imports. The VS
@@ -138,13 +139,21 @@ Mise prefers upstream prebuilt Cargo tools and falls back to source builds when 
 is available. CI installs only each lane's declared tools; nested setup commands must also name
 their tools so they do not provision the complete development environment.
 
-Cached tasks use a bounded environment and repository-owned settings. Bun does not implicitly load
-ignored dotenv files; explicit `bun --env-file PATH` remains available for other workflows. For a
-fresh quality run, use `mise -E quality exec -- python scripts/ci/run-checks.py quality --force`.
-The cache keeps up to 512 MB for seven days. Git policy, advisories, Rust tests, coverage,
-mutations, native acceptance and performance measurements still execute fresh. CI restores its own
-scoped result cache; local results do not establish protected merge checks. Cache uploads after
-cancellation are best effort. No hosted cache account is required.
+The experimental cache requires Mise 2026.11.12 or newer; CI pins the tested release. Cached
+commands select the installed pinned tools ahead of ambient PATH additions. Run `just setup` before
+the quality lane; cached tasks do not provision unrelated tools. Bun does not implicitly load
+ignored dotenv files. For a fresh run, use `MISE_TASK_CACHE=off just fmt-check` or
+`MISE_TASK_CACHE=off mise -E checks,quality run --jobs 1 check:quality`; `off` disables both reads
+and writes. Use this mode for unpinned tool experiments; it keeps the bounded environment. Run the
+underlying commands directly when experimenting with additional environment variables. Normal Mise
+version overrides are part of the native key.
+
+Mise keeps task artifacts in its shared user cache, bounded to 512 MB and seven days. CI restores
+and saves only task artifacts in its own scoped GitHub Actions cache; it does not upload Mise state
+or local developer results. Git policy, advisories, Rust tests, coverage, mutations, native
+acceptance and performance measurements still execute fresh. Local results do not establish
+protected merge checks. Cache uploads after cancellation are best effort. No hosted cache account is
+required.
 
 ## Formatting and validation
 

@@ -19,6 +19,7 @@ from ci_scope_config import (
 )
 
 MISE_PROFILES = {
+    "checks": JUST,
     "quality": JUST,
     "maintainability": JUST,
     "godot": frozenset({"hosts", "maintainability"}),
@@ -38,7 +39,6 @@ JUST_MODULES = {
     "release.just": frozenset({"rust", "release-plan", "cli-packages", "maintainability", "docs"}),
 }
 LOCAL_TOOL_STATE = {
-    "/.turbo/",
     "/.jj/",
     ".mise.local.toml",
     "mise.local.toml",

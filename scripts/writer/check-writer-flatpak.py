@@ -60,7 +60,6 @@ def check_builder_manifest() -> None:
             "node_modules",
             "docs-site/node_modules",
             ".venv",
-            ".turbo",
         }
         <= set(checkout["skip"]),
         "source checkout must exclude build output and development caches",
