@@ -292,6 +292,13 @@ check`. The unconditional `required-check` rollup rejects missing, failed, cance
 skipped results. Trusted policy executes base-owned code with read-only permissions, separately from
 ordinary untrusted CI.
 
+Open work in progress as a draft PR. Drafts run the fast correctness set: policy, formatting,
+linting and the affected contract lanes. Marking a PR ready runs the full set without another push,
+adding mutations, Writer coverage and timing, Windows and macOS LSP sessions, and the benchmark and
+workflow regression comparisons. Non-draft PRs and pushes to `main` always run the full set. A draft
+run's `required-check` covers only the fast set, so merge after the ready run's `required-check`
+passes.
+
 Workflow definitions own lanes, schedules and manual complete/package runs. Run package previews
 before release or after platform-dependent changes. Installed package and native accessibility
 acceptance require their own evidence.

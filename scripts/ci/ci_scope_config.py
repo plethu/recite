@@ -47,6 +47,8 @@ RUST = frozenset(
     }
 )
 JS = frozenset({"docs", "site", "editor", "lsp-sessions"})
+# Regression comparisons run in the full set; draft PRs run the fast correctness set without them.
+COMPARISONS = frozenset({"benchmark-smoke", "workflow-performance"})
 RUST_BUILD = RUST | {"lsp-sessions", "docs", "site", "workflow-performance"}
 JUST = frozenset({"maintainability"})
 JUST_QUALITY = LANES - DISTRIBUTION - {"windows-publisher"}

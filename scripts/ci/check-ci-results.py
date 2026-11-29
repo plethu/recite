@@ -19,8 +19,10 @@ def failures(needs):
     scope = jobs.get("changes", {}).get("outputs", {})
     if not isinstance(scope, dict):
         scope = {}
-    if set(scope) != LANES:
+    if set(scope) != LANES | {"depth"}:
         errors.append("scope outputs are missing or unexpected")
+    if scope.get("depth") not in ("fast", "full"):
+        errors.append(f"invalid depth {scope.get('depth')!r}")
     if set(needs) != LANES | {"changes", "git-policy"}:
         errors.append("required jobs are missing or unexpected")
     for lane in sorted(LANES):
