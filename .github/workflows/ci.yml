@@ -382,10 +382,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # Valgrind comes from the CI image. Inside a container, github.workspace and runner.temp name
-    # host paths, so the first step records the container's own paths.
+    # host paths, so the first step records the container's own paths. The benchmark runner disables
+    # ASLR (setarch -R) for deterministic counts, which Docker's default seccomp profile blocks; the
+    # job ran unfiltered on the runner VM before it moved into the container.
     container:
       image: ghcr.io/plethu/recite-ci:latest@sha256:786d14799a716afbbdf7fb388773d5e70adecd7b7422c07d2261cfa5b64352ae
-      options: --user 1001 --shm-size=2g
+      options: --user 1001 --shm-size=2g --security-opt seccomp=unconfined
     env:
       MISE_EXEC_AUTO_INSTALL: "false"
     steps:
