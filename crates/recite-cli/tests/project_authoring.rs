@@ -168,7 +168,7 @@ fn directory_inputs_skip_manifest_excluded_sources_but_not_named_ones() {
     let temp = TempDir::new().expect("tempdir");
     write_project_manifest(
         temp.path(),
-        "[discovery]\nsource_roots = [\"dialogue\"]\nexcludes = [\"dialogue/drafts/**\"]\n",
+        "[discovery]\nsource_roots = [\"dialogue\"]\nexcludes = [\"dialogue/drafts\"]\n",
     );
     write_recite(
         temp.path(),
@@ -189,6 +189,22 @@ fn directory_inputs_skip_manifest_excluded_sources_but_not_named_ones() {
     let output = run(recite().arg("validate").arg(&draft));
     assert_diagnostic_failure(&output);
     output.assert_stderr_contains("RECITE_ID001");
+
+    // A link inside an excluded directory is skipped even when its target is kept.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::symlink;
+        symlink(
+            temp.path().join("dialogue/included.recite"),
+            temp.path().join("dialogue/drafts/linked.recite"),
+        )
+        .expect("source symlink");
+        recite()
+            .arg("validate")
+            .arg(temp.path().join("dialogue"))
+            .assert_success()
+            .assert_stderr("ok  1 file, no diagnostics\n");
+    }
 
     // Source roots scope discovery, not a directory the author names.
     write_recite(

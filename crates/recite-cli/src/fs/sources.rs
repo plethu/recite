@@ -254,8 +254,9 @@ fn canonical_paths(files: &[PathBuf]) -> Result<Vec<PathBuf>, CliError> {
 }
 
 /// Inside a project a walked directory skips what discovery excludes (built-in names and the
-/// manifest's `excludes`). Source roots do not narrow it, because the author named the directory,
-/// and kept files are read normally so their errors still surface. A named file is always read.
+/// manifest's `excludes`), judged where the file sits as well as where a symlink points. Source
+/// roots do not narrow it, because the author named the directory, and kept files are read
+/// normally so their errors still surface. A named file is always read.
 fn project_inputs(
     paths: &[PathBuf],
     files: Vec<PathBuf>,
@@ -268,7 +269,16 @@ fn project_inputs(
         .into_iter()
         .zip(canonical)
         .filter(|(file, canonical)| {
-            paths.contains(file) || !manifest.is_excluded(&project_key(root, canonical))
+            let location = file
+                .parent()
+                .and_then(|parent| fs::canonicalize(parent).ok())
+                .zip(file.file_name())
+                .map(|(parent, name)| parent.join(name));
+            paths.contains(file)
+                || ![location.as_deref(), Some(canonical.as_path())]
+                    .into_iter()
+                    .flatten()
+                    .any(|path| manifest.is_excluded(&project_key(root, path)))
         })
         .unzip()
 }

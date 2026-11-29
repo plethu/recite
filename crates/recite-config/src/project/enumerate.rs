@@ -162,7 +162,14 @@ pub fn is_excluded_source_name(name: &str) -> bool {
         )
 }
 
+/// Whether a project-relative key, or any directory above it, is excluded. Discovery checks each
+/// directory before descending; per-file callers need the ancestors so a bare directory pattern
+/// such as `drafts` covers the files beneath it.
 pub(super) fn is_excluded_relative(relative: &str, excludes: &[GlobPattern]) -> bool {
     relative.split('/').any(is_excluded_source_name)
-        || excludes.iter().any(|glob| glob.matches(relative))
+        || relative
+            .match_indices('/')
+            .map(|(end, _)| &relative[..end])
+            .chain([relative])
+            .any(|key| excludes.iter().any(|glob| glob.matches(key)))
 }
