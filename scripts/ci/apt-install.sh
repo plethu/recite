@@ -1,17 +1,23 @@
 #!/usr/bin/env bash
-# Install named CI package sets on Ubuntu runners. The sets live here so every workflow shares one
-# list. Canonical's archive and security hosts fail for hours at a time, so a failed attempt moves
-# every Ubuntu source to the next mirror instead of failing the job.
+# Install named CI package sets on Ubuntu runners and in the CI image (scripts/ci/Dockerfile). The
+# sets live here so workflows and the image share one list. Canonical's archive and security hosts
+# fail for hours at a time, so a failed attempt moves every Ubuntu source to the next mirror instead
+# of failing the job.
 set -euo pipefail
 
 usage() {
   echo "usage: $0 [--no-install-recommends] SET..." >&2
-  echo "sets: writer-native writer-build lsp-display flatpak-build package-validation profiling" >&2
+  echo "sets: base writer-native writer-build lsp-display flatpak-build package-validation" \
+    "profiling" >&2
   exit 2
 }
 
 packages() {
   case "$1" in
+    # What hosted runners provide and container jobs need: checkout, compilers, cache archives.
+    base)
+      echo build-essential ca-certificates curl git gnupg sudo unzip xz-utils zstd python3 tzdata
+      ;;
     # Writer contracts, coverage and timing: build headers plus the Wayland and AT-SPI test host.
     writer-native)
       echo libssl-dev pkg-config gettext cmake libgtk-3-dev libclang-dev libxkbcommon-x11-0 \
@@ -58,9 +64,19 @@ mirrors=(
   https://mirrors.edge.kernel.org/ubuntu/
 )
 
+# Image builds run as root without sudo; hosted runners use passwordless sudo.
+as_root() {
+  if [[ $EUID -eq 0 ]]; then
+    "$@"
+  else
+    sudo "$@"
+  fi
+}
+
 attempt() {
-  sudo apt-get "${apt_options[@]}" update \
-    && sudo apt-get "${apt_options[@]}" install -y "${install_options[@]}" "${selected[@]}"
+  as_root apt-get "${apt_options[@]}" update \
+    && as_root env DEBIAN_FRONTEND=noninteractive \
+      apt-get "${apt_options[@]}" install -y "${install_options[@]}" "${selected[@]}"
 }
 
 use_mirror() {
@@ -69,7 +85,7 @@ use_mirror() {
   for file in "${sources[@]}"; do
     [[ -f "$file" ]] && existing+=("$file")
   done
-  sudo sed -i -E \
+  as_root sed -i -E \
     "s#https?://([a-z0-9.-]+\.)?(archive|security)\.ubuntu\.com/ubuntu/?#$1#g" \
     "${existing[@]}"
 }
