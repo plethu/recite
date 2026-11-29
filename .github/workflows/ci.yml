@@ -381,10 +381,18 @@ jobs:
     name: Workflow instruction and heap regression
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # Valgrind comes from the CI image. Inside a container, github.workspace and runner.temp name
+    # host paths, so the first step records the container's own paths.
+    container:
+      image: ghcr.io/plethu/recite-ci:latest@sha256:PENDING
+      options: --user 1001 --shm-size=2g
     env:
       MISE_EXEC_AUTO_INSTALL: "false"
-      RECITE_PERF_BUILD_DIR: ${{ github.workspace }}/target/workflow-performance-build
     steps:
+      - name: Record container paths
+        run: |
+          echo "RECITE_PERF_BUILD_DIR=$GITHUB_WORKSPACE/target/workflow-performance-build" >> "$GITHUB_ENV"
+          echo "RECITE_PERF_EVIDENCE=$RUNNER_TEMP/recite-workflow-performance" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -394,8 +402,6 @@ jobs:
         with:
           install_args: rust just aqua:jqlang/jq cargo:cargo-nextest
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-      - name: Install external profiling tools
-        run: scripts/ci/apt-install.sh profiling
       - run: just perf regression-setup
       - name: Compare bounded workflows
         env:
@@ -409,7 +415,7 @@ jobs:
           fi
           scope=pr
           [[ "$FULL" != true ]] || scope=full
-          just perf regression "$base" "$scope" "$RUNNER_TEMP/recite-workflow-performance"
+          just perf regression "$base" "$scope" "$RECITE_PERF_EVIDENCE"
       - name: Check comparison coverage and failure handling
         run: |
           CARGO_TARGET_DIR="$RECITE_PERF_BUILD_DIR/candidate-target" \
@@ -420,13 +426,13 @@ jobs:
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || inputs.ref != ''
         run: |
           CARGO_TARGET_DIR="$RECITE_PERF_BUILD_DIR/candidate-target" \
-            just stress bounded 2>&1 | tee "$RUNNER_TEMP/recite-workflow-performance/evidence/stress.log"
+            just stress bounded 2>&1 | tee "$RECITE_PERF_EVIDENCE/evidence/stress.log"
       - name: Retain profiles, baselines, counters and source identities
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: workflow-performance
-          path: ${{ runner.temp }}/recite-workflow-performance/evidence/
+          path: ${{ env.RECITE_PERF_EVIDENCE }}/evidence/
           if-no-files-found: warn
           retention-days: 30
 
@@ -467,15 +473,17 @@ jobs:
       - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
         with:
           install_args: python just
+      - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24
       - name: Validate native and Flatpak package contracts
         run: |
-          # Only the manifest, desktop-file and AppStream tools are used; recommended packages pull in
-          # about a hundred desktop and media libraries that a slow mirror can stall past the timeout.
-          scripts/ci/apt-install.sh --no-install-recommends package-validation
-          just writer packaging --builder
-          desktop-file-validate apps/writer/packaging/flatpak/io.github.plethu.recite.desktop
-          appstreamcli validate --no-net apps/writer/packaging/flatpak/io.github.plethu.recite.metainfo.xml
-      - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24
+          # The manifest, desktop-file and AppStream validators come from the flake's pinned nixpkgs,
+          # not the Ubuntu archive.
+          nix shell --inputs-from . nixpkgs#flatpak-builder nixpkgs#desktop-file-utils \
+            nixpkgs#appstream --command sh -ec '
+              just writer packaging --builder
+              desktop-file-validate apps/writer/packaging/flatpak/io.github.plethu.recite.desktop
+              appstreamcli validate --no-net \
+                apps/writer/packaging/flatpak/io.github.plethu.recite.metainfo.xml'
       - name: Evaluate every supported Nix build plan
         run: nix flake check --no-build --all-systems --no-write-lock-file --option allow-import-from-derivation false
 

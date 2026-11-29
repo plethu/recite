@@ -9,8 +9,7 @@ ENV LANG=C.UTF-8 \
     RUSTUP_INIT_SKIP_PATH_CHECK=yes
 
 COPY apt-install.sh /usr/local/bin/recite-apt-install
-RUN recite-apt-install base writer-native lsp-display profiling \
-    && recite-apt-install --no-install-recommends package-validation \
+RUN recite-apt-install base writer-native writer-build lsp-display profiling \
     && rm -rf /var/lib/apt/lists/*
 
 # Container jobs run as the hosted runner's uid, so permission checks and user lookups behave as they

@@ -38,6 +38,11 @@ jobs:
     name: Flatpak ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
+    # Flathub's multi-arch build image provides flatpak-builder and the GNOME 50 runtime, so the job
+    # does not install from the Ubuntu archive. Flatpak's sandbox needs a privileged container.
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-50@sha256:78d76be2bc92dec9f793c5183e3a0fe0b6b04c2827d8ed2c5425d9643b5eab98
+      options: --privileged
     strategy:
       fail-fast: false
       matrix:
@@ -52,12 +57,10 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      - name: Install Flatpak build tools
-        run: scripts/ci/apt-install.sh flatpak-build
-      - name: Install SDK in disposable runner
+      - name: Install SDK in disposable container
         run: |
-          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user --noninteractive flathub org.gnome.Platform//50 org.gnome.Sdk//50 org.freedesktop.Sdk.Extension.rust-stable//25.08
+          flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --system --noninteractive --or-update flathub org.gnome.Platform//50 org.gnome.Sdk//50 org.freedesktop.Sdk.Extension.rust-stable//25.08
       - name: Validate desktop metadata
         run: |
           desktop-file-validate apps/writer/packaging/flatpak/io.github.plethu.recite.desktop
@@ -142,6 +145,11 @@ jobs:
     name: ${{ matrix.platform }} ${{ matrix.arch }} preview
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
+    # The Linux build packages come from the CI image (same Ubuntu release as the runner, so the
+    # package ABI is unchanged); macOS and Windows run on their hosts.
+    container:
+      image: ${{ matrix.platform == 'linux' && 'ghcr.io/plethu/recite-ci:latest@sha256:PENDING' || '' }}
+      options: --user 1001 --shm-size=2g
     strategy:
       fail-fast: false
       matrix:
@@ -174,10 +182,6 @@ jobs:
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           workspaces: apps/writer
-
-      - name: Install Linux native build dependencies
-        if: matrix.platform == 'linux'
-        run: scripts/ci/apt-install.sh writer-build
 
       - name: Check package configuration
         shell: bash
