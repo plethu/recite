@@ -39,7 +39,6 @@ JUST_MODULES = {
     "release.just": frozenset({"rust", "release-plan", "cli-packages", "maintainability", "docs"}),
 }
 LOCAL_TOOL_STATE = {
-    "/.turbo/",
     "/.jj/",
     ".mise.local.toml",
     "mise.local.toml",

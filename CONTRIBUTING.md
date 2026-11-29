@@ -139,14 +139,14 @@ Mise prefers upstream prebuilt Cargo tools and falls back to source builds when 
 is available. CI installs only each lane's declared tools; nested setup commands must also name
 their tools so they do not provision the complete development environment.
 
-The experimental cache requires Mise 2026.11.12 or newer; CI pins the tested release. Cached commands
-select the installed pinned tools ahead of ambient PATH additions. Run `just setup` before the
-quality lane; cached tasks do not provision unrelated tools. Bun does not implicitly load ignored
-dotenv files. For a fresh run, use `MISE_TASK_CACHE=off just fmt-check` or `MISE_TASK_CACHE=off mise
--E checks,quality run --jobs 1 check:quality`; `off` disables both reads and writes. Use this mode
-for unpinned tool experiments; it keeps the bounded environment. Run the underlying commands
-directly when experimenting with additional environment variables. Normal Mise version overrides are
-part of the native key.
+The experimental cache requires Mise 2026.11.12 or newer; CI pins the tested release. Cached
+commands select the installed pinned tools ahead of ambient PATH additions. Run `just setup` before
+the quality lane; cached tasks do not provision unrelated tools. Bun does not implicitly load
+ignored dotenv files. For a fresh run, use `MISE_TASK_CACHE=off just fmt-check` or
+`MISE_TASK_CACHE=off mise -E checks,quality run --jobs 1 check:quality`; `off` disables both reads
+and writes. Use this mode for unpinned tool experiments; it keeps the bounded environment. Run the
+underlying commands directly when experimenting with additional environment variables. Normal Mise
+version overrides are part of the native key.
 
 Mise keeps task artifacts in its shared user cache, bounded to 512 MB and seven days. CI restores
 and saves only task artifacts in its own scoped GitHub Actions cache; it does not upload Mise state
