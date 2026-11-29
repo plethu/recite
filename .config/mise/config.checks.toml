@@ -30,7 +30,7 @@ checks = [
     "!editors/vscode/dist/**",
     "!Packages/**/{bin,obj}/**",
     "!tests/unity-project/**/{bin,obj}/**",
-    "!.{turbo,flatpak-builder,vscode-test,lsp-session-control}/**",
+    "!.{flatpak-builder,vscode-test,lsp-session-control}/**",
 ]
 
 [task_templates.cached-check]
@@ -50,6 +50,7 @@ pass_through_env = [
     "XDG_RUNTIME_DIR",
     "TMPDIR",
     "RUSTUP_HOME",
+    "RUSTUP_TOOLCHAIN",
     "CARGO_HOME",
     "DOTNET_ROOT",
 ]

@@ -34,6 +34,8 @@ class NativeCacheTests(unittest.TestCase):
                     for name in ["typos", "python", "aqua:BurntSushi/ripgrep"]
                 )
                 + f'\nbun = "{manager.split("@")[1]}"\n'
+                # Stands in for the toolchain the rust backend exports for rustup proxies.
+                + '\n[env]\nRUSTUP_TOOLCHAIN = "pinned-probe"\n'
             )
             profile = PROFILE.read_text().replace(
                 'run = "typos"', 'run = "python3 scripts/probe.py"'
@@ -65,6 +67,7 @@ class NativeCacheTests(unittest.TestCase):
             (root / "text.txt").write_text("hello world\n")
             (scripts / "probe.py").write_text(
                 "from pathlib import Path\nimport os, subprocess\n"
+                "assert os.environ.get('RUSTUP_TOOLCHAIN') == 'pinned-probe'\n"
                 "assert not any(k in os.environ for k in "
                 "['SHELLCHECK_OPTS','DPRINT_CONFIG_DISCOVERY','RIPGREP_CONFIG_PATH'])\n"
                 "assert 'wrong-tool' not in subprocess.check_output(['rg','--version'],text=True)\n"
@@ -96,6 +99,7 @@ class NativeCacheTests(unittest.TestCase):
                 "SHELLCHECK_OPTS": "--exclude=SC2154",
                 "DPRINT_CONFIG_DISCOVERY": "global",
                 "RIPGREP_CONFIG_PATH": "/absent/ambient-config",
+                "RUSTUP_TOOLCHAIN": "ambient",
             }
 
             def git(*args):
