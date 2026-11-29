@@ -332,6 +332,18 @@ fn relevant_events_include_manifest_sources_and_schema_but_ignore_outputs() {
     assert!(!state.is_relevant_path(&temp.path().join("compiled/.dialogue.recitec.42.tmp")));
     assert!(!state.is_relevant_path(&temp.path().join(".hidden/main.recite")));
     assert!(!state.is_relevant_path(&temp.path().join("target/main.recite")));
+    // The same built-in exclusions as project enumeration.
+    for excluded in [
+        "build",
+        "dist",
+        "out",
+        "generated",
+        "vendor",
+        "node_modules",
+    ] {
+        let path = temp.path().join(excluded).join("main.recite");
+        assert!(!state.is_relevant_path(&path), "{}", path.display());
+    }
 
     let access = Event {
         kind: EventKind::Access(AccessKind::Close(AccessMode::Read)),
