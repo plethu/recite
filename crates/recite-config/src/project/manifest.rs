@@ -4,7 +4,7 @@ use recite_core::project::ProjectManifestSource;
 
 use super::catalogs::{DiscoveredCatalog, enumerate_catalogs};
 use super::diagnostics::{DiscoveryDiagnostic, ProjectDiscoveryError};
-use super::enumerate::{Coverage, DiscoveredDocument, DiscoveredRoot};
+use super::enumerate::{Coverage, DiscoveredDocument, DiscoveredRoot, is_excluded_relative};
 use super::glob::GlobPattern;
 
 #[path = "manifest_discovery.rs"]
@@ -100,12 +100,7 @@ impl ProjectManifest {
         };
         let relative = relative.to_string_lossy().replace('\\', "/");
         !relative.is_empty()
-            && !relative.split('/').any(|name| name.starts_with('.'))
-            && !relative.split('/').any(is_builtin_excluded)
-            && !self
-                .exclude_patterns
-                .iter()
-                .any(|pattern| pattern.matches(&relative))
+            && !is_excluded_relative(&relative, &self.exclude_patterns)
             && self
                 .roots
                 .iter()
@@ -165,14 +160,6 @@ pub fn discover_project(
     path: impl AsRef<Path>,
 ) -> Result<ProjectDiscoveryReport, ProjectDiscoveryError> {
     discovery::discover_project(path)
-}
-
-fn is_builtin_excluded(name: &str) -> bool {
-    name.starts_with('.')
-        || matches!(
-            name,
-            "target" | "build" | "dist" | "out" | "generated" | "vendor" | "node_modules"
-        )
 }
 
 pub(super) use discovery::discover_source;
