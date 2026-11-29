@@ -10,6 +10,9 @@ use serde_json::{Value, json};
 use url::Url;
 
 const READ_TIMEOUT: Duration = Duration::from_secs(2);
+// The initialize response also covers process start, which coverage instrumentation and parallel
+// test binaries can slow well past the per-message limit.
+const STARTUP_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub(crate) struct StdioHarness {
     child: Child,
@@ -83,10 +86,11 @@ impl StdioHarness {
             pending: VecDeque::new(),
             initialize: Value::Null,
             next_id: 1,
-            read_timeout: READ_TIMEOUT,
+            read_timeout: STARTUP_TIMEOUT,
         };
         let initialize_id = harness.request("initialize", params);
         harness.initialize = harness.expect_response(initialize_id);
+        harness.read_timeout = READ_TIMEOUT;
         harness
     }
 
