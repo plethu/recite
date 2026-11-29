@@ -1,9 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use recite_compiler::compile::{CompileError, CompileInput, CompileOptions};
-use recite_core::compiled::{
-    CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId, validate_compiled_dialogue,
-};
+use recite_core::compiled::{SchemaFingerprint, validate_compiled_dialogue};
 use recite_core::{
     DiagnosticCode, SourcePosition, SourceSpan, SpeakerId, StatementHeader, schema::ProjectSchema,
 };
@@ -299,15 +297,13 @@ impl Builder {
                 "No supported dialogue blocks were found.",
             )?;
         }
-        let options = CompileOptions::new(
-            CompilerVersion::new(env!("CARGO_PKG_VERSION"))?,
-            CompiledAssetId::new("migration")?,
-            SourceMapId::new("migration.map")?,
+        let options = CompileOptions::for_asset(
+            "migration",
             schema.map_or(
                 SchemaFingerprint::NoSchema,
                 ProjectSchema::canonical_fingerprint,
             ),
-        );
+        )?;
         let mut validation_source = String::new();
         if !self.default_block {
             // Native projects require one default. Validate this file beside a
