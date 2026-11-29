@@ -214,6 +214,34 @@ fn a_bare_directory_exclude_covers_every_path_beneath_it() {
 }
 
 #[test]
+fn an_exclude_covering_a_root_or_catalogue_base_is_rejected() {
+    for (discovery, pattern) in [
+        (
+            "source_roots = [\"drafts/live\"]\nexcludes = [\"drafts\"]\n",
+            "drafts",
+        ),
+        (
+            "catalogs = [\"l10n/*.po\"]\nexcludes = [\"l10n\"]\n",
+            "l10n",
+        ),
+    ] {
+        let temp = TempDir::new().expect("tempdir");
+        write(
+            temp.path(),
+            "recite.project.toml",
+            &format!("format_version = 1\n\n[discovery]\n{discovery}"),
+        );
+        write(temp.path(), "drafts/live/kept.recite", ":: kept\n");
+        write(temp.path(), "l10n/fr.po", "");
+        let error = discover_project(temp.path()).expect_err("contradictory exclude");
+        assert!(
+            matches!(&error, ProjectDiscoveryError::InvalidExclude { pattern: found, .. } if found == pattern),
+            "{error:?}"
+        );
+    }
+}
+
+#[test]
 fn exclude_dot_segments_are_normalized_before_matching() {
     let temp = TempDir::new().expect("tempdir");
     write(

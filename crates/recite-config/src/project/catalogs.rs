@@ -81,14 +81,16 @@ pub(super) fn enumerate_catalogs(
 
 /// Leading pattern components without wildcards, as a relative directory.
 fn literal_prefix(pattern: &str) -> PathBuf {
-    let mut prefix = PathBuf::new();
-    for segment in pattern.split('/') {
-        if segment.contains(['*', '?']) {
-            break;
-        }
-        prefix.push(segment);
-    }
-    prefix
+    literal_base(pattern).split('/').collect()
+}
+
+/// The pattern's leading segments before the first wildcard, as a slash key.
+pub(super) fn literal_base(pattern: &str) -> String {
+    pattern
+        .split('/')
+        .take_while(|segment| !segment.contains(['*', '?']))
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 struct Walk<'a> {

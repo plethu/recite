@@ -19,6 +19,9 @@ enumeration:
   for hidden components, `target`, `build`, `dist`, `out`, `generated`, `vendor`, and
   `node_modules`;
 - absolute, parent, backslash, and negation patterns are invalid;
+- an exclude covers the matching path and everything beneath it; one that covers a source root or a
+  catalogue pattern's literal base directory is invalid, since that root or pattern would select
+  nothing;
 - canonical roots and source files must remain within the project, symlink directories are not
   traversed, and non-UTF-8 paths or source text are reported as incomplete coverage;
 - duplicate canonical roots are errors; overlapping roots are allowed with a warning, and the first

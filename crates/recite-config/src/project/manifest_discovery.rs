@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use super::super::catalogs::{enumerate_catalogs, parse_catalog_pattern};
+use super::super::catalogs::{enumerate_catalogs, literal_base, parse_catalog_pattern};
 use super::super::diagnostics::{DiscoveryDiagnostic, ProjectDiscoveryError};
-use super::super::enumerate::{Coverage, DiscoveredRoot, enumerate_root};
+use super::super::enumerate::{Coverage, DiscoveredRoot, covers, enumerate_root};
 use super::super::glob::{GlobPattern, normalize_relative, validate_relative_pattern};
 use super::search::find_manifest;
 use super::{PROJECT_MANIFEST_FORMAT_VERSION, ProjectDiscoveryReport, ProjectManifest};
@@ -151,6 +151,29 @@ pub(in crate::project) fn discover_source(
         let normalized = normalize_relative(pattern);
         let glob = parse_catalog_pattern(&normalized).map_err(invalid)?;
         catalog_patterns.push((normalized, glob));
+    }
+    // An exclude that covers a root or a catalogue base would silently empty it.
+    let starts = roots
+        .iter()
+        .map(|root| ("source root", root.relative().to_owned()))
+        .chain(
+            catalog_patterns
+                .iter()
+                .map(|(source, _)| ("catalogue pattern base", literal_base(source))),
+        )
+        .filter(|(_, start)| !start.is_empty() && start != ".");
+    for (kind, start) in starts {
+        if let Some((pattern, _)) = normalized_excludes
+            .iter()
+            .zip(&excludes)
+            .find(|(_, glob)| covers(glob, &start))
+        {
+            return Err(ProjectDiscoveryError::InvalidExclude {
+                path: manifest_path.clone(),
+                pattern: pattern.clone(),
+                reason: format!("covers the {kind} `{start}`, which would then select nothing"),
+            });
+        }
     }
 
     let mut diagnostics = Vec::new();

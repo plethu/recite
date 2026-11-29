@@ -167,9 +167,14 @@ pub fn is_excluded_source_name(name: &str) -> bool {
 /// such as `drafts` covers the files beneath it.
 pub(super) fn is_excluded_relative(relative: &str, excludes: &[GlobPattern]) -> bool {
     relative.split('/').any(is_excluded_source_name)
-        || relative
-            .match_indices('/')
-            .map(|(end, _)| &relative[..end])
-            .chain([relative])
-            .any(|key| excludes.iter().any(|glob| glob.matches(key)))
+        || excludes.iter().any(|glob| covers(glob, relative))
+}
+
+/// Whether `glob` matches `relative` or a directory above it.
+pub(super) fn covers(glob: &GlobPattern, relative: &str) -> bool {
+    relative
+        .match_indices('/')
+        .map(|(end, _)| &relative[..end])
+        .chain([relative])
+        .any(|key| glob.matches(key))
 }
