@@ -10,3 +10,9 @@ COPY apt-install.sh /usr/local/bin/recite-apt-install
 RUN recite-apt-install base writer-native lsp-display profiling \
     && recite-apt-install --no-install-recommends package-validation \
     && rm -rf /var/lib/apt/lists/*
+
+# Container jobs run as the hosted runner's uid, so permission checks and user lookups behave as they
+# do on a runner and for writers, not as root. Passwordless sudo matches the hosted runner.
+RUN useradd --create-home --uid 1001 --shell /bin/bash runner \
+    && echo 'runner ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/runner \
+    && chmod 0440 /etc/sudoers.d/runner
