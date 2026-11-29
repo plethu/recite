@@ -186,17 +186,8 @@ impl<'de> Deserialize<'de> for DiagnosticPresentation {
 pub(crate) fn is_valid_argument_name(value: &str) -> bool {
     let bytes = value.as_bytes();
     !bytes.is_empty()
-        && is_lowercase_letter(bytes[0])
+        && bytes[0].is_ascii_lowercase()
         && bytes
             .iter()
-            .copied()
-            .all(|byte| is_lowercase_letter(byte) || is_digit(byte) || byte == b'_')
-}
-
-const fn is_lowercase_letter(byte: u8) -> bool {
-    byte.is_ascii_lowercase()
-}
-
-const fn is_digit(byte: u8) -> bool {
-    byte.is_ascii_digit()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'_')
 }

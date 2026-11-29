@@ -66,7 +66,7 @@ impl DiagnosticPresentationId {
     #[must_use]
     pub const fn new_static(value: &'static str) -> Self {
         assert!(
-            is_valid_presentation_id_const(value),
+            is_valid_presentation_id(value),
             "diagnostic presentation ID has an invalid stable shape"
         );
         Self(Cow::Borrowed(value))
@@ -122,29 +122,9 @@ impl<'de> Deserialize<'de> for DiagnosticPresentationId {
     }
 }
 
-fn is_valid_presentation_id(value: &str) -> bool {
+const fn is_valid_presentation_id(value: &str) -> bool {
     let bytes = value.as_bytes();
     if bytes.is_empty() || !bytes[0].is_ascii_lowercase() {
-        return false;
-    }
-
-    let mut previous_separator = false;
-    for byte in bytes.iter().copied() {
-        let is_separator = byte == b'-';
-        if !(byte.is_ascii_lowercase() || byte.is_ascii_digit() || is_separator)
-            || (is_separator && previous_separator)
-        {
-            return false;
-        }
-        previous_separator = is_separator;
-    }
-
-    !previous_separator
-}
-
-const fn is_valid_presentation_id_const(value: &str) -> bool {
-    let bytes = value.as_bytes();
-    if bytes.is_empty() || !is_lowercase_letter(bytes[0]) {
         return false;
     }
 
@@ -153,7 +133,7 @@ const fn is_valid_presentation_id_const(value: &str) -> bool {
     while index < bytes.len() {
         let byte = bytes[index];
         let is_separator = byte == b'-';
-        if !(is_lowercase_letter(byte) || is_digit(byte) || is_separator)
+        if !(byte.is_ascii_lowercase() || byte.is_ascii_digit() || is_separator)
             || (is_separator && previous_separator)
         {
             return false;
@@ -163,12 +143,4 @@ const fn is_valid_presentation_id_const(value: &str) -> bool {
     }
 
     !previous_separator
-}
-
-const fn is_lowercase_letter(byte: u8) -> bool {
-    byte.is_ascii_lowercase()
-}
-
-const fn is_digit(byte: u8) -> bool {
-    byte.is_ascii_digit()
 }
