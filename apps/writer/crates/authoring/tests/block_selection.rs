@@ -12,11 +12,19 @@ fn ambiguous_beat_selection_and_structural_edits_preserve_source_revision_and_hi
         "the readable projection does not resolve duplicate names"
     );
     assert!(matches!(
-        document.add_line(revision, "same"),
+        document.add_line(
+            revision,
+            "same",
+            &mut recite_core::StableIdGenerator::seeded(1)
+        ),
         Err(EditError::SourceRequired(_))
     ));
     assert!(matches!(
-        document.add_choice(revision, "same"),
+        document.add_choice(
+            revision,
+            "same",
+            &mut recite_core::StableIdGenerator::seeded(1)
+        ),
         Err(EditError::SourceRequired(_))
     ));
     assert!(matches!(
@@ -66,7 +74,11 @@ fn recovery_can_restore_an_unprojectable_block_without_authorizing_a_structural_
     assert_eq!(reopened.view(), &View::Block("start".into()));
     assert!(reopened.inspect_block("start").is_err());
     assert!(reopened.show_script().is_err());
-    assert!(reopened.add_line().is_err());
+    assert!(
+        reopened
+            .add_line(&mut recite_core::StableIdGenerator::seeded(1))
+            .is_err()
+    );
     assert!(reopened.rename_beat("renamed").is_err());
     assert_eq!(reopened.document().source(), source);
 }

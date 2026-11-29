@@ -39,9 +39,9 @@ pub fn starter_slug(name: &str) -> String {
     }
 }
 
-/// The manifest and scene source for a new project named `name`.
+/// The manifest and scene source for a new project named `name`, drawing the line's ID from `ids`.
 #[must_use]
-pub fn starter_files(name: &str) -> [(String, String); 2] {
+pub fn starter_files(name: &str, ids: &mut StableIdGenerator) -> [(String, String); 2] {
     let slug = starter_slug(name);
     let scene = format!("{slug}.recite");
     [
@@ -55,24 +55,29 @@ pub fn starter_files(name: &str) -> [(String, String); 2] {
             scene,
             format!(
                 ":: start default\n{}\n  This is where the scene begins.\n",
-                StatementHeader::line().id(&StableIdGenerator::from_system().next_id())
+                StatementHeader::line().id(&ids.next_id())
             ),
         ),
     ]
 }
 
-/// Create `folder` if needed and write a starter project into it. Returns the scene path.
+/// Create `folder` if needed and write a starter project into it, drawing its line ID from `ids`.
+/// Returns the scene path.
 ///
 /// # Errors
 /// Refuses a folder that already holds a project manifest or the starter scene; reports I/O
 /// failures with the path that failed. Existing files are never overwritten.
-pub fn create_starter_project(folder: &Path, name: &str) -> Result<PathBuf, StarterProjectError> {
+pub fn create_starter_project(
+    folder: &Path,
+    name: &str,
+    ids: &mut StableIdGenerator,
+) -> Result<PathBuf, StarterProjectError> {
     if folder.join(PROJECT_MANIFEST_FILE).exists() {
         return Err(StarterProjectError::AlreadyAProject {
             folder: folder.to_owned(),
         });
     }
-    let files = starter_files(name);
+    let files = starter_files(name, ids);
     let scene = folder.join(&files[1].0);
     if scene.exists() {
         return Err(StarterProjectError::SceneExists { path: scene });

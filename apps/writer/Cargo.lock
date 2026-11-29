@@ -5927,6 +5927,7 @@ dependencies = [
 name = "recite-compiler"
 version = "0.1.0"
 dependencies = [
+ "hex",
  "language-tags",
  "recite-core",
  "recite-parser",
@@ -5959,6 +5960,7 @@ dependencies = [
  "atomic-write-file",
  "blake3",
  "compact_str",
+ "hex",
  "memchr",
  "rmp-serde",
  "serde",

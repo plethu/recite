@@ -43,12 +43,7 @@ pub(super) fn encode_marker_path(path: &Path) -> String {
 
 #[cfg(unix)]
 fn encode_bytes(prefix: &str, bytes: &[u8]) -> String {
-    use std::fmt::Write;
-    let mut encoded = String::from(prefix);
-    for byte in bytes {
-        let _ = write!(encoded, "{byte:02x}");
-    }
-    encoded
+    format!("{prefix}{}", hex::encode(bytes))
 }
 
 #[cfg(test)]

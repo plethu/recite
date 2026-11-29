@@ -6,7 +6,7 @@ use recite_core::{
 };
 use serde::{Serialize, Serializer, ser::SerializeStruct};
 
-use super::shared::{hex_lower, range_to_u32};
+use super::shared::range_to_u32;
 use crate::compile::CompileError;
 
 mod control;
@@ -101,7 +101,7 @@ impl Serialize for Inspection<'_, ContentFingerprint> {
         let fingerprint = self.0;
         let mut object = serializer.serialize_struct("ContentFingerprint", 2)?;
         object.serialize_field("algorithm", fingerprint.algorithm().as_str())?;
-        object.serialize_field("digest", &hex_lower(fingerprint.digest().as_bytes()))?;
+        object.serialize_field("digest", &hex::encode(fingerprint.digest().as_bytes()))?;
         object.end()
     }
 }

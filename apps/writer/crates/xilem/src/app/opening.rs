@@ -20,36 +20,96 @@ pub(super) fn worker() -> impl View<App, (), ViewCtx, Element = NoElement> {
 }
 async fn serve(proxy: MessageProxy<Output>, mut jobs: UnboundedReceiver<Job>) {
     let mut interval = tokio::time::interval(std::time::Duration::from_millis(30));
-    let mut previous_open: Option<JoinHandle<()>> = None;
-    #[cfg(target_os = "linux")]
-    let mut inbox: Option<ActivationInbox> = None;
+    let mut worker = Worker {
+        proxy,
+        previous_open: None,
+        #[cfg(target_os = "linux")]
+        inbox: None,
+    };
+    // Keep the arms to calls: rustfmt does not format inside `select!`.
     loop {
         tokio::select! {
-            job = jobs.recv() => {
-                let Some(job) = job else { break; };
-                match job {
-                    #[cfg(target_os = "linux")]
-                    Job::Listen(next) => inbox = Some(next),
-                    Job::Open(request) => {
-                        previous_open = Some(tokio::spawn(open_after(previous_open.take(), proxy.clone(), request)));
-                    }
-                    Job::Browse => { let selected = rfd::AsyncFileDialog::new().set_title("Choose project folder").pick_folder().await; let _ = proxy.message(Output::Chosen(selected.map(|file| file.path().to_owned()))); }
-                    Job::Create { path, name } => {
-                        let proxy = proxy.clone();
-                        tokio::task::spawn_blocking(move || {
-                            let result = recite_config::create_starter_project(&path, &name).map(|_| path).map_err(|error| error.to_string());
-                            let _ = proxy.message(Output::Created(result));
-                        });
-                    }
-                }
-            }
+            job = jobs.recv() => match job {
+                Some(job) => worker.run(job).await,
+                None => break,
+            },
             _ = interval.tick() => {
-                #[cfg(target_os = "linux")]
-                if let Some(request) = inbox.as_ref().and_then(ActivationInbox::try_next)
-                    && proxy.message(Output::Activation(Box::new(request))).is_err() { break; }
+                if !worker.forward_activation() {
+                    break;
+                }
             }
         }
     }
+}
+
+struct Worker {
+    proxy: MessageProxy<Output>,
+    previous_open: Option<JoinHandle<()>>,
+    #[cfg(target_os = "linux")]
+    inbox: Option<ActivationInbox>,
+}
+
+impl Worker {
+    async fn run(&mut self, job: Job) {
+        match job {
+            #[cfg(target_os = "linux")]
+            Job::Listen(next) => self.inbox = Some(next),
+            Job::Open(request) => {
+                let previous = self.previous_open.take();
+                self.previous_open = Some(tokio::spawn(open_after(
+                    previous,
+                    self.proxy.clone(),
+                    request,
+                )));
+            }
+            Job::Browse => {
+                let selected = rfd::AsyncFileDialog::new()
+                    .set_title("Choose project folder")
+                    .pick_folder()
+                    .await;
+                let _ = self
+                    .proxy
+                    .message(Output::Chosen(selected.map(|file| file.path().to_owned())));
+            }
+            Job::Create { path, name } => {
+                let proxy = self.proxy.clone();
+                tokio::task::spawn_blocking(move || {
+                    let result = create_starter_project(&path, &name)
+                        .map(|_| path)
+                        .map_err(|error| error.to_string());
+                    let _ = proxy.message(Output::Created(result));
+                });
+            }
+        }
+    }
+
+    /// Forwards a pending activation; false once the app has gone away.
+    fn forward_activation(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        if let Some(request) = self.inbox.as_ref().and_then(ActivationInbox::try_next) {
+            return self
+                .proxy
+                .message(Output::Activation(Box::new(request)))
+                .is_ok();
+        }
+        true
+    }
+}
+
+/// "New project…" gives the starter's first line a freshly drawn ID.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "fresh authored IDs are drawn at random by contract (spec §5.4.2)"
+)]
+fn create_starter_project(
+    folder: &std::path::Path,
+    name: &str,
+) -> Result<std::path::PathBuf, recite_config::StarterProjectError> {
+    recite_config::create_starter_project(
+        folder,
+        name,
+        &mut recite_core::StableIdGenerator::from_system(),
+    )
 }
 
 async fn open_after(

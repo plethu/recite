@@ -121,11 +121,7 @@ pub fn default_presentation_id_for_code(code: &DiagnosticCode) -> DiagnosticPres
         }
     }
 
-    let encoded = code
-        .as_str()
-        .bytes()
-        .map(|byte| format!("{byte:02x}"))
-        .collect::<String>();
+    let encoded = hex::encode(code.as_str());
     DiagnosticPresentationId::from_validated(format!("diagnostic-code-{encoded}"))
 }
 

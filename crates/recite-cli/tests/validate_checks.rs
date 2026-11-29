@@ -337,3 +337,33 @@ fn watch_with_bad_ui_locale_falls_back_to_default() {
     output.assert_stderr_contains("error:");
     output.assert_stderr_contains("does not exist");
 }
+
+#[test]
+fn validate_directory_skips_excluded_folders_like_project_discovery() {
+    let temp = TempDir::new().expect("tempdir");
+    write_recite(
+        temp.path(),
+        "story/valid.recite",
+        ":: start default\n> @ffee6p8\n  Hello.\n-> END\n",
+    );
+    let broken = ":: start default\n>\n  Missing id.\n";
+    for excluded in [".hidden", "build", "node_modules", "target"] {
+        write_recite(
+            temp.path(),
+            &format!("story/{excluded}/broken.recite"),
+            broken,
+        );
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::symlink;
+        symlink(temp.path().join("story"), temp.path().join("story/loop"))
+            .expect("directory symlink");
+    }
+
+    recite()
+        .arg("validate")
+        .arg(temp.path().join("story"))
+        .assert_success()
+        .assert_stderr("ok  1 file, no diagnostics\n");
+}

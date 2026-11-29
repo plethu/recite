@@ -162,3 +162,59 @@ fn check_fresh_does_not_emit_discovered_source_diagnostics() {
         .assert_success()
         .assert_stderr("ok  project, no diagnostics\n");
 }
+
+#[test]
+fn directory_inputs_skip_manifest_excluded_sources_but_not_named_ones() {
+    let temp = TempDir::new().expect("tempdir");
+    write_project_manifest(
+        temp.path(),
+        "[discovery]\nsource_roots = [\"dialogue\"]\nexcludes = [\"dialogue/drafts\"]\n",
+    );
+    write_recite(
+        temp.path(),
+        "dialogue/included.recite",
+        ":: start default\n> @ffee6p8\n  Included.\n",
+    );
+    let draft = write_recite(
+        temp.path(),
+        "dialogue/drafts/broken.recite",
+        ":: draft\n>\n  Missing id.\n",
+    );
+
+    recite()
+        .arg("validate")
+        .arg(temp.path().join("dialogue"))
+        .assert_success()
+        .assert_stderr("ok  1 file, no diagnostics\n");
+    let output = run(recite().arg("validate").arg(&draft));
+    assert_diagnostic_failure(&output);
+    output.assert_stderr_contains("RECITE_ID001");
+
+    // A link inside an excluded directory is skipped even when its target is kept.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::symlink;
+        symlink(
+            temp.path().join("dialogue/included.recite"),
+            temp.path().join("dialogue/drafts/linked.recite"),
+        )
+        .expect("source symlink");
+        recite()
+            .arg("validate")
+            .arg(temp.path().join("dialogue"))
+            .assert_success()
+            .assert_stderr("ok  1 file, no diagnostics\n");
+    }
+
+    // Source roots scope discovery, not a directory the author names.
+    write_recite(
+        temp.path(),
+        "tools/fixture.recite",
+        ":: fixture\n> @a7kq3m9\n  Fixture.\n",
+    );
+    recite()
+        .arg("validate")
+        .arg(temp.path().join("tools"))
+        .assert_success()
+        .assert_stderr("ok  1 file, no diagnostics\n");
+}

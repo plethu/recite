@@ -342,8 +342,9 @@ participants = ["hazel"]
 fn writer_starter_project_passes_validate_project() {
     let temp = TempDir::new().expect("tempdir");
     let folder = temp.path().join("night bus");
-    let scene =
-        recite_config::create_starter_project(&folder, "Night Bus").expect("starter project");
+    let mut ids = recite_core::StableIdGenerator::seeded(1);
+    let scene = recite_config::create_starter_project(&folder, "Night Bus", &mut ids)
+        .expect("starter project");
     assert_eq!(scene, folder.join("night_bus.recite"));
 
     recite()
@@ -357,7 +358,7 @@ fn writer_starter_project_passes_validate_project() {
         .assert_success()
         .assert_stderr("ok  1 file, no diagnostics\n");
 
-    let again = recite_config::create_starter_project(&folder, "Night Bus");
+    let again = recite_config::create_starter_project(&folder, "Night Bus", &mut ids);
     assert!(
         matches!(
             again,

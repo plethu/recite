@@ -1,7 +1,5 @@
 use lsp_types::Range;
-use recite_compiler::authoring::{
-    AuthoringEditError, AuthoringEditPlan, AuthoringQuery, SourceRange,
-};
+use recite_compiler::authoring::{AuthoringEditPlan, AuthoringQuery, SourceRange};
 use recite_core::StableIdGenerator;
 
 use super::CodeActionDocument;
@@ -32,15 +30,9 @@ fn plan_for_range(
         range.end,
     )?;
     let source_range = SourceRange::new(start, end);
-    match snapshot.plan_insert_missing_ids_in_range(
-        document.source.key,
-        source_range,
-        &mut StableIdGenerator::from_system(),
-    ) {
-        Ok(plan) => Some(plan),
-        Err(AuthoringEditError::NoEdits | AuthoringEditError::NoSymbol { .. }) => None,
-        Err(_) => None,
-    }
+    snapshot
+        .plan_insert_missing_ids_in_range(document.source.key, source_range, &mut fresh_ids())
+        .ok()
 }
 
 pub(super) fn fix_all(
@@ -49,10 +41,16 @@ pub(super) fn fix_all(
     documents: &[EditDocument<'_>],
 ) -> Option<lsp_types::WorkspaceEdit> {
     let plan = snapshot
-        .plan_insert_missing_ids_for_document(
-            document.source.key,
-            &mut StableIdGenerator::from_system(),
-        )
+        .plan_insert_missing_ids_for_document(document.source.key, &mut fresh_ids())
         .ok()?;
     project_plan(&plan, snapshot, documents)
+}
+
+/// The missing-ID actions write new author-visible IDs.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "fresh authored IDs are drawn at random by contract (spec §5.4.2)"
+)]
+fn fresh_ids() -> StableIdGenerator {
+    StableIdGenerator::from_system()
 }

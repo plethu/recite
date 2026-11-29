@@ -40,14 +40,12 @@ impl LoadedDialogue {
 
     /// A readable rendering of the validated canonical compiled-payload identity.
     pub fn content_identity(&self) -> AdapterResult<String> {
-        use std::fmt::Write;
-
         let fingerprint = self.content_fingerprint()?;
-        let mut identity = format!("{}:", fingerprint.algorithm().as_str());
-        for byte in fingerprint.digest().as_bytes() {
-            let _ = write!(&mut identity, "{byte:02x}");
-        }
-        Ok(identity)
+        Ok(format!(
+            "{}:{}",
+            fingerprint.algorithm().as_str(),
+            hex::encode(fingerprint.digest().as_bytes())
+        ))
     }
 
     #[must_use]

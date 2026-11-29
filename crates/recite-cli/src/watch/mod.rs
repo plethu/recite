@@ -210,6 +210,10 @@ impl StatusLine {
         Ok(())
     }
 
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "human watch status lines show local wall-clock time"
+    )]
     fn clock(&self) -> String {
         let now = OffsetDateTime::now_utc().to_offset(self.offset);
         format!("{:02}:{:02}:{:02}", now.hour(), now.minute(), now.second())

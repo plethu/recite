@@ -74,7 +74,11 @@ impl Document {
         self.replace_source(expected, next)
     }
 
-    pub fn add_beat(&mut self, expected: DocumentVersion) -> Result<String, EditError> {
+    pub fn add_beat(
+        &mut self,
+        expected: DocumentVersion,
+        ids: &mut StableIdGenerator,
+    ) -> Result<String, EditError> {
         self.check_revision(expected)?;
         self.script_snapshot()?;
         let snapshot = self.kernel().snapshot();
@@ -114,7 +118,7 @@ impl Document {
         next.push_str(&format!(
             "{header}{newline}  New dialogue.{newline}-> END{newline}"
         ));
-        let (next, _) = self.freeze_inserted_passage(next, insertion)?;
+        let (next, _) = self.freeze_inserted_passage(next, insertion, ids)?;
         self.replace_source(expected, next)?;
         Ok(id)
     }
@@ -124,6 +128,7 @@ impl Document {
         &mut self,
         expected: DocumentVersion,
         section: &str,
+        ids: &mut StableIdGenerator,
     ) -> Result<String, EditError> {
         self.check_revision(expected)?;
         self.passage_snapshot()?;
@@ -178,15 +183,17 @@ impl Document {
                 StatementHeader::line()
             ),
         );
-        let (next, id) = self.freeze_inserted_passage(next, insertion + prefix.len())?;
+        let (next, id) = self.freeze_inserted_passage(next, insertion + prefix.len(), ids)?;
         self.replace_source(expected, next)?;
         Ok(id)
     }
 
+    /// Freezes the inserted header's ID, drawn from `ids` and checked against the project.
     pub(crate) fn freeze_inserted_passage(
         &self,
         next: String,
         insertion: usize,
+        ids: &mut StableIdGenerator,
     ) -> Result<(String, String), EditError> {
         let line = u32::try_from(
             next.get(..insertion)
@@ -201,7 +208,7 @@ impl Document {
         let plan = candidate.kernel().snapshot().plan_insert_missing_id(
             candidate.key(),
             SourcePosition::new(line, 1)?,
-            &mut StableIdGenerator::from_system(),
+            ids,
         )?;
         let [(_, next)] = plan
             .apply(candidate.kernel().snapshot())?

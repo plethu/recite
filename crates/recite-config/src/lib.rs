@@ -31,7 +31,7 @@ pub use project::{
     PROJECT_MANIFEST_FORMAT_VERSION, ProjectDiscoveryError, ProjectDiscoveryReport,
     ProjectManifest, ProjectSchemaError, ProjectSettings, ProjectSettingsError,
     StarterProjectError, allows_unscoped_source_path, create_starter_project, discover_project,
-    discover_unscoped_sources, starter_files, starter_slug,
+    discover_unscoped_sources, is_excluded_source_name, starter_files, starter_slug,
 };
 pub use user::{
     AuthorityValue, CONFIG_VERSION, ColorPolicy, ConfigAuthority, ConfigDiagnostic, ConfigError,

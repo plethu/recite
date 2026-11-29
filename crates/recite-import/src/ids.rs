@@ -45,12 +45,7 @@ fn normalised_original(original: &str) -> Option<StableId> {
 }
 
 fn record_seed(file: &str, original: Option<&str>, provenance: &Provenance) -> u64 {
-    let mut hasher = blake3::Hasher::new();
-    for value in [file, &provenance.record_key, original.unwrap_or("")] {
-        hasher.update(&(value.len() as u64).to_le_bytes());
-        hasher.update(value.as_bytes());
-    }
-    let digest = hasher.finalize();
+    let digest = framed_digest(&[file, &provenance.record_key, original.unwrap_or("")]);
     let mut seed = [0; 8];
     seed.copy_from_slice(&digest.as_bytes()[..8]);
     u64::from_le_bytes(seed)
@@ -58,10 +53,15 @@ fn record_seed(file: &str, original: Option<&str>, provenance: &Provenance) -> u
 
 pub(crate) fn block_name(file: &str, name: &str) -> String {
     // Source identity keeps same-named blocks distinct across imported files.
+    format!("block_{}", &framed_digest(&[file, name]).to_hex()[..20])
+}
+
+/// Length-prefixes each value so adjacent values cannot run together.
+fn framed_digest(values: &[&str]) -> blake3::Hash {
     let mut hasher = blake3::Hasher::new();
-    for value in [file, name] {
+    for value in values {
         hasher.update(&(value.len() as u64).to_le_bytes());
         hasher.update(value.as_bytes());
     }
-    format!("block_{}", &hasher.finalize().to_hex()[..20])
+    hasher.finalize()
 }

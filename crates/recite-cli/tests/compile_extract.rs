@@ -246,3 +246,61 @@ fn extract_refuses_to_overwrite_input_source() {
         "failed extract must not replace the source file"
     );
 }
+
+#[test]
+fn asset_id_does_not_depend_on_whether_the_output_directory_exists() {
+    let temp = TempDir::new().expect("tempdir");
+    let source = write_recite(
+        temp.path(),
+        "story.recite",
+        ":: start default\n> @ffee6p8\n  Hello.\n-> END\n",
+    );
+    let output = temp.path().join("compiled/story.recitec");
+    let compile = || {
+        recite()
+            .arg("compile")
+            .arg("--output")
+            .arg(&output)
+            .arg(&source)
+            .assert_success();
+        fs::read(&output).expect("compiled asset")
+    };
+    let created = compile();
+    assert_eq!(compile(), created);
+}
+
+#[test]
+fn asset_ids_name_the_output_from_the_project_root_or_by_file_name() {
+    let asset_id = |path: &std::path::Path| {
+        let bytes = fs::read(path).expect("compiled asset");
+        let asset = recite_core::compiled::decode_compiled_dialogue_messagepack(&bytes)
+            .expect("decode asset");
+        asset.header.asset_id.as_str().to_owned()
+    };
+    let compile = |output: &std::path::Path, source: &std::path::Path| {
+        recite()
+            .arg("compile")
+            .arg("--output")
+            .arg(output)
+            .arg(source)
+            .assert_success();
+    };
+    let project = TempDir::new().expect("project");
+    write_project_manifest(project.path(), "");
+    let source = write_recite(
+        project.path(),
+        "dialogue/story.recite",
+        ":: start default\n> @ffee6p8\n  Hello.\n-> END\n",
+    );
+
+    // Inside the project the ID is project-relative, as a project build names its target.
+    let inside = project.path().join("compiled/story.recitec");
+    compile(&inside, &source);
+    assert_eq!(asset_id(&inside), "compiled/story.recitec");
+
+    // Outside it, only the file name survives; the location never enters the asset.
+    let elsewhere = TempDir::new().expect("elsewhere");
+    let outside = elsewhere.path().join("story.recitec");
+    compile(&outside, &source);
+    assert_eq!(asset_id(&outside), "story.recitec");
+}

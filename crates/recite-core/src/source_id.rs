@@ -1,7 +1,5 @@
 use compact_str::CompactString;
-use std::collections::hash_map::RandomState;
 use std::fmt;
-use std::hash::{BuildHasher, Hasher};
 
 use crate::{ChoiceId, CoreValueError, LineId, STABLE_ID_FIELD_PREFIX};
 
@@ -114,8 +112,10 @@ impl fmt::Display for StableId {
 ///
 /// Generated IDs are random rather than derived from source position, so
 /// separate branches inserting at the same place do not produce the same ID.
-/// Callers still check each candidate against the project namespace. Tests and
-/// fixture generators use [`StableIdGenerator::seeded`] for reproducible output.
+/// Callers still check each candidate against the project namespace. Domain
+/// code takes the generator as a parameter; only authoring edges call
+/// [`StableIdGenerator::from_system`], and tests and fixture generators use
+/// [`StableIdGenerator::seeded`] for reproducible output.
 #[derive(Clone, Debug)]
 pub struct StableIdGenerator {
     state: u64,
@@ -123,8 +123,17 @@ pub struct StableIdGenerator {
 
 impl StableIdGenerator {
     /// Seeds from the process's OS-provided hashing keys.
+    ///
+    /// This is the only entropy source for IDs. `clippy.toml` disallows it so
+    /// each authoring edge that draws fresh IDs names itself with a reason.
     #[must_use]
+    #[allow(
+        clippy::disallowed_types,
+        reason = "fresh authored IDs are drawn at random by contract (spec §5.4.2)"
+    )]
     pub fn from_system() -> Self {
+        use std::hash::{BuildHasher, Hasher, RandomState};
+
         let mut hasher = RandomState::new().build_hasher();
         hasher.write_u64(0);
         Self::seeded(hasher.finish())

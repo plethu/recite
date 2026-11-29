@@ -3,6 +3,8 @@
 
 use std::io::Write;
 
+use recite_core::StableIdGenerator;
+
 use crate::args::IdCommand;
 use crate::error::CliError;
 use crate::i18n::Messages;
@@ -10,6 +12,15 @@ use crate::i18n::Messages;
 mod assign;
 mod check;
 mod rename;
+
+/// `id assign` and `id reassign` are the CLI's only sources of new IDs.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "fresh authored IDs are drawn at random by contract (spec §5.4.2)"
+)]
+fn fresh_ids() -> StableIdGenerator {
+    StableIdGenerator::from_system()
+}
 
 pub(super) fn run(
     command: IdCommand,

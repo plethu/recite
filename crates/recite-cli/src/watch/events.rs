@@ -8,7 +8,7 @@ use recite_compiler::authoring::{BuildCoordinator, BuildGeneration, BuildGenerat
 use recite_core::Diagnostic;
 
 use super::PROJECT_MANIFEST_FILE;
-use super::inputs::{is_generated_output_path, is_project_recite_source};
+use super::inputs::is_generated_output_path;
 use crate::error::CliError;
 use crate::fs::resolve_project_path;
 use crate::i18n::{Messages, MsgId};
@@ -210,7 +210,7 @@ impl WatchState {
             return true;
         }
         self.manifest.as_ref().map_or_else(
-            || is_project_recite_source(&self.project_root, &path),
+            || recite_config::allows_unscoped_source_path(&self.project_root, &path),
             |manifest| manifest.allows_event_path(&path),
         )
     }

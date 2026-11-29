@@ -14,7 +14,7 @@ use recite_compiler::authoring::{
     StableIdRefusal, StableIdTarget,
 };
 use recite_config::{ProjectDiscoveryError, discover_project};
-use recite_core::{DocumentKey, StableId, StableIdGenerator};
+use recite_core::{DocumentKey, StableId};
 
 use crate::args::IdProjectArgs;
 use crate::diagnostics::report_diagnostics;
@@ -50,9 +50,7 @@ pub(super) fn run(
     let target = project.target(target)?;
     let planned = match new_id {
         NewId::Named(id) => snapshot.plan_rename_stable_id(&target, id),
-        NewId::Generated => {
-            snapshot.plan_reassign_stable_id(&target, &mut StableIdGenerator::from_system())
-        }
+        NewId::Generated => snapshot.plan_reassign_stable_id(&target, &mut super::fresh_ids()),
     };
     let plan = match planned {
         Ok(plan) => plan,

@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 const SOURCE: &str = "# Keep comments.\n:: start default\n> @ffee6p8\n  Before.\n-> later\n:: later\n> @rthh7ab\n  Later.\n-> END\n";
 fn prepare(model: &Workbench, command: StructuralCommand) -> Result<PreparedStructuralEdit> {
-    let request = model.structural_request(command)?;
+    let request = model.structural_request(command, recite_core::StableIdGenerator::seeded(1))?;
     Ok(
         std::thread::spawn(move || request.prepare(&CancellationToken::new()))
             .join()
@@ -106,7 +106,10 @@ impl WorkControl for StopAfterPlanning {
 fn interrupted_or_invalid_commands_leave_live_state_and_draft_unchanged() -> Result {
     let mut model = Workbench::new(SOURCE)?;
     let before = model.recovery();
-    let request = model.structural_request(StructuralCommand::AddBeat)?;
+    let request = model.structural_request(
+        StructuralCommand::AddBeat,
+        recite_core::StableIdGenerator::seeded(1),
+    )?;
     assert!(
         request
             .prepare(&StopAfterPlanning(AtomicUsize::new(0)))
@@ -138,7 +141,10 @@ fn interrupted_or_invalid_commands_leave_live_state_and_draft_unchanged() -> Res
     model.set_draft("Pending text.".into());
     assert!(
         model
-            .structural_request(StructuralCommand::AddLine)
+            .structural_request(
+                StructuralCommand::AddLine,
+                recite_core::StableIdGenerator::seeded(1)
+            )
             .is_err()
     );
     assert_eq!(model.draft(), "Pending text.");

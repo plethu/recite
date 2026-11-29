@@ -20,7 +20,7 @@ pub use catalogs::DiscoveredCatalog;
 pub use diagnostics::{DiscoveryDiagnostic, ProjectDiscoveryError};
 pub use enumerate::{
     Coverage, DiscoveredDocument, DiscoveredRoot, allows_unscoped_source_path,
-    discover_unscoped_sources,
+    discover_unscoped_sources, is_excluded_source_name,
 };
 pub use manifest::{
     PROJECT_MANIFEST_FILE, PROJECT_MANIFEST_FORMAT_VERSION, ProjectDiscoveryReport,

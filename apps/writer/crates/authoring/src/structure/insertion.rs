@@ -1,7 +1,7 @@
 //! Insertion beside an existing passage (a line after a line, a reply after a reply, each with a
 //! frozen stable ID and one undo step), and the speakers a line may take.
 use crate::{Document, DocumentVersion, EditError, PassageKind};
-use recite_core::StatementHeader;
+use recite_core::{StableIdGenerator, StatementHeader};
 
 impl Document {
     /// The speakers a line may take: the project's declared speakers, then any this scene uses
@@ -28,6 +28,7 @@ impl Document {
         &mut self,
         expected: DocumentVersion,
         passage: &str,
+        ids: &mut StableIdGenerator,
     ) -> Result<String, EditError> {
         self.check_revision(expected)?;
         let target = self
@@ -77,7 +78,7 @@ impl Document {
         let mut next = source.to_owned();
         next.insert_str(insertion, &format!("{prefix}{gap}{addition}"));
         let (next, added) =
-            self.freeze_inserted_passage(next, insertion + prefix.len() + gap.len())?;
+            self.freeze_inserted_passage(next, insertion + prefix.len() + gap.len(), ids)?;
         self.replace_source(expected, next)?;
         Ok(added)
     }

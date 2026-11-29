@@ -192,6 +192,56 @@ fn builtins_custom_excludes_and_unicode_are_deterministic() {
 }
 
 #[test]
+fn a_bare_directory_exclude_covers_every_path_beneath_it() {
+    let temp = TempDir::new().expect("tempdir");
+    write(
+        temp.path(),
+        "recite.project.toml",
+        &manifest(r#"["."]"#, r#"["drafts"]"#),
+    );
+    write(temp.path(), "kept.recite", ":: kept\n");
+    write(temp.path(), "drafts/deep/ignored.recite", ":: ignored\n");
+    let report = discover_project(temp.path()).expect("project discovery");
+    assert_eq!(report.documents().len(), 1);
+
+    // Per-path callers (CLI walks, watch events) agree with the directory walk.
+    let manifest = report.manifest();
+    assert!(manifest.is_excluded("drafts/deep/ignored.recite"));
+    assert!(!manifest.is_excluded("drafts.recite"));
+    let root = fs::canonicalize(temp.path()).expect("canonical root");
+    assert!(!manifest.allows_event_path(&root.join("drafts/deep/ignored.recite")));
+    assert!(manifest.allows_event_path(&root.join("kept.recite")));
+}
+
+#[test]
+fn an_exclude_covering_a_root_or_catalogue_base_is_rejected() {
+    for (discovery, pattern) in [
+        (
+            "source_roots = [\"drafts/live\"]\nexcludes = [\"drafts\"]\n",
+            "drafts",
+        ),
+        (
+            "catalogs = [\"l10n/*.po\"]\nexcludes = [\"l10n\"]\n",
+            "l10n",
+        ),
+    ] {
+        let temp = TempDir::new().expect("tempdir");
+        write(
+            temp.path(),
+            "recite.project.toml",
+            &format!("format_version = 1\n\n[discovery]\n{discovery}"),
+        );
+        write(temp.path(), "drafts/live/kept.recite", ":: kept\n");
+        write(temp.path(), "l10n/fr.po", "");
+        let error = discover_project(temp.path()).expect_err("contradictory exclude");
+        assert!(
+            matches!(&error, ProjectDiscoveryError::InvalidExclude { pattern: found, .. } if found == pattern),
+            "{error:?}"
+        );
+    }
+}
+
+#[test]
 fn exclude_dot_segments_are_normalized_before_matching() {
     let temp = TempDir::new().expect("tempdir");
     write(

@@ -7,7 +7,12 @@ fn prepared_candidate_reuses_final_analysis_and_source_without_recompiling() {
         .source_edit_request(base.source_snapshot().into(), EditOperation::Apply)
         .unwrap();
     let mut candidate = base.completion_snapshot().projection_document();
-    candidate.add_beat(candidate.revision()).unwrap();
+    candidate
+        .add_beat(
+            candidate.revision(),
+            &mut recite_core::StableIdGenerator::seeded(1),
+        )
+        .unwrap();
     let source = candidate.source_snapshot();
     let kernel = candidate.kernel.clone();
     let version = candidate.revision();

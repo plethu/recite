@@ -31,7 +31,7 @@ pub(crate) fn machine_path(path: &Path) -> MachinePathProjection {
         let bytes = path.as_os_str().as_bytes();
         match std::str::from_utf8(bytes) {
             Ok(value) => MachinePathProjection::Utf8(value.to_owned()),
-            Err(_) => MachinePathProjection::UnixBytes(hex_bytes(bytes)),
+            Err(_) => MachinePathProjection::UnixBytes(hex::encode(bytes)),
         }
     }
 
@@ -48,15 +48,4 @@ pub(crate) fn machine_path(path: &Path) -> MachinePathProjection {
     {
         MachinePathProjection::Utf8(path.to_string_lossy().into_owned())
     }
-}
-
-#[cfg(unix)]
-fn hex_bytes(bytes: &[u8]) -> String {
-    const HEX: &[u8; 16] = b"0123456789abcdef";
-    let mut encoded = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        encoded.push(HEX[(byte >> 4) as usize] as char);
-        encoded.push(HEX[(byte & 0x0f) as usize] as char);
-    }
-    encoded
 }

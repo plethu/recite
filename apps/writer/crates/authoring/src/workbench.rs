@@ -176,10 +176,15 @@ impl Workbench {
         }
         self.refresh()
     }
-    pub fn add_choice(&mut self) -> Result<(), WorkbenchError> {
+    pub fn add_choice(
+        &mut self,
+        ids: &mut recite_core::StableIdGenerator,
+    ) -> Result<(), WorkbenchError> {
         self.require_applied()?;
         let block = self.selected_block()?.ok_or(EditError::Destination)?;
-        let id = self.document.add_choice(self.document.revision(), &block)?;
+        let id = self
+            .document
+            .add_choice(self.document.revision(), &block, ids)?;
         self.select(View::Passage(id))
     }
     pub fn preview_trace(&self) -> Option<&recite_runtime::preview::PreviewTrace> {
