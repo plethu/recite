@@ -52,7 +52,7 @@ jobs:
         run: |
           docker run --rm recite-ci bash -ec '
             for command in git cc curl zstd sudo python3 valgrind cage wtype grim wl-copy \
-              xvfb-run dbus-launch flatpak-builder appstreamcli desktop-file-validate cmake; do
+              xvfb-run dbus-launch dpkg-deb gio cmake; do
               command -v "$command" >/dev/null || { echo "missing $command" >&2; exit 1; }
             done
             pkg-config --exists gtk+-3.0 openssl

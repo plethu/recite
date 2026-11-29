@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# Install named CI package sets on Ubuntu runners and in the CI image (scripts/ci/Dockerfile). The
-# sets live here so workflows and the image share one list. Canonical's archive and security hosts
+# Install named package sets into the CI image (scripts/ci/Dockerfile); jobs that need them run in
+# that image instead of installing from the Ubuntu archive. Canonical's archive and security hosts
 # fail for hours at a time, so a failed attempt moves every Ubuntu source to the next mirror instead
-# of failing the job.
+# of failing the image build.
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 [--no-install-recommends] SET..." >&2
-  echo "sets: base writer-native writer-build lsp-display flatpak-build package-validation" \
-    "profiling" >&2
+  echo "usage: $0 SET..." >&2
+  echo "sets: base writer-native writer-build lsp-display profiling" >&2
   exit 2
 }
 
@@ -29,8 +28,6 @@ packages() {
         mesa-vulkan-drivers libwayland-client0 binutils xvfb dbus-x11 libglib2.0-bin
       ;;
     lsp-display) echo xvfb libasound2t64 libnss3 libgbm1 libgtk-3-0 ;;
-    flatpak-build) echo flatpak flatpak-builder appstream desktop-file-utils dbus-x11 ;;
-    package-validation) echo flatpak-builder appstream desktop-file-utils ;;
     profiling) echo valgrind ;;
     *)
       echo "unknown package set: $1" >&2
@@ -39,11 +36,6 @@ packages() {
   esac
 }
 
-install_options=()
-if [[ "${1:-}" == --no-install-recommends ]]; then
-  install_options+=("$1")
-  shift
-fi
 [[ $# -gt 0 ]] || usage
 selected=()
 for set in "$@"; do
@@ -76,7 +68,7 @@ as_root() {
 attempt() {
   as_root apt-get "${apt_options[@]}" update \
     && as_root env DEBIAN_FRONTEND=noninteractive \
-      apt-get "${apt_options[@]}" install -y "${install_options[@]}" "${selected[@]}"
+      apt-get "${apt_options[@]}" install -y "${selected[@]}"
 }
 
 use_mirror() {

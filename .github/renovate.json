@@ -4,7 +4,8 @@
     "mise",
     "github-actions",
     "bun",
-    "dockerfile"
+    "dockerfile",
+    "custom.regex"
   ],
   "ignorePaths": [
     "**/node_modules/**",
@@ -16,6 +17,19 @@
       "/^scripts/ci/Dockerfile$/"
     ]
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The CI image pin also appears inside conditional container expressions, which the github-actions manager does not read.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.yml$/"
+      ],
+      "matchStrings": [
+        "(?<depName>ghcr\\.io/plethu/recite-ci):(?<currentValue>latest)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
   "dependencyDashboard": true,
   "prConcurrentLimit": 1,
   "branchConcurrentLimit": 1,
@@ -35,7 +49,8 @@
         "mise",
         "github-actions",
         "bun",
-        "dockerfile"
+        "dockerfile",
+        "custom.regex"
       ],
       "groupName": "development tools",
       "pinDigests": true
@@ -65,6 +80,16 @@
       ],
       "enabled": false,
       "description": "Only the Bun runtime pin is in scope; application dependencies remain manual."
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepNames": [
+        "ghcr.io/plethu/recite-ci"
+      ],
+      "enabled": false,
+      "description": "The regex manager updates every CI image pin together."
     }
   ],
   "semanticCommits": "disabled",
