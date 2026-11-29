@@ -1,7 +1,7 @@
 //! Structured insertions share the compiler's stable-ID planner and one undo boundary.
 use crate::DocumentVersion;
 use crate::{Document, EditError, projection::offset};
-use recite_core::{SourcePosition, StableIdGenerator, StatementHeader};
+use recite_core::{SourcePosition, StatementHeader};
 mod insertion;
 
 impl Document {
@@ -183,12 +183,8 @@ impl Document {
         Ok(id)
     }
 
-    #[allow(
-        clippy::disallowed_methods,
-        reason = "fresh authored IDs are drawn at random by contract (spec §5.4.2)"
-    )]
     pub(crate) fn freeze_inserted_passage(
-        &self,
+        &mut self,
         next: String,
         insertion: usize,
     ) -> Result<(String, String), EditError> {
@@ -205,7 +201,7 @@ impl Document {
         let plan = candidate.kernel().snapshot().plan_insert_missing_id(
             candidate.key(),
             SourcePosition::new(line, 1)?,
-            &mut StableIdGenerator::from_system(),
+            &mut self.ids,
         )?;
         let [(_, next)] = plan
             .apply(candidate.kernel().snapshot())?

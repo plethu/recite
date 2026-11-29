@@ -87,6 +87,7 @@ impl CompletionSnapshot {
             context: self.context.clone(),
             history: crate::history::History::default(),
             projections: crate::projection_cache::ProjectionCache::default(),
+            ids: super::fresh_ids(),
         }
     }
 

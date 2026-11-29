@@ -253,6 +253,23 @@ fn inserted_anchor_avoids_ids_in_other_documents() -> Result<(), Box<dyn std::er
 }
 
 #[test]
+fn seeded_documents_insert_reproducible_ids() -> Result<(), Box<dyn std::error::Error>> {
+    use recite_core::StableIdGenerator;
+    use recite_writer_model::Document;
+    let insert = || -> Result<_, Box<dyn std::error::Error>> {
+        let mut document = Document::new(":: start default\n-> END\n")?
+            .with_stable_ids(StableIdGenerator::seeded(5));
+        let first = document.add_line(document.revision(), "start")?;
+        let second = document.add_line(document.revision(), "start")?;
+        Ok((first, second, document.source().to_owned()))
+    };
+    let (first, second, source) = insert()?;
+    assert_ne!(first, second);
+    assert_eq!(insert()?, (first, second, source));
+    Ok(())
+}
+
+#[test]
 fn insertions_after_a_passage_keep_its_neighbours_and_kind()
 -> Result<(), Box<dyn std::error::Error>> {
     use recite_core::DocumentKey;

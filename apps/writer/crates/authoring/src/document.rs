@@ -2,7 +2,9 @@ use recite_compiler::authoring::{
     AuthoringError, AuthoringKernel, AuthoringRequest, CancellationToken, DocumentVersion,
     OpenDocument, SavedDocument, WorkControl,
 };
-use recite_core::{CoreValueError, Diagnostic, DocumentKey, schema::ProjectSchema};
+use recite_core::{
+    CoreValueError, Diagnostic, DocumentKey, StableIdGenerator, schema::ProjectSchema,
+};
 
 use crate::{DOCUMENT_NAME, Passage};
 use std::sync::Arc;
@@ -19,6 +21,7 @@ pub use identity::AnalysisStamp;
 mod diagnostics;
 pub use diagnostics::DiagnosticSnapshot;
 mod blocks;
+mod undo;
 mod validation;
 
 #[derive(Debug, thiserror::Error)]
@@ -71,6 +74,17 @@ pub struct Document {
     context: Arc<ProjectContext>,
     history: crate::history::History,
     pub(crate) projections: crate::projection_cache::ProjectionCache,
+    /// Draws the IDs that structural insertions freeze.
+    pub(crate) ids: StableIdGenerator,
+}
+
+/// New documents draw fresh IDs for the passages a writer inserts.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "fresh authored IDs are drawn at random by contract (spec §5.4.2)"
+)]
+fn fresh_ids() -> StableIdGenerator {
+    StableIdGenerator::from_system()
 }
 
 impl Document {
@@ -110,10 +124,18 @@ impl Document {
             context: Arc::new(context),
             history: crate::history::History::default(),
             projections: crate::projection_cache::ProjectionCache::default(),
+            ids: fresh_ids(),
         };
         let source: String = source.into();
         document.accept_with_control(source.into(), control)?;
         Ok(document)
+    }
+
+    /// Draw inserted passages' IDs from `ids`, such as a seeded generator in tests.
+    #[must_use]
+    pub fn with_stable_ids(mut self, ids: StableIdGenerator) -> Self {
+        self.ids = ids;
+        self
     }
 
     /// Open an independent document, sharing unchanged project analysis.
@@ -153,6 +175,7 @@ impl Document {
             context: Arc::new(context),
             history: crate::history::History::default(),
             projections: crate::projection_cache::ProjectionCache::default(),
+            ids: fresh_ids(),
         })
     }
 
@@ -303,34 +326,6 @@ impl Document {
         self.accept(source)?;
         self.history.record(change);
         Ok(())
-    }
-
-    pub fn can_undo(&self) -> bool {
-        self.history.can_undo()
-    }
-    pub fn can_redo(&self) -> bool {
-        self.history.redo_change().is_some()
-    }
-
-    pub fn undo(&mut self) -> Result<bool, EditError> {
-        let Some(source) = self.history.undo_source(&self.source) else {
-            return Ok(false);
-        };
-        self.accept(source.into())?;
-        self.history.did_undo();
-        Ok(true)
-    }
-    pub fn redo(&mut self) -> Result<bool, EditError> {
-        let Some(source) = self.history.redo_source(&self.source) else {
-            return Ok(false);
-        };
-        self.accept(source.into())?;
-        self.history.did_redo();
-        Ok(true)
-    }
-    /// Estimated retained undo/redo allocation, excluding the current document.
-    pub fn history_bytes(&self) -> usize {
-        self.history.bytes()
     }
 
     pub(crate) fn check_revision(&self, expected: DocumentVersion) -> Result<(), EditError> {
