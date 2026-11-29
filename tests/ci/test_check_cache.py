@@ -163,6 +163,8 @@ class NativeCacheTests(unittest.TestCase):
             git("worktree", "add", "--detach", str(worktree), "HEAD")
             self.assertEqual(invoke(worktree), 0)
             (worktree / "text.txt").write_text("hello there\n")
+            self.assertEqual(invoke(worktree), 0)  # The root already checked these bytes.
+            (worktree / "text.txt").write_text("hello mate\n")
             self.assertEqual(invoke(worktree), 1)
             (worktree / "text.txt").write_text("hello world\n")
             self.assertEqual(invoke(worktree), 1)
