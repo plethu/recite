@@ -24,7 +24,7 @@ jobs:
     # Only the Writer lane needs native packages; an empty image runs the other lanes on the host.
     container:
       image: ${{ inputs.lane == 'writer' && 'ghcr.io/plethu/recite-ci:latest@sha256:2039c7bf0dfe30c932b3e6c7d7e257555672eff5c7a99e9f0802c46db865dfd6' || '' }}
-      options: --user 1001
+      options: --user 1001 --shm-size=2g
     timeout-minutes: ${{ inputs.lane == 'writer' && 60 || 45 }}
     env:
       MISE_ENV: ${{ inputs.lane == 'hosts' && 'godot' || 'maintainability' }}
@@ -78,9 +78,10 @@ jobs:
     if: inputs.lane == 'writer' && inputs.depth != 'fast'
     runs-on: ubuntu-24.04
     # Native packages come from the CI image, not the Ubuntu archive; jobs run as the runner uid.
+    # Docker's 64 MB /dev/shm crashes Chromium renderers and starves Wayland shared-memory buffers.
     container:
       image: ghcr.io/plethu/recite-ci:latest@sha256:2039c7bf0dfe30c932b3e6c7d7e257555672eff5c7a99e9f0802c46db865dfd6
-      options: --user 1001
+      options: --user 1001 --shm-size=2g
     timeout-minutes: 45
     env:
       MISE_EXEC_AUTO_INSTALL: "false"
@@ -112,9 +113,10 @@ jobs:
     if: inputs.lane == 'writer' && inputs.depth != 'fast'
     runs-on: ubuntu-24.04
     # Native packages come from the CI image, not the Ubuntu archive; jobs run as the runner uid.
+    # Docker's 64 MB /dev/shm crashes Chromium renderers and starves Wayland shared-memory buffers.
     container:
       image: ghcr.io/plethu/recite-ci:latest@sha256:2039c7bf0dfe30c932b3e6c7d7e257555672eff5c7a99e9f0802c46db865dfd6
-      options: --user 1001
+      options: --user 1001 --shm-size=2g
     timeout-minutes: 45
     env:
       MISE_EXEC_AUTO_INSTALL: "false"
