@@ -66,6 +66,14 @@ jobs:
           desktop-file-validate apps/writer/packaging/flatpak/io.github.plethu.recite.desktop
           appstreamcli validate --no-net apps/writer/packaging/flatpak/io.github.plethu.recite.metainfo.xml
           python3 scripts/writer/check-writer-flatpak.py --builder
+      - name: Register the Flatpak session helper
+        # The build image ships flatpak-session-helper without its D-Bus service file, which the
+        # package check's flatpak-spawn --host round trip needs.
+        run: |
+          services="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services"
+          mkdir -p "$services"
+          printf '[D-BUS Service]\nName=org.freedesktop.Flatpak\nExec=/app/libexec/flatpak-session-helper\n' \
+            > "$services/org.freedesktop.Flatpak.service"
       - name: Build and inspect Flatpak
         run: dbus-run-session -- scripts/writer/package-writer-flatpak.sh target/writer-flatpak
       - name: Upload Flatpak preview
