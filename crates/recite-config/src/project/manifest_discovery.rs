@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use super::super::catalogs::{enumerate_catalogs, parse_catalog_pattern};
 use super::super::diagnostics::{DiscoveryDiagnostic, ProjectDiscoveryError};
 use super::super::enumerate::{Coverage, DiscoveredRoot, enumerate_root};
-use super::super::glob::{GlobPattern, normalize_relative_pattern, validate_relative_pattern};
+use super::super::glob::{GlobPattern, normalize_relative, validate_relative_pattern};
 use super::search::find_manifest;
 use super::{PROJECT_MANIFEST_FORMAT_VERSION, ProjectDiscoveryReport, ProjectManifest};
 
@@ -129,7 +129,7 @@ pub(in crate::project) fn discover_source(
                 reason,
             });
         }
-        let pattern = normalize_relative_pattern(pattern);
+        let pattern = normalize_relative(pattern);
         excludes.push(GlobPattern::parse(&pattern).map_err(|reason| {
             ProjectDiscoveryError::InvalidExclude {
                 path: manifest_path.clone(),
@@ -148,7 +148,7 @@ pub(in crate::project) fn discover_source(
             reason,
         };
         validate_relative_pattern(pattern).map_err(invalid)?;
-        let normalized = normalize_relative_pattern(pattern);
+        let normalized = normalize_relative(pattern);
         let glob = parse_catalog_pattern(&normalized).map_err(invalid)?;
         catalog_patterns.push((normalized, glob));
     }
@@ -209,14 +209,4 @@ pub(in crate::project) fn discover_source(
         diagnostics,
         coverage,
     })
-}
-
-fn normalize_relative(value: &str) -> String {
-    let components = value.split('/').filter(|component| *component != ".");
-    let normalized = components.collect::<Vec<_>>().join("/");
-    if normalized.is_empty() {
-        ".".to_owned()
-    } else {
-        normalized
-    }
 }

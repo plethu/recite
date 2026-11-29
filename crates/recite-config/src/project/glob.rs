@@ -7,7 +7,7 @@ impl GlobPattern {
     pub(super) fn parse(source: &str) -> Result<Self, String> {
         validate_relative_pattern(source)?;
         Ok(Self {
-            segments: normalize_relative_pattern(source)
+            segments: normalize_relative(source)
                 .split('/')
                 .map(str::to_owned)
                 .collect(),
@@ -36,7 +36,7 @@ impl GlobPattern {
     }
 }
 
-pub(super) fn normalize_relative_pattern(value: &str) -> String {
+pub(super) fn normalize_relative(value: &str) -> String {
     let components = value.split('/').filter(|component| *component != ".");
     let normalized = components.collect::<Vec<_>>().join("/");
     if normalized.is_empty() {
