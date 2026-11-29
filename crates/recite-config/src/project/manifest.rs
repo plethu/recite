@@ -62,6 +62,13 @@ impl ProjectManifest {
             .collect()
     }
 
+    /// Whether discovery skips this project-relative key: a built-in excluded name or a
+    /// configured `excludes` pattern. Source roots do not affect the answer.
+    #[must_use]
+    pub fn is_excluded(&self, relative: &str) -> bool {
+        is_excluded_relative(relative, &self.exclude_patterns)
+    }
+
     /// Re-enumerates the catalogues these globs select now, sorted by key.
     ///
     /// Editors call this when an operation needs catalogues, so a catalogue
@@ -100,7 +107,7 @@ impl ProjectManifest {
         };
         let relative = relative.to_string_lossy().replace('\\', "/");
         !relative.is_empty()
-            && !is_excluded_relative(&relative, &self.exclude_patterns)
+            && !self.is_excluded(&relative)
             && self
                 .roots
                 .iter()

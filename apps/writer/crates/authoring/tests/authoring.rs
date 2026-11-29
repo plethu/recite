@@ -191,7 +191,8 @@ fn invalid_source_survives_and_preview_uses_the_real_choice_path()
 }
 
 #[test]
-fn real_document_names_separate_generated_choice_ids() -> Result<(), Box<dyn std::error::Error>> {
+fn one_id_source_keeps_generated_choice_ids_apart_across_documents()
+-> Result<(), Box<dyn std::error::Error>> {
     let mut first = recite_writer_model::Workbench::open("first.recite", FIXTURE)?;
     let mut second = recite_writer_model::Workbench::open("second.recite", FIXTURE)?;
     // One ID source across documents keeps their generated IDs apart.

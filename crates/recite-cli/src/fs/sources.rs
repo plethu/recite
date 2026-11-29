@@ -11,7 +11,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::compile::CompileInput;
-use recite_config::{DiscoveredDocument, ProjectDiscoveryReport, discover_project};
+use recite_config::{ProjectDiscoveryReport, discover_project};
 use recite_core::Diagnostic;
 
 use super::inputs::{collect_input_files, common_path_prefix, compile_path_root};
@@ -61,7 +61,7 @@ impl SourceSet {
         let files = collect_input_files(paths)?;
         let canonical = canonical_paths(&files)?;
         if let Some((project, root)) = containing_project(&files[0], &canonical) {
-            let (files, canonical) = project_inputs(paths, files, canonical, &project);
+            let (files, canonical) = project_inputs(paths, files, canonical, &project, &root);
             if files.is_empty() {
                 return Err(CliError::NoInputs);
             }
@@ -253,24 +253,22 @@ fn canonical_paths(files: &[PathBuf]) -> Result<Vec<PathBuf>, CliError> {
         .collect()
 }
 
-/// Inside a project a walked directory yields only the sources project discovery keeps, so the
-/// manifest's roots and excludes apply; a file named directly is always read.
+/// Inside a project a walked directory skips what discovery excludes (built-in names and the
+/// manifest's `excludes`). Source roots do not narrow it, because the author named the directory,
+/// and kept files are read normally so their errors still surface. A named file is always read.
 fn project_inputs(
     paths: &[PathBuf],
     files: Vec<PathBuf>,
     canonical: Vec<PathBuf>,
     project: &ProjectDiscoveryReport,
+    root: &Path,
 ) -> (Vec<PathBuf>, Vec<PathBuf>) {
-    let discovered = project
-        .documents()
-        .iter()
-        .map(DiscoveredDocument::path)
-        .collect::<BTreeSet<_>>();
+    let manifest = project.manifest();
     files
         .into_iter()
         .zip(canonical)
         .filter(|(file, canonical)| {
-            paths.contains(file) || discovered.contains(canonical.as_path())
+            paths.contains(file) || !manifest.is_excluded(&project_key(root, canonical))
         })
         .unzip()
 }

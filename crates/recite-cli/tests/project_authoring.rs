@@ -168,7 +168,7 @@ fn directory_inputs_skip_manifest_excluded_sources_but_not_named_ones() {
     let temp = TempDir::new().expect("tempdir");
     write_project_manifest(
         temp.path(),
-        "[discovery]\nexcludes = [\"dialogue/drafts/**\"]\n",
+        "[discovery]\nsource_roots = [\"dialogue\"]\nexcludes = [\"dialogue/drafts/**\"]\n",
     );
     write_recite(
         temp.path(),
@@ -189,4 +189,16 @@ fn directory_inputs_skip_manifest_excluded_sources_but_not_named_ones() {
     let output = run(recite().arg("validate").arg(&draft));
     assert_diagnostic_failure(&output);
     output.assert_stderr_contains("RECITE_ID001");
+
+    // Source roots scope discovery, not a directory the author names.
+    write_recite(
+        temp.path(),
+        "tools/fixture.recite",
+        ":: fixture\n> @a7kq3m9\n  Fixture.\n",
+    );
+    recite()
+        .arg("validate")
+        .arg(temp.path().join("tools"))
+        .assert_success()
+        .assert_stderr("ok  1 file, no diagnostics\n");
 }

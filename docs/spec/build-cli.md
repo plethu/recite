@@ -288,15 +288,17 @@ Recite is pre-release, so the previous hyphenated names (`check-ids`, `assign-id
 **Project inputs.** When the named sources lie inside a project (§11.1), `validate`, `compile`,
 `extract` and the `id` commands key them by their project-relative `DocumentKey`s, so a cross-file
 target resolves the same way whichever path, form or working directory names them. `validate` reads
-the project's other sources as context and reports only the named ones. With no paths, `validate`,
-`compile` and `extract` read the project's discovered sources; outside a project they say what to
-pass. With no `--schema` they use the manifest's `[project].schema`; an explicit `--schema` wins,
-with a warning when it is a different file. With no `--block`, `run`, `trace` and `play` start at
-the block of the single manifest scene that uses the asset, and otherwise ask for `--block`. `schema
-check-fresh [PROJECT_ROOT]` compares the manifest's schema with a staged export from the producer in
-`recite.producer.toml`; `--expected` and `--actual` compare two given exports instead. Diagnostics
-name files relative to the working directory. Outside a project, keys keep each command's earlier
-form.
+the project's other sources as context and reports only the named ones. A named directory is walked
+as discovery walks it, inside a project or not: excluded names and the manifest's `excludes` skip
+files and symlinked directories are not followed, but source roots do not narrow it. A file named
+directly is always read. With no paths, `validate`, `compile` and `extract` read the project's
+discovered sources; outside a project they say what to pass. With no `--schema` they use the
+manifest's `[project].schema`; an explicit `--schema` wins, with a warning when it is a different
+file. With no `--block`, `run`, `trace` and `play` start at the block of the single manifest scene
+that uses the asset, and otherwise ask for `--block`. `schema check-fresh [PROJECT_ROOT]` compares
+the manifest's schema with a staged export from the producer in `recite.producer.toml`; `--expected`
+and `--actual` compare two given exports instead. Diagnostics name files relative to the working
+directory. Outside a project, keys keep each command's earlier form.
 
 **Contracts that follow the tree.**
 
