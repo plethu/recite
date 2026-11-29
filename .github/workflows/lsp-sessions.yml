@@ -39,6 +39,10 @@ jobs:
         os: [ubuntu-24.04, windows-2025, macos-15]
         exclude: ${{ fromJSON(inputs.depth == 'fast' && '[{"os":"windows-2025"},{"os":"macos-15"}]' || '[]') }}
     runs-on: ${{ matrix.os }}
+    # Linux display packages come from the CI image; Windows and macOS run on the host.
+    container:
+      image: ${{ matrix.os == 'ubuntu-24.04' && 'ghcr.io/plethu/recite-ci:latest@sha256:2039c7bf0dfe30c932b3e6c7d7e257555672eff5c7a99e9f0802c46db865dfd6' || '' }}
+      options: --user 1001
     timeout-minutes: 45
     env:
       # Install only this lane's Rust, editor and locked Python tooling.
@@ -75,9 +79,6 @@ jobs:
           uv sync --locked --python "$(mise which python)" --no-python-downloads
           scripts/install-js-dependencies.sh
           bun run --filter recite-vscode build
-      - name: Install Linux display dependencies
-        if: runner.os == 'Linux'
-        run: scripts/ci/apt-install.sh lsp-display
       - name: Exercise live resource and latency faults
         run: uv run --locked python scripts/lsp/lsp.py faults --output target/lsp-sessions/faults.json
       - name: Exercise fixed working set and document churn
