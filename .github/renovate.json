@@ -3,13 +3,19 @@
   "enabledManagers": [
     "mise",
     "github-actions",
-    "bun"
+    "bun",
+    "dockerfile"
   ],
   "ignorePaths": [
     "**/node_modules/**",
     "**/target/**",
     "**/vendor/**"
   ],
+  "dockerfile": {
+    "managerFilePatterns": [
+      "/^scripts/ci/Dockerfile$/"
+    ]
+  },
   "dependencyDashboard": true,
   "prConcurrentLimit": 1,
   "branchConcurrentLimit": 1,
@@ -28,7 +34,8 @@
       "matchManagers": [
         "mise",
         "github-actions",
-        "bun"
+        "bun",
+        "dockerfile"
       ],
       "groupName": "development tools",
       "pinDigests": true

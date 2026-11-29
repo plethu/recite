@@ -1,0 +1,79 @@
+name: CI image
+
+# Publishes the native-package image that CI jobs run in, so PR jobs pull from ghcr.io instead of
+# installing from Canonical's archive. Jobs pin the image by digest; a failed rebuild leaves the
+# pinned image in place and blocks no PR.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - scripts/ci/Dockerfile
+      - scripts/ci/apt-install.sh
+      - .github/workflows/ci-image.yml
+  # Weekly rebuilds pick up Ubuntu security updates.
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-image
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build and publish the CI image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/recite-ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build image
+        env:
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          docker build --pull \
+            --label "org.opencontainers.image.source=$SOURCE" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.description=Recite CI native packages" \
+            --tag recite-ci scripts/ci
+
+      - name: Check the tools CI jobs use
+        run: |
+          docker run --rm recite-ci bash -ec '
+            for command in git cc curl zstd sudo python3 valgrind cage wtype grim wl-copy \
+              xvfb-run dbus-launch flatpak-builder appstreamcli desktop-file-validate cmake; do
+              command -v "$command" >/dev/null || { echo "missing $command" >&2; exit 1; }
+            done
+            pkg-config --exists gtk+-3.0 openssl
+            python3 -c "import gi; gi.require_version(\"Atspi\", \"2.0\")"'
+
+      - name: Publish image
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+          tag="$IMAGE:$(date -u +%Y%m%d)-${GITHUB_SHA::12}"
+          docker tag recite-ci "$tag"
+          docker tag recite-ci "$IMAGE:latest"
+          docker push --quiet "$tag"
+          docker push --quiet "$IMAGE:latest"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$tag")"
+          {
+            echo "## Published CI image"
+            echo
+            echo "- Tag: \`$tag\`"
+            echo "- Pin: \`$IMAGE:latest@${digest#*@}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          docker logout ghcr.io
