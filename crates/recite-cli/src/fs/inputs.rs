@@ -114,20 +114,32 @@ fn collect_recite_files(path: &Path, files: &mut Vec<PathBuf>) -> Result<(), Cli
         return Err(CliError::MissingPath(path.to_owned()));
     }
 
-    for entry in fs::read_dir(path).map_err(|source| CliError::ReadDir {
-        path: path.to_owned(),
+    collect_directory(path, files)
+}
+
+/// Walks a named directory as project discovery does: excluded names are
+/// skipped and symlinked directories are never followed.
+fn collect_directory(directory: &Path, files: &mut Vec<PathBuf>) -> Result<(), CliError> {
+    let read_error = |source| CliError::ReadDir {
+        path: directory.to_owned(),
         source,
-    })? {
-        let entry = entry.map_err(|source| CliError::ReadDir {
-            path: path.to_owned(),
-            source,
-        })?;
+    };
+    for entry in fs::read_dir(directory).map_err(read_error)? {
+        let entry = entry.map_err(read_error)?;
+        if entry
+            .file_name()
+            .to_str()
+            .is_some_and(recite_config::is_excluded_source_name)
+        {
+            continue;
+        }
         let child = entry.path();
-        if child.is_dir() {
-            collect_recite_files(&child, files)?;
+        if entry.file_type().map_err(read_error)?.is_dir() {
+            collect_directory(&child, files)?;
         } else if child
             .extension()
             .is_some_and(|extension| extension == "recite")
+            && child.is_file()
         {
             files.push(child);
         }

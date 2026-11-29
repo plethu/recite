@@ -151,7 +151,10 @@ pub fn allows_unscoped_source_path(project_root: &Path, path: &Path) -> bool {
         && !is_excluded_relative(&relative, &[])
 }
 
-fn is_builtin_excluded(name: &str) -> bool {
+/// Whether source discovery skips a file or directory with this name wherever
+/// it appears: dot-names and conventional build, output and dependency folders.
+#[must_use]
+pub fn is_excluded_source_name(name: &str) -> bool {
     name.starts_with('.')
         || matches!(
             name,
@@ -160,6 +163,6 @@ fn is_builtin_excluded(name: &str) -> bool {
 }
 
 pub(super) fn is_excluded_relative(relative: &str, excludes: &[GlobPattern]) -> bool {
-    relative.split('/').any(is_builtin_excluded)
+    relative.split('/').any(is_excluded_source_name)
         || excludes.iter().any(|glob| glob.matches(relative))
 }
