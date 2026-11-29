@@ -148,7 +148,7 @@ jobs:
     # The Linux build packages come from the CI image (same Ubuntu release as the runner, so the
     # package ABI is unchanged); macOS and Windows run on their hosts.
     container:
-      image: ${{ matrix.platform == 'linux' && 'ghcr.io/plethu/recite-ci:latest@sha256:PENDING' || '' }}
+      image: ${{ matrix.platform == 'linux' && 'ghcr.io/plethu/recite-ci:latest@sha256:786d14799a716afbbdf7fb388773d5e70adecd7b7422c07d2261cfa5b64352ae' || '' }}
       options: --user 1001 --shm-size=2g
     strategy:
       fail-fast: false
