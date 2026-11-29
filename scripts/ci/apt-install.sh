@@ -12,24 +12,24 @@ usage() {
 
 packages() {
   case "$1" in
-  # Writer contracts, coverage and timing: build headers plus the Wayland and AT-SPI test host.
-  writer-native)
-    echo libssl-dev pkg-config gettext cmake libgtk-3-dev libclang-dev libxkbcommon-x11-0 \
-      cage wtype grim wl-clipboard libvulkan1 mesa-vulkan-drivers dbus-x11 python3-gi \
-      gir1.2-atspi-2.0 at-spi2-core
-    ;;
-  writer-build)
-    echo libssl-dev pkg-config cmake libgtk-3-dev libclang-dev libxkbcommon-x11-0 libvulkan1 \
-      mesa-vulkan-drivers libwayland-client0 binutils xvfb dbus-x11 libglib2.0-bin
-    ;;
-  lsp-display) echo xvfb libasound2t64 libnss3 libgbm1 libgtk-3-0 ;;
-  flatpak-build) echo flatpak flatpak-builder appstream desktop-file-utils dbus-x11 ;;
-  package-validation) echo flatpak-builder appstream desktop-file-utils ;;
-  profiling) echo valgrind ;;
-  *)
-    echo "unknown package set: $1" >&2
-    usage
-    ;;
+    # Writer contracts, coverage and timing: build headers plus the Wayland and AT-SPI test host.
+    writer-native)
+      echo libssl-dev pkg-config gettext cmake libgtk-3-dev libclang-dev libxkbcommon-x11-0 \
+        cage wtype grim wl-clipboard libvulkan1 mesa-vulkan-drivers dbus-x11 python3-gi \
+        gir1.2-atspi-2.0 at-spi2-core
+      ;;
+    writer-build)
+      echo libssl-dev pkg-config cmake libgtk-3-dev libclang-dev libxkbcommon-x11-0 libvulkan1 \
+        mesa-vulkan-drivers libwayland-client0 binutils xvfb dbus-x11 libglib2.0-bin
+      ;;
+    lsp-display) echo xvfb libasound2t64 libnss3 libgbm1 libgtk-3-0 ;;
+    flatpak-build) echo flatpak flatpak-builder appstream desktop-file-utils dbus-x11 ;;
+    package-validation) echo flatpak-builder appstream desktop-file-utils ;;
+    profiling) echo valgrind ;;
+    *)
+      echo "unknown package set: $1" >&2
+      usage
+      ;;
   esac
 }
 
@@ -59,8 +59,8 @@ mirrors=(
 )
 
 attempt() {
-  sudo apt-get "${apt_options[@]}" update &&
-    sudo apt-get "${apt_options[@]}" install -y "${install_options[@]}" "${selected[@]}"
+  sudo apt-get "${apt_options[@]}" update \
+    && sudo apt-get "${apt_options[@]}" install -y "${install_options[@]}" "${selected[@]}"
 }
 
 use_mirror() {
