@@ -23,6 +23,9 @@ disallowed-types = [
 disallowed-methods = [
     { path = "std::time::SystemTime::now", reason = "no wall-clock in deterministic crates" },
     { path = "std::time::Instant::now", reason = "no wall-clock in deterministic crates" },
+    { path = "time::OffsetDateTime::now_utc", reason = "no wall-clock in deterministic crates", allow-invalid = true },
+    { path = "time::OffsetDateTime::now_local", reason = "no wall-clock in deterministic crates", allow-invalid = true },
+    { path = "time::UtcDateTime::now", reason = "no wall-clock in deterministic crates", allow-invalid = true },
     { path = "rand::rng", reason = "OS-seeded RNG; use a seeded RNG" },
     { path = "rand::thread_rng", reason = "OS-seeded RNG; use a seeded RNG", allow-invalid = true },
     { path = "rand::make_rng", reason = "OS-seeded RNG; use a seeded RNG" },
