@@ -51,6 +51,9 @@ jobs:
             runner: ubuntu-24.04
           - arch: aarch64
             runner: ubuntu-24.04-arm
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -173,6 +176,9 @@ jobs:
           - platform: windows
             arch: x86_64
             runner: windows-2025
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -191,7 +197,6 @@ jobs:
           workspaces: apps/writer
 
       - name: Check package configuration
-        shell: bash
         run: |
           python tests/writer-packaging/check.py
           python scripts/writer/package-writer.py --platform '${{ matrix.platform }}' --check-config > /dev/null
@@ -218,7 +223,6 @@ jobs:
 
       - name: Check Linux desktop links in a private session
         if: matrix.platform == 'linux'
-        shell: bash
         run: |
           extracted=$(mktemp -d)
           trap 'rm -rf "$extracted"' EXIT
