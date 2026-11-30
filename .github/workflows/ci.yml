@@ -380,8 +380,9 @@ jobs:
     if: needs.changes.outputs.workflow-performance == 'true'
     name: Workflow instruction and heap regression
     runs-on: ubuntu-24.04
-    # Full scope adds the medium corpus and the stress pass. Scheduled runs took 19 to 29 minutes
-    # and one was cancelled at 30; change-scope runs take 12 to 21.
+    # Full scope adds the medium corpus and the stress pass. Before the container move, scheduled
+    # runs took 19 to 29 minutes (one was cancelled at 30) and change-scope runs 12 to 21.
+    # Keep this predicate in step with RECITE_PERF_SCOPE below; timeout-minutes cannot read env.
     timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || inputs.ref != '') && 45 || 30 }}
     # Valgrind comes from the CI image. Inside a container, github.workspace and runner.temp name
     # host paths, so the first step records the container's own paths. The benchmark runner disables

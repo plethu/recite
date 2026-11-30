@@ -12,10 +12,6 @@ permissions:
   actions: read
   issues: write
 
-concurrency:
-  group: ci-canary
-  cancel-in-progress: false
-
 jobs:
   report:
     if: github.event.workflow_run.event == 'schedule'

@@ -1,4 +1,7 @@
-"""Keep the scheduled-run alert attached to the workflow that owns the weekly schedule."""
+"""Keep the scheduled-run alert attached to the workflow that owns the weekly schedule.
+
+This checks wiring only; the issue open/comment/close script is exercised by hand.
+"""
 
 import re
 import unittest
