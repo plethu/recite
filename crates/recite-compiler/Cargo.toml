@@ -10,7 +10,6 @@ license.workspace = true
 
 [dependencies]
 hex.workspace = true
-language-tags.workspace = true
 recite-core.workspace = true
 recite-parser.workspace = true
 rpds.workspace = true

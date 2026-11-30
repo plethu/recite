@@ -62,7 +62,7 @@ fn ffi_plural_resolution(
 
 fn ffi_plural_attempt(attempt: PluralResolutionAttempt) -> FfiPluralAttempt {
     FfiPluralAttempt {
-        locale: attempt.locale,
+        locale: attempt.locale.into(),
         context: attempt.context,
         key: attempt.key,
         selected_arm: attempt.selected_arm,

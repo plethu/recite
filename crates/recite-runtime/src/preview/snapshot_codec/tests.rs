@@ -49,7 +49,11 @@ fn plural_resolution_decodes_consistent_outcomes() {
     assert_eq!(
         translated.into_resolution(2).expect("translated").outcome,
         crate::DialoguePluralResolutionOutcome::Translated {
-            matched: Some(crate::localisation::LocaleMatch::new("fr", "line", "@key")),
+            matched: Some(crate::localisation::LocaleMatch::new(
+                recite_core::LocaleId::new("fr").expect("locale"),
+                "line",
+                "@key"
+            )),
         }
     );
     let mut fallback = plural_resolution_wire(PluralOutcomeWire::EnglishSourceFallback);

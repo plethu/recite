@@ -5,6 +5,10 @@ use recite_runtime::localisation::{
     TextDomain,
 };
 
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
+}
+
 fn locale() -> Result<LocaleId, Box<dyn std::error::Error>> {
     Ok(LocaleId::new("fr-CA")?)
 }
@@ -13,9 +17,9 @@ fn locale() -> Result<LocaleId, Box<dyn std::error::Error>> {
 fn variant_fallback_precedes_exact_locale_base_and_lookup_agrees()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut catalog = ReciteDialogueCatalog::new();
-    catalog.insert("fr-CA", "line", "Source.", "Exact base.")?;
+    catalog.insert(&locale_id("fr-CA"), "line", "Source.", "Exact base.")?;
     catalog.insert_for_domain(
-        "fr-CA",
+        &locale_id("fr-CA"),
         TextDomain::Line,
         "line",
         "Source.",
@@ -23,7 +27,7 @@ fn variant_fallback_precedes_exact_locale_base_and_lookup_agrees()
         Some("formal"),
     )?;
     catalog.insert_for_domain(
-        "fr",
+        &locale_id("fr"),
         TextDomain::Line,
         "line",
         "Source.",
@@ -42,19 +46,24 @@ fn variant_fallback_precedes_exact_locale_base_and_lookup_agrees()
         resolved.translation,
         Some(LocaleTranslation {
             template: "Parent variant.".to_owned(),
-            matched: Some(LocaleMatch::new("fr", "line&formal", "line")),
+            matched: Some(LocaleMatch::new(locale_id("fr"), "line&formal", "line")),
         })
     );
     assert_eq!(
         resolved.attempts,
         vec![
             LocaleLookupAttempt::new(
-                "fr-CA",
+                locale_id("fr-CA"),
                 "line&formal",
                 "line",
                 LocaleLookupOutcome::MissingEntry,
             ),
-            LocaleLookupAttempt::new("fr", "line&formal", "line", LocaleLookupOutcome::Matched,),
+            LocaleLookupAttempt::new(
+                locale_id("fr"),
+                "line&formal",
+                "line",
+                LocaleLookupOutcome::Matched,
+            ),
         ]
     );
     assert_eq!(
@@ -110,7 +119,7 @@ fn every_singular_domain_reports_canonical_parent_match() -> Result<(), Box<dyn 
         ),
     ];
     for (domain, id, _) in cases {
-        catalog.insert_for_domain("fr", domain, id, "Source.", "Traduit.", None)?;
+        catalog.insert_for_domain(&locale_id("fr"), domain, id, "Source.", "Traduit.", None)?;
     }
     for (domain, id, context) in cases {
         let resolved = catalog.lookup_with_provenance(id, "Source.", domain, &locale()?, None)?;
@@ -118,14 +127,24 @@ fn every_singular_domain_reports_canonical_parent_match() -> Result<(), Box<dyn 
             resolved.translation,
             Some(LocaleTranslation {
                 template: "Traduit.".to_owned(),
-                matched: Some(LocaleMatch::new("fr", context, id)),
+                matched: Some(LocaleMatch::new(locale_id("fr"), context, id)),
             })
         );
         assert_eq!(
             resolved.attempts,
             vec![
-                LocaleLookupAttempt::new("fr-CA", context, id, LocaleLookupOutcome::MissingEntry),
-                LocaleLookupAttempt::new("fr", context, id, LocaleLookupOutcome::Matched),
+                LocaleLookupAttempt::new(
+                    locale_id("fr-CA"),
+                    context,
+                    id,
+                    LocaleLookupOutcome::MissingEntry
+                ),
+                LocaleLookupAttempt::new(
+                    locale_id("fr"),
+                    context,
+                    id,
+                    LocaleLookupOutcome::Matched
+                ),
             ]
         );
     }
@@ -149,25 +168,25 @@ fn terminal_missing_lookup_keeps_attempts_without_inventing_a_match()
         resolved.attempts,
         vec![
             LocaleLookupAttempt::new(
-                "fr-CA",
+                locale_id("fr-CA"),
                 "missing&formal",
                 "missing",
                 LocaleLookupOutcome::MissingEntry,
             ),
             LocaleLookupAttempt::new(
-                "fr",
+                locale_id("fr"),
                 "missing&formal",
                 "missing",
                 LocaleLookupOutcome::MissingEntry,
             ),
             LocaleLookupAttempt::new(
-                "fr-CA",
+                locale_id("fr-CA"),
                 "missing",
                 "missing",
                 LocaleLookupOutcome::MissingEntry,
             ),
             LocaleLookupAttempt::new(
-                "fr",
+                locale_id("fr"),
                 "missing",
                 "missing",
                 LocaleLookupOutcome::MissingEntry

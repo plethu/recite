@@ -119,7 +119,9 @@ functions.
 
 `ReciteLocaleFn` receives a borrowed `ReciteLocaleQuery` and returns a translated template in
 `ReciteLocaleResult`, or `text = NULL` for authored source fallback. A null session locale bypasses
-the callback.
+the callback. Recite canonicalises the session locale before the callback sees it (`fr_ca` arrives
+as `fr-CA`) and rejects a malformed one when the session starts. A host keying its catalogue by
+locale should key it by the canonical tag.
 
 The host owns the entire result pointer tree: text, error message, matched locale/context/key,
 attempts array and each attempt's strings. Keep it immutable and valid until the enclosing Recite
@@ -135,7 +137,9 @@ or fuzzy records as `RECITE_LOCALE_ATTEMPT_MISSING_TRANSLATION`. Conflicts are n
 `RECITE_LOCALE_ATTEMPT_MATCHED` ends the sequence; its arm and provenance must come from that
 candidate's validated rule and matching entry. If none matches, return `text = NULL`,
 `selected_arm = -1` and null match provenance for English source fallback. Recite copies and reports
-the supplied attempts but cannot enforce a custom callback's actual lookup order.
+the supplied attempts but cannot enforce a custom callback's actual lookup order. The matched locale
+and each attempt locale must be well-formed BCP-47; Recite canonicalises them and fails the lookup
+with a localisation error if any is malformed.
 
 ## String and Buffer Ownership
 

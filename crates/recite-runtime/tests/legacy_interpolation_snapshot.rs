@@ -102,7 +102,7 @@ fn legacy_wire_rows_preserve_braced_line_and_choice_text_across_snapshot() {
         .unwrap_or_else(|error| panic!("legacy wire decodes: {error}"));
 
     let provider = LegacyLocaleProvider;
-    let locale = recite_core::LocaleId::new("en-GB".to_owned())
+    let locale = recite_core::LocaleId::new("en-GB")
         .unwrap_or_else(|error| panic!("legacy locale is valid: {error}"));
     let mut session = start_scene_with_options(
         &asset,

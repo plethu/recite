@@ -55,7 +55,7 @@ pub enum LocaleLookupOutcome {
 #[non_exhaustive]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LocaleLookupAttempt {
-    pub locale: String,
+    pub locale: LocaleId,
     pub context: String,
     pub key: String,
     pub outcome: LocaleLookupOutcome,
@@ -64,13 +64,13 @@ pub struct LocaleLookupAttempt {
 impl LocaleLookupAttempt {
     #[must_use]
     pub fn new(
-        locale: impl Into<String>,
+        locale: LocaleId,
         context: impl Into<String>,
         key: impl Into<String>,
         outcome: LocaleLookupOutcome,
     ) -> Self {
         Self {
-            locale: locale.into(),
+            locale,
             context: context.into(),
             key: key.into(),
             outcome,
@@ -81,20 +81,16 @@ impl LocaleLookupAttempt {
 /// The catalogue entry that supplied a translation.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LocaleMatch {
-    pub locale: String,
+    pub locale: LocaleId,
     pub context: String,
     pub key: String,
 }
 
 impl LocaleMatch {
     #[must_use]
-    pub fn new(
-        locale: impl Into<String>,
-        context: impl Into<String>,
-        key: impl Into<String>,
-    ) -> Self {
+    pub fn new(locale: LocaleId, context: impl Into<String>, key: impl Into<String>) -> Self {
         Self {
-            locale: locale.into(),
+            locale,
             context: context.into(),
             key: key.into(),
         }
@@ -172,7 +168,7 @@ impl LocaleLookupProvenance {
 /// One deterministic candidate considered while resolving a plural entry.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PluralResolutionAttempt {
-    pub locale: String,
+    pub locale: LocaleId,
     pub context: String,
     /// Stable source ID for the attempted entry. The context identifies the
     /// variant/base lookup form while this key remains independently usable by

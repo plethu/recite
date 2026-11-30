@@ -4,7 +4,6 @@ use std::sync::Arc;
 
 use super::coverage::{CatalogCoverage, CatalogEntryStatus};
 use super::error::CatalogSummaryError;
-use super::locale::canonicalize;
 use super::record_status::CatalogRecordStatus;
 
 /// A caller-owned identity for one dialogue PO catalogue.
@@ -28,10 +27,7 @@ impl CatalogIdentity {
         if id.trim().is_empty() {
             return Err(CatalogSummaryError::EmptyCatalogIdentity);
         }
-        Ok(Self {
-            id,
-            locale: canonicalize(&locale)?,
-        })
+        Ok(Self { id, locale })
     }
 
     #[must_use]

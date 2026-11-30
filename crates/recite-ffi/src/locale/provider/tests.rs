@@ -63,7 +63,11 @@ fn plural_callback_accepts_translations_and_source_fallback() {
         Ok(Some(PluralTranslation {
             template: "{count} lettres.".to_owned(),
             selected_arm: 1,
-            matched: Some(LocaleMatch::new("fr", "", "rbgkhpf")),
+            matched: Some(LocaleMatch::new(
+                LocaleId::new("fr").expect("locale"),
+                "",
+                "rbgkhpf"
+            )),
         }))
     );
     assert_eq!(

@@ -44,7 +44,7 @@ fn trace_plural(trace: recite_runtime::PluralLineTrace) -> TracePlural {
             .attempts
             .into_iter()
             .map(|attempt| TracePluralAttempt {
-                locale: attempt.locale,
+                locale: attempt.locale.into(),
                 context: attempt.context,
                 key: attempt.key,
                 selected_arm: attempt.selected_arm,
@@ -156,7 +156,7 @@ pub(super) fn trace_localisation(
             .attempts
             .iter()
             .map(|attempt| TraceLocalisationAttempt {
-                locale: attempt.locale.clone(),
+                locale: attempt.locale.to_string(),
                 context: attempt.context.clone(),
                 key: attempt.key.clone(),
                 outcome: lookup_outcome(&attempt.outcome),

@@ -47,8 +47,8 @@ pub enum CatalogSummaryError {
         identity: CatalogIdentity,
         language: LocaleId,
     },
-    #[error("locale `{locale}` is not a valid BCP-47 language tag")]
-    InvalidLocale { locale: String },
+    #[error(transparent)]
+    InvalidLocale(#[from] recite_core::InvalidLocaleId),
     #[error("catalogue fallback locale `{locale}` repeats and forms a fallback cycle")]
     FallbackCycle { locale: LocaleId },
     #[error("catalogue fallback candidate `{candidate:?}` is repeated")]

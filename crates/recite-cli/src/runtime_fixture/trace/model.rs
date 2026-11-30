@@ -178,7 +178,7 @@ impl TracePlural {
 
 fn split_match(matched: Option<&LocaleMatch>) -> (Option<String>, Option<String>, Option<String>) {
     (
-        matched.map(|matched| matched.locale.clone()),
+        matched.map(|matched| matched.locale.to_string()),
         matched.map(|matched| matched.context.clone()),
         matched.map(|matched| matched.key.clone()),
     )

@@ -1,6 +1,8 @@
 use godot::builtin::{GString, VarArray, VarDictionary, Variant};
 use godot::prelude::*;
 
+use recite_core::LocaleId;
+
 use crate::adapter::{AdapterError, AdapterErrorKind};
 use crate::catalog::ReciteDialogueCatalog;
 use crate::catalog_resource::ReciteDialogueCatalogResource;
@@ -10,7 +12,7 @@ pub(crate) fn decode_catalog(
 ) -> Result<ReciteDialogueCatalog, AdapterError> {
     let mut catalog = ReciteDialogueCatalog::new();
     for (locale, header) in resource.serialized_plural_forms.iter_shared() {
-        let locale = persisted_string(&locale, "plural form locale")?;
+        let locale = LocaleId::new(persisted_string(&locale, "plural form locale")?)?;
         let header = persisted_string(&header, "plural form header")?;
         catalog.set_plural_forms(&locale, header)?;
     }
@@ -18,7 +20,7 @@ pub(crate) fn decode_catalog(
         let record = persisted_dictionary(&value, "catalogue entry")?;
         let kind = persisted_field_string(&record, "kind")?;
         validate_record_keys(&record, &kind)?;
-        let locale = persisted_field_string(&record, "locale")?;
+        let locale = LocaleId::new(persisted_field_string(&record, "locale")?)?;
         let id = persisted_field_string(&record, "id")?;
         let variant = optional_persisted_variant(&record, "variant")?;
         match kind.as_str() {
@@ -72,7 +74,7 @@ pub(crate) fn decode_catalog(
     }
     for value in resource.serialized_po_sources.iter_shared() {
         let record = persisted_dictionary(&value, "PO source")?;
-        let locale = persisted_field_string(&record, "locale")?;
+        let locale = LocaleId::new(persisted_field_string(&record, "locale")?)?;
         let source_name = persisted_field_string(&record, "source_name")?;
         let text = persisted_field_string(&record, "text")?;
         catalog.import_po(&locale, &source_name, &text)?;

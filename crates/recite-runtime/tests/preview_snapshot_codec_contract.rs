@@ -173,6 +173,10 @@ fn line_projection_rejects_invalid_ids_metadata_and_plural_outcome_roles()
             "/state/status/WaitingForChoice/prompt/line_projection/plural/resolution/attempts",
             json!([{"locale":"en","context":"context","key":"x","selected_arm":null,"outcome":"Translated"}]),
         ),
+        (
+            "/state/status/WaitingForChoice/prompt/line_projection/plural/resolution/attempts",
+            json!([{"locale":"en--GB","context":"context","key":"x","selected_arm":null,"outcome":"MissingEntry"}]),
+        ),
     ] {
         let mut wire = original.clone();
         replace(&mut wire, pointer, replacement)?;
@@ -189,7 +193,7 @@ fn line_projection_rejects_invalid_ids_metadata_and_plural_outcome_roles()
         &mut valid_attempts,
         "/state/status/WaitingForChoice/prompt/line_projection/plural/resolution/attempts",
         json!([
-        {"locale":"en","context":"context","key":"a","selected_arm":null,"outcome":"MissingPluralForms"},
+        {"locale":"en_gb","context":"context","key":"a","selected_arm":null,"outcome":"MissingPluralForms"},
         {"locale":"en","context":"context","key":"b","selected_arm":null,"outcome":"MissingEntry"},
         {"locale":"en","context":"context","key":"c","selected_arm":1,"outcome":"MissingTranslation"},
         {"locale":"en","context":"context","key":"d","selected_arm":1,"outcome":"Matched"}
@@ -197,5 +201,13 @@ fn line_projection_rejects_invalid_ids_metadata_and_plural_outcome_roles()
     )?;
     let decoded = decode(&valid_attempts)?;
     assert_eq!(PreviewSnapshot::decode(&decoded.encode()?)?, decoded);
+    let PreviewStatus::WaitingForChoice { prompt } = decoded.state().status() else {
+        panic!("fixture must contain a pending prompt");
+    };
+    let plural = prompt
+        .line()
+        .and_then(|line| line.plural.as_ref())
+        .expect("plural projection");
+    assert_eq!(plural.resolution.attempts[0].locale, "en-GB");
     Ok(())
 }
