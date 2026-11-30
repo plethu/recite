@@ -103,8 +103,10 @@ records Writer's current limits rather than waiting for them.
 Published previews make one promise before 1.0: dialogue source and author-visible IDs written for a
 published preview keep compiling, or the release that changes them ships an automated migration.
 Compiled assets, snapshots, the Rust API, the C ABI and Writer may change between minor versions;
-readers refuse unsupported versions under the
-[serialization policy](../serialization-compatibility.md).
+readers refuse unsupported versions under the [serialization
+policy](../serialization-compatibility.md). The [Rust API
+reference](../../docs-site/src/content/docs/reference/rust-api.md) names the crates intended as
+supported API at v1.
 
 A serious-v1 candidate requires all of the following:
 
