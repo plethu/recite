@@ -53,6 +53,7 @@
 
 pub mod authoring;
 pub mod compile;
+mod control;
 mod diagnostics;
 pub mod pot;
 mod region_outputs;

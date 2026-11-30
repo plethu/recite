@@ -25,6 +25,8 @@ language-tags.workspace = true
 notify.workspace = true
 ratatui.workspace = true
 recite-adapter.workspace = true
+# `recite bench` is a shipped report surface (spec §19.1), so the benchmark harness and the
+# `bench-support` hooks it enables are intended parts of the CLI build.
 recite-benchmarks = { path = "../recite-benchmarks", version = "0.1.0" }
 recite-build.workspace = true
 recite-compiler.workspace = true

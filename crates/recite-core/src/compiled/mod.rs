@@ -7,6 +7,7 @@ mod header;
 mod lookup;
 mod messagepack;
 mod rows;
+mod source_paths;
 mod table;
 mod wire;
 
@@ -38,6 +39,7 @@ pub use rows::{
     CompiledMatchPattern, CompiledMetadataEntry, CompiledSourceFile, CompiledSourceMapEntry,
     CompiledSpeaker, CompiledStatement, CompiledStatementKind,
 };
+pub use source_paths::project_source_candidates;
 pub use table::{
     BlockIndex, ChoiceIndex, ChoiceRange, EffectIndex, LineIndex, MatchArmIndex, MatchArmRange,
     MetadataIndex, MetadataRange, SourceFileIndex, SourceMapIndex, SpeakerIndex, StatementIndex,
