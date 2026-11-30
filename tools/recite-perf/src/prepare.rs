@@ -40,13 +40,14 @@ pub(super) fn workspace(
 // Catalogue methods took `&str` locales before `LocaleId` became canonical by
 // construction (#348).
 fn adapt_catalog_locales(control: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    if control
-        .join("crates/recite-core/src/locale_id.rs")
-        .is_file()
+    let benches = control.join("tools/recite-perf/benches");
+    if !benches.join("support/catalog.rs").is_file()
+        || control
+            .join("crates/recite-core/src/locale_id.rs")
+            .is_file()
     {
         return Ok(());
     }
-    let benches = control.join("tools/recite-perf/benches");
     rewrite_harness(
         &benches.join("support/catalog.rs"),
         &[(
