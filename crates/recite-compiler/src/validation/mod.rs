@@ -1,6 +1,7 @@
 pub(crate) mod incremental;
 pub(crate) mod project;
 
+mod arguments;
 mod conditions;
 mod effects;
 mod ids;
