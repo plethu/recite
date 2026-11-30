@@ -1,7 +1,8 @@
 use godot::builtin::{PackedByteArray, VarArray, VarDictionary, Variant};
 use godot::prelude::ToGodot;
+use recite_runtime::DialogueArgument;
 
-use crate::adapter::{AdapterError, AdapterValue, ReciteOutput};
+use crate::adapter::{AdapterError, ReciteOutput};
 
 use super::effects::effects_array;
 use super::line::{choices_array, line_dictionary};
@@ -77,8 +78,8 @@ pub(crate) fn bytes_to_packed(bytes: &[u8]) -> PackedByteArray {
     PackedByteArray::from(bytes)
 }
 
-pub(crate) fn adapter_value_dictionary(value: &AdapterValue) -> VarDictionary {
-    super::values::adapter_value_dictionary(value)
+pub(crate) fn argument_dictionary(value: &DialogueArgument) -> VarDictionary {
+    super::values::argument_dictionary(value)
 }
 
 pub(super) fn set_variant(dictionary: &mut VarDictionary, key: &str, value: Variant) {

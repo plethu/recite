@@ -58,7 +58,7 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
                 ),
                 (
                     "available".to_owned(),
-                    recite_ui::UiArg::from(choice.availability.is_available),
+                    recite_ui::UiArg::from(choice.availability.is_available()),
                 ),
             ]);
             writeln!(
@@ -108,7 +108,7 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
                 } else {
                     &prompt.choices()[index - 1]
                 };
-                if choice.availability.is_available {
+                if choice.availability.is_available() {
                     Ok(choice.id.clone())
                 } else {
                     Err(unavailable_choice_message(self.messages, choice))
@@ -130,7 +130,7 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
                         .messages
                         .format(MsgId::PlayErrorChoiceIdUnavailable, [("id", id)]));
                 };
-                if choice.availability.is_available {
+                if choice.availability.is_available() {
                     Ok(choice_id)
                 } else {
                     Err(unavailable_choice_message(self.messages, choice))
@@ -143,8 +143,7 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
 fn unavailable_choice_message(messages: &Messages, choice: &DialogueChoice) -> String {
     match choice
         .availability
-        .primary_reason
-        .as_ref()
+        .primary_reason()
         .map(|reason| reason.source_text.as_str())
     {
         Some(reason) if !reason.is_empty() => messages.format(

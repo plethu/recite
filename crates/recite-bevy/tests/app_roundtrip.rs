@@ -12,8 +12,12 @@ use recite_core::{
 };
 use recite_runtime::resume::ResumeOptions;
 use recite_runtime::{
-    ConditionValue, DialogueEffectMode, DialogueEvent, EffectAck, localisation::TextDomain,
+    ConditionValue, DialogueEvent, EffectAck, EffectMode, localisation::TextDomain,
 };
+
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
+}
 
 fn compiled(source: &str, asset_id: &str) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let options = CompileOptions::new(
@@ -126,7 +130,7 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
         .resource_mut::<ReciteCatalog>()
         .0
         .insert_for_domain(
-            "fr-FR",
+            &locale_id("fr-FR"),
             TextDomain::Line,
             "ndccqx1",
             "Intro line.",
@@ -145,7 +149,7 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
         ReciteRequest::Start {
             asset: handle.clone(),
             block_id: None,
-            locale: Some(LocaleId::new("fr-FR").expect("locale")),
+            locale: Some(locale_id("fr-FR")),
             variant: Some("formal".to_owned()),
         },
     );
@@ -157,10 +161,10 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
         matches!(&events[0], DialogueEvent::Line(line) if line.text == "Bonjour." && line.source_text == "Intro line.")
     );
     assert!(
-        matches!(&events[1], DialogueEvent::Effect(effect) if effect.mode == DialogueEffectMode::Immediate && effect.function == "intro_sfx")
+        matches!(&events[1], DialogueEvent::Effect(effect) if effect.mode == EffectMode::Immediate && effect.function == "intro_sfx")
     );
     assert!(
-        matches!(&events[2], DialogueEvent::Prompt { choices, .. } if choices.len() == 2 && !choices[1].availability.is_available)
+        matches!(&events[2], DialogueEvent::Prompt { choices, .. } if choices.len() == 2 && !choices[1].availability.is_available())
     );
 
     request(&mut app, ReciteRequest::Snapshot);
@@ -190,7 +194,7 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
     };
     let effect_id = match events.last() {
         Some(DialogueEvent::Effect(effect))
-            if effect.mode == DialogueEffectMode::Blocking && effect.function == "grant_item" =>
+            if effect.mode == EffectMode::Blocking && effect.function == "grant_item" =>
         {
             effect.id.clone()
         }
@@ -231,7 +235,7 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
     );
     let ending = outputs(&app, &mut cursor);
     assert!(
-        matches!(&ending[0].value, ReciteOutputValue::Dialogue(events) if events.iter().any(|event| matches!(event, DialogueEvent::End { deferred_effects } if deferred_effects.iter().any(|effect| effect.mode == DialogueEffectMode::Deferred && effect.function == "finished_work"))))
+        matches!(&ending[0].value, ReciteOutputValue::Dialogue(events) if events.iter().any(|event| matches!(event, DialogueEvent::End { deferred_effects } if deferred_effects.iter().any(|effect| effect.mode == EffectMode::Deferred && effect.function == "finished_work"))))
     );
     Ok(())
 }
@@ -324,7 +328,7 @@ fn active_session_borrows_replaced_catalogue_on_next_operation()
     let mut old = ReciteCatalog::default();
     old.0
         .insert_for_domain(
-            "fr-FR",
+            &locale_id("fr-FR"),
             TextDomain::Line,
             "ffee6p8",
             "Hello.",
@@ -334,7 +338,7 @@ fn active_session_borrows_replaced_catalogue_on_next_operation()
         .expect("old opening");
     old.0
         .insert_for_domain(
-            "fr-FR",
+            &locale_id("fr-FR"),
             TextDomain::Line,
             "bqyvpqq",
             "Goodbye.",
@@ -349,7 +353,7 @@ fn active_session_borrows_replaced_catalogue_on_next_operation()
         ReciteRequest::Start {
             asset: handle,
             block_id: None,
-            locale: Some(LocaleId::new("fr-FR").expect("locale")),
+            locale: Some(locale_id("fr-FR")),
             variant: None,
         },
     );
@@ -362,14 +366,16 @@ fn active_session_borrows_replaced_catalogue_on_next_operation()
     let mut new = ReciteCatalog::default();
     new.0
         .import_po(
-            "fr-FR",
+            &locale_id("fr-FR"),
             "fr-FR.po",
             "msgctxt \"bqyvpqq\"\nmsgid \"Goodbye.\"\nmsgstr \"Adieu.\"\n",
         )
         .expect("canonical PO import");
-    let malformed = new
-        .0
-        .import_po("fr-FR", "broken.po", "msgid \"Broken\"\nmsgstr \"Cassé\"\n");
+    let malformed = new.0.import_po(
+        &locale_id("fr-FR"),
+        "broken.po",
+        "msgid \"Broken\"\nmsgstr \"Cassé\"\n",
+    );
     assert!(malformed.is_err(), "failed PO import is transactional");
     app.insert_resource(new);
     request(

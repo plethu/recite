@@ -6,10 +6,8 @@
 
 use recite_core::{
     LineId,
-    compiled::{
-        CompiledChoice, CompiledDivertTarget, CompiledEffectMode, CompiledStatementKind,
-        StatementIndex,
-    },
+    ast::EffectMode,
+    compiled::{CompiledChoice, CompiledDivertTarget, CompiledStatementKind, StatementIndex},
 };
 use serde::{Serialize, Serializer};
 
@@ -60,7 +58,7 @@ pub(crate) enum Signature<'a> {
     },
     Effect {
         #[serde(serialize_with = "effect_mode")]
-        mode: CompiledEffectMode,
+        mode: EffectMode,
         function: &'a str,
         #[serde(serialize_with = "digest")]
         arguments: Digest,
@@ -110,17 +108,17 @@ pub(crate) fn statement_key(
     })
 }
 
-/// Serializes like [`DialogueEffectModeSnapshot`](crate::snapshot::DialogueEffectModeSnapshot).
-/// The session serialization test
-/// `effects_of_every_mode_in_the_resume_anchor_keep_the_owned_encoding`
+/// Serializes like [`DialogueEffectModeSnapshot`](crate::snapshot::DialogueEffectModeSnapshot):
+/// a unit variant named by the canonical spelling. The session serialization
+/// test `effects_of_every_mode_in_the_resume_anchor_keep_the_owned_encoding`
 /// compares both encodings byte for byte.
-fn effect_mode<S: Serializer>(mode: &CompiledEffectMode, serializer: S) -> Result<S::Ok, S::Error> {
-    let (index, name) = match mode {
-        CompiledEffectMode::Deferred => (0, "deferred"),
-        CompiledEffectMode::Immediate => (1, "immediate"),
-        CompiledEffectMode::Blocking => (2, "blocking"),
+fn effect_mode<S: Serializer>(mode: &EffectMode, serializer: S) -> Result<S::Ok, S::Error> {
+    let index = match mode {
+        EffectMode::Deferred => 0,
+        EffectMode::Immediate => 1,
+        EffectMode::Blocking => 2,
     };
-    serializer.serialize_unit_variant("DialogueEffectModeSnapshot", index, name)
+    serializer.serialize_unit_variant("DialogueEffectModeSnapshot", index, mode.as_str())
 }
 
 fn line_id<S: Serializer>(id: &&LineId, serializer: S) -> Result<S::Ok, S::Error> {

@@ -89,8 +89,7 @@ pub(super) fn fields(error: &DialogueError) -> Vec<Field<'_>> {
             Field::optional(
                 "Reason",
                 availability
-                    .primary_reason
-                    .as_ref()
+                    .primary_reason()
                     .map(|reason| reason.text.as_str()),
             ),
         ],
@@ -133,6 +132,10 @@ pub(super) fn fields(error: &DialogueError) -> Vec<Field<'_>> {
         DialogueError::TraversalLimitExceeded { limit } => vec![
             Field::text("Error", "Traversal limit exceeded"),
             Field::display("Step limit", limit),
+        ],
+        _ => vec![
+            Field::text("Error", "Runtime error"),
+            Field::display("Reason", error),
         ],
     }
 }

@@ -26,6 +26,20 @@ fn manifest_content_fingerprint_failures_have_exact_structured_records() {
             Vec::new(),
         ),
         (
+            "blake3",
+            "é",
+            "diagnostic-schema-001-producer-content-fingerprint-blake3-hex-data",
+            "manifest content_fingerprint is invalid: blake3 producer fingerprint must be hex",
+            Vec::new(),
+        ),
+        (
+            "blake3",
+            "+a",
+            "diagnostic-schema-001-producer-content-fingerprint-blake3-hex-data",
+            "manifest content_fingerprint is invalid: blake3 producer fingerprint must be hex",
+            Vec::new(),
+        ),
+        (
             "sha256",
             "",
             "diagnostic-schema-001-producer-content-fingerprint-empty-digest",
@@ -88,4 +102,14 @@ fn manifest_content_fingerprint_failures_have_exact_structured_records() {
             .record()
             .expect("recordable fingerprint diagnostic");
     }
+}
+
+#[test]
+fn blake3_fingerprint_rejects_signed_hex_pairs_of_digest_length() {
+    let signed = "+a".repeat(32);
+    assert_eq!(
+        recite_core::schema::producer_content_fingerprint("blake3", &signed),
+        Err("blake3 producer fingerprint must be hex".to_owned())
+    );
+    assert!(recite_core::schema::producer_content_fingerprint("blake3", &"0a".repeat(32)).is_ok());
 }

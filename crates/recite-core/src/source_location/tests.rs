@@ -24,3 +24,18 @@ fn empty_source_has_one_valid_caret_position() {
     assert_eq!(byte_offset_for_position("", pos(1, 2)), None);
     assert_eq!(byte_offset_for_position("", pos(2, 1)), None);
 }
+
+#[test]
+fn zero_based_positions_start_at_one_and_saturate() {
+    assert_eq!(SourcePosition::from_zero_based(0, 0), SourcePosition::START);
+    assert_eq!(SourcePosition::from_zero_based(2, 4), pos(3, 5));
+    let last = u32::MAX as usize - 1;
+    assert_eq!(
+        SourcePosition::from_zero_based(last, last),
+        pos(u32::MAX, u32::MAX)
+    );
+    assert_eq!(
+        SourcePosition::from_zero_based(usize::MAX, usize::MAX),
+        pos(u32::MAX, u32::MAX)
+    );
+}

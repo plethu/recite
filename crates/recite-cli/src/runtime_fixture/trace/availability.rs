@@ -1,29 +1,30 @@
 use recite_runtime::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonArg,
-    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, ChoiceAvailabilityReasonValue,
-    localisation::TextDomain, preview::PreviewTrace,
+    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, localisation::TextDomain,
+    preview::PreviewTrace,
 };
 
 use super::model::{
     TraceChoiceAvailability, TraceChoiceAvailabilityReason, TraceChoiceAvailabilityReasonArg,
-    TraceChoiceAvailabilityReasonOrigin, TraceChoiceAvailabilityReasonTree,
-    TraceChoiceAvailabilityReasonValue,
+    TraceChoiceAvailabilityReasonOrigin, TraceChoiceAvailabilityReasonTree, TraceScalar,
 };
 
 pub(super) fn trace_availability(
     availability: &ChoiceAvailability,
     dialogue_trace: &PreviewTrace,
 ) -> TraceChoiceAvailability {
-    TraceChoiceAvailability {
-        is_available: availability.is_available,
-        primary_reason: availability
-            .primary_reason
-            .as_ref()
-            .map(|reason| trace_availability_reason(reason, dialogue_trace)),
-        reason_tree: availability
-            .reason_tree
-            .as_ref()
-            .map(|tree| trace_availability_reason_tree(tree, dialogue_trace)),
+    match availability {
+        ChoiceAvailability::Available => TraceChoiceAvailability::available(),
+        ChoiceAvailability::Unavailable(reasons) => TraceChoiceAvailability::unavailable(
+            reasons
+                .primary_reason
+                .as_ref()
+                .map(|reason| trace_availability_reason(reason, dialogue_trace)),
+            reasons
+                .reason_tree
+                .as_ref()
+                .map(|tree| trace_availability_reason_tree(tree, dialogue_trace)),
+        ),
     }
 }
 
@@ -58,7 +59,7 @@ fn trace_availability_reason_origin(
         ChoiceAvailabilityReasonOrigin::ConditionCall { function, args } => {
             TraceChoiceAvailabilityReasonOrigin::ConditionCall {
                 function: function.clone(),
-                args: args.iter().map(trace_availability_reason_value).collect(),
+                args: args.iter().map(TraceScalar::from).collect(),
             }
         }
         ChoiceAvailabilityReasonOrigin::RequirementExpression { source_text } => {
@@ -74,29 +75,7 @@ fn trace_availability_reason_arg(
 ) -> TraceChoiceAvailabilityReasonArg {
     TraceChoiceAvailabilityReasonArg {
         name: arg.name.clone(),
-        value: trace_availability_reason_value(&arg.value),
-    }
-}
-
-fn trace_availability_reason_value(
-    value: &ChoiceAvailabilityReasonValue,
-) -> TraceChoiceAvailabilityReasonValue {
-    match value {
-        ChoiceAvailabilityReasonValue::Identifier(value) => {
-            TraceChoiceAvailabilityReasonValue::Identifier(value.clone())
-        }
-        ChoiceAvailabilityReasonValue::String(value) => {
-            TraceChoiceAvailabilityReasonValue::String(value.clone())
-        }
-        ChoiceAvailabilityReasonValue::Integer(value) => {
-            TraceChoiceAvailabilityReasonValue::Integer(*value)
-        }
-        ChoiceAvailabilityReasonValue::Float(value) => {
-            TraceChoiceAvailabilityReasonValue::Float(*value)
-        }
-        ChoiceAvailabilityReasonValue::Boolean(value) => {
-            TraceChoiceAvailabilityReasonValue::Boolean(*value)
-        }
+        value: TraceScalar::from(&arg.value),
     }
 }
 
@@ -129,5 +108,5 @@ fn trace_availability_reason_tree(
 fn localized_template(trace: &PreviewTrace, id: &str) -> Option<String> {
     trace
         .latest_localized_lookup(id, TextDomain::AvailabilityReason)
-        .and_then(|lookup| lookup.resolved_text.clone())
+        .and_then(|lookup| lookup.template().map(str::to_owned))
 }

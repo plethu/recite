@@ -22,7 +22,12 @@ fn catalogue_language_normalises_gettext_tags_and_rejects_malformed_metadata() {
         document_language(&po(" fr_CA ")).unwrap().unwrap().as_str(),
         "fr-CA"
     );
-    assert!(document_language(&po("not/a/locale")).is_err());
+    for unregistered in ["not/a/locale", "English", "zz", "fr-AB"] {
+        assert!(
+            document_language(&po(unregistered)).is_err(),
+            "{unregistered}"
+        );
+    }
     assert!(
         document_language(&PoDocument::parse("").unwrap())
             .unwrap()

@@ -34,10 +34,10 @@ pub use rows::{
     CompiledArgument, CompiledAvailabilityReason, CompiledAvailabilityReasonArgBinding,
     CompiledAvailabilityReasonArgValue, CompiledBlock, CompiledChoice, CompiledChoiceEcho,
     CompiledConditionAvailabilityReason, CompiledConditionCall, CompiledConditionExpression,
-    CompiledDialoguePayload, CompiledDivertTarget, CompiledEffect, CompiledEffectMode,
-    CompiledInterpolationBinding, CompiledInterpolationMode, CompiledLine, CompiledMatchArm,
-    CompiledMatchPattern, CompiledMetadataEntry, CompiledSourceFile, CompiledSourceMapEntry,
-    CompiledSpeaker, CompiledStatement, CompiledStatementKind,
+    CompiledDialoguePayload, CompiledDivertTarget, CompiledEffect, CompiledInterpolationBinding,
+    CompiledInterpolationMode, CompiledLine, CompiledMatchArm, CompiledMatchPattern,
+    CompiledMetadataEntry, CompiledSourceFile, CompiledSourceMapEntry, CompiledSpeaker,
+    CompiledStatement, CompiledStatementKind,
 };
 pub use source_paths::project_source_candidates;
 pub use table::{
@@ -49,6 +49,7 @@ pub use wire::*;
 
 /// Error returned when constructing constrained compiled model values.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum CompiledValueError {
     EmptyValue {
         kind: &'static str,

@@ -1,4 +1,5 @@
 use recite_core::SourceSpan;
+use recite_core::lexical::{is_symbol_continue, is_symbol_start};
 
 use crate::source::span_for_text;
 
@@ -39,7 +40,7 @@ impl<'a> Lexer<'a> {
                 ',' => tokens.push(self.single_char(TokenKind::Comma)),
                 '"' => tokens.push(self.string()?),
                 '-' | '0'..='9' if self.starts_number() => tokens.push(self.number()?),
-                _ if is_identifier_start(character) => tokens.push(self.identifier()),
+                _ if is_symbol_start(character) => tokens.push(self.identifier()),
                 _ => {
                     return Err(ParseError::new(
                         self.span_at_current(),
@@ -77,7 +78,7 @@ impl<'a> Lexer<'a> {
         let start = self.cursor;
         self.advance_char();
         while let Some(character) = self.current_char() {
-            if !is_identifier_continue(character) {
+            if !is_symbol_continue(character) {
                 break;
             }
             self.advance_char();
@@ -212,12 +213,4 @@ impl<'a> Lexer<'a> {
         let column = self.base_column + self.text[..start].chars().count();
         span_for_text(self.path, self.line, column, &self.text[start..end])
     }
-}
-
-fn is_identifier_start(character: char) -> bool {
-    character.is_ascii_alphabetic() || character == '_'
-}
-
-fn is_identifier_continue(character: char) -> bool {
-    character.is_ascii_alphanumeric() || matches!(character, '_' | '.' | '-')
 }

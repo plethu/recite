@@ -107,9 +107,9 @@ pub(super) fn validate_ref_type<T>(
                 "projector '{}' {} expects {}, but {} has {}",
                 context.projector,
                 context.owner,
-                type_ref_name(context.expected),
+                context.expected,
                 ref_name(input_ref),
-                type_ref_name(actual)
+                actual
             ),
             span,
             [
@@ -123,12 +123,12 @@ pub(super) fn validate_ref_type<T>(
                 ),
                 (
                     "expected",
-                    DiagnosticArgumentValue::String(type_ref_name(context.expected)),
+                    DiagnosticArgumentValue::String(context.expected.to_string()),
                 ),
                 ("ref", DiagnosticArgumentValue::String(ref_name(input_ref))),
                 (
                     "actual",
-                    DiagnosticArgumentValue::String(type_ref_name(actual)),
+                    DiagnosticArgumentValue::String(actual.to_string()),
                 ),
             ],
         ));
@@ -154,19 +154,5 @@ fn ref_name(input_ref: &ProjectionInputRef) -> String {
     match input_ref {
         ProjectionInputRef::Input { name } => format!("input '{name}'"),
         ProjectionInputRef::QueryResult { name } => format!("query result '{name}'"),
-    }
-}
-
-pub(super) fn type_ref_name(type_ref: &SchemaTypeRef) -> String {
-    match type_ref {
-        SchemaTypeRef::String => "string".to_owned(),
-        SchemaTypeRef::Symbol => "symbol".to_owned(),
-        SchemaTypeRef::Int => "int".to_owned(),
-        SchemaTypeRef::Float => "float".to_owned(),
-        SchemaTypeRef::Bool => "bool".to_owned(),
-        SchemaTypeRef::Speaker => "speaker".to_owned(),
-        SchemaTypeRef::Enum(name) => format!("enum:{name}"),
-        SchemaTypeRef::Registry(name) => format!("registry:{name}"),
-        SchemaTypeRef::Array(inner) => format!("array:{}", type_ref_name(inner)),
     }
 }

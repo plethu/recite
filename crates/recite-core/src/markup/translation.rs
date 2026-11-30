@@ -6,6 +6,7 @@ use super::{MarkupTagKind, MarkupUnbalancedKind, MarkupValidationIssue, ParsedTa
 /// A translated value violates the inline-markup contract authored by its
 /// source value.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum MarkupTranslationError {
     NewTag {
         tag: String,

@@ -1,6 +1,8 @@
 use godot::builtin::VarDictionary;
 use godot::prelude::*;
 
+use recite_core::LocaleId;
+
 use crate::adapter::{AdapterError, AdapterErrorKind};
 use crate::catalog_resource::ReciteDialogueCatalogResource;
 
@@ -20,7 +22,9 @@ pub(crate) fn import_po_bytes(
         }
     };
     resource.refresh_catalog()?;
-    let result = resource.catalog.import_po(locale, source_name, text);
+    let result = LocaleId::new(locale)
+        .map_err(AdapterError::from)
+        .and_then(|locale| resource.catalog.import_po(&locale, source_name, text));
     if result.is_ok() {
         let mut record = VarDictionary::new();
         record.set("locale", locale);

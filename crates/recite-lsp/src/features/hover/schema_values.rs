@@ -107,10 +107,7 @@ pub(super) fn schema_candidate_hover(
                 .find(|condition| condition.name() == word)?;
             catalog.format_pairs(
                 MsgId::LspHoverCondition,
-                [(
-                    "returns",
-                    super::super::condition_detail(definition.returns()),
-                )],
+                [("returns", definition.returns().to_string())],
             )
         }
         CompletionCandidateKind::Effect => {
@@ -149,7 +146,7 @@ pub(super) fn schema_candidate_hover(
                     ("name".to_owned(), UiArg::from(word)),
                     (
                         "returns".to_owned(),
-                        UiArg::from(super::super::schema_type_detail(definition.returns())),
+                        UiArg::from(definition.returns().to_string()),
                     ),
                 ]),
             )

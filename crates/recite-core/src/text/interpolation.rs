@@ -3,6 +3,8 @@ use std::collections::BTreeSet;
 
 use memchr::{memchr, memchr2};
 
+use crate::lexical::is_placeholder_name;
+
 /// Placeholder syntax error in localisable project text.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PlaceholderSyntaxError {
@@ -10,9 +12,9 @@ pub struct PlaceholderSyntaxError {
     kind: PlaceholderSyntaxKind,
 }
 
-/// The finite syntax-error taxonomy used by compiler diagnostics.
+/// The finite syntax-error taxonomy used by compiler diagnostics. It is exhaustive so that a new
+/// kind forces each diagnostic mapping to decide how to present it.
 #[derive(Clone, Debug, Eq, PartialEq)]
-#[non_exhaustive]
 pub enum PlaceholderSyntaxKind {
     Unterminated,
     InvalidName(String),
@@ -163,18 +165,6 @@ pub(crate) fn decode_interpolation_text_borrowed(source: &str) -> Cow<'_, str> {
         }
     }
     Cow::Owned(output)
-}
-
-fn is_placeholder_name(value: &str) -> bool {
-    let mut chars = value.chars();
-    let Some(first) = chars.next() else {
-        return false;
-    };
-
-    first.is_ascii_lowercase()
-        && chars.all(|character| {
-            character.is_ascii_lowercase() || character.is_ascii_digit() || character == '_'
-        })
 }
 
 fn placeholder_error(

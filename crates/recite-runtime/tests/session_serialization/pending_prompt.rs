@@ -90,7 +90,7 @@ fn restores_pending_prompt_choice_availability_reasons() {
     else {
         panic!("expected prompt");
     };
-    assert!(!choices[0].availability.is_available);
+    assert!(!choices[0].availability.is_available());
 
     let snapshot = snapshot_session(&asset, &session).expect("session snapshots");
     assert_snapshot_encoding(&asset, &session);
@@ -109,8 +109,7 @@ fn restores_pending_prompt_choice_availability_reasons() {
     assert_eq!(
         snapshot.pending_prompt.as_ref().expect("pending").choices[0]
             .availability
-            .primary_reason
-            .as_ref()
+            .primary_reason()
             .map(|reason| reason.id.as_str()),
         Some("innkeeper_trust_hint")
     );
@@ -134,16 +133,14 @@ fn restores_pending_prompt_choice_availability_reasons() {
     assert_eq!(
         restored_choice
             .availability
-            .primary_reason
-            .as_ref()
+            .primary_reason()
             .map(|reason| reason.id.as_str()),
         Some("innkeeper_trust_hint")
     );
     assert_eq!(
         restored_choice
             .availability
-            .primary_reason
-            .as_ref()
+            .primary_reason()
             .and_then(|reason| reason.origin.as_ref()),
         Some(
             &DialogueChoiceAvailabilityReasonOriginSnapshot::RequirementExpression {
@@ -152,7 +149,7 @@ fn restores_pending_prompt_choice_availability_reasons() {
         )
     );
     let Some(DialogueChoiceAvailabilityReasonTreeSnapshot::Reason(reason)) =
-        &restored_choice.availability.reason_tree
+        restored_choice.availability.reason_tree()
     else {
         panic!("expected reason tree");
     };
@@ -164,9 +161,9 @@ fn restores_pending_prompt_choice_availability_reasons() {
             DialogueChoiceAvailabilityReasonOriginSnapshot::ConditionCall {
                 function: "trust_gte".to_owned(),
                 args: vec![
-                    DialogueChoiceAvailabilityReasonValueSnapshot::Identifier("hazel".to_owned()),
-                    DialogueChoiceAvailabilityReasonValueSnapshot::Identifier("rhea".to_owned()),
-                    DialogueChoiceAvailabilityReasonValueSnapshot::Integer(3),
+                    DialogueArgumentSnapshot::Identifier("hazel".to_owned()),
+                    DialogueArgumentSnapshot::Identifier("rhea".to_owned()),
+                    DialogueArgumentSnapshot::Integer(3),
                 ],
             }
         )

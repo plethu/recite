@@ -1,4 +1,4 @@
-use recite_runtime::{DialogueEffectMode, snapshot::encode_session_messagepack};
+use recite_runtime::{EffectMode, snapshot::encode_session_messagepack};
 
 use crate::error::CliError;
 
@@ -29,11 +29,11 @@ pub(super) struct RuntimeMetricsCollector {
 }
 
 impl RuntimeMetricsCollector {
-    pub(super) fn record_effect(&mut self, mode: DialogueEffectMode) {
+    pub(super) fn record_effect(&mut self, mode: EffectMode) {
         match mode {
-            DialogueEffectMode::Deferred => self.effect_count.deferred += 1,
-            DialogueEffectMode::Immediate => self.effect_count.immediate += 1,
-            DialogueEffectMode::Blocking => self.effect_count.blocking += 1,
+            EffectMode::Deferred => self.effect_count.deferred += 1,
+            EffectMode::Immediate => self.effect_count.immediate += 1,
+            EffectMode::Blocking => self.effect_count.blocking += 1,
         }
     }
 

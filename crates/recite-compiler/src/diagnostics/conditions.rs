@@ -79,17 +79,13 @@ pub(crate) fn wrong_condition_return_type(
     compiler_diagnostic(
         diagnostic_contract(&WRONG_CONDITION_RETURN_TYPE, expected.presentation_id()),
         format!(
-            "condition `{function}` returns {}, but {} is required",
-            display_condition_return_type(actual),
+            "condition `{function}` returns {actual}, but {} is required",
             expected.compatibility_label(),
         ),
         span,
         vec![
             ("function".to_owned(), string_argument(function)),
-            (
-                "actual".to_owned(),
-                string_argument(display_condition_return_type(actual)),
-            ),
+            ("actual".to_owned(), string_argument(actual.to_string())),
         ],
     )
 }
@@ -142,11 +138,4 @@ pub(crate) fn availability_reason_without_requirement(
         span,
         vec![("reason".to_owned(), string_argument(reason))],
     )
-}
-
-fn display_condition_return_type(return_type: &ConditionReturnType) -> String {
-    match return_type {
-        ConditionReturnType::Bool => "bool".to_owned(),
-        ConditionReturnType::Enum(name) => format!("enum:{name}"),
-    }
 }

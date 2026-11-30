@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use recite_compiler::authoring::{
     RecordingEntry, RecordingItem, RecordingState, handoff_rows, recording_items, recording_report,
 };
-use recite_compiler::compile::{compile_inputs, compile_inputs_with_schema};
+use recite_compiler::compile::CompileRequest;
 use recite_core::recording::{HandoffRow, RecordingSidecar};
 use serde_json::json;
 
@@ -64,10 +64,7 @@ impl Recording {
     ) -> Result<Self, CliError> {
         let files = ProjectFiles::load(project_root, &[], stderr, messages)?;
         let options = compile_options("recording.recitec", files.schema.as_ref())?;
-        let report = match &files.schema {
-            Some(schema) => compile_inputs_with_schema(files.inputs(), options, schema),
-            None => compile_inputs(files.inputs(), options),
-        }?;
+        let report = CompileRequest::new(files.inputs(), options, files.schema.as_ref()).asset()?;
         report_diagnostics(stderr, messages, report.diagnostics.iter())?;
         let dialogue = report.asset.ok_or(CliError::Diagnostics)?.dialogue;
         let catalog = match locale {

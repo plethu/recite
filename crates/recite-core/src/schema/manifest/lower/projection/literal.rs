@@ -1,7 +1,6 @@
 use super::super::super::diagnostics::MALFORMED_SHAPE;
 use super::super::super::raw::RawValue;
 use super::super::numeric::finite_f64_literal;
-use super::reference::type_ref_name;
 use crate::schema::schema_diagnostic;
 use crate::schema::{ProjectSchema, SchemaLiteralValue, SchemaTypeDefinition, SchemaTypeRef};
 use crate::{Diagnostic, DiagnosticArgumentValue, SourceSpan};
@@ -46,7 +45,7 @@ pub(super) fn lower_literal_for_type(
                 "diagnostic-schema-001-projection-literal-type",
                 format!(
                     "{owner} expects {}, but got {} literal",
-                    type_ref_name(type_ref),
+                    type_ref,
                     literal_kind(&value)
                 ),
                 span,
@@ -54,7 +53,7 @@ pub(super) fn lower_literal_for_type(
                     ("owner", DiagnosticArgumentValue::String(owner.to_owned())),
                     (
                         "expected",
-                        DiagnosticArgumentValue::String(type_ref_name(type_ref)),
+                        DiagnosticArgumentValue::String(type_ref.to_string()),
                     ),
                     (
                         "actual",
@@ -99,17 +98,13 @@ fn validate_string_value(
     diagnostics.push(schema_diagnostic(
         MALFORMED_SHAPE,
         "diagnostic-schema-001-projection-literal-unknown",
-        format!(
-            "{owner} uses unknown {} value '{}'",
-            type_ref_name(type_ref),
-            value
-        ),
+        format!("{owner} uses unknown {} value '{}'", type_ref, value),
         span,
         [
             ("owner", DiagnosticArgumentValue::String(owner.to_owned())),
             (
                 "expected",
-                DiagnosticArgumentValue::String(type_ref_name(type_ref)),
+                DiagnosticArgumentValue::String(type_ref.to_string()),
             ),
             ("value", DiagnosticArgumentValue::String(value.to_owned())),
         ],

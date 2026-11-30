@@ -32,7 +32,7 @@ fn choice_condition_failure_keeps_session_position() {
         panic!("expected prompt event");
     };
     assert_eq!(choices[0].id.as_str(), "sr27cfr");
-    assert!(choices[0].availability.is_available);
+    assert!(choices[0].availability.is_available());
 }
 
 #[test]
@@ -65,10 +65,10 @@ fn choice_conditions_mark_unavailable_choices_without_hiding_them() {
     };
     assert_eq!(choices.len(), 2);
     assert_eq!(choices[0].id.as_str(), "j4td3ks");
-    assert!(!choices[0].availability.is_available);
-    assert_eq!(choices[0].availability.primary_reason, None);
+    assert!(!choices[0].availability.is_available());
+    assert_eq!(choices[0].availability.primary_reason(), None);
     assert_eq!(choices[1].id.as_str(), "leave");
-    assert!(choices[1].availability.is_available);
+    assert!(choices[1].availability.is_available());
 
     let locked = ChoiceId::new("j4td3ks").expect("valid choice ID");
     assert_eq!(
@@ -118,9 +118,9 @@ fn unavailable_choice_exposes_primary_reason_and_reason_tree() {
         panic!("expected prompt event");
     };
     let availability = &choices[0].availability;
-    assert!(!availability.is_available);
+    assert!(!availability.is_available());
     assert_eq!(
-        availability.primary_reason.as_ref().map(|reason| {
+        availability.primary_reason().as_ref().map(|reason| {
             (
                 reason.id.as_str(),
                 reason.source_text.as_str(),
@@ -134,7 +134,7 @@ fn unavailable_choice_exposes_primary_reason_and_reason_tree() {
         ))
     );
 
-    let Some(ChoiceAvailabilityReasonTree::Reason(reason)) = &availability.reason_tree else {
+    let Some(ChoiceAvailabilityReasonTree::Reason(reason)) = &availability.reason_tree() else {
         panic!("expected condition-derived reason leaf");
     };
     assert_eq!(reason.id.as_str(), "trust_too_low");
@@ -145,15 +145,9 @@ fn unavailable_choice_exposes_primary_reason_and_reason_tree() {
             .map(|arg| (arg.name.as_str(), &arg.value))
             .collect::<Vec<_>>(),
         [
-            (
-                "subject",
-                &ChoiceAvailabilityReasonValue::Identifier("hazel".to_owned())
-            ),
-            (
-                "target",
-                &ChoiceAvailabilityReasonValue::Identifier("rhea".to_owned())
-            ),
-            ("threshold", &ChoiceAvailabilityReasonValue::Integer(3)),
+            ("subject", &DialogueArgument::Identifier("hazel".to_owned())),
+            ("target", &DialogueArgument::Identifier("rhea".to_owned())),
+            ("threshold", &DialogueArgument::Integer(3)),
         ]
     );
     assert_eq!(
@@ -161,15 +155,15 @@ fn unavailable_choice_exposes_primary_reason_and_reason_tree() {
         Some(ChoiceAvailabilityReasonOrigin::ConditionCall {
             function: "trust_gte".to_owned(),
             args: vec![
-                ChoiceAvailabilityReasonValue::Identifier("hazel".to_owned()),
-                ChoiceAvailabilityReasonValue::Identifier("rhea".to_owned()),
-                ChoiceAvailabilityReasonValue::Integer(3),
+                DialogueArgument::Identifier("hazel".to_owned()),
+                DialogueArgument::Identifier("rhea".to_owned()),
+                DialogueArgument::Integer(3),
             ],
         })
     );
     assert_eq!(
         availability
-            .primary_reason
+            .primary_reason()
             .as_ref()
             .and_then(|reason| reason.origin.as_ref()),
         Some(&ChoiceAvailabilityReasonOrigin::RequirementExpression {
@@ -215,7 +209,7 @@ fn and_reason_tree_contains_only_failed_children() {
         panic!("expected prompt event");
     };
 
-    let Some(ChoiceAvailabilityReasonTree::All(children)) = &choices[0].availability.reason_tree
+    let Some(ChoiceAvailabilityReasonTree::All(children)) = &choices[0].availability.reason_tree()
     else {
         panic!("expected all reason tree");
     };
@@ -229,9 +223,9 @@ fn and_reason_tree_contains_only_failed_children() {
         Some(ChoiceAvailabilityReasonOrigin::ConditionCall {
             function: "trust_gte".to_owned(),
             args: vec![
-                ChoiceAvailabilityReasonValue::Identifier("hazel".to_owned()),
-                ChoiceAvailabilityReasonValue::Identifier("rhea".to_owned()),
-                ChoiceAvailabilityReasonValue::Integer(3),
+                DialogueArgument::Identifier("hazel".to_owned()),
+                DialogueArgument::Identifier("rhea".to_owned()),
+                DialogueArgument::Integer(3),
             ],
         })
     );
@@ -274,7 +268,7 @@ fn or_requirement_short_circuits_after_passing_child() {
         panic!("expected prompt event");
     };
 
-    assert!(choices[0].availability.is_available);
+    assert!(choices[0].availability.is_available());
     assert_eq!(
         context
             .calls()
@@ -315,15 +309,15 @@ fn negated_requirement_does_not_synthesize_automatic_reason_tree() {
     };
 
     let availability = &choices[0].availability;
-    assert!(!availability.is_available);
+    assert!(!availability.is_available());
     assert_eq!(
         availability
-            .primary_reason
+            .primary_reason()
             .as_ref()
             .map(|reason| reason.id.as_str()),
         Some("innkeeper_trust_hint")
     );
-    assert_eq!(availability.reason_tree, None);
+    assert_eq!(availability.reason_tree(), None);
 }
 
 #[test]
@@ -351,7 +345,7 @@ fn available_choice_condition_can_be_selected() {
     else {
         panic!("expected prompt event");
     };
-    assert!(choices[0].availability.is_available);
+    assert!(choices[0].availability.is_available());
 
     assert_line(
         choose_with_context(

@@ -2,7 +2,7 @@
 //! diagnostic that rejects it. Each case is the generated-program schema and
 //! a minimal source that breaks exactly one rule.
 
-use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs_with_schema};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
     compiled::{CompiledAssetId, CompilerVersion, SourceMapId},
     schema::load_schema_manifest_str,
@@ -59,7 +59,7 @@ fn diagnostics(main: &str, side: Option<&str>) -> Vec<recite_core::Diagnostic> {
     if let Some(side) = side {
         inputs.push(CompileInput::new("dialogue/side.recite", side));
     }
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         inputs,
         CompileOptions::new(
             CompilerVersion::new("0.0.1").unwrap_or_else(|error| panic!("{error}")),
@@ -67,8 +67,9 @@ fn diagnostics(main: &str, side: Option<&str>) -> Vec<recite_core::Diagnostic> {
             SourceMapId::new("spec.recitec.map").unwrap_or_else(|error| panic!("{error}")),
             schema.canonical_fingerprint(),
         ),
-        &schema,
+        Some(&schema),
     )
+    .asset()
     .unwrap_or_else(|error| panic!("compile does not hard fail: {error}"));
     report.diagnostics
 }

@@ -1,8 +1,11 @@
 use recite_compiler::validation::{
-    ProjectCompleteness, ValidationCompleteness, ValidationInput, ValidationParticipation,
-    validate_inputs, validate_source_files,
+    ProjectCompleteness, ValidationInput, ValidationParticipation, validate_inputs,
+    validate_source_files,
 };
-use recite_core::schema::{ProjectSchema, load_schema_manifest_str};
+use recite_core::{
+    SourceRecoveryClass,
+    schema::{ProjectSchema, load_schema_manifest_str},
+};
 use recite_parser::parse;
 
 fn participated<'a>(source_file: &'a recite_core::ast::SourceFile) -> ValidationInput<'a> {
@@ -106,7 +109,7 @@ fn incomplete_target_definitions_make_reference_lookup_indeterminate() {
     );
     let target = lower_clean("dialogue/target.recite", ":: target\n");
     let target_participation = ValidationParticipation::all_complete()
-        .with_block_definitions(ValidationCompleteness::Incomplete);
+        .with_incomplete(SourceRecoveryClass::BlockDefinitions);
     let files = [source, target];
     let inputs = [
         participated(&files[0]),
@@ -137,7 +140,7 @@ fn same_path_incomplete_definitions_are_indeterminate_in_both_input_orders() {
     let complete_target = lower_clean("dialogue/target.recite", ":: known\n");
     let incomplete_target = lower_clean("dialogue/target.recite", ":: recovered\n");
     let incomplete = ValidationParticipation::all_complete()
-        .with_block_definitions(ValidationCompleteness::Incomplete);
+        .with_incomplete(SourceRecoveryClass::BlockDefinitions);
     let complete_first = [
         participated(&source),
         ValidationInput::all_complete(&complete_target),
@@ -185,10 +188,10 @@ fn incomplete_classes_do_not_suppress_unrelated_clean_file_diagnostics() {
         ),
     );
     let incomplete = ValidationParticipation::all_complete()
-        .with_metadata(ValidationCompleteness::Incomplete)
-        .with_condition_functions(ValidationCompleteness::Incomplete)
-        .with_effect_functions(ValidationCompleteness::Incomplete)
-        .with_inline_markup(ValidationCompleteness::Incomplete);
+        .with_incomplete(SourceRecoveryClass::Metadata)
+        .with_incomplete(SourceRecoveryClass::ConditionFunctions)
+        .with_incomplete(SourceRecoveryClass::EffectFunctions)
+        .with_incomplete(SourceRecoveryClass::InlineMarkup);
     let files = [clean, unrelated];
     let inputs = [
         participated(&files[0]),
@@ -227,8 +230,8 @@ fn incomplete_ast_structure_suppresses_interpolation_diagnostics() {
         ["RECITE_VALIDATE045"]
     );
 
-    let incomplete = ValidationParticipation::all_complete()
-        .with_ast_structure(ValidationCompleteness::Incomplete);
+    let incomplete =
+        ValidationParticipation::all_complete().with_incomplete(SourceRecoveryClass::AstStructure);
     let input = [ValidationInput::new(&source, incomplete)];
     assert!(
         validate_inputs(&input, None, ProjectCompleteness::Complete)
@@ -248,7 +251,7 @@ fn incomplete_stable_ids_do_not_contribute_duplicate_or_echo_evidence() {
         ":: second\n> @ffee6p8\n  Second.\n",
     );
     let incomplete =
-        ValidationParticipation::all_complete().with_stable_ids(ValidationCompleteness::Incomplete);
+        ValidationParticipation::all_complete().with_incomplete(SourceRecoveryClass::StableIds);
     let files = [first, second];
     let inputs = [
         participated(&files[0]),
@@ -359,7 +362,7 @@ fn same_path_incomplete_stable_ids_suppress_duplicate_evidence_in_both_input_ord
     );
     let incomplete_source = lower_clean("dialogue/shared.recite", ":: other\n");
     let incomplete =
-        ValidationParticipation::all_complete().with_stable_ids(ValidationCompleteness::Incomplete);
+        ValidationParticipation::all_complete().with_incomplete(SourceRecoveryClass::StableIds);
     let complete_first = [
         ValidationInput::all_complete(&complete_source),
         ValidationInput::new(&incomplete_source, incomplete),
@@ -388,7 +391,7 @@ fn incomplete_block_definitions_do_not_contribute_duplicate_evidence() {
         ":: shared\n> @rthh7ab\n  Second.\n",
     );
     let incomplete = ValidationParticipation::all_complete()
-        .with_block_definitions(ValidationCompleteness::Incomplete);
+        .with_incomplete(SourceRecoveryClass::BlockDefinitions);
     let files = [first, second];
     let inputs = [
         participated(&files[0]),
@@ -414,7 +417,7 @@ fn incomplete_block_definitions_do_not_contribute_duplicate_evidence() {
 fn incomplete_definitions_suppress_missing_default_but_complete_defaults_conflict() {
     let source = lower_clean("dialogue/start.recite", ":: start\n");
     let incomplete = ValidationParticipation::all_complete()
-        .with_block_definitions(ValidationCompleteness::Incomplete);
+        .with_incomplete(SourceRecoveryClass::BlockDefinitions);
     let files = [source];
     let inputs = [ValidationInput::new(&files[0], incomplete)];
     assert!(validate_inputs(&inputs, None, ProjectCompleteness::Complete).is_ok());
@@ -440,7 +443,7 @@ fn unknown_choice_echo_is_indeterminate_until_all_stable_ids_are_complete() {
     );
     let other = lower_clean("dialogue/other.recite", ":: other\n");
     let incomplete =
-        ValidationParticipation::all_complete().with_stable_ids(ValidationCompleteness::Incomplete);
+        ValidationParticipation::all_complete().with_incomplete(SourceRecoveryClass::StableIds);
     let files = [source, other];
     let inputs = [
         participated(&files[0]),

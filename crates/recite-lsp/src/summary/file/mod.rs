@@ -5,8 +5,9 @@ mod items;
 use std::path::Path;
 
 use lsp_types::Uri;
-use recite_compiler::authoring::{
-    DocumentSnapshot, FunctionReferenceKind as AuthoringFunctionReferenceKind,
+use recite_compiler::{
+    authoring::{DocumentSnapshot, FunctionReferenceKind as AuthoringFunctionReferenceKind},
+    validation::ValidationParticipation,
 };
 
 #[cfg(any(test, feature = "bench-support"))]
@@ -15,7 +16,7 @@ use recite_core::Diagnostic;
 pub(crate) use identity::{FileIdentity, OpenFileIdentity, OpenFileScope, SavedFileIdentity};
 #[cfg(any(test, feature = "bench-support"))]
 pub(crate) use items::SpannedName;
-pub(crate) use items::{FileSummaryCompleteness, FunctionReferenceKind, FunctionReferenceSummary};
+pub(crate) use items::{FunctionReferenceKind, FunctionReferenceSummary};
 
 #[derive(Clone, Debug)]
 pub(crate) struct FileSummary {
@@ -24,7 +25,7 @@ pub(crate) struct FileSummary {
     pub(crate) version: Option<i32>,
     #[cfg(any(test, feature = "bench-support"))]
     pub(crate) diagnostics: Vec<Diagnostic>,
-    pub(crate) completeness: FileSummaryCompleteness,
+    pub(crate) participation: ValidationParticipation,
     #[cfg(any(test, feature = "bench-support"))]
     pub(crate) blocks: Vec<SpannedName>,
     pub(crate) condition_functions: Vec<FunctionReferenceSummary>,
@@ -38,7 +39,6 @@ impl FileSummary {
         document: &DocumentSnapshot,
     ) -> Self {
         let summary = document.summary();
-        let participation = document.participation();
         #[cfg(any(test, feature = "bench-support"))]
         let blocks = summary
             .blocks()
@@ -64,14 +64,7 @@ impl FileSummary {
             version: _version,
             #[cfg(any(test, feature = "bench-support"))]
             diagnostics: document.diagnostics().to_vec(),
-            completeness: FileSummaryCompleteness {
-                block_definitions: participation.block_definitions().is_complete(),
-                metadata: participation.metadata().is_complete(),
-                condition_functions: participation.condition_functions().is_complete(),
-                effect_functions: participation.effect_functions().is_complete(),
-                inline_markup: participation.inline_markup().is_complete(),
-                recoverable_regions: !participation.ast_structure().is_complete(),
-            },
+            participation: document.participation(),
             #[cfg(any(test, feature = "bench-support"))]
             blocks,
             condition_functions,

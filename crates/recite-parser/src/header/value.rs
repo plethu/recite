@@ -1,4 +1,5 @@
 use recite_core::ast::{SourceMetadataScalar, SourceMetadataValue};
+use recite_core::lexical::is_symbol;
 
 pub(crate) fn parse_value(value: &str) -> Result<SourceMetadataValue, ()> {
     if value.starts_with('[') {
@@ -102,21 +103,6 @@ fn parse_scalar(value: &str) -> Result<SourceMetadataScalar, ()> {
     }
 
     Ok(SourceMetadataScalar::Symbol(value.to_owned()))
-}
-
-fn is_symbol(value: &str) -> bool {
-    let mut chars = value.chars();
-    let Some(first) = chars.next() else {
-        return false;
-    };
-
-    (first.is_ascii_alphabetic() || first == '_')
-        && chars.all(|character| {
-            character.is_ascii_alphanumeric()
-                || character == '_'
-                || character == '.'
-                || character == '-'
-        })
 }
 
 fn unquote(value: &str) -> Result<String, ()> {

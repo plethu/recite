@@ -3,15 +3,14 @@ use std::io::{self, Write};
 
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::{
-    AvailabilityReasonId, ChoiceId, LineId, ScalarValue,
+    AvailabilityReasonId, ChoiceId, LineId, LocaleId, ScalarValue,
     compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId},
 };
 use recite_runtime::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonArg,
-    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, ChoiceAvailabilityReasonValue,
-    ChoiceEchoMode, DialogueChoice, DialogueEvent, DialogueLine, DialoguePlural,
-    DialoguePluralResolution, DialoguePluralResolutionOutcome, EmptyDialogueContext,
-    LocaleResolution,
+    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, ChoiceEchoMode, DialogueArgument,
+    DialogueChoice, DialogueEvent, DialogueLine, DialoguePlural, DialoguePluralResolution,
+    DialoguePluralResolutionOutcome, EmptyDialogueContext, LocaleResolution,
     localisation::{InterpolationValues, PluralResolutionAttempt, PluralResolutionOutcome},
     next_with, start_scene,
 };
@@ -25,11 +24,11 @@ struct FailingWriter;
 #[test]
 fn availability_origins_and_tagged_arguments_survive_output_projection() {
     let arguments = vec![
-        ChoiceAvailabilityReasonValue::Identifier("player".to_owned()),
-        ChoiceAvailabilityReasonValue::String("hello".to_owned()),
-        ChoiceAvailabilityReasonValue::Integer(3),
-        ChoiceAvailabilityReasonValue::Float(1.5),
-        ChoiceAvailabilityReasonValue::Boolean(false),
+        DialogueArgument::Identifier("player".to_owned()),
+        DialogueArgument::String("hello".to_owned()),
+        DialogueArgument::Integer(3),
+        DialogueArgument::Float(1.5),
+        DialogueArgument::Boolean(false),
     ];
     let expected = serde_json::json!([
         {"kind":"identifier", "value":"player"},
@@ -180,17 +179,12 @@ fn plural_line_metadata_survives_ffi_conversion_without_translation_template() {
             selected_arm: 1,
             resolution: DialoguePluralResolution {
                 attempts: vec![PluralResolutionAttempt {
-                    locale: "fr-CA".to_owned(),
+                    locale: LocaleId::new("fr-CA").expect("locale"),
                     context: "rthh7ab".to_owned(),
                     key: "rthh7ab".to_owned(),
                     selected_arm: Some(0),
                     outcome: PluralResolutionOutcome::MissingEntry,
                 }],
-                matched_locale: None,
-                matched_context: None,
-                matched_key: None,
-                matched_arm: None,
-                source_fallback_arm: Some(1),
                 outcome: DialoguePluralResolutionOutcome::EnglishSourceFallback,
             },
         }),
@@ -202,6 +196,10 @@ fn plural_line_metadata_survives_ffi_conversion_without_translation_template() {
         value["events"][0]["plural"]["resolution"]["outcome"],
         "english_source_fallback"
     );
+    let resolution = &value["events"][0]["plural"]["resolution"];
+    assert_eq!(resolution["source_fallback_arm"], 1);
+    assert!(resolution["matched_arm"].is_null());
+    assert!(resolution["matched_locale"].is_null());
     assert_eq!(
         value["events"][0]["plural"]["resolution"]["attempts"][0]["outcome"],
         "missing_entry"

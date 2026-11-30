@@ -18,7 +18,7 @@ use recite_core::{
 use super::AssetBuilder;
 use crate::compile::CompileError;
 use crate::compile::convert::{
-    compile_argument, compile_choice_echo, compile_condition_expression, compile_effect_mode,
+    compile_argument, compile_choice_echo, compile_condition_expression,
     compile_interpolation_bindings, compile_match_pattern, effect_id_for, required_choice_id,
     required_line_id,
 };
@@ -178,7 +178,7 @@ impl AssetBuilder<'_> {
         let source_map = self.push_source_map(&effect.span)?;
         self.effects.push(CompiledEffect {
             id: effect_id_for(effect)?,
-            mode: compile_effect_mode(effect.mode),
+            mode: effect.mode,
             function: effect.function.clone(),
             args: effect.args.iter().map(compile_argument).collect(),
             source_map,

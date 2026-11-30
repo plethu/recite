@@ -2,6 +2,7 @@
 //! `docs/c-abi-boundary-design.md`; `recite-adapter` owns session semantics.
 
 mod asset;
+mod boundary;
 mod buffer;
 mod catalog;
 mod condition;
@@ -47,6 +48,6 @@ pub use session::{
 /// unreleased 0.x family versions interface changes through its minor revision.
 pub const RECITE_FFI_VERSION_MAJOR: u32 = 0;
 /// Pre-release ABI revision; hosts must ship matching headers and libraries.
-pub const RECITE_FFI_VERSION_MINOR: u32 = 8;
+pub const RECITE_FFI_VERSION_MINOR: u32 = 9;
 /// ABI patch version for documentation-only or implementation-only releases.
 pub const RECITE_FFI_VERSION_PATCH: u32 = 0;

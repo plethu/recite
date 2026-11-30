@@ -4,15 +4,15 @@ use serde::Deserialize;
 use serde::de::{self, IgnoredAny};
 use serde_bytes::ByteBuf;
 
-use crate::{LineId, ScalarValue, SourcePosition, SourceSpan, Value};
+use crate::{LineId, ScalarValue, SourcePosition, SourceSpan, Value, ast::EffectMode};
 
 use super::CompiledAssetDecodeError;
 use crate::compiled::messagepack::wire::MsgRange;
 use crate::compiled::{
     BlockIndex, CompiledArgument, CompiledAssetEncoding, CompiledChoiceEcho, CompiledConditionCall,
-    CompiledConditionExpression, CompiledDivertTarget, CompiledEffectMode,
-    CompiledInspectionEncoding, CompiledMatchPattern, CompiledStatementKind, ContentFingerprint,
-    EffectIndex, FingerprintAlgorithm, FingerprintDigest, LineIndex, SchemaFingerprint,
+    CompiledConditionExpression, CompiledDivertTarget, CompiledInspectionEncoding,
+    CompiledMatchPattern, CompiledStatementKind, ContentFingerprint, EffectIndex,
+    FingerprintAlgorithm, FingerprintDigest, LineIndex, SchemaFingerprint,
     V0_ARGUMENT_TAG_IDENTIFIER, V0_ARGUMENT_TAG_VALUE, V0_ASSET_ENCODING_MESSAGEPACK,
     V0_CHOICE_ECHO_TAG_EXPLICIT_LINE, V0_CHOICE_ECHO_TAG_NONE, V0_CHOICE_ECHO_TAG_SELECTED_TEXT,
     V0_CONDITION_TAG_AND, V0_CONDITION_TAG_CALL, V0_CONDITION_TAG_NOT, V0_CONDITION_TAG_OR,
@@ -34,7 +34,7 @@ pub(super) struct MsgStatementKind(pub(super) CompiledStatementKind);
 pub(super) struct MsgMatchPattern(pub(super) CompiledMatchPattern);
 pub(super) struct MsgDivertTarget(pub(super) CompiledDivertTarget);
 pub(super) struct MsgChoiceEcho(pub(super) CompiledChoiceEcho);
-pub(super) struct MsgEffectMode(pub(super) CompiledEffectMode);
+pub(super) struct MsgEffectMode(pub(super) EffectMode);
 pub(super) struct MsgConditionExpression(pub(super) CompiledConditionExpression);
 pub(super) struct MsgArgument(pub(super) CompiledArgument);
 pub(super) struct MsgValue(pub(super) Value);
@@ -251,9 +251,9 @@ impl<'de> Deserialize<'de> for MsgEffectMode {
         let (tag, payload): (u8, Option<IgnoredAny>) = Deserialize::deserialize(deserializer)?;
         ensure_nil_payload("effect mode", payload)?;
         match tag {
-            V0_EFFECT_MODE_TAG_DEFERRED => Ok(Self(CompiledEffectMode::Deferred)),
-            V0_EFFECT_MODE_TAG_IMMEDIATE => Ok(Self(CompiledEffectMode::Immediate)),
-            V0_EFFECT_MODE_TAG_BLOCKING => Ok(Self(CompiledEffectMode::Blocking)),
+            V0_EFFECT_MODE_TAG_DEFERRED => Ok(Self(EffectMode::Deferred)),
+            V0_EFFECT_MODE_TAG_IMMEDIATE => Ok(Self(EffectMode::Immediate)),
+            V0_EFFECT_MODE_TAG_BLOCKING => Ok(Self(EffectMode::Blocking)),
             _ => Err(unknown_tag("effect mode", tag)),
         }
     }

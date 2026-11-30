@@ -1,7 +1,6 @@
 use recite_core::LocaleId;
 
 use super::super::CatalogSummaryError;
-use super::super::locale::{canonicalize, fallback_chain};
 use super::policy::{CatalogResolutionPolicy, CatalogVariant};
 
 /// A concrete locale/variant candidate in policy order.
@@ -36,21 +35,9 @@ pub struct CatalogResolution {
 impl CatalogResolution {
     pub(crate) fn new(policy: &CatalogResolutionPolicy) -> Result<Self, CatalogSummaryError> {
         policy.validate()?;
-        let requested_locale = policy
-            .requested_locale
-            .as_ref()
-            .map(canonicalize)
-            .transpose()?;
-        let default_locale = policy
-            .default_locale
-            .as_ref()
-            .map(canonicalize)
-            .transpose()?;
-        let fallback_locales = policy
-            .fallback_locales
-            .iter()
-            .map(canonicalize)
-            .collect::<Result<Vec<_>, _>>()?;
+        let requested_locale = policy.requested_locale.clone();
+        let default_locale = policy.default_locale.clone();
+        let fallback_locales = policy.fallback_locales.clone();
 
         let mut configured = Vec::new();
         if let Some(locale) = &requested_locale {
@@ -70,7 +57,7 @@ impl CatalogResolution {
 
         let mut locales = Vec::new();
         if let Some(locale) = &requested_locale {
-            for candidate in fallback_chain(locale)? {
+            for candidate in locale.fallback_chain() {
                 push_unique(&mut locales, candidate);
             }
         }

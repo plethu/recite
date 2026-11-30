@@ -1,7 +1,7 @@
 use recite_core::{Diagnostic, DiagnosticRecord};
 use recite_runtime::{
-    DialogueChoice, DialogueEffectArgument, DialogueEffectMode, DialogueEffectRequest,
-    DialogueEvent, DialogueLine,
+    ChoiceAvailability, DialogueArgument, DialogueChoice, DialogueEffectRequest, DialogueEvent,
+    DialogueLine,
 };
 use serde::Serialize;
 
@@ -85,8 +85,13 @@ impl From<DialogueChoice> for BrowserChoice {
         Self {
             id: choice.id.as_str().to_owned(),
             text: choice.text,
-            available: choice.availability.is_available,
-            reason: choice.availability.primary_reason.map(|reason| reason.text),
+            available: choice.availability.is_available(),
+            reason: match choice.availability {
+                ChoiceAvailability::Available => None,
+                ChoiceAvailability::Unavailable(reasons) => {
+                    reasons.primary_reason.map(|reason| reason.text)
+                }
+            },
         }
     }
 }
@@ -104,16 +109,16 @@ impl From<DialogueEffectRequest> for BrowserEffect {
         Self {
             id: effect.id.as_str().to_owned(),
             function: effect.function,
-            mode: match effect.mode {
-                DialogueEffectMode::Deferred => "deferred",
-                DialogueEffectMode::Immediate => "immediate",
-                DialogueEffectMode::Blocking => "blocking",
-            },
+            mode: effect.mode.as_str(),
             args: effect.args.into_iter().map(Into::into).collect(),
         }
     }
 }
 
+/// Browser JSON spelling of a [`DialogueArgument`].
+///
+/// Kept separate because integers cross into JavaScript as strings, which keeps
+/// the full `i64` range.
 #[derive(Serialize)]
 #[serde(tag = "type", content = "value", rename_all = "snake_case")]
 enum BrowserArgument {
@@ -125,14 +130,14 @@ enum BrowserArgument {
     Boolean(bool),
 }
 
-impl From<DialogueEffectArgument> for BrowserArgument {
-    fn from(argument: DialogueEffectArgument) -> Self {
+impl From<DialogueArgument> for BrowserArgument {
+    fn from(argument: DialogueArgument) -> Self {
         match argument {
-            DialogueEffectArgument::Identifier(value) => Self::Identifier(value),
-            DialogueEffectArgument::String(value) => Self::String(value),
-            DialogueEffectArgument::Integer(value) => Self::Integer(value.to_string()),
-            DialogueEffectArgument::Float(value) => Self::Float(value),
-            DialogueEffectArgument::Boolean(value) => Self::Boolean(value),
+            DialogueArgument::Identifier(value) => Self::Identifier(value),
+            DialogueArgument::String(value) => Self::String(value),
+            DialogueArgument::Integer(value) => Self::Integer(value.to_string()),
+            DialogueArgument::Float(value) => Self::Float(value),
+            DialogueArgument::Boolean(value) => Self::Boolean(value),
         }
     }
 }

@@ -28,7 +28,7 @@ impl<'asset> PreviewSession<'asset> {
             PreviewEvent::ChoiceAccepted { .. } => {}
             PreviewEvent::ChoiceSelected { .. } => self.state.status = PreviewStatus::Ready,
             PreviewEvent::EffectRequested(effect) => {
-                self.state.status = if effect.mode == crate::DialogueEffectMode::Blocking {
+                self.state.status = if effect.mode == crate::EffectMode::Blocking {
                     PreviewStatus::WaitingForEffect {
                         effect: effect.clone(),
                     }

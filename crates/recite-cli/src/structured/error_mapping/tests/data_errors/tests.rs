@@ -78,7 +78,7 @@ fn catalog_path_errors_preserve_catalog_authority_and_locale_context() {
         (
             CliError::DialogueCatalogConflict {
                 path: "cy.po".into(),
-                locale: "cy".into(),
+                locale: recite_core::LocaleId::new("cy").expect("locale"),
                 context: "line-id".into(),
                 source_text: "Hello".into(),
             },
@@ -88,7 +88,7 @@ fn catalog_path_errors_preserve_catalog_authority_and_locale_context() {
         (
             CliError::DialogueCatalogPluralFormsConflict {
                 path: "cy.po".into(),
-                locale: "cy".into(),
+                locale: recite_core::LocaleId::new("cy").expect("locale"),
                 existing: "nplurals=2".into(),
                 provided: "nplurals=3".into(),
             },

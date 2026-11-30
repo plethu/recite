@@ -20,49 +20,51 @@ pub unsafe extern "C" fn recite_session_begin(
     session_handle: u64,
     batch_out: *mut ReciteBuffer,
 ) -> ReciteStatus {
-    if batch_out.is_null() {
-        set_last_error("null pointer argument");
-        return ReciteStatus::Validation;
-    }
+    crate::boundary::contain_panics(|| {
+        if batch_out.is_null() {
+            set_last_error("null pointer argument");
+            return ReciteStatus::Validation;
+        }
 
-    let mut guard = match super::lock_sessions() {
-        Ok(guard) => guard,
-        Err(status) => return status,
-    };
-    let ffi_session = match guard.get_mut(&session_handle) {
-        Some(session) => session,
-        None => {
-            set_last_error("unknown session handle");
-            return ReciteStatus::InvalidHandle;
+        let mut guard = match super::lock_sessions() {
+            Ok(guard) => guard,
+            Err(status) => return status,
+        };
+        let ffi_session = match guard.get_mut(&session_handle) {
+            Some(session) => session,
+            None => {
+                set_last_error("unknown session handle");
+                return ReciteStatus::InvalidHandle;
+            }
+        };
+        if let Err(status) = super::ensure_session_thread(ffi_session) {
+            return status;
         }
-    };
-    if let Err(status) = super::ensure_session_thread(ffi_session) {
-        return status;
-    }
 
-    let context = FfiContext {
-        handlers: &ffi_session.handlers,
-    };
-    let resolution = locale_resolution(
-        &ffi_session.interpolation_values,
-        ffi_session.locale_source.provider(),
-        ffi_session.locale_variant.as_deref(),
-    );
-    match ffi_session
-        .driver
-        .begin_with(&context, resolution, |events| {
-            encode_batch_output(events, encode_batch)
-        }) {
-        Ok(batch) => {
-            unsafe { *batch_out = batch };
-            ReciteStatus::Ok
+        let context = FfiContext {
+            handlers: &ffi_session.handlers,
+        };
+        let resolution = locale_resolution(
+            &ffi_session.interpolation_values,
+            ffi_session.locale_source.provider(),
+            ffi_session.locale_variant.as_deref(),
+        );
+        match ffi_session
+            .driver
+            .begin_with(&context, resolution, |events| {
+                encode_batch_output(events, encode_batch)
+            }) {
+            Ok(batch) => {
+                unsafe { *batch_out = batch };
+                ReciteStatus::Ok
+            }
+            Err(error) => {
+                let (status, message) = driver_failure(error);
+                set_last_error(&message);
+                status
+            }
         }
-        Err(error) => {
-            let (status, message) = driver_failure(error);
-            set_last_error(&message);
-            status
-        }
-    }
+    })
 }
 
 /// Registers a condition handler on an existing session handle.
@@ -93,42 +95,44 @@ pub unsafe extern "C" fn recite_session_register_condition(
     >,
     userdata: *mut std::ffi::c_void,
 ) -> ReciteStatus {
-    if name.is_null() {
-        set_last_error("null name argument");
-        return ReciteStatus::Validation;
-    }
-    let Some(handler) = handler else {
-        set_last_error("null condition handler argument");
-        return ReciteStatus::Validation;
-    };
-    let name_str = match unsafe { std::ffi::CStr::from_ptr(name) }.to_str() {
-        Ok(name) => name.to_owned(),
-        Err(_) => {
-            set_last_error("name is not valid UTF-8");
+    crate::boundary::contain_panics(|| {
+        if name.is_null() {
+            set_last_error("null name argument");
             return ReciteStatus::Validation;
         }
-    };
-    let mut guard = match super::lock_sessions() {
-        Ok(guard) => guard,
-        Err(status) => return status,
-    };
-    match guard.get_mut(&session_handle) {
-        Some(ffi_session) => {
-            if let Err(status) = super::ensure_session_thread(ffi_session) {
-                return status;
+        let Some(handler) = handler else {
+            set_last_error("null condition handler argument");
+            return ReciteStatus::Validation;
+        };
+        let name_str = match unsafe { std::ffi::CStr::from_ptr(name) }.to_str() {
+            Ok(name) => name.to_owned(),
+            Err(_) => {
+                set_last_error("name is not valid UTF-8");
+                return ReciteStatus::Validation;
             }
-            ffi_session.handlers.insert(
-                name_str,
-                ConditionEntry {
-                    handler,
-                    userdata: SendPtr(userdata),
-                },
-            );
-            ReciteStatus::Ok
+        };
+        let mut guard = match super::lock_sessions() {
+            Ok(guard) => guard,
+            Err(status) => return status,
+        };
+        match guard.get_mut(&session_handle) {
+            Some(ffi_session) => {
+                if let Err(status) = super::ensure_session_thread(ffi_session) {
+                    return status;
+                }
+                ffi_session.handlers.insert(
+                    name_str,
+                    ConditionEntry {
+                        handler,
+                        userdata: SendPtr(userdata),
+                    },
+                );
+                ReciteStatus::Ok
+            }
+            None => {
+                set_last_error("unknown session handle");
+                ReciteStatus::InvalidHandle
+            }
         }
-        None => {
-            set_last_error("unknown session handle");
-            ReciteStatus::InvalidHandle
-        }
-    }
+    })
 }

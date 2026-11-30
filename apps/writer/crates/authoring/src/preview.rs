@@ -5,9 +5,7 @@ pub use setup::PreviewSetup;
 mod provenance;
 pub use provenance::{CatalogueRevision, PreviewCatalogue, PreviewProvenance};
 
-use recite_compiler::compile::{
-    CompileError, CompileInput, CompileOptions, compile_inputs_with_catalogue,
-};
+use recite_compiler::compile::{CompileError, CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
     ChoiceId,
     compiled::{
@@ -17,7 +15,7 @@ use recite_core::{
     schema::ProjectSchema,
 };
 use recite_runtime::{
-    ConditionValue, DialogueChoice, DialogueEffectMode, EffectAck,
+    ConditionValue, DialogueChoice, EffectAck, EffectMode,
     preview::{
         ConditionAnswer, PreviewCommand, PreviewConditionRequest, PreviewEvent, PreviewInputs,
         PreviewSession,
@@ -125,8 +123,8 @@ impl Preview {
                 ProjectSchema::canonical_fingerprint,
             ),
         );
-        let report =
-            compile_inputs_with_catalogue(inputs, options, request.context.schema.as_ref())?;
+        let report = CompileRequest::new(inputs, options, request.context.schema.as_ref())
+            .catalogued_model()?;
         let output = report.output.ok_or(PreviewError::InvalidSource)?;
         let catalogues =
             catalogue::TrialCatalogues::new(setup.catalogues, &setup.policy, &output.catalogue)?;
@@ -226,7 +224,7 @@ impl Preview {
                 | PreviewEvent::DeferredEffectScheduled(effect) => {
                     page.text = "Effect requested".into();
                     page.effects.push(effect.clone());
-                    if effect.mode == DialogueEffectMode::Blocking {
+                    if effect.mode == EffectMode::Blocking {
                         page.waiting_effect = Some(effect.id.clone());
                     }
                 }

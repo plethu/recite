@@ -1,6 +1,6 @@
 use recite_compiler::{
     bench_support,
-    compile::{CompileInput, CompileOptions, CompiledAssetOutput, compile_inputs_with_schema},
+    compile::{CompileInput, CompileOptions, CompileRequest, CompiledAssetOutput},
     pot::extract_pot_with_schema,
     validation::{ValidationReport, validate_inputs, validate_source_files},
 };
@@ -81,7 +81,8 @@ impl CompilerProject {
 
     pub fn compile_with_schema(&self) -> BenchmarkResult<CompiledProject> {
         let report =
-            compile_inputs_with_schema(self.compile_inputs(), self.options(), self.schema())?;
+            CompileRequest::new(self.compile_inputs(), self.options(), Some(self.schema()))
+                .asset()?;
         if !report.is_ok() {
             return Err(error(format!(
                 "compile fixture produced {} diagnostics",

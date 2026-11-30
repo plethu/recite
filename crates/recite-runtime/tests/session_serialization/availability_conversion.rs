@@ -39,15 +39,8 @@ fn malformed_primary_reason_id_preserves_typed_conversion_source() {
         .as_mut()
         .expect("pending prompt")
         .choices[0]
-        .availability
-        .is_available = false;
-    snapshot
-        .pending_prompt
-        .as_mut()
-        .expect("pending prompt")
-        .choices[0]
-        .availability
-        .primary_reason = Some(reason_snapshot(""));
+        .availability =
+        DialogueChoiceAvailabilitySnapshot::unavailable(Some(reason_snapshot("")), None);
 
     let error = restore_session(&asset, snapshot).expect_err("empty reason ID is invalid");
     let DialogueSessionSnapshotError::Invalid {
@@ -78,17 +71,12 @@ fn malformed_nested_reason_id_preserves_typed_conversion_source() {
         .as_mut()
         .expect("pending prompt")
         .choices[0]
-        .availability
-        .is_available = false;
-    snapshot
-        .pending_prompt
-        .as_mut()
-        .expect("pending prompt")
-        .choices[0]
-        .availability
-        .reason_tree = Some(DialogueChoiceAvailabilityReasonTreeSnapshot::All(vec![
-        DialogueChoiceAvailabilityReasonTreeSnapshot::Reason(reason_snapshot("  ")),
-    ]));
+        .availability = DialogueChoiceAvailabilitySnapshot::unavailable(
+        None,
+        Some(DialogueChoiceAvailabilityReasonTreeSnapshot::All(vec![
+            DialogueChoiceAvailabilityReasonTreeSnapshot::Reason(reason_snapshot("  ")),
+        ])),
+    );
 
     let error = restore_session(&asset, snapshot).expect_err("blank reason ID is invalid");
     let DialogueSessionSnapshotError::Invalid {
@@ -112,33 +100,37 @@ fn malformed_nested_reason_id_preserves_typed_conversion_source() {
 }
 
 #[test]
-fn available_choice_with_reason_data_is_rejected() {
-    for (primary_reason, reason_tree) in [
-        (Some(reason_snapshot("requirement")), None),
+fn available_choice_with_reason_data_is_rejected_when_decoded() {
+    let (_, snapshot) = pending_prompt_snapshot_for_conversion_test();
+    let encoded = serde_json::to_value(&snapshot).expect("snapshot encodes");
+    assert_eq!(
+        encoded["pending_prompt"]["choices"][0]["availability"],
+        serde_json::json!({
+            "is_available": true,
+            "primary_reason": null,
+            "reason_tree": null,
+        }),
+        "availability keeps its flat saved record"
+    );
+    for (field, value) in [
         (
-            None,
-            Some(
-                DialogueChoiceAvailabilityReasonTreeSnapshot::RequirementSourceText(
-                    "forged requirement".to_owned(),
-                ),
-            ),
+            "primary_reason",
+            serde_json::to_value(reason_snapshot("requirement")).expect("reason encodes"),
+        ),
+        (
+            "reason_tree",
+            serde_json::json!({ "requirement_source_text": "forged requirement" }),
         ),
     ] {
-        let (asset, mut snapshot) = pending_prompt_snapshot_for_conversion_test();
-        let availability = &mut snapshot
-            .pending_prompt
-            .as_mut()
-            .expect("pending prompt")
-            .choices[0]
-            .availability;
-        assert!(availability.is_available);
-        availability.primary_reason = primary_reason;
-        availability.reason_tree = reason_tree;
-        let error =
-            restore_session(&asset, snapshot).expect_err("contradictory availability is invalid");
+        let mut forged = encoded.clone();
+        forged["pending_prompt"]["choices"][0]["availability"][field] = value;
+        let error = serde_json::from_value::<DialogueSessionSnapshot>(forged)
+            .expect_err("contradictory availability is invalid");
         assert!(
-            matches!(error, DialogueSessionSnapshotError::Invalid { source: Some(source), .. }
-            if matches!(source.as_ref(), DialogueSessionSnapshotConversionError::AvailableChoiceHasReasons))
+            error
+                .to_string()
+                .contains("an available choice cannot carry unavailability reasons"),
+            "{field}: {error}"
         );
     }
 }

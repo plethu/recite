@@ -35,12 +35,12 @@ fn immediate_effects_emit_in_reached_source_order_and_traversal_continues() {
     assert_effect(
         next_with_context(&asset, &mut session, &context),
         "intro_sfx",
-        DialogueEffectMode::Immediate,
+        EffectMode::Immediate,
     );
     assert_effect(
         next_with_context(&asset, &mut session, &context),
         "trusted_sfx",
-        DialogueEffectMode::Immediate,
+        EffectMode::Immediate,
     );
     let DialogueEvent::Prompt { .. } =
         next_with_context(&asset, &mut session, &context).expect("emits prompt")
@@ -55,7 +55,7 @@ fn immediate_effects_emit_in_reached_source_order_and_traversal_continues() {
             &context,
         ),
         "work_sfx",
-        DialogueEffectMode::Immediate,
+        EffectMode::Immediate,
     );
     assert_line(
         next_with_context(&asset, &mut session, &context),
@@ -85,7 +85,7 @@ fn mixed_effect_modes_preserve_reached_source_order_without_emitting_deferred_ef
     let immediate = assert_effect(
         next(&asset, &mut session),
         "first_immediate",
-        DialogueEffectMode::Immediate,
+        EffectMode::Immediate,
     );
     assert!(immediate.id.as_str().ends_with("#1"));
     assert_eq!(
@@ -100,7 +100,7 @@ fn mixed_effect_modes_preserve_reached_source_order_without_emitting_deferred_ef
     let blocking = assert_effect(
         next(&asset, &mut session),
         "wait_for_overlay",
-        DialogueEffectMode::Blocking,
+        EffectMode::Blocking,
     );
     assert!(blocking.id.as_str().ends_with("#2"));
     assert_eq!(
@@ -139,7 +139,7 @@ fn immediate_effects_only_emit_reached_conditional_branch() {
     assert_effect(
         next_with_context(&asset, &mut session, &context),
         "wary_sfx",
-        DialogueEffectMode::Immediate,
+        EffectMode::Immediate,
     );
     assert_end_effects(next_with_context(&asset, &mut session, &context), []);
 }

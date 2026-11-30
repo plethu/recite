@@ -1,10 +1,18 @@
 use crate::builder::Builder;
 use crate::diagnostics::{INVALID, UNSUPPORTED};
-use crate::{ImportError, ImportRequest, Location, SourceFamily};
+use crate::{ImportError, ImportRequest, Location};
 
 mod ink;
 mod twee;
 mod yarn;
+
+/// The line-oriented source families; record families have their own reader.
+#[derive(Clone, Copy)]
+pub(super) enum TextFamily {
+    Twee,
+    Ink,
+    Yarn,
+}
 
 struct Line<'a> {
     number: usize,
@@ -17,7 +25,11 @@ struct Node<'a> {
     lines: Vec<Line<'a>>,
 }
 
-pub(super) fn read(request: &ImportRequest<'_>, builder: &mut Builder) -> Result<(), ImportError> {
+pub(super) fn read(
+    request: &ImportRequest<'_>,
+    family: TextFamily,
+    builder: &mut Builder,
+) -> Result<(), ImportError> {
     if request.mapping.is_some() {
         return builder.issue(
             INVALID,
@@ -26,13 +38,10 @@ pub(super) fn read(request: &ImportRequest<'_>, builder: &mut Builder) -> Result
             "Field mappings apply only to JSON/CSV.",
         );
     }
-    match request.family {
-        SourceFamily::Twee => twee::read(request.source, builder),
-        SourceFamily::Ink => ink::read(request.source, builder),
-        SourceFamily::Yarn => yarn::read(request.source, builder),
-        SourceFamily::Csv | SourceFamily::Json => {
-            unreachable!("record families are dispatched before text readers")
-        }
+    match family {
+        TextFamily::Twee => twee::read(request.source, builder),
+        TextFamily::Ink => ink::read(request.source, builder),
+        TextFamily::Yarn => yarn::read(request.source, builder),
     }
 }
 

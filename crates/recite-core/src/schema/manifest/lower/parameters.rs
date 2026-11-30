@@ -113,8 +113,7 @@ fn validate_parameter_type_ref(
         "diagnostic-schema-004-parameter-special-type",
         format!(
             "{owner} parameter '{}' uses projection-only or metadata-only type reference '{}'",
-            param.name,
-            type_ref_name(type_ref)
+            param.name, type_ref
         ),
         type_ref_span.clone(),
         [
@@ -125,7 +124,7 @@ fn validate_parameter_type_ref(
             ),
             (
                 "type_ref",
-                DiagnosticArgumentValue::String(type_ref_name(type_ref)),
+                DiagnosticArgumentValue::String(type_ref.to_string()),
             ),
         ],
     ));
@@ -138,19 +137,5 @@ fn contains_symbol_type_ref(type_ref: &SchemaTypeRef) -> bool {
         SchemaTypeRef::Symbol => true,
         SchemaTypeRef::Array(inner) => contains_symbol_type_ref(inner),
         _ => false,
-    }
-}
-
-fn type_ref_name(type_ref: &SchemaTypeRef) -> String {
-    match type_ref {
-        SchemaTypeRef::String => "string".to_owned(),
-        SchemaTypeRef::Symbol => "symbol".to_owned(),
-        SchemaTypeRef::Int => "int".to_owned(),
-        SchemaTypeRef::Float => "float".to_owned(),
-        SchemaTypeRef::Bool => "bool".to_owned(),
-        SchemaTypeRef::Speaker => "speaker".to_owned(),
-        SchemaTypeRef::Enum(name) => format!("enum:{name}"),
-        SchemaTypeRef::Registry(name) => format!("registry:{name}"),
-        SchemaTypeRef::Array(inner) => format!("array:{}", type_ref_name(inner)),
     }
 }

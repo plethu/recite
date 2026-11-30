@@ -1,9 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
-use recite_compiler::compile::{
-    CompileInput, CompileOptions, compile_inputs, compile_inputs_with_schema,
-};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest, compile_inputs};
 use recite_core::{
     ChoiceId, EffectId, LocaleId,
     compiled::{
@@ -321,7 +319,7 @@ impl ReferenceDriver {
         );
         let input = [CompileInput::new(fixture, source)];
         let report = match if let Some(schema) = &schema {
-            compile_inputs_with_schema(input, options, schema)
+            CompileRequest::new(input, options, Some(schema)).asset()
         } else {
             compile_inputs(input, options)
         } {
@@ -534,7 +532,7 @@ impl ReferenceDriver {
         };
 
         let session_result = if let Some(locale) = locale {
-            let locale = match LocaleId::new(locale.to_owned()) {
+            let locale = match LocaleId::new(locale) {
                 Ok(locale) => locale,
                 Err(error) => {
                     return self.error(CATEGORY_LOCALISATION_ERROR, error.to_string());
@@ -938,7 +936,7 @@ impl ReferenceDriver {
                 outcome.prompt_unavailable_choice_ids = Some(
                     choices
                         .iter()
-                        .filter(|choice| !choice.availability.is_available)
+                        .filter(|choice| !choice.availability.is_available())
                         .map(|choice| choice.id.as_str().to_owned())
                         .collect(),
                 );
@@ -953,9 +951,9 @@ impl ReferenceDriver {
                 outcome.event_kind = Some(EventKind::Effect);
                 outcome.effect_function = Some(effect.function.clone());
                 outcome.effect_mode = Some(match effect.mode {
-                    recite_runtime::DialogueEffectMode::Deferred => EffectMode::Deferred,
-                    recite_runtime::DialogueEffectMode::Immediate => EffectMode::Immediate,
-                    recite_runtime::DialogueEffectMode::Blocking => EffectMode::Blocking,
+                    recite_runtime::EffectMode::Deferred => EffectMode::Deferred,
+                    recite_runtime::EffectMode::Immediate => EffectMode::Immediate,
+                    recite_runtime::EffectMode::Blocking => EffectMode::Blocking,
                 });
             }
             DialogueEvent::End { deferred_effects } => {
@@ -1039,6 +1037,7 @@ impl ReferenceDriver {
             DialogueError::TraversalLimitExceeded { .. } => {
                 CATEGORY_STALE_OR_INCOMPATIBLE_ASSET_ERROR
             }
+            _ => panic!("conformance driver has no category for runtime error: {error}"),
         }
     }
 

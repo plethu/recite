@@ -51,6 +51,7 @@ pub struct HandoffRow {
 }
 
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum HandoffError {
     #[error("line {line}: {detail}")]
     Csv { line: usize, detail: &'static str },

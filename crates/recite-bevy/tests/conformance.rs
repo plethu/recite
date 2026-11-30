@@ -20,13 +20,18 @@ use recite_core::{
 use recite_runtime::resume::ResumeOptions;
 use recite_runtime::{
     ConditionEvaluationError, ConditionValue, DialogueEvent, DialoguePluralResolutionOutcome,
-    EffectAck, localisation::PluralResolutionOutcome,
+    EffectAck,
+    localisation::{LocaleMatch, PluralResolutionOutcome},
 };
 use serde_json::Value;
 
 #[path = "conformance/support.rs"]
 mod support;
 use support::*;
+
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
+}
 
 #[test]
 fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
@@ -45,13 +50,13 @@ fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
     app.world_mut()
         .resource_mut::<ReciteCatalog>()
         .0
-        .set_plural_forms("fr-FR", "nplurals=2; plural=(n != 1);")
+        .set_plural_forms(&locale_id("fr-FR"), "nplurals=2; plural=(n != 1);")
         .expect("plural rule");
     app.world_mut()
         .resource_mut::<ReciteCatalog>()
         .0
         .insert_plural(
-            "fr-FR",
+            &locale_id("fr-FR"),
             "plural_line",
             "You have one letter.",
             "You have {count} letters.",
@@ -72,7 +77,7 @@ fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
         .write(ReciteRequest::Start {
             asset: handle,
             block_id: None,
-            locale: Some(LocaleId::new("fr-FR").expect("locale")),
+            locale: Some(locale_id("fr-FR")),
             variant: None,
         });
     app.update();
@@ -98,27 +103,26 @@ fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
         plural.selected_arm,
         expected["selected_arm"].as_u64().expect("arm") as usize
     );
+    let resolution = &expected["resolution"];
     assert_eq!(
-        plural.resolution.matched_locale.as_deref(),
-        expected["resolution"]["matched_locale"].as_str()
-    );
-    assert_eq!(
-        plural.resolution.matched_context.as_deref(),
-        expected["resolution"]["matched_context"].as_str()
-    );
-    assert_eq!(
-        plural.resolution.matched_key.as_deref(),
-        expected["resolution"]["matched_key"].as_str()
-    );
-    assert_eq!(
-        plural.resolution.matched_arm,
-        expected["resolution"]["matched_arm"]
-            .as_u64()
-            .map(|arm| arm as usize)
+        resolution["matched_arm"].as_u64().map(|arm| arm as usize),
+        Some(plural.selected_arm)
     );
     assert_eq!(
         plural.resolution.outcome,
-        DialoguePluralResolutionOutcome::Translated
+        DialoguePluralResolutionOutcome::Translated {
+            matched: Some(LocaleMatch::new(
+                locale_id(
+                    resolution["matched_locale"]
+                        .as_str()
+                        .expect("matched locale")
+                ),
+                resolution["matched_context"]
+                    .as_str()
+                    .expect("matched context"),
+                resolution["matched_key"].as_str().expect("matched key"),
+            )),
+        }
     );
     assert_eq!(
         plural.resolution.attempts.len(),
@@ -132,7 +136,7 @@ fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
             .as_array()
             .expect("attempts"),
     ) {
-        assert_eq!(actual.locale, expected["locale"]);
+        assert_eq!(actual.locale.as_str(), expected["locale"]);
         assert_eq!(actual.context, expected["context"]);
         assert_eq!(actual.key, expected["key"]);
         assert_eq!(
@@ -168,7 +172,7 @@ fn localisation_error_adapter_runner_required() -> TestResult<()> {
         .world_mut()
         .resource_mut::<ReciteCatalog>()
         .0
-        .set_plural_forms("fr-FR", "nplurals=2; plural=(n == 42 ? 2 : 0);")
+        .set_plural_forms(&locale_id("fr-FR"), "nplurals=2; plural=(n == 42 ? 2 : 0);")
         .expect_err("malformed catalog must fail at import");
     assert_eq!(error.kind(), AdapterErrorKind::Localisation);
     assert_eq!(error.code(), case["steps"][1]["expect"]["error_category"]);

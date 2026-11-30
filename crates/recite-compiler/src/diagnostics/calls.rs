@@ -3,8 +3,8 @@
 use recite_core::{Diagnostic, DiagnosticCode, SourceSpan, schema::SchemaTypeRef};
 
 use super::{
-    auxiliary_presentation, compiler_diagnostic, diagnostic_contract, display_schema_type_ref,
-    integer_argument, string_argument,
+    auxiliary_presentation, compiler_diagnostic, diagnostic_contract, integer_argument,
+    string_argument,
 };
 
 /// One diagnostic's code, presentation ID and optional help presentation ID.
@@ -64,7 +64,7 @@ impl CallDiagnostics {
         actual: &str,
         span: SourceSpan,
     ) -> Diagnostic {
-        let expected = display_schema_type_ref(expected);
+        let expected = expected.to_string();
         self.build(
             &self.wrong_argument_type,
             format!(
@@ -90,7 +90,7 @@ impl CallDiagnostics {
         value: &str,
         span: SourceSpan,
     ) -> Diagnostic {
-        let expected = display_schema_type_ref(expected);
+        let expected = expected.to_string();
         self.build(
             &self.invalid_argument_value,
             format!(

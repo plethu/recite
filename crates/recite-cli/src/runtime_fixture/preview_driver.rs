@@ -115,7 +115,7 @@ pub(crate) fn execute_runtime_fixture(
                     pending.extend(output.events().iter().cloned());
                 }
                 PreviewEvent::EffectRequested(effect)
-                    if effect.mode == recite_runtime::DialogueEffectMode::Blocking =>
+                    if effect.mode == recite_runtime::EffectMode::Blocking =>
                 {
                     if !fixture.effects.auto_ack_blocking {
                         return Err(CliError::BlockingEffectNeedsAcknowledgement {

@@ -73,24 +73,10 @@ pub(crate) fn indent_len(content: &str) -> usize {
     content.len() - content.trim_start_matches([' ', '\t']).len()
 }
 
-// Invariant: parser line numbers are 1-based and columns are clamped to non-zero u32 values.
-#[allow(
-    clippy::expect_used,
-    reason = "parser line and text spans preserve the 1-based SourcePosition invariant"
-)]
 pub(crate) fn span_for_line(path: &str, line: u32, column: usize) -> SourceSpan {
-    SourceSpan::point(
-        path,
-        SourcePosition::new(line, u32::try_from(column).unwrap_or(u32::MAX))
-            .expect("parser line and column positions are 1-based"),
-    )
+    SourceSpan::point(path, position(line, column))
 }
 
-// Invariant: parser line numbers are 1-based and columns are clamped to non-zero u32 values.
-#[allow(
-    clippy::expect_used,
-    reason = "parser line and text spans preserve the 1-based SourcePosition invariant"
-)]
 pub(crate) fn span_for_text(path: &str, line: u32, column: usize, text: &str) -> SourceSpan {
     if text.is_empty() {
         return span_for_line(path, line, column);
@@ -101,11 +87,12 @@ pub(crate) fn span_for_text(path: &str, line: u32, column: usize, text: &str) ->
         .saturating_sub(1);
     SourceSpan::new(
         path,
-        SourcePosition::new(line, u32::try_from(column).unwrap_or(u32::MAX))
-            .expect("parser line and column positions are 1-based"),
-        Some(
-            SourcePosition::new(line, u32::try_from(end_column).unwrap_or(u32::MAX))
-                .expect("parser line and column positions are 1-based"),
-        ),
+        position(line, column),
+        Some(position(line, end_column)),
     )
+}
+
+/// Converts the parser's 1-based line and column counters.
+fn position(line: u32, column: usize) -> SourcePosition {
+    SourcePosition::from_zero_based(line.saturating_sub(1) as usize, column.saturating_sub(1))
 }

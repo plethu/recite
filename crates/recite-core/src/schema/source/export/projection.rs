@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use super::{basic::type_ref_name, insert_object};
+use super::insert_object;
 use crate::schema::{
     MetadataOccurrence, PresentationAffordanceFieldSource, PresentationAffordanceOutputDefinition,
     ProjectSchema, ProjectionInput, ProjectionInputRef, ProjectionOutputTarget,
@@ -17,7 +17,7 @@ pub(super) fn insert_sections(
         value.insert("params".to_owned(), json_params(&definition.params));
         value.insert(
             "returns".to_owned(),
-            serde_json::json!(type_ref_name(&definition.returns)),
+            serde_json::json!(definition.returns.to_string()),
         );
         if let Some(max) = definition.max_calls_per_event {
             value.insert("max_calls_per_event".to_owned(), serde_json::json!(max));
@@ -62,7 +62,7 @@ fn json_params(params: &[crate::schema::ParameterDefinition]) -> serde_json::Val
     serde_json::Value::Array(
         params
             .iter()
-            .map(|param| serde_json::json!({ "name": param.name, "type": type_ref_name(&param.type_ref) }))
+            .map(|param| serde_json::json!({ "name": param.name, "type": param.type_ref.to_string() }))
             .collect(),
     )
 }
@@ -73,13 +73,13 @@ fn json_selector(selector: &SchemaProjectionSelector) -> serde_json::Value {
             serde_json::json!({ "kind": "runtime_event", "event": kind })
         }
         SchemaProjectionSelector::MetadataKey { target, key } => serde_json::json!({
-            "kind": "metadata_key", "target": metadata_target_name(target), "key": key
+            "kind": "metadata_key", "target": target.as_str(), "key": key
         }),
         SchemaProjectionSelector::MetadataSet {
             target,
             required_keys,
         } => serde_json::json!({
-            "kind": "metadata_set", "target": metadata_target_name(target),
+            "kind": "metadata_set", "target": target.as_str(),
             "required_keys": required_keys
         }),
         SchemaProjectionSelector::AvailabilityReason { reason_id } => {
@@ -92,7 +92,7 @@ fn json_input(input: &ProjectionInput) -> serde_json::Value {
     serde_json::json!({
         "name": input.name,
         "source": json_input_source(&input.source),
-        "type": type_ref_name(&input.type_ref),
+        "type": input.type_ref.to_string(),
         "required": input.required
     })
 }
@@ -173,7 +173,7 @@ fn json_output(output: &PresentationAffordanceOutputDefinition) -> serde_json::V
             .iter()
             .map(|(name, arg)| (
                 name.clone(),
-                serde_json::json!({ "source": json_input_ref(&arg.source), "type": type_ref_name(&arg.type_ref) }),
+                serde_json::json!({ "source": json_input_ref(&arg.source), "type": arg.type_ref.to_string() }),
             ))
             .collect::<BTreeMap<_, _>>();
         value.insert(
@@ -190,7 +190,7 @@ fn json_output(output: &PresentationAffordanceOutputDefinition) -> serde_json::V
         .iter()
         .map(|(name, field)| (
             name.clone(),
-            serde_json::json!({ "source": json_field_source(&field.source), "type": type_ref_name(&field.type_ref) }),
+            serde_json::json!({ "source": json_field_source(&field.source), "type": field.type_ref.to_string() }),
         ))
         .collect::<BTreeMap<_, _>>();
     value.insert("fields".to_owned(), serde_json::json!(fields));
@@ -208,15 +208,6 @@ fn json_field_source(source: &PresentationAffordanceFieldSource) -> serde_json::
         PresentationAffordanceFieldSource::Literal(value) => {
             serde_json::json!({ "kind": "literal", "value": json_literal(value) })
         }
-    }
-}
-
-fn metadata_target_name(target: &crate::schema::MetadataTarget) -> &'static str {
-    match target {
-        crate::schema::MetadataTarget::Block => "block",
-        crate::schema::MetadataTarget::Choice => "choice",
-        crate::schema::MetadataTarget::Line => "line",
-        crate::schema::MetadataTarget::Project => "project",
     }
 }
 

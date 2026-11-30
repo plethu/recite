@@ -1,6 +1,6 @@
 use recite_core::BlockId;
 
-use crate::{ConditionArgument, ConditionValue};
+use crate::{ConditionValue, DialogueArgument};
 
 use super::prompt::PreviewPromptIdentity;
 use super::{ConditionAnswer, PreviewConditionRequestId};
@@ -40,7 +40,7 @@ impl PreviewConditionRequest {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PreviewConditionQuery {
     pub(crate) function: String,
-    pub(crate) arguments: Vec<PreviewConditionArgument>,
+    pub(crate) arguments: Vec<DialogueArgument>,
     pub(crate) expected_type: crate::ConditionExpectedType,
 }
 
@@ -51,7 +51,7 @@ impl PreviewConditionQuery {
     }
 
     #[must_use]
-    pub fn arguments(&self) -> &[PreviewConditionArgument] {
+    pub fn arguments(&self) -> &[DialogueArgument] {
         &self.arguments
     }
 
@@ -66,31 +66,9 @@ impl PreviewConditionQuery {
             arguments: query
                 .arguments()
                 .iter()
-                .map(PreviewConditionArgument::from)
+                .map(DialogueArgument::from)
                 .collect(),
             expected_type: query.expected_type(),
-        }
-    }
-}
-
-#[non_exhaustive]
-#[derive(Clone, Debug, PartialEq)]
-pub enum PreviewConditionArgument {
-    Identifier(String),
-    String(String),
-    Integer(i64),
-    Float(f64),
-    Boolean(bool),
-}
-
-impl From<ConditionArgument<'_>> for PreviewConditionArgument {
-    fn from(argument: ConditionArgument<'_>) -> Self {
-        match argument {
-            ConditionArgument::Identifier(value) => Self::Identifier(value.to_owned()),
-            ConditionArgument::String(value) => Self::String(value.to_owned()),
-            ConditionArgument::Integer(value) => Self::Integer(value),
-            ConditionArgument::Float(value) => Self::Float(value),
-            ConditionArgument::Boolean(value) => Self::Boolean(value),
         }
     }
 }

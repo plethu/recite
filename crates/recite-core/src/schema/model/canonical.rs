@@ -121,9 +121,9 @@ impl CanonicalSchemaBytes {
             self.params("params", &definition.params);
             self.field("returns");
             match &definition.returns {
-                ConditionReturnType::Bool => self.string("bool"),
-                ConditionReturnType::Enum(name) => {
-                    self.token("enum");
+                returns @ ConditionReturnType::Bool => self.string(returns.keyword()),
+                returns @ ConditionReturnType::Enum(name) => {
+                    self.token(returns.keyword());
                     self.string(name);
                 }
             }
@@ -392,7 +392,7 @@ impl CanonicalSchemaBytes {
         self.field(name);
         self.usize(modes.len());
         for mode in modes {
-            self.string(effect_mode_name(*mode));
+            self.string(mode.as_str());
         }
     }
 
@@ -400,28 +400,24 @@ impl CanonicalSchemaBytes {
         self.field(name);
         self.usize(targets.len());
         for target in targets {
-            self.string(metadata_target_name(*target));
+            self.string(target.as_str());
         }
     }
 
     fn type_ref(&mut self, type_ref: &SchemaTypeRef) {
         match type_ref {
-            SchemaTypeRef::String => self.string("string"),
-            SchemaTypeRef::Symbol => self.string("symbol"),
-            SchemaTypeRef::Int => self.string("int"),
-            SchemaTypeRef::Float => self.string("float"),
-            SchemaTypeRef::Bool => self.string("bool"),
-            SchemaTypeRef::Speaker => self.string("speaker"),
-            SchemaTypeRef::Enum(name) => {
-                self.token("enum");
-                self.string(name);
-            }
-            SchemaTypeRef::Registry(name) => {
-                self.token("registry");
+            SchemaTypeRef::String
+            | SchemaTypeRef::Symbol
+            | SchemaTypeRef::Int
+            | SchemaTypeRef::Float
+            | SchemaTypeRef::Bool
+            | SchemaTypeRef::Speaker => self.string(type_ref.keyword()),
+            SchemaTypeRef::Enum(name) | SchemaTypeRef::Registry(name) => {
+                self.token(type_ref.keyword());
                 self.string(name);
             }
             SchemaTypeRef::Array(inner) => {
-                self.token("array");
+                self.token(type_ref.keyword());
                 self.type_ref(inner);
             }
         }
@@ -529,7 +525,7 @@ impl CanonicalSchemaBytes {
     }
 
     fn metadata_target(&mut self, target: MetadataTarget) {
-        self.string(metadata_target_name(target));
+        self.string(target.as_str());
     }
 
     fn metadata_occurrence(&mut self, occurrence: &MetadataOccurrence) {
@@ -598,22 +594,5 @@ impl CanonicalSchemaBytes {
 
     fn token(&mut self, value: &str) {
         self.string(value);
-    }
-}
-
-fn effect_mode_name(mode: EffectMode) -> &'static str {
-    match mode {
-        EffectMode::Deferred => "deferred",
-        EffectMode::Immediate => "immediate",
-        EffectMode::Blocking => "blocking",
-    }
-}
-
-fn metadata_target_name(target: MetadataTarget) -> &'static str {
-    match target {
-        MetadataTarget::Block => "block",
-        MetadataTarget::Choice => "choice",
-        MetadataTarget::Line => "line",
-        MetadataTarget::Project => "project",
     }
 }

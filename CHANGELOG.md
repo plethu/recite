@@ -11,9 +11,43 @@ snapshots, the Rust API, the C ABI and Writer may change between minor versions 
 Initial pre-release development of the dialogue compiler/runtime, authoring tools and engine
 companions. [The README](README.md) introduces the current toolchain.
 
+- Language enums have one owner each. `recite_core::ast::EffectMode` replaces `CompiledEffectMode`
+  and the runtime's `DialogueEffectMode`; `recite_runtime::DialogueArgument` replaces
+  `DialogueEffectArgument`, `ChoiceAvailabilityReasonValue`, `PreviewConditionArgument` and Godot's
+  `AdapterValue`; `DialogueArgumentSnapshot` replaces the two identical snapshot argument enums with
+  an unchanged serde form. `DialogueArgument` is exhaustive, like the language's closed scalar set,
+  so hosts that matched `PreviewConditionArgument` or `AdapterValue` can drop their wildcard arm.
+  Effect modes, metadata targets, schema type references and condition return types gain `Display`
+  and `FromStr` for their canonical spellings, and `recite_core::lexical` owns the symbol and
+  placeholder name rules.
 - `recite-core` source AST and `recite-parser` lowering remain pre-1.0 APIs: authoring span and
   recovery fields must be constructed through the published constructors/builders and read through
   their accessors; direct struct literals are not a compatibility promise.
+- The C ABI contains Recite's own panics instead of aborting the host: every exported function
+  returns `RECITE_STATUS_INTERNAL_FAULT` (ABI 0.9, Unity `ReciteStatus.InternalFault`) with a detail
+  message. Asset and catalogue registries recover; after a panic inside a session operation, the
+  next session call discards every session and reports the fault, so hosts create sessions again.
+- `recite_compiler::compile::CompileRequest` replaces the six `compile_inputs_with_schema`,
+  `compile_inputs_to_messagepack[_with_schema]`, `compile_inputs_to_model`,
+  `compile_inputs_with_catalogue` and `compile_build_request_to_model` functions: build a request
+  from raw inputs and an optional schema, or from a `BuildRequest`, then call `asset`,
+  `messagepack`, `model` or `catalogued_model`. `compile_inputs` remains for schema-less assets.
+- Public error, event, request and output enums in the core, compiler, config, runtime and Bevy
+  crates are `#[non_exhaustive]`; match them with a wildcard arm. `DialogueEvent` stays exhaustive
+  because hosts must handle every kind. The
+  [Rust API reference](docs-site/src/content/docs/reference/rust-api.md) lists the supported crates.
+- Runtime states that used to allow contradictory field combinations are now enums. Snapshot, C ABI
+  and Godot wire formats are unchanged.
+  - `ChoiceAvailability` is `Available` or `Unavailable(ChoiceUnavailability)`. Read it through
+    `is_available()`, `primary_reason()` and `reason_tree()`.
+  - Locale providers return a `LocaleTranslation` or `PluralTranslation` that carries its
+    `LocaleMatch`, and a plural translation also carries its selected arm.
+    `DialoguePluralResolution` has an `outcome` of `Translated` or `EnglishSourceFallback`.
+  - Decoding rejects a saved available choice with reasons, and a saved plural resolution with a
+    partial match or an arm that contradicts its outcome. The C ABI plural callback rejects the same
+    combinations.
+  - `ValidationParticipation` reads its completeness from a `SourceRecovery` set keyed by
+    `SourceRecoveryClass`, and the LSP file summary reuses it.
 - Saves survive dialogue patches. `recite_runtime::resume::resume_session` restores a save against a
   patched asset: it resumes exactly, in an unchanged or text-edited block, or relocated through the
   save's stable IDs, and otherwise returns a structured fallback that carries the saved block,

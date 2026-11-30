@@ -1,5 +1,7 @@
 use recite_core::{ScalarValue, compiled::CompiledArgument};
 
+use crate::DialogueArgument;
+
 /// Caller-provided pure condition evaluation for runtime traversal.
 ///
 /// Context implementations bridge Recite condition calls to host game state.
@@ -176,6 +178,9 @@ impl<'a> Iterator for ConditionArgumentIter<'a> {
 }
 
 /// One borrowed condition argument visible to the host context.
+///
+/// This is the borrowed view of [`DialogueArgument`]; tools also use it to
+/// display effect and reason arguments without cloning them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ConditionArgument<'a> {
     Identifier(&'a str),
@@ -183,6 +188,30 @@ pub enum ConditionArgument<'a> {
     Integer(i64),
     Float(f64),
     Boolean(bool),
+}
+
+impl<'a> From<&'a DialogueArgument> for ConditionArgument<'a> {
+    fn from(argument: &'a DialogueArgument) -> Self {
+        match argument {
+            DialogueArgument::Identifier(value) => Self::Identifier(value),
+            DialogueArgument::String(value) => Self::String(value),
+            DialogueArgument::Integer(value) => Self::Integer(*value),
+            DialogueArgument::Float(value) => Self::Float(*value),
+            DialogueArgument::Boolean(value) => Self::Boolean(*value),
+        }
+    }
+}
+
+impl From<ConditionArgument<'_>> for DialogueArgument {
+    fn from(argument: ConditionArgument<'_>) -> Self {
+        match argument {
+            ConditionArgument::Identifier(value) => Self::Identifier(value.to_owned()),
+            ConditionArgument::String(value) => Self::String(value.to_owned()),
+            ConditionArgument::Integer(value) => Self::Integer(value),
+            ConditionArgument::Float(value) => Self::Float(value),
+            ConditionArgument::Boolean(value) => Self::Boolean(value),
+        }
+    }
 }
 
 impl<'a> From<&'a CompiledArgument> for ConditionArgument<'a> {

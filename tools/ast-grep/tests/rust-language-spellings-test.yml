@@ -1,0 +1,92 @@
+id: rust-language-spellings
+valid:
+  - |
+    fn mode_name(mode: EffectMode) -> &'static str {
+        mode.as_str()
+    }
+  - |
+    fn caption(mode: EffectMode) -> &'static str {
+        match mode {
+            EffectMode::Deferred => "Deferred",
+            EffectMode::Immediate => "Immediate",
+            EffectMode::Blocking => "Blocking",
+        }
+    }
+  - |
+    fn snapshot(mode: EffectMode) -> DialogueEffectModeSnapshot {
+        match mode {
+            EffectMode::Deferred => DialogueEffectModeSnapshot::Deferred,
+            EffectMode::Immediate => DialogueEffectModeSnapshot::Immediate,
+            EffectMode::Blocking => DialogueEffectModeSnapshot::Blocking,
+        }
+    }
+  - |
+    fn label(deferred: bool) -> &'static str {
+        if deferred { "deferred" } else { "history" }
+    }
+  - |
+    fn message(depth: usize) -> String {
+        format!("array: expected at most {depth} levels")
+    }
+invalid:
+  - |
+    fn mode_name(mode: EffectMode) -> &'static str {
+        match mode {
+            EffectMode::Deferred => "deferred",
+            EffectMode::Immediate => "immediate",
+            EffectMode::Blocking => "blocking",
+        }
+    }
+  - |
+    fn mode(value: &str) -> Option<EffectMode> {
+        match value {
+            "deferred" => Some(EffectMode::Deferred),
+            _ => None,
+        }
+    }
+  - |
+    fn target(target: MetadataTarget) -> &'static str {
+        match target {
+            MetadataTarget::Block => "block",
+            _ => "other",
+        }
+    }
+  - |
+    fn type_name(type_ref: &SchemaTypeRef) -> String {
+        match type_ref {
+            SchemaTypeRef::Int => "int".to_owned(),
+            _ => String::new(),
+        }
+    }
+  - |
+    fn returns(value: &ConditionReturnType) -> String {
+        match value {
+            ConditionReturnType::Enum(name) => format!("enum:{name}"),
+            ConditionReturnType::Bool => String::new(),
+        }
+    }
+  - |
+    fn enum_name(value: &str) -> Option<&str> {
+        value.strip_prefix("enum:")
+    }
+  - |
+    fn type_ref(value: &str) -> Option<SchemaTypeRef> {
+        match value {
+            "string" => Some(SchemaTypeRef::String),
+            _ => None,
+        }
+    }
+  - |
+    fn returns(&mut self, returns: &ConditionReturnType) {
+        match returns {
+            ConditionReturnType::Bool => self.string("bool"),
+            ConditionReturnType::Enum(name) => self.string(name),
+        }
+    }
+  - |
+    fn snapshot_name(mode: DialogueEffectModeSnapshot) -> &'static str {
+        match mode {
+            DialogueEffectModeSnapshot::Deferred => "deferred",
+            _ => "other",
+        }
+    }

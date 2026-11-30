@@ -17,11 +17,7 @@ impl RuleEffect {
             if !self.allowed_modes.contains(&self.mode) {
                 return Err(EditError::Position);
             }
-            let mode = match self.mode {
-                EffectMode::Deferred => "deferred",
-                EffectMode::Immediate => "immediate",
-                EffectMode::Blocking => "blocking",
-            };
+            let mode = self.mode.as_str();
             return Ok(format!(
                 "! {mode} {}({})",
                 self.function,
@@ -47,11 +43,7 @@ impl RuleEffect {
                     "effect delivery is not supported by its declaration",
                 ));
             }
-            let mode = match self.mode {
-                EffectMode::Deferred => "deferred",
-                EffectMode::Immediate => "immediate",
-                EffectMode::Blocking => "blocking",
-            };
+            let mode = self.mode.as_str();
             patches.push((
                 relative(original.mode_span.as_ref().ok_or(EditError::Position)?)?,
                 mode.into(),

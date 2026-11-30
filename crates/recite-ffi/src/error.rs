@@ -32,6 +32,10 @@ pub enum ReciteStatus {
     InvalidProjectionResult = -20,
     InvalidHandle = -21,
     DialogueFault = -22,
+    /// Recite failed internally, for example by panicking, and returned instead of aborting the
+    /// host. The last error message describes the fault. After a fault inside a session
+    /// operation, the next session call discards every session and also returns this status.
+    InternalFault = -23,
 }
 
 impl TryFrom<i32> for ReciteStatus {
@@ -61,6 +65,7 @@ impl TryFrom<i32> for ReciteStatus {
             -20 => Ok(Self::InvalidProjectionResult),
             -21 => Ok(Self::InvalidHandle),
             -22 => Ok(Self::DialogueFault),
+            -23 => Ok(Self::InternalFault),
             _ => Err(()),
         }
     }
@@ -98,6 +103,9 @@ impl From<AdapterError> for ReciteStatus {
     }
 }
 
+/// Returned instead of null when no error message is set.
+pub(crate) static EMPTY_MESSAGE: &std::ffi::CStr = c"";
+
 thread_local! {
     static LAST_ERROR: RefCell<Option<CString>> = const { RefCell::new(None) };
 }
@@ -123,11 +131,11 @@ pub(crate) fn set_last_error(message: &str) {
 /// has been set, so callers can always safely pass the result to C string APIs.
 #[unsafe(no_mangle)]
 pub extern "C" fn recite_last_error_message() -> *const std::ffi::c_char {
-    // Static empty string so we never return null.
-    static EMPTY: &[u8] = b"\0";
-    LAST_ERROR.with(|cell| {
-        cell.borrow()
-            .as_ref()
-            .map_or(EMPTY.as_ptr().cast(), |s| s.as_ptr())
+    crate::boundary::contain_panics(|| {
+        LAST_ERROR.with(|cell| {
+            cell.borrow()
+                .as_ref()
+                .map_or(EMPTY_MESSAGE.as_ptr(), |s| s.as_ptr())
+        })
     })
 }

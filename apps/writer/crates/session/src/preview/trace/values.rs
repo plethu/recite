@@ -1,54 +1,31 @@
 use super::Field;
-use recite_runtime::{
-    DialogueEffectArgument, DialogueEffectRequest,
-    preview::{PreviewConditionArgument, PreviewConditionQuery},
-};
+use recite_runtime::{DialogueArgument, DialogueEffectRequest, preview::PreviewConditionQuery};
 
 pub fn condition(query: &PreviewConditionQuery) -> String {
-    let arguments = query
-        .arguments()
-        .iter()
-        .map(|argument| match argument {
-            PreviewConditionArgument::Identifier(value) => value.clone(),
-            PreviewConditionArgument::String(value) => format!("{value:?}"),
-            PreviewConditionArgument::Integer(value) => value.to_string(),
-            PreviewConditionArgument::Float(value) => value.to_string(),
-            PreviewConditionArgument::Boolean(value) => value.to_string(),
-            _ => "Unsupported argument".into(),
-        })
-        .collect::<Vec<_>>();
-    format!("{}({})", query.function(), arguments.join(", "))
+    call(query.function(), query.arguments())
 }
 pub fn effect(effect: &DialogueEffectRequest) -> String {
-    let arguments = effect
-        .args
-        .iter()
-        .map(|argument| match argument {
-            DialogueEffectArgument::Identifier(value) => value.clone(),
-            DialogueEffectArgument::String(value) => format!("{value:?}"),
-            DialogueEffectArgument::Integer(value) => value.to_string(),
-            DialogueEffectArgument::Float(value) => value.to_string(),
-            DialogueEffectArgument::Boolean(value) => value.to_string(),
-        })
-        .collect::<Vec<_>>();
-    format!("{}({})", effect.function, arguments.join(", "))
+    call(&effect.function, &effect.args)
 }
-pub(super) fn condition_argument(argument: &PreviewConditionArgument) -> Field<'_> {
+fn call(function: &str, arguments: &[DialogueArgument]) -> String {
+    let arguments = arguments.iter().map(argument_text).collect::<Vec<_>>();
+    format!("{function}({})", arguments.join(", "))
+}
+fn argument_text(argument: &DialogueArgument) -> String {
     match argument {
-        PreviewConditionArgument::Identifier(value) => Field::text("Identifier", value.as_str()),
-        PreviewConditionArgument::String(value) => Field::text("String", value.as_str()),
-        PreviewConditionArgument::Integer(value) => Field::display("Integer", value),
-        PreviewConditionArgument::Float(value) => Field::display("Float", value),
-        PreviewConditionArgument::Boolean(value) => Field::display("Boolean", value),
-        _ => Field::text("Argument", "Unsupported argument"),
+        DialogueArgument::Identifier(value) => value.clone(),
+        DialogueArgument::String(value) => format!("{value:?}"),
+        DialogueArgument::Integer(value) => value.to_string(),
+        DialogueArgument::Float(value) => value.to_string(),
+        DialogueArgument::Boolean(value) => value.to_string(),
     }
 }
-pub(super) fn effect_argument(argument: &DialogueEffectArgument) -> Field<'_> {
+pub(super) fn argument(argument: &DialogueArgument) -> Field<'_> {
     match argument {
-        DialogueEffectArgument::Identifier(value) => Field::text("Identifier", value.as_str()),
-        DialogueEffectArgument::String(value) => Field::text("String", value.as_str()),
-        DialogueEffectArgument::Integer(value) => Field::display("Integer", value),
-        DialogueEffectArgument::Float(value) => Field::display("Float", value),
-        DialogueEffectArgument::Boolean(value) => Field::display("Boolean", value),
+        DialogueArgument::Identifier(value) => Field::text("Identifier", value.as_str()),
+        DialogueArgument::String(value) => Field::text("String", value.as_str()),
+        DialogueArgument::Integer(value) => Field::display("Integer", value),
+        DialogueArgument::Float(value) => Field::display("Float", value),
+        DialogueArgument::Boolean(value) => Field::display("Boolean", value),
     }
 }

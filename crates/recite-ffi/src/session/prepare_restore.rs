@@ -21,15 +21,18 @@ pub unsafe extern "C" fn recite_session_prepare_restore(
     snapshot_len: usize,
     session_handle_out: *mut u64,
 ) -> ReciteStatus {
-    if session_handle_out.is_null() {
-        set_last_error("null session handle output");
-        return ReciteStatus::Validation;
-    }
-    let handle =
-        match unsafe { super::resume::prepare_exact(asset_handle, snapshot_bytes, snapshot_len) } {
+    crate::boundary::contain_panics(|| {
+        if session_handle_out.is_null() {
+            set_last_error("null session handle output");
+            return ReciteStatus::Validation;
+        }
+        let handle = match unsafe {
+            super::resume::prepare_exact(asset_handle, snapshot_bytes, snapshot_len)
+        } {
             Ok(handle) => handle,
             Err(status) => return status,
         };
-    unsafe { *session_handle_out = handle };
-    ReciteStatus::Ok
+        unsafe { *session_handle_out = handle };
+        ReciteStatus::Ok
+    })
 }

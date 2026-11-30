@@ -1,4 +1,4 @@
-use recite_core::compiled::CompiledAssetDecodeError;
+use recite_core::{InvalidLocaleId, compiled::CompiledAssetDecodeError};
 use recite_runtime::snapshot::DialogueSessionSnapshotError;
 use recite_runtime::{ConditionEvaluationErrorKind, DialogueError};
 
@@ -100,6 +100,12 @@ impl AdapterError {
 
 pub type AdapterResult<T> = Result<T, AdapterError>;
 
+impl From<InvalidLocaleId> for AdapterError {
+    fn from(error: InvalidLocaleId) -> Self {
+        AdapterError::with_detail(AdapterErrorKind::Localisation, error.to_string())
+    }
+}
+
 impl From<CompiledAssetDecodeError> for AdapterError {
     fn from(error: CompiledAssetDecodeError) -> Self {
         AdapterError::with_detail(AdapterErrorKind::AssetLoadOrDecode, error.to_string())
@@ -149,6 +155,8 @@ impl From<DialogueError> for AdapterError {
             | DialogueError::InvalidPluralCount { .. }
             | DialogueError::LocaleLookupFailed { .. } => AdapterErrorKind::Localisation,
             DialogueError::SessionEnded => AdapterErrorKind::NoActiveSession,
+            // `DialogueError` may grow; until a new variant is mapped, report a runtime fault.
+            _ => AdapterErrorKind::DialogueFault,
         };
         AdapterError::with_detail(kind, error.to_string())
     }

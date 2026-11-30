@@ -6,10 +6,11 @@
 //! be relocated in a patched asset. Effect requests are stored whole because
 //! compiled effect IDs are derived from source positions.
 
-use recite_core::compiled::CompiledEffectMode;
+use recite_core::ast::EffectMode;
 use serde::{Deserialize, Serialize};
 
 use super::DialogueContentFingerprintSnapshot;
+use crate::DialogueArgument;
 use crate::anchor::{
     BlockDigests, Branch, DIGEST_ALGORITHM, Digest, Landmark, PositionAnchor, ResumeAnchor,
     Signature,
@@ -96,12 +97,37 @@ pub enum DialogueStatementSignatureSnapshot {
     },
 }
 
+/// Saved-session spelling of [`EffectMode`].
+///
+/// Kept separate from [`EffectMode`] because this enum is the session snapshot
+/// wire format: its serde representation is a stability boundary that must
+/// not change when the language model does.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DialogueEffectModeSnapshot {
     Deferred,
     Immediate,
     Blocking,
+}
+
+impl From<EffectMode> for DialogueEffectModeSnapshot {
+    fn from(mode: EffectMode) -> Self {
+        match mode {
+            EffectMode::Deferred => Self::Deferred,
+            EffectMode::Immediate => Self::Immediate,
+            EffectMode::Blocking => Self::Blocking,
+        }
+    }
+}
+
+impl From<DialogueEffectModeSnapshot> for EffectMode {
+    fn from(mode: DialogueEffectModeSnapshot) -> Self {
+        match mode {
+            DialogueEffectModeSnapshot::Deferred => Self::Deferred,
+            DialogueEffectModeSnapshot::Immediate => Self::Immediate,
+            DialogueEffectModeSnapshot::Blocking => Self::Blocking,
+        }
+    }
 }
 
 /// A complete effect request, kept exactly as the runtime emitted or
@@ -112,18 +138,47 @@ pub struct DialogueEffectRequestSnapshot {
     pub id: String,
     pub mode: DialogueEffectModeSnapshot,
     pub function: String,
-    pub args: Vec<DialogueEffectArgumentSnapshot>,
+    pub args: Vec<DialogueArgumentSnapshot>,
     pub source_span: DialogueSourceSpanSnapshot,
 }
 
+/// Saved-session spelling of a [`DialogueArgument`],
+/// used for effect arguments and unavailable-choice reason arguments.
+///
+/// Kept separate from the runtime type because its adjacently tagged serde
+/// representation is the session snapshot wire format.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", content = "value", rename_all = "snake_case")]
-pub enum DialogueEffectArgumentSnapshot {
+pub enum DialogueArgumentSnapshot {
     Identifier(String),
     String(String),
     Integer(i64),
     Float(f64),
     Boolean(bool),
+}
+
+impl From<&DialogueArgument> for DialogueArgumentSnapshot {
+    fn from(argument: &DialogueArgument) -> Self {
+        match argument {
+            DialogueArgument::Identifier(value) => Self::Identifier(value.clone()),
+            DialogueArgument::String(value) => Self::String(value.clone()),
+            DialogueArgument::Integer(value) => Self::Integer(*value),
+            DialogueArgument::Float(value) => Self::Float(*value),
+            DialogueArgument::Boolean(value) => Self::Boolean(*value),
+        }
+    }
+}
+
+impl From<DialogueArgumentSnapshot> for DialogueArgument {
+    fn from(snapshot: DialogueArgumentSnapshot) -> Self {
+        match snapshot {
+            DialogueArgumentSnapshot::Identifier(value) => Self::Identifier(value),
+            DialogueArgumentSnapshot::String(value) => Self::String(value),
+            DialogueArgumentSnapshot::Integer(value) => Self::Integer(value),
+            DialogueArgumentSnapshot::Float(value) => Self::Float(value),
+            DialogueArgumentSnapshot::Boolean(value) => Self::Boolean(value),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -223,19 +278,9 @@ fn signature_snapshot(signature: &Signature<'_>) -> DialogueStatementSignatureSn
             function,
             arguments,
         } => DialogueStatementSignatureSnapshot::Effect {
-            mode: compiled_effect_mode_snapshot(*mode),
+            mode: (*mode).into(),
             function: (*function).to_owned(),
             arguments: arguments.to_vec(),
         },
-    }
-}
-
-pub(crate) fn compiled_effect_mode_snapshot(
-    mode: CompiledEffectMode,
-) -> DialogueEffectModeSnapshot {
-    match mode {
-        CompiledEffectMode::Deferred => DialogueEffectModeSnapshot::Deferred,
-        CompiledEffectMode::Immediate => DialogueEffectModeSnapshot::Immediate,
-        CompiledEffectMode::Blocking => DialogueEffectModeSnapshot::Blocking,
     }
 }

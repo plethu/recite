@@ -7,6 +7,7 @@ mod canonical;
 mod freshness;
 mod producer;
 mod producer_validation;
+mod spelling;
 
 pub use freshness::{
     ContentFingerprintFreshness, SchemaProducerFreshness, compare_schema_producer_freshness,

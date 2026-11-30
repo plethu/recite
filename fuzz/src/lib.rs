@@ -3,14 +3,14 @@
 
 use std::sync::OnceLock;
 
-use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs_with_schema};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
     compiled::{CompiledAssetId, CompiledDialogue, CompilerVersion, SourceMapId},
     schema::{ProjectSchema, load_schema_manifest_str},
 };
 use recite_runtime::{
-    ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueEffectMode, DialogueEvent,
-    DialogueSession, EffectAck, LocaleResolution, acknowledge_effect, choose_with,
+    ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueEvent, DialogueSession,
+    EffectAck, EffectMode, LocaleResolution, acknowledge_effect, choose_with,
     localisation::InterpolationValues, next_with,
 };
 
@@ -79,13 +79,14 @@ pub fn compile(sources: &[(String, String)]) -> Option<CompiledDialogue> {
         SourceMapId::new("generated.recitec.map").ok()?,
         schema.canonical_fingerprint(),
     );
-    compile_inputs_with_schema(
+    CompileRequest::new(
         sources
             .iter()
             .map(|(path, source)| CompileInput::new(path.as_str(), source.as_str())),
         options,
-        schema,
+        Some(schema),
     )
+    .asset()
     .ok()?
     .asset
     .map(|asset| asset.dialogue)
@@ -137,13 +138,13 @@ pub fn play_with(
             DialogueEvent::Prompt { choices, .. } => {
                 let Some(choice) = choices
                     .iter()
-                    .find(|choice| choice.availability.is_available)
+                    .find(|choice| choice.availability.is_available())
                 else {
                     return;
                 };
                 choose_with(asset, session, choice.id.clone(), &answer, resolution())
             }
-            DialogueEvent::Effect(request) if request.mode == DialogueEffectMode::Blocking => {
+            DialogueEvent::Effect(request) if request.mode == EffectMode::Blocking => {
                 if acknowledge_effect(session, request.id, EffectAck::Completed).is_err() {
                     return;
                 }

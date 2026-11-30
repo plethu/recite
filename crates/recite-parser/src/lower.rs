@@ -132,18 +132,7 @@ impl<'source, 'diagnostics> Lowerer<'source, 'diagnostics> {
 }
 
 pub(super) fn mark_all(recovery: &mut SourceRecovery) {
-    for class in [
-        SourceRecoveryClass::AstStructure,
-        SourceRecoveryClass::BlockDefinitions,
-        SourceRecoveryClass::BlockReferences,
-        SourceRecoveryClass::StableIds,
-        SourceRecoveryClass::Metadata,
-        SourceRecoveryClass::ConditionFunctions,
-        SourceRecoveryClass::EffectFunctions,
-        SourceRecoveryClass::InlineMarkup,
-    ] {
-        recovery.mark(class);
-    }
+    *recovery = SourceRecovery::incomplete();
 }
 
 pub(super) fn header_fields<'a>(

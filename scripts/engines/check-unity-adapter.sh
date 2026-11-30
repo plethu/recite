@@ -109,6 +109,7 @@ if [[ -f "$bridge" && -f "$header" ]]; then
       Invalidprojectionresult) pascal="InvalidProjectionResult" ;;
       Invalidhandle) pascal="InvalidHandle" ;;
       Dialoguefault) pascal="DialogueFault" ;;
+      Internalfault) pascal="InternalFault" ;;
     esac
     if ! grep -q "^[[:space:]]*${pascal} = ${value}" "$status_file"; then
       fail "ReciteStatus.${pascal} does not match $symbol = $value"

@@ -1,6 +1,6 @@
 use super::{Field, error, values};
 use recite_runtime::{
-    ConditionExpectedType, ConditionValue, DialogueEffectMode, EffectAck,
+    ConditionExpectedType, ConditionValue, EffectAck, EffectMode,
     preview::{PreviewConditionQuery, PreviewConditionResult, PreviewEvent},
 };
 
@@ -78,13 +78,13 @@ pub(super) fn field(event: &PreviewEvent, index: usize) -> Option<Field<'_>> {
                 1 => Field::text(
                     "Effect mode",
                     match effect.mode {
-                        DialogueEffectMode::Immediate => "Immediate",
-                        DialogueEffectMode::Deferred => "Deferred",
-                        DialogueEffectMode::Blocking => "Blocking",
+                        EffectMode::Immediate => "Immediate",
+                        EffectMode::Deferred => "Deferred",
+                        EffectMode::Blocking => "Blocking",
                     },
                 ),
                 2 => Field::text("Function", effect.function.as_str()),
-                index => values::effect_argument(effect.args.get(index - 3)?).argument(index - 2),
+                index => values::argument(effect.args.get(index - 3)?).argument(index - 2),
             })
         }
         PreviewEvent::ChoiceAccepted { prompt, choice_id }
@@ -113,7 +113,7 @@ pub(super) fn field(event: &PreviewEvent, index: usize) -> Option<Field<'_>> {
                 match index % 3 {
                     0 => Field::text("Choice ID", choice.id.as_str()),
                     1 => Field::text("Choice text", choice.text.as_str()),
-                    _ => Field::display("Choice available", choice.availability.is_available),
+                    _ => Field::display("Choice available", choice.availability.is_available()),
                 }
             }
         }),
@@ -157,7 +157,7 @@ fn query<'a>(query: &'a PreviewConditionQuery, block: &'a str, index: usize) -> 
             },
         ),
         2 => Field::text("Beat", block),
-        index => values::condition_argument(query.arguments().get(index - 3)?).argument(index - 2),
+        index => values::argument(query.arguments().get(index - 3)?).argument(index - 2),
     })
 }
 fn condition_result(result: &PreviewConditionResult) -> Field<'_> {

@@ -91,7 +91,7 @@ impl<'asset> PreviewSession<'asset> {
         self.pending = None;
         self.restored_effect_reemit = match self.state.status() {
             PreviewStatus::WaitingForEffect { effect }
-                if effect.mode == crate::DialogueEffectMode::Blocking =>
+                if effect.mode == crate::EffectMode::Blocking =>
             {
                 Some(effect.id.clone())
             }

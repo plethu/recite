@@ -223,8 +223,7 @@ fn measure_operation<T>(
 
 fn assert_blocking_effect(event: DialogueEvent) {
     match event {
-        DialogueEvent::Effect(effect)
-            if effect.mode == recite_runtime::DialogueEffectMode::Blocking => {}
+        DialogueEvent::Effect(effect) if effect.mode == recite_runtime::EffectMode::Blocking => {}
         other => panic!("expected blocking effect before acknowledgement, got {other:?}"),
     }
 }

@@ -1,0 +1,68 @@
+id: rust-language-spellings
+language: Rust
+severity: error
+files:
+  - "crates/*/src/**/*.rs"
+  - "crates/*/benches/**/*.rs"
+  - "crates/*/examples/**/*.rs"
+  - "apps/writer/crates/*/src/**/*.rs"
+  - "editors/zed/src/**/*.rs"
+  - "tools/*/src/**/*.rs"
+ignores:
+  - "**/tests.rs"
+  - "**/tests/**"
+  - "crates/recite-core/src/ast/effect.rs"
+  - "crates/recite-core/src/schema/model/spelling.rs"
+message: Use the canonical spelling owned by recite-core instead of writing it out again.
+note: |
+  Effect modes, schema type references, condition return types and metadata
+  targets each have one source spelling: `EffectMode::as_str`,
+  `MetadataTarget::as_str`, their `Display` impls and `FromStr` for parsing.
+  `SchemaTypeRef` and `ConditionReturnType` spell themselves through
+  `Display`/`FromStr`, with `SchemaTypeRef::keyword` for the bare keyword.
+  Author-facing labels with different wording (for example "Deferred" in
+  Writer) are presentation and are not matched. The rule is a backstop for the
+  common copy shapes; it does not see `Self::` arms inside the owning impls,
+  glob-imported variants, or `matches!`/`==` comparisons.
+
+utils:
+  spelled-enum-path:
+    regex: "\\b\\w*(EffectMode|MetadataTarget|SchemaTypeRef|ConditionReturnType)\\w*::"
+  spelling-literal:
+    kind: string_literal
+    regex: '^"(deferred|immediate|blocking|block|choice|line|project|string|symbol|int|float|bool|speaker)"$'
+  type-ref-prefix-literal:
+    kind: string_literal
+    regex: '^"(enum|registry|array):([{A-Za-z_]|")'
+  canonical-spelling:
+    any:
+      - matches: spelling-literal
+      - has:
+          stopBy: end
+          any:
+            - matches: spelling-literal
+            - matches: type-ref-prefix-literal
+
+rule:
+  any:
+    # Variant to spelling: `EffectMode::Deferred => "deferred"`, including
+    # values such as `self.string("bool")` and `format!("enum:{name}")`.
+    - kind: match_arm
+      all:
+        - has:
+            field: pattern
+            matches: spelled-enum-path
+        - has:
+            field: value
+            matches: canonical-spelling
+    # Spelling to variant: `"deferred" => Some(EffectMode::Deferred)`.
+    - kind: match_arm
+      all:
+        - has:
+            field: pattern
+            regex: '^"(deferred|immediate|blocking|block|choice|line|project|string|symbol|int|float|bool|speaker)"$'
+        - has:
+            field: value
+            matches: spelled-enum-path
+    # Type reference prefixes parsed or formatted by hand.
+    - matches: type-ref-prefix-literal
