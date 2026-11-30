@@ -90,6 +90,7 @@ pub unsafe extern "C" fn recite_catalog_add_po(
             }
         };
         // Merge into a copy outside the lock, so a panicking import leaves the registry intact.
+        // Each merge copies the catalogue once; PO files are added at load time, not per line.
         loop {
             let current = match catalog_for_handle(catalog_handle) {
                 Ok(current) => current,

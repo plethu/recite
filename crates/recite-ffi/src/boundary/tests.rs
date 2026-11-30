@@ -1,6 +1,7 @@
 use std::cell::Cell;
 use std::ffi::CStr;
 use std::panic::catch_unwind;
+use std::sync::{Mutex, PoisonError};
 
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId};
@@ -10,6 +11,10 @@ use crate::{
     recite_buffer_free, recite_catalog_create, recite_catalog_free, recite_last_error_message,
     recite_session_free, recite_session_snapshot, recite_session_start,
 };
+
+/// Serializes tests that use sessions: poisoning the registry discards every session in the
+/// process, which `cargo test` shares between tests.
+static SESSION_TESTS: Mutex<()> = Mutex::new(());
 
 thread_local! {
     /// Boundary entries on this thread until the injected panic; zero injects none.
@@ -121,7 +126,8 @@ fn poisoned_asset_registry_recovers() {
 }
 
 #[test]
-fn nested_call_panic_keeps_its_message_and_frees_the_prepared_session() {
+fn nested_call_panic_keeps_its_message_and_publishes_no_session() {
+    let _sessions = SESSION_TESTS.lock().unwrap_or_else(PoisonError::into_inner);
     let asset = asset_handle();
     let mut first = 0;
     let mut batch = ReciteBuffer::null();
@@ -164,6 +170,7 @@ fn nested_call_panic_keeps_its_message_and_frees_the_prepared_session() {
 
 #[test]
 fn panic_holding_the_session_registry_leaves_no_reentry_guard() {
+    let _sessions = SESSION_TESTS.lock().unwrap_or_else(PoisonError::into_inner);
     let panicked = catch_unwind(|| {
         let _registry = crate::session::lock_sessions();
         panic!("poison the session registry");
