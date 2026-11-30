@@ -149,18 +149,6 @@ impl LspWorkspace {
         self.partition(&partition)?.kernel.snapshot().document(&key)
     }
 
-    /// The first partition's schema that has a summary, for tests that inspect one project.
-    #[cfg(test)]
-    pub(crate) fn schema(&self) -> &schema_index::SchemaIndex {
-        &self
-            .partitions
-            .values()
-            .find(|partition| partition.schema.summary().is_some())
-            .or_else(|| self.partitions.values().next())
-            .expect("workspace always has a partition")
-            .schema
-    }
-
     pub(in crate::workspace) fn rebuild_for_documents(
         &mut self,
         saved: SavedProjectIndex,
