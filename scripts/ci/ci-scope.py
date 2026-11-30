@@ -260,10 +260,8 @@ def select_lanes(changes, *, base=None, head=None, reasons=None):
 
 
 def event_depth(event_name, event):
-    """Draft PRs run the fast correctness set; ready PRs and every other event run the full set."""
-    if event_name == "pull_request" and event["pull_request"].get("draft"):
-        return "fast"
-    return "full"
+    """Pull requests run the fast correctness set; main, scheduled and manual runs add the rest."""
+    return "fast" if event_name == "pull_request" else "full"
 
 
 def at_depth(scope, depth):
@@ -351,12 +349,12 @@ def main():
         with open(summary, "a") as stream:
             stream.write("## Selected CI coverage\n\n")
             if depth == "fast":
-                stream.write("Draft PR: fast correctness set. Mark it ready for the full set.\n\n")
+                stream.write("Pull request: fast correctness set. The rest runs after merge.\n\n")
             for lane, affected in scope.items():
                 status = (
                     "run"
                     if selected_at_depth[lane]
-                    else "ready PRs only"
+                    else "after merge"
                     if affected
                     else "not affected"
                 )
