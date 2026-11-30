@@ -125,7 +125,7 @@ pub fn resolve_user_config(
         ui, play, writer, ..
     } = &loaded.config;
     let user = |field| loaded.field_is_explicit(field);
-    let defaults = WriterConfig::default();
+    let writer_defaults = WriterConfig::default();
     ResolvedUserConfig {
         ui_locale: ResolvedField::user_owned(
             UiLocale::default(),
@@ -153,7 +153,7 @@ pub fn resolve_user_config(
             user(UserConfigField::ShowUnavailableChoices).then_some(play.show_unavailable_choices),
         ),
         writer_confirm_exit: ResolvedField::user_owned(
-            defaults.confirm_exit,
+            writer_defaults.confirm_exit,
             user(UserConfigField::WriterConfirmExit).then_some(writer.confirm_exit),
         ),
         writer_presentation: ResolvedField::user_owned(
@@ -161,35 +161,35 @@ pub fn resolve_user_config(
             user(UserConfigField::WriterPresentation).then_some(writer.presentation),
         ),
         writer_view: ResolvedField::user_owned(
-            defaults.view,
+            writer_defaults.view,
             user(UserConfigField::WriterView).then_some(writer.view),
         ),
         writer_pane_side: ResolvedField::user_owned(
-            defaults.pane_side,
+            writer_defaults.pane_side,
             user(UserConfigField::WriterPaneSide).then_some(writer.pane_side),
         ),
         writer_monochrome: ResolvedField::user_owned(
-            defaults.monochrome,
+            writer_defaults.monochrome,
             user(UserConfigField::WriterMonochrome).then_some(writer.monochrome),
         ),
         writer_shortcut_hints: ResolvedField::user_owned(
-            defaults.shortcut_hints,
+            writer_defaults.shortcut_hints,
             user(UserConfigField::WriterShortcutHints).then_some(writer.shortcut_hints),
         ),
         writer_shortcuts: ResolvedField::user_owned(
-            defaults.shortcuts.clone(),
+            writer_defaults.shortcuts,
             user(UserConfigField::WriterShortcuts).then(|| writer.shortcuts.clone()),
         ),
         writer_theme: ResolvedField::user_owned(
-            defaults.theme,
+            writer_defaults.theme,
             user(UserConfigField::WriterTheme).then_some(writer.theme),
         ),
         writer_reduced_motion: ResolvedField::user_owned(
-            defaults.reduced_motion,
+            writer_defaults.reduced_motion,
             user(UserConfigField::WriterReducedMotion).then_some(writer.reduced_motion),
         ),
         writer_zoom_to_pointer: ResolvedField::user_owned(
-            defaults.zoom_to_pointer,
+            writer_defaults.zoom_to_pointer,
             user(UserConfigField::WriterZoomToPointer).then_some(writer.zoom_to_pointer),
         ),
     }
