@@ -8,7 +8,7 @@ use super::output::LocaleLookup;
 use super::trace::PluralLineTrace;
 use crate::DialogueError;
 use crate::event::{DialoguePlural, DialoguePluralResolution, DialoguePluralResolutionOutcome};
-use crate::locale::{InterpolationValueProvider, TextDomain};
+use crate::locale::{InterpolationValueProvider, PluralResolution, TextDomain};
 
 mod render;
 
@@ -33,7 +33,7 @@ pub(super) fn localise_text(
         if let Some(trace) = locale.trace {
             trace.record_localized_lookup(id, authored_source_text, domain, &resolved);
         }
-        if let Some(template) = resolved.template.as_deref()
+        if let Some(template) = resolved.template()
             && mode == CompiledInterpolationMode::Current
         {
             recite_core::validate_translation_placeholders(authored_source_text, template)
@@ -41,7 +41,7 @@ pub(super) fn localise_text(
                     reason: error.message(),
                 })?;
         }
-        resolved.template
+        resolved.into_template()
     } else {
         None
     };
@@ -104,7 +104,7 @@ pub(super) fn localise_plural_text(
                     id: id.to_owned(),
                     reason: error.reason().to_owned(),
                 })?;
-            let arm_count = if resolution.template.is_some() {
+            let arm_count = if resolution.translation.is_some() {
                 provider
                     .validated_plural_arm_count(&resolution)
                     .map_err(|error| DialogueError::LocaleLookupFailed {
@@ -116,54 +116,52 @@ pub(super) fn localise_plural_text(
             };
             (resolution, arm_count)
         } else {
-            (recite_runtime_resolution_without_provider(), None)
+            (
+                PluralResolution {
+                    translation: None,
+                    attempts: Vec::new(),
+                },
+                None,
+            )
         };
-    let (selected_arm, source_fallback_arm, matched_arm, outcome) =
-        match resolution.template.as_ref() {
-            Some(_) => {
-                let Some(provider_arm) = resolution.selected_arm else {
-                    return Err(DialogueError::LocaleLookupFailed {
-                        id: id.to_owned(),
-                        reason: "plural provider returned a template without a selected arm"
-                            .to_owned(),
-                    });
-                };
-                // Preview prompt projections persist the arm bound, so reject a
-                // translated result without evidence before it can be snapshotted.
-                if locale.require_plural_arm_count && translated_arm_count.is_none() {
-                    return Err(DialogueError::LocaleLookupFailed {
+    let (selected_arm, template, outcome) = match resolution.translation {
+        Some(translation) => {
+            // Preview prompt projections persist the arm bound, so reject a
+            // translated result without evidence before it can be snapshotted.
+            if locale.require_plural_arm_count && translated_arm_count.is_none() {
+                return Err(DialogueError::LocaleLookupFailed {
                     id: id.to_owned(),
                     reason:
                         "plural provider returned a translated template without validated arm count"
                             .to_owned(),
                 });
-                }
-                if translated_arm_count
-                    .is_some_and(|arm_count| arm_count == 0 || provider_arm >= arm_count)
-                {
-                    return Err(DialogueError::LocaleLookupFailed {
-                        id: id.to_owned(),
-                        reason: "plural provider returned an arm outside its validated arm count"
-                            .to_owned(),
-                    });
-                }
-                (
-                    provider_arm,
-                    None,
-                    Some(provider_arm),
-                    DialoguePluralResolutionOutcome::Translated,
-                )
             }
-            None => (
-                english_arm,
-                Some(english_arm),
-                None,
-                DialoguePluralResolutionOutcome::EnglishSourceFallback,
-            ),
-        };
+            if translated_arm_count
+                .is_some_and(|arm_count| arm_count == 0 || translation.selected_arm >= arm_count)
+            {
+                return Err(DialogueError::LocaleLookupFailed {
+                    id: id.to_owned(),
+                    reason: "plural provider returned an arm outside its validated arm count"
+                        .to_owned(),
+                });
+            }
+            (
+                translation.selected_arm,
+                Some(translation.template),
+                DialoguePluralResolutionOutcome::Translated {
+                    matched: translation.matched,
+                },
+            )
+        }
+        None => (
+            english_arm,
+            None,
+            DialoguePluralResolutionOutcome::EnglishSourceFallback,
+        ),
+    };
     if let Some(trace) = locale.trace {
         match &outcome {
-            DialoguePluralResolutionOutcome::Translated => {
+            DialoguePluralResolutionOutcome::Translated { .. } => {
                 if let Some(arm_count) = translated_arm_count {
                     trace.record_plural_arm_count(id, arm_count);
                 }
@@ -183,9 +181,7 @@ pub(super) fn localise_plural_text(
     } else {
         source.decoded_plural
     };
-    let template = resolution
-        .template
-        .unwrap_or_else(|| source_text.to_owned());
+    let template = template.unwrap_or_else(|| source_text.to_owned());
     if mode == CompiledInterpolationMode::Current {
         recite_core::validate_translation_placeholders(source_text, &template).map_err(
             |error| DialogueError::InvalidInterpolationSyntax {
@@ -207,12 +203,7 @@ pub(super) fn localise_plural_text(
         )?,
     };
     let plural_resolution = DialoguePluralResolution {
-        attempts: resolution.attempts.clone(),
-        matched_locale: resolution.matched_locale.clone(),
-        matched_context: resolution.matched_context.clone(),
-        matched_key: resolution.matched_key.clone(),
-        matched_arm,
-        source_fallback_arm,
+        attempts: resolution.attempts,
         outcome,
     };
     let plural = DialoguePlural {
@@ -220,7 +211,7 @@ pub(super) fn localise_plural_text(
         plural_source_text: source.authored_plural.to_owned(),
         count,
         selected_arm,
-        resolution: plural_resolution.clone(),
+        resolution: plural_resolution,
     };
     if let Some(trace) = locale.trace {
         trace.record_plural_line(
@@ -230,27 +221,11 @@ pub(super) fn localise_plural_text(
                 plural_source_text: source.authored_plural.to_owned(),
                 count,
                 selected_arm,
-                attempts: plural_resolution.attempts.clone(),
-                matched_locale: plural_resolution.matched_locale.clone(),
-                matched_context: plural_resolution.matched_context.clone(),
-                matched_key: plural_resolution.matched_key.clone(),
-                matched_arm: plural_resolution.matched_arm,
-                source_fallback_arm: plural_resolution.source_fallback_arm,
+                resolution: plural.resolution.clone(),
             },
         );
     }
     Ok((rendered, decoded_source_text.to_owned(), plural))
-}
-
-fn recite_runtime_resolution_without_provider() -> crate::locale::PluralResolution {
-    crate::locale::PluralResolution {
-        template: None,
-        selected_arm: None,
-        matched_locale: None,
-        matched_context: None,
-        matched_key: None,
-        attempts: Vec::new(),
-    }
 }
 
 pub(super) struct PluralSource<'a> {

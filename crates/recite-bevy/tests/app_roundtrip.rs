@@ -160,7 +160,7 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
         matches!(&events[1], DialogueEvent::Effect(effect) if effect.mode == EffectMode::Immediate && effect.function == "intro_sfx")
     );
     assert!(
-        matches!(&events[2], DialogueEvent::Prompt { choices, .. } if choices.len() == 2 && !choices[1].availability.is_available)
+        matches!(&events[2], DialogueEvent::Prompt { choices, .. } if choices.len() == 2 && !choices[1].availability.is_available())
     );
 
     request(&mut app, ReciteRequest::Snapshot);

@@ -84,9 +84,10 @@ pub use context::{
 pub use error::{AssetContentDifference, DialogueError};
 pub use event::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonArg,
-    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, ChoiceEchoMode, DialogueArgument,
-    DialogueChoice, DialogueEffectRequest, DialogueEvent, DialogueLine, DialoguePlural,
-    DialoguePluralResolution, DialoguePluralResolutionOutcome, EffectAck, EffectMode,
+    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, ChoiceEchoMode,
+    ChoiceUnavailability, DialogueArgument, DialogueChoice, DialogueEffectRequest, DialogueEvent,
+    DialogueLine, DialoguePlural, DialoguePluralResolution, DialoguePluralResolutionOutcome,
+    EffectAck, EffectMode,
 };
 pub use session::{DialogueSession, DialogueSessionOptions, SessionTraversal};
 pub use traversal::{

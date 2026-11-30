@@ -255,7 +255,7 @@ pub(super) fn play_out(
             DialogueEvent::Prompt { choices, .. } => {
                 let choice = choices
                     .iter()
-                    .find(|choice| choice.availability.is_available)
+                    .find(|choice| choice.availability.is_available())
                     .expect("an available choice")
                     .id
                     .clone();

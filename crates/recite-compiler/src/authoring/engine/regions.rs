@@ -5,7 +5,7 @@ use std::ops::Range;
 use recite_core::{Diagnostic, schema::ProjectSchema};
 use recite_parser::{LoweredSourceFile, SourceRegion, source_regions};
 
-use super::{DocumentAnalysis, EffectiveDocument, participation_for};
+use super::{DocumentAnalysis, EffectiveDocument};
 use crate::{
     authoring::{AuthoringSummary, Interrupted, WorkControl, summary::SummaryRanges},
     validation::{
@@ -54,7 +54,7 @@ impl RegionSyntax<'_> {
     fn participation(&self) -> ValidationParticipation {
         match self {
             Self::Cached(cached) => cached.participation,
-            Self::Lowered(lowered) => participation_for(lowered.recovery),
+            Self::Lowered(lowered) => ValidationParticipation::from_recovery(lowered.recovery),
         }
     }
 }

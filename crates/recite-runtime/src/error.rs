@@ -121,7 +121,7 @@ fn fmt_unavailable_choice(
     formatter: &mut std::fmt::Formatter<'_>,
 ) -> std::fmt::Result {
     write!(formatter, "choice `{choice}` is unavailable")?;
-    if let Some(reason) = &availability.primary_reason {
+    if let Some(reason) = availability.primary_reason() {
         write!(formatter, ": {}", reason.text)?;
     }
     Ok(())

@@ -72,7 +72,7 @@ pub(super) fn project_event(
                     .map(|choice| RunChoice {
                         id: choice.id.as_str().to_owned(),
                         text: choice.text.clone(),
-                        available: choice.availability.is_available,
+                        available: choice.availability.is_available(),
                     })
                     .collect(),
             );

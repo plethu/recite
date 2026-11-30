@@ -29,9 +29,9 @@ pub(crate) fn reason_origin_kind(origin: &ChoiceAvailabilityReasonOrigin) -> &'s
 
 pub(crate) fn availability_summary(availability: &ChoiceAvailability) -> (bool, bool, bool) {
     (
-        availability.is_available,
-        availability.primary_reason.is_some(),
-        availability.reason_tree.is_some(),
+        availability.is_available(),
+        availability.primary_reason().is_some(),
+        availability.reason_tree().is_some(),
     )
 }
 

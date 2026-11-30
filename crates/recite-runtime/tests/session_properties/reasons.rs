@@ -5,8 +5,8 @@ use recite_runtime::{
     snapshot::{
         DialogueArgumentSnapshot, DialogueChoiceAvailabilityReasonArgSnapshot,
         DialogueChoiceAvailabilityReasonOriginSnapshot, DialogueChoiceAvailabilityReasonSnapshot,
-        DialogueChoiceAvailabilityReasonTreeSnapshot, decode_session_messagepack,
-        encode_session_messagepack, restore_session, snapshot_session,
+        DialogueChoiceAvailabilityReasonTreeSnapshot, DialogueChoiceAvailabilitySnapshot,
+        decode_session_messagepack, encode_session_messagepack, restore_session, snapshot_session,
     },
     start_scene,
 };
@@ -49,10 +49,9 @@ proptest! {
             DialogueChoiceAvailabilityReasonTreeSnapshot::RequirementSourceText(text),
         ];
         let pending = snapshot.pending_prompt.as_mut().ok_or_else(|| TestCaseError::fail("pending prompt"))?;
-        pending.choices[0].availability.primary_reason = Some(primary);
-        pending.choices[0].availability.reason_tree = Some(if all {
-            DialogueChoiceAvailabilityReasonTreeSnapshot::All(children)
-        } else { DialogueChoiceAvailabilityReasonTreeSnapshot::Any(children) });
+        pending.choices[0].availability = DialogueChoiceAvailabilitySnapshot::unavailable(Some(primary), Some(if all {
+                DialogueChoiceAvailabilityReasonTreeSnapshot::All(children)
+            } else { DialogueChoiceAvailabilityReasonTreeSnapshot::Any(children) }));
         let expected = snapshot.clone();
         session = restore_session(&asset, snapshot).map_err(failure)?;
         prop_assert_eq!(snapshot_session(&asset, &session).expect("session snapshots"), expected.clone());

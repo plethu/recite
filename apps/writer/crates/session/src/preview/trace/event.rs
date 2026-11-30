@@ -113,7 +113,7 @@ pub(super) fn field(event: &PreviewEvent, index: usize) -> Option<Field<'_>> {
                 match index % 3 {
                     0 => Field::text("Choice ID", choice.id.as_str()),
                     1 => Field::text("Choice text", choice.text.as_str()),
-                    _ => Field::display("Choice available", choice.availability.is_available),
+                    _ => Field::display("Choice available", choice.availability.is_available()),
                 }
             }
         }),

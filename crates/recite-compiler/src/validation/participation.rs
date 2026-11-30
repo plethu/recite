@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use recite_core::ast::SourceFile;
+use recite_core::{SourceRecovery, SourceRecoveryClass, ast::SourceFile};
 
 /// Whether a source-file summary is complete enough for one validation class.
 #[non_exhaustive]
@@ -29,160 +29,87 @@ impl ValidationCompleteness {
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ValidationParticipation {
-    ast_structure: ValidationCompleteness,
-    block_definitions: ValidationCompleteness,
-    block_references: ValidationCompleteness,
-    stable_ids: ValidationCompleteness,
-    metadata: ValidationCompleteness,
-    condition_functions: ValidationCompleteness,
-    effect_functions: ValidationCompleteness,
-    inline_markup: ValidationCompleteness,
+    recovery: SourceRecovery,
 }
 
 impl ValidationParticipation {
     /// Participation for a fully parsed and lowered source file.
     #[must_use]
     pub const fn all_complete() -> Self {
-        Self {
-            ast_structure: ValidationCompleteness::Complete,
-            block_definitions: ValidationCompleteness::Complete,
-            block_references: ValidationCompleteness::Complete,
-            stable_ids: ValidationCompleteness::Complete,
-            metadata: ValidationCompleteness::Complete,
-            condition_functions: ValidationCompleteness::Complete,
-            effect_functions: ValidationCompleteness::Complete,
-            inline_markup: ValidationCompleteness::Complete,
-        }
+        Self::from_recovery(SourceRecovery::complete())
     }
 
     /// Participation for a summary with no complete validation classes.
     #[must_use]
     pub const fn all_incomplete() -> Self {
-        Self {
-            ast_structure: ValidationCompleteness::Incomplete,
-            block_definitions: ValidationCompleteness::Incomplete,
-            block_references: ValidationCompleteness::Incomplete,
-            stable_ids: ValidationCompleteness::Incomplete,
-            metadata: ValidationCompleteness::Incomplete,
-            condition_functions: ValidationCompleteness::Incomplete,
-            effect_functions: ValidationCompleteness::Incomplete,
-            inline_markup: ValidationCompleteness::Incomplete,
+        Self::from_recovery(SourceRecovery::incomplete())
+    }
+
+    /// Participation that admits exactly the classes parsing and lowering
+    /// recovered completely.
+    #[must_use]
+    pub const fn from_recovery(recovery: SourceRecovery) -> Self {
+        Self { recovery }
+    }
+
+    #[must_use]
+    pub const fn completeness(self, class: SourceRecoveryClass) -> ValidationCompleteness {
+        if self.recovery.is_complete(class) {
+            ValidationCompleteness::Complete
+        } else {
+            ValidationCompleteness::Incomplete
         }
     }
 
     #[must_use]
     pub const fn ast_structure(self) -> ValidationCompleteness {
-        self.ast_structure
+        self.completeness(SourceRecoveryClass::AstStructure)
     }
 
     #[must_use]
     pub const fn block_definitions(self) -> ValidationCompleteness {
-        self.block_definitions
+        self.completeness(SourceRecoveryClass::BlockDefinitions)
     }
 
     #[must_use]
     pub const fn block_references(self) -> ValidationCompleteness {
-        self.block_references
+        self.completeness(SourceRecoveryClass::BlockReferences)
     }
 
     #[must_use]
     pub const fn stable_ids(self) -> ValidationCompleteness {
-        self.stable_ids
+        self.completeness(SourceRecoveryClass::StableIds)
     }
 
     #[must_use]
     pub const fn metadata(self) -> ValidationCompleteness {
-        self.metadata
+        self.completeness(SourceRecoveryClass::Metadata)
     }
 
     #[must_use]
     pub const fn condition_functions(self) -> ValidationCompleteness {
-        self.condition_functions
+        self.completeness(SourceRecoveryClass::ConditionFunctions)
     }
 
     #[must_use]
     pub const fn effect_functions(self) -> ValidationCompleteness {
-        self.effect_functions
+        self.completeness(SourceRecoveryClass::EffectFunctions)
     }
 
     #[must_use]
     pub const fn inline_markup(self) -> ValidationCompleteness {
-        self.inline_markup
+        self.completeness(SourceRecoveryClass::InlineMarkup)
     }
 
+    /// Excludes one class from validation and project indexes.
     #[must_use]
-    pub const fn with_ast_structure(mut self, completeness: ValidationCompleteness) -> Self {
-        self.ast_structure = completeness;
-        self
-    }
-
-    #[must_use]
-    pub const fn with_block_definitions(mut self, completeness: ValidationCompleteness) -> Self {
-        self.block_definitions = completeness;
-        self
-    }
-
-    #[must_use]
-    pub const fn with_block_references(mut self, completeness: ValidationCompleteness) -> Self {
-        self.block_references = completeness;
-        self
-    }
-
-    #[must_use]
-    pub const fn with_stable_ids(mut self, completeness: ValidationCompleteness) -> Self {
-        self.stable_ids = completeness;
-        self
-    }
-
-    #[must_use]
-    pub const fn with_metadata(mut self, completeness: ValidationCompleteness) -> Self {
-        self.metadata = completeness;
-        self
-    }
-
-    #[must_use]
-    pub const fn with_condition_functions(mut self, completeness: ValidationCompleteness) -> Self {
-        self.condition_functions = completeness;
-        self
-    }
-
-    #[must_use]
-    pub const fn with_effect_functions(mut self, completeness: ValidationCompleteness) -> Self {
-        self.effect_functions = completeness;
-        self
-    }
-
-    #[must_use]
-    pub const fn with_inline_markup(mut self, completeness: ValidationCompleteness) -> Self {
-        self.inline_markup = completeness;
+    pub const fn with_incomplete(mut self, class: SourceRecoveryClass) -> Self {
+        self.recovery.mark(class);
         self
     }
 
     pub(crate) const fn merge(self, other: Self) -> Self {
-        Self {
-            ast_structure: merge_completeness(self.ast_structure, other.ast_structure),
-            block_definitions: merge_completeness(self.block_definitions, other.block_definitions),
-            block_references: merge_completeness(self.block_references, other.block_references),
-            stable_ids: merge_completeness(self.stable_ids, other.stable_ids),
-            metadata: merge_completeness(self.metadata, other.metadata),
-            condition_functions: merge_completeness(
-                self.condition_functions,
-                other.condition_functions,
-            ),
-            effect_functions: merge_completeness(self.effect_functions, other.effect_functions),
-            inline_markup: merge_completeness(self.inline_markup, other.inline_markup),
-        }
-    }
-}
-
-const fn merge_completeness(
-    left: ValidationCompleteness,
-    right: ValidationCompleteness,
-) -> ValidationCompleteness {
-    if left.is_complete() && right.is_complete() {
-        ValidationCompleteness::Complete
-    } else {
-        ValidationCompleteness::Incomplete
+        Self::from_recovery(self.recovery.merge(other.recovery))
     }
 }
 

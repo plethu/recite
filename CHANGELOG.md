@@ -23,6 +23,18 @@ companions. [The README](README.md) introduces the current toolchain.
 - `recite-core` source AST and `recite-parser` lowering remain pre-1.0 APIs: authoring span and
   recovery fields must be constructed through the published constructors/builders and read through
   their accessors; direct struct literals are not a compatibility promise.
+- Runtime states that used to allow contradictory field combinations are now enums. Snapshot, C ABI
+  and Godot wire formats are unchanged.
+  - `ChoiceAvailability` is `Available` or `Unavailable(ChoiceUnavailability)`. Read it through
+    `is_available()`, `primary_reason()` and `reason_tree()`.
+  - Locale providers return a `LocaleTranslation` or `PluralTranslation` that carries its
+    `LocaleMatch`, and a plural translation also carries its selected arm.
+    `DialoguePluralResolution` has an `outcome` of `Translated` or `EnglishSourceFallback`.
+  - Decoding rejects a saved available choice with reasons, and a saved plural resolution with a
+    partial match or an arm that contradicts its outcome. The C ABI plural callback rejects the same
+    combinations.
+  - `ValidationParticipation` reads its completeness from a `SourceRecovery` set keyed by
+    `SourceRecoveryClass`, and the LSP file summary reuses it.
 - Saves survive dialogue patches. `recite_runtime::resume::resume_session` restores a save against a
   patched asset: it resumes exactly, in an unchanged or text-edited block, or relocated through the
   save's stable IDs, and otherwise returns a structured fallback that carries the saved block,

@@ -14,16 +14,14 @@ pub(crate) fn choice_availability_expectation(
 ) -> ChoiceAvailabilityExpectation {
     ChoiceAvailabilityExpectation {
         choice_id: choice.id.as_str().to_owned(),
-        is_available: choice.availability.is_available,
+        is_available: choice.availability.is_available(),
         primary_reason: choice
             .availability
-            .primary_reason
-            .as_ref()
+            .primary_reason()
             .map(availability_reason_expectation),
         reason_tree: choice
             .availability
-            .reason_tree
-            .as_ref()
+            .reason_tree()
             .map(availability_reason_tree_expectation),
     }
 }

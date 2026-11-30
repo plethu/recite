@@ -82,7 +82,7 @@ impl<'a> Record<'a> {
         match self {
             Self::Event(event) => event::fields(event),
             Self::Localisation(lookup) => 9 + lookup.attempts.len() * 4,
-            Self::Plural(_, lookup) => 11 + lookup.attempts.len() * 5,
+            Self::Plural(_, lookup) => 11 + lookup.resolution.attempts.len() * 5,
         }
     }
     pub fn field(&self, index: usize) -> Option<Field<'a>> {

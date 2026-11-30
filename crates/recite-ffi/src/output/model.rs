@@ -1,6 +1,7 @@
 use std::fmt;
 
 use crate::tagged_value::TaggedValue;
+use recite_runtime::DialoguePluralResolutionOutcome;
 use rmp_serde::encode;
 use serde::Serialize;
 
@@ -71,15 +72,36 @@ pub(crate) struct FfiPlural {
     pub resolution: FfiPluralResolution,
 }
 
+/// Flat plural resolution record. Its fields are private so that only `new`,
+/// which derives the arms and match data from one outcome, builds it.
 #[derive(Serialize)]
 pub(crate) struct FfiPluralResolution {
-    pub attempts: Vec<FfiPluralAttempt>,
-    pub matched_locale: Option<String>,
-    pub matched_context: Option<String>,
-    pub matched_key: Option<String>,
-    pub matched_arm: Option<usize>,
-    pub source_fallback_arm: Option<usize>,
-    pub outcome: &'static str,
+    attempts: Vec<FfiPluralAttempt>,
+    matched_locale: Option<String>,
+    matched_context: Option<String>,
+    matched_key: Option<String>,
+    matched_arm: Option<usize>,
+    source_fallback_arm: Option<usize>,
+    outcome: &'static str,
+}
+
+impl FfiPluralResolution {
+    pub(crate) fn new(
+        attempts: Vec<FfiPluralAttempt>,
+        outcome: &DialoguePluralResolutionOutcome,
+        selected_arm: usize,
+    ) -> Self {
+        let matched = outcome.matched();
+        Self {
+            attempts,
+            matched_locale: matched.map(|matched| matched.locale.clone()),
+            matched_context: matched.map(|matched| matched.context.clone()),
+            matched_key: matched.map(|matched| matched.key.clone()),
+            matched_arm: outcome.matched_arm(selected_arm),
+            source_fallback_arm: outcome.source_fallback_arm(selected_arm),
+            outcome: outcome.as_str(),
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -132,11 +154,34 @@ pub(crate) struct FfiEcho {
     pub explicit_line_id: Option<String>,
 }
 
+/// Flat availability record. Its fields are private so that only the two
+/// constructors, which cannot pair an available choice with reasons, build it.
 #[derive(Serialize)]
 pub(crate) struct FfiAvailability {
-    pub is_available: bool,
-    pub primary_reason: Option<FfiAvailabilityReason>,
-    pub reason_tree: Option<FfiReasonTree>,
+    is_available: bool,
+    primary_reason: Option<FfiAvailabilityReason>,
+    reason_tree: Option<FfiReasonTree>,
+}
+
+impl FfiAvailability {
+    pub(crate) const fn available() -> Self {
+        Self {
+            is_available: true,
+            primary_reason: None,
+            reason_tree: None,
+        }
+    }
+
+    pub(crate) const fn unavailable(
+        primary_reason: Option<FfiAvailabilityReason>,
+        reason_tree: Option<FfiReasonTree>,
+    ) -> Self {
+        Self {
+            is_available: false,
+            primary_reason,
+            reason_tree,
+        }
+    }
 }
 
 #[derive(Serialize)]

@@ -28,8 +28,9 @@ pub(super) fn actions(
         return Vec::new();
     }
     if documents.iter().any(|document| {
-        !document.summary.completeness.condition_functions
-            || !document.summary.completeness.effect_functions
+        let participation = document.summary.participation;
+        !participation.condition_functions().is_complete()
+            || !participation.effect_functions().is_complete()
     }) {
         return Vec::new();
     }

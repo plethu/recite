@@ -8,15 +8,13 @@ use crate::event::{
 use super::{
     DialogueChoiceAvailabilityReasonArgSnapshot, DialogueChoiceAvailabilityReasonOriginSnapshot,
     DialogueChoiceAvailabilityReasonSnapshot, DialogueChoiceAvailabilityReasonTreeSnapshot,
-    DialogueChoiceAvailabilitySnapshot,
+    DialogueChoiceAvailabilitySnapshot, DialogueChoiceUnavailabilitySnapshot,
 };
 
 /// A typed failure while restoring snapshot availability, preserved as the
 /// source of `DialogueSessionSnapshotError::Invalid`.
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
 pub enum DialogueSessionSnapshotConversionError {
-    #[error("available choice contains unavailability reasons")]
-    AvailableChoiceHasReasons,
     #[error("invalid availability reason id `{id}`: {source}")]
     InvalidAvailabilityReasonId {
         id: String,
@@ -30,31 +28,32 @@ pub enum DialogueSessionSnapshotConversionError {
 pub(crate) fn availability_snapshot(
     availability: &ChoiceAvailability,
 ) -> DialogueChoiceAvailabilitySnapshot {
-    DialogueChoiceAvailabilitySnapshot {
-        is_available: availability.is_available,
-        primary_reason: availability.primary_reason.as_ref().map(reason_snapshot),
-        reason_tree: availability.reason_tree.as_ref().map(reason_tree_snapshot),
+    match availability {
+        ChoiceAvailability::Available => DialogueChoiceAvailabilitySnapshot::Available,
+        ChoiceAvailability::Unavailable(reasons) => {
+            DialogueChoiceAvailabilitySnapshot::unavailable(
+                reasons.primary_reason.as_ref().map(reason_snapshot),
+                reasons.reason_tree.as_ref().map(reason_tree_snapshot),
+            )
+        }
     }
 }
 
 pub(crate) fn availability_from_snapshot(
     snapshot: DialogueChoiceAvailabilitySnapshot,
 ) -> Result<ChoiceAvailability, DialogueSessionSnapshotConversionError> {
-    if snapshot.is_available
-        && (snapshot.primary_reason.is_some() || snapshot.reason_tree.is_some())
-    {
-        return Err(DialogueSessionSnapshotConversionError::AvailableChoiceHasReasons);
-    }
-    Ok(ChoiceAvailability {
-        is_available: snapshot.is_available,
-        primary_reason: snapshot
-            .primary_reason
-            .map(reason_from_snapshot)
-            .transpose()?,
-        reason_tree: snapshot
-            .reason_tree
-            .map(reason_tree_from_snapshot)
-            .transpose()?,
+    Ok(match snapshot {
+        DialogueChoiceAvailabilitySnapshot::Available => ChoiceAvailability::Available,
+        DialogueChoiceAvailabilitySnapshot::Unavailable(reasons) => {
+            let DialogueChoiceUnavailabilitySnapshot {
+                primary_reason,
+                reason_tree,
+            } = *reasons;
+            ChoiceAvailability::unavailable(
+                primary_reason.map(reason_from_snapshot).transpose()?,
+                reason_tree.map(reason_tree_from_snapshot).transpose()?,
+            )
+        }
     })
 }
 

@@ -4,7 +4,8 @@ use recite_core::{
 };
 use recite_runtime::{
     localisation::{
-        InterpolationValues, LocaleError, LocaleProvider, PluralResolution, TextDomain,
+        InterpolationValues, LocaleError, LocaleMatch, LocaleProvider, PluralResolution,
+        PluralTranslation, TextDomain,
     },
     preview::{PreviewEvent, PreviewInputs, PreviewOptions, PreviewPrompt, PreviewSession},
 };
@@ -38,11 +39,11 @@ impl LocaleProvider for PluralArmCountProvider {
         _variant: Option<&str>,
     ) -> Result<PluralResolution, LocaleError> {
         Ok(PluralResolution {
-            template: Some("Many {count} things.".to_owned()),
-            selected_arm: Some(1),
-            matched_locale: Some("test".to_owned()),
-            matched_context: None,
-            matched_key: Some("prompt".to_owned()),
+            translation: Some(PluralTranslation {
+                template: "Many {count} things.".to_owned(),
+                selected_arm: 1,
+                matched: Some(LocaleMatch::new("test", String::new(), "prompt")),
+            }),
             attempts: Vec::new(),
         })
     }
