@@ -30,8 +30,8 @@ baseline:
 - any gallery comparison entry under "Accessibility regressions".
 
 Also hold the product contracts: behaviour that does not need a widget belongs in
-`recite-writer-app`; drafts, history and external-editor boundaries stay intact; and the
-standing decisions in `decisions.md` hold unless the maintainer reopens one.
+`recite-writer-app`; drafts, history and external-editor boundaries stay intact; and the standing
+decisions in `decisions.md` hold unless the maintainer reopens one.
 
 ## Brief for every participant
 

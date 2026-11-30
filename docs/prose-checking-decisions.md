@@ -1,7 +1,7 @@
 # Prose checking decisions
 
-This note records why Recite
-embeds a checker behind parser-owned prose regions, what that costs, and when to revisit it.
+This note records why Recite embeds a checker behind parser-owned prose regions, what that costs,
+and when to revisit it.
 
 ## Requirements
 

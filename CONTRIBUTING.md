@@ -77,8 +77,8 @@ These runs do not establish other-platform support or replace the release benchm
 
 The required Rust CI lane also runs `just coverage` and `just mutants`; the Writer lane runs `just
 writer coverage`. The coverage floors live in those recipes and the mutation scope in `Cargo.toml`
-workspace metadata. Run the affected assurance command before changing those contracts or tests,
-and do not exclude production paths or suppress mutants to meet a threshold.
+workspace metadata. Run the affected assurance command before changing those contracts or tests, and
+do not exclude production paths or suppress mutants to meet a threshold.
 
 ### Local check reuse
 

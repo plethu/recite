@@ -1,8 +1,8 @@
 # Profiling and optimisation
 
 Performance work must justify its maintenance cost. A roughly 5% slowdown can be acceptable for a
-substantial simplification; compare the workloads affected by the change and preserve semantics.
-The paired LSP and workflow gates have blocking regression budgets; other local measurements are
+substantial simplification; compare the workloads affected by the change and preserve semantics. The
+paired LSP and workflow gates have blocking regression budgets; other local measurements are
 investigation evidence until [#109](https://github.com/plethu/recite/issues/109) establishes release
 baselines.
 
@@ -59,10 +59,10 @@ candidate are measured with the same current harness; limits live in
 
 Reproduce the symptom, name the suspected cause, measure it, change the owner, and repeat the same
 measurement. Measure an authored realistic fixture and a stress fixture, and collect timings, CPU
-stacks and allocation evidence before choosing a fix. Fix the simplest attributed cause first;
-added caching or representations need measured benefit. Verify output parity, IDs, ordering,
-snapshots and failure recovery, then remeasure the final implementation. Record conclusions and
-reopening triggers in the PR or the existing decision record.
+stacks and allocation evidence before choosing a fix. Fix the simplest attributed cause first; added
+caching or representations need measured benefit. Verify output parity, IDs, ordering, snapshots and
+failure recovery, then remeasure the final implementation. Record conclusions and reopening triggers
+in the PR or the existing decision record.
 
 Criterion smoke (`--test`) only proves execution. Compare identical toolchains, features and
 profiles, and record machine and load conditions. Local results do not establish release trends.

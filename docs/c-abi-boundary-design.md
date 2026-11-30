@@ -1,10 +1,9 @@
 # C ABI ownership and encoding
 
 `recite-ffi` exposes the shared native boundary used by non-Rust engine adapters. The
-[generated C header](../include/recite.h) owns exported declarations; `recite-adapter` owns
-session and runtime semantics. This guide
-explains how handles, buffers, callbacks, status codes and structured payloads carry those contracts
-across a language boundary.
+[generated C header](../include/recite.h) owns exported declarations; `recite-adapter` owns session
+and runtime semantics. This guide explains how handles, buffers, callbacks, status codes and
+structured payloads carry those contracts across a language boundary.
 
 FFI changes must preserve the ownership and failure rules below, regenerate the header and run the
 FFI and Unity conformance gates. Typed binding generation remains a post-v1 direction; it does not
