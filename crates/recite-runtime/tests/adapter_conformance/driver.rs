@@ -14,8 +14,11 @@ use recite_core::{
 use recite_runtime::{
     ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueContext, DialogueError,
     DialogueEvent, DialogueSession, DialogueSessionOptions, EffectAck, LocaleResolution,
-    acknowledge_effect, choose, localisation::InterpolationValues, next_with,
-    snapshot::snapshot_session, start_scene, start_scene_with_options,
+    acknowledge_effect, choose,
+    localisation::InterpolationValues,
+    next_with,
+    snapshot::{DialogueSessionSnapshotError, snapshot_session},
+    start_scene, start_scene_with_options,
 };
 
 #[path = "restore.rs"]
@@ -827,7 +830,7 @@ impl ReferenceDriver {
         let snapshot = match snapshot_session(&asset.dialogue, &active.session) {
             Ok(snapshot) => snapshot,
             Err(error) => {
-                let category = self.map_runtime_error(&error, None);
+                let category = self.map_snapshot_error(&error);
                 return self.error(category, error.to_string());
             }
         };
@@ -999,7 +1002,6 @@ impl ReferenceDriver {
             | DialogueError::AssetContentMismatch { .. } => {
                 CATEGORY_STALE_OR_INCOMPATIBLE_ASSET_ERROR
             }
-            DialogueError::SchemaMismatch { .. } => CATEGORY_SCHEMA_MISMATCH_ERROR,
             DialogueError::MalformedCompiledAsset { .. } => CATEGORY_ASSET_LOAD_OR_DECODE_ERROR,
             DialogueError::EffectPending { .. }
             | DialogueError::NoEffectPending { .. }
@@ -1035,12 +1037,6 @@ impl ReferenceDriver {
             | DialogueError::InvalidInterpolationSyntax { .. }
             | DialogueError::InvalidPluralCount { .. }
             | DialogueError::LocaleLookupFailed { .. } => CATEGORY_LOCALISATION_ERROR,
-            DialogueError::UnsupportedSessionSnapshotFormat { .. }
-            | DialogueError::SessionSnapshotEncodeFailed { .. }
-            | DialogueError::SessionSnapshotDecodeFailed { .. }
-            | DialogueError::InvalidSessionSnapshot { .. } => {
-                CATEGORY_SAVE_LOAD_INCOMPATIBILITY_ERROR
-            }
             DialogueError::SessionEnded => CATEGORY_NO_ACTIVE_SESSION_ERROR,
             DialogueError::TraversalLimitExceeded { .. } => {
                 CATEGORY_STALE_OR_INCOMPATIBLE_ASSET_ERROR
@@ -1048,12 +1044,20 @@ impl ReferenceDriver {
         }
     }
 
-    fn map_restore_runtime_error(&self, error: &DialogueError) -> &'static str {
+    fn map_snapshot_error(&self, error: &DialogueSessionSnapshotError) -> &'static str {
         match error {
-            DialogueError::AssetMismatch { .. } | DialogueError::AssetContentMismatch { .. } => {
-                CATEGORY_SAVE_LOAD_INCOMPATIBILITY_ERROR
-            }
-            _ => self.map_runtime_error(error, None),
+            DialogueSessionSnapshotError::Runtime(error) => self.map_runtime_error(error, None),
+            DialogueSessionSnapshotError::SchemaMismatch { .. } => CATEGORY_SCHEMA_MISMATCH_ERROR,
+            _ => CATEGORY_SAVE_LOAD_INCOMPATIBILITY_ERROR,
+        }
+    }
+
+    fn map_restore_error(&self, error: &DialogueSessionSnapshotError) -> &'static str {
+        match error {
+            DialogueSessionSnapshotError::Runtime(
+                DialogueError::AssetMismatch { .. } | DialogueError::AssetContentMismatch { .. },
+            ) => CATEGORY_SAVE_LOAD_INCOMPATIBILITY_ERROR,
+            _ => self.map_snapshot_error(error),
         }
     }
 

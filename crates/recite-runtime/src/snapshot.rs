@@ -19,7 +19,7 @@ pub use crate::session_snapshot::{
     DialogueSessionFrameSnapshot, DialogueSessionPendingChoiceSnapshot,
     DialogueSessionPendingEffectSnapshot, DialogueSessionPendingPromptSnapshot,
     DialogueSessionRangeSnapshot, DialogueSessionSnapshot, DialogueSessionSnapshotConversionError,
-    DialogueSessionSourceSnapshot, DialogueSourcePositionSnapshot, DialogueSourceSpanSnapshot,
-    DialogueStatementSignatureSnapshot, effect_request_from_snapshot, effect_request_snapshot,
-    snapshot_session,
+    DialogueSessionSnapshotError, DialogueSessionSourceSnapshot, DialogueSourcePositionSnapshot,
+    DialogueSourceSpanSnapshot, DialogueStatementSignatureSnapshot, effect_request_from_snapshot,
+    effect_request_snapshot, snapshot_session,
 };

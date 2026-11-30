@@ -26,7 +26,7 @@ fn malformed_pending_prompt_snapshot_is_rejected_before_choice_selection() {
 
     assert!(matches!(
         restore_session(&asset, snapshot),
-        Err(DialogueError::InvalidSessionSnapshot { .. })
+        Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }
 
@@ -46,7 +46,7 @@ fn out_of_range_current_block_snapshot_is_rejected_as_snapshot_error() {
     snapshot.current_block = 99;
 
     let error = restore_session(&asset, snapshot).expect_err("out-of-range block is invalid");
-    let DialogueError::InvalidSessionSnapshot { reason, source } = &error else {
+    let DialogueSessionSnapshotError::Invalid { reason, source } = &error else {
         panic!("expected invalid session snapshot, got {error:?}");
     };
     assert!(source.is_none());
@@ -76,7 +76,7 @@ fn out_of_range_active_statement_range_snapshot_is_rejected_as_snapshot_error() 
 
     assert!(matches!(
         restore_session(&asset, snapshot),
-        Err(DialogueError::InvalidSessionSnapshot { .. })
+        Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }
 
@@ -108,7 +108,7 @@ fn out_of_range_continuation_frame_range_snapshot_is_rejected_as_snapshot_error(
 
     assert!(matches!(
         restore_session(&asset, snapshot),
-        Err(DialogueError::InvalidSessionSnapshot { .. })
+        Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }
 
@@ -136,7 +136,7 @@ fn out_of_range_pending_prompt_statement_snapshot_is_rejected_as_snapshot_error(
 
     assert!(matches!(
         restore_session(&asset, snapshot),
-        Err(DialogueError::InvalidSessionSnapshot { .. })
+        Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }
 
@@ -163,7 +163,7 @@ fn forged_cross_block_active_range_is_rejected() {
 
     assert!(matches!(
         restore_session(&asset, snapshot),
-        Err(DialogueError::InvalidSessionSnapshot { .. })
+        Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }
 
@@ -199,7 +199,7 @@ fn unreachable_pending_prompt_statement_is_rejected() {
 
     assert!(matches!(
         restore_session(&asset, snapshot),
-        Err(DialogueError::InvalidSessionSnapshot { .. })
+        Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }
 
@@ -217,7 +217,7 @@ fn out_of_range_pending_effect_statement_snapshot_is_rejected_as_snapshot_error(
 
     assert!(matches!(
         restore_session(&asset, snapshot),
-        Err(DialogueError::InvalidSessionSnapshot { .. })
+        Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }
 
@@ -235,7 +235,7 @@ fn pending_effect_statement_must_be_immediately_before_next_statement() {
 
     assert!(matches!(
         restore_session(&asset, snapshot),
-        Err(DialogueError::InvalidSessionSnapshot { .. })
+        Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }
 
@@ -263,7 +263,7 @@ fn pending_effect_statement_must_reference_an_effect_statement() {
 
     assert!(matches!(
         restore_session(&asset, snapshot),
-        Err(DialogueError::InvalidSessionSnapshot { .. })
+        Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }
 
@@ -290,7 +290,7 @@ fn pending_effect_statement_must_reference_a_blocking_effect() {
 
     assert!(matches!(
         restore_session(&asset, snapshot),
-        Err(DialogueError::InvalidSessionSnapshot { .. })
+        Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }
 
@@ -320,7 +320,7 @@ fn pending_effect_rejects_forged_deferred_effect_statement() {
 
     assert!(matches!(
         restore_session(&asset, snapshot),
-        Err(DialogueError::InvalidSessionSnapshot { .. })
+        Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }
 
@@ -354,7 +354,7 @@ fn pending_effect_must_ask_for_its_compiled_effect() {
         .function = "forged".to_owned();
     assert!(matches!(
         restore_session(&asset, snapshot),
-        Err(DialogueError::InvalidSessionSnapshot { .. })
+        Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }
 
@@ -368,7 +368,7 @@ fn ended_session_with_pending_effect_is_rejected_as_snapshot_error() {
 
     assert!(matches!(
         restore_session(&asset, snapshot),
-        Err(DialogueError::InvalidSessionSnapshot { .. })
+        Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }
 
@@ -398,7 +398,7 @@ fn snapshot_cannot_have_both_pending_prompt_and_pending_effect() {
 
     assert!(matches!(
         restore_session(&asset, snapshot),
-        Err(DialogueError::InvalidSessionSnapshot { .. })
+        Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }
 
@@ -444,7 +444,7 @@ fn exact_restore_rejects_revision_fields_that_disagree_with_the_position() {
     for forged in [forged_block, forged_anchor, forged_digest] {
         assert!(matches!(
             restore_session(&asset, forged),
-            Err(DialogueError::InvalidSessionSnapshot { .. })
+            Err(DialogueSessionSnapshotError::Invalid { .. })
         ));
     }
 }

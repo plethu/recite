@@ -128,8 +128,12 @@ the same acknowledgement.
 
 ### 8.7 Error Handling
 
-[`DialogueError`](../../crates/recite-runtime/src/error.rs) owns the structured error variants.
-Malformed project content must not cause a panic.
+[`DialogueError`](../../crates/recite-runtime/src/error.rs) owns the structured traversal error
+variants. Saving, restoring and resuming return
+[`DialogueSessionSnapshotError`](../../crates/recite-runtime/src/session_snapshot/error.rs): save
+format, encode, decode, validation and schema failures are its own variants, and failures shared
+with live sessions, such as a save for another asset, keep their `DialogueError`. Callers branch on
+typed fields, not reason text. Malformed project content must not cause a panic.
 
 ## 9. Localisation
 

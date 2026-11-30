@@ -80,7 +80,7 @@ fn messagepack_decoder_rejects_trailing_bytes_as_typed_failure() {
         .expect_err("trailing MessagePack bytes are not part of the snapshot");
     assert!(matches!(
         error,
-        DialogueError::SessionSnapshotDecodeFailed { reason }
+        DialogueSessionSnapshotError::DecodeFailed { reason }
             if reason.contains("trailing bytes")
     ));
 }

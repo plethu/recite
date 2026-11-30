@@ -9,10 +9,10 @@ use super::{
     CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION, DialogueBlockDigestsSnapshot,
     DialogueContentFingerprintSnapshot, DialogueSchemaFingerprintSnapshot,
     DialogueSessionPendingPromptSnapshot, DialogueSessionRangeSnapshot, EffectRequestRef,
-    content_fingerprint_snapshot, frame_snapshot, pending_prompt_snapshot, range_snapshot,
-    schema_fingerprint_snapshot,
+    block_digests_snapshot, content_fingerprint_snapshot, frame_snapshot, pending_prompt_snapshot,
+    range_snapshot, schema_fingerprint_snapshot,
 };
-use crate::resume::{BlockDigests, ResumeAnchor, block_digests, resume_anchor};
+use crate::anchor::{BlockDigests, DIGEST_ALGORITHM, ResumeAnchor, block_digests, resume_anchor};
 use crate::traversal::AssetView;
 use crate::{
     DialogueEffectRequest, DialogueError, DialogueSession,
@@ -111,7 +111,7 @@ impl<'a> SessionSnapshotRef<'a> {
     }
 
     pub(crate) fn block_digests(&self) -> DialogueBlockDigestsSnapshot {
-        self.block_digests.to_snapshot()
+        block_digests_snapshot(self.block_digests)
     }
 
     pub(crate) fn resume_anchor(&self) -> &ResumeAnchor<'a> {
@@ -168,11 +168,11 @@ struct BlockDigestsRef<'a> {
 fn digests<S: Serializer>(digests: &BlockDigests, serializer: S) -> Result<S::Ok, S::Error> {
     BlockDigestsRef {
         content: FingerprintRef {
-            algorithm: crate::resume::DIGEST_ALGORITHM,
+            algorithm: DIGEST_ALGORITHM,
             digest: &digests.content,
         },
         structure: FingerprintRef {
-            algorithm: crate::resume::DIGEST_ALGORITHM,
+            algorithm: DIGEST_ALGORITHM,
             digest: &digests.structure,
         },
     }

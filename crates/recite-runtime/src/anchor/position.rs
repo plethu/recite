@@ -7,29 +7,25 @@ use serde::Serialize;
 
 use crate::DialogueError;
 use crate::session::StatementFrame;
-use crate::session_snapshot::{
-    DialogueBranchSnapshot, DialoguePositionAnchorSnapshot, DialogueResumeAnchorSnapshot,
-    DialogueResumeFrameSnapshot,
-};
 use crate::traversal::{AssetView, malformed};
 
 use super::key::{Landmark, Signature, StatementKey, statement_key};
 
-/// Mirrors [`DialogueResumeAnchorSnapshot`].
+/// Mirrors [`DialogueResumeAnchorSnapshot`](crate::snapshot::DialogueResumeAnchorSnapshot).
 #[derive(Debug, Serialize)]
 pub(crate) struct ResumeAnchor<'a> {
     pub(crate) frames: Vec<FrameAnchor<'a>>,
     pub(crate) position: PositionAnchor<'a>,
 }
 
-/// Mirrors [`DialogueResumeFrameSnapshot`].
+/// Mirrors [`DialogueResumeFrameSnapshot`](crate::snapshot::DialogueResumeFrameSnapshot).
 #[derive(Debug, Serialize)]
 pub(crate) struct FrameAnchor<'a> {
     pub(crate) position: PositionAnchor<'a>,
     pub(crate) branch: Branch<'a>,
 }
 
-/// Mirrors [`DialogueBranchSnapshot`].
+/// Mirrors [`DialogueBranchSnapshot`](crate::snapshot::DialogueBranchSnapshot).
 #[derive(Clone, Copy, Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Branch<'a> {
@@ -41,7 +37,7 @@ pub(crate) enum Branch<'a> {
     },
 }
 
-/// Mirrors [`DialoguePositionAnchorSnapshot`].
+/// Mirrors [`DialoguePositionAnchorSnapshot`](crate::snapshot::DialoguePositionAnchorSnapshot).
 #[derive(Debug, Serialize)]
 pub(crate) struct PositionAnchor<'a> {
     pub(crate) landmark: Option<Landmark<'a>>,
@@ -151,46 +147,5 @@ fn branch(
         _ => Err(malformed(
             "continuation frame does not follow a branching statement".to_owned(),
         )),
-    }
-}
-
-impl ResumeAnchor<'_> {
-    pub(crate) fn to_snapshot(&self) -> DialogueResumeAnchorSnapshot {
-        DialogueResumeAnchorSnapshot {
-            frames: self
-                .frames
-                .iter()
-                .map(|frame| DialogueResumeFrameSnapshot {
-                    position: frame.position.to_snapshot(),
-                    branch: frame.branch.to_snapshot(),
-                })
-                .collect(),
-            position: self.position.to_snapshot(),
-        }
-    }
-}
-
-impl PositionAnchor<'_> {
-    fn to_snapshot(&self) -> DialoguePositionAnchorSnapshot {
-        DialoguePositionAnchorSnapshot {
-            landmark: self.landmark.map(Landmark::to_snapshot),
-            trail: self.trail.iter().map(Signature::to_snapshot).collect(),
-        }
-    }
-}
-
-impl Branch<'_> {
-    fn to_snapshot(self) -> DialogueBranchSnapshot {
-        match self {
-            Self::Then => DialogueBranchSnapshot::Then,
-            Self::Else => DialogueBranchSnapshot::Else,
-            Self::Arm {
-                variant,
-                occurrence,
-            } => DialogueBranchSnapshot::Arm {
-                variant: variant.map(str::to_owned),
-                occurrence,
-            },
-        }
     }
 }

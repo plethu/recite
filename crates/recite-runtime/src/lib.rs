@@ -63,6 +63,7 @@
 //! # }
 //! ```
 
+mod anchor;
 mod context;
 mod error;
 mod event;
@@ -80,7 +81,7 @@ pub use context::{
     ConditionArgument, ConditionArguments, ConditionEvaluationError, ConditionEvaluationErrorKind,
     ConditionExpectedType, ConditionQuery, ConditionValue, DialogueContext, EmptyDialogueContext,
 };
-pub use error::DialogueError;
+pub use error::{AssetContentDifference, DialogueError};
 pub use event::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonArg,
     ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, ChoiceAvailabilityReasonValue,

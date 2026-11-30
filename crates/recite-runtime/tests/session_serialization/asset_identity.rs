@@ -22,7 +22,12 @@ fn independent_equal_assets_accept_live_sessions_but_forged_sources_do_not() {
     forged.sources[0].path = "forged.recite".into();
     assert!(matches!(
         restore_session(&first, forged),
-        Err(DialogueError::AssetContentMismatch { .. })
+        Err(DialogueSessionSnapshotError::Runtime(
+            DialogueError::AssetContentMismatch {
+                difference: AssetContentDifference::SourceFingerprints,
+                ..
+            }
+        ))
     ));
     let mut payload = first.clone().into_payload();
     payload.sources[0].fingerprint = canonical_source_fingerprint("changed");
@@ -49,9 +54,13 @@ fn identity_checks_preserve_error_precedence_for_uncached_foreign_assets() {
     ));
     malformed.sources[0].fingerprint = canonical_source_fingerprint("changed");
     let invalid_sources = recite_core::compiled::CompiledDialogue::new(malformed.clone());
-    assert!(
-        matches!(next(&invalid_sources, &mut session.clone()), Err(DialogueError::AssetContentMismatch { reason, .. }) if reason.contains("source fingerprints"))
-    );
+    assert!(matches!(
+        next(&invalid_sources, &mut session.clone()),
+        Err(DialogueError::AssetContentMismatch {
+            difference: AssetContentDifference::SourceFingerprints,
+            ..
+        })
+    ));
     malformed.header.asset_id = recite_core::compiled::CompiledAssetId::new("other").expect("id");
     let invalid_header = recite_core::compiled::CompiledDialogue::new(malformed);
     assert!(matches!(
@@ -62,9 +71,13 @@ fn identity_checks_preserve_error_precedence_for_uncached_foreign_assets() {
     changed.lines[0].source_text = "Different.".into();
     changed.lines[0].authored_source_text = "Different.".into();
     let changed = recite_core::compiled::CompiledDialogue::new(changed);
-    assert!(
-        matches!(next(&changed, &mut session.clone()), Err(DialogueError::AssetContentMismatch { reason, .. }) if reason.contains("payload fingerprint"))
-    );
+    assert!(matches!(
+        next(&changed, &mut session.clone()),
+        Err(DialogueError::AssetContentMismatch {
+            difference: AssetContentDifference::CompiledPayload,
+            ..
+        })
+    ));
 }
 
 #[test]
@@ -96,7 +109,9 @@ fn same_id_different_asset_content_is_rejected() {
             &second,
             snapshot_session(&first, &session).expect("session snapshots")
         ),
-        Err(DialogueError::AssetContentMismatch { .. })
+        Err(DialogueSessionSnapshotError::Runtime(
+            DialogueError::AssetContentMismatch { .. }
+        ))
     ));
 }
 
@@ -124,8 +139,12 @@ fn same_header_different_compiled_payload_is_rejected() {
     assert_eq!(asset.sources, modified.sources);
     assert!(matches!(
         restore_session(&modified, snapshot),
-        Err(DialogueError::AssetContentMismatch { reason, .. })
-            if reason.contains("compiled payload fingerprint")
+        Err(DialogueSessionSnapshotError::Runtime(
+            DialogueError::AssetContentMismatch {
+                difference: AssetContentDifference::CompiledPayload,
+                ..
+            }
+        ))
     ));
 }
 
@@ -153,7 +172,7 @@ fn schema_fingerprint_mismatch_returns_structured_error() {
         snapshot_session(&asset, &session).expect("session snapshots"),
     )
     .expect_err("schema mismatch is rejected");
-    let DialogueError::SchemaMismatch {
+    let DialogueSessionSnapshotError::SchemaMismatch {
         asset_id,
         expected_schema_fingerprint,
         actual_schema_fingerprint,
@@ -201,7 +220,9 @@ fn mismatched_asset_identity_returns_structured_error() {
             &second,
             snapshot_session(&first, &session).expect("session snapshots")
         ),
-        Err(DialogueError::AssetMismatch { .. })
+        Err(DialogueSessionSnapshotError::Runtime(
+            DialogueError::AssetMismatch { .. }
+        ))
     ));
 }
 
@@ -222,11 +243,13 @@ fn mismatched_asset_version_returns_structured_error() {
 
     assert!(matches!(
         restore_session(&asset, snapshot),
-        Err(DialogueError::AssetMismatch {
-            expected_format_version: 99,
-            actual_format_version: 0,
-            ..
-        })
+        Err(DialogueSessionSnapshotError::Runtime(
+            DialogueError::AssetMismatch {
+                expected_format_version: 99,
+                actual_format_version: 0,
+                ..
+            }
+        ))
     ));
 }
 
@@ -248,7 +271,7 @@ fn unsupported_session_snapshot_formats_are_rejected() {
 
         assert_eq!(
             restore_session(&asset, snapshot),
-            Err(DialogueError::UnsupportedSessionSnapshotFormat {
+            Err(DialogueSessionSnapshotError::UnsupportedFormat {
                 snapshot_format_version,
             })
         );
@@ -272,7 +295,7 @@ fn unsupported_messagepack_snapshot_formats_are_rejected_before_shape_decode() {
 
         assert_eq!(
             decode_session_messagepack(&asset, &bytes),
-            Err(DialogueError::UnsupportedSessionSnapshotFormat {
+            Err(DialogueSessionSnapshotError::UnsupportedFormat {
                 snapshot_format_version,
             })
         );
@@ -304,6 +327,6 @@ fn messagepack_snapshot_without_payload_fingerprint_is_rejected() {
     let error = decode_session_messagepack(&asset, &bytes).expect_err("missing fingerprint");
     assert!(matches!(
         error,
-        DialogueError::SessionSnapshotDecodeFailed { .. }
+        DialogueSessionSnapshotError::DecodeFailed { .. }
     ));
 }
