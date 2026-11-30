@@ -28,6 +28,18 @@ valid:
     fn message(depth: usize) -> String {
         format!("array: expected at most {depth} levels")
     }
+  - |
+    fn summary(count: usize) -> String {
+        format!("metadata: {count} entries")
+    }
+  - |
+    fn field(object: &mut Map) {
+        object.insert("metadata".to_owned(), Value::Null);
+    }
+  - |
+    fn is_speaker(assignment: &Assignment) -> bool {
+        assignment.key == SPEAKER_FIELD
+    }
 invalid:
   - |
     fn selector(value: &MetadataContextSelector) -> String {
@@ -39,6 +51,10 @@ invalid:
   - |
     fn selector_key(value: &str) -> Option<&str> {
         value.strip_prefix("metadata:")
+    }
+  - |
+    fn speaker(assignments: &[Assignment]) -> Option<&Assignment> {
+        assignments.iter().rfind(|a| a.key == "speaker")
     }
   - |
     fn mode_name(mode: EffectMode) -> &'static str {

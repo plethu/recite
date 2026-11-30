@@ -37,7 +37,7 @@ pub(super) fn resolve_selector<'a>(
     {
         return SelectorResolution::Missing;
     }
-    selector_symbol(line, selector.metadata_key())
+    selector_symbol(line, selector.header_field())
 }
 
 fn selector_symbol<'a>(line: &'a str, key: &str) -> SelectorResolution<'a> {

@@ -122,14 +122,14 @@ fn metadata_context_selectors_round_trip_through_their_source_spelling() {
         ),
     ];
     for (selector, spelling) in selectors {
-        let key = selector.metadata_key().to_owned();
+        let key = selector.header_field().to_owned();
         assert!(spelling.ends_with(&format!(":{key}")));
         assert_eq!(selector.to_string(), spelling);
         assert_eq!(spelling.parse::<MetadataContextSelector>(), Ok(selector));
     }
 
     assert_eq!(
-        MetadataContextSelector::FieldSpeaker.metadata_key(),
+        MetadataContextSelector::FieldSpeaker.header_field(),
         SPEAKER_FIELD
     );
 

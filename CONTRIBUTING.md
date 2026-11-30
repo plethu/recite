@@ -184,8 +184,9 @@ Language spellings have one owner in `recite-core`: effect modes, metadata targe
 references, condition return types and metadata context selectors spell and parse themselves through
 `as_str`/`Display` and `FromStr`, and `recite_core::lexical` owns the symbol and placeholder name
 rules and the `speaker` header field name. The ast-grep gate rejects match arms that write those
-spellings out again and hand-built `enum:`/`registry:`/`array:`/`metadata:` prefixes or
-`field:speaker`. Author-facing labels with different wording are presentation and are not matched.
+spellings out again and hand-built `enum:`/`registry:`/`array:`/`metadata:` prefixes,
+`field:speaker`, and header keys compared with `"speaker"`. Author-facing labels with different
+wording are presentation and are not matched.
 
 The [site](docs-site/README.md) uses Eleventy with mise-managed Bun for builds and checks. Its
 output is static HTML, CSS and browser modules; hosting needs no Node server or UI framework

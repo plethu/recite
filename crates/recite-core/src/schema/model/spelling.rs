@@ -157,7 +157,7 @@ impl MetadataContextSelector {
 
     /// The header field this selector reads its context value from.
     #[must_use]
-    pub fn metadata_key(&self) -> &str {
+    pub fn header_field(&self) -> &str {
         match self {
             Self::FieldSpeaker => SPEAKER_FIELD,
             Self::MetadataKey(key) => key,

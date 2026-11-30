@@ -20,7 +20,8 @@ note: |
   `MetadataTarget::as_str`, their `Display` impls and `FromStr` for parsing.
   `SchemaTypeRef`, `ConditionReturnType` and `MetadataContextSelector` spell
   themselves through `Display`/`FromStr`, with `SchemaTypeRef::keyword` for
-  the bare keyword.
+  the bare keyword. `recite_core::lexical::SPEAKER_FIELD` names the
+  `speaker` header field; `key == "speaker"` comparisons are rejected.
   Author-facing labels with different wording (for example "Deferred" in
   Writer) are presentation and are not matched. The rule is a backstop for the
   common copy shapes; it does not see `Self::` arms inside the owning impls,
@@ -67,3 +68,5 @@ rule:
             matches: spelled-enum-path
     # Type reference and selector prefixes parsed or formatted by hand.
     - matches: type-ref-prefix-literal
+    # The speaker header field compared by hand; use `lexical::SPEAKER_FIELD`.
+    - pattern: $ASSIGNMENT.key == "speaker"
