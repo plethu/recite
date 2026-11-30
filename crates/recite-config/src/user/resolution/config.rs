@@ -1,12 +1,10 @@
 use super::super::LoadedUserConfig;
 use super::super::model::{
-    ConfigAuthority, KeyHints, Keymap, PlayConfig, TuiColorMode, TuiContrast, UserConfigField,
+    KeyHints, Keymap, PlayConfig, TuiColorMode, TuiContrast, UserConfig, UserConfigField,
+    WriterConfig, WriterPaneSide, WriterPresentation, WriterShortcuts, WriterTheme, WriterView,
 };
+use super::field::ResolvedField;
 use super::invocation::InvocationOverrides;
-use super::policy::{
-    AuthorityValue, ColorPolicy, ContrastPolicy, KeyHintsPolicy, KeymapPolicy, ResolvedField,
-    ShowUnavailableChoicesPolicy, UiLocalePolicy, WriterConfirmExitPolicy, resolve_field,
-};
 use recite_ui::UiLocale;
 
 /// Fully resolved user presentation settings with per-field provenance.
@@ -19,19 +17,19 @@ pub struct ResolvedUserConfig {
     contrast: ResolvedField<TuiContrast>,
     show_unavailable_choices: ResolvedField<bool>,
     writer_confirm_exit: ResolvedField<bool>,
-    writer_presentation: ResolvedField<crate::WriterPresentation>,
-    writer_view: ResolvedField<super::super::WriterView>,
-    writer_pane_side: ResolvedField<super::super::WriterPaneSide>,
+    writer_presentation: ResolvedField<WriterPresentation>,
+    writer_view: ResolvedField<WriterView>,
+    writer_pane_side: ResolvedField<WriterPaneSide>,
     writer_monochrome: ResolvedField<bool>,
     writer_shortcut_hints: ResolvedField<bool>,
-    writer_shortcuts: ResolvedField<crate::WriterShortcuts>,
-    writer_theme: ResolvedField<super::super::WriterTheme>,
+    writer_shortcuts: ResolvedField<WriterShortcuts>,
+    writer_theme: ResolvedField<WriterTheme>,
     writer_reduced_motion: ResolvedField<bool>,
     writer_zoom_to_pointer: ResolvedField<bool>,
 }
 
 impl ResolvedUserConfig {
-    pub const fn writer_shortcuts(&self) -> &ResolvedField<crate::WriterShortcuts> {
+    pub const fn writer_shortcuts(&self) -> &ResolvedField<WriterShortcuts> {
         &self.writer_shortcuts
     }
     pub const fn writer_shortcut_hints(&self) -> &ResolvedField<bool> {
@@ -40,16 +38,16 @@ impl ResolvedUserConfig {
     pub const fn writer_monochrome(&self) -> &ResolvedField<bool> {
         &self.writer_monochrome
     }
-    pub const fn writer_presentation(&self) -> &ResolvedField<crate::WriterPresentation> {
+    pub const fn writer_presentation(&self) -> &ResolvedField<WriterPresentation> {
         &self.writer_presentation
     }
-    pub const fn writer_view(&self) -> &ResolvedField<super::super::WriterView> {
+    pub const fn writer_view(&self) -> &ResolvedField<WriterView> {
         &self.writer_view
     }
-    pub const fn writer_pane_side(&self) -> &ResolvedField<super::super::WriterPaneSide> {
+    pub const fn writer_pane_side(&self) -> &ResolvedField<WriterPaneSide> {
         &self.writer_pane_side
     }
-    pub const fn writer_theme(&self) -> &ResolvedField<super::super::WriterTheme> {
+    pub const fn writer_theme(&self) -> &ResolvedField<WriterTheme> {
         &self.writer_theme
     }
     pub const fn writer_reduced_motion(&self) -> &ResolvedField<bool> {
@@ -116,184 +114,83 @@ impl ResolvedUiConfig<'_> {
     }
 }
 
-/// Apply the named user-field policies. No project or generated values enter
-/// this resolution graph, keeping dialogue semantics outside user config.
+/// Resolve user-owned fields, with an invocation override only where one is
+/// settled (the keymap). No project or generated values enter this
+/// resolution, keeping dialogue semantics outside user config.
 pub fn resolve_user_config(
     loaded: &LoadedUserConfig,
     invocation: &InvocationOverrides,
 ) -> ResolvedUserConfig {
-    let ui = &loaded.config.ui;
-    let play = &loaded.config.play;
+    let UserConfig {
+        ui, play, writer, ..
+    } = &loaded.config;
+    let user = |field| loaded.field_is_explicit(field);
+    let defaults = WriterConfig::default();
     ResolvedUserConfig {
-        writer_presentation: resolve_field(
-            super::policy::WriterPresentationPolicy,
-            crate::WriterPresentation::default(),
-            loaded
-                .field_is_explicit(UserConfigField::WriterPresentation)
-                .then(|| {
-                    AuthorityValue::new(ConfigAuthority::User, loaded.config.writer.presentation)
-                }),
-        )
-        .unwrap_or_else(|_| unreachable!("writer presentation is user owned")),
-        writer_view: resolve_field(
-            super::policy::WriterViewPolicy,
-            super::super::WriterConfig::default().view,
-            loaded
-                .field_is_explicit(UserConfigField::WriterView)
-                .then(|| AuthorityValue::new(ConfigAuthority::User, loaded.config.writer.view)),
-        )
-        .unwrap_or_else(|_| unreachable!("writer preferences are user owned")),
-        writer_pane_side: resolve_field(
-            super::policy::WriterPaneSidePolicy,
-            super::super::WriterConfig::default().pane_side,
-            loaded
-                .field_is_explicit(UserConfigField::WriterPaneSide)
-                .then(|| {
-                    AuthorityValue::new(ConfigAuthority::User, loaded.config.writer.pane_side)
-                }),
-        )
-        .unwrap_or_else(|_| unreachable!("writer preferences are user owned")),
-        writer_monochrome: resolve_field(
-            super::policy::WriterMonochromePolicy,
-            super::super::WriterConfig::default().monochrome,
-            loaded
-                .field_is_explicit(UserConfigField::WriterMonochrome)
-                .then(|| {
-                    AuthorityValue::new(ConfigAuthority::User, loaded.config.writer.monochrome)
-                }),
-        )
-        .unwrap_or_else(|_| unreachable!("writer preferences are user owned")),
-        writer_shortcut_hints: resolve_field(
-            super::policy::WriterShortcutHintsPolicy,
-            super::super::WriterConfig::default().shortcut_hints,
-            loaded
-                .field_is_explicit(UserConfigField::WriterShortcutHints)
-                .then(|| {
-                    AuthorityValue::new(ConfigAuthority::User, loaded.config.writer.shortcut_hints)
-                }),
-        )
-        .unwrap_or_else(|_| unreachable!("writer preferences are user owned")),
-        writer_shortcuts: resolve_field(
-            super::policy::WriterShortcutsPolicy,
-            super::super::WriterConfig::default().shortcuts,
-            loaded
-                .field_is_explicit(UserConfigField::WriterShortcuts)
-                .then(|| {
-                    AuthorityValue::new(
-                        ConfigAuthority::User,
-                        loaded.config.writer.shortcuts.clone(),
-                    )
-                }),
-        )
-        .unwrap_or_else(|_| unreachable!("writer preferences are user owned")),
-        writer_theme: resolve_field(
-            super::policy::WriterThemePolicy,
-            super::super::WriterConfig::default().theme,
-            loaded
-                .field_is_explicit(UserConfigField::WriterTheme)
-                .then(|| AuthorityValue::new(ConfigAuthority::User, loaded.config.writer.theme)),
-        )
-        .unwrap_or_else(|_| unreachable!("writer preferences are user owned")),
-        writer_reduced_motion: resolve_field(
-            super::policy::WriterReducedMotionPolicy,
-            super::super::WriterConfig::default().reduced_motion,
-            loaded
-                .field_is_explicit(UserConfigField::WriterReducedMotion)
-                .then(|| {
-                    AuthorityValue::new(ConfigAuthority::User, loaded.config.writer.reduced_motion)
-                }),
-        )
-        .unwrap_or_else(|_| unreachable!("writer preferences are user owned")),
-        writer_zoom_to_pointer: resolve_field(
-            super::policy::WriterZoomToPointerPolicy,
-            super::super::WriterConfig::default().zoom_to_pointer,
-            loaded
-                .field_is_explicit(UserConfigField::WriterZoomToPointer)
-                .then(|| {
-                    AuthorityValue::new(ConfigAuthority::User, loaded.config.writer.zoom_to_pointer)
-                }),
-        )
-        .unwrap_or_else(|_| unreachable!("writer preferences are user owned")),
-
-        writer_confirm_exit: resolve_field(
-            WriterConfirmExitPolicy,
-            super::super::WriterConfig::default().confirm_exit,
-            loaded
-                .field_is_explicit(UserConfigField::WriterConfirmExit)
-                .then(|| {
-                    AuthorityValue::new(ConfigAuthority::User, loaded.config.writer.confirm_exit)
-                }),
-        )
-        .unwrap_or_else(|_| unreachable!("writer exit confirmation is a user preference")),
-        ui_locale: resolve_field(
-            UiLocalePolicy,
+        ui_locale: ResolvedField::user_owned(
             UiLocale::default(),
-            [loaded
-                .field_is_explicit(UserConfigField::UiLocale)
-                .then(|| AuthorityValue::new(ConfigAuthority::User, ui.locale.clone()))]
-            .into_iter()
-            .flatten(),
-        )
-        .unwrap_or_else(|_| unreachable!("the named user policy permits user values")),
-        keymap: resolve_field(
-            KeymapPolicy,
+            user(UserConfigField::UiLocale).then(|| ui.locale.clone()),
+        ),
+        keymap: ResolvedField::invocation_overridable(
             Keymap::default(),
-            [loaded
-                .field_is_explicit(UserConfigField::Keymap)
-                .then(|| AuthorityValue::new(ConfigAuthority::User, ui.keymap))]
-            .into_iter()
-            .flatten()
-            .chain(
-                invocation
-                    .keymap()
-                    .into_iter()
-                    .map(|value| AuthorityValue::new(ConfigAuthority::Invocation, value)),
-            ),
-        )
-        .unwrap_or_else(|_| {
-            unreachable!("the named keymap policy permits invocation and user values")
-        }),
-        key_hints: resolve_field(
-            KeyHintsPolicy,
+            user(UserConfigField::Keymap).then_some(ui.keymap),
+            invocation.keymap(),
+        ),
+        key_hints: ResolvedField::user_owned(
             KeyHints::default(),
-            [loaded
-                .field_is_explicit(UserConfigField::KeyHints)
-                .then(|| AuthorityValue::new(ConfigAuthority::User, ui.key_hints))]
-            .into_iter()
-            .flatten(),
-        )
-        .unwrap_or_else(|_| unreachable!("the named user policy permits user values")),
-        color: resolve_field(
-            ColorPolicy,
+            user(UserConfigField::KeyHints).then_some(ui.key_hints),
+        ),
+        color: ResolvedField::user_owned(
             TuiColorMode::default(),
-            [loaded
-                .field_is_explicit(UserConfigField::Color)
-                .then(|| AuthorityValue::new(ConfigAuthority::User, ui.color))]
-            .into_iter()
-            .flatten(),
-        )
-        .unwrap_or_else(|_| unreachable!("the named user policy permits user values")),
-        contrast: resolve_field(
-            ContrastPolicy,
+            user(UserConfigField::Color).then_some(ui.color),
+        ),
+        contrast: ResolvedField::user_owned(
             TuiContrast::default(),
-            [loaded
-                .field_is_explicit(UserConfigField::Contrast)
-                .then(|| AuthorityValue::new(ConfigAuthority::User, ui.contrast))]
-            .into_iter()
-            .flatten(),
-        )
-        .unwrap_or_else(|_| unreachable!("the named user policy permits user values")),
-        show_unavailable_choices: resolve_field(
-            ShowUnavailableChoicesPolicy,
+            user(UserConfigField::Contrast).then_some(ui.contrast),
+        ),
+        show_unavailable_choices: ResolvedField::user_owned(
             PlayConfig::default().show_unavailable_choices,
-            [loaded
-                .field_is_explicit(UserConfigField::ShowUnavailableChoices)
-                .then(|| {
-                    AuthorityValue::new(ConfigAuthority::User, play.show_unavailable_choices)
-                })]
-            .into_iter()
-            .flatten(),
-        )
-        .unwrap_or_else(|_| unreachable!("the named user policy permits user values")),
+            user(UserConfigField::ShowUnavailableChoices).then_some(play.show_unavailable_choices),
+        ),
+        writer_confirm_exit: ResolvedField::user_owned(
+            defaults.confirm_exit,
+            user(UserConfigField::WriterConfirmExit).then_some(writer.confirm_exit),
+        ),
+        writer_presentation: ResolvedField::user_owned(
+            WriterPresentation::default(),
+            user(UserConfigField::WriterPresentation).then_some(writer.presentation),
+        ),
+        writer_view: ResolvedField::user_owned(
+            defaults.view,
+            user(UserConfigField::WriterView).then_some(writer.view),
+        ),
+        writer_pane_side: ResolvedField::user_owned(
+            defaults.pane_side,
+            user(UserConfigField::WriterPaneSide).then_some(writer.pane_side),
+        ),
+        writer_monochrome: ResolvedField::user_owned(
+            defaults.monochrome,
+            user(UserConfigField::WriterMonochrome).then_some(writer.monochrome),
+        ),
+        writer_shortcut_hints: ResolvedField::user_owned(
+            defaults.shortcut_hints,
+            user(UserConfigField::WriterShortcutHints).then_some(writer.shortcut_hints),
+        ),
+        writer_shortcuts: ResolvedField::user_owned(
+            defaults.shortcuts.clone(),
+            user(UserConfigField::WriterShortcuts).then(|| writer.shortcuts.clone()),
+        ),
+        writer_theme: ResolvedField::user_owned(
+            defaults.theme,
+            user(UserConfigField::WriterTheme).then_some(writer.theme),
+        ),
+        writer_reduced_motion: ResolvedField::user_owned(
+            defaults.reduced_motion,
+            user(UserConfigField::WriterReducedMotion).then_some(writer.reduced_motion),
+        ),
+        writer_zoom_to_pointer: ResolvedField::user_owned(
+            defaults.zoom_to_pointer,
+            user(UserConfigField::WriterZoomToPointer).then_some(writer.zoom_to_pointer),
+        ),
     }
 }

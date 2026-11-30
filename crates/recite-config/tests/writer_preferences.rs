@@ -138,25 +138,6 @@ fn typed_edits_reload_external_changes_and_keep_field_provenance()
 }
 
 #[test]
-fn writer_exit_policy_refuses_project_and_invocation_authority() {
-    use recite_config::{AuthorityValue, ConfigAuthority, WriterConfirmExitPolicy, resolve_field};
-    for authority in [
-        ConfigAuthority::Project,
-        ConfigAuthority::Generated,
-        ConfigAuthority::Invocation,
-    ] {
-        assert!(
-            resolve_field(
-                WriterConfirmExitPolicy,
-                true,
-                [AuthorityValue::new(authority, false)]
-            )
-            .is_err()
-        );
-    }
-}
-
-#[test]
 fn missing_explicit_override_is_not_created_by_update() -> Result<(), Box<dyn std::error::Error>> {
     let root = tempfile::tempdir()?;
     let path = root.path().join("missing.toml");
@@ -247,29 +228,13 @@ fn writer_workspace_preferences_round_trip_with_provenance()
 }
 
 #[test]
-fn pane_side_defaults_to_right_and_rejects_invalid_or_project_owned_values()
+fn pane_side_defaults_to_right_and_rejects_invalid_values()
 -> Result<(), Box<dyn std::error::Error>> {
-    use recite_config::{
-        AuthorityValue, ConfigAuthority, WriterPaneSide, WriterPaneSidePolicy, resolve_field,
-    };
+    use recite_config::WriterPaneSide;
     assert_eq!(
         recite_config::WriterConfig::default().pane_side,
         WriterPaneSide::Right
     );
-    for authority in [
-        ConfigAuthority::Project,
-        ConfigAuthority::Generated,
-        ConfigAuthority::Invocation,
-    ] {
-        assert!(
-            resolve_field(
-                WriterPaneSidePolicy,
-                WriterPaneSide::Right,
-                [AuthorityValue::new(authority, WriterPaneSide::Left)]
-            )
-            .is_err()
-        );
-    }
     let dir = tempfile::tempdir()?;
     let path = dir.path().join("config.toml");
     let source = "config_version = 1\n[writer]\npane_side = 'above'\n";
