@@ -19,17 +19,26 @@ impl AssetBuilder<'_> {
         let mut reserved = Vec::new();
         let mut index = 0;
 
-        while index < statements.len() {
-            match &statements[index] {
-                Statement::Comment(_) => index += 1,
-                Statement::Choice(_) => {
-                    reserved.push(self.reserve_standalone_prompt(statements, &mut index)?);
+        while let Some(statement) = statements.get(index) {
+            index += 1;
+            let (span, plan) = match statement {
+                Statement::Comment(_) => continue,
+                Statement::Choice(choice) => {
+                    let (choices, consumed) = standalone_prompt(choice, &statements[index..]);
+                    index += consumed;
+                    (&choice.span, StatementPlan::StandalonePrompt(choices))
                 }
-                statement => {
-                    reserved.push(self.reserve_planned_statement(statement)?);
-                    index += 1;
-                }
-            }
+                Statement::Line(line) => (&line.span, StatementPlan::Line(line)),
+                Statement::Divert(divert) => (&divert.span, StatementPlan::Divert(&divert.target)),
+                Statement::If(branch) => (&branch.span, StatementPlan::If(branch)),
+                Statement::Match(branch) => (&branch.span, StatementPlan::Match(branch)),
+                Statement::Effect(effect) => (&effect.span, StatementPlan::Effect(effect)),
+            };
+            let source_map = self.push_source_map(span)?;
+            reserved.push(ReservedStatement {
+                index: self.reserve_statement(source_map),
+                plan,
+            });
         }
 
         let emitted = reserved
@@ -44,57 +53,6 @@ impl AssetBuilder<'_> {
         }
 
         Ok(StatementRange::new(start, emitted))
-    }
-
-    fn reserve_standalone_prompt<'b>(
-        &mut self,
-        statements: &'b [Statement],
-        index: &mut usize,
-    ) -> Result<ReservedStatement<'b>, CompileError> {
-        let source_map = match &statements[*index] {
-            Statement::Choice(choice) => self.push_source_map(&choice.span)?,
-            _ => unreachable!("standalone prompt starts at a choice"),
-        };
-        let statement_index = self.reserve_statement(source_map);
-        let mut choices = Vec::new();
-
-        while *index < statements.len() {
-            match &statements[*index] {
-                Statement::Choice(choice) => {
-                    choices.push(choice);
-                    *index += 1;
-                }
-                Statement::Comment(_) => *index += 1,
-                _ => break,
-            }
-        }
-
-        Ok(ReservedStatement {
-            index: statement_index,
-            plan: StatementPlan::StandalonePrompt(choices),
-        })
-    }
-
-    fn reserve_planned_statement<'b>(
-        &mut self,
-        statement: &'b Statement,
-    ) -> Result<ReservedStatement<'b>, CompileError> {
-        let (span, plan) = match statement {
-            Statement::Line(line) => (&line.span, StatementPlan::Line(line)),
-            Statement::Divert(divert) => (&divert.span, StatementPlan::Divert(&divert.target)),
-            Statement::If(branch) => (&branch.span, StatementPlan::If(branch)),
-            Statement::Match(branch) => (&branch.span, StatementPlan::Match(branch)),
-            Statement::Effect(effect) => (&effect.span, StatementPlan::Effect(effect)),
-            Statement::Comment(_) | Statement::Choice(_) => {
-                unreachable!("comments and standalone choices are handled by caller")
-            }
-        };
-        let source_map = self.push_source_map(span)?;
-
-        Ok(ReservedStatement {
-            index: self.reserve_statement(source_map),
-            plan,
-        })
     }
 
     fn fill_statement(&mut self, statement: ReservedStatement<'_>) -> Result<(), CompileError> {
@@ -122,12 +80,17 @@ impl AssetBuilder<'_> {
             return Ok(CompiledStatementKind::Line(line_index));
         }
 
-        let choices = self.compile_choices(line.statements.iter().map(|statement| {
-            let Statement::Choice(choice) = statement else {
-                unreachable!("line child statement validation runs before asset output")
-            };
-            choice
-        }))?;
+        let choices = line
+            .statements
+            .iter()
+            .map(|statement| match statement {
+                Statement::Choice(choice) => Ok(choice),
+                _ => Err(CompileError::InvalidValidatedInput(
+                    "validated line has a child statement other than a choice".to_owned(),
+                )),
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let choices = self.compile_choices(choices)?;
         Ok(CompiledStatementKind::Prompt {
             line: Some(line_index),
             choices,
@@ -197,4 +160,23 @@ impl AssetBuilder<'_> {
         });
         index
     }
+}
+
+/// Gathers a standalone prompt: `first` and the choices that follow it, skipping interleaved
+/// comments. Also returns how many following statements the prompt consumed.
+fn standalone_prompt<'b>(
+    first: &'b Choice,
+    following: &'b [Statement],
+) -> (Vec<&'b Choice>, usize) {
+    let mut choices = vec![first];
+    let mut consumed = 0;
+    for statement in following {
+        match statement {
+            Statement::Choice(choice) => choices.push(choice),
+            Statement::Comment(_) => {}
+            _ => break,
+        }
+        consumed += 1;
+    }
+    (choices, consumed)
 }
