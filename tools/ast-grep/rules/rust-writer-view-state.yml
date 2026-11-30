@@ -13,7 +13,7 @@ note: |
   Views may bind a form field, move a page or list cursor, toggle a disclosure, record a native
   measurement or wire a worker channel; the allowlisted field names below cover those. Any other
   state change (phase, requests, menus, coordinated fields, workflows) belongs in recite-writer-app
-  so another frontend gets the same behaviour. See docs/spec/tooling.md §15.5.
+  so another frontend gets the same behaviour.
 rule:
   any:
     - kind: assignment_expression

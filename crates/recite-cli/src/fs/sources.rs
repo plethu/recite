@@ -1,6 +1,6 @@
 //! The dialogue sources one command reads, keyed the way the project keys them.
 //!
-//! Inside a project, every source is keyed by its project-relative slash path (§11.1), so a
+//! Inside a project, every source is keyed by its project-relative slash path, so a
 //! cross-file target such as `src/objects.recite::objects` resolves the same way whether the author
 //! passes `src`, `.`, an absolute path or a single file, and from any working directory. Validation
 //! also reads the project's other sources as context and reports only the named files. Outside a

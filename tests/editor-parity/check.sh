@@ -9,7 +9,7 @@ test_root="$(mktemp -d)"
 trap 'rm -rf "$test_root"' EXIT
 
 fixture_repo="$test_root/target/repo"
-mkdir -p "$fixture_repo/docs" "$fixture_repo/fixtures/editor-parity" \
+mkdir -p "$fixture_repo/fixtures/editor-parity" \
   "$fixture_repo/fixtures/recite/valid" "$fixture_repo/fixtures/recite/invalid" \
   "$fixture_repo/fixtures/schema/valid" "$fixture_repo/scripts/editors" \
   "$fixture_repo/editors/recite-tree-sitter" \
@@ -30,7 +30,6 @@ cp "$repo_root/scripts/editors/check-zed-host.sh" "$fixture_repo/scripts/editors
 cp -R "$repo_root/scripts/editors/editor_parity" "$fixture_repo/scripts/editors/"
 cp "$repo_root/editors/recite-tree-sitter/grammar.js" "$fixture_repo/editors/recite-tree-sitter/"
 cp -R "$repo_root/editors/recite-neovim/." "$fixture_repo/editors/recite-neovim/"
-cp "$repo_root/docs/editor-parity-contract.md" "$fixture_repo/docs/"
 cp "$repo_root/fixtures/editor-parity/contract.json" "$fixture_repo/fixtures/editor-parity/"
 cp "$repo_root/fixtures/recite/valid/language_pressure.recite" "$fixture_repo/fixtures/recite/valid/"
 cp "$repo_root/fixtures/recite/valid/locale_fallback_fr.po" "$fixture_repo/fixtures/recite/valid/"

@@ -5,10 +5,7 @@ description: Use for Recite fixtures, snapshot-style tests, diagnostics, CLI val
 
 # Recite Testing and Diagnostics
 
-Read the affected chapter through the
-[production specification](../../../docs/recite-production-spec.md); `docs/spec/quality.md` owns
-testing and performance policy. This skill records Recite's fixture, diagnostic, and test-layout
-conventions.
+This skill records Recite's fixture, diagnostic, and test-layout conventions.
 
 ## Test placement
 
@@ -23,16 +20,15 @@ conventions.
 
 ## Generated programs and fuzzing
 
-`crates/recite-testkit` generates programs and patches and runs a reference interpreter
-(`docs/spec/quality.md` §17.5). When a change adds source syntax, extend the generator, renderer and
-reference interpreter together, so the differential, resume and save-impact properties in
+`crates/recite-testkit` generates programs and patches and runs a reference interpreter. When a
+change adds source syntax, extend the generator, renderer and reference interpreter together, so the
+differential, resume and save-impact properties in
 `crates/recite-runtime/tests/generated_programs.rs` cover it. When it adds a validation rule, add a
-case naming its specification section to `crates/recite-compiler/tests/spec_rejections.rs` and, if a
-generated program can break the rule, a `Breakage` in its `generated_programs/rejections.rs`. Run
-`just fuzz properties` for deep runs and `just fuzz seed` after changing a binary format. `fuzz/`
-keeps its own `Cargo.lock`, which `just fuzz check` and the dependency gate read with `--locked`:
-refresh it with `cargo update --manifest-path fuzz/Cargo.toml --workspace` when a workspace crate's
-dependencies change.
+case to `crates/recite-compiler/tests/spec_rejections.rs` and, if a generated program can break the
+rule, a `Breakage` in its `generated_programs/rejections.rs`. Run `just fuzz properties` for deep
+runs and `just fuzz seed` after changing a binary format. `fuzz/` keeps its own `Cargo.lock`, which
+`just fuzz check` and the dependency gate read with `--locked`: refresh it with `cargo update
+--manifest-path fuzz/Cargo.toml --workspace` when a workspace crate's dependencies change.
 
 ## Fixtures and snapshots
 
@@ -53,8 +49,8 @@ codes and avoid host paths, wall-clock values, nondeterministic ordering, and de
 - CLI and LSP tests reuse fixture inputs rather than maintaining divergent examples.
 - Runtime tests execute headlessly without an engine and assert structured events, deterministic
   order, serialisation/recovery, and effects when those surfaces are involved.
-- Follow production spec §19.8 for affected benchmark smoke and paired LSP checks. A smoke pass
-  establishes execution, not a release baseline or native-host acceptance.
+- Run the affected benchmark smoke and paired LSP checks. A smoke pass establishes execution, not a
+  release baseline or native-host acceptance.
 
 ## Performance investigations
 

@@ -1,4 +1,4 @@
-//! One handoff row model with CSV and JSON encodings (spec §9.9).
+//! One handoff row model with CSV and JSON encodings.
 
 use serde::{Deserialize, Serialize};
 
