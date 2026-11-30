@@ -19,8 +19,8 @@ companions. [The README](README.md) introduces the current toolchain.
   - `ChoiceAvailability` is `Available` or `Unavailable(ChoiceUnavailability)`. Read it through
     `is_available()`, `primary_reason()` and `reason_tree()`.
   - Locale providers return a `LocaleTranslation` or `PluralTranslation` that carries its
-    `LocaleMatch`, and a plural translation also carries its selected arm. `DialoguePluralResolution` has an `outcome` of `Translated`
-    or `EnglishSourceFallback`.
+    `LocaleMatch`, and a plural translation also carries its selected arm.
+    `DialoguePluralResolution` has an `outcome` of `Translated` or `EnglishSourceFallback`.
   - Decoding rejects a saved available choice with reasons, and a saved plural resolution with a
     partial match or an arm that contradicts its outcome. The C ABI plural callback rejects the same
     combinations.
