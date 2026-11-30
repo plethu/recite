@@ -31,21 +31,6 @@ writer`, `just editor`, `just engines`, `just stress`, or `just perf` to list on
 Each module is also callable from its own directory without the area name, for example `cd
 apps/writer && just run --project /path/to/project`.
 
-Bun installs the frozen JavaScript workspace and runs its scripts. `bun run js:fmt`, `bun run
-js:check` and `bun run js:test` run standalone Oxfmt, Oxlint/TypeScript/Knip and Bun’s native test
-runner. Root `oxfmt.config.mts` and `oxlint.config.mts` own the shared defaults; package
-configurations import those defaults and own their environments and generated-file exclusions. Run
-the commands without `--config` so both tools discover the nearest derived configuration. Select
-tests by path, for example `bun run js:test docs-site/tests` or `bun run js:test
-editors/vscode/test`. Bun runs unit/contract tests and tsdown builds the extension. Explicit
-compatibility probes and installed-editor checks use the host's Node runtime. Playwright owns
-browser acceptance. Eleventy renders the site from Markdown and Hono TSX under Bun. Dprint owns the
-other maintained languages. Shared strict compiler options live in `tsconfig.base.json`; Node
-tooling and the editor inherit `tsconfig.node.json`, while the site checks browser, worker and build
-code through its own `tsconfig.json`. TypeScript 7 checks all maintained TypeScript, including site
-templates. `bunfig.toml` owns isolated dependency installation and the 24-hour release-age gate;
-`trustedDependencies` in the root manifest owns allowed build scripts.
-
 For a focused change:
 
 ```sh
@@ -57,26 +42,16 @@ just editor zed test
 just supply-chain
 ```
 
-`fmt` deliberately formats maintained sources; `fmt-check` checks them without rewriting. `lint`
-runs the configured language linters and Rust Clippy. The quality lane also runs for
-documentation-only contributions. Tools are version-pinned in `.config/mise/config.toml` and scoped
-mise configurations, with Bun owned by `package.json` and the .NET SDK owned by `global.json`, both
-read by mise's native version-file support; `just setup` installs them and locked workspace
-dependencies. The normal test recipe uses nextest; doctests have their own recipe and remain part of
-the complete gate. The Zed extension is a separate Cargo workspace, covered by the format, lint, and
-editor gates. `supply-chain` checks the root, Zed and Writer dependency graphs for advisories,
-licenses, bans, and sources; unmaintained advisories fail only for direct dependencies, and `just
-release dependency-review` lists transitive ones for release review. `unused-deps` checks the same
-workspaces with cargo-machete. The existing Godot bindings and `option-ext` retain their MPL-2.0
-licenses; the dependency policy names those packages explicitly. Recite's own source remains MIT OR
-Apache-2.0. Distributions must retain dependency notices and the MPL source availability obligations
-described in the [Mozilla FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).
+`fmt` rewrites maintained sources; `fmt-check` only checks them. `lint` runs the language linters
+and Clippy. mise pins tools in `.config/mise/`, `package.json` pins Bun and `global.json` pins .NET;
+`just setup` installs them. `supply-chain` checks advisories, licences, bans and sources for the
+root, Zed and Writer graphs. The Godot bindings and `option-ext` keep their MPL-2.0 licences;
+distributions must retain dependency notices and the MPL source obligations described in the
+[Mozilla FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).
 
-Owned Rust workspaces enable Clippy's `absolute_paths` lint. Import a useful owner instead of
-repeating long crate paths in signatures and expressions; keep names such as `navigation::Target`
-and `Target::Workspace` qualified. `clippy.toml` permits short paths up to three segments. Rustfmt
-orders imports; Clippy checks their use. Macro and attribute paths follow Clippy's upstream
-coverage.
+Lint suppressions need the narrowest scope and a literal `reason`; FFI reasons begin `ffi:` and
+public-contract reasons begin `compatibility:`. `scripts/quality/check-lint-suppressions.sh`
+enforces this against the base branch.
 
 The complete check needs network access for dependency installation and the advisory database. Its
 isolated fixture builds also need temporary disk space. If `/tmp` is a small RAM-backed filesystem,
@@ -97,17 +72,13 @@ just editor host zed
 ```
 
 Host commands fail when their prerequisites are absent. The VS Code/VSCodium and Zed runners
-currently require Linux x86_64, Cage, wtype, and official host downloads; see their `--help` output
-and `docs/editor-parity-contract.md` for the evidence boundaries. These runs do not establish
-other-platform support or replace the release benchmark baseline.
+currently require Linux x86_64, Cage, wtype, and official host downloads; see their `--help` output.
+These runs do not establish other-platform support or replace the release benchmark baseline.
 
 The required Rust CI lane also runs `just coverage` and `just mutants`; the Writer lane runs `just
-writer coverage`. Coverage floors apply separately to each named production owner, and the critical
-mutation scope includes downstream consumers and a baseline. These commands use the pinned Cargo
-tools and LLVM component installed by mise. Proptest runs with ordinary tests and persists shrunk
-failure seeds; CI uses 256 cases per property. See
-[testing policy](docs/spec/quality.md#175-enforced-rust-test-assurance) for the enforced targets and
-scope. Run the affected assurance command before committing changes to these contracts or tests.
+writer coverage`. The coverage floors live in those recipes and the mutation scope in `Cargo.toml`
+workspace metadata. Run the affected assurance command before changing those contracts or tests, and
+do not exclude production paths or suppress mutants to meet a threshold.
 
 ### Local check reuse
 
@@ -116,97 +87,21 @@ coverage from committed, staged, unstaged and untracked source using the CI sele
 build output and does not execute checks. Use `just check` at a complete integration checkpoint.
 Repeat a check when its inputs change or a failure still needs investigation.
 
-Formatting, language linting, spelling, workflow syntax and CI harness tests use Mise's native
-artifact cache through their existing Just commands. The scoped `.config/mise/config.checks.toml`
-owns caching, the shared conservative source group, bounded environment and native task commands;
-referenced Just recipes still own the language-specific checks. Dirty and untracked source,
-repository configuration, resolved tool versions, supported environment and tracked file membership
-invalidate results. Successful tasks remain reusable when a later task fails, across linked Git
-worktrees and independent checkouts. Mise follows directory symlinks when collecting sources.
-
-`bun run js:unused` runs Knip with native configuration in `package.json`. Entry patterns name
-external hosts and build entrypoints; other source files remain reachable through imports. The VS
-Code host provides `vscode` at runtime and its matrix runner loads `@vscode/test-electron` from the
-extension workspace. Eleventy is invoked by its direct CLI path. These uses are declared explicitly
-because they are outside Knip's ordinary import graph. Mise owns the non-JavaScript check binaries.
-
-The workflow check runs actionlint and pinned zizmor offline, blocking medium/high security findings
-with ordinary failure exit codes. Two narrowly annotated `pull_request_target` triggers run only
-base-owned policy/cache retirement. Low/informational advice remains available through `zizmor
---offline .github`; network-dependent advisory scans are fresh work, not cached evidence.
-
-Mise prefers upstream prebuilt Cargo tools and falls back to source builds when no compatible binary
-is available. CI installs only each lane's declared tools; nested setup commands must also name
-their tools so they do not provision the complete development environment.
-
-The experimental cache requires Mise 2026.11.12 or newer; CI pins the tested release. Cached
-commands select the installed pinned tools ahead of ambient PATH additions. Run `just setup` before
-the quality lane; cached tasks do not provision unrelated tools. Bun does not implicitly load
-ignored dotenv files. For a fresh run, use `MISE_TASK_CACHE=off just fmt-check` or
-`MISE_TASK_CACHE=off mise -E checks,quality run --jobs 1 check:quality`; `off` disables both reads
-and writes. Use this mode for unpinned tool experiments; it keeps the bounded environment. Run the
-underlying commands directly when experimenting with additional environment variables. Normal Mise
-version overrides are part of the native key.
-
-Mise keeps task artifacts in its shared user cache, bounded to 512 MB and seven days. CI restores
-and saves only task artifacts in its own scoped GitHub Actions cache; it does not upload Mise state
-or local developer results. Git policy, advisories, Rust tests, coverage, mutations, native
-acceptance and performance measurements still execute fresh. Local results do not establish
-protected merge checks. Cache uploads after cancellation are best effort. No hosted cache account is
-required.
+Formatting, linting, spelling and workflow checks reuse mise's task cache. For a fresh run, prefix
+the command with `MISE_TASK_CACHE=off`. Git policy, advisories, Rust tests, coverage, mutations and
+performance measurements always run fresh.
 
 ## Formatting and validation
 
-Versioned configurations own formatter/linter selection and coverage. Use the common commands above;
-`just quality` lists the non-Rust lane.
-
-Recite source, Fluent, gettext PO and Tree-sitter queries use their parser, typed-contract and
-fixture gates. They are validated, not automatically reformatted: whitespace and deliberately
-incomplete inputs can be test data. Generated files and frozen historical evidence are excluded
-explicitly in the formatter configurations; their generators or owning tests check them. Do not edit
-dependency/theme sources to satisfy our style rules.
-
-Writer control models keep role-specific selection and toggle state in enums. The existing ast-grep
-gate rejects multiple `Option<bool>` state fields in one control under `src/design`; independent
-configuration overrides remain outside that rule. Complexity and nesting limits alone do not check
-the relationships between those fields.
-
-Owned Rust coordination uses distinct value types for numeric identities and freshness markers. The
-same ast-grep gate checks production source across the root, Writer and editor/tool workspaces. It
-rejects primitive fields, parameters and aliases named for IDs, revisions, generations, sequences,
-epochs, tokens, tickets or serials, including optional, atomic and homogeneous collection storage.
-Reuse an existing domain type or introduce a newtype; a type alias does not distinguish identities.
-Keep numeric wire encodings at serialization boundaries. Counts, indexes and format-version numbers
-stay numeric. The rule relies on semantic naming; it cannot infer identities hidden behind arbitrary
-names or the role of each value in mixed containers.
-
-Language spellings have one owner in `recite-core`: effect modes, metadata targets, schema type
-references and condition return types spell and parse themselves through `as_str`/`Display` and
-`FromStr`, and `recite_core::lexical` owns the symbol and placeholder name rules. The ast-grep gate
-rejects match arms that write those spellings out again and hand-built `enum:`/`registry:`/`array:`
-prefixes. Author-facing labels with different wording are presentation and are not matched.
-
-The [site](docs-site/README.md) uses Eleventy with mise-managed Bun for builds and checks. Its
-output is static HTML, CSS and browser modules; hosting needs no Node server or UI framework
-runtime. Python wheels used to distribute formatters are tools, not new application modules.
-
-Shared formatter and Markdown lint settings live in `.config/`; Cargo-deny uses `.cargo/deny.toml`,
-and spelling settings live in `Cargo.toml` workspace metadata. Tools discover these files
-automatically. The root `justfile` loads shared command modules from `.config/just/`.
+Recite source, Fluent, gettext PO and Tree-sitter queries are validated by their parser and fixture
+gates, not reformatted: whitespace and deliberately incomplete inputs can be test data. Do not edit
+dependency or theme sources to satisfy our style rules.
 
 ## Performance tooling
 
-Use [profiling and optimisation](docs/profiling-and-optimisation.md) for benchmark selection,
-process measurements, CPU sampling and allocation probes. `just perf` lists commands; its harness
-checks run in `just check`. The [LSP overview](docs/lsp-cancellation-design.md) owns concurrency,
-and [dependency decisions](docs/lsp-dependency-decisions.md#maintainer-tooling-language) own harness
-language choices and conditions for replacing or extending that owner.
-
-Keep current ownership, commands, limits and reopening conditions in their existing guides.
-Concluded reports belong in Git or PR history. Raw captures, benchmark output and disposable probes
-belong under ignored `target/` or a local archive, rather than in the maintained source tree. Keep
-shared regression inputs in their fixture owner. Historical milestone counts and prose are not CI
-contracts.
+[Profiling and optimisation](docs/profiling-and-optimisation.md) lists the benchmark and probe
+commands; `just perf` lists them too. Keep raw captures and benchmark output under `target/` or in
+PR artifacts, not in the source tree.
 
 ## Project Notes
 
@@ -214,9 +109,7 @@ contracts.
   operations.
 - Recite is dual-licensed public open source under MIT OR Apache-2.0. Do not submit proprietary
   content, copied private material, or dependency code that is incompatible with that distribution.
-- The [production specification](docs/recite-production-spec.md) routes to subsystem contracts in
-  `docs/spec/`. Read the affected chapter; GitHub owns implementation task state, and historical
-  measurements remain separate.
+- Code, tests, fixtures and schemas own behaviour. GitHub owns task, milestone and release state.
 
 ## Change and review workflow
 
@@ -281,64 +174,26 @@ workspace add --colocate`.
 
 ## Instructions and skills
 
-`AGENTS.md` routes agents to repository contracts and the four Recite-specific skills under
-`.agents/skills/`. Humans can use those procedures directly; no personal skill collection or
-machine-local instruction file is required. Contributor requirements belong here or in their owning
-contract, and enforceable rules belong in versioned configuration and checks.
-
-Maintainers may keep general skills, agent/model preferences and personal working agreements in
-their own agent configuration. Do not reference them as repository prerequisites, import a
-maintainer's home-directory instructions, or copy a general skill collection into this checkout.
+`AGENTS.md` routes agents to the Recite-specific skills under `.agents/skills/`. Humans can follow
+those procedures directly; no personal configuration is required.
 
 ## CI coverage
 
-[`scripts/ci/ci-scope.py`](scripts/ci/ci-scope.py) and its tests own affected-lane selection.
-Inspect it with `just perf scope --explain` to see triggering files, and verify it with `just perf
-check`. The unconditional `required-check` rollup rejects missing, failed, cancelled and unexpected
-skipped results. Trusted policy executes base-owned code with read-only permissions, separately from
-ordinary untrusted CI.
+`scripts/ci/ci-scope.py` selects the affected lanes; `just perf scope --explain` shows why. The
+`required-check` rollup rejects missing, failed, cancelled and unexpectedly skipped results.
 
-Open work in progress as a draft PR. Drafts run the fast correctness set: policy, formatting,
-linting and the affected contract lanes. Marking a PR ready runs the full set without another push,
-adding mutations, Writer coverage and timing, Windows and macOS LSP sessions, and the benchmark and
-workflow regression comparisons. Non-draft PRs and pushes to `main` always run the full set. A draft
-run's `required-check` covers only the fast set, so merge after the ready run's `required-check`
-passes.
+Open work in progress as a draft PR. Drafts run the fast correctness set; marking a PR ready runs
+the full set without another push. Merge after the ready run's `required-check` passes.
 
-No CI job installs from the Ubuntu archive. Jobs that need native packages run in
-`ghcr.io/plethu/recite-ci`, built from [`scripts/ci/Dockerfile`](scripts/ci/Dockerfile) with the
-package sets in [`scripts/ci/apt-install.sh`](scripts/ci/apt-install.sh); Flatpak builds use
-Flathub's build image. Workflows pin both by digest, and `tests/ci/test_ci_image.py` keeps every
-`recite-ci` pin identical and every container job's steps on Bash. To change a package set, edit the
-script, push the branch, run the CI image workflow on it (`gh workflow run ci-image.yml --ref
-BRANCH`) and pin the digest from that run's summary in the same PR. Merging republishes the image
-from `main`; Renovate's regex manager moves every `recite-ci` pin together after the weekly rebuild.
+Jobs that need native packages run in `ghcr.io/plethu/recite-ci`, built from `scripts/ci/Dockerfile`
+and `scripts/ci/apt-install.sh`. To change a package set, edit the script, push the branch, run `gh
+workflow run ci-image.yml --ref BRANCH` and pin the digest from that run's summary in the same PR.
 
-Workflow definitions own lanes, schedules and manual complete/package runs. Only the weekly schedule
-runs every lane, so a failed or cancelled scheduled run opens or updates one issue labelled
-`ci-canary`, assigned to the repository owner, and the next passing scheduled run closes it. Run
-package previews before release or after platform-dependent changes. Installed package and native
-accessibility acceptance require their own evidence.
+Renovate (`.github/renovate.json`) proposes grouped tool and action updates; Rust toolchain bumps
+stay manual because the trusted policy pins its parser toolchain.
 
-Ordinary PRs and main pushes run affected source checks and validate package metadata and all
-supported Nix build plans without building installers. Full native, Nix, Flatpak and CLI archive
-matrices run on scheduled, manual and release verification. Config moves compare settings across
-both paths; spelling metadata and formatter changes do not select runtime tests. Dependency checks
-have their own lane, and source formatting/linting does not build the site's WASM bridge.
-
-### Automated tool updates
-
-`.github/renovate.json` configures the hosted Renovate GitHub App for tool/runtime and pinned action
-updates. One grouped batch may be open at a time, with a Monday maintenance window, seven-day
-release age, explicit approval for major updates and no automerge. Normal rebasing keeps strict
-branch protection intact. GitHub App commits must be signed and carry the maintenance issue prefix
-and PR reference. Rust toolchain bumps remain manual because the trusted policy also pins its parser
-toolchain. Keep activation pending until a real generated PR satisfies these rules.
-
-Application dependency updates and lockfile maintenance remain outside this initial rollout; #246
-owns the outstanding dependency remediation. Renovate's native Cargo/Bun/npm managers are available
-when that policy is settled. The repository configuration is portable to the open-source CLI if the
-hosted service becomes unsuitable; no private task runner or hosted build cache is required.
+Only the weekly scheduled run covers every lane; when it fails, it opens or updates one issue
+labelled `ci-canary`, and the next passing run closes it.
 
 ## Preparing and publishing releases
 
@@ -360,9 +215,9 @@ Writer preserves SemVer in application identity. Debian installers map the prere
 
 Keep the release's accepted scope, compatibility notes, known limits and candidate run in a GitHub
 release issue attached to the relevant milestone. Link unresolved blockers there rather than copying
-task state into Markdown. The issue body becomes release notes. Before stable 1.0, assess
-[§22–23](docs/spec/release.md#23-acceptance-criteria-for-a-serious-v1), including remaining consumer
-evidence; green CI alone does not establish readiness.
+task state into Markdown. The issue body becomes release notes. Before stable 1.0, assess the
+[serious v1 acceptance criteria](https://github.com/plethu/recite/issues/368), including remaining
+consumer evidence; green CI alone does not establish readiness.
 
 1. Create a release branch such as `release/prepare-v0-2-0-beta-1` from current `main`, linked to
    that release issue. Branches follow the usual kebab-case policy; tags retain exact SemVer.
@@ -378,17 +233,16 @@ evidence; green CI alone does not establish readiness.
    `main`, supplying that exact `commit`, prepared `version` and `api_baseline`: a prior accepted
    revision recorded in the release issue. `just release api-check BASELINE` also runs locally. It
    resolves the baseline to a full SHA and checks default-feature core/parser/compiler/runtime,
-   build/config/import/adapter/UI APIs with an explicit additive-only budget; the
-   [Rust API reference](docs-site/src/content/docs/reference/rust-api.md) records this set. This
-   avoids permissive version inference across beta/RC numbers. Engine adapters, FFI/ABI, persisted
-   formats and feature combinations still require their own consumer evidence. Before the first
-   product release only, use `initial` to record that no published baseline exists; this is not a
-   compatibility pass. Intentional breaking changes require an accepted new baseline and migration
-   notes in the release issue. Candidate artifacts retain this API report and bind it into the
-   receipt. It runs complete correctness, performance/session and distribution verification,
-   exercises archived CLI/LSP binaries, and collects Writer installers. Wait for success and inspect
-   its receipt and artifacts. Branch rehearsals are supported but cannot be published. Candidates
-   expire after 30 days; rerun expired candidates rather than rebuilding inside publication.
+   build/config/import/adapter/UI APIs with an explicit additive-only budget. This avoids permissive
+   version inference across beta/RC numbers. Engine adapters, FFI/ABI, persisted formats and feature
+   combinations still require their own consumer evidence. Before the first product release only,
+   use `initial` to record that no published baseline exists; this is not a compatibility pass.
+   Intentional breaking changes require an accepted new baseline and migration notes in the release
+   issue. Candidate artifacts retain this API report and bind it into the receipt. It runs complete
+   correctness, performance/session and distribution verification, exercises archived CLI/LSP
+   binaries, and collects Writer installers. Wait for success and inspect its receipt and artifacts.
+   Branch rehearsals are supported but cannot be published. Candidates expire after 30 days; rerun
+   expired candidates rather than rebuilding inside publication.
 3. Once release publication is authorized, create and verify one annotated signed product tag: `git
    tag -s vVERSION COMMIT -m 'Recite VERSION'`, `git verify-tag vVERSION`, then `git push origin
    refs/tags/vVERSION`. The signing key must be registered with GitHub so its tag API reports a

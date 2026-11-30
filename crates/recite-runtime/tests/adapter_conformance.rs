@@ -199,7 +199,7 @@ fn reference_driver_runs_reference_scenarios_and_checks_mandatory_category_cover
         .collect::<BTreeSet<_>>();
     assert_eq!(
         projection_capability_categories, projection_categories,
-        "presentation_projection scenarios must cover every projection stable error category from docs/engine-adapter-contract.md §12"
+        "presentation_projection scenarios must cover every projection error category in the operation/result schema"
     );
 
     let mut executed = 0usize;

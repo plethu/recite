@@ -10,7 +10,6 @@ mod paths;
 pub(crate) use crate::toml_spans::TomlSpanIndex;
 pub(crate) use paths::top_level_toml_number_token;
 
-// Shared schema span state keeps JSON and TOML format handling cohesive.
 /// serde_json reports 1-based positions, with 0 for errors at the start of input.
 pub(crate) fn json_error_span(file: &str, error: &serde_json::Error) -> SourceSpan {
     SourceSpan::point(

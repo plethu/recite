@@ -64,11 +64,10 @@ nearer manifest wins, while a manifest's `discovery.source_roots` and `excludes`
 `recite-config` and are not reimplemented in Lua.
 
 The language server separately loads the shared user configuration. It honors `$RECITE_CONFIG` first
-and then the platform configuration location described in the
-[production spec](../../docs/spec/build-cli.md#137-play). The Neovim integration does not read,
-merge, or write that file. Project semantics belong in `recite.project.toml`, not in Neovim
-settings. An explicit schema manifest can be passed to the server through `lsp.init_options` when
-needed:
+and then the platform configuration location (`$XDG_CONFIG_HOME/recite/config.toml` on Linux). The
+Neovim integration does not read, merge, or write that file. Project semantics belong in
+`recite.project.toml`, not in Neovim settings. An explicit schema manifest can be passed to the
+server through `lsp.init_options` when needed:
 
 ```lua
 require("recite").setup({
@@ -118,13 +117,14 @@ The integration exposes scriptable `require("recite")` functions and matching us
 versioned structured CLI boundary:
 
 ```lua
-local recite = require("recite")
-recite.validate({ project_root = "/path/to/project", paths = { "/path/to/project/dialogue.recite" } })
-recite.compile({ project_root = "/path/to/project", paths = { "/path/to/project/dialogue.recite" },
-  output = "/path/to/project/build/dialogue.recitec" })
-recite.extract({ project_root = "/path/to/project", paths = { "/path/to/project/dialogue.recite" } })
-recite.run({ asset = "/path/to/project/build/dialogue.recitec", block = "which_way", fixture = "/path/to/project/runtime-fixture.toml" })
-recite.trace({ asset = "/path/to/project/build/dialogue.recitec", block = "which_way", fixture = "/path/to/project/runtime-fixture.toml" })
+local recite = require("recite") recite.validate({ project_root = "/path/to/project", paths = {
+"/path/to/project/dialogue.recite" } }) recite.compile({ project_root = "/path/to/project", paths =
+{ "/path/to/project/dialogue.recite" }, output = "/path/to/project/build/dialogue.recitec" })
+recite.extract({ project_root = "/path/to/project", paths = { "/path/to/project/dialogue.recite" }
+}) recite.run({ asset = "/path/to/project/build/dialogue.recitec", block = "which_way", fixture =
+"/path/to/project/runtime-fixture.toml" }) recite.trace({ asset =
+"/path/to/project/build/dialogue.recitec", block = "which_way", fixture =
+"/path/to/project/runtime-fixture.toml" })
 ```
 
 The corresponding commands are `:ReciteValidate`, `:ReciteCompile`, `:ReciteExtract`, `:ReciteRun`,

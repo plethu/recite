@@ -26,7 +26,7 @@ pub struct ProjectManifest {
     pub scenes: Vec<ProjectScene>,
 }
 
-/// `[prose]`: spelling and grammar checking of author-facing prose (spec §14.1).
+/// `[prose]`: spelling and grammar checking of author-facing prose.
 ///
 /// Checking never changes validation or compilation. Editors publish findings
 /// only when `enabled` is set; `recite prose check` always reads these settings.
@@ -49,7 +49,7 @@ pub struct ProjectProse {
     pub metadata_keys: Vec<String>,
 }
 
-/// `[recording]`: production settings for recording handoffs (spec §9.9).
+/// `[recording]`: production settings for recording handoffs.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ProjectRecording {
     /// Line metadata keys that direct a performance, in declared order.

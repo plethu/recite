@@ -1,18 +1,7 @@
-//! Golden v0 MessagePack bytes and compact JSON inspection projections.
+//! Golden v0 MessagePack bytes and JSON inspection projections.
 //!
-//! The tag-surface round-trip test proves the compiler encoder and the core
-//! decoder agree with each other. It cannot prove they agree with the
-//! documented v0 layout in `docs/recite-production-spec.md` §12.2: a mirrored
-//! change to both sides still round-trips cleanly. This snapshot pins the
-//! encoded bytes themselves, so any wire-layout change — intentional or
-//! accidental, on either side — surfaces in review as a snapshot diff.
-//!
-//! Per spec §12.2, the v0 shape stays correctable until the first tagged
-//! release; updating this snapshot is the explicit, reviewable record of such
-//! a correction. After the first tagged release, a MessagePack snapshot diff means a
-//! `format_version` or `compiler_compatibility_version` bump is required
-//! instead of a snapshot update.
-//! JSON snapshots separately pin inspection field order, tags and formatting.
+//! A mirrored encoder/decoder change still round-trips, so these snapshots pin the bytes. See
+//! `recite_core::compiled::wire` for when a snapshot diff needs a version bump instead.
 
 use std::fmt::Write as _;
 

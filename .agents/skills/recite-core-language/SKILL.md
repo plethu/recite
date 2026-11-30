@@ -5,13 +5,10 @@ description: Use for Recite parser, AST, compiler, runtime, schema, effects, loc
 
 # Recite Core Language
 
-Use this overlay for changes to Recite's language and execution semantics. Load only the affected
-contract chapter and subsections before implementation; the
-[production specification](../../../docs/recite-production-spec.md) routes to their owners.
-
-Use [product invariants](../../../docs/spec/product.md#2-core-invariants) and the affected subsystem
-contract. Parser/lowering, validation, traversal, serialization and host-facing tooling keep
-separate owners; a client must not grow its own validator.
+Use this overlay for changes to Recite's language and execution semantics. The product invariants in
+`AGENTS.md`, the affected code and its tests own the contract. Parser/lowering, validation,
+traversal, serialization and host-facing tooling keep separate owners; a client must not grow its
+own validator.
 
 ## Blocking effects
 

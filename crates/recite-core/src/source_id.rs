@@ -129,7 +129,7 @@ impl StableIdGenerator {
     #[must_use]
     #[allow(
         clippy::disallowed_types,
-        reason = "fresh authored IDs are drawn at random by contract (spec §5.4.2)"
+        reason = "fresh IDs are random so branches inserting at the same place do not collide"
     )]
     pub fn from_system() -> Self {
         use std::hash::{BuildHasher, Hasher, RandomState};

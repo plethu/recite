@@ -1,4 +1,4 @@
-//! Recording items, their derived state and handoff rows (spec §9.9).
+//! Recording items, their derived state and handoff rows.
 //!
 //! Items join compiled lines with the recording language's reviewed translations; the sidecar
 //! codec and revision live in `recite_core::recording`. Callers own all file I/O.

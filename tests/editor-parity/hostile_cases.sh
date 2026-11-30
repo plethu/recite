@@ -23,7 +23,7 @@ expect_failure() {
   fi
   echo "editor parity hostile fixture rejected: $mutation"
   git -C "$fixture_repo" checkout -q -- fixtures/editor-parity/contract.json \
-    docs/editor-parity-contract.md crates/recite-compiler/tests/authoring_build.rs \
+    crates/recite-compiler/tests/authoring_build.rs \
     crates/recite-compiler/tests/authoring_catalog_summary.rs \
     crates/recite-lsp/tests/module_tests.inc crates/recite-lsp/tests/module_shapes.rs \
     crates/recite-lsp/build.rs \

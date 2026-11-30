@@ -85,7 +85,3 @@ A saved session restores against the revision you have now. A text edit resumes 
 other edits resume through the save's stable IDs. The rest fall back with a structured reason, so
 your game can restart the conversation. [Patching a shipped game](/guides/patching-saves/) lists
 which edits do what and how to check a patch with `recite save impact`.
-
-The
-[workflow evidence](https://github.com/plethu/recite/blob/main/docs/engine-authoring-workflows.md)
-lists automated checks separately from this editor walkthrough.

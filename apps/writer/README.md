@@ -37,9 +37,7 @@ within a line, but paragraphs are laid out left to right.
 - `crates/xilem` (`recite-writer`): the native Xilem frontend that renders that state.
 
 Put behaviour that does not need a widget in `crates/app`; the frontend should only present it,
-adapt native input and call named app operations. See [spec §15.5][strategy].
-
-[strategy]: ../../docs/spec/tooling.md#155-native-gui-strategy-and-accessibility-proof
+adapt native input and call named app operations.
 
 [Packaging](packaging.md) covers native packages, Flatpak and desktop links. Physical-host
 acceptance is tracked in #237.
