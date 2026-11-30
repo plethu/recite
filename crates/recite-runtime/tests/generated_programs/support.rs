@@ -9,10 +9,9 @@ use recite_core::{
     schema::{ProjectSchema, load_schema_manifest_str},
 };
 use recite_runtime::{
-    ConditionArgument, ConditionEvaluationError, ConditionQuery, ConditionValue,
-    DialogueEffectArgument, DialogueEffectMode, DialogueEffectRequest, DialogueError,
-    DialogueEvent, DialogueLine, DialogueSession, EffectAck, LocaleResolution, acknowledge_effect,
-    choose_with,
+    ConditionArgument, ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueArgument,
+    DialogueEffectRequest, DialogueError, DialogueEvent, DialogueLine, DialogueSession, EffectAck,
+    LocaleResolution, acknowledge_effect, choose_with,
     localisation::InterpolationValues,
     next_with,
     snapshot::{
@@ -21,9 +20,8 @@ use recite_runtime::{
     },
 };
 use recite_testkit::{
-    ASSET_ID, Answer, Answers, ChoiceObservation, Dialogue, EffectMode, EffectObservation,
-    LineObservation, Observation, Outcome, Program, RangePosition, Rejection, SCHEMA_JSON,
-    SCHEMA_PATH,
+    ASSET_ID, Answer, Answers, ChoiceObservation, Dialogue, EffectObservation, LineObservation,
+    Observation, Outcome, Program, RangePosition, Rejection, SCHEMA_JSON, SCHEMA_PATH,
 };
 
 /// Operations a driven run may take, which bounds runs that loop through
@@ -321,17 +319,13 @@ fn line(line: &DialogueLine) -> LineObservation {
 
 pub(super) fn effect(request: &DialogueEffectRequest) -> EffectObservation {
     EffectObservation {
-        mode: match request.mode {
-            DialogueEffectMode::Immediate => EffectMode::Immediate,
-            DialogueEffectMode::Deferred => EffectMode::Deferred,
-            DialogueEffectMode::Blocking => EffectMode::Blocking,
-        },
+        mode: request.mode,
         function: request.function.clone(),
         args: request
             .args
             .iter()
             .map(|argument| match argument {
-                DialogueEffectArgument::Identifier(value) => value.clone(),
+                DialogueArgument::Identifier(value) => value.clone(),
                 other => format!("{other:?}"),
             })
             .collect(),

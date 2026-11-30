@@ -5,7 +5,6 @@ use recite_core::ast::{self, Argument, ConditionExpression, Effect};
 use super::OracleSession;
 use crate::answers::Answer;
 use crate::observation::{EffectObservation, Rejection};
-use crate::program::EffectMode;
 
 impl OracleSession<'_> {
     pub(super) fn condition(&self, expression: &ConditionExpression) -> Result<bool, Rejection> {
@@ -44,11 +43,7 @@ impl OracleSession<'_> {
 
 pub(crate) fn effect_observation(effect: &Effect) -> EffectObservation {
     EffectObservation {
-        mode: match effect.mode {
-            ast::EffectMode::Immediate => EffectMode::Immediate,
-            ast::EffectMode::Deferred => EffectMode::Deferred,
-            ast::EffectMode::Blocking => EffectMode::Blocking,
-        },
+        mode: effect.mode,
         function: effect.function.clone(),
         args: effect.args.iter().map(argument).collect(),
     }

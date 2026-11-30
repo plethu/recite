@@ -37,14 +37,11 @@ pub(crate) fn invalid_metadata_target(
 ) -> Diagnostic {
     compiler_diagnostic(
         diagnostic_contract(&INVALID_METADATA_TARGET, "diagnostic-validate-027"),
-        format!(
-            "metadata key `{key}` is not allowed on {}",
-            target_token(target)
-        ),
+        format!("metadata key `{key}` is not allowed on {}", target.as_str()),
         span,
         vec![
             ("key".to_owned(), string_argument(key)),
-            ("target".to_owned(), string_argument(target_token(target))),
+            ("target".to_owned(), string_argument(target.as_str())),
         ],
     )
     .with_help_presentation(super::auxiliary_presentation(
@@ -76,15 +73,12 @@ pub(crate) fn wrong_metadata_value_type(
         diagnostic_contract(&WRONG_METADATA_VALUE_TYPE, "diagnostic-validate-029"),
         format!(
             "metadata key `{key}` expects {}, but got {actual}",
-            display_schema_type_ref(expected),
+            expected,
         ),
         span,
         vec![
             ("key".to_owned(), string_argument(key)),
-            (
-                "expected".to_owned(),
-                string_argument(display_schema_type_ref(expected)),
-            ),
+            ("expected".to_owned(), string_argument(expected.to_string())),
             ("actual".to_owned(), string_argument(actual)),
         ],
     )
@@ -104,15 +98,12 @@ pub(crate) fn invalid_metadata_value(
         diagnostic_contract(&INVALID_METADATA_VALUE, "diagnostic-validate-030"),
         format!(
             "metadata key `{key}` uses unknown {} value `{value}`",
-            display_schema_type_ref(expected),
+            expected,
         ),
         span,
         vec![
             ("key".to_owned(), string_argument(key)),
-            (
-                "expected".to_owned(),
-                string_argument(display_schema_type_ref(expected)),
-            ),
+            ("expected".to_owned(), string_argument(expected.to_string())),
             ("value".to_owned(), string_argument(value)),
         ],
     )
@@ -186,17 +177,4 @@ pub(crate) fn malformed_metadata_domain_context(
         "diagnostic-validate-033-help",
         [],
     ))
-}
-
-fn target_token(target: MetadataTarget) -> &'static str {
-    match target {
-        MetadataTarget::Block => "block",
-        MetadataTarget::Line => "line",
-        MetadataTarget::Choice => "choice",
-        MetadataTarget::Project => "project",
-    }
-}
-
-fn display_schema_type_ref(type_ref: &SchemaTypeRef) -> String {
-    super::display_schema_type_ref(type_ref)
 }

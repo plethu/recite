@@ -5,14 +5,14 @@ use recite_core::schema::{
     SchemaProjectionInputSource, SchemaProjectionSelector,
 };
 
-use super::core::{json_literal, json_parameter, json_type_ref, metadata_target};
+use super::core::{json_literal, json_parameter};
 
 pub(crate) fn json_projection_query_function(
     definition: &recite_core::schema::ProjectionQueryFunctionDefinition,
 ) -> serde_json::Value {
     serde_json::json!({
         "params": definition.params.iter().map(json_parameter).collect::<Vec<_>>(),
-        "returns": json_type_ref(&definition.returns),
+        "returns": definition.returns.to_string(),
         "max_calls_per_event": definition.max_calls_per_event,
     })
 }
@@ -29,7 +29,7 @@ pub(crate) fn json_presentation_projector(
             "kind": output.kind,
             "slot": output.slot,
             "label": output.label.as_ref().map(json_label),
-            "fields": output.fields.iter().map(|(name, field)| (name.clone(), serde_json::json!({ "source": json_field_source(&field.source), "type": json_type_ref(&field.type_ref) }))).collect::<BTreeMap<_, _>>(),
+            "fields": output.fields.iter().map(|(name, field)| (name.clone(), serde_json::json!({ "source": json_field_source(&field.source), "type": field.type_ref.to_string() }))).collect::<BTreeMap<_, _>>(),
         }))).collect::<BTreeMap<_, _>>(),
     })
 }
@@ -40,14 +40,14 @@ pub(crate) fn json_projection_selector(value: &SchemaProjectionSelector) -> serd
             serde_json::json!({ "kind": "runtime_event", "event": kind })
         }
         SchemaProjectionSelector::MetadataKey { target, key } => {
-            serde_json::json!({ "kind": "metadata_key", "target": metadata_target(target), "key": key })
+            serde_json::json!({ "kind": "metadata_key", "target": target.as_str(), "key": key })
         }
         SchemaProjectionSelector::MetadataSet {
             target,
             required_keys,
         } => serde_json::json!({
             "kind": "metadata_set",
-            "target": metadata_target(target),
+            "target": target.as_str(),
             "required_keys": required_keys,
         }),
         SchemaProjectionSelector::AvailabilityReason { reason_id } => {
@@ -63,7 +63,7 @@ pub(crate) fn json_projection_input(
     serde_json::json!({
         "name": value.name,
         "source": json_input_source(&value.source),
-        "type": json_type_ref(&value.type_ref),
+        "type": value.type_ref.to_string(),
         "required": value.required,
     })
 }
@@ -142,7 +142,7 @@ pub(crate) fn json_label(
     serde_json::json!({
         "template_id": value.template_id,
         "source_text": value.source_text,
-        "args": value.args.iter().map(|(name, arg)| (name.clone(), serde_json::json!({ "source": json_input_ref(&arg.source), "type": json_type_ref(&arg.type_ref) }))).collect::<BTreeMap<_, _>>(),
+        "args": value.args.iter().map(|(name, arg)| (name.clone(), serde_json::json!({ "source": json_input_ref(&arg.source), "type": arg.type_ref.to_string() }))).collect::<BTreeMap<_, _>>(),
     })
 }
 

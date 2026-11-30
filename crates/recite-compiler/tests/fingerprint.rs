@@ -1,9 +1,10 @@
 use recite_compiler::compile::{
     CompileInput, CompileOptions, CompiledAssetOutput, compile_inputs, compile_inputs_with_schema,
 };
+use recite_core::ast::EffectMode;
 use recite_core::{
     AvailabilityReasonId, ScalarValue, Value,
-    compiled::{CompiledArgument, CompiledEffectMode, CompiledStatementKind},
+    compiled::{CompiledArgument, CompiledStatementKind},
 };
 use recite_core::{
     compiled::{
@@ -134,7 +135,7 @@ fn full_payload_fingerprint_changes_for_representative_compiled_tables() -> Resu
     assert_ne!(
         original,
         fingerprint_after_edit(&asset.dialogue, |mode| {
-            mode.effects[0].mode = CompiledEffectMode::Immediate;
+            mode.effects[0].mode = EffectMode::Immediate;
         })?
     );
     Ok(())

@@ -23,7 +23,7 @@ pub(crate) use conversion::{availability_from_snapshot, availability_snapshot};
 pub(crate) use effect::EffectRequestRef;
 pub use effect::{effect_request_from_snapshot, effect_request_snapshot};
 pub use resume::{
-    DialogueBlockDigestsSnapshot, DialogueBranchSnapshot, DialogueEffectArgumentSnapshot,
+    DialogueArgumentSnapshot, DialogueBlockDigestsSnapshot, DialogueBranchSnapshot,
     DialogueEffectModeSnapshot, DialogueEffectRequestSnapshot, DialogueLandmarkSnapshot,
     DialoguePositionAnchorSnapshot, DialogueResumeAnchorSnapshot, DialogueResumeFrameSnapshot,
     DialogueSourcePositionSnapshot, DialogueSourceSpanSnapshot, DialogueStatementSignatureSnapshot,
@@ -118,7 +118,7 @@ pub struct DialogueChoiceAvailabilityReasonSnapshot {
 pub enum DialogueChoiceAvailabilityReasonOriginSnapshot {
     ConditionCall {
         function: String,
-        args: Vec<DialogueChoiceAvailabilityReasonValueSnapshot>,
+        args: Vec<DialogueArgumentSnapshot>,
     },
     RequirementExpression {
         source_text: String,
@@ -129,17 +129,7 @@ pub enum DialogueChoiceAvailabilityReasonOriginSnapshot {
 #[serde(deny_unknown_fields)]
 pub struct DialogueChoiceAvailabilityReasonArgSnapshot {
     pub name: String,
-    pub value: DialogueChoiceAvailabilityReasonValueSnapshot,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
-pub enum DialogueChoiceAvailabilityReasonValueSnapshot {
-    Identifier(String),
-    String(String),
-    Integer(i64),
-    Float(f64),
-    Boolean(bool),
+    pub value: DialogueArgumentSnapshot,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

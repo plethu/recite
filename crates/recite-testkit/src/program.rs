@@ -5,6 +5,8 @@
 //! statement list that holds them, and a divert only moves to a later block,
 //! so traversal reaches a player-visible event or the end in bounded steps.
 
+pub use recite_core::ast::EffectMode;
+
 /// The schema every generated program is validated against.
 pub const SCHEMA_PATH: &str = "schema/generated.schema.json";
 
@@ -89,24 +91,6 @@ pub enum Cond {
     Not(Box<Cond>),
     And(Vec<Cond>),
     Or(Vec<Cond>),
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum EffectMode {
-    Immediate,
-    Deferred,
-    Blocking,
-}
-
-impl EffectMode {
-    #[must_use]
-    pub fn keyword(self) -> &'static str {
-        match self {
-            Self::Immediate => "immediate",
-            Self::Deferred => "deferred",
-            Self::Blocking => "blocking",
-        }
-    }
 }
 
 /// An effect call, with a mode its schema declaration supports.

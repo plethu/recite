@@ -104,16 +104,13 @@ pub(crate) fn wrong_condition_argument_type(
         format!(
             "argument {} for condition `{function}` expects {}, but got {actual}",
             index + 1,
-            display_schema_type_ref(expected),
+            expected,
         ),
         span,
         vec![
             ("function".to_owned(), string_argument(function)),
             ("index".to_owned(), integer_argument(index + 1)),
-            (
-                "expected".to_owned(),
-                string_argument(display_schema_type_ref(expected)),
-            ),
+            ("expected".to_owned(), string_argument(expected.to_string())),
             ("actual".to_owned(), string_argument(actual)),
         ],
     )
@@ -131,16 +128,13 @@ pub(crate) fn invalid_condition_argument_value(
         format!(
             "argument {} for condition `{function}` uses unknown {} value `{value}`",
             index + 1,
-            display_schema_type_ref(expected),
+            expected,
         ),
         span,
         vec![
             ("function".to_owned(), string_argument(function)),
             ("index".to_owned(), integer_argument(index + 1)),
-            (
-                "expected".to_owned(),
-                string_argument(display_schema_type_ref(expected)),
-            ),
+            ("expected".to_owned(), string_argument(expected.to_string())),
             ("value".to_owned(), string_argument(value)),
         ],
     )
@@ -160,16 +154,13 @@ pub(crate) fn wrong_condition_return_type(
         diagnostic_contract(&WRONG_CONDITION_RETURN_TYPE, expected.presentation_id()),
         format!(
             "condition `{function}` returns {}, but {} is required",
-            display_condition_return_type(actual),
+            actual,
             expected.compatibility_label(),
         ),
         span,
         vec![
             ("function".to_owned(), string_argument(function)),
-            (
-                "actual".to_owned(),
-                string_argument(display_condition_return_type(actual)),
-            ),
+            ("actual".to_owned(), string_argument(actual.to_string())),
         ],
     )
 }
@@ -222,15 +213,4 @@ pub(crate) fn availability_reason_without_requirement(
         span,
         vec![("reason".to_owned(), string_argument(reason))],
     )
-}
-
-fn display_condition_return_type(return_type: &ConditionReturnType) -> String {
-    match return_type {
-        ConditionReturnType::Bool => "bool".to_owned(),
-        ConditionReturnType::Enum(name) => format!("enum:{name}"),
-    }
-}
-
-fn display_schema_type_ref(type_ref: &SchemaTypeRef) -> String {
-    super::display_schema_type_ref(type_ref)
 }

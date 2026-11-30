@@ -41,7 +41,7 @@ pub(super) fn literal_string_binding(
                 format!(
                     "condition '{condition_name}' availability_reason argument '{}' expects {}, but got string literal",
                     reason_param.name,
-                    type_ref_name(&reason_param.type_ref)
+                    reason_param.type_ref
                 ),
                 span,
                 [
@@ -55,7 +55,7 @@ pub(super) fn literal_string_binding(
                     ),
                     (
                         "expected",
-                        DiagnosticArgumentValue::String(type_ref_name(&reason_param.type_ref)),
+                        DiagnosticArgumentValue::String(reason_param.type_ref.to_string()),
                     ),
                 ],
             ));
@@ -118,7 +118,7 @@ pub(super) fn literal_non_string_binding(
                 format!(
                     "condition '{condition_name}' availability_reason argument '{}' expects {}, but got {} literal",
                     reason_param.name,
-                    type_ref_name(type_ref),
+                    type_ref,
                     literal_kind(&value)
                 ),
                 span,
@@ -133,7 +133,7 @@ pub(super) fn literal_non_string_binding(
                     ),
                     (
                         "expected",
-                        DiagnosticArgumentValue::String(type_ref_name(type_ref)),
+                        DiagnosticArgumentValue::String(type_ref.to_string()),
                     ),
                     (
                         "actual",
@@ -179,7 +179,7 @@ pub(super) fn validate_string_domain(
         format!(
             "condition '{condition_name}' availability_reason argument '{}' uses unknown {} value '{}'",
             reason_param.name,
-            type_ref_name(&reason_param.type_ref),
+            reason_param.type_ref,
             value
         ),
         span,
@@ -194,7 +194,7 @@ pub(super) fn validate_string_domain(
             ),
             (
                 "expected",
-                DiagnosticArgumentValue::String(type_ref_name(&reason_param.type_ref)),
+                DiagnosticArgumentValue::String(reason_param.type_ref.to_string()),
             ),
             (
                 "value",
@@ -213,20 +213,6 @@ pub(super) fn literal_kind(value: &RawValue) -> &'static str {
         RawValue::String(_) => "string",
         RawValue::Array(_) => "array",
         RawValue::Object(_) => "object",
-    }
-}
-
-pub(super) fn type_ref_name(type_ref: &SchemaTypeRef) -> String {
-    match type_ref {
-        SchemaTypeRef::String => "string".to_owned(),
-        SchemaTypeRef::Symbol => "symbol".to_owned(),
-        SchemaTypeRef::Int => "int".to_owned(),
-        SchemaTypeRef::Float => "float".to_owned(),
-        SchemaTypeRef::Bool => "bool".to_owned(),
-        SchemaTypeRef::Speaker => "speaker".to_owned(),
-        SchemaTypeRef::Enum(name) => format!("enum:{name}"),
-        SchemaTypeRef::Registry(name) => format!("registry:{name}"),
-        SchemaTypeRef::Array(inner) => format!("array:{}", type_ref_name(inner)),
     }
 }
 
@@ -267,9 +253,9 @@ pub(super) fn lower_condition_param_binding(
             format!(
                 "condition '{condition_name}' availability_reason argument '{}' expects {}, but condition parameter '{}' has {}",
                 reason_param.name,
-                type_ref_name(&reason_param.type_ref),
+                reason_param.type_ref,
                 condition_param_name,
-                type_ref_name(&condition_param.type_ref)
+                condition_param.type_ref
             ),
             span,
             [
@@ -283,7 +269,7 @@ pub(super) fn lower_condition_param_binding(
                 ),
                 (
                     "expected",
-                    DiagnosticArgumentValue::String(type_ref_name(&reason_param.type_ref)),
+                    DiagnosticArgumentValue::String(reason_param.type_ref.to_string()),
                 ),
                 (
                     "condition_param",
@@ -291,7 +277,7 @@ pub(super) fn lower_condition_param_binding(
                 ),
                 (
                     "actual",
-                    DiagnosticArgumentValue::String(type_ref_name(&condition_param.type_ref)),
+                    DiagnosticArgumentValue::String(condition_param.type_ref.to_string()),
                 ),
             ],
         ));

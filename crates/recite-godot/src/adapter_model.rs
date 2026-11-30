@@ -1,11 +1,8 @@
 use recite_core::{MetadataEntry, SourceSpan, Value};
 use recite_runtime::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonArg,
-    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, ChoiceAvailabilityReasonValue,
-    DialogueEffectArgument, DialogueEffectMode,
+    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, DialogueArgument,
 };
-
-use crate::adapter::AdapterValue;
 
 pub(crate) fn source_span_parts(span: &SourceSpan) -> (&str, u32, u32, Option<(u32, u32)>) {
     (
@@ -21,34 +18,6 @@ pub(crate) fn metadata_entries(entries: &[MetadataEntry]) -> Vec<(&str, &Value)>
         .iter()
         .map(|entry| (entry.key.as_str(), &entry.value))
         .collect()
-}
-
-pub(crate) fn effect_mode_name(mode: DialogueEffectMode) -> &'static str {
-    match mode {
-        DialogueEffectMode::Deferred => "deferred",
-        DialogueEffectMode::Immediate => "immediate",
-        DialogueEffectMode::Blocking => "blocking",
-    }
-}
-
-pub(crate) fn effect_arg_value(argument: &DialogueEffectArgument) -> AdapterValue {
-    match argument {
-        DialogueEffectArgument::Identifier(value) => AdapterValue::Identifier(value.clone()),
-        DialogueEffectArgument::String(value) => AdapterValue::String(value.clone()),
-        DialogueEffectArgument::Integer(value) => AdapterValue::Integer(*value),
-        DialogueEffectArgument::Float(value) => AdapterValue::Float(*value),
-        DialogueEffectArgument::Boolean(value) => AdapterValue::Boolean(*value),
-    }
-}
-
-pub(crate) fn reason_value_parts(value: &ChoiceAvailabilityReasonValue) -> AdapterValue {
-    match value {
-        ChoiceAvailabilityReasonValue::Identifier(value) => AdapterValue::Identifier(value.clone()),
-        ChoiceAvailabilityReasonValue::String(value) => AdapterValue::String(value.clone()),
-        ChoiceAvailabilityReasonValue::Integer(value) => AdapterValue::Integer(*value),
-        ChoiceAvailabilityReasonValue::Float(value) => AdapterValue::Float(*value),
-        ChoiceAvailabilityReasonValue::Boolean(value) => AdapterValue::Boolean(*value),
-    }
 }
 
 pub(crate) fn reason_origin_kind(origin: &ChoiceAvailabilityReasonOrigin) -> &'static str {
@@ -75,8 +44,8 @@ pub(crate) fn reason_tree_kind(tree: &ChoiceAvailabilityReasonTree) -> &'static 
     }
 }
 
-pub(crate) fn reason_arg_parts(arg: &ChoiceAvailabilityReasonArg) -> (&str, AdapterValue) {
-    (arg.name.as_str(), reason_value_parts(&arg.value))
+pub(crate) fn reason_arg_parts(arg: &ChoiceAvailabilityReasonArg) -> (&str, &DialogueArgument) {
+    (arg.name.as_str(), &arg.value)
 }
 
 pub(crate) fn reason_id_text(reason: &ChoiceAvailabilityReason) -> (&str, &str, &str) {

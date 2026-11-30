@@ -15,7 +15,7 @@ fn repeated_blocking_effect_emissions_reject_stale_acknowledgement_ids() {
     let first_effect = assert_effect(
         next(&asset, &mut session),
         "grant_item",
-        DialogueEffectMode::Blocking,
+        EffectMode::Blocking,
     );
     acknowledge_effect(&mut session, first_effect.id.clone(), EffectAck::Completed)
         .expect("first acknowledgement succeeds");
@@ -23,7 +23,7 @@ fn repeated_blocking_effect_emissions_reject_stale_acknowledgement_ids() {
     let second_effect = assert_effect(
         next(&asset, &mut session),
         "grant_item",
-        DialogueEffectMode::Blocking,
+        EffectMode::Blocking,
     );
     assert_ne!(first_effect.id, second_effect.id);
     assert_eq!(session.pending_effect(), Some(&second_effect));
@@ -74,7 +74,7 @@ fn blocking_effects_pause_until_acknowledged_and_resume_after_completion_or_fail
             ChoiceId::new("work").expect("valid choice ID"),
         ),
         "grant_item",
-        DialogueEffectMode::Blocking,
+        EffectMode::Blocking,
     );
     assert_eq!(session.pending_effect(), Some(&first_effect));
     assert_eq!(
@@ -112,7 +112,7 @@ fn blocking_effects_pause_until_acknowledged_and_resume_after_completion_or_fail
     let second_effect = assert_effect(
         next(&asset, &mut session),
         "open_overlay",
-        DialogueEffectMode::Blocking,
+        EffectMode::Blocking,
     );
     acknowledge_effect(
         &mut session,

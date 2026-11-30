@@ -105,9 +105,9 @@ pub(super) fn validate_candidate_metadata_source(
                 diagnostics.push(schema_diagnostic(
                     MALFORMED_SHAPE,
                     "diagnostic-schema-001-projection-occurrence-all-type",
-                    format!("projector '{}' input '{}' uses occurrence 'all' but has non-array type {}", context.projector, context.input, super::reference::type_ref_name(context.type_ref)),
+                    format!("projector '{}' input '{}' uses occurrence 'all' but has non-array type {}", context.projector, context.input, context.type_ref),
                     span,
-                    text_args!("projector" => context.projector, "input" => context.input, "type_ref" => super::reference::type_ref_name(context.type_ref)),
+                    text_args!("projector" => context.projector, "input" => context.input, "type_ref" => context.type_ref.to_string()),
                 ));
                 return;
             };
@@ -115,25 +115,25 @@ pub(super) fn validate_candidate_metadata_source(
                 diagnostics.push(schema_diagnostic(
                     MALFORMED_SHAPE,
                     "diagnostic-schema-001-projection-candidate-type-mismatch",
-                    format!("projector '{}' input '{}' expects {}, but metadata key '{}' has {}", context.projector, context.input, super::reference::type_ref_name(context.type_ref), context.key, super::reference::type_ref_name(&metadata.type_ref)),
+                    format!("projector '{}' input '{}' expects {}, but metadata key '{}' has {}", context.projector, context.input, context.type_ref, context.key, metadata.type_ref),
                     span,
-                    text_args!("projector" => context.projector, "input" => context.input, "expected" => super::reference::type_ref_name(context.type_ref), "key" => context.key, "actual" => super::reference::type_ref_name(&metadata.type_ref)),
+                    text_args!("projector" => context.projector, "input" => context.input, "expected" => context.type_ref.to_string(), "key" => context.key, "actual" => metadata.type_ref.to_string()),
                 ));
             }
         }
         _ if matches!(context.type_ref, SchemaTypeRef::Array(_)) => diagnostics.push(schema_diagnostic(
             MALFORMED_SHAPE,
             "diagnostic-schema-001-projection-occurrence-array",
-            format!("projector '{}' input '{}' uses array type {} without occurrence 'all'", context.projector, context.input, super::reference::type_ref_name(context.type_ref)),
+            format!("projector '{}' input '{}' uses array type {} without occurrence 'all'", context.projector, context.input, context.type_ref),
             span,
-            text_args!("projector" => context.projector, "input" => context.input, "type_ref" => super::reference::type_ref_name(context.type_ref)),
+            text_args!("projector" => context.projector, "input" => context.input, "type_ref" => context.type_ref.to_string()),
         )),
         _ if *context.type_ref != metadata.type_ref => diagnostics.push(schema_diagnostic(
             MALFORMED_SHAPE,
             "diagnostic-schema-001-projection-candidate-type-mismatch",
-            format!("projector '{}' input '{}' expects {}, but metadata key '{}' has {}", context.projector, context.input, super::reference::type_ref_name(context.type_ref), context.key, super::reference::type_ref_name(&metadata.type_ref)),
+            format!("projector '{}' input '{}' expects {}, but metadata key '{}' has {}", context.projector, context.input, context.type_ref, context.key, metadata.type_ref),
             span,
-            text_args!("projector" => context.projector, "input" => context.input, "expected" => super::reference::type_ref_name(context.type_ref), "key" => context.key, "actual" => super::reference::type_ref_name(&metadata.type_ref)),
+            text_args!("projector" => context.projector, "input" => context.input, "expected" => context.type_ref.to_string(), "key" => context.key, "actual" => metadata.type_ref.to_string()),
         )),
         _ => {}
     }
@@ -180,12 +180,12 @@ pub(super) fn validate_availability_reason_arg_source(
             "diagnostic-schema-001-projection-reason-type",
             format!(
                 "projector '{}' input '{}' expects {}, but availability reason argument '{}' has {}",
-                context.projector, context.input, super::reference::type_ref_name(context.type_ref),
+                context.projector, context.input, context.type_ref,
                 context.name,
-                super::reference::type_ref_name(&param.type_ref)
+                param.type_ref
             ),
             span,
-            text_args!("projector" => context.projector, "input" => context.input, "name" => context.name, "expected" => super::reference::type_ref_name(context.type_ref), "actual" => super::reference::type_ref_name(&param.type_ref)),
+            text_args!("projector" => context.projector, "input" => context.input, "name" => context.name, "expected" => context.type_ref.to_string(), "actual" => param.type_ref.to_string()),
         ));
     }
 }

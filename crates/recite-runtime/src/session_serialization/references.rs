@@ -1,7 +1,8 @@
+use recite_core::ast::EffectMode;
 use recite_core::{ChoiceId, LocaleId};
 
 use crate::DialogueError;
-use crate::event::{DialogueEffectMode, DialogueEffectRequest};
+use crate::event::DialogueEffectRequest;
 use crate::session_snapshot::{
     DialogueEffectRequestSnapshot, DialogueSessionSnapshotConversionError,
     effect_request_from_snapshot,
@@ -36,7 +37,7 @@ pub(crate) fn restore_effects(
         .map(|snapshot| {
             let request =
                 effect_request_from_snapshot(snapshot).map_err(invalid_snapshot_with_source)?;
-            if request.mode != DialogueEffectMode::Deferred {
+            if request.mode != EffectMode::Deferred {
                 return Err(invalid_snapshot(format!(
                     "deferred effect request `{}` is not a deferred effect",
                     request.id

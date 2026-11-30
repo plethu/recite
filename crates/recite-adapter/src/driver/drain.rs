@@ -1,6 +1,6 @@
 use recite_core::compiled::CompiledDialogue;
 use recite_runtime::{
-    DialogueContext, DialogueEffectMode, DialogueEffectRequest, DialogueError, DialogueEvent,
+    DialogueContext, DialogueEffectRequest, DialogueError, DialogueEvent, EffectMode,
     LocaleResolution, SessionTraversal,
 };
 
@@ -39,7 +39,7 @@ pub(super) fn drain_after_event(
             &event,
             DialogueEvent::Line(_)
                 | DialogueEvent::Effect(DialogueEffectRequest {
-                    mode: DialogueEffectMode::Immediate,
+                    mode: EffectMode::Immediate,
                     ..
                 })
         );

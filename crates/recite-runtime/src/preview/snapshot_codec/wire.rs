@@ -158,6 +158,11 @@ pub(super) struct EffectWire {
     pub(super) source_span: super::span::SpanWire,
 }
 
+/// Preview snapshot spelling of [`recite_core::ast::EffectMode`].
+///
+/// Kept separate because preview snapshots serialise externally tagged
+/// variant names (`"Deferred"`), unlike session snapshots; changing that
+/// representation would break saved preview snapshots.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 pub(super) enum DialogueEffectModeWire {
     Deferred,
@@ -165,6 +170,11 @@ pub(super) enum DialogueEffectModeWire {
     Blocking,
 }
 
+/// Preview snapshot spelling of a dialogue argument.
+///
+/// Kept separate from the session snapshot argument because preview snapshots
+/// use serde's externally tagged representation; changing it would break saved
+/// preview snapshots.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) enum ArgumentWire {

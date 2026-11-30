@@ -1,6 +1,5 @@
-use recite_core::compiled::{
-    CompiledEffectMode, CompiledStatementKind, StatementIndex, StatementRange,
-};
+use recite_core::ast::EffectMode;
+use recite_core::compiled::{CompiledStatementKind, StatementIndex, StatementRange};
 
 use crate::DialogueError;
 use crate::session::PendingEffect;
@@ -53,7 +52,7 @@ pub(super) fn restore_pending_effect(
         )));
     };
     let effect = snapshot_reference("pending effect", asset.effect_at(*effect_index))?;
-    if effect.mode != CompiledEffectMode::Blocking {
+    if effect.mode != EffectMode::Blocking {
         return Err(invalid_snapshot(format!(
             "pending effect `{}` is not a blocking effect",
             effect.id

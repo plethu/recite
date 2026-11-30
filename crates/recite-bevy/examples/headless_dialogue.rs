@@ -20,7 +20,7 @@ use recite_core::{
     schema::{ProducerIdentity, load_schema_manifest_str},
 };
 use recite_runtime::{
-    ConditionValue, DialogueEffectMode, DialogueEffectRequest, DialogueEvent, EffectAck,
+    ConditionValue, DialogueEffectRequest, DialogueEvent, EffectAck, EffectMode,
     localisation::TextDomain, resume::ResumeOptions,
 };
 
@@ -113,9 +113,9 @@ fn snapshot(outputs: &[ReciteOutput]) -> Result<Vec<u8>, io::Error> {
 
 fn game_effect(request: &DialogueEffectRequest) -> Result<&'static str, io::Error> {
     match (request.function.as_str(), request.mode) {
-        ("play_chime", DialogueEffectMode::Immediate) => Ok("play_chime"),
-        ("grant_key", DialogueEffectMode::Blocking) => Ok("grant_key"),
-        ("mark_seen", DialogueEffectMode::Deferred) => Ok("mark_seen"),
+        ("play_chime", EffectMode::Immediate) => Ok("play_chime"),
+        ("grant_key", EffectMode::Blocking) => Ok("grant_key"),
+        ("mark_seen", EffectMode::Deferred) => Ok("mark_seen"),
         _ => Err(io::Error::other("unexpected typed game effect")),
     }
 }
@@ -204,9 +204,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let pending = batch(&work)?
         .iter()
         .find_map(|event| match event {
-            DialogueEvent::Effect(effect) if effect.mode == DialogueEffectMode::Blocking => {
-                Some(effect)
-            }
+            DialogueEvent::Effect(effect) if effect.mode == EffectMode::Blocking => Some(effect),
             _ => None,
         })
         .ok_or_else(|| io::Error::other("expected blocking effect"))?;

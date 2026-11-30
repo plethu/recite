@@ -59,16 +59,13 @@ pub(crate) fn wrong_effect_argument_type(
         format!(
             "argument {} for effect `{function}` expects {}, but got {actual}",
             index + 1,
-            display_schema_type_ref(expected),
+            expected,
         ),
         span,
         vec![
             ("function".to_owned(), string_argument(function)),
             ("index".to_owned(), integer_argument(index + 1)),
-            (
-                "expected".to_owned(),
-                string_argument(display_schema_type_ref(expected)),
-            ),
+            ("expected".to_owned(), string_argument(expected.to_string())),
             ("actual".to_owned(), string_argument(actual)),
         ],
     )
@@ -79,7 +76,7 @@ pub(crate) fn unsupported_effect_mode(
     mode: EffectMode,
     span: SourceSpan,
 ) -> Diagnostic {
-    let mode = display_effect_mode(mode);
+    let mode = mode.as_str();
     compiler_diagnostic(
         diagnostic_contract(&UNSUPPORTED_EFFECT_MODE, "diagnostic-validate-020"),
         format!("effect `{function}` does not support {mode} mode"),
@@ -107,16 +104,13 @@ pub(crate) fn invalid_effect_argument_value(
         format!(
             "argument {} for effect `{function}` uses unknown {} value `{value}`",
             index + 1,
-            display_schema_type_ref(expected),
+            expected,
         ),
         span,
         vec![
             ("function".to_owned(), string_argument(function)),
             ("index".to_owned(), integer_argument(index + 1)),
-            (
-                "expected".to_owned(),
-                string_argument(display_schema_type_ref(expected)),
-            ),
+            ("expected".to_owned(), string_argument(expected.to_string())),
             ("value".to_owned(), string_argument(value)),
         ],
     )
@@ -124,16 +118,4 @@ pub(crate) fn invalid_effect_argument_value(
         "diagnostic-validate-021-help",
         [],
     ))
-}
-
-fn display_schema_type_ref(type_ref: &SchemaTypeRef) -> String {
-    super::display_schema_type_ref(type_ref)
-}
-
-fn display_effect_mode(mode: EffectMode) -> &'static str {
-    match mode {
-        EffectMode::Deferred => "deferred",
-        EffectMode::Immediate => "immediate",
-        EffectMode::Blocking => "blocking",
-    }
 }

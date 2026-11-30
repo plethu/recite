@@ -10,7 +10,6 @@ use super::core::{push_variant, set_variant};
 use super::values::adapter_value_dictionary;
 use crate::adapter_model::{
     availability_summary, reason_arg_parts, reason_id_text, reason_origin_kind, reason_tree_kind,
-    reason_value_parts,
 };
 
 pub(super) fn availability_dictionary(availability: &ChoiceAvailability) -> VarDictionary {
@@ -93,7 +92,7 @@ fn reason_args_array(reason: &ChoiceAvailabilityReason) -> VarArray {
     let mut array = VarArray::new();
     for arg in &reason.args {
         let (name, value) = reason_arg_parts(arg);
-        let mut dictionary = adapter_value_dictionary(&value);
+        let mut dictionary = adapter_value_dictionary(value);
         dictionary.set("name", name);
         push_variant(&mut array, dictionary.to_variant());
     }
@@ -108,10 +107,7 @@ fn origin_dictionary(origin: &ChoiceAvailabilityReasonOrigin) -> VarDictionary {
             dictionary.set("function", function.as_str());
             let mut array = VarArray::new();
             for arg in args {
-                push_variant(
-                    &mut array,
-                    adapter_value_dictionary(&reason_value_parts(arg)).to_variant(),
-                );
+                push_variant(&mut array, adapter_value_dictionary(arg).to_variant());
             }
             set_variant(&mut dictionary, "args", array.to_variant());
         }

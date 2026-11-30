@@ -3,10 +3,9 @@ use recite_core::ChoiceId;
 use recite_runtime::{
     ConditionQuery, ConditionValue, DialogueError, EmptyDialogueContext, choose, next,
     snapshot::{
-        DialogueChoiceAvailabilityReasonArgSnapshot,
+        DialogueArgumentSnapshot, DialogueChoiceAvailabilityReasonArgSnapshot,
         DialogueChoiceAvailabilityReasonOriginSnapshot, DialogueChoiceAvailabilityReasonSnapshot,
-        DialogueChoiceAvailabilityReasonTreeSnapshot,
-        DialogueChoiceAvailabilityReasonValueSnapshot, decode_session_messagepack,
+        DialogueChoiceAvailabilityReasonTreeSnapshot, decode_session_messagepack,
         encode_session_messagepack, restore_session, snapshot_session,
     },
     start_scene,
@@ -29,11 +28,11 @@ proptest! {
         next(&asset, &mut session, &context).map_err(failure)?;
         let mut snapshot = snapshot_session(&asset, &session).expect("session snapshots");
         let values = vec![
-            DialogueChoiceAvailabilityReasonValueSnapshot::Identifier(text.clone()),
-            DialogueChoiceAvailabilityReasonValueSnapshot::String(text.clone()),
-            DialogueChoiceAvailabilityReasonValueSnapshot::Integer(integer),
-            DialogueChoiceAvailabilityReasonValueSnapshot::Float(float),
-            DialogueChoiceAvailabilityReasonValueSnapshot::Boolean(boolean),
+            DialogueArgumentSnapshot::Identifier(text.clone()),
+            DialogueArgumentSnapshot::String(text.clone()),
+            DialogueArgumentSnapshot::Integer(integer),
+            DialogueArgumentSnapshot::Float(float),
+            DialogueArgumentSnapshot::Boolean(boolean),
         ];
         let reason = DialogueChoiceAvailabilityReasonSnapshot {
             id: "blocked".to_owned(), source_text: text.clone(), text: text.clone(),

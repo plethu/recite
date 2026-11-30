@@ -1,9 +1,8 @@
 use super::edit::new_declaration;
 use super::toml::{SchemaSourceEdit, SchemaSourceEditError};
-use crate::ast::EffectMode;
 use crate::schema::{
-    AvailabilityReasonDefinition, ConditionDefinition, ConditionReturnType, EffectDefinition,
-    ParameterDefinition, SchemaTypeRef, is_json_number_lexeme, is_namespaced_extension_key,
+    AvailabilityReasonDefinition, ConditionDefinition, EffectDefinition, ParameterDefinition,
+    is_json_number_lexeme, is_namespaced_extension_key,
 };
 use toml_edit::DocumentMut;
 
@@ -32,11 +31,7 @@ fn add_condition(
 ) -> Result<(), SchemaSourceEditError> {
     let table = new_declaration(document, "conditions", name)?;
     insert_params(table, &definition.params);
-    let returns = match &definition.returns {
-        ConditionReturnType::Bool => "bool".to_owned(),
-        ConditionReturnType::Enum(name) => format!("enum:{name}"),
-    };
-    table.insert("returns", toml_edit::value(returns));
+    table.insert("returns", toml_edit::value(definition.returns.to_string()));
     if let Some(mapping) = &definition.availability_reason {
         let mut reason = toml_edit::Table::new();
         reason.insert("reason", toml_edit::value(mapping.reason.as_str()));
@@ -69,11 +64,7 @@ fn add_effect(
     let table = new_declaration(document, "effects", name)?;
     let mut modes = toml_edit::Array::new();
     for mode in &definition.modes {
-        modes.push(match mode {
-            EffectMode::Deferred => "deferred",
-            EffectMode::Immediate => "immediate",
-            EffectMode::Blocking => "blocking",
-        });
+        modes.push(mode.as_str());
     }
     table.insert("modes", toml_edit::Item::Value(modes.into()));
     insert_params(table, &definition.params);
@@ -123,27 +114,10 @@ fn insert_params(table: &mut toml_edit::Table, params: &[ParameterDefinition]) {
     for param in params {
         let mut value = toml_edit::InlineTable::new();
         value.insert("name", toml_edit::Value::from(param.name.as_str()));
-        value.insert(
-            "type",
-            toml_edit::Value::from(type_ref_name(&param.type_ref)),
-        );
+        value.insert("type", toml_edit::Value::from(param.type_ref.to_string()));
         values.push(value);
     }
     table.insert("params", toml_edit::Item::Value(values.into()));
-}
-
-fn type_ref_name(type_ref: &SchemaTypeRef) -> String {
-    match type_ref {
-        SchemaTypeRef::String => "string".to_owned(),
-        SchemaTypeRef::Symbol => "symbol".to_owned(),
-        SchemaTypeRef::Int => "int".to_owned(),
-        SchemaTypeRef::Float => "float".to_owned(),
-        SchemaTypeRef::Bool => "bool".to_owned(),
-        SchemaTypeRef::Speaker => "speaker".to_owned(),
-        SchemaTypeRef::Enum(name) => format!("enum:{name}"),
-        SchemaTypeRef::Registry(name) => format!("registry:{name}"),
-        SchemaTypeRef::Array(inner) => format!("array:{}", type_ref_name(inner)),
-    }
 }
 
 fn literal_value(

@@ -11,9 +11,8 @@ use recite_core::{
     schema::load_schema_manifest_str,
 };
 use recite_runtime::{
-    ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueEffectMode,
-    DialogueEffectRequest, DialogueError, DialogueEvent, DialogueSession, EffectAck,
-    acknowledge_effect, choose,
+    ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueEffectRequest, DialogueError,
+    DialogueEvent, DialogueSession, EffectAck, EffectMode, acknowledge_effect, choose,
     snapshot::{decode_session_messagepack, encode_session_messagepack},
     start_scene,
 };
@@ -68,7 +67,7 @@ fn save_and_load(asset: &CompiledDialogue, session: &DialogueSession) -> Dialogu
 
 fn blocking_effect(event: DialogueEvent) -> DialogueEffectRequest {
     match event {
-        DialogueEvent::Effect(effect) if effect.mode == DialogueEffectMode::Blocking => effect,
+        DialogueEvent::Effect(effect) if effect.mode == EffectMode::Blocking => effect,
         other => panic!("expected a blocking effect, got {other:?}"),
     }
 }

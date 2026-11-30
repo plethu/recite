@@ -4,9 +4,7 @@ use godot::prelude::ToGodot;
 use recite_core::{MetadataEntry, SourceSpan};
 use recite_runtime::DialogueEffectRequest;
 
-use crate::adapter_model::{
-    effect_arg_value, effect_mode_name, metadata_entries, source_span_parts,
-};
+use crate::adapter_model::{metadata_entries, source_span_parts};
 
 use super::core::{push_variant, set_variant};
 use super::values::value_dictionary;
@@ -22,7 +20,7 @@ pub(super) fn effects_array(effects: &[DialogueEffectRequest]) -> VarArray {
 pub(super) fn effect_dictionary(effect: &DialogueEffectRequest) -> VarDictionary {
     let mut dictionary = VarDictionary::new();
     dictionary.set("id", effect.id.as_str());
-    dictionary.set("mode", effect_mode_name(effect.mode));
+    dictionary.set("mode", effect.mode.as_str());
     dictionary.set("function", effect.function.as_str());
     set_variant(
         &mut dictionary,
@@ -40,10 +38,9 @@ pub(super) fn effect_dictionary(effect: &DialogueEffectRequest) -> VarDictionary
 fn effect_args_array(effect: &DialogueEffectRequest) -> VarArray {
     let mut array = VarArray::new();
     for argument in &effect.args {
-        let value = effect_arg_value(argument);
         push_variant(
             &mut array,
-            super::values::adapter_value_dictionary(&value).to_variant(),
+            super::values::adapter_value_dictionary(argument).to_variant(),
         );
     }
     array

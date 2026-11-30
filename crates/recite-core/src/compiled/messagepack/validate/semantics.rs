@@ -1,3 +1,4 @@
+use crate::lexical::is_symbol;
 use crate::{ScalarValue, SourceSpan, Value};
 
 use super::tables::{ensure_index, ensure_range};
@@ -207,18 +208,10 @@ pub(super) fn validate_choice_echo(
 }
 
 fn validate_identifier(field: &'static str, value: &str) -> Result<(), CompiledAssetDecodeError> {
-    let mut chars = value.chars();
-    let Some(first) = chars.next() else {
+    if value.is_empty() {
         return Err(malformed(format!("{field} must not be empty")));
-    };
-    if (first.is_ascii_alphabetic() || first == '_')
-        && chars.all(|character| {
-            character.is_ascii_alphanumeric()
-                || character == '_'
-                || character == '.'
-                || character == '-'
-        })
-    {
+    }
+    if is_symbol(value) {
         Ok(())
     } else {
         Err(malformed(format!(

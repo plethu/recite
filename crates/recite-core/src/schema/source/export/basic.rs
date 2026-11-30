@@ -1,12 +1,10 @@
 use super::{insert_object, json_literal_string, provenance};
 use serde_json::{Map, Value, json};
 
-use crate::ast::EffectMode;
 use crate::schema::{
-    AvailabilityReasonArgBinding, ConditionDefinition, ConditionReturnType,
-    MetadataContextSelector, MetadataDefinition, MetadataDomainDefinition, MetadataTarget,
-    MissingMetadataContextPolicy, ParameterDefinition, ProjectSchema, RegistryDefinition,
-    SchemaLiteralValue, SchemaTypeDefinition,
+    AvailabilityReasonArgBinding, ConditionDefinition, MetadataContextSelector, MetadataDefinition,
+    MetadataDomainDefinition, MissingMetadataContextPolicy, ParameterDefinition, ProjectSchema,
+    RegistryDefinition, SchemaLiteralValue, SchemaTypeDefinition,
 };
 
 pub(super) fn insert_sections(
@@ -68,7 +66,7 @@ pub(super) fn insert_sections(
         effects.insert(
             name.clone(),
             json!({
-                "modes": definition.modes.iter().map(effect_mode_name).collect::<Vec<_>>(),
+                "modes": definition.modes.iter().map(|mode| mode.as_str()).collect::<Vec<_>>(),
                 "params": json_params(&definition.params)
             }),
         );
@@ -127,13 +125,7 @@ fn json_registry(definition: &RegistryDefinition) -> Value {
 fn json_condition(definition: &ConditionDefinition) -> Value {
     let mut value = Map::new();
     value.insert("params".to_owned(), json_params(&definition.params));
-    value.insert(
-        "returns".to_owned(),
-        json!(match &definition.returns {
-            ConditionReturnType::Bool => "bool".to_owned(),
-            ConditionReturnType::Enum(name) => format!("enum:{name}"),
-        }),
-    );
+    value.insert("returns".to_owned(), json!(definition.returns.to_string()));
     if let Some(mapping) = &definition.availability_reason {
         let args = mapping
             .args
@@ -156,14 +148,11 @@ fn json_metadata(definition: &MetadataDefinition) -> Value {
             definition
                 .targets
                 .iter()
-                .map(metadata_target_name)
+                .map(|target| target.as_str())
                 .collect::<Vec<_>>()
         ),
     );
-    value.insert(
-        "type".to_owned(),
-        json!(type_ref_name(&definition.type_ref)),
-    );
+    value.insert("type".to_owned(), json!(definition.type_ref.to_string()));
     value.insert("repeatable".to_owned(), json!(definition.repeatable));
     if let Some(domain) = &definition.domain {
         value.insert("domain".to_owned(), json!(domain));
@@ -178,7 +167,7 @@ fn json_params(params: &[ParameterDefinition]) -> serde_json::Value {
             .map(|param| {
                 serde_json::json!({
                     "name": param.name,
-                    "type": type_ref_name(&param.type_ref)
+                    "type": param.type_ref.to_string()
                 })
             })
             .collect(),
@@ -260,23 +249,6 @@ fn json_missing_context(policy: &MissingMetadataContextPolicy) -> serde_json::Va
     }
 }
 
-fn effect_mode_name(mode: &EffectMode) -> &'static str {
-    match mode {
-        EffectMode::Deferred => "deferred",
-        EffectMode::Immediate => "immediate",
-        EffectMode::Blocking => "blocking",
-    }
-}
-
-fn metadata_target_name(target: &MetadataTarget) -> &'static str {
-    match target {
-        MetadataTarget::Block => "block",
-        MetadataTarget::Choice => "choice",
-        MetadataTarget::Line => "line",
-        MetadataTarget::Project => "project",
-    }
-}
-
 fn selector_name(selector: &MetadataContextSelector) -> String {
     match selector {
         MetadataContextSelector::FieldSpeaker => "field:speaker".to_owned(),
@@ -284,18 +256,4 @@ fn selector_name(selector: &MetadataContextSelector) -> String {
     }
 }
 
-pub(super) fn type_ref_name(type_ref: &crate::schema::SchemaTypeRef) -> String {
-    use crate::schema::SchemaTypeRef;
-    match type_ref {
-        SchemaTypeRef::String => "string".to_owned(),
-        SchemaTypeRef::Symbol => "symbol".to_owned(),
-        SchemaTypeRef::Int => "int".to_owned(),
-        SchemaTypeRef::Float => "float".to_owned(),
-        SchemaTypeRef::Bool => "bool".to_owned(),
-        SchemaTypeRef::Speaker => "speaker".to_owned(),
-        SchemaTypeRef::Enum(name) => format!("enum:{name}"),
-        SchemaTypeRef::Registry(name) => format!("registry:{name}"),
-        SchemaTypeRef::Array(inner) => format!("array:{}", type_ref_name(inner)),
-    }
-}
 use std::str::FromStr;

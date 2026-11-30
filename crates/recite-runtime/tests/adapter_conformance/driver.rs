@@ -950,9 +950,9 @@ impl ReferenceDriver {
                 outcome.event_kind = Some(EventKind::Effect);
                 outcome.effect_function = Some(effect.function.clone());
                 outcome.effect_mode = Some(match effect.mode {
-                    recite_runtime::DialogueEffectMode::Deferred => EffectMode::Deferred,
-                    recite_runtime::DialogueEffectMode::Immediate => EffectMode::Immediate,
-                    recite_runtime::DialogueEffectMode::Blocking => EffectMode::Blocking,
+                    recite_runtime::EffectMode::Deferred => EffectMode::Deferred,
+                    recite_runtime::EffectMode::Immediate => EffectMode::Immediate,
+                    recite_runtime::EffectMode::Blocking => EffectMode::Blocking,
                 });
             }
             DialogueEvent::End { deferred_effects } => {

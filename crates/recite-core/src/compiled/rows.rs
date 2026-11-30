@@ -1,6 +1,7 @@
 use crate::{
     AvailabilityReasonId, BlockId, ChoiceId, EffectId, LineId, ScalarValue, SourceSpan, SpeakerId,
-    Value, ast::InterpolationType,
+    Value,
+    ast::{EffectMode, InterpolationType},
 };
 
 use super::{
@@ -193,17 +194,10 @@ pub struct CompiledMetadataEntry {
 #[derive(Clone, Debug, PartialEq)]
 pub struct CompiledEffect {
     pub id: EffectId,
-    pub mode: CompiledEffectMode,
+    pub mode: EffectMode,
     pub function: String,
     pub args: Vec<CompiledArgument>,
     pub source_map: SourceMapIndex,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
-pub enum CompiledEffectMode {
-    Deferred,
-    Immediate,
-    Blocking,
 }
 
 #[derive(Clone, Debug, PartialEq)]

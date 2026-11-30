@@ -3,10 +3,10 @@
 use recite_core::{EffectId, SourcePosition, SourceSpan};
 use serde::{Serialize, Serializer};
 
-use crate::{DialogueEffectArgument, DialogueEffectMode, DialogueEffectRequest};
+use crate::{DialogueArgument, DialogueEffectRequest};
 
 use super::{
-    DialogueEffectArgumentSnapshot, DialogueEffectModeSnapshot, DialogueEffectRequestSnapshot,
+    DialogueEffectModeSnapshot, DialogueEffectRequestSnapshot,
     DialogueSessionSnapshotConversionError, DialogueSourcePositionSnapshot,
     DialogueSourceSpanSnapshot,
 };
@@ -15,9 +15,9 @@ use super::{
 pub fn effect_request_snapshot(request: &DialogueEffectRequest) -> DialogueEffectRequestSnapshot {
     DialogueEffectRequestSnapshot {
         id: request.id.as_str().to_owned(),
-        mode: effect_mode_snapshot(request.mode),
+        mode: request.mode.into(),
         function: request.function.clone(),
-        args: request.args.iter().map(argument_snapshot).collect(),
+        args: request.args.iter().map(Into::into).collect(),
         source_span: span_snapshot(&request.source_span),
     }
 }
@@ -40,57 +40,11 @@ pub fn effect_request_from_snapshot(
         .map_err(|error| invalid(error.to_string()))?;
     Ok(DialogueEffectRequest {
         id,
-        mode: match snapshot.mode {
-            DialogueEffectModeSnapshot::Deferred => DialogueEffectMode::Deferred,
-            DialogueEffectModeSnapshot::Immediate => DialogueEffectMode::Immediate,
-            DialogueEffectModeSnapshot::Blocking => DialogueEffectMode::Blocking,
-        },
+        mode: snapshot.mode.into(),
         function: snapshot.function.clone(),
-        args: snapshot
-            .args
-            .iter()
-            .map(|argument| match argument {
-                DialogueEffectArgumentSnapshot::Identifier(value) => {
-                    DialogueEffectArgument::Identifier(value.clone())
-                }
-                DialogueEffectArgumentSnapshot::String(value) => {
-                    DialogueEffectArgument::String(value.clone())
-                }
-                DialogueEffectArgumentSnapshot::Integer(value) => {
-                    DialogueEffectArgument::Integer(*value)
-                }
-                DialogueEffectArgumentSnapshot::Float(value) => {
-                    DialogueEffectArgument::Float(*value)
-                }
-                DialogueEffectArgumentSnapshot::Boolean(value) => {
-                    DialogueEffectArgument::Boolean(*value)
-                }
-            })
-            .collect(),
+        args: snapshot.args.iter().cloned().map(Into::into).collect(),
         source_span: SourceSpan::new(span.file.clone(), start, end),
     })
-}
-
-fn effect_mode_snapshot(mode: DialogueEffectMode) -> DialogueEffectModeSnapshot {
-    match mode {
-        DialogueEffectMode::Deferred => DialogueEffectModeSnapshot::Deferred,
-        DialogueEffectMode::Immediate => DialogueEffectModeSnapshot::Immediate,
-        DialogueEffectMode::Blocking => DialogueEffectModeSnapshot::Blocking,
-    }
-}
-
-fn argument_snapshot(argument: &DialogueEffectArgument) -> DialogueEffectArgumentSnapshot {
-    match argument {
-        DialogueEffectArgument::Identifier(value) => {
-            DialogueEffectArgumentSnapshot::Identifier(value.clone())
-        }
-        DialogueEffectArgument::String(value) => {
-            DialogueEffectArgumentSnapshot::String(value.clone())
-        }
-        DialogueEffectArgument::Integer(value) => DialogueEffectArgumentSnapshot::Integer(*value),
-        DialogueEffectArgument::Float(value) => DialogueEffectArgumentSnapshot::Float(*value),
-        DialogueEffectArgument::Boolean(value) => DialogueEffectArgumentSnapshot::Boolean(*value),
-    }
 }
 
 fn span_snapshot(span: &SourceSpan) -> DialogueSourceSpanSnapshot {
@@ -112,7 +66,7 @@ pub(crate) struct EffectRequestRef<'a> {
     mode: DialogueEffectModeSnapshot,
     function: &'a str,
     #[serde(serialize_with = "arguments")]
-    args: &'a [DialogueEffectArgument],
+    args: &'a [DialogueArgument],
     source_span: SourceSpanRef<'a>,
 }
 
@@ -129,7 +83,7 @@ impl<'a> EffectRequestRef<'a> {
         let span = &request.source_span;
         Self {
             id: request.id.as_str(),
-            mode: effect_mode_snapshot(request.mode),
+            mode: request.mode.into(),
             function: &request.function,
             args: &request.args,
             source_span: SourceSpanRef {
@@ -145,6 +99,10 @@ impl<'a> EffectRequestRef<'a> {
     }
 }
 
+/// Borrowed mirror of [`DialogueArgumentSnapshot`](crate::snapshot::DialogueArgumentSnapshot) for [`EffectRequestRef`].
+///
+/// It must serialise exactly like the snapshot type; it exists so saving a
+/// session does not clone every pending effect argument.
 #[derive(Serialize)]
 #[serde(tag = "type", content = "value", rename_all = "snake_case")]
 enum ArgumentRef<'a> {
@@ -156,14 +114,14 @@ enum ArgumentRef<'a> {
 }
 
 fn arguments<S: Serializer>(
-    arguments: &&[DialogueEffectArgument],
+    arguments: &&[DialogueArgument],
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
     serializer.collect_seq(arguments.iter().map(|argument| match argument {
-        DialogueEffectArgument::Identifier(value) => ArgumentRef::Identifier(value),
-        DialogueEffectArgument::String(value) => ArgumentRef::String(value),
-        DialogueEffectArgument::Integer(value) => ArgumentRef::Integer(*value),
-        DialogueEffectArgument::Float(value) => ArgumentRef::Float(*value),
-        DialogueEffectArgument::Boolean(value) => ArgumentRef::Boolean(*value),
+        DialogueArgument::Identifier(value) => ArgumentRef::Identifier(value),
+        DialogueArgument::String(value) => ArgumentRef::String(value),
+        DialogueArgument::Integer(value) => ArgumentRef::Integer(*value),
+        DialogueArgument::Float(value) => ArgumentRef::Float(*value),
+        DialogueArgument::Boolean(value) => ArgumentRef::Boolean(*value),
     }))
 }

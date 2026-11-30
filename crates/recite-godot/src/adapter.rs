@@ -11,9 +11,7 @@ use recite_runtime::{
 
 pub(crate) use crate::adapter_error::{AdapterError, AdapterErrorKind, AdapterResult};
 use crate::adapter_policy::session_options;
-pub(crate) use crate::adapter_surface::{
-    AdapterValue, ConditionCall, ReciteDialogueAsset, ReciteOutput,
-};
+pub(crate) use crate::adapter_surface::{ConditionCall, ReciteDialogueAsset, ReciteOutput};
 use crate::catalog::ReciteDialogueCatalog;
 
 pub type ConditionHandlerResult = Result<ConditionValue, AdapterError>;

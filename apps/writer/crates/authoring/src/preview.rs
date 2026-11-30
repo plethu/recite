@@ -17,7 +17,7 @@ use recite_core::{
     schema::ProjectSchema,
 };
 use recite_runtime::{
-    ConditionValue, DialogueChoice, DialogueEffectMode, EffectAck,
+    ConditionValue, DialogueChoice, EffectAck, EffectMode,
     preview::{
         ConditionAnswer, PreviewCommand, PreviewConditionRequest, PreviewEvent, PreviewInputs,
         PreviewSession,
@@ -226,7 +226,7 @@ impl Preview {
                 | PreviewEvent::DeferredEffectScheduled(effect) => {
                     page.text = "Effect requested".into();
                     page.effects.push(effect.clone());
-                    if effect.mode == DialogueEffectMode::Blocking {
+                    if effect.mode == EffectMode::Blocking {
                         page.waiting_effect = Some(effect.id.clone());
                     }
                 }

@@ -1,13 +1,13 @@
 use std::io::{Read, Write};
 
 use recite_runtime::{
-    ConditionExpectedType, ConditionValue,
-    preview::{ConditionAnswer, PreviewConditionArgument, PreviewConditionRequest},
+    ConditionArgument, ConditionExpectedType, ConditionValue,
+    preview::{ConditionAnswer, PreviewConditionRequest},
 };
 
 use crate::error::CliError;
 use crate::i18n::MsgId;
-use crate::runtime_format::{RuntimeDisplayArgument, format_condition_query};
+use crate::runtime_format::format_condition_query;
 
 use super::plain_ui::PlainPlayUi;
 
@@ -16,7 +16,7 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
         &mut self,
         request: &PreviewConditionRequest,
     ) -> Result<ConditionAnswer, CliError> {
-        let query = condition_query_text(request)?;
+        let query = condition_query_text(request);
         match request.query().expected_type() {
             ConditionExpectedType::Enum => loop {
                 self.write_condition_prompt(&query)?;
@@ -78,31 +78,15 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
     }
 }
 
-pub(super) fn condition_query_text(request: &PreviewConditionRequest) -> Result<String, CliError> {
-    let arguments = request
-        .query()
-        .arguments()
-        .iter()
-        .map(|argument| match argument {
-            PreviewConditionArgument::Identifier(value) => {
-                Ok(RuntimeDisplayArgument::Identifier(value))
-            }
-            PreviewConditionArgument::String(value) => Ok(RuntimeDisplayArgument::String(value)),
-            PreviewConditionArgument::Integer(value) => Ok(RuntimeDisplayArgument::Integer(*value)),
-            PreviewConditionArgument::Float(value) => Ok(RuntimeDisplayArgument::Float(*value)),
-            PreviewConditionArgument::Boolean(value) => Ok(RuntimeDisplayArgument::Boolean(*value)),
-            _ => Err(CliError::Preview(
-                recite_runtime::preview::PreviewError::Runtime(
-                    recite_runtime::DialogueError::MalformedCompiledAsset {
-                        reason: "unsupported condition argument".to_owned(),
-                    },
-                ),
-            )),
-        });
-    Ok(format_condition_query(
+pub(super) fn condition_query_text(request: &PreviewConditionRequest) -> String {
+    format_condition_query(
         request.query().function(),
-        arguments.collect::<Result<Vec<_>, _>>()?,
-    ))
+        request
+            .query()
+            .arguments()
+            .iter()
+            .map(ConditionArgument::from),
+    )
 }
 
 fn bool_answer(value: bool) -> ConditionAnswer {

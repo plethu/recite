@@ -1,13 +1,13 @@
 use super::support::*;
 use recite_core::{
     AvailabilityReasonId, ChoiceId, LineId, ScalarValue, SourcePosition, Value,
-    ast::InterpolationType,
+    ast::{EffectMode, InterpolationType},
     compiled::{
         ChoiceIndex, ChoiceLookupEntry, ChoiceLookupTable, CompiledArgument,
         CompiledAssetEncodeError, CompiledAvailabilityReason, CompiledAvailabilityReasonArgBinding,
         CompiledAvailabilityReasonArgValue, CompiledChoice, CompiledChoiceEcho,
         CompiledConditionCall, CompiledConditionExpression, CompiledDialogue,
-        CompiledDialoguePayload, CompiledDivertTarget, CompiledEffect, CompiledEffectMode,
+        CompiledDialoguePayload, CompiledDivertTarget, CompiledEffect,
         CompiledInterpolationBinding, CompiledInterpolationMode, CompiledLine,
         CompiledMetadataEntry, CompiledStatement, CompiledStatementKind, LineIndex,
         LineLookupEntry, LineLookupTable, MetadataIndex, SourceMapIndex, TableRange,
@@ -51,7 +51,7 @@ fn mutable_models_are_checked_by_encode_and_fingerprint() {
     let mut effect = valid.clone();
     effect.effects.push(CompiledEffect {
         id: recite_core::EffectId::new("effect").expect("valid effect id"),
-        mode: CompiledEffectMode::Deferred,
+        mode: EffectMode::Deferred,
         function: "bad function".to_owned(),
         args: Vec::new(),
         source_map: SourceMapIndex::new(0),
@@ -61,7 +61,7 @@ fn mutable_models_are_checked_by_encode_and_fingerprint() {
     let mut argument = valid.clone();
     argument.effects.push(CompiledEffect {
         id: recite_core::EffectId::new("effect").expect("valid effect id"),
-        mode: CompiledEffectMode::Deferred,
+        mode: EffectMode::Deferred,
         function: "advance_thread".to_owned(),
         args: vec![CompiledArgument::Identifier("bad argument".to_owned())],
         source_map: SourceMapIndex::new(0),

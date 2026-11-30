@@ -1,6 +1,6 @@
 use recite_core::compiled::CompiledDialogue;
 use recite_runtime::{
-    DialogueEffectMode, DialogueEvent, DialogueSession, DialogueSessionOptions, EffectAck,
+    DialogueEvent, DialogueSession, DialogueSessionOptions, EffectAck, EffectMode,
     LocaleResolution, acknowledge_effect, choose, next, next_with,
     snapshot::{decode_session_messagepack, encode_session_messagepack},
     start_scene, start_scene_with_options,
@@ -86,8 +86,8 @@ impl<'a> TraversalDriver<'a> {
 
     pub fn session_before_condition_prompt(&self) -> BenchmarkResult<DialogueSession> {
         let mut session = self.start_scene()?;
-        self.consume_next_effect(&mut session, DialogueEffectMode::Immediate)?;
-        self.consume_next_effect(&mut session, DialogueEffectMode::Blocking)?;
+        self.consume_next_effect(&mut session, EffectMode::Immediate)?;
+        self.consume_next_effect(&mut session, EffectMode::Blocking)?;
         Ok(session)
     }
 
@@ -99,7 +99,7 @@ impl<'a> TraversalDriver<'a> {
 
     pub fn session_before_blocking_effect(&self) -> BenchmarkResult<DialogueSession> {
         let mut session = self.start_scene()?;
-        self.consume_next_effect(&mut session, DialogueEffectMode::Immediate)?;
+        self.consume_next_effect(&mut session, EffectMode::Immediate)?;
         Ok(session)
     }
 
@@ -140,7 +140,7 @@ impl<'a> TraversalDriver<'a> {
         session: &mut DialogueSession,
     ) -> BenchmarkResult<DialogueEvent> {
         let event = next(self.asset, session, self.fixture)?;
-        expect_effect(event, DialogueEffectMode::Immediate)
+        expect_effect(event, EffectMode::Immediate)
     }
 
     pub fn deferred_effect(&self, session: &mut DialogueSession) -> BenchmarkResult<DialogueEvent> {
@@ -148,9 +148,7 @@ impl<'a> TraversalDriver<'a> {
         let event = next(self.asset, session, self.fixture)?;
         let deferred = session.deferred_effects();
         match deferred.get(before) {
-            Some(effect)
-                if deferred.len() == before + 1 && effect.mode == DialogueEffectMode::Deferred =>
-            {
+            Some(effect) if deferred.len() == before + 1 && effect.mode == EffectMode::Deferred => {
                 Ok(event)
             }
             _ => Err(error("expected one deferred effect to be collected")),
@@ -159,7 +157,7 @@ impl<'a> TraversalDriver<'a> {
 
     pub fn blocking_effect(&self, session: &mut DialogueSession) -> BenchmarkResult<DialogueEvent> {
         let event = next(self.asset, session, self.fixture)?;
-        expect_effect(event, DialogueEffectMode::Blocking)
+        expect_effect(event, EffectMode::Blocking)
     }
 
     pub fn acknowledge_blocking(&self, session: &mut DialogueSession) -> BenchmarkResult<()> {
@@ -214,7 +212,7 @@ impl<'a> TraversalDriver<'a> {
                     let selected = choose(self.asset, &mut session, choice, self.fixture)?;
                     current_event = Some(selected);
                 }
-                DialogueEvent::Effect(effect) if effect.mode == DialogueEffectMode::Blocking => {
+                DialogueEvent::Effect(effect) if effect.mode == EffectMode::Blocking => {
                     if self.fixture.auto_ack_blocking() {
                         acknowledge_effect(&mut session, effect.id, EffectAck::Completed)?;
                     }
@@ -228,7 +226,7 @@ impl<'a> TraversalDriver<'a> {
     fn consume_next_effect(
         &self,
         session: &mut DialogueSession,
-        mode: DialogueEffectMode,
+        mode: EffectMode,
     ) -> BenchmarkResult<()> {
         let event = next(self.asset, session, self.fixture)?;
         let DialogueEvent::Effect(effect) = event else {
@@ -240,7 +238,7 @@ impl<'a> TraversalDriver<'a> {
                 effect.mode
             )));
         }
-        if mode == DialogueEffectMode::Blocking {
+        if mode == EffectMode::Blocking {
             acknowledge_effect(session, effect.id, EffectAck::Completed)?;
         }
         Ok(())
@@ -261,7 +259,7 @@ fn expect_prompt(event: DialogueEvent) -> BenchmarkResult<DialogueEvent> {
     }
 }
 
-fn expect_effect(event: DialogueEvent, mode: DialogueEffectMode) -> BenchmarkResult<DialogueEvent> {
+fn expect_effect(event: DialogueEvent, mode: EffectMode) -> BenchmarkResult<DialogueEvent> {
     match &event {
         DialogueEvent::Effect(effect) if effect.mode == mode => Ok(event),
         other => Err(error(format!(

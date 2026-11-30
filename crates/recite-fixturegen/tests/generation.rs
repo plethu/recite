@@ -223,7 +223,7 @@ impl<'a> GeneratedTraversal<'a> {
     fn handle_event(&mut self, event: DialogueEvent) -> bool {
         match event {
             DialogueEvent::Effect(effect) => {
-                if matches!(effect.mode, recite_runtime::DialogueEffectMode::Blocking) {
+                if matches!(effect.mode, recite_runtime::EffectMode::Blocking) {
                     self.saw_blocking = true;
                     let bytes = encode_session_messagepack(self.asset, self.session)
                         .expect("encode blocked session");

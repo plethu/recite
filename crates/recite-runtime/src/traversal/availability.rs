@@ -1,16 +1,13 @@
-use recite_core::{
-    ScalarValue,
-    compiled::{
-        CompiledArgument, CompiledAvailabilityReasonArgValue, CompiledConditionCall,
-        CompiledConditionExpression,
-    },
+use recite_core::compiled::{
+    CompiledArgument, CompiledAvailabilityReasonArgValue, CompiledConditionCall,
+    CompiledConditionExpression,
 };
 
 use crate::DialogueError;
 use crate::context::{ConditionExpectedType, ConditionQuery, ConditionValue, DialogueContext};
 use crate::event::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonArg,
-    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, ChoiceAvailabilityReasonValue,
+    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, DialogueArgument,
 };
 use crate::locale::TextDomain;
 
@@ -230,7 +227,7 @@ fn reason_for_call(
         locale,
         Some(ChoiceAvailabilityReasonOrigin::ConditionCall {
             function: call.function.clone(),
-            args: call.args.iter().map(availability_argument).collect(),
+            args: call.args.iter().map(Into::into).collect(),
         }),
         args,
     )
@@ -280,44 +277,24 @@ fn reason_for_id_with_args(
 fn reason_arg_value(
     value: &CompiledAvailabilityReasonArgValue,
     call: &CompiledConditionCall,
-) -> Result<ChoiceAvailabilityReasonValue, DialogueError> {
+) -> Result<DialogueArgument, DialogueError> {
     match value {
         CompiledAvailabilityReasonArgValue::ConditionArg(index) => {
             condition_argument_value(*index, &call.args)
         }
-        CompiledAvailabilityReasonArgValue::Literal(value) => Ok(availability_scalar(value)),
+        CompiledAvailabilityReasonArgValue::Literal(value) => Ok(value.into()),
     }
 }
 
 fn condition_argument_value(
     index: u32,
     args: &[CompiledArgument],
-) -> Result<ChoiceAvailabilityReasonValue, DialogueError> {
-    args.get(index as usize)
-        .map(availability_argument)
-        .ok_or_else(|| {
-            malformed(format!(
-                "availability reason condition argument index {index} is out of range"
-            ))
-        })
-}
-
-fn availability_argument(argument: &CompiledArgument) -> ChoiceAvailabilityReasonValue {
-    match argument {
-        CompiledArgument::Identifier(value) => {
-            ChoiceAvailabilityReasonValue::Identifier(value.clone())
-        }
-        CompiledArgument::Value(value) => availability_scalar(value),
-    }
-}
-
-fn availability_scalar(value: &ScalarValue) -> ChoiceAvailabilityReasonValue {
-    match value {
-        ScalarValue::String(value) => ChoiceAvailabilityReasonValue::String(value.clone()),
-        ScalarValue::Integer(value) => ChoiceAvailabilityReasonValue::Integer(*value),
-        ScalarValue::Float(value) => ChoiceAvailabilityReasonValue::Float(*value),
-        ScalarValue::Boolean(value) => ChoiceAvailabilityReasonValue::Boolean(*value),
-    }
+) -> Result<DialogueArgument, DialogueError> {
+    args.get(index as usize).map(Into::into).ok_or_else(|| {
+        malformed(format!(
+            "availability reason condition argument index {index} is out of range"
+        ))
+    })
 }
 
 fn localise_reason_template(
@@ -361,12 +338,11 @@ fn localise_reason_template(
     Ok(text)
 }
 
-fn availability_value_text(value: &ChoiceAvailabilityReasonValue) -> String {
+fn availability_value_text(value: &DialogueArgument) -> String {
     match value {
-        ChoiceAvailabilityReasonValue::Identifier(value)
-        | ChoiceAvailabilityReasonValue::String(value) => value.clone(),
-        ChoiceAvailabilityReasonValue::Integer(value) => value.to_string(),
-        ChoiceAvailabilityReasonValue::Float(value) => value.to_string(),
-        ChoiceAvailabilityReasonValue::Boolean(value) => value.to_string(),
+        DialogueArgument::Identifier(value) | DialogueArgument::String(value) => value.clone(),
+        DialogueArgument::Integer(value) => value.to_string(),
+        DialogueArgument::Float(value) => value.to_string(),
+        DialogueArgument::Boolean(value) => value.to_string(),
     }
 }

@@ -164,9 +164,9 @@ fn restores_pending_prompt_choice_availability_reasons() {
             DialogueChoiceAvailabilityReasonOriginSnapshot::ConditionCall {
                 function: "trust_gte".to_owned(),
                 args: vec![
-                    DialogueChoiceAvailabilityReasonValueSnapshot::Identifier("hazel".to_owned()),
-                    DialogueChoiceAvailabilityReasonValueSnapshot::Identifier("rhea".to_owned()),
-                    DialogueChoiceAvailabilityReasonValueSnapshot::Integer(3),
+                    DialogueArgumentSnapshot::Identifier("hazel".to_owned()),
+                    DialogueArgumentSnapshot::Identifier("rhea".to_owned()),
+                    DialogueArgumentSnapshot::Integer(3),
                 ],
             }
         )

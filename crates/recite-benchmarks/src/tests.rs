@@ -2,11 +2,11 @@ use recite_core::{
     AvailabilityReasonId, ChoiceId, EffectId, LineId, MetadataEntry, ScalarValue, SourcePosition,
     SourceSpan, Value, compiled::CompiledAssetId,
 };
+use recite_runtime::DialogueArgument;
 use recite_runtime::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonOrigin,
-    ChoiceAvailabilityReasonTree, ChoiceAvailabilityReasonValue, ChoiceEchoMode, DialogueChoice,
-    DialogueEffectMode, DialogueEffectRequest, DialogueError, DialogueLine, DialoguePlural,
-    DialoguePluralResolution, EffectAck,
+    ChoiceAvailabilityReasonTree, ChoiceEchoMode, DialogueChoice, DialogueEffectRequest,
+    DialogueError, DialogueLine, DialoguePlural, DialoguePluralResolution, EffectAck, EffectMode,
     preview::{PreviewConditionRequestId, PreviewError, PreviewEvent, PreviewOutput},
 };
 
@@ -54,7 +54,7 @@ fn metadata_values_are_part_of_line_evidence() {
 fn effect_source_spans_are_part_of_effect_evidence() {
     let mut effect = DialogueEffectRequest {
         id: EffectId::new("set_flag").expect("test ID is valid"),
-        mode: DialogueEffectMode::Immediate,
+        mode: EffectMode::Immediate,
         function: "set_flag".to_owned(),
         args: Vec::new(),
         source_span: span(1),
@@ -152,7 +152,7 @@ fn choice_with_reason_tree_and_echo() -> DialogueChoice {
                 text: "Not ready".to_owned(),
                 origin: Some(ChoiceAvailabilityReasonOrigin::ConditionCall {
                     function: "has_key".to_owned(),
-                    args: vec![ChoiceAvailabilityReasonValue::Boolean(false)],
+                    args: vec![DialogueArgument::Boolean(false)],
                 }),
                 args: Vec::new(),
             }),

@@ -4,11 +4,12 @@ use recite_compiler::compile::{
     CompileInput, CompileOptions, CompiledAssetOutput, compile_inputs, compile_inputs_with_schema,
 };
 use recite_core::{
+    ast::EffectMode,
     compiled::{
         BLAKE3_DIGEST_LEN, COMPILED_ASSET_FORMAT_VERSION_V0, COMPILER_COMPATIBILITY_VERSION_V0,
         CompiledAssetEncoding, CompiledAssetId, CompiledAvailabilityReasonArgValue,
-        CompiledEffectMode, CompiledInspectionEncoding, CompiledStatementKind, CompilerVersion,
-        SchemaFingerprint, SourceMapId, StatementIndex, canonical_source_fingerprint,
+        CompiledInspectionEncoding, CompiledStatementKind, CompilerVersion, SchemaFingerprint,
+        SourceMapId, StatementIndex, canonical_source_fingerprint,
         decode_compiled_dialogue_messagepack,
     },
     schema::load_schema_manifest_str,
@@ -143,7 +144,7 @@ fn valid_fixture_compiles_to_runtime_facing_v0_tables() {
     );
 
     assert_eq!(dialogue.effects.len(), 1);
-    assert_eq!(dialogue.effects[0].mode, CompiledEffectMode::Deferred);
+    assert_eq!(dialogue.effects[0].mode, EffectMode::Deferred);
     assert_eq!(dialogue.effects[0].function, "advance_thread");
     assert!(
         dialogue

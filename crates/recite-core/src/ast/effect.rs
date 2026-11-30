@@ -1,4 +1,8 @@
+use std::fmt;
+use std::str::FromStr;
+
 use crate::SourceSpan;
+use crate::lexical::UnknownSpelling;
 
 use super::Argument;
 
@@ -52,9 +56,44 @@ impl Effect {
 }
 
 /// Effect emission mode.
+///
+/// This one type serves source, compiled and runtime models. Its source
+/// spelling is owned by [`EffectMode::as_str`] and its [`FromStr`] impl.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
 pub enum EffectMode {
     Deferred,
     Immediate,
     Blocking,
+}
+
+impl EffectMode {
+    /// Every mode, in declaration order.
+    pub const ALL: [Self; 3] = [Self::Deferred, Self::Immediate, Self::Blocking];
+
+    /// The canonical source and schema spelling of this mode.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Deferred => "deferred",
+            Self::Immediate => "immediate",
+            Self::Blocking => "blocking",
+        }
+    }
+}
+
+impl fmt::Display for EffectMode {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.as_str())
+    }
+}
+
+impl FromStr for EffectMode {
+    type Err = UnknownSpelling;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Self::ALL
+            .into_iter()
+            .find(|mode| mode.as_str() == value)
+            .ok_or_else(|| UnknownSpelling::new("effect mode", value))
+    }
 }

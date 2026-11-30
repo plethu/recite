@@ -1,7 +1,8 @@
+use recite_runtime::DialogueArgument;
 use recite_runtime::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonArg,
-    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, ChoiceAvailabilityReasonValue,
-    localisation::TextDomain, preview::PreviewTrace,
+    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, localisation::TextDomain,
+    preview::PreviewTrace,
 };
 
 use super::model::{
@@ -78,25 +79,17 @@ fn trace_availability_reason_arg(
     }
 }
 
-fn trace_availability_reason_value(
-    value: &ChoiceAvailabilityReasonValue,
-) -> TraceChoiceAvailabilityReasonValue {
+fn trace_availability_reason_value(value: &DialogueArgument) -> TraceChoiceAvailabilityReasonValue {
     match value {
-        ChoiceAvailabilityReasonValue::Identifier(value) => {
+        DialogueArgument::Identifier(value) => {
             TraceChoiceAvailabilityReasonValue::Identifier(value.clone())
         }
-        ChoiceAvailabilityReasonValue::String(value) => {
+        DialogueArgument::String(value) => {
             TraceChoiceAvailabilityReasonValue::String(value.clone())
         }
-        ChoiceAvailabilityReasonValue::Integer(value) => {
-            TraceChoiceAvailabilityReasonValue::Integer(*value)
-        }
-        ChoiceAvailabilityReasonValue::Float(value) => {
-            TraceChoiceAvailabilityReasonValue::Float(*value)
-        }
-        ChoiceAvailabilityReasonValue::Boolean(value) => {
-            TraceChoiceAvailabilityReasonValue::Boolean(*value)
-        }
+        DialogueArgument::Integer(value) => TraceChoiceAvailabilityReasonValue::Integer(*value),
+        DialogueArgument::Float(value) => TraceChoiceAvailabilityReasonValue::Float(*value),
+        DialogueArgument::Boolean(value) => TraceChoiceAvailabilityReasonValue::Boolean(*value),
     }
 }
 

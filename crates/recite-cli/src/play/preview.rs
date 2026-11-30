@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 
 use recite_core::{ChoiceId, compiled::CompiledDialogue};
 use recite_runtime::{
-    DialogueEffectMode, EffectAck,
+    EffectAck, EffectMode,
     preview::{
         ConditionAnswer, PreviewCommand, PreviewConditionRequest, PreviewConditionResult,
         PreviewError, PreviewEvent, PreviewInputRevision, PreviewInputs, PreviewOptions,
@@ -102,7 +102,7 @@ pub(super) fn run_preview<U: PreviewPlayUi>(
             }
             PreviewEvent::ChoiceSelected { choice_id, .. } => ui.selected_choice(&choice_id)?,
             PreviewEvent::EffectRequested(effect) => {
-                let blocking = effect.mode == DialogueEffectMode::Blocking;
+                let blocking = effect.mode == EffectMode::Blocking;
                 ui.effect(&effect)?;
                 if blocking {
                     ui.acknowledge(&effect)?;

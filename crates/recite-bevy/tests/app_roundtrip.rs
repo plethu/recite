@@ -12,7 +12,7 @@ use recite_core::{
 };
 use recite_runtime::resume::ResumeOptions;
 use recite_runtime::{
-    ConditionValue, DialogueEffectMode, DialogueEvent, EffectAck, localisation::TextDomain,
+    ConditionValue, DialogueEvent, EffectAck, EffectMode, localisation::TextDomain,
 };
 
 fn compiled(source: &str, asset_id: &str) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
@@ -157,7 +157,7 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
         matches!(&events[0], DialogueEvent::Line(line) if line.text == "Bonjour." && line.source_text == "Intro line.")
     );
     assert!(
-        matches!(&events[1], DialogueEvent::Effect(effect) if effect.mode == DialogueEffectMode::Immediate && effect.function == "intro_sfx")
+        matches!(&events[1], DialogueEvent::Effect(effect) if effect.mode == EffectMode::Immediate && effect.function == "intro_sfx")
     );
     assert!(
         matches!(&events[2], DialogueEvent::Prompt { choices, .. } if choices.len() == 2 && !choices[1].availability.is_available)
@@ -190,7 +190,7 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
     };
     let effect_id = match events.last() {
         Some(DialogueEvent::Effect(effect))
-            if effect.mode == DialogueEffectMode::Blocking && effect.function == "grant_item" =>
+            if effect.mode == EffectMode::Blocking && effect.function == "grant_item" =>
         {
             effect.id.clone()
         }
@@ -231,7 +231,7 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
     );
     let ending = outputs(&app, &mut cursor);
     assert!(
-        matches!(&ending[0].value, ReciteOutputValue::Dialogue(events) if events.iter().any(|event| matches!(event, DialogueEvent::End { deferred_effects } if deferred_effects.iter().any(|effect| effect.mode == DialogueEffectMode::Deferred && effect.function == "finished_work"))))
+        matches!(&ending[0].value, ReciteOutputValue::Dialogue(events) if events.iter().any(|event| matches!(event, DialogueEvent::End { deferred_effects } if deferred_effects.iter().any(|effect| effect.mode == EffectMode::Deferred && effect.function == "finished_work"))))
     );
     Ok(())
 }

@@ -3,8 +3,8 @@ use std::borrow::Cow;
 use recite_core::{
     BlockId, SourceExtent, SourceRecoveryClass, SourceSpan, SpeakerId,
     ast::{
-        BlockReference, ChoiceEcho, DivertTarget, EffectMode, InterpolationBinding,
-        InterpolationType, SourceMetadata, SourceMetadataEntry,
+        BlockReference, ChoiceEcho, DivertTarget, InterpolationBinding, InterpolationType,
+        SourceMetadata, SourceMetadataEntry,
     },
 };
 
@@ -13,7 +13,8 @@ use crate::header::{HeaderField, HeaderKeyValue};
 use crate::source::span_for_text;
 
 use super::Lowerer;
-use super::metadata_values::{choice_echo, is_placeholder_name, metadata_entry};
+use super::metadata_values::{choice_echo, metadata_entry};
+use recite_core::lexical::is_placeholder_name;
 
 impl Lowerer<'_, '_> {
     /// An author who writes dialogue on the header line produces a run of bare words. Report the
@@ -263,14 +264,5 @@ impl Lowerer<'_, '_> {
         };
 
         Some(DivertTarget::Block(reference))
-    }
-}
-
-pub(super) fn effect_mode(value: &str) -> Option<EffectMode> {
-    match value {
-        "deferred" => Some(EffectMode::Deferred),
-        "immediate" => Some(EffectMode::Immediate),
-        "blocking" => Some(EffectMode::Blocking),
-        _ => None,
     }
 }

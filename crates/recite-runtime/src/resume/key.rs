@@ -5,10 +5,7 @@
 
 use recite_core::{
     LineId,
-    compiled::{
-        CompiledChoice, CompiledDivertTarget, CompiledEffectMode, CompiledStatementKind,
-        StatementIndex,
-    },
+    compiled::{CompiledChoice, CompiledDivertTarget, CompiledStatementKind, StatementIndex},
 };
 use serde::{Serialize, Serializer};
 
@@ -103,7 +100,7 @@ pub(crate) fn statement_key(
         CompiledStatementKind::Effect(effect) => {
             let effect = asset.effect_at(*effect)?;
             StatementKey::Signature(Signature::Effect {
-                mode: effect_mode_snapshot(effect.mode),
+                mode: effect.mode.into(),
                 function: &effect.function,
                 arguments: arguments_digest(&effect.args),
             })
@@ -233,14 +230,6 @@ impl Signature<'_> {
             }
             _ => false,
         }
-    }
-}
-
-pub(crate) fn effect_mode_snapshot(mode: CompiledEffectMode) -> DialogueEffectModeSnapshot {
-    match mode {
-        CompiledEffectMode::Deferred => DialogueEffectModeSnapshot::Deferred,
-        CompiledEffectMode::Immediate => DialogueEffectModeSnapshot::Immediate,
-        CompiledEffectMode::Blocking => DialogueEffectModeSnapshot::Blocking,
     }
 }
 

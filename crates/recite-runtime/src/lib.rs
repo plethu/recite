@@ -83,11 +83,11 @@ pub use context::{
 pub use error::DialogueError;
 pub use event::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonArg,
-    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, ChoiceAvailabilityReasonValue,
-    ChoiceEchoMode, DialogueChoice, DialogueEffectArgument, DialogueEffectMode,
-    DialogueEffectRequest, DialogueEvent, DialogueLine, DialoguePlural, DialoguePluralResolution,
-    DialoguePluralResolutionOutcome, EffectAck,
+    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, ChoiceEchoMode, DialogueArgument,
+    DialogueChoice, DialogueEffectRequest, DialogueEvent, DialogueLine, DialoguePlural,
+    DialoguePluralResolution, DialoguePluralResolutionOutcome, EffectAck,
 };
+pub use recite_core::ast::EffectMode;
 pub use session::{DialogueSession, DialogueSessionOptions, SessionTraversal};
 pub use traversal::{
     DialogueTrace, LocaleResolution, LocalizedLookupTrace, PluralLineTrace, acknowledge_effect,

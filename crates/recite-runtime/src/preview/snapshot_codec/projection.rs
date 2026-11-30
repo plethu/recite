@@ -1,3 +1,4 @@
+use recite_core::ast::EffectMode;
 use recite_core::{ChoiceId, EffectId, LineId};
 
 use super::super::model::PreviewError;
@@ -9,10 +10,7 @@ use super::wire::{
     ArgumentWire, AssetRevisionWire, ChoiceWire, DialogueEffectModeWire, EffectWire, LineWire,
     PromptWire, RequirementWire,
 };
-use crate::{
-    ChoiceEchoMode, DialogueChoice, DialogueEffectArgument, DialogueEffectMode,
-    DialogueEffectRequest,
-};
+use crate::{ChoiceEchoMode, DialogueArgument, DialogueChoice, DialogueEffectRequest};
 
 impl PromptWire {
     pub(super) fn from_prompt(prompt: &PreviewPrompt) -> Self {
@@ -137,38 +135,38 @@ impl EffectWire {
 }
 
 impl ArgumentWire {
-    fn from_argument(argument: &DialogueEffectArgument) -> Self {
+    fn from_argument(argument: &DialogueArgument) -> Self {
         match argument {
-            DialogueEffectArgument::Identifier(value) => Self::Identifier(value.clone()),
-            DialogueEffectArgument::String(value) => Self::String(value.clone()),
-            DialogueEffectArgument::Integer(value) => Self::Integer(*value),
-            DialogueEffectArgument::Float(value) => Self::Float(*value),
-            DialogueEffectArgument::Boolean(value) => Self::Boolean(*value),
+            DialogueArgument::Identifier(value) => Self::Identifier(value.clone()),
+            DialogueArgument::String(value) => Self::String(value.clone()),
+            DialogueArgument::Integer(value) => Self::Integer(*value),
+            DialogueArgument::Float(value) => Self::Float(*value),
+            DialogueArgument::Boolean(value) => Self::Boolean(*value),
         }
     }
 
-    fn into_argument(self) -> DialogueEffectArgument {
+    fn into_argument(self) -> DialogueArgument {
         match self {
-            Self::Identifier(value) => DialogueEffectArgument::Identifier(value),
-            Self::String(value) => DialogueEffectArgument::String(value),
-            Self::Integer(value) => DialogueEffectArgument::Integer(value),
-            Self::Float(value) => DialogueEffectArgument::Float(value),
-            Self::Boolean(value) => DialogueEffectArgument::Boolean(value),
+            Self::Identifier(value) => DialogueArgument::Identifier(value),
+            Self::String(value) => DialogueArgument::String(value),
+            Self::Integer(value) => DialogueArgument::Integer(value),
+            Self::Float(value) => DialogueArgument::Float(value),
+            Self::Boolean(value) => DialogueArgument::Boolean(value),
         }
     }
 }
 
-impl From<DialogueEffectMode> for DialogueEffectModeWire {
-    fn from(mode: DialogueEffectMode) -> Self {
+impl From<EffectMode> for DialogueEffectModeWire {
+    fn from(mode: EffectMode) -> Self {
         match mode {
-            DialogueEffectMode::Deferred => Self::Deferred,
-            DialogueEffectMode::Immediate => Self::Immediate,
-            DialogueEffectMode::Blocking => Self::Blocking,
+            EffectMode::Deferred => Self::Deferred,
+            EffectMode::Immediate => Self::Immediate,
+            EffectMode::Blocking => Self::Blocking,
         }
     }
 }
 
-impl From<DialogueEffectModeWire> for DialogueEffectMode {
+impl From<DialogueEffectModeWire> for EffectMode {
     fn from(mode: DialogueEffectModeWire) -> Self {
         match mode {
             DialogueEffectModeWire::Deferred => Self::Deferred,

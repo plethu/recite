@@ -7,9 +7,8 @@
 use recite_core::{
     Value,
     compiled::{
-        CompiledBlock, CompiledChoice, CompiledChoiceEcho, CompiledDivertTarget,
-        CompiledEffectMode, CompiledLine, CompiledMatchPattern, CompiledStatementKind,
-        MetadataRange, SpeakerIndex, StatementRange,
+        CompiledBlock, CompiledChoice, CompiledChoiceEcho, CompiledDivertTarget, CompiledLine,
+        CompiledMatchPattern, CompiledStatementKind, MetadataRange, SpeakerIndex, StatementRange,
     },
 };
 
@@ -151,7 +150,7 @@ impl BlockWriter<'_> {
             CompiledStatementKind::Effect(effect) => {
                 let effect = self.asset.effect_at(*effect)?;
                 self.structural_tag(b"effect");
-                self.structural_tag(effect_mode_tag(effect.mode));
+                self.structural_tag(effect.mode.as_str().as_bytes());
                 self.structural_str(&effect.function);
                 self.structural_digest(&arguments_digest(&effect.args));
             }
@@ -262,14 +261,6 @@ impl BlockWriter<'_> {
 fn statement_index(index: usize) -> recite_core::compiled::StatementIndex {
     // Ranges were validated against the table, whose length fits in u32.
     recite_core::compiled::StatementIndex::new(u32::try_from(index).unwrap_or(u32::MAX))
-}
-
-pub(crate) fn effect_mode_tag(mode: CompiledEffectMode) -> &'static [u8] {
-    match mode {
-        CompiledEffectMode::Deferred => b"deferred",
-        CompiledEffectMode::Immediate => b"immediate",
-        CompiledEffectMode::Blocking => b"blocking",
-    }
 }
 
 pub(crate) const DIGEST_ALGORITHM: &str = "blake3";

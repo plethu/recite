@@ -1,0 +1,54 @@
+id: rust-language-spellings
+language: Rust
+severity: error
+files:
+  - "crates/*/src/**/*.rs"
+  - "crates/*/benches/**/*.rs"
+  - "crates/*/examples/**/*.rs"
+  - "apps/writer/crates/*/src/**/*.rs"
+  - "editors/zed/src/**/*.rs"
+  - "tools/*/src/**/*.rs"
+ignores:
+  - "**/tests.rs"
+  - "**/tests/**"
+  - "crates/recite-core/src/ast/effect.rs"
+  - "crates/recite-core/src/schema/model/spelling.rs"
+message: Use the canonical spelling owned by recite-core instead of writing it out again.
+note: |
+  Effect modes, schema type references, condition return types and metadata
+  targets each have one source spelling: `EffectMode::as_str`,
+  `MetadataTarget::as_str`, their `Display` impls and `FromStr` for parsing.
+  `SchemaTypeRef` and `ConditionReturnType` spell themselves through
+  `Display`/`FromStr`, with `SchemaTypeRef::keyword` for the bare keyword.
+  Author-facing labels with different wording (for example "Deferred" in
+  Writer) are presentation and are not matched.
+
+utils:
+  spelled-enum-path:
+    regex: "\\b(EffectMode|MetadataTarget|SchemaTypeRef|ConditionReturnType)::"
+  canonical-spelling:
+    regex: '^(b?"(deferred|immediate|blocking|block|choice|line|project|string|symbol|int|float|bool|speaker)"|format!\(\s*"(enum|registry|array):)'
+
+rule:
+  any:
+    # Variant to spelling: `EffectMode::Deferred => "deferred"`.
+    - kind: match_arm
+      all:
+        - has:
+            field: pattern
+            matches: spelled-enum-path
+        - has:
+            field: value
+            matches: canonical-spelling
+    # Spelling to variant: `"deferred" => Some(EffectMode::Deferred)`.
+    - kind: match_arm
+      all:
+        - has:
+            field: pattern
+            regex: '^"(deferred|immediate|blocking|block|choice|line|project)"$'
+        - has:
+            field: value
+            matches: spelled-enum-path
+    # Type reference prefixes parsed or formatted by hand.
+    - kind: string_literal
+      regex: '^"(enum|registry|array):'

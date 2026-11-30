@@ -82,14 +82,3 @@ pub(super) fn choice_echo(value: &str) -> Option<ChoiceEcho> {
         }
     }
 }
-
-pub(super) fn is_placeholder_name(value: &str) -> bool {
-    let mut chars = value.chars();
-    let Some(first) = chars.next() else {
-        return false;
-    };
-    first.is_ascii_lowercase()
-        && chars.all(|character| {
-            character.is_ascii_lowercase() || character.is_ascii_digit() || character == '_'
-        })
-}

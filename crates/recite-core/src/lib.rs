@@ -73,6 +73,7 @@
 
 pub mod ast;
 pub mod compiled;
+pub mod lexical;
 pub mod markup;
 pub mod po;
 pub mod project;
