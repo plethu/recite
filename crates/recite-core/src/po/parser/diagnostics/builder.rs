@@ -89,8 +89,7 @@ fn diagnostic_for(span: SourceSpan, cause: PoDiagnostic) -> PoParseError {
 }
 
 pub(crate) fn error(name: &str, line: usize, cause: PoDiagnostic) -> PoParseError {
-    let position = SourcePosition::new(u32::try_from(line).unwrap_or(u32::MAX), 1)
-        .unwrap_or_else(|_| SourcePosition::new(1, 1).unwrap_or_else(|_| unreachable!()));
+    let position = SourcePosition::from_zero_based(line.saturating_sub(1), 0);
     diagnostic_for(SourceSpan::point(name, position), cause)
 }
 

@@ -20,7 +20,7 @@ pub(crate) enum NativeExportError {
 
 impl NativeExportError {
     pub(crate) fn diagnostic(self) -> Diagnostic {
-        let span = SourceSpan::point("<native schema>", crate::source_location::point_one());
+        let span = SourceSpan::point("<native schema>", crate::SourcePosition::START);
         match self {
             Self::Float(owner) => schema_diagnostic(
                 MALFORMED_SHAPE,

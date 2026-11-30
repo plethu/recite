@@ -59,13 +59,10 @@ impl ProjectFiles {
         scope: Scope,
     ) -> Result<Vec<Step>, FileError> {
         self.require_project_edit_ready()?;
-        if matches!(scope, Scope::Declarations) {
-            return Ok(vec![Step::Declarations { force: true }]);
-        }
         let path = match &scope {
+            Scope::Declarations => return Ok(vec![Step::Declarations { force: true }]),
             Scope::Document(path) => path.clone(),
             Scope::Current | Scope::AcceptedCurrent | Scope::All => self.current.clone(),
-            Scope::Declarations => unreachable!(),
         };
         let source = current.document().source_snapshot();
         let grouped = self.project_edit_pending(current)

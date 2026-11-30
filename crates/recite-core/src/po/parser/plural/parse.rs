@@ -1,4 +1,4 @@
-use super::ast::{Binary, Expr, Unary};
+use super::ast::{Arithmetic, Comparison, Expr, Logical, Unary};
 
 const MAX_EXPRESSION_DEPTH: usize = 128;
 const MAX_EXPRESSION_NODES: usize = 512;
@@ -44,85 +44,108 @@ impl Parser<'_> {
     }
 
     fn or(&mut self, depth: usize) -> Result<Expr, ()> {
-        self.binary(depth, Self::and, |parser| {
-            parser.consume("||").then_some(Binary::Or)
-        })
+        self.binary(
+            depth,
+            Self::and,
+            |parser| parser.consume("||").then_some(Logical::Or),
+            Expr::Logical,
+        )
     }
 
     fn and(&mut self, depth: usize) -> Result<Expr, ()> {
-        self.binary(depth, Self::equality, |parser| {
-            parser.consume("&&").then_some(Binary::And)
-        })
+        self.binary(
+            depth,
+            Self::equality,
+            |parser| parser.consume("&&").then_some(Logical::And),
+            Expr::Logical,
+        )
     }
 
     fn equality(&mut self, depth: usize) -> Result<Expr, ()> {
-        self.binary(depth, Self::relation, |parser| {
-            if parser.consume("==") {
-                Some(Binary::Eq)
-            } else if parser.consume("!=") {
-                Some(Binary::Ne)
-            } else {
-                None
-            }
-        })
+        self.binary(
+            depth,
+            Self::relation,
+            |parser| {
+                if parser.consume("==") {
+                    Some(Comparison::Eq)
+                } else if parser.consume("!=") {
+                    Some(Comparison::Ne)
+                } else {
+                    None
+                }
+            },
+            Expr::Comparison,
+        )
     }
 
     fn relation(&mut self, depth: usize) -> Result<Expr, ()> {
-        self.binary(depth, Self::addition, |parser| {
-            if parser.consume("<=") {
-                Some(Binary::Le)
-            } else if parser.consume(">=") {
-                Some(Binary::Ge)
-            } else if parser.consume("<") {
-                Some(Binary::Lt)
-            } else if parser.consume(">") {
-                Some(Binary::Gt)
-            } else {
-                None
-            }
-        })
+        self.binary(
+            depth,
+            Self::addition,
+            |parser| {
+                if parser.consume("<=") {
+                    Some(Comparison::Le)
+                } else if parser.consume(">=") {
+                    Some(Comparison::Ge)
+                } else if parser.consume("<") {
+                    Some(Comparison::Lt)
+                } else if parser.consume(">") {
+                    Some(Comparison::Gt)
+                } else {
+                    None
+                }
+            },
+            Expr::Comparison,
+        )
     }
 
     fn addition(&mut self, depth: usize) -> Result<Expr, ()> {
-        self.binary(depth, Self::multiplication, |parser| {
-            if parser.consume("+") {
-                Some(Binary::Add)
-            } else if parser.consume("-") {
-                Some(Binary::Sub)
-            } else {
-                None
-            }
-        })
+        self.binary(
+            depth,
+            Self::multiplication,
+            |parser| {
+                if parser.consume("+") {
+                    Some(Arithmetic::Add)
+                } else if parser.consume("-") {
+                    Some(Arithmetic::Sub)
+                } else {
+                    None
+                }
+            },
+            Expr::Arithmetic,
+        )
     }
 
     fn multiplication(&mut self, depth: usize) -> Result<Expr, ()> {
-        self.binary(depth, Self::unary, |parser| {
-            if parser.consume("*") {
-                Some(Binary::Mul)
-            } else if parser.consume("/") {
-                Some(Binary::Div)
-            } else if parser.consume("%") {
-                Some(Binary::Rem)
-            } else {
-                None
-            }
-        })
+        self.binary(
+            depth,
+            Self::unary,
+            |parser| {
+                if parser.consume("*") {
+                    Some(Arithmetic::Mul)
+                } else if parser.consume("/") {
+                    Some(Arithmetic::Div)
+                } else if parser.consume("%") {
+                    Some(Arithmetic::Rem)
+                } else {
+                    None
+                }
+            },
+            Expr::Arithmetic,
+        )
     }
 
-    fn binary(
+    fn binary<Operator>(
         &mut self,
         depth: usize,
         parse_operand: fn(&mut Self, usize) -> Result<Expr, ()>,
-        mut consume_operator: impl FnMut(&mut Self) -> Option<Binary>,
+        mut consume_operator: impl FnMut(&mut Self) -> Option<Operator>,
+        node: fn(Operator, Box<Expr>, Box<Expr>) -> Expr,
     ) -> Result<Expr, ()> {
         let mut expression = parse_operand(self, depth)?;
         while let Some(operator) = consume_operator(self) {
             let right = parse_operand(self, depth)?;
-            expression = self.node(Expr::Binary(
-                operator,
-                Box::new(expression),
-                Box::new(right),
-            ))?;
+            expression = self.node(node(operator, Box::new(expression), Box::new(right)))?;
         }
         Ok(expression)
     }

@@ -28,39 +28,43 @@ pub(super) fn complete_site(
     let (span, kind) = site_span_kind(&site);
     let mut candidates = Vec::new();
     let mut unavailable = Vec::new();
-    if let Site::Blocks { target, .. } = site {
-        let target = match target {
-            BlockTarget::Local => None,
-            BlockTarget::Qualified(target) => Some(target),
-            BlockTarget::InvalidQualified { .. } => return QueryResult::NoMatch,
-        };
-        dialogue::block_candidates(
-            snapshot,
-            key,
-            target.as_ref(),
-            document,
-            &span,
-            &mut candidates,
-            &mut unavailable,
-        );
-        sort_candidates(&mut candidates);
-        return result(candidates, unavailable);
-    }
-    let Some(schema) = &snapshot.schema else {
-        return QueryResult::unavailable(QueryUnavailableReason::Incomplete(QueryClass::Schema));
-    };
-    match site {
-        Site::Blocks { .. } => unreachable!("block sites return above"),
-        Site::Speakers(_) => metadata::speaker_candidates(schema, kind, &span, &mut candidates),
-        Site::MetadataKey { target, .. } => {
-            metadata::key_candidates(schema, kind, target, &span, &mut candidates)
+    match (site, &snapshot.schema) {
+        (Site::Blocks { target, .. }, _) => {
+            let target = match target {
+                BlockTarget::Local => None,
+                BlockTarget::Qualified(target) => Some(target),
+                BlockTarget::InvalidQualified { .. } => return QueryResult::NoMatch,
+            };
+            dialogue::block_candidates(
+                snapshot,
+                key,
+                target.as_ref(),
+                document,
+                &span,
+                &mut candidates,
+                &mut unavailable,
+            );
         }
-        Site::MetadataValue {
-            key: metadata_key,
-            token,
-            target,
-            ..
-        } => metadata::value_candidates(
+        (_, None) => {
+            return QueryResult::unavailable(QueryUnavailableReason::Incomplete(
+                QueryClass::Schema,
+            ));
+        }
+        (Site::Speakers(_), Some(schema)) => {
+            metadata::speaker_candidates(schema, kind, &span, &mut candidates);
+        }
+        (Site::MetadataKey { target, .. }, Some(schema)) => {
+            metadata::key_candidates(schema, kind, target, &span, &mut candidates);
+        }
+        (
+            Site::MetadataValue {
+                key: metadata_key,
+                token,
+                target,
+                ..
+            },
+            Some(schema),
+        ) => metadata::value_candidates(
             schema,
             document.source_index(),
             &metadata_key,
@@ -69,12 +73,14 @@ pub(super) fn complete_site(
             &mut unavailable,
             &mut candidates,
         ),
-        Site::Conditions { .. } => {
-            metadata::condition_candidates(schema, kind, &span, &mut candidates)
+        (Site::Conditions { .. }, Some(schema)) => {
+            metadata::condition_candidates(schema, kind, &span, &mut candidates);
         }
-        Site::Effects(_) => metadata::effect_candidates(schema, kind, &span, &mut candidates),
-        Site::AvailabilityReasons { .. } => {
-            metadata::reason_candidates(schema, kind, &span, &mut candidates)
+        (Site::Effects(_), Some(schema)) => {
+            metadata::effect_candidates(schema, kind, &span, &mut candidates);
+        }
+        (Site::AvailabilityReasons { .. }, Some(schema)) => {
+            metadata::reason_candidates(schema, kind, &span, &mut candidates);
         }
     }
     sort_candidates(&mut candidates);

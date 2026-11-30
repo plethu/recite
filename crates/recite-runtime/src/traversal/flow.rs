@@ -1,4 +1,4 @@
-use recite_core::compiled::{CompiledDivertTarget, StatementIndex, StatementRange};
+use recite_core::compiled::{BlockIndex, StatementIndex, StatementRange};
 
 use crate::event::DialogueEvent;
 use crate::session::{SessionPhase, StatementFrame};
@@ -17,21 +17,16 @@ pub(super) fn finish_scene(session: &mut DialogueSession) -> Result<DialogueEven
     session.emit(DialogueEvent::End { deferred_effects })
 }
 
-pub(super) fn apply_divert(
+pub(super) fn enter_block(
     asset: AssetView<'_>,
     session: &mut DialogueSession,
-    target: &CompiledDivertTarget,
+    block_index: BlockIndex,
 ) -> Result<(), DialogueError> {
-    match target {
-        CompiledDivertTarget::Block(block_index) => {
-            let block = asset.block_at(*block_index)?;
-            session.current_block = *block_index;
-            session.current_range = block.statements;
-            session.next_statement = block.statements.start;
-            session.continuation_stack.clear();
-        }
-        CompiledDivertTarget::End => unreachable!("end diverts are handled by caller"),
-    }
+    let block = asset.block_at(block_index)?;
+    session.current_block = block_index;
+    session.current_range = block.statements;
+    session.next_statement = block.statements.start;
+    session.continuation_stack.clear();
 
     Ok(())
 }
