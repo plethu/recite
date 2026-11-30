@@ -199,14 +199,12 @@ pub(super) fn choice_text(choice: &TuiChoiceRow, messages: &Messages) -> String 
                 [("reason", reason.to_owned())],
             )
         })
-        .unwrap_or_else(|| {
-            if choice.is_available {
-                String::new()
-            } else {
-                messages.text(MsgId::TuiChoiceUnavailable)
-            }
-        });
-    format!("{}{suffix}", choice.text)
+        .or_else(|| (!choice.is_available).then(|| messages.text(MsgId::TuiChoiceUnavailable)));
+    // Fluent trims a message's leading space, so the separator lives here.
+    match suffix {
+        Some(suffix) => format!("{} {suffix}", choice.text),
+        None => choice.text.clone(),
+    }
 }
 
 /// The words wrapped under their own column, with the ID's column kept clear on the first row;
