@@ -1,5 +1,5 @@
 use recite_core::{
-    ScalarValue,
+    LocaleId, ScalarValue,
     compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId},
 };
 use recite_runtime::{
@@ -40,7 +40,7 @@ impl LocaleProvider for PluralArmCountProvider {
         Ok(PluralResolution {
             template: Some("Many {count} things.".to_owned()),
             selected_arm: Some(1),
-            matched_locale: Some("test".to_owned()),
+            matched_locale: Some(LocaleId::new("test").expect("locale")),
             matched_context: None,
             matched_key: Some("prompt".to_owned()),
             attempts: Vec::new(),

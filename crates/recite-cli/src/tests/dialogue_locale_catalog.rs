@@ -253,7 +253,10 @@ fn assert_plural_variant(
         .expect("plural lookup");
     assert_eq!(resolution.template.as_deref(), Some(expected));
     assert_eq!(resolution.selected_arm, Some(2));
-    assert_eq!(resolution.matched_locale.as_deref(), Some("fr"));
+    assert_eq!(
+        resolution.matched_locale.as_ref().map(LocaleId::as_str),
+        Some("fr")
+    );
     let expected_context = format!("{id}&formal");
     assert_eq!(
         resolution.matched_context.as_deref(),

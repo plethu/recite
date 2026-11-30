@@ -59,7 +59,7 @@ pub(crate) enum CliError {
     },
     DialogueLocaleInvalid {
         field: &'static str,
-        locale: String,
+        source: recite_core::InvalidLocaleId,
     },
     DiagnosticCodeMalformed {
         code: String,
@@ -234,9 +234,10 @@ impl std::fmt::Display for CliError {
                 formatter,
                 "invalid dialogue catalog `{spec}`; expected LOCALE=PATH"
             ),
-            Self::DialogueLocaleInvalid { field, locale } => write!(
+            Self::DialogueLocaleInvalid { field, source } => write!(
                 formatter,
-                "invalid dialogue locale in {field}: `{locale}`; expected a BCP-47 locale such as \"en-US\""
+                "invalid dialogue locale in {field}: `{}`; expected a BCP-47 locale such as \"en-US\"",
+                source.value()
             ),
             Self::DiagnosticCodeMalformed {
                 code,

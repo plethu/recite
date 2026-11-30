@@ -12,6 +12,7 @@ license.workspace = true
 blake3.workspace = true
 compact_str.workspace = true
 hex.workspace = true
+language-tags.workspace = true
 memchr.workspace = true
 rmp-serde.workspace = true
 serde.workspace = true

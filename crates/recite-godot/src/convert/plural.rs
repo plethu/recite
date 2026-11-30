@@ -32,8 +32,8 @@ pub(super) fn plural_dictionary(plural: &DialoguePlural) -> VarDictionary {
         plural
             .resolution
             .matched_locale
-            .as_deref()
-            .map_or_else(Variant::nil, |value| value.to_variant()),
+            .as_ref()
+            .map_or_else(Variant::nil, |value| value.as_str().to_variant()),
     );
     set_variant(
         &mut resolution,

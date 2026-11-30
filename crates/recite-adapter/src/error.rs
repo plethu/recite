@@ -1,4 +1,4 @@
-use recite_core::compiled::CompiledAssetDecodeError;
+use recite_core::{InvalidLocaleId, compiled::CompiledAssetDecodeError};
 use recite_runtime::{ConditionEvaluationErrorKind, DialogueError};
 
 #[non_exhaustive]
@@ -98,6 +98,12 @@ impl AdapterError {
 }
 
 pub type AdapterResult<T> = Result<T, AdapterError>;
+
+impl From<InvalidLocaleId> for AdapterError {
+    fn from(error: InvalidLocaleId) -> Self {
+        AdapterError::with_detail(AdapterErrorKind::Localisation, error.to_string())
+    }
+}
 
 impl From<CompiledAssetDecodeError> for AdapterError {
     fn from(error: CompiledAssetDecodeError) -> Self {

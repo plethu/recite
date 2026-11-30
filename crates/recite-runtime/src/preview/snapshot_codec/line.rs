@@ -1,4 +1,4 @@
-use recite_core::{MetadataEntry, ScalarValue, SpeakerId, Value};
+use recite_core::{LocaleId, MetadataEntry, ScalarValue, SpeakerId, Value};
 
 use super::super::model::PreviewError;
 use super::span::SpanWire;
@@ -139,7 +139,7 @@ impl PluralResolutionWire {
                 .iter()
                 .map(PluralAttemptWire::from_attempt)
                 .collect(),
-            matched_locale: resolution.matched_locale.clone(),
+            matched_locale: resolution.matched_locale.as_ref().map(LocaleId::to_string),
             matched_context: resolution.matched_context.clone(),
             matched_key: resolution.matched_key.clone(),
             matched_arm: resolution.matched_arm,
@@ -160,7 +160,11 @@ impl PluralResolutionWire {
                 .into_iter()
                 .map(PluralAttemptWire::into_attempt)
                 .collect::<Result<Vec<_>, _>>()?,
-            matched_locale: self.matched_locale,
+            matched_locale: self
+                .matched_locale
+                .map(LocaleId::new)
+                .transpose()
+                .map_err(invalid)?,
             matched_context: self.matched_context,
             matched_key: self.matched_key,
             matched_arm: self.matched_arm,
@@ -179,7 +183,7 @@ impl PluralResolutionWire {
 impl PluralAttemptWire {
     fn from_attempt(attempt: &PluralResolutionAttempt) -> Self {
         Self {
-            locale: attempt.locale.clone(),
+            locale: attempt.locale.to_string(),
             context: attempt.context.clone(),
             key: attempt.key.clone(),
             selected_arm: attempt.selected_arm,
@@ -198,7 +202,7 @@ impl PluralAttemptWire {
 
     fn into_attempt(self) -> Result<PluralResolutionAttempt, PreviewError> {
         Ok(PluralResolutionAttempt {
-            locale: self.locale,
+            locale: LocaleId::new(self.locale).map_err(invalid)?,
             context: self.context,
             key: self.key,
             selected_arm: self.selected_arm,

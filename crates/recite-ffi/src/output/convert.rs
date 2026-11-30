@@ -51,7 +51,7 @@ fn ffi_plural(plural: DialoguePlural) -> FfiPlural {
                 .into_iter()
                 .map(ffi_plural_attempt)
                 .collect(),
-            matched_locale: plural.resolution.matched_locale,
+            matched_locale: plural.resolution.matched_locale.map(String::from),
             matched_context: plural.resolution.matched_context,
             matched_key: plural.resolution.matched_key,
             matched_arm: plural.resolution.matched_arm,
@@ -66,7 +66,7 @@ fn ffi_plural(plural: DialoguePlural) -> FfiPlural {
 
 fn ffi_plural_attempt(attempt: PluralResolutionAttempt) -> FfiPluralAttempt {
     FfiPluralAttempt {
-        locale: attempt.locale,
+        locale: attempt.locale.into(),
         context: attempt.context,
         key: attempt.key,
         selected_arm: attempt.selected_arm,

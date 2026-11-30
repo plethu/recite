@@ -126,7 +126,7 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
         .resource_mut::<ReciteCatalog>()
         .0
         .insert_for_domain(
-            "fr-FR",
+            &LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
             TextDomain::Line,
             "ndccqx1",
             "Intro line.",
@@ -145,7 +145,7 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
         ReciteRequest::Start {
             asset: handle.clone(),
             block_id: None,
-            locale: Some(LocaleId::new("fr-FR").expect("locale")),
+            locale: Some(LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}"))),
             variant: Some("formal".to_owned()),
         },
     );
@@ -324,7 +324,7 @@ fn active_session_borrows_replaced_catalogue_on_next_operation()
     let mut old = ReciteCatalog::default();
     old.0
         .insert_for_domain(
-            "fr-FR",
+            &LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
             TextDomain::Line,
             "ffee6p8",
             "Hello.",
@@ -334,7 +334,7 @@ fn active_session_borrows_replaced_catalogue_on_next_operation()
         .expect("old opening");
     old.0
         .insert_for_domain(
-            "fr-FR",
+            &LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
             TextDomain::Line,
             "bqyvpqq",
             "Goodbye.",
@@ -349,7 +349,7 @@ fn active_session_borrows_replaced_catalogue_on_next_operation()
         ReciteRequest::Start {
             asset: handle,
             block_id: None,
-            locale: Some(LocaleId::new("fr-FR").expect("locale")),
+            locale: Some(LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}"))),
             variant: None,
         },
     );
@@ -362,14 +362,16 @@ fn active_session_borrows_replaced_catalogue_on_next_operation()
     let mut new = ReciteCatalog::default();
     new.0
         .import_po(
-            "fr-FR",
+            &LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
             "fr-FR.po",
             "msgctxt \"bqyvpqq\"\nmsgid \"Goodbye.\"\nmsgstr \"Adieu.\"\n",
         )
         .expect("canonical PO import");
-    let malformed = new
-        .0
-        .import_po("fr-FR", "broken.po", "msgid \"Broken\"\nmsgstr \"Cassé\"\n");
+    let malformed = new.0.import_po(
+        &LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
+        "broken.po",
+        "msgid \"Broken\"\nmsgstr \"Cassé\"\n",
+    );
     assert!(malformed.is_err(), "failed PO import is transactional");
     app.insert_resource(new);
     request(

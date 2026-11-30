@@ -1,5 +1,7 @@
 use std::cell::RefCell;
 
+use recite_core::LocaleId;
+
 use crate::locale::{
     LocaleLookupAttempt, LocaleLookupOutcome, LocaleLookupProvenance, PluralResolutionAttempt,
     TextDomain,
@@ -28,7 +30,7 @@ pub struct LocalizedLookupTrace {
     pub resolved_text: Option<String>,
     pub domain: TextDomain,
     pub attempts: Vec<LocaleLookupAttempt>,
-    pub matched_locale: Option<String>,
+    pub matched_locale: Option<LocaleId>,
     pub matched_context: Option<String>,
     pub matched_key: Option<String>,
     pub outcome: LocaleLookupOutcome,
@@ -42,7 +44,7 @@ pub struct PluralLineTrace {
     pub count: i64,
     pub selected_arm: usize,
     pub attempts: Vec<PluralResolutionAttempt>,
-    pub matched_locale: Option<String>,
+    pub matched_locale: Option<LocaleId>,
     pub matched_context: Option<String>,
     pub matched_key: Option<String>,
     pub matched_arm: Option<usize>,

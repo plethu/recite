@@ -77,9 +77,12 @@ impl CliError {
                 MsgId::CliErrorDialogueCatalogSpecInvalid,
                 [("spec", spec.clone())],
             ),
-            Self::DialogueLocaleInvalid { field, locale } => messages.format(
+            Self::DialogueLocaleInvalid { field, source } => messages.format(
                 MsgId::CliErrorDialogueLocaleInvalid,
-                [("field", (*field).to_owned()), ("locale", locale.clone())],
+                [
+                    ("field", (*field).to_owned()),
+                    ("locale", source.value().to_owned()),
+                ],
             ),
             Self::Bench { message } => {
                 messages.format(MsgId::CliErrorBench, [("message", message.clone())])

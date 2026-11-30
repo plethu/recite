@@ -10,16 +10,7 @@ pub fn document_language(document: &PoDocument) -> Result<Option<LocaleId>, Stri
         .iter()
         .find(|header| header.key().eq_ignore_ascii_case("Language"))
         .map(|header| {
-            let language: language_tags::LanguageTag = header
-                .value()
-                .trim()
-                .replace('_', "-")
-                .parse()
-                .map_err(|_| wording(MsgId::WriterInvalidLanguage))?;
-            language
-                .validate()
-                .map_err(|_| wording(MsgId::WriterInvalidLanguage))?;
-            LocaleId::new(language.to_string()).map_err(|error| error.to_string())
+            LocaleId::new(header.value()).map_err(|_| wording(MsgId::WriterInvalidLanguage))
         })
         .transpose()
 }

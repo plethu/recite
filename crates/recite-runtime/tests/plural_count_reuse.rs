@@ -117,7 +117,9 @@ impl LocaleProvider for TranslatedPluralProvider {
         Ok(PluralResolution {
             template: Some("Vous avez {count} lettres.".to_owned()),
             selected_arm: Some(1),
-            matched_locale: Some("fr-FR".to_owned()),
+            matched_locale: Some(
+                LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
+            ),
             matched_context: Some(PLURAL_ID.to_owned()),
             matched_key: Some(PLURAL_ID.to_owned()),
             attempts: Vec::new(),

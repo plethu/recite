@@ -45,13 +45,16 @@ fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
     app.world_mut()
         .resource_mut::<ReciteCatalog>()
         .0
-        .set_plural_forms("fr-FR", "nplurals=2; plural=(n != 1);")
+        .set_plural_forms(
+            &LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
+            "nplurals=2; plural=(n != 1);",
+        )
         .expect("plural rule");
     app.world_mut()
         .resource_mut::<ReciteCatalog>()
         .0
         .insert_plural(
-            "fr-FR",
+            &LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
             "plural_line",
             "You have one letter.",
             "You have {count} letters.",
@@ -72,7 +75,7 @@ fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
         .write(ReciteRequest::Start {
             asset: handle,
             block_id: None,
-            locale: Some(LocaleId::new("fr-FR").expect("locale")),
+            locale: Some(LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}"))),
             variant: None,
         });
     app.update();
@@ -99,7 +102,11 @@ fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
         expected["selected_arm"].as_u64().expect("arm") as usize
     );
     assert_eq!(
-        plural.resolution.matched_locale.as_deref(),
+        plural
+            .resolution
+            .matched_locale
+            .as_ref()
+            .map(LocaleId::as_str),
         expected["resolution"]["matched_locale"].as_str()
     );
     assert_eq!(
@@ -132,7 +139,7 @@ fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
             .as_array()
             .expect("attempts"),
     ) {
-        assert_eq!(actual.locale, expected["locale"]);
+        assert_eq!(actual.locale.as_str(), expected["locale"]);
         assert_eq!(actual.context, expected["context"]);
         assert_eq!(actual.key, expected["key"]);
         assert_eq!(
@@ -168,7 +175,10 @@ fn localisation_error_adapter_runner_required() -> TestResult<()> {
         .world_mut()
         .resource_mut::<ReciteCatalog>()
         .0
-        .set_plural_forms("fr-FR", "nplurals=2; plural=(n == 42 ? 2 : 0);")
+        .set_plural_forms(
+            &LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
+            "nplurals=2; plural=(n == 42 ? 2 : 0);",
+        )
         .expect_err("malformed catalog must fail at import");
     assert_eq!(error.kind(), AdapterErrorKind::Localisation);
     assert_eq!(error.code(), case["steps"][1]["expect"]["error_category"]);

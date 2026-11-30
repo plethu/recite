@@ -55,7 +55,7 @@ pub enum LocaleLookupOutcome {
 #[non_exhaustive]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LocaleLookupAttempt {
-    pub locale: String,
+    pub locale: LocaleId,
     pub context: String,
     pub key: String,
     pub outcome: LocaleLookupOutcome,
@@ -64,13 +64,13 @@ pub struct LocaleLookupAttempt {
 impl LocaleLookupAttempt {
     #[must_use]
     pub fn new(
-        locale: impl Into<String>,
+        locale: LocaleId,
         context: impl Into<String>,
         key: impl Into<String>,
         outcome: LocaleLookupOutcome,
     ) -> Self {
         Self {
-            locale: locale.into(),
+            locale,
             context: context.into(),
             key: key.into(),
             outcome,
@@ -85,7 +85,7 @@ impl LocaleLookupAttempt {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LocaleLookupProvenance {
     pub template: Option<String>,
-    pub matched_locale: Option<String>,
+    pub matched_locale: Option<LocaleId>,
     pub matched_context: Option<String>,
     pub matched_key: Option<String>,
     pub attempts: Vec<LocaleLookupAttempt>,
@@ -106,11 +106,11 @@ impl LocaleLookupProvenance {
     #[must_use]
     pub fn with_match(
         mut self,
-        locale: impl Into<String>,
+        locale: LocaleId,
         context: impl Into<String>,
         key: impl Into<String>,
     ) -> Self {
-        self.matched_locale = Some(locale.into());
+        self.matched_locale = Some(locale);
         self.matched_context = Some(context.into());
         self.matched_key = Some(key.into());
         self
@@ -126,7 +126,7 @@ impl LocaleLookupProvenance {
 /// One deterministic candidate considered while resolving a plural entry.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PluralResolutionAttempt {
-    pub locale: String,
+    pub locale: LocaleId,
     pub context: String,
     /// Stable source ID for the attempted entry. The context identifies the
     /// variant/base lookup form while this key remains independently usable by
@@ -145,7 +145,7 @@ pub struct PluralResolutionAttempt {
 pub struct PluralResolution {
     pub template: Option<String>,
     pub selected_arm: Option<usize>,
-    pub matched_locale: Option<String>,
+    pub matched_locale: Option<LocaleId>,
     pub matched_context: Option<String>,
     pub matched_key: Option<String>,
     pub attempts: Vec<PluralResolutionAttempt>,

@@ -1,6 +1,6 @@
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::{
-    ScalarValue,
+    LocaleId, ScalarValue,
     compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId},
 };
 use recite_runtime::{
@@ -116,7 +116,9 @@ impl LocaleProvider for TranslatedPluralProvider {
                 "Vous avez {count} lettres.".to_owned()
             }),
             selected_arm: Some(usize::from(count != 1)),
-            matched_locale: Some("fr".to_owned()),
+            matched_locale: Some(
+                LocaleId::new("fr").unwrap_or_else(|error| panic!("locale: {error}")),
+            ),
             matched_context: Some("ycxgk0k".to_owned()),
             matched_key: Some("ycxgk0k".to_owned()),
             attempts: Vec::new(),

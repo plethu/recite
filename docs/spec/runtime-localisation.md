@@ -235,6 +235,11 @@ The chain is the responsibility of the locale provider implementation. The spec 
 - Fallback resolution must be deterministic for a given `(id, source, locale, variant, count)`
   tuple.
 
+[`LocaleId`](../../crates/recite-core/src/locale_id.rs) owns both rules. Constructing one
+canonicalises a well-formed BCP-47 tag (`fr_ca` becomes `fr-CA`) and rejects anything else, and
+`LocaleId::fallback_chain` yields the truncation order. Runtime, adapter and provider types hold a
+`LocaleId`; only wire and C ABI encodings carry the locale as a string, and they parse it on entry.
+
 The runtime never invents broader locales beyond BCP-47 truncation. Cross-locale fallback (e.g.,
 `nb` → `nn`) is the caller's job, configured outside the provider.
 

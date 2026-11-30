@@ -1,6 +1,6 @@
 use recite_core::{
-    AvailabilityReasonId, ChoiceId, EffectId, LineId, MetadataEntry, ScalarValue, SourcePosition,
-    SourceSpan, Value, compiled::CompiledAssetId,
+    AvailabilityReasonId, ChoiceId, EffectId, LineId, LocaleId, MetadataEntry, ScalarValue,
+    SourcePosition, SourceSpan, Value, compiled::CompiledAssetId,
 };
 use recite_runtime::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonOrigin,
@@ -79,7 +79,7 @@ fn plural_provenance_is_part_of_line_evidence() {
             selected_arm: 1,
             resolution: DialoguePluralResolution {
                 attempts: Vec::new(),
-                matched_locale: Some("en".to_owned()),
+                matched_locale: Some(LocaleId::new("en").expect("locale")),
                 matched_context: Some("dialogue".to_owned()),
                 matched_key: Some("line".to_owned()),
                 matched_arm: Some(1),

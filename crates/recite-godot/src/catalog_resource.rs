@@ -2,6 +2,8 @@ use godot::builtin::{GString, PackedByteArray, VarArray, VarDictionary};
 use godot::classes::{FileAccess, IResource, Resource};
 use godot::prelude::*;
 
+use recite_core::LocaleId;
+
 use crate::adapter::{AdapterError, AdapterErrorKind};
 use crate::binding_types::ReciteOperationResult;
 use crate::catalog::ReciteDialogueCatalog;
@@ -67,14 +69,16 @@ impl ReciteDialogueCatalogResource {
         if let Err(error) = self.refresh_catalog() {
             return crate::bindings::catalog_result(Err(error));
         }
-        let result = self.catalog.insert_for_domain(
-            &locale.to_string(),
-            recite_runtime::localisation::TextDomain::Line,
-            &id.to_string(),
-            &source_text.to_string(),
-            translation.to_string(),
-            crate::bindings::optional_string(variant.clone()).as_deref(),
-        );
+        let result = catalog_locale(&locale).and_then(|locale_id| {
+            self.catalog.insert_for_domain(
+                &locale_id,
+                recite_runtime::localisation::TextDomain::Line,
+                &id.to_string(),
+                &source_text.to_string(),
+                translation.to_string(),
+                crate::bindings::optional_string(variant.clone()).as_deref(),
+            )
+        });
         if result.is_ok() {
             crate::catalog_persistence::remember_singular(
                 self,
@@ -101,14 +105,16 @@ impl ReciteDialogueCatalogResource {
         if let Err(error) = self.refresh_catalog() {
             return crate::bindings::catalog_result(Err(error));
         }
-        let result = self.catalog.insert_for_domain(
-            &locale.to_string(),
-            recite_runtime::localisation::TextDomain::Choice,
-            &id.to_string(),
-            &source_text.to_string(),
-            translation.to_string(),
-            crate::bindings::optional_string(variant.clone()).as_deref(),
-        );
+        let result = catalog_locale(&locale).and_then(|locale_id| {
+            self.catalog.insert_for_domain(
+                &locale_id,
+                recite_runtime::localisation::TextDomain::Choice,
+                &id.to_string(),
+                &source_text.to_string(),
+                translation.to_string(),
+                crate::bindings::optional_string(variant.clone()).as_deref(),
+            )
+        });
         if result.is_ok() {
             crate::catalog_persistence::remember_singular(
                 self,
@@ -135,14 +141,16 @@ impl ReciteDialogueCatalogResource {
         if let Err(error) = self.refresh_catalog() {
             return crate::bindings::catalog_result(Err(error));
         }
-        let result = self.catalog.insert_for_domain(
-            &locale.to_string(),
-            recite_runtime::localisation::TextDomain::AvailabilityReason,
-            &id.to_string(),
-            &source_text.to_string(),
-            translation.to_string(),
-            crate::bindings::optional_string(variant.clone()).as_deref(),
-        );
+        let result = catalog_locale(&locale).and_then(|locale_id| {
+            self.catalog.insert_for_domain(
+                &locale_id,
+                recite_runtime::localisation::TextDomain::AvailabilityReason,
+                &id.to_string(),
+                &source_text.to_string(),
+                translation.to_string(),
+                crate::bindings::optional_string(variant.clone()).as_deref(),
+            )
+        });
         if result.is_ok() {
             crate::catalog_persistence::remember_singular(
                 self,
@@ -169,14 +177,16 @@ impl ReciteDialogueCatalogResource {
         if let Err(error) = self.refresh_catalog() {
             return crate::bindings::catalog_result(Err(error));
         }
-        let result = self.catalog.insert_for_domain(
-            &locale.to_string(),
-            recite_runtime::localisation::TextDomain::PresentationLabel,
-            &id.to_string(),
-            &source_text.to_string(),
-            translation.to_string(),
-            crate::bindings::optional_string(variant.clone()).as_deref(),
-        );
+        let result = catalog_locale(&locale).and_then(|locale_id| {
+            self.catalog.insert_for_domain(
+                &locale_id,
+                recite_runtime::localisation::TextDomain::PresentationLabel,
+                &id.to_string(),
+                &source_text.to_string(),
+                translation.to_string(),
+                crate::bindings::optional_string(variant.clone()).as_deref(),
+            )
+        });
         if result.is_ok() {
             crate::catalog_persistence::remember_singular(
                 self,
@@ -214,14 +224,16 @@ impl ReciteDialogueCatalogResource {
             };
             arms.push(value.to_string());
         }
-        let result = self.catalog.insert_plural(
-            &locale.to_string(),
-            &id.to_string(),
-            &source_singular.to_string(),
-            &source_plural.to_string(),
-            arms,
-            crate::bindings::optional_string(variant.clone()).as_deref(),
-        );
+        let result = catalog_locale(&locale).and_then(|locale_id| {
+            self.catalog.insert_plural(
+                &locale_id,
+                &id.to_string(),
+                &source_singular.to_string(),
+                &source_plural.to_string(),
+                arms,
+                crate::bindings::optional_string(variant.clone()).as_deref(),
+            )
+        });
         if result.is_ok() {
             let mut record = VarDictionary::new();
             record.set("kind", "plural");
@@ -241,9 +253,10 @@ impl ReciteDialogueCatalogResource {
         if let Err(error) = self.refresh_catalog() {
             return crate::bindings::catalog_result(Err(error));
         }
-        let result = self
-            .catalog
-            .set_plural_forms(&locale.to_string(), header.to_string());
+        let result = catalog_locale(&locale).and_then(|locale_id| {
+            self.catalog
+                .set_plural_forms(&locale_id, header.to_string())
+        });
         if result.is_ok() {
             self.serialized_plural_forms
                 .set(locale.to_string(), header.to_string());
@@ -259,4 +272,8 @@ impl ReciteDialogueCatalogResource {
         self.catalog = crate::catalog_persistence::decode_catalog(self)?;
         Ok(())
     }
+}
+
+fn catalog_locale(locale: &GString) -> Result<LocaleId, AdapterError> {
+    Ok(LocaleId::new(locale.to_string())?)
 }

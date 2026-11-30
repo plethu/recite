@@ -2,7 +2,8 @@ use std::collections::BTreeMap;
 use std::ffi::{CStr, c_char};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use recite_adapter::ReciteDialogueCatalog;
+use recite_adapter::{AdapterError, ReciteDialogueCatalog};
+use recite_core::LocaleId;
 
 use crate::asset::alloc_handle;
 use crate::buffer::checked_bytes;
@@ -97,7 +98,10 @@ pub unsafe extern "C" fn recite_catalog_add_po(
         set_last_error("unknown catalogue handle");
         return ReciteStatus::InvalidHandle;
     };
-    match Arc::make_mut(current).import_po(locale, "<ffi catalog>", source) {
+    let imported = LocaleId::new(locale)
+        .map_err(AdapterError::from)
+        .and_then(|locale| Arc::make_mut(current).import_po(&locale, "<ffi catalog>", source));
+    match imported {
         Ok(()) => ReciteStatus::Ok,
         Err(error) => {
             set_last_error(&error.to_string());

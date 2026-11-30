@@ -1,4 +1,5 @@
 use super::Field;
+use recite_core::LocaleId;
 use recite_runtime::{
     LocalizedLookupTrace, PluralLineTrace,
     localisation::{LocaleLookupOutcome, PluralResolutionOutcome, TextDomain},
@@ -18,7 +19,10 @@ pub(super) fn singular(lookup: &LocalizedLookupTrace, index: usize) -> Option<Fi
                 TextDomain::AvailabilityReason => "Availability reason",
             },
         ),
-        4 => Field::optional("Matched language", lookup.matched_locale.as_deref()),
+        4 => Field::optional(
+            "Matched language",
+            lookup.matched_locale.as_ref().map(LocaleId::as_str),
+        ),
         5 => Field::optional("Matched context", lookup.matched_context.as_deref()),
         6 => Field::optional("Matched key", lookup.matched_key.as_deref()),
         7 => Field::text("Outcome", outcome(&lookup.outcome)),
@@ -64,7 +68,10 @@ pub(super) fn plural<'a>(
         2 => Field::text("Plural source text", lookup.plural_source_text.as_str()),
         3 => Field::display("Count", lookup.count),
         4 => Field::display("Selected plural form", lookup.selected_arm + 1),
-        5 => Field::optional("Matched language", lookup.matched_locale.as_deref()),
+        5 => Field::optional(
+            "Matched language",
+            lookup.matched_locale.as_ref().map(LocaleId::as_str),
+        ),
         6 => Field::optional("Matched context", lookup.matched_context.as_deref()),
         7 => Field::optional("Matched key", lookup.matched_key.as_deref()),
         8 => Field::text(

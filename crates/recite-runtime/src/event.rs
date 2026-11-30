@@ -1,5 +1,6 @@
 use recite_core::{
-    AvailabilityReasonId, ChoiceId, EffectId, LineId, MetadataEntry, SourceSpan, SpeakerId,
+    AvailabilityReasonId, ChoiceId, EffectId, LineId, LocaleId, MetadataEntry, SourceSpan,
+    SpeakerId,
 };
 
 use crate::locale::PluralResolutionAttempt;
@@ -44,7 +45,7 @@ pub struct DialoguePlural {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DialoguePluralResolution {
     pub attempts: Vec<PluralResolutionAttempt>,
-    pub matched_locale: Option<String>,
+    pub matched_locale: Option<LocaleId>,
     pub matched_context: Option<String>,
     pub matched_key: Option<String>,
     pub matched_arm: Option<usize>,

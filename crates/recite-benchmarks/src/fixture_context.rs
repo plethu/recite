@@ -22,7 +22,8 @@ pub struct RuntimeFixture {
 impl RuntimeFixture {
     pub fn load(source: &str) -> BenchmarkResult<Self> {
         let raw = toml::from_str::<RawRuntimeFixture>(source)?;
-        let locale = LocaleId::new(raw.dialogue.locale)?;
+        let locale =
+            LocaleId::new(raw.dialogue.locale).map_err(recite_core::CoreValueError::from)?;
         let mut conditions = BTreeMap::new();
         for (key, value) in raw.conditions {
             conditions.insert(key, value.into_condition_value());

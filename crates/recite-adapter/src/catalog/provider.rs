@@ -4,7 +4,7 @@ use recite_runtime::localisation::{
     PluralResolution, PluralResolutionAttempt, PluralResolutionOutcome, TextDomain,
 };
 
-use super::{CatalogKey, ReciteDialogueCatalog, contexts, gettext_context, valid_locale};
+use super::{CatalogKey, ReciteDialogueCatalog, contexts, gettext_context};
 
 impl LocaleProvider for ReciteDialogueCatalog {
     fn lookup(
@@ -28,7 +28,7 @@ impl LocaleProvider for ReciteDialogueCatalog {
         variant: Option<&str>,
     ) -> Result<LocaleLookupProvenance, LocaleError> {
         let context = gettext_context(id, domain);
-        let fallbacks = locale_fallbacks(locale)?;
+        let fallbacks = locale.fallback_chain();
         let mut attempts = Vec::new();
         for candidate_context in contexts(&context, variant) {
             for candidate_locale in &fallbacks {
@@ -36,17 +36,17 @@ impl LocaleProvider for ReciteDialogueCatalog {
                     self.lookup_context_for(candidate_locale, &candidate_context, source_text)
                 {
                     attempts.push(LocaleLookupAttempt::new(
-                        candidate_locale,
+                        candidate_locale.clone(),
                         &candidate_context,
                         id,
                         LocaleLookupOutcome::Matched,
                     ));
                     return Ok(LocaleLookupProvenance::new(Some(text))
-                        .with_match(candidate_locale, candidate_context, id)
+                        .with_match(candidate_locale.clone(), candidate_context, id)
                         .with_attempts(attempts));
                 }
                 attempts.push(LocaleLookupAttempt::new(
-                    candidate_locale,
+                    candidate_locale.clone(),
                     &candidate_context,
                     id,
                     LocaleLookupOutcome::MissingEntry,
@@ -67,7 +67,7 @@ impl LocaleProvider for ReciteDialogueCatalog {
         variant: Option<&str>,
     ) -> Result<PluralResolution, LocaleError> {
         let context = gettext_context(id, domain);
-        let fallbacks = locale_fallbacks(locale)?;
+        let fallbacks = locale.fallback_chain();
         let mut attempts = Vec::new();
         for candidate_context in contexts(&context, variant) {
             for candidate_locale in &fallbacks {
@@ -139,7 +139,7 @@ impl LocaleProvider for ReciteDialogueCatalog {
         &self,
         resolution: &PluralResolution,
     ) -> Result<Option<usize>, LocaleError> {
-        let Some(locale) = resolution.matched_locale.as_deref() else {
+        let Some(locale) = resolution.matched_locale.as_ref() else {
             return Ok(None);
         };
         self.plural_forms
@@ -154,10 +154,15 @@ impl LocaleProvider for ReciteDialogueCatalog {
 }
 
 impl ReciteDialogueCatalog {
-    fn lookup_context_for(&self, locale: &str, context: &str, source_text: &str) -> Option<String> {
+    fn lookup_context_for(
+        &self,
+        locale: &LocaleId,
+        context: &str,
+        source_text: &str,
+    ) -> Option<String> {
         self.translations
             .get(&CatalogKey {
-                locale: locale.to_owned(),
+                locale: locale.clone(),
                 context: context.to_owned(),
                 source_text: source_text.to_owned(),
                 plural_source_text: None,
@@ -168,31 +173,15 @@ impl ReciteDialogueCatalog {
     }
 }
 
-fn locale_fallbacks(locale: &LocaleId) -> Result<Vec<String>, LocaleError> {
-    let canonical =
-        valid_locale(locale.as_str()).map_err(|error| LocaleError::new(error.to_string()))?;
-    let mut fallbacks = vec![canonical.as_str().to_owned()];
-    let mut current = canonical.as_str();
-    while let Some((parent, _)) = current.rsplit_once('-') {
-        if let Ok(parent) = valid_locale(parent)
-            && !fallbacks.iter().any(|fallback| fallback == parent.as_str())
-        {
-            fallbacks.push(parent.as_str().to_owned());
-        }
-        current = parent;
-    }
-    Ok(fallbacks)
-}
-
 fn attempt(
-    locale: &str,
+    locale: &LocaleId,
     context: &str,
     key: &str,
     selected_arm: Option<usize>,
     outcome: PluralResolutionOutcome,
 ) -> PluralResolutionAttempt {
     PluralResolutionAttempt {
-        locale: locale.to_owned(),
+        locale: locale.clone(),
         context: context.to_owned(),
         key: key.to_owned(),
         selected_arm,

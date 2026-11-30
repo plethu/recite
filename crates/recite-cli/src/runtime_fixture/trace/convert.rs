@@ -1,4 +1,4 @@
-use recite_core::{MetadataEntry, ScalarValue, SourceSpan, Value};
+use recite_core::{LocaleId, MetadataEntry, ScalarValue, SourceSpan, Value};
 use recite_runtime::{
     DialogueChoice, DialogueEffectArgument, DialogueEffectRequest, DialogueLine,
     preview::PreviewTrace,
@@ -45,7 +45,7 @@ fn trace_plural(trace: recite_runtime::PluralLineTrace) -> TracePlural {
             .attempts
             .into_iter()
             .map(|attempt| TracePluralAttempt {
-                locale: attempt.locale,
+                locale: attempt.locale.into(),
                 context: attempt.context,
                 key: attempt.key,
                 selected_arm: attempt.selected_arm,
@@ -63,7 +63,7 @@ fn trace_plural(trace: recite_runtime::PluralLineTrace) -> TracePlural {
                 },
             })
             .collect(),
-        matched_locale: trace.matched_locale,
+        matched_locale: trace.matched_locale.map(String::from),
         matched_context: trace.matched_context,
         matched_key: trace.matched_key,
         matched_arm: trace.matched_arm,
@@ -162,7 +162,7 @@ pub(super) fn trace_localisation(
 ) -> Option<Box<TraceLocalisation>> {
     let lookup = trace.latest_localized_lookup(id, domain)?;
     Some(Box::new(TraceLocalisation {
-        matched_locale: lookup.matched_locale.clone(),
+        matched_locale: lookup.matched_locale.as_ref().map(LocaleId::to_string),
         matched_context: lookup.matched_context.clone(),
         matched_key: lookup.matched_key.clone(),
         outcome: lookup_outcome(&lookup.outcome),
@@ -170,7 +170,7 @@ pub(super) fn trace_localisation(
             .attempts
             .iter()
             .map(|attempt| TraceLocalisationAttempt {
-                locale: attempt.locale.clone(),
+                locale: attempt.locale.to_string(),
                 context: attempt.context.clone(),
                 key: attempt.key.clone(),
                 outcome: lookup_outcome(&attempt.outcome),

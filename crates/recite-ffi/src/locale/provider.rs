@@ -155,7 +155,9 @@ impl LocaleProvider for FfiLocaleProvider {
         Ok(PluralResolution {
             template,
             selected_arm,
-            matched_locale: optional_utf8(result.matched_locale, "matched locale")?,
+            matched_locale: optional_utf8(result.matched_locale, "matched locale")?
+                .map(|locale| host_locale(&locale, "matched locale"))
+                .transpose()?,
             matched_context: optional_utf8(result.matched_context, "matched context")?,
             matched_key: optional_utf8(result.matched_key, "matched key")?,
             attempts,
@@ -245,7 +247,10 @@ fn attempts(
         .iter()
         .map(|attempt| {
             Ok(PluralResolutionAttempt {
-                locale: required_utf8(attempt.locale, "locale plural attempt locale")?,
+                locale: host_locale(
+                    &required_utf8(attempt.locale, "locale plural attempt locale")?,
+                    "locale plural attempt locale",
+                )?,
                 context: required_utf8(attempt.context, "locale plural attempt context")?,
                 key: required_utf8(attempt.key, "locale plural attempt key")?,
                 selected_arm: selected_arm(attempt.selected_arm)?,
@@ -257,6 +262,10 @@ fn attempts(
             })
         })
         .collect()
+}
+
+fn host_locale(value: &str, label: &str) -> Result<LocaleId, LocaleError> {
+    LocaleId::new(value).map_err(|error| LocaleError::new(format!("{label}: {error}")))
 }
 
 fn required_utf8(pointer: *const c_char, label: &str) -> Result<String, LocaleError> {

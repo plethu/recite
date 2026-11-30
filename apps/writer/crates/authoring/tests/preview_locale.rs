@@ -30,7 +30,10 @@ fn trial_uses_fixed_plural_values_and_records_variant_locale_fallback()
         .trace()
         .plural_line("w3xnt5r")
         .ok_or("plural trace")?;
-    assert_eq!(trace.matched_locale.as_deref(), Some("fr"));
+    assert_eq!(
+        trace.matched_locale.as_ref().map(LocaleId::as_str),
+        Some("fr")
+    );
     assert_eq!(trace.matched_context.as_deref(), Some("w3xnt5r"));
     assert_eq!(trace.matched_arm, Some(1));
     assert_eq!(trace.attempts.len(), 4);

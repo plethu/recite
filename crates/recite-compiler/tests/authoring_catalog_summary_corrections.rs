@@ -111,9 +111,14 @@ fn locale_identity_is_canonical_and_po_language_must_match() {
         mislabeled,
         Err(recite_compiler::authoring::CatalogSummaryError::CatalogLocaleMismatch { .. })
     ));
+    let malformed_language = build(
+        &expected(),
+        [input("de", "de", &translated_po("not a locale"))],
+        recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("de"))),
+    );
     assert!(matches!(
-        CatalogIdentity::new("invalid", locale("not a locale")),
-        Err(recite_compiler::authoring::CatalogSummaryError::InvalidLocale { .. })
+        malformed_language,
+        Err(recite_compiler::authoring::CatalogSummaryError::InvalidLocale(_))
     ));
 }
 

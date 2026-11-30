@@ -13,4 +13,6 @@ pub enum CoreValueError {
     EmptyId { kind: &'static str },
     #[error("invalid {kind} `{value}`")]
     InvalidValue { kind: &'static str, value: String },
+    #[error(transparent)]
+    InvalidLocale(#[from] crate::InvalidLocaleId),
 }

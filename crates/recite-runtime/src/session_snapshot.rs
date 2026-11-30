@@ -62,6 +62,8 @@ pub struct DialogueSessionSnapshot {
     pub previous_prompt_choices: Vec<String>,
     pub selected_choice_history: Vec<String>,
     pub deferred_effects: Vec<DialogueEffectRequestSnapshot>,
+    /// Wire form of the session locale; restoring parses it into a
+    /// [`recite_core::LocaleId`].
     pub locale: Option<String>,
     pub trace_counter: u64,
     pub ended: bool,

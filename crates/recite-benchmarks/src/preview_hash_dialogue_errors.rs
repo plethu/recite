@@ -198,6 +198,10 @@ fn hash_snapshot_conversion_error(
                     hash_text(hasher, kind);
                     hash_text(hasher, value);
                 }
+                recite_core::CoreValueError::InvalidLocale(error) => {
+                    tag(hasher, 6);
+                    hash_text(hasher, error.value());
+                }
             }
         }
         recite_runtime::snapshot::DialogueSessionSnapshotConversionError::InvalidEffectRequest {

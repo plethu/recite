@@ -51,7 +51,9 @@ impl LocaleProvider for FrenchProvider {
         Ok(PluralResolution {
             template: Some("Vous avez {count} lettres.".to_owned()),
             selected_arm: Some(1),
-            matched_locale: Some("fr-FR".to_owned()),
+            matched_locale: Some(
+                LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
+            ),
             matched_context: Some("rbgkhpf".to_owned()),
             matched_key: Some("rbgkhpf".to_owned()),
             attempts: Vec::new(),
@@ -83,9 +85,9 @@ impl LocaleProvider for FrenchProvider {
             } else {
                 "Bonjour, {name}.".to_owned()
             }))
-            .with_match(locale.as_str(), variant.unwrap_or(""), id)
+            .with_match(locale.clone(), variant.unwrap_or(""), id)
             .with_attempts(vec![LocaleLookupAttempt::new(
-                locale.as_str(),
+                locale.clone(),
                 variant.unwrap_or(""),
                 id,
                 LocaleLookupOutcome::Matched,
@@ -105,7 +107,7 @@ fn explicit_locale_keeps_source_interpolation_and_plural_provenance() {
         "  | You have {count} letters.\n",
         "-> END\n",
     ));
-    let locale = LocaleId::new("fr-FR").expect("locale");
+    let locale = LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}"));
     let provider = FrenchProvider {
         calls: Cell::new(0),
         fail_lookup: false,
@@ -143,7 +145,14 @@ fn explicit_locale_keeps_source_interpolation_and_plural_provenance() {
     assert_eq!(plural.singular_source_text, "You have one letter.");
     assert_eq!(plural.plural_source_text, "You have {count} letters.");
     assert_eq!(plural.count, 2);
-    assert_eq!(plural.resolution.matched_locale.as_deref(), Some("fr-FR"));
+    assert_eq!(
+        plural
+            .resolution
+            .matched_locale
+            .as_ref()
+            .map(LocaleId::as_str),
+        Some("fr-FR")
+    );
     assert_eq!(plural.resolution.matched_arm, Some(1));
     assert_eq!(
         preview.trace().locale().map(LocaleId::as_str),
@@ -153,7 +162,10 @@ fn explicit_locale_keeps_source_interpolation_and_plural_provenance() {
     assert_eq!(provider.calls.get(), 2);
     let lookups: Vec<_> = preview.trace().localized_lookups().collect();
     assert_eq!(lookups.len(), 1);
-    assert_eq!(lookups[0].matched_locale.as_deref(), Some("fr-FR"));
+    assert_eq!(
+        lookups[0].matched_locale.as_ref().map(LocaleId::as_str),
+        Some("fr-FR")
+    );
     assert_eq!(lookups[0].matched_context.as_deref(), Some("formal"));
     assert_eq!(
         lookups[0].resolved_text.as_deref(),
@@ -167,7 +179,7 @@ fn locale_provider_failure_leaves_session_unchanged() {
     let asset = asset(
         ":: start default\n> bind=(name:string=$display) @w3xnt5r\n  Hello, {name}.\n-> END\n",
     );
-    let locale = LocaleId::new("fr-FR").expect("locale");
+    let locale = LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}"));
     let provider = FrenchProvider {
         calls: Cell::new(0),
         fail_lookup: true,
@@ -242,7 +254,8 @@ fn repeated_localized_occurrences_preserve_order_after_restart() {
     let mut preview = PreviewSession::new(
         &asset,
         None,
-        PreviewOptions::new().with_locale(LocaleId::new("fr-FR").expect("locale")),
+        PreviewOptions::new()
+            .with_locale(LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}"))),
     )
     .expect("start");
     let mut values = InterpolationValues::new();

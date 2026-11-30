@@ -2,7 +2,7 @@ use std::cell::Cell;
 
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::{
-    ScalarValue,
+    LocaleId, ScalarValue,
     compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId},
 };
 use recite_runtime::{
@@ -120,7 +120,9 @@ impl LocaleProvider for PluralProvider {
                 "Vous avez plusieurs lettres.".to_owned()
             }),
             selected_arm: Some(usize::from(count != 1)),
-            matched_locale: Some("fr-FR".to_owned()),
+            matched_locale: Some(
+                LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
+            ),
             matched_context: Some("ycxgk0k".to_owned()),
             matched_key: Some("ycxgk0k".to_owned()),
             attempts: Vec::new(),
@@ -187,7 +189,7 @@ impl LocaleProvider for LocaleRuleWithoutTranslation {
             matched_locale: None,
             matched_context: None,
             attempts: vec![PluralResolutionAttempt {
-                locale: "fr".to_owned(),
+                locale: LocaleId::new("fr").unwrap_or_else(|error| panic!("locale: {error}")),
                 context: "ycxgk0k".to_owned(),
                 key: "ycxgk0k".to_owned(),
                 selected_arm: Some(0),
@@ -255,7 +257,9 @@ impl LocaleProvider for CountingPluralProvider {
         Ok(PluralResolution {
             template: Some("Vous avez une lettre.".to_owned()),
             selected_arm: Some(0),
-            matched_locale: Some("fr".to_owned()),
+            matched_locale: Some(
+                LocaleId::new("fr").unwrap_or_else(|error| panic!("locale: {error}")),
+            ),
             matched_context: Some("ycxgk0k".to_owned()),
             matched_key: Some("ycxgk0k".to_owned()),
             attempts: Vec::new(),

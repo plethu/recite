@@ -44,7 +44,7 @@ fn toml_schema(input: schema::Input) -> (schema::Input, SchemaSourceLoadReport) 
 fn catalog_import(mut input: catalog::Import) -> catalog::Import {
     input
         .catalog
-        .import_po("fr", "incoming.po", &input.po)
+        .import_po(&input.locale, "incoming.po", &input.po)
         .unwrap_or_else(|error| panic!("valid import: {error}"));
     black_box(input)
 }
