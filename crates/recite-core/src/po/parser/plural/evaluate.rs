@@ -1,5 +1,5 @@
 use super::PluralRuleError;
-use super::ast::{Binary, Expr, Unary};
+use super::ast::{Arithmetic, Comparison, Expr, Logical, Unary};
 
 impl Expr {
     pub(super) fn evaluate(&self, n: i64) -> Result<i64, PluralRuleError> {
@@ -19,48 +19,47 @@ impl Expr {
                     when_false.evaluate(n)
                 }
             }
-            Self::Binary(Binary::And, left, right) => {
+            Self::Logical(Logical::And, left, right) => {
                 if left.evaluate(n)? == 0 {
                     Ok(0)
                 } else {
                     Ok((right.evaluate(n)? != 0) as i64)
                 }
             }
-            Self::Binary(Binary::Or, left, right) => {
+            Self::Logical(Logical::Or, left, right) => {
                 if left.evaluate(n)? != 0 {
                     Ok(1)
                 } else {
                     Ok((right.evaluate(n)? != 0) as i64)
                 }
             }
-            Self::Binary(operator, left, right) => {
+            Self::Comparison(operator, left, right) => {
                 let left = left.evaluate(n)?;
                 let right = right.evaluate(n)?;
-                let result = match operator {
-                    Binary::Eq => Some((left == right) as i64),
-                    Binary::Ne => Some((left != right) as i64),
-                    Binary::Le => Some((left <= right) as i64),
-                    Binary::Ge => Some((left >= right) as i64),
-                    Binary::Lt => Some((left < right) as i64),
-                    Binary::Gt => Some((left > right) as i64),
-                    Binary::Add => left.checked_add(right),
-                    Binary::Sub => left.checked_sub(right),
-                    Binary::Mul => left.checked_mul(right),
-                    Binary::Div => {
-                        if right == 0 {
-                            return Err(PluralRuleError::DivisionByZero);
-                        }
-                        left.checked_div(right)
-                    }
-                    Binary::Rem => {
-                        if right == 0 {
-                            return Err(PluralRuleError::DivisionByZero);
-                        }
-                        left.checked_rem(right)
-                    }
-                    Binary::And | Binary::Or => unreachable!(),
+                let holds = match operator {
+                    Comparison::Eq => left == right,
+                    Comparison::Ne => left != right,
+                    Comparison::Le => left <= right,
+                    Comparison::Ge => left >= right,
+                    Comparison::Lt => left < right,
+                    Comparison::Gt => left > right,
                 };
-                result.ok_or(PluralRuleError::ArithmeticOverflow)
+                Ok(holds as i64)
+            }
+            Self::Arithmetic(operator, left, right) => {
+                let left = left.evaluate(n)?;
+                let right = right.evaluate(n)?;
+                if matches!(operator, Arithmetic::Div | Arithmetic::Rem) && right == 0 {
+                    return Err(PluralRuleError::DivisionByZero);
+                }
+                match operator {
+                    Arithmetic::Add => left.checked_add(right),
+                    Arithmetic::Sub => left.checked_sub(right),
+                    Arithmetic::Mul => left.checked_mul(right),
+                    Arithmetic::Div => left.checked_div(right),
+                    Arithmetic::Rem => left.checked_rem(right),
+                }
+                .ok_or(PluralRuleError::ArithmeticOverflow)
             }
         }
     }

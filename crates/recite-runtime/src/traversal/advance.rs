@@ -11,7 +11,7 @@ use crate::{DialogueError, DialogueSession};
 use super::choice::prompt_choices;
 use super::condition::{evaluate_condition, evaluate_enum_condition};
 use super::effect::handle_effect;
-use super::flow::{apply_divert, enter_statement_range, finish_scene, next_statement_after};
+use super::flow::{enter_block, enter_statement_range, finish_scene, next_statement_after};
 use super::output::{LocaleLookup, LocaleResolution, dialogue_choice, dialogue_line};
 use super::{AssetView, malformed};
 
@@ -151,13 +151,12 @@ pub(super) fn next_with_locale(
                     choices: prompt_choices.events,
                 });
             }
-            CompiledStatementKind::Divert(target) => {
-                if matches!(target, CompiledDivertTarget::End) {
-                    return finish_scene(session);
+            CompiledStatementKind::Divert(target) => match target {
+                CompiledDivertTarget::Block(block_index) => {
+                    enter_block(asset_view, session, *block_index)?;
                 }
-
-                apply_divert(asset_view, session, target)?;
-            }
+                CompiledDivertTarget::End => return finish_scene(session),
+            },
             CompiledStatementKind::End => {
                 return finish_scene(session);
             }

@@ -1,15 +1,12 @@
-use super::super::ast::{Binary, Expr, Unary};
+use super::super::ast::{Comparison, Expr, Unary};
 use super::range::{CountDomain, ValueRange};
 
-pub(super) fn comparison_range(operator: Binary, left: &Expr, right: &Expr) -> ValueRange {
+pub(super) fn comparison_range(operator: Comparison, left: &Expr, right: &Expr) -> ValueRange {
     if left == right {
-        return match operator {
-            Binary::Eq | Binary::Le | Binary::Ge => ValueRange::exact(1),
-            Binary::Ne | Binary::Lt | Binary::Gt => ValueRange::exact(0),
-            _ => ValueRange { min: 0, max: 1 },
-        };
+        ValueRange::exact(i64::from(holds_for_equal_operands(operator)))
+    } else {
+        ValueRange { min: 0, max: 1 }
     }
-    ValueRange { min: 0, max: 1 }
 }
 
 pub(super) fn refine_domain(
@@ -20,7 +17,7 @@ pub(super) fn refine_domain(
     if let Some(known) = known_condition(condition) {
         return (known == desired).then_some(domain);
     }
-    let Expr::Binary(operator, left, right) = condition else {
+    let Expr::Comparison(operator, left, right) = condition else {
         return None;
     };
     let (operator, value) = count_comparison(*operator, left, right)?;
@@ -30,19 +27,18 @@ pub(super) fn refine_domain(
         negate_comparison(operator)
     };
     match operator {
-        Binary::Eq => {
+        Comparison::Eq => {
             (domain.min <= value && value <= domain.max).then_some(CountDomain::exact(value))
         }
-        Binary::Ne => exclude_value(domain, value),
-        Binary::Le => upper_bound(domain, value),
-        Binary::Ge => lower_bound(domain, value),
-        Binary::Lt => value
+        Comparison::Ne => exclude_value(domain, value),
+        Comparison::Le => upper_bound(domain, value),
+        Comparison::Ge => lower_bound(domain, value),
+        Comparison::Lt => value
             .checked_sub(1)
             .and_then(|max| upper_bound(domain, max)),
-        Binary::Gt => value
+        Comparison::Gt => value
             .checked_add(1)
             .and_then(|min| lower_bound(domain, min)),
-        _ => None,
     }
 }
 
@@ -78,36 +74,33 @@ fn lower_bound(domain: CountDomain, min: i64) -> Option<CountDomain> {
     })
 }
 
-const fn negate_comparison(operator: Binary) -> Binary {
+const fn negate_comparison(operator: Comparison) -> Comparison {
     match operator {
-        Binary::Eq => Binary::Ne,
-        Binary::Ne => Binary::Eq,
-        Binary::Le => Binary::Gt,
-        Binary::Ge => Binary::Lt,
-        Binary::Lt => Binary::Ge,
-        Binary::Gt => Binary::Le,
-        _ => operator,
+        Comparison::Eq => Comparison::Ne,
+        Comparison::Ne => Comparison::Eq,
+        Comparison::Le => Comparison::Gt,
+        Comparison::Ge => Comparison::Lt,
+        Comparison::Lt => Comparison::Ge,
+        Comparison::Gt => Comparison::Le,
     }
 }
 
 fn known_condition(expression: &Expr) -> Option<bool> {
-    let Expr::Binary(operator, left, right) = expression else {
+    let Expr::Comparison(operator, left, right) = expression else {
         return None;
     };
-    if !matches!(
-        operator,
-        Binary::Eq | Binary::Ne | Binary::Le | Binary::Ge | Binary::Lt | Binary::Gt
-    ) {
-        return None;
-    }
-    (left == right).then(|| match operator {
-        Binary::Eq | Binary::Le | Binary::Ge => true,
-        Binary::Ne | Binary::Lt | Binary::Gt => false,
-        _ => unreachable!("known conditions are comparison expressions"),
-    })
+    (left == right).then(|| holds_for_equal_operands(*operator))
 }
 
-fn count_comparison(operator: Binary, left: &Expr, right: &Expr) -> Option<(Binary, i64)> {
+/// Whether a comparison holds when both operands are the same expression.
+const fn holds_for_equal_operands(operator: Comparison) -> bool {
+    match operator {
+        Comparison::Eq | Comparison::Le | Comparison::Ge => true,
+        Comparison::Ne | Comparison::Lt | Comparison::Gt => false,
+    }
+}
+
+fn count_comparison(operator: Comparison, left: &Expr, right: &Expr) -> Option<(Comparison, i64)> {
     match (left, right) {
         (Expr::N, literal) => integer_literal(literal).map(|value| (operator, value)),
         (literal, Expr::N) => {
@@ -128,12 +121,12 @@ fn integer_literal(expression: &Expr) -> Option<i64> {
     }
 }
 
-const fn reverse_comparison(operator: Binary) -> Binary {
+const fn reverse_comparison(operator: Comparison) -> Comparison {
     match operator {
-        Binary::Le => Binary::Ge,
-        Binary::Ge => Binary::Le,
-        Binary::Lt => Binary::Gt,
-        Binary::Gt => Binary::Lt,
-        _ => operator,
+        Comparison::Le => Comparison::Ge,
+        Comparison::Ge => Comparison::Le,
+        Comparison::Lt => Comparison::Gt,
+        Comparison::Gt => Comparison::Lt,
+        Comparison::Eq | Comparison::Ne => operator,
     }
 }
