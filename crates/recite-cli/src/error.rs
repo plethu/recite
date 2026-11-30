@@ -38,13 +38,13 @@ pub(crate) enum CliError {
     },
     DialogueCatalogConflict {
         path: PathBuf,
-        locale: String,
+        locale: recite_core::LocaleId,
         context: String,
         source_text: String,
     },
     DialogueCatalogPluralFormsConflict {
         path: PathBuf,
-        locale: String,
+        locale: recite_core::LocaleId,
         existing: String,
         provided: String,
     },
@@ -59,7 +59,7 @@ pub(crate) enum CliError {
     },
     DialogueLocaleInvalid {
         field: &'static str,
-        locale: String,
+        source: recite_core::InvalidLocaleId,
     },
     DiagnosticCodeMalformed {
         code: String,
@@ -131,6 +131,7 @@ pub(crate) enum CliError {
         source: io::Error,
     },
     Runtime(recite_runtime::DialogueError),
+    SessionSnapshot(recite_runtime::snapshot::DialogueSessionSnapshotError),
     Preview(recite_runtime::preview::PreviewError),
     BlockingEffectNeedsAcknowledgement {
         effect: String,
@@ -234,9 +235,10 @@ impl std::fmt::Display for CliError {
                 formatter,
                 "invalid dialogue catalog `{spec}`; expected LOCALE=PATH"
             ),
-            Self::DialogueLocaleInvalid { field, locale } => write!(
+            Self::DialogueLocaleInvalid { field, source } => write!(
                 formatter,
-                "invalid dialogue locale in {field}: `{locale}`; expected a BCP-47 locale such as \"en-US\""
+                "invalid dialogue locale in {field}: `{}`; expected a BCP-47 locale such as \"en-US\"",
+                source.value()
             ),
             Self::DiagnosticCodeMalformed {
                 code,
@@ -352,6 +354,7 @@ impl std::fmt::Display for CliError {
                 )
             }
             Self::Runtime(error) => write!(formatter, "{error}"),
+            Self::SessionSnapshot(error) => write!(formatter, "{error}"),
             Self::Preview(error) => write!(formatter, "{error}"),
             Self::BlockingEffectNeedsAcknowledgement { effect } => write!(
                 formatter,

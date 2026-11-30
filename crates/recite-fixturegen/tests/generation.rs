@@ -6,7 +6,7 @@ use std::fs;
 use std::path::Path;
 
 use recite_compiler::{
-    compile::{CompileInput, CompileOptions, compile_inputs_with_schema},
+    compile::{CompileInput, CompileOptions, CompileRequest},
     pot::extract_pot_with_schema,
 };
 use recite_core::{
@@ -128,8 +128,9 @@ fn generated_tiny_fixture_validates_compiles_extracts_and_traverses() {
         SourceMapId::new("synthetic-tiny-map").expect("source map id"),
         SchemaFingerprint::NoSchema,
     );
-    let report =
-        compile_inputs_with_schema(inputs.clone(), options, &schema).expect("compile succeeds");
+    let report = CompileRequest::new(inputs.clone(), options, Some(&schema))
+        .asset()
+        .expect("compile succeeds");
     assert!(
         report.diagnostics.is_empty(),
         "compile diagnostics: {:?}",
@@ -359,11 +360,7 @@ impl LocaleProvider for GeneratedCatalog {
         recite_runtime::localisation::LocaleError,
     > {
         Ok(recite_runtime::localisation::PluralResolution {
-            template: None,
-            selected_arm: None,
-            matched_locale: None,
-            matched_context: None,
-            matched_key: None,
+            translation: None,
             attempts: Vec::new(),
         })
     }

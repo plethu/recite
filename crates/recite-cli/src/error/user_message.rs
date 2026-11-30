@@ -40,7 +40,7 @@ impl CliError {
                 MsgId::CliErrorDialogueCatalogConflict,
                 [
                     ("path", display_path(path)),
-                    ("locale", locale.clone()),
+                    ("locale", locale.to_string()),
                     ("context", context.clone()),
                     ("source_text", source_text.clone()),
                 ],
@@ -54,7 +54,7 @@ impl CliError {
                 MsgId::CliErrorDialogueCatalogPluralFormsConflict,
                 [
                     ("path", display_path(path)),
-                    ("locale", locale.clone()),
+                    ("locale", locale.to_string()),
                     ("existing", existing.clone()),
                     ("provided", provided.clone()),
                 ],
@@ -77,9 +77,12 @@ impl CliError {
                 MsgId::CliErrorDialogueCatalogSpecInvalid,
                 [("spec", spec.clone())],
             ),
-            Self::DialogueLocaleInvalid { field, locale } => messages.format(
+            Self::DialogueLocaleInvalid { field, source } => messages.format(
                 MsgId::CliErrorDialogueLocaleInvalid,
-                [("field", (*field).to_owned()), ("locale", locale.clone())],
+                [
+                    ("field", (*field).to_owned()),
+                    ("locale", source.value().to_owned()),
+                ],
             ),
             Self::Bench { message } => {
                 messages.format(MsgId::CliErrorBench, [("message", message.clone())])
@@ -204,6 +207,9 @@ impl CliError {
                 messages.format(MsgId::CliErrorGeneric, [("message", error.to_string())])
             }
             Self::Runtime(error) => {
+                messages.format(MsgId::CliErrorGeneric, [("message", error.to_string())])
+            }
+            Self::SessionSnapshot(error) => {
                 messages.format(MsgId::CliErrorGeneric, [("message", error.to_string())])
             }
             Self::Preview(error) => {

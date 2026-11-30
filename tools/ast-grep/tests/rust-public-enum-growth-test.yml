@@ -1,0 +1,53 @@
+id: rust-public-enum-growth
+valid:
+  - |
+    #[non_exhaustive]
+    #[derive(Debug, thiserror::Error)]
+    pub enum CompileError {
+        #[error("{0}")]
+        Serialization(String),
+    }
+  - |
+    /// Documented error.
+    #[derive(Debug)]
+    #[non_exhaustive]
+    pub enum LoadError {
+        Missing,
+    }
+  - |
+    pub(crate) enum InternalError {
+        Failed,
+    }
+  - |
+    pub enum ChoiceKind {
+        Default,
+    }
+invalid:
+  - |
+    #[derive(Debug, thiserror::Error)]
+    pub enum CompileError {
+        #[error("{0}")]
+        Serialization(String),
+    }
+  - |
+    /// Structured output.
+    #[derive(Clone, Debug)]
+    pub enum DialogueEvent {
+        Line,
+    }
+  - |
+    pub enum ReciteRequest {
+        End,
+    }
+  - |
+    #[derive(Clone, Debug)]
+    pub enum ReciteOutputValue {
+        Ended,
+    }
+  - |
+    #[non_exhaustive]
+    pub struct Report {}
+    #[derive(Debug)]
+    pub enum SidecarError {
+        Io,
+    }

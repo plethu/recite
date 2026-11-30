@@ -73,7 +73,7 @@ fn choose_with_locale(
         });
     };
 
-    if !choice.availability.is_available {
+    if !choice.availability.is_available() {
         return Err(DialogueError::UnavailableChoice {
             choice: choice_id,
             availability: Box::new(choice.availability.clone()),

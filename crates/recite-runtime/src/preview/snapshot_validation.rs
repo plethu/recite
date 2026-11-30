@@ -157,10 +157,9 @@ fn plural_arm_matches_resolution(
     // The compiled source has two authored forms, while a translated
     // catalogue may expose any number of arms. The selected arm's source
     // projection is therefore singular only for arm zero and plural for all
-    // other provider-selected arms. The resolution metadata is the concrete
-    // arm identity supplied by the provider (or the source fallback rule), so
-    // requiring exact agreement rejects a corrupted/out-of-range selection
-    // without imposing the source pair's two-arm limit on translations.
+    // other provider-selected arms. Bounding the arm by the saved count
+    // rejects a corrupted/out-of-range selection without imposing the source
+    // pair's two-arm limit on translations.
     let Some(arm_count) = arm_count else {
         return false;
     };
@@ -168,26 +167,14 @@ fn plural_arm_matches_resolution(
         return false;
     }
     let expected_source = expected_source.map(|source| usize::from(source != 0));
+    // Decoding already ties the outcome's arm and match data to
+    // `selected_arm`; what remains is agreement with the compiled source.
     match plural.resolution.outcome {
-        crate::DialoguePluralResolutionOutcome::Translated => {
-            plural.resolution.source_fallback_arm.is_none()
-                && plural
-                    .resolution
-                    .matched_arm
-                    .is_some_and(|arm| arm < arm_count && arm == plural.selected_arm)
-                && expected_source == Some(usize::from(plural.selected_arm != 0))
+        crate::DialoguePluralResolutionOutcome::Translated { .. } => {
+            expected_source == Some(usize::from(plural.selected_arm != 0))
         }
         crate::DialoguePluralResolutionOutcome::EnglishSourceFallback => {
-            arm_count == 2
-                && plural.resolution.matched_arm.is_none()
-                && plural.resolution.matched_locale.is_none()
-                && plural.resolution.matched_context.is_none()
-                && plural.resolution.matched_key.is_none()
-                && plural
-                    .resolution
-                    .source_fallback_arm
-                    .is_some_and(|arm| arm < 2 && arm == plural.selected_arm)
-                && expected_source == Some(plural.selected_arm)
+            arm_count == 2 && expected_source == Some(plural.selected_arm)
         }
     }
 }

@@ -1,12 +1,13 @@
 use recite_core::{
-    AvailabilityReasonId, ChoiceId, EffectId, LineId, MetadataEntry, ScalarValue, SourcePosition,
-    SourceSpan, Value, compiled::CompiledAssetId,
+    AvailabilityReasonId, ChoiceId, EffectId, LineId, LocaleId, MetadataEntry, ScalarValue,
+    SourcePosition, SourceSpan, Value, compiled::CompiledAssetId,
 };
 use recite_runtime::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonOrigin,
     ChoiceAvailabilityReasonTree, ChoiceAvailabilityReasonValue, ChoiceEchoMode, DialogueChoice,
     DialogueEffectMode, DialogueEffectRequest, DialogueError, DialogueLine, DialoguePlural,
     DialoguePluralResolution, EffectAck,
+    localisation::LocaleMatch,
     preview::{PreviewConditionRequestId, PreviewError, PreviewEvent, PreviewOutput},
 };
 
@@ -79,12 +80,13 @@ fn plural_provenance_is_part_of_line_evidence() {
             selected_arm: 1,
             resolution: DialoguePluralResolution {
                 attempts: Vec::new(),
-                matched_locale: Some("en".to_owned()),
-                matched_context: Some("dialogue".to_owned()),
-                matched_key: Some("line".to_owned()),
-                matched_arm: Some(1),
-                source_fallback_arm: None,
-                outcome: recite_runtime::DialoguePluralResolutionOutcome::Translated,
+                outcome: recite_runtime::DialoguePluralResolutionOutcome::Translated {
+                    matched: Some(LocaleMatch::new(
+                        LocaleId::new("en").expect("locale"),
+                        "dialogue",
+                        "line",
+                    )),
+                },
             },
         }),
     };
@@ -93,7 +95,13 @@ fn plural_provenance_is_part_of_line_evidence() {
         .as_mut()
         .expect("test plural exists")
         .resolution
-        .matched_key = Some("changed".to_owned());
+        .outcome = recite_runtime::DialoguePluralResolutionOutcome::Translated {
+        matched: Some(LocaleMatch::new(
+            LocaleId::new("en").expect("locale"),
+            "dialogue",
+            "changed",
+        )),
+    };
     assert_ne!(first, digest(&PreviewEvent::Line(line)));
 }
 
@@ -144,9 +152,8 @@ fn choice_with_reason_tree_and_echo() -> DialogueChoice {
         source_text: "choose".to_owned(),
         text: "Choose".to_owned(),
         metadata: Vec::new(),
-        availability: ChoiceAvailability {
-            is_available: false,
-            primary_reason: Some(ChoiceAvailabilityReason {
+        availability: ChoiceAvailability::unavailable(
+            Some(ChoiceAvailabilityReason {
                 id: AvailabilityReasonId::new("locked").expect("test ID is valid"),
                 source_text: "locked".to_owned(),
                 text: "Not ready".to_owned(),
@@ -156,10 +163,10 @@ fn choice_with_reason_tree_and_echo() -> DialogueChoice {
                 }),
                 args: Vec::new(),
             }),
-            reason_tree: Some(ChoiceAvailabilityReasonTree::RequirementSourceText(
+            Some(ChoiceAvailabilityReasonTree::RequirementSourceText(
                 "has_key".to_owned(),
             )),
-        },
+        ),
         echo: ChoiceEchoMode::None,
     }
 }
@@ -174,7 +181,10 @@ fn choice_digest(choice: &DialogueChoice) -> blake3::Hash {
 fn choice_reason_tree_changes_choice_evidence_independently() {
     let mut choice = choice_with_reason_tree_and_echo();
     let first = choice_digest(&choice);
-    choice.availability.reason_tree = Some(ChoiceAvailabilityReasonTree::RequirementSourceText(
+    let ChoiceAvailability::Unavailable(reasons) = &mut choice.availability else {
+        panic!("fixture choice is unavailable");
+    };
+    reasons.reason_tree = Some(ChoiceAvailabilityReasonTree::RequirementSourceText(
         "changed".to_owned(),
     ));
     assert_ne!(first, choice_digest(&choice));

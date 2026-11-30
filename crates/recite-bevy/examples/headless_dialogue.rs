@@ -13,7 +13,7 @@ use recite_bevy::{
     ReciteCatalog, ReciteConditions, ReciteDialogueAsset, ReciteOutput, ReciteOutputValue,
     RecitePlugin, ReciteRequest, ReciteSchema,
 };
-use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs_with_schema};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
     ChoiceId, LocaleId,
     compiled::{CompiledAssetId, CompilerVersion, SourceMapId},
@@ -46,11 +46,12 @@ fn compile(
         SourceMapId::new("demo-source-map")?,
         schema.schema().canonical_fingerprint(),
     );
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         [CompileInput::new("dialogue/demo.recite", source)],
         options,
-        schema.schema(),
-    )?;
+        Some(schema.schema()),
+    )
+    .asset()?;
     if !report.diagnostics.is_empty() {
         return Err(io::Error::other(format!(
             "schema or dialogue diagnostics: {:?}",
@@ -163,7 +164,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .resource_mut::<ReciteCatalog>()
         .0
         .insert_for_domain(
-            "fr-FR",
+            &LocaleId::new("fr-FR")?,
             TextDomain::Line,
             "ffee6p8",
             "Welcome.",

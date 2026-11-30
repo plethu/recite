@@ -1,5 +1,8 @@
 //! Typed, source-preserving edits to user-owned settings.
-use super::{KeyHints, Keymap, TuiColorMode, TuiContrast, WriterPaneSide, WriterTheme, WriterView};
+use super::{
+    KeyHints, Keymap, TuiColorMode, TuiContrast, WriterPaneSide, WriterPresentation,
+    WriterPresentationField, WriterShortcuts, WriterTheme, WriterView,
+};
 use recite_ui::UiLocale;
 use toml_edit::{DocumentMut, Value};
 
@@ -15,11 +18,11 @@ pub enum UserConfigEdit {
     ShowUnavailableChoices(bool),
     WriterConfirmExit(bool),
     WriterView(WriterView),
-    WriterPresentation(super::WriterPresentation),
+    WriterPresentation(WriterPresentation),
     WriterPaneSide(WriterPaneSide),
     WriterMonochrome(bool),
     WriterShortcutHints(bool),
-    WriterShortcuts(super::WriterShortcuts),
+    WriterShortcuts(WriterShortcuts),
     WriterTheme(WriterTheme),
     WriterReducedMotion(bool),
     WriterZoomToPointer(bool),
@@ -50,31 +53,15 @@ impl UserConfigEdit {
     }
 
     pub(super) fn apply(&self, document: &mut DocumentMut) {
-        if let Self::WriterShortcuts(shortcuts) = self {
-            let mut table = toml_edit::Table::new();
-            for (command, binding) in shortcuts.overrides() {
-                table[command.key()] = toml_edit::value(binding.as_str());
-            }
-            document["writer"]["shortcuts"] = toml_edit::Item::Table(table);
-            return;
-        }
-        if let Self::WriterPresentation(presentation) = self {
-            use super::WriterPresentationField::*;
-            for field in [ReadingSize, SourceSize, UiScale, DrawerWidth, ScriptWidth] {
-                replace_value(
-                    &mut document["writer"]["presentation"][field.key()],
-                    i64::from(presentation.value(field)).into(),
-                );
-            }
-            replace_value(
-                &mut document["writer"]["presentation"]["split"],
-                presentation.split().into(),
-            );
-            return;
-        }
         let (section, field, value): (_, _, Value) = match self {
-            Self::WriterShortcuts(_) => unreachable!("shortcuts handled above"),
-            Self::WriterPresentation(_) => unreachable!("presentation handled above"),
+            Self::WriterShortcuts(shortcuts) => {
+                write_shortcuts(document, shortcuts);
+                return;
+            }
+            Self::WriterPresentation(presentation) => {
+                write_presentation(document, presentation);
+                return;
+            }
             Self::UiLocale(locale) => ("ui", "locale", locale.to_string().into()),
             Self::Keymap(keymap) => (
                 "ui",
@@ -153,6 +140,33 @@ impl UserConfigEdit {
         };
         replace_value(&mut document[section][field], value);
     }
+}
+
+fn write_shortcuts(document: &mut DocumentMut, shortcuts: &WriterShortcuts) {
+    let mut table = toml_edit::Table::new();
+    for (command, binding) in shortcuts.overrides() {
+        table[command.key()] = toml_edit::value(binding.as_str());
+    }
+    document["writer"]["shortcuts"] = toml_edit::Item::Table(table);
+}
+
+fn write_presentation(document: &mut DocumentMut, presentation: &WriterPresentation) {
+    for field in [
+        WriterPresentationField::ReadingSize,
+        WriterPresentationField::SourceSize,
+        WriterPresentationField::UiScale,
+        WriterPresentationField::DrawerWidth,
+        WriterPresentationField::ScriptWidth,
+    ] {
+        replace_value(
+            &mut document["writer"]["presentation"][field.key()],
+            i64::from(presentation.value(field)).into(),
+        );
+    }
+    replace_value(
+        &mut document["writer"]["presentation"]["split"],
+        presentation.split().into(),
+    );
 }
 
 fn replace_value(slot: &mut toml_edit::Item, mut value: Value) {

@@ -97,13 +97,13 @@ pub(crate) fn structured_error(
             fallback_path,
             ErrorDetails::CatalogSpec { spec: spec.clone() },
         ),
-        CliError::DialogueLocaleInvalid { field, locale } => localised_details(
+        CliError::DialogueLocaleInvalid { field, source } => localised_details(
             ErrorCode::DialogueLocaleInvalid,
             fallback_operation,
             fallback_path,
             ErrorDetails::Locale {
                 field,
-                locale: locale.clone(),
+                locale: source.value().to_owned(),
             },
         ),
         CliError::DiagnosticCodeMalformed { .. } => input(
@@ -256,7 +256,7 @@ pub(crate) fn structured_error(
             ErrorOperation::ReadDirectory,
             Some(path),
         ),
-        CliError::Runtime(_) => generic(
+        CliError::Runtime(_) | CliError::SessionSnapshot(_) => generic(
             ErrorCategory::Runtime,
             ErrorCode::Runtime,
             fallback_operation,

@@ -1,6 +1,7 @@
 use godot::builtin::{Callable, GString, PackedByteArray, VarArray, VarDictionary, Variant};
 use godot::classes::{INode, Node};
 use godot::prelude::*;
+use recite_core::LocaleId;
 use recite_runtime::{ConditionExpectedType, ConditionValue};
 
 use crate::adapter::{
@@ -60,13 +61,16 @@ impl ReciteDialogueNode {
             Ok(asset) => asset,
             Err(error) => return self.emit_error_result(error),
         };
+        let locale = match optional_string(locale).map(LocaleId::new).transpose() {
+            Ok(locale) => locale,
+            Err(error) => return self.emit_error_result(error.into()),
+        };
         let block_id = optional_string(block_id);
-        let locale = optional_string(locale);
         let variant = optional_string(variant);
         let result = self.driver.start_with_variant(
             &asset,
             block_id.as_deref(),
-            locale.as_deref(),
+            locale.as_ref(),
             variant.as_deref(),
         );
         self.apply_driver_result(result)

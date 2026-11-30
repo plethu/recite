@@ -379,6 +379,10 @@ typedef struct {
  * after reporting every attempted candidate; traversal then uses the
  * authored English source form and rule. An attempt with an empty or fuzzy
  * translation must continue rather than terminate resolution.
+ *
+ * `matched_locale` and every attempt `locale` must be well-formed BCP-47
+ * tags. Recite canonicalises them and rejects the whole result as a
+ * localisation error if any is malformed.
  */
 typedef struct {
     uint8_t ok;
@@ -396,6 +400,8 @@ typedef struct {
  * Query passed synchronously to a locale callback.
  *
  * All pointers are Recite-owned borrows valid until the callback returns.
+ * `locale` is the session locale in canonical BCP-47 form: a session started
+ * with `fr_ca` queries `fr-CA`.
  */
 typedef struct {
     uint32_t kind;

@@ -1,4 +1,4 @@
-use super::{Field, fingerprint, reason_fields};
+use super::{Field, reason_fields};
 use recite_runtime::DialogueError;
 
 pub(super) fn fields(error: &DialogueError) -> Vec<Field<'_>> {
@@ -40,26 +40,14 @@ pub(super) fn fields(error: &DialogueError) -> Vec<Field<'_>> {
                 actual_compiler_compatibility_version,
             ),
         ],
-        DialogueError::AssetContentMismatch { asset_id, reason } => vec![
+        DialogueError::AssetContentMismatch {
+            asset_id,
+            difference,
+        } => vec![
             Field::text("Error", "Asset content mismatch"),
             Field::text("Asset", asset_id.as_str()),
-            Field::text("Reason", reason.as_str()),
+            Field::display("Reason", difference),
         ],
-        DialogueError::SchemaMismatch {
-            asset_id,
-            expected_schema_fingerprint,
-            actual_schema_fingerprint,
-        } => {
-            let mut fields = vec![
-                Field::text("Error", "Schema fingerprint mismatch"),
-                Field::text("Asset", asset_id.as_str()),
-            ];
-            fields.extend(fingerprint::fields(
-                expected_schema_fingerprint,
-                actual_schema_fingerprint,
-            ));
-            fields
-        }
         DialogueError::MalformedCompiledAsset { reason } => {
             reason_fields("Malformed compiled asset", reason)
         }
@@ -101,8 +89,7 @@ pub(super) fn fields(error: &DialogueError) -> Vec<Field<'_>> {
             Field::optional(
                 "Reason",
                 availability
-                    .primary_reason
-                    .as_ref()
+                    .primary_reason()
                     .map(|reason| reason.text.as_str()),
             ),
         ],
@@ -139,27 +126,16 @@ pub(super) fn fields(error: &DialogueError) -> Vec<Field<'_>> {
         DialogueError::InvalidPluralCount { name, reason } => {
             named_reason("Invalid plural count", "Value name", name, reason)
         }
-        DialogueError::UnsupportedSessionSnapshotFormat {
-            snapshot_format_version,
-        } => vec![
-            Field::text("Error", "Unsupported session snapshot format"),
-            Field::display("Format version", snapshot_format_version),
-        ],
-        DialogueError::SessionSnapshotEncodeFailed { reason } => {
-            reason_fields("Session snapshot encoding failed", reason)
-        }
-        DialogueError::SessionSnapshotDecodeFailed { reason } => {
-            reason_fields("Session snapshot decoding failed", reason)
-        }
-        DialogueError::InvalidSessionSnapshot { reason, .. } => {
-            reason_fields("Invalid session snapshot", reason)
-        }
         DialogueError::SessionEnded => {
             reason_fields("Session ended", "The conversation has already ended")
         }
         DialogueError::TraversalLimitExceeded { limit } => vec![
             Field::text("Error", "Traversal limit exceeded"),
             Field::display("Step limit", limit),
+        ],
+        _ => vec![
+            Field::text("Error", "Runtime error"),
+            Field::display("Reason", error),
         ],
     }
 }

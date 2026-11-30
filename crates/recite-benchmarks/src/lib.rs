@@ -1,5 +1,7 @@
 //! Shared support for Recite Criterion benchmark targets.
 //!
+//! Internal to Recite: published only for `recite bench`, with no API stability promise.
+//!
 //! This crate contains reusable loaders, fixture drivers, and scale
 //! selection helpers for the workspace benchmark targets. It is documented so
 //! maintainers can extend the benchmark suite without duplicating compiler and
@@ -68,6 +70,8 @@ pub enum BenchmarkError {
     Compile(#[from] recite_compiler::compile::CompileError),
     #[error(transparent)]
     Runtime(#[from] recite_runtime::DialogueError),
+    #[error(transparent)]
+    SessionSnapshot(#[from] recite_runtime::snapshot::DialogueSessionSnapshotError),
     #[error(transparent)]
     Toml(#[from] toml::de::Error),
     #[error(transparent)]

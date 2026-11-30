@@ -1,9 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
-use recite_compiler::compile::{
-    CompileInput, CompileOptions, compile_inputs, compile_inputs_with_schema,
-};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest, compile_inputs};
 use recite_core::{
     ChoiceId, EffectId, LocaleId,
     compiled::{
@@ -12,10 +10,13 @@ use recite_core::{
     },
 };
 use recite_runtime::{
-    ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueContext, DialogueError,
-    DialogueEvent, DialogueSession, DialogueSessionOptions, EffectAck, LocaleResolution,
-    acknowledge_effect, choose, localisation::InterpolationValues, next_with,
-    snapshot::snapshot_session, start_scene, start_scene_with_options,
+    ConditionEvaluationError, ConditionEvaluationErrorKind, ConditionQuery, ConditionValue,
+    DialogueContext, DialogueError, DialogueEvent, DialogueSession, DialogueSessionOptions,
+    EffectAck, LocaleResolution, acknowledge_effect, choose,
+    localisation::InterpolationValues,
+    next_with,
+    snapshot::{DialogueSessionSnapshotError, snapshot_session},
+    start_scene, start_scene_with_options,
 };
 
 #[path = "restore.rs"]
@@ -318,7 +319,7 @@ impl ReferenceDriver {
         );
         let input = [CompileInput::new(fixture, source)];
         let report = match if let Some(schema) = &schema {
-            compile_inputs_with_schema(input, options, schema)
+            CompileRequest::new(input, options, Some(schema)).asset()
         } else {
             compile_inputs(input, options)
         } {
@@ -531,7 +532,7 @@ impl ReferenceDriver {
         };
 
         let session_result = if let Some(locale) = locale {
-            let locale = match LocaleId::new(locale.to_owned()) {
+            let locale = match LocaleId::new(locale) {
                 Ok(locale) => locale,
                 Err(error) => {
                     return self.error(CATEGORY_LOCALISATION_ERROR, error.to_string());
@@ -827,7 +828,7 @@ impl ReferenceDriver {
         let snapshot = match snapshot_session(&asset.dialogue, &active.session) {
             Ok(snapshot) => snapshot,
             Err(error) => {
-                let category = self.map_runtime_error(&error, None);
+                let category = self.map_snapshot_error(&error);
                 return self.error(category, error.to_string());
             }
         };
@@ -935,7 +936,7 @@ impl ReferenceDriver {
                 outcome.prompt_unavailable_choice_ids = Some(
                     choices
                         .iter()
-                        .filter(|choice| !choice.availability.is_available)
+                        .filter(|choice| !choice.availability.is_available())
                         .map(|choice| choice.id.as_str().to_owned())
                         .collect(),
                 );
@@ -999,7 +1000,6 @@ impl ReferenceDriver {
             | DialogueError::AssetContentMismatch { .. } => {
                 CATEGORY_STALE_OR_INCOMPATIBLE_ASSET_ERROR
             }
-            DialogueError::SchemaMismatch { .. } => CATEGORY_SCHEMA_MISMATCH_ERROR,
             DialogueError::MalformedCompiledAsset { .. } => CATEGORY_ASSET_LOAD_OR_DECODE_ERROR,
             DialogueError::EffectPending { .. }
             | DialogueError::NoEffectPending { .. }
@@ -1017,13 +1017,11 @@ impl ReferenceDriver {
                 CATEGORY_INVALID_CHOICE_ERROR
             }
             DialogueError::UnavailableChoice { .. } => CATEGORY_UNAVAILABLE_CHOICE_ERROR,
-            DialogueError::ConditionEvaluationFailed { reason, .. } => {
-                if reason.starts_with("no condition handler registered for `") {
-                    CATEGORY_MISSING_CONDITION_HANDLER_ERROR
-                } else {
-                    CATEGORY_CONDITION_EVALUATION_ERROR
-                }
-            }
+            DialogueError::ConditionEvaluationFailed {
+                kind: ConditionEvaluationErrorKind::MissingHandler,
+                ..
+            } => CATEGORY_MISSING_CONDITION_HANDLER_ERROR,
+            DialogueError::ConditionEvaluationFailed { .. } => CATEGORY_CONDITION_EVALUATION_ERROR,
             DialogueError::ConditionResultTypeMismatch { .. } => {
                 CATEGORY_INVALID_CONDITION_RESULT_ERROR
             }
@@ -1035,25 +1033,28 @@ impl ReferenceDriver {
             | DialogueError::InvalidInterpolationSyntax { .. }
             | DialogueError::InvalidPluralCount { .. }
             | DialogueError::LocaleLookupFailed { .. } => CATEGORY_LOCALISATION_ERROR,
-            DialogueError::UnsupportedSessionSnapshotFormat { .. }
-            | DialogueError::SessionSnapshotEncodeFailed { .. }
-            | DialogueError::SessionSnapshotDecodeFailed { .. }
-            | DialogueError::InvalidSessionSnapshot { .. } => {
-                CATEGORY_SAVE_LOAD_INCOMPATIBILITY_ERROR
-            }
             DialogueError::SessionEnded => CATEGORY_NO_ACTIVE_SESSION_ERROR,
             DialogueError::TraversalLimitExceeded { .. } => {
                 CATEGORY_STALE_OR_INCOMPATIBLE_ASSET_ERROR
             }
+            _ => panic!("conformance driver has no category for runtime error: {error}"),
         }
     }
 
-    fn map_restore_runtime_error(&self, error: &DialogueError) -> &'static str {
+    fn map_snapshot_error(&self, error: &DialogueSessionSnapshotError) -> &'static str {
         match error {
-            DialogueError::AssetMismatch { .. } | DialogueError::AssetContentMismatch { .. } => {
-                CATEGORY_SAVE_LOAD_INCOMPATIBILITY_ERROR
-            }
-            _ => self.map_runtime_error(error, None),
+            DialogueSessionSnapshotError::Runtime(error) => self.map_runtime_error(error, None),
+            DialogueSessionSnapshotError::SchemaMismatch { .. } => CATEGORY_SCHEMA_MISMATCH_ERROR,
+            _ => CATEGORY_SAVE_LOAD_INCOMPATIBILITY_ERROR,
+        }
+    }
+
+    fn map_restore_error(&self, error: &DialogueSessionSnapshotError) -> &'static str {
+        match error {
+            DialogueSessionSnapshotError::Runtime(
+                DialogueError::AssetMismatch { .. } | DialogueError::AssetContentMismatch { .. },
+            ) => CATEGORY_SAVE_LOAD_INCOMPATIBILITY_ERROR,
+            _ => self.map_snapshot_error(error),
         }
     }
 
@@ -1085,10 +1086,10 @@ impl DialogueContext for DriverContext<'_> {
         query: ConditionQuery<'_>,
     ) -> Result<ConditionValue, ConditionEvaluationError> {
         let Some(behavior) = self.behaviors.get(query.function()) else {
-            return Err(ConditionEvaluationError::new(format!(
-                "no condition handler registered for `{}`",
-                query.function()
-            )));
+            return Err(ConditionEvaluationError::with_kind(
+                ConditionEvaluationErrorKind::MissingHandler,
+                format!("no condition handler registered for `{}`", query.function()),
+            ));
         };
 
         match behavior {

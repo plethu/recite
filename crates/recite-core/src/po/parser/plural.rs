@@ -9,6 +9,7 @@ mod parse;
 mod validation;
 
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
+#[non_exhaustive]
 pub enum PluralRuleError {
     #[error("invalid Plural-Forms header")]
     InvalidHeader,

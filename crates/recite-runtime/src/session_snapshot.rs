@@ -7,27 +7,33 @@ use recite_core::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::DialogueSession;
 use crate::session::{PendingEffect, PendingPrompt, SessionPhase, StatementFrame};
-use crate::{DialogueError, DialogueSession};
 
 pub const CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION: u16 = 1;
 
+mod anchor;
+mod availability_wire;
 mod borrowed;
 mod conversion;
 mod effect;
-mod resume;
+mod error;
 
-pub(crate) use borrowed::SessionSnapshotRef;
-pub use conversion::DialogueSessionSnapshotConversionError;
-pub(crate) use conversion::{availability_from_snapshot, availability_snapshot};
-pub(crate) use effect::EffectRequestRef;
-pub use effect::{effect_request_from_snapshot, effect_request_snapshot};
-pub use resume::{
+pub use anchor::{
     DialogueBlockDigestsSnapshot, DialogueBranchSnapshot, DialogueEffectArgumentSnapshot,
     DialogueEffectModeSnapshot, DialogueEffectRequestSnapshot, DialogueLandmarkSnapshot,
     DialoguePositionAnchorSnapshot, DialogueResumeAnchorSnapshot, DialogueResumeFrameSnapshot,
     DialogueSourcePositionSnapshot, DialogueSourceSpanSnapshot, DialogueStatementSignatureSnapshot,
 };
+pub(crate) use anchor::{
+    block_digests_snapshot, compiled_effect_mode_snapshot, resume_anchor_snapshot,
+};
+pub(crate) use borrowed::SessionSnapshotRef;
+pub use conversion::DialogueSessionSnapshotConversionError;
+pub(crate) use conversion::{availability_from_snapshot, availability_snapshot};
+pub(crate) use effect::EffectRequestRef;
+pub use effect::{effect_request_from_snapshot, effect_request_snapshot};
+pub use error::DialogueSessionSnapshotError;
 
 /// Versioned structural save data for a dialogue session.
 ///
@@ -62,6 +68,8 @@ pub struct DialogueSessionSnapshot {
     pub previous_prompt_choices: Vec<String>,
     pub selected_choice_history: Vec<String>,
     pub deferred_effects: Vec<DialogueEffectRequestSnapshot>,
+    /// Wire form of the session locale; restoring parses it into a
+    /// [`recite_core::LocaleId`].
     pub locale: Option<String>,
     pub trace_counter: u64,
     pub ended: bool,
@@ -95,12 +103,57 @@ pub struct DialogueSessionPendingChoiceSnapshot {
     pub availability: DialogueChoiceAvailabilitySnapshot,
 }
 
+/// Saved choice availability. It is encoded as the flat
+/// `{ is_available, primary_reason, reason_tree }` record, and decoding
+/// rejects an available choice that carries reasons.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DialogueChoiceAvailabilitySnapshot {
-    pub is_available: bool,
+#[serde(
+    try_from = "availability_wire::AvailabilityRecord",
+    into = "availability_wire::AvailabilityRecord"
+)]
+pub enum DialogueChoiceAvailabilitySnapshot {
+    Available,
+    Unavailable(Box<DialogueChoiceUnavailabilitySnapshot>),
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DialogueChoiceUnavailabilitySnapshot {
     pub primary_reason: Option<DialogueChoiceAvailabilityReasonSnapshot>,
     pub reason_tree: Option<DialogueChoiceAvailabilityReasonTreeSnapshot>,
+}
+
+impl DialogueChoiceAvailabilitySnapshot {
+    #[must_use]
+    pub fn unavailable(
+        primary_reason: Option<DialogueChoiceAvailabilityReasonSnapshot>,
+        reason_tree: Option<DialogueChoiceAvailabilityReasonTreeSnapshot>,
+    ) -> Self {
+        Self::Unavailable(Box::new(DialogueChoiceUnavailabilitySnapshot {
+            primary_reason,
+            reason_tree,
+        }))
+    }
+
+    #[must_use]
+    pub const fn is_available(&self) -> bool {
+        matches!(self, Self::Available)
+    }
+
+    #[must_use]
+    pub fn primary_reason(&self) -> Option<&DialogueChoiceAvailabilityReasonSnapshot> {
+        match self {
+            Self::Available => None,
+            Self::Unavailable(reasons) => reasons.primary_reason.as_ref(),
+        }
+    }
+
+    #[must_use]
+    pub fn reason_tree(&self) -> Option<&DialogueChoiceAvailabilityReasonTreeSnapshot> {
+        match self {
+            Self::Available => None,
+            Self::Unavailable(reasons) => reasons.reason_tree.as_ref(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -189,7 +242,7 @@ pub enum DialogueSchemaFingerprintSnapshot {
 pub fn snapshot_session(
     asset: &CompiledDialogue,
     session: &DialogueSession,
-) -> Result<DialogueSessionSnapshot, DialogueError> {
+) -> Result<DialogueSessionSnapshot, DialogueSessionSnapshotError> {
     let borrowed = SessionSnapshotRef::new(asset, session)?;
     Ok(DialogueSessionSnapshot {
         snapshot_format_version: CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION,
@@ -213,7 +266,7 @@ pub fn snapshot_session(
             .iter()
             .map(frame_snapshot)
             .collect(),
-        resume_anchor: borrowed.resume_anchor().to_snapshot(),
+        resume_anchor: resume_anchor_snapshot(borrowed.resume_anchor()),
         pending_prompt: match &session.phase {
             SessionPhase::AwaitingChoice(prompt) => Some(pending_prompt_snapshot(prompt)),
             _ => None,

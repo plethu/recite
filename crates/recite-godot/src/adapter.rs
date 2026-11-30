@@ -2,15 +2,14 @@ use std::collections::BTreeMap;
 
 use recite_adapter::resume_names::parse_resume_level;
 use recite_adapter::{RestoreOutcome, SessionDriver, StartRequest};
-use recite_core::{ChoiceId, EffectId};
+use recite_core::{ChoiceId, EffectId, LocaleId};
 use recite_runtime::{
     ConditionEvaluationError, ConditionEvaluationErrorKind, ConditionQuery, ConditionValue,
-    DialogueContext, EffectAck, LocaleResolution, localisation::InterpolationValues,
-    resume::ResumeOptions,
+    DialogueContext, DialogueSessionOptions, EffectAck, LocaleResolution,
+    localisation::InterpolationValues, resume::ResumeOptions,
 };
 
 pub(crate) use crate::adapter_error::{AdapterError, AdapterErrorKind, AdapterResult};
-use crate::adapter_policy::session_options;
 pub(crate) use crate::adapter_surface::{
     AdapterValue, ConditionCall, ReciteDialogueAsset, ReciteOutput,
 };
@@ -66,7 +65,7 @@ impl ReciteDialogueDriver {
         &mut self,
         asset: &ReciteDialogueAsset,
         block_id: Option<&str>,
-        locale: Option<&str>,
+        locale: Option<&LocaleId>,
     ) -> AdapterResult<Vec<ReciteOutput>> {
         self.start_with_variant(asset, block_id, locale, None)
     }
@@ -75,11 +74,15 @@ impl ReciteDialogueDriver {
         &mut self,
         asset: &ReciteDialogueAsset,
         block_id: Option<&str>,
-        locale: Option<&str>,
+        locale: Option<&LocaleId>,
         variant: Option<&str>,
     ) -> AdapterResult<Vec<ReciteOutput>> {
         let variant = validate_variant(variant)?;
-        let options = session_options(locale)?;
+        let options = locale
+            .cloned()
+            .map_or_else(DialogueSessionOptions::new, |locale| {
+                DialogueSessionOptions::new().with_locale(locale)
+            });
         let context = GodotContext {
             conditions: &self.conditions,
         };

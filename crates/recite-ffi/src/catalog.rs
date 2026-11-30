@@ -2,7 +2,8 @@ use std::collections::BTreeMap;
 use std::ffi::{CStr, c_char};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use recite_adapter::ReciteDialogueCatalog;
+use recite_adapter::{AdapterError, ReciteDialogueCatalog};
+use recite_core::LocaleId;
 
 use crate::asset::alloc_handle;
 use crate::buffer::checked_bytes;
@@ -89,6 +90,13 @@ pub unsafe extern "C" fn recite_catalog_add_po(
                 return ReciteStatus::Localisation;
             }
         };
+        let locale = match LocaleId::new(locale).map_err(AdapterError::from) {
+            Ok(locale) => locale,
+            Err(error) => {
+                set_last_error(&error.to_string());
+                return ReciteStatus::from(error);
+            }
+        };
         // Merge into a copy outside the lock, so a panicking import leaves the registry intact.
         // Each merge copies the catalogue once; PO files are added at load time, not per line.
         loop {
@@ -97,7 +105,7 @@ pub unsafe extern "C" fn recite_catalog_add_po(
                 Err(status) => return status,
             };
             let mut merged = ReciteDialogueCatalog::clone(&current);
-            if let Err(error) = merged.import_po(locale, "<ffi catalog>", source) {
+            if let Err(error) = merged.import_po(&locale, "<ffi catalog>", source) {
                 set_last_error(&error.to_string());
                 return ReciteStatus::from(error);
             }

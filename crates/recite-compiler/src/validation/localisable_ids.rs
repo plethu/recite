@@ -9,43 +9,40 @@ use std::collections::btree_map::Entry;
 
 impl<'a> Validator<'a> {
     pub(crate) fn validate_line_localisable_id(&mut self, line: &'a Line) {
-        let SourceId::Frozen(_) = &line.source_id else {
-            if self.phase == ValidationPhase::Project {
-                return;
-            }
-            self.diagnostics.push(match &line.source_id {
-                SourceId::Missing => diagnostics::missing_line_id(line),
-                SourceId::Malformed { .. } => diagnostics::malformed_line_id(line, &line.source_id),
-                SourceId::Frozen(_) => unreachable!("frozen ID matched earlier"),
-            });
-            return;
-        };
-        if self.phase == ValidationPhase::Local {
-            return;
-        }
-        let Some(id) = line.id.as_ref() else {
-            return;
-        };
-
-        self.validate_project_line_id(id, &line.span);
-    }
-    pub(crate) fn validate_choice_localisable_id(&mut self, choice: &'a Choice) {
-        if let SourceId::Frozen(_) = &choice.source_id {
-            if self.phase == ValidationPhase::Local {
-                return;
-            }
-            let Some(id) = choice.id.as_ref() else {
-                return;
-            };
-            self.validate_project_choice_id(id, &choice.span);
-        } else if self.phase != ValidationPhase::Project {
-            self.diagnostics.push(match &choice.source_id {
-                SourceId::Missing => diagnostics::missing_choice_id(choice),
-                SourceId::Malformed { .. } => {
-                    diagnostics::malformed_choice_id(choice, &choice.source_id)
+        match &line.source_id {
+            SourceId::Frozen(_) => {
+                if self.phase != ValidationPhase::Local
+                    && let Some(id) = line.id.as_ref()
+                {
+                    self.validate_project_line_id(id, &line.span);
                 }
-                SourceId::Frozen(_) => unreachable!("frozen ID matched earlier"),
-            });
+            }
+            // Shape diagnostics are local; the project phase reports collisions only.
+            _ if self.phase == ValidationPhase::Project => {}
+            SourceId::Missing => self.diagnostics.push(diagnostics::missing_line_id(line)),
+            SourceId::Malformed { .. } => self
+                .diagnostics
+                .push(diagnostics::malformed_line_id(line, &line.source_id)),
+        }
+    }
+
+    pub(crate) fn validate_choice_localisable_id(&mut self, choice: &'a Choice) {
+        match &choice.source_id {
+            SourceId::Frozen(_) => {
+                if self.phase != ValidationPhase::Local
+                    && let Some(id) = choice.id.as_ref()
+                {
+                    self.validate_project_choice_id(id, &choice.span);
+                }
+            }
+            // Shape diagnostics are local; the project phase reports collisions only.
+            _ if self.phase == ValidationPhase::Project => {}
+            SourceId::Missing => self
+                .diagnostics
+                .push(diagnostics::missing_choice_id(choice)),
+            SourceId::Malformed { .. } => self
+                .diagnostics
+                .push(diagnostics::malformed_choice_id(choice, &choice.source_id)),
         }
     }
 

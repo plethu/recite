@@ -10,6 +10,7 @@ use super::{PROJECT_MANIFEST_FILE, PROJECT_MANIFEST_FORMAT_VERSION};
 
 /// Why a starter project was not written.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum StarterProjectError {
     #[error("{} already contains a {PROJECT_MANIFEST_FILE}; open it instead", folder.display())]
     AlreadyAProject { folder: PathBuf },

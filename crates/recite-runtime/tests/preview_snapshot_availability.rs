@@ -1,4 +1,4 @@
-use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs_with_schema};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::schema::load_schema_manifest_str;
 use recite_runtime::{
     ConditionValue,
@@ -57,9 +57,9 @@ fn hidden_choice_and_reason_tree_survive_prompt_snapshot_restore() -> Result<(),
         ["rbgkhpf", "dzy442e"]
     );
     let locked = &prompt.choices()[0].availability;
-    assert!(!locked.is_available);
-    assert!(locked.primary_reason.is_some());
-    assert!(locked.reason_tree.is_some());
+    assert!(!locked.is_available());
+    assert!(locked.primary_reason().is_some());
+    assert!(locked.reason_tree().is_some());
     let snapshot = source
         .snapshot()
         .map_err(|error| format!("snapshot: {error:?}"))?;
@@ -97,7 +97,7 @@ fn asset_with_reason() -> Result<recite_core::compiled::CompiledDialogue, String
     )
     .schema
     .ok_or_else(|| "generated schema is missing".to_owned())?;
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         [CompileInput::new(
             "dialogue/preview.recite",
             concat!(
@@ -120,8 +120,9 @@ fn asset_with_reason() -> Result<recite_core::compiled::CompiledDialogue, String
                 .map_err(|error| format!("map id: {error:?}"))?,
             schema.canonical_fingerprint(),
         ),
-        &schema,
+        Some(&schema),
     )
+    .asset()
     .map_err(|error| format!("compile: {error:?}"))?;
     if !report.diagnostics.is_empty() {
         return Err(format!("diagnostics: {:?}", report.diagnostics));

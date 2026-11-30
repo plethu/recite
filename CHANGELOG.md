@@ -18,6 +18,27 @@ companions. [The README](README.md) introduces the current toolchain.
   returns `RECITE_STATUS_INTERNAL_FAULT` (ABI 0.9, Unity `ReciteStatus.InternalFault`) with a detail
   message. Asset and catalogue registries recover; after a panic inside a session operation, the
   next session call discards every session and reports the fault, so hosts create sessions again.
+- `recite_compiler::compile::CompileRequest` replaces the six `compile_inputs_with_schema`,
+  `compile_inputs_to_messagepack[_with_schema]`, `compile_inputs_to_model`,
+  `compile_inputs_with_catalogue` and `compile_build_request_to_model` functions: build a request
+  from raw inputs and an optional schema, or from a `BuildRequest`, then call `asset`,
+  `messagepack`, `model` or `catalogued_model`. `compile_inputs` remains for schema-less assets.
+- Public error, event, request and output enums in the core, compiler, config, runtime and Bevy
+  crates are `#[non_exhaustive]`; match them with a wildcard arm. `DialogueEvent` stays exhaustive
+  because hosts must handle every kind. The
+  [Rust API reference](docs-site/src/content/docs/reference/rust-api.md) lists the supported crates.
+- Runtime states that used to allow contradictory field combinations are now enums. Snapshot, C ABI
+  and Godot wire formats are unchanged.
+  - `ChoiceAvailability` is `Available` or `Unavailable(ChoiceUnavailability)`. Read it through
+    `is_available()`, `primary_reason()` and `reason_tree()`.
+  - Locale providers return a `LocaleTranslation` or `PluralTranslation` that carries its
+    `LocaleMatch`, and a plural translation also carries its selected arm.
+    `DialoguePluralResolution` has an `outcome` of `Translated` or `EnglishSourceFallback`.
+  - Decoding rejects a saved available choice with reasons, and a saved plural resolution with a
+    partial match or an arm that contradicts its outcome. The C ABI plural callback rejects the same
+    combinations.
+  - `ValidationParticipation` reads its completeness from a `SourceRecovery` set keyed by
+    `SourceRecoveryClass`, and the LSP file summary reuses it.
 - Saves survive dialogue patches. `recite_runtime::resume::resume_session` restores a save against a
   patched asset: it resumes exactly, in an unchanged or text-edited block, or relocated through the
   save's stable IDs, and otherwise returns a structured fallback that carries the saved block,
@@ -32,6 +53,14 @@ companions. [The README](README.md) introduces the current toolchain.
   `recite_session_resume` and `RECITE_RESUME_LEVEL_*` (ABI 0.8); Unity adds
   `ReciteDialogueService.Resume` and the runner's `ResumeFallback` event. Exact-only restores now
   report a schema change as a save/load incompatibility.
+- Saving, restoring, resuming and `analyze_save_impact` return
+  `recite_runtime::snapshot::DialogueSessionSnapshotError`. Snapshot format, encode, decode,
+  validation and schema failures moved there from `DialogueError`; runtime failures such as a save
+  for another asset arrive in its `Runtime` variant. Preview restore failures arrive as
+  `PreviewError::SessionSnapshot` instead of `PreviewError::Runtime`. A
+  `DialogueError::AssetContentMismatch` names the first differing identity field as an
+  `AssetContentDifference` instead of a reason string, so a live session's mismatch message now
+  names that field. Adapter error codes are unchanged.
 - `recite save impact` classifies every save point of a release against a patched build (`--since` a
   git revision or `--baseline` an asset, `--check` for CI), `recite save inspect` reads a save
   without the game, and `recite watch --save-baseline` reports the same after each rebuild.

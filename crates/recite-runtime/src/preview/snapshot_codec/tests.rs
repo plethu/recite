@@ -17,18 +17,79 @@ fn nested_source_span_unknown_field_is_rejected() {
     assert!(rmp_serde::from_slice::<SpanWire>(&bytes).is_err());
 }
 
-#[test]
-fn plural_resolution_rejects_attempt_only_outcome() {
-    let wire = PluralResolutionWire {
+fn plural_resolution_wire(outcome: PluralOutcomeWire) -> PluralResolutionWire {
+    PluralResolutionWire {
         attempts: Vec::new(),
         matched_locale: None,
         matched_context: None,
         matched_key: None,
         matched_arm: None,
         source_fallback_arm: None,
-        outcome: PluralOutcomeWire::Matched,
+        outcome,
+    }
+}
+
+fn with_match(mut wire: PluralResolutionWire) -> PluralResolutionWire {
+    wire.matched_locale = Some("fr".to_owned());
+    wire.matched_context = Some("line".to_owned());
+    wire.matched_key = Some("@key".to_owned());
+    wire
+}
+
+#[test]
+fn plural_resolution_rejects_attempt_only_outcome() {
+    let wire = plural_resolution_wire(PluralOutcomeWire::Matched);
+    assert!(wire.into_resolution(0).is_err());
+}
+
+#[test]
+fn plural_resolution_decodes_consistent_outcomes() {
+    let mut translated = with_match(plural_resolution_wire(PluralOutcomeWire::Translated));
+    translated.matched_arm = Some(2);
+    assert_eq!(
+        translated.into_resolution(2).expect("translated").outcome,
+        crate::DialoguePluralResolutionOutcome::Translated {
+            matched: Some(crate::localisation::LocaleMatch::new(
+                recite_core::LocaleId::new("fr").expect("locale"),
+                "line",
+                "@key"
+            )),
+        }
+    );
+    let mut fallback = plural_resolution_wire(PluralOutcomeWire::EnglishSourceFallback);
+    fallback.source_fallback_arm = Some(1);
+    assert_eq!(
+        fallback.into_resolution(1).expect("fallback").outcome,
+        crate::DialoguePluralResolutionOutcome::EnglishSourceFallback
+    );
+}
+
+#[test]
+fn plural_resolution_rejects_contradictory_saved_fields() {
+    let translated = |matched_arm, source_fallback_arm| {
+        let mut wire = plural_resolution_wire(PluralOutcomeWire::Translated);
+        wire.matched_arm = matched_arm;
+        wire.source_fallback_arm = source_fallback_arm;
+        wire
     };
-    assert!(wire.into_resolution().is_err());
+    let fallback = |source_fallback_arm| {
+        let mut wire = plural_resolution_wire(PluralOutcomeWire::EnglishSourceFallback);
+        wire.source_fallback_arm = source_fallback_arm;
+        wire
+    };
+    let mut partial_match = translated(Some(1), None);
+    partial_match.matched_locale = Some("fr".to_owned());
+    for (case, wire) in [
+        ("translated without arm", translated(None, None)),
+        ("translated arm differs", translated(Some(0), None)),
+        ("translated with fallback arm", translated(Some(1), Some(1))),
+        ("fallback without arm", fallback(None)),
+        ("fallback arm differs", fallback(Some(0))),
+        ("fallback with match", with_match(fallback(Some(1)))),
+        ("partial match", partial_match),
+    ] {
+        assert!(wire.into_resolution(1).is_err(), "{case}");
+    }
 }
 
 #[test]

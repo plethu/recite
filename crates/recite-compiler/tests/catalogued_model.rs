@@ -1,7 +1,5 @@
 use recite_compiler::{
-    compile::{
-        CompileInput, CompileOptions, compile_inputs_to_model, compile_inputs_with_catalogue,
-    },
+    compile::{CompileInput, CompileOptions, CompileRequest},
     pot::{extract_pot, extract_pot_with_schema},
 };
 use recite_core::{
@@ -22,12 +20,12 @@ fn parity(
             ProjectSchema::canonical_fingerprint,
         ),
     );
-    let model = compile_inputs_to_model(inputs.clone(), options.clone(), schema)?;
+    let model = CompileRequest::new(inputs.clone(), options.clone(), schema).model()?;
     let pot = schema.map_or_else(
         || extract_pot(inputs.clone()),
         |schema| extract_pot_with_schema(inputs.clone(), schema),
     );
-    let combined = compile_inputs_with_catalogue(inputs, options, schema)?;
+    let combined = CompileRequest::new(inputs, options, schema).catalogued_model()?;
     assert_eq!(combined.diagnostics, model.diagnostics);
     assert_eq!(combined.diagnostics, pot.diagnostics);
     match combined.output {

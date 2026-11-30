@@ -1,6 +1,5 @@
 use std::collections::BTreeMap;
 
-use language_tags::LanguageTag;
 use recite_core::LocaleId;
 use recite_runtime::localisation::TextDomain;
 
@@ -18,7 +17,7 @@ mod provider;
 #[derive(Clone, Debug, Default)]
 pub struct ReciteDialogueCatalog {
     translations: BTreeMap<CatalogKey, CatalogValue>,
-    plural_forms: BTreeMap<String, String>,
+    plural_forms: BTreeMap<LocaleId, String>,
 }
 
 impl ReciteDialogueCatalog {
@@ -30,7 +29,7 @@ impl ReciteDialogueCatalog {
     /// Adds a singular line or choice translation.
     pub fn insert(
         &mut self,
-        locale: &str,
+        locale: &LocaleId,
         id: &str,
         source_text: &str,
         translation: impl Into<String>,
@@ -41,7 +40,7 @@ impl ReciteDialogueCatalog {
     /// Adds a singular translation for an explicit dialogue text domain.
     pub fn insert_for_domain(
         &mut self,
-        locale: &str,
+        locale: &LocaleId,
         domain: TextDomain,
         id: &str,
         source_text: &str,
@@ -55,14 +54,14 @@ impl ReciteDialogueCatalog {
 
     fn prepare_singular(
         &self,
-        locale: &str,
+        locale: &LocaleId,
         domain: TextDomain,
         id: &str,
         source_text: &str,
         translation: impl Into<String>,
         variant: Option<&str>,
     ) -> AdapterResult<(CatalogKey, CatalogValue)> {
-        let locale = self.validate_entry(locale, id, source_text, variant)?;
+        self.validate_entry(id, source_text, variant)?;
         let translation = translation.into();
         validate_catalog_text(&translation, "translation")?;
         if !translation.is_empty() {
@@ -75,7 +74,7 @@ impl ReciteDialogueCatalog {
                 },
             )?;
         }
-        let key = CatalogKey::singular(locale.as_str(), domain, id, source_text, variant);
+        let key = CatalogKey::singular(locale, domain, id, source_text, variant);
         Ok((key, CatalogValue::singular(translation)))
     }
 
@@ -83,7 +82,7 @@ impl ReciteDialogueCatalog {
     /// translations and therefore exercise the normal source fallback.
     pub fn insert_plural(
         &mut self,
-        locale: &str,
+        locale: &LocaleId,
         id: &str,
         source_singular: &str,
         source_plural: &str,
@@ -103,21 +102,21 @@ impl ReciteDialogueCatalog {
 
     fn prepare_plural(
         &self,
-        locale: &str,
+        locale: &LocaleId,
         id: &str,
         source_singular: &str,
         source_plural: &str,
         translations: Vec<String>,
         variant: Option<&str>,
     ) -> AdapterResult<(CatalogKey, CatalogValue)> {
-        let locale = self.validate_entry(locale, id, source_singular, variant)?;
+        self.validate_entry(id, source_singular, variant)?;
         if source_plural.is_empty() || translations.is_empty() {
             return Err(AdapterError::with_detail(
                 AdapterErrorKind::Localisation,
                 "plural entries require a source plural form and at least one arm",
             ));
         }
-        let Some(header) = self.plural_forms.get(locale.as_str()) else {
+        let Some(header) = self.plural_forms.get(locale) else {
             return Err(AdapterError::with_detail(
                 AdapterErrorKind::Localisation,
                 format!("no plural rule installed for `{locale}`"),
@@ -155,7 +154,7 @@ impl ReciteDialogueCatalog {
             }
         }
         let key = CatalogKey::plural(
-            locale.as_str(),
+            locale,
             TextDomain::Line,
             id,
             source_singular,
@@ -168,10 +167,9 @@ impl ReciteDialogueCatalog {
     /// Installs and validates the locale's gettext `Plural-Forms` header.
     pub fn set_plural_forms(
         &mut self,
-        locale: &str,
+        locale: &LocaleId,
         header: impl Into<String>,
     ) -> AdapterResult<()> {
-        let locale = valid_locale(locale)?;
         let header = header.into();
         validate_catalog_text(&header, "plural forms header")?;
         let arm_count = recite_core::po::validate_plural_rule(&header).map_err(|error| {
@@ -181,7 +179,7 @@ impl ReciteDialogueCatalog {
             )
         })?;
         if self.translations.iter().any(|(key, value)| {
-            key.locale == locale.as_str()
+            key.locale == *locale
                 && key.plural_source_text.is_some()
                 && value.translations.len() != arm_count
         }) {
@@ -190,18 +188,16 @@ impl ReciteDialogueCatalog {
                 format!("plural entries for `{locale}` do not match nplurals={arm_count}"),
             ));
         }
-        self.plural_forms.insert(locale.as_str().to_owned(), header);
+        self.plural_forms.insert(locale.clone(), header);
         Ok(())
     }
 
     fn validate_entry(
         &self,
-        locale: &str,
         id: &str,
         source_text: &str,
         variant: Option<&str>,
-    ) -> AdapterResult<LocaleId> {
-        let locale = valid_locale(locale)?;
+    ) -> AdapterResult<()> {
         if id.is_empty() || source_text.is_empty() {
             return Err(AdapterError::with_detail(
                 AdapterErrorKind::Localisation,
@@ -219,7 +215,7 @@ impl ReciteDialogueCatalog {
         if let Some(variant) = variant {
             validate_catalog_text(variant, "catalogue variant")?;
         }
-        Ok(locale)
+        Ok(())
     }
 
     fn insert_value(&mut self, key: CatalogKey, value: CatalogValue) -> AdapterResult<()> {
@@ -242,13 +238,13 @@ impl ReciteDialogueCatalog {
 
     fn plural_entry(
         &self,
-        locale: &str,
+        locale: &LocaleId,
         context: &str,
         source_singular: &str,
         source_plural: &str,
     ) -> Option<&CatalogValue> {
         self.translations.get(&CatalogKey {
-            locale: locale.to_owned(),
+            locale: locale.clone(),
             context: context.to_owned(),
             source_text: source_singular.to_owned(),
             plural_source_text: Some(source_plural.to_owned()),
@@ -264,24 +260,6 @@ fn validate_catalog_text(value: &str, label: &str) -> AdapterResult<()> {
         ));
     }
     Ok(())
-}
-
-fn valid_locale(value: &str) -> AdapterResult<LocaleId> {
-    let parsed = value
-        .replace('_', "-")
-        .parse::<LanguageTag>()
-        .map_err(|_| {
-            AdapterError::with_detail(
-                AdapterErrorKind::Localisation,
-                format!("invalid locale `{value}`; expected a BCP-47 language tag"),
-            )
-        })?;
-    LocaleId::new(parsed.to_string()).map_err(|error| {
-        AdapterError::with_detail(
-            AdapterErrorKind::Localisation,
-            format!("invalid locale: {error}"),
-        )
-    })
 }
 
 pub(super) fn gettext_context(id: &str, domain: TextDomain) -> String {
@@ -302,7 +280,7 @@ pub(super) fn contexts(context: &str, variant: Option<&str>) -> Vec<String> {
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 struct CatalogKey {
-    locale: String,
+    locale: LocaleId,
     context: String,
     source_text: String,
     plural_source_text: Option<String>,
@@ -310,7 +288,7 @@ struct CatalogKey {
 
 impl CatalogKey {
     fn singular(
-        locale: &str,
+        locale: &LocaleId,
         domain: TextDomain,
         id: &str,
         source_text: &str,
@@ -318,7 +296,7 @@ impl CatalogKey {
     ) -> Self {
         let context = gettext_context(id, domain);
         Self {
-            locale: locale.to_owned(),
+            locale: locale.clone(),
             context: variant.map_or(context.clone(), |variant| format!("{context}&{variant}")),
             source_text: source_text.to_owned(),
             plural_source_text: None,
@@ -326,7 +304,7 @@ impl CatalogKey {
     }
 
     fn plural(
-        locale: &str,
+        locale: &LocaleId,
         domain: TextDomain,
         id: &str,
         source_singular: &str,
@@ -335,7 +313,7 @@ impl CatalogKey {
     ) -> Self {
         let context = gettext_context(id, domain);
         Self {
-            locale: locale.to_owned(),
+            locale: locale.clone(),
             context: variant.map_or(context.clone(), |variant| format!("{context}&{variant}")),
             source_text: source_singular.to_owned(),
             plural_source_text: Some(source_plural.to_owned()),

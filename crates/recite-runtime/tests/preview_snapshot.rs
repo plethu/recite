@@ -6,13 +6,18 @@ use recite_core::{LocaleId, ScalarValue};
 use recite_runtime::{
     ConditionValue, DialogueError,
     localisation::{
-        InterpolationValues, LocaleError, LocaleProvider, PluralResolution, TextDomain,
+        InterpolationValues, LocaleError, LocaleMatch, LocaleProvider, PluralResolution,
+        PluralTranslation, TextDomain,
     },
     preview::{
         ConditionAnswer, PreviewError, PreviewEvent, PreviewInputs, PreviewOptions, PreviewSession,
         PreviewStatus,
     },
 };
+
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
+}
 
 #[test]
 fn encoded_snapshot_restores_options_block_and_condition_counter() {
@@ -26,7 +31,7 @@ fn encoded_snapshot_restores_options_block_and_condition_counter() {
         "> @dzy442e\n  Alternate.\n-> END\n",
     ));
     let options = PreviewOptions::new()
-        .with_locale(LocaleId::new("fr-FR").expect("locale"))
+        .with_locale(locale_id("fr-FR"))
         .with_variant("formal");
     let source = PreviewSession::new(&asset, Some("alternate"), options.clone()).expect("source");
     let snapshot = source.snapshot().expect("snapshot");
@@ -219,11 +224,15 @@ impl LocaleProvider for LegacyTranslatedProvider {
         _variant: Option<&str>,
     ) -> Result<PluralResolution, LocaleError> {
         Ok(PluralResolution {
-            template: Some("Many {count} things.".to_owned()),
-            selected_arm: Some(1),
-            matched_locale: Some("legacy".to_owned()),
-            matched_context: None,
-            matched_key: Some("w3xnt5r".to_owned()),
+            translation: Some(PluralTranslation {
+                template: "Many {count} things.".to_owned(),
+                selected_arm: 1,
+                matched: Some(LocaleMatch::new(
+                    locale_id("legacy"),
+                    String::new(),
+                    "w3xnt5r",
+                )),
+            }),
             attempts: Vec::new(),
         })
     }
@@ -246,7 +255,7 @@ fn translated_plural_without_arm_count_is_rejected_before_preview_mutation() {
     let asset = translated_plural_asset();
     let mut values = InterpolationValues::new();
     values.insert("count".to_owned(), ScalarValue::from(2_i64));
-    let options = PreviewOptions::new().with_locale(LocaleId::new("legacy").expect("locale"));
+    let options = PreviewOptions::new().with_locale(locale_id("legacy"));
     let provider = LegacyTranslatedProvider;
     let mut preview = PreviewSession::new(&asset, None, options).expect("preview");
     let before = preview.session().clone();
@@ -298,11 +307,11 @@ impl LocaleProvider for ThreeArmProvider {
         _variant: Option<&str>,
     ) -> Result<PluralResolution, LocaleError> {
         Ok(PluralResolution {
-            template: Some("Many {count} things.".to_owned()),
-            selected_arm: Some(2),
-            matched_locale: Some("ru".to_owned()),
-            matched_context: None,
-            matched_key: Some("w3xnt5r".to_owned()),
+            translation: Some(PluralTranslation {
+                template: "Many {count} things.".to_owned(),
+                selected_arm: 2,
+                matched: Some(LocaleMatch::new(locale_id("ru"), String::new(), "w3xnt5r")),
+            }),
             attempts: Vec::new(),
         })
     }
@@ -328,7 +337,7 @@ fn translated_plural_arm_beyond_source_pair_restores() {
     ));
     let mut values = InterpolationValues::new();
     values.insert("count".to_owned(), ScalarValue::from(3_i64));
-    let options = PreviewOptions::new().with_locale(LocaleId::new("ru").expect("locale"));
+    let options = PreviewOptions::new().with_locale(locale_id("ru"));
     let provider = ThreeArmProvider;
     let mut source = PreviewSession::new(&asset, None, options).expect("source");
     let output = source.step(
@@ -368,7 +377,7 @@ fn translated_plural_arm_out_of_range_is_rejected() {
     ));
     let mut values = InterpolationValues::new();
     values.insert("count".to_owned(), ScalarValue::from(3_i64));
-    let options = PreviewOptions::new().with_locale(LocaleId::new("ru").expect("locale"));
+    let options = PreviewOptions::new().with_locale(locale_id("ru"));
     let provider = ThreeArmProvider;
     let mut source = PreviewSession::new(&asset, None, options).expect("source");
     let output = source.step(
@@ -456,7 +465,7 @@ fn translated_plural_arm_count_must_be_positive_and_bound_selected_arm() {
     ));
     let mut values = InterpolationValues::new();
     values.insert("count".to_owned(), ScalarValue::from(3_i64));
-    let options = PreviewOptions::new().with_locale(LocaleId::new("ru").expect("locale"));
+    let options = PreviewOptions::new().with_locale(locale_id("ru"));
     let provider = ThreeArmProvider;
     for replacement in [0, 2] {
         let mut source = PreviewSession::new(&asset, None, options.clone()).expect("source");

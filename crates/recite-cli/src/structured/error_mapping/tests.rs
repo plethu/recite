@@ -193,10 +193,10 @@ fn localisation_and_play_errors_keep_owned_details_and_fallback_operation() {
         (
             CliError::DialogueLocaleInvalid {
                 field: "dialogue.locale",
-                locale: "bad_locale".into(),
+                source: recite_core::LocaleId::new("bad locale").expect_err("malformed locale"),
             },
-            json!({"category":"localisation","code":"dialogue_locale_invalid","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"locale","field":"dialogue.locale","locale":"bad_locale"}}),
-            "invalid dialogue locale in dialogue.locale: `bad_locale`; expected a BCP-47 locale such as \"en-US\"",
+            json!({"category":"localisation","code":"dialogue_locale_invalid","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"locale","field":"dialogue.locale","locale":"bad locale"}}),
+            "invalid dialogue locale in dialogue.locale: `bad locale`; expected a BCP-47 locale such as \"en-US\"",
         ),
         (
             CliError::PlayEof { field: "choice" },

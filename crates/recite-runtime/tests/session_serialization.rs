@@ -2,14 +2,15 @@
 
 use recite_core::{ChoiceId, EffectId, LocaleId, compiled::CompiledDialogue};
 use recite_runtime::{
-    DialogueEffectArgument, DialogueEffectRequest, DialogueError, DialogueEvent,
-    DialogueSessionOptions, EffectAck, acknowledge_effect, next as runtime_next,
+    AssetContentDifference, DialogueEffectArgument, DialogueEffectRequest, DialogueError,
+    DialogueEvent, DialogueSessionOptions, EffectAck, acknowledge_effect, next as runtime_next,
     snapshot::{
         DialogueChoiceAvailabilityReasonOriginSnapshot, DialogueChoiceAvailabilityReasonSnapshot,
         DialogueChoiceAvailabilityReasonTreeSnapshot,
-        DialogueChoiceAvailabilityReasonValueSnapshot, DialogueEffectModeSnapshot,
-        DialogueEffectRequestSnapshot, DialogueSessionPendingEffectSnapshot,
-        DialogueSessionSnapshot, DialogueSessionSnapshotConversionError,
+        DialogueChoiceAvailabilityReasonValueSnapshot, DialogueChoiceAvailabilitySnapshot,
+        DialogueEffectModeSnapshot, DialogueEffectRequestSnapshot,
+        DialogueSessionPendingEffectSnapshot, DialogueSessionSnapshot,
+        DialogueSessionSnapshotConversionError, DialogueSessionSnapshotError,
         DialogueSourceSpanSnapshot, decode_session_messagepack, encode_session_messagepack,
         restore_session, snapshot_session,
     },

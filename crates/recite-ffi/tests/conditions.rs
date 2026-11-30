@@ -123,7 +123,6 @@ fn condition_callback_invoked_via_choose_branch() {
     let mut asset: u64 = 0;
     unsafe { recite_asset_load(bytes.as_ptr(), bytes.len(), &raw mut asset) };
 
-    // Start — stops at prompt.
     let mut session: u64 = 0;
     let mut batch = ReciteBuffer::null();
     unsafe {
@@ -147,7 +146,6 @@ fn condition_callback_invoked_via_choose_branch() {
         _query: *const ReciteConditionQuery,
         userdata: *mut std::ffi::c_void,
     ) -> ReciteConditionResult {
-        // userdata points to a caller-owned stack buffer; write the msgpack there.
         let buf = unsafe { &mut *(userdata as *mut [u8; 32]) };
         #[derive(serde::Serialize)]
         struct R {
@@ -245,7 +243,6 @@ fn condition_args_msgpack_decoded_in_callback() {
     let choice_id = choices[0]["id"].as_str().unwrap().to_owned();
     unsafe { recite_buffer_free(&raw mut batch) };
 
-    // Store decoded arg info in a place the callback can write to.
     struct ArgCheck {
         kind: [u8; 16],
         value: [u8; 16],
@@ -263,14 +260,12 @@ fn condition_args_msgpack_decoded_in_callback() {
         let q = unsafe { &*query };
         let args_bytes = unsafe { std::slice::from_raw_parts(q.args_msgpack, q.args_len) };
 
-        // Decode args as a JSON value for inspection.
         if let Ok(v) = rmp_serde::from_slice::<serde_json::Value>(args_bytes)
             && let Some(first) = v.as_array().and_then(|a| a.first())
         {
             let kind = first["kind"].as_str().unwrap_or("").as_bytes();
             let val = first["value"].as_str().unwrap_or("").as_bytes();
 
-            // userdata points to ArgCheck; store kind and value into its fields.
             let check = unsafe { &mut *(userdata as *mut ArgCheck) };
             let klen = kind.len().min(check.kind.len());
             check.kind[..klen].copy_from_slice(&kind[..klen]);

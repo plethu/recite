@@ -1,6 +1,4 @@
-use recite_compiler::compile::{
-    CompileInput, CompileOptions, compile_inputs, compile_inputs_with_schema,
-};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest, compile_inputs};
 use recite_core::{
     ChoiceId,
     compiled::{
@@ -78,7 +76,7 @@ pub(super) fn compile_asset_with_schema(
     source: &str,
     schema: &ProjectSchema,
 ) -> CompiledDialogue {
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         [CompileInput::new(path, source)],
         CompileOptions::new(
             CompilerVersion::new("0.0.1").expect("valid compiler version"),
@@ -86,8 +84,9 @@ pub(super) fn compile_asset_with_schema(
             SourceMapId::new("dialogue/main.recitec.map").expect("valid source map id"),
             schema.canonical_fingerprint(),
         ),
-        schema,
+        Some(schema),
     )
+    .asset()
     .expect("compile does not hard fail");
 
     assert!(

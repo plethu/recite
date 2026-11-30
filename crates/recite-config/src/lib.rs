@@ -34,19 +34,14 @@ pub use project::{
     discover_unscoped_sources, is_excluded_source_name, starter_files, starter_slug,
 };
 pub use user::{
-    AuthorityValue, CONFIG_VERSION, ColorPolicy, ConfigAuthority, ConfigDiagnostic, ConfigError,
-    ConfigFormat, ConfigProvenance, ConfigWriteError, ContrastPolicy, FieldPolicy, FieldProvenance,
-    FieldResolutionError, InvocationOverrides, KeyHints, KeyHintsPolicy, Keymap, KeymapPolicy,
-    LoadedUserConfig, PlayConfig, ResolvedField, ResolvedUiConfig, ResolvedUserConfig,
-    ShortcutError, ShowUnavailableChoicesPolicy, StateUpdateError, TextFileStore, TuiColorMode,
-    TuiContrast, UiConfig, UiLocalePolicy, UserConfig, UserConfigEdit, UserConfigField,
-    UserConfigStore, UserStateFile, WriterCommand, WriterConfig, WriterConfirmExitPolicy,
-    WriterMonochromePolicy, WriterPaneSide, WriterPaneSidePolicy, WriterPresentation,
-    WriterPresentationError, WriterPresentationField, WriterPresentationPolicy,
-    WriterReducedMotionPolicy, WriterShortcut, WriterShortcutHintsPolicy, WriterShortcuts,
-    WriterShortcutsPolicy, WriterTheme, WriterThemePolicy, WriterView, WriterViewPolicy,
-    WriterZoomToPointerPolicy, load_user_config, load_user_config_from, load_user_config_path,
-    resolve_field, resolve_user_config,
+    CONFIG_VERSION, ConfigAuthority, ConfigDiagnostic, ConfigError, ConfigFormat, ConfigProvenance,
+    ConfigWriteError, FieldProvenance, InvocationOverrides, KeyHints, Keymap, LoadedUserConfig,
+    PlayConfig, ResolvedField, ResolvedUiConfig, ResolvedUserConfig, ShortcutError,
+    StateUpdateError, TextFileStore, TuiColorMode, TuiContrast, UiConfig, UserConfig,
+    UserConfigEdit, UserConfigField, UserConfigStore, UserStateFile, WriterCommand, WriterConfig,
+    WriterPaneSide, WriterPresentation, WriterPresentationError, WriterPresentationField,
+    WriterShortcut, WriterShortcuts, WriterTheme, WriterView, load_user_config,
+    load_user_config_from, load_user_config_path, resolve_user_config,
 };
 
 /// The user-facing locale type used by the existing UI resource contract.

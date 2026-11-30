@@ -43,10 +43,7 @@ impl AuthoringSnapshot {
                 super::types::QueryClass::Schema,
             ));
         };
-        let Ok(position) = SourcePosition::new(1, 1) else {
-            return QueryResult::unavailable(super::types::QueryUnavailableReason::Unsupported);
-        };
-        let span = recite_core::SourceSpan::point("<schema>", position);
+        let span = recite_core::SourceSpan::point("<schema>", SourcePosition::START);
         if !schema.presentation_projectors.contains_key(projector) {
             return QueryResult::NoMatch;
         }

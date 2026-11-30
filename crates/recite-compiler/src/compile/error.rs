@@ -2,6 +2,7 @@ use recite_core::compiled::CompiledValueError;
 
 /// Non-content failures that prevent asset output even after validation passes.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum CompileError {
     #[error(transparent)]
     CompiledValue(#[from] CompiledValueError),

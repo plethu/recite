@@ -42,11 +42,7 @@ impl LocaleProvider for CountingProvider {
     ) -> Result<PluralResolution, LocaleError> {
         self.calls.set(self.calls.get() + 1);
         Ok(PluralResolution {
-            template: None,
-            selected_arm: None,
-            matched_locale: None,
-            matched_context: None,
-            matched_key: None,
+            translation: None,
             attempts: Vec::new(),
         })
     }

@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use recite_core::{SourceRecovery, SourceRecoveryClass};
+use recite_core::SourceRecovery;
 use recite_parser::{lower_source_file, parse, source_regions};
 
 fn assert_equivalent(source: &str) {
@@ -49,41 +49,7 @@ fn assert_equivalent(source: &str) {
 
         blocks.extend(lowered.source_file.blocks);
         diagnostics.extend(lowered.diagnostics);
-        for (complete, class) in [
-            (
-                lowered.recovery.ast_structure(),
-                SourceRecoveryClass::AstStructure,
-            ),
-            (
-                lowered.recovery.block_definitions(),
-                SourceRecoveryClass::BlockDefinitions,
-            ),
-            (
-                lowered.recovery.block_references(),
-                SourceRecoveryClass::BlockReferences,
-            ),
-            (
-                lowered.recovery.stable_ids(),
-                SourceRecoveryClass::StableIds,
-            ),
-            (lowered.recovery.metadata(), SourceRecoveryClass::Metadata),
-            (
-                lowered.recovery.condition_functions(),
-                SourceRecoveryClass::ConditionFunctions,
-            ),
-            (
-                lowered.recovery.effect_functions(),
-                SourceRecoveryClass::EffectFunctions,
-            ),
-            (
-                lowered.recovery.inline_markup(),
-                SourceRecoveryClass::InlineMarkup,
-            ),
-        ] {
-            if !complete {
-                recovery.mark(class);
-            }
-        }
+        recovery = recovery.merge(lowered.recovery);
     }
     assert_eq!(blocks, whole.source_file.blocks, "source: {source:?}");
     assert_eq!(recovery, whole.recovery, "source: {source:?}");

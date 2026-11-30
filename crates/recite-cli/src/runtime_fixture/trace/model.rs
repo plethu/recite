@@ -140,12 +140,48 @@ pub(in crate::runtime_fixture) struct TracePlural {
     pub(in crate::runtime_fixture) count: i64,
     pub(in crate::runtime_fixture) selected_arm: usize,
     pub(in crate::runtime_fixture) attempts: Vec<TracePluralAttempt>,
-    pub(in crate::runtime_fixture) matched_locale: Option<String>,
-    pub(in crate::runtime_fixture) matched_context: Option<String>,
-    pub(in crate::runtime_fixture) matched_key: Option<String>,
-    pub(in crate::runtime_fixture) matched_arm: Option<usize>,
-    pub(in crate::runtime_fixture) source_fallback_arm: Option<usize>,
-    pub(in crate::runtime_fixture) outcome: &'static str,
+    // The resolution fields below are private: `new` derives them together
+    // from one outcome so they cannot disagree.
+    matched_locale: Option<String>,
+    matched_context: Option<String>,
+    matched_key: Option<String>,
+    matched_arm: Option<usize>,
+    source_fallback_arm: Option<usize>,
+    outcome: &'static str,
+}
+
+impl TracePlural {
+    pub(in crate::runtime_fixture) fn new(
+        singular_source_text: String,
+        plural_source_text: String,
+        count: i64,
+        selected_arm: usize,
+        attempts: Vec<TracePluralAttempt>,
+        outcome: &DialoguePluralResolutionOutcome,
+    ) -> Self {
+        let (matched_locale, matched_context, matched_key) = split_match(outcome.matched());
+        Self {
+            singular_source_text,
+            plural_source_text,
+            count,
+            selected_arm,
+            attempts,
+            matched_locale,
+            matched_context,
+            matched_key,
+            matched_arm: outcome.matched_arm(selected_arm),
+            source_fallback_arm: outcome.source_fallback_arm(selected_arm),
+            outcome: outcome.as_str(),
+        }
+    }
+}
+
+fn split_match(matched: Option<&LocaleMatch>) -> (Option<String>, Option<String>, Option<String>) {
+    (
+        matched.map(|matched| matched.locale.to_string()),
+        matched.map(|matched| matched.context.clone()),
+        matched.map(|matched| matched.key.clone()),
+    )
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -172,9 +208,32 @@ pub(in crate::runtime_fixture) struct TraceChoice {
 
 #[derive(Clone, Debug, Serialize)]
 pub(in crate::runtime_fixture) struct TraceChoiceAvailability {
-    pub(in crate::runtime_fixture) is_available: bool,
-    pub(in crate::runtime_fixture) primary_reason: Option<TraceChoiceAvailabilityReason>,
-    pub(in crate::runtime_fixture) reason_tree: Option<TraceChoiceAvailabilityReasonTree>,
+    is_available: bool,
+    primary_reason: Option<TraceChoiceAvailabilityReason>,
+    reason_tree: Option<TraceChoiceAvailabilityReasonTree>,
+}
+
+impl TraceChoiceAvailability {
+    /// The private fields leave these constructors as the only way to build
+    /// a record, so an available choice never carries reasons.
+    pub(in crate::runtime_fixture) const fn available() -> Self {
+        Self {
+            is_available: true,
+            primary_reason: None,
+            reason_tree: None,
+        }
+    }
+
+    pub(in crate::runtime_fixture) const fn unavailable(
+        primary_reason: Option<TraceChoiceAvailabilityReason>,
+        reason_tree: Option<TraceChoiceAvailabilityReasonTree>,
+    ) -> Self {
+        Self {
+            is_available: false,
+            primary_reason,
+            reason_tree,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -266,15 +325,42 @@ pub(in crate::runtime_fixture) struct TraceSourceSpan {
     pub(in crate::runtime_fixture) end_line: Option<u32>,
     pub(in crate::runtime_fixture) end_column: Option<u32>,
 }
+use recite_runtime::{
+    DialoguePluralResolutionOutcome,
+    localisation::{LocaleMatch, LocaleTranslation},
+};
 use serde::Serialize;
 
 #[derive(Clone, Debug, Serialize)]
 pub(in crate::runtime_fixture) struct TraceLocalisation {
-    pub(in crate::runtime_fixture) matched_locale: Option<String>,
-    pub(in crate::runtime_fixture) matched_context: Option<String>,
-    pub(in crate::runtime_fixture) matched_key: Option<String>,
-    pub(in crate::runtime_fixture) outcome: &'static str,
-    pub(in crate::runtime_fixture) attempts: Vec<TraceLocalisationAttempt>,
+    matched_locale: Option<String>,
+    matched_context: Option<String>,
+    matched_key: Option<String>,
+    outcome: &'static str,
+    attempts: Vec<TraceLocalisationAttempt>,
+}
+
+impl TraceLocalisation {
+    /// Derives the match fields and outcome from the translation used.
+    pub(in crate::runtime_fixture) fn new(
+        translation: Option<LocaleTranslation>,
+        attempts: Vec<TraceLocalisationAttempt>,
+    ) -> Self {
+        let outcome = if translation.is_some() {
+            "matched"
+        } else {
+            "missing_entry"
+        };
+        let matched = translation.and_then(|translation| translation.matched);
+        let (matched_locale, matched_context, matched_key) = split_match(matched.as_ref());
+        Self {
+            matched_locale,
+            matched_context,
+            matched_key,
+            outcome,
+            attempts,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]

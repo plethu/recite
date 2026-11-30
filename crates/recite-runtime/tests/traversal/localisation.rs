@@ -75,11 +75,7 @@ impl LocaleProvider for RecordingLocaleProvider {
         recite_runtime::localisation::LocaleError,
     > {
         Ok(recite_runtime::localisation::PluralResolution {
-            template: None,
-            selected_arm: None,
-            matched_locale: None,
-            matched_context: None,
-            matched_key: None,
+            translation: None,
             attempts: Vec::new(),
         })
     }
@@ -319,7 +315,7 @@ fn availability_reasons_are_localised_and_rendered_with_args() {
         panic!("expected prompt");
     };
 
-    let Some(ChoiceAvailabilityReasonTree::Reason(reason)) = &choices[0].availability.reason_tree
+    let Some(ChoiceAvailabilityReasonTree::Reason(reason)) = &choices[0].availability.reason_tree()
     else {
         panic!("expected reason tree");
     };

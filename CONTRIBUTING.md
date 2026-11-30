@@ -303,14 +303,16 @@ No CI job installs from the Ubuntu archive. Jobs that need native packages run i
 `ghcr.io/plethu/recite-ci`, built from [`scripts/ci/Dockerfile`](scripts/ci/Dockerfile) with the
 package sets in [`scripts/ci/apt-install.sh`](scripts/ci/apt-install.sh); Flatpak builds use
 Flathub's build image. Workflows pin both by digest, and `tests/ci/test_ci_image.py` keeps every
-`recite-ci` pin identical. To change a package set, edit the script, push the branch, run the CI
-image workflow on it (`gh workflow run ci-image.yml --ref BRANCH`) and pin the digest from that
-run's summary in the same PR. Merging republishes the image from `main`; Renovate's regex manager
-moves every `recite-ci` pin together after the weekly rebuild.
+`recite-ci` pin identical and every container job's steps on Bash. To change a package set, edit the
+script, push the branch, run the CI image workflow on it (`gh workflow run ci-image.yml --ref
+BRANCH`) and pin the digest from that run's summary in the same PR. Merging republishes the image
+from `main`; Renovate's regex manager moves every `recite-ci` pin together after the weekly rebuild.
 
-Workflow definitions own lanes, schedules and manual complete/package runs. Run package previews
-before release or after platform-dependent changes. Installed package and native accessibility
-acceptance require their own evidence.
+Workflow definitions own lanes, schedules and manual complete/package runs. Only the weekly schedule
+runs every lane, so a failed or cancelled scheduled run opens or updates one issue labelled
+`ci-canary`, assigned to the repository owner, and the next passing scheduled run closes it. Run
+package previews before release or after platform-dependent changes. Installed package and native
+accessibility acceptance require their own evidence.
 
 Ordinary PRs and main pushes run affected source checks and validate package metadata and all
 supported Nix build plans without building installers. Full native, Nix, Flatpak and CLI archive
@@ -370,16 +372,17 @@ evidence; green CI alone does not establish readiness.
    `main`, supplying that exact `commit`, prepared `version` and `api_baseline`: a prior accepted
    revision recorded in the release issue. `just release api-check BASELINE` also runs locally. It
    resolves the baseline to a full SHA and checks default-feature core/parser/compiler/runtime,
-   build/config/import/adapter/UI APIs with an explicit additive-only budget. This avoids permissive
-   version inference across beta/RC numbers. Engine adapters, FFI/ABI, persisted formats and feature
-   combinations still require their own consumer evidence. Before the first product release only,
-   use `initial` to record that no published baseline exists; this is not a compatibility pass.
-   Intentional breaking changes require an accepted new baseline and migration notes in the release
-   issue. Candidate artifacts retain this API report and bind it into the receipt. It runs complete
-   correctness, performance/session and distribution verification, exercises archived CLI/LSP
-   binaries, and collects Writer installers. Wait for success and inspect its receipt and artifacts.
-   Branch rehearsals are supported but cannot be published. Candidates expire after 30 days; rerun
-   expired candidates rather than rebuilding inside publication.
+   build/config/import/adapter/UI APIs with an explicit additive-only budget; the
+   [Rust API reference](docs-site/src/content/docs/reference/rust-api.md) records this set. This
+   avoids permissive version inference across beta/RC numbers. Engine adapters, FFI/ABI, persisted
+   formats and feature combinations still require their own consumer evidence. Before the first
+   product release only, use `initial` to record that no published baseline exists; this is not a
+   compatibility pass. Intentional breaking changes require an accepted new baseline and migration
+   notes in the release issue. Candidate artifacts retain this API report and bind it into the
+   receipt. It runs complete correctness, performance/session and distribution verification,
+   exercises archived CLI/LSP binaries, and collects Writer installers. Wait for success and inspect
+   its receipt and artifacts. Branch rehearsals are supported but cannot be published. Candidates
+   expire after 30 days; rerun expired candidates rather than rebuilding inside publication.
 3. Once release publication is authorized, create and verify one annotated signed product tag: `git
    tag -s vVERSION COMMIT -m 'Recite VERSION'`, `git verify-tag vVERSION`, then `git push origin
    refs/tags/vVERSION`. The signing key must be registered with GitHub so its tag API reports a

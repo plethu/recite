@@ -218,7 +218,7 @@ pub(crate) unsafe fn parse_session_params(
             Ok("") => DialogueSessionOptions::new(),
             Ok(s) => match recite_core::LocaleId::new(s) {
                 Ok(locale_id) => DialogueSessionOptions::new().with_locale(locale_id),
-                Err(e) => return Err((ReciteStatus::Localisation, format!("invalid locale: {e}"))),
+                Err(e) => return Err((ReciteStatus::Localisation, e.to_string())),
             },
             Err(_) => {
                 return Err((

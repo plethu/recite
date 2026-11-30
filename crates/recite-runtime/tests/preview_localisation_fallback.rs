@@ -8,11 +8,15 @@ use recite_core::{LocaleId, ScalarValue};
 use recite_runtime::{
     localisation::{
         InterpolationValues, LocaleError, LocaleLookupAttempt, LocaleLookupOutcome,
-        LocaleLookupProvenance, LocaleProvider, PluralResolution, PluralResolutionAttempt,
-        PluralResolutionOutcome, TextDomain,
+        LocaleLookupProvenance, LocaleMatch, LocaleProvider, PluralResolution,
+        PluralResolutionAttempt, PluralResolutionOutcome, TextDomain,
     },
     preview::{PreviewError, PreviewEvent, PreviewInputs, PreviewOptions, PreviewSession},
 };
+
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
+}
 
 struct FallbackProvider {
     calls: Cell<usize>,
@@ -43,21 +47,23 @@ impl LocaleProvider for FallbackProvider {
         let context = variant.unwrap_or("");
         let attempts = vec![
             LocaleLookupAttempt::new(
-                locale.as_str(),
+                locale.clone(),
                 context,
                 id,
                 LocaleLookupOutcome::MissingEntry,
             ),
-            LocaleLookupAttempt::new("en-GB", "", id, LocaleLookupOutcome::Matched),
+            LocaleLookupAttempt::new(locale_id("en-GB"), "", id, LocaleLookupOutcome::Matched),
         ];
         let template = if self.malformed {
-            Some("Broken {name".to_owned())
+            "Broken {name"
         } else {
-            Some("Fallback, {name}.".to_owned())
+            "Fallback, {name}."
         };
-        Ok(LocaleLookupProvenance::new(template)
-            .with_match("en-GB", "", id)
-            .with_attempts(attempts))
+        Ok(LocaleLookupProvenance::translated(
+            template,
+            Some(LocaleMatch::new(locale_id("en-GB"), "", id)),
+        )
+        .with_attempts(attempts))
     }
 
     fn resolve_plural(
@@ -72,21 +78,17 @@ impl LocaleProvider for FallbackProvider {
     ) -> Result<PluralResolution, LocaleError> {
         self.calls.set(self.calls.get() + 1);
         Ok(PluralResolution {
-            template: None,
-            selected_arm: None,
-            matched_locale: None,
-            matched_context: None,
-            matched_key: None,
+            translation: None,
             attempts: vec![
                 PluralResolutionAttempt {
-                    locale: locale.as_str().to_owned(),
+                    locale: locale.clone(),
                     context: variant.unwrap_or("").to_owned(),
                     key: id.to_owned(),
                     selected_arm: None,
                     outcome: PluralResolutionOutcome::MissingEntry,
                 },
                 PluralResolutionAttempt {
-                    locale: "en-GB".to_owned(),
+                    locale: locale_id("en-GB"),
                     context: String::new(),
                     key: id.to_owned(),
                     selected_arm: None,
@@ -101,7 +103,7 @@ impl LocaleProvider for FallbackProvider {
 fn singular_fallback_preserves_real_ordered_attempts() {
     let asset =
         asset(":: start default\n> bind=(name:string=$name) @w3xnt5r\n  Hello, {name}.\n-> END\n");
-    let locale = LocaleId::new("fr-FR").expect("locale");
+    let locale = locale_id("fr-FR");
     let provider = FallbackProvider {
         calls: Cell::new(0),
         malformed: false,
@@ -132,7 +134,10 @@ fn singular_fallback_preserves_real_ordered_attempts() {
         LocaleLookupOutcome::MissingEntry
     );
     assert_eq!(lookup.attempts[1].locale, "en-GB");
-    assert_eq!(lookup.matched_locale.as_deref(), Some("en-GB"));
+    assert_eq!(
+        lookup.matched().map(|matched| matched.locale.as_str()),
+        Some("en-GB")
+    );
 }
 
 #[test]
@@ -144,7 +149,7 @@ fn plural_source_fallback_preserves_repeated_attempt_occurrences() {
         "  | {count} letters.\n",
         "-> END\n",
     ));
-    let locale = LocaleId::new("fr-FR").expect("locale");
+    let locale = locale_id("fr-FR");
     let provider = FallbackProvider {
         calls: Cell::new(0),
         malformed: false,
@@ -167,8 +172,8 @@ fn plural_source_fallback_preserves_repeated_attempt_occurrences() {
     let occurrences: Vec<_> = preview.trace().plural_lines().collect();
     assert_eq!(occurrences.len(), 2);
     assert_eq!(occurrences[0].0, occurrences[1].0);
-    assert_eq!(occurrences[0].1.attempts[0].locale, "fr-FR");
-    assert_eq!(occurrences[0].1.attempts[1].locale, "en-GB");
+    assert_eq!(occurrences[0].1.resolution.attempts[0].locale, "fr-FR");
+    assert_eq!(occurrences[0].1.resolution.attempts[1].locale, "en-GB");
 }
 
 #[test]
@@ -182,7 +187,7 @@ fn malformed_successful_provider_output_rolls_back() {
     let mut preview = PreviewSession::new(
         &asset,
         None,
-        PreviewOptions::new().with_locale(LocaleId::new("fr-FR").expect("locale")),
+        PreviewOptions::new().with_locale(locale_id("fr-FR")),
     )
     .expect("preview");
     let before = preview.session().clone();

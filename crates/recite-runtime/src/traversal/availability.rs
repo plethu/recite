@@ -33,7 +33,7 @@ pub(super) fn choice_availability(
     locale: LocaleLookup<'_>,
 ) -> Result<ChoiceAvailability, DialogueError> {
     let Some(requirement) = requirement else {
-        return Ok(ChoiceAvailability::available());
+        return Ok(ChoiceAvailability::Available);
     };
 
     let (is_available, reason_tree) = evaluate_availability_expression(
@@ -45,7 +45,7 @@ pub(super) fn choice_availability(
         locale,
     )?;
     if is_available {
-        return Ok(ChoiceAvailability::available());
+        return Ok(ChoiceAvailability::Available);
     }
 
     let primary_reason = match primary_reason_override {
@@ -346,7 +346,9 @@ fn localise_reason_template(
                 &resolved,
             );
         }
-        resolved.template.unwrap_or_else(|| source_text.to_owned())
+        resolved
+            .into_template()
+            .unwrap_or_else(|| source_text.to_owned())
     } else {
         source_text.to_owned()
     };

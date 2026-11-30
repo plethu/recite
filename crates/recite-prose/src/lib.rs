@@ -1,5 +1,8 @@
 //! Spelling and grammar checking of Recite dialogue prose.
 //!
+//! Internal to Recite: published only for prose checking in `recite-cli` and `recite-lsp`, with no
+//! API stability promise.
+//!
 //! Ownership is split three ways:
 //!
 //! - `recite-parser` owns *which* bytes are prose ([`recite_parser::prose_regions`])
@@ -85,7 +88,7 @@ impl ProseSetupError {
             &code,
             DiagnosticSeverity::Error,
             self.to_string(),
-            check::file_start(file)?,
+            check::file_start(file),
             [("detail", DiagnosticArgumentValue::String(detail))],
         )
     }

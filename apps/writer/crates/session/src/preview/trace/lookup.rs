@@ -8,7 +8,7 @@ pub(super) fn singular(lookup: &LocalizedLookupTrace, index: usize) -> Option<Fi
     Some(match index {
         0 => Field::text("Stable ID", lookup.id.as_str()),
         1 => Field::text("Source text", lookup.source_text.as_str()),
-        2 => Field::optional("Resolved text", lookup.resolved_text.as_deref()),
+        2 => Field::optional("Resolved text", lookup.template()),
         3 => Field::text(
             "Text domain",
             match lookup.domain {
@@ -18,10 +18,23 @@ pub(super) fn singular(lookup: &LocalizedLookupTrace, index: usize) -> Option<Fi
                 TextDomain::AvailabilityReason => "Availability reason",
             },
         ),
-        4 => Field::optional("Matched language", lookup.matched_locale.as_deref()),
-        5 => Field::optional("Matched context", lookup.matched_context.as_deref()),
-        6 => Field::optional("Matched key", lookup.matched_key.as_deref()),
-        7 => Field::text("Outcome", outcome(&lookup.outcome)),
+        4 => Field::optional(
+            "Matched language",
+            lookup.matched().map(|m| m.locale.as_str()),
+        ),
+        5 => Field::optional(
+            "Matched context",
+            lookup.matched().map(|m| m.context.as_str()),
+        ),
+        6 => Field::optional("Matched key", lookup.matched().map(|m| m.key.as_str())),
+        7 => Field::text(
+            "Outcome",
+            outcome(&if lookup.translation.is_some() {
+                LocaleLookupOutcome::Matched
+            } else {
+                LocaleLookupOutcome::MissingEntry
+            }),
+        ),
         8 => Field::display("Lookup attempts", lookup.attempts.len()),
         index => {
             let index = index - 9;
@@ -58,33 +71,29 @@ pub(super) fn plural<'a>(
     lookup: &'a PluralLineTrace,
     index: usize,
 ) -> Option<Field<'a>> {
+    let outcome = &lookup.resolution.outcome;
+    let matched = outcome.matched();
     Some(match index {
         0 => Field::text("Stable ID", id),
         1 => Field::text("Singular source text", lookup.singular_source_text.as_str()),
         2 => Field::text("Plural source text", lookup.plural_source_text.as_str()),
         3 => Field::display("Count", lookup.count),
         4 => Field::display("Selected plural form", lookup.selected_arm + 1),
-        5 => Field::optional("Matched language", lookup.matched_locale.as_deref()),
-        6 => Field::optional("Matched context", lookup.matched_context.as_deref()),
-        7 => Field::optional("Matched key", lookup.matched_key.as_deref()),
+        5 => Field::optional("Matched language", matched.map(|m| m.locale.as_str())),
+        6 => Field::optional("Matched context", matched.map(|m| m.context.as_str())),
+        7 => Field::optional("Matched key", matched.map(|m| m.key.as_str())),
         8 => Field::text(
             "Matched plural form",
-            lookup
-                .matched_arm
-                .map(|arm| (arm + 1).to_string())
-                .unwrap_or_else(|| "None".into()),
+            plural_form(outcome.matched_arm(lookup.selected_arm)),
         ),
         9 => Field::text(
             "Source fallback form",
-            lookup
-                .source_fallback_arm
-                .map(|arm| (arm + 1).to_string())
-                .unwrap_or_else(|| "None".into()),
+            plural_form(outcome.source_fallback_arm(lookup.selected_arm)),
         ),
-        10 => Field::display("Lookup attempts", lookup.attempts.len()),
+        10 => Field::display("Lookup attempts", lookup.resolution.attempts.len()),
         index => {
             let index = index - 11;
-            let attempt = lookup.attempts.get(index / 5)?;
+            let attempt = lookup.resolution.attempts.get(index / 5)?;
             match index % 5 {
                 0 => Field::text(
                     format!("Attempt {} · Language", index / 5 + 1),
@@ -100,10 +109,7 @@ pub(super) fn plural<'a>(
                 ),
                 3 => Field::text(
                     format!("Attempt {} · Plural form", index / 5 + 1),
-                    attempt
-                        .selected_arm
-                        .map(|arm| (arm + 1).to_string())
-                        .unwrap_or_else(|| "None".into()),
+                    plural_form(attempt.selected_arm),
                 ),
                 _ => Field::text(
                     format!("Attempt {} · Outcome", index / 5 + 1),
@@ -117,4 +123,8 @@ pub(super) fn plural<'a>(
             }
         }
     })
+}
+/// Shows a one-based plural form, or "None".
+fn plural_form(arm: Option<usize>) -> String {
+    arm.map_or_else(|| "None".into(), |arm| (arm + 1).to_string())
 }

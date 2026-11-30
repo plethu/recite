@@ -2,6 +2,10 @@ use recite_adapter::{AdapterErrorKind, ReciteDialogueCatalog};
 use recite_core::LocaleId;
 use recite_runtime::localisation::{LocaleProvider, TextDomain};
 
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
+}
+
 fn lookup(
     catalog: &ReciteDialogueCatalog,
     id: &str,
@@ -21,7 +25,7 @@ fn po_import_merges_files_and_resolves_choice_reason_and_variant()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut catalog = ReciteDialogueCatalog::new();
     catalog.import_po(
-        "fr",
+        &locale_id("fr"),
         "lines.po",
         concat!(
             "msgctxt \"ffee6p8\"\n",
@@ -30,7 +34,7 @@ fn po_import_merges_files_and_resolves_choice_reason_and_variant()
         ),
     )?;
     catalog.import_po(
-        "fr",
+        &locale_id("fr"),
         "choices.po",
         concat!(
             "msgctxt \"rthh7ab&formal\"\n",
@@ -74,18 +78,18 @@ fn po_import_merges_files_and_resolves_choice_reason_and_variant()
 fn later_conflict_does_not_partially_merge() -> Result<(), Box<dyn std::error::Error>> {
     let mut catalog = ReciteDialogueCatalog::new();
     catalog.import_po(
-        "fr",
+        &locale_id("fr"),
         "first.po",
         "msgctxt \"bqyvpqq\"\nmsgid \"Hello.\"\nmsgstr \"Bonjour.\"\n",
     )?;
     catalog.import_po(
-        "fr",
+        &locale_id("fr"),
         "same.po",
         "msgctxt \"bqyvpqq\"\nmsgid \"Hello.\"\nmsgstr \"Bonjour.\"\n",
     )?;
     let error = catalog
         .import_po(
-            "fr",
+            &locale_id("fr"),
             "conflict.po",
             concat!(
                 "msgctxt \"z0g6c80\"\nmsgid \"New.\"\nmsgstr \"Nouveau.\"\n\n",
@@ -112,12 +116,12 @@ fn later_conflict_does_not_partially_merge() -> Result<(), Box<dyn std::error::E
 fn incoming_delta_preserves_first_conflict_and_rolls_back_all_changes()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut catalog = ReciteDialogueCatalog::new();
-    catalog.insert("fr", "ffee6p8", "Hello.", "Bonjour.")?;
-    catalog.insert("fr", "bqyvpqq", "Later.", "Plus tard.")?;
+    catalog.insert(&locale_id("fr"), "ffee6p8", "Hello.", "Bonjour.")?;
+    catalog.insert(&locale_id("fr"), "bqyvpqq", "Later.", "Plus tard.")?;
     let before = format!("{catalog:?}");
     let error = catalog
         .import_po(
-            "fr",
+            &locale_id("fr"),
             "conflict.po",
             concat!(
                 "msgctxt \"rthh7ab\"\nmsgid \"Goodbye.\"\nmsgstr \"Au revoir.\"\n\n",
@@ -133,7 +137,7 @@ fn incoming_delta_preserves_first_conflict_and_rolls_back_all_changes()
     assert!(error.to_string().contains("ffee6p8"), "{error}");
     assert_eq!(format!("{catalog:?}"), before);
     let error = catalog.import_po(
-        "fr",
+        &locale_id("fr"),
         "internal.po",
         concat!(
             "msgctxt \"rthh7ab\"\nmsgid \"Goodbye.\"\nmsgstr \"One.\"\n\n",

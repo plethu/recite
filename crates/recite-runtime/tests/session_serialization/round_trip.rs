@@ -57,6 +57,20 @@ fn structured_snapshot_records_locale_and_compact_runtime_location() {
     assert!(snapshot.pending_prompt.is_none());
     assert!(snapshot.deferred_effects.is_empty());
 
+    let mut gettext_spelling = snapshot.clone();
+    gettext_spelling.locale = Some("en_gb".to_owned());
+    let restored = restore_session(&asset, gettext_spelling).expect("restores gettext spelling");
+    assert_eq!(restored.locale(), Some(&locale));
+
+    let mut malformed = snapshot.clone();
+    malformed.locale = Some("en_GB.UTF-8".to_owned());
+    let error = restore_session(&asset, malformed).expect_err("rejects a malformed locale");
+    assert!(matches!(
+        error,
+        DialogueSessionSnapshotError::Invalid { reason, .. }
+            if reason == "invalid locale `en_GB.UTF-8`; expected a BCP-47 language tag"
+    ));
+
     let restored = restore_session(&asset, snapshot).expect("restores snapshot");
     assert_eq!(restored.locale(), Some(&locale));
 }
@@ -80,7 +94,7 @@ fn messagepack_decoder_rejects_trailing_bytes_as_typed_failure() {
         .expect_err("trailing MessagePack bytes are not part of the snapshot");
     assert!(matches!(
         error,
-        DialogueError::SessionSnapshotDecodeFailed { reason }
+        DialogueSessionSnapshotError::DecodeFailed { reason }
             if reason.contains("trailing bytes")
     ));
 }

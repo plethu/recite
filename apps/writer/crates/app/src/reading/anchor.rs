@@ -13,7 +13,6 @@ struct AnchorLocation {
 #[derive(Clone, Default, PartialEq)]
 pub struct Anchor(Option<AnchorLocation>);
 impl Anchor {
-    /// No manuscript is anchored.
     pub const NONE: Self = Self(None);
     pub fn capture(writer: &crate::Writer) -> Self {
         Self(Some(AnchorLocation {

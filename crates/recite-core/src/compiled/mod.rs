@@ -49,6 +49,7 @@ pub use wire::*;
 
 /// Error returned when constructing constrained compiled model values.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum CompiledValueError {
     EmptyValue {
         kind: &'static str,

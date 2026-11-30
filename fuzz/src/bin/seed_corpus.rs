@@ -9,7 +9,7 @@ use std::path::Path;
 
 use proptest::strategy::{Strategy, ValueTree};
 use proptest::test_runner::TestRunner;
-use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs_with_schema};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::compiled::{CompiledAssetId, CompilerVersion, SourceMapId};
 use recite_runtime::{snapshot::encode_session_messagepack, start_scene};
 
@@ -102,7 +102,7 @@ fn compile_output(
     sources: &[(String, String)],
 ) -> Option<recite_compiler::compile::CompiledAssetOutput> {
     let schema = recite_fuzz::schema();
-    compile_inputs_with_schema(
+    CompileRequest::new(
         sources
             .iter()
             .map(|(path, source)| CompileInput::new(path.as_str(), source.as_str())),
@@ -112,8 +112,9 @@ fn compile_output(
             SourceMapId::new("generated.recitec.map").ok()?,
             schema.canonical_fingerprint(),
         ),
-        schema,
+        Some(schema),
     )
+    .asset()
     .ok()?
     .asset
 }

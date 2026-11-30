@@ -8,7 +8,7 @@
 //! intentionally rejected rather than sampled or accepted optimistically.
 
 use super::PluralRuleError;
-use super::ast::{Binary, Expr, Unary};
+use super::ast::{Arithmetic, Expr, Logical, Unary};
 
 mod range;
 mod refine;
@@ -71,7 +71,7 @@ impl Expr {
                     }
                 }
             }
-            Self::Binary(Binary::And, left_expression, right) => {
+            Self::Logical(Logical::And, left_expression, right) => {
                 let left = left_expression.value_range(domain)?;
                 if left.is_exact(0) {
                     return Ok(ValueRange::exact(0));
@@ -80,7 +80,7 @@ impl Expr {
                 right.value_range(right_domain)?;
                 Ok(ValueRange { min: 0, max: 1 })
             }
-            Self::Binary(Binary::Or, left_expression, right) => {
+            Self::Logical(Logical::Or, left_expression, right) => {
                 let left = left_expression.value_range(domain)?;
                 if left.always_nonzero() {
                     return Ok(ValueRange::exact(1));
@@ -89,22 +89,24 @@ impl Expr {
                 right.value_range(right_domain)?;
                 Ok(ValueRange { min: 0, max: 1 })
             }
-            Self::Binary(operator, left, right) => {
+            Self::Comparison(operator, left, right) => {
+                left.value_range(domain)?;
+                right.value_range(domain)?;
+                Ok(comparison_range(*operator, left, right))
+            }
+            Self::Arithmetic(operator, left, right) => {
                 let left_range = left.value_range(domain)?;
                 let right_range = right.value_range(domain)?;
                 match operator {
-                    Binary::Eq | Binary::Ne | Binary::Le | Binary::Ge | Binary::Lt | Binary::Gt => {
-                        Ok(comparison_range(*operator, left, right))
-                    }
-                    Binary::Add => ValueRange::from_i128(
+                    Arithmetic::Add => ValueRange::from_i128(
                         i128::from(left_range.min) + i128::from(right_range.min),
                         i128::from(left_range.max) + i128::from(right_range.max),
                     ),
-                    Binary::Sub => ValueRange::from_i128(
+                    Arithmetic::Sub => ValueRange::from_i128(
                         i128::from(left_range.min) - i128::from(right_range.max),
                         i128::from(left_range.max) - i128::from(right_range.min),
                     ),
-                    Binary::Mul => {
+                    Arithmetic::Mul => {
                         let products = [
                             i128::from(left_range.min) * i128::from(right_range.min),
                             i128::from(left_range.min) * i128::from(right_range.max),
@@ -123,25 +125,22 @@ impl Expr {
                             .unwrap_or(i128::from(i64::MAX));
                         ValueRange::from_i128(min, max)
                     }
-                    Binary::Div if left == right => {
+                    Arithmetic::Div if left == right => {
                         if right_range.contains(0) {
                             Err(PluralRuleError::DivisionByZero)
                         } else {
                             Ok(ValueRange::exact(1))
                         }
                     }
-                    Binary::Rem if left == right => {
+                    Arithmetic::Rem if left == right => {
                         if right_range.contains(0) {
                             Err(PluralRuleError::DivisionByZero)
                         } else {
                             Ok(ValueRange::exact(0))
                         }
                     }
-                    Binary::Div => range::division(left_range, right_range),
-                    Binary::Rem => range::remainder(left_range, right_range),
-                    Binary::And | Binary::Or => unreachable!(
-                        "short-circuit operators are handled before arithmetic operators"
-                    ),
+                    Arithmetic::Div => range::division(left_range, right_range),
+                    Arithmetic::Rem => range::remainder(left_range, right_range),
                 }
             }
         }

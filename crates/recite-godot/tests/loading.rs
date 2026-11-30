@@ -1,8 +1,9 @@
 mod support;
 
+use recite_core::LocaleId;
 use recite_core::schema::{ProducerFingerprint, ProducerFreshness, compare_producer_fingerprints};
 use recite_godot::{ReciteDialogueAsset, ReciteDialogueDriver};
-use recite_runtime::{DialogueError, snapshot::DialogueSchemaFingerprintSnapshot};
+use recite_runtime::snapshot::{DialogueSchemaFingerprintSnapshot, DialogueSessionSnapshotError};
 
 use support::{
     assert_deferred_effects, assert_effect, assert_line, assert_prompt_choice_ids, compile_asset,
@@ -54,7 +55,8 @@ fn loads_messagepack_bytes_and_runs_full_scene_flow() {
     );
     let mut driver = ReciteDialogueDriver::new();
 
-    let start_outputs = must_ok(driver.start(&asset, None, Some("en-GB")));
+    let start_outputs =
+        must_ok(driver.start(&asset, None, Some(&LocaleId::new("en-GB").expect("locale"))));
     assert_eq!(output_kinds(&start_outputs), ["line", "prompt"]);
     assert_line(&start_outputs[0], "ffee6p8", "Hello.");
     assert_prompt_choice_ids(&start_outputs[1], ["t3key0n", "yc305e7"]);
@@ -107,7 +109,7 @@ fn malformed_messagepack_uses_contract_error_category() {
 
 #[test]
 fn schema_mismatch_uses_dedicated_adapter_error_category() {
-    let error = recite_godot::AdapterError::from(DialogueError::SchemaMismatch {
+    let error = recite_godot::AdapterError::from(DialogueSessionSnapshotError::SchemaMismatch {
         asset_id: "dialogue/main.recitec".to_owned(),
         expected_schema_fingerprint: DialogueSchemaFingerprintSnapshot::NoSchema,
         actual_schema_fingerprint: DialogueSchemaFingerprintSnapshot::NoSchema,
