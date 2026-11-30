@@ -543,9 +543,9 @@ impl CanonicalSchemaBytes {
 
     fn metadata_context_selector(&mut self, selector: &MetadataContextSelector) {
         match selector {
-            MetadataContextSelector::FieldSpeaker => self.string("field:speaker"),
+            MetadataContextSelector::FieldSpeaker => self.string(&selector.to_string()),
             MetadataContextSelector::MetadataKey(key) => {
-                self.token("metadata");
+                self.token(MetadataContextSelector::METADATA_KEYWORD);
                 self.string(key);
             }
         }

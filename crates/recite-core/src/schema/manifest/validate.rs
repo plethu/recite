@@ -3,9 +3,7 @@ use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
 use crate::lexical::is_symbol;
 use crate::{Diagnostic, SourceSpan};
 
-use crate::schema::{
-    MetadataContextSelector, MetadataDomainDefinition, ProjectSchema, SchemaTypeRef,
-};
+use crate::schema::{MetadataDomainDefinition, ProjectSchema, SchemaTypeRef};
 
 #[derive(Clone, Debug)]
 pub(crate) struct PendingTypeReference {
@@ -165,14 +163,4 @@ pub(crate) fn validate_manifest_name(
         },
     ));
     false
-}
-
-pub(crate) fn parse_metadata_context_selector(value: &str) -> Option<MetadataContextSelector> {
-    match value {
-        "field:speaker" => Some(MetadataContextSelector::FieldSpeaker),
-        _ => value
-            .strip_prefix("metadata:")
-            .filter(|name| is_symbol(name))
-            .map(|name| MetadataContextSelector::MetadataKey(name.to_owned())),
-    }
 }

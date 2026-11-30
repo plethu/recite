@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use recite_compiler::compile::{CompileError, CompileInput, CompileOptions};
 use recite_core::compiled::{SchemaFingerprint, validate_compiled_dialogue};
+use recite_core::lexical::SPEAKER_FIELD;
 use recite_core::{SourcePosition, SourceSpan, SpeakerId, StatementHeader, schema::ProjectSchema};
 
 use crate::diagnostics::{ImportIssue, item};
@@ -160,7 +161,7 @@ impl Builder {
         let stable = self.ids.assign(&self.report.file, id, &provenance);
         let mut header = StatementHeader::line();
         if let Some(speaker) = speaker {
-            header = header.field("speaker", speaker);
+            header = header.field(SPEAKER_FIELD, speaker);
         }
         self.record(&provenance, "line", id, stable.as_str());
         self.append(&format!("{}\n  {text}\n", header.id(&stable)));

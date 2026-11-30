@@ -1,5 +1,5 @@
 use recite_core::SourceLineIndex;
-use recite_core::lexical::is_symbol;
+use recite_core::lexical::{SPEAKER_FIELD, is_symbol};
 use recite_core::schema::{MetadataContextSelector, MetadataTarget};
 
 pub(super) enum SelectorResolution<'a> {
@@ -23,22 +23,21 @@ pub(super) fn resolve_selector<'a>(
         && matches!(target, MetadataTarget::Line)
         && !recite_parser::metadata_assignments(line)
             .iter()
-            .any(|assignment| assignment.key == "speaker")
+            .any(|assignment| assignment.key == SPEAKER_FIELD)
     {
         for prior in (0..line_index).rev().filter_map(|line| source.line(line)) {
             let prior = prior.strip_suffix('\r').unwrap_or(prior);
             if prior.trim_start().starts_with("::") {
-                return selector_symbol(prior, "speaker");
+                return selector_symbol(prior, SPEAKER_FIELD);
             }
         }
     }
-    match selector {
-        MetadataContextSelector::FieldSpeaker if !matches!(target, MetadataTarget::Line) => {
-            SelectorResolution::Missing
-        }
-        MetadataContextSelector::FieldSpeaker => selector_symbol(line, "speaker"),
-        MetadataContextSelector::MetadataKey(key) => selector_symbol(line, key),
+    if matches!(selector, MetadataContextSelector::FieldSpeaker)
+        && !matches!(target, MetadataTarget::Line)
+    {
+        return SelectorResolution::Missing;
     }
+    selector_symbol(line, selector.header_field())
 }
 
 fn selector_symbol<'a>(line: &'a str, key: &str) -> SelectorResolution<'a> {

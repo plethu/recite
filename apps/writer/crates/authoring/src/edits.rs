@@ -1,4 +1,5 @@
 use crate::DocumentVersion;
+use recite_core::lexical::SPEAKER_FIELD;
 use recite_core::{SpeakerId, StableIdGenerator, StatementHeader};
 use recite_parser::{ReciteSyntaxKind, ReciteSyntaxNode, metadata_assignments, parse};
 
@@ -92,7 +93,7 @@ impl Document {
         let mut next = self.source().to_owned();
         if let Some(assignment) = metadata_assignments(raw.trim_end_matches(['\r', '\n']))
             .into_iter()
-            .rfind(|a| a.key == "speaker")
+            .rfind(|a| a.key == SPEAKER_FIELD)
         {
             next.replace_range(
                 start + assignment.value_start..start + assignment.end,

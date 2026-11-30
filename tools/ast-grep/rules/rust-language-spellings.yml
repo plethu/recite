@@ -15,11 +15,13 @@ ignores:
   - "crates/recite-core/src/schema/model/spelling.rs"
 message: Use the canonical spelling owned by recite-core instead of writing it out again.
 note: |
-  Effect modes, schema type references, condition return types and metadata
-  targets each have one source spelling: `EffectMode::as_str`,
+  Effect modes, schema type references, condition return types, metadata
+  targets and metadata context selectors each have one source spelling: `EffectMode::as_str`,
   `MetadataTarget::as_str`, their `Display` impls and `FromStr` for parsing.
-  `SchemaTypeRef` and `ConditionReturnType` spell themselves through
-  `Display`/`FromStr`, with `SchemaTypeRef::keyword` for the bare keyword.
+  `SchemaTypeRef`, `ConditionReturnType` and `MetadataContextSelector` spell
+  themselves through `Display`/`FromStr`, with `SchemaTypeRef::keyword` for
+  the bare keyword. `recite_core::lexical::SPEAKER_FIELD` names the
+  `speaker` header field; `key == "speaker"` comparisons are rejected.
   Author-facing labels with different wording (for example "Deferred" in
   Writer) are presentation and are not matched. The rule is a backstop for the
   common copy shapes; it does not see `Self::` arms inside the owning impls,
@@ -27,13 +29,13 @@ note: |
 
 utils:
   spelled-enum-path:
-    regex: "\\b\\w*(EffectMode|MetadataTarget|SchemaTypeRef|ConditionReturnType)\\w*::"
+    regex: "\\b\\w*(EffectMode|MetadataTarget|SchemaTypeRef|ConditionReturnType|MetadataContextSelector)\\w*::"
   spelling-literal:
     kind: string_literal
     regex: '^"(deferred|immediate|blocking|block|choice|line|project|string|symbol|int|float|bool|speaker)"$'
   type-ref-prefix-literal:
     kind: string_literal
-    regex: '^"(enum|registry|array):([{A-Za-z_]|")'
+    regex: '^"((enum|registry|array|metadata):([{A-Za-z_]|")|field:speaker")'
   canonical-spelling:
     any:
       - matches: spelling-literal
@@ -64,5 +66,7 @@ rule:
         - has:
             field: value
             matches: spelled-enum-path
-    # Type reference prefixes parsed or formatted by hand.
+    # Type reference and selector prefixes parsed or formatted by hand.
     - matches: type-ref-prefix-literal
+    # The speaker header field compared by hand; use `lexical::SPEAKER_FIELD`.
+    - pattern: $ASSIGNMENT.key == "speaker"
