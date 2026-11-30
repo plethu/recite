@@ -21,8 +21,8 @@ companions. [The README](README.md) introduces the current toolchain.
   `messagepack`, `model` or `catalogued_model`. `compile_inputs` remains for schema-less assets.
 - Public error, event, request and output enums in the core, compiler, config, runtime and Bevy
   crates are `#[non_exhaustive]`; match them with a wildcard arm. `DialogueEvent` stays exhaustive
-  because hosts must handle every kind. The [Rust API
-  reference](docs-site/src/content/docs/reference/rust-api.md) lists the supported crates.
+  because hosts must handle every kind. The
+  [Rust API reference](docs-site/src/content/docs/reference/rust-api.md) lists the supported crates.
 - Saves survive dialogue patches. `recite_runtime::resume::resume_session` restores a save against a
   patched asset: it resumes exactly, in an unchanged or text-edited block, or relocated through the
   save's stable IDs, and otherwise returns a structured fallback that carries the saved block,
