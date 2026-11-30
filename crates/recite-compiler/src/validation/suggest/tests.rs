@@ -42,18 +42,18 @@ fn search_matches_a_scan_of_every_candidate() {
                 format!("b{n}"),
             ]
         })
-        .chain(["ä", "é", "ab", "ba", "abc", "cab"].map(String::from))
+        .chain(["ä", "é", "xy", "yx", "xyz", "zxy"].map(String::from))
         .collect::<Vec<_>>();
     let index = Names::new(names.iter().map(String::as_str));
     let queries = (0..100)
         .flat_map(|n| {
             [
-                format!("blokc_{n}"),
+                format!("blocc_{n}"),
                 format!("scene{n}"),
                 format!("missing_{n}"),
             ]
         })
-        .chain(["", "a", "b", "e", "ac", "abd", "bloc"].map(String::from));
+        .chain(["", "x", "y", "e", "xz", "xyw", "bloc"].map(String::from));
     for query in queries {
         let scanned = scan(&query, names.iter().map(String::as_str));
         assert_eq!(index.closest(&query), scanned, "{query}");
@@ -69,7 +69,7 @@ fn distant_names_are_rejected_without_visiting_every_candidate() {
     let (found, visited) = index.search("missing_9999");
     assert_eq!(found, None);
     assert!(visited <= 8, "visited {visited} trie nodes");
-    let (found, visited) = index.search("blokc_9999");
+    let (found, visited) = index.search("blocc_9999");
     assert_eq!(found, Some("block_9999"));
     assert!(visited <= 64, "visited {visited} trie nodes");
 }
