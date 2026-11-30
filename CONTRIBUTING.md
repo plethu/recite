@@ -26,11 +26,12 @@ smoke. `mise run verify` runs that same gate. It is serial and slow: it repeats 
 coverage and mutation and runs every host. While editing, use `just check fast` (formatting, lints,
 tests and docs for the core workspace) and the affected area's own command, such as `just editor
 check`, `just engines check` or `just writer check`; CI runs the rest in parallel. Every command is
-one word, and variants are options: `just fmt --check`, `just test --doc`, `just check core`. With mise activated in your shell, the `mise exec --` prefix is
-unnecessary. Run `just` to list the cross-project commands and modules, or `just web`, `just
-writer`, `just editor`, `just engines`, `just stress`, or `just perf` to list one area's commands.
-Each module is also callable from its own directory without the area name, for example `cd
-apps/writer && just run --project /path/to/project`.
+one word, and variants are options: `just fmt --check`, `just test --doc`, `just check core`. With
+mise activated in your shell, the `mise exec --` prefix is unnecessary. Run `just` to list the
+cross-project commands and modules, or `just web`, `just writer`, `just editor`, `just engines`,
+`just stress`, or `just perf` to list one area's commands. Each module is also callable from its own
+directory without the area name, for example `cd apps/writer && just run --project
+/path/to/project`.
 
 For a focused change:
 
@@ -229,10 +230,10 @@ consumer evidence; green CI alone does not establish readiness.
    Provision tools with `just release setup`, inspect `just release version VERSION`, then apply
    with `just release version VERSION --apply`. This helper updates the core product only; the FFI
    version is deliberately excluded. Writer keeps its own preview version: when a release ships
-   Writer changes, add `--writer` with Writer's next version in the same PR. Review the manifest, lockfile, installer and
-   AppStream changes and update `CHANGELOG.md`. Commit with `[REC-N] release: prepare VERSION` and
-   use the usual protected PR workflow with `Refs #N`, keeping the release issue open until
-   publication succeeds. No helper commits, tags, pushes or publishes.
+   Writer changes, add `--writer` with Writer's next version in the same PR. Review the manifest,
+   lockfile, installer and AppStream changes and update `CHANGELOG.md`. Commit with `[REC-N]
+   release: prepare VERSION` and use the usual protected PR workflow with `Refs #N`, keeping the
+   release issue open until publication succeeds. No helper commits, tags, pushes or publishes.
 2. After the approved merge, resolve the complete commit ID. Dispatch **Release candidate** from
    `main`, supplying that exact `commit`, prepared `version` and `api_baseline`: a prior accepted
    revision recorded in the release issue. `just release api BASELINE` also runs locally. It

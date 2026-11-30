@@ -86,8 +86,8 @@ When the programmer renames a condition or changes an effect parameter:
 3. Regenerate explicitly by exporting to `schema/generated/team.schema.json`. The pull request then
    shows both the source and the generated change.
 4. Validation reports every affected line, such as RECITE_VALIDATE034 for an unknown condition.
-   Compilation keeps the last asset, and `recite project validate --fresh .` reports that asset as built
-   against an older schema (RECITE_FRESH002).
+   Compilation keeps the last asset, and `recite project validate --fresh .` reports that asset as
+   built against an older schema (RECITE_FRESH002).
 5. Update the dialogue and the runtime fixtures. A fixture that still answers the old condition name
    makes the trace fail instead of guessing.
 
