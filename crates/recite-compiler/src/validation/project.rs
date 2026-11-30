@@ -57,7 +57,7 @@ pub(super) fn first_source_span<'a>(
 
     SourceSpan::point(
         first_path.map_or_else(String::new, str::to_owned),
-        SourcePosition::new(1, 1).expect("1:1 is a valid source position"),
+        SourcePosition::START,
     )
 }
 

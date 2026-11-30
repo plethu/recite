@@ -122,9 +122,5 @@ impl ConfigError {
 }
 
 fn config_span(path: &Path) -> SourceSpan {
-    let position = match SourcePosition::new(1, 1) {
-        Ok(position) => position,
-        Err(error) => unreachable!("one-based config diagnostic span: {error}"),
-    };
-    SourceSpan::point(path.to_string_lossy().into_owned(), position)
+    SourceSpan::point(path.to_string_lossy().into_owned(), SourcePosition::START)
 }

@@ -1,8 +1,7 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    SourceLineIndex, SourcePosition, SourceSpan,
-    source_location::{point_one, position_for_byte_offset},
+    SourceLineIndex, SourcePosition, SourceSpan, source_location::position_for_byte_offset,
 };
 
 mod json_index;
@@ -12,14 +11,14 @@ pub(crate) use crate::toml_spans::TomlSpanIndex;
 pub(crate) use paths::top_level_toml_number_token;
 
 // Shared schema span state keeps JSON and TOML format handling cohesive.
-// Invariant: JSON error positions are clamped to non-zero before construction.
-#[allow(clippy::expect_used, reason = "JSON positions are clamped")]
+/// serde_json reports 1-based positions, with 0 for errors at the start of input.
 pub(crate) fn json_error_span(file: &str, error: &serde_json::Error) -> SourceSpan {
-    let line = u32::try_from(error.line()).unwrap_or(u32::MAX).max(1);
-    let column = u32::try_from(error.column()).unwrap_or(u32::MAX).max(1);
     SourceSpan::point(
         file,
-        SourcePosition::new(line, column).expect("line and column are clamped to non-zero"),
+        SourcePosition::from_zero_based(
+            error.line().saturating_sub(1),
+            error.column().saturating_sub(1),
+        ),
     )
 }
 
@@ -82,7 +81,7 @@ pub(crate) fn top_level_number_token<'a>(source: &'a str, key: &str) -> Option<&
 }
 
 fn document_start_span(file: &str) -> SourceSpan {
-    SourceSpan::point(file, point_one())
+    SourceSpan::point(file, SourcePosition::START)
 }
 
 fn top_level_key_range(source: &str, key: &str) -> Option<SourceRange> {
