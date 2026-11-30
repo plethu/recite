@@ -1,4 +1,4 @@
-"""Keep the scheduled-run alert attached to the workflow that owns the weekly schedule.
+"""Keep the main-branch alert attached to the workflow that owns the weekly schedule.
 
 This checks wiring only; the issue open/comment/close script is exercised by hand.
 """
@@ -21,7 +21,8 @@ class CanaryTests(unittest.TestCase):
         self.assertRegex(ci, r"\n  schedule:\n    - cron: ")
         followed = re.search(r"^    workflows: \[(.+)\]$", canary, re.MULTILINE).group(1)
         self.assertEqual([name.strip() for name in followed.split(",")], [top_level(ci, "name")])
-        self.assertIn("if: github.event.workflow_run.event == 'schedule'", canary)
+        self.assertIn("github.event.workflow_run.event == 'schedule' ||", canary)
+        self.assertIn("github.event.workflow_run.head_branch == 'main'", canary)
 
 
 if __name__ == "__main__":

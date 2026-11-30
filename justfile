@@ -91,10 +91,10 @@ coverage:
     cargo llvm-cov nextest --workspace --locked --all-features --test-threads 4 --no-fail-fast --no-report
     mkdir -p target/coverage
     cargo llvm-cov report --json --summary-only --ignore-filename-regex '/(tests|benches|examples)/' --output-path target/coverage/workspace.json
-    for owner in recite-core:90 recite-parser:95 recite-compiler:90 recite-runtime:90 recite-lsp:90 \
-        recite-cli:80 recite-config:80 recite-adapter:85 recite-build:80 recite-import:85 recite-ui:90 \
-        recite-prose:90 recite-ffi:75 recite-bevy:85; do \
-        package="${owner%:*}"; floor="${owner#*:}"; cargo llvm-cov report --package "$package" --json --summary-only --ignore-filename-regex '/(tests|benches|examples)/' --fail-under-lines "$floor" --output-path "target/coverage/$package.json"; done
+    scripts/quality/check-coverage-floors.py target/coverage/workspace.json --output target/coverage/floors.json \
+        recite-core:90 recite-parser:95 recite-compiler:90 recite-runtime:90 recite-lsp:90 recite-cli:80 \
+        recite-config:80 recite-adapter:85 recite-build:80 recite-import:85 recite-ui:90 recite-prose:90 \
+        recite-ffi:75 recite-bevy:85
 
 # All viable critical mutations must be caught; retain the baseline and downstream consumers.
 mutants *args:
