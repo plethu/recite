@@ -111,3 +111,31 @@ fn ended_saves_restore_no_session_in_any_revision() -> Result<(), Box<dyn std::e
     }
     Ok(())
 }
+
+#[test]
+fn snapshot_errors_keep_their_adapter_codes() {
+    use recite_adapter::AdapterError;
+    use recite_runtime::{
+        DialogueError,
+        snapshot::{DialogueSchemaFingerprintSnapshot, DialogueSessionSnapshotError},
+    };
+
+    let schema = DialogueSessionSnapshotError::SchemaMismatch {
+        asset_id: "dialogue".to_owned(),
+        expected_schema_fingerprint: DialogueSchemaFingerprintSnapshot::NoSchema,
+        actual_schema_fingerprint: DialogueSchemaFingerprintSnapshot::NoSchema,
+    };
+    let format = DialogueSessionSnapshotError::UnsupportedFormat {
+        snapshot_format_version: 99,
+    };
+    let runtime = DialogueSessionSnapshotError::Runtime(DialogueError::SessionEnded);
+    for (error, kind) in [
+        (schema, AdapterErrorKind::SchemaMismatch),
+        (format, AdapterErrorKind::SaveLoadIncompatibility),
+        (runtime, AdapterErrorKind::NoActiveSession),
+    ] {
+        let detail = error.to_string();
+        let adapted = AdapterError::from(error);
+        assert_eq!((adapted.kind(), adapted.message()), (kind, detail.as_str()));
+    }
+}
