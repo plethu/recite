@@ -279,7 +279,7 @@ class ScopeTests(unittest.TestCase):
     def test_unknown_inputs_are_conservative_and_changes_union(self):
         self.assertEqual(selected("new-build-system/config.json"), scope.LANES - scope.DISTRIBUTION)
         self.assertEqual(
-            selected("docs/recite-production-spec.md", "crates/recite-cli/src/lib.rs"),
+            selected("docs/serialization-compatibility.md", "crates/recite-cli/src/lib.rs"),
             {"docs"} | scope.RUST,
         )
         self.assertEqual(selected(), {"maintainability"})

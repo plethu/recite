@@ -1,8 +1,8 @@
 # C ABI ownership and encoding
 
 `recite-ffi` exposes the shared native boundary used by non-Rust engine adapters. The
-[generated C header](../include/recite.h) owns exported declarations; the
-[adapter contract](engine-adapter-contract.md) owns session and runtime semantics. This guide
+[generated C header](../include/recite.h) owns exported declarations; `recite-adapter` owns
+session and runtime semantics. This guide
 explains how handles, buffers, callbacks, status codes and structured payloads carry those contracts
 across a language boundary.
 
@@ -278,8 +278,7 @@ exceptions. C++ hosts should use an `extern "C"` wrapper that catches exceptions
 buffer. Store those bytes with the game save.
 
 `recite_session_prepare_resume` and `recite_session_resume` restore a save against an asset that may
-be a patched revision of the one it was saved against
-([runtime §8.6](spec/runtime-localisation.md#86-session-state)). `max_level` is one of
+be a patched revision of the one it was saved against. `max_level` is one of
 `RECITE_RESUME_LEVEL_EXACT`, `_UNCHANGED_BLOCK`, `_TEXT_EDITED` or `_RELOCATED`; other values return
 `RECITE_STATUS_VALIDATION`. Both write a caller-freed resume report: a named-map MessagePack value
 with `report_format_version = 0` and `outcome`.
@@ -300,8 +299,7 @@ remains in the status enumeration but restore no longer produces it.
 
 Use the prepared lifecycle above to restore host conditions, interpolation values and catalogue
 configuration before traversal begins. Pending-effect reconciliation remains the game's
-responsibility under the
-[adapter save/load contract](engine-adapter-contract.md#9-save-and-load-handoff).
+responsibility.
 
 ## Schema Manifest and Projection
 
@@ -310,9 +308,9 @@ tooling writes the shared JSON schema manifest for the compiler and LSP.
 
 Projection is capability-gated and deferred at this boundary; Unity may conform without it. An
 adapter that adds projection must document its query protocol through an agreed extension to this
-design, not a private FFI shape. See the [adapter contract](engine-adapter-contract.md).
+design, not a private FFI shape.
 
-## Relationship to `generate-bindings` (spec §13.9)
+## Relationship to generated bindings
 
 Post-v1 schema-generated host wrappers would call this ABI; they would not implement a second
-runtime. See [§13.9](spec/build-cli.md#139-future-generate-bindings).
+runtime.

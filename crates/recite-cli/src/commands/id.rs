@@ -16,7 +16,7 @@ mod rename;
 /// `id assign` and `id reassign` are the CLI's only sources of new IDs.
 #[allow(
     clippy::disallowed_methods,
-    reason = "fresh authored IDs are drawn at random by contract (spec §5.4.2)"
+    reason = "fresh IDs are random so branches inserting at the same place do not collide"
 )]
 fn fresh_ids() -> StableIdGenerator {
     StableIdGenerator::from_system()

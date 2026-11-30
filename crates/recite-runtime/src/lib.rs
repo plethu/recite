@@ -11,9 +11,7 @@
 //! the host save system.
 //!
 //! `recite-adapter` supplies host-independent session ownership and transactional
-//! batches. Engine companions build on that crate while preserving the
-//! host-agnostic contract in `docs/engine-adapter-contract.md`.
-//! Game-developer workflow guides live in the [docs site][guides].
+//! batches for engine companions. Game-developer workflow guides live in the [docs site][guides].
 //!
 //! [guides]: https://github.com/plethu/recite/tree/main/docs-site/src/content/docs
 //!

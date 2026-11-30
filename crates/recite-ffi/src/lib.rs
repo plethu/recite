@@ -1,7 +1,5 @@
-//! C ABI surface for non-Rust engine adapters.
-//!
-//! Design decisions are documented in `docs/c-abi-boundary-design.md`.
-//! Normative adapter semantics are in `docs/engine-adapter-contract.md`.
+//! C ABI surface for non-Rust engine adapters. Ownership and payload encoding are described in
+//! `docs/c-abi-boundary-design.md`; `recite-adapter` owns session semantics.
 
 mod asset;
 mod buffer;

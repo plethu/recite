@@ -70,9 +70,7 @@ Linux runner profile or a documented release-measurement profile. Before those b
 threshold misses are review triggers: investigate the change, record the likely cause, and decide
 whether to accept, tune, or follow up.
 
-The
-[performance contract](https://github.com/plethu/recite/blob/main/docs/spec/quality.md#198-regression-policy)
-owns release review policy. Investigate superlinear behavior and unexplained allocation growth on
+Investigate superlinear behavior and unexplained allocation growth on
 representative fixtures as well as timing regressions.
 
 For maintainer profiling workflow, Linux profiler guidance, memory investigation commands, and the

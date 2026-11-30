@@ -1,4 +1,4 @@
-//! Every rule the specification says validation must reject, with the
+//! Every source, schema and catalogue rule validation must reject, with the
 //! diagnostic that rejects it. Each case is the generated-program schema and
 //! a minimal source that breaks exactly one rule.
 
@@ -111,7 +111,7 @@ fn the_valid_baseline_compiles_cleanly() {
     );
 }
 
-// §5.4.2: missing, malformed and duplicate line and choice IDs.
+// Missing, malformed and duplicate line and choice IDs.
 rejects! {
     line_without_id: block(">\n  Hi.\n") => ["RECITE_ID001"];
     choice_without_id: block("?\n  Go.\n  -> END\n") => ["RECITE_ID002"];
@@ -123,7 +123,7 @@ rejects! {
         => ["RECITE_ID004"];
 }
 
-// §5.1 and §5.8: one default block, and no unknown divert targets.
+// One default block, and no unknown divert targets.
 rejects! {
     no_default_block: ":: start\n> @l_a\n  A.\n" => ["RECITE_VALIDATE005"];
     two_default_blocks: format!("{}:: again default\n> @l_b\n  B.\n", block("> @l_a\n  A.\n"))
@@ -134,7 +134,7 @@ rejects! {
     choice_without_target: block("? @c_a\n  Go.\n") => ["RECITE_VALIDATE012"];
 }
 
-// §6.3: condition functions and their arguments.
+// Condition functions and their arguments.
 rejects! {
     unknown_condition: block(":if missing()\n  -> END\n") => ["RECITE_VALIDATE034"];
     condition_wrong_arity: block(":if flag()\n  -> END\n") => ["RECITE_VALIDATE035"];
@@ -146,7 +146,7 @@ rejects! {
     boolean_scrutinee: block(":match ready()\n  :case _\n    -> END\n") => ["RECITE_VALIDATE038"];
 }
 
-// §5.9.1 and §6.3: `:match` arms.
+// `:match` arms.
 rejects! {
     undeclared_variant: block(":match mood()\n  :case sleepy\n    -> END\n  :case _\n    -> END\n")
         => ["RECITE_VALIDATE054"];
@@ -160,7 +160,7 @@ rejects! {
         => ["RECITE_VALIDATE053"];
 }
 
-// §7.6: effect functions, arguments and modes.
+// Effect functions, arguments and modes.
 rejects! {
     unknown_effect: block("! immediate missing()\n") => ["RECITE_VALIDATE017"];
     effect_wrong_arity: block("! immediate note()\n") => ["RECITE_VALIDATE018"];
@@ -169,7 +169,7 @@ rejects! {
     effect_unsupported_mode: block("! deferred ping()\n") => ["RECITE_VALIDATE020"];
 }
 
-// §5.10 and §5.11: interpolation bindings and plural lines.
+// Interpolation bindings and plural lines.
 rejects! {
     undeclared_placeholder: block("> @l_a\n  Hi {name}.\n") => ["RECITE_VALIDATE045"];
     unused_binding: block("> bind=(count:int=$count) @l_a\n  Hi.\n") => ["RECITE_VALIDATE045"];
@@ -184,13 +184,13 @@ rejects! {
     ) => ["RECITE_VALIDATE046"];
 }
 
-// §5.1: one indent width per body.
+// One indent width per body.
 rejects! {
     mixed_indent_widths: block(":if ready()\n  > @l_a\n    A.\n   > @l_b\n     B.\n")
         => ["RECITE_PARSE007", "RECITE_PARSE007"];
 }
 
-// §5.7: balanced, known and correctly nested inline markup, with source spans.
+// Balanced, known and correctly nested inline markup, with source spans.
 rejects! {
     unknown_markup_tag: block("> @l_a\n  [loud]Hi.[/loud]\n")
         => ["RECITE_VALIDATE022", "RECITE_VALIDATE022"];
@@ -210,7 +210,7 @@ fn invalid_markup_is_reported_at_its_tag() {
     assert_eq!(starts, [(3, 9), (3, 18)]);
 }
 
-// §9.2: a translation must keep its source's placeholders.
+// A translation must keep its source's placeholders.
 #[test]
 fn translations_with_missing_renamed_or_extra_placeholders() {
     use recite_core::po::{PoDiagnosticKind, PoDocument};
@@ -233,7 +233,7 @@ fn translations_with_missing_renamed_or_extra_placeholders() {
     }
 }
 
-// §5.7: a translation must keep its source's markup tags.
+// A translation must keep its source's markup tags.
 #[test]
 fn translations_that_drop_or_add_markup() {
     use recite_core::po::{PoDiagnosticKind, PoDocument};
@@ -255,7 +255,7 @@ fn translations_that_drop_or_add_markup() {
     ));
 }
 
-// §5.4 and §5.4.1: choice clauses.
+// Choice clauses.
 rejects! {
     trailing_choice_if: block("? @c_a if ready()\n  Go.\n  -> END\n") => ["RECITE_PARSE018"];
     undeclared_reason: block("? requires=(ready()) reason=missing @c_a\n  Go.\n  -> END\n")
@@ -264,7 +264,7 @@ rejects! {
         => ["RECITE_VALIDATE040"];
 }
 
-// §5.6, §5.10 and §5.11: metadata values and interpolation bindings.
+// Metadata values and interpolation bindings.
 rejects! {
     runtime_bound_metadata_value: block("> tone=$mood @l_a\n  Hi.\n") => ["RECITE_PARSE008"];
     unknown_binding_type: block("> bind=(count:char=$count) @l_a\n  Hi {count}.\n") => ["RECITE_PARSE008"];
@@ -272,7 +272,7 @@ rejects! {
         => ["RECITE_VALIDATE046"];
 }
 
-// §6.3 and §7.6: registry values.
+// Registry values.
 rejects! {
     condition_invalid_registry_value: block(":if holds(sword)\n  -> END\n") => ["RECITE_VALIDATE037"];
     effect_invalid_registry_value: block("! immediate give(sword)\n") => ["RECITE_VALIDATE021"];

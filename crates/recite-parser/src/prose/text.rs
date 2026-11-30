@@ -159,9 +159,8 @@ pub(super) fn build(region: &ProseRegion, source: &str) -> ProseText {
     text
 }
 
-/// Split one source line into prose and inline syntax. Placeholders and
-/// escapes follow §5.10; markup follows the tag shape of §5.7, so bracketed
-/// prose such as `[The door opens.]` stays checkable.
+/// Split one source line into prose and inline syntax. Only well-formed markup tags count as
+/// syntax, so bracketed prose such as `[The door opens.]` stays checkable.
 fn scan_line(text: &mut ProseText, line: &str, offset: usize, string_escapes: bool) {
     let mut prose_start = 0;
     let mut index = 0;

@@ -7,15 +7,15 @@ Use the package's own installation and upgrade instructions. Record the source r
 hash and tested OS/architecture; a numbered developer preview does not establish serious-v1
 acceptance.
 
-| Surface                            | Package procedures                                                                                                                                          |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CLI and LSP                        | [Installation](/getting-started/install/)                                                                                                                   |
-| Writer native packages and Flatpak | [Writer packaging](https://github.com/plethu/recite/blob/main/apps/writer/packaging.md)                                                                     |
-| Nix                                | [Flake setup](https://github.com/plethu/recite/blob/main/nix/README.md)                                                                                     |
-| VS Code/VSCodium                   | [Extension guide](https://github.com/plethu/recite/blob/main/editors/vscode/README.md)                                                                      |
-| Neovim                             | [Package guide](https://github.com/plethu/recite/blob/main/editors/recite-neovim/README.md)                                                                 |
-| Zed                                | [Extension guide](https://github.com/plethu/recite/blob/main/editors/zed/README.md)                                                                         |
-| Bevy, Godot and Unity              | [Engine guides](/adapters/) and [package checks](https://github.com/plethu/recite/blob/main/docs/engine-authoring-workflows.md#packages-before-publication) |
+| Surface                            | Package procedures                                                                          |
+| ---------------------------------- | ------------------------------------------------------------------------------------------- |
+| CLI and LSP                        | [Installation](/getting-started/install/)                                                   |
+| Writer native packages and Flatpak | [Writer packaging](https://github.com/plethu/recite/blob/main/apps/writer/packaging.md)     |
+| Nix                                | [Flake setup](https://github.com/plethu/recite/blob/main/nix/README.md)                     |
+| VS Code/VSCodium                   | [Extension guide](https://github.com/plethu/recite/blob/main/editors/vscode/README.md)      |
+| Neovim                             | [Package guide](https://github.com/plethu/recite/blob/main/editors/recite-neovim/README.md) |
+| Zed                                | [Extension guide](https://github.com/plethu/recite/blob/main/editors/zed/README.md)         |
+| Bevy, Godot and Unity              | [Engine guides](/adapters/)                                                                 |
 
 ## Signing and release records
 

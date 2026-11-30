@@ -5,8 +5,7 @@ use recite_adapter::{AdapterError, AdapterErrorKind};
 
 /// Stable C error codes. The generated header defines the public names.
 ///
-/// Add a new variant only when a new contract §12 category is introduced.
-/// Never renumber existing variants — that breaks compiled host bindings.
+/// Never renumber existing variants: that breaks compiled host bindings.
 #[repr(i32)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ReciteStatus {

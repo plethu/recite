@@ -8,7 +8,7 @@ from test_scope import scope, selected
 class DocumentScopeTests(unittest.TestCase):
     def test_documentation_avoids_builds(self):
         for path in (
-            "docs/recite-production-spec.md",
+            "docs/serialization-compatibility.md",
             "README.md",
             "apps/writer/README.md",
             "apps/writer/packaging.md",

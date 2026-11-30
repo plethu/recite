@@ -3,8 +3,7 @@
 This is the maintained decision owner. The
 [October 2026 assessment](https://github.com/plethu/recite/blob/6e32b614bd8c91a6616f02ec2991b7e300808129/docs/archive/lsp-optimisation/dependency-decisions.md)
 preserves candidate versions, maintainer/licensing sources, bounded controls and raw evidence.
-Results belong to those revisions and profiles, not every future release. Requirements remain in the
-[tooling contract](spec/tooling.md#14-lsp).
+Results belong to those revisions and profiles, not every future release.
 
 ## Retained choices
 

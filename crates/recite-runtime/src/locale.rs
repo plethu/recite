@@ -206,9 +206,6 @@ pub trait LocaleProvider {
     /// header and return ordered attempts, including the selected arm and
     /// outcome for each candidate key. `selected_arm` is authoritative only
     /// when `template` is present and the matching entry supplied it.
-    // The explicit arguments mirror gettext's stable lookup tuple and keep
-    // source forms, count, domain, locale, and variant independently visible
-    // to host providers. This public shape is the §9.7 compatibility contract.
     #[expect(
         clippy::too_many_arguments,
         reason = "compatibility: preserve the public gettext plural-provider lookup tuple"

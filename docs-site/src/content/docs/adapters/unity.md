@@ -48,6 +48,4 @@ tests; desktop player checks pass on 6.7 IL2CPP and 2022.3 Mono. A separate 6.7 
 also passes, but that backend is experimental. Other platforms have not been verified.
 
 See the [package README](https://github.com/plethu/recite/tree/main/Packages/com.recite.dialogue)
-for APIs, build commands, and the support matrix. The shared
-[adapter contract](https://github.com/plethu/recite/blob/main/docs/engine-adapter-contract.md)
-defines Recite's cross-engine behavior.
+for APIs, build commands, and the support matrix.

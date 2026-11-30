@@ -2,8 +2,7 @@
 
 Notable changes to Recite are documented here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Recite is pre-release: everything sits
-under Unreleased. The
-[pre-release compiled-format policy](docs/spec/build-cli.md#122-compiled-format) applies until the
+under Unreleased. Compiled assets and snapshots may change without a version bump until the
 first tagged release.
 
 ## [Unreleased]

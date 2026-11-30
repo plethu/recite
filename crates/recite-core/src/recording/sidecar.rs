@@ -8,7 +8,7 @@ use super::RecordingRevision;
 
 const FORMAT_VERSION: u32 = 1;
 
-/// Status a person or an import stored for one item. Reports derive the rest (spec §9.9).
+/// Status a person or an import stored for one item. Reports derive the rest.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StoredStatus {

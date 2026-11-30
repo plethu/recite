@@ -16,7 +16,7 @@ Load `recite-rust-quality` before changing Writer code.
 
 **Accessibility regressions are never permitted.** No council vote, maintainer preference or design
 compromise accepts one; fix it before anything is presented. A regression is any loss against the
-baseline or [spec §15.4–15.5](../../../docs/spec/tooling.md#154-gui-workbench):
+baseline:
 
 - text or essential non-text contrast below WCAG AA (4.5:1 text, 3:1 large text, controls, focus
   indicators and meaningful graphics), in light, dark or monochrome;
@@ -30,7 +30,7 @@ baseline or [spec §15.4–15.5](../../../docs/spec/tooling.md#154-gui-workbench
 - any gallery comparison entry under "Accessibility regressions".
 
 Also hold the product contracts: behaviour that does not need a widget belongs in
-`recite-writer-app`; drafts, history and external-editor boundaries in §15.5 stay intact; and the
+`recite-writer-app`; drafts, history and external-editor boundaries stay intact; and the
 standing decisions in `decisions.md` hold unless the maintainer reopens one.
 
 ## Brief for every participant

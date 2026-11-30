@@ -32,15 +32,17 @@ proprietary content or copied private material.
 
 ## Contracts and Release
 
-The [production specification](docs/recite-production-spec.md) routes to subsystem contracts. Read
-only the affected chapter and subsections before changing that contract. Update its existing owner
-when behavior changes; do not append a second specification to an experiment report. Consult
-historical evidence only when revisiting its decision.
+Code, tests, fixtures and schemas own behaviour; there is no separate specification. Decision
+records in `docs/` say why a choice was made and when to revisit it. Recite remains pre-release.
+Before recommending 1.0, check the
+[serious v1 acceptance criteria](https://github.com/plethu/recite/issues/368) and name the remaining consumer and compatibility evidence gaps.
 
-Recite remains pre-release. Before recommending 1.0, consult [release gates](docs/spec/release.md)
-§22–23 and name remaining consumer and compatibility evidence gaps. Passing automated checks alone
-does not establish readiness; developer previews remain appropriate while those boundaries are being
-exercised.
+## Comments and Documentation
+
+Comment only what the code cannot say: constrained module docs, non-obvious behaviour and its
+reason, and domain explainers. Do not restate the code, cite document sections or write prose
+inventories of fields, commands or tests. User-facing documentation lives in `docs-site/` and
+package READMEs.
 
 ## Task Routing
 
