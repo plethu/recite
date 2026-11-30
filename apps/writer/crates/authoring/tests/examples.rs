@@ -1,4 +1,4 @@
-use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs_with_schema};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
     compiled::{CompiledAssetId, CompilerVersion, SourceMapId},
     schema::load_schema_manifest_str,
@@ -26,7 +26,7 @@ fn trace(index: usize, choices: &[usize]) -> Result<Trace, Box<dyn std::error::E
     );
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
     let schema = report.schema.ok_or("schema missing")?;
-    let compiled = compile_inputs_with_schema(
+    let compiled = CompileRequest::new(
         [CompileInput::new(example.name, example.source)],
         CompileOptions::new(
             CompilerVersion::new("0.1.0")?,
@@ -34,8 +34,9 @@ fn trace(index: usize, choices: &[usize]) -> Result<Trace, Box<dyn std::error::E
             SourceMapId::new("examples.map")?,
             schema.canonical_fingerprint(),
         ),
-        &schema,
-    )?;
+        Some(&schema),
+    )
+    .asset()?;
     let asset = compiled.asset.ok_or("example did not compile")?.dialogue;
     let mut preview = PreviewSession::new(&asset, None, PreviewOptions::new())?;
     let mut trace = Trace {

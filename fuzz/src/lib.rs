@@ -3,7 +3,7 @@
 
 use std::sync::OnceLock;
 
-use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs_with_schema};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
     compiled::{CompiledAssetId, CompiledDialogue, CompilerVersion, SourceMapId},
     schema::{ProjectSchema, load_schema_manifest_str},
@@ -79,13 +79,14 @@ pub fn compile(sources: &[(String, String)]) -> Option<CompiledDialogue> {
         SourceMapId::new("generated.recitec.map").ok()?,
         schema.canonical_fingerprint(),
     );
-    compile_inputs_with_schema(
+    CompileRequest::new(
         sources
             .iter()
             .map(|(path, source)| CompileInput::new(path.as_str(), source.as_str())),
         options,
-        schema,
+        Some(schema),
     )
+    .asset()
     .ok()?
     .asset
     .map(|asset| asset.dialogue)

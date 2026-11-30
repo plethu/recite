@@ -14,6 +14,15 @@ companions. [The README](README.md) introduces the current toolchain.
 - `recite-core` source AST and `recite-parser` lowering remain pre-1.0 APIs: authoring span and
   recovery fields must be constructed through the published constructors/builders and read through
   their accessors; direct struct literals are not a compatibility promise.
+- `recite_compiler::compile::CompileRequest` replaces the six `compile_inputs_with_schema`,
+  `compile_inputs_to_messagepack[_with_schema]`, `compile_inputs_to_model`,
+  `compile_inputs_with_catalogue` and `compile_build_request_to_model` functions: build a request
+  from raw inputs and an optional schema, or from a `BuildRequest`, then call `asset`,
+  `messagepack`, `model` or `catalogued_model`. `compile_inputs` remains for schema-less assets.
+- Public error, event, request and output enums in the core, compiler, config, runtime and Bevy
+  crates are `#[non_exhaustive]`; match them with a wildcard arm. `DialogueEvent` stays exhaustive
+  because hosts must handle every kind. The
+  [Rust API reference](docs-site/src/content/docs/reference/rust-api.md) lists the supported crates.
 - Runtime states that used to allow contradictory field combinations are now enums. Snapshot, C ABI
   and Godot wire formats are unchanged.
   - `ChoiceAvailability` is `Available` or `Unavailable(ChoiceUnavailability)`. Read it through

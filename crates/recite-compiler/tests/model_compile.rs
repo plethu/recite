@@ -1,6 +1,4 @@
-use recite_compiler::compile::{
-    CompileInput, CompileOptions, compile_inputs_to_messagepack, compile_inputs_to_model,
-};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::compiled::{
     CompiledAssetHeader, CompiledAssetId, CompiledDialogue, CompilerVersion, SchemaFingerprint,
     SourceMapId, encode_compiled_dialogue_messagepack,
@@ -22,7 +20,7 @@ fn moving_tables_between_target_headers_resets_prepared_fingerprints()
         "dialogue.recite",
         include_str!("../../../fixtures/recite/valid/core_language_spike.recite"),
     )];
-    let report = compile_inputs_to_model(inputs.clone(), options("a.recitec")?, None)?;
+    let report = CompileRequest::new(inputs.clone(), options("a.recitec")?, None).model()?;
     assert!(report.is_ok(), "{:?}", report.diagnostics);
     let mut payload = report.dialogue.ok_or("missing model")?.into_payload();
     let mut fingerprints = Vec::new();
@@ -44,7 +42,8 @@ fn moving_tables_between_target_headers_resets_prepared_fingerprints()
         let bytes = encode_compiled_dialogue_messagepack(&dialogue)?;
         assert_eq!(
             Some(&bytes),
-            compile_inputs_to_messagepack(inputs.clone(), self::options(target)?)?
+            CompileRequest::new(inputs.clone(), self::options(target)?, None)
+                .messagepack()?
                 .messagepack
                 .as_ref()
         );

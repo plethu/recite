@@ -137,6 +137,7 @@ pub(super) fn hash_dialogue_error(
             tag(hasher, 26);
             hash_len(hasher, *limit);
         }
+        _ => tag(hasher, 255),
     }
 }
 
@@ -214,6 +215,7 @@ fn hash_snapshot_conversion_error(
                     hash_text(hasher, kind);
                     hash_text(hasher, value);
                 }
+                _ => tag(hasher, 255),
             }
         }
         recite_runtime::snapshot::DialogueSessionSnapshotConversionError::InvalidEffectRequest {
@@ -224,6 +226,7 @@ fn hash_snapshot_conversion_error(
             hash_text(hasher, id);
             hash_text(hasher, reason);
         }
+        _ => tag(hasher, 255),
     }
 }
 

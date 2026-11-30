@@ -1,5 +1,6 @@
 /// Error returned when constructing constrained core model values.
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
+#[non_exhaustive]
 pub enum CoreValueError {
     #[error("source line must be 1-based")]
     ZeroSourceLine,

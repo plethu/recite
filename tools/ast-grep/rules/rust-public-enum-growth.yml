@@ -1,0 +1,46 @@
+id: rust-public-enum-growth
+language: Rust
+severity: error
+files:
+  - "crates/recite-adapter/src/**/*.rs"
+  - "crates/recite-bevy/src/**/*.rs"
+  - "crates/recite-build/src/**/*.rs"
+  - "crates/recite-compiler/src/**/*.rs"
+  - "crates/recite-config/src/**/*.rs"
+  - "crates/recite-core/src/**/*.rs"
+  - "crates/recite-import/src/**/*.rs"
+  - "crates/recite-parser/src/**/*.rs"
+  - "crates/recite-runtime/src/**/*.rs"
+  - "crates/recite-ui/src/**/*.rs"
+ignores:
+  - "**/src/tests.rs"
+  - "**/src/**/tests.rs"
+  - "**/src/tests/**"
+message: Public error, event, request and output enums must be #[non_exhaustive] so later variants stay additive.
+note: |
+  Applies to `pub` enums named *Error, *Event, *Request, *Output or *OutputValue in the supported
+  Rust crates. When callers must match every variant on purpose, keep the enum exhaustive and
+  suppress next to it with `// ast-grep-ignore: rust-public-enum-growth` and the reason; adding a
+  variant to it then needs a major release.
+utils:
+  non-exhaustive-attribute:
+    kind: attribute_item
+    regex: ^#\[non_exhaustive\]$
+rule:
+  all:
+    - kind: enum_item
+    - has:
+        kind: visibility_modifier
+        regex: ^pub$
+    - has:
+        field: name
+        regex: (Error|Event|Request|Output|OutputValue)$
+    - not:
+        follows:
+          matches: non-exhaustive-attribute
+          stopBy:
+            not:
+              any:
+                - kind: attribute_item
+                - kind: line_comment
+                - kind: block_comment

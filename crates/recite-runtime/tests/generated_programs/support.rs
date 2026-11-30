@@ -2,7 +2,7 @@
 //! interpreter is driven.
 
 use proptest::prelude::*;
-use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs_with_schema};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
     ChoiceId, EffectId, ScalarValue,
     compiled::{CompiledAssetId, CompiledDialogue, CompilerVersion, SourceMapId},
@@ -43,7 +43,7 @@ fn schema() -> ProjectSchema {
 pub(super) fn compile(program: &Program) -> Result<CompiledDialogue, TestCaseError> {
     let schema = schema();
     let sources = program.sources();
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         sources
             .iter()
             .map(|(path, source)| CompileInput::new(path.as_str(), source.as_str())),
@@ -53,8 +53,9 @@ pub(super) fn compile(program: &Program) -> Result<CompiledDialogue, TestCaseErr
             SourceMapId::new("generated.recitec.map").map_err(failure)?,
             schema.canonical_fingerprint(),
         ),
-        &schema,
+        Some(&schema),
     )
+    .asset()
     .map_err(failure)?;
     prop_assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
     report

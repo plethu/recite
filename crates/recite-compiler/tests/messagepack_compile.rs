@@ -1,8 +1,7 @@
 #![cfg(test)]
 
 use recite_compiler::compile::{
-    CompileError, CompileInput, CompileOptions, compile_inputs, compile_inputs_to_messagepack,
-    compile_inputs_to_messagepack_with_schema, compile_inputs_to_model, compile_inputs_with_schema,
+    CompileError, CompileInput, CompileOptions, CompileRequest, compile_inputs,
 };
 use recite_core::{
     compiled::{
@@ -34,9 +33,13 @@ fn messagepack_only_matches_full_output_for_unicode_forms_and_project_order() {
     ] {
         let inputs = [CompileInput::new("dialogue.recite", source)];
         let full = compile_inputs(inputs.clone(), options(None)).unwrap();
-        let model = compile_inputs_to_model(inputs.clone(), options(None), None).unwrap();
+        let model = CompileRequest::new(inputs.clone(), options(None), None)
+            .model()
+            .unwrap();
         assert!(model.is_ok(), "{:?}", model.diagnostics);
-        let payload = compile_inputs_to_messagepack(inputs, options(None)).unwrap();
+        let payload = CompileRequest::new(inputs, options(None), None)
+            .messagepack()
+            .unwrap();
         assert!(full.is_ok(), "{:?}", full.diagnostics);
         assert!(payload.is_ok(), "{:?}", payload.diagnostics);
         let asset = full.asset.unwrap();
@@ -65,17 +68,20 @@ fn messagepack_only_matches_full_output_for_unicode_forms_and_project_order() {
         .unwrap()
         .asset
         .unwrap();
-    let forward = compile_inputs_to_messagepack(inputs.clone(), options(None))
+    let forward = CompileRequest::new(inputs.clone(), options(None), None)
+        .messagepack()
         .unwrap()
         .messagepack
         .unwrap();
-    let reverse = compile_inputs_to_messagepack(inputs.clone().into_iter().rev(), options(None))
+    let reverse = CompileRequest::new(inputs.clone().into_iter().rev(), options(None), None)
+        .messagepack()
         .unwrap()
         .messagepack
         .unwrap();
     assert_eq!(forward, full.messagepack);
     assert_eq!(forward, reverse);
-    let model = compile_inputs_to_model(inputs.into_iter().rev(), options(None), None)
+    let model = CompileRequest::new(inputs.into_iter().rev(), options(None), None)
+        .model()
         .unwrap()
         .dialogue
         .unwrap();
@@ -101,11 +107,15 @@ fn messagepack_only_with_schema_preserves_reasons_and_canonical_schema_identity(
             "  What's the news?\n  -> END\n",
         ),
     )];
-    let full = compile_inputs_with_schema(inputs.clone(), options(Some(&schema)), &schema).unwrap();
-    let model =
-        compile_inputs_to_model(inputs.clone(), options(Some(&schema)), Some(&schema)).unwrap();
-    let payload =
-        compile_inputs_to_messagepack_with_schema(inputs, options(Some(&schema)), &schema).unwrap();
+    let full = CompileRequest::new(inputs.clone(), options(Some(&schema)), Some(&schema))
+        .asset()
+        .unwrap();
+    let model = CompileRequest::new(inputs.clone(), options(Some(&schema)), Some(&schema))
+        .model()
+        .unwrap();
+    let payload = CompileRequest::new(inputs, options(Some(&schema)), Some(&schema))
+        .messagepack()
+        .unwrap();
     assert!(full.is_ok(), "{:?}", full.diagnostics);
     assert!(payload.is_ok(), "{:?}", payload.diagnostics);
     let bytes = payload.messagepack.unwrap();
@@ -141,8 +151,12 @@ fn messagepack_only_preserves_parse_and_validation_diagnostics_without_output() 
         )],
     ] {
         let full = compile_inputs(inputs.clone(), options(None)).unwrap();
-        let model = compile_inputs_to_model(inputs.clone(), options(None), None).unwrap();
-        let payload = compile_inputs_to_messagepack(inputs, options(None)).unwrap();
+        let model = CompileRequest::new(inputs.clone(), options(None), None)
+            .model()
+            .unwrap();
+        let payload = CompileRequest::new(inputs, options(None), None)
+            .messagepack()
+            .unwrap();
         assert!(!full.diagnostics.is_empty());
         assert_eq!(payload.diagnostics, full.diagnostics);
         assert_eq!(model.diagnostics, full.diagnostics);
@@ -173,13 +187,15 @@ fn messagepack_only_checks_schema_uses_and_unused_invalid_declarations() {
         ),
     ] {
         let inputs = [CompileInput::new("dialogue.recite", source)];
-        let full =
-            compile_inputs_with_schema(inputs.clone(), options(Some(&schema)), &schema).unwrap();
-        let model =
-            compile_inputs_to_model(inputs.clone(), options(Some(&schema)), Some(&schema)).unwrap();
-        let payload =
-            compile_inputs_to_messagepack_with_schema(inputs, options(Some(&schema)), &schema)
-                .unwrap();
+        let full = CompileRequest::new(inputs.clone(), options(Some(&schema)), Some(&schema))
+            .asset()
+            .unwrap();
+        let model = CompileRequest::new(inputs.clone(), options(Some(&schema)), Some(&schema))
+            .model()
+            .unwrap();
+        let payload = CompileRequest::new(inputs, options(Some(&schema)), Some(&schema))
+            .messagepack()
+            .unwrap();
         assert!(!full.diagnostics.is_empty());
         assert_eq!(payload.diagnostics, full.diagnostics);
         assert_eq!(model.diagnostics, full.diagnostics);
@@ -194,8 +210,12 @@ fn messagepack_only_checks_schema_uses_and_unused_invalid_declarations() {
 #[test]
 fn messagepack_only_preserves_non_content_failures() {
     let full = compile_inputs([], options(None)).unwrap_err();
-    let payload = compile_inputs_to_messagepack([], options(None)).unwrap_err();
-    let model = compile_inputs_to_model([], options(None), None).unwrap_err();
+    let payload = CompileRequest::new([], options(None), None)
+        .messagepack()
+        .unwrap_err();
+    let model = CompileRequest::new([], options(None), None)
+        .model()
+        .unwrap_err();
     assert!(matches!(full, CompileError::InvalidValidatedInput(_)));
     assert_eq!(
         std::mem::discriminant(&payload),
