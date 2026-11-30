@@ -1,6 +1,6 @@
 use recite_core::compiled::{StatementIndex, StatementRange};
 
-use crate::DialogueError;
+use crate::session_snapshot::DialogueSessionSnapshotError;
 
 use super::references::invalid_snapshot;
 
@@ -9,7 +9,7 @@ pub(super) fn validate_pending_statement_position(
     statement: StatementIndex,
     current_range: StatementRange,
     next_statement: StatementIndex,
-) -> Result<(), DialogueError> {
+) -> Result<(), DialogueSessionSnapshotError> {
     let range_start = current_range.start.as_u32();
     let range_end = range_start
         .checked_add(current_range.len)

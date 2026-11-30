@@ -66,14 +66,16 @@ fn large_condition_and_nested_runtime_error_reasons_stay_borrowed_and_paged() {
 #[test]
 fn schema_fingerprint_differences_remain_inspectable_beyond_the_first_hex_page() {
     use recite_runtime::{
-        DialogueError,
         preview::PreviewError,
-        snapshot::{DialogueContentFingerprintSnapshot, DialogueSchemaFingerprintSnapshot},
+        snapshot::{
+            DialogueContentFingerprintSnapshot, DialogueSchemaFingerprintSnapshot,
+            DialogueSessionSnapshotError,
+        },
     };
     for length in [32, 1_000_026] {
         let mut digest = vec![0; length];
         digest[length - 1] = 255;
-        let error = PreviewError::Runtime(DialogueError::SchemaMismatch {
+        let error = PreviewError::SessionSnapshot(DialogueSessionSnapshotError::SchemaMismatch {
             asset_id: "fixture".into(),
             expected_schema_fingerprint: DialogueSchemaFingerprintSnapshot::Fingerprint(
                 DialogueContentFingerprintSnapshot {
@@ -111,7 +113,7 @@ fn schema_fingerprint_differences_remain_inspectable_beyond_the_first_hex_page()
             assert!(last.part > 0);
         }
     }
-    let error = PreviewError::Runtime(DialogueError::SchemaMismatch {
+    let error = PreviewError::SessionSnapshot(DialogueSessionSnapshotError::SchemaMismatch {
         asset_id: "fixture".into(),
         expected_schema_fingerprint: DialogueSchemaFingerprintSnapshot::NoSchema,
         actual_schema_fingerprint: DialogueSchemaFingerprintSnapshot::NoSchema,

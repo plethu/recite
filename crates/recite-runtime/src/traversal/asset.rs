@@ -12,7 +12,7 @@ use recite_core::{
     },
 };
 
-use crate::{DialogueError, DialogueSession};
+use crate::{AssetContentDifference, DialogueError, DialogueSession};
 
 #[derive(Clone, Copy)]
 pub(crate) struct AssetView<'a> {
@@ -51,14 +51,18 @@ impl<'a> AssetView<'a> {
                     .compiler_compatibility_version,
             });
         }
-        if session.compiler_version != self.asset.header.compiler_version
-            || session.source_map_id != self.asset.header.source_map_id
-            || session.schema_fingerprint != self.asset.header.schema_fingerprint
-        {
-            return Err(DialogueError::AssetContentMismatch {
-                asset_id: session.asset_id.as_str().to_owned(),
-                reason: "compiled asset identity fields or source fingerprints differ".to_owned(),
-            });
+        let header = &self.asset.header;
+        let header_difference = if session.compiler_version != header.compiler_version {
+            Some(AssetContentDifference::CompilerVersion)
+        } else if session.source_map_id != header.source_map_id {
+            Some(AssetContentDifference::SourceMap)
+        } else if session.schema_fingerprint != header.schema_fingerprint {
+            Some(AssetContentDifference::SchemaFingerprint)
+        } else {
+            None
+        };
+        if let Some(difference) = header_difference {
+            return Err(content_mismatch(session, difference));
         }
 
         let fingerprint = self.asset.content_fingerprint();
@@ -71,18 +75,18 @@ impl<'a> AssetView<'a> {
         }
         // Keep legacy error precedence for foreign or malformed assets.
         if session.sources.as_ref() != self.asset.sources.as_slice() {
-            return Err(DialogueError::AssetContentMismatch {
-                asset_id: session.asset_id.as_str().to_owned(),
-                reason: "compiled asset identity fields or source fingerprints differ".to_owned(),
-            });
+            return Err(content_mismatch(
+                session,
+                AssetContentDifference::SourceFingerprints,
+            ));
         }
         fingerprint.map_err(|error| DialogueError::MalformedCompiledAsset {
             reason: error.to_string(),
         })?;
-        Err(DialogueError::AssetContentMismatch {
-            asset_id: session.asset_id.as_str().to_owned(),
-            reason: "compiled payload fingerprint differs from the session asset".to_owned(),
-        })
+        Err(content_mismatch(
+            session,
+            AssetContentDifference::CompiledPayload,
+        ))
     }
 
     pub(crate) fn lookup_block(self, block: &str) -> Result<BlockIndex, DialogueError> {
@@ -294,6 +298,16 @@ fn table_range<I: Copy>(
     }
 
     Ok(start..end)
+}
+
+fn content_mismatch(
+    session: &DialogueSession,
+    difference: AssetContentDifference,
+) -> DialogueError {
+    DialogueError::AssetContentMismatch {
+        asset_id: session.asset_id.as_str().to_owned(),
+        difference,
+    }
 }
 
 pub(crate) fn malformed(reason: String) -> DialogueError {

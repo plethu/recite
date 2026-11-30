@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::Path;
 use std::process::Command;
 
 #[test]
@@ -380,5 +381,71 @@ fn control_catalog_adapter_passes_string_locales_before_locale_ids() {
                 expected_import
             );
         }
+    }
+}
+
+#[test]
+fn control_snapshot_error_adapter_restores_dialogue_error_variants_before_their_own_type() {
+    let harness = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/recite-benchmarks/src");
+    let files = [
+        "lib.rs",
+        "preview_hash_errors.rs",
+        "preview_hash_dialogue_errors.rs",
+    ];
+    let owner = "crates/recite-runtime/src/session_snapshot/error.rs";
+    for has_snapshot_error in [false, true] {
+        let directory = tempfile::tempdir().unwrap();
+        let candidate = directory.path().join("candidate");
+        let control = directory.path().join("control");
+        for root in [&candidate, &control] {
+            let source = root.join("crates/recite-benchmarks/src");
+            fs::create_dir_all(&source).unwrap();
+            fs::write(
+                root.join("Cargo.toml"),
+                "[workspace.dependencies]\ntoml_edit = '0.24'\n",
+            )
+            .unwrap();
+            for file in files {
+                fs::copy(harness.join(file), source.join(file)).unwrap();
+            }
+        }
+        // A control with `resume.rs` already encodes sessions with their asset.
+        fs::create_dir_all(control.join("crates/recite-runtime/src/session_snapshot")).unwrap();
+        fs::write(control.join("crates/recite-runtime/src/resume.rs"), "").unwrap();
+        if has_snapshot_error {
+            fs::write(control.join(owner), "").unwrap();
+        }
+        for _ in 0..2 {
+            let output = Command::new(env!("CARGO_BIN_EXE_recite-perf"))
+                .arg("prepare")
+                .arg(&candidate)
+                .arg(&control)
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
+        let adapted = |file: &str| {
+            fs::read_to_string(control.join("crates/recite-benchmarks/src").join(file)).unwrap()
+        };
+        for (file, current_marker) in [
+            ("lib.rs", "DialogueSessionSnapshotError"),
+            ("preview_hash_errors.rs", "hash_session_snapshot_error"),
+            ("preview_hash_dialogue_errors.rs", "AssetContentDifference"),
+        ] {
+            assert_eq!(
+                adapted(file).contains(current_marker),
+                has_snapshot_error,
+                "{file}"
+            );
+        }
+        assert_eq!(
+            adapted("preview_hash_dialogue_errors.rs")
+                .contains("DialogueError::InvalidSessionSnapshot { reason, source }"),
+            !has_snapshot_error
+        );
     }
 }

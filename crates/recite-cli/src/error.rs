@@ -131,6 +131,7 @@ pub(crate) enum CliError {
         source: io::Error,
     },
     Runtime(recite_runtime::DialogueError),
+    SessionSnapshot(recite_runtime::snapshot::DialogueSessionSnapshotError),
     Preview(recite_runtime::preview::PreviewError),
     BlockingEffectNeedsAcknowledgement {
         effect: String,
@@ -353,6 +354,7 @@ impl std::fmt::Display for CliError {
                 )
             }
             Self::Runtime(error) => write!(formatter, "{error}"),
+            Self::SessionSnapshot(error) => write!(formatter, "{error}"),
             Self::Preview(error) => write!(formatter, "{error}"),
             Self::BlockingEffectNeedsAcknowledgement { effect } => write!(
                 formatter,

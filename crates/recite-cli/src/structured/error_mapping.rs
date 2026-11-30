@@ -256,7 +256,7 @@ pub(crate) fn structured_error(
             ErrorOperation::ReadDirectory,
             Some(path),
         ),
-        CliError::Runtime(_) => generic(
+        CliError::Runtime(_) | CliError::SessionSnapshot(_) => generic(
             ErrorCategory::Runtime,
             ErrorCode::Runtime,
             fallback_operation,

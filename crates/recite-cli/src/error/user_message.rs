@@ -209,6 +209,9 @@ impl CliError {
             Self::Runtime(error) => {
                 messages.format(MsgId::CliErrorGeneric, [("message", error.to_string())])
             }
+            Self::SessionSnapshot(error) => {
+                messages.format(MsgId::CliErrorGeneric, [("message", error.to_string())])
+            }
             Self::Preview(error) => {
                 messages.format(MsgId::CliErrorGeneric, [("message", error.to_string())])
             }

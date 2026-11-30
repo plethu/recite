@@ -4,6 +4,8 @@ use std::path::Path;
 
 use toml_edit::{Array, DocumentMut, Item};
 
+mod snapshot_errors;
+
 pub(super) fn workspace(
     candidate: &Path,
     control: &Path,
@@ -34,6 +36,7 @@ pub(super) fn workspace(
     adapt_completion_workload(control)?;
     adapt_session_snapshots(control)?;
     adapt_catalog_locales(control)?;
+    snapshot_errors::adapt(control)?;
     Ok(())
 }
 

@@ -1,5 +1,6 @@
 use recite_core::compiled::CompiledAssetId;
 
+use crate::snapshot::DialogueSessionSnapshotError;
 use crate::{ConditionExpectedType, DialogueError};
 
 use super::api::{PreviewConditionRequestId, PreviewInputRevision};
@@ -34,6 +35,8 @@ impl PreviewOutput {
 pub enum PreviewError {
     #[error("preview runtime operation failed: {0}")]
     Runtime(#[from] DialogueError),
+    #[error("preview session snapshot failed: {0}")]
+    SessionSnapshot(#[from] DialogueSessionSnapshotError),
     #[error("preview asset revision could not be computed: {reason}")]
     AssetRevisionFailed { reason: String },
     #[error("preview is waiting for a condition answer")]

@@ -6,9 +6,14 @@
 //! be relocated in a patched asset. Effect requests are stored whole because
 //! compiled effect IDs are derived from source positions.
 
+use recite_core::compiled::CompiledEffectMode;
 use serde::{Deserialize, Serialize};
 
 use super::DialogueContentFingerprintSnapshot;
+use crate::anchor::{
+    BlockDigests, Branch, DIGEST_ALGORITHM, Digest, Landmark, PositionAnchor, ResumeAnchor,
+    Signature,
+};
 
 /// Content and structure digests of the block a session was saved in.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -135,4 +140,102 @@ pub struct DialogueSourceSpanSnapshot {
 pub struct DialogueSourcePositionSnapshot {
     pub line: u32,
     pub column: u32,
+}
+
+pub(crate) fn block_digests_snapshot(digests: BlockDigests) -> DialogueBlockDigestsSnapshot {
+    DialogueBlockDigestsSnapshot {
+        content: digest_snapshot(&digests.content),
+        structure: digest_snapshot(&digests.structure),
+    }
+}
+
+fn digest_snapshot(digest: &Digest) -> DialogueContentFingerprintSnapshot {
+    DialogueContentFingerprintSnapshot {
+        algorithm: DIGEST_ALGORITHM.to_owned(),
+        digest: digest.to_vec(),
+    }
+}
+
+pub(crate) fn resume_anchor_snapshot(anchor: &ResumeAnchor<'_>) -> DialogueResumeAnchorSnapshot {
+    DialogueResumeAnchorSnapshot {
+        frames: anchor
+            .frames
+            .iter()
+            .map(|frame| DialogueResumeFrameSnapshot {
+                position: position_anchor_snapshot(&frame.position),
+                branch: branch_snapshot(frame.branch),
+            })
+            .collect(),
+        position: position_anchor_snapshot(&anchor.position),
+    }
+}
+
+fn position_anchor_snapshot(anchor: &PositionAnchor<'_>) -> DialoguePositionAnchorSnapshot {
+    DialoguePositionAnchorSnapshot {
+        landmark: anchor.landmark.map(landmark_snapshot),
+        trail: anchor.trail.iter().map(signature_snapshot).collect(),
+    }
+}
+
+fn branch_snapshot(branch: Branch<'_>) -> DialogueBranchSnapshot {
+    match branch {
+        Branch::Then => DialogueBranchSnapshot::Then,
+        Branch::Else => DialogueBranchSnapshot::Else,
+        Branch::Arm {
+            variant,
+            occurrence,
+        } => DialogueBranchSnapshot::Arm {
+            variant: variant.map(str::to_owned),
+            occurrence,
+        },
+    }
+}
+
+fn landmark_snapshot(landmark: Landmark<'_>) -> DialogueLandmarkSnapshot {
+    match landmark {
+        Landmark::Line { id } => DialogueLandmarkSnapshot::Line {
+            id: id.as_str().to_owned(),
+        },
+        Landmark::Prompt { line, choices } => DialogueLandmarkSnapshot::Prompt {
+            line: line.map(|line| line.as_str().to_owned()),
+            choices: choices
+                .iter()
+                .map(|choice| choice.id.as_str().to_owned())
+                .collect(),
+        },
+    }
+}
+
+fn signature_snapshot(signature: &Signature<'_>) -> DialogueStatementSignatureSnapshot {
+    match signature {
+        Signature::Divert { target } => DialogueStatementSignatureSnapshot::Divert {
+            target: target.map(str::to_owned),
+        },
+        Signature::End => DialogueStatementSignatureSnapshot::End,
+        Signature::If { condition } => DialogueStatementSignatureSnapshot::If {
+            condition: condition.to_vec(),
+        },
+        Signature::Match { scrutinee } => DialogueStatementSignatureSnapshot::Match {
+            scrutinee: scrutinee.to_vec(),
+        },
+        Signature::Effect {
+            mode,
+            function,
+            arguments,
+        } => DialogueStatementSignatureSnapshot::Effect {
+            mode: compiled_effect_mode_snapshot(*mode),
+            function: (*function).to_owned(),
+            arguments: arguments.to_vec(),
+        },
+    }
+}
+
+pub(crate) fn compiled_effect_mode_snapshot(
+    mode: CompiledEffectMode,
+) -> DialogueEffectModeSnapshot {
+    match mode {
+        CompiledEffectMode::Deferred => DialogueEffectModeSnapshot::Deferred,
+        CompiledEffectMode::Immediate => DialogueEffectModeSnapshot::Immediate,
+        CompiledEffectMode::Blocking => DialogueEffectModeSnapshot::Blocking,
+    }
 }

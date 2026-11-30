@@ -1,9 +1,7 @@
 use recite_core::{ChoiceId, EffectId};
 
-use crate::session_snapshot::DialogueSessionSnapshotConversionError;
 use crate::{
     ChoiceAvailability, ConditionEvaluationErrorKind, ConditionExpectedType, DialogueEffectMode,
-    snapshot::DialogueSchemaFingerprintSnapshot,
 };
 
 /// Runtime error for deterministic traversal over compiled dialogue assets.
@@ -29,15 +27,12 @@ pub enum DialogueError {
         expected_compiler_compatibility_version: u16,
         actual_compiler_compatibility_version: u16,
     },
-    #[error("session is for a different compiled asset payload `{asset_id}`: {reason}")]
-    AssetContentMismatch { asset_id: String, reason: String },
     #[error(
-        "session for asset `{asset_id}` has schema fingerprint {expected_schema_fingerprint:?}, but the provided asset has {actual_schema_fingerprint:?}"
+        "session is for a different compiled asset payload `{asset_id}`: {difference} from the provided compiled asset"
     )]
-    SchemaMismatch {
+    AssetContentMismatch {
         asset_id: String,
-        expected_schema_fingerprint: DialogueSchemaFingerprintSnapshot,
-        actual_schema_fingerprint: DialogueSchemaFingerprintSnapshot,
+        difference: AssetContentDifference,
     },
     #[error("malformed compiled asset: {reason}")]
     MalformedCompiledAsset { reason: String },
@@ -88,22 +83,38 @@ pub enum DialogueError {
     LocaleLookupFailed { id: String, reason: String },
     #[error("plural count value `{name}` is invalid: {reason}")]
     InvalidPluralCount { name: String, reason: String },
-    #[error("unsupported session snapshot format {snapshot_format_version}")]
-    UnsupportedSessionSnapshotFormat { snapshot_format_version: u16 },
-    #[error("failed to encode session snapshot: {reason}")]
-    SessionSnapshotEncodeFailed { reason: String },
-    #[error("failed to decode session snapshot: {reason}")]
-    SessionSnapshotDecodeFailed { reason: String },
-    #[error("invalid session snapshot: {reason}")]
-    InvalidSessionSnapshot {
-        reason: String,
-        #[source]
-        source: Option<Box<DialogueSessionSnapshotConversionError>>,
-    },
     #[error("session has already ended")]
     SessionEnded,
     #[error("runtime traversal exceeded {limit} internal steps")]
     TraversalLimitExceeded { limit: usize },
+}
+
+/// The first compiled asset identity field that differs from the asset a
+/// session runs or was saved against, in the order the runtime checks them.
+///
+/// Restore compares schemas before anything else and reports a difference as
+/// [`DialogueSessionSnapshotError::SchemaMismatch`](crate::snapshot::DialogueSessionSnapshotError::SchemaMismatch),
+/// so [`Self::SchemaFingerprint`] comes only from live sessions.
+#[non_exhaustive]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AssetContentDifference {
+    CompilerVersion,
+    SourceMap,
+    SchemaFingerprint,
+    SourceFingerprints,
+    CompiledPayload,
+}
+
+impl std::fmt::Display for AssetContentDifference {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(match self {
+            Self::CompilerVersion => "compiler version differs",
+            Self::SourceMap => "source map id differs",
+            Self::SchemaFingerprint => "schema fingerprint differs",
+            Self::SourceFingerprints => "source fingerprints differ",
+            Self::CompiledPayload => "compiled payload fingerprint differs",
+        })
+    }
 }
 
 fn fmt_unavailable_choice(

@@ -11,6 +11,7 @@ use recite_core::{
 };
 
 use crate::DialogueError;
+use crate::session_snapshot::DialogueSessionSnapshotError;
 use crate::traversal::AssetView;
 
 use super::outcome::{PromptResume, ResumeFallbackReason, ResumeLevel};
@@ -131,7 +132,7 @@ pub enum SavePointOutcome {
 pub fn analyze_save_impact(
     baseline: &CompiledDialogue,
     candidate: &CompiledDialogue,
-) -> Result<SaveImpactReport, DialogueError> {
+) -> Result<SaveImpactReport, DialogueSessionSnapshotError> {
     let baseline_view = AssetView::new(baseline)?;
     let candidate_view = AssetView::new(candidate)?;
     let payload = baseline

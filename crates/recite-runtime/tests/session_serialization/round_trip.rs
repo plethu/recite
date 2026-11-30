@@ -67,7 +67,7 @@ fn structured_snapshot_records_locale_and_compact_runtime_location() {
     let error = restore_session(&asset, malformed).expect_err("rejects a malformed locale");
     assert!(matches!(
         error,
-        DialogueError::InvalidSessionSnapshot { reason, .. }
+        DialogueSessionSnapshotError::Invalid { reason, .. }
             if reason == "invalid locale `en_GB.UTF-8`; expected a BCP-47 language tag"
     ));
 
@@ -94,7 +94,7 @@ fn messagepack_decoder_rejects_trailing_bytes_as_typed_failure() {
         .expect_err("trailing MessagePack bytes are not part of the snapshot");
     assert!(matches!(
         error,
-        DialogueError::SessionSnapshotDecodeFailed { reason }
+        DialogueSessionSnapshotError::DecodeFailed { reason }
             if reason.contains("trailing bytes")
     ));
 }
