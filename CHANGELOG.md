@@ -2,8 +2,9 @@
 
 Notable changes to Recite are documented here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Recite is pre-release: everything sits
-under Unreleased. Compiled assets and snapshots may change without a version bump until the
-first tagged release.
+under Unreleased. Dialogue source and author-visible IDs written for a published preview keep
+compiling, or the release that changes them ships an automated migration. Compiled assets,
+snapshots, the Rust API, the C ABI and Writer may change between minor versions before 1.0.
 
 ## [Unreleased]
 

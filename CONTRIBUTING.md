@@ -50,8 +50,8 @@ distributions must retain dependency notices and the MPL source obligations desc
 [Mozilla FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).
 
 Lint suppressions need the narrowest scope and a literal `reason`; FFI reasons begin `ffi:` and
-public-contract reasons begin `compatibility:`. `scripts/quality/check-lint-suppressions.sh` enforces
-this against the base branch.
+public-contract reasons begin `compatibility:`. `scripts/quality/check-lint-suppressions.sh`
+enforces this against the base branch.
 
 The complete check needs network access for dependency installation and the advisory database. Its
 isolated fixture builds also need temporary disk space. If `/tmp` is a small RAM-backed filesystem,
@@ -189,8 +189,8 @@ Jobs that need native packages run in `ghcr.io/plethu/recite-ci`, built from `sc
 and `scripts/ci/apt-install.sh`. To change a package set, edit the script, push the branch, run `gh
 workflow run ci-image.yml --ref BRANCH` and pin the digest from that run's summary in the same PR.
 
-Renovate (`.github/renovate.json`) proposes grouped tool and action updates; Rust toolchain bumps stay
-manual because the trusted policy pins its parser toolchain.
+Renovate (`.github/renovate.json`) proposes grouped tool and action updates; Rust toolchain bumps
+stay manual because the trusted policy pins its parser toolchain.
 
 Only the weekly scheduled run covers every lane; when it fails, it opens or updates one issue
 labelled `ci-canary`, and the next passing run closes it.
