@@ -67,7 +67,6 @@ impl ResumeOptions {
     }
 }
 
-/// The result of resuming a saved session.
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq)]
 pub enum SessionResume {

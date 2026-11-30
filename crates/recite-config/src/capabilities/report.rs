@@ -13,7 +13,6 @@ pub const CAPABILITY_REPORT_VERSION: u16 = 1;
 #[serde(tag = "status", rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum CapabilityStatus {
-    /// The producer supports the capability.
     Supported,
     /// The producer exposes the capability for inspection but cannot edit it.
     ReadOnly,
@@ -80,9 +79,7 @@ impl CapabilityStatus {
 #[serde(deny_unknown_fields)]
 #[non_exhaustive]
 pub struct Capability {
-    /// Stable namespaced capability ID.
     name: CapabilityName,
-    /// Availability state.
     status: CapabilityStatus,
 }
 
@@ -99,7 +96,6 @@ impl Capability {
         &self.name
     }
 
-    /// Returns the advertised availability.
     #[must_use]
     pub const fn status(&self) -> &CapabilityStatus {
         &self.status
@@ -114,7 +110,6 @@ impl Capability {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[non_exhaustive]
 pub struct CapabilityReport {
-    /// Wire/report contract version.
     version: u16,
     /// Typed identity of the producer that owns this report.
     producer: ProducerIdentity,
@@ -213,7 +208,6 @@ pub enum CapabilityReportError {
     /// The same capability was supplied with incompatible availability states.
     #[error("capability {name} was supplied with conflicting statuses")]
     ConflictingDuplicate {
-        /// Conflicting capability name.
         name: CapabilityName,
         /// First status observed.
         existing: Box<CapabilityStatus>,
