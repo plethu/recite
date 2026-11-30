@@ -20,7 +20,6 @@ companions. [The README](README.md) introduces the current toolchain.
 - `recite play` takes a project folder, or nothing for the project here: it builds the project in
   memory and starts its first scene, or the one `--scene` names. Passing a `.recite` source file,
   or an asset no scene uses, says so and names the assets the scenes use.
-
 - Language enums have one owner each. `recite_core::ast::EffectMode` replaces `CompiledEffectMode`
   and the runtime's `DialogueEffectMode`; `recite_runtime::DialogueArgument` replaces
   `DialogueEffectArgument`, `ChoiceAvailabilityReasonValue`, `PreviewConditionArgument` and Godot's
