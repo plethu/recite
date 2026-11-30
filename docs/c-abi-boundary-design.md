@@ -119,9 +119,9 @@ functions.
 
 `ReciteLocaleFn` receives a borrowed `ReciteLocaleQuery` and returns a translated template in
 `ReciteLocaleResult`, or `text = NULL` for authored source fallback. A null session locale bypasses
-the callback. Recite canonicalises the session locale before the callback sees it (`fr_ca` arrives as
-`fr-CA`) and rejects a malformed one when the session starts. A host keying its catalogue by locale
-should key it by the canonical tag.
+the callback. Recite canonicalises the session locale before the callback sees it (`fr_ca` arrives
+as `fr-CA`) and rejects a malformed one when the session starts. A host keying its catalogue by
+locale should key it by the canonical tag.
 
 The host owns the entire result pointer tree: text, error message, matched locale/context/key,
 attempts array and each attempt's strings. Keep it immutable and valid until the enclosing Recite

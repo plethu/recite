@@ -73,12 +73,11 @@ request must match the mode, function and arguments of the blocking effect it wa
 assets are immutable, so advancing reuses their validated identity. Live session source identity is
 bound by start or validated restore. A matching full-payload fingerprint covers that immutable
 identity without rescanning source rows; independent equal assets remain equivalent, and snapshot
-validation and structured mismatch errors remain unchanged.
-Saved locales are stored as strings and restored through `LocaleId`, so a non-canonical spelling
-such as `en_gb` restores as `en-GB` and a malformed one rejects the snapshot. This applies to the
-session locale and to the preview snapshot's plural provenance.
-[Serialization compatibility](../serialization-compatibility.md) governs unpublished snapshots and
-future format changes.
+validation and structured mismatch errors remain unchanged. Saved locales are stored as strings and
+restored through `LocaleId`, so a non-canonical spelling such as `en_gb` restores as `en-GB` and a
+malformed one rejects the snapshot. This applies to the session locale and to the preview snapshot's
+plural provenance. [Serialization compatibility](../serialization-compatibility.md) governs
+unpublished snapshots and future format changes.
 
 #### Restoring a save in a patched asset
 
