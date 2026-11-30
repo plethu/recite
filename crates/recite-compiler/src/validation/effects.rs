@@ -1,9 +1,10 @@
 use recite_core::{
-    ScalarValue, SourceSpan,
+    SourceSpan,
     ast::{Argument, Effect, SourceFile},
     schema::{EffectDefinition, SchemaTypeRef},
 };
 
+use super::arguments::{ArgumentMismatch, check_argument};
 use super::state::Validator;
 use crate::diagnostics;
 
@@ -18,10 +19,10 @@ impl<'a> Validator<'a> {
         };
 
         let Some(definition) = schema.effects.get(effect.function.as_str()) else {
-            self.diagnostics.push(diagnostics::unknown_effect_function(
-                &effect.function,
-                self.effect_function_span(effect),
-            ));
+            self.diagnostics.push(
+                diagnostics::EFFECT_CALLS
+                    .unknown_function(&effect.function, self.effect_function_span(effect)),
+            );
             return;
         };
 
@@ -53,7 +54,7 @@ impl<'a> Validator<'a> {
         } else {
             self.effect_call_span(effect)
         };
-        self.diagnostics.push(diagnostics::wrong_effect_arity(
+        self.diagnostics.push(diagnostics::EFFECT_CALLS.wrong_arity(
             &effect.function,
             expected,
             actual,
@@ -68,116 +69,24 @@ impl<'a> Validator<'a> {
         argument: &Argument,
         type_ref: &SchemaTypeRef,
     ) {
-        let span = self.effect_arg_span(effect, index);
         let Some(schema) = self.schema else {
             return;
         };
-
-        let valid = match type_ref {
-            SchemaTypeRef::String => matches!(argument, Argument::Value(ScalarValue::String(_))),
-            SchemaTypeRef::Symbol => matches!(argument, Argument::Identifier(_)),
-            SchemaTypeRef::Int => matches!(argument, Argument::Value(ScalarValue::Integer(_))),
-            SchemaTypeRef::Float => matches!(argument, Argument::Value(ScalarValue::Float(_))),
-            SchemaTypeRef::Bool => matches!(argument, Argument::Value(ScalarValue::Boolean(_))),
-            SchemaTypeRef::Speaker => {
-                let Some(value) =
-                    self.effect_reference_argument_value(effect, index, argument, type_ref, &span)
-                else {
-                    return;
-                };
-                if !schema.speakers.contains_key(value) {
-                    self.invalid_effect_argument_value(effect, index, type_ref, value, span);
-                }
-                return;
-            }
-            SchemaTypeRef::Enum(enum_name) => {
-                let Some(value) =
-                    self.effect_reference_argument_value(effect, index, argument, type_ref, &span)
-                else {
-                    return;
-                };
-                let Some(definition) = schema.types.get(enum_name) else {
-                    self.wrong_effect_argument_type(effect, index, type_ref, argument, span);
-                    return;
-                };
-                let recite_core::schema::SchemaTypeDefinition::Enum(definition) = definition;
-                if !definition.values.contains(value) {
-                    self.invalid_effect_argument_value(effect, index, type_ref, value, span);
-                }
-                return;
-            }
-            SchemaTypeRef::Registry(registry_name) => {
-                let Some(value) =
-                    self.effect_reference_argument_value(effect, index, argument, type_ref, &span)
-                else {
-                    return;
-                };
-                let Some(registry) = schema.registries.get(registry_name) else {
-                    self.wrong_effect_argument_type(effect, index, type_ref, argument, span);
-                    return;
-                };
-                if !registry.values.contains(value) {
-                    self.invalid_effect_argument_value(effect, index, type_ref, value, span);
-                }
-                return;
-            }
-            SchemaTypeRef::Array(_) => false,
+        let Err(mismatch) = check_argument(schema, argument, type_ref) else {
+            return;
         };
-
-        if !valid {
-            self.wrong_effect_argument_type(effect, index, type_ref, argument, span);
-        }
-    }
-
-    fn effect_reference_argument_value<'b>(
-        &mut self,
-        effect: &Effect,
-        index: usize,
-        argument: &'b Argument,
-        type_ref: &SchemaTypeRef,
-        span: &SourceSpan,
-    ) -> Option<&'b str> {
-        let value = argument_reference_value(argument);
-        if value.is_none() {
-            self.wrong_effect_argument_type(effect, index, type_ref, argument, span.clone());
-        }
-        value
-    }
-
-    fn wrong_effect_argument_type(
-        &mut self,
-        effect: &Effect,
-        index: usize,
-        type_ref: &SchemaTypeRef,
-        argument: &Argument,
-        span: SourceSpan,
-    ) {
-        self.diagnostics
-            .push(diagnostics::wrong_effect_argument_type(
+        let span = self.effect_arg_span(effect, index);
+        self.diagnostics.push(match mismatch {
+            ArgumentMismatch::WrongType(actual) => diagnostics::EFFECT_CALLS.wrong_argument_type(
                 &effect.function,
                 index,
                 type_ref,
-                display_argument_type(argument),
+                actual,
                 span,
-            ));
-    }
-
-    fn invalid_effect_argument_value(
-        &mut self,
-        effect: &Effect,
-        index: usize,
-        type_ref: &SchemaTypeRef,
-        value: &str,
-        span: SourceSpan,
-    ) {
-        self.diagnostics
-            .push(diagnostics::invalid_effect_argument_value(
-                &effect.function,
-                index,
-                type_ref,
-                value,
-                span,
-            ));
+            ),
+            ArgumentMismatch::UnknownValue(value) => diagnostics::EFFECT_CALLS
+                .invalid_argument_value(&effect.function, index, type_ref, value, span),
+        });
     }
 
     fn effect_mode_span(&self, effect: &Effect) -> SourceSpan {
@@ -207,23 +116,5 @@ impl<'a> Validator<'a> {
             .get(index)
             .cloned()
             .unwrap_or_else(|| effect.span.clone())
-    }
-}
-
-fn argument_reference_value(argument: &Argument) -> Option<&str> {
-    match argument {
-        Argument::Identifier(value) => Some(value.as_str()),
-        Argument::Value(ScalarValue::String(value)) => Some(value.as_str()),
-        Argument::Value(_) => None,
-    }
-}
-
-fn display_argument_type(argument: &Argument) -> &'static str {
-    match argument {
-        Argument::Identifier(_) => "identifier",
-        Argument::Value(ScalarValue::String(_)) => "string",
-        Argument::Value(ScalarValue::Integer(_)) => "int",
-        Argument::Value(ScalarValue::Float(_)) => "float",
-        Argument::Value(ScalarValue::Boolean(_)) => "bool",
     }
 }

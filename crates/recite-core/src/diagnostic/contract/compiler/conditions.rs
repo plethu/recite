@@ -2,29 +2,9 @@ use super::super::{
     DiagnosticArgumentSpec, DiagnosticArgumentType, DiagnosticAuxiliaryPresentationContract,
     DiagnosticPresentationContract,
 };
+use super::calls::{ARGUMENT_TYPE, ARITY, FUNCTION, INVALID_VALUE};
 
 const NO_ARGUMENTS: &[DiagnosticArgumentSpec] = &[];
-const FUNCTION: &[DiagnosticArgumentSpec] = &[DiagnosticArgumentSpec::new(
-    "function",
-    DiagnosticArgumentType::String,
-)];
-const ARITY: &[DiagnosticArgumentSpec] = &[
-    DiagnosticArgumentSpec::new("function", DiagnosticArgumentType::String),
-    DiagnosticArgumentSpec::new("expected", DiagnosticArgumentType::Integer),
-    DiagnosticArgumentSpec::new("actual", DiagnosticArgumentType::Integer),
-];
-const ARGUMENT_TYPE: &[DiagnosticArgumentSpec] = &[
-    DiagnosticArgumentSpec::new("function", DiagnosticArgumentType::String),
-    DiagnosticArgumentSpec::new("index", DiagnosticArgumentType::Integer),
-    DiagnosticArgumentSpec::new("expected", DiagnosticArgumentType::String),
-    DiagnosticArgumentSpec::new("actual", DiagnosticArgumentType::String),
-];
-const INVALID_VALUE: &[DiagnosticArgumentSpec] = &[
-    DiagnosticArgumentSpec::new("function", DiagnosticArgumentType::String),
-    DiagnosticArgumentSpec::new("index", DiagnosticArgumentType::Integer),
-    DiagnosticArgumentSpec::new("expected", DiagnosticArgumentType::String),
-    DiagnosticArgumentSpec::new("value", DiagnosticArgumentType::String),
-];
 const RETURN_TYPE: &[DiagnosticArgumentSpec] = &[
     DiagnosticArgumentSpec::new("function", DiagnosticArgumentType::String),
     DiagnosticArgumentSpec::new("actual", DiagnosticArgumentType::String),

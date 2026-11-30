@@ -1,5 +1,5 @@
 use super::*;
-use crate::authoring::CancellationToken;
+use crate::control::CancellationToken;
 use std::sync::Mutex;
 
 #[test]

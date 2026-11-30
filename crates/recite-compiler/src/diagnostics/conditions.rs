@@ -1,16 +1,8 @@
-use recite_core::{
-    Diagnostic, DiagnosticCode, SourceSpan,
-    schema::{ConditionReturnType, SchemaTypeRef},
-};
+use recite_core::{Diagnostic, DiagnosticCode, SourceSpan, schema::ConditionReturnType};
 
+use super::calls::{CallContract, CallDiagnostics};
 use super::{compiler_diagnostic, diagnostic_contract, integer_argument, string_argument};
 
-const UNKNOWN_CONDITION_FUNCTION: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE034");
-const WRONG_CONDITION_ARITY: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE035");
-const WRONG_CONDITION_ARGUMENT_TYPE: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_VALIDATE036");
-const INVALID_CONDITION_ARGUMENT_VALUE: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_VALIDATE037");
 const WRONG_CONDITION_RETURN_TYPE: DiagnosticCode =
     DiagnosticCode::new_static("RECITE_VALIDATE038");
 const UNKNOWN_AVAILABILITY_REASON_OVERRIDE: DiagnosticCode =
@@ -21,6 +13,30 @@ const AVAILABILITY_REASON_WITHOUT_REQUIREMENT: DiagnosticCode =
     DiagnosticCode::new_static("RECITE_VALIDATE041");
 
 const CONDITION_DEPTH_EXCEEDED: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE050");
+
+pub(crate) const CONDITION_CALLS: CallDiagnostics = CallDiagnostics {
+    noun: "condition",
+    unknown_function: CallContract {
+        code: DiagnosticCode::new_static("RECITE_VALIDATE034"),
+        presentation_id: "diagnostic-validate-034",
+        help_id: Some("diagnostic-validate-034-help"),
+    },
+    wrong_arity: CallContract {
+        code: DiagnosticCode::new_static("RECITE_VALIDATE035"),
+        presentation_id: "diagnostic-validate-035",
+        help_id: Some("diagnostic-validate-035-help"),
+    },
+    wrong_argument_type: CallContract {
+        code: DiagnosticCode::new_static("RECITE_VALIDATE036"),
+        presentation_id: "diagnostic-validate-036",
+        help_id: None,
+    },
+    invalid_argument_value: CallContract {
+        code: DiagnosticCode::new_static("RECITE_VALIDATE037"),
+        presentation_id: "diagnostic-validate-037",
+        help_id: Some("diagnostic-validate-037-help"),
+    },
+};
 
 pub(crate) fn condition_depth_exceeded(span: SourceSpan) -> Diagnostic {
     let limit = recite_core::compiled::MAX_COMPILED_CONDITION_DEPTH;
@@ -52,102 +68,6 @@ impl ConditionReturnRequirement {
             Self::Enum => "enum",
         }
     }
-}
-
-pub(crate) fn unknown_condition_function(function: &str, span: SourceSpan) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&UNKNOWN_CONDITION_FUNCTION, "diagnostic-validate-034"),
-        format!("unknown condition function `{function}`"),
-        span,
-        vec![("function".to_owned(), string_argument(function))],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-034-help",
-        [],
-    ))
-}
-
-pub(crate) fn wrong_condition_arity(
-    function: &str,
-    expected: usize,
-    actual: usize,
-    span: SourceSpan,
-) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&WRONG_CONDITION_ARITY, "diagnostic-validate-035"),
-        format!(
-            "condition `{function}` expects {expected} argument{}, but got {actual}",
-            if expected == 1 { "" } else { "s" }
-        ),
-        span,
-        vec![
-            ("function".to_owned(), string_argument(function)),
-            ("expected".to_owned(), integer_argument(expected)),
-            ("actual".to_owned(), integer_argument(actual)),
-        ],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-035-help",
-        [],
-    ))
-}
-
-pub(crate) fn wrong_condition_argument_type(
-    function: &str,
-    index: usize,
-    expected: &SchemaTypeRef,
-    actual: &str,
-    span: SourceSpan,
-) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&WRONG_CONDITION_ARGUMENT_TYPE, "diagnostic-validate-036"),
-        format!(
-            "argument {} for condition `{function}` expects {}, but got {actual}",
-            index + 1,
-            display_schema_type_ref(expected),
-        ),
-        span,
-        vec![
-            ("function".to_owned(), string_argument(function)),
-            ("index".to_owned(), integer_argument(index + 1)),
-            (
-                "expected".to_owned(),
-                string_argument(display_schema_type_ref(expected)),
-            ),
-            ("actual".to_owned(), string_argument(actual)),
-        ],
-    )
-}
-
-pub(crate) fn invalid_condition_argument_value(
-    function: &str,
-    index: usize,
-    expected: &SchemaTypeRef,
-    value: &str,
-    span: SourceSpan,
-) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&INVALID_CONDITION_ARGUMENT_VALUE, "diagnostic-validate-037"),
-        format!(
-            "argument {} for condition `{function}` uses unknown {} value `{value}`",
-            index + 1,
-            display_schema_type_ref(expected),
-        ),
-        span,
-        vec![
-            ("function".to_owned(), string_argument(function)),
-            ("index".to_owned(), integer_argument(index + 1)),
-            (
-                "expected".to_owned(),
-                string_argument(display_schema_type_ref(expected)),
-            ),
-            ("value".to_owned(), string_argument(value)),
-        ],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-037-help",
-        [],
-    ))
 }
 
 pub(crate) fn wrong_condition_return_type(
@@ -229,8 +149,4 @@ fn display_condition_return_type(return_type: &ConditionReturnType) -> String {
         ConditionReturnType::Bool => "bool".to_owned(),
         ConditionReturnType::Enum(name) => format!("enum:{name}"),
     }
-}
-
-fn display_schema_type_ref(type_ref: &SchemaTypeRef) -> String {
-    super::display_schema_type_ref(type_ref)
 }
