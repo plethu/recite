@@ -101,7 +101,6 @@ impl DialogueContext for FfiContext<'_> {
             )
         })?;
 
-        // Build the NUL-terminated function name.
         let function_cstring = std::ffi::CString::new(query.function().replace('\0', "?"))
             .map_err(|_| {
                 condition_error(

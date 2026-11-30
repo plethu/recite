@@ -25,7 +25,6 @@ impl SavedDocument {
         Self { key, text }
     }
 
-    /// Returns the document's logical key.
     #[must_use]
     pub fn key(&self) -> &DocumentKey {
         &self.key
