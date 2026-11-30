@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, VecDeque};
 
 use super::toml::SchemaSourceEditError;
-use crate::schema::manifest::validate::is_manifest_name;
+use crate::lexical::is_symbol;
 use toml_edit::DocumentMut;
 
 pub(super) fn set_enum_values(
@@ -9,7 +9,7 @@ pub(super) fn set_enum_values(
     name: &str,
     values: Vec<String>,
 ) -> Result<(), SchemaSourceEditError> {
-    if !is_manifest_name(name) {
+    if !is_symbol(name) {
         return Err(SchemaSourceEditError::InvalidArgument(
             "type name must be an identifier-like schema name".to_owned(),
         ));

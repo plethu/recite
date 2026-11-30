@@ -1,6 +1,6 @@
 use recite_runtime::{
     ChoiceAvailabilityReason, ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree,
-    ChoiceAvailabilityReasonValue, DialogueChoice,
+    DialogueArgument, DialogueChoice,
 };
 
 use super::manifest::{
@@ -14,16 +14,14 @@ pub(crate) fn choice_availability_expectation(
 ) -> ChoiceAvailabilityExpectation {
     ChoiceAvailabilityExpectation {
         choice_id: choice.id.as_str().to_owned(),
-        is_available: choice.availability.is_available,
+        is_available: choice.availability.is_available(),
         primary_reason: choice
             .availability
-            .primary_reason
-            .as_ref()
+            .primary_reason()
             .map(availability_reason_expectation),
         reason_tree: choice
             .availability
-            .reason_tree
-            .as_ref()
+            .reason_tree()
             .map(availability_reason_tree_expectation),
     }
 }
@@ -92,27 +90,25 @@ fn availability_reason_origin(
     }
 }
 
-fn availability_reason_value(
-    value: &ChoiceAvailabilityReasonValue,
-) -> AvailabilityReasonValueExpectation {
+fn availability_reason_value(value: &DialogueArgument) -> AvailabilityReasonValueExpectation {
     match value {
-        ChoiceAvailabilityReasonValue::Identifier(value) => AvailabilityReasonValueExpectation {
+        DialogueArgument::Identifier(value) => AvailabilityReasonValueExpectation {
             kind: AvailabilityReasonValueKind::Identifier,
             value: value.clone().into(),
         },
-        ChoiceAvailabilityReasonValue::String(value) => AvailabilityReasonValueExpectation {
+        DialogueArgument::String(value) => AvailabilityReasonValueExpectation {
             kind: AvailabilityReasonValueKind::String,
             value: value.clone().into(),
         },
-        ChoiceAvailabilityReasonValue::Integer(value) => AvailabilityReasonValueExpectation {
+        DialogueArgument::Integer(value) => AvailabilityReasonValueExpectation {
             kind: AvailabilityReasonValueKind::Integer,
             value: (*value).into(),
         },
-        ChoiceAvailabilityReasonValue::Float(value) => AvailabilityReasonValueExpectation {
+        DialogueArgument::Float(value) => AvailabilityReasonValueExpectation {
             kind: AvailabilityReasonValueKind::Float,
             value: serde_json::json!(value),
         },
-        ChoiceAvailabilityReasonValue::Boolean(value) => AvailabilityReasonValueExpectation {
+        DialogueArgument::Boolean(value) => AvailabilityReasonValueExpectation {
             kind: AvailabilityReasonValueKind::Boolean,
             value: (*value).into(),
         },

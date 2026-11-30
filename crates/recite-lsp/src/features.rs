@@ -3,11 +3,7 @@ use std::collections::BTreeSet;
 use lsp_types::{CodeActionParams, CodeActionResponse, CompletionResponse, Hover, Position};
 use recite_compiler::authoring::AuthoringQuery;
 use recite_compiler::authoring::SchemaSummary;
-use recite_core::{
-    DocumentKey,
-    ast::EffectMode,
-    schema::{ConditionReturnType, SchemaTypeRef},
-};
+use recite_core::{DocumentKey, ast::EffectMode};
 use recite_ui::UiCatalog;
 
 pub(crate) mod code_action;
@@ -51,35 +47,10 @@ pub(crate) fn hover(
     hover::hover(position, key, snapshot, schema, catalog)
 }
 
-pub(super) fn condition_detail(return_type: &ConditionReturnType) -> String {
-    match return_type {
-        ConditionReturnType::Bool => "bool".to_owned(),
-        ConditionReturnType::Enum(name) => format!("enum:{name}"),
-    }
-}
-
 pub(super) fn effect_detail(modes: &BTreeSet<EffectMode>) -> String {
     modes
         .iter()
-        .map(|mode| match mode {
-            EffectMode::Immediate => "immediate",
-            EffectMode::Deferred => "deferred",
-            EffectMode::Blocking => "blocking",
-        })
+        .map(|mode| mode.as_str())
         .collect::<Vec<_>>()
         .join(", ")
-}
-
-pub(super) fn schema_type_detail(type_ref: &SchemaTypeRef) -> String {
-    match type_ref {
-        SchemaTypeRef::String => "string".to_owned(),
-        SchemaTypeRef::Symbol => "symbol".to_owned(),
-        SchemaTypeRef::Int => "int".to_owned(),
-        SchemaTypeRef::Float => "float".to_owned(),
-        SchemaTypeRef::Bool => "bool".to_owned(),
-        SchemaTypeRef::Speaker => "speaker".to_owned(),
-        SchemaTypeRef::Enum(name) => format!("enum:{name}"),
-        SchemaTypeRef::Registry(name) => format!("registry:{name}"),
-        SchemaTypeRef::Array(inner) => format!("array:{}", schema_type_detail(inner)),
-    }
 }

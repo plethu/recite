@@ -2,17 +2,22 @@ use std::cell::Cell;
 
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::{
-    ScalarValue,
+    LocaleId, ScalarValue,
     compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId},
 };
 use recite_runtime::{
     DialogueEvent, DialogueSessionOptions, DialogueTrace, EmptyDialogueContext, LocaleResolution,
     localisation::{
-        InterpolationValueProvider, InterpolationValues, LocaleError, LocaleProvider,
-        PluralResolution, PluralResolutionAttempt, PluralResolutionOutcome, TextDomain,
+        InterpolationValueProvider, InterpolationValues, LocaleError, LocaleMatch, LocaleProvider,
+        PluralResolution, PluralResolutionAttempt, PluralResolutionOutcome, PluralTranslation,
+        TextDomain,
     },
     next_with, start_scene, start_scene_with_options,
 };
+
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
+}
 
 fn asset() -> recite_core::compiled::CompiledDialogue {
     let source = concat!(
@@ -114,15 +119,15 @@ impl LocaleProvider for PluralProvider {
         _variant: Option<&str>,
     ) -> Result<PluralResolution, LocaleError> {
         Ok(PluralResolution {
-            template: Some(if count == 1 {
-                "Vous avez une lettre.".to_owned()
-            } else {
-                "Vous avez plusieurs lettres.".to_owned()
+            translation: Some(PluralTranslation {
+                template: if count == 1 {
+                    "Vous avez une lettre.".to_owned()
+                } else {
+                    "Vous avez plusieurs lettres.".to_owned()
+                },
+                selected_arm: usize::from(count != 1),
+                matched: Some(LocaleMatch::new(locale_id("fr-FR"), "ycxgk0k", "ycxgk0k")),
             }),
-            selected_arm: Some(usize::from(count != 1)),
-            matched_locale: Some("fr-FR".to_owned()),
-            matched_context: Some("ycxgk0k".to_owned()),
-            matched_key: Some("ycxgk0k".to_owned()),
             attempts: Vec::new(),
         })
     }
@@ -147,7 +152,6 @@ fn plural_source_fallback_selects_english_forms_and_retains_selected_source() {
     assert_eq!(line.text, "You have 2 letters.");
     let plural = line.plural.expect("plural metadata");
     assert_eq!(plural.selected_arm, 1);
-    assert_eq!(plural.resolution.source_fallback_arm, Some(1));
     assert_eq!(
         plural.resolution.outcome,
         recite_runtime::DialoguePluralResolutionOutcome::EnglishSourceFallback
@@ -182,18 +186,14 @@ impl LocaleProvider for LocaleRuleWithoutTranslation {
         // count 0. It must not control English source fallback without a
         // matching translated entry.
         Ok(PluralResolution {
-            template: None,
-            selected_arm: None,
-            matched_locale: None,
-            matched_context: None,
+            translation: None,
             attempts: vec![PluralResolutionAttempt {
-                locale: "fr".to_owned(),
+                locale: locale_id("fr"),
                 context: "ycxgk0k".to_owned(),
                 key: "ycxgk0k".to_owned(),
                 selected_arm: Some(0),
                 outcome: PluralResolutionOutcome::MissingEntry,
             }],
-            matched_key: None,
         })
     }
 }
@@ -253,11 +253,11 @@ impl LocaleProvider for CountingPluralProvider {
     ) -> Result<PluralResolution, LocaleError> {
         self.calls.set(self.calls.get() + 1);
         Ok(PluralResolution {
-            template: Some("Vous avez une lettre.".to_owned()),
-            selected_arm: Some(0),
-            matched_locale: Some("fr".to_owned()),
-            matched_context: Some("ycxgk0k".to_owned()),
-            matched_key: Some("ycxgk0k".to_owned()),
+            translation: Some(PluralTranslation {
+                template: "Vous avez une lettre.".to_owned(),
+                selected_arm: 0,
+                matched: Some(LocaleMatch::new(locale_id("fr"), "ycxgk0k", "ycxgk0k")),
+            }),
             attempts: Vec::new(),
         })
     }

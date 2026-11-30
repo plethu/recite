@@ -97,9 +97,9 @@ fn validate_prompt(event: &DialogueEvent) {
     assert_eq!(choice.source_text, "Tell me about {topic}.");
     assert_eq!(choice.text, "Tell me about la marée.");
     assert_eq!(choice.echo, ChoiceEchoMode::None);
-    assert!(choice.availability.is_available);
-    assert!(choice.availability.primary_reason.is_none());
-    assert!(choice.availability.reason_tree.is_none());
+    assert!(choice.availability.is_available());
+    assert!(choice.availability.primary_reason().is_none());
+    assert!(choice.availability.reason_tree().is_none());
     assert_eq!(choice.metadata.len(), 1);
     assert_eq!(choice.metadata[0].key, "tone");
     assert_eq!(

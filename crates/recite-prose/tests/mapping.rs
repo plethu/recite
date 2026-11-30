@@ -154,9 +154,8 @@ fn settings_validate_language_and_dictionary_paths() {
         settings.dictionary_for_additions(),
         Some(root.join("names.txt").as_path())
     );
-    let diagnostic = ProseSetupError::UnsupportedLanguage("fr-FR".to_owned())
-        .diagnostic("recite.project.toml")
-        .expect("diagnostic");
+    let diagnostic =
+        ProseSetupError::UnsupportedLanguage("fr-FR".to_owned()).diagnostic("recite.project.toml");
     assert_eq!(diagnostic.code.as_str(), "RECITE_PROSE101");
 }
 

@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use recite_core::compiled::{CompiledDialogue, decode_compiled_dialogue_messagepack};
 
@@ -20,14 +20,13 @@ pub(crate) fn assets() -> &'static AssetMap {
     ASSETS.get_or_init(|| Mutex::new(BTreeMap::new()))
 }
 
-// Mutex poison is unrecoverable in a cdylib boundary; unwrap is intentional.
-#[allow(
-    clippy::unwrap_used,
-    reason = "ffi: the process-global asset registry cannot recover a poisoned mutex"
-)]
+/// Locks the asset registry, recovering it after a contained panic.
+///
+/// Holders only insert or remove whole immutable assets, so a panic while the lock was held
+/// cannot leave the map half-updated.
 pub(crate) fn lock_assets()
 -> std::sync::MutexGuard<'static, BTreeMap<u64, std::sync::Arc<CompiledDialogue>>> {
-    assets().lock().unwrap()
+    assets().lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Loads and decodes a compiled Recite asset from a byte slice.
@@ -49,29 +48,31 @@ pub unsafe extern "C" fn recite_asset_load(
     len: usize,
     asset_handle_out: *mut u64,
 ) -> crate::ReciteStatus {
-    if bytes.is_null() || asset_handle_out.is_null() {
-        set_last_error("null pointer argument");
-        return crate::ReciteStatus::Validation;
-    }
-    let bytes_slice = match unsafe { checked_bytes(bytes, len, "asset bytes") } {
-        Ok(bytes_slice) => bytes_slice,
-        Err(error) => {
-            set_last_error(&error);
+    crate::boundary::contain_panics(|| {
+        if bytes.is_null() || asset_handle_out.is_null() {
+            set_last_error("null pointer argument");
             return crate::ReciteStatus::Validation;
         }
-    };
-    match decode_compiled_dialogue_messagepack(bytes_slice) {
-        Ok(dialogue) => {
-            let handle = alloc_handle();
-            lock_assets().insert(handle, std::sync::Arc::new(dialogue));
-            unsafe { *asset_handle_out = handle };
-            crate::ReciteStatus::Ok
+        let bytes_slice = match unsafe { checked_bytes(bytes, len, "asset bytes") } {
+            Ok(bytes_slice) => bytes_slice,
+            Err(error) => {
+                set_last_error(&error);
+                return crate::ReciteStatus::Validation;
+            }
+        };
+        match decode_compiled_dialogue_messagepack(bytes_slice) {
+            Ok(dialogue) => {
+                let handle = alloc_handle();
+                lock_assets().insert(handle, std::sync::Arc::new(dialogue));
+                unsafe { *asset_handle_out = handle };
+                crate::ReciteStatus::Ok
+            }
+            Err(e) => {
+                set_last_error(&e.to_string());
+                crate::ReciteStatus::AssetLoadOrDecode
+            }
         }
-        Err(e) => {
-            set_last_error(&e.to_string());
-            crate::ReciteStatus::AssetLoadOrDecode
-        }
-    }
+    })
 }
 
 /// Frees an asset handle.
@@ -81,7 +82,9 @@ pub unsafe extern "C" fn recite_asset_load(
 /// also freed.
 #[unsafe(no_mangle)]
 pub extern "C" fn recite_asset_free(asset_handle: u64) {
-    lock_assets().remove(&asset_handle);
+    crate::boundary::contain_panics(|| {
+        lock_assets().remove(&asset_handle);
+    })
 }
 
 #[derive(serde::Serialize)]
@@ -124,45 +127,47 @@ pub unsafe extern "C" fn recite_asset_info(
     asset_handle: u64,
     info_out: *mut crate::buffer::ReciteBuffer,
 ) -> crate::ReciteStatus {
-    if info_out.is_null() {
-        set_last_error("null pointer argument");
-        return crate::ReciteStatus::Validation;
-    }
-    let guard = lock_assets();
-    let Some(dialogue) = guard.get(&asset_handle) else {
-        set_last_error("unknown asset handle");
-        return crate::ReciteStatus::InvalidHandle;
-    };
-    let fingerprint = match dialogue.content_fingerprint() {
-        Ok(value) => value,
-        Err(error) => {
-            set_last_error(&error.to_string());
-            return crate::ReciteStatus::AssetLoadOrDecode;
+    crate::boundary::contain_panics(|| {
+        if info_out.is_null() {
+            set_last_error("null pointer argument");
+            return crate::ReciteStatus::Validation;
         }
-    };
-    let header = &dialogue.header;
-    let schema_fingerprint = match &header.schema_fingerprint {
-        recite_core::compiled::SchemaFingerprint::Fingerprint(value) => Some(value.into()),
-        recite_core::compiled::SchemaFingerprint::NoSchema => None,
-    };
-    let info = AssetInfo {
-        asset_info_format_version: 0,
-        asset_id: header.asset_id.as_str(),
-        content_fingerprint: fingerprint.into(),
-        schema_fingerprint,
-        format_version: header.format_version,
-        compiler_compatibility_version: header.compiler_compatibility_version,
-        compiler_version: header.compiler_version.as_str(),
-        source_map_id: header.source_map_id.as_str(),
-    };
-    match rmp_serde::to_vec_named(&info) {
-        Ok(bytes) => {
-            unsafe { *info_out = crate::buffer::ReciteBuffer::from_bytes(bytes) };
-            crate::ReciteStatus::Ok
+        let guard = lock_assets();
+        let Some(dialogue) = guard.get(&asset_handle) else {
+            set_last_error("unknown asset handle");
+            return crate::ReciteStatus::InvalidHandle;
+        };
+        let fingerprint = match dialogue.content_fingerprint() {
+            Ok(value) => value,
+            Err(error) => {
+                set_last_error(&error.to_string());
+                return crate::ReciteStatus::AssetLoadOrDecode;
+            }
+        };
+        let header = &dialogue.header;
+        let schema_fingerprint = match &header.schema_fingerprint {
+            recite_core::compiled::SchemaFingerprint::Fingerprint(value) => Some(value.into()),
+            recite_core::compiled::SchemaFingerprint::NoSchema => None,
+        };
+        let info = AssetInfo {
+            asset_info_format_version: 0,
+            asset_id: header.asset_id.as_str(),
+            content_fingerprint: fingerprint.into(),
+            schema_fingerprint,
+            format_version: header.format_version,
+            compiler_compatibility_version: header.compiler_compatibility_version,
+            compiler_version: header.compiler_version.as_str(),
+            source_map_id: header.source_map_id.as_str(),
+        };
+        match rmp_serde::to_vec_named(&info) {
+            Ok(bytes) => {
+                unsafe { *info_out = crate::buffer::ReciteBuffer::from_bytes(bytes) };
+                crate::ReciteStatus::Ok
+            }
+            Err(error) => {
+                set_last_error(&format!("failed to encode asset info: {error}"));
+                crate::ReciteStatus::DialogueFault
+            }
         }
-        Err(error) => {
-            set_last_error(&format!("failed to encode asset info: {error}"));
-            crate::ReciteStatus::DialogueFault
-        }
-    }
+    })
 }

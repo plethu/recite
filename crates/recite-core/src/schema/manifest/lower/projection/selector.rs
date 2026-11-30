@@ -3,9 +3,7 @@ use crate::diagnostic_contracts::schema::projection as projection_contracts;
 use std::collections::BTreeSet;
 
 use super::super::super::raw::RawProjectionSelector;
-use super::super::super::validate::{
-    parse_metadata_target, validate_manifest_name, validate_non_empty_string,
-};
+use super::super::super::validate::{validate_manifest_name, validate_non_empty_string};
 use super::super::LoweringContext;
 use crate::schema::{MetadataDefinition, MetadataTarget, ProjectSchema, SchemaProjectionSelector};
 use crate::{AvailabilityReasonId, Diagnostic};
@@ -131,7 +129,7 @@ fn lower_projector_metadata_target(
     path: &[String],
 ) -> Option<MetadataTarget> {
     let span = lowering.value_span_at(path, raw);
-    parse_metadata_target(raw).or_else(|| {
+    raw.parse::<MetadataTarget>().ok().or_else(|| {
         lowering
             .diagnostics
             .push(projection_contracts::SELECTOR_TARGET.error(
@@ -169,13 +167,13 @@ pub(super) fn validate_metadata_key_target(
             projection_contracts::METADATA_TARGET.error(
                 format!(
                     "projector '{projector}' references metadata key '{key}' on unsupported target '{}'",
-                    metadata_target_name(target),
+                    target.as_str(),
                 ),
                 span,
                 arguments::ProjectorKeyTarget {
                     projector: projector.to_owned(),
                     key: key.to_owned(),
-                    target: metadata_target_name(target).to_owned(),
+                    target: target.as_str().to_owned(),
                 },
             ),
         );
@@ -190,14 +188,5 @@ pub(super) fn selector_metadata_target(
         SchemaProjectionSelector::MetadataKey { target, .. }
         | SchemaProjectionSelector::MetadataSet { target, .. } => Some(*target),
         _ => None,
-    }
-}
-
-fn metadata_target_name(target: MetadataTarget) -> &'static str {
-    match target {
-        MetadataTarget::Block => "block",
-        MetadataTarget::Choice => "choice",
-        MetadataTarget::Line => "line",
-        MetadataTarget::Project => "project",
     }
 }

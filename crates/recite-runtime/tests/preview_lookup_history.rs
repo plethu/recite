@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs_with_schema};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
     LocaleId,
     compiled::{CompiledAssetId, CompiledDialogue, CompilerVersion, SourceMapId},
@@ -8,9 +8,7 @@ use recite_core::{
 };
 use recite_runtime::{
     ConditionValue,
-    localisation::{
-        LocaleError, LocaleLookupOutcome, LocaleProvider, PluralResolution, TextDomain,
-    },
+    localisation::{LocaleError, LocaleProvider, PluralResolution, TextDomain},
     preview::{
         ConditionAnswer, PreviewCommand, PreviewEvent, PreviewInputs, PreviewOptions,
         PreviewSession,
@@ -74,7 +72,7 @@ fn asset() -> Result<CompiledDialogue, String> {
     let schema = schema
         .schema
         .ok_or_else(|| "valid schema is missing".to_owned())?;
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         [CompileInput::new(
             "dialogue/lookup-history.recite",
             concat!(
@@ -93,8 +91,9 @@ fn asset() -> Result<CompiledDialogue, String> {
                 .map_err(|error| format!("source map ID: {error:?}"))?,
             schema.canonical_fingerprint(),
         ),
-        &schema,
+        Some(&schema),
     )
+    .asset()
     .map_err(|error| format!("compile: {error:?}"))?;
     assert!(report.is_ok(), "{:?}", report.diagnostics);
     report
@@ -122,8 +121,8 @@ fn resolve_prompt(preview: &mut PreviewSession<'_>, provider: &SwitchingProvider
     else {
         panic!("expected resolved prompt, got {:?}", output.events());
     };
-    assert!(!prompt.choices()[0].availability.is_available);
-    assert!(prompt.choices()[1].availability.is_available);
+    assert!(!prompt.choices()[0].availability.is_available());
+    assert!(prompt.choices()[1].availability.is_available());
 }
 
 #[test]
@@ -155,8 +154,7 @@ fn latest_lookup_preserves_domains_history_and_replaces_matches_with_missing_ent
             .trace()
             .latest_localized_lookup(SHARED_ID, domain)
             .expect("recorded lookup in the requested domain");
-        assert_eq!(lookup.resolved_text.as_deref(), Some(text));
-        assert_eq!(lookup.outcome, LocaleLookupOutcome::Matched);
+        assert_eq!(lookup.template(), Some(text));
     }
     assert!(
         preview
@@ -198,8 +196,7 @@ fn latest_lookup_preserves_domains_history_and_replaces_matches_with_missing_ent
     for (previous, latest) in first.iter().zip(&history[4..]) {
         assert_eq!(latest.id, previous.id);
         assert_eq!(latest.domain, previous.domain);
-        assert_eq!(latest.outcome, LocaleLookupOutcome::MissingEntry);
-        assert_eq!(latest.resolved_text, None);
+        assert_eq!(latest.translation, None);
         assert_eq!(
             preview
                 .trace()
@@ -237,8 +234,8 @@ fn latest_lookup_preserves_domains_history_and_replaces_matches_with_missing_ent
             .trace()
             .latest_localized_lookup(SHARED_ID, TextDomain::Line)
             .expect("new missing lookup after restore")
-            .outcome,
-        LocaleLookupOutcome::MissingEntry
+            .translation,
+        None
     );
     Ok(())
 }

@@ -12,83 +12,66 @@ pub enum SourceRecoveryClass {
     InlineMarkup,
 }
 
-/// Typed structural evidence produced by parsing and lowering recovery.
+impl SourceRecoveryClass {
+    /// The class's bit in [`SourceRecovery`]. The exhaustive match makes a
+    /// new class choose its bit explicitly.
+    const fn bit(self) -> u16 {
+        match self {
+            Self::AstStructure => 1 << 0,
+            Self::BlockDefinitions => 1 << 1,
+            Self::BlockReferences => 1 << 2,
+            Self::StableIds => 1 << 3,
+            Self::Metadata => 1 << 4,
+            Self::ConditionFunctions => 1 << 5,
+            Self::EffectFunctions => 1 << 6,
+            Self::InlineMarkup => 1 << 7,
+        }
+    }
+}
+
+/// Typed structural evidence produced by parsing and lowering recovery: the
+/// set of [`SourceRecoveryClass`]es that are incomplete.
 ///
 /// A class is incomplete only when the parser or lowerer could not prove that
 /// it saw every source construct relevant to that class.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub struct SourceRecovery {
-    ast_structure: bool,
-    block_definitions: bool,
-    block_references: bool,
-    stable_ids: bool,
-    metadata: bool,
-    condition_functions: bool,
-    effect_functions: bool,
-    inline_markup: bool,
+    incomplete: u16,
 }
 
 impl SourceRecovery {
     /// Recovery evidence for a source file with no known gaps.
     #[must_use]
     pub const fn complete() -> Self {
+        Self { incomplete: 0 }
+    }
+
+    /// Recovery evidence that supports no complete conclusions. Every bit is
+    /// set, so a class added later is incomplete here without further edits.
+    #[must_use]
+    pub const fn incomplete() -> Self {
         Self {
-            ast_structure: true,
-            block_definitions: true,
-            block_references: true,
-            stable_ids: true,
-            metadata: true,
-            condition_functions: true,
-            effect_functions: true,
-            inline_markup: true,
+            incomplete: u16::MAX,
         }
     }
 
+    /// Whether recovery saw every source construct relevant to `class`.
     #[must_use]
-    pub const fn ast_structure(self) -> bool {
-        self.ast_structure
-    }
-    #[must_use]
-    pub const fn block_definitions(self) -> bool {
-        self.block_definitions
-    }
-    #[must_use]
-    pub const fn block_references(self) -> bool {
-        self.block_references
-    }
-    #[must_use]
-    pub const fn stable_ids(self) -> bool {
-        self.stable_ids
-    }
-    #[must_use]
-    pub const fn metadata(self) -> bool {
-        self.metadata
-    }
-    #[must_use]
-    pub const fn condition_functions(self) -> bool {
-        self.condition_functions
-    }
-    #[must_use]
-    pub const fn effect_functions(self) -> bool {
-        self.effect_functions
-    }
-    #[must_use]
-    pub const fn inline_markup(self) -> bool {
-        self.inline_markup
+    pub const fn is_complete(self, class: SourceRecoveryClass) -> bool {
+        self.incomplete & class.bit() == 0
     }
 
     /// Marks one class as unable to support sound complete conclusions.
     pub const fn mark(&mut self, class: SourceRecoveryClass) {
-        match class {
-            SourceRecoveryClass::AstStructure => self.ast_structure = false,
-            SourceRecoveryClass::BlockDefinitions => self.block_definitions = false,
-            SourceRecoveryClass::BlockReferences => self.block_references = false,
-            SourceRecoveryClass::StableIds => self.stable_ids = false,
-            SourceRecoveryClass::Metadata => self.metadata = false,
-            SourceRecoveryClass::ConditionFunctions => self.condition_functions = false,
-            SourceRecoveryClass::EffectFunctions => self.effect_functions = false,
-            SourceRecoveryClass::InlineMarkup => self.inline_markup = false,
+        self.incomplete |= class.bit();
+    }
+
+    /// Combines evidence: a class is complete only when complete in both.
+    #[must_use]
+    pub const fn merge(self, other: Self) -> Self {
+        Self {
+            incomplete: self.incomplete | other.incomplete,
         }
     }
 }
@@ -98,3 +81,6 @@ impl Default for SourceRecovery {
         Self::complete()
     }
 }
+
+#[cfg(test)]
+mod tests;

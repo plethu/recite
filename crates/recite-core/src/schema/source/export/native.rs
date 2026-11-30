@@ -21,7 +21,7 @@ pub(crate) enum NativeExportError {
 
 impl NativeExportError {
     pub(crate) fn diagnostic(self) -> Diagnostic {
-        let span = SourceSpan::point("<native schema>", crate::source_location::point_one());
+        let span = SourceSpan::point("<native schema>", crate::SourcePosition::START);
         match self {
             Self::Float(owner) => manifest_contracts::FLOAT_NOT_REPRESENTABLE.error(
                 format!("{owner} must be a JSON number finite and representable as f64"),

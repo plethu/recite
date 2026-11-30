@@ -40,7 +40,7 @@ pub(super) fn item(
     };
     let span = match &provenance.location {
         Location::Text { span } => span.clone(),
-        _ => SourceSpan::point(&provenance.file, SourcePosition::new(1, 1)?),
+        _ => SourceSpan::point(&provenance.file, SourcePosition::START),
     };
     let diagnostic = contract
         .diagnostic(severity, detail.clone(), span, arguments::Detail { detail })

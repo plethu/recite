@@ -2,6 +2,7 @@
 
 pub use crate::locale::{
     InterpolationValueProvider, InterpolationValues, LocaleError, LocaleLookupAttempt,
-    LocaleLookupOutcome, LocaleLookupProvenance, LocaleProvider, PluralResolution,
-    PluralResolutionAttempt, PluralResolutionOutcome, TextDomain,
+    LocaleLookupOutcome, LocaleLookupProvenance, LocaleMatch, LocaleProvider, LocaleTranslation,
+    PluralResolution, PluralResolutionAttempt, PluralResolutionOutcome, PluralTranslation,
+    TextDomain,
 };

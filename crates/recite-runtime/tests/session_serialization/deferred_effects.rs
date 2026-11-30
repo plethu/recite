@@ -40,11 +40,11 @@ fn restores_deferred_effects_collected_before_save_and_continues_in_order() {
     assert_eq!(
         effects[0].args,
         vec![
-            DialogueEffectArgument::Identifier("alpha".to_owned()),
-            DialogueEffectArgument::String("beta".to_owned()),
-            DialogueEffectArgument::Integer(3),
-            DialogueEffectArgument::Float(0.5),
-            DialogueEffectArgument::Boolean(true),
+            DialogueArgument::Identifier("alpha".to_owned()),
+            DialogueArgument::String("beta".to_owned()),
+            DialogueArgument::Integer(3),
+            DialogueArgument::Float(0.5),
+            DialogueArgument::Boolean(true),
         ]
     );
 }

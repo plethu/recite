@@ -1,11 +1,13 @@
 use recite_core::{ChoiceId, EffectId};
 
-use crate::{
-    ChoiceAvailability, ConditionEvaluationErrorKind, ConditionExpectedType, DialogueEffectMode,
-};
+use crate::{ChoiceAvailability, ConditionEvaluationErrorKind, ConditionExpectedType};
 
 /// Runtime error for deterministic traversal over compiled dialogue assets.
+///
+/// A new variant also needs its category in `recite-adapter`'s `From<DialogueError>` mapping;
+/// until then the adapter reports it as a generic dialogue fault.
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
+#[non_exhaustive]
 pub enum DialogueError {
     #[error("unknown block `{block}`")]
     UnknownBlock { block: String },
@@ -123,7 +125,7 @@ fn fmt_unavailable_choice(
     formatter: &mut std::fmt::Formatter<'_>,
 ) -> std::fmt::Result {
     write!(formatter, "choice `{choice}` is unavailable")?;
-    if let Some(reason) = &availability.primary_reason {
+    if let Some(reason) = availability.primary_reason() {
         write!(formatter, ": {}", reason.text)?;
     }
     Ok(())
@@ -134,16 +136,6 @@ impl std::fmt::Display for ConditionExpectedType {
         match self {
             Self::Bool => formatter.write_str("bool"),
             Self::Enum => formatter.write_str("enum"),
-        }
-    }
-}
-
-impl std::fmt::Display for DialogueEffectMode {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Deferred => formatter.write_str("deferred"),
-            Self::Immediate => formatter.write_str("immediate"),
-            Self::Blocking => formatter.write_str("blocking"),
         }
     }
 }

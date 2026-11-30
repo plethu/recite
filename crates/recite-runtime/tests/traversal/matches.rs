@@ -170,7 +170,7 @@ fn match_arm_can_emit_immediate_effect() {
         panic!("expected effect event");
     };
     assert_eq!(effect.function, "notify");
-    assert_eq!(effect.mode, DialogueEffectMode::Immediate);
+    assert_eq!(effect.mode, EffectMode::Immediate);
 }
 
 #[test]

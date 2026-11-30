@@ -1,14 +1,14 @@
 use recite_compiler::compile::{
-    CompileInput, CompileOptions, CompiledAssetOutput, compile_inputs, compile_inputs_with_schema,
+    CompileInput, CompileOptions, CompileRequest, CompiledAssetOutput, compile_inputs,
 };
 use recite_core::{
     ScalarValue, Value,
+    ast::EffectMode,
     compiled::{
         BLAKE3_DIGEST_LEN, CompiledArgument, CompiledAssetEncoding, CompiledAssetId,
         CompiledChoiceEcho, CompiledConditionExpression, CompiledDialogue, CompiledDivertTarget,
-        CompiledEffectMode, CompiledInspectionEncoding, CompiledMatchPattern,
-        CompiledStatementKind, CompilerVersion, ContentFingerprint, SchemaFingerprint, SourceMapId,
-        decode_compiled_dialogue_messagepack,
+        CompiledInspectionEncoding, CompiledMatchPattern, CompiledStatementKind, CompilerVersion,
+        ContentFingerprint, SchemaFingerprint, SourceMapId, decode_compiled_dialogue_messagepack,
     },
     schema::load_schema_manifest_str,
 };
@@ -78,14 +78,15 @@ pub(super) fn compile_schema_tag_surface_asset() -> CompiledAssetOutput {
     .schema
     .expect("valid generated manifest fixture");
 
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         [CompileInput::new(
             "dialogue/tag-surface.recite",
             SCHEMA_TAG_SURFACE_SOURCE,
         )],
         options_with_schema_fingerprint(),
-        &schema,
+        Some(&schema),
     )
+    .asset()
     .expect("schema tag-surface compile does not hard-fail");
     assert!(
         report.diagnostics.is_empty(),
@@ -106,7 +107,7 @@ pub(super) fn compile_literal_reason_tag_surface_asset() -> CompiledAssetOutput 
     .schema
     .expect("valid inline literal-reason schema fixture");
 
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         [CompileInput::new(
             "dialogue/literal-reason.recite",
             concat!(
@@ -117,8 +118,9 @@ pub(super) fn compile_literal_reason_tag_surface_asset() -> CompiledAssetOutput 
             ),
         )],
         options_with_schema_fingerprint(),
-        &schema,
+        Some(&schema),
     )
+    .asset()
     .expect("literal-reason tag-surface compile does not hard-fail");
     assert!(
         report.diagnostics.is_empty(),
@@ -465,11 +467,11 @@ fn choice_echo_tag(echo: &CompiledChoiceEcho) -> &'static str {
     }
 }
 
-fn effect_mode_tag(mode: CompiledEffectMode) -> &'static str {
+fn effect_mode_tag(mode: EffectMode) -> &'static str {
     match mode {
-        CompiledEffectMode::Deferred => "deferred",
-        CompiledEffectMode::Immediate => "immediate",
-        CompiledEffectMode::Blocking => "blocking",
+        EffectMode::Deferred => "deferred",
+        EffectMode::Immediate => "immediate",
+        EffectMode::Blocking => "blocking",
     }
 }
 

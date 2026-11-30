@@ -119,7 +119,9 @@ functions.
 
 `ReciteLocaleFn` receives a borrowed `ReciteLocaleQuery` and returns a translated template in
 `ReciteLocaleResult`, or `text = NULL` for authored source fallback. A null session locale bypasses
-the callback.
+the callback. Recite canonicalises the session locale before the callback sees it (`fr_ca` arrives
+as `fr-CA`) and rejects a malformed one when the session starts. A host keying its catalogue by
+locale should key it by the canonical tag.
 
 The host owns the entire result pointer tree: text, error message, matched locale/context/key,
 attempts array and each attempt's strings. Keep it immutable and valid until the enclosing Recite
@@ -135,7 +137,9 @@ or fuzzy records as `RECITE_LOCALE_ATTEMPT_MISSING_TRANSLATION`. Conflicts are n
 `RECITE_LOCALE_ATTEMPT_MATCHED` ends the sequence; its arm and provenance must come from that
 candidate's validated rule and matching entry. If none matches, return `text = NULL`,
 `selected_arm = -1` and null match provenance for English source fallback. Recite copies and reports
-the supplied attempts but cannot enforce a custom callback's actual lookup order.
+the supplied attempts but cannot enforce a custom callback's actual lookup order. The matched locale
+and each attempt locale must be well-formed BCP-47; Recite canonicalises them and fails the lookup
+with a localisation error if any is malformed.
 
 ## String and Buffer Ownership
 
@@ -192,6 +196,17 @@ Unknown or freed handles fail at the FFI boundary. Traversal limits map to
 `RECITE_STATUS_DIALOGUE_FAULT`; snapshot format, decoding and restore incompatibilities map to
 `RECITE_STATUS_SAVE_LOAD_INCOMPATIBILITY`. Projection errors are capability-gated and are not
 emitted by adapters without presentation projection.
+
+Recite does not unwind into the host. Every exported function catches a panic in its own body and
+returns `RECITE_STATUS_INTERNAL_FAULT` with an `internal Recite fault: ...` detail; free functions
+record the detail only, and `recite_last_error_message` returns the empty string. Asset and
+catalogue registries recover afterwards, because their holders only insert, remove or replace whole
+immutable values; a PO merge works on a copy. A session is advanced in place, so after a panic
+inside a session operation Recite cannot tell which session it left partial: the next session call
+discards every session, returns `RECITE_STATUS_INTERNAL_FAULT` with that detail, and later calls on
+old handles return `RECITE_STATUS_INVALID_HANDLE`. Treat the status as a Recite defect: report the
+detail, then create sessions again, restoring from saves where needed. A panic payload whose own
+destructor panics still aborts.
 
 Each function that returns a non-zero status also writes a NUL-terminated, UTF-8 detail string into
 a thread-local that the host can retrieve with `recite_last_error_message() -> const char*`. The

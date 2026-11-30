@@ -85,7 +85,7 @@ impl Renderer<'_> {
                 let _ = writeln!(
                     self.out,
                     "{pad}! {} {}",
-                    effect.mode().keyword(),
+                    effect.mode().as_str(),
                     call(*effect)
                 );
             }

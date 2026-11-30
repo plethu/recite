@@ -48,8 +48,9 @@ pub(crate) fn trace_shape(trace: &PreviewTrace) -> PreviewTraceShape {
     shape.non_empty_collection_count += usize::from(shape.localized_lookup_count > 0);
     shape.non_empty_collection_count += usize::from(shape.plural_line_count > 0);
     for (_, plural) in trace.plural_lines() {
-        shape.nested_slot_count += plural.attempts.len();
-        shape.non_empty_collection_count += usize::from(!plural.attempts.is_empty());
+        let attempts = &plural.resolution.attempts;
+        shape.nested_slot_count += attempts.len();
+        shape.non_empty_collection_count += usize::from(!attempts.is_empty());
     }
     for lookup in trace.localized_lookups() {
         shape.nested_slot_count += lookup.attempts.len();
@@ -90,13 +91,9 @@ pub(crate) fn trace_shape(trace: &PreviewTrace) -> PreviewTraceShape {
             PreviewEvent::EffectRequested(effect) => {
                 shape.effect_count += 1;
                 match effect.mode {
-                    recite_runtime::DialogueEffectMode::Immediate => {
-                        shape.immediate_effect_count += 1
-                    }
-                    recite_runtime::DialogueEffectMode::Blocking => {
-                        shape.blocking_effect_count += 1
-                    }
-                    recite_runtime::DialogueEffectMode::Deferred => {}
+                    recite_runtime::EffectMode::Immediate => shape.immediate_effect_count += 1,
+                    recite_runtime::EffectMode::Blocking => shape.blocking_effect_count += 1,
+                    recite_runtime::EffectMode::Deferred => {}
                 }
                 add_effect_slots(&mut shape, effect);
             }
@@ -157,11 +154,11 @@ fn add_prompt_slots(shape: &mut PreviewTraceShape, prompt: &PreviewPrompt) {
 fn add_choice_slots(shape: &mut PreviewTraceShape, choice: &DialogueChoice) {
     shape.nested_slot_count += choice.metadata.len();
     shape.non_empty_collection_count += usize::from(!choice.metadata.is_empty());
-    if let Some(reason) = &choice.availability.primary_reason {
+    if let Some(reason) = &choice.availability.primary_reason() {
         shape.nested_slot_count += reason.args.len();
         shape.non_empty_collection_count += usize::from(!reason.args.is_empty());
     }
-    if let Some(tree) = &choice.availability.reason_tree {
+    if let Some(tree) = &choice.availability.reason_tree() {
         add_reason_tree_slots(shape, tree);
     }
 }

@@ -1,9 +1,10 @@
 //! Tagged control-flow payloads share the borrowed inspection projection.
+use recite_core::ast::EffectMode;
 use recite_core::compiled::{
     ChoiceIndex, CompiledAssetEncoding, CompiledChoiceEcho, CompiledConditionCall,
-    CompiledConditionExpression, CompiledDivertTarget, CompiledEffectMode,
-    CompiledInspectionEncoding, CompiledMatchPattern, CompiledStatementKind, LineIndex,
-    MatchArmIndex, SchemaFingerprint, StatementIndex,
+    CompiledConditionExpression, CompiledDivertTarget, CompiledInspectionEncoding,
+    CompiledMatchPattern, CompiledStatementKind, LineIndex, MatchArmIndex, SchemaFingerprint,
+    StatementIndex,
 };
 use serde::{Serialize, Serializer, ser::SerializeStruct};
 
@@ -135,14 +136,9 @@ impl Serialize for Inspection<'_, CompiledChoiceEcho> {
     }
 }
 
-impl Serialize for Inspection<'_, CompiledEffectMode> {
+impl Serialize for Inspection<'_, EffectMode> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let tag = match self.0 {
-            CompiledEffectMode::Deferred => "deferred",
-            CompiledEffectMode::Immediate => "immediate",
-            CompiledEffectMode::Blocking => "blocking",
-        };
-        serialize_tagged(serializer, tag, &())
+        serialize_tagged(serializer, self.0.as_str(), &())
     }
 }
 

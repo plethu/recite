@@ -3,7 +3,7 @@ mod preview_support;
 
 use preview_support::asset;
 use recite_runtime::{
-    DialogueEffectMode, EffectAck,
+    EffectAck, EffectMode,
     preview::{
         PreviewError, PreviewEvent, PreviewInputs, PreviewOptions, PreviewSession, PreviewStatus,
         PreviewTranscriptEvent,
@@ -46,17 +46,17 @@ fn prompt_choice_effect_ack_and_snapshot_restore_keep_stable_identity() {
     ));
     assert!(matches!(
         &selected.events()[2],
-        PreviewEvent::EffectRequested(effect) if effect.mode == DialogueEffectMode::Immediate
+        PreviewEvent::EffectRequested(effect) if effect.mode == EffectMode::Immediate
     ));
     assert!(selected.events().iter().any(|event| matches!(
         event,
         PreviewEvent::DeferredEffectScheduled(effect)
-            if effect.mode == DialogueEffectMode::Deferred
+            if effect.mode == EffectMode::Deferred
     )));
     assert!(selected.events().iter().any(|event| matches!(
         event,
         PreviewEvent::EffectRequested(effect)
-            if effect.mode == DialogueEffectMode::Immediate
+            if effect.mode == EffectMode::Immediate
     )));
     let blocking = preview.step(PreviewInputs::new());
     let effect = match blocking.events().last() {

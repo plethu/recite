@@ -244,6 +244,6 @@ fn byte_span(
 }
 
 /// The start of a file, where setup problems are reported.
-pub(crate) fn file_start(path: &str) -> Option<SourceSpan> {
-    Some(SourceSpan::point(path, SourcePosition::new(1, 1).ok()?))
+pub(crate) fn file_start(path: &str) -> SourceSpan {
+    SourceSpan::point(path, SourcePosition::START)
 }

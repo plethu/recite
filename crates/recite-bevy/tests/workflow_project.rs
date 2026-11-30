@@ -10,13 +10,13 @@ use recite_bevy::{
     ReciteConditions, ReciteDialogueAsset, ReciteOutput, ReciteOutputValue, ReciteOwner,
     RecitePlugin, ReciteRequest,
 };
-use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs_with_schema};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
     ChoiceId,
     compiled::{CompiledAssetId, CompilerVersion, SourceMapId},
     schema::load_schema_manifest_str,
 };
-use recite_runtime::{ConditionValue, DialogueEffectMode, DialogueEvent, EffectAck};
+use recite_runtime::{ConditionValue, DialogueEvent, EffectAck, EffectMode};
 
 fn asset(edited: bool) -> Result<ReciteDialogueAsset, Box<dyn std::error::Error>> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/realistic/v1-pack");
@@ -55,7 +55,7 @@ fn asset(edited: bool) -> Result<ReciteDialogueAsset, Box<dyn std::error::Error>
         SourceMapId::new("workflow.map")?,
         schema.canonical_fingerprint(),
     );
-    let report = compile_inputs_with_schema(inputs, options, &schema)?;
+    let report = CompileRequest::new(inputs, options, Some(&schema)).asset()?;
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
     Ok(ReciteDialogueAsset::from_bytes(
         &report.asset.ok_or("compiled asset")?.messagepack,
@@ -126,7 +126,7 @@ fn maintained_workflow_preserves_blocking_snapshot_and_active_revision_on_refres
     let pending = first
         .iter()
         .find_map(|event| match event {
-            DialogueEvent::Effect(effect) if effect.mode == DialogueEffectMode::Blocking => {
+            DialogueEvent::Effect(effect) if effect.mode == EffectMode::Blocking => {
                 Some(effect.id.clone())
             }
             _ => None,

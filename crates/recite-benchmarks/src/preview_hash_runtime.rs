@@ -1,6 +1,5 @@
 use recite_runtime::{
-    ConditionValue, DialogueEffectArgument, DialogueEffectRequest,
-    preview::{PreviewConditionArgument, PreviewConditionResult},
+    ConditionValue, DialogueArgument, DialogueEffectRequest, preview::PreviewConditionResult,
 };
 
 use crate::preview_hash_dialogue::hash_optional_prompt;
@@ -27,27 +26,26 @@ pub(super) fn hash_query(
     hash_len(hasher, query.arguments().len());
     for argument in query.arguments() {
         match argument {
-            PreviewConditionArgument::Identifier(value) => {
+            DialogueArgument::Identifier(value) => {
                 tag(hasher, 0);
                 hash_text(hasher, value);
             }
-            PreviewConditionArgument::String(value) => {
+            DialogueArgument::String(value) => {
                 tag(hasher, 1);
                 hash_text(hasher, value);
             }
-            PreviewConditionArgument::Integer(value) => {
+            DialogueArgument::Integer(value) => {
                 tag(hasher, 2);
                 hash_i64(hasher, *value);
             }
-            PreviewConditionArgument::Float(value) => {
+            DialogueArgument::Float(value) => {
                 tag(hasher, 3);
                 hash_u64(hasher, value.to_bits());
             }
-            PreviewConditionArgument::Boolean(value) => {
+            DialogueArgument::Boolean(value) => {
                 tag(hasher, 4);
                 hash_bool(hasher, *value);
             }
-            _ => tag(hasher, 255),
         }
     }
 }
@@ -75,32 +73,32 @@ pub(super) fn hash_effect(hasher: &mut blake3::Hasher, effect: &DialogueEffectRe
     tag(
         hasher,
         match effect.mode {
-            recite_runtime::DialogueEffectMode::Deferred => 0,
-            recite_runtime::DialogueEffectMode::Immediate => 1,
-            recite_runtime::DialogueEffectMode::Blocking => 2,
+            recite_runtime::EffectMode::Deferred => 0,
+            recite_runtime::EffectMode::Immediate => 1,
+            recite_runtime::EffectMode::Blocking => 2,
         },
     );
     hash_text(hasher, &effect.function);
     hash_len(hasher, effect.args.len());
     for argument in &effect.args {
         match argument {
-            DialogueEffectArgument::Identifier(value) => {
+            DialogueArgument::Identifier(value) => {
                 tag(hasher, 0);
                 hash_text(hasher, value);
             }
-            DialogueEffectArgument::String(value) => {
+            DialogueArgument::String(value) => {
                 tag(hasher, 1);
                 hash_text(hasher, value);
             }
-            DialogueEffectArgument::Integer(value) => {
+            DialogueArgument::Integer(value) => {
                 tag(hasher, 2);
                 hash_i64(hasher, *value);
             }
-            DialogueEffectArgument::Float(value) => {
+            DialogueArgument::Float(value) => {
                 tag(hasher, 3);
                 hash_u64(hasher, value.to_bits());
             }
-            DialogueEffectArgument::Boolean(value) => {
+            DialogueArgument::Boolean(value) => {
                 tag(hasher, 4);
                 hash_bool(hasher, *value);
             }

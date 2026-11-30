@@ -70,6 +70,7 @@ struct RawSidecar {
 }
 
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum SidecarError {
     #[error("{0}")]
     Toml(String),

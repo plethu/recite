@@ -2,12 +2,12 @@
 
 use recite_core::{ChoiceId, EffectId, LocaleId, compiled::CompiledDialogue};
 use recite_runtime::{
-    AssetContentDifference, DialogueEffectArgument, DialogueEffectRequest, DialogueError,
-    DialogueEvent, DialogueSessionOptions, EffectAck, acknowledge_effect, next as runtime_next,
+    AssetContentDifference, DialogueArgument, DialogueEffectRequest, DialogueError, DialogueEvent,
+    DialogueSessionOptions, EffectAck, acknowledge_effect, next as runtime_next,
     snapshot::{
-        DialogueChoiceAvailabilityReasonOriginSnapshot, DialogueChoiceAvailabilityReasonSnapshot,
-        DialogueChoiceAvailabilityReasonTreeSnapshot,
-        DialogueChoiceAvailabilityReasonValueSnapshot, DialogueEffectModeSnapshot,
+        DialogueArgumentSnapshot, DialogueChoiceAvailabilityReasonOriginSnapshot,
+        DialogueChoiceAvailabilityReasonSnapshot, DialogueChoiceAvailabilityReasonTreeSnapshot,
+        DialogueChoiceAvailabilitySnapshot, DialogueEffectModeSnapshot,
         DialogueEffectRequestSnapshot, DialogueSessionPendingEffectSnapshot,
         DialogueSessionSnapshot, DialogueSessionSnapshotConversionError,
         DialogueSessionSnapshotError, DialogueSourceSpanSnapshot, decode_session_messagepack,
@@ -16,6 +16,8 @@ use recite_runtime::{
     start_scene, start_scene_with_options,
 };
 
+#[path = "session_serialization/argument_snapshot.rs"]
+mod argument_snapshot;
 #[path = "session_serialization/asset_identity.rs"]
 mod asset_identity;
 #[path = "session_serialization/availability_conversion.rs"]

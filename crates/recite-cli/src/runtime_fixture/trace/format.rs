@@ -1,7 +1,7 @@
-use recite_runtime::{DialogueEffectArgument, DialogueEffectMode};
+use recite_runtime::{ConditionArgument, DialogueArgument};
 
 use crate::runtime_format::{
-    RuntimeDisplayArgument, format_condition_query, format_effect_arguments as format_effect_args,
+    format_condition_query, format_effect_arguments as format_effect_args,
 };
 
 use super::model::TraceScalar;
@@ -16,26 +16,18 @@ pub(in crate::runtime_fixture) fn condition_query_text(
     )
 }
 
-fn trace_scalar_display_argument(argument: &TraceScalar) -> RuntimeDisplayArgument<'_> {
+fn trace_scalar_display_argument(argument: &TraceScalar) -> ConditionArgument<'_> {
     match argument {
-        TraceScalar::Identifier(value) => RuntimeDisplayArgument::Identifier(value),
-        TraceScalar::String(value) => RuntimeDisplayArgument::String(value),
-        TraceScalar::Integer(value) => RuntimeDisplayArgument::Integer(*value),
-        TraceScalar::Float(value) => RuntimeDisplayArgument::Float(*value),
-        TraceScalar::Boolean(value) => RuntimeDisplayArgument::Boolean(*value),
+        TraceScalar::Identifier(value) => ConditionArgument::Identifier(value),
+        TraceScalar::String(value) => ConditionArgument::String(value),
+        TraceScalar::Integer(value) => ConditionArgument::Integer(*value),
+        TraceScalar::Float(value) => ConditionArgument::Float(*value),
+        TraceScalar::Boolean(value) => ConditionArgument::Boolean(*value),
     }
 }
 
 pub(in crate::runtime_fixture) fn format_effect_arguments(
-    arguments: &[DialogueEffectArgument],
+    arguments: &[DialogueArgument],
 ) -> String {
     format_effect_args(arguments)
-}
-
-pub(super) fn effect_mode_name(mode: DialogueEffectMode) -> &'static str {
-    match mode {
-        DialogueEffectMode::Deferred => "deferred",
-        DialogueEffectMode::Immediate => "immediate",
-        DialogueEffectMode::Blocking => "blocking",
-    }
 }

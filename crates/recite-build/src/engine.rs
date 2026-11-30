@@ -3,7 +3,7 @@ use recite_compiler::{
         BuildCandidate, BuildCheck, BuildControl, BuildEngine, BuildFailure, BuildFailureReason,
         BuildRequest,
     },
-    compile::{CompileOptions, compile_build_request_to_model},
+    compile::{CompileOptions, CompileRequest},
 };
 use recite_core::{
     Diagnostic,
@@ -68,10 +68,11 @@ impl BuildEngine for ProjectBuildEngine {
         if control.cancellation().is_some() {
             return Ok(Vec::new());
         }
-        let report = compile_build_request_to_model(
+        let report = CompileRequest::from_build_request(
             request,
             compile_options(first.asset_id(), request.fingerprints().schema())?,
         )
+        .model()
         .map_err(|_| BuildFailure::Engine {
             reason: BuildFailureReason::InvalidOutput,
         })?;

@@ -1,9 +1,6 @@
 use std::path::Path;
 
-use recite_compiler::{
-    compile::{compile_inputs_to_messagepack, compile_inputs_to_messagepack_with_schema},
-    pot::PotExtractionReport,
-};
+use recite_compiler::{compile::CompileRequest, pot::PotExtractionReport};
 use recite_core::schema::ProjectSchema;
 
 use crate::args::{
@@ -227,10 +224,7 @@ fn compile(args: CompileArgs) -> Result<StructuredOutcome, CliError> {
         }
     };
     let options = compile_options(sources.asset_id(&args.output), schema.as_deref())?;
-    let mut report = match schema.as_deref() {
-        Some(schema) => compile_inputs_to_messagepack_with_schema(inputs, options, schema)?,
-        None => compile_inputs_to_messagepack(inputs, options)?,
-    };
+    let mut report = CompileRequest::new(inputs, options, schema.as_deref()).messagepack()?;
     sources.relocate(&mut report.diagnostics);
     let diagnostics = diagnostic_records(&report.diagnostics)?;
     let Some(messagepack) = report.messagepack else {

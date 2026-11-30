@@ -89,10 +89,7 @@ pub(super) fn typed_hover(
                     Some(hover_response(
                         &catalog.format_pairs(
                             MsgId::LspHoverCondition,
-                            [(
-                                "returns",
-                                super::super::condition_detail(definition.returns()),
-                            )],
+                            [("returns", definition.returns().to_string())],
                         ),
                         range,
                     ))

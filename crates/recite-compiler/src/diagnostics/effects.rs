@@ -29,7 +29,7 @@ pub(crate) fn unsupported_effect_mode(
     mode: EffectMode,
     span: SourceSpan,
 ) -> Diagnostic {
-    let mode = display_effect_mode(mode);
+    let mode = mode.as_str();
     effects_contracts::UNSUPPORTED_MODE
         .error(
             format!("effect `{function}` does not support {mode} mode"),
@@ -40,12 +40,4 @@ pub(crate) fn unsupported_effect_mode(
             },
         )
         .with_help_presentation(effects_contracts::UNSUPPORTED_MODE_HELP.presentation(()))
-}
-
-fn display_effect_mode(mode: EffectMode) -> &'static str {
-    match mode {
-        EffectMode::Deferred => "deferred",
-        EffectMode::Immediate => "immediate",
-        EffectMode::Blocking => "blocking",
-    }
 }

@@ -41,13 +41,13 @@ pub(super) fn literal_string_binding(
                     format!(
                         "condition '{condition_name}' availability_reason argument '{}' expects {}, but got string literal",
                         reason_param.name,
-                        type_ref_name(&reason_param.type_ref),
+                        reason_param.type_ref,
                     ),
                     span,
                     arguments::ConditionArgumentExpected {
                         condition: condition_name.to_owned(),
                         argument: reason_param.name.clone(),
-                        expected: type_ref_name(&reason_param.type_ref),
+                        expected: reason_param.type_ref.to_string(),
                     },
                 ),
             );
@@ -103,14 +103,14 @@ pub(super) fn literal_non_string_binding(
                     format!(
                         "condition '{condition_name}' availability_reason argument '{}' expects {}, but got {} literal",
                         reason_param.name,
-                        type_ref_name(type_ref),
+                        type_ref,
                         literal_kind(&value),
                     ),
                     span,
                     arguments::ConditionArgumentExpectedActual {
                         condition: condition_name.to_owned(),
                         argument: reason_param.name.clone(),
-                        expected: type_ref_name(type_ref),
+                        expected: type_ref.to_string(),
                         actual: literal_kind(&value).to_owned(),
                     },
                 ),
@@ -152,14 +152,14 @@ pub(super) fn validate_string_domain(
             format!(
                 "condition '{condition_name}' availability_reason argument '{}' uses unknown {} value '{}'",
                 reason_param.name,
-                type_ref_name(&reason_param.type_ref),
+                reason_param.type_ref,
                 value,
             ),
             span,
             arguments::ConditionArgumentExpectedValue {
                 condition: condition_name.to_owned(),
                 argument: reason_param.name.clone(),
-                expected: type_ref_name(&reason_param.type_ref),
+                expected: reason_param.type_ref.to_string(),
                 value: value.to_owned(),
             },
         ),
@@ -175,20 +175,6 @@ pub(super) fn literal_kind(value: &RawValue) -> &'static str {
         RawValue::String(_) => "string",
         RawValue::Array(_) => "array",
         RawValue::Object(_) => "object",
-    }
-}
-
-pub(super) fn type_ref_name(type_ref: &SchemaTypeRef) -> String {
-    match type_ref {
-        SchemaTypeRef::String => "string".to_owned(),
-        SchemaTypeRef::Symbol => "symbol".to_owned(),
-        SchemaTypeRef::Int => "int".to_owned(),
-        SchemaTypeRef::Float => "float".to_owned(),
-        SchemaTypeRef::Bool => "bool".to_owned(),
-        SchemaTypeRef::Speaker => "speaker".to_owned(),
-        SchemaTypeRef::Enum(name) => format!("enum:{name}"),
-        SchemaTypeRef::Registry(name) => format!("registry:{name}"),
-        SchemaTypeRef::Array(inner) => format!("array:{}", type_ref_name(inner)),
     }
 }
 
@@ -222,17 +208,17 @@ pub(super) fn lower_condition_param_binding(
                 format!(
                     "condition '{condition_name}' availability_reason argument '{}' expects {}, but condition parameter '{}' has {}",
                     reason_param.name,
-                    type_ref_name(&reason_param.type_ref),
+                    reason_param.type_ref,
                     condition_param_name,
-                    type_ref_name(&condition_param.type_ref),
+                    condition_param.type_ref,
                 ),
                 span,
                 arguments::ConditionArgumentExpectedConditionParamActual {
                     condition: condition_name.to_owned(),
                     argument: reason_param.name.clone(),
-                    expected: type_ref_name(&reason_param.type_ref),
+                    expected: reason_param.type_ref.to_string(),
                     condition_param: condition_param_name.to_owned(),
-                    actual: type_ref_name(&condition_param.type_ref),
+                    actual: condition_param.type_ref.to_string(),
                 },
             ),
         );

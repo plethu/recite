@@ -117,7 +117,7 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> PreviewPlayUi
         &mut self,
         request: &PreviewConditionRequest,
     ) -> Result<ConditionAnswer, CliError> {
-        let query = condition_query_text(request)?;
+        let query = condition_query_text(request);
         self.prepare_condition_prompt(request, query.clone());
         match request.query().expected_type() {
             ConditionExpectedType::Enum => Ok(ConditionAnswer::Value(ConditionValue::EnumVariant(
@@ -139,7 +139,7 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> PreviewPlayUi
         let PreviewConditionResult::Value(value) = result else {
             return Ok(());
         };
-        let query = condition_query_text(request)?;
+        let query = condition_query_text(request);
         let value = match value {
             ConditionValue::Bool(value) => value.to_string(),
             ConditionValue::EnumVariant(value) => value.clone(),

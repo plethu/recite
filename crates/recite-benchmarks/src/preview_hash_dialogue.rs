@@ -1,6 +1,6 @@
 use recite_runtime::{
     ChoiceAvailabilityReason, ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree,
-    ChoiceAvailabilityReasonValue, ChoiceEchoMode, DialogueChoice, DialogueLine,
+    ChoiceEchoMode, DialogueArgument, DialogueChoice, DialogueLine,
     preview::{PreviewPrompt, PreviewPromptIdentity},
 };
 
@@ -77,9 +77,9 @@ pub(crate) fn hash_choice(hasher: &mut blake3::Hasher, choice: &DialogueChoice) 
     hash_text(hasher, choice.id.as_str());
     hash_text(hasher, &choice.source_text);
     hash_text(hasher, &choice.text);
-    hash_bool(hasher, choice.availability.is_available);
-    hash_optional_reason(hasher, choice.availability.primary_reason.as_ref());
-    hash_optional_reason_tree(hasher, choice.availability.reason_tree.as_ref());
+    hash_bool(hasher, choice.availability.is_available());
+    hash_optional_reason(hasher, choice.availability.primary_reason());
+    hash_optional_reason_tree(hasher, choice.availability.reason_tree());
     hash_len(hasher, choice.metadata.len());
     for metadata in &choice.metadata {
         hash_text(hasher, &metadata.key);
@@ -124,25 +124,25 @@ pub(super) fn hash_reason(hasher: &mut blake3::Hasher, reason: &ChoiceAvailabili
     }
 }
 
-fn hash_reason_value(hasher: &mut blake3::Hasher, value: &ChoiceAvailabilityReasonValue) {
+fn hash_reason_value(hasher: &mut blake3::Hasher, value: &DialogueArgument) {
     match value {
-        ChoiceAvailabilityReasonValue::Identifier(value) => {
+        DialogueArgument::Identifier(value) => {
             tag(hasher, 0);
             hash_text(hasher, value);
         }
-        ChoiceAvailabilityReasonValue::String(value) => {
+        DialogueArgument::String(value) => {
             tag(hasher, 1);
             hash_text(hasher, value);
         }
-        ChoiceAvailabilityReasonValue::Integer(value) => {
+        DialogueArgument::Integer(value) => {
             tag(hasher, 2);
             hash_i64(hasher, *value);
         }
-        ChoiceAvailabilityReasonValue::Float(value) => {
+        DialogueArgument::Float(value) => {
             tag(hasher, 3);
             hash_u64(hasher, value.to_bits());
         }
-        ChoiceAvailabilityReasonValue::Boolean(value) => {
+        DialogueArgument::Boolean(value) => {
             tag(hasher, 4);
             hash_bool(hasher, *value);
         }
@@ -208,7 +208,7 @@ pub(super) fn hash_availability(
     hasher: &mut blake3::Hasher,
     availability: &recite_runtime::ChoiceAvailability,
 ) {
-    hash_bool(hasher, availability.is_available);
-    hash_optional_reason(hasher, availability.primary_reason.as_ref());
-    hash_optional_reason_tree(hasher, availability.reason_tree.as_ref());
+    hash_bool(hasher, availability.is_available());
+    hash_optional_reason(hasher, availability.primary_reason());
+    hash_optional_reason_tree(hasher, availability.reason_tree());
 }

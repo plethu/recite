@@ -26,7 +26,8 @@ namespace Recite.Unity
         ProjectionEvaluation = -19,
         InvalidProjectionResult = -20,
         InvalidHandle = -21,
-        DialogueFault = -22
+        DialogueFault = -22,
+        InternalFault = -23
     }
 
     public sealed class ReciteAdapterException : Exception

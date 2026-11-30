@@ -5,8 +5,8 @@ use super::{
     MsgStatementKind,
 };
 use crate::{
-    compiled::CompiledAssetEncoding, compiled::CompiledChoiceEcho, compiled::CompiledDivertTarget,
-    compiled::CompiledEffectMode, compiled::CompiledInspectionEncoding,
+    ast::EffectMode, compiled::CompiledAssetEncoding, compiled::CompiledChoiceEcho,
+    compiled::CompiledDivertTarget, compiled::CompiledInspectionEncoding,
     compiled::CompiledMatchPattern, compiled::CompiledStatementKind, compiled::LineIndex,
     compiled::SchemaFingerprint,
 };
@@ -208,17 +208,17 @@ impl Serialize for MsgEffectMode {
         S: serde::Serializer,
     {
         match self.0 {
-            CompiledEffectMode::Deferred => serialize_tagged!(
+            EffectMode::Deferred => serialize_tagged!(
                 serializer,
                 crate::compiled::V0_EFFECT_MODE_TAG_DEFERRED,
                 Option::<u8>::None
             ),
-            CompiledEffectMode::Immediate => serialize_tagged!(
+            EffectMode::Immediate => serialize_tagged!(
                 serializer,
                 crate::compiled::V0_EFFECT_MODE_TAG_IMMEDIATE,
                 Option::<u8>::None
             ),
-            CompiledEffectMode::Blocking => serialize_tagged!(
+            EffectMode::Blocking => serialize_tagged!(
                 serializer,
                 crate::compiled::V0_EFFECT_MODE_TAG_BLOCKING,
                 Option::<u8>::None

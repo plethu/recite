@@ -24,14 +24,11 @@ pub(crate) fn invalid_metadata_target(
 ) -> Diagnostic {
     metadata_contracts::INVALID_TARGET
         .error(
-            format!(
-                "metadata key `{key}` is not allowed on {}",
-                target_token(target)
-            ),
+            format!("metadata key `{key}` is not allowed on {}", target.as_str()),
             span,
             arguments::KeyTarget {
                 key: key.to_owned(),
-                target: target_token(target).to_owned(),
+                target: target.as_str().to_owned(),
             },
         )
         .with_help_presentation(metadata_contracts::INVALID_TARGET_HELP.presentation(()))
@@ -59,12 +56,12 @@ pub(crate) fn wrong_metadata_value_type(
         .error(
             format!(
                 "metadata key `{key}` expects {}, but got {actual}",
-                display_schema_type_ref(expected),
+                expected,
             ),
             span,
             arguments::KeyExpectedActual {
                 key: key.to_owned(),
-                expected: display_schema_type_ref(expected),
+                expected: expected.to_string(),
                 actual: actual.to_owned(),
             },
         )
@@ -81,12 +78,12 @@ pub(crate) fn invalid_metadata_value(
         .error(
             format!(
                 "metadata key `{key}` uses unknown {} value `{value}`",
-                display_schema_type_ref(expected),
+                expected,
             ),
             span,
             arguments::KeyExpectedValue {
                 key: key.to_owned(),
-                expected: display_schema_type_ref(expected),
+                expected: expected.to_string(),
                 value: value.to_owned(),
             },
         )
@@ -149,17 +146,4 @@ pub(crate) fn malformed_metadata_domain_context(
             },
         )
         .with_help_presentation(metadata_contracts::MALFORMED_DOMAIN_CONTEXT_HELP.presentation(()))
-}
-
-fn target_token(target: MetadataTarget) -> &'static str {
-    match target {
-        MetadataTarget::Block => "block",
-        MetadataTarget::Line => "line",
-        MetadataTarget::Choice => "choice",
-        MetadataTarget::Project => "project",
-    }
-}
-
-fn display_schema_type_ref(type_ref: &SchemaTypeRef) -> String {
-    super::display_schema_type_ref(type_ref)
 }

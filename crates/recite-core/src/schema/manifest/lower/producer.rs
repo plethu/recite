@@ -4,8 +4,8 @@ use super::LoweringContext;
 use crate::diagnostic_contracts::arguments;
 use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
 use crate::schema::{
-    ProducerContentFingerprintError, ProducerIdentity, ProducerMetadata,
-    producer_content_fingerprint_detailed,
+    ProducerContentFingerprintError, ProducerIdentity, ProducerIdentityError, ProducerIdentityPart,
+    ProducerMetadata, producer_content_fingerprint_detailed,
 };
 
 pub(super) use super::producer_provenance::{
@@ -59,12 +59,27 @@ pub(super) fn lower_producer_metadata(
         if !(kind_valid && id_valid) {
             return None;
         }
-        match ProducerIdentity::new(raw.kind, raw.id) {
-            Ok(identity) => Some(identity),
-            Err(_) => {
-                unreachable!("producer identity validation must match manifest field validation")
-            }
-        }
+        // The checks above apply the identity's own rule; should the two ever drift apart, the
+        // identity's verdict is still reported rather than dropped.
+        ProducerIdentity::new(raw.kind, raw.id)
+            .map_err(|error| {
+                let (ProducerIdentityError::Empty { part }
+                | ProducerIdentityError::Whitespace { part }) = error;
+                let field = match part {
+                    ProducerIdentityPart::Kind => "kind",
+                    ProducerIdentityPart::Id => "id",
+                };
+                context
+                    .diagnostics
+                    .push(manifest_contracts::EMPTY_VALUE.error(
+                        format!("manifest {part} must not be empty"),
+                        context.root_object_value_span("producer", field),
+                        arguments::Field {
+                            field: format!("manifest {part}"),
+                        },
+                    ));
+            })
+            .ok()
     });
     let content_fingerprint = content_fingerprint.and_then(|raw| {
         match producer_content_fingerprint_detailed(raw.algorithm, &raw.value) {

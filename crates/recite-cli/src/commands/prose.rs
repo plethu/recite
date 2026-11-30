@@ -147,6 +147,6 @@ fn checker_for(project: Option<&Project>) -> Result<ProseChecker, Vec<Diagnostic
         } else {
             &manifest
         };
-        error.diagnostic(file).into_iter().collect()
+        vec![error.diagnostic(file)]
     })
 }

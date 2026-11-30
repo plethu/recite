@@ -6,13 +6,11 @@ use super::super::raw::{
     Named, RawConditionAvailabilityReasonMapping, RawConditionDefinition, RawEffectDefinition,
 };
 use super::super::spans::ManifestSpans;
-use super::super::validate::{
-    PendingTypeReference, duplicate_definition, parse_effect_mode, parse_enum_return,
-    validate_manifest_name,
-};
+use super::super::validate::{PendingTypeReference, duplicate_definition, validate_manifest_name};
 use super::LoweringContext;
 pub(super) use super::parameters::lower_params_at;
 use crate::Diagnostic;
+use crate::ast::EffectMode;
 use crate::schema::{
     ConditionDefinition, ConditionReturnType, EffectDefinition, ProjectSchema, SchemaTypeRef,
 };
@@ -62,13 +60,14 @@ pub(super) fn lower_conditions(
             &entry_path,
         );
         let returns = match entry.value.returns.as_deref() {
-            None | Some("bool") => ConditionReturnType::Bool,
+            None => ConditionReturnType::Bool,
             Some(value) => {
                 let mut return_path = entry_path.clone();
                 return_path.push("returns".to_owned());
                 let return_span = spans.value_span_at(file, source, &return_path, value);
-                match parse_enum_return(value) {
-                    Some(name) => {
+                match value.parse::<ConditionReturnType>() {
+                    Ok(ConditionReturnType::Bool) => ConditionReturnType::Bool,
+                    Ok(ConditionReturnType::Enum(name)) => {
                         pending_refs.type_refs.push(PendingTypeReference {
                             owner: format!("condition '{}' return type", entry.name),
                             type_ref: SchemaTypeRef::Enum(name.clone()),
@@ -76,7 +75,7 @@ pub(super) fn lower_conditions(
                         });
                         ConditionReturnType::Enum(name)
                     }
-                    None => {
+                    Err(_) => {
                         diagnostics.push(manifest_contracts::CONDITION_RETURN.error(
                             format!(
                                 "condition '{}' has invalid return type '{}'",
@@ -141,7 +140,7 @@ pub(super) fn lower_effects(
             let mut mode_path = entry_path.clone();
             mode_path.extend(["modes".to_owned(), format!("[{index}]")]);
             let mode_span = spans.value_span_at(file, source, &mode_path, mode);
-            let Some(effect_mode) = parse_effect_mode(mode) else {
+            let Ok(effect_mode) = mode.parse::<EffectMode>() else {
                 diagnostics.push(manifest_contracts::EFFECT_MODE.error(
                     format!("effect '{}' uses unsupported mode '{}'", entry.name, mode),
                     mode_span,

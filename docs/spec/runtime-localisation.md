@@ -44,10 +44,10 @@ core runtime should preserve stable choice identity.
 applies. Tooling and adapters may derive compact display reasons from `reason_tree`, but that
 presentation choice is outside runtime conformance output. `availability.reason_tree` is present
 only for unavailable choices when the compiler and schema can resolve detailed structured reason
-data. Available choices have neither a primary reason nor a reason tree; restoration rejects
-contradictory saved availability rather than requerying the host. A flat display string does not
-replace this data. The only requery after a save is a waiting prompt whose block a patch changed in
-structure (§8.6).
+data. Available choices have neither a primary reason nor a reason tree: availability is an
+`Available` or `Unavailable` value, and decoding rejects contradictory saved availability rather
+than requerying the host. A flat display string does not replace this data. The only requery after a
+save is a waiting prompt whose block a patch changed in structure (§8.6).
 
 ### 8.6 Session State
 
@@ -73,9 +73,11 @@ request must match the mode, function and arguments of the blocking effect it wa
 assets are immutable, so advancing reuses their validated identity. Live session source identity is
 bound by start or validated restore. A matching full-payload fingerprint covers that immutable
 identity without rescanning source rows; independent equal assets remain equivalent, and snapshot
-validation and structured mismatch errors remain unchanged.
-[Serialization compatibility](../serialization-compatibility.md) governs unpublished snapshots and
-future format changes.
+validation and structured mismatch errors remain unchanged. Saved locales are stored as strings and
+restored through `LocaleId`, so a non-canonical spelling such as `en_gb` restores as `en-GB` and a
+malformed one rejects the snapshot. This applies to the session locale and to the preview snapshot's
+plural provenance. [Serialization compatibility](../serialization-compatibility.md) governs
+unpublished snapshots and future format changes.
 
 #### Restoring a save in a patched asset
 
@@ -239,6 +241,11 @@ The chain is the responsibility of the locale provider implementation. The spec 
 - Fallback resolution must be deterministic for a given `(id, source, locale, variant, count)`
   tuple.
 
+[`LocaleId`](../../crates/recite-core/src/locale_id.rs) owns both rules. Constructing one
+canonicalises a well-formed BCP-47 tag (`fr_ca` becomes `fr-CA`) and rejects anything else, and
+`LocaleId::fallback_chain` yields the truncation order. Runtime, adapter and provider types hold a
+`LocaleId`; only wire and C ABI encodings carry the locale as a string, and they parse it on entry.
+
 The runtime never invents broader locales beyond BCP-47 truncation. Cross-locale fallback (e.g.,
 `nb` → `nn`) is the caller's job, configured outside the provider.
 
@@ -290,11 +297,11 @@ metadata from another catalogue or from the source language.
 
 The locale provider exposes structured plural resolution alongside singular lookup.
 
-`PluralResolution` carries the optional translated template, matched locale, context, and source
-key, matched arm, and deterministic candidate attempts. An attempt records its candidate locale,
-context, source key, arm selected by that candidate's validated header, and outcome. A
-provider-selected arm is authoritative only when that exact catalogue entry supplied the translated
-template.
+`PluralResolution` carries deterministic candidate attempts and an optional translation. A
+translation holds the translated template, the provider-selected arm and, when the provider reports
+it, the matched locale, context and source key; none of these exist without a translated template.
+An attempt records its candidate locale, context, source key, arm selected by that candidate's
+validated header, and outcome. Ordinary lookups report the same optional translation and match.
 
 Lookup priority for plurals mirrors §9.5:
 

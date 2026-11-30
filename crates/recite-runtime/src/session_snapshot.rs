@@ -13,20 +13,19 @@ use crate::session::{PendingEffect, PendingPrompt, SessionPhase, StatementFrame}
 pub const CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION: u16 = 1;
 
 mod anchor;
+mod availability_wire;
 mod borrowed;
 mod conversion;
 mod effect;
 mod error;
 
 pub use anchor::{
-    DialogueBlockDigestsSnapshot, DialogueBranchSnapshot, DialogueEffectArgumentSnapshot,
+    DialogueArgumentSnapshot, DialogueBlockDigestsSnapshot, DialogueBranchSnapshot,
     DialogueEffectModeSnapshot, DialogueEffectRequestSnapshot, DialogueLandmarkSnapshot,
     DialoguePositionAnchorSnapshot, DialogueResumeAnchorSnapshot, DialogueResumeFrameSnapshot,
     DialogueSourcePositionSnapshot, DialogueSourceSpanSnapshot, DialogueStatementSignatureSnapshot,
 };
-pub(crate) use anchor::{
-    block_digests_snapshot, compiled_effect_mode_snapshot, resume_anchor_snapshot,
-};
+pub(crate) use anchor::{block_digests_snapshot, resume_anchor_snapshot};
 pub(crate) use borrowed::SessionSnapshotRef;
 pub use conversion::DialogueSessionSnapshotConversionError;
 pub(crate) use conversion::{availability_from_snapshot, availability_snapshot};
@@ -67,6 +66,8 @@ pub struct DialogueSessionSnapshot {
     pub previous_prompt_choices: Vec<String>,
     pub selected_choice_history: Vec<String>,
     pub deferred_effects: Vec<DialogueEffectRequestSnapshot>,
+    /// Wire form of the session locale; restoring parses it into a
+    /// [`recite_core::LocaleId`].
     pub locale: Option<String>,
     pub trace_counter: u64,
     pub ended: bool,
@@ -100,12 +101,57 @@ pub struct DialogueSessionPendingChoiceSnapshot {
     pub availability: DialogueChoiceAvailabilitySnapshot,
 }
 
+/// Saved choice availability. It is encoded as the flat
+/// `{ is_available, primary_reason, reason_tree }` record, and decoding
+/// rejects an available choice that carries reasons.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DialogueChoiceAvailabilitySnapshot {
-    pub is_available: bool,
+#[serde(
+    try_from = "availability_wire::AvailabilityRecord",
+    into = "availability_wire::AvailabilityRecord"
+)]
+pub enum DialogueChoiceAvailabilitySnapshot {
+    Available,
+    Unavailable(Box<DialogueChoiceUnavailabilitySnapshot>),
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DialogueChoiceUnavailabilitySnapshot {
     pub primary_reason: Option<DialogueChoiceAvailabilityReasonSnapshot>,
     pub reason_tree: Option<DialogueChoiceAvailabilityReasonTreeSnapshot>,
+}
+
+impl DialogueChoiceAvailabilitySnapshot {
+    #[must_use]
+    pub fn unavailable(
+        primary_reason: Option<DialogueChoiceAvailabilityReasonSnapshot>,
+        reason_tree: Option<DialogueChoiceAvailabilityReasonTreeSnapshot>,
+    ) -> Self {
+        Self::Unavailable(Box::new(DialogueChoiceUnavailabilitySnapshot {
+            primary_reason,
+            reason_tree,
+        }))
+    }
+
+    #[must_use]
+    pub const fn is_available(&self) -> bool {
+        matches!(self, Self::Available)
+    }
+
+    #[must_use]
+    pub fn primary_reason(&self) -> Option<&DialogueChoiceAvailabilityReasonSnapshot> {
+        match self {
+            Self::Available => None,
+            Self::Unavailable(reasons) => reasons.primary_reason.as_ref(),
+        }
+    }
+
+    #[must_use]
+    pub fn reason_tree(&self) -> Option<&DialogueChoiceAvailabilityReasonTreeSnapshot> {
+        match self {
+            Self::Available => None,
+            Self::Unavailable(reasons) => reasons.reason_tree.as_ref(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -123,7 +169,7 @@ pub struct DialogueChoiceAvailabilityReasonSnapshot {
 pub enum DialogueChoiceAvailabilityReasonOriginSnapshot {
     ConditionCall {
         function: String,
-        args: Vec<DialogueChoiceAvailabilityReasonValueSnapshot>,
+        args: Vec<DialogueArgumentSnapshot>,
     },
     RequirementExpression {
         source_text: String,
@@ -134,17 +180,7 @@ pub enum DialogueChoiceAvailabilityReasonOriginSnapshot {
 #[serde(deny_unknown_fields)]
 pub struct DialogueChoiceAvailabilityReasonArgSnapshot {
     pub name: String,
-    pub value: DialogueChoiceAvailabilityReasonValueSnapshot,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
-pub enum DialogueChoiceAvailabilityReasonValueSnapshot {
-    Identifier(String),
-    String(String),
-    Integer(i64),
-    Float(f64),
-    Boolean(bool),
+    pub value: DialogueArgumentSnapshot,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

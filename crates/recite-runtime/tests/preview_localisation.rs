@@ -6,15 +6,20 @@ use std::cell::Cell;
 use preview_support::asset;
 use recite_core::{LocaleId, ScalarValue};
 use recite_runtime::{
-    ConditionValue,
+    ConditionValue, DialoguePluralResolutionOutcome,
     localisation::{
         InterpolationValues, LocaleError, LocaleLookupAttempt, LocaleLookupOutcome,
-        LocaleLookupProvenance, LocaleProvider, PluralResolution, TextDomain,
+        LocaleLookupProvenance, LocaleMatch, LocaleProvider, LocaleTranslation, PluralResolution,
+        PluralTranslation, TextDomain,
     },
     preview::{
         ConditionAnswer, PreviewError, PreviewEvent, PreviewInputs, PreviewOptions, PreviewSession,
     },
 };
+
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
+}
 
 struct FrenchProvider {
     calls: Cell<usize>,
@@ -49,11 +54,11 @@ impl LocaleProvider for FrenchProvider {
     ) -> Result<PluralResolution, LocaleError> {
         self.calls.set(self.calls.get() + 1);
         Ok(PluralResolution {
-            template: Some("Vous avez {count} lettres.".to_owned()),
-            selected_arm: Some(1),
-            matched_locale: Some("fr-FR".to_owned()),
-            matched_context: Some("rbgkhpf".to_owned()),
-            matched_key: Some("rbgkhpf".to_owned()),
+            translation: Some(PluralTranslation {
+                template: "Vous avez {count} lettres.".to_owned(),
+                selected_arm: 1,
+                matched: Some(LocaleMatch::new(locale_id("fr-FR"), "rbgkhpf", "rbgkhpf")),
+            }),
             attempts: Vec::new(),
         })
     }
@@ -77,20 +82,20 @@ impl LocaleProvider for FrenchProvider {
         if self.fail_lookup {
             return Err(LocaleError::new("catalogue unavailable"));
         }
-        Ok(
-            LocaleLookupProvenance::new(Some(if domain == TextDomain::Choice {
-                "Choisir.".to_owned()
+        Ok(LocaleLookupProvenance::translated(
+            if domain == TextDomain::Choice {
+                "Choisir."
             } else {
-                "Bonjour, {name}.".to_owned()
-            }))
-            .with_match(locale.as_str(), variant.unwrap_or(""), id)
-            .with_attempts(vec![LocaleLookupAttempt::new(
-                locale.as_str(),
-                variant.unwrap_or(""),
-                id,
-                LocaleLookupOutcome::Matched,
-            )]),
+                "Bonjour, {name}."
+            },
+            Some(LocaleMatch::new(locale.clone(), variant.unwrap_or(""), id)),
         )
+        .with_attempts(vec![LocaleLookupAttempt::new(
+            locale.clone(),
+            variant.unwrap_or(""),
+            id,
+            LocaleLookupOutcome::Matched,
+        )]))
     }
 }
 
@@ -105,7 +110,7 @@ fn explicit_locale_keeps_source_interpolation_and_plural_provenance() {
         "  | You have {count} letters.\n",
         "-> END\n",
     ));
-    let locale = LocaleId::new("fr-FR").expect("locale");
+    let locale = locale_id("fr-FR");
     let provider = FrenchProvider {
         calls: Cell::new(0),
         fail_lookup: false,
@@ -143,8 +148,12 @@ fn explicit_locale_keeps_source_interpolation_and_plural_provenance() {
     assert_eq!(plural.singular_source_text, "You have one letter.");
     assert_eq!(plural.plural_source_text, "You have {count} letters.");
     assert_eq!(plural.count, 2);
-    assert_eq!(plural.resolution.matched_locale.as_deref(), Some("fr-FR"));
-    assert_eq!(plural.resolution.matched_arm, Some(1));
+    assert_eq!(plural.selected_arm, 1);
+    assert!(matches!(
+        &plural.resolution.outcome,
+        DialoguePluralResolutionOutcome::Translated { matched: Some(matched) }
+            if matched.locale == "fr-FR"
+    ));
     assert_eq!(
         preview.trace().locale().map(LocaleId::as_str),
         Some("fr-FR")
@@ -153,11 +162,16 @@ fn explicit_locale_keeps_source_interpolation_and_plural_provenance() {
     assert_eq!(provider.calls.get(), 2);
     let lookups: Vec<_> = preview.trace().localized_lookups().collect();
     assert_eq!(lookups.len(), 1);
-    assert_eq!(lookups[0].matched_locale.as_deref(), Some("fr-FR"));
-    assert_eq!(lookups[0].matched_context.as_deref(), Some("formal"));
     assert_eq!(
-        lookups[0].resolved_text.as_deref(),
-        Some("Bonjour, {name}.")
+        lookups[0].translation,
+        Some(LocaleTranslation {
+            template: "Bonjour, {name}.".to_owned(),
+            matched: Some(LocaleMatch::new(
+                locale_id("fr-FR"),
+                "formal",
+                lookups[0].id.as_str()
+            )),
+        })
     );
     assert_eq!(lookups[0].attempts[0].outcome, LocaleLookupOutcome::Matched);
 }
@@ -167,7 +181,7 @@ fn locale_provider_failure_leaves_session_unchanged() {
     let asset = asset(
         ":: start default\n> bind=(name:string=$display) @w3xnt5r\n  Hello, {name}.\n-> END\n",
     );
-    let locale = LocaleId::new("fr-FR").expect("locale");
+    let locale = locale_id("fr-FR");
     let provider = FrenchProvider {
         calls: Cell::new(0),
         fail_lookup: true,
@@ -242,7 +256,7 @@ fn repeated_localized_occurrences_preserve_order_after_restart() {
     let mut preview = PreviewSession::new(
         &asset,
         None,
-        PreviewOptions::new().with_locale(LocaleId::new("fr-FR").expect("locale")),
+        PreviewOptions::new().with_locale(locale_id("fr-FR")),
     )
     .expect("start");
     let mut values = InterpolationValues::new();

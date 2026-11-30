@@ -1,5 +1,4 @@
 use super::super::super::raw::RawMetadataOccurrence;
-use super::reference::type_ref_name;
 use super::selector::{selector_metadata_target, validate_metadata_key_target};
 use super::{AvailabilityReasonContext, CandidateMetadataContext};
 use crate::Diagnostic;
@@ -119,15 +118,13 @@ pub(super) fn validate_candidate_metadata_source(
                 diagnostics.push(projection_contracts::OCCURRENCE_ALL_TYPE.error(
                     format!(
                         "projector '{}' input '{}' uses occurrence 'all' but has non-array type {}",
-                        context.projector,
-                        context.input,
-                        type_ref_name(context.type_ref)
+                        context.projector, context.input, context.type_ref
                     ),
                     span,
                     arguments::ProjectorInputTypeRef {
                         projector: context.projector.to_owned(),
                         input: context.input.to_owned(),
-                        type_ref: type_ref_name(context.type_ref),
+                        type_ref: context.type_ref.to_string(),
                     },
                 ));
                 return;
@@ -140,15 +137,13 @@ pub(super) fn validate_candidate_metadata_source(
             diagnostics.push(projection_contracts::OCCURRENCE_ARRAY.error(
                 format!(
                     "projector '{}' input '{}' uses array type {} without occurrence 'all'",
-                    context.projector,
-                    context.input,
-                    type_ref_name(context.type_ref)
+                    context.projector, context.input, context.type_ref
                 ),
                 span,
                 arguments::ProjectorInputTypeRef {
                     projector: context.projector.to_owned(),
                     input: context.input.to_owned(),
-                    type_ref: type_ref_name(context.type_ref),
+                    type_ref: context.type_ref.to_string(),
                 },
             ))
         }
@@ -164,8 +159,8 @@ fn candidate_type_mismatch(
     actual: &SchemaTypeRef,
     span: crate::SourceSpan,
 ) -> Diagnostic {
-    let expected = type_ref_name(context.type_ref);
-    let actual = type_ref_name(actual);
+    let expected = context.type_ref.to_string();
+    let actual = actual.to_string();
     projection_contracts::CANDIDATE_TYPE_MISMATCH.error(
         format!(
             "projector '{}' input '{}' expects {expected}, but metadata key '{}' has {actual}",
@@ -233,17 +228,17 @@ pub(super) fn validate_availability_reason_arg_source(
                     "projector '{}' input '{}' expects {}, but availability reason argument '{}' has {}",
                     context.projector,
                     context.input,
-                    type_ref_name(context.type_ref),
+                    context.type_ref,
                     context.name,
-                    type_ref_name(&param.type_ref),
+                    param.type_ref,
                 ),
                 span,
                 arguments::ProjectorInputNameExpectedActual {
                     projector: context.projector.to_owned(),
                     input: context.input.to_owned(),
                     name: context.name.to_owned(),
-                    expected: type_ref_name(context.type_ref),
-                    actual: type_ref_name(&param.type_ref),
+                    expected: context.type_ref.to_string(),
+                    actual: param.type_ref.to_string(),
                 },
             ),
         );

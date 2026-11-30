@@ -1,6 +1,5 @@
 use super::super::super::raw::RawValue;
 use super::super::numeric::finite_f64_literal;
-use super::reference::type_ref_name;
 use crate::diagnostic_contracts::arguments;
 use crate::diagnostic_contracts::schema::projection as projection_contracts;
 use crate::schema::{ProjectSchema, SchemaLiteralValue, SchemaTypeDefinition, SchemaTypeRef};
@@ -44,13 +43,13 @@ pub(super) fn lower_literal_for_type(
             diagnostics.push(projection_contracts::LITERAL_TYPE.error(
                 format!(
                     "{owner} expects {}, but got {} literal",
-                    type_ref_name(type_ref),
+                    type_ref,
                     literal_kind(&value)
                 ),
                 span,
                 arguments::OwnerExpectedActual {
                     owner: owner.to_owned(),
-                    expected: type_ref_name(type_ref),
+                    expected: type_ref.to_string(),
                     actual: literal_kind(&value).to_owned(),
                 },
             ));
@@ -89,15 +88,11 @@ fn validate_string_value(
     }
 
     diagnostics.push(projection_contracts::LITERAL_UNKNOWN.error(
-        format!(
-            "{owner} uses unknown {} value '{}'",
-            type_ref_name(type_ref),
-            value
-        ),
+        format!("{owner} uses unknown {} value '{}'", type_ref, value),
         span,
         arguments::OwnerExpectedValue {
             owner: owner.to_owned(),
-            expected: type_ref_name(type_ref),
+            expected: type_ref.to_string(),
             value: value.to_owned(),
         },
     ));

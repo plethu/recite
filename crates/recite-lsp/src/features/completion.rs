@@ -111,7 +111,7 @@ fn completion_item(
             let definition = &conditions[index];
             item.detail = Some(catalog.format_pairs(
                 MsgId::LspCompletionCondition,
-                [("returns", super::condition_detail(definition.returns()))],
+                [("returns", definition.returns().to_string())],
             ));
             item.documentation = Some(Documentation::String(
                 catalog.text(MsgId::LspCompletionConditionDocumentation),
@@ -208,7 +208,7 @@ fn metadata_value_detail(candidate: &CompletionCandidate, catalog: &UiCatalog) -
             || catalog.text(MsgId::LspCompletionMetadataKey),
             |domain| catalog.format_pairs(MsgId::LspCompletionMetadataDomain, [("domain", domain)]),
         ),
-        CompletionCandidateDetail::SchemaType(type_ref) => super::schema_type_detail(type_ref),
+        CompletionCandidateDetail::SchemaType(type_ref) => type_ref.to_string(),
         _ => catalog.text(MsgId::LspCompletionMetadataKey),
     }
 }

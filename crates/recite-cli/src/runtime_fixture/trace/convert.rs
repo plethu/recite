@@ -1,11 +1,9 @@
 use recite_core::{MetadataEntry, ScalarValue, SourceSpan, Value};
 use recite_runtime::{
-    DialogueChoice, DialogueEffectArgument, DialogueEffectRequest, DialogueLine,
-    preview::PreviewTrace,
+    DialogueArgument, DialogueChoice, DialogueEffectRequest, DialogueLine, preview::PreviewTrace,
 };
 
 use super::availability::trace_availability;
-use super::format::effect_mode_name;
 use super::model::{
     TraceChoice, TraceEffect, TraceLine, TraceLocalisation, TraceLocalisationAttempt,
     TraceMetadata, TracePlural, TracePluralAttempt, TraceScalar, TraceSourceSpan, TraceValue,
@@ -36,16 +34,17 @@ pub(in crate::runtime_fixture) fn trace_line(
 }
 
 fn trace_plural(trace: recite_runtime::PluralLineTrace) -> TracePlural {
-    TracePlural {
-        singular_source_text: trace.singular_source_text,
-        plural_source_text: trace.plural_source_text,
-        count: trace.count,
-        selected_arm: trace.selected_arm,
-        attempts: trace
+    TracePlural::new(
+        trace.singular_source_text,
+        trace.plural_source_text,
+        trace.count,
+        trace.selected_arm,
+        trace
+            .resolution
             .attempts
             .into_iter()
             .map(|attempt| TracePluralAttempt {
-                locale: attempt.locale,
+                locale: attempt.locale.into(),
                 context: attempt.context,
                 key: attempt.key,
                 selected_arm: attempt.selected_arm,
@@ -63,17 +62,8 @@ fn trace_plural(trace: recite_runtime::PluralLineTrace) -> TracePlural {
                 },
             })
             .collect(),
-        matched_locale: trace.matched_locale,
-        matched_context: trace.matched_context,
-        matched_key: trace.matched_key,
-        matched_arm: trace.matched_arm,
-        source_fallback_arm: trace.source_fallback_arm,
-        outcome: if trace.source_fallback_arm.is_some() {
-            "english_source_fallback"
-        } else {
-            "translated"
-        },
-    }
+        &trace.resolution.outcome,
+    )
 }
 
 pub(in crate::runtime_fixture) fn trace_choice(
@@ -85,7 +75,7 @@ pub(in crate::runtime_fixture) fn trace_choice(
         source_text: choice.source_text.clone(),
         text: choice.text.clone(),
         metadata: choice.metadata.iter().map(trace_metadata).collect(),
-        is_available: choice.availability.is_available,
+        is_available: choice.availability.is_available(),
         localisation: trace_localisation(
             dialogue_trace,
             choice.id.as_str(),
@@ -94,8 +84,7 @@ pub(in crate::runtime_fixture) fn trace_choice(
         availability: trace_availability(&choice.availability, dialogue_trace),
         unavailable_reason: choice
             .availability
-            .primary_reason
-            .as_ref()
+            .primary_reason()
             .map(|reason| reason.text.clone()),
     }
 }
@@ -126,9 +115,9 @@ fn trace_scalar(value: &ScalarValue) -> TraceScalar {
 pub(in crate::runtime_fixture) fn trace_effect(effect: &DialogueEffectRequest) -> TraceEffect {
     TraceEffect {
         id: effect.id.as_str().to_owned(),
-        mode: effect_mode_name(effect.mode),
+        mode: effect.mode.as_str(),
         function: effect.function.clone(),
-        args: effect.args.iter().map(trace_effect_argument).collect(),
+        args: effect.args.iter().map(TraceScalar::from).collect(),
         source_span: trace_source_span(&effect.source_span),
     }
 }
@@ -143,15 +132,15 @@ fn trace_source_span(span: &SourceSpan) -> TraceSourceSpan {
     }
 }
 
-pub(in crate::runtime_fixture) fn trace_effect_argument(
-    argument: &DialogueEffectArgument,
-) -> TraceScalar {
-    match argument {
-        DialogueEffectArgument::Identifier(value) => TraceScalar::Identifier(value.clone()),
-        DialogueEffectArgument::String(value) => TraceScalar::String(value.clone()),
-        DialogueEffectArgument::Integer(value) => TraceScalar::Integer(*value),
-        DialogueEffectArgument::Float(value) => TraceScalar::Float(*value),
-        DialogueEffectArgument::Boolean(value) => TraceScalar::Boolean(*value),
+impl From<&DialogueArgument> for TraceScalar {
+    fn from(argument: &DialogueArgument) -> Self {
+        match argument {
+            DialogueArgument::Identifier(value) => TraceScalar::Identifier(value.clone()),
+            DialogueArgument::String(value) => TraceScalar::String(value.clone()),
+            DialogueArgument::Integer(value) => TraceScalar::Integer(*value),
+            DialogueArgument::Float(value) => TraceScalar::Float(*value),
+            DialogueArgument::Boolean(value) => TraceScalar::Boolean(*value),
+        }
     }
 }
 
@@ -161,22 +150,19 @@ pub(super) fn trace_localisation(
     domain: recite_runtime::localisation::TextDomain,
 ) -> Option<Box<TraceLocalisation>> {
     let lookup = trace.latest_localized_lookup(id, domain)?;
-    Some(Box::new(TraceLocalisation {
-        matched_locale: lookup.matched_locale.clone(),
-        matched_context: lookup.matched_context.clone(),
-        matched_key: lookup.matched_key.clone(),
-        outcome: lookup_outcome(&lookup.outcome),
-        attempts: lookup
+    Some(Box::new(TraceLocalisation::new(
+        lookup.translation.clone(),
+        lookup
             .attempts
             .iter()
             .map(|attempt| TraceLocalisationAttempt {
-                locale: attempt.locale.clone(),
+                locale: attempt.locale.to_string(),
                 context: attempt.context.clone(),
                 key: attempt.key.clone(),
                 outcome: lookup_outcome(&attempt.outcome),
             })
             .collect(),
-    }))
+    )))
 }
 
 fn lookup_outcome(outcome: &recite_runtime::localisation::LocaleLookupOutcome) -> &'static str {

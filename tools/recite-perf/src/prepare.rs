@@ -4,6 +4,7 @@ use std::path::Path;
 
 use toml_edit::{Array, DocumentMut, Item};
 
+mod runtime_state;
 mod snapshot_errors;
 
 pub(super) fn workspace(
@@ -35,8 +36,41 @@ pub(super) fn workspace(
     adapt_lsp_driver(control)?;
     adapt_completion_workload(control)?;
     adapt_session_snapshots(control)?;
+    adapt_catalog_locales(control)?;
     snapshot_errors::adapt(control)?;
+    runtime_state::adapt(control)?;
     Ok(())
+}
+
+// Catalogue methods took `&str` locales before `LocaleId` became canonical by
+// construction (#348).
+fn adapt_catalog_locales(control: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let benches = control.join("tools/recite-perf/benches");
+    if !benches.join("support/catalog.rs").is_file()
+        || control
+            .join("crates/recite-core/src/locale_id.rs")
+            .is_file()
+    {
+        return Ok(());
+    }
+    rewrite_harness(
+        &benches.join("support/catalog.rs"),
+        &[(
+            ".insert(&locale, &format!(\"line_{i}\")",
+            ".insert(locale.as_str(), &format!(\"line_{i}\")",
+            1,
+        )],
+        "catalogue insert locale",
+    )?;
+    rewrite_harness(
+        &benches.join("authoring.rs"),
+        &[(
+            ".import_po(&input.locale, ",
+            ".import_po(input.locale.as_str(), ",
+            1,
+        )],
+        "catalogue import locale",
+    )
 }
 
 // Session snapshots took their asset and gained self-contained effect requests

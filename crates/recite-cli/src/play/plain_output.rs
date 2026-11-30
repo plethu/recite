@@ -70,7 +70,7 @@ impl<R: ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
         let PreviewConditionResult::Value(value) = result else {
             return Ok(());
         };
-        let query = super::plain_input::condition_query_text(request)?;
+        let query = super::plain_input::condition_query_text(request);
         let result = match value {
             recite_runtime::ConditionValue::Bool(value) => value.to_string(),
             recite_runtime::ConditionValue::EnumVariant(value) => value.clone(),

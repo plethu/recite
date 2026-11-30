@@ -1,5 +1,8 @@
 //! Spelling and grammar checking of Recite dialogue prose.
 //!
+//! Internal to Recite: published only for prose checking in `recite-cli` and `recite-lsp`, with no
+//! API stability promise.
+//!
 //! Ownership is split three ways:
 //!
 //! - `recite-parser` owns *which* bytes are prose ([`recite_parser::prose_regions`])
@@ -64,16 +67,16 @@ impl ProseSetupError {
     /// The structured error reported at the start of `file`, usually the
     /// project manifest.
     #[must_use]
-    pub fn diagnostic(&self, file: &str) -> Option<Diagnostic> {
+    pub fn diagnostic(&self, file: &str) -> Diagnostic {
         let (contract, detail) = match self {
             Self::UnsupportedLanguage(language) => (&prose_contracts::LANGUAGE, language.clone()),
             Self::Dictionary { .. } => (&prose_contracts::DICTIONARY, self.to_string()),
             Self::Unavailable => (&prose_contracts::ENGINE, self.to_string()),
         };
-        Some(contract.error(
+        contract.error(
             self.to_string(),
-            check::file_start(file)?,
+            check::file_start(file),
             arguments::Detail { detail },
-        ))
+        )
     }
 }

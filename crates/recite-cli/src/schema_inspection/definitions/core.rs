@@ -1,9 +1,8 @@
 use std::collections::BTreeMap;
 
 use recite_core::schema::{
-    AvailabilityReasonArgBinding, ConditionReturnType, MetadataContextSelector,
-    MetadataDomainDefinition, MetadataTarget, MissingMetadataContextPolicy, SchemaLiteralValue,
-    SchemaTypeDefinition, SchemaTypeRef,
+    AvailabilityReasonArgBinding, MetadataContextSelector, MetadataDomainDefinition,
+    MissingMetadataContextPolicy, SchemaLiteralValue, SchemaTypeDefinition,
 };
 
 use super::super::fingerprints::producer_fingerprint_projection;
@@ -34,19 +33,12 @@ pub(crate) fn json_condition_definition(
 ) -> serde_json::Value {
     serde_json::json!({
         "params": definition.params.iter().map(json_parameter).collect::<Vec<_>>(),
-        "returns": json_condition_return(&definition.returns),
+        "returns": definition.returns.to_string(),
         "availability_reason": definition.availability_reason.as_ref().map(|mapping| serde_json::json!({
             "reason": mapping.reason.as_str(),
             "args": mapping.args.iter().map(|(name, value)| (name.clone(), json_reason_binding(value))).collect::<BTreeMap<_, _>>(),
         })),
     })
-}
-
-pub(crate) fn json_condition_return(value: &ConditionReturnType) -> String {
-    match value {
-        ConditionReturnType::Bool => "bool".to_owned(),
-        ConditionReturnType::Enum(name) => format!("enum:{name}"),
-    }
 }
 
 pub(crate) fn json_availability_reason_definition(
@@ -63,17 +55,9 @@ pub(crate) fn json_effect_definition(
     definition: &recite_core::schema::EffectDefinition,
 ) -> serde_json::Value {
     serde_json::json!({
-        "modes": definition.modes.iter().map(effect_mode).collect::<Vec<_>>(),
+        "modes": definition.modes.iter().map(|mode| mode.as_str()).collect::<Vec<_>>(),
         "params": definition.params.iter().map(json_parameter).collect::<Vec<_>>(),
     })
-}
-
-pub(crate) fn effect_mode(mode: &recite_core::ast::EffectMode) -> &'static str {
-    match mode {
-        recite_core::ast::EffectMode::Deferred => "deferred",
-        recite_core::ast::EffectMode::Immediate => "immediate",
-        recite_core::ast::EffectMode::Blocking => "blocking",
-    }
 }
 
 pub(crate) fn json_metadata_domain_definition(
@@ -121,40 +105,17 @@ pub(crate) fn json_metadata_definition(
     definition: &recite_core::schema::MetadataDefinition,
 ) -> serde_json::Value {
     serde_json::json!({
-        "targets": definition.targets.iter().map(metadata_target).collect::<Vec<_>>(),
-        "type": json_type_ref(&definition.type_ref),
+        "targets": definition.targets.iter().map(|target| target.as_str()).collect::<Vec<_>>(),
+        "type": definition.type_ref.to_string(),
         "repeatable": definition.repeatable,
         "domain": definition.domain,
     })
 }
 
-pub(crate) fn metadata_target(value: &MetadataTarget) -> &'static str {
-    match value {
-        MetadataTarget::Block => "block",
-        MetadataTarget::Choice => "choice",
-        MetadataTarget::Line => "line",
-        MetadataTarget::Project => "project",
-    }
-}
-
 pub(crate) fn json_parameter(
     value: &recite_core::schema::ParameterDefinition,
 ) -> serde_json::Value {
-    serde_json::json!({ "name": value.name, "type": json_type_ref(&value.type_ref) })
-}
-
-pub(crate) fn json_type_ref(value: &SchemaTypeRef) -> String {
-    match value {
-        SchemaTypeRef::String => "string".to_owned(),
-        SchemaTypeRef::Symbol => "symbol".to_owned(),
-        SchemaTypeRef::Int => "int".to_owned(),
-        SchemaTypeRef::Float => "float".to_owned(),
-        SchemaTypeRef::Bool => "bool".to_owned(),
-        SchemaTypeRef::Speaker => "speaker".to_owned(),
-        SchemaTypeRef::Enum(name) => format!("enum:{name}"),
-        SchemaTypeRef::Registry(name) => format!("registry:{name}"),
-        SchemaTypeRef::Array(value) => format!("array:{}", json_type_ref(value)),
-    }
+    serde_json::json!({ "name": value.name, "type": value.type_ref.to_string() })
 }
 
 pub(crate) fn json_reason_binding(value: &AvailabilityReasonArgBinding) -> serde_json::Value {

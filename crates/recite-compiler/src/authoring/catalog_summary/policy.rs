@@ -58,7 +58,6 @@ impl CatalogResolutionPolicy {
         }
     }
 
-    /// Construct the source-only policy explicitly.
     #[must_use]
     pub fn source_only() -> Self {
         Self::new(None)

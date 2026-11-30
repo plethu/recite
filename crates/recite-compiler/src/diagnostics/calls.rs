@@ -6,8 +6,6 @@ use recite_core::{
     SourceSpan, schema::SchemaTypeRef,
 };
 
-use super::display_schema_type_ref;
-
 /// One diagnostic's contract and optional help presentation.
 pub(super) struct CallContract<A: 'static> {
     pub(super) contract: &'static DiagnosticContract<A>,
@@ -66,7 +64,7 @@ impl CallDiagnostics {
         actual: &str,
         span: SourceSpan,
     ) -> Diagnostic {
-        let expected = display_schema_type_ref(expected);
+        let expected = expected.to_string();
         self.build(
             &self.wrong_argument_type,
             format!(
@@ -92,7 +90,7 @@ impl CallDiagnostics {
         value: &str,
         span: SourceSpan,
     ) -> Diagnostic {
-        let expected = display_schema_type_ref(expected);
+        let expected = expected.to_string();
         self.build(
             &self.invalid_argument_value,
             format!(

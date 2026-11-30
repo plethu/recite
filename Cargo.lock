@@ -5631,7 +5631,6 @@ name = "recite-adapter"
 version = "0.1.0"
 dependencies = [
  "hex",
- "language-tags",
  "recite-compiler",
  "recite-core",
  "recite-runtime",
@@ -5698,7 +5697,6 @@ dependencies = [
  "clap",
  "crossterm",
  "hex",
- "language-tags",
  "notify",
  "ratatui",
  "recite-adapter",
@@ -5731,7 +5729,6 @@ version = "0.1.0"
 dependencies = [
  "hex",
  "insta",
- "language-tags",
  "proptest",
  "recite-core",
  "recite-parser",
@@ -5770,6 +5767,7 @@ dependencies = [
  "blake3",
  "compact_str 0.8.1",
  "hex",
+ "language-tags",
  "memchr",
  "proptest",
  "rmp-serde",
@@ -5786,7 +5784,7 @@ dependencies = [
 
 [[package]]
 name = "recite-ffi"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "criterion",
  "recite-adapter",

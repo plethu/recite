@@ -5,15 +5,17 @@ use recite_runtime::localisation::{LocaleProvider, TextDomain};
 
 pub(super) struct Import {
     pub catalog: ReciteDialogueCatalog,
+    pub locale: LocaleId,
     pub po: String,
     existing: usize,
 }
 
 pub(super) fn prepare(existing: usize) -> Import {
+    let locale = LocaleId::new("fr").unwrap_or_else(|error| panic!("locale: {error}"));
     let mut catalog = ReciteDialogueCatalog::new();
     for i in 0..existing {
         catalog
-            .insert("fr", &format!("line_{i}"), "Hello.", "Bonjour.")
+            .insert(&locale, &format!("line_{i}"), "Hello.", "Bonjour.")
             .unwrap_or_else(|error| panic!("valid catalog: {error}"));
     }
     let po = (existing..existing + 100)
@@ -23,13 +25,14 @@ pub(super) fn prepare(existing: usize) -> Import {
         .collect();
     Import {
         catalog,
+        locale,
         po,
         existing,
     }
 }
 
 pub(super) fn validate(workload: Import) {
-    let locale = LocaleId::new("fr").unwrap_or_else(|error| panic!("locale: {error}"));
+    let locale = &workload.locale;
     for i in 0..workload.existing + 100 {
         let (source, translation) = if i < workload.existing {
             ("Hello.", "Bonjour.")
@@ -38,13 +41,7 @@ pub(super) fn validate(workload: Import) {
         };
         let actual = workload
             .catalog
-            .lookup(
-                &format!("line_{i}"),
-                source,
-                TextDomain::Line,
-                &locale,
-                None,
-            )
+            .lookup(&format!("line_{i}"), source, TextDomain::Line, locale, None)
             .unwrap_or_else(|error| panic!("valid lookup: {error}"));
         assert_eq!(actual.as_deref(), Some(translation));
     }

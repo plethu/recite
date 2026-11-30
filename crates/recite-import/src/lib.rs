@@ -19,6 +19,7 @@ pub use model::{
 };
 
 use recite_core::schema::ProjectSchema;
+use text::TextFamily;
 
 /// Destination of a block reference defined in another imported file.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -73,9 +74,9 @@ pub fn import(request: ImportRequest<'_>) -> Result<ImportReport, ImportError> {
     );
     match request.family {
         SourceFamily::Json | SourceFamily::Csv => records::read(&request, &mut builder)?,
-        SourceFamily::Twee | SourceFamily::Ink | SourceFamily::Yarn => {
-            text::read(&request, &mut builder)?;
-        }
+        SourceFamily::Twee => text::read(&request, TextFamily::Twee, &mut builder)?,
+        SourceFamily::Ink => text::read(&request, TextFamily::Ink, &mut builder)?,
+        SourceFamily::Yarn => text::read(&request, TextFamily::Yarn, &mut builder)?,
     }
     builder.finish(request.schema)
 }

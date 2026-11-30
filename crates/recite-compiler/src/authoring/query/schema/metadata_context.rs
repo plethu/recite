@@ -1,4 +1,5 @@
 use recite_core::SourceLineIndex;
+use recite_core::lexical::is_symbol;
 use recite_core::schema::{MetadataContextSelector, MetadataTarget};
 
 pub(super) enum SelectorResolution<'a> {
@@ -54,15 +55,7 @@ fn selector_symbol<'a>(line: &'a str, key: &str) -> SelectorResolution<'a> {
 }
 
 fn scalar_symbol(value: &str) -> Option<&str> {
-    let mut chars = value.chars();
-    let first = chars.next()?;
-    (first.is_ascii_alphabetic() || first == '_')
-        .then_some(value)
-        .filter(|_| {
-            chars.all(|character| {
-                character.is_ascii_alphanumeric() || matches!(character, '_' | '.' | '-')
-            })
-        })
+    is_symbol(value).then_some(value)
 }
 
 pub(super) fn empty_values() -> &'static std::collections::BTreeSet<String> {

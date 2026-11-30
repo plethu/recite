@@ -6,10 +6,8 @@
 use std::{fs, path::Path};
 
 use recite_config::{
-    AuthorityValue, ConfigAuthority, ConfigFormat, ConfigProvenance, FieldProvenance,
-    FieldResolutionError, InvocationOverrides, Keymap, KeymapPolicy, Platform, PlatformRoots,
-    UiLocale, UiLocalePolicy, UserConfig, load_user_config_from, resolve_field,
-    resolve_user_config,
+    ConfigAuthority, ConfigFormat, ConfigProvenance, FieldProvenance, InvocationOverrides, Keymap,
+    Platform, PlatformRoots, UserConfig, load_user_config_from, resolve_user_config,
 };
 use tempfile::tempdir;
 
@@ -28,12 +26,6 @@ fn defaults_have_explicit_default_provenance() {
     );
     assert_eq!(
         resolved.ui().locale().provenance(),
-        FieldProvenance::Default
-    );
-    assert_eq!(
-        resolve_field(KeymapPolicy, Keymap::Standard, [])
-            .expect("no candidates")
-            .provenance(),
         FieldProvenance::Default
     );
 }
@@ -108,56 +100,5 @@ fn legacy_presence_and_programmatic_explicit_values_are_distinct_from_defaults()
     assert_eq!(
         programmatic_resolved.ui().locale().provenance(),
         FieldProvenance::Authority(ConfigAuthority::User)
-    );
-}
-
-#[test]
-fn non_overridable_and_non_user_authorities_are_rejected() {
-    let invocation_locale = resolve_field(
-        UiLocalePolicy,
-        UiLocale::default(),
-        [AuthorityValue::new(
-            ConfigAuthority::Invocation,
-            UiLocale::parse("fr-FR").expect("locale"),
-        )],
-    );
-    assert_eq!(
-        invocation_locale,
-        Err(FieldResolutionError::ForbiddenAuthority {
-            authority: ConfigAuthority::Invocation,
-            field: recite_config::UserConfigField::UiLocale,
-        })
-    );
-
-    for authority in [ConfigAuthority::Project, ConfigAuthority::Generated] {
-        let rejected = resolve_field(
-            KeymapPolicy,
-            Keymap::Standard,
-            [AuthorityValue::new(authority, Keymap::Vim)],
-        );
-        assert!(matches!(
-            rejected,
-            Err(FieldResolutionError::ForbiddenAuthority { authority: found, .. })
-                if found == authority
-        ));
-    }
-}
-
-#[test]
-fn duplicate_authority_is_rejected_instead_of_last_write_wins() {
-    let result = resolve_field(
-        KeymapPolicy,
-        Keymap::Standard,
-        [
-            AuthorityValue::new(ConfigAuthority::User, Keymap::Standard),
-            AuthorityValue::new(ConfigAuthority::User, Keymap::Vim),
-        ],
-    );
-    assert_eq!(
-        result,
-        Err(FieldResolutionError::DuplicateAuthority {
-            authority: ConfigAuthority::User,
-            field: recite_config::UserConfigField::Keymap,
-        })
     );
 }

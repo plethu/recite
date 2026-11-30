@@ -1,4 +1,3 @@
-use super::super::validate::parse_type_ref;
 use super::LoweringContext;
 use crate::diagnostic_contracts::arguments;
 use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
@@ -51,9 +50,9 @@ fn lower_type_reference_with_context(
     invalid_message: String,
     context: TypeReferenceContext,
 ) -> (SchemaTypeRef, SourceSpan, bool) {
-    match parse_type_ref(value) {
-        Some(type_ref) => (type_ref, type_ref_span, true),
-        None => {
+    match value.parse::<SchemaTypeRef>() {
+        Ok(type_ref) => (type_ref, type_ref_span, true),
+        Err(_) => {
             let span = type_ref_span.clone();
             let type_ref = value.to_owned();
             diagnostics.push(match context {

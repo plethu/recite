@@ -2,9 +2,7 @@
 //! unmapped character name does not reject an otherwise valid import.
 use std::collections::BTreeSet;
 
-use recite_compiler::compile::{
-    CompileInput, CompileOptions, ModelCompileReport, compile_inputs_to_model,
-};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest, ModelCompileReport};
 use recite_core::diagnostic_contracts::compiler::project as project_contracts;
 use recite_core::{Diagnostic, DiagnosticArgumentValue, DiagnosticSeverity, schema::ProjectSchema};
 
@@ -23,7 +21,7 @@ pub(super) fn compile(
     mappings: &[SourceMapping],
     file: &str,
 ) -> Result<(ModelCompileReport, Vec<ImportItem>), ImportError> {
-    let report = compile_inputs_to_model(inputs.clone(), options.clone(), schema)?;
+    let report = CompileRequest::new(inputs.clone(), options.clone(), schema).model()?;
     let Some(schema) = schema else {
         return Ok((report, Vec::new()));
     };
@@ -47,7 +45,7 @@ pub(super) fn compile(
         .collect::<Result<Vec<_>, _>>()?;
     let mut open = schema.clone();
     open.speakers.clear();
-    let report = compile_inputs_to_model(inputs, options, Some(&open))?;
+    let report = CompileRequest::new(inputs, options, Some(&open)).model()?;
     Ok((report, items))
 }
 

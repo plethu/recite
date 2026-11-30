@@ -1,9 +1,10 @@
 use crate::diagnostic_contracts::arguments;
 use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
-use crate::{Diagnostic, SourceSpan, ast::EffectMode};
+use crate::lexical::is_symbol;
+use crate::{Diagnostic, SourceSpan};
 
 use crate::schema::{
-    MetadataContextSelector, MetadataDomainDefinition, MetadataTarget, ProjectSchema, SchemaTypeRef,
+    MetadataContextSelector, MetadataDomainDefinition, ProjectSchema, SchemaTypeRef,
 };
 
 #[derive(Clone, Debug)]
@@ -152,7 +153,7 @@ pub(crate) fn validate_manifest_name(
     value: &str,
     span: SourceSpan,
 ) -> bool {
-    if is_manifest_name(value) {
+    if is_symbol(value) {
         return true;
     }
 
@@ -166,87 +167,12 @@ pub(crate) fn validate_manifest_name(
     false
 }
 
-pub(crate) fn parse_type_ref(value: &str) -> Option<SchemaTypeRef> {
-    parse_type_ref_at_depth(value, 0)
-}
-
-const MAX_TYPE_REF_ARRAY_DEPTH: usize = 8;
-
-fn parse_type_ref_at_depth(value: &str, depth: usize) -> Option<SchemaTypeRef> {
-    match value {
-        "string" => Some(SchemaTypeRef::String),
-        "symbol" => Some(SchemaTypeRef::Symbol),
-        "int" => Some(SchemaTypeRef::Int),
-        "float" => Some(SchemaTypeRef::Float),
-        "bool" => Some(SchemaTypeRef::Bool),
-        "speaker" => Some(SchemaTypeRef::Speaker),
-        _ => value
-            .strip_prefix("enum:")
-            .filter(|name| is_manifest_name(name))
-            .map(|name| SchemaTypeRef::Enum(name.to_owned()))
-            .or_else(|| {
-                value
-                    .strip_prefix("registry:")
-                    .filter(|name| is_manifest_name(name))
-                    .map(|name| SchemaTypeRef::Registry(name.to_owned()))
-            })
-            .or_else(|| {
-                value
-                    .strip_prefix("array:")
-                    .filter(|_| depth < MAX_TYPE_REF_ARRAY_DEPTH)
-                    .and_then(|inner| parse_type_ref_at_depth(inner, depth + 1))
-                    .map(|inner| SchemaTypeRef::Array(Box::new(inner)))
-            }),
-    }
-}
-
 pub(crate) fn parse_metadata_context_selector(value: &str) -> Option<MetadataContextSelector> {
     match value {
         "field:speaker" => Some(MetadataContextSelector::FieldSpeaker),
         _ => value
             .strip_prefix("metadata:")
-            .filter(|name| is_manifest_name(name))
+            .filter(|name| is_symbol(name))
             .map(|name| MetadataContextSelector::MetadataKey(name.to_owned())),
-    }
-}
-
-pub(crate) fn parse_enum_return(value: &str) -> Option<String> {
-    value
-        .strip_prefix("enum:")
-        .filter(|name| is_manifest_name(name))
-        .map(ToOwned::to_owned)
-}
-
-pub(crate) fn is_manifest_name(value: &str) -> bool {
-    let mut chars = value.chars();
-    let Some(first) = chars.next() else {
-        return false;
-    };
-
-    (first.is_ascii_alphabetic() || first == '_')
-        && chars.all(|character| {
-            character.is_ascii_alphanumeric()
-                || character == '_'
-                || character == '.'
-                || character == '-'
-        })
-}
-
-pub(crate) fn parse_effect_mode(value: &str) -> Option<EffectMode> {
-    match value {
-        "deferred" => Some(EffectMode::Deferred),
-        "immediate" => Some(EffectMode::Immediate),
-        "blocking" => Some(EffectMode::Blocking),
-        _ => None,
-    }
-}
-
-pub(crate) fn parse_metadata_target(value: &str) -> Option<MetadataTarget> {
-    match value {
-        "block" => Some(MetadataTarget::Block),
-        "choice" => Some(MetadataTarget::Choice),
-        "line" => Some(MetadataTarget::Line),
-        "project" => Some(MetadataTarget::Project),
-        _ => None,
     }
 }

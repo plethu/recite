@@ -110,14 +110,13 @@ fn validate_parameter_type_ref(
     diagnostics.push(manifest_contracts::PARAMETER_SPECIAL_TYPE.error(
         format!(
             "{owner} parameter '{}' uses projection-only or metadata-only type reference '{}'",
-            param.name,
-            type_ref_name(type_ref)
+            param.name, type_ref
         ),
         type_ref_span.clone(),
         arguments::OwnerParameterTypeRef {
             owner: owner.to_owned(),
             parameter: param.name.clone(),
-            type_ref: type_ref_name(type_ref),
+            type_ref: type_ref.to_string(),
         },
     ));
     *type_ref = SchemaTypeRef::String;
@@ -129,19 +128,5 @@ fn contains_symbol_type_ref(type_ref: &SchemaTypeRef) -> bool {
         SchemaTypeRef::Symbol => true,
         SchemaTypeRef::Array(inner) => contains_symbol_type_ref(inner),
         _ => false,
-    }
-}
-
-fn type_ref_name(type_ref: &SchemaTypeRef) -> String {
-    match type_ref {
-        SchemaTypeRef::String => "string".to_owned(),
-        SchemaTypeRef::Symbol => "symbol".to_owned(),
-        SchemaTypeRef::Int => "int".to_owned(),
-        SchemaTypeRef::Float => "float".to_owned(),
-        SchemaTypeRef::Bool => "bool".to_owned(),
-        SchemaTypeRef::Speaker => "speaker".to_owned(),
-        SchemaTypeRef::Enum(name) => format!("enum:{name}"),
-        SchemaTypeRef::Registry(name) => format!("registry:{name}"),
-        SchemaTypeRef::Array(inner) => format!("array:{}", type_ref_name(inner)),
     }
 }

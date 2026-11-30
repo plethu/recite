@@ -47,6 +47,7 @@ impl ReciteDialogueAsset {
 pub struct ReciteDialogueLoader;
 
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum ReciteDialogueLoadError {
     #[error("compiled asset read failed: {0}")]
     Io(#[from] io::Error),

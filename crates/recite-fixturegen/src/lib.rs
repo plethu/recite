@@ -1,5 +1,7 @@
 //! Deterministic synthetic fixture generation for Recite benchmark profiles.
 //!
+//! Internal to Recite: published only for `recite bench`, with no API stability promise.
+//!
 //! This crate is tooling support for generating repeatable Recite projects used
 //! by benchmarks and scale tests. The generated projects include source shards,
 //! schema manifests, locale catalogs, project manifests, runtime fixtures, and

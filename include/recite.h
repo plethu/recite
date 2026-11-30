@@ -33,6 +33,7 @@
 #define RECITE_ERR_INVALID_PROJECTION_RESULT RECITE_STATUS_INVALID_PROJECTION_RESULT
 #define RECITE_ERR_INVALID_HANDLE RECITE_STATUS_INVALID_HANDLE
 #define RECITE_ERR_DIALOGUE_FAULT RECITE_STATUS_DIALOGUE_FAULT
+#define RECITE_ERR_INTERNAL_FAULT RECITE_STATUS_INTERNAL_FAULT
 
 
 /**
@@ -46,7 +47,7 @@
 /**
  * Pre-release ABI revision; hosts must ship matching headers and libraries.
  */
-#define RECITE_FFI_VERSION_MINOR 8
+#define RECITE_FFI_VERSION_MINOR 9
 
 /**
  * ABI patch version for documentation-only or implementation-only releases.
@@ -127,6 +128,12 @@ enum ReciteStatus
     RECITE_STATUS_INVALID_PROJECTION_RESULT = -20,
     RECITE_STATUS_INVALID_HANDLE = -21,
     RECITE_STATUS_DIALOGUE_FAULT = -22,
+    /**
+     * Recite failed internally, for example by panicking, and returned instead of aborting the
+     * host. The last error message describes the fault. After a fault inside a session
+     * operation, the next session call discards every session and also returns this status.
+     */
+    RECITE_STATUS_INTERNAL_FAULT = -23,
 };
 #ifndef __cplusplus
 #if __STDC_VERSION__ >= 202311L
@@ -372,6 +379,10 @@ typedef struct {
  * after reporting every attempted candidate; traversal then uses the
  * authored English source form and rule. An attempt with an empty or fuzzy
  * translation must continue rather than terminate resolution.
+ *
+ * `matched_locale` and every attempt `locale` must be well-formed BCP-47
+ * tags. Recite canonicalises them and rejects the whole result as a
+ * localisation error if any is malformed.
  */
 typedef struct {
     uint8_t ok;
@@ -389,6 +400,8 @@ typedef struct {
  * Query passed synchronously to a locale callback.
  *
  * All pointers are Recite-owned borrows valid until the callback returns.
+ * `locale` is the session locale in canonical BCP-47 form: a session started
+ * with `fr_ca` queries `fr-CA`.
  */
 typedef struct {
     uint32_t kind;

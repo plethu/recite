@@ -272,7 +272,7 @@ internal static class ReciteUnityHeadless
     private static void PreserveTypedInterpolationValues()
     {
         Assert(ReciteNativeBridge.AbiMajor == 0, "FFI ABI major version changed");
-        Assert(ReciteNativeBridge.AbiMinor == 8, "FFI ABI minor version changed");
+        Assert(ReciteNativeBridge.AbiMinor == 9, "FFI ABI minor version changed");
         Assert(ReciteNativeBridge.AbiPatch == 0, "FFI ABI patch version changed");
 
         var values = new List<ReciteInterpolationValue>

@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use lsp_types::{CodeAction, CodeActionKind, CodeActionOrCommand, CodeActionParams, Range};
 use recite_core::{
     ast::EffectMode,
@@ -26,8 +28,9 @@ pub(super) fn actions(
         return Vec::new();
     }
     if documents.iter().any(|document| {
-        !document.summary.completeness.condition_functions
-            || !document.summary.completeness.effect_functions
+        let participation = document.summary.participation;
+        !participation.condition_functions().is_complete()
+            || !participation.effect_functions().is_complete()
     }) {
         return Vec::new();
     }
@@ -121,15 +124,6 @@ fn effect_action(
     {
         return None;
     }
-    let modes = modes
-        .iter()
-        .filter_map(|mode| match *mode {
-            "deferred" => Some(EffectMode::Deferred),
-            "immediate" => Some(EffectMode::Immediate),
-            "blocking" => Some(EffectMode::Blocking),
-            _ => None,
-        })
-        .collect();
     let edit = schema
         .source
         .plan_edit(SchemaSourceEdit::AddEffect {
@@ -165,10 +159,8 @@ fn same_name_conditions<'a>(
 fn same_name_effect_modes(
     documents: &[CodeActionDocument<'_>],
     name: &str,
-) -> Option<Vec<&'static str>> {
-    let mut deferred = false;
-    let mut immediate = false;
-    let mut blocking = false;
+) -> Option<BTreeSet<EffectMode>> {
+    let mut modes = BTreeSet::new();
     for function in documents
         .iter()
         .flat_map(|document| document.summary.effect_functions.iter())
@@ -177,25 +169,14 @@ fn same_name_effect_modes(
         if function.argument_count != 0 {
             return None;
         }
-        match function.kind {
-            FunctionReferenceKind::DeferredEffect => deferred = true,
-            FunctionReferenceKind::ImmediateEffect => immediate = true,
-            FunctionReferenceKind::BlockingEffect => blocking = true,
+        modes.insert(match function.kind {
+            FunctionReferenceKind::DeferredEffect => EffectMode::Deferred,
+            FunctionReferenceKind::ImmediateEffect => EffectMode::Immediate,
+            FunctionReferenceKind::BlockingEffect => EffectMode::Blocking,
             FunctionReferenceKind::BoolCondition | FunctionReferenceKind::MatchCondition => {
                 return None;
             }
-        }
-    }
-
-    let mut modes = Vec::new();
-    if deferred {
-        modes.push("deferred");
-    }
-    if immediate {
-        modes.push("immediate");
-    }
-    if blocking {
-        modes.push("blocking");
+        });
     }
     (!modes.is_empty()).then_some(modes)
 }

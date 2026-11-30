@@ -63,14 +63,13 @@ pub(crate) fn wrong_condition_return_type(
 ) -> Diagnostic {
     expected.contract().error(
         format!(
-            "condition `{function}` returns {}, but {} is required",
-            display_condition_return_type(actual),
+            "condition `{function}` returns {actual}, but {} is required",
             expected.compatibility_label(),
         ),
         span,
         arguments::FunctionActual {
             function: function.to_owned(),
-            actual: display_condition_return_type(actual),
+            actual: actual.to_string(),
         },
     )
 }
@@ -113,11 +112,4 @@ pub(crate) fn availability_reason_without_requirement(
             reason: reason.into(),
         },
     )
-}
-
-fn display_condition_return_type(return_type: &ConditionReturnType) -> String {
-    match return_type {
-        ConditionReturnType::Bool => "bool".to_owned(),
-        ConditionReturnType::Enum(name) => format!("enum:{name}"),
-    }
 }
