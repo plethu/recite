@@ -3,7 +3,8 @@ use recite_compiler::compile::{
 };
 use recite_core::{
     AvailabilityReasonId, ScalarValue, Value,
-    compiled::{CompiledArgument, CompiledEffectMode, CompiledStatementKind},
+    ast::EffectMode,
+    compiled::{CompiledArgument, CompiledStatementKind},
 };
 use recite_core::{
     compiled::{
@@ -135,7 +136,7 @@ fn full_payload_fingerprint_changes_for_representative_compiled_tables() -> Resu
     assert_ne!(
         original,
         fingerprint_after_edit(&asset.dialogue, |mode| {
-            mode.effects[0].mode = CompiledEffectMode::Immediate;
+            mode.effects[0].mode = EffectMode::Immediate;
         })?
     );
     Ok(())

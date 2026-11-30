@@ -3,12 +3,13 @@ use std::collections::BTreeSet;
 use super::super::raw::{Named, RawMarkupDefinition, RawMetadataDefinition};
 use super::super::spans::ManifestSpans;
 use super::super::validate::{
-    PendingDomainReference, PendingTypeReference, duplicate_definition, parse_metadata_target,
-    validate_manifest_name,
+    PendingDomainReference, PendingTypeReference, duplicate_definition, validate_manifest_name,
 };
 use super::LoweringContext;
 use super::types::{TypeReferenceContext, lower_type_reference_at_with_context};
-use crate::schema::{MarkupDefinition, MetadataDefinition, ProjectSchema, schema_diagnostic};
+use crate::schema::{
+    MarkupDefinition, MetadataDefinition, MetadataTarget, ProjectSchema, schema_diagnostic,
+};
 use crate::{Diagnostic, DiagnosticArgumentValue};
 
 pub(super) struct PendingReferences<'a> {
@@ -42,7 +43,7 @@ pub(super) fn lower_metadata(
             let mut target_path = entry_path.clone();
             target_path.extend(["targets".to_owned(), format!("[{index}]")]);
             let target_span = spans.value_span_at(file, source, &target_path, target);
-            let Some(metadata_target) = parse_metadata_target(target) else {
+            let Ok(metadata_target) = target.parse::<MetadataTarget>() else {
                 diagnostics.push(schema_diagnostic(
                     super::super::diagnostics::MALFORMED_SHAPE,
                     "diagnostic-schema-001-metadata-target",

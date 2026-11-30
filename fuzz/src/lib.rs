@@ -9,8 +9,8 @@ use recite_core::{
     schema::{ProjectSchema, load_schema_manifest_str},
 };
 use recite_runtime::{
-    ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueEffectMode, DialogueEvent,
-    DialogueSession, EffectAck, LocaleResolution, acknowledge_effect, choose_with,
+    ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueEvent, DialogueSession,
+    EffectAck, EffectMode, LocaleResolution, acknowledge_effect, choose_with,
     localisation::InterpolationValues, next_with,
 };
 
@@ -144,7 +144,7 @@ pub fn play_with(
                 };
                 choose_with(asset, session, choice.id.clone(), &answer, resolution())
             }
-            DialogueEvent::Effect(request) if request.mode == DialogueEffectMode::Blocking => {
+            DialogueEvent::Effect(request) if request.mode == EffectMode::Blocking => {
                 if acknowledge_effect(session, request.id, EffectAck::Completed).is_err() {
                     return;
                 }

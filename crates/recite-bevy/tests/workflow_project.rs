@@ -16,7 +16,7 @@ use recite_core::{
     compiled::{CompiledAssetId, CompilerVersion, SourceMapId},
     schema::load_schema_manifest_str,
 };
-use recite_runtime::{ConditionValue, DialogueEffectMode, DialogueEvent, EffectAck};
+use recite_runtime::{ConditionValue, DialogueEvent, EffectAck, EffectMode};
 
 fn asset(edited: bool) -> Result<ReciteDialogueAsset, Box<dyn std::error::Error>> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/realistic/v1-pack");
@@ -126,7 +126,7 @@ fn maintained_workflow_preserves_blocking_snapshot_and_active_revision_on_refres
     let pending = first
         .iter()
         .find_map(|event| match event {
-            DialogueEvent::Effect(effect) if effect.mode == DialogueEffectMode::Blocking => {
+            DialogueEvent::Effect(effect) if effect.mode == EffectMode::Blocking => {
                 Some(effect.id.clone())
             }
             _ => None,

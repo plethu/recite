@@ -8,10 +8,9 @@ use recite_core::{
 };
 use recite_runtime::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonArg,
-    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, ChoiceAvailabilityReasonValue,
-    ChoiceEchoMode, DialogueChoice, DialogueEvent, DialogueLine, DialoguePlural,
-    DialoguePluralResolution, DialoguePluralResolutionOutcome, EmptyDialogueContext,
-    LocaleResolution,
+    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, ChoiceEchoMode, DialogueArgument,
+    DialogueChoice, DialogueEvent, DialogueLine, DialoguePlural, DialoguePluralResolution,
+    DialoguePluralResolutionOutcome, EmptyDialogueContext, LocaleResolution,
     localisation::{InterpolationValues, PluralResolutionAttempt, PluralResolutionOutcome},
     next_with, start_scene,
 };
@@ -25,11 +24,11 @@ struct FailingWriter;
 #[test]
 fn availability_origins_and_tagged_arguments_survive_output_projection() {
     let arguments = vec![
-        ChoiceAvailabilityReasonValue::Identifier("player".to_owned()),
-        ChoiceAvailabilityReasonValue::String("hello".to_owned()),
-        ChoiceAvailabilityReasonValue::Integer(3),
-        ChoiceAvailabilityReasonValue::Float(1.5),
-        ChoiceAvailabilityReasonValue::Boolean(false),
+        DialogueArgument::Identifier("player".to_owned()),
+        DialogueArgument::String("hello".to_owned()),
+        DialogueArgument::Integer(3),
+        DialogueArgument::Float(1.5),
+        DialogueArgument::Boolean(false),
     ];
     let expected = serde_json::json!([
         {"kind":"identifier", "value":"player"},

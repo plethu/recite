@@ -34,7 +34,7 @@ pub(crate) fn unsupported_effect_mode(
     mode: EffectMode,
     span: SourceSpan,
 ) -> Diagnostic {
-    let mode = display_effect_mode(mode);
+    let mode = mode.as_str();
     compiler_diagnostic(
         diagnostic_contract(&UNSUPPORTED_EFFECT_MODE, "diagnostic-validate-020"),
         format!("effect `{function}` does not support {mode} mode"),
@@ -48,12 +48,4 @@ pub(crate) fn unsupported_effect_mode(
         "diagnostic-validate-020-help",
         [],
     ))
-}
-
-fn display_effect_mode(mode: EffectMode) -> &'static str {
-    match mode {
-        EffectMode::Deferred => "deferred",
-        EffectMode::Immediate => "immediate",
-        EffectMode::Blocking => "blocking",
-    }
 }

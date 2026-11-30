@@ -5,9 +5,10 @@ use std::sync::Arc;
 
 use recite_core::{
     ChoiceId, SourceSpan,
+    ast::EffectMode,
     compiled::{
-        BlockIndex, CompiledDialogue, CompiledEffectMode, CompiledMatchPattern,
-        CompiledStatementKind, ContentFingerprint, StatementIndex, StatementRange,
+        BlockIndex, CompiledDialogue, CompiledMatchPattern, CompiledStatementKind,
+        ContentFingerprint, StatementIndex, StatementRange,
     },
 };
 
@@ -158,7 +159,7 @@ impl Walker<'_> {
                     let effect = self.view.effect_at(*effect)?;
                     let function = effect.function.clone();
                     match effect.mode {
-                        CompiledEffectMode::Blocking => {
+                        EffectMode::Blocking => {
                             let request = runtime_effect_request_for_trace_counter(
                                 dialogue_effect_request(self.view, effect)?,
                                 1,
@@ -176,7 +177,7 @@ impl Walker<'_> {
                                 ),
                             )?;
                         }
-                        CompiledEffectMode::Immediate => self.classify(
+                        EffectMode::Immediate => self.classify(
                             block,
                             point(
                                 SavePointKind::AfterImmediateEffect { function },
@@ -184,7 +185,7 @@ impl Walker<'_> {
                                 Vec::new(),
                             ),
                         )?,
-                        CompiledEffectMode::Deferred => {}
+                        EffectMode::Deferred => {}
                     }
                 }
                 CompiledStatementKind::If {

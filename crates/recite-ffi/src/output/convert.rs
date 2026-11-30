@@ -1,8 +1,8 @@
 use recite_core::{ScalarValue, Value};
 use recite_runtime::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonOrigin,
-    ChoiceAvailabilityReasonTree, ChoiceEchoMode, DialogueEffectMode, DialogueEffectRequest,
-    DialogueEvent, DialogueLine, DialoguePlural, DialoguePluralResolution,
+    ChoiceAvailabilityReasonTree, ChoiceEchoMode, DialogueEffectRequest, DialogueEvent,
+    DialogueLine, DialoguePlural, DialoguePluralResolution,
     localisation::{PluralResolutionAttempt, PluralResolutionOutcome},
 };
 
@@ -166,11 +166,7 @@ fn ffi_reason_origin(origin: ChoiceAvailabilityReasonOrigin) -> FfiReasonOrigin 
 }
 
 pub(crate) fn ffi_effect(effect: DialogueEffectRequest) -> FfiEffect {
-    let mode = match effect.mode {
-        DialogueEffectMode::Deferred => "deferred",
-        DialogueEffectMode::Immediate => "immediate",
-        DialogueEffectMode::Blocking => "blocking",
-    };
+    let mode = effect.mode.as_str();
     FfiEffect {
         id: effect.id.as_str().to_owned(),
         mode,

@@ -1,8 +1,7 @@
 use recite_runtime::{
     ConditionValue,
     preview::{
-        PreviewConditionArgument, PreviewConditionRequest, PreviewConditionResult, PreviewEvent,
-        PreviewPrompt, PreviewTrace,
+        PreviewConditionRequest, PreviewConditionResult, PreviewEvent, PreviewPrompt, PreviewTrace,
     },
 };
 use recite_ui::UiArg;
@@ -37,7 +36,7 @@ pub(super) fn project_event(
             let PreviewConditionResult::Value(value) = result else {
                 return Ok(());
             };
-            let query = trace_condition_query(request)?;
+            let query = trace_condition_query(request);
             let condition = TraceCondition {
                 query: query.clone(),
                 function: request.query().function().to_owned(),
@@ -45,8 +44,8 @@ pub(super) fn project_event(
                     .query()
                     .arguments()
                     .iter()
-                    .map(trace_preview_condition_argument)
-                    .collect::<Result<Vec<_>, _>>()?,
+                    .map(TraceScalar::from)
+                    .collect(),
                 result: trace_condition_value(value),
             };
             run.condition(query, condition.result.to_string());
@@ -210,34 +209,14 @@ fn fixture_keys(
     keys
 }
 
-fn trace_condition_query(request: &PreviewConditionRequest) -> Result<String, CliError> {
-    Ok(condition_query_text(
-        request.query().function(),
-        &request
-            .query()
-            .arguments()
-            .iter()
-            .map(trace_preview_condition_argument)
-            .collect::<Result<Vec<_>, _>>()?,
-    ))
-}
-
-fn trace_preview_condition_argument(
-    argument: &PreviewConditionArgument,
-) -> Result<TraceScalar, CliError> {
-    let value = match argument {
-        PreviewConditionArgument::Identifier(value) => TraceScalar::Identifier(value.clone()),
-        PreviewConditionArgument::String(value) => TraceScalar::String(value.clone()),
-        PreviewConditionArgument::Integer(value) => TraceScalar::Integer(*value),
-        PreviewConditionArgument::Float(value) => TraceScalar::Float(*value),
-        PreviewConditionArgument::Boolean(value) => TraceScalar::Boolean(*value),
-        _ => {
-            return Err(CliError::MalformedCompiledAsset {
-                reason: "preview emitted an unsupported condition argument".to_owned(),
-            });
-        }
-    };
-    Ok(value)
+fn trace_condition_query(request: &PreviewConditionRequest) -> String {
+    let arguments = request
+        .query()
+        .arguments()
+        .iter()
+        .map(TraceScalar::from)
+        .collect::<Vec<_>>();
+    condition_query_text(request.query().function(), &arguments)
 }
 
 fn trace_condition_value(value: &ConditionValue) -> TraceConditionValue {

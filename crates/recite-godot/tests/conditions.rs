@@ -3,7 +3,7 @@ mod support;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use recite_godot::{AdapterError, AdapterErrorKind, AdapterValue, ReciteDialogueDriver};
+use recite_godot::{AdapterError, AdapterErrorKind, DialogueArgument, ReciteDialogueDriver};
 use recite_runtime::ConditionExpectedType;
 use recite_runtime::ConditionValue;
 
@@ -41,10 +41,10 @@ fn condition_handlers_receive_structured_arguments() {
         [(
             "trusts".to_owned(),
             vec![
-                AdapterValue::Identifier("player".to_owned()),
-                AdapterValue::String("hazel".to_owned()),
-                AdapterValue::Integer(3),
-                AdapterValue::Boolean(true),
+                DialogueArgument::Identifier("player".to_owned()),
+                DialogueArgument::String("hazel".to_owned()),
+                DialogueArgument::Integer(3),
+                DialogueArgument::Boolean(true),
             ],
         )]
     );

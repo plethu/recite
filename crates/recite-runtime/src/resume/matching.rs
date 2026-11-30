@@ -2,7 +2,7 @@
 
 use crate::anchor::{Landmark, Signature};
 use crate::session_snapshot::{
-    DialogueLandmarkSnapshot, DialogueStatementSignatureSnapshot, compiled_effect_mode_snapshot,
+    DialogueEffectModeSnapshot, DialogueLandmarkSnapshot, DialogueStatementSignatureSnapshot,
 };
 
 /// Whether this statement is the saved landmark. A prompt matches when it
@@ -85,7 +85,7 @@ pub(super) fn signature_matches(
                 arguments: saved_arguments,
             },
         ) => {
-            compiled_effect_mode_snapshot(*mode) == *saved_mode
+            DialogueEffectModeSnapshot::from(*mode) == *saved_mode
                 && function == saved_function
                 && arguments.as_slice() == saved_arguments.as_slice()
         }

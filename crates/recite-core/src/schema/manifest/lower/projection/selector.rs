@@ -4,9 +4,7 @@ use super::super::super::diagnostics::{
     DUPLICATE_DEFINITION, INVALID_TYPE_REFERENCE, MALFORMED_SHAPE,
 };
 use super::super::super::raw::RawProjectionSelector;
-use super::super::super::validate::{
-    parse_metadata_target, validate_manifest_name, validate_non_empty_string,
-};
+use super::super::super::validate::{validate_manifest_name, validate_non_empty_string};
 use super::super::LoweringContext;
 use crate::schema::schema_diagnostic;
 use crate::schema::{MetadataDefinition, MetadataTarget, ProjectSchema, SchemaProjectionSelector};
@@ -137,7 +135,7 @@ fn lower_projector_metadata_target(
     path: &[String],
 ) -> Option<MetadataTarget> {
     let span = lowering.value_span_at(path, raw);
-    parse_metadata_target(raw).or_else(|| {
+    raw.parse::<MetadataTarget>().ok().or_else(|| {
         lowering.diagnostics.push(schema_diagnostic(
             MALFORMED_SHAPE,
             "diagnostic-schema-001-projection-selector-target",
@@ -179,13 +177,13 @@ pub(super) fn validate_metadata_key_target(
             "diagnostic-schema-001-projection-metadata-target",
             format!(
                 "projector '{projector}' references metadata key '{key}' on unsupported target '{}'",
-                metadata_target_name(target)
+                target.as_str()
             ),
             span,
             [
                 ("projector", DiagnosticArgumentValue::String(projector.to_owned())),
                 ("key", DiagnosticArgumentValue::String(key.to_owned())),
-                ("target", DiagnosticArgumentValue::String(metadata_target_name(target).to_owned())),
+                ("target", DiagnosticArgumentValue::String(target.as_str().to_owned())),
             ],
         ));
     }
@@ -199,14 +197,5 @@ pub(super) fn selector_metadata_target(
         SchemaProjectionSelector::MetadataKey { target, .. }
         | SchemaProjectionSelector::MetadataSet { target, .. } => Some(*target),
         _ => None,
-    }
-}
-
-fn metadata_target_name(target: MetadataTarget) -> &'static str {
-    match target {
-        MetadataTarget::Block => "block",
-        MetadataTarget::Choice => "choice",
-        MetadataTarget::Line => "line",
-        MetadataTarget::Project => "project",
     }
 }

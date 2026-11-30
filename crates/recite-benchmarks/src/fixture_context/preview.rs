@@ -1,7 +1,4 @@
-use recite_runtime::{
-    ConditionValue,
-    preview::{PreviewConditionArgument, PreviewConditionQuery},
-};
+use recite_runtime::{ConditionValue, DialogueArgument, preview::PreviewConditionQuery};
 
 use crate::{BenchmarkResult, error};
 
@@ -39,13 +36,12 @@ fn preview_condition_key(query: &PreviewConditionQuery) -> String {
     format!("{}({args})", query.function())
 }
 
-fn format_preview_argument(argument: &PreviewConditionArgument) -> String {
+fn format_preview_argument(argument: &DialogueArgument) -> String {
     match argument {
-        PreviewConditionArgument::Identifier(value) => value.clone(),
-        PreviewConditionArgument::String(value) => format!("\"{value}\""),
-        PreviewConditionArgument::Integer(value) => value.to_string(),
-        PreviewConditionArgument::Float(value) => value.to_string(),
-        PreviewConditionArgument::Boolean(value) => value.to_string(),
-        _ => format!("{argument:?}"),
+        DialogueArgument::Identifier(value) => value.clone(),
+        DialogueArgument::String(value) => format!("\"{value}\""),
+        DialogueArgument::Integer(value) => value.to_string(),
+        DialogueArgument::Float(value) => value.to_string(),
+        DialogueArgument::Boolean(value) => value.to_string(),
     }
 }

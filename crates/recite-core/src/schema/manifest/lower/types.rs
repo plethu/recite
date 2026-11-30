@@ -1,5 +1,4 @@
 use super::super::diagnostics::INVALID_TYPE_REFERENCE;
-use super::super::validate::parse_type_ref;
 use super::LoweringContext;
 use crate::schema::{SchemaTypeRef, schema_diagnostic};
 use crate::{Diagnostic, DiagnosticArgumentValue, SourceSpan};
@@ -50,9 +49,9 @@ fn lower_type_reference_with_context(
     invalid_message: String,
     context: TypeReferenceContext,
 ) -> (SchemaTypeRef, SourceSpan, bool) {
-    match parse_type_ref(value) {
-        Some(type_ref) => (type_ref, type_ref_span, true),
-        None => {
+    match value.parse::<SchemaTypeRef>() {
+        Ok(type_ref) => (type_ref, type_ref_span, true),
+        Err(_) => {
             let (presentation_id, arguments) = match context {
                 TypeReferenceContext::Metadata { metadata } => (
                     "diagnostic-schema-004-invalid-metadata-type",

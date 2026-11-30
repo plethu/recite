@@ -11,6 +11,15 @@ first tagged release.
 Initial pre-release development of the dialogue compiler/runtime, authoring tools and engine
 companions. [The README](README.md) introduces the current toolchain.
 
+- Language enums have one owner each. `recite_core::ast::EffectMode` replaces `CompiledEffectMode`
+  and the runtime's `DialogueEffectMode`; `recite_runtime::DialogueArgument` replaces
+  `DialogueEffectArgument`, `ChoiceAvailabilityReasonValue`, `PreviewConditionArgument` and Godot's
+  `AdapterValue`; `DialogueArgumentSnapshot` replaces the two identical snapshot argument enums with
+  an unchanged serde form. `DialogueArgument` is exhaustive, like the language's closed scalar set,
+  so hosts that matched `PreviewConditionArgument` or `AdapterValue` can drop their wildcard arm.
+  Effect modes, metadata targets, schema type references and condition return types gain `Display`
+  and `FromStr` for their canonical spellings, and `recite_core::lexical` owns the symbol and
+  placeholder name rules.
 - `recite-core` source AST and `recite-parser` lowering remain pre-1.0 APIs: authoring span and
   recovery fields must be constructed through the published constructors/builders and read through
   their accessors; direct struct literals are not a compatibility promise.

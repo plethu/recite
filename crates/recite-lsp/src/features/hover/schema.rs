@@ -114,10 +114,7 @@ pub(super) fn schema_symbol_hover(
                 .find(|condition| condition.name() == name)?;
             catalog.format_pairs(
                 MsgId::LspHoverCondition,
-                [(
-                    "returns",
-                    super::super::condition_detail(definition.returns()),
-                )],
+                [("returns", definition.returns().to_string())],
             )
         }
         SemanticSymbolKind::Effect => {
@@ -141,7 +138,7 @@ pub(super) fn schema_symbol_hover(
                     ("name".to_owned(), UiArg::from(name)),
                     (
                         "returns".to_owned(),
-                        UiArg::from(super::super::schema_type_detail(definition.returns())),
+                        UiArg::from(definition.returns().to_string()),
                     ),
                 ]),
             )

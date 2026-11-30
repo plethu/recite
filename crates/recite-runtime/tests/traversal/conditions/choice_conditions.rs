@@ -145,15 +145,9 @@ fn unavailable_choice_exposes_primary_reason_and_reason_tree() {
             .map(|arg| (arg.name.as_str(), &arg.value))
             .collect::<Vec<_>>(),
         [
-            (
-                "subject",
-                &ChoiceAvailabilityReasonValue::Identifier("hazel".to_owned())
-            ),
-            (
-                "target",
-                &ChoiceAvailabilityReasonValue::Identifier("rhea".to_owned())
-            ),
-            ("threshold", &ChoiceAvailabilityReasonValue::Integer(3)),
+            ("subject", &DialogueArgument::Identifier("hazel".to_owned())),
+            ("target", &DialogueArgument::Identifier("rhea".to_owned())),
+            ("threshold", &DialogueArgument::Integer(3)),
         ]
     );
     assert_eq!(
@@ -161,9 +155,9 @@ fn unavailable_choice_exposes_primary_reason_and_reason_tree() {
         Some(ChoiceAvailabilityReasonOrigin::ConditionCall {
             function: "trust_gte".to_owned(),
             args: vec![
-                ChoiceAvailabilityReasonValue::Identifier("hazel".to_owned()),
-                ChoiceAvailabilityReasonValue::Identifier("rhea".to_owned()),
-                ChoiceAvailabilityReasonValue::Integer(3),
+                DialogueArgument::Identifier("hazel".to_owned()),
+                DialogueArgument::Identifier("rhea".to_owned()),
+                DialogueArgument::Integer(3),
             ],
         })
     );
@@ -229,9 +223,9 @@ fn and_reason_tree_contains_only_failed_children() {
         Some(ChoiceAvailabilityReasonOrigin::ConditionCall {
             function: "trust_gte".to_owned(),
             args: vec![
-                ChoiceAvailabilityReasonValue::Identifier("hazel".to_owned()),
-                ChoiceAvailabilityReasonValue::Identifier("rhea".to_owned()),
-                ChoiceAvailabilityReasonValue::Integer(3),
+                DialogueArgument::Identifier("hazel".to_owned()),
+                DialogueArgument::Identifier("rhea".to_owned()),
+                DialogueArgument::Integer(3),
             ],
         })
     );

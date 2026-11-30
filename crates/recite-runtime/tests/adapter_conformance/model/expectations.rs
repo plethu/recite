@@ -174,6 +174,10 @@ pub(crate) enum EventKind {
     End,
 }
 
+/// Effect mode as written in the shared adapter conformance manifest.
+///
+/// Kept separate from `recite_core::ast::EffectMode` because the manifest is
+/// a cross-engine fixture format read with serde, which core does not derive.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum EffectMode {

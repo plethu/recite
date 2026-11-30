@@ -1,11 +1,9 @@
 use recite_core::{
     ChoiceId, EffectId, LineId,
-    ast::{
-        Argument, Choice, ChoiceEcho, Effect, EffectMode, InterpolationBinding, Line, MatchPattern,
-    },
+    ast::{Argument, Choice, ChoiceEcho, Effect, InterpolationBinding, Line, MatchPattern},
     compiled::{
         CompiledArgument, CompiledChoiceEcho, CompiledConditionCall, CompiledConditionExpression,
-        CompiledEffectMode, CompiledInterpolationBinding, CompiledMatchPattern,
+        CompiledInterpolationBinding, CompiledMatchPattern,
     },
 };
 
@@ -42,14 +40,6 @@ pub(in crate::compile) fn compile_interpolation_bindings(
             value_type: binding.value_type,
         })
         .collect()
-}
-
-pub(in crate::compile) fn compile_effect_mode(mode: EffectMode) -> CompiledEffectMode {
-    match mode {
-        EffectMode::Deferred => CompiledEffectMode::Deferred,
-        EffectMode::Immediate => CompiledEffectMode::Immediate,
-        EffectMode::Blocking => CompiledEffectMode::Blocking,
-    }
 }
 
 pub(in crate::compile) fn compile_match_pattern(pattern: &MatchPattern) -> CompiledMatchPattern {

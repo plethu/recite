@@ -1,6 +1,6 @@
 use recite_core::{
     SourceRecoveryClass,
-    ast::{Divert, Effect},
+    ast::{Divert, Effect, EffectMode},
 };
 
 use crate::condition::parse_condition_call;
@@ -12,7 +12,6 @@ use crate::header::rest_after_field;
 use crate::markers::StatementMarker;
 use crate::source::span_for_line;
 
-use super::super::metadata::effect_mode;
 use super::super::{Lowerer, header_fields};
 
 impl Lowerer<'_, '_> {
@@ -56,7 +55,7 @@ impl Lowerer<'_, '_> {
             self.diagnostics.push(malformed_effect_missing_mode(span));
             return None;
         };
-        let Some(mode) = effect_mode(mode_field.text) else {
+        let Ok(mode) = mode_field.text.parse::<EffectMode>() else {
             self.mark(SourceRecoveryClass::EffectFunctions);
             self.mark(SourceRecoveryClass::AstStructure);
             self.diagnostics

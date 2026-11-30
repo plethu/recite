@@ -6,6 +6,7 @@ use super::CompiledAssetDecodeError;
 use crate::ast::InterpolationType;
 use crate::compiled::CompiledInterpolationBinding;
 use crate::compiled::{CompiledChoice, CompiledLine};
+use crate::lexical::is_placeholder_name;
 use crate::text::decode_interpolation_text_borrowed;
 
 #[derive(Deserialize)]
@@ -183,13 +184,13 @@ fn validate_interpolation_row_inner(
     })?;
     let mut declared = BTreeSet::new();
     for binding in bindings {
-        if !is_interpolation_name(&binding.name) {
+        if !is_placeholder_name(&binding.name) {
             return Err(CompiledAssetDecodeError::MalformedAsset(format!(
                 "invalid interpolation binding name `{}`",
                 binding.name
             )));
         }
-        if !is_interpolation_name(&binding.value) {
+        if !is_placeholder_name(&binding.value) {
             return Err(CompiledAssetDecodeError::MalformedAsset(format!(
                 "invalid interpolation value name `{}`",
                 binding.value
@@ -217,12 +218,4 @@ fn validate_interpolation_row_inner(
         }
     }
     Ok(())
-}
-
-fn is_interpolation_name(value: &str) -> bool {
-    let mut chars = value.chars();
-    matches!(chars.next(), Some(character) if character.is_ascii_lowercase())
-        && chars.all(|character| {
-            character.is_ascii_lowercase() || character.is_ascii_digit() || character == '_'
-        })
 }

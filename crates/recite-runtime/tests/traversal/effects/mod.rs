@@ -7,7 +7,7 @@ mod immediate;
 fn assert_effect(
     event: Result<DialogueEvent, DialogueError>,
     function: &str,
-    mode: DialogueEffectMode,
+    mode: EffectMode,
 ) -> DialogueEffectRequest {
     let DialogueEvent::Effect(effect) = event.expect("effect event succeeds") else {
         panic!("expected effect event");

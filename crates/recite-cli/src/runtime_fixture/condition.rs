@@ -1,6 +1,6 @@
 use recite_runtime::{
     ConditionValue,
-    preview::{PreviewConditionArgument, PreviewConditionRequest, PreviewInputRevision},
+    preview::{PreviewConditionRequest, PreviewInputRevision},
 };
 
 use super::fixture::{FixtureConditionValue, RuntimeFixture};
@@ -19,8 +19,8 @@ pub(super) fn condition_answer(
         .query()
         .arguments()
         .iter()
-        .map(trace_preview_condition_argument)
-        .collect::<Result<Vec<_>, _>>()?;
+        .map(TraceScalar::from)
+        .collect::<Vec<_>>();
     let query = condition_query_text(request.query().function(), &arguments);
     let Some(value) = fixture.conditions.get(&query) else {
         return Ok(recite_runtime::preview::ConditionAnswer::Failed {
@@ -46,22 +46,4 @@ pub(super) fn condition_answer(
         }
     };
     Ok(answer)
-}
-
-fn trace_preview_condition_argument(
-    argument: &PreviewConditionArgument,
-) -> Result<TraceScalar, crate::error::CliError> {
-    let value = match argument {
-        PreviewConditionArgument::Identifier(value) => TraceScalar::Identifier(value.clone()),
-        PreviewConditionArgument::String(value) => TraceScalar::String(value.clone()),
-        PreviewConditionArgument::Integer(value) => TraceScalar::Integer(*value),
-        PreviewConditionArgument::Float(value) => TraceScalar::Float(*value),
-        PreviewConditionArgument::Boolean(value) => TraceScalar::Boolean(*value),
-        _ => {
-            return Err(crate::error::CliError::MalformedCompiledAsset {
-                reason: "preview emitted an unsupported condition argument".to_owned(),
-            });
-        }
-    };
-    Ok(value)
 }

@@ -25,7 +25,7 @@ impl PreviewProject {
                         break;
                     }
                     PreviewEvent::EffectRequested(effect)
-                        if effect.mode == recite_runtime::DialogueEffectMode::Blocking =>
+                        if effect.mode == recite_runtime::EffectMode::Blocking =>
                     {
                         output = acknowledge_blocking(&mut preview, effect.id.clone())?;
                         progressed = true;
@@ -70,7 +70,7 @@ impl PreviewProject {
                         break;
                     }
                     PreviewEvent::EffectRequested(effect)
-                        if effect.mode == recite_runtime::DialogueEffectMode::Blocking =>
+                        if effect.mode == recite_runtime::EffectMode::Blocking =>
                     {
                         output = acknowledge_blocking(&mut preview, effect.id.clone())?;
                         progressed = true;
@@ -183,7 +183,7 @@ impl PreviewProject {
                         break;
                     }
                     PreviewEvent::EffectRequested(effect)
-                        if effect.mode == recite_runtime::DialogueEffectMode::Blocking =>
+                        if effect.mode == recite_runtime::EffectMode::Blocking =>
                     {
                         output = acknowledge_blocking(preview, effect.id.clone())?;
                         progressed = true;

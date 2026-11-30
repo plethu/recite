@@ -1,15 +1,14 @@
 use recite_core::{
-    LocaleId, ScalarValue,
+    LocaleId,
     compiled::{
-        CompiledArgument, CompiledChoice, CompiledChoiceEcho, CompiledEffect, CompiledEffectMode,
-        CompiledMetadataEntry, LineIndex, MetadataRange, SpeakerIndex,
+        CompiledChoice, CompiledChoiceEcho, CompiledEffect, CompiledMetadataEntry, LineIndex,
+        MetadataRange, SpeakerIndex,
     },
 };
 
 use crate::DialogueError;
 use crate::event::{
-    ChoiceAvailability, ChoiceEchoMode, DialogueChoice, DialogueEffectArgument, DialogueEffectMode,
-    DialogueEffectRequest, DialogueLine,
+    ChoiceAvailability, ChoiceEchoMode, DialogueChoice, DialogueEffectRequest, DialogueLine,
 };
 use crate::locale::{InterpolationValueProvider, LocaleProvider, TextDomain};
 
@@ -211,19 +210,11 @@ pub(crate) fn dialogue_effect_request(
 ) -> Result<DialogueEffectRequest, DialogueError> {
     Ok(DialogueEffectRequest {
         id: effect.id.clone(),
-        mode: effect_mode(effect.mode),
+        mode: effect.mode,
         function: effect.function.clone(),
-        args: effect.args.iter().map(effect_argument).collect(),
+        args: effect.args.iter().map(Into::into).collect(),
         source_span: asset.source_map_at(effect.source_map)?.span.clone(),
     })
-}
-
-pub(super) fn effect_mode(mode: CompiledEffectMode) -> DialogueEffectMode {
-    match mode {
-        CompiledEffectMode::Deferred => DialogueEffectMode::Deferred,
-        CompiledEffectMode::Immediate => DialogueEffectMode::Immediate,
-        CompiledEffectMode::Blocking => DialogueEffectMode::Blocking,
-    }
 }
 
 fn choice_echo(echo: &CompiledChoiceEcho) -> ChoiceEchoMode {
@@ -231,22 +222,6 @@ fn choice_echo(echo: &CompiledChoiceEcho) -> ChoiceEchoMode {
         CompiledChoiceEcho::None => ChoiceEchoMode::None,
         CompiledChoiceEcho::SelectedText => ChoiceEchoMode::SelectedText,
         CompiledChoiceEcho::ExplicitLine(line_id) => ChoiceEchoMode::ExplicitLine(line_id.clone()),
-    }
-}
-
-fn effect_argument(argument: &CompiledArgument) -> DialogueEffectArgument {
-    match argument {
-        CompiledArgument::Identifier(value) => DialogueEffectArgument::Identifier(value.clone()),
-        CompiledArgument::Value(ScalarValue::String(value)) => {
-            DialogueEffectArgument::String(value.clone())
-        }
-        CompiledArgument::Value(ScalarValue::Integer(value)) => {
-            DialogueEffectArgument::Integer(*value)
-        }
-        CompiledArgument::Value(ScalarValue::Float(value)) => DialogueEffectArgument::Float(*value),
-        CompiledArgument::Value(ScalarValue::Boolean(value)) => {
-            DialogueEffectArgument::Boolean(*value)
-        }
     }
 }
 

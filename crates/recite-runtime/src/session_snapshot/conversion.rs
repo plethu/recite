@@ -2,14 +2,13 @@ use recite_core::{AvailabilityReasonId, CoreValueError};
 
 use crate::event::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonArg,
-    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, ChoiceAvailabilityReasonValue,
+    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree,
 };
 
 use super::{
     DialogueChoiceAvailabilityReasonArgSnapshot, DialogueChoiceAvailabilityReasonOriginSnapshot,
     DialogueChoiceAvailabilityReasonSnapshot, DialogueChoiceAvailabilityReasonTreeSnapshot,
-    DialogueChoiceAvailabilityReasonValueSnapshot, DialogueChoiceAvailabilitySnapshot,
-    DialogueChoiceUnavailabilitySnapshot,
+    DialogueChoiceAvailabilitySnapshot, DialogueChoiceUnavailabilitySnapshot,
 };
 
 /// A typed failure while restoring snapshot availability, preserved as the
@@ -70,7 +69,7 @@ fn reason_snapshot(reason: &ChoiceAvailabilityReason) -> DialogueChoiceAvailabil
             .iter()
             .map(|arg| DialogueChoiceAvailabilityReasonArgSnapshot {
                 name: arg.name.clone(),
-                value: reason_value_snapshot(&arg.value),
+                value: (&arg.value).into(),
             })
             .collect(),
     }
@@ -94,7 +93,7 @@ fn reason_from_snapshot(
             .into_iter()
             .map(|arg| ChoiceAvailabilityReasonArg {
                 name: arg.name,
-                value: reason_value_from_snapshot(arg.value),
+                value: arg.value.into(),
             })
             .collect(),
     })
@@ -107,7 +106,7 @@ fn reason_origin_snapshot(
         ChoiceAvailabilityReasonOrigin::ConditionCall { function, args } => {
             DialogueChoiceAvailabilityReasonOriginSnapshot::ConditionCall {
                 function: function.clone(),
-                args: args.iter().map(reason_value_snapshot).collect(),
+                args: args.iter().map(Into::into).collect(),
             }
         }
         ChoiceAvailabilityReasonOrigin::RequirementExpression { source_text } => {
@@ -125,55 +124,11 @@ fn reason_origin_from_snapshot(
         DialogueChoiceAvailabilityReasonOriginSnapshot::ConditionCall { function, args } => {
             ChoiceAvailabilityReasonOrigin::ConditionCall {
                 function,
-                args: args.into_iter().map(reason_value_from_snapshot).collect(),
+                args: args.into_iter().map(Into::into).collect(),
             }
         }
         DialogueChoiceAvailabilityReasonOriginSnapshot::RequirementExpression { source_text } => {
             ChoiceAvailabilityReasonOrigin::RequirementExpression { source_text }
-        }
-    }
-}
-
-fn reason_value_snapshot(
-    value: &ChoiceAvailabilityReasonValue,
-) -> DialogueChoiceAvailabilityReasonValueSnapshot {
-    match value {
-        ChoiceAvailabilityReasonValue::Identifier(value) => {
-            DialogueChoiceAvailabilityReasonValueSnapshot::Identifier(value.clone())
-        }
-        ChoiceAvailabilityReasonValue::String(value) => {
-            DialogueChoiceAvailabilityReasonValueSnapshot::String(value.clone())
-        }
-        ChoiceAvailabilityReasonValue::Integer(value) => {
-            DialogueChoiceAvailabilityReasonValueSnapshot::Integer(*value)
-        }
-        ChoiceAvailabilityReasonValue::Float(value) => {
-            DialogueChoiceAvailabilityReasonValueSnapshot::Float(*value)
-        }
-        ChoiceAvailabilityReasonValue::Boolean(value) => {
-            DialogueChoiceAvailabilityReasonValueSnapshot::Boolean(*value)
-        }
-    }
-}
-
-fn reason_value_from_snapshot(
-    snapshot: DialogueChoiceAvailabilityReasonValueSnapshot,
-) -> ChoiceAvailabilityReasonValue {
-    match snapshot {
-        DialogueChoiceAvailabilityReasonValueSnapshot::Identifier(value) => {
-            ChoiceAvailabilityReasonValue::Identifier(value)
-        }
-        DialogueChoiceAvailabilityReasonValueSnapshot::String(value) => {
-            ChoiceAvailabilityReasonValue::String(value)
-        }
-        DialogueChoiceAvailabilityReasonValueSnapshot::Integer(value) => {
-            ChoiceAvailabilityReasonValue::Integer(value)
-        }
-        DialogueChoiceAvailabilityReasonValueSnapshot::Float(value) => {
-            ChoiceAvailabilityReasonValue::Float(value)
-        }
-        DialogueChoiceAvailabilityReasonValueSnapshot::Boolean(value) => {
-            ChoiceAvailabilityReasonValue::Boolean(value)
         }
     }
 }

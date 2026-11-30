@@ -3,12 +3,12 @@ use recite_compiler::compile::{
 };
 use recite_core::{
     ScalarValue, Value,
+    ast::EffectMode,
     compiled::{
         BLAKE3_DIGEST_LEN, CompiledArgument, CompiledAssetEncoding, CompiledAssetId,
         CompiledChoiceEcho, CompiledConditionExpression, CompiledDialogue, CompiledDivertTarget,
-        CompiledEffectMode, CompiledInspectionEncoding, CompiledMatchPattern,
-        CompiledStatementKind, CompilerVersion, ContentFingerprint, SchemaFingerprint, SourceMapId,
-        decode_compiled_dialogue_messagepack,
+        CompiledInspectionEncoding, CompiledMatchPattern, CompiledStatementKind, CompilerVersion,
+        ContentFingerprint, SchemaFingerprint, SourceMapId, decode_compiled_dialogue_messagepack,
     },
     schema::load_schema_manifest_str,
 };
@@ -467,11 +467,11 @@ fn choice_echo_tag(echo: &CompiledChoiceEcho) -> &'static str {
     }
 }
 
-fn effect_mode_tag(mode: CompiledEffectMode) -> &'static str {
+fn effect_mode_tag(mode: EffectMode) -> &'static str {
     match mode {
-        CompiledEffectMode::Deferred => "deferred",
-        CompiledEffectMode::Immediate => "immediate",
-        CompiledEffectMode::Blocking => "blocking",
+        EffectMode::Deferred => "deferred",
+        EffectMode::Immediate => "immediate",
+        EffectMode::Blocking => "blocking",
     }
 }
 

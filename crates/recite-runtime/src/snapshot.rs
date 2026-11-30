@@ -9,12 +9,12 @@ pub use crate::session_serialization::{
     restore_session,
 };
 pub use crate::session_snapshot::{
-    CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION, DialogueBlockDigestsSnapshot, DialogueBranchSnapshot,
+    CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION, DialogueArgumentSnapshot,
+    DialogueBlockDigestsSnapshot, DialogueBranchSnapshot,
     DialogueChoiceAvailabilityReasonArgSnapshot, DialogueChoiceAvailabilityReasonOriginSnapshot,
     DialogueChoiceAvailabilityReasonSnapshot, DialogueChoiceAvailabilityReasonTreeSnapshot,
-    DialogueChoiceAvailabilityReasonValueSnapshot, DialogueChoiceAvailabilitySnapshot,
-    DialogueChoiceUnavailabilitySnapshot, DialogueContentFingerprintSnapshot,
-    DialogueEffectArgumentSnapshot, DialogueEffectModeSnapshot, DialogueEffectRequestSnapshot,
+    DialogueChoiceAvailabilitySnapshot, DialogueChoiceUnavailabilitySnapshot,
+    DialogueContentFingerprintSnapshot, DialogueEffectModeSnapshot, DialogueEffectRequestSnapshot,
     DialogueLandmarkSnapshot, DialoguePositionAnchorSnapshot, DialogueResumeAnchorSnapshot,
     DialogueResumeFrameSnapshot, DialogueSchemaFingerprintSnapshot, DialogueSessionFrameSnapshot,
     DialogueSessionPendingChoiceSnapshot, DialogueSessionPendingEffectSnapshot,

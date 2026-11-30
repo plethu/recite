@@ -1,7 +1,4 @@
-use recite_core::{
-    EffectId,
-    compiled::{CompiledEffectMode, EffectIndex},
-};
+use recite_core::{EffectId, ast::EffectMode, compiled::EffectIndex};
 
 use crate::session::{PendingEffect, SessionPhase};
 use crate::{DialogueError, DialogueEvent, DialogueSession, EffectAck};
@@ -48,12 +45,12 @@ pub(super) fn handle_effect(
     session.next_statement = next_statement;
 
     match effect.mode {
-        CompiledEffectMode::Deferred => {
+        EffectMode::Deferred => {
             session.defer_effect(request);
             Ok(None)
         }
-        CompiledEffectMode::Immediate => emit_effect_for_next_trace_event(session, request),
-        CompiledEffectMode::Blocking => {
+        EffectMode::Immediate => emit_effect_for_next_trace_event(session, request),
+        EffectMode::Blocking => {
             let request = request_for_next_trace_event(session, request)?;
             session.phase = SessionPhase::AwaitingEffect(PendingEffect {
                 statement: effect_statement,

@@ -36,15 +36,15 @@ fn collects_deferred_effects_in_source_order_and_returns_them_at_end() {
 
     let effects = assert_end_effects(next(&asset, &mut session), ["first", "second"]);
     assert_eq!(effects[0].id.as_str(), "effect:dialogue/start.recite:4:1");
-    assert_eq!(effects[0].mode, DialogueEffectMode::Deferred);
+    assert_eq!(effects[0].mode, EffectMode::Deferred);
     assert_eq!(
         effects[0].args,
         vec![
-            DialogueEffectArgument::Identifier("alpha".to_owned()),
-            DialogueEffectArgument::String("beta".to_owned()),
-            DialogueEffectArgument::Integer(3),
-            DialogueEffectArgument::Float(0.5),
-            DialogueEffectArgument::Boolean(true),
+            DialogueArgument::Identifier("alpha".to_owned()),
+            DialogueArgument::String("beta".to_owned()),
+            DialogueArgument::Integer(3),
+            DialogueArgument::Float(0.5),
+            DialogueArgument::Boolean(true),
         ]
     );
     assert_eq!(effects[0].source_span.start.line(), 4);

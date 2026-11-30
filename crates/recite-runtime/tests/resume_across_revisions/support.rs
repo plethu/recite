@@ -137,7 +137,7 @@ pub(super) fn drive(asset: &CompiledDialogue, point: SavePoint) -> DialogueSessi
         match step(asset, session) {
             DialogueEvent::Line(line) if line.id.as_str() == id => break,
             DialogueEvent::Effect(effect)
-                if effect.mode == recite_runtime::DialogueEffectMode::Blocking =>
+                if effect.mode == recite_runtime::EffectMode::Blocking =>
             {
                 acknowledge_effect(session, effect.id, EffectAck::Completed).expect("acks");
             }
@@ -262,7 +262,7 @@ pub(super) fn play_out(
                 events.push(normalize(event.clone()));
                 let after = choose(asset, session, choice, &context).expect("chooses");
                 if let DialogueEvent::Effect(effect) = &after
-                    && effect.mode == recite_runtime::DialogueEffectMode::Blocking
+                    && effect.mode == recite_runtime::EffectMode::Blocking
                 {
                     acknowledge_effect(session, effect.id.clone(), EffectAck::Completed)
                         .expect("acks");
@@ -274,7 +274,7 @@ pub(super) fn play_out(
                 }
             }
             DialogueEvent::Effect(effect)
-                if effect.mode == recite_runtime::DialogueEffectMode::Blocking =>
+                if effect.mode == recite_runtime::EffectMode::Blocking =>
             {
                 acknowledge_effect(session, effect.id.clone(), EffectAck::Completed).expect("acks");
                 events.push(normalize(event));

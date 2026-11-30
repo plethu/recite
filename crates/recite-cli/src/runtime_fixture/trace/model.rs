@@ -253,7 +253,7 @@ pub(in crate::runtime_fixture) struct TraceChoiceAvailabilityReason {
 pub(in crate::runtime_fixture) enum TraceChoiceAvailabilityReasonOrigin {
     ConditionCall {
         function: String,
-        args: Vec<TraceChoiceAvailabilityReasonValue>,
+        args: Vec<TraceScalar>,
     },
     RequirementExpression {
         source_text: String,
@@ -263,17 +263,7 @@ pub(in crate::runtime_fixture) enum TraceChoiceAvailabilityReasonOrigin {
 #[derive(Clone, Debug, Serialize)]
 pub(in crate::runtime_fixture) struct TraceChoiceAvailabilityReasonArg {
     pub(in crate::runtime_fixture) name: String,
-    pub(in crate::runtime_fixture) value: TraceChoiceAvailabilityReasonValue,
-}
-
-#[derive(Clone, Debug, Serialize)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
-pub(in crate::runtime_fixture) enum TraceChoiceAvailabilityReasonValue {
-    Identifier(String),
-    String(String),
-    Integer(i64),
-    Float(f64),
-    Boolean(bool),
+    pub(in crate::runtime_fixture) value: TraceScalar,
 }
 
 #[derive(Clone, Debug, Serialize)]

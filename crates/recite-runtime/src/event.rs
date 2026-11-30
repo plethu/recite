@@ -1,8 +1,12 @@
 use recite_core::{
-    AvailabilityReasonId, ChoiceId, EffectId, LineId, MetadataEntry, SourceSpan, SpeakerId,
+    AvailabilityReasonId, ChoiceId, EffectId, LineId, MetadataEntry, ScalarValue, SourceSpan,
+    SpeakerId, compiled::CompiledArgument,
 };
 
 use crate::locale::{LocaleMatch, PluralResolutionAttempt};
+
+/// The runtime reports the language's own effect mode; it has no copy.
+pub use recite_core::ast::EffectMode;
 
 /// Structured output emitted by runtime traversal.
 ///
@@ -179,7 +183,7 @@ pub struct ChoiceAvailabilityReason {
 pub enum ChoiceAvailabilityReasonOrigin {
     ConditionCall {
         function: String,
-        args: Vec<ChoiceAvailabilityReasonValue>,
+        args: Vec<DialogueArgument>,
     },
     RequirementExpression {
         source_text: String,
@@ -189,16 +193,7 @@ pub enum ChoiceAvailabilityReasonOrigin {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChoiceAvailabilityReasonArg {
     pub name: String,
-    pub value: ChoiceAvailabilityReasonValue,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub enum ChoiceAvailabilityReasonValue {
-    Identifier(String),
-    String(String),
-    Integer(i64),
-    Float(f64),
-    Boolean(bool),
+    pub value: DialogueArgument,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -219,26 +214,44 @@ pub enum ChoiceEchoMode {
 #[derive(Clone, Debug, PartialEq)]
 pub struct DialogueEffectRequest {
     pub id: EffectId,
-    pub mode: DialogueEffectMode,
+    pub mode: EffectMode,
     pub function: String,
-    pub args: Vec<DialogueEffectArgument>,
+    pub args: Vec<DialogueArgument>,
     pub source_span: SourceSpan,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum DialogueEffectMode {
-    Deferred,
-    Immediate,
-    Blocking,
-}
-
+/// An owned argument value passed to a host: an effect argument, an
+/// unavailable-choice reason argument or a preview condition argument.
+///
+/// [`ConditionArgument`](crate::ConditionArgument) is the borrowed view of the
+/// same shape.
 #[derive(Clone, Debug, PartialEq)]
-pub enum DialogueEffectArgument {
+pub enum DialogueArgument {
     Identifier(String),
     String(String),
     Integer(i64),
     Float(f64),
     Boolean(bool),
+}
+
+impl From<&ScalarValue> for DialogueArgument {
+    fn from(value: &ScalarValue) -> Self {
+        match value {
+            ScalarValue::String(value) => Self::String(value.clone()),
+            ScalarValue::Integer(value) => Self::Integer(*value),
+            ScalarValue::Float(value) => Self::Float(*value),
+            ScalarValue::Boolean(value) => Self::Boolean(*value),
+        }
+    }
+}
+
+impl From<&CompiledArgument> for DialogueArgument {
+    fn from(argument: &CompiledArgument) -> Self {
+        match argument {
+            CompiledArgument::Identifier(value) => Self::Identifier(value.clone()),
+            CompiledArgument::Value(value) => value.into(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

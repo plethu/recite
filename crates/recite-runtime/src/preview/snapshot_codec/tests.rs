@@ -3,8 +3,8 @@ use super::wire::{
     EffectWire, PluralOutcomeWire, PluralResolutionWire, PromptWire, StatusWire,
     WaitingForChoiceWire, WaitingForEffectWire,
 };
-use crate::{DialogueEffectArgument, DialogueEffectMode, DialogueEffectRequest};
-use recite_core::{EffectId, SourcePosition, SourceSpan};
+use crate::{DialogueArgument, DialogueEffectRequest};
+use recite_core::{EffectId, SourcePosition, SourceSpan, ast::EffectMode};
 use serde::Serialize;
 
 #[test]
@@ -160,9 +160,9 @@ fn status_rejects_multiple_outer_variant_entries() {
 fn waiting_for_effect_rejects_unknown_variant_payload_fields() {
     let effect = DialogueEffectRequest {
         id: EffectId::new("effect").expect("effect id"),
-        mode: DialogueEffectMode::Blocking,
+        mode: EffectMode::Blocking,
         function: "f".to_owned(),
-        args: vec![DialogueEffectArgument::Identifier("start".to_owned())],
+        args: vec![DialogueArgument::Identifier("start".to_owned())],
         source_span: SourceSpan::point(
             "dialogue.recite",
             SourcePosition::new(1, 1).expect("source position"),

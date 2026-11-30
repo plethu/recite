@@ -1,8 +1,6 @@
 use recite_core::{ChoiceId, EffectId};
 
-use crate::{
-    ChoiceAvailability, ConditionEvaluationErrorKind, ConditionExpectedType, DialogueEffectMode,
-};
+use crate::{ChoiceAvailability, ConditionEvaluationErrorKind, ConditionExpectedType};
 
 /// Runtime error for deterministic traversal over compiled dialogue assets.
 ///
@@ -138,16 +136,6 @@ impl std::fmt::Display for ConditionExpectedType {
         match self {
             Self::Bool => formatter.write_str("bool"),
             Self::Enum => formatter.write_str("enum"),
-        }
-    }
-}
-
-impl std::fmt::Display for DialogueEffectMode {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Deferred => formatter.write_str("deferred"),
-            Self::Immediate => formatter.write_str("immediate"),
-            Self::Blocking => formatter.write_str("blocking"),
         }
     }
 }
