@@ -4,6 +4,8 @@ use std::path::Path;
 
 use toml_edit::{Array, DocumentMut, Item};
 
+mod snapshot_errors;
+
 pub(super) fn workspace(
     candidate: &Path,
     control: &Path,
@@ -33,6 +35,7 @@ pub(super) fn workspace(
     adapt_lsp_driver(control)?;
     adapt_completion_workload(control)?;
     adapt_session_snapshots(control)?;
+    snapshot_errors::adapt(control)?;
     Ok(())
 }
 

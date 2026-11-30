@@ -1,12 +1,12 @@
 //! A relocated save is validated like an exact restore before it resumes.
 
-use recite_runtime::snapshot::DialogueEffectModeSnapshot;
+use recite_runtime::snapshot::{DialogueEffectModeSnapshot, DialogueSessionSnapshotError};
 
 use super::*;
 
 fn rejected(asset: &CompiledDialogue, snapshot: recite_runtime::snapshot::DialogueSessionSnapshot) {
     match resume_session(asset, snapshot, &ResumeOptions::new()) {
-        Err(DialogueError::InvalidSessionSnapshot { .. }) => {}
+        Err(DialogueSessionSnapshotError::Invalid { .. }) => {}
         other => panic!("expected an invalid snapshot, got {other:?}"),
     }
 }

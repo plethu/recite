@@ -1,8 +1,9 @@
 use recite_core::compiled::{CompiledStatementKind, StatementIndex, StatementRange};
 
-use crate::DialogueError;
 use crate::session::StatementFrame;
-use crate::session_snapshot::{DialogueSessionFrameSnapshot, statement_range};
+use crate::session_snapshot::{
+    DialogueSessionFrameSnapshot, DialogueSessionSnapshotError, statement_range,
+};
 use crate::traversal::AssetView;
 
 use super::references::{invalid_snapshot, snapshot_reference};
@@ -10,7 +11,7 @@ use super::references::{invalid_snapshot, snapshot_reference};
 pub(super) fn restore_frames(
     asset: AssetView<'_>,
     snapshots: &[DialogueSessionFrameSnapshot],
-) -> Result<Vec<StatementFrame>, DialogueError> {
+) -> Result<Vec<StatementFrame>, DialogueSessionSnapshotError> {
     snapshots
         .iter()
         .map(|snapshot| {
@@ -32,7 +33,7 @@ pub(super) fn validate_range_stack(
     block_range: StatementRange,
     current_range: StatementRange,
     frames: &[StatementFrame],
-) -> Result<(), DialogueError> {
+) -> Result<(), DialogueSessionSnapshotError> {
     if frames.is_empty() {
         if current_range != block_range {
             return Err(invalid_snapshot(
@@ -63,7 +64,7 @@ fn validate_child_range(
     parent_range: StatementRange,
     continuation: StatementIndex,
     child_range: StatementRange,
-) -> Result<(), DialogueError> {
+) -> Result<(), DialogueSessionSnapshotError> {
     let parent_start = parent_range.start.as_u32();
     let parent_end = parent_start
         .checked_add(parent_range.len)
@@ -118,7 +119,7 @@ pub(super) fn validate_statement_pointer(
     field: &'static str,
     range: StatementRange,
     pointer: StatementIndex,
-) -> Result<(), DialogueError> {
+) -> Result<(), DialogueSessionSnapshotError> {
     let start = range.start.as_u32();
     let end = start
         .checked_add(range.len)

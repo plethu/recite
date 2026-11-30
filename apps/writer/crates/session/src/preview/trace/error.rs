@@ -3,10 +3,12 @@ use super::Field;
 use recite_runtime::preview::PreviewError;
 mod fingerprint;
 mod runtime;
+mod session_snapshot;
 
 pub(super) fn fields(error: &PreviewError) -> Vec<Field<'_>> {
     match error {
         PreviewError::Runtime(error) => runtime::fields(error),
+        PreviewError::SessionSnapshot(error) => session_snapshot::fields(error),
         PreviewError::AssetRevisionFailed { reason } => {
             reason_fields("Asset revision failed", reason)
         }
