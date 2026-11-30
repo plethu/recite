@@ -1,13 +1,3 @@
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct FileSummaryCompleteness {
-    pub(crate) block_definitions: bool,
-    pub(crate) metadata: bool,
-    pub(crate) condition_functions: bool,
-    pub(crate) effect_functions: bool,
-    pub(crate) inline_markup: bool,
-    pub(crate) recoverable_regions: bool,
-}
-
 #[cfg(any(test, feature = "bench-support"))]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct SpannedName {

@@ -1,4 +1,7 @@
-use recite_core::ast::{SourceMetadataScalar, SourceMetadataValue, Statement};
+use recite_core::{
+    SourceRecoveryClass,
+    ast::{SourceMetadataScalar, SourceMetadataValue, Statement},
+};
 use recite_parser::{metadata_assignments, parse};
 
 #[test]
@@ -83,6 +86,6 @@ fn unterminated_quoted_and_bracketed_fields_keep_recovery_spans() {
         assert_eq!(diagnostic.code.as_str(), "RECITE_PARSE008");
         assert_eq!(diagnostic.span.start.line(), 2);
         assert_eq!(diagnostic.span.start.column(), column);
-        assert!(!lowered.recovery.metadata());
+        assert!(!lowered.recovery.is_complete(SourceRecoveryClass::Metadata));
     }
 }
