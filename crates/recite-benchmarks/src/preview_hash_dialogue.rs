@@ -77,9 +77,9 @@ pub(crate) fn hash_choice(hasher: &mut blake3::Hasher, choice: &DialogueChoice) 
     hash_text(hasher, choice.id.as_str());
     hash_text(hasher, &choice.source_text);
     hash_text(hasher, &choice.text);
-    hash_bool(hasher, choice.availability.is_available);
-    hash_optional_reason(hasher, choice.availability.primary_reason.as_ref());
-    hash_optional_reason_tree(hasher, choice.availability.reason_tree.as_ref());
+    hash_bool(hasher, choice.availability.is_available());
+    hash_optional_reason(hasher, choice.availability.primary_reason());
+    hash_optional_reason_tree(hasher, choice.availability.reason_tree());
     hash_len(hasher, choice.metadata.len());
     for metadata in &choice.metadata {
         hash_text(hasher, &metadata.key);
@@ -208,7 +208,7 @@ pub(super) fn hash_availability(
     hasher: &mut blake3::Hasher,
     availability: &recite_runtime::ChoiceAvailability,
 ) {
-    hash_bool(hasher, availability.is_available);
-    hash_optional_reason(hasher, availability.primary_reason.as_ref());
-    hash_optional_reason_tree(hasher, availability.reason_tree.as_ref());
+    hash_bool(hasher, availability.is_available());
+    hash_optional_reason(hasher, availability.primary_reason());
+    hash_optional_reason_tree(hasher, availability.reason_tree());
 }

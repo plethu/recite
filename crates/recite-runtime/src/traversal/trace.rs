@@ -1,10 +1,8 @@
 use std::cell::RefCell;
 
-use recite_core::LocaleId;
-
+use crate::DialoguePluralResolution;
 use crate::locale::{
-    LocaleLookupAttempt, LocaleLookupOutcome, LocaleLookupProvenance, PluralResolutionAttempt,
-    TextDomain,
+    LocaleLookupAttempt, LocaleLookupProvenance, LocaleMatch, LocaleTranslation, TextDomain,
 };
 
 /// Trace-only data captured while resolving runtime output.
@@ -27,13 +25,28 @@ pub struct DialogueTrace {
 pub struct LocalizedLookupTrace {
     pub id: String,
     pub source_text: String,
-    pub resolved_text: Option<String>,
     pub domain: TextDomain,
     pub attempts: Vec<LocaleLookupAttempt>,
-    pub matched_locale: Option<LocaleId>,
-    pub matched_context: Option<String>,
-    pub matched_key: Option<String>,
-    pub outcome: LocaleLookupOutcome,
+    /// The translation used, or `None` when the source text was used.
+    pub translation: Option<LocaleTranslation>,
+}
+
+impl LocalizedLookupTrace {
+    /// The translated template used, or `None` when source text was used.
+    #[must_use]
+    pub fn template(&self) -> Option<&str> {
+        self.translation
+            .as_ref()
+            .map(|translation| translation.template.as_str())
+    }
+
+    /// The catalogue entry that supplied the translation, when reported.
+    #[must_use]
+    pub fn matched(&self) -> Option<&LocaleMatch> {
+        self.translation
+            .as_ref()
+            .and_then(|translation| translation.matched.as_ref())
+    }
 }
 
 /// Trace-only plural resolution provenance for one line delivery.
@@ -43,12 +56,7 @@ pub struct PluralLineTrace {
     pub plural_source_text: String,
     pub count: i64,
     pub selected_arm: usize,
-    pub attempts: Vec<PluralResolutionAttempt>,
-    pub matched_locale: Option<LocaleId>,
-    pub matched_context: Option<String>,
-    pub matched_key: Option<String>,
-    pub matched_arm: Option<usize>,
-    pub source_fallback_arm: Option<usize>,
+    pub resolution: DialoguePluralResolution,
 }
 
 impl DialogueTrace {
@@ -120,17 +128,9 @@ impl DialogueTrace {
         let trace = LocalizedLookupTrace {
             id: id.to_owned(),
             source_text: source_text.to_owned(),
-            resolved_text: resolved.template.clone(),
             domain,
             attempts: resolved.attempts.clone(),
-            matched_locale: resolved.matched_locale.clone(),
-            matched_context: resolved.matched_context.clone(),
-            matched_key: resolved.matched_key.clone(),
-            outcome: if resolved.template.is_some() {
-                LocaleLookupOutcome::Matched
-            } else {
-                LocaleLookupOutcome::MissingEntry
-            },
+            translation: resolved.translation.clone(),
         };
         self.localized_lookups.borrow_mut().push(trace);
     }

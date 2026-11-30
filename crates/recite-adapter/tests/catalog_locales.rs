@@ -57,9 +57,15 @@ fn plural_rule_entries_and_provenance_use_canonical_locale()
         &locale("fr-fr")?,
         None,
     )?;
-    assert_eq!(resolved.template.as_deref(), Some("Des lettres."));
     assert_eq!(
-        resolved.matched_locale.as_ref().map(LocaleId::as_str),
+        resolved
+            .translation
+            .as_ref()
+            .map(|translation| translation.template.as_str()),
+        Some("Des lettres.")
+    );
+    assert_eq!(
+        resolved.matched().map(|matched| matched.locale.as_str()),
         Some("fr-FR")
     );
     Ok(())

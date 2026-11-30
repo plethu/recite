@@ -6,7 +6,8 @@ use recite_core::{LocaleId, ScalarValue};
 use recite_runtime::{
     ConditionValue, DialogueError,
     localisation::{
-        InterpolationValues, LocaleError, LocaleProvider, PluralResolution, TextDomain,
+        InterpolationValues, LocaleError, LocaleMatch, LocaleProvider, PluralResolution,
+        PluralTranslation, TextDomain,
     },
     preview::{
         ConditionAnswer, PreviewError, PreviewEvent, PreviewInputs, PreviewOptions, PreviewSession,
@@ -223,11 +224,15 @@ impl LocaleProvider for LegacyTranslatedProvider {
         _variant: Option<&str>,
     ) -> Result<PluralResolution, LocaleError> {
         Ok(PluralResolution {
-            template: Some("Many {count} things.".to_owned()),
-            selected_arm: Some(1),
-            matched_locale: Some(locale_id("legacy")),
-            matched_context: None,
-            matched_key: Some("w3xnt5r".to_owned()),
+            translation: Some(PluralTranslation {
+                template: "Many {count} things.".to_owned(),
+                selected_arm: 1,
+                matched: Some(LocaleMatch::new(
+                    locale_id("legacy"),
+                    String::new(),
+                    "w3xnt5r",
+                )),
+            }),
             attempts: Vec::new(),
         })
     }
@@ -302,11 +307,11 @@ impl LocaleProvider for ThreeArmProvider {
         _variant: Option<&str>,
     ) -> Result<PluralResolution, LocaleError> {
         Ok(PluralResolution {
-            template: Some("Many {count} things.".to_owned()),
-            selected_arm: Some(2),
-            matched_locale: Some(locale_id("ru")),
-            matched_context: None,
-            matched_key: Some("w3xnt5r".to_owned()),
+            translation: Some(PluralTranslation {
+                template: "Many {count} things.".to_owned(),
+                selected_arm: 2,
+                matched: Some(LocaleMatch::new(locale_id("ru"), String::new(), "w3xnt5r")),
+            }),
             attempts: Vec::new(),
         })
     }

@@ -251,15 +251,27 @@ fn assert_plural_variant(
             Some("formal"),
         )
         .expect("plural lookup");
-    assert_eq!(resolution.template.as_deref(), Some(expected));
-    assert_eq!(resolution.selected_arm, Some(2));
     assert_eq!(
-        resolution.matched_locale.as_ref().map(LocaleId::as_str),
+        resolution
+            .translation
+            .as_ref()
+            .map(|translation| translation.template.as_str()),
+        Some(expected)
+    );
+    assert_eq!(
+        resolution
+            .translation
+            .as_ref()
+            .map(|translation| translation.selected_arm),
+        Some(2)
+    );
+    assert_eq!(
+        resolution.matched().map(|matched| matched.locale.as_str()),
         Some("fr")
     );
     let expected_context = format!("{id}&formal");
     assert_eq!(
-        resolution.matched_context.as_deref(),
+        resolution.matched().map(|matched| matched.context.as_str()),
         Some(expected_context.as_str())
     );
     assert_eq!(resolution.attempts.len(), 2);

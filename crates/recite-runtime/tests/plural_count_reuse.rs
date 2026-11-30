@@ -9,7 +9,8 @@ use recite_runtime::{
     DialogueError, DialogueEvent, DialogueSessionOptions, DialogueTrace, EmptyDialogueContext,
     LocaleResolution,
     localisation::{
-        InterpolationValueProvider, LocaleError, LocaleProvider, PluralResolution, TextDomain,
+        InterpolationValueProvider, LocaleError, LocaleMatch, LocaleProvider, PluralResolution,
+        PluralTranslation, TextDomain,
     },
     next_with, start_scene, start_scene_with_options,
 };
@@ -115,13 +116,15 @@ impl LocaleProvider for TranslatedPluralProvider {
         _variant: Option<&str>,
     ) -> Result<PluralResolution, LocaleError> {
         Ok(PluralResolution {
-            template: Some("Vous avez {count} lettres.".to_owned()),
-            selected_arm: Some(1),
-            matched_locale: Some(
-                LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
-            ),
-            matched_context: Some(PLURAL_ID.to_owned()),
-            matched_key: Some(PLURAL_ID.to_owned()),
+            translation: Some(PluralTranslation {
+                template: "Vous avez {count} lettres.".to_owned(),
+                selected_arm: 1,
+                matched: Some(LocaleMatch::new(
+                    locale_id("fr-FR"),
+                    PLURAL_ID.to_owned(),
+                    PLURAL_ID.to_owned(),
+                )),
+            }),
             attempts: Vec::new(),
         })
     }
@@ -224,4 +227,8 @@ fn count_lookup_failures_keep_their_existing_errors_and_single_call() {
         assert_eq!(error, expected);
         assert_eq!(values.calls.get(), 1);
     }
+}
+
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
 }

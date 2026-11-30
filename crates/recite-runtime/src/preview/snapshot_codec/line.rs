@@ -6,7 +6,7 @@ use super::wire::{
     ArgumentWire, LineWire, MetadataWire, PluralAttemptWire, PluralOutcomeWire,
     PluralResolutionWire, PluralWire, ValueWire,
 };
-use crate::locale::{PluralResolutionAttempt, PluralResolutionOutcome};
+use crate::locale::{LocaleMatch, PluralResolutionAttempt, PluralResolutionOutcome};
 use crate::{
     DialogueLine, DialoguePlural, DialoguePluralResolution, DialoguePluralResolutionOutcome,
 };
@@ -116,7 +116,10 @@ impl PluralWire {
             plural_source_text: plural.plural_source_text.clone(),
             count: plural.count,
             selected_arm: plural.selected_arm,
-            resolution: PluralResolutionWire::from_resolution(&plural.resolution),
+            resolution: PluralResolutionWire::from_resolution(
+                &plural.resolution,
+                plural.selected_arm,
+            ),
         }
     }
 
@@ -126,26 +129,31 @@ impl PluralWire {
             plural_source_text: self.plural_source_text,
             count: self.count,
             selected_arm: self.selected_arm,
-            resolution: self.resolution.into_resolution()?,
+            resolution: self.resolution.into_resolution(self.selected_arm)?,
         })
     }
 }
 
 impl PluralResolutionWire {
-    fn from_resolution(resolution: &DialoguePluralResolution) -> Self {
+    /// Encodes the outcome into the saved record, which repeats the selected
+    /// arm as either the matched or the source-fallback arm.
+    fn from_resolution(resolution: &DialoguePluralResolution, selected_arm: usize) -> Self {
+        let attempts = resolution
+            .attempts
+            .iter()
+            .map(PluralAttemptWire::from_attempt)
+            .collect();
+        let outcome = &resolution.outcome;
+        let matched = resolution.matched();
         Self {
-            attempts: resolution
-                .attempts
-                .iter()
-                .map(PluralAttemptWire::from_attempt)
-                .collect(),
-            matched_locale: resolution.matched_locale.as_ref().map(LocaleId::to_string),
-            matched_context: resolution.matched_context.clone(),
-            matched_key: resolution.matched_key.clone(),
-            matched_arm: resolution.matched_arm,
-            source_fallback_arm: resolution.source_fallback_arm,
-            outcome: match resolution.outcome {
-                DialoguePluralResolutionOutcome::Translated => PluralOutcomeWire::Translated,
+            attempts,
+            matched_locale: matched.map(|matched| matched.locale.to_string()),
+            matched_context: matched.map(|matched| matched.context.clone()),
+            matched_key: matched.map(|matched| matched.key.clone()),
+            matched_arm: outcome.matched_arm(selected_arm),
+            source_fallback_arm: outcome.source_fallback_arm(selected_arm),
+            outcome: match outcome {
+                DialoguePluralResolutionOutcome::Translated { .. } => PluralOutcomeWire::Translated,
                 DialoguePluralResolutionOutcome::EnglishSourceFallback => {
                     PluralOutcomeWire::EnglishSourceFallback
                 }
@@ -153,30 +161,38 @@ impl PluralResolutionWire {
         }
     }
 
-    pub(super) fn into_resolution(self) -> Result<DialoguePluralResolution, PreviewError> {
-        Ok(DialoguePluralResolution {
-            attempts: self
-                .attempts
-                .into_iter()
-                .map(PluralAttemptWire::into_attempt)
-                .collect::<Result<Vec<_>, _>>()?,
-            matched_locale: self
-                .matched_locale
-                .map(LocaleId::new)
-                .transpose()
-                .map_err(invalid)?,
-            matched_context: self.matched_context,
-            matched_key: self.matched_key,
-            matched_arm: self.matched_arm,
-            source_fallback_arm: self.source_fallback_arm,
-            outcome: match self.outcome {
-                PluralOutcomeWire::Translated => DialoguePluralResolutionOutcome::Translated,
-                PluralOutcomeWire::EnglishSourceFallback => {
-                    DialoguePluralResolutionOutcome::EnglishSourceFallback
-                }
-                _ => return Err(invalid("invalid plural resolution outcome")),
-            },
-        })
+    /// Decodes the saved record, rejecting arms that disagree with the
+    /// selected arm and match fields that disagree with the outcome.
+    pub(super) fn into_resolution(
+        self,
+        selected_arm: usize,
+    ) -> Result<DialoguePluralResolution, PreviewError> {
+        let attempts = self
+            .attempts
+            .into_iter()
+            .map(PluralAttemptWire::into_attempt)
+            .collect::<Result<Vec<_>, _>>()?;
+        let matched = match (self.matched_locale, self.matched_context, self.matched_key) {
+            (Some(locale), Some(context), Some(key)) => Some(LocaleMatch {
+                locale: LocaleId::new(locale).map_err(invalid)?,
+                context,
+                key,
+            }),
+            (None, None, None) => None,
+            _ => return Err(invalid("partial plural match")),
+        };
+        let outcome = match (self.outcome, self.matched_arm, self.source_fallback_arm) {
+            (PluralOutcomeWire::Translated, Some(arm), None) if arm == selected_arm => {
+                DialoguePluralResolutionOutcome::Translated { matched }
+            }
+            (PluralOutcomeWire::EnglishSourceFallback, None, Some(arm))
+                if arm == selected_arm && matched.is_none() =>
+            {
+                DialoguePluralResolutionOutcome::EnglishSourceFallback
+            }
+            _ => return Err(invalid("inconsistent plural resolution")),
+        };
+        Ok(DialoguePluralResolution { attempts, outcome })
     }
 }
 

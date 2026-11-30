@@ -1,9 +1,8 @@
 use recite_core::{
-    AvailabilityReasonId, ChoiceId, EffectId, LineId, LocaleId, MetadataEntry, SourceSpan,
-    SpeakerId,
+    AvailabilityReasonId, ChoiceId, EffectId, LineId, MetadataEntry, SourceSpan, SpeakerId,
 };
 
-use crate::locale::PluralResolutionAttempt;
+use crate::locale::{LocaleMatch, PluralResolutionAttempt};
 
 /// Structured output emitted by runtime traversal.
 #[derive(Clone, Debug, PartialEq)]
@@ -45,18 +44,63 @@ pub struct DialoguePlural {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DialoguePluralResolution {
     pub attempts: Vec<PluralResolutionAttempt>,
-    pub matched_locale: Option<LocaleId>,
-    pub matched_context: Option<String>,
-    pub matched_key: Option<String>,
-    pub matched_arm: Option<usize>,
-    pub source_fallback_arm: Option<usize>,
     pub outcome: DialoguePluralResolutionOutcome,
 }
 
+impl DialoguePluralResolution {
+    /// The catalogue entry that supplied a translation, when reported.
+    #[must_use]
+    pub const fn matched(&self) -> Option<&LocaleMatch> {
+        self.outcome.matched()
+    }
+}
+
+/// How the delivered plural arm ([`DialoguePlural::selected_arm`]) was chosen.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum DialoguePluralResolutionOutcome {
-    Translated,
+    /// A catalogue translation supplied the arm. `matched` names its entry
+    /// when the provider reports one.
+    Translated { matched: Option<LocaleMatch> },
+    /// No translation matched, so English's binary rule chose a source form.
     EnglishSourceFallback,
+}
+
+/// Projections onto the flat record that saved and host-facing formats keep:
+/// the selected arm appears as exactly one of the matched or source-fallback
+/// arm, beside the outcome's snake-case name.
+impl DialoguePluralResolutionOutcome {
+    /// The catalogue entry that supplied a translation, when reported.
+    #[must_use]
+    pub const fn matched(&self) -> Option<&LocaleMatch> {
+        match self {
+            Self::Translated { matched } => matched.as_ref(),
+            Self::EnglishSourceFallback => None,
+        }
+    }
+
+    #[must_use]
+    pub const fn matched_arm(&self, selected_arm: usize) -> Option<usize> {
+        match self {
+            Self::Translated { .. } => Some(selected_arm),
+            Self::EnglishSourceFallback => None,
+        }
+    }
+
+    #[must_use]
+    pub const fn source_fallback_arm(&self, selected_arm: usize) -> Option<usize> {
+        match self {
+            Self::Translated { .. } => None,
+            Self::EnglishSourceFallback => Some(selected_arm),
+        }
+    }
+
+    #[must_use]
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            Self::Translated { .. } => "translated",
+            Self::EnglishSourceFallback => "english_source_fallback",
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -69,32 +113,51 @@ pub struct DialogueChoice {
     pub echo: ChoiceEchoMode,
 }
 
+/// Whether a choice may be selected, with the reasons it may not.
 #[derive(Clone, Debug, PartialEq)]
-pub struct ChoiceAvailability {
-    pub is_available: bool,
+pub enum ChoiceAvailability {
+    Available,
+    Unavailable(Box<ChoiceUnavailability>),
+}
+
+/// Why a choice is unavailable. Either reason may be absent when the
+/// requirement names no reason.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ChoiceUnavailability {
     pub primary_reason: Option<ChoiceAvailabilityReason>,
     pub reason_tree: Option<ChoiceAvailabilityReasonTree>,
 }
 
 impl ChoiceAvailability {
     #[must_use]
-    pub fn available() -> Self {
-        Self {
-            is_available: true,
-            primary_reason: None,
-            reason_tree: None,
-        }
-    }
-
-    #[must_use]
     pub fn unavailable(
         primary_reason: Option<ChoiceAvailabilityReason>,
         reason_tree: Option<ChoiceAvailabilityReasonTree>,
     ) -> Self {
-        Self {
-            is_available: false,
+        Self::Unavailable(Box::new(ChoiceUnavailability {
             primary_reason,
             reason_tree,
+        }))
+    }
+
+    #[must_use]
+    pub const fn is_available(&self) -> bool {
+        matches!(self, Self::Available)
+    }
+
+    #[must_use]
+    pub fn primary_reason(&self) -> Option<&ChoiceAvailabilityReason> {
+        match self {
+            Self::Available => None,
+            Self::Unavailable(reasons) => reasons.primary_reason.as_ref(),
+        }
+    }
+
+    #[must_use]
+    pub fn reason_tree(&self) -> Option<&ChoiceAvailabilityReasonTree> {
+        match self {
+            Self::Available => None,
+            Self::Unavailable(reasons) => reasons.reason_tree.as_ref(),
         }
     }
 }

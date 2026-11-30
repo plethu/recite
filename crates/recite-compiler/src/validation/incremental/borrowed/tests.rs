@@ -1,8 +1,8 @@
 use super::*;
+use crate::validation::ValidationParticipation;
 use crate::validation::project;
-use crate::validation::{ValidationCompleteness, ValidationParticipation};
 use recite_core::{
-    SourceId,
+    SourceId, SourceRecoveryClass,
     ast::{Block, Choice, Line, SourceFile, SourceText, Statement},
 };
 
@@ -48,17 +48,18 @@ fn borrowed_facts_preserve_complete_ordered_diagnostics_and_related_presentation
     let original = [first, second, unfrozen, empty];
     for bits in 0..8 {
         let mut same_path = original[0].clone();
-        let completeness = |bit| {
-            if bits & bit == 0 {
-                ValidationCompleteness::Complete
-            } else {
-                ValidationCompleteness::Incomplete
-            }
-        };
-        same_path.participation = ValidationParticipation::all_complete()
-            .with_block_definitions(completeness(1))
-            .with_block_references(completeness(2))
-            .with_stable_ids(completeness(4));
+        same_path.participation = [
+            SourceRecoveryClass::BlockDefinitions,
+            SourceRecoveryClass::BlockReferences,
+            SourceRecoveryClass::StableIds,
+        ]
+        .into_iter()
+        .enumerate()
+        .filter(|(index, _)| bits & (1 << index) != 0)
+        .fold(
+            ValidationParticipation::all_complete(),
+            |participation, (_, class)| participation.with_incomplete(class),
+        );
         for reverse in [false, true] {
             let mut inputs: Vec<_> = original.iter().chain([&same_path]).collect();
             if reverse {

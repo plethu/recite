@@ -44,10 +44,10 @@ core runtime should preserve stable choice identity.
 applies. Tooling and adapters may derive compact display reasons from `reason_tree`, but that
 presentation choice is outside runtime conformance output. `availability.reason_tree` is present
 only for unavailable choices when the compiler and schema can resolve detailed structured reason
-data. Available choices have neither a primary reason nor a reason tree; restoration rejects
-contradictory saved availability rather than requerying the host. A flat display string does not
-replace this data. The only requery after a save is a waiting prompt whose block a patch changed in
-structure (§8.6).
+data. Available choices have neither a primary reason nor a reason tree: availability is an
+`Available` or `Unavailable` value, and decoding rejects contradictory saved availability rather
+than requerying the host. A flat display string does not replace this data. The only requery after a
+save is a waiting prompt whose block a patch changed in structure (§8.6).
 
 ### 8.6 Session State
 
@@ -297,11 +297,11 @@ metadata from another catalogue or from the source language.
 
 The locale provider exposes structured plural resolution alongside singular lookup.
 
-`PluralResolution` carries the optional translated template, matched locale, context, and source
-key, matched arm, and deterministic candidate attempts. An attempt records its candidate locale,
-context, source key, arm selected by that candidate's validated header, and outcome. A
-provider-selected arm is authoritative only when that exact catalogue entry supplied the translated
-template.
+`PluralResolution` carries deterministic candidate attempts and an optional translation. A
+translation holds the translated template, the provider-selected arm and, when the provider reports
+it, the matched locale, context and source key; none of these exist without a translated template.
+An attempt records its candidate locale, context, source key, arm selected by that candidate's
+validated header, and outcome. Ordinary lookups report the same optional translation and match.
 
 Lookup priority for plurals mirrors §9.5:
 

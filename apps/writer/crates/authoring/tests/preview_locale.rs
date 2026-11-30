@@ -30,23 +30,22 @@ fn trial_uses_fixed_plural_values_and_records_variant_locale_fallback()
         .trace()
         .plural_line("w3xnt5r")
         .ok_or("plural trace")?;
-    assert_eq!(
-        trace.matched_locale.as_ref().map(LocaleId::as_str),
-        Some("fr")
-    );
-    assert_eq!(trace.matched_context.as_deref(), Some("w3xnt5r"));
-    assert_eq!(trace.matched_arm, Some(1));
-    assert_eq!(trace.attempts.len(), 4);
+    let matched = trace.resolution.matched().ok_or("plural match")?;
+    assert_eq!(matched.locale, "fr");
+    assert_eq!(matched.context, "w3xnt5r");
+    assert_eq!(trace.selected_arm, 1);
+    let attempts = &trace.resolution.attempts;
+    assert_eq!(attempts.len(), 4);
     use recite_runtime::localisation::PluralResolutionOutcome;
-    for attempt in &trace.attempts[..3] {
+    for attempt in &attempts[..3] {
         assert_eq!(attempt.outcome, PluralResolutionOutcome::MissingEntry);
     }
-    let missing_variant = trace.attempts[..3]
+    let missing_variant = attempts[..3]
         .iter()
         .find(|a| a.locale == "fr")
         .ok_or("French variant attempt")?;
     assert_eq!(missing_variant.selected_arm, Some(1));
-    assert_eq!(trace.attempts[3].outcome, PluralResolutionOutcome::Matched);
+    assert_eq!(attempts[3].outcome, PluralResolutionOutcome::Matched);
     let mut next = Preview::configured(&document, None, setup)?;
     assert_eq!(next.advance(None)?.text, "1 billet");
     Ok(())
