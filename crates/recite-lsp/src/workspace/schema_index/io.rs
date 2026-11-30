@@ -27,16 +27,13 @@ pub(super) fn schema_kind(path: &Path) -> SchemaKind {
     reason = "the schema read contract is a static first-party registry invariant"
 )]
 pub(super) fn schema_io_diagnostic(file: String, error: &std::io::Error) -> Vec<Diagnostic> {
-    let Ok(start) = SourcePosition::new(1, 1) else {
-        return Vec::new();
-    };
     let presentation_id = DiagnosticPresentationId::new_static("diagnostic-schema-001-read");
     let contract = contract_for(&SCHEMA_LOAD_ERROR, &presentation_id)
         .expect("schema read diagnostic contract is registered");
     let diagnostic = Diagnostic::error_from_contract(
         contract,
         format!("failed to read schema manifest: {error}"),
-        SourceSpan::new(file, start, None),
+        SourceSpan::point(file, SourcePosition::START),
         [("detail", DiagnosticArgumentValue::String(error.to_string()))],
     )
     .expect("schema read diagnostic arguments match their contract");
@@ -44,9 +41,6 @@ pub(super) fn schema_io_diagnostic(file: String, error: &std::io::Error) -> Vec<
 }
 
 pub(super) fn schema_unavailable_diagnostic(file: String) -> Vec<Diagnostic> {
-    let Ok(start) = SourcePosition::new(1, 1) else {
-        return Vec::new();
-    };
     let presentation_id = DiagnosticPresentationId::new_static("diagnostic-schema-001-read");
     let Some(contract) = contract_for(&SCHEMA_LOAD_ERROR, &presentation_id) else {
         return Vec::new();
@@ -54,7 +48,7 @@ pub(super) fn schema_unavailable_diagnostic(file: String) -> Vec<Diagnostic> {
     Diagnostic::error_from_contract(
         contract,
         "schema format is unavailable for this file extension",
-        SourceSpan::new(file, start, None),
+        SourceSpan::point(file, SourcePosition::START),
         [(
             "detail",
             DiagnosticArgumentValue::String("expected .toml or .json".to_owned()),

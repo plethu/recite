@@ -12,6 +12,12 @@ pub struct SourcePosition {
 }
 
 impl SourcePosition {
+    /// The first column of the first line.
+    pub const START: Self = Self {
+        line: NonZeroU32::MIN,
+        column: NonZeroU32::MIN,
+    };
+
     pub const fn new(line: u32, column: u32) -> Result<Self, CoreValueError> {
         let Some(line) = NonZeroU32::new(line) else {
             return Err(CoreValueError::ZeroSourceLine);
@@ -23,6 +29,16 @@ impl SourcePosition {
         Ok(Self { line, column })
     }
 
+    /// Builds a position from a zero-based line index and Unicode scalar column offset. An index
+    /// beyond the 1-based `u32` range saturates at `u32::MAX`.
+    #[must_use]
+    pub fn from_zero_based(line: usize, column: usize) -> Self {
+        Self {
+            line: one_based(line),
+            column: one_based(column),
+        }
+    }
+
     #[must_use]
     pub const fn line(self) -> u32 {
         self.line.get()
@@ -32,6 +48,10 @@ impl SourcePosition {
     pub const fn column(self) -> u32 {
         self.column.get()
     }
+}
+
+fn one_based(index: usize) -> NonZeroU32 {
+    NonZeroU32::MIN.saturating_add(u32::try_from(index).unwrap_or(u32::MAX))
 }
 
 /// A span in a source file, suitable for diagnostics and editor surfaces.
@@ -133,20 +153,9 @@ pub(super) fn scalar_offset(line: &str, scalar: usize) -> Option<usize> {
         .or_else(|| (line.chars().count() == scalar).then_some(line.len()))
 }
 
-pub(crate) fn source_position(line: usize, column: usize) -> Option<SourcePosition> {
-    let line = u32::try_from(line).ok()?;
-    let column = u32::try_from(column).ok()?;
-    SourcePosition::new(line, column).ok()
-}
-
-// Invariant: computed source positions start at 1:1 and only increase from there.
-#[allow(
-    clippy::expect_used,
-    reason = "byte offsets are converted from the canonical 1-based source origin"
-)]
 pub(crate) fn position_for_byte_offset(source: &str, offset: usize) -> SourcePosition {
-    let mut line = 1usize;
-    let mut column = 1usize;
+    let mut line = 0usize;
+    let mut column = 0usize;
     for (index, character) in source.char_indices() {
         if index >= offset {
             break;
@@ -155,13 +164,13 @@ pub(crate) fn position_for_byte_offset(source: &str, offset: usize) -> SourcePos
             || (character == '\r' && source.as_bytes().get(index + 1) != Some(&b'\n'))
         {
             line += 1;
-            column = 1;
+            column = 0;
         } else {
             column += 1;
         }
     }
 
-    source_position(line, column).expect("line and column start at one")
+    SourcePosition::from_zero_based(line, column)
 }
 
 /// The byte offset of the last character in `range`, which an inclusive span end names; `None` for
@@ -186,15 +195,6 @@ pub(crate) fn span_for_byte_range(
     let end = last_character_offset(source, &range)
         .map(|offset| position_for_byte_offset(source, offset));
     SourceSpan::new(file, start, end)
-}
-
-// Invariant: 1:1 is the canonical valid source start position.
-#[allow(
-    clippy::expect_used,
-    reason = "this helper owns the canonical valid 1:1 source position"
-)]
-pub(crate) fn point_one() -> SourcePosition {
-    SourcePosition::new(1, 1).expect("1-based position is valid")
 }
 
 #[cfg(test)]

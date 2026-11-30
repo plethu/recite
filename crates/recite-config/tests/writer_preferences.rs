@@ -228,8 +228,8 @@ fn writer_workspace_preferences_round_trip_with_provenance()
 }
 
 #[test]
-fn pane_side_defaults_to_right_and_rejects_invalid_values()
--> Result<(), Box<dyn std::error::Error>> {
+fn pane_side_defaults_to_right_and_rejects_invalid_values() -> Result<(), Box<dyn std::error::Error>>
+{
     use recite_config::WriterPaneSide;
     assert_eq!(
         recite_config::WriterConfig::default().pane_side,
