@@ -2,10 +2,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use recite_core::{
-    compiled::{decode_compiled_dialogue_messagepack, project_source_candidates},
-    project::ProjectManifest,
-};
+use recite_core::{compiled::decode_compiled_dialogue_messagepack, project::ProjectManifest};
 use recite_parser::parse;
 
 use super::{
@@ -215,4 +212,42 @@ impl ProjectRootBenchProject {
             counts,
         })
     }
+}
+
+// Transitional copy of `recite_core::compiled::project_source_candidates`. The workflow
+// performance gate builds this crate against the base revision's core, so it can switch to the
+// core owner only once that function is on `main` (#350).
+fn project_source_candidates(
+    project_root: &Path,
+    asset_path: &Path,
+    source_path: &str,
+) -> Vec<PathBuf> {
+    let source_path = Path::new(source_path);
+    if source_path.is_absolute() {
+        return vec![source_path.to_owned()];
+    }
+
+    let mut candidates = Vec::new();
+    let mut ancestor = asset_path.parent();
+    while let Some(directory) = ancestor {
+        let candidate = directory.join(source_path);
+        if !candidates.iter().any(|existing| existing == &candidate) {
+            candidates.push(candidate);
+        }
+
+        if directory == project_root {
+            break;
+        }
+        ancestor = directory.parent();
+    }
+
+    let project_candidate = project_root.join(source_path);
+    if !candidates
+        .iter()
+        .any(|existing| existing == &project_candidate)
+    {
+        candidates.push(project_candidate);
+    }
+
+    candidates
 }
