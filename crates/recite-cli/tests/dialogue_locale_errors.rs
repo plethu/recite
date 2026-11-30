@@ -49,7 +49,7 @@ fn catalog_without_dialogue_locale_is_rejected() {
         .arg("start")
         .arg("--ui")
         .arg("plain")
-        .arg("--dialogue-catalog")
+        .arg("--catalog")
         .arg("fr-FR=missing.po"));
     output.assert_failure();
     output.assert_stderr_contains("dialogue catalogs require a dialogue locale");
@@ -155,9 +155,9 @@ fn invalid_catalog_specs_and_locales_are_rejected() {
         .arg("start")
         .arg("--ui")
         .arg("plain")
-        .arg("--dialogue-locale")
+        .arg("--locale")
         .arg("fr-FR")
-        .arg("--dialogue-catalog")
+        .arg("--catalog")
         .arg("fr-FR"));
     output.assert_failure();
     output.assert_stderr_contains("expected LOCALE=PATH");
@@ -169,10 +169,10 @@ fn invalid_catalog_specs_and_locales_are_rejected() {
         .arg("start")
         .arg("--ui")
         .arg("plain")
-        .arg("--dialogue-locale")
+        .arg("--locale")
         .arg("not a locale"));
     output.assert_failure();
-    output.assert_stderr_contains("invalid dialogue locale in --dialogue-locale");
+    output.assert_stderr_contains("invalid dialogue locale in --locale");
 
     let fixture = write_file(
         temp.path(),

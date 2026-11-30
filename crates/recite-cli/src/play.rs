@@ -25,10 +25,9 @@ pub(crate) fn run_play_command(
     let block = crate::fs::start_block(&args.asset, args.block.as_deref())?;
     let settings = TuiSettings::load(args.keymap)?;
     let messages = Messages::load(&settings.locale)?;
-    let dialogue_preview =
-        dialogue_preview_from_play_args(args.dialogue_locale, args.dialogue_catalog)?
-            .map(LoadedDialoguePreview::load)
-            .transpose()?;
+    let dialogue_preview = dialogue_preview_from_play_args(args.locale, args.catalog)?
+        .map(LoadedDialoguePreview::load)
+        .transpose()?;
     let dialogue_preview = dialogue_preview
         .as_ref()
         .map(LoadedDialoguePreview::traversal_preview);

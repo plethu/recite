@@ -49,7 +49,7 @@ For interactive CLI preview, select a locale and catalogue explicitly:
 
 ```sh
 recite play build/dialogue.recitec --block arrival --ui plain \
-  --dialogue-locale en-US --dialogue-catalog en-US=locales/en-US.po
+  --locale en-US --catalog en-US=locales/en-US.po
 ```
 
 Interactive play asks for decisions; it does not read the runtime fixture. The CLI's locale tests

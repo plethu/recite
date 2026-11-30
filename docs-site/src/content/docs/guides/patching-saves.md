@@ -77,7 +77,7 @@ patched.recitec`. In CI, add `--check`, which fails while any save point falls b
 is intended, acknowledge its block with `--allow-fallback town`. `--format json` writes every save
 point with its outcome.
 
-While writing, `recite watch --save-baseline v1.2.0 .` prints the same report after each rebuild.
+While writing, `recite watch --baseline v1.2.0 .` prints the same report after each rebuild.
 
 ## Restore saves in your game
 

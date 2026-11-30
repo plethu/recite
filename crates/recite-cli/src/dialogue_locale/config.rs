@@ -51,7 +51,7 @@ pub(crate) fn dialogue_preview_from_play_args(
     let Some(locale) = locale else {
         return Ok(None);
     };
-    let locale = parse_locale(&locale, "--dialogue-locale")?;
+    let locale = parse_locale(&locale, "--locale")?;
     let catalogs = catalogs
         .into_iter()
         .map(|spec| {
@@ -62,7 +62,7 @@ pub(crate) fn dialogue_preview_from_play_args(
                 return Err(CliError::DialogueCatalogSpecInvalid { spec });
             }
             Ok(DialogueCatalogSource {
-                locale: parse_locale(locale, "--dialogue-catalog locale")?,
+                locale: parse_locale(locale, "--catalog locale")?,
                 path: PathBuf::from(path),
             })
         })

@@ -48,7 +48,7 @@ removing one needs `--allow-removed ID`, so dropping a recorded or translated li
 decision.
 
 Two clean checkouts of the same revision compile identical bytes and produce identical traces. Add
-`--output-format structured` when a CI step needs the diagnostic codes as JSON.
+`--format structured` when a CI step needs the diagnostic codes as JSON.
 
 ## What a merge does not catch
 
@@ -79,14 +79,14 @@ When the programmer renames a condition or changes an effect parameter:
    ```sh
    recite schema export --schema schema/team.schema.toml --producer-kind standalone \
      --producer-id team-pack --output build/fresh.schema.json
-   recite schema check-fresh --expected schema/generated/team.schema.json \
+   recite schema check --expected schema/generated/team.schema.json \
      --actual build/fresh.schema.json
    ```
 
 3. Regenerate explicitly by exporting to `schema/generated/team.schema.json`. The pull request then
    shows both the source and the generated change.
 4. Validation reports every affected line, such as RECITE_VALIDATE034 for an unknown condition.
-   Compilation keeps the last asset, and `recite project check-fresh .` reports that asset as built
+   Compilation keeps the last asset, and `recite project validate --fresh .` reports that asset as built
    against an older schema (RECITE_FRESH002).
 5. Update the dialogue and the runtime fixtures. A fixture that still answers the old condition name
    makes the trace fail instead of guessing.

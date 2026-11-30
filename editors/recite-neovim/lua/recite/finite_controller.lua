@@ -102,7 +102,7 @@ function M.new(options)
     vim.list_extend(argv, args)
     vim.list_extend(
       argv,
-      { "--output-format", "structured", "--invocation-id", session.invocation_id }
+      { "--format", "structured", "--invocation-id", session.invocation_id }
     )
     session.process = process.start_finite({
       argv = argv,

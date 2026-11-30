@@ -1,6 +1,6 @@
 //! Running a registered producer explicitly: its configured command writes a staged schema, which
 //! is validated and returned without touching the project's live schema. Callers decide whether to
-//! publish it (Writer's Regenerate) or only compare it (`recite schema check-fresh`).
+//! publish it (Writer's Regenerate) or only compare it (`recite schema check`).
 use std::{
     io::Read,
     path::{Path, PathBuf},

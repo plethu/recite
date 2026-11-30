@@ -128,7 +128,7 @@ locale = "fr-FR"
     let structured = run(recite()
         .args([
             "trace",
-            "--output-format",
+            "--format",
             "structured",
             "--invocation-id",
             "locale-trace",
@@ -178,9 +178,9 @@ locale = "fr-FR"
         .arg("start")
         .arg("--ui")
         .arg("plain")
-        .arg("--dialogue-locale")
+        .arg("--locale")
         .arg("fr-FR")
-        .arg("--dialogue-catalog")
+        .arg("--catalog")
         .arg(format!(
             "fr-FR={}",
             catalog.strip_prefix(temp.path()).unwrap().display()

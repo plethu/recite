@@ -87,7 +87,7 @@ test("registered validate command resolves argv and cwd, maps diagnostics, and r
   assert.deepEqual(calls[0].args, [
     "validate",
     "/workspace/project/dialogue.recite",
-    "--output-format",
+    "--format",
     "structured",
     "--invocation-id",
     "validate-id",

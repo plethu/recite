@@ -27,7 +27,7 @@ fn structured_validate_is_two_records_and_keeps_diagnostics_locale_neutral() {
 
     let output = run(recite()
         .arg("validate")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg("--invocation-id")
         .arg("validate-1")
@@ -68,7 +68,7 @@ fn structured_compile_and_extract_project_machine_artifacts_or_typed_entries() {
 
     let compile = run(recite()
         .arg("compile")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg("--output")
         .arg(&asset)
@@ -91,7 +91,7 @@ fn structured_compile_and_extract_project_machine_artifacts_or_typed_entries() {
 
     let extract = run(recite()
         .arg("extract")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg(&source));
     extract.assert_success().assert_stderr("");
@@ -110,7 +110,7 @@ fn structured_compile_and_extract_project_machine_artifacts_or_typed_entries() {
     let pot = temp.path().join("dialogue.pot");
     let extract_file = run(recite()
         .arg("extract")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg("--output")
         .arg(&pot)
@@ -135,7 +135,7 @@ fn structured_compile_and_extract_invalid_source_are_result_diagnostics() {
     let asset = temp.path().join("dialogue.recitec");
     let compile = run(recite()
         .arg("compile")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg("--output")
         .arg(&asset)
@@ -154,7 +154,7 @@ fn structured_compile_and_extract_invalid_source_are_result_diagnostics() {
 
     let extract = run(recite()
         .arg("extract")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg(&source));
     extract
@@ -183,7 +183,7 @@ fn structured_run_and_trace_share_deterministic_trace_data_without_run_text() {
 
     let run_output = run(recite()
         .arg("run")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg(&asset)
         .arg("--block")
@@ -192,7 +192,7 @@ fn structured_run_and_trace_share_deterministic_trace_data_without_run_text() {
         .arg(&fixture));
     let trace_output = run(recite()
         .arg("trace")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg(&asset)
         .arg("--block")
@@ -225,7 +225,7 @@ fn structured_fatal_failure_has_typed_category_operation_and_exact_path() {
     let missing = temp.path().join("missing.recite");
     let output = run(recite()
         .arg("validate")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg(&missing));
     output
@@ -272,7 +272,7 @@ fn structured_rejects_fixture_choices_with_typed_details() {
 
     let output = run(recite()
         .arg("run")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg(&asset)
         .arg("--block")
@@ -305,7 +305,7 @@ fn structured_rejects_malformed_asset_with_exact_path() {
 
     let output = run(recite()
         .arg("trace")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg(&asset)
         .arg("--block")
@@ -338,7 +338,7 @@ fn structured_rejects_output_input_alias_with_both_paths() {
 
     let output = run(recite()
         .arg("compile")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg("--output")
         .arg(&source)
@@ -375,7 +375,7 @@ fn structured_schema_diagnostics_are_typed_content_results() {
 
     let output = run(recite()
         .arg("compile")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg("--schema")
         .arg(&schema)
@@ -408,14 +408,14 @@ fn structured_output_is_invariant_under_user_ui_configuration() {
 
     let baseline = run(recite()
         .arg("validate")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg(&source));
     baseline.assert_success().assert_stderr("");
     for config in [configured, malformed] {
         let output = run(recite()
             .arg("validate")
-            .arg("--output-format")
+            .arg("--format")
             .arg("structured")
             .arg(&source)
             .env("RECITE_CONFIG", config));
@@ -452,7 +452,7 @@ fn human_run_keeps_the_existing_output_bytes() {
 fn structured_flags_have_useful_help_text() {
     let output = run(recite().arg("validate").arg("--help"));
     output.assert_success().assert_stderr("");
-    output.assert_stdout_contains("--output-format <OUTPUT_FORMAT>");
+    output.assert_stdout_contains("--format <FORMAT>");
     output.assert_stdout_contains("one JSON record per line for editors and CI");
     output.assert_stdout_contains("--invocation-id <INVOCATION_ID>");
     output.assert_stdout_contains("Identifier to copy into each structured record");
@@ -468,7 +468,7 @@ fn structured_error_preserves_non_utf8_path_projection() {
     let missing = PathBuf::from(temp.path()).join(name);
     let output = run(recite()
         .arg("validate")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg(&missing));
     output

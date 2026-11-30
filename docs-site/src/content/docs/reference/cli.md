@@ -15,7 +15,8 @@ a CLI error message.
 ## Command map
 
 Top-level commands act on dialogue source or compiled assets in the build pipeline. A noun group
-exists where a thing has two or more operations of its own, so related work sits under one name:
+names a thing other than the dialogue itself, so work on it sits under one name. Every command is
+one word; variants are options:
 
 | Group              | Commands                                                                                        |
 | ------------------ | ----------------------------------------------------------------------------------------------- |
@@ -23,8 +24,8 @@ exists where a thing has two or more operations of its own, so related work sits
 | `prose`            | `check`                                                                                         |
 | `catalog`          | `status`, `refresh`                                                                             |
 | `recording`        | `status`, `export`, `import`                                                                    |
-| `schema`           | `inspect`, `export`, `check-fresh`                                                              |
-| `project`          | `validate`, `check-fresh`                                                                       |
+| `schema`           | `inspect`, `export`, `check`                                                                    |
+| `project`          | `validate`                                                                                      |
 | `save`             | `impact`, `inspect`                                                                             |
 | Top-level commands | `validate`, `compile`, `extract`, `watch`, `run`, `trace`, `play`, `bench`, `import`, `explain` |
 
@@ -115,11 +116,11 @@ producer.
 Exports standalone schema TOML or a generated manifest JSON as validated, canonical manifest JSON.
 Engine schema producers can use the public `recite_core::schema::export_schema_manifest_json`
 function for typed Rust declarations and the same canonical serializer. The command rejects an
-output path that aliases its input and replaces the output only after validation. `--output-format
+output path that aliases its input and replaces the output only after validation. `--format
 structured` reports versioned command records with diagnostics or artifact metadata for authoring
 tools; their `command` field is `schema export`.
 
-### `recite schema check-fresh [PROJECT_ROOT]` or `--expected <EXPECTED> --actual <ACTUAL>`
+### `recite schema check [PROJECT_ROOT]` or `--expected <EXPECTED> --actual <ACTUAL>`
 
 Reports whether a schema still matches what its producer exports. Given a project (the working
 directory by default), it compares the manifest's `[project].schema` with a fresh export from the
@@ -136,19 +137,16 @@ Compiles source dialogue into a deterministic MessagePack `.recitec` asset. Iden
 input produces identical bytes when compile options, including the output asset ID/path, are the
 same.
 
-### `recite project validate <PROJECT_ROOT>`
+### `recite project validate [--fresh] <PROJECT_ROOT>`
 
-Validates `recite.project.toml` and the compiled assets it references.
+Validates `recite.project.toml` and the compiled assets it references. `--fresh` checks only
+whether those assets are fresh relative to current source fingerprints, schema fingerprint, and
+compiler compatibility version. Wire it into CI to catch stale assets.
 
-### `recite project check-fresh <PROJECT_ROOT>`
-
-Checks whether the project's compiled assets are fresh relative to current source fingerprints,
-schema fingerprint, and compiler compatibility version. Wire this into CI to catch stale assets.
-
-### `recite watch [--save-baseline <REF|ASSET>] <PROJECT_ROOT>`
+### `recite watch [--baseline <REF|ASSET>] <PROJECT_ROOT>`
 
 Watches project inputs and rebuilds manifest assets on change. This is the authoring loop companion
-to editor diagnostics. With `--save-baseline`, each successful rebuild also prints the `save impact`
+to editor diagnostics. With `--baseline`, each successful rebuild also prints the `save impact`
 report against a git revision or compiled asset. That report is readable output only.
 
 ## Saves
@@ -239,7 +237,7 @@ snapshot-stable.
 ### `recite play [OPTIONS] [--block <BLOCK>] <ASSET>`
 
 Interactive playback for writers. `--ui auto|tui|plain` selects the surface, `--keymap standard|vim`
-the TUI bindings, and `--dialogue-locale` plus repeatable `--dialogue-catalog LOCALE=PATH` preview
+the TUI bindings, and `--locale` plus repeatable `--catalog LOCALE=PATH` preview
 translations through the runtime locale provider.
 
 `--ui auto` uses the TUI only when stdin and stdout are interactive terminals; otherwise it falls
@@ -279,7 +277,7 @@ recite id check dialogue/
 recite prose check dialogue/
 recite validate dialogue/ --only metadata --schema schema/recite.schema.json
 recite compile dialogue/ -o build/scenes.recitec --schema schema/recite.schema.json
-recite project check-fresh .
+recite project validate --fresh .
 recite save impact --since v1.2.0 --check .
 recite catalog status --check
 recite trace build/scenes.recitec --block main --fixture tests/golden.toml

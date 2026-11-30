@@ -13,7 +13,7 @@ mod inspect;
 
 pub(crate) use assets::Assets;
 
-/// Baseline assets for `watch --save-baseline`: a compiled asset file when
+/// Baseline assets for `watch --baseline`: a compiled asset file when
 /// `spec` names one, otherwise a git revision of the project.
 pub(crate) fn load_baseline(
     project_root: &Path,

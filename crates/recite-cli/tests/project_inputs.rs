@@ -203,7 +203,7 @@ fn check_fresh_reports_changed_and_added_sources_once_each() {
     .assert_success();
     run(recite()
         .current_dir(&root)
-        .args(["project", "check-fresh", "."]))
+        .args(["project", "validate", "--fresh", "."]))
     .assert_success();
 
     for (path, from, to) in [
@@ -222,7 +222,7 @@ fn check_fresh_reports_changed_and_added_sources_once_each() {
 
     let output = run(recite()
         .current_dir(&root)
-        .args(["project", "check-fresh", "."]));
+        .args(["project", "validate", "--fresh", "."]));
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert_eq!(stderr.matches("RECITE_FRESH001").count(), 1, "{stderr}");
@@ -292,7 +292,7 @@ fn schema_check_fresh_runs_the_registered_producer_for_a_project() {
     )
     .expect("write producer registration");
 
-    let fresh = run(recite().current_dir(&root).args(["schema", "check-fresh"]));
+    let fresh = run(recite().current_dir(&root).args(["schema", "check"]));
     fresh.assert_success();
     fresh.assert_stdout_contains("\"status\":\"fresh\"");
 
@@ -303,9 +303,7 @@ fn schema_check_fresh_runs_the_registered_producer_for_a_project() {
         text.replace("[conditions.trust_of]", "[conditions.clerk_trust]"),
     )
     .expect("edit schema source");
-    let stale = run(recite()
-        .current_dir(&root)
-        .args(["schema", "check-fresh", "."]));
+    let stale = run(recite().current_dir(&root).args(["schema", "check", "."]));
     assert!(!stale.status.success());
     stale.assert_stdout_contains("\"status\":\"mismatch\"");
     assert!(
@@ -321,7 +319,7 @@ fn schema_check_fresh_runs_the_registered_producer_for_a_project() {
 
     let half = run(recite().current_dir(&root).args([
         "schema",
-        "check-fresh",
+        "check",
         "--expected",
         "schema/generated/team.schema.json",
     ]));
@@ -329,7 +327,7 @@ fn schema_check_fresh_runs_the_registered_producer_for_a_project() {
     half.assert_stderr_contains("pass both --expected and --actual");
 
     fs::remove_file(root.join("recite.producer.toml")).expect("remove registration");
-    let none = run(recite().current_dir(&root).args(["schema", "check-fresh"]));
+    let none = run(recite().current_dir(&root).args(["schema", "check"]));
     assert!(!none.status.success());
     none.assert_stderr_contains("no recite.producer.toml registers a schema producer here");
 }

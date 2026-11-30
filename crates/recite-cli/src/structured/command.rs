@@ -80,42 +80,26 @@ impl Command {
         let (command, output_format, invocation_id) = match self {
             Self::Validate(args) => (
                 StructuredCommand::Validate,
-                args.output_format,
+                args.format,
                 &args.invocation_id,
             ),
             Self::Prose(ProseCommand::Check(args)) => (
                 StructuredCommand::ProseCheck,
-                args.output_format,
+                args.format,
                 &args.invocation_id,
             ),
-            Self::Compile(args) => (
-                StructuredCommand::Compile,
-                args.output_format,
-                &args.invocation_id,
-            ),
-            Self::Extract(args) => (
-                StructuredCommand::Extract,
-                args.output_format,
-                &args.invocation_id,
-            ),
+            Self::Compile(args) => (StructuredCommand::Compile, args.format, &args.invocation_id),
+            Self::Extract(args) => (StructuredCommand::Extract, args.format, &args.invocation_id),
             Self::Schema(SchemaCommand::Export(args)) => (
                 StructuredCommand::SchemaExport,
-                args.output_format,
+                args.format,
                 &args.invocation_id,
             ),
-            Self::Watch(args) => (
-                StructuredCommand::Watch,
-                args.output_format,
-                &args.invocation_id,
-            ),
-            Self::Run(args) => (
-                StructuredCommand::Run,
-                args.output_format,
-                &args.invocation_id,
-            ),
+            Self::Watch(args) => (StructuredCommand::Watch, args.format, &args.invocation_id),
+            Self::Run(args) => (StructuredCommand::Run, args.format, &args.invocation_id),
             Self::Trace(args) => (
                 StructuredCommand::Trace,
-                args.runtime.output_format,
+                args.runtime.format,
                 &args.runtime.invocation_id,
             ),
             Self::Id(
@@ -126,8 +110,8 @@ impl Command {
             )
             | Self::Catalog(_)
             | Self::Recording(_)
-            | Self::Schema(SchemaCommand::Inspect(_) | SchemaCommand::CheckFresh(_))
-            | Self::Project(ProjectCommand::Validate(_) | ProjectCommand::CheckFresh(_))
+            | Self::Schema(SchemaCommand::Inspect(_) | SchemaCommand::Check(_))
+            | Self::Project(ProjectCommand::Validate(_))
             | Self::Save(_)
             | Self::Explain(_)
             | Self::Play(_)

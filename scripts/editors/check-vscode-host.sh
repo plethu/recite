@@ -289,7 +289,7 @@ participants = ["hazel"]
 EOF
 
 asset="$workspace/compiled/dialogue.recitec"
-"$cli_bin" compile --output-format structured --invocation-id host-fixture \
+"$cli_bin" compile --format structured --invocation-id host-fixture \
   --output "$asset" "$workspace/dialogue/main.recite" >"$run_root/fixture-compile.jsonl"
 node - "$run_root/fixture-compile.jsonl" <<'EOF'
 const fs = require("node:fs");

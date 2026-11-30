@@ -101,9 +101,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliRecordingImportPreview => Some("cli-recording-import-preview"),
         super::MsgId::CliRecordingImportApplied => Some("cli-recording-import-applied"),
         super::MsgId::CliHelpCommandProjectValidate => Some("cli-help-command-project-validate"),
-        super::MsgId::CliHelpCommandProjectCheckFresh => {
-            Some("cli-help-command-project-check-fresh")
-        }
+        super::MsgId::CliHelpArgProjectFresh => Some("cli-help-arg-project-fresh"),
         super::MsgId::CliHelpCommandSchemaInspect => Some("cli-help-command-schema-inspect"),
         super::MsgId::CliHelpCommandSchemaExport => Some("cli-help-command-schema-export"),
         super::MsgId::CliHelpCommandExplain => Some("cli-help-command-explain"),
@@ -146,7 +144,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::ExplainCommonCauses => Some("explain-common-causes"),
         super::MsgId::ExplainHowToFix => Some("explain-how-to-fix"),
         super::MsgId::ExplainListItem => Some("explain-list-item"),
-        super::MsgId::CliHelpCommandSchemaCheckFresh => Some("cli-help-command-schema-check-fresh"),
+        super::MsgId::CliHelpCommandSchemaCheck => Some("cli-help-command-schema-check"),
         super::MsgId::CliHelpArgSchemaFreshRoot => Some("cli-help-arg-schema-fresh-root"),
         super::MsgId::CliHelpGroupAuthoring => Some("cli-help-group-authoring"),
         super::MsgId::CliHelpGroupBuilding => Some("cli-help-group-building"),

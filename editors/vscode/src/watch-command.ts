@@ -51,7 +51,7 @@ export class WatchCommand {
         command: configuration.command,
         args: [
           "watch",
-          "--output-format",
+          "--format",
           "structured",
           "--invocation-id",
           invocationId,

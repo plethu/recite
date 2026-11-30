@@ -85,7 +85,7 @@ macro_rules! cli_message_ids {
         | MsgId::CliRecordingImportPreview
         | MsgId::CliRecordingImportApplied
         | MsgId::CliHelpCommandProjectValidate
-        | MsgId::CliHelpCommandProjectCheckFresh
+        | MsgId::CliHelpArgProjectFresh
         | MsgId::CliHelpCommandSchemaInspect
         | MsgId::CliHelpCommandSchemaExport
         | MsgId::CliHelpCommandExplain
@@ -135,7 +135,7 @@ macro_rules! cli_message_ids {
         | MsgId::ExplainCommonCauses
         | MsgId::ExplainHowToFix
         | MsgId::ExplainListItem
-        | MsgId::CliHelpCommandSchemaCheckFresh
+        | MsgId::CliHelpCommandSchemaCheck
         | MsgId::CliHelpArgSchemaFreshRoot
         | MsgId::CliHelpGroupAuthoring
         | MsgId::CliHelpGroupBuilding

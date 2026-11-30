@@ -117,7 +117,7 @@ fn structured_export_reports_artifact_and_preserves_output_on_failure() -> Resul
         .arg(&source)
         .arg("--output")
         .arg(&output)
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg("--invocation-id")
         .arg("export-1"))?;
@@ -144,7 +144,7 @@ fn structured_export_reports_artifact_and_preserves_output_on_failure() -> Resul
         .arg(invalid)
         .arg("--output")
         .arg(&output)
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured"))?;
     failure(&result);
     assert!(result.stderr.is_empty());

@@ -11,11 +11,11 @@ pub(crate) enum ProjectDefaultError {
     BlockRequired { asset: String },
     /// No `--block`, and several project scenes start the asset at different blocks.
     BlockAmbiguous { asset: String, blocks: Vec<String> },
-    /// `schema check-fresh` was given only one of `--expected` and `--actual`.
+    /// `schema check` was given only one of `--expected` and `--actual`.
     SchemaFreshPair,
-    /// `schema check-fresh` in a project whose manifest declares no schema.
+    /// `schema check` in a project whose manifest declares no schema.
     SchemaFreshNoSchema,
-    /// `schema check-fresh` in a project with no registered producer.
+    /// `schema check` in a project with no registered producer.
     SchemaFreshNoProducer,
     /// The registered producer failed to export a schema to compare.
     SchemaProducer { detail: String },

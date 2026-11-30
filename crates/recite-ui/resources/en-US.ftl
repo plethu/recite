@@ -18,7 +18,7 @@ cli-help-command-id-assign = Append generated stable IDs to line and choice head
 cli-help-arg-ids-dry-run = List the IDs that would be added without changing any file; a later run generates new ones
 cli-help-arg-ids-check = Change nothing; fail when any line or choice has no stable ID, listing where
 cli-help-command-project-validate = Validate recite.project.toml and referenced compiled assets
-cli-help-command-project-check-fresh = Check whether project compiled assets are fresh
+cli-help-arg-project-fresh = Check only that compiled assets are fresh
 cli-help-command-schema-inspect = Inspect standalone TOML or generated schema JSON as deterministic machine-readable JSON
 cli-help-command-schema-export = Export a validated canonical schema manifest for engine tooling
 cli-help-command-explain = Explain a stable diagnostic code
@@ -67,7 +67,7 @@ explain-common-causes = Common causes
 explain-how-to-fix = How to fix
 explain-list-item = {"  "}• {$item}
 
-cli-help-command-schema-check-fresh = Check that the project schema matches what its producer exports now
+cli-help-command-schema-check = Check that the project schema matches what its producer exports now
 cli-help-arg-schema-fresh-root = Project whose declared schema is checked against a fresh export from its registered producer
 cli-help-group-authoring = Authoring checks
 cli-help-group-building = Building
@@ -403,7 +403,7 @@ cli-error-ui-locale-invalid = failed to parse UI config {$path}: invalid [ui].lo
 cli-error-dialogue-catalog-conflict = dialogue catalog {$path} has conflicting translations for locale `{$locale}`, context `{$context}`, source text `{$source_text}`
 cli-error-dialogue-catalog-plural-forms-conflict = dialogue catalog {$path} has conflicting Plural-Forms headers for locale `{$locale}` (existing `{$existing}`, provided `{$provided}`)
 cli-error-dialogue-catalog-malformed = failed to parse dialogue catalog {$path} at line {$line}: {$reason}
-cli-error-dialogue-catalog-missing-locale = dialogue catalogs require a dialogue locale; pass --dialogue-locale for play or set [dialogue].locale in the fixture
+cli-error-dialogue-catalog-missing-locale = dialogue catalogs require a dialogue locale; pass --locale for play or set [dialogue].locale in the fixture
 cli-error-dialogue-catalog-spec-invalid = invalid dialogue catalog `{$spec}`; expected LOCALE=PATH
 cli-error-dialogue-locale-invalid = invalid dialogue locale in {$field}: `{$locale}`; expected a BCP-47 locale such as "en-US"
 cli-error-generic = {$message}

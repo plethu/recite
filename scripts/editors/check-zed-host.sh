@@ -776,9 +776,9 @@ PY
 open_file "$project_dir/core.recite"
 spawn_task 'Recite: extract current file' task-extract
 wait_for_file "$task_log"
-assert_task_record 0 extract --output-format structured "$project_dir/core.recite"
+assert_task_record 0 extract --format structured "$project_dir/core.recite"
 spawn_task 'Recite: compile current file' task-compile
-assert_task_record 0 compile --output "$project_dir/core.recitec" --output-format structured "$project_dir/core.recite"
+assert_task_record 0 compile --output "$project_dir/core.recitec" --format structured "$project_dir/core.recite"
 wait_for_file "$project_dir/core.recitec" || {
   echo "valid fixture compilation did not create its explicit output path" >&2
   exit 1
@@ -821,7 +821,7 @@ press -k Return
 sleep 6
 capture task-validate
 wait_for_file "$task_log"
-assert_task_record 1 validate --output-format structured "$fixture_dir/fixture.recite"
+assert_task_record 1 validate --format structured "$fixture_dir/fixture.recite"
 
 # Spawn watch and stop it with Ctrl-C in the task terminal. Zed's documented
 # task surface has no machine-readable cancellation API, so process absence
@@ -835,7 +835,7 @@ type_text 'Recite: watch worktree'
 press -k Return
 sleep 8
 capture task-watch
-rg -F -- 'watch --output-format structured' "$task_log" >/dev/null || {
+rg -F -- 'watch --format structured' "$task_log" >/dev/null || {
   echo "Zed did not invoke the structured Recite watch task" >&2
   exit 1
 }

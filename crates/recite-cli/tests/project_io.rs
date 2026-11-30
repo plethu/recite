@@ -64,7 +64,9 @@ participants = ["hazel"]
     );
     fs::write(&source, [0xff, 0xfe]).expect("invalid UTF-8 source");
 
-    let output = run(recite().args(["project", "check-fresh"]).arg(temp.path()));
+    let output = run(recite()
+        .args(["project", "validate", "--fresh"])
+        .arg(temp.path()));
     output.assert_failure().assert_exit_code(1);
     output.assert_stderr_contains("failed to read");
     output.assert_stderr_not_contains("RECITE_PROJECT006");
@@ -93,7 +95,9 @@ participants = ["hazel"]
         .join(&decoded.sources[0].path);
     fs::create_dir_all(&first_candidate).expect("blocking source candidate directory");
 
-    let output = run(recite().args(["project", "check-fresh"]).arg(temp.path()));
+    let output = run(recite()
+        .args(["project", "validate", "--fresh"])
+        .arg(temp.path()));
     output.assert_failure().assert_exit_code(1);
     output.assert_stderr_contains("failed to read");
     output.assert_stderr_not_contains("RECITE_PROJECT006");

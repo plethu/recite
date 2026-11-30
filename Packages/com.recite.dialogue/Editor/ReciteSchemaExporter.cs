@@ -122,7 +122,7 @@ namespace Recite.Unity.Editor
                 Arguments = "schema export --schema " + QuoteArgument(sourcePath) +
                     " --output " + QuoteArgument(stagedOutputPath) +
                     " --producer-kind unity --producer-id " + QuoteArgument(producerId) +
-                    " --output-format structured",
+                    " --format structured",
                 WorkingDirectory = projectRoot,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,

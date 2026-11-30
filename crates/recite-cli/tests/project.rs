@@ -33,7 +33,7 @@ participants = ["hazel"]
         .assert_success()
         .assert_stderr("ok  project, no diagnostics\n");
     recite()
-        .args(["project", "check-fresh"])
+        .args(["project", "validate", "--fresh"])
         .arg(temp.path())
         .assert_success()
         .assert_stderr("ok  project, no diagnostics\n");
@@ -54,7 +54,7 @@ fn check_schema_producer_freshness_reports_structured_stale_content() {
     );
     let output = run(recite()
         .current_dir(temp.path())
-        .args(["schema", "check-fresh"])
+        .args(["schema", "check"])
         .arg("--expected")
         .arg(&expected)
         .arg("--actual")
@@ -90,7 +90,7 @@ fn check_schema_producer_freshness_reports_duplicate_fingerprints_as_invalid_jso
     );
     let output = run(recite()
         .current_dir(temp.path())
-        .args(["schema", "check-fresh"])
+        .args(["schema", "check"])
         .arg("--expected")
         .arg(&expected)
         .arg("--actual")
@@ -134,7 +134,7 @@ participants = ["hazel"]
     );
 
     recite()
-        .args(["project", "check-fresh"])
+        .args(["project", "validate", "--fresh"])
         .arg(temp.path())
         .assert_success()
         .assert_stderr("ok  project, no diagnostics\n");
@@ -233,7 +233,9 @@ participants = ["hazel"]
     )
     .expect("stale source");
     fs::write(&schema, schema_manifest(["hazel", "rhea"])).expect("stale schema");
-    let output = run(recite().args(["project", "check-fresh"]).arg(temp.path()));
+    let output = run(recite()
+        .args(["project", "validate", "--fresh"])
+        .arg(temp.path()));
     assert_diagnostic_failure(&output);
     output.assert_stderr_contains("RECITE_FRESH001");
     output.assert_stderr_contains("RECITE_FRESH002");
@@ -242,7 +244,9 @@ participants = ["hazel"]
     fs::write(&schema, schema_manifest(["hazel"])).expect("restore schema");
     compile_project_asset(temp.path(), &source, "dialogue.recitec", Some(&schema));
     corrupt_compiler_compatibility(&temp.path().join("dialogue.recitec"));
-    let output = run(recite().args(["project", "check-fresh"]).arg(temp.path()));
+    let output = run(recite()
+        .args(["project", "validate", "--fresh"])
+        .arg(temp.path()));
     assert_diagnostic_failure(&output);
     output.assert_stderr_contains("RECITE_FRESH003");
 }
@@ -275,7 +279,7 @@ participants = ["rhea"]
     );
 
     recite()
-        .args(["project", "check-fresh"])
+        .args(["project", "validate", "--fresh"])
         .arg(temp.path())
         .assert_success()
         .assert_stderr("ok  project, no diagnostics\n");
@@ -285,7 +289,7 @@ participants = ["rhea"]
     changed_schema = changed_schema.replace("\"value\": \"6f1d\"", "\"value\": \"changed\"");
     fs::write(&schema, changed_schema).expect("change producer metadata");
     recite()
-        .args(["project", "check-fresh"])
+        .args(["project", "validate", "--fresh"])
         .arg(temp.path())
         .assert_success()
         .assert_stderr("ok  project, no diagnostics\n");
@@ -311,7 +315,9 @@ participants = ["hazel"]
     );
 
     fs::write(&schema, r#"{"schema_version":"one"}"#).expect("invalid schema");
-    let output = run(recite().args(["project", "check-fresh"]).arg(temp.path()));
+    let output = run(recite()
+        .args(["project", "validate", "--fresh"])
+        .arg(temp.path()));
     assert_diagnostic_failure(&output);
     output.assert_stderr_contains("RECITE_SCHEMA001");
     output.assert_stderr_not_contains("RECITE_FRESH002");
@@ -333,7 +339,9 @@ participants = ["hazel"]
     );
 
     fs::remove_file(source).expect("remove compiled source");
-    let output = run(recite().args(["project", "check-fresh"]).arg(temp.path()));
+    let output = run(recite()
+        .args(["project", "validate", "--fresh"])
+        .arg(temp.path()));
     assert_diagnostic_failure(&output);
     output.assert_stderr_contains("RECITE_PROJECT006");
 }

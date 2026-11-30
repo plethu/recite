@@ -27,7 +27,7 @@ export async function finiteCommand(
   const commandArgs = [
     command,
     ...args,
-    "--output-format",
+    "--format",
     "structured",
     "--invocation-id",
     invocationId,

@@ -137,7 +137,7 @@ def refused(team, checkout, expected_code):
     asset = checkout / ASSET
     before = asset.read_bytes() if asset.exists() else None
     for command in ("validate", "compile"):
-        args = [command, "scenes", "--schema", SCHEMA, "--output-format", "structured"]
+        args = [command, "scenes", "--schema", SCHEMA, "--format", "structured"]
         if command == "compile":
             args += ["-o", ASSET]
         codes = structured_codes(team.recite(checkout, *args, success=False))
@@ -195,7 +195,7 @@ def independent_contributions(team, writer_a, writer_b, localiser):
 
     ci = team.clone("ci-integrated")
     build(team, ci)
-    team.recite(ci, "project", "check-fresh", ".")
+    team.recite(ci, "project", "validate", "--fresh", ".")
     status = json.loads(team.recite(ci, "catalog", "status", "--format", "json"))
     attention = {item["context"]: item["state"] for item in status["catalogs"][0]["attention"]}
     assert attention == {"office_wary": "source_changed", "deck_gulls": "missing"}, attention
@@ -315,7 +315,7 @@ def schema_change(team, programmer, writer_b):
     export = ["schema", "export", "--schema", SCHEMA_SOURCE, "--producer-kind", "standalone"]
     export += ["--producer-id", "team-pack", "--output"]
     team.recite(programmer, *export, str(fresh))
-    compare = ["schema", "check-fresh", "--expected", SCHEMA, "--actual", str(fresh)]
+    compare = ["schema", "check", "--expected", SCHEMA, "--actual", str(fresh)]
     stale = team.recite(programmer, *compare, success=False)
     assert json.loads(stale)["status"] == "mismatch", stale
     # Regeneration is an explicit step; it changes the generated file reviewers see.
@@ -323,7 +323,7 @@ def schema_change(team, programmer, writer_b):
     assert "clerk_trust" in (programmer / SCHEMA).read_text()
     refused(team, programmer, "RECITE_VALIDATE034")
     assert (programmer / ASSET).read_bytes() == published, "invalid schema replaced the asset"
-    codes = CODE.findall(team.recite(programmer, "project", "check-fresh", ".", success=False))
+    codes = CODE.findall(team.recite(programmer, "project", "validate", "--fresh", ".", success=False))
     assert "RECITE_FRESH002" in codes, codes
     edit(programmer, "scenes/office.recite", ":match trust_of(clerk)", ":match clerk_trust(clerk)")
     build(team, programmer)
@@ -350,19 +350,19 @@ def reproducible(team):
 def structured_failures(team, checkout):
     """Stale assets, unanswered fixture questions and invalid schema fail with stable codes."""
     edit(checkout, "scenes/deck.recite", "Gulls settle", "Two gulls settle")
-    codes = CODE.findall(team.recite(checkout, "project", "check-fresh", ".", success=False))
+    codes = CODE.findall(team.recite(checkout, "project", "validate", "--fresh", ".", success=False))
     assert "RECITE_FRESH001" in codes, codes
     team.git(checkout, "checkout", "--quiet", "--", "scenes/deck.recite")
     unanswered = checkout / "build/unanswered.toml"
     unanswered.write_text('[conditions]\n"has_cargo(lantern)" = true\n')
     unanswered_trace = ["trace", ASSET, "--block", "dock", "--fixture", str(unanswered)]
     result = team.recite(
-        checkout, *unanswered_trace, "--output-format", "structured", success=False
+        checkout, *unanswered_trace, "--format", "structured", success=False
     )
     statuses = [json.loads(line).get("status") for line in result.splitlines() if line]
     assert any(status and status != "succeeded" for status in statuses), result
     (checkout / SCHEMA).write_text('{"schema_version": 1, "conditions": {"has_cargo": 3}}\n')
-    validate = ["validate", "scenes", "--schema", SCHEMA, "--output-format", "structured"]
+    validate = ["validate", "scenes", "--schema", SCHEMA, "--format", "structured"]
     codes = structured_codes(team.recite(checkout, *validate, success=False))
     assert codes, "an invalid schema must produce structured diagnostics"
 

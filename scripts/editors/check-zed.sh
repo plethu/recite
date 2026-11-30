@@ -147,11 +147,11 @@ for task in tasks:
     if task.get("command") != "recite":
         fail(f"Zed task must invoke the structured recite CLI directly: {task!r}")
     args = task.get("args")
-    if not isinstance(args, list) or "--output-format" not in args:
+    if not isinstance(args, list) or "--format" not in args:
         fail(f"Zed task lacks an argv structured-output opt-in: {task!r}")
-    output_index = args.index("--output-format")
+    output_index = args.index("--format")
     if output_index + 1 >= len(args) or args[output_index + 1] != "structured":
-        fail(f"Zed task must request --output-format structured: {task!r}")
+        fail(f"Zed task must request --format structured: {task!r}")
     if task.get("cwd") != "$ZED_WORKTREE_ROOT":
         fail(f"Zed task must run from the current worktree: {task!r}")
     if task.get("save") != "current":

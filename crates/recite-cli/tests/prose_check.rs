@@ -62,7 +62,7 @@ fn structured_prose_check_returns_records_and_byte_exact_fixes() {
     let source_path = project(temp.path());
     let source = std::fs::read_to_string(&source_path).expect("source");
     let output = run(recite()
-        .args(["prose", "check", "--output-format", "structured"])
+        .args(["prose", "check", "--format", "structured"])
         .args(["--invocation-id", "prose-1"])
         .arg(&source_path));
     output
