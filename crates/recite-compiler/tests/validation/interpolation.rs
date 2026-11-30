@@ -1,16 +1,20 @@
 use super::*;
 
+/// The parser never lowers a multi-line plural form, but the AST is public.
 #[test]
-fn plural_lines_reject_additional_body_prose() {
+fn plural_lines_reject_multi_line_forms() {
     let source = concat!(
         ":: start default\n",
         "> bind=(count:int=$remaining) @rthh7ab\n",
         "  You have one letter.\n",
         "  | You have {count} letters.\n",
-        "  This would be a third source form.\n",
         "-> END\n",
     );
-    let source_file = lower("dialogue/plural.recite", source);
+    let mut source_file = lower("dialogue/plural.recite", source);
+    let Statement::Line(line) = &mut source_file.blocks[0].statements[0] else {
+        panic!("expected line");
+    };
+    line.source_text.text.push_str("\nA third source form.");
     let report = validate_source_files(&[source_file]);
     assert_codes(&report, ["RECITE_VALIDATE046"]);
 }
