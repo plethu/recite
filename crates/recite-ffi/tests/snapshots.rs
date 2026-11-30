@@ -21,7 +21,6 @@ fn snapshot_restore_round_trip() {
     let mut asset: u64 = 0;
     unsafe { recite_asset_load(bytes.as_ptr(), bytes.len(), &raw mut asset) };
 
-    // Start — session stops at prompt.
     let mut session1: u64 = 0;
     let mut batch1 = ReciteBuffer::null();
     unsafe {
@@ -38,7 +37,6 @@ fn snapshot_restore_round_trip() {
     assert_eq!(kinds1, ["prompt"], "start stops at prompt");
     unsafe { recite_buffer_free(&raw mut batch1) };
 
-    // Snapshot.
     let mut snap = ReciteBuffer::null();
     assert_eq!(
         unsafe { recite_session_snapshot(session1, &raw mut snap) },
@@ -68,7 +66,6 @@ fn snapshot_restore_round_trip() {
         "restored batch presents the pending prompt"
     );
 
-    // Can still make the choice from the restored session.
     let choice_cstr = cstr("go");
     let mut batch3 = ReciteBuffer::null();
     let choose_status =
@@ -188,7 +185,6 @@ fn restore_from_ended_session_returns_no_active_session() {
     let mut asset: u64 = 0;
     unsafe { recite_asset_load(bytes.as_ptr(), bytes.len(), &raw mut asset) };
 
-    // Run to end.
     let mut session: u64 = 0;
     let mut batch = ReciteBuffer::null();
     unsafe {
@@ -204,7 +200,6 @@ fn restore_from_ended_session_returns_no_active_session() {
     assert!(event_kinds(&value).contains(&"end"), "session reaches end");
     unsafe { recite_buffer_free(&raw mut batch) };
 
-    // Snapshot the ended session state.
     let mut snap = ReciteBuffer::null();
     assert_eq!(
         unsafe { recite_session_snapshot(session, &raw mut snap) },

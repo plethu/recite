@@ -190,6 +190,8 @@ fn start_choose_snapshot_restore_choose_end_lifecycle() {
 
 #[test]
 fn session_create_register_begin_sequence() {
+    // Create runs no traversal, so a handler registered before begin is visible to the opening
+    // drain.
     let bytes = compile_to_bytes(concat!(
         ":: start default\n",
         ":if ready()\n",
@@ -203,7 +205,6 @@ fn session_create_register_begin_sequence() {
     let mut asset: u64 = 0;
     unsafe { recite_asset_load(bytes.as_ptr(), bytes.len(), &raw mut asset) };
 
-    // Create the session without running any traversal.
     let mut session: u64 = 0;
     let create_status = unsafe {
         recite_session_create(asset, std::ptr::null(), std::ptr::null(), &raw mut session)
@@ -211,7 +212,6 @@ fn session_create_register_begin_sequence() {
     assert_eq!(create_status, ReciteStatus::Ok);
     assert_ne!(session, 0);
 
-    // Register the condition handler before begin.
     let mut result_buf = [0u8; 32];
     unsafe extern "C" fn ready_true(
         _query: *const ReciteConditionQuery,
@@ -247,7 +247,6 @@ fn session_create_register_begin_sequence() {
         )
     };
 
-    // Begin the session — the condition is now available for the opening drain.
     let mut batch = ReciteBuffer::null();
     let begin_status = unsafe { recite_session_begin(session, &raw mut batch) };
     assert_eq!(begin_status, ReciteStatus::Ok, "begin succeeds");
