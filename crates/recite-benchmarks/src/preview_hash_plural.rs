@@ -1,4 +1,3 @@
-use recite_core::LocaleId;
 use recite_runtime::{DialoguePlural, DialoguePluralResolution, DialoguePluralResolutionOutcome};
 
 use crate::preview_hash_primitives::hash_optional_u64;
@@ -33,7 +32,10 @@ fn hash_plural_resolution(hasher: &mut blake3::Hasher, resolution: &DialoguePlur
     }
     hash_optional_text(
         hasher,
-        resolution.matched_locale.as_ref().map(LocaleId::as_str),
+        resolution
+            .matched_locale
+            .as_ref()
+            .map(|locale| locale.as_str()),
     );
     hash_optional_text(hasher, resolution.matched_context.as_deref());
     hash_optional_text(hasher, resolution.matched_key.as_deref());

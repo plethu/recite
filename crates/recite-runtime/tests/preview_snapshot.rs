@@ -14,6 +14,10 @@ use recite_runtime::{
     },
 };
 
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
+}
+
 #[test]
 fn encoded_snapshot_restores_options_block_and_condition_counter() {
     let asset = asset(concat!(
@@ -26,7 +30,7 @@ fn encoded_snapshot_restores_options_block_and_condition_counter() {
         "> @dzy442e\n  Alternate.\n-> END\n",
     ));
     let options = PreviewOptions::new()
-        .with_locale(LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")))
+        .with_locale(locale_id("fr-FR"))
         .with_variant("formal");
     let source = PreviewSession::new(&asset, Some("alternate"), options.clone()).expect("source");
     let snapshot = source.snapshot().expect("snapshot");
@@ -221,9 +225,7 @@ impl LocaleProvider for LegacyTranslatedProvider {
         Ok(PluralResolution {
             template: Some("Many {count} things.".to_owned()),
             selected_arm: Some(1),
-            matched_locale: Some(
-                LocaleId::new("legacy").unwrap_or_else(|error| panic!("locale: {error}")),
-            ),
+            matched_locale: Some(locale_id("legacy")),
             matched_context: None,
             matched_key: Some("w3xnt5r".to_owned()),
             attempts: Vec::new(),
@@ -248,8 +250,7 @@ fn translated_plural_without_arm_count_is_rejected_before_preview_mutation() {
     let asset = translated_plural_asset();
     let mut values = InterpolationValues::new();
     values.insert("count".to_owned(), ScalarValue::from(2_i64));
-    let options = PreviewOptions::new()
-        .with_locale(LocaleId::new("legacy").unwrap_or_else(|error| panic!("locale: {error}")));
+    let options = PreviewOptions::new().with_locale(locale_id("legacy"));
     let provider = LegacyTranslatedProvider;
     let mut preview = PreviewSession::new(&asset, None, options).expect("preview");
     let before = preview.session().clone();
@@ -303,9 +304,7 @@ impl LocaleProvider for ThreeArmProvider {
         Ok(PluralResolution {
             template: Some("Many {count} things.".to_owned()),
             selected_arm: Some(2),
-            matched_locale: Some(
-                LocaleId::new("ru").unwrap_or_else(|error| panic!("locale: {error}")),
-            ),
+            matched_locale: Some(locale_id("ru")),
             matched_context: None,
             matched_key: Some("w3xnt5r".to_owned()),
             attempts: Vec::new(),
@@ -333,8 +332,7 @@ fn translated_plural_arm_beyond_source_pair_restores() {
     ));
     let mut values = InterpolationValues::new();
     values.insert("count".to_owned(), ScalarValue::from(3_i64));
-    let options = PreviewOptions::new()
-        .with_locale(LocaleId::new("ru").unwrap_or_else(|error| panic!("locale: {error}")));
+    let options = PreviewOptions::new().with_locale(locale_id("ru"));
     let provider = ThreeArmProvider;
     let mut source = PreviewSession::new(&asset, None, options).expect("source");
     let output = source.step(
@@ -374,8 +372,7 @@ fn translated_plural_arm_out_of_range_is_rejected() {
     ));
     let mut values = InterpolationValues::new();
     values.insert("count".to_owned(), ScalarValue::from(3_i64));
-    let options = PreviewOptions::new()
-        .with_locale(LocaleId::new("ru").unwrap_or_else(|error| panic!("locale: {error}")));
+    let options = PreviewOptions::new().with_locale(locale_id("ru"));
     let provider = ThreeArmProvider;
     let mut source = PreviewSession::new(&asset, None, options).expect("source");
     let output = source.step(
@@ -463,8 +460,7 @@ fn translated_plural_arm_count_must_be_positive_and_bound_selected_arm() {
     ));
     let mut values = InterpolationValues::new();
     values.insert("count".to_owned(), ScalarValue::from(3_i64));
-    let options = PreviewOptions::new()
-        .with_locale(LocaleId::new("ru").unwrap_or_else(|error| panic!("locale: {error}")));
+    let options = PreviewOptions::new().with_locale(locale_id("ru"));
     let provider = ThreeArmProvider;
     for replacement in [0, 2] {
         let mut source = PreviewSession::new(&asset, None, options.clone()).expect("source");

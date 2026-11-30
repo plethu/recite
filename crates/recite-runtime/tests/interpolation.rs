@@ -14,6 +14,10 @@ use recite_runtime::{
     next_with, start_scene, start_scene_with_options,
 };
 
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
+}
+
 fn asset() -> recite_core::compiled::CompiledDialogue {
     let source = concat!(
         ":: start default\n",
@@ -120,9 +124,7 @@ impl LocaleProvider for PluralProvider {
                 "Vous avez plusieurs lettres.".to_owned()
             }),
             selected_arm: Some(usize::from(count != 1)),
-            matched_locale: Some(
-                LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
-            ),
+            matched_locale: Some(locale_id("fr-FR")),
             matched_context: Some("ycxgk0k".to_owned()),
             matched_key: Some("ycxgk0k".to_owned()),
             attempts: Vec::new(),
@@ -189,7 +191,7 @@ impl LocaleProvider for LocaleRuleWithoutTranslation {
             matched_locale: None,
             matched_context: None,
             attempts: vec![PluralResolutionAttempt {
-                locale: LocaleId::new("fr").unwrap_or_else(|error| panic!("locale: {error}")),
+                locale: locale_id("fr"),
                 context: "ycxgk0k".to_owned(),
                 key: "ycxgk0k".to_owned(),
                 selected_arm: Some(0),
@@ -257,9 +259,7 @@ impl LocaleProvider for CountingPluralProvider {
         Ok(PluralResolution {
             template: Some("Vous avez une lettre.".to_owned()),
             selected_arm: Some(0),
-            matched_locale: Some(
-                LocaleId::new("fr").unwrap_or_else(|error| panic!("locale: {error}")),
-            ),
+            matched_locale: Some(locale_id("fr")),
             matched_context: Some("ycxgk0k".to_owned()),
             matched_key: Some("ycxgk0k".to_owned()),
             attempts: Vec::new(),

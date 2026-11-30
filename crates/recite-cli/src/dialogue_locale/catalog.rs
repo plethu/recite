@@ -22,18 +22,18 @@ impl CatalogValidation {
     ) -> Result<(), CliError> {
         let parsed = parse_po_catalog(&catalog.path, source)?;
         if let Some(plural_forms) = parsed.plural_forms {
-            let locale = catalog.locale.clone();
-            if let Some(existing) = self.plural_forms.get(&locale)
+            if let Some(existing) = self.plural_forms.get(&catalog.locale)
                 && existing != &plural_forms
             {
                 return Err(CliError::DialogueCatalogPluralFormsConflict {
                     path: catalog.path.clone(),
-                    locale: locale.to_string(),
+                    locale: catalog.locale.clone(),
                     existing: existing.clone(),
                     provided: plural_forms,
                 });
             }
-            self.plural_forms.insert(locale, plural_forms);
+            self.plural_forms
+                .insert(catalog.locale.clone(), plural_forms);
         }
 
         for entry in parsed.entries {
@@ -50,7 +50,7 @@ impl CatalogValidation {
                 if existing != &value {
                     return Err(CliError::DialogueCatalogConflict {
                         path: catalog.path.clone(),
-                        locale: key.locale.to_string(),
+                        locale: key.locale,
                         context: key.context,
                         source_text: key.source_text,
                     });

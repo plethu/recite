@@ -38,13 +38,13 @@ pub(crate) enum CliError {
     },
     DialogueCatalogConflict {
         path: PathBuf,
-        locale: String,
+        locale: recite_core::LocaleId,
         context: String,
         source_text: String,
     },
     DialogueCatalogPluralFormsConflict {
         path: PathBuf,
-        locale: String,
+        locale: recite_core::LocaleId,
         existing: String,
         provided: String,
     },

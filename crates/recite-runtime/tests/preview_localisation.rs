@@ -16,6 +16,10 @@ use recite_runtime::{
     },
 };
 
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
+}
+
 struct FrenchProvider {
     calls: Cell<usize>,
     fail_lookup: bool,
@@ -51,9 +55,7 @@ impl LocaleProvider for FrenchProvider {
         Ok(PluralResolution {
             template: Some("Vous avez {count} lettres.".to_owned()),
             selected_arm: Some(1),
-            matched_locale: Some(
-                LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
-            ),
+            matched_locale: Some(locale_id("fr-FR")),
             matched_context: Some("rbgkhpf".to_owned()),
             matched_key: Some("rbgkhpf".to_owned()),
             attempts: Vec::new(),
@@ -107,7 +109,7 @@ fn explicit_locale_keeps_source_interpolation_and_plural_provenance() {
         "  | You have {count} letters.\n",
         "-> END\n",
     ));
-    let locale = LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}"));
+    let locale = locale_id("fr-FR");
     let provider = FrenchProvider {
         calls: Cell::new(0),
         fail_lookup: false,
@@ -179,7 +181,7 @@ fn locale_provider_failure_leaves_session_unchanged() {
     let asset = asset(
         ":: start default\n> bind=(name:string=$display) @w3xnt5r\n  Hello, {name}.\n-> END\n",
     );
-    let locale = LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}"));
+    let locale = locale_id("fr-FR");
     let provider = FrenchProvider {
         calls: Cell::new(0),
         fail_lookup: true,
@@ -254,8 +256,7 @@ fn repeated_localized_occurrences_preserve_order_after_restart() {
     let mut preview = PreviewSession::new(
         &asset,
         None,
-        PreviewOptions::new()
-            .with_locale(LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}"))),
+        PreviewOptions::new().with_locale(locale_id("fr-FR")),
     )
     .expect("start");
     let mut values = InterpolationValues::new();

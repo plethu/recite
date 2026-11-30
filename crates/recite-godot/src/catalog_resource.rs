@@ -3,6 +3,7 @@ use godot::classes::{FileAccess, IResource, Resource};
 use godot::prelude::*;
 
 use recite_core::LocaleId;
+use recite_runtime::localisation::TextDomain;
 
 use crate::adapter::{AdapterError, AdapterErrorKind};
 use crate::binding_types::ReciteOperationResult;
@@ -66,31 +67,14 @@ impl ReciteDialogueCatalogResource {
         translation: GString,
         variant: GString,
     ) -> Gd<ReciteOperationResult> {
-        if let Err(error) = self.refresh_catalog() {
-            return crate::bindings::catalog_result(Err(error));
-        }
-        let result = catalog_locale(&locale).and_then(|locale_id| {
-            self.catalog.insert_for_domain(
-                &locale_id,
-                recite_runtime::localisation::TextDomain::Line,
-                &id.to_string(),
-                &source_text.to_string(),
-                translation.to_string(),
-                crate::bindings::optional_string(variant.clone()).as_deref(),
-            )
-        });
-        if result.is_ok() {
-            crate::catalog_persistence::remember_singular(
-                self,
-                &locale,
-                &id,
-                &source_text,
-                &translation,
-                0,
-                &variant,
-            );
-        }
-        crate::bindings::catalog_result(result)
+        self.add_singular(
+            TextDomain::Line,
+            locale,
+            id,
+            source_text,
+            translation,
+            variant,
+        )
     }
 
     #[func]
@@ -102,31 +86,14 @@ impl ReciteDialogueCatalogResource {
         translation: GString,
         variant: GString,
     ) -> Gd<ReciteOperationResult> {
-        if let Err(error) = self.refresh_catalog() {
-            return crate::bindings::catalog_result(Err(error));
-        }
-        let result = catalog_locale(&locale).and_then(|locale_id| {
-            self.catalog.insert_for_domain(
-                &locale_id,
-                recite_runtime::localisation::TextDomain::Choice,
-                &id.to_string(),
-                &source_text.to_string(),
-                translation.to_string(),
-                crate::bindings::optional_string(variant.clone()).as_deref(),
-            )
-        });
-        if result.is_ok() {
-            crate::catalog_persistence::remember_singular(
-                self,
-                &locale,
-                &id,
-                &source_text,
-                &translation,
-                1,
-                &variant,
-            );
-        }
-        crate::bindings::catalog_result(result)
+        self.add_singular(
+            TextDomain::Choice,
+            locale,
+            id,
+            source_text,
+            translation,
+            variant,
+        )
     }
 
     #[func]
@@ -138,31 +105,14 @@ impl ReciteDialogueCatalogResource {
         translation: GString,
         variant: GString,
     ) -> Gd<ReciteOperationResult> {
-        if let Err(error) = self.refresh_catalog() {
-            return crate::bindings::catalog_result(Err(error));
-        }
-        let result = catalog_locale(&locale).and_then(|locale_id| {
-            self.catalog.insert_for_domain(
-                &locale_id,
-                recite_runtime::localisation::TextDomain::AvailabilityReason,
-                &id.to_string(),
-                &source_text.to_string(),
-                translation.to_string(),
-                crate::bindings::optional_string(variant.clone()).as_deref(),
-            )
-        });
-        if result.is_ok() {
-            crate::catalog_persistence::remember_singular(
-                self,
-                &locale,
-                &id,
-                &source_text,
-                &translation,
-                2,
-                &variant,
-            );
-        }
-        crate::bindings::catalog_result(result)
+        self.add_singular(
+            TextDomain::AvailabilityReason,
+            locale,
+            id,
+            source_text,
+            translation,
+            variant,
+        )
     }
 
     #[func]
@@ -174,31 +124,14 @@ impl ReciteDialogueCatalogResource {
         translation: GString,
         variant: GString,
     ) -> Gd<ReciteOperationResult> {
-        if let Err(error) = self.refresh_catalog() {
-            return crate::bindings::catalog_result(Err(error));
-        }
-        let result = catalog_locale(&locale).and_then(|locale_id| {
-            self.catalog.insert_for_domain(
-                &locale_id,
-                recite_runtime::localisation::TextDomain::PresentationLabel,
-                &id.to_string(),
-                &source_text.to_string(),
-                translation.to_string(),
-                crate::bindings::optional_string(variant.clone()).as_deref(),
-            )
-        });
-        if result.is_ok() {
-            crate::catalog_persistence::remember_singular(
-                self,
-                &locale,
-                &id,
-                &source_text,
-                &translation,
-                3,
-                &variant,
-            );
-        }
-        crate::bindings::catalog_result(result)
+        self.add_singular(
+            TextDomain::PresentationLabel,
+            locale,
+            id,
+            source_text,
+            translation,
+            variant,
+        )
     }
 
     #[func]
@@ -264,6 +197,42 @@ impl ReciteDialogueCatalogResource {
         crate::bindings::catalog_result(result)
     }
 
+    fn add_singular(
+        &mut self,
+        domain: TextDomain,
+        locale: GString,
+        id: GString,
+        source_text: GString,
+        translation: GString,
+        variant: GString,
+    ) -> Gd<ReciteOperationResult> {
+        if let Err(error) = self.refresh_catalog() {
+            return crate::bindings::catalog_result(Err(error));
+        }
+        let result = catalog_locale(&locale).and_then(|locale_id| {
+            self.catalog.insert_for_domain(
+                &locale_id,
+                domain,
+                &id.to_string(),
+                &source_text.to_string(),
+                translation.to_string(),
+                crate::bindings::optional_string(variant.clone()).as_deref(),
+            )
+        });
+        if result.is_ok() {
+            crate::catalog_persistence::remember_singular(
+                self,
+                &locale,
+                &id,
+                &source_text,
+                &translation,
+                persisted_domain(domain),
+                &variant,
+            );
+        }
+        crate::bindings::catalog_result(result)
+    }
+
     pub(crate) fn cloned_catalog(&self) -> Result<ReciteDialogueCatalog, AdapterError> {
         crate::catalog_persistence::decode_catalog(self)
     }
@@ -276,4 +245,14 @@ impl ReciteDialogueCatalogResource {
 
 fn catalog_locale(locale: &GString) -> Result<LocaleId, AdapterError> {
     Ok(LocaleId::new(locale.to_string())?)
+}
+
+/// The domain code `catalog_persistence::decode_catalog` reads back.
+fn persisted_domain(domain: TextDomain) -> i64 {
+    match domain {
+        TextDomain::Line => 0,
+        TextDomain::Choice => 1,
+        TextDomain::AvailabilityReason => 2,
+        TextDomain::PresentationLabel => 3,
+    }
 }

@@ -34,8 +34,8 @@ fn localised_asset() -> recite_godot::ReciteDialogueAsset {
     )
 }
 
-fn fr() -> LocaleId {
-    LocaleId::new("fr").unwrap_or_else(|error| panic!("locale: {error}"))
+fn locale(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
 }
 
 fn values() -> InterpolationValues {
@@ -47,10 +47,15 @@ fn values() -> InterpolationValues {
 
 fn catalog() -> ReciteDialogueCatalog {
     let mut catalog = ReciteDialogueCatalog::new();
-    must_ok_unit(catalog.set_plural_forms(&fr(), "nplurals=2; plural=(n != 1);"));
-    must_ok_unit(catalog.insert(&fr(), "greeting", "Hello {name}.", "Bonjour {name}."));
+    must_ok_unit(catalog.set_plural_forms(&locale("fr"), "nplurals=2; plural=(n != 1);"));
+    must_ok_unit(catalog.insert(
+        &locale("fr"),
+        "greeting",
+        "Hello {name}.",
+        "Bonjour {name}.",
+    ));
     must_ok_unit(catalog.insert_for_domain(
-        &fr(),
+        &locale("fr"),
         TextDomain::Choice,
         "choose",
         "Choose this.",
@@ -58,7 +63,7 @@ fn catalog() -> ReciteDialogueCatalog {
         None,
     ));
     must_ok_unit(catalog.insert_for_domain(
-        &fr(),
+        &locale("fr"),
         TextDomain::Line,
         "greeting",
         "Hello {name}.",
@@ -66,7 +71,7 @@ fn catalog() -> ReciteDialogueCatalog {
         Some("formal"),
     ));
     must_ok_unit(catalog.insert_for_domain(
-        &fr(),
+        &locale("fr"),
         TextDomain::Choice,
         "choose",
         "Choose this.",
@@ -74,7 +79,7 @@ fn catalog() -> ReciteDialogueCatalog {
         Some("formal"),
     ));
     must_ok_unit(catalog.insert_plural(
-        &fr(),
+        &locale("fr"),
         "letters",
         "You have one letter.",
         "You have {count} letters.",
@@ -85,7 +90,7 @@ fn catalog() -> ReciteDialogueCatalog {
         None,
     ));
     must_ok_unit(catalog.insert_for_domain(
-        &fr(),
+        &locale("fr"),
         TextDomain::Line,
         "after",
         "Finished.",
@@ -102,7 +107,7 @@ fn catalog_translates_line_plural_choice_and_restore() {
     driver.set_interpolation_values(values());
     driver.set_locale_catalog(catalog());
 
-    let outputs = must_ok(driver.start(&asset, None, Some("fr-CA")));
+    let outputs = must_ok(driver.start(&asset, None, Some(&locale("fr-CA"))));
     assert_eq!(output_kinds(&outputs), ["line", "line", "prompt"]);
     assert_line(&outputs[0], "greeting", "Bonjour Ada.");
     assert_line(&outputs[1], "letters", "Vous avez 2 lettres.");
@@ -156,7 +161,7 @@ fn missing_catalog_entries_fall_back_to_authored_source() {
     driver.set_interpolation_values(values());
     driver.set_locale_catalog(ReciteDialogueCatalog::new());
 
-    let outputs = must_ok(driver.start(&asset, None, Some("fr-CA")));
+    let outputs = must_ok(driver.start(&asset, None, Some(&locale("fr-CA"))));
     assert_line(&outputs[0], "greeting", "Hello Ada.");
     assert_line(&outputs[1], "letters", "You have 2 letters.");
 }
@@ -168,7 +173,8 @@ fn variant_is_context_first_and_re_supplied_on_restore() {
     driver.set_interpolation_values(values());
     driver.set_locale_catalog(catalog());
 
-    let outputs = must_ok(driver.start_with_variant(&asset, None, Some("fr-CA"), Some("formal")));
+    let outputs =
+        must_ok(driver.start_with_variant(&asset, None, Some(&locale("fr-CA")), Some("formal")));
     assert_line(&outputs[0], "greeting", "Bonjour formel Ada.");
     let ReciteOutput::Prompt { choices, .. } = &outputs[2] else {
         panic!("expected prompt output");
@@ -191,7 +197,7 @@ fn variant_is_context_first_and_re_supplied_on_restore() {
 fn catalog_exposes_reason_and_label_domains_and_rejects_reachable_plural_arms() {
     let mut catalog = ReciteDialogueCatalog::new();
     must_ok_unit(catalog.insert_for_domain(
-        &fr(),
+        &locale("fr"),
         TextDomain::AvailabilityReason,
         "locked",
         "Requires a key.",
@@ -199,21 +205,21 @@ fn catalog_exposes_reason_and_label_domains_and_rejects_reachable_plural_arms() 
         None,
     ));
     must_ok_unit(catalog.insert_for_domain(
-        &fr(),
+        &locale("fr"),
         TextDomain::PresentationLabel,
         "continue",
         "Continue",
         "Continuer",
         None,
     ));
-    let locale = fr();
+    let fr = locale("fr");
     assert_eq!(
         catalog
             .lookup(
                 "locked",
                 "Requires a key.",
                 TextDomain::AvailabilityReason,
-                &locale,
+                &fr,
                 None
             )
             .expect("reason lookup"),
@@ -225,20 +231,20 @@ fn catalog_exposes_reason_and_label_domains_and_rejects_reachable_plural_arms() 
                 "continue",
                 "Continue",
                 TextDomain::PresentationLabel,
-                &locale,
+                &fr,
                 None
             )
             .expect("label lookup"),
         Some("Continuer".to_owned())
     );
 
-    let error = catalog.set_plural_forms(&fr(), "nplurals=2; plural=(n == 42 ? 2 : 0);");
+    let error = catalog.set_plural_forms(&fr, "nplurals=2; plural=(n == 42 ? 2 : 0);");
     assert!(error.is_err(), "reachable invalid plural arm was accepted");
 
-    must_ok_unit(catalog.insert(&fr(), "conflict", "Source.", "Traduction."));
+    must_ok_unit(catalog.insert(&fr, "conflict", "Source.", "Traduction."));
     assert!(
         catalog
-            .insert(&fr(), "conflict", "Source.", "Autre traduction.")
+            .insert(&fr, "conflict", "Source.", "Autre traduction.")
             .is_err(),
         "conflicting locale entries were silently replaced"
     );
@@ -247,16 +253,16 @@ fn catalog_exposes_reason_and_label_domains_and_rejects_reachable_plural_arms() 
 #[test]
 fn catalog_rejects_placeholder_mismatch_and_wrong_plural_arm_count_at_load() {
     let mut catalog = ReciteDialogueCatalog::new();
-    must_ok_unit(catalog.set_plural_forms(&fr(), "nplurals=2; plural=(n != 1);"));
+    must_ok_unit(catalog.set_plural_forms(&locale("fr"), "nplurals=2; plural=(n != 1);"));
     assert!(
         catalog
-            .insert(&fr(), "line", "Hello {name}.", "Bonjour.")
+            .insert(&locale("fr"), "line", "Hello {name}.", "Bonjour.")
             .is_err()
     );
     assert!(
         catalog
             .insert_plural(
-                &fr(),
+                &locale("fr"),
                 "letters",
                 "One letter.",
                 "{count} letters.",
@@ -268,7 +274,7 @@ fn catalog_rejects_placeholder_mismatch_and_wrong_plural_arm_count_at_load() {
     assert!(
         catalog
             .insert_plural(
-                &fr(),
+                &locale("fr"),
                 "letters",
                 "One letter.",
                 "{count} letters.",

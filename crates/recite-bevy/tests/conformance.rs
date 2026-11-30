@@ -28,6 +28,10 @@ use serde_json::Value;
 mod support;
 use support::*;
 
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
+}
+
 #[test]
 fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
     let case = scenario("plural_line_structured_metadata_adapter_runner_required")?;
@@ -45,16 +49,13 @@ fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
     app.world_mut()
         .resource_mut::<ReciteCatalog>()
         .0
-        .set_plural_forms(
-            &LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
-            "nplurals=2; plural=(n != 1);",
-        )
+        .set_plural_forms(&locale_id("fr-FR"), "nplurals=2; plural=(n != 1);")
         .expect("plural rule");
     app.world_mut()
         .resource_mut::<ReciteCatalog>()
         .0
         .insert_plural(
-            &LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
+            &locale_id("fr-FR"),
             "plural_line",
             "You have one letter.",
             "You have {count} letters.",
@@ -75,7 +76,7 @@ fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
         .write(ReciteRequest::Start {
             asset: handle,
             block_id: None,
-            locale: Some(LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}"))),
+            locale: Some(locale_id("fr-FR")),
             variant: None,
         });
     app.update();
@@ -175,10 +176,7 @@ fn localisation_error_adapter_runner_required() -> TestResult<()> {
         .world_mut()
         .resource_mut::<ReciteCatalog>()
         .0
-        .set_plural_forms(
-            &LocaleId::new("fr-FR").unwrap_or_else(|error| panic!("locale: {error}")),
-            "nplurals=2; plural=(n == 42 ? 2 : 0);",
-        )
+        .set_plural_forms(&locale_id("fr-FR"), "nplurals=2; plural=(n == 42 ? 2 : 0);")
         .expect_err("malformed catalog must fail at import");
     assert_eq!(error.kind(), AdapterErrorKind::Localisation);
     assert_eq!(error.code(), case["steps"][1]["expect"]["error_category"]);

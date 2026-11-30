@@ -40,7 +40,7 @@ impl CliError {
                 MsgId::CliErrorDialogueCatalogConflict,
                 [
                     ("path", display_path(path)),
-                    ("locale", locale.clone()),
+                    ("locale", locale.to_string()),
                     ("context", context.clone()),
                     ("source_text", source_text.clone()),
                 ],
@@ -54,7 +54,7 @@ impl CliError {
                 MsgId::CliErrorDialogueCatalogPluralFormsConflict,
                 [
                     ("path", display_path(path)),
-                    ("locale", locale.clone()),
+                    ("locale", locale.to_string()),
                     ("existing", existing.clone()),
                     ("provided", provided.clone()),
                 ],

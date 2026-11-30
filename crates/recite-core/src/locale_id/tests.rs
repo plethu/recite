@@ -15,7 +15,7 @@ fn canonicalises_separator_case_and_whitespace() {
 
 #[test]
 fn rejects_malformed_tags_with_the_original_value() {
-    for input in ["", "   ", "fr--CA", "not a locale", "fr-CA-"] {
+    for input in ["", "   ", "-en", "fr--CA", "not a locale", "fr-CA-"] {
         let error = LocaleId::new(input).expect_err(input);
         assert_eq!(error.value(), input);
     }
