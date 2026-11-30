@@ -160,8 +160,8 @@ impl CapabilityReport {
         &self.producer
     }
 
-    #[must_use]
     /// Returns sorted, de-duplicated capability entries.
+    #[must_use]
     pub fn capabilities(&self) -> &[Capability] {
         &self.capabilities
     }
