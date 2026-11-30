@@ -380,7 +380,9 @@ jobs:
     if: needs.changes.outputs.workflow-performance == 'true'
     name: Workflow instruction and heap regression
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Full scope adds the medium corpus and the stress pass. Scheduled runs took 19 to 29 minutes
+    # and one was cancelled at 30; change-scope runs take 12 to 21.
+    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || inputs.ref != '') && 45 || 30 }}
     # Valgrind comes from the CI image. Inside a container, github.workspace and runner.temp name
     # host paths, so the first step records the container's own paths. The benchmark runner disables
     # ASLR (setarch -R) for deterministic counts, which Docker's default seccomp profile blocks; the
@@ -390,6 +392,12 @@ jobs:
       options: --user 1001 --shm-size=2g --security-opt seccomp=unconfined
     env:
       MISE_EXEC_AUTO_INSTALL: "false"
+      RECITE_PERF_SCOPE: >-
+        ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || inputs.ref != '') && 'full' || 'pr' }}
+    # Container steps otherwise run under sh: `[[` is missing and `| tee` hides failures.
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Record container paths
         run: |
@@ -408,16 +416,13 @@ jobs:
       - name: Compare bounded workflows
         env:
           EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          FULL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || inputs.ref != '' }}
         run: |
           if [[ -z "$EVENT_BASE" || "$EVENT_BASE" =~ ^0+$ ]]; then
             base="$(git rev-parse HEAD^)"
           else
             base="$(git merge-base "$EVENT_BASE" HEAD)"
           fi
-          scope=pr
-          [[ "$FULL" != true ]] || scope=full
-          just perf regression "$base" "$scope" "$RECITE_PERF_EVIDENCE"
+          just perf regression "$base" "$RECITE_PERF_SCOPE" "$RECITE_PERF_EVIDENCE"
       - name: Check comparison coverage and failure handling
         run: |
           CARGO_TARGET_DIR="$RECITE_PERF_BUILD_DIR/candidate-target" \
@@ -425,7 +430,7 @@ jobs:
           CARGO_TARGET_DIR="$RECITE_PERF_BUILD_DIR/candidate-target" \
             cargo test --locked --release -p recite-perf --features writer
       - name: Exercise whole-project and watch recovery under fixture pressure
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || inputs.ref != ''
+        if: env.RECITE_PERF_SCOPE == 'full'
         run: |
           CARGO_TARGET_DIR="$RECITE_PERF_BUILD_DIR/candidate-target" \
             just stress bounded 2>&1 | tee "$RECITE_PERF_EVIDENCE/evidence/stress.log"

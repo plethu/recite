@@ -1,4 +1,4 @@
-"""Keep job containers digest-pinned, and every workflow on one CI image."""
+"""Keep job containers digest-pinned on one CI image, with Bash as their step shell."""
 
 import re
 import unittest
@@ -10,6 +10,16 @@ RECITE_CI = re.compile(r"ghcr\.io/plethu/recite-ci[^\s'\"]*")
 # Registry references inside a job's `image:` value, including conditional expressions.
 IMAGE_LINE = re.compile(r"^\s+image:\s*(.+)$", re.MULTILINE)
 IMAGE_REFERENCE = re.compile(r"[a-z0-9.-]+\.[a-z]{2,}/[^\s'\"]+")
+# A two-space key under `jobs:` starts a job block.
+JOB = re.compile(r"^  ([A-Za-z0-9_-]+):\n", re.MULTILINE)
+BASH_DEFAULT = "    defaults:\n      run:\n        shell: bash\n"
+
+
+def jobs(text):
+    body = text.split("\njobs:\n", 1)[1]
+    starts = list(JOB.finditer(body))
+    for start, end in zip(starts, starts[1:] + [None]):
+        yield start.group(1), body[start.start() : end.start() if end else len(body)]
 
 
 class CiImageTests(unittest.TestCase):
@@ -36,6 +46,18 @@ class CiImageTests(unittest.TestCase):
         self.assertGreaterEqual(len({reference for _, reference in images}), 2)
         unpinned = [item for item in images if not re.search(r"@sha256:[0-9a-f]{64}$", item[1])]
         self.assertEqual(unpinned, [])
+
+    def test_container_jobs_run_steps_under_bash(self):
+        # Without a job default, container steps run under sh: `[[` is missing and a failing
+        # command before `| tee` passes.
+        containers = [
+            (path.name, name, BASH_DEFAULT in block)
+            for path in WORKFLOWS
+            for name, block in jobs(path.read_text())
+            if "\n    container:\n" in block
+        ]
+        self.assertGreaterEqual(len(containers), 2)
+        self.assertEqual([job for *job, bash in containers if not bash], [])
 
 
 if __name__ == "__main__":
