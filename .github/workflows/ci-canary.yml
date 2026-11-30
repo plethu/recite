@@ -1,8 +1,8 @@
 name: CI canary
 
-# Push and pull request runs select lanes by changed files; only the weekly schedule runs every
-# lane. One open issue labelled ci-canary means the latest scheduled run failed. The next passing
-# run closes it.
+# One open issue labelled ci-canary means main has an unresolved CI failure, from the weekly run of
+# every lane or from a push to main. Push runs cover only the lanes their change selects, so only the
+# next passing scheduled run, which covers every lane, closes it.
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] No checkout; reads run metadata and writes one issue.
     workflows: [CI]
@@ -14,7 +14,9 @@ permissions:
 
 jobs:
   report:
-    if: github.event.workflow_run.event == 'schedule'
+    if: >-
+      github.event.workflow_run.event == 'schedule' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -27,20 +29,25 @@ jobs:
           RUN_URL: ${{ github.event.workflow_run.html_url }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           OWNER: ${{ github.repository_owner }}
+          EVENT: ${{ github.event.workflow_run.event }}
         run: |
           issue="$(gh issue list --label ci-canary --state open --limit 1 --json number --jq '.[0].number // empty')"
           if [[ "$CONCLUSION" == success ]]; then
-            [[ -z "$issue" ]] || gh issue close "$issue" --comment "The scheduled run passed at $HEAD_SHA: $RUN_URL"
+            if [[ "$EVENT" == schedule && -n "$issue" ]]; then
+              gh issue close "$issue" --comment "The scheduled run passed at $HEAD_SHA: $RUN_URL"
+            fi
             exit 0
           fi
+          # A newer push to main cancels the older run; that is not a failure.
+          [[ "$EVENT" == push && "$CONCLUSION" == cancelled ]] && exit 0
           failed="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
             --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "- [\(.name)](\(.html_url)): \(.conclusion)"')"
-          report="$(printf 'The scheduled run ended %s at %s: %s\n\n%s\n' "$CONCLUSION" "$HEAD_SHA" "$RUN_URL" "$failed")"
+          report="$(printf 'The %s run ended %s at %s: %s\n\n%s\n' "$EVENT" "$CONCLUSION" "$HEAD_SHA" "$RUN_URL" "$failed")"
           if [[ -n "$issue" ]]; then
             gh issue comment "$issue" --body "$report"
           else
             gh label create ci-canary --force --color B60205 \
-              --description 'The weekly full CI run failed; closed by the next passing run'
+              --description 'CI failed on main; closed by the next passing scheduled run'
             gh issue create --label ci-canary --assignee "$OWNER" \
-              --title 'Weekly full CI run failed' --body "$report"
+              --title 'CI failed on main' --body "$report"
           fi

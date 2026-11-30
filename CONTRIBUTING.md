@@ -192,8 +192,9 @@ workflow run ci-image.yml --ref BRANCH` and pin the digest from that run's summa
 Renovate (`.github/renovate.json`) proposes grouped tool and action updates; Rust toolchain bumps
 stay manual because the trusted policy pins its parser toolchain.
 
-Only the weekly scheduled run covers every lane; when it fails, it opens or updates one issue
-labelled `ci-canary`, and the next passing run closes it.
+Only the weekly scheduled run covers every lane. When it or a push to `main` fails, CI opens or
+updates one issue labelled `ci-canary`; the next passing scheduled run closes it, or close it by
+hand once a fix has passed on `main`.
 
 ## Preparing and publishing releases
 
