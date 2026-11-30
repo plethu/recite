@@ -29,13 +29,19 @@ setup:
     scripts/install-js-dependencies.sh
     just perf setup
 
-fmt:
-    cargo fmt --all
-    just editor zed fmt
-    just quality fmt
-
-fmt-check:
-    mise -E checks,quality run check:fmt
+# Format every maintained source language; --check only reports what would change.
+fmt *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "${1:-}" in
+        --check) mise -E checks,quality run check:fmt ;;
+        "")
+            cargo fmt --all
+            just editor zed fmt
+            just quality fmt
+            ;;
+        *) echo 'Expected no argument or --check' >&2; exit 2 ;;
+    esac
 
 lint:
     just quality lint
@@ -43,47 +49,56 @@ lint:
 
 clippy:
     just editor zed clippy
-    just _clippy-rust
+    just _clippy
 
 [private]
-_clippy-rust:
+_clippy:
     cargo clippy --workspace --locked --all-targets --all-features -- -D warnings -D clippy::excessive_nesting
     # Assertion-heavy scenarios distort cognitive complexity; nesting covers all targets.
     cargo clippy --workspace --locked --all-features --lib --bins -- -D warnings -D clippy::cognitive_complexity -D clippy::excessive_nesting
 
+# Gates by scope: all (default) is the complete local gate, fast the everyday formatting, lint,
+# test and docs gate, and core its Rust core lane. Engines, editors and Writer own their checks.
+check scope="all":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "$1" in
+        all) mise -E maintainability exec -- just _verify ;;
+        fast)
+            just fmt --check
+            just _core
+            ;;
+        core) just _core ;;
+        *) echo 'Expected all, fast or core' >&2; exit 2 ;;
+    esac
+
 # Core semantics and Rust APIs; host and Writer checks run independently in CI.
-core-check:
+[private]
+_core:
     cargo fmt --all -- --check
     just test
-    just test-doc
-    just _clippy-rust
+    just test --doc
+    just _clippy
     just fuzz check
     RUSTDOCFLAGS=-Dwarnings cargo doc --locked --workspace --all-features --no-deps
 
-# Real host conformance and clean package consumers remain correctness checks.
-host-check:
-    scripts/engines/generate-ffi-header.sh
-    scripts/engines/check-ffi-header.sh
-    just engines unity
-    just engines godot
-    cargo fetch --locked
-    just engines bevy
-    just engines workflow
-
-# Native editor and grammar contracts, separate from the TypeScript client lane.
-editor-native-check:
-    scripts/quality/check-test-organization.sh
-    scripts/editors/check-editor-parity.sh
-    scripts/editors/check-tree-sitter.sh
-    scripts/editors/check-neovim.sh
-    scripts/editors/check-zed.sh
-    scripts/quality/check-lint-suppressions.sh
-
+# Run workspace tests with nextest; --doc runs the doctests instead.
 test *args:
-    cargo nextest run --workspace --locked "$@"
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ "${1:-}" == --doc ]]; then
+        cargo test --workspace --locked --doc "${@:2}"
+    else
+        cargo nextest run --workspace --locked "$@"
+    fi
 
-test-doc *args:
-    cargo test --workspace --locked --doc "$@"
+# Play a fixture project, or any project folder or compiled asset, built in memory.
+play fixture="realistic/v1-pack" *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    target="$1"
+    [[ -e "$target" ]] || target="fixtures/$1"
+    cargo run --quiet --locked -p recite-cli -- play "$target" "${@:2}"
 
 # Enforce production line coverage per owner; tests, examples and benches are not production.
 coverage:
@@ -117,10 +132,9 @@ mutants *args:
     # Keep each mutation checkout's build cache inside that checkout.
     env -u CARGO_TARGET_DIR cargo mutants --workspace --output target/mutation "${file_args[@]}" "$@"
 
-supply-chain:
+# Enforce dependency policy and report unused dependencies.
+deps:
     scripts/check-dependencies.sh
-
-unused-deps:
     cargo machete crates tools editors/zed apps/writer/crates
 
 spelling:
@@ -132,20 +146,10 @@ maintainability:
     mise -E maintainability exec -- ast-grep test --config tools/ast-grep/sgconfig.yml --skip-snapshot-tests
     mise -E maintainability exec -- ast-grep scan --config tools/ast-grep/sgconfig.yml
 
-# Coverage, mutations, hosts, Writer and dependency policy stay in their own commands and CI.
-# Everyday local gate: formatting, lints, tests and docs for the core workspace.
-check-fast:
-    just fmt-check
-    just core-check
-
-check:
-    mise -E maintainability exec -- just _verify
-
 [private]
 _verify:
-    just _check-quality
-    just unused-deps
-    just supply-chain
+    just _quality
+    just deps
     just perf setup
     just perf check
     scripts/check-git-policy.sh
@@ -164,7 +168,7 @@ _verify:
 
 # Shared local and CI quality lane; commands have one owner.
 [private]
-_check-quality:
+_quality:
     scripts/install-js-dependencies.sh
     just quality setup
     mise -E checks,quality run --jobs 1 check:quality
@@ -176,5 +180,3 @@ _check-quality:
     tests/test-organization/check.sh
     just maintainability
     tests/lint-suppressions/check.sh
-
-verify: check

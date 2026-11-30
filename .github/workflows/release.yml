@@ -55,7 +55,7 @@ jobs:
         shell: bash
         env:
           API_BASELINE: ${{ inputs.api_baseline }}
-        run: just release api-check "$API_BASELINE" 2>&1 | tee target/candidate-api-compatibility.txt
+        run: just release api "$API_BASELINE" 2>&1 | tee target/candidate-api-compatibility.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: candidate-plan

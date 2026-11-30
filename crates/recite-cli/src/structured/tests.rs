@@ -43,10 +43,10 @@ fn error_vocabulary_projections_are_current() {
             })),
         ),
     ];
-    let mut js = "// Generated from CLI error enums; update with `just editor protocol-update`.\n"
-        .to_owned();
+    let mut js =
+        "// Generated from CLI error enums; update with `just editor protocol`.\n".to_owned();
     let mut lua =
-        "-- Generated from CLI error enums; update with `just editor protocol-update`.\nreturn {\n"
+        "-- Generated from CLI error enums; update with `just editor protocol`.\nreturn {\n"
             .to_owned();
     for (name, values) in vocabularies {
         js.push_str(&format!("export const {name} = new Set([\n"));
@@ -72,7 +72,7 @@ fn error_vocabulary_projections_are_current() {
         assert_eq!(
             fs::read_to_string(&path).expect("read generated vocabulary"),
             expected,
-            "{relative} is stale; run `just editor protocol-update`"
+            "{relative} is stale; run `just editor protocol`"
         );
     }
 }

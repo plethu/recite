@@ -22,7 +22,7 @@ other builds and tests out of the sampling window.
 | Adapter choices across source-file counts      | `just perf bench sessions tiny sessions/adapter_source_files/400`         |
 | Real C ABI traversal, callbacks and encoding   | `just perf ffi FILTER`                                                    |
 | Warm adapter and preview allocations           | `just perf allocations`                                                   |
-| Warm C ABI allocations                         | `just perf ffi-allocations`                                               |
+| Warm C ABI allocations                         | `just perf allocations ffi`                                               |
 | Full compiler allocation churn                 | `cargo run --release -p recite-benchmarks --example compiler_allocations` |
 | Build/watch refresh under fixture pressure     | `just stress watch`                                                       |
 | Execution smoke, without performance claims    | `just perf smoke`                                                         |
@@ -50,7 +50,7 @@ renderers on one host (#283).
 
 ## Bounded regression checks
 
-Install Valgrind and run `just perf regression-setup`, then `just perf regression BASE pr OUTPUT`
+Install Valgrind and run `just perf setup --regression`, then `just perf regression BASE pr OUTPUT`
 with a fresh output directory (`full`, `writer` or `authoring` select other case sets). The base and
 candidate are measured with the same current harness; limits live in
 [`budget.rs`](../tools/recite-perf/benches/support/budget.rs). Missing paired measurements fail.

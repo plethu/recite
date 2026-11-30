@@ -297,7 +297,7 @@ done
 echo "pinned grammar and lexical captures passed"
 
 echo "== isolated extension host/API checks =="
-just --justfile "$repo_root/justfile" editor zed fmt-check
+just --justfile "$repo_root/justfile" editor zed fmt --check
 just --justfile "$repo_root/justfile" editor zed clippy
 cargo check --locked --manifest-path "$extension_dir/Cargo.toml"
 test_list="$(mktemp "${TMPDIR:-/tmp}/recite-zed-tests.XXXXXX")"

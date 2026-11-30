@@ -130,5 +130,5 @@ command as structured or human-only, so the compiler rejects a new command, or a
 real command path in the CLI tree.
 
 `ErrorOperation` names failure stages (`export_schema`, `validate_project`), not commands, and is
-projected to the editors with `just editor protocol-update`. A command rename does not rename an
+projected to the editors with `just editor protocol`. A command rename does not rename an
 operation.

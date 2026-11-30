@@ -48,7 +48,7 @@ class ReleaseApiTests(unittest.TestCase):
 
             def run(baseline, success):
                 result = subprocess.run(
-                    ["just", "release", "api-check", baseline],
+                    ["just", "release", "api", baseline],
                     cwd=root,
                     env=environment,
                     capture_output=True,

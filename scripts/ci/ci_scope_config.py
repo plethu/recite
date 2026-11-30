@@ -166,17 +166,15 @@ def justfile_lanes(before, after, *, default_lanes=JUST, root=True):
     # Local check/verify/_verify aggregate these capabilities. CI calls their
     # owners independently; contract tests preserve the complete local gate.
     lanes = set(JUST)
-    if changed & {"supply-chain", "unused-deps"}:
+    if "deps" in changed:
         lanes.add("dependencies")
     if "packaging" in changed:
         lanes.add("package-config")
     if not root:
         if changed - {
             "fmt",
-            "fmt-check",
             "spelling",
-            "supply-chain",
-            "unused-deps",
+            "deps",
             "scope",
             "packaging",
         }:
@@ -184,18 +182,13 @@ def justfile_lanes(before, after, *, default_lanes=JUST, root=True):
         return frozenset(lanes)
     if changed & {
         "test",
-        "test-doc",
         "clippy",
-        "_clippy-rust",
-        "core-check",
+        "_clippy",
+        "_core",
         "coverage",
         "mutants",
     }:
         lanes.add("rust")
-    if "host-check" in changed:
-        lanes.add("hosts")
-    if "editor-native-check" in changed:
-        lanes.add("editor-native")
     if "setup" in changed:
         lanes.update(JS)
     return frozenset(lanes)

@@ -11,7 +11,7 @@ proprietary content or copied private material.
 - Keep changes within the request and preserve unrelated user edits. Commits, pushes, review
   requests and merges must stay within the authorized delivery stages.
 - Run `scripts/check-git-policy.sh` locally. The complete gate is `just check` (`mise run verify` is
-  an alias; use `mise exec -- just check` without shell activation). Use `just check-fast` and
+  an alias; use `mise exec -- just check` without shell activation). Use `just check fast` and
   focused checks for narrow changes and the complete gate for broad or high-risk changes. Plan dirty
   local source with `just perf scope --working-tree --explain`; let supported commands reuse
   matching cached results.

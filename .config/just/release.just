@@ -11,33 +11,39 @@ setup:
 plan:
     mise -E release exec -- dist plan
 
-# Preview the exact product version changes; this does not commit, tag, push or publish.
-prepare version:
-    cargo run --locked -p recite-release -- version "$1"
-    mise -E release exec -- cargo release version "$1" --workspace --exclude recite-ffi --exclude recite-release --isolated --config release.toml
+# Preview a version change to the product crates, or with --writer to Writer's own preview version,
+# which moves only when Writer changes ship. --apply writes it on a release branch, including
+# Writer's installers and AppStream metadata; Git stays maintainer-owned.
+version version *flags:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version="$1"
+    shift
+    writer=false
+    apply=()
+    for flag in "$@"; do
+        case "$flag" in
+            --writer) writer=true ;;
+            --apply) apply=(--execute --no-confirm) ;;
+            *) echo 'Expected --writer or --apply' >&2; exit 2 ;;
+        esac
+    done
+    cargo run --locked -p recite-release -- version "$version"
+    if [[ "$writer" == true ]]; then
+        mise -E release exec -- cargo release version "$version" --manifest-path apps/writer/Cargo.toml --workspace --isolated --config "$PWD/release.toml" "${apply[@]}"
+        if (( ${#apply[@]} )); then
+            mise -E release exec -- cargo release replace --manifest-path apps/writer/Cargo.toml --package recite-writer --isolated --config "$PWD/apps/writer/packaging/release.toml" --execute --no-confirm
+            mise -E quality exec -- dprint fmt apps/writer/packaging/common.json
+        fi
+    else
+        mise -E release exec -- cargo release version "$version" --workspace --exclude recite-ffi --exclude recite-release --isolated --config release.toml "${apply[@]}"
+        # Writer follows the core crates by path; record their new version in its lockfile.
+        if (( ${#apply[@]} )); then cargo metadata --quiet --manifest-path apps/writer/Cargo.toml --format-version 1 > /dev/null; fi
+    fi
 
-# Apply reviewed product version changes on a release branch; Git remains maintainer-owned.
-set-version version:
-    cargo run --locked -p recite-release -- version "$1"
-    mise -E release exec -- cargo release version "$1" --workspace --exclude recite-ffi --exclude recite-release --isolated --config release.toml --execute --no-confirm
-    # Writer follows the core crates by path; record their new version in its lockfile.
-    cargo metadata --quiet --manifest-path apps/writer/Cargo.toml --format-version 1 > /dev/null
-
-# Preview Writer's own preview version; it moves only when Writer changes ship.
-prepare-writer version:
-    cargo run --locked -p recite-release -- version "$1"
-    mise -E release exec -- cargo release version "$1" --manifest-path apps/writer/Cargo.toml --workspace --isolated --config "$PWD/release.toml"
-
-# Apply a reviewed Writer version to its manifests, installers and AppStream metadata.
-set-writer-version version:
-    cargo run --locked -p recite-release -- version "$1"
-    mise -E release exec -- cargo release version "$1" --manifest-path apps/writer/Cargo.toml --workspace --isolated --config "$PWD/release.toml" --execute --no-confirm
-    mise -E release exec -- cargo release replace --manifest-path apps/writer/Cargo.toml --package recite-writer --isolated --config "$PWD/apps/writer/packaging/release.toml" --execute --no-confirm
-    mise -E quality exec -- dprint fmt apps/writer/packaging/common.json
-
-# `just supply-chain` fails on unmaintained direct dependencies only; record these in the release issue.
+# `just deps` fails on unmaintained direct dependencies only; record these in the release issue.
 # List unmaintained advisories anywhere in the root, Zed and Writer graphs; fails while any remain.
-dependency-review:
+audit:
     #!/usr/bin/env bash
     set -euo pipefail
     config=$(mktemp "${TMPDIR:-/tmp}/recite-deny.XXXXXX")
@@ -59,7 +65,7 @@ build target:
 
 # Check the default-feature public Rust API against an explicitly accepted revision.
 # "initial" records the absence of a published baseline; it makes no compatibility claim.
-api-check baseline:
+api baseline:
     #!/usr/bin/env bash
     set -euo pipefail
     echo "API candidate: $(git rev-parse HEAD)"

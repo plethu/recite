@@ -2,6 +2,16 @@ set working-directory := '../..'
 set shell := ["bash", "-euo", "pipefail", "-c"]
 set default-list
 
+# Real host conformance and clean package consumers remain correctness checks.
+check:
+    scripts/engines/generate-ffi-header.sh
+    scripts/engines/check-ffi-header.sh
+    just engines unity
+    just engines godot
+    cargo fetch --locked
+    just engines bevy
+    just engines workflow
+
 # Run the copyable CLI project and Bevy companion together.
 workflow:
     cargo build --locked -p recite-cli

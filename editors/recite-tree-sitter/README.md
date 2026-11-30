@@ -17,7 +17,7 @@ captures projected into the [Neovim](../recite-neovim/README.md), [Zed](../zed/R
 Run the local grammar checks from the repository root:
 
 ```sh
-mise run check-tree-sitter
+scripts/editors/check-tree-sitter.sh
 ```
 
 The check requires the Tree-sitter CLI used by the editor toolchain. It regenerates the parser in a

@@ -59,9 +59,9 @@ jobs:
           LANE: ${{ inputs.lane }}
         run: |
           case "$LANE" in
-            core) just core-check ;;
-            hosts) just host-check ;;
-            editor-native) just editor-native-check ;;
+            core) just check core ;;
+            hosts) just engines check ;;
+            editor-native) just editor check ;;
             # Coverage and optimized timing probes run beside this job; see writer-coverage and writer-timing.
             writer) just writer check; just writer probe target/writer-native/specimen.json specimen ;;
             *) echo "Unknown contract lane: $LANE" >&2; exit 1 ;;
