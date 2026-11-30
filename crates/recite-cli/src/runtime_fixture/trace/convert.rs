@@ -64,7 +64,7 @@ fn trace_plural(trace: recite_runtime::PluralLineTrace) -> TracePlural {
                 },
             })
             .collect(),
-        trace.resolution.outcome,
+        &trace.resolution.outcome,
     )
 }
 

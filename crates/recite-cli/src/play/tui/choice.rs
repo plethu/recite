@@ -24,7 +24,6 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> TuiPlayUi<'_, B
                 unavailable_reason: choice
                     .availability
                     .primary_reason()
-                    .as_ref()
                     .map(|reason| reason.text.clone()),
                 is_visible: self.settings.show_unavailable_choices
                     || choice.availability.is_available(),
@@ -102,7 +101,6 @@ pub(super) fn resolve_choice(
     let message = choice
         .availability
         .primary_reason()
-        .as_ref()
         .filter(|reason| !reason.source_text.is_empty())
         .map_or_else(
             || {

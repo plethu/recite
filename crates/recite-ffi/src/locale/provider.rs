@@ -298,3 +298,6 @@ fn domain_number(domain: TextDomain) -> u32 {
         TextDomain::PresentationLabel => ReciteLocaleTextDomain::PresentationLabel as u32,
     }
 }
+
+#[cfg(test)]
+mod tests;

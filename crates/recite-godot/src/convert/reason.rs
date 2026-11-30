@@ -24,7 +24,6 @@ pub(super) fn availability_dictionary(availability: &ChoiceAvailability) -> VarD
         "primary_reason",
         availability
             .primary_reason()
-            .as_ref()
             .map_or_else(Variant::nil, |reason| {
                 reason_dictionary(reason).to_variant()
             }),
@@ -34,7 +33,6 @@ pub(super) fn availability_dictionary(availability: &ChoiceAvailability) -> VarD
         "reason_tree",
         availability
             .reason_tree()
-            .as_ref()
             .map_or_else(Variant::nil, |tree| {
                 reason_tree_dictionary(tree).to_variant()
             }),

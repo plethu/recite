@@ -144,7 +144,6 @@ fn unavailable_choice_message(messages: &Messages, choice: &DialogueChoice) -> S
     match choice
         .availability
         .primary_reason()
-        .as_ref()
         .map(|reason| reason.source_text.as_str())
     {
         Some(reason) if !reason.is_empty() => messages.format(

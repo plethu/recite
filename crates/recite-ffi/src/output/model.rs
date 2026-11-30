@@ -1,7 +1,7 @@
 use std::fmt;
 
 use crate::tagged_value::TaggedValue;
-use recite_runtime::localisation::LocaleMatch;
+use recite_runtime::DialoguePluralResolutionOutcome;
 use rmp_serde::encode;
 use serde::Serialize;
 
@@ -72,9 +72,8 @@ pub(crate) struct FfiPlural {
     pub resolution: FfiPluralResolution,
 }
 
-/// Flat plural resolution record. Its fields are private so that only the
-/// two constructors, which keep the arms and match data consistent with the
-/// outcome, build it.
+/// Flat plural resolution record. Its fields are private so that only `new`,
+/// which derives the arms and match data from one outcome, builds it.
 #[derive(Serialize)]
 pub(crate) struct FfiPluralResolution {
     attempts: Vec<FfiPluralAttempt>,
@@ -87,42 +86,20 @@ pub(crate) struct FfiPluralResolution {
 }
 
 impl FfiPluralResolution {
-    pub(crate) fn translated(
+    pub(crate) fn new(
         attempts: Vec<FfiPluralAttempt>,
-        matched: Option<LocaleMatch>,
+        outcome: &DialoguePluralResolutionOutcome,
         selected_arm: usize,
     ) -> Self {
-        let (matched_locale, matched_context, matched_key) = match matched {
-            Some(LocaleMatch {
-                locale,
-                context,
-                key,
-            }) => (Some(locale), Some(context), Some(key)),
-            None => (None, None, None),
-        };
+        let matched = outcome.matched();
         Self {
             attempts,
-            matched_locale,
-            matched_context,
-            matched_key,
-            matched_arm: Some(selected_arm),
-            source_fallback_arm: None,
-            outcome: "translated",
-        }
-    }
-
-    pub(crate) const fn english_source_fallback(
-        attempts: Vec<FfiPluralAttempt>,
-        selected_arm: usize,
-    ) -> Self {
-        Self {
-            attempts,
-            matched_locale: None,
-            matched_context: None,
-            matched_key: None,
-            matched_arm: None,
-            source_fallback_arm: Some(selected_arm),
-            outcome: "english_source_fallback",
+            matched_locale: matched.map(|matched| matched.locale.clone()),
+            matched_context: matched.map(|matched| matched.context.clone()),
+            matched_key: matched.map(|matched| matched.key.clone()),
+            matched_arm: outcome.matched_arm(selected_arm),
+            source_fallback_arm: outcome.source_fallback_arm(selected_arm),
+            outcome: outcome.as_str(),
         }
     }
 }

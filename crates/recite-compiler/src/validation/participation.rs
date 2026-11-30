@@ -53,7 +53,7 @@ impl ValidationParticipation {
     }
 
     #[must_use]
-    pub const fn class(self, class: SourceRecoveryClass) -> ValidationCompleteness {
+    pub const fn completeness(self, class: SourceRecoveryClass) -> ValidationCompleteness {
         if self.recovery.is_complete(class) {
             ValidationCompleteness::Complete
         } else {
@@ -63,42 +63,42 @@ impl ValidationParticipation {
 
     #[must_use]
     pub const fn ast_structure(self) -> ValidationCompleteness {
-        self.class(SourceRecoveryClass::AstStructure)
+        self.completeness(SourceRecoveryClass::AstStructure)
     }
 
     #[must_use]
     pub const fn block_definitions(self) -> ValidationCompleteness {
-        self.class(SourceRecoveryClass::BlockDefinitions)
+        self.completeness(SourceRecoveryClass::BlockDefinitions)
     }
 
     #[must_use]
     pub const fn block_references(self) -> ValidationCompleteness {
-        self.class(SourceRecoveryClass::BlockReferences)
+        self.completeness(SourceRecoveryClass::BlockReferences)
     }
 
     #[must_use]
     pub const fn stable_ids(self) -> ValidationCompleteness {
-        self.class(SourceRecoveryClass::StableIds)
+        self.completeness(SourceRecoveryClass::StableIds)
     }
 
     #[must_use]
     pub const fn metadata(self) -> ValidationCompleteness {
-        self.class(SourceRecoveryClass::Metadata)
+        self.completeness(SourceRecoveryClass::Metadata)
     }
 
     #[must_use]
     pub const fn condition_functions(self) -> ValidationCompleteness {
-        self.class(SourceRecoveryClass::ConditionFunctions)
+        self.completeness(SourceRecoveryClass::ConditionFunctions)
     }
 
     #[must_use]
     pub const fn effect_functions(self) -> ValidationCompleteness {
-        self.class(SourceRecoveryClass::EffectFunctions)
+        self.completeness(SourceRecoveryClass::EffectFunctions)
     }
 
     #[must_use]
     pub const fn inline_markup(self) -> ValidationCompleteness {
-        self.class(SourceRecoveryClass::InlineMarkup)
+        self.completeness(SourceRecoveryClass::InlineMarkup)
     }
 
     /// Excludes one class from validation and project indexes.

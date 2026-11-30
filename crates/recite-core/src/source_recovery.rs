@@ -13,20 +13,19 @@ pub enum SourceRecoveryClass {
 }
 
 impl SourceRecoveryClass {
-    /// Every class, in declaration order.
-    pub const ALL: [Self; 8] = [
-        Self::AstStructure,
-        Self::BlockDefinitions,
-        Self::BlockReferences,
-        Self::StableIds,
-        Self::Metadata,
-        Self::ConditionFunctions,
-        Self::EffectFunctions,
-        Self::InlineMarkup,
-    ];
-
-    const fn bit(self) -> u8 {
-        1 << self as u8
+    /// The class's bit in [`SourceRecovery`]. The exhaustive match makes a
+    /// new class choose its bit explicitly.
+    const fn bit(self) -> u16 {
+        match self {
+            Self::AstStructure => 1 << 0,
+            Self::BlockDefinitions => 1 << 1,
+            Self::BlockReferences => 1 << 2,
+            Self::StableIds => 1 << 3,
+            Self::Metadata => 1 << 4,
+            Self::ConditionFunctions => 1 << 5,
+            Self::EffectFunctions => 1 << 6,
+            Self::InlineMarkup => 1 << 7,
+        }
     }
 }
 
@@ -38,7 +37,7 @@ impl SourceRecoveryClass {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub struct SourceRecovery {
-    incomplete: u8,
+    incomplete: u16,
 }
 
 impl SourceRecovery {
@@ -48,16 +47,13 @@ impl SourceRecovery {
         Self { incomplete: 0 }
     }
 
-    /// Recovery evidence that supports no complete conclusions.
+    /// Recovery evidence that supports no complete conclusions. Every bit is
+    /// set, so a class added later is incomplete here without further edits.
     #[must_use]
     pub const fn incomplete() -> Self {
-        let mut recovery = Self::complete();
-        let mut index = 0;
-        while index < SourceRecoveryClass::ALL.len() {
-            recovery.mark(SourceRecoveryClass::ALL[index]);
-            index += 1;
+        Self {
+            incomplete: u16::MAX,
         }
-        recovery
     }
 
     /// Whether recovery saw every source construct relevant to `class`.
@@ -90,11 +86,32 @@ impl Default for SourceRecovery {
 mod tests {
     use super::{SourceRecovery, SourceRecoveryClass};
 
+    const CLASSES: [SourceRecoveryClass; 8] = [
+        SourceRecoveryClass::AstStructure,
+        SourceRecoveryClass::BlockDefinitions,
+        SourceRecoveryClass::BlockReferences,
+        SourceRecoveryClass::StableIds,
+        SourceRecoveryClass::Metadata,
+        SourceRecoveryClass::ConditionFunctions,
+        SourceRecoveryClass::EffectFunctions,
+        SourceRecoveryClass::InlineMarkup,
+    ];
+
+    #[test]
+    fn every_class_has_its_own_bit() {
+        let bits = CLASSES.map(SourceRecoveryClass::bit);
+        let combined = bits.iter().fold(0, |all, bit| {
+            assert_eq!(all & bit, 0, "bit {bit:#x} is shared");
+            all | bit
+        });
+        assert_eq!(combined.count_ones() as usize, CLASSES.len());
+    }
+
     #[test]
     fn marking_one_class_leaves_the_others_complete() {
         let mut recovery = SourceRecovery::complete();
         recovery.mark(SourceRecoveryClass::Metadata);
-        for class in SourceRecoveryClass::ALL {
+        for class in CLASSES {
             assert_eq!(
                 recovery.is_complete(class),
                 class != SourceRecoveryClass::Metadata,
@@ -106,11 +123,7 @@ mod tests {
     #[test]
     fn incomplete_and_merge_cover_every_class() {
         let incomplete = SourceRecovery::incomplete();
-        assert!(
-            SourceRecoveryClass::ALL
-                .iter()
-                .all(|class| !incomplete.is_complete(*class))
-        );
+        assert!(CLASSES.iter().all(|class| !incomplete.is_complete(*class)));
         assert_eq!(SourceRecovery::complete().merge(incomplete), incomplete);
     }
 }

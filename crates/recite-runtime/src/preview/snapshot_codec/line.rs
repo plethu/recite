@@ -143,24 +143,20 @@ impl PluralResolutionWire {
             .iter()
             .map(PluralAttemptWire::from_attempt)
             .collect();
-        match &resolution.outcome {
-            DialoguePluralResolutionOutcome::Translated { matched } => Self {
-                attempts,
-                matched_locale: matched.as_ref().map(|matched| matched.locale.clone()),
-                matched_context: matched.as_ref().map(|matched| matched.context.clone()),
-                matched_key: matched.as_ref().map(|matched| matched.key.clone()),
-                matched_arm: Some(selected_arm),
-                source_fallback_arm: None,
-                outcome: PluralOutcomeWire::Translated,
-            },
-            DialoguePluralResolutionOutcome::EnglishSourceFallback => Self {
-                attempts,
-                matched_locale: None,
-                matched_context: None,
-                matched_key: None,
-                matched_arm: None,
-                source_fallback_arm: Some(selected_arm),
-                outcome: PluralOutcomeWire::EnglishSourceFallback,
+        let outcome = &resolution.outcome;
+        let matched = resolution.matched();
+        Self {
+            attempts,
+            matched_locale: matched.map(|matched| matched.locale.clone()),
+            matched_context: matched.map(|matched| matched.context.clone()),
+            matched_key: matched.map(|matched| matched.key.clone()),
+            matched_arm: outcome.matched_arm(selected_arm),
+            source_fallback_arm: outcome.source_fallback_arm(selected_arm),
+            outcome: match outcome {
+                DialoguePluralResolutionOutcome::Translated { .. } => PluralOutcomeWire::Translated,
+                DialoguePluralResolutionOutcome::EnglishSourceFallback => {
+                    PluralOutcomeWire::EnglishSourceFallback
+                }
             },
         }
     }

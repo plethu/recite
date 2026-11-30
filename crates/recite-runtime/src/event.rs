@@ -51,10 +51,7 @@ impl DialoguePluralResolution {
     /// The catalogue entry that supplied a translation, when reported.
     #[must_use]
     pub const fn matched(&self) -> Option<&LocaleMatch> {
-        match &self.outcome {
-            DialoguePluralResolutionOutcome::Translated { matched } => matched.as_ref(),
-            DialoguePluralResolutionOutcome::EnglishSourceFallback => None,
-        }
+        self.outcome.matched()
     }
 }
 
@@ -66,6 +63,44 @@ pub enum DialoguePluralResolutionOutcome {
     Translated { matched: Option<LocaleMatch> },
     /// No translation matched, so English's binary rule chose a source form.
     EnglishSourceFallback,
+}
+
+/// Projections onto the flat record that saved and host-facing formats keep:
+/// the selected arm appears as exactly one of the matched or source-fallback
+/// arm, beside the outcome's snake-case name.
+impl DialoguePluralResolutionOutcome {
+    /// The catalogue entry that supplied a translation, when reported.
+    #[must_use]
+    pub const fn matched(&self) -> Option<&LocaleMatch> {
+        match self {
+            Self::Translated { matched } => matched.as_ref(),
+            Self::EnglishSourceFallback => None,
+        }
+    }
+
+    #[must_use]
+    pub const fn matched_arm(&self, selected_arm: usize) -> Option<usize> {
+        match self {
+            Self::Translated { .. } => Some(selected_arm),
+            Self::EnglishSourceFallback => None,
+        }
+    }
+
+    #[must_use]
+    pub const fn source_fallback_arm(&self, selected_arm: usize) -> Option<usize> {
+        match self {
+            Self::Translated { .. } => None,
+            Self::EnglishSourceFallback => Some(selected_arm),
+        }
+    }
+
+    #[must_use]
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            Self::Translated { .. } => "translated",
+            Self::EnglishSourceFallback => "english_source_fallback",
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]

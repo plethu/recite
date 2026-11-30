@@ -140,8 +140,8 @@ pub(in crate::runtime_fixture) struct TracePlural {
     pub(in crate::runtime_fixture) count: i64,
     pub(in crate::runtime_fixture) selected_arm: usize,
     pub(in crate::runtime_fixture) attempts: Vec<TracePluralAttempt>,
-    // The resolution fields below are private: `with_outcome` derives them
-    // together from one outcome so they cannot disagree.
+    // The resolution fields below are private: `new` derives them together
+    // from one outcome so they cannot disagree.
     matched_locale: Option<String>,
     matched_context: Option<String>,
     matched_key: Option<String>,
@@ -157,17 +157,9 @@ impl TracePlural {
         count: i64,
         selected_arm: usize,
         attempts: Vec<TracePluralAttempt>,
-        outcome: DialoguePluralResolutionOutcome,
+        outcome: &DialoguePluralResolutionOutcome,
     ) -> Self {
-        let (matched, matched_arm, source_fallback_arm, outcome) = match outcome {
-            DialoguePluralResolutionOutcome::Translated { matched } => {
-                (matched, Some(selected_arm), None, "translated")
-            }
-            DialoguePluralResolutionOutcome::EnglishSourceFallback => {
-                (None, None, Some(selected_arm), "english_source_fallback")
-            }
-        };
-        let (matched_locale, matched_context, matched_key) = split_match(matched);
+        let (matched_locale, matched_context, matched_key) = split_match(outcome.matched());
         Self {
             singular_source_text,
             plural_source_text,
@@ -177,22 +169,19 @@ impl TracePlural {
             matched_locale,
             matched_context,
             matched_key,
-            matched_arm,
-            source_fallback_arm,
-            outcome,
+            matched_arm: outcome.matched_arm(selected_arm),
+            source_fallback_arm: outcome.source_fallback_arm(selected_arm),
+            outcome: outcome.as_str(),
         }
     }
 }
 
-fn split_match(matched: Option<LocaleMatch>) -> (Option<String>, Option<String>, Option<String>) {
-    match matched {
-        Some(LocaleMatch {
-            locale,
-            context,
-            key,
-        }) => (Some(locale), Some(context), Some(key)),
-        None => (None, None, None),
-    }
+fn split_match(matched: Option<&LocaleMatch>) -> (Option<String>, Option<String>, Option<String>) {
+    (
+        matched.map(|matched| matched.locale.clone()),
+        matched.map(|matched| matched.context.clone()),
+        matched.map(|matched| matched.key.clone()),
+    )
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -357,11 +346,13 @@ impl TraceLocalisation {
         translation: Option<LocaleTranslation>,
         attempts: Vec<TraceLocalisationAttempt>,
     ) -> Self {
-        let (outcome, matched) = match translation {
-            Some(translation) => ("matched", translation.matched),
-            None => ("missing_entry", None),
+        let outcome = if translation.is_some() {
+            "matched"
+        } else {
+            "missing_entry"
         };
-        let (matched_locale, matched_context, matched_key) = split_match(matched);
+        let matched = translation.and_then(|translation| translation.matched);
+        let (matched_locale, matched_context, matched_key) = split_match(matched.as_ref());
         Self {
             matched_locale,
             matched_context,

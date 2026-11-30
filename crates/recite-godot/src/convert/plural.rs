@@ -2,7 +2,7 @@ use godot::builtin::{VarArray, VarDictionary, Variant};
 use godot::prelude::ToGodot;
 
 use recite_runtime::{
-    DialoguePlural, DialoguePluralResolutionOutcome,
+    DialoguePlural,
     localisation::{PluralResolutionAttempt, PluralResolutionOutcome},
 };
 
@@ -26,22 +26,8 @@ pub(super) fn plural_dictionary(plural: &DialoguePlural) -> VarDictionary {
             .collect::<VarArray>()
             .to_variant(),
     );
-    // The dictionary keeps the flat shape: the selected arm repeats as either
-    // the matched or the source-fallback arm.
-    let (matched, matched_arm, source_fallback_arm, outcome) = match &plural.resolution.outcome {
-        DialoguePluralResolutionOutcome::Translated { matched } => (
-            matched.as_ref(),
-            Some(plural.selected_arm),
-            None,
-            "translated",
-        ),
-        DialoguePluralResolutionOutcome::EnglishSourceFallback => (
-            None,
-            None,
-            Some(plural.selected_arm),
-            "english_source_fallback",
-        ),
-    };
+    let outcome = &plural.resolution.outcome;
+    let matched = outcome.matched();
     for (key, value) in [
         (
             "matched_locale",
@@ -60,8 +46,11 @@ pub(super) fn plural_dictionary(plural: &DialoguePlural) -> VarDictionary {
         );
     }
     for (key, arm) in [
-        ("matched_arm", matched_arm),
-        ("source_fallback_arm", source_fallback_arm),
+        ("matched_arm", outcome.matched_arm(plural.selected_arm)),
+        (
+            "source_fallback_arm",
+            outcome.source_fallback_arm(plural.selected_arm),
+        ),
     ] {
         set_variant(
             &mut resolution,
@@ -69,7 +58,7 @@ pub(super) fn plural_dictionary(plural: &DialoguePlural) -> VarDictionary {
             arm.map_or_else(Variant::nil, |arm| (arm as i64).to_variant()),
         );
     }
-    resolution.set("outcome", outcome);
+    resolution.set("outcome", outcome.as_str());
     set_variant(&mut dictionary, "resolution", resolution.to_variant());
     dictionary
 }

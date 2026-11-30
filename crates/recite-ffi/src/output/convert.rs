@@ -3,7 +3,6 @@ use recite_runtime::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonOrigin,
     ChoiceAvailabilityReasonTree, ChoiceEchoMode, DialogueEffectMode, DialogueEffectRequest,
     DialogueEvent, DialogueLine, DialoguePlural, DialoguePluralResolution,
-    DialoguePluralResolutionOutcome,
     localisation::{PluralResolutionAttempt, PluralResolutionOutcome},
 };
 
@@ -58,14 +57,7 @@ fn ffi_plural_resolution(
         .into_iter()
         .map(ffi_plural_attempt)
         .collect();
-    match resolution.outcome {
-        DialoguePluralResolutionOutcome::Translated { matched } => {
-            FfiPluralResolution::translated(attempts, matched, selected_arm)
-        }
-        DialoguePluralResolutionOutcome::EnglishSourceFallback => {
-            FfiPluralResolution::english_source_fallback(attempts, selected_arm)
-        }
-    }
+    FfiPluralResolution::new(attempts, &resolution.outcome, selected_arm)
 }
 
 fn ffi_plural_attempt(attempt: PluralResolutionAttempt) -> FfiPluralAttempt {

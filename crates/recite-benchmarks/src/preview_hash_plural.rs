@@ -36,18 +36,26 @@ fn hash_plural_resolution(
             },
         );
     }
-    let (matched, matched_arm, source_fallback_arm, outcome) = match &resolution.outcome {
-        DialoguePluralResolutionOutcome::Translated { matched } => {
-            (matched.as_ref(), Some(selected_arm), None, 0)
-        }
-        DialoguePluralResolutionOutcome::EnglishSourceFallback => {
-            (None, None, Some(selected_arm), 1)
-        }
-    };
+    let outcome = &resolution.outcome;
+    let matched = outcome.matched();
     hash_optional_text(hasher, matched.map(|matched| matched.locale.as_str()));
     hash_optional_text(hasher, matched.map(|matched| matched.context.as_str()));
     hash_optional_text(hasher, matched.map(|matched| matched.key.as_str()));
-    hash_optional_u64(hasher, matched_arm.map(|arm| arm as u64));
-    hash_optional_u64(hasher, source_fallback_arm.map(|arm| arm as u64));
-    tag(hasher, outcome);
+    hash_optional_u64(
+        hasher,
+        outcome.matched_arm(selected_arm).map(|arm| arm as u64),
+    );
+    hash_optional_u64(
+        hasher,
+        outcome
+            .source_fallback_arm(selected_arm)
+            .map(|arm| arm as u64),
+    );
+    tag(
+        hasher,
+        match outcome {
+            DialoguePluralResolutionOutcome::Translated { .. } => 0,
+            DialoguePluralResolutionOutcome::EnglishSourceFallback => 1,
+        },
+    );
 }

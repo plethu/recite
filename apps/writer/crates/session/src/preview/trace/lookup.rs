@@ -1,7 +1,7 @@
 use super::Field;
 use recite_runtime::{
-    DialoguePluralResolutionOutcome, LocalizedLookupTrace, PluralLineTrace,
-    localisation::{LocaleLookupOutcome, LocaleMatch, PluralResolutionOutcome, TextDomain},
+    LocalizedLookupTrace, PluralLineTrace,
+    localisation::{LocaleLookupOutcome, PluralResolutionOutcome, TextDomain},
 };
 
 pub(super) fn singular(lookup: &LocalizedLookupTrace, index: usize) -> Option<Field<'_>> {
@@ -20,13 +20,13 @@ pub(super) fn singular(lookup: &LocalizedLookupTrace, index: usize) -> Option<Fi
         ),
         4 => Field::optional(
             "Matched language",
-            matched_field(lookup.matched(), |m| &m.locale),
+            lookup.matched().map(|m| m.locale.as_str()),
         ),
         5 => Field::optional(
             "Matched context",
-            matched_field(lookup.matched(), |m| &m.context),
+            lookup.matched().map(|m| m.context.as_str()),
         ),
-        6 => Field::optional("Matched key", matched_field(lookup.matched(), |m| &m.key)),
+        6 => Field::optional("Matched key", lookup.matched().map(|m| m.key.as_str())),
         7 => Field::text(
             "Outcome",
             outcome(&if lookup.translation.is_some() {
@@ -60,12 +60,6 @@ pub(super) fn singular(lookup: &LocalizedLookupTrace, index: usize) -> Option<Fi
         }
     })
 }
-fn matched_field(
-    matched: Option<&LocaleMatch>,
-    field: impl FnOnce(&LocaleMatch) -> &String,
-) -> Option<&str> {
-    matched.map(|matched| field(matched).as_str())
-}
 fn outcome(outcome: &LocaleLookupOutcome) -> &'static str {
     match outcome {
         LocaleLookupOutcome::Matched => "Matched",
@@ -77,27 +71,24 @@ pub(super) fn plural<'a>(
     lookup: &'a PluralLineTrace,
     index: usize,
 ) -> Option<Field<'a>> {
-    let matched = lookup.resolution.matched();
-    let translated = matches!(
-        lookup.resolution.outcome,
-        DialoguePluralResolutionOutcome::Translated { .. }
-    );
+    let outcome = &lookup.resolution.outcome;
+    let matched = outcome.matched();
     Some(match index {
         0 => Field::text("Stable ID", id),
         1 => Field::text("Singular source text", lookup.singular_source_text.as_str()),
         2 => Field::text("Plural source text", lookup.plural_source_text.as_str()),
         3 => Field::display("Count", lookup.count),
         4 => Field::display("Selected plural form", lookup.selected_arm + 1),
-        5 => Field::optional("Matched language", matched_field(matched, |m| &m.locale)),
-        6 => Field::optional("Matched context", matched_field(matched, |m| &m.context)),
-        7 => Field::optional("Matched key", matched_field(matched, |m| &m.key)),
+        5 => Field::optional("Matched language", matched.map(|m| m.locale.as_str())),
+        6 => Field::optional("Matched context", matched.map(|m| m.context.as_str())),
+        7 => Field::optional("Matched key", matched.map(|m| m.key.as_str())),
         8 => Field::text(
             "Matched plural form",
-            plural_form(translated, lookup.selected_arm),
+            plural_form(outcome.matched_arm(lookup.selected_arm)),
         ),
         9 => Field::text(
             "Source fallback form",
-            plural_form(!translated, lookup.selected_arm),
+            plural_form(outcome.source_fallback_arm(lookup.selected_arm)),
         ),
         10 => Field::display("Lookup attempts", lookup.resolution.attempts.len()),
         index => {
@@ -118,10 +109,7 @@ pub(super) fn plural<'a>(
                 ),
                 3 => Field::text(
                     format!("Attempt {} · Plural form", index / 5 + 1),
-                    attempt
-                        .selected_arm
-                        .map(|arm| (arm + 1).to_string())
-                        .unwrap_or_else(|| "None".into()),
+                    plural_form(attempt.selected_arm),
                 ),
                 _ => Field::text(
                     format!("Attempt {} · Outcome", index / 5 + 1),
@@ -136,11 +124,7 @@ pub(super) fn plural<'a>(
         }
     })
 }
-/// Shows a one-based plural form when `applies`, otherwise "None".
-fn plural_form(applies: bool, arm: usize) -> String {
-    if applies {
-        (arm + 1).to_string()
-    } else {
-        "None".into()
-    }
+/// Shows a one-based plural form, or "None".
+fn plural_form(arm: Option<usize>) -> String {
+    arm.map_or_else(|| "None".into(), |arm| (arm + 1).to_string())
 }
