@@ -1,5 +1,4 @@
-use recite_core::ast::EffectMode;
-use recite_core::{ChoiceId, LocaleId};
+use recite_core::{ChoiceId, LocaleId, ast::EffectMode};
 
 use crate::DialogueError;
 use crate::event::DialogueEffectRequest;

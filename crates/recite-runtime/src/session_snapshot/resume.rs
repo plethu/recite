@@ -7,11 +7,10 @@
 //! compiled effect IDs are derived from source positions.
 
 use recite_core::ast::EffectMode;
-
-use crate::DialogueArgument;
 use serde::{Deserialize, Serialize};
 
 use super::DialogueContentFingerprintSnapshot;
+use crate::DialogueArgument;
 
 /// Content and structure digests of the block a session was saved in.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

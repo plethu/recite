@@ -381,7 +381,7 @@ fn condition_query_dictionary(call: ConditionCall<'_>) -> VarDictionary {
     );
     let mut args = VarArray::new();
     for arg in call.arguments() {
-        let value = crate::convert::adapter_value_dictionary(&arg);
+        let value = crate::convert::argument_dictionary(&arg);
         args.push(&value.to_variant());
     }
     dictionary.set("args", &args.to_variant());

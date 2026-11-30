@@ -82,11 +82,24 @@ impl FromStr for SchemaTypeRef {
     }
 }
 
+impl ConditionReturnType {
+    /// The keyword that begins this return type's spelling, shared with the
+    /// matching [`SchemaTypeRef`] keyword.
+    #[must_use]
+    pub const fn keyword(&self) -> &'static str {
+        match self {
+            Self::Bool => SchemaTypeRef::Bool.keyword(),
+            Self::Enum(_) => ENUM_PREFIX,
+        }
+    }
+}
+
 impl fmt::Display for ConditionReturnType {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.keyword())?;
         match self {
-            Self::Bool => formatter.write_str(SchemaTypeRef::Bool.keyword()),
-            Self::Enum(name) => write!(formatter, "{ENUM_PREFIX}:{name}"),
+            Self::Bool => Ok(()),
+            Self::Enum(name) => write!(formatter, ":{name}"),
         }
     }
 }

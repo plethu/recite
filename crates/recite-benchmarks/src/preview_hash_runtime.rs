@@ -1,5 +1,6 @@
-use recite_runtime::DialogueArgument;
-use recite_runtime::{ConditionValue, DialogueEffectRequest, preview::PreviewConditionResult};
+use recite_runtime::{
+    ConditionValue, DialogueArgument, DialogueEffectRequest, preview::PreviewConditionResult,
+};
 
 use crate::preview_hash_dialogue::hash_optional_prompt;
 use crate::preview_hash_primitives::{

@@ -150,6 +150,8 @@ impl BlockWriter<'_> {
             CompiledStatementKind::Effect(effect) => {
                 let effect = self.asset.effect_at(*effect)?;
                 self.structural_tag(b"effect");
+                // Saved digests hash the source spelling; renaming a mode is a
+                // language change that also invalidates saved block digests.
                 self.structural_tag(effect.mode.as_str().as_bytes());
                 self.structural_str(&effect.function);
                 self.structural_digest(&arguments_digest(&effect.args));

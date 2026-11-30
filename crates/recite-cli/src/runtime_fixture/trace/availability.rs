@@ -1,4 +1,3 @@
-use recite_runtime::DialogueArgument;
 use recite_runtime::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonArg,
     ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, localisation::TextDomain,
@@ -7,8 +6,7 @@ use recite_runtime::{
 
 use super::model::{
     TraceChoiceAvailability, TraceChoiceAvailabilityReason, TraceChoiceAvailabilityReasonArg,
-    TraceChoiceAvailabilityReasonOrigin, TraceChoiceAvailabilityReasonTree,
-    TraceChoiceAvailabilityReasonValue,
+    TraceChoiceAvailabilityReasonOrigin, TraceChoiceAvailabilityReasonTree, TraceScalar,
 };
 
 pub(super) fn trace_availability(
@@ -59,7 +57,7 @@ fn trace_availability_reason_origin(
         ChoiceAvailabilityReasonOrigin::ConditionCall { function, args } => {
             TraceChoiceAvailabilityReasonOrigin::ConditionCall {
                 function: function.clone(),
-                args: args.iter().map(trace_availability_reason_value).collect(),
+                args: args.iter().map(TraceScalar::from).collect(),
             }
         }
         ChoiceAvailabilityReasonOrigin::RequirementExpression { source_text } => {
@@ -75,21 +73,7 @@ fn trace_availability_reason_arg(
 ) -> TraceChoiceAvailabilityReasonArg {
     TraceChoiceAvailabilityReasonArg {
         name: arg.name.clone(),
-        value: trace_availability_reason_value(&arg.value),
-    }
-}
-
-fn trace_availability_reason_value(value: &DialogueArgument) -> TraceChoiceAvailabilityReasonValue {
-    match value {
-        DialogueArgument::Identifier(value) => {
-            TraceChoiceAvailabilityReasonValue::Identifier(value.clone())
-        }
-        DialogueArgument::String(value) => {
-            TraceChoiceAvailabilityReasonValue::String(value.clone())
-        }
-        DialogueArgument::Integer(value) => TraceChoiceAvailabilityReasonValue::Integer(*value),
-        DialogueArgument::Float(value) => TraceChoiceAvailabilityReasonValue::Float(*value),
-        DialogueArgument::Boolean(value) => TraceChoiceAvailabilityReasonValue::Boolean(*value),
+        value: TraceScalar::from(&arg.value),
     }
 }
 

@@ -15,6 +15,8 @@ use recite_runtime::{
     start_scene, start_scene_with_options,
 };
 
+#[path = "session_serialization/argument_snapshot.rs"]
+mod argument_snapshot;
 #[path = "session_serialization/asset_identity.rs"]
 mod asset_identity;
 #[path = "session_serialization/availability_conversion.rs"]

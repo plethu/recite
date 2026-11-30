@@ -2,11 +2,11 @@ use recite_core::{
     AvailabilityReasonId, ChoiceId, EffectId, LineId, MetadataEntry, ScalarValue, SourcePosition,
     SourceSpan, Value, compiled::CompiledAssetId,
 };
-use recite_runtime::DialogueArgument;
 use recite_runtime::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonOrigin,
-    ChoiceAvailabilityReasonTree, ChoiceEchoMode, DialogueChoice, DialogueEffectRequest,
-    DialogueError, DialogueLine, DialoguePlural, DialoguePluralResolution, EffectAck, EffectMode,
+    ChoiceAvailabilityReasonTree, ChoiceEchoMode, DialogueArgument, DialogueChoice,
+    DialogueEffectRequest, DialogueError, DialogueLine, DialoguePlural, DialoguePluralResolution,
+    EffectAck, EffectMode,
     preview::{PreviewConditionRequestId, PreviewError, PreviewEvent, PreviewOutput},
 };
 

@@ -121,9 +121,9 @@ impl CanonicalSchemaBytes {
             self.params("params", &definition.params);
             self.field("returns");
             match &definition.returns {
-                ConditionReturnType::Bool => self.string("bool"),
-                ConditionReturnType::Enum(name) => {
-                    self.token("enum");
+                returns @ ConditionReturnType::Bool => self.string(returns.keyword()),
+                returns @ ConditionReturnType::Enum(name) => {
+                    self.token(returns.keyword());
                     self.string(name);
                 }
             }

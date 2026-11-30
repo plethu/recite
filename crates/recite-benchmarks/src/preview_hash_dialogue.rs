@@ -1,7 +1,6 @@
-use recite_runtime::DialogueArgument;
 use recite_runtime::{
     ChoiceAvailabilityReason, ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree,
-    ChoiceEchoMode, DialogueChoice, DialogueLine,
+    ChoiceEchoMode, DialogueArgument, DialogueChoice, DialogueLine,
     preview::{PreviewPrompt, PreviewPromptIdentity},
 };
 

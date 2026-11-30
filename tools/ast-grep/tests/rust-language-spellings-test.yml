@@ -24,6 +24,10 @@ valid:
     fn label(deferred: bool) -> &'static str {
         if deferred { "deferred" } else { "history" }
     }
+  - |
+    fn message(depth: usize) -> String {
+        format!("array: expected at most {depth} levels")
+    }
 invalid:
   - |
     fn mode_name(mode: EffectMode) -> &'static str {
@@ -64,4 +68,25 @@ invalid:
   - |
     fn enum_name(value: &str) -> Option<&str> {
         value.strip_prefix("enum:")
+    }
+  - |
+    fn type_ref(value: &str) -> Option<SchemaTypeRef> {
+        match value {
+            "string" => Some(SchemaTypeRef::String),
+            _ => None,
+        }
+    }
+  - |
+    fn returns(&mut self, returns: &ConditionReturnType) {
+        match returns {
+            ConditionReturnType::Bool => self.string("bool"),
+            ConditionReturnType::Enum(name) => self.string(name),
+        }
+    }
+  - |
+    fn snapshot_name(mode: DialogueEffectModeSnapshot) -> &'static str {
+        match mode {
+            DialogueEffectModeSnapshot::Deferred => "deferred",
+            _ => "other",
+        }
     }

@@ -1,5 +1,4 @@
-use recite_core::ast::EffectMode;
-use recite_core::{EffectId, compiled::EffectIndex};
+use recite_core::{EffectId, ast::EffectMode, compiled::EffectIndex};
 
 use crate::session::{PendingEffect, SessionPhase};
 use crate::{DialogueError, DialogueEvent, DialogueSession, EffectAck};

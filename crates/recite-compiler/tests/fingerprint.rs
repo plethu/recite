@@ -1,9 +1,9 @@
 use recite_compiler::compile::{
     CompileInput, CompileOptions, CompiledAssetOutput, compile_inputs, compile_inputs_with_schema,
 };
-use recite_core::ast::EffectMode;
 use recite_core::{
     AvailabilityReasonId, ScalarValue, Value,
+    ast::EffectMode,
     compiled::{CompiledArgument, CompiledStatementKind},
 };
 use recite_core::{

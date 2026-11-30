@@ -1,7 +1,7 @@
 use recite_core::{MetadataEntry, SourceSpan, Value};
 use recite_runtime::{
-    ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonArg,
-    ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, DialogueArgument,
+    ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonOrigin,
+    ChoiceAvailabilityReasonTree,
 };
 
 pub(crate) fn source_span_parts(span: &SourceSpan) -> (&str, u32, u32, Option<(u32, u32)>) {
@@ -42,10 +42,6 @@ pub(crate) fn reason_tree_kind(tree: &ChoiceAvailabilityReasonTree) -> &'static 
         ChoiceAvailabilityReasonTree::Reason(_) => "reason",
         ChoiceAvailabilityReasonTree::RequirementSourceText(_) => "requirement_source_text",
     }
-}
-
-pub(crate) fn reason_arg_parts(arg: &ChoiceAvailabilityReasonArg) -> (&str, &DialogueArgument) {
-    (arg.name.as_str(), &arg.value)
 }
 
 pub(crate) fn reason_id_text(reason: &ChoiceAvailabilityReason) -> (&str, &str, &str) {

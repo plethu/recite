@@ -65,6 +65,15 @@ if [[ ! -f "$control/crates/recite-core/src/statement_header.rs" ]]; then
     "$base" >"$evidence/waiver.json"
   exit 0
 fi
+# A control that predates the single-owner language types (#349) names the
+# removed runtime enums, so the current harness cannot compile against it. This
+# waiver expires once every comparison base has `recite_core::lexical`.
+if [[ ! -f "$control/crates/recite-core/src/lexical.rs" ]]; then
+  echo "Base $base predates the single-owner language types; skipping the base comparison."
+  printf '{"status":"waived","reason":"control predates the single-owner language types (#349)","control":"%s"}\n' \
+    "$base" >"$evidence/waiver.json"
+  exit 0
+fi
 # Fetch both locked graphs before the overlay needs offline resolution. A clean
 # runner may lack dependencies unused by the harness helper binary.
 cp "$control/Cargo.lock" "$evidence/control-original-Cargo.lock"

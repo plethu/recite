@@ -78,8 +78,8 @@ pub(crate) fn bytes_to_packed(bytes: &[u8]) -> PackedByteArray {
     PackedByteArray::from(bytes)
 }
 
-pub(crate) fn adapter_value_dictionary(value: &DialogueArgument) -> VarDictionary {
-    super::values::adapter_value_dictionary(value)
+pub(crate) fn argument_dictionary(value: &DialogueArgument) -> VarDictionary {
+    super::values::argument_dictionary(value)
 }
 
 pub(super) fn set_variant(dictionary: &mut VarDictionary, key: &str, value: Variant) {

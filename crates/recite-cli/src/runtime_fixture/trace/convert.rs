@@ -1,6 +1,7 @@
 use recite_core::{MetadataEntry, ScalarValue, SourceSpan, Value};
-use recite_runtime::DialogueArgument;
-use recite_runtime::{DialogueChoice, DialogueEffectRequest, DialogueLine, preview::PreviewTrace};
+use recite_runtime::{
+    DialogueArgument, DialogueChoice, DialogueEffectRequest, DialogueLine, preview::PreviewTrace,
+};
 
 use super::availability::trace_availability;
 use super::model::{

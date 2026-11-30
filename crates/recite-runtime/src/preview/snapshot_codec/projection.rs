@@ -1,5 +1,4 @@
-use recite_core::ast::EffectMode;
-use recite_core::{ChoiceId, EffectId, LineId};
+use recite_core::{ChoiceId, EffectId, LineId, ast::EffectMode};
 
 use super::super::model::PreviewError;
 use super::super::model::{

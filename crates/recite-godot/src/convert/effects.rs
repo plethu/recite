@@ -40,7 +40,7 @@ fn effect_args_array(effect: &DialogueEffectRequest) -> VarArray {
     for argument in &effect.args {
         push_variant(
             &mut array,
-            super::values::adapter_value_dictionary(argument).to_variant(),
+            super::values::argument_dictionary(argument).to_variant(),
         );
     }
     array

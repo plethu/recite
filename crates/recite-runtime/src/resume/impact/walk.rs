@@ -1,11 +1,11 @@
 //! Walk a baseline asset's reachable save points and classify each one.
 
-use recite_core::ast::EffectMode;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use recite_core::{
     ChoiceId, SourceSpan,
+    ast::EffectMode,
     compiled::{
         BlockIndex, CompiledDialogue, CompiledMatchPattern, CompiledStatementKind,
         ContentFingerprint, StatementIndex, StatementRange,

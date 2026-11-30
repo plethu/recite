@@ -1,14 +1,13 @@
 use godot::builtin::{GString, VarDictionary, Variant, VariantType};
 use godot::prelude::ToGodot;
 use recite_core::{ScalarValue, Value};
-use recite_runtime::DialogueArgument;
-use recite_runtime::localisation::InterpolationValues;
+use recite_runtime::{DialogueArgument, localisation::InterpolationValues};
 
 use crate::adapter::{AdapterError, AdapterErrorKind};
 
 use super::core::set_variant;
 
-pub(crate) fn adapter_value_variant(value: &DialogueArgument) -> Variant {
+pub(crate) fn argument_variant(value: &DialogueArgument) -> Variant {
     match value {
         DialogueArgument::Identifier(value) | DialogueArgument::String(value) => value.to_variant(),
         DialogueArgument::Integer(value) => value.to_variant(),
@@ -17,10 +16,10 @@ pub(crate) fn adapter_value_variant(value: &DialogueArgument) -> Variant {
     }
 }
 
-pub(crate) fn adapter_value_dictionary(value: &DialogueArgument) -> VarDictionary {
+pub(crate) fn argument_dictionary(value: &DialogueArgument) -> VarDictionary {
     let mut dictionary = VarDictionary::new();
-    dictionary.set("kind", adapter_value_kind(value));
-    set_variant(&mut dictionary, "value", adapter_value_variant(value));
+    dictionary.set("kind", argument_kind(value));
+    set_variant(&mut dictionary, "value", argument_variant(value));
     dictionary
 }
 
@@ -92,7 +91,7 @@ fn invalid_interpolation_value(name: &str, error: impl std::fmt::Display) -> Ada
     )
 }
 
-fn adapter_value_kind(value: &DialogueArgument) -> &'static str {
+fn argument_kind(value: &DialogueArgument) -> &'static str {
     match value {
         DialogueArgument::Identifier(_) => "identifier",
         DialogueArgument::String(_) => "string",

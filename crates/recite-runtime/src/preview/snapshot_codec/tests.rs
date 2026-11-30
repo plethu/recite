@@ -4,8 +4,7 @@ use super::wire::{
     WaitingForChoiceWire, WaitingForEffectWire,
 };
 use crate::{DialogueArgument, DialogueEffectRequest};
-use recite_core::ast::EffectMode;
-use recite_core::{EffectId, SourcePosition, SourceSpan};
+use recite_core::{EffectId, SourcePosition, SourceSpan, ast::EffectMode};
 use serde::Serialize;
 
 #[test]
