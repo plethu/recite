@@ -348,8 +348,8 @@ proptest! {
             if save.snapshot.ended {
                 continue;
             }
-            // A save must resume where the specification says it does: in an
-            // unchanged block, and after a patch that only edits text.
+            // A save must resume in an unchanged block, and after a patch that
+            // only edits text.
             let block = save.snapshot.block_id.as_str();
             if program.block_source(block).is_some()
                 && program.block_source(block) == patched.block_source(block)

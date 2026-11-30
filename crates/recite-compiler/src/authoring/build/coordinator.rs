@@ -36,7 +36,6 @@ pub struct BuildControl {
     state: Arc<BuildControlState>,
 }
 impl BuildControl {
-    /// Construct a clear control value.
     #[must_use]
     pub fn new() -> Self {
         Self {
@@ -162,7 +161,6 @@ pub struct BuildCoordinator {
     authority: Option<BuildAuthorityFence>,
 }
 impl BuildCoordinator {
-    /// Construct an idle coordinator.
     #[must_use]
     pub const fn new() -> Self {
         Self {

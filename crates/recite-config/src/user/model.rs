@@ -13,7 +13,6 @@ pub use writer::{
 mod presence;
 pub(super) use presence::UserConfigFieldPresence;
 
-/// The current user configuration format.
 pub const CONFIG_VERSION: u32 = 1;
 
 /// The four explicit authorities in the shared authoring architecture.
@@ -34,13 +33,10 @@ pub enum ConfigAuthority {
 pub enum UserConfigField {
     /// Recite-owned UI locale, not dialogue locale.
     UiLocale,
-    /// Interactive keymap preference.
     Keymap,
     /// Interactive key hint presentation preference.
     KeyHints,
-    /// TUI colour policy.
     Color,
-    /// TUI contrast policy.
     Contrast,
     /// Whether the play surface displays unavailable choices.
     ShowUnavailableChoices,
@@ -63,9 +59,7 @@ pub struct UserConfig {
     /// Normalized current format version. Legacy input is reported separately
     /// in [`ConfigProvenance`] and is never written back implicitly.
     pub config_version: u32,
-    /// Recite-owned presentation preferences.
     pub ui: UiConfig,
-    /// Play-surface preferences.
     pub play: PlayConfig,
     /// Native writer preferences; never supplied by a project manifest.
     pub writer: WriterConfig,
@@ -87,13 +81,10 @@ impl Default for UserConfig {
 pub struct UiConfig {
     /// Explicit BCP-47 UI locale or the presentation-only `system` setting.
     pub locale: UiLocale,
-    /// Interactive keymap.
     pub keymap: Keymap,
     /// How much key-help text to show.
     pub key_hints: KeyHints,
-    /// TUI colour policy.
     pub color: TuiColorMode,
-    /// TUI contrast policy.
     pub contrast: TuiContrast,
 }
 
@@ -112,7 +103,6 @@ impl Default for PlayConfig {
     }
 }
 
-/// Interactive keymap choices.
 #[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Keymap {
@@ -123,20 +113,16 @@ pub enum Keymap {
     Vim,
 }
 
-/// Key-hint density choices.
 #[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum KeyHints {
     /// Context-sensitive hints.
     #[default]
     Contextual,
-    /// Compact hints.
     Compact,
-    /// No hints.
     Hidden,
 }
 
-/// TUI colour choices.
 #[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TuiColorMode {
@@ -145,15 +131,12 @@ pub enum TuiColorMode {
     Auto,
     /// Always enable colour at the presentation edge.
     Always,
-    /// Never enable colour.
     Never,
 }
 
-/// TUI contrast choices.
 #[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TuiContrast {
-    /// Standard palette.
     #[default]
     Standard,
     /// Higher-contrast palette.
@@ -198,11 +181,8 @@ pub enum ConfigFormat {
 /// A successfully loaded configuration and its source evidence.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LoadedUserConfig {
-    /// Typed user preferences.
     pub config: UserConfig,
-    /// Source provenance.
     pub provenance: ConfigProvenance,
-    /// Input syntax provenance.
     pub format: ConfigFormat,
     /// Selected path, if a platform or explicit path was available.
     pub path: Option<PathBuf>,
