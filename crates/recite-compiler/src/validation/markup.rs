@@ -67,21 +67,18 @@ fn span_for_offset(source_text: &SourceText, offset: usize, len: usize) -> Sourc
     SourceSpan::new(source_text.span.file.clone(), start, end)
 }
 
-// Invariant: offsets are within source text whose span starts at a valid source position.
-#[allow(
-    clippy::expect_used,
-    reason = "validated markup offsets produce non-zero source positions"
-)]
 fn position_for_offset(source_text: &SourceText, offset: usize) -> SourcePosition {
-    let mut line = source_text.span.start.line();
-    let mut column = source_text.span.start.column();
+    // `SourcePosition` lines and columns are at least 1, so these zero-based starts cannot wrap.
+    let first_column = source_text.span.start.column() as usize - 1;
+    let mut line = source_text.span.start.line() as usize - 1;
+    let mut column = first_column;
     for ch in source_text.text[..offset].chars() {
         if ch == '\n' {
             line += 1;
-            column = source_text.span.start.column();
+            column = first_column;
         } else {
             column += 1;
         }
     }
-    SourcePosition::new(line, column).expect("source text offsets produce valid positions")
+    SourcePosition::from_zero_based(line, column)
 }

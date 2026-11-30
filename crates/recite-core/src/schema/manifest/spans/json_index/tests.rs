@@ -62,7 +62,7 @@ fn role_cursors_exhaust_independently_and_section_reentry_resets_them() {
     let second = spans.next_string_span("schema.json", source, "gate_a", StringRole::Key);
     assert!(second.start.column() > first_span.start.column());
     let exhausted = spans.next_string_span("schema.json", source, "gate_a", StringRole::Key);
-    assert_eq!(exhausted.start, crate::source_location::point_one());
+    assert_eq!(exhausted.start, crate::SourcePosition::START);
     assert_eq!(
         spans.next_string_span("schema.json", source, "gate_a", StringRole::AnyKey),
         first_span

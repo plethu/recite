@@ -12,9 +12,9 @@ pub struct PlaceholderSyntaxError {
     kind: PlaceholderSyntaxKind,
 }
 
-/// The finite syntax-error taxonomy used by compiler diagnostics.
+/// The finite syntax-error taxonomy used by compiler diagnostics. It is exhaustive so that a new
+/// kind forces each diagnostic mapping to decide how to present it.
 #[derive(Clone, Debug, Eq, PartialEq)]
-#[non_exhaustive]
 pub enum PlaceholderSyntaxKind {
     Unterminated,
     InvalidName(String),

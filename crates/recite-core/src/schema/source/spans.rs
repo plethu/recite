@@ -1,15 +1,14 @@
 use std::ops::Range;
 
 use crate::{
-    SourceSpan,
-    source_location::{point_one, position_for_byte_offset},
+    SourcePosition, SourceSpan, source_location::position_for_byte_offset,
     toml_spans::TomlSpanIndex,
 };
 
 /// Return a value-oriented span for a TOML parser error.
 pub(super) fn error_span(file: &str, source: &str, range: Option<Range<usize>>) -> SourceSpan {
     let Some(range) = range else {
-        return SourceSpan::point(file, point_one());
+        return SourceSpan::point(file, SourcePosition::START);
     };
     SourceSpan::new(
         file,
@@ -60,7 +59,7 @@ fn indexed_span(file: &str, spans: &TomlSpanIndex, range: Option<Range<usize>>) 
 }
 
 pub(super) fn document_span(file: &str) -> SourceSpan {
-    SourceSpan::point(file, point_one())
+    SourceSpan::point(file, SourcePosition::START)
 }
 
 pub(super) fn range_span(file: &str, source: &str, range: Option<Range<usize>>) -> SourceSpan {

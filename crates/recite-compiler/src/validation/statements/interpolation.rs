@@ -33,7 +33,6 @@ impl<'a> Validator<'a> {
                     recite_core::PlaceholderSyntaxKind::InvalidName(name) => {
                         diagnostics::InterpolationError::InvalidName(name.clone())
                     }
-                    _ => unreachable!("placeholder syntax taxonomy is exhaustive"),
                 };
                 self.diagnostics.push(diagnostics::invalid_interpolation(
                     source_text.span.clone(),
