@@ -1,0 +1,50 @@
+name: CI canary
+
+# Push and pull request runs select lanes by changed files; only the weekly schedule runs every
+# lane. One open issue labelled ci-canary means the latest scheduled run failed. The next passing
+# run closes it.
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] No checkout; reads run metadata and writes one issue.
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: read
+  issues: write
+
+concurrency:
+  group: ci-canary
+  cancel-in-progress: false
+
+jobs:
+  report:
+    if: github.event.workflow_run.event == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Open, update or close the canary issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          issue="$(gh issue list --label ci-canary --state open --limit 1 --json number --jq '.[0].number // empty')"
+          if [[ "$CONCLUSION" == success ]]; then
+            [[ -z "$issue" ]] || gh issue close "$issue" --comment "The scheduled run passed at $HEAD_SHA: $RUN_URL"
+            exit 0
+          fi
+          failed="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "- [\(.name)](\(.html_url)): \(.conclusion)"')"
+          report="$(printf 'The scheduled run ended %s at %s: %s\n\n%s\n' "$CONCLUSION" "$HEAD_SHA" "$RUN_URL" "$failed")"
+          if [[ -n "$issue" ]]; then
+            gh issue comment "$issue" --body "$report"
+          else
+            gh label create ci-canary --force --color B60205 \
+              --description 'The weekly full CI run failed; closed by the next passing run'
+            gh issue create --label ci-canary --assignee "$OWNER" \
+              --title 'Weekly full CI run failed' --body "$report"
+          fi
