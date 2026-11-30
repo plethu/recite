@@ -27,6 +27,13 @@ fn manifest_content_fingerprint_failures_have_exact_structured_records() {
         ),
         (
             "blake3",
+            "é",
+            "diagnostic-schema-001-producer-content-fingerprint-blake3-hex-data",
+            "manifest content_fingerprint is invalid: blake3 producer fingerprint must be hex",
+            Vec::new(),
+        ),
+        (
+            "blake3",
             "+a",
             "diagnostic-schema-001-producer-content-fingerprint-blake3-hex-data",
             "manifest content_fingerprint is invalid: blake3 producer fingerprint must be hex",

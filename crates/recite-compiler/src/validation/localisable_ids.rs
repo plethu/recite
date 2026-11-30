@@ -35,6 +35,7 @@ impl<'a> Validator<'a> {
                     self.validate_project_choice_id(id, &choice.span);
                 }
             }
+            // Shape diagnostics are local; the project phase reports collisions only.
             _ if self.phase == ValidationPhase::Project => {}
             SourceId::Missing => self
                 .diagnostics

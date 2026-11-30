@@ -80,6 +80,8 @@ impl AssetBuilder<'_> {
             return Ok(CompiledStatementKind::Line(line_index));
         }
 
+        // Validation admits only choices under a line; this mirrors the builder's other
+        // `InvalidValidatedInput` guards rather than panicking if that ever changes.
         let choices = line
             .statements
             .iter()
