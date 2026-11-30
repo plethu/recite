@@ -1,3 +1,5 @@
+use recite_runtime::snapshot::DialogueSessionSnapshotError;
+
 use crate::preview_hash_dialogue::hash_availability;
 use crate::preview_hash_primitives::{
     hash_expected_type, hash_len, hash_schema_fingerprint, hash_text, hash_u64, tag,
@@ -37,20 +39,13 @@ pub(super) fn hash_dialogue_error(
             hash_u64(hasher, *expected_compiler_compatibility_version as u64);
             hash_u64(hasher, *actual_compiler_compatibility_version as u64);
         }
-        DialogueError::AssetContentMismatch { asset_id, reason } => {
+        DialogueError::AssetContentMismatch {
+            asset_id,
+            difference,
+        } => {
             tag(hasher, 3);
             hash_text(hasher, asset_id);
-            hash_text(hasher, reason);
-        }
-        DialogueError::SchemaMismatch {
-            asset_id,
-            expected_schema_fingerprint,
-            actual_schema_fingerprint,
-        } => {
-            tag(hasher, 4);
-            hash_text(hasher, asset_id);
-            hash_schema_fingerprint(hasher, expected_schema_fingerprint);
-            hash_schema_fingerprint(hasher, actual_schema_fingerprint);
+            hash_asset_content_difference(hasher, *difference);
         }
         DialogueError::MalformedCompiledAsset { reason } => {
             tag(hasher, 5);
@@ -137,21 +132,51 @@ pub(super) fn hash_dialogue_error(
             hash_text(hasher, name);
             hash_text(hasher, reason);
         }
-        DialogueError::UnsupportedSessionSnapshotFormat {
+        DialogueError::SessionEnded => tag(hasher, 25),
+        DialogueError::TraversalLimitExceeded { limit } => {
+            tag(hasher, 26);
+            hash_len(hasher, *limit);
+        }
+        _ => {
+            tag(hasher, u8::MAX);
+            hash_text(hasher, &error.to_string());
+        }
+    }
+}
+
+/// Snapshot failures keep the tags they had as `DialogueError` variants, so
+/// a runtime failure inside a snapshot operation hashes as before.
+pub(super) fn hash_session_snapshot_error(
+    hasher: &mut blake3::Hasher,
+    error: &DialogueSessionSnapshotError,
+) {
+    match error {
+        DialogueSessionSnapshotError::Runtime(error) => hash_dialogue_error(hasher, error),
+        DialogueSessionSnapshotError::SchemaMismatch {
+            asset_id,
+            expected_schema_fingerprint,
+            actual_schema_fingerprint,
+        } => {
+            tag(hasher, 4);
+            hash_text(hasher, asset_id);
+            hash_schema_fingerprint(hasher, expected_schema_fingerprint);
+            hash_schema_fingerprint(hasher, actual_schema_fingerprint);
+        }
+        DialogueSessionSnapshotError::UnsupportedFormat {
             snapshot_format_version,
         } => {
             tag(hasher, 21);
             hash_u64(hasher, *snapshot_format_version as u64);
         }
-        DialogueError::SessionSnapshotEncodeFailed { reason } => {
+        DialogueSessionSnapshotError::EncodeFailed { reason } => {
             tag(hasher, 22);
             hash_text(hasher, reason);
         }
-        DialogueError::SessionSnapshotDecodeFailed { reason } => {
+        DialogueSessionSnapshotError::DecodeFailed { reason } => {
             tag(hasher, 23);
             hash_text(hasher, reason);
         }
-        DialogueError::InvalidSessionSnapshot { reason, source } => {
+        DialogueSessionSnapshotError::Invalid { reason, source } => {
             tag(hasher, 24);
             hash_text(hasher, reason);
             if let Some(source) = source {
@@ -160,11 +185,6 @@ pub(super) fn hash_dialogue_error(
             } else {
                 tag(hasher, 0);
             }
-        }
-        DialogueError::SessionEnded => tag(hasher, 25),
-        DialogueError::TraversalLimitExceeded { limit } => {
-            tag(hasher, 26);
-            hash_len(hasher, *limit);
         }
         _ => {
             tag(hasher, u8::MAX);
@@ -221,6 +241,24 @@ fn hash_snapshot_conversion_error(
             hash_text(hasher, &error.to_string());
         }
     }
+}
+
+fn hash_asset_content_difference(
+    hasher: &mut blake3::Hasher,
+    difference: recite_runtime::AssetContentDifference,
+) {
+    use recite_runtime::AssetContentDifference;
+    tag(
+        hasher,
+        match difference {
+            AssetContentDifference::CompilerVersion => 0,
+            AssetContentDifference::SourceMap => 1,
+            AssetContentDifference::SchemaFingerprint => 2,
+            AssetContentDifference::SourceFingerprints => 3,
+            AssetContentDifference::CompiledPayload => 4,
+            _ => 255,
+        },
+    );
 }
 
 fn hash_ids(hasher: &mut blake3::Hasher, ids: &[recite_core::ChoiceId]) {

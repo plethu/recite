@@ -86,7 +86,7 @@ impl ReferenceDriver {
                 "unknown resume outcome".to_owned(),
             ),
             Err(error) => {
-                let category = self.map_restore_runtime_error(&error);
+                let category = self.map_restore_error(&error);
                 self.error(category, error.to_string())
             }
         }

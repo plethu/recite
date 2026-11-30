@@ -1,4 +1,5 @@
 use recite_core::compiled::CompiledAssetDecodeError;
+use recite_runtime::snapshot::DialogueSessionSnapshotError;
 use recite_runtime::{ConditionEvaluationErrorKind, DialogueError};
 
 #[non_exhaustive]
@@ -114,7 +115,6 @@ impl From<DialogueError> for AdapterError {
             | DialogueError::AssetContentMismatch { .. } => {
                 AdapterErrorKind::StaleOrIncompatibleAsset
             }
-            DialogueError::SchemaMismatch { .. } => AdapterErrorKind::SchemaMismatch,
             DialogueError::TraversalLimitExceeded { .. } => AdapterErrorKind::DialogueFault,
             DialogueError::MalformedCompiledAsset { .. } => AdapterErrorKind::AssetLoadOrDecode,
             DialogueError::InvalidChoice { .. } => AdapterErrorKind::InvalidChoice,
@@ -148,12 +148,6 @@ impl From<DialogueError> for AdapterError {
             | DialogueError::InvalidInterpolationSyntax { .. }
             | DialogueError::InvalidPluralCount { .. }
             | DialogueError::LocaleLookupFailed { .. } => AdapterErrorKind::Localisation,
-            DialogueError::UnsupportedSessionSnapshotFormat { .. }
-            | DialogueError::SessionSnapshotEncodeFailed { .. }
-            | DialogueError::SessionSnapshotDecodeFailed { .. }
-            | DialogueError::InvalidSessionSnapshot { .. } => {
-                AdapterErrorKind::SaveLoadIncompatibility
-            }
             DialogueError::SessionEnded => AdapterErrorKind::NoActiveSession,
             // `DialogueError` may grow; until a new variant is mapped, report a runtime fault.
             _ => AdapterErrorKind::DialogueFault,
@@ -162,17 +156,28 @@ impl From<DialogueError> for AdapterError {
     }
 }
 
-impl AdapterError {
-    pub(crate) fn from_restore_error(error: DialogueError) -> Self {
-        let kind = match &error {
-            DialogueError::AssetMismatch { .. } | DialogueError::AssetContentMismatch { .. } => {
-                Some(AdapterErrorKind::SaveLoadIncompatibility)
-            }
-            _ => None,
+impl From<DialogueSessionSnapshotError> for AdapterError {
+    fn from(error: DialogueSessionSnapshotError) -> Self {
+        let kind = match error {
+            DialogueSessionSnapshotError::Runtime(error) => return Self::from(error),
+            DialogueSessionSnapshotError::SchemaMismatch { .. } => AdapterErrorKind::SchemaMismatch,
+            // Every other snapshot failure, including future ones, is about
+            // the save data rather than the asset or the live session.
+            _ => AdapterErrorKind::SaveLoadIncompatibility,
         };
-        match kind {
-            Some(kind) => Self::with_detail(kind, error.to_string()),
-            None => Self::from(error),
+        AdapterError::with_detail(kind, error.to_string())
+    }
+}
+
+impl AdapterError {
+    /// Maps a failure to restore save data. A save made against another
+    /// asset is a save/load incompatibility, not a stale live asset.
+    pub(crate) fn from_restore_error(error: DialogueSessionSnapshotError) -> Self {
+        match &error {
+            DialogueSessionSnapshotError::Runtime(
+                DialogueError::AssetMismatch { .. } | DialogueError::AssetContentMismatch { .. },
+            ) => Self::with_detail(AdapterErrorKind::SaveLoadIncompatibility, error.to_string()),
+            _ => Self::from(error),
         }
     }
 }

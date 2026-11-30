@@ -71,6 +71,8 @@ pub enum BenchmarkError {
     #[error(transparent)]
     Runtime(#[from] recite_runtime::DialogueError),
     #[error(transparent)]
+    SessionSnapshot(#[from] recite_runtime::snapshot::DialogueSessionSnapshotError),
+    #[error(transparent)]
     Toml(#[from] toml::de::Error),
     #[error(transparent)]
     Json(#[from] serde_json::Error),

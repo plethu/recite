@@ -14,7 +14,9 @@ use recite_runtime::{
     ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueEffectMode,
     DialogueEffectRequest, DialogueError, DialogueEvent, DialogueSession, EffectAck,
     acknowledge_effect, choose,
-    snapshot::{decode_session_messagepack, encode_session_messagepack},
+    snapshot::{
+        DialogueSessionSnapshotError, decode_session_messagepack, encode_session_messagepack,
+    },
     start_scene,
 };
 
@@ -125,6 +127,8 @@ fn team_project_restores_prompt_and_blocking_effect_and_rejects_a_changed_asset(
     let edited = team_asset(|source| source.replace("Keep the lantern low.", "Keep it low."));
     assert!(matches!(
         decode_session_messagepack(&edited, &saved),
-        Err(DialogueError::AssetContentMismatch { .. })
+        Err(DialogueSessionSnapshotError::Runtime(
+            DialogueError::AssetContentMismatch { .. }
+        ))
     ));
 }

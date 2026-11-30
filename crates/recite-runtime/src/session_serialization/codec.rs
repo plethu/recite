@@ -2,8 +2,11 @@ use recite_core::compiled::{CompiledDialogue, messagepack_array_len, messagepack
 use serde::Deserialize;
 use std::io::Cursor;
 
-use crate::session_snapshot::{DialogueSessionSnapshot, SessionSnapshotRef};
-use crate::{DialogueError, DialogueSession};
+use crate::DialogueSession;
+use crate::session_snapshot::{
+    CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION, DialogueSessionSnapshot, DialogueSessionSnapshotError,
+    SessionSnapshotRef,
+};
 
 use super::restore::restore_session;
 
@@ -11,9 +14,9 @@ use super::restore::restore_session;
 pub fn encode_session_messagepack(
     asset: &CompiledDialogue,
     session: &DialogueSession,
-) -> Result<Vec<u8>, DialogueError> {
+) -> Result<Vec<u8>, DialogueSessionSnapshotError> {
     rmp_serde::to_vec(&SessionSnapshotRef::new(asset, session)?).map_err(|error| {
-        DialogueError::SessionSnapshotEncodeFailed {
+        DialogueSessionSnapshotError::EncodeFailed {
             reason: error.to_string(),
         }
     })
@@ -29,7 +32,7 @@ pub fn encode_session_messagepack(
 pub fn decode_session_messagepack(
     asset: &CompiledDialogue,
     bytes: &[u8],
-) -> Result<DialogueSession, DialogueError> {
+) -> Result<DialogueSession, DialogueSessionSnapshotError> {
     restore_session(asset, decode_session_snapshot_messagepack(bytes)?)
 }
 
@@ -38,19 +41,19 @@ pub fn decode_session_messagepack(
 /// format version only.
 pub fn decode_session_snapshot_messagepack(
     bytes: &[u8],
-) -> Result<DialogueSessionSnapshot, DialogueError> {
+) -> Result<DialogueSessionSnapshot, DialogueSessionSnapshotError> {
     reject_unsupported_messagepack_snapshot_format(bytes)?;
 
     let mut cursor = Cursor::new(bytes);
     let mut deserializer = rmp_serde::Deserializer::new(&mut cursor);
     let snapshot = DialogueSessionSnapshot::deserialize(&mut deserializer).map_err(|error| {
-        DialogueError::SessionSnapshotDecodeFailed {
+        DialogueSessionSnapshotError::DecodeFailed {
             reason: error.to_string(),
         }
     })?;
     let consumed = cursor.position() as usize;
     if consumed != bytes.len() {
-        return Err(DialogueError::SessionSnapshotDecodeFailed {
+        return Err(DialogueSessionSnapshotError::DecodeFailed {
             reason: format!(
                 "MessagePack snapshot has {} trailing bytes",
                 bytes.len() - consumed
@@ -61,15 +64,17 @@ pub fn decode_session_snapshot_messagepack(
     Ok(snapshot)
 }
 
-fn reject_unsupported_messagepack_snapshot_format(bytes: &[u8]) -> Result<(), DialogueError> {
+fn reject_unsupported_messagepack_snapshot_format(
+    bytes: &[u8],
+) -> Result<(), DialogueSessionSnapshotError> {
     let Some(snapshot_format_version) = compact_array_snapshot_format_version(bytes) else {
         return Ok(());
     };
 
-    if snapshot_format_version == crate::snapshot::CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION {
+    if snapshot_format_version == CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION {
         Ok(())
     } else {
-        Err(DialogueError::UnsupportedSessionSnapshotFormat {
+        Err(DialogueSessionSnapshotError::UnsupportedFormat {
             snapshot_format_version,
         })
     }

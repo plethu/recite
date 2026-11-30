@@ -71,8 +71,7 @@ impl<'asset> PreviewSession<'asset> {
         if snapshot.state().status().is_waiting_for_condition() {
             return Err(PreviewError::SnapshotPendingCondition);
         }
-        let mut restored = restore_session(self.asset, snapshot.session().clone())
-            .map_err(PreviewError::Runtime)?;
+        let mut restored = restore_session(self.asset, snapshot.session().clone())?;
         restored.clear_prompt_reemit();
         if snapshot.options().locale().map(LocaleId::as_str)
             != restored.locale().map(LocaleId::as_str)
