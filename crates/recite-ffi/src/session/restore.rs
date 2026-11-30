@@ -21,21 +21,23 @@ pub unsafe extern "C" fn recite_session_restore(
     session_handle_out: *mut u64,
     batch_out: *mut ReciteBuffer,
 ) -> ReciteStatus {
-    if session_handle_out.is_null() || batch_out.is_null() {
-        set_last_error("null pointer argument");
-        return ReciteStatus::Validation;
-    }
-    let mut handle = 0;
-    let status = unsafe {
-        super::recite_session_prepare_restore(
-            asset_handle,
-            snapshot_bytes,
-            snapshot_len,
-            &raw mut handle,
-        )
-    };
-    if status != ReciteStatus::Ok {
-        return status;
-    }
-    unsafe { super::begin_and_publish(handle, session_handle_out, batch_out) }
+    crate::boundary::contain_panics(|| {
+        if session_handle_out.is_null() || batch_out.is_null() {
+            set_last_error("null pointer argument");
+            return ReciteStatus::Validation;
+        }
+        let mut handle = 0;
+        let status = unsafe {
+            super::recite_session_prepare_restore(
+                asset_handle,
+                snapshot_bytes,
+                snapshot_len,
+                &raw mut handle,
+            )
+        };
+        if status != ReciteStatus::Ok {
+            return status;
+        }
+        unsafe { super::begin_and_publish(handle, session_handle_out, batch_out) }
+    })
 }

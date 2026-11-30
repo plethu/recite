@@ -3,7 +3,7 @@ name = "recite-fuzz"
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.96"
-description = "Fuzz targets for Recite's untrusted inputs: compiled assets, session snapshots and source."
+description = "Fuzz targets for Recite's untrusted inputs: compiled assets, session snapshots, source and plural rules."
 license = "MIT OR Apache-2.0"
 publish = false
 
@@ -40,6 +40,13 @@ bench = false
 [[bin]]
 name = "source"
 path = "fuzz_targets/source.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "plural_rule"
+path = "fuzz_targets/plural_rule.rs"
 test = false
 doc = false
 bench = false

@@ -5,7 +5,7 @@ set default-list
 
 # Pinned nightly for libFuzzer instrumentation; stable builds never use it.
 nightly := "nightly-2026-11-01"
-targets := "compiled_asset session_snapshot source"
+targets := "compiled_asset session_snapshot source plural_rule"
 
 # Check and lint the fuzz crate on stable, so workspace API changes cannot break it unseen.
 check:

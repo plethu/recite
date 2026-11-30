@@ -33,6 +33,7 @@
 #define RECITE_ERR_INVALID_PROJECTION_RESULT RECITE_STATUS_INVALID_PROJECTION_RESULT
 #define RECITE_ERR_INVALID_HANDLE RECITE_STATUS_INVALID_HANDLE
 #define RECITE_ERR_DIALOGUE_FAULT RECITE_STATUS_DIALOGUE_FAULT
+#define RECITE_ERR_INTERNAL_FAULT RECITE_STATUS_INTERNAL_FAULT
 
 
 /**
@@ -46,7 +47,7 @@
 /**
  * Pre-release ABI revision; hosts must ship matching headers and libraries.
  */
-#define RECITE_FFI_VERSION_MINOR 8
+#define RECITE_FFI_VERSION_MINOR 9
 
 /**
  * ABI patch version for documentation-only or implementation-only releases.
@@ -127,6 +128,12 @@ enum ReciteStatus
     RECITE_STATUS_INVALID_PROJECTION_RESULT = -20,
     RECITE_STATUS_INVALID_HANDLE = -21,
     RECITE_STATUS_DIALOGUE_FAULT = -22,
+    /**
+     * Recite failed internally, for example by panicking, and returned instead of aborting the
+     * host. The last error message describes the fault. After a fault inside a session
+     * operation, the next session call discards every session and also returns this status.
+     */
+    RECITE_STATUS_INTERNAL_FAULT = -23,
 };
 #ifndef __cplusplus
 #if __STDC_VERSION__ >= 202311L

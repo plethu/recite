@@ -9,7 +9,7 @@ namespace Recite.Unity.Native
     internal static class ReciteNativeBridge
     {
         internal const uint AbiMajor = 0;
-        internal const uint AbiMinor = 8;
+        internal const uint AbiMinor = 9;
         internal const uint AbiPatch = 0;
         private const string LibraryName = "recite_ffi";
 
