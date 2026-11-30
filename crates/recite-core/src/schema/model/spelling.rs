@@ -1,5 +1,5 @@
 //! Canonical source spellings of schema type references, condition return
-//! types and metadata targets.
+//! types, metadata targets and metadata context selectors.
 //!
 //! Manifests, schema source export, canonical fingerprints, diagnostics and
 //! editor tooling all spell these values through the impls below.
@@ -7,8 +7,8 @@
 use std::fmt;
 use std::str::FromStr;
 
-use super::{ConditionReturnType, MetadataTarget, SchemaTypeRef};
-use crate::lexical::{UnknownSpelling, is_symbol};
+use super::{ConditionReturnType, MetadataContextSelector, MetadataTarget, SchemaTypeRef};
+use crate::lexical::{SPEAKER_FIELD, UnknownSpelling, is_symbol};
 
 /// Nested `array:` prefixes accepted before a type reference is rejected.
 const MAX_TYPE_REF_ARRAY_DEPTH: usize = 8;
@@ -146,6 +146,47 @@ impl FromStr for MetadataTarget {
             .into_iter()
             .find(|target| target.as_str() == value)
             .ok_or_else(|| UnknownSpelling::new("metadata target", value))
+    }
+}
+
+impl MetadataContextSelector {
+    /// The whole spelling of the speaker-field selector.
+    const FIELD_SPEAKER: &str = "field:speaker";
+    /// The keyword before `:` in a `metadata:<key>` selector.
+    pub(super) const METADATA_KEYWORD: &str = "metadata";
+
+    /// The header field this selector reads its context value from.
+    #[must_use]
+    pub fn metadata_key(&self) -> &str {
+        match self {
+            Self::FieldSpeaker => SPEAKER_FIELD,
+            Self::MetadataKey(key) => key,
+        }
+    }
+}
+
+impl fmt::Display for MetadataContextSelector {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::FieldSpeaker => formatter.write_str(Self::FIELD_SPEAKER),
+            Self::MetadataKey(key) => write!(formatter, "{}:{key}", Self::METADATA_KEYWORD),
+        }
+    }
+}
+
+impl FromStr for MetadataContextSelector {
+    type Err = UnknownSpelling;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        if value == Self::FIELD_SPEAKER {
+            return Ok(Self::FieldSpeaker);
+        }
+        value
+            .strip_prefix(Self::METADATA_KEYWORD)
+            .and_then(|rest| rest.strip_prefix(':'))
+            .and_then(symbol)
+            .map(Self::MetadataKey)
+            .ok_or_else(|| UnknownSpelling::new("metadata context selector", value))
     }
 }
 

@@ -14,7 +14,7 @@ use crate::source::span_for_text;
 
 use super::Lowerer;
 use super::metadata_values::{choice_echo, metadata_entry};
-use recite_core::lexical::is_placeholder_name;
+use recite_core::lexical::{SPEAKER_FIELD, is_placeholder_name};
 
 impl Lowerer<'_, '_> {
     /// An author who writes dialogue on the header line produces a run of bare words. Report the
@@ -63,7 +63,7 @@ impl Lowerer<'_, '_> {
                 continue;
             };
 
-            if kv.key == "speaker" {
+            if kv.key == SPEAKER_FIELD {
                 speaker = self
                     .speaker_from_value(&kv)
                     .map(|value| (value, SourceExtent::of(&kv.value_span)));

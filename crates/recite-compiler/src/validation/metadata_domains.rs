@@ -56,7 +56,7 @@ impl<'a> Validator<'a> {
         match domain {
             MetadataDomainDefinition::Flat(domain) => Some(&domain.values),
             MetadataDomainDefinition::Contextual(domain) => {
-                let selector_name = display_metadata_context_selector(&domain.selector);
+                let selector_name = domain.selector.to_string();
                 let context_value = match &domain.selector {
                     MetadataContextSelector::FieldSpeaker => {
                         context.line_speaker.or(context.block_default_speaker)
@@ -175,13 +175,6 @@ fn metadata_value_span_from_entry(entry: &SourceMetadataEntry) -> Option<SourceS
 
 fn metadata_key_span_from_entry(entry: &SourceMetadataEntry) -> Option<SourceSpan> {
     entry.key_span.clone().or_else(|| entry.source_span.clone())
-}
-
-fn display_metadata_context_selector(selector: &MetadataContextSelector) -> String {
-    match selector {
-        MetadataContextSelector::FieldSpeaker => "field:speaker".to_owned(),
-        MetadataContextSelector::MetadataKey(key) => format!("metadata:{key}"),
-    }
 }
 
 fn empty_string_set() -> &'static BTreeSet<String> {

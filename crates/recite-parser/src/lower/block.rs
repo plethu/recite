@@ -1,3 +1,4 @@
+use recite_core::lexical::SPEAKER_FIELD;
 use recite_core::{
     BlockId, SourceExtent, SourceRecoveryClass,
     ast::{Block, SourceMetadata, Statement},
@@ -104,7 +105,7 @@ impl Lowerer<'_, '_> {
                 continue;
             };
 
-            if kv.key == "speaker" {
+            if kv.key == SPEAKER_FIELD {
                 default_speaker = self
                     .speaker_from_value(&kv)
                     .map(|speaker| (speaker, SourceExtent::of(&kv.value_span)));

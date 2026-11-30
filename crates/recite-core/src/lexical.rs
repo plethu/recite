@@ -6,6 +6,9 @@
 
 use std::fmt;
 
+/// The header field that names a block's default speaker or a line's speaker.
+pub const SPEAKER_FIELD: &str = "speaker";
+
 /// Returns whether `character` may begin a symbol.
 #[must_use]
 pub const fn is_symbol_start(character: char) -> bool {

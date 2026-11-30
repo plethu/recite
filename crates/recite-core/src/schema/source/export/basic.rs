@@ -2,7 +2,7 @@ use super::{insert_object, json_literal_string, provenance};
 use serde_json::{Map, Value, json};
 
 use crate::schema::{
-    AvailabilityReasonArgBinding, ConditionDefinition, MetadataContextSelector, MetadataDefinition,
+    AvailabilityReasonArgBinding, ConditionDefinition, MetadataDefinition,
     MetadataDomainDefinition, MissingMetadataContextPolicy, ParameterDefinition, ProjectSchema,
     RegistryDefinition, SchemaLiteralValue, SchemaTypeDefinition,
 };
@@ -212,7 +212,7 @@ fn json_domain(domain: &MetadataDomainDefinition) -> serde_json::Value {
             value.insert("kind".to_owned(), serde_json::json!("contextual"));
             value.insert(
                 "selector".to_owned(),
-                serde_json::json!(selector_name(&domain.selector)),
+                serde_json::json!(domain.selector.to_string()),
             );
             value.insert(
                 "values_by_context".to_owned(),
@@ -246,13 +246,6 @@ fn json_missing_context(policy: &MissingMetadataContextPolicy) -> serde_json::Va
         MissingMetadataContextPolicy::Fallback { domain } => {
             serde_json::json!({ "policy": "fallback", "domain": domain })
         }
-    }
-}
-
-fn selector_name(selector: &MetadataContextSelector) -> String {
-    match selector {
-        MetadataContextSelector::FieldSpeaker => "field:speaker".to_owned(),
-        MetadataContextSelector::MetadataKey(key) => format!("metadata:{key}"),
     }
 }
 
