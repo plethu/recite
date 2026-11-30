@@ -36,7 +36,6 @@ pub(crate) use document_keys::{
 };
 pub(crate) use kernel::{KernelPartition, PartitionBuildId};
 use project_index::{SavedDocument, SavedProjectIndex};
-use schema_index::SchemaIndex;
 pub(crate) use snapshot::LiveProjectSnapshot;
 pub(crate) use stable_id_rename::RenameRefusal;
 
@@ -148,19 +147,6 @@ impl LspWorkspace {
         let partition = self.partition_id_for_uri(summary.uri())?;
         let key = document_key_for_identity(&summary.identity)?;
         self.partition(&partition)?.kernel.snapshot().document(&key)
-    }
-
-    #[allow(dead_code, reason = "workspace tests inspect schema")]
-    pub(crate) fn schema(&self) -> &SchemaIndex {
-        let Some(partition) = self
-            .partitions
-            .values()
-            .find(|partition| partition.schema.summary().is_some())
-            .or_else(|| self.partitions.values().next())
-        else {
-            unreachable!("workspace always has a partition")
-        };
-        &partition.schema
     }
 
     pub(in crate::workspace) fn rebuild_for_documents(

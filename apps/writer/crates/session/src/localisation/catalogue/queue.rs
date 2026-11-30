@@ -43,7 +43,7 @@ pub struct QueueCache {
 impl Catalogue {
     pub fn queue_index(&self, passages: Option<Arc<[Passage]>>) -> CatalogueQueue {
         let mut cache = self.queue_cache.borrow_mut();
-        let same = cache.as_ref().is_some_and(|cache| {
+        let reusable = cache.as_ref().filter(|cache| {
             !cache.index.0.is_poisoned()
                 && match (&cache.passages, &passages) {
                     (Some(old), Some(new)) => Weak::ptr_eq(old, &Arc::downgrade(new)),
@@ -51,18 +51,18 @@ impl Catalogue {
                     _ => false,
                 }
         });
-        if !same {
-            let index = QueueIndex::new(self, passages.as_deref().unwrap_or_default());
-            *cache = Some(QueueCache {
-                passages: passages.as_ref().map(Arc::downgrade),
-                index: CatalogueQueue(Arc::new(Mutex::new(index))),
-            });
+        if let Some(cache) = reusable {
+            return cache.index.clone();
         }
-        cache
-            .as_ref()
-            .unwrap_or_else(|| unreachable!("cache initialized above"))
-            .index
-            .clone()
+        let index = CatalogueQueue(Arc::new(Mutex::new(QueueIndex::new(
+            self,
+            passages.as_deref().unwrap_or_default(),
+        ))));
+        *cache = Some(QueueCache {
+            passages: passages.as_ref().map(Arc::downgrade),
+            index: index.clone(),
+        });
+        index
     }
 }
 #[cfg(test)]

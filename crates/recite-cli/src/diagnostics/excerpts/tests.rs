@@ -23,9 +23,10 @@ fn large_report_reads_each_source_once_and_retains_only_requested_lines() {
         assert_eq!(line, Some(format!("line {}", span.start.line()).as_str()));
     }
     assert_eq!(reads, 1);
-    let File::Loaded(lines) = &excerpts.files["large.recite"] else {
-        panic!("not loaded")
-    };
+    let lines = excerpts.files["large.recite"]
+        .loaded
+        .as_ref()
+        .expect("loaded");
     assert_eq!(lines.len(), 2);
 }
 
@@ -81,5 +82,5 @@ fn preparing_requests_does_not_read_files_before_their_diagnostic_is_rendered() 
         excerpts.load(&first, |_| Some("first".into())),
         Some("first")
     );
-    assert!(matches!(excerpts.files["later"], File::Requested(_)));
+    assert!(excerpts.files["later"].loaded.is_none());
 }

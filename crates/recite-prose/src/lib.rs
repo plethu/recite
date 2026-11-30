@@ -88,7 +88,7 @@ impl ProseSetupError {
             &code,
             DiagnosticSeverity::Error,
             self.to_string(),
-            check::file_start(file)?,
+            check::file_start(file),
             [("detail", DiagnosticArgumentValue::String(detail))],
         )
     }

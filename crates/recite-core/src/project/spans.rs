@@ -3,8 +3,7 @@ use std::ops::Range;
 use toml_edit::Document;
 
 use crate::{
-    SourceSpan,
-    source_location::{point_one, position_for_byte_offset},
+    SourcePosition, SourceSpan, source_location::position_for_byte_offset,
     toml_spans::TomlSpanIndex,
 };
 
@@ -69,7 +68,7 @@ pub(super) fn scene_key_span_with_index(
 }
 
 fn manifest_span(file: &str) -> SourceSpan {
-    SourceSpan::point(file.to_owned(), point_one())
+    SourceSpan::point(file.to_owned(), SourcePosition::START)
 }
 
 fn source_span(file: &str, source: &str, range: Range<usize>) -> SourceSpan {

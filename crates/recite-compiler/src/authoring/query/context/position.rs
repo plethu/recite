@@ -78,14 +78,11 @@ pub(super) fn assignment_span(
 }
 
 fn position(source: Line<'_>, offset: usize) -> SourcePosition {
-    let column = source.text[..offset].chars().count() + 1;
-    let Some(position) = u32::try_from(column)
-        .ok()
-        .and_then(|column| SourcePosition::new(source.number, column).ok())
-    else {
-        unreachable!("computed source position exceeded the typed range")
-    };
-    position
+    // `line_at` only builds lines numbered from 1.
+    SourcePosition::from_zero_based(
+        source.number as usize - 1,
+        source.text[..offset].chars().count(),
+    )
 }
 
 #[cfg(test)]
