@@ -15,6 +15,10 @@ use recite_runtime::{
     ConditionValue, DialogueEffectMode, DialogueEvent, EffectAck, localisation::TextDomain,
 };
 
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
+}
+
 fn compiled(source: &str, asset_id: &str) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let options = CompileOptions::new(
         CompilerVersion::new("0.1.0")?,
@@ -126,7 +130,7 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
         .resource_mut::<ReciteCatalog>()
         .0
         .insert_for_domain(
-            "fr-FR",
+            &locale_id("fr-FR"),
             TextDomain::Line,
             "ndccqx1",
             "Intro line.",
@@ -145,7 +149,7 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
         ReciteRequest::Start {
             asset: handle.clone(),
             block_id: None,
-            locale: Some(LocaleId::new("fr-FR").expect("locale")),
+            locale: Some(locale_id("fr-FR")),
             variant: Some("formal".to_owned()),
         },
     );
@@ -324,7 +328,7 @@ fn active_session_borrows_replaced_catalogue_on_next_operation()
     let mut old = ReciteCatalog::default();
     old.0
         .insert_for_domain(
-            "fr-FR",
+            &locale_id("fr-FR"),
             TextDomain::Line,
             "ffee6p8",
             "Hello.",
@@ -334,7 +338,7 @@ fn active_session_borrows_replaced_catalogue_on_next_operation()
         .expect("old opening");
     old.0
         .insert_for_domain(
-            "fr-FR",
+            &locale_id("fr-FR"),
             TextDomain::Line,
             "bqyvpqq",
             "Goodbye.",
@@ -349,7 +353,7 @@ fn active_session_borrows_replaced_catalogue_on_next_operation()
         ReciteRequest::Start {
             asset: handle,
             block_id: None,
-            locale: Some(LocaleId::new("fr-FR").expect("locale")),
+            locale: Some(locale_id("fr-FR")),
             variant: None,
         },
     );
@@ -362,14 +366,16 @@ fn active_session_borrows_replaced_catalogue_on_next_operation()
     let mut new = ReciteCatalog::default();
     new.0
         .import_po(
-            "fr-FR",
+            &locale_id("fr-FR"),
             "fr-FR.po",
             "msgctxt \"bqyvpqq\"\nmsgid \"Goodbye.\"\nmsgstr \"Adieu.\"\n",
         )
         .expect("canonical PO import");
-    let malformed = new
-        .0
-        .import_po("fr-FR", "broken.po", "msgid \"Broken\"\nmsgstr \"Cassé\"\n");
+    let malformed = new.0.import_po(
+        &locale_id("fr-FR"),
+        "broken.po",
+        "msgid \"Broken\"\nmsgstr \"Cassé\"\n",
+    );
     assert!(malformed.is_err(), "failed PO import is transactional");
     app.insert_resource(new);
     request(

@@ -1,35 +1,32 @@
-use recite_core::po::PoDocument;
+use recite_core::{LocaleId, po::PoDocument};
 use recite_runtime::localisation::TextDomain;
 
-use super::{AdapterError, AdapterErrorKind, AdapterResult, ReciteDialogueCatalog, valid_locale};
+use super::{AdapterError, AdapterErrorKind, AdapterResult, ReciteDialogueCatalog};
 
 impl ReciteDialogueCatalog {
     /// Atomically merges a writer-owned gettext PO document into the catalogue.
     /// Fuzzy and obsolete entries are ignored, as in the CLI authoring preview.
     pub fn import_po(
         &mut self,
-        locale: &str,
+        locale: &LocaleId,
         source_name: &str,
         po_text: &str,
     ) -> AdapterResult<()> {
-        let locale = valid_locale(locale)?;
         let document = PoDocument::parse_with_path(source_name, po_text).map_err(|error| {
             AdapterError::with_detail(AdapterErrorKind::Localisation, error.to_string())
         })?;
         // Stage only incoming changes. Existing rows remain untouched until
         // every row has validated, including conflicts in source order.
         let mut staged = Self::new();
-        if let Some(header) = self.plural_forms.get(locale.as_str()) {
-            staged
-                .plural_forms
-                .insert(locale.as_str().to_owned(), header.clone());
+        if let Some(header) = self.plural_forms.get(locale) {
+            staged.plural_forms.insert(locale.clone(), header.clone());
         }
         if let Some(header) = document
             .headers()
             .iter()
             .find(|header| header.key().eq_ignore_ascii_case("Plural-Forms"))
         {
-            if let Some(existing) = staged.plural_forms.get(locale.as_str())
+            if let Some(existing) = staged.plural_forms.get(locale)
                 && existing != header.value()
             {
                 return Err(AdapterError::with_detail(
@@ -37,7 +34,7 @@ impl ReciteDialogueCatalog {
                     format!("conflicting plural rule for `{locale}`"),
                 ));
             }
-            staged.set_plural_forms(locale.as_str(), header.value())?;
+            staged.set_plural_forms(locale, header.value())?;
         }
         for entry in document.entries() {
             if entry.is_header()
@@ -73,7 +70,7 @@ impl ReciteDialogueCatalog {
                     ));
                 }
                 staged.prepare_plural(
-                    locale.as_str(),
+                    locale,
                     id,
                     entry.source_text(),
                     plural,
@@ -86,14 +83,7 @@ impl ReciteDialogueCatalog {
                 )?
             } else {
                 let text = entry.translation().unwrap_or_default();
-                staged.prepare_singular(
-                    locale.as_str(),
-                    domain,
-                    id,
-                    entry.source_text(),
-                    text,
-                    variant,
-                )?
+                staged.prepare_singular(locale, domain, id, entry.source_text(), text, variant)?
             };
             self.check_value(&key, &value)?;
             staged.insert_value(key, value)?;

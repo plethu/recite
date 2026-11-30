@@ -1,3 +1,5 @@
+#[path = "localisation/canonical.rs"]
+mod canonical;
 #[path = "localisation/order.rs"]
 mod order;
 #[path = "localisation/rollback.rs"]

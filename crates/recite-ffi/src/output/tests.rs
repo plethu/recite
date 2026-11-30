@@ -3,7 +3,7 @@ use std::io::{self, Write};
 
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::{
-    AvailabilityReasonId, ChoiceId, LineId, ScalarValue,
+    AvailabilityReasonId, ChoiceId, LineId, LocaleId, ScalarValue,
     compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId},
 };
 use recite_runtime::{
@@ -180,7 +180,7 @@ fn plural_line_metadata_survives_ffi_conversion_without_translation_template() {
             selected_arm: 1,
             resolution: DialoguePluralResolution {
                 attempts: vec![PluralResolutionAttempt {
-                    locale: "fr-CA".to_owned(),
+                    locale: LocaleId::new("fr-CA").expect("locale"),
                     context: "rthh7ab".to_owned(),
                     key: "rthh7ab".to_owned(),
                     selected_arm: Some(0),

@@ -2,7 +2,7 @@ use std::cell::Cell;
 
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::{
-    ScalarValue,
+    LocaleId, ScalarValue,
     compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId},
 };
 use recite_runtime::{
@@ -14,6 +14,10 @@ use recite_runtime::{
     },
     next_with, start_scene, start_scene_with_options,
 };
+
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
+}
 
 fn asset() -> recite_core::compiled::CompiledDialogue {
     let source = concat!(
@@ -122,7 +126,7 @@ impl LocaleProvider for PluralProvider {
                     "Vous avez plusieurs lettres.".to_owned()
                 },
                 selected_arm: usize::from(count != 1),
-                matched: Some(LocaleMatch::new("fr-FR", "ycxgk0k", "ycxgk0k")),
+                matched: Some(LocaleMatch::new(locale_id("fr-FR"), "ycxgk0k", "ycxgk0k")),
             }),
             attempts: Vec::new(),
         })
@@ -184,7 +188,7 @@ impl LocaleProvider for LocaleRuleWithoutTranslation {
         Ok(PluralResolution {
             translation: None,
             attempts: vec![PluralResolutionAttempt {
-                locale: "fr".to_owned(),
+                locale: locale_id("fr"),
                 context: "ycxgk0k".to_owned(),
                 key: "ycxgk0k".to_owned(),
                 selected_arm: Some(0),
@@ -252,7 +256,7 @@ impl LocaleProvider for CountingPluralProvider {
             translation: Some(PluralTranslation {
                 template: "Vous avez une lettre.".to_owned(),
                 selected_arm: 0,
-                matched: Some(LocaleMatch::new("fr", "ycxgk0k", "ycxgk0k")),
+                matched: Some(LocaleMatch::new(locale_id("fr"), "ycxgk0k", "ycxgk0k")),
             }),
             attempts: Vec::new(),
         })

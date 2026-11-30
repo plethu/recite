@@ -1,13 +1,9 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use language_tags::LanguageTag;
 use recite_core::LocaleId;
 
-use super::{
-    DialogueCatalogProvider, DialogueCatalogSource, DialogueTraversalPreview,
-    catalog::locale_fallbacks,
-};
+use super::{DialogueCatalogProvider, DialogueCatalogSource, DialogueTraversalPreview};
 use crate::error::CliError;
 
 #[derive(Clone, Debug)]
@@ -92,17 +88,14 @@ impl LoadedDialoguePreview {
     }
 
     pub(crate) fn locale_fallbacks(&self) -> Vec<String> {
-        locale_fallbacks(self.locale.as_str())
+        self.locale
+            .fallback_chain()
+            .iter()
+            .map(LocaleId::to_string)
+            .collect()
     }
 }
 
 fn parse_locale(value: &str, field: &'static str) -> Result<LocaleId, CliError> {
-    let locale = value
-        .replace('_', "-")
-        .parse::<LanguageTag>()
-        .map_err(|_| CliError::DialogueLocaleInvalid {
-            field,
-            locale: value.to_owned(),
-        })?;
-    LocaleId::new(locale.to_string()).map_err(CliError::Core)
+    LocaleId::new(value).map_err(|source| CliError::DialogueLocaleInvalid { field, source })
 }
