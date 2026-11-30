@@ -1,4 +1,4 @@
-//! `recording status`, `recording export` and `recording import` (spec §9.9, §13.11).
+//! `recording status`, `recording export` and `recording import`.
 //!
 //! The shared authoring layer owns items, states and import validation; this module performs the
 //! explicit file I/O around them and reports results.

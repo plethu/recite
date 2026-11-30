@@ -1,4 +1,4 @@
-//! Recording production state kept outside compiled assets and runtime data (spec §9.9).
+//! Recording production state kept outside compiled assets and runtime data.
 //!
 //! This module owns the item revision, the per-language sidecar and the handoff row codecs.
 //! Joining compiled lines and catalogues into recording items belongs to the authoring layer.

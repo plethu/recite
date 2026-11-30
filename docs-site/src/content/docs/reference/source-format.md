@@ -221,6 +221,5 @@ same things after their syntax. Each Writer term maps to one source or CLI term:
 
 ## Related docs
 
-- [Production specification](https://github.com/plethu/recite/blob/main/docs/recite-production-spec.md)
 - [CLI reference](/reference/cli/)
 - [Migration overview](/migration/)

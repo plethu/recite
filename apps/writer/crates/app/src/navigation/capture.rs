@@ -202,7 +202,7 @@ impl Writer {
 /// A structural command freezes new author-visible IDs, drawn fresh for each request.
 #[allow(
     clippy::disallowed_methods,
-    reason = "fresh authored IDs are drawn at random by contract (spec §5.4.2)"
+    reason = "fresh IDs are random so branches inserting at the same place do not collide"
 )]
 fn fresh_ids() -> recite_core::StableIdGenerator {
     recite_core::StableIdGenerator::from_system()

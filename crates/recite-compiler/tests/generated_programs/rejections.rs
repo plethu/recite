@@ -8,15 +8,15 @@ use super::{compile_sources, schema};
 
 #[derive(Clone, Copy, Debug)]
 enum Breakage {
-    /// §5.9.1: a `:case` names a variant the enum does not declare.
+    /// A `:case` names a variant the enum does not declare.
     UndeclaredVariant,
-    /// §5.9.1: no `:case _`, and a declared variant has no arm.
+    /// No `:case _`, and a declared variant has no arm.
     UncoveredVariant,
-    /// §5.9.1: a variant has two arms.
+    /// A variant has two arms.
     DuplicateArm,
-    /// §5.9.1: an arm follows `:case _`.
+    /// An arm follows `:case _`.
     ArmAfterWildcard,
-    /// §5.4.2: two lines share an ID.
+    /// Two lines share an ID.
     DuplicateLineId,
 }
 

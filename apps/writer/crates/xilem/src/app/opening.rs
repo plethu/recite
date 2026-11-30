@@ -99,7 +99,7 @@ impl Worker {
 /// "New project…" gives the starter's first line a freshly drawn ID.
 #[allow(
     clippy::disallowed_methods,
-    reason = "fresh authored IDs are drawn at random by contract (spec §5.4.2)"
+    reason = "fresh IDs are random so branches inserting at the same place do not collide"
 )]
 fn create_starter_project(
     folder: &std::path::Path,

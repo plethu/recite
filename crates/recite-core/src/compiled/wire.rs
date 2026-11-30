@@ -1,23 +1,10 @@
-//! v0 wire arity and tag constant registry.
+//! v0 wire arity and tag registry, the single owner of compiled field counts and `[tag, payload]`
+//! values.
 //!
-//! This file is the shared code registry for v0 fixed-array field counts and
-//! `[tag, payload]` tag values. The production spec remains the wire
-//! authority; three code/projection surfaces must stay in sync with this
-//! registry: the core encoder (`crate::compiled::messagepack::encode`), the
-//! core decoder (`crate::compiled::messagepack`), and the documented field
-//! tables in `docs/recite-production-spec.md` §12.2. The compiler delegates to
-//! that core encoder. Any new compiled row, field, tag, or enum variant updates
-//! all of them together, including the compact JSON inspection projection and
-//! focused fixtures. Review the golden snapshot as evidence of the byte change;
-//! do not introduce a second prose inventory of fields or tags.
-//!
-//! Drift fails close to the change: the tag-surface round-trip test
-//! (`recite-compiler/tests/asset/tag_surface.rs`) catches one-sided
-//! encoder/decoder drift, and the golden wire-byte snapshot
-//! (`recite-compiler/tests/asset/wire_golden.rs`) catches mirrored drift away
-//! from the documented layout. Per spec §12.2 the v0 shape stays correctable
-//! until the first tagged release; after that, changes here require a
-//! `format_version` or `compiler_compatibility_version` bump.
+//! The core encoder and decoder, the JSON inspection projection and focused fixtures follow these
+//! constants. The tag-surface round-trip test catches one-sided drift; the golden wire-byte snapshot
+//! catches mirrored drift. The v0 shape stays correctable until the first tagged release; after
+//! that, a change here needs a `format_version` or `compiler_compatibility_version` bump.
 
 pub const V0_COMPILED_DIALOGUE_FIELDS: u8 = 17;
 pub const V0_ASSET_HEADER_FIELDS: u8 = 8;

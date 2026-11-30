@@ -49,7 +49,7 @@ pub(super) fn fix_all(
 /// The missing-ID actions write new author-visible IDs.
 #[allow(
     clippy::disallowed_methods,
-    reason = "fresh authored IDs are drawn at random by contract (spec §5.4.2)"
+    reason = "fresh IDs are random so branches inserting at the same place do not collide"
 )]
 fn fresh_ids() -> StableIdGenerator {
     StableIdGenerator::from_system()

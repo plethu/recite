@@ -8,13 +8,13 @@ compatibility obligations or require new format numbers.
 
 Keep the current MessagePack contracts, with each surface governed separately:
 
-| Surface                | Current contract                                                                                                                         | Boundary                                                                                                                                                                                                                                       |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Compiled assets        | Deterministic MessagePack v0 (`format_version = 0`, `compiler_compatibility_version = 0`) with fixed arrays and an explicit encoding tag | The compiler, core decoder, adapters, and the [shared wire registry](../crates/recite-core/src/compiled/wire.rs) share this contract.                                                                                                          |
-| Runtime snapshots      | MessagePack encoding of `DialogueSessionSnapshot` with `snapshot_format_version = 1`                                                     | Hosts store snapshot bytes as opaque save data. Exact restore validates the payload fingerprint and identity; resume relocates a save in a patched asset through its stable-ID anchor ([§8.6](spec/runtime-localisation.md#86-session-state)). |
-| Preview snapshots      | MessagePack preview envelope with `version = 1`                                                                                          | The envelope preserves preview state and embeds the validated session snapshot.                                                                                                                                                                |
-| FFI output batches     | Named-map MessagePack with `batch_format_version = 0`                                                                                    | The [C ABI boundary](c-abi-boundary-design.md#output-payload-encoding) owns buffer, status, ordering, and host-copy rules; the batch is not the compiled-asset wire.                                                                           |
-| FFI condition payloads | MessagePack argument arrays and tagged result maps; no independent format version                                                        | The ABI owns this payload and its buffer lifetimes. Host result and error storage remains valid after callback return until the next condition callback for that session or the enclosing Recite operation returns, whichever happens first.   |
+| Surface                | Current contract                                                                                                                         | Boundary                                                                                                                                                                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compiled assets        | Deterministic MessagePack v0 (`format_version = 0`, `compiler_compatibility_version = 0`) with fixed arrays and an explicit encoding tag | The compiler, core decoder, adapters, and the [shared wire registry](../crates/recite-core/src/compiled/wire.rs) share this contract.                                                                                                        |
+| Runtime snapshots      | MessagePack encoding of `DialogueSessionSnapshot` with `snapshot_format_version = 1`                                                     | Hosts store snapshot bytes as opaque save data. Exact restore validates the payload fingerprint and identity; resume relocates a save in a patched asset through its stable-ID anchor.                                                       |
+| Preview snapshots      | MessagePack preview envelope with `version = 1`                                                                                          | The envelope preserves preview state and embeds the validated session snapshot.                                                                                                                                                              |
+| FFI output batches     | Named-map MessagePack with `batch_format_version = 0`                                                                                    | The [C ABI boundary](c-abi-boundary-design.md#output-payload-encoding) owns buffer, status, ordering, and host-copy rules; the batch is not the compiled-asset wire.                                                                         |
+| FFI condition payloads | MessagePack argument arrays and tagged result maps; no independent format version                                                        | The ABI owns this payload and its buffer lifetimes. Host result and error storage remains valid after callback return until the next condition callback for that session or the enclosing Recite operation returns, whichever happens first. |
 
 These are five compatibility surfaces, even where they currently use the same codec. They are not
 one shared version: compiled assets expose their format and compiler-compatibility versions,
@@ -46,14 +46,13 @@ invent missing identity from the asset supplied during restore.
 
 ## Why MessagePack remains
 
-MessagePack has a complete validated Recite implementation and real host paths. The
-[compiled profile](spec/build-cli.md#122-compiled-format) supplies determinism and model rules that
-a generic codec does not. Snapshots and FFI retain their separate validation and lifecycles.
+MessagePack has a complete validated Recite implementation and real host paths. Recite's compiled
+profile supplies determinism and model rules that a generic codec does not. Snapshots and FFI retain
+their separate validation and lifecycles.
 
-Generate current asset and session sizes with `memory_profile_report` as described in
-[profiling and optimisation](profiling-and-optimisation.md). No candidate format has comparable
-Recite measurements. Generic claims such as “zero-copy” or “fast” do not justify replacing the
-implemented boundary.
+Generate current asset and session sizes with `memory_profile_report`. No candidate format has
+comparable Recite measurements. Generic claims such as “zero-copy” or “fast” do not justify
+replacing the implemented boundary.
 
 | Candidate                                                                                | Decision record and primary evidence                                                                                                                                                                      |
 | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -65,11 +64,11 @@ implemented boundary.
 
 ## Unpublished format corrections
 
-Before the first tagged release, [§12.2](spec/build-cli.md#122-compiled-format) permits intentional
-compiled v0 corrections. Update models, codecs, validation, inspection and fixtures together, with
-byte changes reviewed. Snapshot v1 corrections follow the same coordination; discarded development
-snapshots need no migration reader. FFI batches and condition payloads keep their own contracts.
-After the first release, compiled changes follow explicit format/compatibility version rules.
+Before the first tagged release, intentional compiled v0 corrections are permitted. Update models,
+codecs, validation, inspection and fixtures together, with byte changes reviewed. Snapshot v1
+corrections follow the same coordination; discarded development snapshots need no migration reader.
+FFI batches and condition payloads keep their own contracts. After the first release, compiled
+changes follow explicit format/compatibility version rules.
 
 ## Future format gate
 

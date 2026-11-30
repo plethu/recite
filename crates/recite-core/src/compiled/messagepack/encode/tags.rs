@@ -1,11 +1,4 @@
-//! MessagePack v0 tagged-value encoders owned by recite-core.
-//!
-//! This module is the compiler encode half of the same wire format decoded by
-//! `tags.rs`. Both halves are keyed
-//! by the shared `crate::V0_*` tag constants; add, remove, or renumber
-//! tags in the encoder, decoder, and constant definitions together. From the
-//! first tagged release onward, tag changes also require the versioning
-//! policy in `docs/recite-production-spec.md` §12.2.
+//! MessagePack v0 tagged-value encoders, keyed by the `crate::compiled::wire` tag constants.
 
 use crate::{
     ScalarValue, SourceSpan, Value, ast::EffectMode, compiled::CompiledArgument,
