@@ -17,14 +17,60 @@ const ENGINE_CORE: [&str; 2] = ["session", "traversal"];
 fn top_level_modules_form_layers_around_the_engine_core() {
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let graph = module_graph(&source);
-    assert!(
-        graph.contains_key("anchor") && graph.contains_key("session_snapshot"),
-        "the module scan found no anchor or save-format edges: {graph:?}"
-    );
+    // Known edges prove the scan resolves direct paths and crate-root
+    // re-exports; without them an acyclic result could mean a blind scan.
+    for (from, to) in [
+        ("traversal", "error"),
+        ("traversal", "session"),
+        ("session", "traversal"),
+        ("anchor", "traversal"),
+        ("session_snapshot", "anchor"),
+        ("session_serialization", "session_snapshot"),
+        ("resume", "anchor"),
+        ("resume", "session_serialization"),
+    ] {
+        assert!(
+            graph.get(from).is_some_and(|targets| targets.contains(to)),
+            "the module scan lost the `{from}` -> `{to}` edge: {graph:?}"
+        );
+    }
 
     let cycles = cycles(&graph);
     let core = ENGINE_CORE.map(str::to_owned).into_iter().collect();
     assert_eq!(cycles, vec![core], "unexpected module cycles in {graph:?}");
+}
+
+#[test]
+fn scanner_resolves_every_crate_root_reexport_form() {
+    let lib = concat!(
+        "pub(crate) mod alpha;\n",
+        "#[cfg(feature = \"x\")]\n",
+        "pub mod beta;\n",
+        "mod gamma; // mod hidden;\n",
+        "pub use alpha::Single;\n",
+        "pub use beta::{First, nested::{Second, Third as Renamed}};\n",
+        "pub(crate) use gamma::{\n    Multi,\n    Line,\n};\n",
+    );
+    let modules = top_level_modules(lib);
+    assert_eq!(
+        modules,
+        ["alpha", "beta", "gamma"].map(str::to_owned).into()
+    );
+    let expected: BTreeMap<String, String> = [
+        ("Single", "alpha"),
+        ("First", "beta"),
+        ("Second", "beta"),
+        ("Renamed", "beta"),
+        ("Multi", "gamma"),
+        ("Line", "gamma"),
+    ]
+    .map(|(name, module)| (name.to_owned(), module.to_owned()))
+    .into();
+    assert_eq!(crate_root_reexports(lib, &modules), expected);
+    assert_eq!(
+        strip_comments("let url = \"https://example\"; // crate::hidden"),
+        "let url = \"https://example\"; \n"
+    );
 }
 
 type Graph = BTreeMap<String, BTreeSet<String>>;
@@ -34,7 +80,7 @@ type Graph = BTreeMap<String, BTreeSet<String>>;
 fn module_graph(source: &Path) -> Graph {
     let lib = read(&source.join("lib.rs"));
     let modules = top_level_modules(&lib);
-    let reexports = crate_root_reexports(&lib);
+    let reexports = crate_root_reexports(&lib, &modules);
     let mut graph = Graph::new();
     for module in &modules {
         let mut files = Vec::new();
@@ -64,39 +110,74 @@ fn module_graph(source: &Path) -> Graph {
 
 fn top_level_modules(lib: &str) -> BTreeSet<String> {
     strip_comments(lib)
-        .lines()
-        .filter_map(|line| {
-            let line = line.trim().strip_suffix(';')?;
-            let name = line
-                .strip_prefix("pub mod ")
-                .or(line.strip_prefix("mod "))?;
-            Some(name.to_owned())
+        .split(';')
+        .filter_map(|statement| {
+            let words: Vec<&str> = statement.split_whitespace().collect();
+            let [.., before, "mod", name] = words.as_slice() else {
+                return match words.as_slice() {
+                    ["mod", name] => Some(identifier(name)),
+                    _ => None,
+                };
+            };
+            let visible = *before == "pub" || before.starts_with("pub(") || before.ends_with(']');
+            visible.then(|| identifier(name))
         })
         .collect()
 }
 
-/// Maps each name in `pub use module::{...}` to its module.
-fn crate_root_reexports(lib: &str) -> BTreeMap<String, String> {
+/// Maps each name a crate-root `use` statement re-exports to its module,
+/// in the single, grouped and nested forms. A re-export from anything but
+/// a top-level module fails the scan rather than silently dropping edges.
+fn crate_root_reexports(lib: &str, modules: &BTreeSet<String>) -> BTreeMap<String, String> {
     let mut reexports = BTreeMap::new();
-    let lib = strip_comments(lib);
-    let mut rest = lib.as_str();
-    while let Some(start) = rest.find("pub use ") {
-        rest = &rest[start + "pub use ".len()..];
-        let Some((module, items)) = rest.split_once("::{") else {
+    for statement in strip_comments(lib).split(';') {
+        let Some((_, path)) = statement.split_once("use ") else {
             continue;
         };
-        let Some((items, _)) = items.split_once('}') else {
+        let tokens = tokens(path);
+        let Some(module) = tokens.first() else {
             continue;
         };
-        for item in items
-            .split(',')
-            .map(str::trim)
-            .filter(|item| !item.is_empty())
-        {
-            reexports.insert(item.to_owned(), module.trim().to_owned());
+        assert!(
+            modules.contains(module),
+            "crate root re-exports from `{module}`, which is not a top-level module"
+        );
+        for (index, token) in tokens.iter().enumerate().skip(1) {
+            let ends_leaf = matches!(
+                tokens.get(index + 1).map(String::as_str),
+                None | Some("," | "}")
+            );
+            let renamed = tokens.get(index + 1).map(String::as_str) == Some("as");
+            if ends_leaf && is_identifier_token(token) && !renamed {
+                reexports.insert(token.clone(), module.clone());
+            }
         }
     }
     reexports
+}
+
+/// Identifiers and the punctuation that structures a `use` path.
+fn tokens(path: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    let mut rest = path.trim_start();
+    while let Some(character) = rest.chars().next() {
+        if is_identifier(character) {
+            let word = identifier(rest);
+            rest = &rest[word.len()..];
+            tokens.push(word);
+        } else {
+            if matches!(character, '{' | '}' | ',') {
+                tokens.push(character.to_string());
+            }
+            rest = &rest[character.len_utf8()..];
+        }
+        rest = rest.trim_start();
+    }
+    tokens
+}
+
+fn is_identifier_token(token: &str) -> bool {
+    token.chars().next().is_some_and(is_identifier) && token != "as" && token != "self"
 }
 
 /// The first segment after every `crate::`, including each top-level entry
@@ -138,11 +219,31 @@ fn is_identifier(character: char) -> bool {
 }
 
 /// Drops `//` comments, including doc links, which are not dependencies.
+/// A `//` inside a string literal is kept.
 fn strip_comments(code: &str) -> String {
-    code.lines()
-        .map(|line| line.split_once("//").map_or(line, |(code, _)| code))
-        .collect::<Vec<_>>()
-        .join("\n")
+    let mut stripped = String::with_capacity(code.len());
+    for line in code.lines() {
+        let mut in_string = false;
+        let mut escaped = false;
+        let mut previous = None;
+        let mut end = line.len();
+        for (offset, character) in line.char_indices() {
+            match character {
+                _ if escaped => escaped = false,
+                '\\' if in_string => escaped = true,
+                '"' => in_string = !in_string,
+                '/' if !in_string && previous == Some('/') => {
+                    end = offset - 1;
+                    break;
+                }
+                _ => {}
+            }
+            previous = Some(character);
+        }
+        stripped.push_str(&line[..end]);
+        stripped.push('\n');
+    }
+    stripped
 }
 
 /// Collects non-test Rust files below `directory`.

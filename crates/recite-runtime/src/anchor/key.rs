@@ -111,6 +111,9 @@ pub(crate) fn statement_key(
 }
 
 /// Serializes like [`DialogueEffectModeSnapshot`](crate::snapshot::DialogueEffectModeSnapshot).
+/// The session serialization test
+/// `effects_of_every_mode_in_the_resume_anchor_keep_the_owned_encoding`
+/// compares both encodings byte for byte.
 fn effect_mode<S: Serializer>(mode: &CompiledEffectMode, serializer: S) -> Result<S::Ok, S::Error> {
     let (index, name) = match mode {
         CompiledEffectMode::Deferred => (0, "deferred"),
@@ -135,6 +138,6 @@ fn choice_ids<S: Serializer>(
     serializer.collect_seq(choices.iter().map(|choice| choice.id.as_str()))
 }
 
-pub(crate) fn digest<S: Serializer>(digest: &Digest, serializer: S) -> Result<S::Ok, S::Error> {
+fn digest<S: Serializer>(digest: &Digest, serializer: S) -> Result<S::Ok, S::Error> {
     serializer.collect_seq(digest.iter())
 }

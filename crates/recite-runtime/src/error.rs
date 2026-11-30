@@ -91,6 +91,10 @@ pub enum DialogueError {
 
 /// The first compiled asset identity field that differs from the asset a
 /// session runs or was saved against, in the order the runtime checks them.
+///
+/// Restore compares schemas before anything else and reports a difference as
+/// [`DialogueSessionSnapshotError::SchemaMismatch`](crate::snapshot::DialogueSessionSnapshotError::SchemaMismatch),
+/// so [`Self::SchemaFingerprint`] comes only from live sessions.
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AssetContentDifference {

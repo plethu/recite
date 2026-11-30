@@ -330,3 +330,63 @@ fn messagepack_snapshot_without_payload_fingerprint_is_rejected() {
         DialogueSessionSnapshotError::DecodeFailed { .. }
     ));
 }
+
+#[test]
+fn asset_content_mismatches_name_the_first_differing_header_field() {
+    use recite_core::compiled::{CompiledDialogue, CompilerVersion, SourceMapId};
+
+    let asset = compile_asset(
+        "dialogue/start.recite",
+        ":: start default\n> @ffee6p8\n  Start.\n-> END\n",
+    );
+    let session = start_scene(&asset, None).expect("session");
+    let changed_header = |change: &dyn Fn(&mut recite_core::compiled::CompiledAssetHeader)| {
+        let mut payload = asset.clone().into_payload();
+        change(&mut payload.header);
+        CompiledDialogue::new(payload)
+    };
+    let compiler = changed_header(&|header| {
+        header.compiler_version = CompilerVersion::new("9.9.9").expect("version");
+    });
+    let source_map = changed_header(&|header| {
+        header.source_map_id = SourceMapId::new("other-source-map").expect("id");
+    });
+    let schema = changed_header(&|header| {
+        header.schema_fingerprint =
+            SchemaFingerprint::Fingerprint(canonical_source_fingerprint("schema"));
+    });
+
+    for (candidate, difference) in [
+        (&compiler, AssetContentDifference::CompilerVersion),
+        (&source_map, AssetContentDifference::SourceMap),
+        (&schema, AssetContentDifference::SchemaFingerprint),
+    ] {
+        assert_eq!(
+            next(candidate, &mut session.clone()),
+            Err(DialogueError::AssetContentMismatch {
+                asset_id: asset.header.asset_id.as_str().to_owned(),
+                difference,
+            })
+        );
+    }
+
+    let snapshot = || snapshot_session(&asset, &session).expect("session snapshots");
+    for (candidate, difference) in [
+        (&compiler, AssetContentDifference::CompilerVersion),
+        (&source_map, AssetContentDifference::SourceMap),
+    ] {
+        assert_eq!(
+            restore_session(candidate, snapshot()),
+            Err(DialogueSessionSnapshotError::Runtime(
+                DialogueError::AssetContentMismatch {
+                    asset_id: asset.header.asset_id.as_str().to_owned(),
+                    difference,
+                }
+            ))
+        );
+    }
+    assert!(matches!(
+        restore_session(&schema, snapshot()),
+        Err(DialogueSessionSnapshotError::SchemaMismatch { .. })
+    ));
+}

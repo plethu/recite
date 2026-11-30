@@ -45,7 +45,7 @@ pub(super) fn hash_dialogue_error(
         } => {
             tag(hasher, 3);
             hash_text(hasher, asset_id);
-            hash_text(hasher, &difference.to_string());
+            hash_asset_content_difference(hasher, *difference);
         }
         DialogueError::MalformedCompiledAsset { reason } => {
             tag(hasher, 5);
@@ -226,6 +226,24 @@ fn hash_snapshot_conversion_error(
             hash_text(hasher, reason);
         }
     }
+}
+
+fn hash_asset_content_difference(
+    hasher: &mut blake3::Hasher,
+    difference: recite_runtime::AssetContentDifference,
+) {
+    use recite_runtime::AssetContentDifference;
+    tag(
+        hasher,
+        match difference {
+            AssetContentDifference::CompilerVersion => 0,
+            AssetContentDifference::SourceMap => 1,
+            AssetContentDifference::SchemaFingerprint => 2,
+            AssetContentDifference::SourceFingerprints => 3,
+            AssetContentDifference::CompiledPayload => 4,
+            _ => 255,
+        },
+    );
 }
 
 fn hash_ids(hasher: &mut blake3::Hasher, ids: &[recite_core::ChoiceId]) {

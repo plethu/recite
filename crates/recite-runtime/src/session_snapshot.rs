@@ -12,27 +12,27 @@ use crate::session::{PendingEffect, PendingPrompt, SessionPhase, StatementFrame}
 
 pub const CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION: u16 = 1;
 
+mod anchor;
 mod borrowed;
 mod conversion;
 mod effect;
 mod error;
-mod resume;
 
+pub use anchor::{
+    DialogueBlockDigestsSnapshot, DialogueBranchSnapshot, DialogueEffectArgumentSnapshot,
+    DialogueEffectModeSnapshot, DialogueEffectRequestSnapshot, DialogueLandmarkSnapshot,
+    DialoguePositionAnchorSnapshot, DialogueResumeAnchorSnapshot, DialogueResumeFrameSnapshot,
+    DialogueSourcePositionSnapshot, DialogueSourceSpanSnapshot, DialogueStatementSignatureSnapshot,
+};
+pub(crate) use anchor::{
+    block_digests_snapshot, compiled_effect_mode_snapshot, resume_anchor_snapshot,
+};
 pub(crate) use borrowed::SessionSnapshotRef;
 pub use conversion::DialogueSessionSnapshotConversionError;
 pub(crate) use conversion::{availability_from_snapshot, availability_snapshot};
 pub(crate) use effect::EffectRequestRef;
 pub use effect::{effect_request_from_snapshot, effect_request_snapshot};
 pub use error::DialogueSessionSnapshotError;
-pub use resume::{
-    DialogueBlockDigestsSnapshot, DialogueBranchSnapshot, DialogueEffectArgumentSnapshot,
-    DialogueEffectModeSnapshot, DialogueEffectRequestSnapshot, DialogueLandmarkSnapshot,
-    DialoguePositionAnchorSnapshot, DialogueResumeAnchorSnapshot, DialogueResumeFrameSnapshot,
-    DialogueSourcePositionSnapshot, DialogueSourceSpanSnapshot, DialogueStatementSignatureSnapshot,
-};
-pub(crate) use resume::{
-    block_digests_snapshot, compiled_effect_mode_snapshot, resume_anchor_snapshot,
-};
 
 /// Versioned structural save data for a dialogue session.
 ///

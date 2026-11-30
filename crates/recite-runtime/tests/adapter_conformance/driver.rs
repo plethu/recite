@@ -12,9 +12,9 @@ use recite_core::{
     },
 };
 use recite_runtime::{
-    ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueContext, DialogueError,
-    DialogueEvent, DialogueSession, DialogueSessionOptions, EffectAck, LocaleResolution,
-    acknowledge_effect, choose,
+    ConditionEvaluationError, ConditionEvaluationErrorKind, ConditionQuery, ConditionValue,
+    DialogueContext, DialogueError, DialogueEvent, DialogueSession, DialogueSessionOptions,
+    EffectAck, LocaleResolution, acknowledge_effect, choose,
     localisation::InterpolationValues,
     next_with,
     snapshot::{DialogueSessionSnapshotError, snapshot_session},
@@ -1019,13 +1019,11 @@ impl ReferenceDriver {
                 CATEGORY_INVALID_CHOICE_ERROR
             }
             DialogueError::UnavailableChoice { .. } => CATEGORY_UNAVAILABLE_CHOICE_ERROR,
-            DialogueError::ConditionEvaluationFailed { reason, .. } => {
-                if reason.starts_with("no condition handler registered for `") {
-                    CATEGORY_MISSING_CONDITION_HANDLER_ERROR
-                } else {
-                    CATEGORY_CONDITION_EVALUATION_ERROR
-                }
-            }
+            DialogueError::ConditionEvaluationFailed {
+                kind: ConditionEvaluationErrorKind::MissingHandler,
+                ..
+            } => CATEGORY_MISSING_CONDITION_HANDLER_ERROR,
+            DialogueError::ConditionEvaluationFailed { .. } => CATEGORY_CONDITION_EVALUATION_ERROR,
             DialogueError::ConditionResultTypeMismatch { .. } => {
                 CATEGORY_INVALID_CONDITION_RESULT_ERROR
             }
@@ -1089,10 +1087,10 @@ impl DialogueContext for DriverContext<'_> {
         query: ConditionQuery<'_>,
     ) -> Result<ConditionValue, ConditionEvaluationError> {
         let Some(behavior) = self.behaviors.get(query.function()) else {
-            return Err(ConditionEvaluationError::new(format!(
-                "no condition handler registered for `{}`",
-                query.function()
-            )));
+            return Err(ConditionEvaluationError::with_kind(
+                ConditionEvaluationErrorKind::MissingHandler,
+                format!("no condition handler registered for `{}`", query.function()),
+            ));
         };
 
         match behavior {
