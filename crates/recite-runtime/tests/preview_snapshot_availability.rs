@@ -57,9 +57,9 @@ fn hidden_choice_and_reason_tree_survive_prompt_snapshot_restore() -> Result<(),
         ["rbgkhpf", "dzy442e"]
     );
     let locked = &prompt.choices()[0].availability;
-    assert!(!locked.is_available);
-    assert!(locked.primary_reason.is_some());
-    assert!(locked.reason_tree.is_some());
+    assert!(!locked.is_available());
+    assert!(locked.primary_reason().is_some());
+    assert!(locked.reason_tree().is_some());
     let snapshot = source
         .snapshot()
         .map_err(|error| format!("snapshot: {error:?}"))?;

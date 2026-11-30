@@ -186,11 +186,6 @@ fn plural_line_metadata_survives_ffi_conversion_without_translation_template() {
                     selected_arm: Some(0),
                     outcome: PluralResolutionOutcome::MissingEntry,
                 }],
-                matched_locale: None,
-                matched_context: None,
-                matched_key: None,
-                matched_arm: None,
-                source_fallback_arm: Some(1),
                 outcome: DialoguePluralResolutionOutcome::EnglishSourceFallback,
             },
         }),
@@ -202,6 +197,10 @@ fn plural_line_metadata_survives_ffi_conversion_without_translation_template() {
         value["events"][0]["plural"]["resolution"]["outcome"],
         "english_source_fallback"
     );
+    let resolution = &value["events"][0]["plural"]["resolution"];
+    assert_eq!(resolution["source_fallback_arm"], 1);
+    assert!(resolution["matched_arm"].is_null());
+    assert!(resolution["matched_locale"].is_null());
     assert_eq!(
         value["events"][0]["plural"]["resolution"]["attempts"][0]["outcome"],
         "missing_entry"

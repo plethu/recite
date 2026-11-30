@@ -2,7 +2,7 @@ use crate::validation::incremental;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use recite_core::{SourceRecovery, schema::ProjectSchema};
+use recite_core::schema::ProjectSchema;
 mod regions;
 pub(crate) use regions::CachedRegion;
 
@@ -10,7 +10,6 @@ use super::input_state::EffectiveDocument;
 use super::snapshot::{AuthoringSnapshot, DocumentDelta, DocumentSnapshot, delta, metadata};
 use super::state::DocumentAnalysis;
 use super::{Interrupted, WorkControl};
-use crate::validation::ValidationParticipation;
 use crate::validation::project::sort_diagnostics_by_source;
 
 use std::cell::Cell;
@@ -81,27 +80,6 @@ fn analyze(
         ANALYZE_COUNT.with(|count| count.set(count.get() + 1));
     }
     regions::analyze(document, previous, schema, control)
-}
-
-fn participation_for(recovery: SourceRecovery) -> ValidationParticipation {
-    let complete = ValidationParticipation::all_complete();
-    complete
-        .with_ast_structure(completeness(recovery.ast_structure()))
-        .with_block_definitions(completeness(recovery.block_definitions()))
-        .with_block_references(completeness(recovery.block_references()))
-        .with_stable_ids(completeness(recovery.stable_ids()))
-        .with_metadata(completeness(recovery.metadata()))
-        .with_condition_functions(completeness(recovery.condition_functions()))
-        .with_effect_functions(completeness(recovery.effect_functions()))
-        .with_inline_markup(completeness(recovery.inline_markup()))
-}
-
-fn completeness(is_complete: bool) -> crate::validation::ValidationCompleteness {
-    if is_complete {
-        crate::validation::ValidationCompleteness::Complete
-    } else {
-        crate::validation::ValidationCompleteness::Incomplete
-    }
 }
 
 pub(super) fn build_documents(

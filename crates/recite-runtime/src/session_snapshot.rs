@@ -13,6 +13,7 @@ use crate::session::{PendingEffect, PendingPrompt, SessionPhase, StatementFrame}
 pub const CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION: u16 = 1;
 
 mod anchor;
+mod availability_wire;
 mod borrowed;
 mod conversion;
 mod effect;
@@ -100,12 +101,57 @@ pub struct DialogueSessionPendingChoiceSnapshot {
     pub availability: DialogueChoiceAvailabilitySnapshot,
 }
 
+/// Saved choice availability. It is encoded as the flat
+/// `{ is_available, primary_reason, reason_tree }` record, and decoding
+/// rejects an available choice that carries reasons.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DialogueChoiceAvailabilitySnapshot {
-    pub is_available: bool,
+#[serde(
+    try_from = "availability_wire::AvailabilityRecord",
+    into = "availability_wire::AvailabilityRecord"
+)]
+pub enum DialogueChoiceAvailabilitySnapshot {
+    Available,
+    Unavailable(Box<DialogueChoiceUnavailabilitySnapshot>),
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DialogueChoiceUnavailabilitySnapshot {
     pub primary_reason: Option<DialogueChoiceAvailabilityReasonSnapshot>,
     pub reason_tree: Option<DialogueChoiceAvailabilityReasonTreeSnapshot>,
+}
+
+impl DialogueChoiceAvailabilitySnapshot {
+    #[must_use]
+    pub fn unavailable(
+        primary_reason: Option<DialogueChoiceAvailabilityReasonSnapshot>,
+        reason_tree: Option<DialogueChoiceAvailabilityReasonTreeSnapshot>,
+    ) -> Self {
+        Self::Unavailable(Box::new(DialogueChoiceUnavailabilitySnapshot {
+            primary_reason,
+            reason_tree,
+        }))
+    }
+
+    #[must_use]
+    pub const fn is_available(&self) -> bool {
+        matches!(self, Self::Available)
+    }
+
+    #[must_use]
+    pub fn primary_reason(&self) -> Option<&DialogueChoiceAvailabilityReasonSnapshot> {
+        match self {
+            Self::Available => None,
+            Self::Unavailable(reasons) => reasons.primary_reason.as_ref(),
+        }
+    }
+
+    #[must_use]
+    pub fn reason_tree(&self) -> Option<&DialogueChoiceAvailabilityReasonTreeSnapshot> {
+        match self {
+            Self::Available => None,
+            Self::Unavailable(reasons) => reasons.reason_tree.as_ref(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

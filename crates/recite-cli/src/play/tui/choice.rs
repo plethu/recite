@@ -20,14 +20,13 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> TuiPlayUi<'_, B
                 index: index + 1,
                 id: choice.id.as_str().to_owned(),
                 text: choice.text.clone(),
-                is_available: choice.availability.is_available,
+                is_available: choice.availability.is_available(),
                 unavailable_reason: choice
                     .availability
-                    .primary_reason
-                    .as_ref()
+                    .primary_reason()
                     .map(|reason| reason.text.clone()),
                 is_visible: self.settings.show_unavailable_choices
-                    || choice.availability.is_available,
+                    || choice.availability.is_available(),
             })
             .collect::<Vec<_>>();
         self.state.prompt = TuiPrompt::Choice {
@@ -95,14 +94,13 @@ pub(super) fn resolve_choice(
                 })?
         }
     };
-    if choice.availability.is_available {
+    if choice.availability.is_available() {
         return Ok(choice.id.clone());
     }
 
     let message = choice
         .availability
-        .primary_reason
-        .as_ref()
+        .primary_reason()
         .filter(|reason| !reason.source_text.is_empty())
         .map_or_else(
             || {

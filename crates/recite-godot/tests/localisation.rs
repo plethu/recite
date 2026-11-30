@@ -109,10 +109,10 @@ fn catalog_translates_line_plural_choice_and_restore() {
         },
         output => panic!("expected plural line, got {output:?}"),
     };
-    assert_eq!(
+    assert!(matches!(
         plural.resolution.outcome,
-        recite_runtime::DialoguePluralResolutionOutcome::Translated
-    );
+        recite_runtime::DialoguePluralResolutionOutcome::Translated { .. }
+    ));
     assert_eq!(
         plural.resolution.attempts[0].outcome,
         recite_runtime::localisation::PluralResolutionOutcome::MissingPluralForms

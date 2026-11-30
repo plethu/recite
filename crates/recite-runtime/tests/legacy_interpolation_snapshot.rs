@@ -40,11 +40,7 @@ impl LocaleProvider for LegacyLocaleProvider {
         _variant: Option<&str>,
     ) -> Result<PluralResolution, LocaleError> {
         Ok(PluralResolution {
-            template: None,
-            selected_arm: None,
-            matched_locale: None,
-            matched_context: None,
-            matched_key: None,
+            translation: None,
             attempts: Vec::new(),
         })
     }

@@ -1,4 +1,4 @@
-use recite_core::{SourceRecovery, ast::Statement};
+use recite_core::{SourceRecovery, SourceRecoveryClass, ast::Statement};
 use recite_parser::parse;
 
 #[test]
@@ -84,7 +84,11 @@ fn mixed_indent_recovery_keeps_only_the_accepted_unicode_prose() {
     assert_eq!(diagnostic.span.file, "recovery.recite");
     assert_eq!(diagnostic.span.start.line(), 4);
     assert_eq!(diagnostic.span.start.column(), 5);
-    assert!(!lowered.recovery.ast_structure());
+    assert!(
+        !lowered
+            .recovery
+            .is_complete(SourceRecoveryClass::AstStructure)
+    );
     let Statement::Line(line) = &lowered.source_file.blocks[0].statements[0] else {
         panic!("expected recovered line");
     };

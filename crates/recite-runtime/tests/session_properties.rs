@@ -144,7 +144,7 @@ fn observe(result: &Result<DialogueEvent, DialogueError>) -> Result<Observation,
                 .map(|choice| {
                     (
                         choice.id.as_str().to_owned(),
-                        choice.availability.is_available,
+                        choice.availability.is_available(),
                     )
                 })
                 .collect(),
@@ -156,7 +156,7 @@ fn observe(result: &Result<DialogueEvent, DialogueError>) -> Result<Observation,
         Err(DialogueError::NoPromptPending { .. }) => Observation::NoPrompt,
         Err(DialogueError::InvalidChoice { .. }) => Observation::UnknownChoice,
         Err(DialogueError::UnavailableChoice { availability, .. })
-            if !availability.is_available =>
+            if !availability.is_available() =>
         {
             Observation::UnavailableChoice
         }

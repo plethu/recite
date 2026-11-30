@@ -5,8 +5,9 @@ use recite_core::{
     po::{PoEntry, PotDocument},
 };
 use recite_runtime::localisation::{
-    LocaleError, LocaleLookupAttempt, LocaleLookupOutcome, LocaleLookupProvenance, LocaleProvider,
-    PluralResolution, PluralResolutionAttempt, PluralResolutionOutcome, TextDomain,
+    LocaleError, LocaleLookupAttempt, LocaleLookupOutcome, LocaleLookupProvenance, LocaleMatch,
+    LocaleProvider, PluralResolution, PluralResolutionAttempt, PluralResolutionOutcome,
+    PluralTranslation, TextDomain,
 };
 
 pub(super) struct TrialCatalogues {
@@ -61,7 +62,7 @@ impl LocaleProvider for TrialCatalogues {
     ) -> Result<Option<String>, LocaleError> {
         Ok(self
             .lookup_with_provenance(id, source, domain, locale, variant)?
-            .template)
+            .into_template())
     }
     fn lookup_with_provenance(
         &self,
@@ -93,12 +94,14 @@ impl LocaleProvider for TrialCatalogues {
                 },
             ));
             if let Some(translation) = translation {
-                return Ok(LocaleLookupProvenance::new(Some(translation.into()))
-                    .with_match(candidate.locale().as_str(), context, id)
-                    .with_attempts(attempts));
+                return Ok(LocaleLookupProvenance::translated(
+                    translation,
+                    Some(LocaleMatch::new(candidate.locale().as_str(), context, id)),
+                )
+                .with_attempts(attempts));
             }
         }
-        Ok(LocaleLookupProvenance::new(None).with_attempts(attempts))
+        Ok(LocaleLookupProvenance::untranslated().with_attempts(attempts))
     }
     fn resolve_plural(
         &self,
@@ -112,11 +115,7 @@ impl LocaleProvider for TrialCatalogues {
     ) -> Result<PluralResolution, LocaleError> {
         let base = context(id, domain);
         let mut result = PluralResolution {
-            template: None,
-            selected_arm: None,
-            matched_locale: None,
-            matched_context: None,
-            matched_key: None,
+            translation: None,
             attempts: Vec::new(),
         };
         for candidate in self.resolution.candidates() {
@@ -150,12 +149,12 @@ impl LocaleProvider for TrialCatalogues {
                 selected_arm: arm,
                 outcome,
             });
-            if let Some(translation) = translation {
-                result.template = Some(translation.into());
-                result.selected_arm = arm;
-                result.matched_locale = Some(candidate.locale().as_str().into());
-                result.matched_context = Some(context);
-                result.matched_key = Some(id.into());
+            if let (Some(template), Some(selected_arm)) = (translation, arm) {
+                result.translation = Some(PluralTranslation {
+                    template: template.into(),
+                    selected_arm,
+                    matched: Some(LocaleMatch::new(candidate.locale().as_str(), context, id)),
+                });
                 break;
             }
         }
@@ -165,7 +164,7 @@ impl LocaleProvider for TrialCatalogues {
         &self,
         resolution: &PluralResolution,
     ) -> Result<Option<usize>, LocaleError> {
-        let Some(locale) = resolution.matched_locale.as_deref() else {
+        let Some(locale) = resolution.matched().map(|matched| matched.locale.as_str()) else {
             return Ok(None);
         };
         let locale = LocaleId::new(locale).map_err(|e| LocaleError::new(e.to_string()))?;
