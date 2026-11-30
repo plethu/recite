@@ -311,11 +311,10 @@ class ScopeTests(unittest.TestCase):
             scope.event_scope("push", {"before": "old", "after": "new"})
             diff.assert_called_once_with("old", "new", pull_request=False)
 
-    def test_draft_pull_requests_run_the_fast_set(self):
-        draft = {"pull_request": {"draft": True, "base": {"sha": "b"}, "head": {"sha": "h"}}}
-        ready = {"pull_request": {"draft": False, "base": {"sha": "b"}, "head": {"sha": "h"}}}
-        self.assertEqual(scope.event_depth("pull_request", draft), "fast")
-        self.assertEqual(scope.event_depth("pull_request", ready), "full")
+    def test_pull_requests_run_the_fast_set(self):
+        for draft in (True, False):
+            event = {"pull_request": {"draft": draft, "base": {"sha": "b"}, "head": {"sha": "h"}}}
+            self.assertEqual(scope.event_depth("pull_request", event), "fast")
         for event in ("push", "schedule", "workflow_dispatch"):
             self.assertEqual(scope.event_depth(event, {}), "full")
 
@@ -408,26 +407,18 @@ class GitDiffTests(unittest.TestCase):
                     lines = output.read_text().splitlines()
                     return dict(line.split("=") for line in lines), summary.read_text()
 
-                decisions, summary = run_event("ready")
+                decisions, summary = run_event("pull-request")
                 self.assertEqual(decisions["rust"], "true")
                 self.assertEqual(decisions["packages"], "false")
                 self.assertEqual(decisions["docs"], "true")
-                self.assertEqual(decisions["depth"], "full")
+                self.assertEqual(decisions["depth"], "fast")
                 self.assertIn("packages: not affected", summary)
                 self.assertIn("Why these checks?", summary)
-                compared = {lane for lane in scope.COMPARISONS if decisions[lane] == "true"}
-                self.assertTrue(compared)
-
-                payload = json.loads(event.read_text())
-                payload["pull_request"]["draft"] = True
-                event.write_text(json.dumps(payload))
-                draft, summary = run_event("draft")
-                self.assertEqual(draft["depth"], "fast")
-                self.assertEqual(draft["rust"], "true")
-                for lane in compared:
-                    self.assertEqual(draft[lane], "false")
-                    self.assertIn(f"{lane}: ready PRs only", summary)
-                self.assertIn("Mark it ready for the full set.", summary)
+                deferred = {lane for lane in scope.COMPARISONS if f"{lane}: after merge" in summary}
+                self.assertTrue(deferred)
+                for lane in deferred:
+                    self.assertEqual(decisions[lane], "false")
+                self.assertIn("The rest runs after merge.", summary)
                 explained = subprocess.run(
                     [sys.executable, cli, base, head, "--explain"],
                     check=True,
