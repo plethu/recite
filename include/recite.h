@@ -130,9 +130,8 @@ enum ReciteStatus
     RECITE_STATUS_DIALOGUE_FAULT = -22,
     /**
      * Recite failed internally, for example by panicking, and returned instead of aborting the
-     * host. The last error message describes the fault. After a fault inside a session or
-     * catalogue operation, every later call on that registry returns this status too, because
-     * the fault may have left its state partial.
+     * host. The last error message describes the fault. After a fault inside a session
+     * operation, the next session call discards every session and also returns this status.
      */
     RECITE_STATUS_INTERNAL_FAULT = -23,
 };

@@ -6,7 +6,7 @@ files:
 ignores:
   - "**/src/**/tests.rs"
   - "**/src/**/tests/**"
-message: Exported C functions must run their body through `crate::boundary::contain_panics`.
+message: Exported C functions must run their whole body through `crate::boundary::contain_panics`.
 note: |
   A panic that unwinds out of an `extern "C"` function aborts the host process. Wrap the whole
   body so a Recite panic becomes `RECITE_STATUS_INTERNAL_FAULT` instead.
@@ -28,8 +28,14 @@ rule:
     - not:
         has:
           field: body
-          has:
-            kind: call_expression
-            has:
-              field: function
-              regex: contain_panics$
+          # The call is the body's only statement: nothing runs outside the boundary.
+          all:
+            - has:
+                kind: call_expression
+                nthChild: 1
+                has:
+                  field: function
+                  regex: contain_panics$
+            - not:
+                has:
+                  nthChild: 2

@@ -46,11 +46,9 @@ fn main() {
     };
 
     for (index, rule) in PLURAL_RULES.iter().enumerate() {
-        write(
-            "plural_rule",
-            format!("rule-{index:02}.txt"),
-            rule.as_bytes(),
-        );
+        // The target reads an eight-byte count before the rule.
+        let input = [&21_i64.to_le_bytes()[..], rule.as_bytes()].concat();
+        write("plural_rule", format!("rule-{index:02}.bin"), &input);
     }
 
     let mut programs = vec![vec![(

@@ -38,9 +38,9 @@ impl PanicFallback for *const c_char {
 
 /// Runs an exported function's body, containing any panic it raises.
 ///
-/// State that a panicking body left half-updated is not trusted afterwards: the registries
-/// either recover from poisoning because their updates are atomic, or report
-/// [`ReciteStatus::InternalFault`].
+/// State that a panicking body left half-updated is not trusted afterwards: the asset and
+/// catalogue registries recover from poisoning because their updates replace whole values, and
+/// the session registry discards its sessions. A payload whose destructor panics still aborts.
 pub(crate) fn contain_panics<T: PanicFallback>(body: impl FnOnce() -> T) -> T {
     match catch_unwind(AssertUnwindSafe(|| {
         #[cfg(test)]

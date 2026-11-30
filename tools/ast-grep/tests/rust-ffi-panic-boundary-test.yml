@@ -14,6 +14,12 @@ valid:
     }
 invalid:
   - |
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn recite_catalog_create(out: *mut u64) -> ReciteStatus {
+        let handle = alloc_handle();
+        crate::boundary::contain_panics(|| publish(out, handle))
+    }
+  - |
     /// Frees an asset.
     #[unsafe(no_mangle)]
     pub extern "C" fn recite_asset_free(handle: u64) {

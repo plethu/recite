@@ -85,9 +85,12 @@ pub(crate) fn lock_sessions() -> Result<SessionRegistryGuard, ReciteStatus> {
         set_last_error("session registry cannot be re-entered from a callback");
         return Err(ReciteStatus::Validation);
     }
-    // Sessions are driven in place, so a panic during a call may have left one half-advanced.
-    let guard = sessions().lock().map_err(|_| {
-        set_last_error("session registry is unusable after an internal fault");
+    // Sessions are driven in place, so a contained panic may have left one half-advanced. The
+    // registry cannot tell which, so it discards them all once and reports the fault.
+    let guard = sessions().lock().map_err(|poisoned| {
+        poisoned.into_inner().clear();
+        sessions().clear_poison();
+        set_last_error("every session was discarded after an internal fault");
         ReciteStatus::InternalFault
     })?;
     SESSION_REGISTRY_ACTIVE.set(true);
@@ -127,11 +130,22 @@ unsafe fn begin_and_publish(
     if status == ReciteStatus::Ok {
         unsafe { *session_handle_out = handle };
     } else {
-        if let Ok(mut guard) = lock_sessions() {
-            guard.remove(&handle);
-        }
+        discard_prepared(handle);
     }
     status
+}
+
+/// Frees a session that was never published, keeping the failure's own last error.
+///
+/// Inside a callback the registry is already held, and after a contained panic it may be
+/// poisoned; the session then stays until the registry's next fault recovery or process exit.
+fn discard_prepared(handle: u64) {
+    if SESSION_REGISTRY_ACTIVE.get() {
+        return;
+    }
+    if let Ok(mut guard) = sessions().lock() {
+        guard.remove(&handle);
+    }
 }
 
 pub(crate) enum FfiLocaleSource {

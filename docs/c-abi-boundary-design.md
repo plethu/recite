@@ -193,13 +193,16 @@ Unknown or freed handles fail at the FFI boundary. Traversal limits map to
 `RECITE_STATUS_SAVE_LOAD_INCOMPATIBILITY`. Projection errors are capability-gated and are not
 emitted by adapters without presentation projection.
 
-Recite never unwinds into the host. Every exported function catches a panic in its own body and
+Recite does not unwind into the host. Every exported function catches a panic in its own body and
 returns `RECITE_STATUS_INTERNAL_FAULT` with an `internal Recite fault: ...` detail; free functions
-record the detail only, and `recite_last_error_message` returns the empty string. The asset registry
-recovers afterwards, because its updates replace whole immutable assets. A panic during a session or
-catalogue operation may leave that registry partial, so all later operations on it return
-`RECITE_STATUS_INTERNAL_FAULT` for the rest of the process. Treat the status as a Recite defect:
-report it with the detail and restart the dialogue system rather than retrying.
+record the detail only, and `recite_last_error_message` returns the empty string. Asset and
+catalogue registries recover afterwards, because their holders only insert, remove or replace whole
+immutable values; a PO merge works on a copy. A session is advanced in place, so after a panic
+inside a session operation Recite cannot tell which session it left partial: the next session call
+discards every session, returns `RECITE_STATUS_INTERNAL_FAULT` with that detail, and later calls on
+old handles return `RECITE_STATUS_INVALID_HANDLE`. Treat the status as a Recite defect: report the
+detail, then create sessions again, restoring from saves where needed. A panic payload whose own
+destructor panics still aborts.
 
 Each function that returns a non-zero status also writes a NUL-terminated, UTF-8 detail string into
 a thread-local that the host can retrieve with `recite_last_error_message() -> const char*`. The

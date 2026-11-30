@@ -1,1 +1,0 @@
-nplurals=2; plural=(n == 0 || 1 / 0);

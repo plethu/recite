@@ -16,8 +16,8 @@ companions. [The README](README.md) introduces the current toolchain.
   their accessors; direct struct literals are not a compatibility promise.
 - The C ABI contains Recite's own panics instead of aborting the host: every exported function
   returns `RECITE_STATUS_INTERNAL_FAULT` (ABI 0.9, Unity `ReciteStatus.InternalFault`) with a detail
-  message, and the asset registry recovers. After a panic inside a session or catalogue operation,
-  that registry keeps reporting the fault, because its state may be partial.
+  message. Asset and catalogue registries recover; after a panic inside a session operation, the
+  next session call discards every session and reports the fault, so hosts create sessions again.
 - Saves survive dialogue patches. `recite_runtime::resume::resume_session` restores a save against a
   patched asset: it resumes exactly, in an unchanged or text-edited block, or relocated through the
   save's stable IDs, and otherwise returns a structured fallback that carries the saved block,
