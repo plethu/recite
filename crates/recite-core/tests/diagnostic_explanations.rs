@@ -7,7 +7,7 @@ use std::path::Path;
 
 use recite_core::{
     DiagnosticCategory, DiagnosticCode, explain_diagnostic_code, known_diagnostic_explanations,
-    suggest_diagnostic_code,
+    migrated_diagnostic_presentation_contracts, suggest_diagnostic_code,
 };
 
 #[test]
@@ -171,7 +171,13 @@ fn diagnostic_explanations_cover_emitted_codes() -> io::Result<()> {
     let manifest = std::env::var_os("CARGO_MANIFEST_DIR")
         .ok_or_else(|| io::Error::other("Cargo manifest directory is missing"))?;
     let workspace = Path::new(&manifest).join("../..");
-    let mut emitted = BTreeSet::new();
+    // Producers emit codes through registered contracts; configuration codes
+    // carry no category and stay outside this catalog.
+    let mut emitted = migrated_diagnostic_presentation_contracts()
+        .map(|contract| contract.code())
+        .filter(|code| code.category() != DiagnosticCategory::Unknown)
+        .map(|code| code.as_str().to_owned())
+        .collect::<BTreeSet<_>>();
     for crate_path in [
         "crates/recite-core/src",
         "crates/recite-parser/src",

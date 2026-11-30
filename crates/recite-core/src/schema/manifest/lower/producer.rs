@@ -1,10 +1,11 @@
 use super::super::producer::{RawContentFingerprint, RawProducerFingerprint, RawProducerIdentity};
 use super::super::validate::validate_non_empty_string;
 use super::LoweringContext;
-use crate::DiagnosticArgumentValue;
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
 use crate::schema::{
     ProducerContentFingerprintError, ProducerIdentity, ProducerMetadata,
-    producer_content_fingerprint_detailed, schema_diagnostic,
+    producer_content_fingerprint_detailed,
 };
 
 pub(super) use super::producer_provenance::{
@@ -34,13 +35,13 @@ pub(super) fn lower_producer_metadata(
         allow_duplicate_fingerprints,
     } = input;
     if schema_export_version == Some(0) {
-        context.diagnostics.push(schema_diagnostic(
-            super::super::diagnostics::MALFORMED_SHAPE,
-            "diagnostic-schema-001-producer-export-version",
-            "schema_export_version must be greater than zero",
-            context.root_key_span("schema_export_version"),
-            std::iter::empty::<(String, DiagnosticArgumentValue)>(),
-        ));
+        context
+            .diagnostics
+            .push(manifest_contracts::PRODUCER_EXPORT_VERSION.error(
+                "schema_export_version must be greater than zero",
+                context.root_key_span("schema_export_version"),
+                (),
+            ));
     }
     let producer = producer.and_then(|raw| {
         let kind_valid = validate_non_empty_string(
@@ -69,35 +70,45 @@ pub(super) fn lower_producer_metadata(
         match producer_content_fingerprint_detailed(raw.algorithm, &raw.value) {
             Ok(fingerprint) => Some(fingerprint),
             Err(error) => {
-                let (presentation_id, arguments) = match &error {
-                    ProducerContentFingerprintError::EmptyAlgorithm => (
-                        "diagnostic-schema-001-producer-content-fingerprint-empty-algorithm",
-                        Vec::new(),
-                    ),
-                    ProducerContentFingerprintError::Blake3HexShape => (
-                        "diagnostic-schema-001-producer-content-fingerprint-blake3-hex-shape",
-                        Vec::new(),
-                    ),
-                    ProducerContentFingerprintError::Blake3HexData => (
-                        "diagnostic-schema-001-producer-content-fingerprint-blake3-hex-data",
-                        Vec::new(),
-                    ),
-                    ProducerContentFingerprintError::EmptyDigest => (
-                        "diagnostic-schema-001-producer-content-fingerprint-empty-digest",
-                        Vec::new(),
-                    ),
-                    ProducerContentFingerprintError::Blake3DigestLength { actual } => (
-                        "diagnostic-schema-001-producer-content-fingerprint-blake3-digest-length",
-                        vec![("actual", DiagnosticArgumentValue::Integer(*actual as i64))],
-                    ),
-                };
-                context.diagnostics.push(schema_diagnostic(
-                    super::super::diagnostics::MALFORMED_SHAPE,
-                    presentation_id,
-                    format!("manifest content_fingerprint is invalid: {error}"),
-                    context.root_key_span("content_fingerprint"),
-                    arguments,
-                ));
+                let message = format!("manifest content_fingerprint is invalid: {error}");
+                let span = context.root_key_span("content_fingerprint");
+                context.diagnostics.push(match error {
+                    ProducerContentFingerprintError::EmptyAlgorithm => {
+                        manifest_contracts::PRODUCER_FINGERPRINT_EMPTY_ALGORITHM.error(
+                            message,
+                            span,
+                            (),
+                        )
+                    }
+                    ProducerContentFingerprintError::Blake3HexShape => {
+                        manifest_contracts::PRODUCER_FINGERPRINT_BLAKE3_HEX_SHAPE.error(
+                            message,
+                            span,
+                            (),
+                        )
+                    }
+                    ProducerContentFingerprintError::Blake3HexData => {
+                        manifest_contracts::PRODUCER_FINGERPRINT_BLAKE3_HEX_DATA.error(
+                            message,
+                            span,
+                            (),
+                        )
+                    }
+                    ProducerContentFingerprintError::EmptyDigest => {
+                        manifest_contracts::PRODUCER_FINGERPRINT_EMPTY_DIGEST.error(
+                            message,
+                            span,
+                            (),
+                        )
+                    }
+                    ProducerContentFingerprintError::Blake3DigestLength { actual } => {
+                        manifest_contracts::PRODUCER_FINGERPRINT_BLAKE3_DIGEST_LENGTH.error(
+                            message,
+                            span,
+                            arguments::Actual { actual },
+                        )
+                    }
+                });
                 None
             }
         }

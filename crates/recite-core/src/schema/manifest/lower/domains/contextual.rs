@@ -1,6 +1,7 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::availability as availability_contracts;
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::super::super::diagnostics::{DUPLICATE_DEFINITION, MALFORMED_SHAPE};
 use super::super::super::raw::{Named, RawMetadataDomainDefinition};
 use super::super::super::validate::{
     PendingDomainReference, parse_metadata_context_selector, validate_manifest_name,
@@ -12,10 +13,8 @@ use super::super::domains_provenance::{
 };
 use super::super::producer::{ProvenanceLocation, validate_origin_keys};
 use super::{DomainSite, LoweringContext};
-use crate::DiagnosticArgumentValue;
 use crate::schema::{
     ContextualMetadataDomain, ContextualMetadataProvenance, MetadataContextSelector,
-    schema_diagnostic,
 };
 
 pub(super) fn lower(
@@ -26,16 +25,18 @@ pub(super) fn lower(
     allow_duplicate_fingerprints: bool,
 ) -> Option<ContextualMetadataDomain> {
     if raw.missing_context.is_none() {
-        context.diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-domain-missing-context",
-            format!(
-                "metadata domain '{}' requires explicit missing_context in generated JSON",
-                site.name
-            ),
-            site.span.clone(),
-            [("domain", DiagnosticArgumentValue::String(site.name.clone()))],
-        ));
+        context
+            .diagnostics
+            .push(availability_contracts::DOMAIN_MISSING_CONTEXT.error(
+                format!(
+                    "metadata domain '{}' requires explicit missing_context in generated JSON",
+                    site.name
+                ),
+                site.span.clone(),
+                arguments::Domain {
+                    domain: site.name.clone(),
+                },
+            ));
         return None;
     }
     let selector = lower_selector(context, site, raw.selector.as_deref())?;
@@ -77,35 +78,34 @@ fn lower_selector(
     selector: Option<&str>,
 ) -> Option<MetadataContextSelector> {
     let Some(selector) = selector else {
-        context.diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-domain-selector-required",
-            format!("metadata domain '{}' requires selector", site.name),
-            site.span.clone(),
-            [("domain", DiagnosticArgumentValue::String(site.name.clone()))],
-        ));
+        context
+            .diagnostics
+            .push(availability_contracts::DOMAIN_SELECTOR_REQUIRED.error(
+                format!("metadata domain '{}' requires selector", site.name),
+                site.span.clone(),
+                arguments::Domain {
+                    domain: site.name.clone(),
+                },
+            ));
         return None;
     };
     let mut selector_path = site.path.clone();
     selector_path.push("selector".to_owned());
     let selector_span = context.value_span_at(&selector_path, selector);
     let Some(selector) = parse_metadata_context_selector(selector) else {
-        context.diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-domain-selector",
-            format!(
-                "metadata domain '{}' uses unsupported selector '{}'",
-                site.name, selector
-            ),
-            selector_span,
-            [
-                ("domain", DiagnosticArgumentValue::String(site.name.clone())),
-                (
-                    "selector",
-                    DiagnosticArgumentValue::String(selector.to_owned()),
+        context
+            .diagnostics
+            .push(availability_contracts::DOMAIN_SELECTOR.error(
+                format!(
+                    "metadata domain '{}' uses unsupported selector '{}'",
+                    site.name, selector
                 ),
-            ],
-        ));
+                selector_span,
+                arguments::DomainSelector {
+                    domain: site.name.clone(),
+                    selector: selector.to_owned(),
+                },
+            ));
         return None;
     };
 
@@ -118,13 +118,15 @@ fn lower_context_values(
     contexts: Option<Vec<Named<Vec<String>>>>,
 ) -> Option<BTreeMap<String, BTreeSet<String>>> {
     let Some(contexts) = contexts else {
-        context.diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-domain-context-values",
-            format!("metadata domain '{}' requires values_by_context", site.name),
-            site.span.clone(),
-            [("domain", DiagnosticArgumentValue::String(site.name.clone()))],
-        ));
+        context
+            .diagnostics
+            .push(availability_contracts::DOMAIN_CONTEXT_VALUES.error(
+                format!("metadata domain '{}' requires values_by_context", site.name),
+                site.span.clone(),
+                arguments::Domain {
+                    domain: site.name.clone(),
+                },
+            ));
         return None;
     };
     let mut values_by_context = std::collections::BTreeMap::new();
@@ -142,22 +144,19 @@ fn lower_context_values(
             continue;
         }
         if !seen_contexts.insert(context_entry.name.clone()) {
-            context.diagnostics.push(schema_diagnostic(
-                DUPLICATE_DEFINITION,
-                "diagnostic-schema-003-domain-context",
-                format!(
-                    "metadata domain '{}' repeats context '{}'",
-                    site.name, context_entry.name
-                ),
-                context_span,
-                [
-                    ("domain", DiagnosticArgumentValue::String(site.name.clone())),
-                    (
-                        "context",
-                        DiagnosticArgumentValue::String(context_entry.name.clone()),
+            context
+                .diagnostics
+                .push(availability_contracts::DOMAIN_CONTEXT_DUPLICATE.error(
+                    format!(
+                        "metadata domain '{}' repeats context '{}'",
+                        site.name, context_entry.name
                     ),
-                ],
-            ));
+                    context_span,
+                    arguments::DomainContext {
+                        domain: site.name.clone(),
+                        context: context_entry.name.clone(),
+                    },
+                ));
             continue;
         }
         values_by_context.insert(

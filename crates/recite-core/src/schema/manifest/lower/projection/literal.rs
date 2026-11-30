@@ -1,10 +1,10 @@
-use super::super::super::diagnostics::MALFORMED_SHAPE;
 use super::super::super::raw::RawValue;
 use super::super::numeric::finite_f64_literal;
 use super::reference::type_ref_name;
-use crate::schema::schema_diagnostic;
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::projection as projection_contracts;
 use crate::schema::{ProjectSchema, SchemaLiteralValue, SchemaTypeDefinition, SchemaTypeRef};
-use crate::{Diagnostic, DiagnosticArgumentValue, SourceSpan};
+use crate::{Diagnostic, SourceSpan};
 
 pub(super) fn lower_literal_for_type(
     diagnostics: &mut Vec<Diagnostic>,
@@ -25,12 +25,12 @@ pub(super) fn lower_literal_for_type(
         }
         (SchemaTypeRef::Int, RawValue::Number(number)) => number.parse().ok().map_or_else(
             || {
-                diagnostics.push(schema_diagnostic(
-                    MALFORMED_SHAPE,
-                    "diagnostic-schema-001-projection-literal-int",
+                diagnostics.push(projection_contracts::LITERAL_INT.error(
                     format!("{owner} expects int, but got non-integer number"),
                     span,
-                    [("owner", DiagnosticArgumentValue::String(owner.to_owned()))],
+                    arguments::Owner {
+                        owner: owner.to_owned(),
+                    },
                 ));
                 None
             },
@@ -41,26 +41,18 @@ pub(super) fn lower_literal_for_type(
         }
         (SchemaTypeRef::Bool, RawValue::Bool(value)) => Some(SchemaLiteralValue::Bool(value)),
         (type_ref, value) => {
-            diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-projection-literal-type",
+            diagnostics.push(projection_contracts::LITERAL_TYPE.error(
                 format!(
                     "{owner} expects {}, but got {} literal",
                     type_ref_name(type_ref),
                     literal_kind(&value)
                 ),
                 span,
-                [
-                    ("owner", DiagnosticArgumentValue::String(owner.to_owned())),
-                    (
-                        "expected",
-                        DiagnosticArgumentValue::String(type_ref_name(type_ref)),
-                    ),
-                    (
-                        "actual",
-                        DiagnosticArgumentValue::String(literal_kind(&value).to_owned()),
-                    ),
-                ],
+                arguments::OwnerExpectedActual {
+                    owner: owner.to_owned(),
+                    expected: type_ref_name(type_ref),
+                    actual: literal_kind(&value).to_owned(),
+                },
             ));
             None
         }
@@ -96,23 +88,18 @@ fn validate_string_value(
         return Some(());
     }
 
-    diagnostics.push(schema_diagnostic(
-        MALFORMED_SHAPE,
-        "diagnostic-schema-001-projection-literal-unknown",
+    diagnostics.push(projection_contracts::LITERAL_UNKNOWN.error(
         format!(
             "{owner} uses unknown {} value '{}'",
             type_ref_name(type_ref),
             value
         ),
         span,
-        [
-            ("owner", DiagnosticArgumentValue::String(owner.to_owned())),
-            (
-                "expected",
-                DiagnosticArgumentValue::String(type_ref_name(type_ref)),
-            ),
-            ("value", DiagnosticArgumentValue::String(value.to_owned())),
-        ],
+        arguments::OwnerExpectedValue {
+            owner: owner.to_owned(),
+            expected: type_ref_name(type_ref),
+            value: value.to_owned(),
+        },
     ));
     None
 }

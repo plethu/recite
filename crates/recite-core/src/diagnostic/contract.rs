@@ -3,25 +3,97 @@ use crate::diagnostic_argument::DiagnosticArgumentValue;
 use crate::diagnostic_presentation::DiagnosticPresentationId;
 use crate::diagnostic_presentation_record::DiagnosticPresentation;
 
-mod compiler;
-mod config;
-mod freshness;
-mod import;
-mod parser;
-mod po;
-mod project;
-mod prose;
+/// Declare a family's typed contracts and the registry lists that hold them,
+/// so a contract a producer can name is always registered.
+///
+/// A `primary` block declares `NAME: Arguments = ("CODE", "presentation-id");`
+/// entries, and an optional `auxiliary` block declares related-span and help
+/// contracts as `NAME: Arguments = "presentation-id";`. Writing
+/// `primary(explained)` makes every diagnostic built from the family carry the
+/// registered explanation for its code. Registry order is declaration order.
+macro_rules! diagnostic_contracts {
+    (primary(explained) $($rest:tt)*) => {
+        diagnostic_contracts!(@family Attach primary $($rest)*);
+    };
+    (primary $($rest:tt)*) => {
+        diagnostic_contracts!(@family Omit primary $($rest)*);
+    };
+    (
+        @family $explanation:ident
+        primary {
+            $(
+                $(#[$meta:meta])*
+                $name:ident: $arguments:ty = ($code:literal, $id:literal $(,)?);
+            )*
+        }
+        $(
+            auxiliary {
+                $(
+                    $(#[$auxiliary_meta:meta])*
+                    $auxiliary_name:ident: $auxiliary_arguments:ty = $auxiliary_id:literal;
+                )*
+            }
+        )?
+    ) => {
+        $(
+            $(#[$meta])*
+            pub static $name: $crate::DiagnosticContract<$arguments> =
+                $crate::DiagnosticContract::new(
+                    $code,
+                    $id,
+                    $crate::diagnostic::contract::ExplanationPolicy::$explanation,
+                );
+        )*
+
+        static CONTRACTS: &[&$crate::DiagnosticPresentationContract] = &[$($name.untyped()),*];
+
+        pub(super) fn contracts()
+        -> impl Iterator<Item = &'static $crate::DiagnosticPresentationContract> {
+            CONTRACTS.iter().copied()
+        }
+
+        $(
+            $(
+                $(#[$auxiliary_meta])*
+                pub static $auxiliary_name:
+                    $crate::DiagnosticAuxiliaryContract<$auxiliary_arguments> =
+                        $crate::DiagnosticAuxiliaryContract::new($auxiliary_id);
+            )*
+
+            static AUXILIARY_CONTRACTS: &[&$crate::DiagnosticAuxiliaryPresentationContract] =
+                &[$($auxiliary_name.untyped()),*];
+
+            pub(super) fn auxiliary_contracts()
+            -> impl Iterator<Item = &'static $crate::DiagnosticAuxiliaryPresentationContract> {
+                AUXILIARY_CONTRACTS.iter().copied()
+            }
+        )?
+    };
+}
+
+pub mod arguments;
+pub mod compiler;
+pub mod config;
+pub mod freshness;
+pub mod import;
+pub mod parser;
+pub mod po;
+pub mod project;
+pub mod prose;
 mod registry;
-mod schema;
+pub mod schema;
+mod typed;
 
 pub use registry::{
-    DiagnosticPresentationContractRegistryError, auxiliary_contract_for, config_contract_for,
-    contract_for, contracts_for_code, migrated_diagnostic_auxiliary_presentation_contracts,
+    DiagnosticPresentationContractRegistryError, auxiliary_contract_for, contract_for,
+    contracts_for_code, migrated_diagnostic_auxiliary_presentation_contracts,
     migrated_diagnostic_presentation_contracts, presentation_for,
     validate_auxiliary_diagnostic_presentation_contracts,
     validate_diagnostic_presentation_contracts,
     validate_migrated_diagnostic_presentation_contracts,
 };
+pub(crate) use typed::ExplanationPolicy;
+pub use typed::{DiagnosticAuxiliaryContract, DiagnosticContract, DiagnosticContractArguments};
 
 /// The format-neutral type of one named diagnostic presentation argument.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Hash)]

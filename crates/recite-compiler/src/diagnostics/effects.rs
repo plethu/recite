@@ -1,31 +1,26 @@
-use recite_core::{Diagnostic, DiagnosticCode, SourceSpan, ast::EffectMode};
+use recite_core::diagnostic_contracts::arguments;
+use recite_core::diagnostic_contracts::compiler::effects as effects_contracts;
+use recite_core::{Diagnostic, SourceSpan, ast::EffectMode};
 
 use super::calls::{CallContract, CallDiagnostics};
-use super::{compiler_diagnostic, diagnostic_contract, string_argument};
 
-const UNSUPPORTED_EFFECT_MODE: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE020");
-
-pub(crate) const EFFECT_CALLS: CallDiagnostics = CallDiagnostics {
+pub(crate) static EFFECT_CALLS: CallDiagnostics = CallDiagnostics {
     noun: "effect",
     unknown_function: CallContract {
-        code: DiagnosticCode::new_static("RECITE_VALIDATE017"),
-        presentation_id: "diagnostic-validate-017",
-        help_id: Some("diagnostic-validate-017-help"),
+        contract: &effects_contracts::UNKNOWN_FUNCTION,
+        help: Some(&effects_contracts::UNKNOWN_FUNCTION_HELP),
     },
     wrong_arity: CallContract {
-        code: DiagnosticCode::new_static("RECITE_VALIDATE018"),
-        presentation_id: "diagnostic-validate-018",
-        help_id: Some("diagnostic-validate-018-help"),
+        contract: &effects_contracts::WRONG_ARITY,
+        help: Some(&effects_contracts::WRONG_ARITY_HELP),
     },
     wrong_argument_type: CallContract {
-        code: DiagnosticCode::new_static("RECITE_VALIDATE019"),
-        presentation_id: "diagnostic-validate-019",
-        help_id: None,
+        contract: &effects_contracts::WRONG_ARGUMENT_TYPE,
+        help: None,
     },
     invalid_argument_value: CallContract {
-        code: DiagnosticCode::new_static("RECITE_VALIDATE021"),
-        presentation_id: "diagnostic-validate-021",
-        help_id: Some("diagnostic-validate-021-help"),
+        contract: &effects_contracts::INVALID_ARGUMENT_VALUE,
+        help: Some(&effects_contracts::INVALID_ARGUMENT_VALUE_HELP),
     },
 };
 
@@ -35,19 +30,16 @@ pub(crate) fn unsupported_effect_mode(
     span: SourceSpan,
 ) -> Diagnostic {
     let mode = display_effect_mode(mode);
-    compiler_diagnostic(
-        diagnostic_contract(&UNSUPPORTED_EFFECT_MODE, "diagnostic-validate-020"),
-        format!("effect `{function}` does not support {mode} mode"),
-        span,
-        vec![
-            ("function".to_owned(), string_argument(function)),
-            ("mode".to_owned(), string_argument(mode)),
-        ],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-020-help",
-        [],
-    ))
+    effects_contracts::UNSUPPORTED_MODE
+        .error(
+            format!("effect `{function}` does not support {mode} mode"),
+            span,
+            arguments::FunctionMode {
+                function: function.into(),
+                mode: mode.into(),
+            },
+        )
+        .with_help_presentation(effects_contracts::UNSUPPORTED_MODE_HELP.presentation(()))
 }
 
 fn display_effect_mode(mode: EffectMode) -> &'static str {

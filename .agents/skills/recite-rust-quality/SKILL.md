@@ -38,9 +38,10 @@ that make an ownership split difficult to assess.
 
 - Use the affected subsystem contract for semantic ownership and public compatibility.
 - Keep observable ordering explicit with source order or stable sorting.
-- Build diagnostics through the shared `recite-core` constructor (`Diagnostic::error`) and per-crate
-  code constants. Do not re-create a module-local diagnostic helper. Codes are static and
-  namespaced; validate them with `DiagnosticCode::new_static` and select/group them by
+- Build first-party diagnostics from a typed contract in `recite_core::diagnostic_contracts`
+  (`CONTRACT.error(message, span, arguments)`), declaring new contracts in their family with
+  `diagnostic_contracts!` so each is registered. Do not re-create a module-local diagnostic helper
+  or look contracts up by code and presentation ID outside decoding. Select/group codes by
   `DiagnosticCategory`, not duplicated raw strings.
 - Preserve source spans, diagnostic codes, stable IDs, and serialisation compatibility when touching
   those surfaces.

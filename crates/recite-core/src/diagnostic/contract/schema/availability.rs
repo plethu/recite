@@ -1,102 +1,81 @@
-use super::schema_contract as contract;
-use crate::DiagnosticPresentationContract;
+use super::super::arguments::{
+    Condition, ConditionArgument, ConditionArgumentExpected, ConditionArgumentExpectedActual,
+    ConditionArgumentExpectedConditionParamActual, ConditionArgumentExpectedValue,
+    ConditionConditionParam, ConditionReason, Domain, DomainContext, DomainFieldKind, DomainKind,
+    DomainPolicy, DomainSelector, Kind, Owner, Reason, ReasonName, ReasonParameter,
+    ReasonPlaceholder,
+};
 
-contract!(NON_BOOL_MAPPING, "RECITE_SCHEMA001", "diagnostic-schema-001-availability-non-bool-mapping", ["condition" => String]);
-contract!(UNKNOWN_REASON, "RECITE_SCHEMA004", "diagnostic-schema-004-unknown-availability-reason", ["condition" => String, "reason" => String]);
-contract!(TEMPLATE_UNTERMINATED, "RECITE_SCHEMA001", "diagnostic-schema-001-availability-template-unterminated", ["reason" => String]);
-contract!(TEMPLATE_INVALID_NAME, "RECITE_SCHEMA001", "diagnostic-schema-001-availability-template-invalid-name", ["reason" => String, "name" => String]);
-contract!(TEMPLATE_UNESCAPED_CLOSING_BRACE, "RECITE_SCHEMA001", "diagnostic-schema-001-availability-template-unescaped-closing-brace", ["reason" => String]);
-contract!(TEMPLATE_UNKNOWN_PARAM, "RECITE_SCHEMA001", "diagnostic-schema-001-availability-template-unknown-param", ["reason" => String, "placeholder" => String]);
-contract!(TEMPLATE_UNUSED_PARAM, "RECITE_SCHEMA001", "diagnostic-schema-001-availability-template-unused-param", ["reason" => String, "parameter" => String]);
-contract!(ARGUMENT_DUPLICATE, "RECITE_SCHEMA003", "diagnostic-schema-003-availability-argument", ["condition" => String, "argument" => String]);
-contract!(UNKNOWN_REASON_PARAM, "RECITE_SCHEMA001", "diagnostic-schema-001-availability-unknown-reason-param", ["condition" => String, "argument" => String]);
-contract!(MISSING_REASON_ARG, "RECITE_SCHEMA001", "diagnostic-schema-001-availability-missing-reason-arg", ["condition" => String, "argument" => String]);
-contract!(
-    TAGGED_ONLY_TOML,
-    "RECITE_SCHEMA001",
-    "diagnostic-schema-001-availability-tagged-only-toml",
-    []
-);
-contract!(
-    TAG_MISSING_KIND,
-    "RECITE_SCHEMA001",
-    "diagnostic-schema-001-availability-tag-missing-kind",
-    []
-);
-contract!(
-    BINDING_MISSING_NAME,
-    "RECITE_SCHEMA001",
-    "diagnostic-schema-001-availability-binding-missing-name",
-    []
-);
-contract!(
-    LITERAL_MISSING_VALUE,
-    "RECITE_SCHEMA001",
-    "diagnostic-schema-001-availability-literal-missing-value",
-    []
-);
-contract!(TAG_KIND, "RECITE_SCHEMA001", "diagnostic-schema-001-availability-tag-kind", ["kind" => String]);
-contract!(BINDING_STRING_TYPE, "RECITE_SCHEMA001", "diagnostic-schema-001-availability-binding-string-type", ["condition" => String, "argument" => String, "expected" => String]);
-contract!(BINDING_INT, "RECITE_SCHEMA001", "diagnostic-schema-001-availability-binding-int", ["condition" => String, "argument" => String]);
-contract!(BINDING_LITERAL_TYPE, "RECITE_SCHEMA001", "diagnostic-schema-001-availability-binding-literal-type", ["condition" => String, "argument" => String, "expected" => String, "actual" => String]);
-contract!(BINDING_UNKNOWN_VALUE, "RECITE_SCHEMA001", "diagnostic-schema-001-availability-binding-unknown-value", ["condition" => String, "argument" => String, "expected" => String, "value" => String]);
-contract!(UNKNOWN_CONDITION_PARAM, "RECITE_SCHEMA004", "diagnostic-schema-004-unknown-condition-param", ["condition" => String, "condition_param" => String]);
-contract!(BINDING_TYPE_MISMATCH, "RECITE_SCHEMA001", "diagnostic-schema-001-availability-binding-type-mismatch", ["condition" => String, "argument" => String, "expected" => String, "condition_param" => String, "actual" => String]);
-contract!(DOMAIN_VALUES, "RECITE_SCHEMA001", "diagnostic-schema-001-domain-values", ["domain" => String]);
-contract!(DOMAIN_MISSING_CONTEXT, "RECITE_SCHEMA001", "diagnostic-schema-001-domain-missing-context", ["domain" => String]);
-contract!(DOMAIN_SELECTOR_REQUIRED, "RECITE_SCHEMA001", "diagnostic-schema-001-domain-selector-required", ["domain" => String]);
-contract!(DOMAIN_SELECTOR, "RECITE_SCHEMA001", "diagnostic-schema-001-domain-selector", ["domain" => String, "selector" => String]);
-contract!(DOMAIN_CONTEXT_VALUES, "RECITE_SCHEMA001", "diagnostic-schema-001-domain-context-values", ["domain" => String]);
-contract!(DOMAIN_CONTEXT_DUPLICATE, "RECITE_SCHEMA003", "diagnostic-schema-003-domain-context", ["domain" => String, "context" => String]);
-contract!(DOMAIN_KIND, "RECITE_SCHEMA001", "diagnostic-schema-001-domain-kind", ["domain" => String, "kind" => String]);
-contract!(DOMAIN_POLICY_DOMAIN, "RECITE_SCHEMA001", "diagnostic-schema-001-domain-policy-domain", ["domain" => String, "policy" => String]);
-contract!(DOMAIN_FALLBACK_DOMAIN, "RECITE_SCHEMA001", "diagnostic-schema-001-domain-fallback-domain", ["domain" => String]);
-contract!(DOMAIN_POLICY, "RECITE_SCHEMA001", "diagnostic-schema-001-domain-policy", ["domain" => String, "policy" => String]);
-contract!(DOMAIN_KIND_FIELD, "RECITE_SCHEMA001", "diagnostic-schema-001-domain-kind-field", ["domain" => String, "field" => String, "kind" => String]);
-contract!(FLAT_VALUE_ORIGINS, "RECITE_SCHEMA001", "diagnostic-schema-001-flat-value-origins", ["owner" => String]);
-contract!(CONTEXT_ORIGIN_NAME, "RECITE_SCHEMA001", "diagnostic-schema-001-context-origin-name", ["owner" => String]);
-contract!(CONTEXTUAL_VALUE_ORIGINS, "RECITE_SCHEMA001", "diagnostic-schema-001-contextual-value-origins", ["owner" => String]);
-contract!(CONTEXT_ORIGINS, "RECITE_SCHEMA001", "diagnostic-schema-001-context-origins", ["owner" => String]);
-
-const CONTRACTS: &[&DiagnosticPresentationContract] = &[
-    &NON_BOOL_MAPPING,
-    &UNKNOWN_REASON,
-    &TEMPLATE_UNTERMINATED,
-    &TEMPLATE_INVALID_NAME,
-    &TEMPLATE_UNESCAPED_CLOSING_BRACE,
-    &TEMPLATE_UNKNOWN_PARAM,
-    &TEMPLATE_UNUSED_PARAM,
-    &ARGUMENT_DUPLICATE,
-    &UNKNOWN_REASON_PARAM,
-    &MISSING_REASON_ARG,
-    &TAGGED_ONLY_TOML,
-    &TAG_MISSING_KIND,
-    &BINDING_MISSING_NAME,
-    &LITERAL_MISSING_VALUE,
-    &TAG_KIND,
-    &BINDING_STRING_TYPE,
-    &BINDING_INT,
-    &BINDING_LITERAL_TYPE,
-    &BINDING_UNKNOWN_VALUE,
-    &UNKNOWN_CONDITION_PARAM,
-    &BINDING_TYPE_MISMATCH,
-    &DOMAIN_VALUES,
-    &DOMAIN_MISSING_CONTEXT,
-    &DOMAIN_SELECTOR_REQUIRED,
-    &DOMAIN_SELECTOR,
-    &DOMAIN_CONTEXT_VALUES,
-    &DOMAIN_CONTEXT_DUPLICATE,
-    &DOMAIN_KIND,
-    &DOMAIN_POLICY_DOMAIN,
-    &DOMAIN_FALLBACK_DOMAIN,
-    &DOMAIN_POLICY,
-    &DOMAIN_KIND_FIELD,
-    &FLAT_VALUE_ORIGINS,
-    &CONTEXT_ORIGIN_NAME,
-    &CONTEXTUAL_VALUE_ORIGINS,
-    &CONTEXT_ORIGINS,
-];
-
-pub(super) fn contracts() -> impl Iterator<Item = &'static DiagnosticPresentationContract> {
-    CONTRACTS.iter().copied()
+diagnostic_contracts! {
+    primary {
+        NON_BOOL_MAPPING: Condition =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-non-bool-mapping");
+        UNKNOWN_REASON: ConditionReason =
+            ("RECITE_SCHEMA004", "diagnostic-schema-004-unknown-availability-reason");
+        TEMPLATE_UNTERMINATED: Reason =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-template-unterminated");
+        TEMPLATE_INVALID_NAME: ReasonName =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-template-invalid-name");
+        TEMPLATE_UNESCAPED_CLOSING_BRACE: Reason = (
+            "RECITE_SCHEMA001",
+            "diagnostic-schema-001-availability-template-unescaped-closing-brace",
+        );
+        TEMPLATE_UNKNOWN_PARAM: ReasonPlaceholder =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-template-unknown-param");
+        TEMPLATE_UNUSED_PARAM: ReasonParameter =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-template-unused-param");
+        ARGUMENT_DUPLICATE: ConditionArgument =
+            ("RECITE_SCHEMA003", "diagnostic-schema-003-availability-argument");
+        UNKNOWN_REASON_PARAM: ConditionArgument =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-unknown-reason-param");
+        MISSING_REASON_ARG: ConditionArgument =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-missing-reason-arg");
+        TAGGED_ONLY_TOML: () =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-tagged-only-toml");
+        TAG_MISSING_KIND: () =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-tag-missing-kind");
+        BINDING_MISSING_NAME: () =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-binding-missing-name");
+        LITERAL_MISSING_VALUE: () =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-literal-missing-value");
+        TAG_KIND: Kind = ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-tag-kind");
+        BINDING_STRING_TYPE: ConditionArgumentExpected =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-binding-string-type");
+        BINDING_INT: ConditionArgument =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-binding-int");
+        BINDING_LITERAL_TYPE: ConditionArgumentExpectedActual =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-binding-literal-type");
+        BINDING_UNKNOWN_VALUE: ConditionArgumentExpectedValue =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-binding-unknown-value");
+        UNKNOWN_CONDITION_PARAM: ConditionConditionParam =
+            ("RECITE_SCHEMA004", "diagnostic-schema-004-unknown-condition-param");
+        BINDING_TYPE_MISMATCH: ConditionArgumentExpectedConditionParamActual =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-availability-binding-type-mismatch");
+        DOMAIN_VALUES: Domain = ("RECITE_SCHEMA001", "diagnostic-schema-001-domain-values");
+        DOMAIN_MISSING_CONTEXT: Domain =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-domain-missing-context");
+        DOMAIN_SELECTOR_REQUIRED: Domain =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-domain-selector-required");
+        DOMAIN_SELECTOR: DomainSelector =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-domain-selector");
+        DOMAIN_CONTEXT_VALUES: Domain =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-domain-context-values");
+        DOMAIN_CONTEXT_DUPLICATE: DomainContext =
+            ("RECITE_SCHEMA003", "diagnostic-schema-003-domain-context");
+        DOMAIN_KIND: DomainKind = ("RECITE_SCHEMA001", "diagnostic-schema-001-domain-kind");
+        DOMAIN_POLICY_DOMAIN: DomainPolicy =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-domain-policy-domain");
+        DOMAIN_FALLBACK_DOMAIN: Domain =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-domain-fallback-domain");
+        DOMAIN_POLICY: DomainPolicy = ("RECITE_SCHEMA001", "diagnostic-schema-001-domain-policy");
+        DOMAIN_KIND_FIELD: DomainFieldKind =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-domain-kind-field");
+        FLAT_VALUE_ORIGINS: Owner =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-flat-value-origins");
+        CONTEXT_ORIGIN_NAME: Owner =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-context-origin-name");
+        CONTEXTUAL_VALUE_ORIGINS: Owner =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-contextual-value-origins");
+        CONTEXT_ORIGINS: Owner = ("RECITE_SCHEMA001", "diagnostic-schema-001-context-origins");
+    }
 }

@@ -1,5 +1,7 @@
 use std::fmt;
 
+use recite_core::DiagnosticPresentationId;
+
 /// Stable string-backed identity for a shared UI resource.
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize)]
 pub struct ResourceId(String);
@@ -19,6 +21,14 @@ impl ResourceId {
 
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+}
+
+/// Diagnostic presentation IDs are lowercase ASCII words, digits and single
+/// hyphens, a subset of the resource ID grammar, so every one is a resource ID.
+impl From<&DiagnosticPresentationId> for ResourceId {
+    fn from(id: &DiagnosticPresentationId) -> Self {
+        Self(id.as_str().to_owned())
     }
 }
 

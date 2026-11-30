@@ -1,26 +1,26 @@
 //! Diagnostics shared by schema-declared calls. Conditions and effects report
 //! the same four call problems under their own codes and wording.
-use recite_core::{Diagnostic, DiagnosticCode, SourceSpan, schema::SchemaTypeRef};
-
-use super::{
-    auxiliary_presentation, compiler_diagnostic, diagnostic_contract, display_schema_type_ref,
-    integer_argument, string_argument,
+use recite_core::diagnostic_contracts::arguments;
+use recite_core::{
+    Diagnostic, DiagnosticAuxiliaryContract, DiagnosticContract, DiagnosticContractArguments,
+    SourceSpan, schema::SchemaTypeRef,
 };
 
-/// One diagnostic's code, presentation ID and optional help presentation ID.
-pub(super) struct CallContract {
-    pub(super) code: DiagnosticCode,
-    pub(super) presentation_id: &'static str,
-    pub(super) help_id: Option<&'static str>,
+use super::display_schema_type_ref;
+
+/// One diagnostic's contract and optional help presentation.
+pub(super) struct CallContract<A: 'static> {
+    pub(super) contract: &'static DiagnosticContract<A>,
+    pub(super) help: Option<&'static DiagnosticAuxiliaryContract<()>>,
 }
 
 /// The contracts one kind of schema call reports its call problems under.
 pub(crate) struct CallDiagnostics {
     pub(super) noun: &'static str,
-    pub(super) unknown_function: CallContract,
-    pub(super) wrong_arity: CallContract,
-    pub(super) wrong_argument_type: CallContract,
-    pub(super) invalid_argument_value: CallContract,
+    pub(super) unknown_function: CallContract<arguments::Function>,
+    pub(super) wrong_arity: CallContract<arguments::FunctionExpectedActual>,
+    pub(super) wrong_argument_type: CallContract<arguments::FunctionIndexExpectedActual>,
+    pub(super) invalid_argument_value: CallContract<arguments::FunctionIndexExpectedValue>,
 }
 
 impl CallDiagnostics {
@@ -29,7 +29,9 @@ impl CallDiagnostics {
             &self.unknown_function,
             format!("unknown {} function `{function}`", self.noun),
             span,
-            vec![("function".to_owned(), string_argument(function))],
+            arguments::Function {
+                function: function.to_owned(),
+            },
         )
     }
 
@@ -48,11 +50,11 @@ impl CallDiagnostics {
                 if expected == 1 { "" } else { "s" }
             ),
             span,
-            vec![
-                ("function".to_owned(), string_argument(function)),
-                ("expected".to_owned(), integer_argument(expected)),
-                ("actual".to_owned(), integer_argument(actual)),
-            ],
+            arguments::FunctionExpectedActual {
+                function: function.to_owned(),
+                expected,
+                actual,
+            },
         )
     }
 
@@ -73,12 +75,12 @@ impl CallDiagnostics {
                 self.noun,
             ),
             span,
-            vec![
-                ("function".to_owned(), string_argument(function)),
-                ("index".to_owned(), integer_argument(index + 1)),
-                ("expected".to_owned(), string_argument(expected)),
-                ("actual".to_owned(), string_argument(actual)),
-            ],
+            arguments::FunctionIndexExpectedActual {
+                function: function.to_owned(),
+                index: index + 1,
+                expected,
+                actual: actual.to_owned(),
+            },
         )
     }
 
@@ -99,30 +101,25 @@ impl CallDiagnostics {
                 self.noun,
             ),
             span,
-            vec![
-                ("function".to_owned(), string_argument(function)),
-                ("index".to_owned(), integer_argument(index + 1)),
-                ("expected".to_owned(), string_argument(expected)),
-                ("value".to_owned(), string_argument(value)),
-            ],
+            arguments::FunctionIndexExpectedValue {
+                function: function.to_owned(),
+                index: index + 1,
+                expected,
+                value: value.to_owned(),
+            },
         )
     }
 
-    fn build(
+    fn build<A: DiagnosticContractArguments>(
         &self,
-        contract: &CallContract,
+        contract: &CallContract<A>,
         message: String,
         span: SourceSpan,
-        arguments: Vec<(String, recite_core::DiagnosticArgumentValue)>,
+        arguments: A,
     ) -> Diagnostic {
-        let diagnostic = compiler_diagnostic(
-            diagnostic_contract(&contract.code, contract.presentation_id),
-            message,
-            span,
-            arguments,
-        );
-        match contract.help_id {
-            Some(help_id) => diagnostic.with_help_presentation(auxiliary_presentation(help_id, [])),
+        let diagnostic = contract.contract.error(message, span, arguments);
+        match contract.help {
+            Some(help) => diagnostic.with_help_presentation(help.presentation(())),
             None => diagnostic,
         }
     }

@@ -1,18 +1,13 @@
-use super::{diagnostics::MALFORMED_SHAPE, raw};
+use super::raw;
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::source as source_contracts;
 use crate::schema::manifest::{
     TomlSpanIndex,
     lower::{ManifestLoadOptions, ManifestSourceFormat, lower_manifest_with_format},
     raw::{Named, RawManifest, RawValue},
 };
-use crate::{
-    Diagnostic, DiagnosticArgumentValue, schema::ProjectSchema, schema::schema_diagnostic,
-};
+use crate::{Diagnostic, schema::ProjectSchema};
 use toml_edit::{DocumentMut, Item};
-#[rustfmt::skip]
-macro_rules! source_diagnostic {
-    ($id:literal, $message:expr, $span:expr $(,)?) => { schema_diagnostic(MALFORMED_SHAPE, concat!("diagnostic-schema-001-", $id), $message, $span, std::iter::empty::<(&str, DiagnosticArgumentValue)>()) };
-    ($id:literal, $message:expr, $span:expr, $arguments:expr $(,)?) => { schema_diagnostic(MALFORMED_SHAPE, concat!("diagnostic-schema-001-", $id), $message, $span, $arguments) };
-}
 /// Parse source TOML into the canonical raw representation and invoke the
 /// existing manifest lowerer. No source-specific semantic validator lives in
 /// this module: parity with generated JSON is therefore a property of the
@@ -34,14 +29,12 @@ pub(super) fn lower_source(
     let mut raw = match toml_edit::de::from_document::<RawManifest>(canonical) {
         Ok(raw) => raw,
         Err(error) => {
-            diagnostics.push(source_diagnostic!(
-                "toml-decode",
+            diagnostics.push(source_contracts::TOML_DECODE.error(
                 format!("malformed schema source: {}", error.message()),
                 super::spans::error_span(file, source, error.span()),
-                [(
-                    "detail",
-                    DiagnosticArgumentValue::String(error.message().to_owned()),
-                )],
+                arguments::Detail {
+                    detail: error.message().to_owned(),
+                },
             ));
             return (None, diagnostics);
         }
@@ -124,17 +117,19 @@ fn reject_non_finite_value(
     if let Some(number) = value.as_float()
         && !number.is_finite()
     {
-        diagnostics.push(source_diagnostic!(
-            "source-non-finite",
-            "non-finite TOML numbers are not supported",
-            super::spans::range_span(
-                file,
-                source,
-                spans
-                    .value_range(path)
-                    .or_else(|| item_range.or_else(|| value.span())),
+        diagnostics.push(
+            source_contracts::NON_FINITE.error(
+                "non-finite TOML numbers are not supported",
+                super::spans::range_span(
+                    file,
+                    source,
+                    spans
+                        .value_range(path)
+                        .or_else(|| item_range.or_else(|| value.span())),
+                ),
+                (),
             ),
-        ));
+        );
     }
     if let Some(array) = value.as_array() {
         for (index, element) in array.iter().enumerate() {
@@ -191,11 +186,13 @@ fn reject_legacy_reason_bindings(
                 _ => false,
             };
             if legacy {
-                diagnostics.push(source_diagnostic!(
-                    "source-legacy-binding",
-                    "TOML availability reason bindings must use { kind = \"binding\", name = \"...\" }",
-                    arg_span(file, source, spans, &condition.name, name, true)
-                ));
+                diagnostics.push(
+                    source_contracts::LEGACY_BINDING.error(
+                        "TOML availability reason bindings must use { kind = \"binding\", name = \"...\" }",
+                        arg_span(file, source, spans, &condition.name, name, true),
+                        (),
+                    ),
+                );
                 continue;
             }
             let Some(fields) = (match value {
@@ -216,13 +213,12 @@ fn reject_legacy_reason_bindings(
                 .keys()
                 .any(|field| !allowed.contains(&field.as_str()))
             {
-                diagnostics.push(source_diagnostic!(
-                    "source-tagged-field",
+                diagnostics.push(source_contracts::TAGGED_FIELD.error(
                     format!(
                         "availability reason argument '{name}' contains an unknown tagged field"
                     ),
                     arg_span(file, source, spans, &condition.name, name, false),
-                    [("name", DiagnosticArgumentValue::String(name.clone()))],
+                    arguments::Name { name: name.clone() },
                 ));
             }
         }
@@ -263,44 +259,45 @@ fn validate_source_shape(
     let mut diagnostics = Vec::new();
     for key in raw::GENERATED_ONLY_FIELDS {
         if document.contains_key(key) {
-            diagnostics.push(source_diagnostic!(
-                "source-generated-field",
+            diagnostics.push(source_contracts::GENERATED_FIELD.error(
                 format!("generated-only field '{key}' is not accepted in authoritative TOML"),
                 super::spans::key_span(file, spans, &[], key, false),
-                [("key", DiagnosticArgumentValue::String((*key).to_owned()))],
+                arguments::Key {
+                    key: (*key).to_owned(),
+                },
             ));
         }
     }
     let Some(Item::Table(producer)) = document.get("producer") else {
-        diagnostics.push(source_diagnostic!(
-            "source-producer-required",
+        diagnostics.push(source_contracts::PRODUCER_REQUIRED.error(
             "a [producer] table with a stable id is required",
             super::spans::document_span(file),
+            (),
         ));
         return diagnostics;
     };
     let Some(id) = producer.get("id").and_then(Item::as_str) else {
-        diagnostics.push(source_diagnostic!(
-            "source-producer-id-required",
+        diagnostics.push(source_contracts::PRODUCER_ID_REQUIRED.error(
             "producer id is required",
             super::spans::table_span(file, spans, &["producer".to_owned()]),
+            (),
         ));
         return diagnostics;
     };
     if id.trim().is_empty() {
-        diagnostics.push(source_diagnostic!(
-            "source-producer-id-empty",
+        diagnostics.push(source_contracts::PRODUCER_ID_EMPTY.error(
             "producer id must not be empty",
             super::spans::key_span(file, spans, &["producer".to_owned()], "id", true),
+            (),
         ));
     }
     if let Some(kind) = producer.get("kind").and_then(Item::as_str)
         && kind != "standalone"
     {
-        diagnostics.push(source_diagnostic!(
-            "source-producer-kind",
+        diagnostics.push(source_contracts::PRODUCER_KIND.error(
             "standalone TOML producer kind must be 'standalone'",
             super::spans::key_span(file, spans, &["producer".to_owned()], "kind", true),
+            (),
         ));
     }
     diagnostics

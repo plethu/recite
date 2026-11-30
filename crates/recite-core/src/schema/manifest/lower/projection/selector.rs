@@ -1,16 +1,14 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::projection as projection_contracts;
 use std::collections::BTreeSet;
 
-use super::super::super::diagnostics::{
-    DUPLICATE_DEFINITION, INVALID_TYPE_REFERENCE, MALFORMED_SHAPE,
-};
 use super::super::super::raw::RawProjectionSelector;
 use super::super::super::validate::{
     parse_metadata_target, validate_manifest_name, validate_non_empty_string,
 };
 use super::super::LoweringContext;
-use crate::schema::schema_diagnostic;
 use crate::schema::{MetadataDefinition, MetadataTarget, ProjectSchema, SchemaProjectionSelector};
-use crate::{AvailabilityReasonId, Diagnostic, DiagnosticArgumentValue};
+use crate::{AvailabilityReasonId, Diagnostic};
 
 pub(super) fn lower_selector(
     lowering: &mut LoweringContext<'_>,
@@ -74,19 +72,18 @@ pub(super) fn lower_selector(
                     key_span.clone(),
                 );
                 if !seen_keys.insert(key.clone()) {
-                    lowering.diagnostics.push(schema_diagnostic(
-                        DUPLICATE_DEFINITION,
-                        "diagnostic-schema-003-required-metadata",
-                        format!("projector '{projector}' repeats required metadata key '{key}'"),
-                        key_span,
-                        [
-                            (
-                                "projector",
-                                DiagnosticArgumentValue::String(projector.to_owned()),
+                    lowering.diagnostics.push(
+                        projection_contracts::REQUIRED_METADATA_DUPLICATE.error(
+                            format!(
+                                "projector '{projector}' repeats required metadata key '{key}'"
                             ),
-                            ("key", DiagnosticArgumentValue::String(key.clone())),
-                        ],
-                    ));
+                            key_span,
+                            arguments::ProjectorKey {
+                                projector: projector.to_owned(),
+                                key: key.clone(),
+                            },
+                        ),
+                    );
                 }
             }
             Some(SchemaProjectionSelector::MetadataSet {
@@ -110,20 +107,17 @@ pub(super) fn lower_selector(
                 return None;
             };
             if !schema.availability_reasons.contains_key(&reason_id) {
-                lowering.diagnostics.push(schema_diagnostic(
-                    INVALID_TYPE_REFERENCE,
-                    "diagnostic-schema-004-unknown-projection-reason",
+                lowering
+                    .diagnostics
+                    .push(projection_contracts::UNKNOWN_REASON_SELECTOR.error(
                     format!(
                         "projector '{projector}' references unknown availability reason '{reason}'"
                     ),
                     reason_span,
-                    [
-                        (
-                            "projector",
-                            DiagnosticArgumentValue::String(projector.to_owned()),
-                        ),
-                        ("reason", DiagnosticArgumentValue::String(reason.clone())),
-                    ],
+                    arguments::ProjectorReason {
+                        projector: projector.to_owned(),
+                        reason: reason.clone(),
+                    },
                 ));
             }
             Some(SchemaProjectionSelector::AvailabilityReason { reason_id })
@@ -138,13 +132,15 @@ fn lower_projector_metadata_target(
 ) -> Option<MetadataTarget> {
     let span = lowering.value_span_at(path, raw);
     parse_metadata_target(raw).or_else(|| {
-        lowering.diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-projection-selector-target",
-            format!("presentation projector uses unsupported metadata target '{raw}'"),
-            span,
-            [("target", DiagnosticArgumentValue::String(raw.to_owned()))],
-        ));
+        lowering
+            .diagnostics
+            .push(projection_contracts::SELECTOR_TARGET.error(
+                format!("presentation projector uses unsupported metadata target '{raw}'"),
+                span,
+                arguments::Target {
+                    target: raw.to_owned(),
+                },
+            ));
         None
     })
 }
@@ -158,36 +154,31 @@ pub(super) fn validate_metadata_key_target(
     span: crate::SourceSpan,
 ) -> Option<MetadataDefinition> {
     let Some(metadata) = schema.metadata.get(key) else {
-        diagnostics.push(schema_diagnostic(
-            INVALID_TYPE_REFERENCE,
-            "diagnostic-schema-004-unknown-metadata-key",
+        diagnostics.push(projection_contracts::UNKNOWN_METADATA_KEY.error(
             format!("projector '{projector}' references unknown metadata key '{key}'"),
             span,
-            [
-                (
-                    "projector",
-                    DiagnosticArgumentValue::String(projector.to_owned()),
-                ),
-                ("key", DiagnosticArgumentValue::String(key.to_owned())),
-            ],
+            arguments::ProjectorKey {
+                projector: projector.to_owned(),
+                key: key.to_owned(),
+            },
         ));
         return None;
     };
     if !metadata.targets.contains(&target) {
-        diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-projection-metadata-target",
-            format!(
-                "projector '{projector}' references metadata key '{key}' on unsupported target '{}'",
-                metadata_target_name(target)
+        diagnostics.push(
+            projection_contracts::METADATA_TARGET.error(
+                format!(
+                    "projector '{projector}' references metadata key '{key}' on unsupported target '{}'",
+                    metadata_target_name(target),
+                ),
+                span,
+                arguments::ProjectorKeyTarget {
+                    projector: projector.to_owned(),
+                    key: key.to_owned(),
+                    target: metadata_target_name(target).to_owned(),
+                },
             ),
-            span,
-            [
-                ("projector", DiagnosticArgumentValue::String(projector.to_owned())),
-                ("key", DiagnosticArgumentValue::String(key.to_owned())),
-                ("target", DiagnosticArgumentValue::String(metadata_target_name(target).to_owned())),
-            ],
-        ));
+        );
     }
     Some(metadata.clone())
 }

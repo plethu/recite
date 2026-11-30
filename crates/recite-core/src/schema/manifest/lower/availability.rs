@@ -1,3 +1,5 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::availability as availability_contracts;
 use std::collections::BTreeSet;
 
 mod mapping;
@@ -5,7 +7,6 @@ mod templates;
 
 use self::mapping::{MappingLowerer, lower_mapping_args};
 use self::templates::validate_template_placeholders;
-use super::super::diagnostics::{INVALID_TYPE_REFERENCE, MALFORMED_SHAPE};
 use super::super::raw::{Named, RawAvailabilityReasonDefinition};
 use super::super::spans::ManifestSpans;
 use super::super::validate::{
@@ -17,9 +18,9 @@ use super::functions::{PendingConditionAvailabilityReasonMapping, lower_params_a
 use super::producer::{ProvenanceLocation, lower_origin};
 use crate::schema::{
     AvailabilityReasonDefinition, ConditionAvailabilityReasonMapping, ConditionReturnType,
-    ProjectSchema, schema_diagnostic,
+    ProjectSchema,
 };
-use crate::{AvailabilityReasonId, Diagnostic, DiagnosticArgumentValue};
+use crate::{AvailabilityReasonId, Diagnostic};
 
 pub(super) fn lower_availability_reasons(
     file: &str,
@@ -117,19 +118,16 @@ pub(super) fn validate_condition_availability_reason_mappings(
         };
 
         if condition.returns != ConditionReturnType::Bool {
-            diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-availability-non-bool-mapping",
-                format!(
-                    "condition '{}' availability_reason mapping is only allowed on bool-returning conditions",
-                    pending.condition
+            diagnostics.push(
+                availability_contracts::NON_BOOL_MAPPING.error(
+                    format!(
+                        "condition '{}' availability_reason mapping is only allowed on bool-returning conditions",
+                        pending.condition,
+                    ),
+                    condition_span.clone(),
+                    arguments::Condition {condition: pending.condition.clone() },
                 ),
-                condition_span.clone(),
-                [(
-                    "condition",
-                    DiagnosticArgumentValue::String(pending.condition.clone()),
-                )],
-            ));
+            );
         }
 
         let mut reason_path = pending.path.clone();
@@ -147,24 +145,16 @@ pub(super) fn validate_condition_availability_reason_mappings(
             continue;
         };
         let Some(reason) = schema.availability_reasons.get(&reason_id).cloned() else {
-            diagnostics.push(schema_diagnostic(
-                INVALID_TYPE_REFERENCE,
-                "diagnostic-schema-004-unknown-availability-reason",
+            diagnostics.push(availability_contracts::UNKNOWN_REASON.error(
                 format!(
                     "condition '{}' availability_reason references unknown reason '{}'",
                     pending.condition, pending.raw.reason
                 ),
                 reason_span.clone(),
-                [
-                    (
-                        "condition",
-                        DiagnosticArgumentValue::String(pending.condition.clone()),
-                    ),
-                    (
-                        "reason",
-                        DiagnosticArgumentValue::String(pending.raw.reason.clone()),
-                    ),
-                ],
+                arguments::ConditionReason {
+                    condition: pending.condition.clone(),
+                    reason: pending.raw.reason.clone(),
+                },
             ));
             continue;
         };

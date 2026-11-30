@@ -1,7 +1,7 @@
 use crate::builder::Target;
 
 use super::{Line, Node, plain, unsupported_node};
-use crate::{ImportError, builder::Builder, diagnostics::UNSUPPORTED};
+use crate::{ImportError, builder::Builder, diagnostics::ImportIssue};
 
 pub(super) fn read(source: &str, builder: &mut Builder) -> Result<(), ImportError> {
     let mut current: Option<Node<'_>> = None;
@@ -24,7 +24,7 @@ pub(super) fn read(source: &str, builder: &mut Builder) -> Result<(), ImportErro
             node.lines.push(line);
         } else if !text.trim().is_empty() {
             builder.issue(
-                UNSUPPORTED,
+                ImportIssue::Unsupported,
                 builder.text_provenance(index + 1, text)?,
                 "preamble",
                 "Text outside a Twee passage.",

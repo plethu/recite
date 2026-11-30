@@ -3,13 +3,11 @@
 use std::collections::BTreeSet;
 use std::ops::Range;
 
-use recite_core::{
-    Diagnostic, DiagnosticArgumentValue, DiagnosticCode, DiagnosticSeverity, SourceLineIndex,
-    SourcePosition, SourceSpan, contracts_for_code,
-};
+use recite_core::diagnostic_contracts::{arguments, prose as prose_contracts};
+use recite_core::{Diagnostic, DiagnosticSeverity, SourceLineIndex, SourcePosition, SourceSpan};
 use recite_parser::{ProseRegion, ProseRegionKind, ProseText, prose_regions};
 
-use crate::{EngineFinding, ProseEngine, ProseFindingKind, ProseSettings, ProseSetupError, codes};
+use crate::{EngineFinding, ProseEngine, ProseFindingKind, ProseSettings, ProseSetupError};
 
 /// A replacement of source bytes. Prose fixes only ever cover bytes inside
 /// one verbatim prose piece, so applying one cannot change Recite syntax.
@@ -169,33 +167,26 @@ fn map_finding(
         fixes.sort_by_key(|fix| !keeps_letters(&flagged, &fix.replacement));
     }
     let explanation = quoted(&finding.message);
-    let code = match finding.kind {
-        ProseFindingKind::Spelling => codes::SPELLING,
-        ProseFindingKind::Grammar => codes::GRAMMAR,
-        ProseFindingKind::Style => codes::STYLE,
+    let contract = match finding.kind {
+        ProseFindingKind::Spelling => &prose_contracts::SPELLING,
+        ProseFindingKind::Grammar => &prose_contracts::GRAMMAR,
+        ProseFindingKind::Style => &prose_contracts::STYLE,
     };
     let severity = match finding.kind {
         ProseFindingKind::Spelling | ProseFindingKind::Grammar => DiagnosticSeverity::Warning,
         ProseFindingKind::Style => DiagnosticSeverity::Information,
     };
     let message = format!("{flagged}: {explanation} ({})", finding.rule);
-    let diagnostic = diagnostic(
-        &code,
+    let diagnostic = contract.diagnostic(
         severity,
         message,
         byte_span(path, index, source, range.clone())?,
-        [
-            ("text", DiagnosticArgumentValue::String(flagged.clone())),
-            (
-                "rule",
-                DiagnosticArgumentValue::String(finding.rule.clone()),
-            ),
-            (
-                "detail",
-                DiagnosticArgumentValue::String(explanation.clone()),
-            ),
-        ],
-    )?;
+        arguments::TextRuleDetail {
+            text: flagged.clone(),
+            rule: finding.rule.clone(),
+            detail: explanation.clone(),
+        },
+    );
     Some(ProseFinding {
         kind: finding.kind,
         rule: finding.rule,
@@ -230,17 +221,6 @@ fn quoted(message: &str) -> String {
             other => other,
         })
         .collect()
-}
-
-pub(crate) fn diagnostic<const N: usize>(
-    code: &DiagnosticCode,
-    severity: DiagnosticSeverity,
-    message: String,
-    span: SourceSpan,
-    arguments: [(&str, DiagnosticArgumentValue); N],
-) -> Option<Diagnostic> {
-    let contract = contracts_for_code(code).next()?;
-    Diagnostic::from_contract(severity, contract, message, span, arguments).ok()
 }
 
 /// A diagnostic span (inclusive end column) for a source byte range.

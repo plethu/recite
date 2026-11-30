@@ -1,8 +1,9 @@
-use super::super::diagnostics::INVALID_TYPE_REFERENCE;
 use super::super::validate::parse_type_ref;
 use super::LoweringContext;
-use crate::schema::{SchemaTypeRef, schema_diagnostic};
-use crate::{Diagnostic, DiagnosticArgumentValue, SourceSpan};
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
+use crate::schema::SchemaTypeRef;
+use crate::{Diagnostic, SourceSpan};
 
 #[derive(Clone, Debug)]
 pub(super) enum TypeReferenceContext {
@@ -53,72 +54,59 @@ fn lower_type_reference_with_context(
     match parse_type_ref(value) {
         Some(type_ref) => (type_ref, type_ref_span, true),
         None => {
-            let (presentation_id, arguments) = match context {
-                TypeReferenceContext::Metadata { metadata } => (
-                    "diagnostic-schema-004-invalid-metadata-type",
-                    vec![
-                        ("metadata", DiagnosticArgumentValue::String(metadata)),
-                        (
-                            "type_ref",
-                            DiagnosticArgumentValue::String(value.to_owned()),
-                        ),
-                    ],
-                ),
-                TypeReferenceContext::Parameter { parameter } => (
-                    "diagnostic-schema-004-invalid-parameter-type",
-                    vec![
-                        ("parameter", DiagnosticArgumentValue::String(parameter)),
-                        (
-                            "type_ref",
-                            DiagnosticArgumentValue::String(value.to_owned()),
-                        ),
-                    ],
-                ),
-                TypeReferenceContext::ProjectionInput { projector, input } => (
-                    "diagnostic-schema-004-invalid-projection-input-type",
-                    vec![
-                        ("projector", DiagnosticArgumentValue::String(projector)),
-                        ("input", DiagnosticArgumentValue::String(input)),
-                        (
-                            "type_ref",
-                            DiagnosticArgumentValue::String(value.to_owned()),
-                        ),
-                    ],
-                ),
+            let span = type_ref_span.clone();
+            let type_ref = value.to_owned();
+            diagnostics.push(match context {
+                TypeReferenceContext::Metadata { metadata } => {
+                    manifest_contracts::INVALID_METADATA_TYPE.error(
+                        invalid_message,
+                        span,
+                        arguments::MetadataTypeRef { metadata, type_ref },
+                    )
+                }
+                TypeReferenceContext::Parameter { parameter } => {
+                    manifest_contracts::INVALID_PARAMETER_TYPE.error(
+                        invalid_message,
+                        span,
+                        arguments::ParameterTypeRef {
+                            parameter,
+                            type_ref,
+                        },
+                    )
+                }
+                TypeReferenceContext::ProjectionInput { projector, input } => {
+                    manifest_contracts::INVALID_PROJECTION_INPUT_TYPE.error(
+                        invalid_message,
+                        span,
+                        arguments::ProjectorInputTypeRef {
+                            projector,
+                            input,
+                            type_ref,
+                        },
+                    )
+                }
                 TypeReferenceContext::ProjectionOutput {
                     projector,
                     output,
                     binding,
-                } => (
-                    "diagnostic-schema-004-invalid-projection-output-type",
-                    vec![
-                        ("projector", DiagnosticArgumentValue::String(projector)),
-                        ("output", DiagnosticArgumentValue::String(output)),
-                        ("binding", DiagnosticArgumentValue::String(binding)),
-                        (
-                            "type_ref",
-                            DiagnosticArgumentValue::String(value.to_owned()),
-                        ),
-                    ],
+                } => manifest_contracts::INVALID_PROJECTION_OUTPUT_TYPE.error(
+                    invalid_message,
+                    span,
+                    arguments::ProjectorOutputBindingTypeRef {
+                        projector,
+                        output,
+                        binding,
+                        type_ref,
+                    },
                 ),
-                TypeReferenceContext::QueryReturn { function } => (
-                    "diagnostic-schema-004-invalid-query-return-type",
-                    vec![
-                        ("function", DiagnosticArgumentValue::String(function)),
-                        (
-                            "type_ref",
-                            DiagnosticArgumentValue::String(value.to_owned()),
-                        ),
-                    ],
-                ),
-            };
-            diagnostics.push(schema_diagnostic(
-                INVALID_TYPE_REFERENCE,
-                presentation_id,
-                invalid_message,
-                type_ref_span.clone(),
-                arguments,
-            ));
+                TypeReferenceContext::QueryReturn { function } => {
+                    manifest_contracts::INVALID_QUERY_RETURN_TYPE.error(
+                        invalid_message,
+                        span,
+                        arguments::FunctionTypeRef { function, type_ref },
+                    )
+                }
+            });
             (SchemaTypeRef::String, type_ref_span, false)
         }
     }

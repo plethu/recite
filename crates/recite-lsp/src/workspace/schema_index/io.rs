@@ -1,13 +1,9 @@
 use std::path::Path;
 
-use recite_core::{
-    Diagnostic, DiagnosticArgumentValue, DiagnosticCode, DiagnosticPresentationId, SourcePosition,
-    SourceSpan, contract_for,
-};
+use recite_core::diagnostic_contracts::{arguments, schema::source as source_contracts};
+use recite_core::{Diagnostic, SourcePosition, SourceSpan};
 
 use super::SchemaKind;
-
-const SCHEMA_LOAD_ERROR: DiagnosticCode = DiagnosticCode::new_static("RECITE_SCHEMA001");
 
 pub(super) fn schema_kind(path: &Path) -> SchemaKind {
     match path
@@ -22,45 +18,29 @@ pub(super) fn schema_kind(path: &Path) -> SchemaKind {
     }
 }
 
-#[allow(
-    clippy::expect_used,
-    reason = "the schema read contract is a static first-party registry invariant"
-)]
 pub(super) fn schema_io_diagnostic(file: String, error: &std::io::Error) -> Vec<Diagnostic> {
-    let Ok(start) = SourcePosition::new(1, 1) else {
-        return Vec::new();
-    };
-    let presentation_id = DiagnosticPresentationId::new_static("diagnostic-schema-001-read");
-    let contract = contract_for(&SCHEMA_LOAD_ERROR, &presentation_id)
-        .expect("schema read diagnostic contract is registered");
-    let diagnostic = Diagnostic::error_from_contract(
-        contract,
+    schema_read_diagnostic(
+        file,
         format!("failed to read schema manifest: {error}"),
-        SourceSpan::new(file, start, None),
-        [("detail", DiagnosticArgumentValue::String(error.to_string()))],
+        error.to_string(),
     )
-    .expect("schema read diagnostic arguments match their contract");
-    vec![diagnostic]
 }
 
 pub(super) fn schema_unavailable_diagnostic(file: String) -> Vec<Diagnostic> {
+    schema_read_diagnostic(
+        file,
+        "schema format is unavailable for this file extension".to_owned(),
+        "expected .toml or .json".to_owned(),
+    )
+}
+
+fn schema_read_diagnostic(file: String, message: String, detail: String) -> Vec<Diagnostic> {
     let Ok(start) = SourcePosition::new(1, 1) else {
         return Vec::new();
     };
-    let presentation_id = DiagnosticPresentationId::new_static("diagnostic-schema-001-read");
-    let Some(contract) = contract_for(&SCHEMA_LOAD_ERROR, &presentation_id) else {
-        return Vec::new();
-    };
-    Diagnostic::error_from_contract(
-        contract,
-        "schema format is unavailable for this file extension",
+    vec![source_contracts::READ.error(
+        message,
         SourceSpan::new(file, start, None),
-        [(
-            "detail",
-            DiagnosticArgumentValue::String("expected .toml or .json".to_owned()),
-        )],
-    )
-    .ok()
-    .into_iter()
-    .collect()
+        arguments::Detail { detail },
+    )]
 }

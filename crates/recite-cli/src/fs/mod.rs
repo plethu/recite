@@ -2,7 +2,6 @@ mod inputs;
 mod paths;
 mod project;
 mod project_asset;
-mod project_diagnostics;
 mod project_freshness;
 mod project_sources;
 mod scene_block;

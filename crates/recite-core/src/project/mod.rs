@@ -1,4 +1,3 @@
-mod diagnostics;
 mod freshness;
 mod manifest;
 mod spans;
@@ -6,32 +5,13 @@ mod validate;
 
 use std::collections::BTreeMap;
 
-use crate::{DiagnosticCode, compiled::CompiledDialogue, compiled::SchemaFingerprint};
+use crate::{compiled::CompiledDialogue, compiled::SchemaFingerprint};
 
 pub use freshness::{
     ProjectAssetFreshness, validate_project_freshness, validate_project_freshness_source,
 };
 pub use spans::project_scene_key_span;
 pub use validate::{validate_project_manifest, validate_project_manifest_source};
-
-pub const MALFORMED_MANIFEST: DiagnosticCode = DiagnosticCode::new_static("RECITE_PROJECT001");
-pub const DUPLICATE_SCENE_ID: DiagnosticCode = DiagnosticCode::new_static("RECITE_PROJECT002");
-pub const MISSING_COMPILED_ASSET: DiagnosticCode = DiagnosticCode::new_static("RECITE_PROJECT003");
-pub const UNKNOWN_START_BLOCK: DiagnosticCode = DiagnosticCode::new_static("RECITE_PROJECT004");
-pub const MISSING_PARTICIPANTS: DiagnosticCode = DiagnosticCode::new_static("RECITE_PROJECT005");
-pub const MISSING_SOURCE_ASSET: DiagnosticCode = DiagnosticCode::new_static("RECITE_PROJECT006");
-pub const MALFORMED_COMPILED_ASSET: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_PROJECT007");
-pub const UNSUPPORTED_ASSET_VERSION: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_PROJECT007");
-pub const UNKNOWN_PARTICIPANT: DiagnosticCode = DiagnosticCode::new_static("RECITE_PROJECT008");
-
-pub const STALE_SOURCE_FINGERPRINT: DiagnosticCode = DiagnosticCode::new_static("RECITE_FRESH001");
-/// A project source was added after the asset was built.
-pub const ADDED_SOURCE: DiagnosticCode = DiagnosticCode::new_static("RECITE_FRESH004");
-pub const STALE_SCHEMA_FINGERPRINT: DiagnosticCode = DiagnosticCode::new_static("RECITE_FRESH002");
-pub const STALE_COMPILER_COMPATIBILITY: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_FRESH003");
 
 /// Loaded `recite.project.toml` manifest.
 #[derive(Clone, Debug, Eq, PartialEq)]

@@ -1,16 +1,15 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::availability as availability_contracts;
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::super::super::diagnostics::{DUPLICATE_DEFINITION, MALFORMED_SHAPE};
 use super::super::super::raw::{Named, RawValue};
 use super::super::super::spans::ManifestSpans;
 use super::super::ManifestSourceFormat;
 use super::super::availability_bindings::{
     literal_non_string_binding, literal_string_binding, lower_condition_param_binding,
 };
-use crate::schema::{
-    AvailabilityReasonArgBinding, ParameterDefinition, ProjectSchema, schema_diagnostic,
-};
-use crate::{Diagnostic, DiagnosticArgumentValue, SourceSpan};
+use crate::schema::{AvailabilityReasonArgBinding, ParameterDefinition, ProjectSchema};
+use crate::{Diagnostic, SourceSpan};
 
 pub(super) struct MappingLowerer<'a, 'b> {
     pub(super) file: &'a str,
@@ -50,48 +49,36 @@ pub(super) fn lower_mapping_args(
                 .spans
                 .key_span_at(lowerer.file, lowerer.source, &arg_path, &raw_arg.name);
         if !seen.insert(raw_arg.name.clone()) {
-            lowerer.diagnostics.push(schema_diagnostic(
-                DUPLICATE_DEFINITION,
-                "diagnostic-schema-003-availability-argument",
-                format!(
-                    "condition '{}' availability_reason repeats argument '{}'",
-                    lowerer.condition_name, raw_arg.name
-                ),
-                arg_span,
-                [
-                    (
-                        "condition",
-                        DiagnosticArgumentValue::String(lowerer.condition_name.to_owned()),
+            lowerer
+                .diagnostics
+                .push(availability_contracts::ARGUMENT_DUPLICATE.error(
+                    format!(
+                        "condition '{}' availability_reason repeats argument '{}'",
+                        lowerer.condition_name, raw_arg.name
                     ),
-                    (
-                        "argument",
-                        DiagnosticArgumentValue::String(raw_arg.name.clone()),
-                    ),
-                ],
-            ));
+                    arg_span,
+                    arguments::ConditionArgument {
+                        condition: lowerer.condition_name.to_owned(),
+                        argument: raw_arg.name.clone(),
+                    },
+                ));
             valid = false;
             continue;
         }
         let Some(reason_param) = reason_params_by_name.get(raw_arg.name.as_str()) else {
-            lowerer.diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-availability-unknown-reason-param",
-                format!(
-                    "condition '{}' availability_reason binds unknown reason parameter '{}'",
-                    lowerer.condition_name, raw_arg.name
-                ),
-                arg_span,
-                [
-                    (
-                        "condition",
-                        DiagnosticArgumentValue::String(lowerer.condition_name.to_owned()),
+            lowerer
+                .diagnostics
+                .push(availability_contracts::UNKNOWN_REASON_PARAM.error(
+                    format!(
+                        "condition '{}' availability_reason binds unknown reason parameter '{}'",
+                        lowerer.condition_name, raw_arg.name
                     ),
-                    (
-                        "argument",
-                        DiagnosticArgumentValue::String(raw_arg.name.clone()),
-                    ),
-                ],
-            ));
+                    arg_span,
+                    arguments::ConditionArgument {
+                        condition: lowerer.condition_name.to_owned(),
+                        argument: raw_arg.name.clone(),
+                    },
+                ));
             valid = false;
             continue;
         };
@@ -107,25 +94,19 @@ pub(super) fn lower_mapping_args(
 
     for reason_param in reason_params {
         if !lowered.contains_key(&reason_param.name) {
-            lowerer.diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-availability-missing-reason-arg",
-                format!(
-                    "condition '{}' availability_reason is missing argument '{}'",
-                    lowerer.condition_name, reason_param.name
-                ),
-                mapping_span.clone(),
-                [
-                    (
-                        "condition",
-                        DiagnosticArgumentValue::String(lowerer.condition_name.to_owned()),
+            lowerer
+                .diagnostics
+                .push(availability_contracts::MISSING_REASON_ARG.error(
+                    format!(
+                        "condition '{}' availability_reason is missing argument '{}'",
+                        lowerer.condition_name, reason_param.name
                     ),
-                    (
-                        "argument",
-                        DiagnosticArgumentValue::String(reason_param.name.clone()),
-                    ),
-                ],
-            ));
+                    mapping_span.clone(),
+                    arguments::ConditionArgument {
+                        condition: lowerer.condition_name.to_owned(),
+                        argument: reason_param.name.clone(),
+                    },
+                ));
             valid = false;
         }
     }
@@ -142,35 +123,35 @@ fn lower_arg_binding(
 ) -> Option<AvailabilityReasonArgBinding> {
     if let RawValue::Object(fields) = &value {
         if lowerer.format == ManifestSourceFormat::Json {
-            lowerer.diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-availability-tagged-only-toml",
-                "tagged availability reason arguments are only supported in TOML",
-                fallback_span,
-                std::iter::empty::<(String, DiagnosticArgumentValue)>(),
-            ));
+            lowerer
+                .diagnostics
+                .push(availability_contracts::TAGGED_ONLY_TOML.error(
+                    "tagged availability reason arguments are only supported in TOML",
+                    fallback_span,
+                    (),
+                ));
             return None;
         }
         let Some(kind) = fields.get("kind").and_then(RawValue::as_str) else {
-            lowerer.diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-availability-tag-missing-kind",
-                "availability reason argument tag must contain kind",
-                fallback_span,
-                std::iter::empty::<(String, DiagnosticArgumentValue)>(),
-            ));
+            lowerer
+                .diagnostics
+                .push(availability_contracts::TAG_MISSING_KIND.error(
+                    "availability reason argument tag must contain kind",
+                    fallback_span,
+                    (),
+                ));
             return None;
         };
         match kind {
             "binding" => {
                 let Some(name) = fields.get("name").and_then(RawValue::as_str) else {
-                    lowerer.diagnostics.push(schema_diagnostic(
-                        MALFORMED_SHAPE,
-                        "diagnostic-schema-001-availability-binding-missing-name",
-                        "availability reason binding must contain name",
-                        fallback_span,
-                        std::iter::empty::<(String, DiagnosticArgumentValue)>(),
-                    ));
+                    lowerer
+                        .diagnostics
+                        .push(availability_contracts::BINDING_MISSING_NAME.error(
+                            "availability reason binding must contain name",
+                            fallback_span,
+                            (),
+                        ));
                     return None;
                 };
                 let mut name_path = arg_path.to_vec();
@@ -188,13 +169,13 @@ fn lower_arg_binding(
             }
             "literal" => {
                 let Some(literal) = fields.get("value") else {
-                    lowerer.diagnostics.push(schema_diagnostic(
-                        MALFORMED_SHAPE,
-                        "diagnostic-schema-001-availability-literal-missing-value",
-                        "availability reason literal must contain value",
-                        fallback_span,
-                        std::iter::empty::<(String, DiagnosticArgumentValue)>(),
-                    ));
+                    lowerer
+                        .diagnostics
+                        .push(availability_contracts::LITERAL_MISSING_VALUE.error(
+                            "availability reason literal must contain value",
+                            fallback_span,
+                            (),
+                        ));
                     return None;
                 };
                 let mut value_path = arg_path.to_vec();
@@ -218,13 +199,15 @@ fn lower_arg_binding(
                 );
             }
             _ => {
-                lowerer.diagnostics.push(schema_diagnostic(
-                    MALFORMED_SHAPE,
-                    "diagnostic-schema-001-availability-tag-kind",
-                    format!("unsupported availability reason argument kind '{kind}'"),
-                    fallback_span,
-                    [("kind", DiagnosticArgumentValue::String(kind.to_owned()))],
-                ));
+                lowerer
+                    .diagnostics
+                    .push(availability_contracts::TAG_KIND.error(
+                        format!("unsupported availability reason argument kind '{kind}'"),
+                        fallback_span,
+                        arguments::Kind {
+                            kind: kind.to_owned(),
+                        },
+                    ));
                 return None;
             }
         }

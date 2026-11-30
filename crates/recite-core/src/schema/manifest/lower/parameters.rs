@@ -1,3 +1,5 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
 use std::collections::BTreeSet;
 
 use super::super::raw::RawParameterDefinition;
@@ -5,8 +7,8 @@ use super::super::validate::{
     PendingTypeReference, validate_manifest_name, validate_non_empty_string,
 };
 use super::LoweringContext;
-use crate::schema::{ParameterDefinition, SchemaTypeRef, schema_diagnostic};
-use crate::{Diagnostic, DiagnosticArgumentValue};
+use crate::Diagnostic;
+use crate::schema::{ParameterDefinition, SchemaTypeRef};
 
 pub(super) fn lower_params_at(
     context: &mut LoweringContext<'_>,
@@ -40,19 +42,16 @@ pub(super) fn lower_params_at(
                 );
             }
             if !seen.insert(param.name.clone()) {
-                context.diagnostics.push(schema_diagnostic(
-                    super::super::diagnostics::DUPLICATE_DEFINITION,
-                    "diagnostic-schema-003-parameter",
-                    format!("{owner} repeats parameter '{}'", param.name),
-                    name_span,
-                    [
-                        ("owner", DiagnosticArgumentValue::String(owner.to_owned())),
-                        (
-                            "parameter",
-                            DiagnosticArgumentValue::String(param.name.clone()),
-                        ),
-                    ],
-                ));
+                context
+                    .diagnostics
+                    .push(manifest_contracts::PARAMETER_DUPLICATE.error(
+                        format!("{owner} repeats parameter '{}'", param.name),
+                        name_span,
+                        arguments::OwnerParameter {
+                            owner: owner.to_owned(),
+                            parameter: param.name.clone(),
+                        },
+                    ));
             }
 
             let mut type_path = param_path;
@@ -108,26 +107,18 @@ fn validate_parameter_type_ref(
         return true;
     }
 
-    diagnostics.push(schema_diagnostic(
-        super::super::diagnostics::INVALID_TYPE_REFERENCE,
-        "diagnostic-schema-004-parameter-special-type",
+    diagnostics.push(manifest_contracts::PARAMETER_SPECIAL_TYPE.error(
         format!(
             "{owner} parameter '{}' uses projection-only or metadata-only type reference '{}'",
             param.name,
             type_ref_name(type_ref)
         ),
         type_ref_span.clone(),
-        [
-            ("owner", DiagnosticArgumentValue::String(owner.to_owned())),
-            (
-                "parameter",
-                DiagnosticArgumentValue::String(param.name.clone()),
-            ),
-            (
-                "type_ref",
-                DiagnosticArgumentValue::String(type_ref_name(type_ref)),
-            ),
-        ],
+        arguments::OwnerParameterTypeRef {
+            owner: owner.to_owned(),
+            parameter: param.name.clone(),
+            type_ref: type_ref_name(type_ref),
+        },
     ));
     *type_ref = SchemaTypeRef::String;
     false

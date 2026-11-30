@@ -45,3 +45,9 @@ companions. [The README](README.md) introduces the current toolchain.
   fixture generator now ends its matches with `:case _`. A release built before this check can
   contain such matches; its `recite save impact --since` or `recite watch --save-baseline` build now
   fails and names that revision, so compare against its shipped compiled asset instead.
+- First-party diagnostic contracts are typed values in `recite_core::diagnostic_contracts`. A
+  producer calls `CONTRACT.error(message, span, arguments)`, and the compiler checks the argument
+  names and types. Diagnostic records, codes, presentation IDs and rendered text are unchanged.
+  `contract_for` and the other registry lookups now only decode recorded diagnostics. Removed:
+  `config_contract_for`, `ImportError::MissingContract`, the `recite_core::project` code constants
+  and `recite_prose::codes`. Use each contract's `code()` instead.

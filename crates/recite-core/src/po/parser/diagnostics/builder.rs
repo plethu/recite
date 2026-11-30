@@ -2,17 +2,7 @@ use std::ops::Range;
 
 use super::{PoDiagnostic, PoHeaderDiagnostic, PoPluralDiagnostic};
 use crate::po::parser::types::{PoFieldTarget, PoParseError};
-use crate::{
-    Diagnostic, DiagnosticArgumentValue, DiagnosticExplanation, SourcePosition, SourceSpan,
-};
-
-pub(super) fn string(value: impl Into<String>) -> DiagnosticArgumentValue {
-    DiagnosticArgumentValue::String(value.into())
-}
-
-pub(super) fn integer(value: usize) -> DiagnosticArgumentValue {
-    DiagnosticArgumentValue::Integer(i64::try_from(value).unwrap_or(i64::MAX))
-}
+use crate::{SourcePosition, SourceSpan};
 
 pub(super) fn field_name(target: PoFieldTarget) -> String {
     match target {
@@ -61,25 +51,9 @@ pub(super) fn header_message(cause: &PoHeaderDiagnostic) -> String {
     }
 }
 
-#[allow(
-    clippy::expect_used,
-    reason = "PO diagnostic selectors and their contracts are private and exhaustive"
-)]
 fn diagnostic_for(span: SourceSpan, cause: PoDiagnostic) -> PoParseError {
-    let code = cause.code();
-    let presentation_id = cause.presentation_id();
-    let contract = crate::contract_for(&code, &presentation_id)
-        .expect("PO diagnostic presentation contract is registered");
-    let message = cause.message();
     let kind = cause.kind();
-    let diagnostic =
-        Diagnostic::error_from_contract(contract, message, span.clone(), cause.arguments())
-            .expect("PO diagnostic arguments match their presentation contract")
-            .with_explanation_presentation(
-                crate::explain_diagnostic_code(&code)
-                    .map(DiagnosticExplanation::presentation)
-                    .expect("PO diagnostic explanation is registered"),
-            );
+    let diagnostic = cause.diagnostic(span.clone());
     PoParseError {
         diagnostic: Box::new(diagnostic),
         kind,

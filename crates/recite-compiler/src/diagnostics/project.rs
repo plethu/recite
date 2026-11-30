@@ -1,54 +1,29 @@
+use recite_core::diagnostic_contracts::arguments;
+use recite_core::diagnostic_contracts::compiler::project as project_contracts;
 use recite_core::{
     BlockId, SourceSpan,
     ast::{Block, BlockReference, SourceFile},
 };
 
-use super::{compiler_diagnostic, diagnostic_contract, related_presentation, string_argument};
-
-const MISSING_DEFAULT_BLOCK: recite_core::DiagnosticCode =
-    recite_core::DiagnosticCode::new_static("RECITE_VALIDATE005");
-const AMBIGUOUS_DEFAULT_BLOCK: recite_core::DiagnosticCode =
-    recite_core::DiagnosticCode::new_static("RECITE_VALIDATE006");
-const UNKNOWN_SPEAKER: recite_core::DiagnosticCode =
-    recite_core::DiagnosticCode::new_static("RECITE_VALIDATE051");
-const UNKNOWN_BLOCK_REFERENCE: recite_core::DiagnosticCode =
-    recite_core::DiagnosticCode::new_static("RECITE_VALIDATE007");
-const DUPLICATE_BLOCK_ID: recite_core::DiagnosticCode =
-    recite_core::DiagnosticCode::new_static("RECITE_VALIDATE009");
-const DUPLICATE_SOURCE_PATH: recite_core::DiagnosticCode =
-    recite_core::DiagnosticCode::new_static("RECITE_VALIDATE010");
-const AMBIGUOUS_COMPILED_BLOCK_ID: recite_core::DiagnosticCode =
-    recite_core::DiagnosticCode::new_static("RECITE_VALIDATE011");
-
 pub(crate) fn missing_default_block(span: SourceSpan) -> recite_core::Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&MISSING_DEFAULT_BLOCK, "diagnostic-validate-005"),
-        "project must declare exactly one default block",
-        span,
-        [],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-005-help",
-        [],
-    ))
+    project_contracts::MISSING_DEFAULT
+        .error("project must declare exactly one default block", span, ())
+        .with_help_presentation(project_contracts::MISSING_DEFAULT_HELP.presentation(()))
 }
 
 pub(crate) fn ambiguous_default_block(block: &Block, first: &Block) -> recite_core::Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&AMBIGUOUS_DEFAULT_BLOCK, "diagnostic-validate-006"),
-        format!("block `{}` is another default block", block.id),
-        block.span.clone(),
-        vec![("block_id".to_owned(), string_argument(block.id.to_string()))],
-    )
-    .with_related_presentations([related_presentation(
-        first.span.clone(),
-        "diagnostic-validate-006-related",
-        [],
-    )])
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-006-help",
-        [],
-    ))
+    project_contracts::AMBIGUOUS_DEFAULT
+        .error(
+            format!("block `{}` is another default block", block.id),
+            block.span.clone(),
+            arguments::BlockId {
+                block_id: block.id.to_string(),
+            },
+        )
+        .with_related_presentations([
+            project_contracts::AMBIGUOUS_DEFAULT_RELATED.related(first.span.clone(), ())
+        ])
+        .with_help_presentation(project_contracts::AMBIGUOUS_DEFAULT_HELP.presentation(()))
 }
 
 pub(crate) fn unknown_block_reference(
@@ -56,14 +31,12 @@ pub(crate) fn unknown_block_reference(
     span: SourceSpan,
     suggestion: Option<&str>,
 ) -> recite_core::Diagnostic {
-    let diagnostic = compiler_diagnostic(
-        diagnostic_contract(&UNKNOWN_BLOCK_REFERENCE, "diagnostic-validate-007"),
+    let diagnostic = project_contracts::UNKNOWN_REFERENCE.error(
         format!("unknown block reference `{}`", display_reference(reference)),
         span,
-        vec![(
-            "reference".to_owned(),
-            string_argument(display_reference(reference)),
-        )],
+        arguments::Reference {
+            reference: display_reference(reference),
+        },
     );
     match suggestion {
         Some(block) => {
@@ -71,10 +44,13 @@ pub(crate) fn unknown_block_reference(
                 Some(file) => format!("{file}::{block}"),
                 None => block.to_owned(),
             };
-            diagnostic.with_help_presentation(super::auxiliary_presentation(
-                "diagnostic-validate-007-help-suggestion",
-                [("suggestion".to_owned(), string_argument(suggested))],
-            ))
+            diagnostic.with_help_presentation(
+                project_contracts::UNKNOWN_REFERENCE_SUGGESTION.presentation(
+                    arguments::Suggestion {
+                        suggestion: suggested,
+                    },
+                ),
+            )
         }
         None => diagnostic,
     }
@@ -86,18 +62,20 @@ pub(crate) fn unknown_speaker(
     span: SourceSpan,
     suggestion: Option<&str>,
 ) -> recite_core::Diagnostic {
-    let diagnostic = compiler_diagnostic(
-        diagnostic_contract(&UNKNOWN_SPEAKER, "diagnostic-validate-051"),
+    let diagnostic = project_contracts::UNKNOWN_SPEAKER.error(
         format!("unknown speaker `{speaker}`"),
         span,
-        vec![("speaker".to_owned(), string_argument(speaker))],
+        arguments::Speaker {
+            speaker: speaker.to_owned(),
+        },
     );
     diagnostic.with_help_presentation(match suggestion {
-        Some(suggestion) => super::auxiliary_presentation(
-            "diagnostic-validate-051-help-suggestion",
-            [("suggestion".to_owned(), string_argument(suggestion))],
-        ),
-        None => super::auxiliary_presentation("diagnostic-validate-051-help", []),
+        Some(suggestion) => {
+            project_contracts::UNKNOWN_SPEAKER_SUGGESTION.presentation(arguments::Suggestion {
+                suggestion: suggestion.to_owned(),
+            })
+        }
+        None => project_contracts::UNKNOWN_SPEAKER_HELP.presentation(()),
     })
 }
 
@@ -106,42 +84,36 @@ pub(crate) fn duplicate_block_id(
     span: SourceSpan,
     first_span: SourceSpan,
 ) -> recite_core::Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&DUPLICATE_BLOCK_ID, "diagnostic-validate-009"),
-        format!("duplicate block id `{block_id}`"),
-        span,
-        vec![("block_id".to_owned(), string_argument(block_id.to_string()))],
-    )
-    .with_related_presentations([related_presentation(
-        first_span,
-        "diagnostic-validate-009-related",
-        [],
-    )])
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-009-help",
-        [],
-    ))
+    project_contracts::DUPLICATE_BLOCK
+        .error(
+            format!("duplicate block id `{block_id}`"),
+            span,
+            arguments::BlockId {
+                block_id: block_id.to_string(),
+            },
+        )
+        .with_related_presentations([
+            project_contracts::DUPLICATE_BLOCK_RELATED.related(first_span, ())
+        ])
+        .with_help_presentation(project_contracts::DUPLICATE_BLOCK_HELP.presentation(()))
 }
 
 pub(crate) fn duplicate_source_path(
     source_file: &SourceFile,
     first_span: SourceSpan,
 ) -> recite_core::Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&DUPLICATE_SOURCE_PATH, "diagnostic-validate-010"),
-        format!("duplicate source path `{}`", source_file.path),
-        first_span_for(source_file),
-        vec![("path".to_owned(), string_argument(source_file.path.clone()))],
-    )
-    .with_related_presentations([related_presentation(
-        first_span,
-        "diagnostic-validate-010-related",
-        [],
-    )])
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-010-help",
-        [],
-    ))
+    project_contracts::DUPLICATE_PATH
+        .error(
+            format!("duplicate source path `{}`", source_file.path),
+            first_span_for(source_file),
+            arguments::Path {
+                path: source_file.path.clone(),
+            },
+        )
+        .with_related_presentations([
+            project_contracts::DUPLICATE_PATH_RELATED.related(first_span, ())
+        ])
+        .with_help_presentation(project_contracts::DUPLICATE_PATH_HELP.presentation(()))
 }
 
 pub(crate) fn ambiguous_compiled_block_id(
@@ -149,21 +121,18 @@ pub(crate) fn ambiguous_compiled_block_id(
     span: SourceSpan,
     first_span: SourceSpan,
 ) -> recite_core::Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&AMBIGUOUS_COMPILED_BLOCK_ID, "diagnostic-validate-011"),
-        format!("compiled block id `{block_id}` must be globally unique"),
-        span,
-        vec![("block_id".to_owned(), string_argument(block_id.to_string()))],
-    )
-    .with_related_presentations([related_presentation(
-        first_span,
-        "diagnostic-validate-011-related",
-        [],
-    )])
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-011-help",
-        [],
-    ))
+    project_contracts::AMBIGUOUS_COMPILED_BLOCK
+        .error(
+            format!("compiled block id `{block_id}` must be globally unique"),
+            span,
+            arguments::BlockId {
+                block_id: block_id.to_string(),
+            },
+        )
+        .with_related_presentations([
+            project_contracts::AMBIGUOUS_COMPILED_RELATED.related(first_span, ())
+        ])
+        .with_help_presentation(project_contracts::AMBIGUOUS_COMPILED_HELP.presentation(()))
 }
 
 fn display_reference(reference: &BlockReference) -> String {

@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use crate::builder::{Builder, Target};
-use crate::diagnostics::{INVALID, UNSUPPORTED};
+use crate::diagnostics::ImportIssue;
 use crate::{FieldMapping, ImportError, ImportRequest, Location, Provenance, SourceFamily};
 
 mod json;
@@ -18,7 +18,7 @@ pub(super) fn read(request: &ImportRequest<'_>, builder: &mut Builder) -> Result
     let root = builder.provenance(Location::Document, "document");
     let Some(mapping) = request.mapping else {
         return builder.issue(
-            INVALID,
+            ImportIssue::Invalid,
             root,
             "mapping",
             "JSON/CSV requires an explicit field mapping.",
@@ -29,7 +29,7 @@ pub(super) fn read(request: &ImportRequest<'_>, builder: &mut Builder) -> Result
         || names.iter().collect::<BTreeSet<_>>().len() != names.len()
     {
         return builder.issue(
-            INVALID,
+            ImportIssue::Invalid,
             root,
             "mapping",
             "Mapped fields must be nonempty and distinct.",
@@ -51,7 +51,7 @@ fn read_json(
         Ok(records) => records,
         Err(error) => {
             return builder.issue(
-                INVALID,
+                ImportIssue::Invalid,
                 builder.provenance(Location::Document, "document"),
                 "json",
                 error.to_string(),
@@ -93,7 +93,7 @@ fn read_csv(
         Ok(headers) => headers.clone(),
         Err(error) => {
             return builder.issue(
-                INVALID,
+                ImportIssue::Invalid,
                 builder.provenance(Location::Document, "header"),
                 "csv",
                 error.to_string(),
@@ -105,7 +105,7 @@ fn read_csv(
         || headers.iter().collect::<BTreeSet<_>>().len() != headers.len()
     {
         return builder.issue(
-            INVALID,
+            ImportIssue::Invalid,
             builder.provenance(Location::Document, "header"),
             "csv",
             "CSV headers must be nonempty and distinct.",
@@ -117,7 +117,7 @@ fn read_csv(
             Ok(record) => record,
             Err(error) => {
                 builder.issue(
-                    INVALID,
+                    ImportIssue::Invalid,
                     builder.provenance(
                         Location::Csv {
                             row,
@@ -166,14 +166,14 @@ fn convert(
     for field in fields {
         if !names.contains(&field.name.as_str()) {
             builder.issue(
-                UNSUPPORTED,
+                ImportIssue::Unsupported,
                 field.provenance.clone(),
                 "field",
                 format!("Unmapped field: {}", field.name),
             )?;
         } else if !field.value.is_string() {
             builder.issue(
-                INVALID,
+                ImportIssue::Invalid,
                 field.provenance.clone(),
                 "field",
                 format!("Mapped field {} must be a string.", field.name),
@@ -184,7 +184,7 @@ fn convert(
     for name in &names {
         if !fields.iter().any(|field| field.name == *name) {
             builder.issue(
-                INVALID,
+                ImportIssue::Invalid,
                 root.clone(),
                 "field",
                 format!("Missing mapped field: {name}"),

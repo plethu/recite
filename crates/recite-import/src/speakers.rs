@@ -5,13 +5,10 @@ use std::collections::BTreeSet;
 use recite_compiler::compile::{
     CompileInput, CompileOptions, ModelCompileReport, compile_inputs_to_model,
 };
-use recite_core::{
-    Diagnostic, DiagnosticArgumentValue, DiagnosticCode, DiagnosticSeverity, schema::ProjectSchema,
-};
+use recite_core::diagnostic_contracts::compiler::project as project_contracts;
+use recite_core::{Diagnostic, DiagnosticArgumentValue, DiagnosticSeverity, schema::ProjectSchema};
 
 use crate::{Action, ImportError, ImportItem, Location, Provenance, SourceMapping};
-
-const UNKNOWN_SPEAKER: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE051");
 
 /// The generated source whose native validation is reported.
 pub(super) const GENERATED: &str = "imported.recite";
@@ -35,14 +32,16 @@ pub(super) fn compile(
         .iter()
         .filter(|diagnostic| diagnostic.severity == DiagnosticSeverity::Error)
         .peekable();
-    if errors.peek().is_none() || !errors.all(|diagnostic| diagnostic.code == UNKNOWN_SPEAKER) {
+    if errors.peek().is_none()
+        || !errors.all(|diagnostic| &diagnostic.code == project_contracts::UNKNOWN_SPEAKER.code())
+    {
         return Ok((report, Vec::new()));
     }
     let mut reported = BTreeSet::new();
     let items = report
         .diagnostics
         .iter()
-        .filter(|diagnostic| diagnostic.code == UNKNOWN_SPEAKER)
+        .filter(|diagnostic| &diagnostic.code == project_contracts::UNKNOWN_SPEAKER.code())
         .filter(|diagnostic| reported.insert(speaker(diagnostic)))
         .map(|diagnostic| item(diagnostic, mappings, file))
         .collect::<Result<Vec<_>, _>>()?;

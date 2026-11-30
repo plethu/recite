@@ -1,11 +1,10 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::projection as projection_contracts;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod args;
 
 use self::args::lower_and_validate_query_args;
-use super::super::super::diagnostics::{
-    DUPLICATE_DEFINITION, INVALID_TYPE_REFERENCE, MALFORMED_SHAPE,
-};
 use super::super::super::raw::{
     Named, RawProjectionQueryDefinition, RawProjectionQueryFunctionDefinition,
 };
@@ -17,17 +16,10 @@ use super::super::LoweringContext;
 use super::super::functions::lower_params_at;
 use super::QueryArgumentContext;
 use super::reference::lower_input_refs;
-use crate::schema::schema_diagnostic;
+use crate::Diagnostic;
 use crate::schema::{
     ProjectSchema, ProjectionInput, ProjectionQueryDefinition, ProjectionQueryFunctionDefinition,
 };
-use crate::{Diagnostic, DiagnosticArgumentValue};
-
-macro_rules! text_args {
-    ($($name:literal => $value:expr),* $(,)?) => {
-        [$(($name, DiagnosticArgumentValue::String($value.into()))),*]
-    };
-}
 
 pub(super) fn lower_projection_queries(
     file: &str,
@@ -92,18 +84,15 @@ pub(super) fn lower_projection_queries(
         if let Some(max_calls) = entry.value.max_calls_per_event
             && max_calls == 0
         {
-            diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-query-max-calls",
+            diagnostics.push(projection_contracts::QUERY_MAX_CALLS.error(
                 format!(
                     "projection query function '{}' max_calls_per_event must be greater than zero",
                     entry.name
                 ),
                 name_span,
-                [(
-                    "function",
-                    DiagnosticArgumentValue::String(entry.name.clone()),
-                )],
+                arguments::Function {
+                    function: entry.name.clone(),
+                },
             ));
         }
 
@@ -156,27 +145,35 @@ pub(super) fn lower_projector_queries(
             query_span.clone(),
         );
         if !seen.insert(raw_query.name.clone()) {
-            lowering.diagnostics.push(schema_diagnostic(
-                DUPLICATE_DEFINITION,
-                "diagnostic-schema-003-projection-query",
-                format!("projector '{projector}' repeats query '{}'", raw_query.name),
-                query_span,
-                text_args!("projector" => projector, "query" => raw_query.name.clone()),
-            ));
+            lowering
+                .diagnostics
+                .push(projection_contracts::QUERY_DUPLICATE.error(
+                    format!("projector '{projector}' repeats query '{}'", raw_query.name),
+                    query_span,
+                    arguments::ProjectorQuery {
+                        projector: projector.to_owned(),
+                        query: raw_query.name.clone(),
+                    },
+                ));
             continue;
         }
         let function = schema.projection_queries.get(&raw_query.value.function);
         let Some(function) = function else {
-            lowering.diagnostics.push(schema_diagnostic(
-                INVALID_TYPE_REFERENCE,
-                "diagnostic-schema-004-unknown-query-function",
-                format!(
-                    "projector '{projector}' query '{}' references unknown projection query function '{}'",
-                    raw_query.name, raw_query.value.function
+            lowering.diagnostics.push(
+                projection_contracts::UNKNOWN_QUERY_FUNCTION.error(
+                    format!(
+                        "projector '{projector}' query '{}' references unknown projection query function '{}'",
+                        raw_query.name,
+                        raw_query.value.function,
+                    ),
+                    function_span,
+                    arguments::ProjectorQueryFunction {
+                        projector: projector.to_owned(),
+                        query: raw_query.name.clone(),
+                        function: raw_query.value.function.clone(),
+                    },
                 ),
-                function_span,
-                text_args!("projector" => projector, "query" => raw_query.name.clone(), "function" => raw_query.value.function.clone()),
-            ));
+            );
             lowered.insert(
                 raw_query.name,
                 ProjectionQueryDefinition {

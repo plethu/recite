@@ -45,19 +45,8 @@ pub use engine::{EngineFinding, ProseEngine, ProseFindingKind};
 pub use harper::HarperEngine;
 pub use settings::{ProseLanguage, ProseSettings};
 
-use recite_core::{Diagnostic, DiagnosticArgumentValue, DiagnosticSeverity};
-
-/// Stable prose diagnostic codes.
-pub mod codes {
-    use recite_core::DiagnosticCode;
-
-    pub const SPELLING: DiagnosticCode = DiagnosticCode::new_static("RECITE_PROSE001");
-    pub const GRAMMAR: DiagnosticCode = DiagnosticCode::new_static("RECITE_PROSE002");
-    pub const STYLE: DiagnosticCode = DiagnosticCode::new_static("RECITE_PROSE003");
-    pub const UNSUPPORTED_LANGUAGE: DiagnosticCode = DiagnosticCode::new_static("RECITE_PROSE101");
-    pub const DICTIONARY: DiagnosticCode = DiagnosticCode::new_static("RECITE_PROSE102");
-    pub const UNAVAILABLE: DiagnosticCode = DiagnosticCode::new_static("RECITE_PROSE103");
-}
+use recite_core::Diagnostic;
+use recite_core::diagnostic_contracts::{arguments, prose as prose_contracts};
 
 /// A `[prose]` configuration that cannot produce a checker.
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
@@ -76,17 +65,15 @@ impl ProseSetupError {
     /// project manifest.
     #[must_use]
     pub fn diagnostic(&self, file: &str) -> Option<Diagnostic> {
-        let (code, detail) = match self {
-            Self::UnsupportedLanguage(language) => (codes::UNSUPPORTED_LANGUAGE, language.clone()),
-            Self::Dictionary { .. } => (codes::DICTIONARY, self.to_string()),
-            Self::Unavailable => (codes::UNAVAILABLE, self.to_string()),
+        let (contract, detail) = match self {
+            Self::UnsupportedLanguage(language) => (&prose_contracts::LANGUAGE, language.clone()),
+            Self::Dictionary { .. } => (&prose_contracts::DICTIONARY, self.to_string()),
+            Self::Unavailable => (&prose_contracts::ENGINE, self.to_string()),
         };
-        check::diagnostic(
-            &code,
-            DiagnosticSeverity::Error,
+        Some(contract.error(
             self.to_string(),
             check::file_start(file)?,
-            [("detail", DiagnosticArgumentValue::String(detail))],
-        )
+            arguments::Detail { detail },
+        ))
     }
 }

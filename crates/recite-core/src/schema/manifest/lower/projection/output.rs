@@ -1,6 +1,7 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::projection as projection_contracts;
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::super::super::diagnostics::{DUPLICATE_DEFINITION, MALFORMED_SHAPE};
 use super::super::super::raw::{Named, RawPresentationAffordanceOutputDefinition};
 use super::super::super::validate::{validate_manifest_name, validate_non_empty_string};
 use super::super::LoweringContext;
@@ -11,9 +12,8 @@ use super::{
     LabelContext, LabelIdState, OutputSources, PendingTypeRefs, ProjectionTypeTables,
     ProjectorContext,
 };
-use crate::schema::schema_diagnostic;
+use crate::Diagnostic;
 use crate::schema::{PresentationAffordanceOutputDefinition, ProjectionOutputTarget};
-use crate::{Diagnostic, DiagnosticArgumentValue};
 
 pub(super) fn lower_outputs(
     lowering: &mut LoweringContext<'_>,
@@ -47,25 +47,19 @@ pub(super) fn lower_outputs(
             output_span.clone(),
         );
         if !seen.insert(raw_output.name.clone()) {
-            lowering.diagnostics.push(schema_diagnostic(
-                DUPLICATE_DEFINITION,
-                "diagnostic-schema-003-projection-output",
-                format!(
-                    "projector '{}' repeats output '{}'",
-                    projector_context.projector, raw_output.name
-                ),
-                output_span,
-                [
-                    (
-                        "projector",
-                        DiagnosticArgumentValue::String(projector_context.projector.to_owned()),
+            lowering
+                .diagnostics
+                .push(projection_contracts::OUTPUT_DUPLICATE.error(
+                    format!(
+                        "projector '{}' repeats output '{}'",
+                        projector_context.projector, raw_output.name
                     ),
-                    (
-                        "output",
-                        DiagnosticArgumentValue::String(raw_output.name.clone()),
-                    ),
-                ],
-            ));
+                    output_span,
+                    arguments::ProjectorOutput {
+                        projector: projector_context.projector.to_owned(),
+                        output: raw_output.name.clone(),
+                    },
+                ));
             continue;
         }
         let label_context = LabelContext {
@@ -147,21 +141,16 @@ fn lower_output_target(
         "event" => ProjectionOutputTarget::Event,
         "prompt" => ProjectionOutputTarget::Prompt,
         _ => {
-            diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-projection-output-target",
+            diagnostics.push(projection_contracts::OUTPUT_TARGET.error(
                 format!(
                     "projector '{projector}' output '{output}' uses unsupported target '{raw}'"
                 ),
                 span,
-                [
-                    (
-                        "projector",
-                        DiagnosticArgumentValue::String(projector.to_owned()),
-                    ),
-                    ("output", DiagnosticArgumentValue::String(output.to_owned())),
-                    ("target", DiagnosticArgumentValue::String(raw.to_owned())),
-                ],
+                arguments::ProjectorOutputTarget {
+                    projector: projector.to_owned(),
+                    output: output.to_owned(),
+                    target: raw.to_owned(),
+                },
             ));
             ProjectionOutputTarget::Candidate
         }

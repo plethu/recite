@@ -1,3 +1,5 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
 use std::collections::BTreeSet;
 
 use super::super::raw::{Named, RawMarkupDefinition, RawMetadataDefinition};
@@ -8,8 +10,8 @@ use super::super::validate::{
 };
 use super::LoweringContext;
 use super::types::{TypeReferenceContext, lower_type_reference_at_with_context};
-use crate::schema::{MarkupDefinition, MetadataDefinition, ProjectSchema, schema_diagnostic};
-use crate::{Diagnostic, DiagnosticArgumentValue};
+use crate::Diagnostic;
+use crate::schema::{MarkupDefinition, MetadataDefinition, ProjectSchema};
 
 pub(super) struct PendingReferences<'a> {
     pub(super) type_refs: &'a mut Vec<PendingTypeReference>,
@@ -43,38 +45,28 @@ pub(super) fn lower_metadata(
             target_path.extend(["targets".to_owned(), format!("[{index}]")]);
             let target_span = spans.value_span_at(file, source, &target_path, target);
             let Some(metadata_target) = parse_metadata_target(target) else {
-                diagnostics.push(schema_diagnostic(
-                    super::super::diagnostics::MALFORMED_SHAPE,
-                    "diagnostic-schema-001-metadata-target",
+                diagnostics.push(manifest_contracts::METADATA_TARGET.error(
                     format!(
                         "metadata '{}' uses unsupported target '{}'",
                         entry.name, target
                     ),
                     target_span,
-                    [
-                        (
-                            "metadata",
-                            DiagnosticArgumentValue::String(entry.name.clone()),
-                        ),
-                        ("target", DiagnosticArgumentValue::String(target.clone())),
-                    ],
+                    arguments::MetadataTarget {
+                        metadata: entry.name.clone(),
+                        target: target.clone(),
+                    },
                 ));
                 continue;
             };
 
             if !targets.insert(metadata_target) {
-                diagnostics.push(schema_diagnostic(
-                    super::super::diagnostics::DUPLICATE_DEFINITION,
-                    "diagnostic-schema-003-metadata-target",
+                diagnostics.push(manifest_contracts::METADATA_TARGET_DUPLICATE.error(
                     format!("metadata '{}' repeats target '{}'", entry.name, target),
                     target_span,
-                    [
-                        (
-                            "metadata",
-                            DiagnosticArgumentValue::String(entry.name.clone()),
-                        ),
-                        ("target", DiagnosticArgumentValue::String(target.clone())),
-                    ],
+                    arguments::MetadataTarget {
+                        metadata: entry.name.clone(),
+                        target: target.clone(),
+                    },
                 ));
             }
         }
@@ -101,24 +93,16 @@ pub(super) fn lower_metadata(
             });
         }
         if matches!(type_ref, crate::schema::SchemaTypeRef::Array(_)) {
-            diagnostics.push(schema_diagnostic(
-                super::super::diagnostics::MALFORMED_SHAPE,
-                "diagnostic-schema-001-metadata-array-type",
+            diagnostics.push(manifest_contracts::METADATA_ARRAY_TYPE.error(
                 format!(
                     "metadata '{}' uses projection-only array type '{}'",
                     entry.name, entry.value.type_ref
                 ),
                 type_ref_span,
-                [
-                    (
-                        "metadata",
-                        DiagnosticArgumentValue::String(entry.name.clone()),
-                    ),
-                    (
-                        "type_ref",
-                        DiagnosticArgumentValue::String(entry.value.type_ref.clone()),
-                    ),
-                ],
+                arguments::MetadataTypeRef {
+                    metadata: entry.name.clone(),
+                    type_ref: entry.value.type_ref.clone(),
+                },
             ));
         }
 
@@ -127,24 +111,16 @@ pub(super) fn lower_metadata(
             domain_path.push("domain".to_owned());
             let domain_span = spans.value_span_at(file, source, &domain_path, domain);
             if type_ref != crate::schema::SchemaTypeRef::Symbol {
-                diagnostics.push(schema_diagnostic(
-                    super::super::diagnostics::MALFORMED_SHAPE,
-                    "diagnostic-schema-001-metadata-domain-type",
+                diagnostics.push(manifest_contracts::METADATA_DOMAIN_TYPE.error(
                     format!(
                         "metadata '{}' uses a metadata domain but has non-symbol type '{}'",
                         entry.name, entry.value.type_ref
                     ),
                     domain_span,
-                    [
-                        (
-                            "metadata",
-                            DiagnosticArgumentValue::String(entry.name.clone()),
-                        ),
-                        (
-                            "type_ref",
-                            DiagnosticArgumentValue::String(entry.value.type_ref.clone()),
-                        ),
-                    ],
+                    arguments::MetadataTypeRef {
+                        metadata: entry.name.clone(),
+                        type_ref: entry.value.type_ref.clone(),
+                    },
                 ));
             } else {
                 pending_refs.domain_refs.push(PendingDomainReference {

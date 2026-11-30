@@ -1,6 +1,6 @@
-use crate::{Diagnostic, DiagnosticArgumentValue, SourceSpan, schema::schema_diagnostic};
-
-use super::super::diagnostics::MALFORMED_SHAPE;
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
+use crate::{Diagnostic, SourceSpan};
 
 pub(super) fn finite_f64_literal(
     diagnostics: &mut Vec<Diagnostic>,
@@ -12,12 +12,12 @@ pub(super) fn finite_f64_literal(
         return Some(number);
     }
 
-    diagnostics.push(schema_diagnostic(
-        MALFORMED_SHAPE,
-        "diagnostic-schema-001-float-not-representable",
+    diagnostics.push(manifest_contracts::FLOAT_NOT_REPRESENTABLE.error(
         format!("{owner} must be finite and representable as f64"),
         span,
-        [("owner", DiagnosticArgumentValue::String(owner.to_owned()))],
+        arguments::Owner {
+            owner: owner.to_owned(),
+        },
     ));
     None
 }

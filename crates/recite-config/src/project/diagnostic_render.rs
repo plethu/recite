@@ -1,26 +1,31 @@
 use std::path::Path;
 
-use recite_core::{DiagnosticCode, DiagnosticSeverity};
+use recite_core::diagnostic_contracts::{arguments, config as config_contracts};
+use recite_core::{DiagnosticCode, DiagnosticContract, DiagnosticSeverity};
 
 use super::{DiscoveryDiagnostic, display, structured_diagnostic};
 
 impl DiscoveryDiagnostic {
     #[must_use]
     pub fn code(&self) -> DiagnosticCode {
+        self.contract().code().clone()
+    }
+
+    fn contract(&self) -> &'static DiagnosticContract<arguments::Detail> {
         match self {
-            Self::InvalidSourceRoot { .. } => super::INVALID_ROOT,
-            Self::InvalidExclude { .. } => super::INVALID_EXCLUDE,
-            Self::RootMissing { .. } => super::ROOT_MISSING,
-            Self::RootRead { .. } => super::ROOT_READ,
-            Self::RootOutsideProject { .. } => super::ROOT_OUTSIDE_PROJECT,
-            Self::DuplicateRoot { .. } => super::DUPLICATE_ROOT,
-            Self::OverlappingRoot { .. } => super::OVERLAPPING_ROOT,
-            Self::RootNotDirectory { .. } => super::ROOT_NOT_DIRECTORY,
-            Self::ReadDirectory { .. } => super::DISCOVERY_READ,
-            Self::NonUtf8Path { .. } => super::NON_UTF8_PATH,
-            Self::FileOutsideProject { .. } => super::FILE_OUTSIDE_PROJECT,
-            Self::NonUtf8Source { .. } => super::NON_UTF8_SOURCE,
-            Self::InvalidDocumentKey { .. } => super::INVALID_DOCUMENT_KEY,
+            Self::InvalidSourceRoot { .. } => &config_contracts::INVALID_ROOT,
+            Self::InvalidExclude { .. } => &config_contracts::INVALID_EXCLUDE,
+            Self::RootMissing { .. } => &config_contracts::ROOT_MISSING,
+            Self::RootRead { .. } => &config_contracts::ROOT_READ,
+            Self::RootOutsideProject { .. } => &config_contracts::ROOT_OUTSIDE_PROJECT,
+            Self::DuplicateRoot { .. } => &config_contracts::DUPLICATE_ROOT,
+            Self::OverlappingRoot { .. } => &config_contracts::OVERLAPPING_ROOT,
+            Self::RootNotDirectory { .. } => &config_contracts::ROOT_NOT_DIRECTORY,
+            Self::ReadDirectory { .. } => &config_contracts::DISCOVERY_READ,
+            Self::NonUtf8Path { .. } => &config_contracts::NON_UTF8_PATH,
+            Self::FileOutsideProject { .. } => &config_contracts::FILE_OUTSIDE_PROJECT,
+            Self::NonUtf8Source { .. } => &config_contracts::NON_UTF8_SOURCE,
+            Self::InvalidDocumentKey { .. } => &config_contracts::INVALID_DOCUMENT_KEY,
         }
     }
 
@@ -37,7 +42,7 @@ impl DiscoveryDiagnostic {
         } else {
             DiagnosticSeverity::Error
         };
-        structured_diagnostic(self.code(), severity, message, path)
+        structured_diagnostic(self.contract(), severity, message, path)
     }
 
     fn path_and_message(&self) -> (&Path, String) {

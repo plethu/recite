@@ -1,80 +1,83 @@
-use super::schema_contract as contract;
-use crate::DiagnosticPresentationContract;
+use super::super::arguments::{
+    Function, Owner, OwnerExpectedActual, OwnerExpectedValue, ProjectorInput,
+    ProjectorInputExpectedKeyActual, ProjectorInputName, ProjectorInputNameExpectedActual,
+    ProjectorInputOccurrenceKey, ProjectorInputTypeRef, ProjectorKey, ProjectorKeyTarget,
+    ProjectorOutput, ProjectorOutputArgument, ProjectorOutputField, ProjectorOutputTarget,
+    ProjectorOutputTemplateId, ProjectorOutputTemplateIdArg, ProjectorOutputTemplateIdName,
+    ProjectorOutputTemplateIdPlaceholder, ProjectorOwnerExpectedRefActual, ProjectorOwnerRef,
+    ProjectorQuery, ProjectorQueryActualFunctionExpected, ProjectorQueryFunction, ProjectorReason,
+    Target, TemplateId,
+};
 
-contract!(CANDIDATE_SOURCE, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-candidate-source", ["projector" => String, "input" => String]);
-contract!(CANDIDATE_NO_TARGET, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-candidate-no-target", ["projector" => String, "input" => String]);
-contract!(OCCURRENCE_REPEAT, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-occurrence-repeat", ["projector" => String, "input" => String, "occurrence" => String, "key" => String]);
-contract!(OCCURRENCE_ALL_TYPE, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-occurrence-all-type", ["projector" => String, "input" => String, "type_ref" => String]);
-contract!(CANDIDATE_TYPE_MISMATCH, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-candidate-type-mismatch", ["projector" => String, "input" => String, "expected" => String, "key" => String, "actual" => String]);
-contract!(OCCURRENCE_ARRAY, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-occurrence-array", ["projector" => String, "input" => String, "type_ref" => String]);
-contract!(REASON_NO_SELECTOR, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-reason-no-selector", ["projector" => String, "input" => String]);
-contract!(REASON_ARG, "RECITE_SCHEMA004", "diagnostic-schema-004-projection-reason-arg", ["projector" => String, "input" => String, "name" => String]);
-contract!(REASON_TYPE, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-reason-type", ["projector" => String, "input" => String, "name" => String, "expected" => String, "actual" => String]);
-contract!(OCCURRENCE, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-occurrence", ["projector" => String, "input" => String, "name" => String]);
-contract!(FIELD_DUPLICATE, "RECITE_SCHEMA003", "diagnostic-schema-003-projection-field", ["projector" => String, "output" => String, "field" => String]);
-contract!(INPUT_DUPLICATE, "RECITE_SCHEMA003", "diagnostic-schema-003-projection-input", ["projector" => String, "input" => String]);
-contract!(LABEL_TEMPLATE_DUPLICATE, "RECITE_SCHEMA003", "diagnostic-schema-003-label-template", ["template_id" => String]);
-contract!(LABEL_ARGUMENT_DUPLICATE, "RECITE_SCHEMA003", "diagnostic-schema-003-label-argument", ["projector" => String, "output" => String, "argument" => String]);
-contract!(LABEL_UNTERMINATED, "RECITE_SCHEMA001", "diagnostic-schema-001-label-placeholder-unterminated", ["projector" => String, "output" => String, "template_id" => String]);
-contract!(LABEL_INVALID_NAME, "RECITE_SCHEMA001", "diagnostic-schema-001-label-placeholder-invalid-name", ["projector" => String, "output" => String, "template_id" => String, "name" => String]);
-contract!(LABEL_UNESCAPED_CLOSING_BRACE, "RECITE_SCHEMA001", "diagnostic-schema-001-label-placeholder-unescaped-closing-brace", ["projector" => String, "output" => String, "template_id" => String]);
-contract!(LABEL_UNKNOWN_ARG, "RECITE_SCHEMA001", "diagnostic-schema-001-label-unknown-arg", ["projector" => String, "output" => String, "template_id" => String, "placeholder" => String]);
-contract!(LABEL_UNUSED_ARG, "RECITE_SCHEMA001", "diagnostic-schema-001-label-unused-arg", ["projector" => String, "output" => String, "template_id" => String, "arg" => String]);
-contract!(LITERAL_INT, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-literal-int", ["owner" => String]);
-contract!(LITERAL_TYPE, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-literal-type", ["owner" => String, "expected" => String, "actual" => String]);
-contract!(LITERAL_UNKNOWN, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-literal-unknown", ["owner" => String, "expected" => String, "value" => String]);
-contract!(OUTPUT_DUPLICATE, "RECITE_SCHEMA003", "diagnostic-schema-003-projection-output", ["projector" => String, "output" => String]);
-contract!(OUTPUT_TARGET, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-output-target", ["projector" => String, "output" => String, "target" => String]);
-contract!(QUERY_MAX_CALLS, "RECITE_SCHEMA001", "diagnostic-schema-001-query-max-calls", ["function" => String]);
-contract!(QUERY_DUPLICATE, "RECITE_SCHEMA003", "diagnostic-schema-003-projection-query", ["projector" => String, "query" => String]);
-contract!(UNKNOWN_QUERY_FUNCTION, "RECITE_SCHEMA004", "diagnostic-schema-004-unknown-query-function", ["projector" => String, "query" => String, "function" => String]);
-contract!(QUERY_ARG_COUNT, "RECITE_SCHEMA001", "diagnostic-schema-001-query-arg-count", ["projector" => String, "query" => String, "actual" => Integer, "function" => String, "expected" => Integer]);
-contract!(UNKNOWN_REF, "RECITE_SCHEMA004", "diagnostic-schema-004-unknown-projection-ref", ["projector" => String, "owner" => String, "ref" => String]);
-contract!(REF_TYPE, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-ref-type", ["projector" => String, "owner" => String, "expected" => String, "ref" => String, "actual" => String]);
-contract!(REQUIRED_METADATA_DUPLICATE, "RECITE_SCHEMA003", "diagnostic-schema-003-required-metadata", ["projector" => String, "key" => String]);
-contract!(UNKNOWN_REASON_SELECTOR, "RECITE_SCHEMA004", "diagnostic-schema-004-unknown-projection-reason", ["projector" => String, "reason" => String]);
-contract!(SELECTOR_TARGET, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-selector-target", ["target" => String]);
-contract!(UNKNOWN_METADATA_KEY, "RECITE_SCHEMA004", "diagnostic-schema-004-unknown-metadata-key", ["projector" => String, "key" => String]);
-contract!(METADATA_TARGET, "RECITE_SCHEMA001", "diagnostic-schema-001-projection-metadata-target", ["projector" => String, "key" => String, "target" => String]);
-
-const CONTRACTS: &[&DiagnosticPresentationContract] = &[
-    &CANDIDATE_SOURCE,
-    &CANDIDATE_NO_TARGET,
-    &OCCURRENCE_REPEAT,
-    &OCCURRENCE_ALL_TYPE,
-    &CANDIDATE_TYPE_MISMATCH,
-    &OCCURRENCE_ARRAY,
-    &REASON_NO_SELECTOR,
-    &REASON_ARG,
-    &REASON_TYPE,
-    &OCCURRENCE,
-    &FIELD_DUPLICATE,
-    &INPUT_DUPLICATE,
-    &LABEL_TEMPLATE_DUPLICATE,
-    &LABEL_ARGUMENT_DUPLICATE,
-    &LABEL_UNTERMINATED,
-    &LABEL_INVALID_NAME,
-    &LABEL_UNESCAPED_CLOSING_BRACE,
-    &LABEL_UNKNOWN_ARG,
-    &LABEL_UNUSED_ARG,
-    &LITERAL_INT,
-    &LITERAL_TYPE,
-    &LITERAL_UNKNOWN,
-    &OUTPUT_DUPLICATE,
-    &OUTPUT_TARGET,
-    &QUERY_MAX_CALLS,
-    &QUERY_DUPLICATE,
-    &UNKNOWN_QUERY_FUNCTION,
-    &QUERY_ARG_COUNT,
-    &UNKNOWN_REF,
-    &REF_TYPE,
-    &REQUIRED_METADATA_DUPLICATE,
-    &UNKNOWN_REASON_SELECTOR,
-    &SELECTOR_TARGET,
-    &UNKNOWN_METADATA_KEY,
-    &METADATA_TARGET,
-];
-
-pub(super) fn contracts() -> impl Iterator<Item = &'static DiagnosticPresentationContract> {
-    CONTRACTS.iter().copied()
+diagnostic_contracts! {
+    primary {
+        CANDIDATE_SOURCE: ProjectorInput =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-candidate-source");
+        CANDIDATE_NO_TARGET: ProjectorInput =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-candidate-no-target");
+        OCCURRENCE_REPEAT: ProjectorInputOccurrenceKey =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-occurrence-repeat");
+        OCCURRENCE_ALL_TYPE: ProjectorInputTypeRef =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-occurrence-all-type");
+        CANDIDATE_TYPE_MISMATCH: ProjectorInputExpectedKeyActual =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-candidate-type-mismatch");
+        OCCURRENCE_ARRAY: ProjectorInputTypeRef =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-occurrence-array");
+        REASON_NO_SELECTOR: ProjectorInput =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-reason-no-selector");
+        REASON_ARG: ProjectorInputName =
+            ("RECITE_SCHEMA004", "diagnostic-schema-004-projection-reason-arg");
+        REASON_TYPE: ProjectorInputNameExpectedActual =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-reason-type");
+        OCCURRENCE: ProjectorInputName =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-occurrence");
+        FIELD_DUPLICATE: ProjectorOutputField =
+            ("RECITE_SCHEMA003", "diagnostic-schema-003-projection-field");
+        INPUT_DUPLICATE: ProjectorInput =
+            ("RECITE_SCHEMA003", "diagnostic-schema-003-projection-input");
+        LABEL_TEMPLATE_DUPLICATE: TemplateId =
+            ("RECITE_SCHEMA003", "diagnostic-schema-003-label-template");
+        LABEL_ARGUMENT_DUPLICATE: ProjectorOutputArgument =
+            ("RECITE_SCHEMA003", "diagnostic-schema-003-label-argument");
+        LABEL_UNTERMINATED: ProjectorOutputTemplateId =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-label-placeholder-unterminated");
+        LABEL_INVALID_NAME: ProjectorOutputTemplateIdName =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-label-placeholder-invalid-name");
+        LABEL_UNESCAPED_CLOSING_BRACE: ProjectorOutputTemplateId =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-label-placeholder-unescaped-closing-brace");
+        LABEL_UNKNOWN_ARG: ProjectorOutputTemplateIdPlaceholder =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-label-unknown-arg");
+        LABEL_UNUSED_ARG: ProjectorOutputTemplateIdArg =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-label-unused-arg");
+        LITERAL_INT: Owner = ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-literal-int");
+        LITERAL_TYPE: OwnerExpectedActual =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-literal-type");
+        LITERAL_UNKNOWN: OwnerExpectedValue =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-literal-unknown");
+        OUTPUT_DUPLICATE: ProjectorOutput =
+            ("RECITE_SCHEMA003", "diagnostic-schema-003-projection-output");
+        OUTPUT_TARGET: ProjectorOutputTarget =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-output-target");
+        QUERY_MAX_CALLS: Function = ("RECITE_SCHEMA001", "diagnostic-schema-001-query-max-calls");
+        QUERY_DUPLICATE: ProjectorQuery =
+            ("RECITE_SCHEMA003", "diagnostic-schema-003-projection-query");
+        UNKNOWN_QUERY_FUNCTION: ProjectorQueryFunction =
+            ("RECITE_SCHEMA004", "diagnostic-schema-004-unknown-query-function");
+        QUERY_ARG_COUNT: ProjectorQueryActualFunctionExpected =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-query-arg-count");
+        UNKNOWN_REF: ProjectorOwnerRef =
+            ("RECITE_SCHEMA004", "diagnostic-schema-004-unknown-projection-ref");
+        REF_TYPE: ProjectorOwnerExpectedRefActual =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-ref-type");
+        REQUIRED_METADATA_DUPLICATE: ProjectorKey =
+            ("RECITE_SCHEMA003", "diagnostic-schema-003-required-metadata");
+        UNKNOWN_REASON_SELECTOR: ProjectorReason =
+            ("RECITE_SCHEMA004", "diagnostic-schema-004-unknown-projection-reason");
+        SELECTOR_TARGET: Target =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-selector-target");
+        UNKNOWN_METADATA_KEY: ProjectorKey =
+            ("RECITE_SCHEMA004", "diagnostic-schema-004-unknown-metadata-key");
+        METADATA_TARGET: ProjectorKeyTarget =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-projection-metadata-target");
+    }
 }

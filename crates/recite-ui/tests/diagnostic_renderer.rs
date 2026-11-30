@@ -1,3 +1,4 @@
+use recite_core::diagnostic_contracts::config as config_contracts;
 use recite_core::{
     DiagnosticArgumentValue, DiagnosticCode, DiagnosticPresentation, DiagnosticPresentationId,
     DiagnosticRecord, DiagnosticRelatedPresentation, DiagnosticSeverity, SourcePosition,
@@ -204,9 +205,7 @@ fn config_document_key_uses_default_resource_for_an_alternate_locale() {
         [(locale("en-US"), DEFAULT_RESOURCE.to_owned())],
     )
     .expect("default catalog");
-    let contract =
-        recite_core::config_contract_for(&DiagnosticCode::new_static("RECITE_CONFIG117"))
-            .expect("invalid document key contract");
+    let contract = config_contracts::INVALID_DOCUMENT_KEY.untyped();
     let presentation = contract
         .presentation([(
             "detail",

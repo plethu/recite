@@ -1,12 +1,13 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::super::diagnostics::{DUPLICATE_DEFINITION, MALFORMED_SHAPE};
 use super::super::producer::{RawProducerFingerprint, RawProducerOrigin};
 use super::super::validate::validate_non_empty_string;
 use super::LoweringContext;
+use crate::SourceSpan;
+use crate::schema::is_namespaced_extension_key;
 use crate::schema::{ProducerFingerprint, ProducerMetadataValue, ProducerOrigin};
-use crate::schema::{is_namespaced_extension_key, schema_diagnostic};
-use crate::{DiagnosticArgumentValue, SourceSpan};
 use serde_json::Value;
 
 pub(super) struct ProvenanceLocation<'a> {
@@ -58,22 +59,19 @@ pub(super) fn lower_origin(
             let mut extension_path = location.path.to_vec();
             extension_path.push(key.clone());
             let extension_span = context.nested_key_span_at(&extension_path, key);
-            context.diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-origin-extension",
-                format!(
-                    "{} origin extension '{key}' must be namespaced",
-                    location.owner
-                ),
-                extension_span,
-                [
-                    (
-                        "owner",
-                        DiagnosticArgumentValue::String(location.owner.to_owned()),
+            context
+                .diagnostics
+                .push(manifest_contracts::ORIGIN_EXTENSION.error(
+                    format!(
+                        "{} origin extension '{key}' must be namespaced",
+                        location.owner
                     ),
-                    ("key", DiagnosticArgumentValue::String(key.clone())),
-                ],
-            ));
+                    extension_span,
+                    arguments::OwnerKey {
+                        owner: location.owner.to_owned(),
+                        key: key.clone(),
+                    },
+                ));
         }
     }
 
@@ -132,19 +130,18 @@ pub(super) fn lower_origin_value_map(
     let origins = match origin_entries(value) {
         Ok(origins) => origins,
         Err(_) => {
-            context.diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-value-origins",
-                format!(
-                    "{} value_origins must map values to origins",
-                    location.owner
-                ),
-                location.span.clone(),
-                [(
-                    "owner",
-                    DiagnosticArgumentValue::String(location.owner.to_owned()),
-                )],
-            ));
+            context
+                .diagnostics
+                .push(manifest_contracts::VALUE_ORIGINS.error(
+                    format!(
+                        "{} value_origins must map values to origins",
+                        location.owner
+                    ),
+                    location.span.clone(),
+                    arguments::Owner {
+                        owner: location.owner.to_owned(),
+                    },
+                ));
             return BTreeMap::new();
         }
     };
@@ -221,26 +218,20 @@ pub(super) fn lower_producer_fingerprints(
             if !seen.insert((fingerprint.kind.clone(), fingerprint.id.clone()))
                 && !allow_duplicate_fingerprints
             {
-                context.diagnostics.push(schema_diagnostic(
-                    DUPLICATE_DEFINITION,
-                    "diagnostic-schema-003-producer-fingerprint",
-                    format!(
-                        "{owner} repeats producer fingerprint '{}:{}'",
-                        fingerprint.kind, fingerprint.id
-                    ),
-                    id_span,
-                    [
-                        ("owner", DiagnosticArgumentValue::String(owner.to_owned())),
-                        (
-                            "kind",
-                            DiagnosticArgumentValue::String(fingerprint.kind.clone()),
+                context
+                    .diagnostics
+                    .push(manifest_contracts::PRODUCER_FINGERPRINT.error(
+                        format!(
+                            "{owner} repeats producer fingerprint '{}:{}'",
+                            fingerprint.kind, fingerprint.id
                         ),
-                        (
-                            "id",
-                            DiagnosticArgumentValue::String(fingerprint.id.clone()),
-                        ),
-                    ],
-                ));
+                        id_span,
+                        arguments::OwnerKindId {
+                            owner: owner.to_owned(),
+                            kind: fingerprint.kind.clone(),
+                            id: fingerprint.id.clone(),
+                        },
+                    ));
                 return None;
             }
 
@@ -282,16 +273,16 @@ pub(super) fn validate_origin_keys(
             let mut origin_path = path.to_vec();
             origin_path.push(key.clone());
             let unknown_span = context.nested_key_span_at(&origin_path, &key);
-            context.diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-provenance-unknown-value",
-                format!("{owner} provenance key '{key}' is not a declared value"),
-                unknown_span,
-                [
-                    ("owner", DiagnosticArgumentValue::String(owner.to_owned())),
-                    ("key", DiagnosticArgumentValue::String(key.clone())),
-                ],
-            ));
+            context
+                .diagnostics
+                .push(manifest_contracts::PROVENANCE_UNKNOWN_VALUE.error(
+                    format!("{owner} provenance key '{key}' is not a declared value"),
+                    unknown_span,
+                    arguments::OwnerKey {
+                        owner: owner.to_owned(),
+                        key: key.clone(),
+                    },
+                ));
         }
     }
 }

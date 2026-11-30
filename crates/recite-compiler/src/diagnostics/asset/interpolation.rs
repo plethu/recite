@@ -1,8 +1,7 @@
-use recite_core::{Diagnostic, DiagnosticCode, SourceSpan};
+use recite_core::{Diagnostic, SourceSpan};
 
-use super::super::{compiler_diagnostic, diagnostic_contract, string_argument};
-
-const INVALID_INTERPOLATION: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE045");
+use recite_core::diagnostic_contracts::arguments;
+use recite_core::diagnostic_contracts::compiler::asset as asset_contracts;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum InterpolationError {
@@ -15,44 +14,41 @@ pub(crate) enum InterpolationError {
 }
 
 pub(crate) fn invalid_interpolation(span: SourceSpan, error: InterpolationError) -> Diagnostic {
-    let (presentation_id, message, arguments) = match error {
-        InterpolationError::Unterminated => (
-            "diagnostic-validate-045-unterminated",
-            "invalid interpolation binding: unterminated placeholder".to_owned(),
-            Vec::new(),
+    match error {
+        InterpolationError::Unterminated => asset_contracts::INVALID_INTERPOLATION_SYNTAX.error(
+            "invalid interpolation binding: unterminated placeholder",
+            span,
+            (),
         ),
-        InterpolationError::UnescapedClosingBrace => (
-            "diagnostic-validate-045-unescaped",
-            "invalid interpolation binding: unescaped closing brace".to_owned(),
-            Vec::new(),
-        ),
-        InterpolationError::InvalidName(name) => (
-            "diagnostic-validate-045-invalid-name",
+        InterpolationError::UnescapedClosingBrace => {
+            asset_contracts::INVALID_INTERPOLATION_UNESCAPED.error(
+                "invalid interpolation binding: unescaped closing brace",
+                span,
+                (),
+            )
+        }
+        InterpolationError::InvalidName(name) => asset_contracts::INVALID_INTERPOLATION_NAME.error(
             format!("invalid interpolation binding: invalid placeholder name '{name}'"),
-            vec![("key".to_owned(), string_argument(name))],
+            span,
+            arguments::Key { key: name },
         ),
-        InterpolationError::Duplicate(name) => (
-            "diagnostic-validate-045-duplicate",
-            format!(
-                "invalid interpolation binding: placeholder `{name}` is declared more than once"
+        InterpolationError::Duplicate(name) => asset_contracts::INVALID_INTERPOLATION_DUPLICATE
+            .error(
+                format!(
+                    "invalid interpolation binding: placeholder `{name}` is declared more than once"
+                ),
+                span,
+                arguments::Key { key: name },
             ),
-            vec![("key".to_owned(), string_argument(name))],
-        ),
-        InterpolationError::Unused(name) => (
-            "diagnostic-validate-045-unused",
+        InterpolationError::Unused(name) => asset_contracts::INVALID_INTERPOLATION_UNUSED.error(
             format!("invalid interpolation binding: binding `{name}` is not used in the text"),
-            vec![("key".to_owned(), string_argument(name))],
+            span,
+            arguments::Key { key: name },
         ),
-        InterpolationError::Unbound(name) => (
-            "diagnostic-validate-045-unbound",
+        InterpolationError::Unbound(name) => asset_contracts::INVALID_INTERPOLATION_UNBOUND.error(
             format!("invalid interpolation binding: placeholder `{name}` has no binding"),
-            vec![("key".to_owned(), string_argument(name))],
+            span,
+            arguments::Key { key: name },
         ),
-    };
-    compiler_diagnostic(
-        diagnostic_contract(&INVALID_INTERPOLATION, presentation_id),
-        message,
-        span,
-        arguments,
-    )
+    }
 }

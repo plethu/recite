@@ -1,3 +1,5 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
 use std::collections::BTreeSet;
 
 use super::super::raw::{
@@ -10,11 +12,10 @@ use super::super::validate::{
 };
 use super::LoweringContext;
 pub(super) use super::parameters::lower_params_at;
+use crate::Diagnostic;
 use crate::schema::{
     ConditionDefinition, ConditionReturnType, EffectDefinition, ProjectSchema, SchemaTypeRef,
-    schema_diagnostic,
 };
-use crate::{Diagnostic, DiagnosticArgumentValue};
 
 pub(super) struct PendingConditionAvailabilityReasonMapping {
     pub(super) condition: String,
@@ -76,24 +77,16 @@ pub(super) fn lower_conditions(
                         ConditionReturnType::Enum(name)
                     }
                     None => {
-                        diagnostics.push(schema_diagnostic(
-                            super::super::diagnostics::INVALID_TYPE_REFERENCE,
-                            "diagnostic-schema-004-invalid-condition-return",
+                        diagnostics.push(manifest_contracts::CONDITION_RETURN.error(
                             format!(
                                 "condition '{}' has invalid return type '{}'",
                                 entry.name, value
                             ),
                             return_span,
-                            [
-                                (
-                                    "condition",
-                                    DiagnosticArgumentValue::String(entry.name.clone()),
-                                ),
-                                (
-                                    "return_type",
-                                    DiagnosticArgumentValue::String(value.to_owned()),
-                                ),
-                            ],
+                            arguments::ConditionReturnType {
+                                condition: entry.name.clone(),
+                                return_type: value.to_owned(),
+                            },
                         ));
                         ConditionReturnType::Bool
                     }
@@ -149,35 +142,25 @@ pub(super) fn lower_effects(
             mode_path.extend(["modes".to_owned(), format!("[{index}]")]);
             let mode_span = spans.value_span_at(file, source, &mode_path, mode);
             let Some(effect_mode) = parse_effect_mode(mode) else {
-                diagnostics.push(schema_diagnostic(
-                    super::super::diagnostics::MALFORMED_SHAPE,
-                    "diagnostic-schema-001-effect-mode",
+                diagnostics.push(manifest_contracts::EFFECT_MODE.error(
                     format!("effect '{}' uses unsupported mode '{}'", entry.name, mode),
                     mode_span,
-                    [
-                        (
-                            "effect",
-                            DiagnosticArgumentValue::String(entry.name.clone()),
-                        ),
-                        ("mode", DiagnosticArgumentValue::String(mode.clone())),
-                    ],
+                    arguments::EffectMode {
+                        effect: entry.name.clone(),
+                        mode: mode.clone(),
+                    },
                 ));
                 continue;
             };
 
             if !modes.insert(effect_mode) {
-                diagnostics.push(schema_diagnostic(
-                    super::super::diagnostics::DUPLICATE_DEFINITION,
-                    "diagnostic-schema-003-effect-mode",
+                diagnostics.push(manifest_contracts::EFFECT_MODE_DUPLICATE.error(
                     format!("effect '{}' repeats mode '{}'", entry.name, mode),
                     mode_span,
-                    [
-                        (
-                            "effect",
-                            DiagnosticArgumentValue::String(entry.name.clone()),
-                        ),
-                        ("mode", DiagnosticArgumentValue::String(mode.clone())),
-                    ],
+                    arguments::EffectMode {
+                        effect: entry.name.clone(),
+                        mode: mode.clone(),
+                    },
                 ));
             }
         }

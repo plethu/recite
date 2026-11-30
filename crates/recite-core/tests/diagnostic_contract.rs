@@ -1,10 +1,11 @@
 #![cfg(test)]
 
+use recite_core::diagnostic_contracts::config as config_contracts;
 use recite_core::{
     DiagnosticArgumentType, DiagnosticArgumentValue, DiagnosticCode,
     DiagnosticPresentationContract, DiagnosticPresentationContractRegistryError,
     DiagnosticPresentationError, DiagnosticPresentationId, DiagnosticSeverity, SourcePosition,
-    SourceSpan, auxiliary_contract_for, config_contract_for, contract_for, contracts_for_code,
+    SourceSpan, auxiliary_contract_for, contract_for, contracts_for_code,
     migrated_diagnostic_presentation_contracts, presentation_for,
     validate_diagnostic_presentation_contracts,
     validate_migrated_diagnostic_presentation_contracts,
@@ -125,8 +126,7 @@ fn migrated_parser_contracts_keep_code_and_presentation_pairs_explicit() {
 
 #[test]
 fn invalid_document_key_config_contract_is_typed_and_recordable() {
-    let code = DiagnosticCode::new_static("RECITE_CONFIG117");
-    let contract = config_contract_for(&code).expect("invalid document key contract");
+    let contract = config_contracts::INVALID_DOCUMENT_KEY.untyped();
     assert_eq!(contract.presentation_id().as_str(), "diagnostic-config-117");
     assert_eq!(
         contract

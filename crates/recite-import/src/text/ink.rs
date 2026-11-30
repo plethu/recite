@@ -4,7 +4,7 @@ use super::{Line, Node, plain, unsupported_node};
 use crate::{
     ImportError,
     builder::{Builder, identifier},
-    diagnostics::UNSUPPORTED,
+    diagnostics::ImportIssue,
 };
 
 pub(super) fn read(source: &str, builder: &mut Builder) -> Result<(), ImportError> {
@@ -27,7 +27,7 @@ pub(super) fn read(source: &str, builder: &mut Builder) -> Result<(), ImportErro
         } else if let Some(node) = &mut current {
             node.lines.push(line);
         } else if !text.trim().is_empty() && !text.trim().starts_with("//") {
-            builder.issue(UNSUPPORTED, builder.text_provenance(index + 1, text)?, "preamble", "Only named knots are imported; top-level flow and declarations need manual migration.")?;
+            builder.issue(ImportIssue::Unsupported, builder.text_provenance(index + 1, text)?, "preamble", "Only named knots are imported; top-level flow and declarations need manual migration.")?;
         }
     }
     if let Some(node) = current {

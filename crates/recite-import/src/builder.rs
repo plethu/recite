@@ -2,11 +2,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use recite_compiler::compile::{CompileError, CompileInput, CompileOptions};
 use recite_core::compiled::{SchemaFingerprint, validate_compiled_dialogue};
-use recite_core::{
-    DiagnosticCode, SourcePosition, SourceSpan, SpeakerId, StatementHeader, schema::ProjectSchema,
-};
+use recite_core::{SourcePosition, SourceSpan, SpeakerId, StatementHeader, schema::ProjectSchema};
 
-use crate::diagnostics::{INVALID, LOSS, UNSUPPORTED, item};
+use crate::diagnostics::{ImportIssue, item};
 use crate::ids::{ImportedIds, block_name};
 use crate::speakers;
 use crate::{
@@ -92,14 +90,14 @@ impl Builder {
 
     pub(super) fn issue(
         &mut self,
-        code: DiagnosticCode,
+        issue: ImportIssue,
         provenance: Provenance,
         construct: &str,
         detail: impl Into<String>,
     ) -> Result<(), ImportError> {
         self.report
             .items
-            .push(item(code, provenance, construct, detail)?);
+            .push(item(issue, provenance, construct, detail)?);
         Ok(())
     }
 
@@ -110,7 +108,7 @@ impl Builder {
         self.terminal = false;
         if name.is_empty() || !self.blocks.insert(name.to_owned()) {
             return self.issue(
-                INVALID,
+                ImportIssue::Invalid,
                 provenance,
                 "block",
                 format!("Empty or repeated block: {name}"),
@@ -145,7 +143,7 @@ impl Builder {
         let text = text.trim();
         if speaker.is_some_and(|value| !speaker_value(value)) {
             return self.issue(
-                INVALID,
+                ImportIssue::Invalid,
                 provenance,
                 "speaker",
                 "Speaker must be a nonempty ID that fits one bare native header value.",
@@ -153,7 +151,7 @@ impl Builder {
         }
         if self.block.is_none() || self.terminal {
             return self.issue(
-                UNSUPPORTED,
+                ImportIssue::Unsupported,
                 provenance,
                 "line",
                 "Text outside a block or after a terminal jump/choice group.",
@@ -182,7 +180,7 @@ impl Builder {
         let text = text.trim();
         if !self.prompt {
             return self.issue(
-                UNSUPPORTED,
+                ImportIssue::Unsupported,
                 provenance,
                 "choice",
                 "Choice needs a preceding dialogue line and a static target.",
@@ -204,7 +202,7 @@ impl Builder {
     ) -> Result<(), ImportError> {
         if self.block.is_none() || self.terminal {
             return self.issue(
-                UNSUPPORTED,
+                ImportIssue::Unsupported,
                 provenance,
                 "jump",
                 "Jump outside a block, after a terminal statement, or without a target.",
@@ -243,12 +241,12 @@ impl Builder {
             || text.trim_start().starts_with("->")
             || text.trim_start().starts_with("//")
         {
-            self.issue(UNSUPPORTED, provenance.clone(), "text", "Only nonempty single-line plain text is supported; migrate markup, interpolation and escapes manually.")?;
+            self.issue(ImportIssue::Unsupported, provenance.clone(), "text", "Only nonempty single-line plain text is supported; migrate markup, interpolation and escapes manually.")?;
             return Ok(false);
         }
         if text.trim() != text {
             self.issue(
-                LOSS,
+                ImportIssue::Loss,
                 provenance.clone(),
                 "whitespace",
                 "Leading or trailing whitespace was removed when generating native source.",
@@ -291,7 +289,7 @@ impl Builder {
         self.close_block();
         if self.blocks.is_empty() {
             self.issue(
-                INVALID,
+                ImportIssue::Invalid,
                 self.provenance(Location::Document, "document"),
                 "document",
                 "No supported dialogue blocks were found.",

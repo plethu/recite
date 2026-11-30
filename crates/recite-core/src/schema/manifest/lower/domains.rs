@@ -1,14 +1,15 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::availability as availability_contracts;
 use std::collections::BTreeSet;
 
-use super::super::diagnostics::MALFORMED_SHAPE;
 use super::super::raw::{Named, RawMetadataDomainDefinition};
 use super::super::validate::{
     PendingDomainReference, duplicate_definition, validate_manifest_name,
 };
 use super::LoweringContext;
 use super::domains_provenance::{DomainKindFields, validate_domain_kind_fields};
-use crate::schema::{MetadataDomainDefinition, ProjectSchema, schema_diagnostic};
-use crate::{DiagnosticArgumentValue, SourceSpan};
+use crate::SourceSpan;
+use crate::schema::{MetadataDomainDefinition, ProjectSchema};
 
 mod contextual;
 mod flat;
@@ -96,19 +97,19 @@ fn lower_domain(
             let mut kind_path = site.path.clone();
             kind_path.push("kind".to_owned());
             let kind_span = context.value_span_at(&kind_path, other);
-            context.diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-domain-kind",
-                format!(
-                    "metadata domain '{}' uses unsupported kind '{}'",
-                    site.name, other
-                ),
-                kind_span,
-                [
-                    ("domain", DiagnosticArgumentValue::String(site.name.clone())),
-                    ("kind", DiagnosticArgumentValue::String(other.to_owned())),
-                ],
-            ));
+            context
+                .diagnostics
+                .push(availability_contracts::DOMAIN_KIND.error(
+                    format!(
+                        "metadata domain '{}' uses unsupported kind '{}'",
+                        site.name, other
+                    ),
+                    kind_span,
+                    arguments::DomainKind {
+                        domain: site.name.clone(),
+                        kind: other.to_owned(),
+                    },
+                ));
             None
         }
     }

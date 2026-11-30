@@ -2,14 +2,15 @@
 use super::{
     paths::resolve_project_path,
     project_asset::asset_decode_diagnostic,
-    project_diagnostics::project_diagnostic,
     project_sources::{added_project_sources, read_project_sources},
 };
 use crate::error::CliError;
+use recite_core::diagnostic_contracts::arguments;
+use recite_core::diagnostic_contracts::project as project_contracts;
 use recite_core::{
-    Diagnostic, DiagnosticArgumentValue,
+    Diagnostic,
     compiled::{SchemaFingerprint, decode_compiled_dialogue_messagepack},
-    project::{MISSING_COMPILED_ASSET, ProjectAssetFreshness, ProjectManifestSource},
+    project::{ProjectAssetFreshness, ProjectManifestSource},
 };
 use std::{collections::BTreeMap, fs, path::Path};
 
@@ -102,24 +103,16 @@ fn read_asset(path: &Path) -> Result<Option<Vec<u8>>, CliError> {
 
 fn missing_asset(source: &ProjectManifestSource, index: usize) -> Diagnostic {
     let scene = &source.manifest().scenes[index];
-    project_diagnostic(
-        &MISSING_COMPILED_ASSET,
-        "diagnostic-project-003",
+    project_contracts::MISSING_COMPILED_ASSET.error(
         format!(
             "scene '{}' references missing compiled asset '{}'",
             scene.id, scene.asset
         ),
         source.scene_key_span(index, "asset"),
-        [
-            (
-                "scene_id",
-                DiagnosticArgumentValue::String(scene.id.clone()),
-            ),
-            (
-                "asset",
-                DiagnosticArgumentValue::String(scene.asset.clone()),
-            ),
-        ],
+        arguments::SceneIdAsset {
+            scene_id: scene.id.clone(),
+            asset: scene.asset.clone(),
+        },
     )
 }
 

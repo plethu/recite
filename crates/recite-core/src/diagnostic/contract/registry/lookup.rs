@@ -1,3 +1,7 @@
+//! Lookups for consumers that decode or inspect recorded diagnostics by their
+//! code and presentation ID. Producers name a typed contract from
+//! `diagnostic_contracts` instead.
+
 use super::{DiagnosticAuxiliaryPresentationContract, DiagnosticPresentationContract};
 use crate::diagnostic::DiagnosticCode;
 use crate::diagnostic_argument::DiagnosticArgumentValue;
@@ -8,10 +12,6 @@ use crate::diagnostic_presentation::DiagnosticPresentationId;
 pub fn auxiliary_contract_for(
     presentation_id: &DiagnosticPresentationId,
 ) -> Option<&'static DiagnosticAuxiliaryPresentationContract> {
-    // Auxiliary producers are resolved at runtime, so they must observe the
-    // same cross-family primary/auxiliary validation as primary producers.
-    // This keeps a bad auxiliary registry from being hidden behind a lookup.
-    super::ensure_registry_validated();
     super::migrated_diagnostic_auxiliary_presentation_contracts()
         .find(|contract| contract.presentation_id() == presentation_id)
 }

@@ -27,6 +27,15 @@ impl DiagnosticPresentation {
         }
     }
 
+    /// Construct a presentation from arguments whose names and values a typed
+    /// contract signature already guarantees.
+    pub(crate) fn from_validated(
+        id: DiagnosticPresentationId,
+        arguments: DiagnosticArguments,
+    ) -> Self {
+        Self { id, arguments }
+    }
+
     /// Construct a presentation from named arguments after validating all keys
     /// and values.
     pub fn from_arguments<I, K>(
