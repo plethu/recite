@@ -14,6 +14,10 @@ companions. [The README](README.md) introduces the current toolchain.
 - `recite-core` source AST and `recite-parser` lowering remain pre-1.0 APIs: authoring span and
   recovery fields must be constructed through the published constructors/builders and read through
   their accessors; direct struct literals are not a compatibility promise.
+- The C ABI contains Recite's own panics instead of aborting the host: every exported function
+  returns `RECITE_STATUS_INTERNAL_FAULT` (ABI 0.9, Unity `ReciteStatus.InternalFault`) with a detail
+  message. Asset and catalogue registries recover; after a panic inside a session operation, the
+  next session call discards every session and reports the fault, so hosts create sessions again.
 - `recite_compiler::compile::CompileRequest` replaces the six `compile_inputs_with_schema`,
   `compile_inputs_to_messagepack[_with_schema]`, `compile_inputs_to_model`,
   `compile_inputs_with_catalogue` and `compile_build_request_to_model` functions: build a request

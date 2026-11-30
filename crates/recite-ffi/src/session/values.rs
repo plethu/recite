@@ -17,30 +17,32 @@ pub unsafe extern "C" fn recite_session_set_interpolation_values(
     values: *const ReciteInterpolationValue,
     values_len: usize,
 ) -> ReciteStatus {
-    let mut guard = match super::lock_sessions() {
-        Ok(guard) => guard,
-        Err(status) => return status,
-    };
-    let ffi_session = match guard.get_mut(&session_handle) {
-        Some(session) => session,
-        None => {
-            set_last_error("unknown session handle");
-            return ReciteStatus::InvalidHandle;
+    crate::boundary::contain_panics(|| {
+        let mut guard = match super::lock_sessions() {
+            Ok(guard) => guard,
+            Err(status) => return status,
+        };
+        let ffi_session = match guard.get_mut(&session_handle) {
+            Some(session) => session,
+            None => {
+                set_last_error("unknown session handle");
+                return ReciteStatus::InvalidHandle;
+            }
+        };
+        if let Err(status) = super::ensure_session_thread(ffi_session) {
+            return status;
         }
-    };
-    if let Err(status) = super::ensure_session_thread(ffi_session) {
-        return status;
-    }
 
-    let interpolation_values = match unsafe { parse_interpolation_values(values, values_len) } {
-        Ok(values) => values,
-        Err(error) => {
-            set_last_error(&error);
-            return ReciteStatus::Validation;
-        }
-    };
-    ffi_session.interpolation_values = interpolation_values;
-    ReciteStatus::Ok
+        let interpolation_values = match unsafe { parse_interpolation_values(values, values_len) } {
+            Ok(values) => values,
+            Err(error) => {
+                set_last_error(&error);
+                return ReciteStatus::Validation;
+            }
+        };
+        ffi_session.interpolation_values = interpolation_values;
+        ReciteStatus::Ok
+    })
 }
 
 /// Frees a session handle on its owner thread. Unknown handles are ignored.
@@ -48,13 +50,15 @@ pub unsafe extern "C" fn recite_session_set_interpolation_values(
 /// and leaves the handle alive.
 #[unsafe(no_mangle)]
 pub extern "C" fn recite_session_free(session_handle: u64) {
-    let Ok(mut guard) = super::lock_sessions() else {
-        return;
-    };
-    if let Some(session) = guard.get(&session_handle)
-        && super::ensure_session_thread(session).is_err()
-    {
-        return;
-    }
-    guard.remove(&session_handle);
+    crate::boundary::contain_panics(|| {
+        let Ok(mut guard) = super::lock_sessions() else {
+            return;
+        };
+        if let Some(session) = guard.get(&session_handle)
+            && super::ensure_session_thread(session).is_err()
+        {
+            return;
+        }
+        guard.remove(&session_handle);
+    })
 }

@@ -66,18 +66,20 @@ impl ReciteBuffer {
 /// been freed already.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn recite_buffer_free(buf: *mut ReciteBuffer) {
-    if buf.is_null() {
-        return;
-    }
-    let buf = unsafe { &mut *buf };
-    if !buf.data.is_null() && buf.len > 0 {
-        // SAFETY: data+len were produced by Box<[u8]>::into_raw in from_bytes.
-        unsafe {
-            let _ = Box::from_raw(std::ptr::slice_from_raw_parts_mut(buf.data, buf.len));
+    crate::boundary::contain_panics(|| {
+        if buf.is_null() {
+            return;
         }
-    }
-    // Always zero both fields so the host sees a clean null state after free,
-    // even when len was 0 and no deallocation ran.
-    buf.data = std::ptr::null_mut();
-    buf.len = 0;
+        let buf = unsafe { &mut *buf };
+        if !buf.data.is_null() && buf.len > 0 {
+            // SAFETY: data+len were produced by Box<[u8]>::into_raw in from_bytes.
+            unsafe {
+                let _ = Box::from_raw(std::ptr::slice_from_raw_parts_mut(buf.data, buf.len));
+            }
+        }
+        // Always zero both fields so the host sees a clean null state after free,
+        // even when len was 0 and no deallocation ran.
+        buf.data = std::ptr::null_mut();
+        buf.len = 0;
+    })
 }
