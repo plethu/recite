@@ -8,6 +8,7 @@ use recite_core::{
 use super::incremental::ValidationPhase;
 use super::participation::{ValidationCompleteness, ValidationInput, ValidationParticipation};
 use super::state::Validator;
+use super::suggest::Names;
 use crate::diagnostics;
 
 impl<'a> Validator<'a> {
@@ -99,7 +100,10 @@ impl<'a> Validator<'a> {
                 .as_deref()
                 .unwrap_or(source_file.path.as_str());
             let suggestion = self.blocks.get(file).and_then(|blocks| {
-                super::suggest::closest(reference.block_id.as_str(), blocks.iter().copied())
+                self.block_suggestions
+                    .entry(file)
+                    .or_insert_with(|| Names::new(blocks.iter().copied()))
+                    .closest(reference.block_id.as_str())
             });
             self.diagnostics.push(diagnostics::unknown_block_reference(
                 reference,

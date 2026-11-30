@@ -14,6 +14,7 @@ use super::project::{
     collect_blocks, first_source_span, first_validation_source_span,
     sort_validation_source_files_in_project_order,
 };
+use super::suggest::Names;
 use crate::diagnostics;
 
 pub(crate) struct Validator<'a> {
@@ -25,6 +26,7 @@ pub(crate) struct Validator<'a> {
     pub(super) project_complete: bool,
     pub(super) participation: super::participation::ValidationParticipation,
     pub(super) blocks: BTreeMap<&'a str, BTreeSet<&'a str>>,
+    pub(super) block_suggestions: BTreeMap<&'a str, Names<'a>>,
     pub(super) effective_participation: BTreeMap<&'a str, ValidationParticipation>,
     pub(super) source_paths: BTreeMap<&'a str, SourceSpan>,
     pub(super) block_ids: BTreeMap<(&'a str, &'a str), &'a SourceSpan>,
@@ -74,6 +76,7 @@ impl<'a> Validator<'a> {
             project_complete,
             participation: ValidationParticipation::all_complete(),
             blocks,
+            block_suggestions: BTreeMap::new(),
             effective_participation,
             source_paths: BTreeMap::new(),
             block_ids: BTreeMap::new(),
@@ -138,6 +141,7 @@ impl<'a> Validator<'a> {
             project_complete: true,
             participation: ValidationParticipation::all_complete(),
             blocks: BTreeMap::new(),
+            block_suggestions: BTreeMap::new(),
             effective_participation: BTreeMap::new(),
             source_paths: BTreeMap::new(),
             block_ids: BTreeMap::new(),
