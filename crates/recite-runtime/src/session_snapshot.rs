@@ -7,27 +7,30 @@ use recite_core::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::DialogueSession;
 use crate::session::{PendingEffect, PendingPrompt, SessionPhase, StatementFrame};
-use crate::{DialogueError, DialogueSession};
 
 pub const CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION: u16 = 1;
 
+mod anchor;
 mod borrowed;
 mod conversion;
 mod effect;
-mod resume;
+mod error;
 
-pub(crate) use borrowed::SessionSnapshotRef;
-pub use conversion::DialogueSessionSnapshotConversionError;
-pub(crate) use conversion::{availability_from_snapshot, availability_snapshot};
-pub(crate) use effect::EffectRequestRef;
-pub use effect::{effect_request_from_snapshot, effect_request_snapshot};
-pub use resume::{
+pub use anchor::{
     DialogueArgumentSnapshot, DialogueBlockDigestsSnapshot, DialogueBranchSnapshot,
     DialogueEffectModeSnapshot, DialogueEffectRequestSnapshot, DialogueLandmarkSnapshot,
     DialoguePositionAnchorSnapshot, DialogueResumeAnchorSnapshot, DialogueResumeFrameSnapshot,
     DialogueSourcePositionSnapshot, DialogueSourceSpanSnapshot, DialogueStatementSignatureSnapshot,
 };
+pub(crate) use anchor::{block_digests_snapshot, resume_anchor_snapshot};
+pub(crate) use borrowed::SessionSnapshotRef;
+pub use conversion::DialogueSessionSnapshotConversionError;
+pub(crate) use conversion::{availability_from_snapshot, availability_snapshot};
+pub(crate) use effect::EffectRequestRef;
+pub use effect::{effect_request_from_snapshot, effect_request_snapshot};
+pub use error::DialogueSessionSnapshotError;
 
 /// Versioned structural save data for a dialogue session.
 ///
@@ -179,7 +182,7 @@ pub enum DialogueSchemaFingerprintSnapshot {
 pub fn snapshot_session(
     asset: &CompiledDialogue,
     session: &DialogueSession,
-) -> Result<DialogueSessionSnapshot, DialogueError> {
+) -> Result<DialogueSessionSnapshot, DialogueSessionSnapshotError> {
     let borrowed = SessionSnapshotRef::new(asset, session)?;
     Ok(DialogueSessionSnapshot {
         snapshot_format_version: CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION,
@@ -203,7 +206,7 @@ pub fn snapshot_session(
             .iter()
             .map(frame_snapshot)
             .collect(),
-        resume_anchor: borrowed.resume_anchor().to_snapshot(),
+        resume_anchor: resume_anchor_snapshot(borrowed.resume_anchor()),
         pending_prompt: match &session.phase {
             SessionPhase::AwaitingChoice(prompt) => Some(pending_prompt_snapshot(prompt)),
             _ => None,

@@ -3,9 +3,10 @@ use recite_core::{
     compiled::{CompiledStatementKind, StatementIndex, StatementRange},
 };
 
-use crate::DialogueError;
 use crate::session::{PendingPrompt, PendingPromptChoice};
-use crate::session_snapshot::{DialogueSessionPendingPromptSnapshot, availability_from_snapshot};
+use crate::session_snapshot::{
+    DialogueSessionPendingPromptSnapshot, DialogueSessionSnapshotError, availability_from_snapshot,
+};
 use crate::traversal::AssetView;
 
 use super::pending_position::validate_pending_statement_position;
@@ -20,7 +21,7 @@ pub(super) fn restore_pending_prompt(
     ended: bool,
     current_range: StatementRange,
     next_statement: StatementIndex,
-) -> Result<Option<PendingPrompt>, DialogueError> {
+) -> Result<Option<PendingPrompt>, DialogueSessionSnapshotError> {
     let Some(snapshot) = snapshot else {
         return Ok(None);
     };

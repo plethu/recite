@@ -1,9 +1,12 @@
 use recite_core::{
     AvailabilityReasonId, ChoiceId, EffectId, LineId, MetadataEntry, ScalarValue, SourceSpan,
-    SpeakerId, ast::EffectMode, compiled::CompiledArgument,
+    SpeakerId, compiled::CompiledArgument,
 };
 
 use crate::locale::PluralResolutionAttempt;
+
+/// The runtime reports the language's own effect mode; it has no copy.
+pub use recite_core::ast::EffectMode;
 
 /// Structured output emitted by runtime traversal.
 #[derive(Clone, Debug, PartialEq)]

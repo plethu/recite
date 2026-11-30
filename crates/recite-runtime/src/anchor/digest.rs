@@ -266,19 +266,3 @@ fn statement_index(index: usize) -> recite_core::compiled::StatementIndex {
 }
 
 pub(crate) const DIGEST_ALGORITHM: &str = "blake3";
-
-impl BlockDigests {
-    pub(crate) fn to_snapshot(self) -> crate::session_snapshot::DialogueBlockDigestsSnapshot {
-        crate::session_snapshot::DialogueBlockDigestsSnapshot {
-            content: digest_snapshot(&self.content),
-            structure: digest_snapshot(&self.structure),
-        }
-    }
-}
-
-fn digest_snapshot(digest: &Digest) -> crate::session_snapshot::DialogueContentFingerprintSnapshot {
-    crate::session_snapshot::DialogueContentFingerprintSnapshot {
-        algorithm: DIGEST_ALGORITHM.to_owned(),
-        digest: digest.to_vec(),
-    }
-}

@@ -2,7 +2,7 @@ mod support;
 
 use recite_core::schema::{ProducerFingerprint, ProducerFreshness, compare_producer_fingerprints};
 use recite_godot::{ReciteDialogueAsset, ReciteDialogueDriver};
-use recite_runtime::{DialogueError, snapshot::DialogueSchemaFingerprintSnapshot};
+use recite_runtime::snapshot::{DialogueSchemaFingerprintSnapshot, DialogueSessionSnapshotError};
 
 use support::{
     assert_deferred_effects, assert_effect, assert_line, assert_prompt_choice_ids, compile_asset,
@@ -107,7 +107,7 @@ fn malformed_messagepack_uses_contract_error_category() {
 
 #[test]
 fn schema_mismatch_uses_dedicated_adapter_error_category() {
-    let error = recite_godot::AdapterError::from(DialogueError::SchemaMismatch {
+    let error = recite_godot::AdapterError::from(DialogueSessionSnapshotError::SchemaMismatch {
         asset_id: "dialogue/main.recitec".to_owned(),
         expected_schema_fingerprint: DialogueSchemaFingerprintSnapshot::NoSchema,
         actual_schema_fingerprint: DialogueSchemaFingerprintSnapshot::NoSchema,

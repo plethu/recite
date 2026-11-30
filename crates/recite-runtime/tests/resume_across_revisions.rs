@@ -19,7 +19,7 @@ use recite_runtime::{
         PromptResume, ResumeFallbackReason, ResumeLandmark, ResumeLevel, ResumeOptions,
         resume_session, resume_session_messagepack,
     },
-    snapshot::{encode_session_messagepack, restore_session},
+    snapshot::{DialogueSessionSnapshotError, encode_session_messagepack, restore_session},
 };
 
 #[path = "resume_across_revisions/added_statements.rs"]
@@ -405,7 +405,9 @@ fn ended_saves_stay_ended_and_other_assets_are_rejected() {
             save(&base, SavePoint::AfterIntro),
             &ResumeOptions::new()
         ),
-        Err(DialogueError::AssetMismatch { .. })
+        Err(DialogueSessionSnapshotError::Runtime(
+            DialogueError::AssetMismatch { .. }
+        ))
     ));
 }
 

@@ -15,7 +15,7 @@ use recite_core::{
 use crate::session::{
     PendingEffect, PendingPrompt, PendingPromptChoice, SessionPhase, StatementFrame,
 };
-use crate::session_snapshot::snapshot_session;
+use crate::session_snapshot::{DialogueSessionSnapshotError, snapshot_session};
 use crate::traversal::{
     AssetView, dialogue_effect_request, runtime_effect_request_for_trace_counter,
 };
@@ -70,7 +70,7 @@ impl<'a> Walker<'a> {
 }
 
 impl Walker<'_> {
-    pub(super) fn block(&mut self, index: BlockIndex) -> Result<(), DialogueError> {
+    pub(super) fn block(&mut self, index: BlockIndex) -> Result<(), DialogueSessionSnapshotError> {
         let block = self.view.block_at(index)?;
         self.frames.clear();
         self.classify(
@@ -89,7 +89,11 @@ impl Walker<'_> {
 
     /// Walks a range, returning whether traversal always leaves it before its
     /// end, so statements after the branch that holds it are unreachable.
-    fn range(&mut self, block: BlockIndex, range: StatementRange) -> Result<bool, DialogueError> {
+    fn range(
+        &mut self,
+        block: BlockIndex,
+        range: StatementRange,
+    ) -> Result<bool, DialogueSessionSnapshotError> {
         for position in self.view.statement_range(range)? {
             let index = StatementIndex::new(u32::try_from(position).unwrap_or(u32::MAX));
             let next = StatementIndex::new(index.as_u32() + 1);
@@ -232,7 +236,7 @@ impl Walker<'_> {
         parent: StatementRange,
         continuation: StatementIndex,
         child: StatementRange,
-    ) -> Result<bool, DialogueError> {
+    ) -> Result<bool, DialogueSessionSnapshotError> {
         self.frames.push(StatementFrame {
             range: parent,
             next_statement: continuation,
@@ -242,7 +246,11 @@ impl Walker<'_> {
         result
     }
 
-    fn classify(&mut self, block_index: BlockIndex, point: Point) -> Result<(), DialogueError> {
+    fn classify(
+        &mut self,
+        block_index: BlockIndex,
+        point: Point,
+    ) -> Result<(), DialogueSessionSnapshotError> {
         let block = self.view.block_at(block_index)?;
         let mut session = DialogueSession::new(
             &self.baseline.header,
@@ -281,7 +289,7 @@ impl Walker<'_> {
                 )
             }
             Err(DialogueError::UnknownBlock { .. }) => None,
-            Err(error) => return Err(error),
+            Err(error) => return Err(error.into()),
         };
         self.points.push(SavePointImpact {
             block_id: block.id.clone(),

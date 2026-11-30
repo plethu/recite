@@ -63,6 +63,7 @@
 //! # }
 //! ```
 
+mod anchor;
 mod context;
 mod error;
 mod event;
@@ -80,14 +81,13 @@ pub use context::{
     ConditionArgument, ConditionArguments, ConditionEvaluationError, ConditionEvaluationErrorKind,
     ConditionExpectedType, ConditionQuery, ConditionValue, DialogueContext, EmptyDialogueContext,
 };
-pub use error::DialogueError;
+pub use error::{AssetContentDifference, DialogueError};
 pub use event::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonArg,
     ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, ChoiceEchoMode, DialogueArgument,
     DialogueChoice, DialogueEffectRequest, DialogueEvent, DialogueLine, DialoguePlural,
-    DialoguePluralResolution, DialoguePluralResolutionOutcome, EffectAck,
+    DialoguePluralResolution, DialoguePluralResolutionOutcome, EffectAck, EffectMode,
 };
-pub use recite_core::ast::EffectMode;
 pub use session::{DialogueSession, DialogueSessionOptions, SessionTraversal};
 pub use traversal::{
     DialogueTrace, LocaleResolution, LocalizedLookupTrace, PluralLineTrace, acknowledge_effect,

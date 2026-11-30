@@ -84,6 +84,6 @@ fn saved_deferred_effects_are_self_contained_but_must_be_deferred() {
     )];
     assert!(matches!(
         restore_session(&asset, immediate),
-        Err(DialogueError::InvalidSessionSnapshot { .. })
+        Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }

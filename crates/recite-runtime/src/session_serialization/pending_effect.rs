@@ -1,9 +1,8 @@
 use recite_core::ast::EffectMode;
 use recite_core::compiled::{CompiledStatementKind, StatementIndex, StatementRange};
 
-use crate::DialogueError;
 use crate::session::PendingEffect;
-use crate::session_snapshot::DialogueSessionPendingEffectSnapshot;
+use crate::session_snapshot::{DialogueSessionPendingEffectSnapshot, DialogueSessionSnapshotError};
 use crate::traversal::{AssetView, dialogue_effect_request};
 
 use super::pending_position::validate_pending_statement_position;
@@ -18,7 +17,7 @@ pub(super) fn restore_pending_effect(
     current_range: StatementRange,
     next_statement: StatementIndex,
     trace_counter: u64,
-) -> Result<Option<PendingEffect>, DialogueError> {
+) -> Result<Option<PendingEffect>, DialogueSessionSnapshotError> {
     let Some(snapshot) = snapshot else {
         return Ok(None);
     };

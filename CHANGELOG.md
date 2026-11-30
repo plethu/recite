@@ -37,6 +37,14 @@ companions. [The README](README.md) introduces the current toolchain.
   `recite_session_resume` and `RECITE_RESUME_LEVEL_*` (ABI 0.8); Unity adds
   `ReciteDialogueService.Resume` and the runner's `ResumeFallback` event. Exact-only restores now
   report a schema change as a save/load incompatibility.
+- Saving, restoring, resuming and `analyze_save_impact` return
+  `recite_runtime::snapshot::DialogueSessionSnapshotError`. Snapshot format, encode, decode,
+  validation and schema failures moved there from `DialogueError`; runtime failures such as a save
+  for another asset arrive in its `Runtime` variant. Preview restore failures arrive as
+  `PreviewError::SessionSnapshot` instead of `PreviewError::Runtime`. A
+  `DialogueError::AssetContentMismatch` names the first differing identity field as an
+  `AssetContentDifference` instead of a reason string, so a live session's mismatch message now
+  names that field. Adapter error codes are unchanged.
 - `recite save impact` classifies every save point of a release against a patched build (`--since` a
   git revision or `--baseline` an asset, `--check` for CI), `recite save inspect` reads a save
   without the game, and `recite watch --save-baseline` reports the same after each rebuild.
