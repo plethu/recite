@@ -32,6 +32,9 @@ jobs:
       PROPTEST_CASES: "256"
       RECITE_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
       RECITE_HEAD_REF: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,6 +89,9 @@ jobs:
     env:
       MISE_EXEC_AUTO_INSTALL: "false"
       PROPTEST_CASES: "256"
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -120,6 +126,9 @@ jobs:
     timeout-minutes: 45
     env:
       MISE_EXEC_AUTO_INSTALL: "false"
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
