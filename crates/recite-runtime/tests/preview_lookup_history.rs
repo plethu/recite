@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs_with_schema};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
     LocaleId,
     compiled::{CompiledAssetId, CompiledDialogue, CompilerVersion, SourceMapId},
@@ -74,7 +74,7 @@ fn asset() -> Result<CompiledDialogue, String> {
     let schema = schema
         .schema
         .ok_or_else(|| "valid schema is missing".to_owned())?;
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         [CompileInput::new(
             "dialogue/lookup-history.recite",
             concat!(
@@ -93,8 +93,9 @@ fn asset() -> Result<CompiledDialogue, String> {
                 .map_err(|error| format!("source map ID: {error:?}"))?,
             schema.canonical_fingerprint(),
         ),
-        &schema,
+        Some(&schema),
     )
+    .asset()
     .map_err(|error| format!("compile: {error:?}"))?;
     assert!(report.is_ok(), "{:?}", report.diagnostics);
     report

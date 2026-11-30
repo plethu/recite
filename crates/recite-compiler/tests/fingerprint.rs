@@ -1,5 +1,5 @@
 use recite_compiler::compile::{
-    CompileInput, CompileOptions, CompiledAssetOutput, compile_inputs, compile_inputs_with_schema,
+    CompileInput, CompileOptions, CompileRequest, CompiledAssetOutput, compile_inputs,
 };
 use recite_core::{
     AvailabilityReasonId, ScalarValue, Value,
@@ -55,7 +55,7 @@ fn compile_with_schema(
     input: CompileInput,
     schema: &ProjectSchema,
 ) -> Result<recite_compiler::compile::CompiledAssetOutput, String> {
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         [input],
         CompileOptions::new(
             CompilerVersion::new("0.0.1").map_err(|error| error.to_string())?,
@@ -63,8 +63,9 @@ fn compile_with_schema(
             SourceMapId::new("dialogue/main.recitec.map").map_err(|error| error.to_string())?,
             SchemaFingerprint::NoSchema,
         ),
-        schema,
+        Some(schema),
     )
+    .asset()
     .map_err(|error| error.to_string())?;
     report
         .asset

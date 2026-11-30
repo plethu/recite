@@ -1,9 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
-use recite_compiler::compile::{
-    CompileInput, CompileOptions, compile_inputs, compile_inputs_with_schema,
-};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest, compile_inputs};
 use recite_core::{
     ChoiceId, EffectId, LocaleId,
     compiled::{
@@ -318,7 +316,7 @@ impl ReferenceDriver {
         );
         let input = [CompileInput::new(fixture, source)];
         let report = match if let Some(schema) = &schema {
-            compile_inputs_with_schema(input, options, schema)
+            CompileRequest::new(input, options, Some(schema)).asset()
         } else {
             compile_inputs(input, options)
         } {

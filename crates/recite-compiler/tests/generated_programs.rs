@@ -3,9 +3,7 @@
 //! the specification says validation must reject is reported.
 
 use proptest::prelude::*;
-use recite_compiler::compile::{
-    CompileInput, CompileOptions, CompileReport, compile_inputs_with_schema,
-};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileReport, CompileRequest};
 use recite_core::{
     compiled::{CompiledAssetId, CompilerVersion, SourceMapId},
     schema::{ProjectSchema, load_schema_manifest_str},
@@ -24,7 +22,7 @@ fn schema() -> ProjectSchema {
 }
 
 fn compile_sources(sources: &[(String, String)], schema: &ProjectSchema) -> CompileReport {
-    compile_inputs_with_schema(
+    CompileRequest::new(
         sources
             .iter()
             .map(|(path, source)| CompileInput::new(path.as_str(), source.as_str())),
@@ -34,8 +32,9 @@ fn compile_sources(sources: &[(String, String)], schema: &ProjectSchema) -> Comp
             SourceMapId::new("generated.recitec.map").unwrap_or_else(|error| panic!("{error}")),
             schema.canonical_fingerprint(),
         ),
-        schema,
+        Some(schema),
     )
+    .asset()
     .unwrap_or_else(|error| panic!("compile does not hard fail: {error}"))
 }
 

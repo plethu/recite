@@ -7,9 +7,16 @@ use recite_core::{
     schema::ProjectSchema,
 };
 
-use super::CompileError;
-use super::pipeline::{Input, compile_inputs_with_output};
-use crate::wire::{serialize_inspection_json, serialize_messagepack};
+use super::{
+    CompileError,
+    catalogue::{CataloguedModel, CataloguedModelCompileReport},
+    lowered::LoweredInput,
+    pipeline::{Input, PipelineReport, compile_inputs_with_output},
+};
+use crate::{
+    authoring::{BuildInputKind, BuildRequest},
+    wire::{serialize_inspection_json, serialize_messagepack},
+};
 
 /// Raw source input for one file in a compiler invocation.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -125,50 +132,150 @@ impl ModelCompileReport {
     }
 }
 
-/// Compile a model without encoding, using complete project validation.
+/// One compilation: its sources, asset header options and schema.
 ///
-/// Sources, diagnostics and table order match [`compile_inputs`] and
-/// [`compile_inputs_with_schema`]. Canonical compiled-payload validation and
-/// fingerprinting remain the encoder's responsibility.
-pub fn compile_inputs_to_model(
-    inputs: impl IntoIterator<Item = CompileInput>,
+/// Every output runs the same complete source and schema validation, and content
+/// diagnostics prevent output. Choose the output with [`asset`](Self::asset),
+/// [`messagepack`](Self::messagepack), [`model`](Self::model) or
+/// [`catalogued_model`](Self::catalogued_model). Sources are compiled in path order,
+/// so outputs and diagnostics do not depend on input order.
+#[derive(Clone, Debug)]
+pub struct CompileRequest<'a> {
+    sources: Sources<'a>,
     options: CompileOptions,
-    schema: Option<&ProjectSchema>,
-) -> Result<ModelCompileReport, CompileError> {
-    let report = compile_inputs_with_output(
-        inputs.into_iter().map(Input::Raw),
-        options,
-        schema,
-        |dialogue, _| Ok(dialogue),
-    )?;
-    Ok(ModelCompileReport {
-        diagnostics: report.diagnostics,
-        dialogue: report.output,
-    })
 }
 
-/// Compile immutable captured build inputs without copying intermediate source strings.
-///
-/// Reuses fingerprints owned by the request while retaining complete source and
-/// schema validation. Source ordering and diagnostics match [`compile_inputs_to_model`].
-pub fn compile_build_request_to_model(
-    request: &crate::authoring::BuildRequest,
-    options: CompileOptions,
-) -> Result<ModelCompileReport, CompileError> {
-    let schema = request
-        .inputs()
-        .iter()
-        .find_map(|input| input.schema_model());
-    let inputs = request
-        .inputs()
-        .iter()
-        .filter(|input| input.kind() == &crate::authoring::BuildInputKind::Source)
-        .map(Input::Captured);
-    let report = compile_inputs_with_output(inputs, options, schema, |dialogue, _| Ok(dialogue))?;
-    Ok(ModelCompileReport {
-        diagnostics: report.diagnostics,
-        dialogue: report.output,
-    })
+#[derive(Clone, Debug)]
+enum Sources<'a> {
+    Raw {
+        inputs: Vec<CompileInput>,
+        schema: Option<&'a ProjectSchema>,
+    },
+    /// The build request owns its fingerprints and schema.
+    Captured(&'a BuildRequest),
+}
+
+impl<'a> CompileRequest<'a> {
+    /// Compile raw sources, checking them against `schema` when one is supplied.
+    #[must_use]
+    pub fn new(
+        inputs: impl IntoIterator<Item = CompileInput>,
+        options: CompileOptions,
+        schema: Option<&'a ProjectSchema>,
+    ) -> Self {
+        Self {
+            sources: Sources::Raw {
+                inputs: inputs.into_iter().collect(),
+                schema,
+            },
+            options,
+        }
+    }
+
+    /// Compile immutable captured build inputs without copying their source strings.
+    ///
+    /// The request's own schema input, if any, validates the sources, and the
+    /// fingerprints it already holds are reused.
+    #[must_use]
+    pub fn from_build_request(request: &'a BuildRequest, options: CompileOptions) -> Self {
+        Self {
+            sources: Sources::Captured(request),
+            options,
+        }
+    }
+
+    /// Compile the runtime asset bytes, the model and deterministic inspection JSON.
+    pub fn asset(self) -> Result<CompileReport, CompileError> {
+        let report = self.compile(|dialogue, _, _| {
+            let messagepack = serialize_messagepack(&dialogue)?;
+            let inspection_json = serialize_inspection_json(&dialogue)?;
+            Ok(CompiledAssetOutput {
+                dialogue,
+                messagepack,
+                inspection_json,
+            })
+        })?;
+        Ok(CompileReport {
+            diagnostics: report.diagnostics,
+            asset: report.output,
+        })
+    }
+
+    /// Compile only the runtime-facing canonical MessagePack bytes.
+    ///
+    /// The bytes match [`asset`](Self::asset); the model and inspection JSON are not
+    /// retained.
+    pub fn messagepack(self) -> Result<MessagepackCompileReport, CompileError> {
+        let report = self.compile(|dialogue, _, _| serialize_messagepack(&dialogue))?;
+        Ok(MessagepackCompileReport {
+            diagnostics: report.diagnostics,
+            messagepack: report.output,
+        })
+    }
+
+    /// Compile the model without encoding it.
+    ///
+    /// Canonical compiled-payload validation and fingerprinting remain the encoder's
+    /// responsibility.
+    pub fn model(self) -> Result<ModelCompileReport, CompileError> {
+        let report = self.compile(|dialogue, _, _| Ok(dialogue))?;
+        Ok(ModelCompileReport {
+            diagnostics: report.diagnostics,
+            dialogue: report.output,
+        })
+    }
+
+    /// Compile the model and extract its POT without repeating lowering or validation.
+    ///
+    /// Translator context and model tables match separate [`model`](Self::model) and
+    /// POT extraction. Encoding remains the caller's responsibility.
+    pub fn catalogued_model(self) -> Result<CataloguedModelCompileReport, CompileError> {
+        let report = self.compile(|dialogue, inputs, schema| {
+            Ok(CataloguedModel {
+                dialogue,
+                catalogue: crate::pot::collect_pot(
+                    inputs.iter().map(|input| &input.source_file),
+                    schema,
+                ),
+            })
+        })?;
+        Ok(CataloguedModelCompileReport {
+            diagnostics: report.diagnostics,
+            output: report.output,
+        })
+    }
+
+    fn compile<T>(
+        self,
+        emit: impl FnOnce(
+            CompiledDialogue,
+            &[LoweredInput],
+            Option<&ProjectSchema>,
+        ) -> Result<T, CompileError>,
+    ) -> Result<PipelineReport<T>, CompileError> {
+        match self.sources {
+            Sources::Raw { inputs, schema } => compile_inputs_with_output(
+                inputs.into_iter().map(Input::Raw),
+                self.options,
+                schema,
+                |dialogue, lowered| emit(dialogue, lowered, schema),
+            ),
+            Sources::Captured(request) => {
+                let schema = request
+                    .inputs()
+                    .iter()
+                    .find_map(|input| input.schema_model());
+                let inputs = request
+                    .inputs()
+                    .iter()
+                    .filter(|input| input.kind() == &BuildInputKind::Source)
+                    .map(Input::Captured);
+                compile_inputs_with_output(inputs, self.options, schema, |dialogue, lowered| {
+                    emit(dialogue, lowered, schema)
+                })
+            }
+        }
+    }
 }
 
 /// Runtime-facing compiled asset plus deterministic inspection output.
@@ -179,84 +286,13 @@ pub struct CompiledAssetOutput {
     pub inspection_json: String,
 }
 
-/// Compile raw Recite source inputs into a deterministic v0 compiled asset.
+/// Compile raw Recite sources into a deterministic v0 compiled asset, without a schema.
+///
+/// Shorthand for `CompileRequest::new(inputs, options, None).asset()`; use
+/// [`CompileRequest`] for a schema, another output or captured build inputs.
 pub fn compile_inputs(
     inputs: impl IntoIterator<Item = CompileInput>,
     options: CompileOptions,
 ) -> Result<CompileReport, CompileError> {
-    compile_inputs_with_optional_schema(inputs, options, None)
-}
-
-/// Compile raw Recite source inputs against a loaded project schema.
-pub fn compile_inputs_with_schema(
-    inputs: impl IntoIterator<Item = CompileInput>,
-    options: CompileOptions,
-    schema: &ProjectSchema,
-) -> Result<CompileReport, CompileError> {
-    compile_inputs_with_optional_schema(inputs, options, Some(schema))
-}
-
-/// Compile raw sources into canonical MessagePack without inspection output.
-///
-/// Uses the same complete validation and deterministic compilation as
-/// [`compile_inputs`]. Content failures return diagnostics with no bytes;
-/// non-content failures return [`CompileError`].
-pub fn compile_inputs_to_messagepack(
-    inputs: impl IntoIterator<Item = CompileInput>,
-    options: CompileOptions,
-) -> Result<MessagepackCompileReport, CompileError> {
-    compile_inputs_to_messagepack_with_optional_schema(inputs, options, None)
-}
-
-/// Compile canonical MessagePack against a loaded schema without inspection output.
-///
-/// Validation, diagnostics and asset bytes match [`compile_inputs_with_schema`].
-pub fn compile_inputs_to_messagepack_with_schema(
-    inputs: impl IntoIterator<Item = CompileInput>,
-    options: CompileOptions,
-    schema: &ProjectSchema,
-) -> Result<MessagepackCompileReport, CompileError> {
-    compile_inputs_to_messagepack_with_optional_schema(inputs, options, Some(schema))
-}
-
-fn compile_inputs_with_optional_schema(
-    inputs: impl IntoIterator<Item = CompileInput>,
-    options: CompileOptions,
-    schema: Option<&ProjectSchema>,
-) -> Result<CompileReport, CompileError> {
-    let report = compile_inputs_with_output(
-        inputs.into_iter().map(Input::Raw),
-        options,
-        schema,
-        |dialogue, _| {
-            let messagepack = serialize_messagepack(&dialogue)?;
-            let inspection_json = serialize_inspection_json(&dialogue)?;
-            Ok(CompiledAssetOutput {
-                dialogue,
-                messagepack,
-                inspection_json,
-            })
-        },
-    )?;
-    Ok(CompileReport {
-        diagnostics: report.diagnostics,
-        asset: report.output,
-    })
-}
-
-fn compile_inputs_to_messagepack_with_optional_schema(
-    inputs: impl IntoIterator<Item = CompileInput>,
-    options: CompileOptions,
-    schema: Option<&ProjectSchema>,
-) -> Result<MessagepackCompileReport, CompileError> {
-    let report = compile_inputs_with_output(
-        inputs.into_iter().map(Input::Raw),
-        options,
-        schema,
-        |dialogue, _| serialize_messagepack(&dialogue),
-    )?;
-    Ok(MessagepackCompileReport {
-        diagnostics: report.diagnostics,
-        messagepack: report.output,
-    })
+    CompileRequest::new(inputs, options, None).asset()
 }

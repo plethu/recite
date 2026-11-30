@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use recite_compiler::compile::{
-    CompileInput, CompileOptions, CompiledAssetOutput, compile_inputs, compile_inputs_with_schema,
+    CompileInput, CompileOptions, CompileRequest, CompiledAssetOutput, compile_inputs,
 };
 use recite_core::{
     compiled::{
@@ -205,7 +205,7 @@ fn schema_availability_reasons_compile_into_runtime_asset() {
     )
     .schema
     .expect("valid generated manifest fixture");
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         [CompileInput::new(
             "dialogue/start.recite",
             concat!(
@@ -221,8 +221,9 @@ fn schema_availability_reasons_compile_into_runtime_asset() {
             SourceMapId::new("dialogue/main.recitec.map").expect("valid source map id"),
             schema.canonical_fingerprint(),
         ),
-        &schema,
+        Some(&schema),
     )
+    .asset()
     .expect("compile succeeds");
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
     let asset = report.asset.expect("asset emitted");
@@ -271,7 +272,7 @@ fn compiler_consumes_full_manifest_without_mixing_producer_metadata_into_schema_
     )
     .schema
     .expect("full manifest fixture is valid");
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         [CompileInput::new(
             "dialogue/start.recite",
             ":: start default\n> @cm3myr8\n  Hello.\n-> END\n",
@@ -282,8 +283,9 @@ fn compiler_consumes_full_manifest_without_mixing_producer_metadata_into_schema_
             SourceMapId::new("dialogue/main.recitec.map").expect("valid source map id"),
             schema.canonical_fingerprint(),
         ),
-        &schema,
+        Some(&schema),
     )
+    .asset()
     .expect("compile succeeds");
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
     assert!(
@@ -495,14 +497,15 @@ fn compile_with_schema_reports_effect_validation_without_asset() {
     .schema
     .expect("valid generated manifest fixture");
 
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         [CompileInput::new(
             "dialogue/bad.recite",
             concat!(":: start default\n", "! immediate missing_effect(snap)\n"),
         )],
         options(),
-        &schema,
+        Some(&schema),
     )
+    .asset()
     .expect("validation diagnostics are not hard errors");
 
     assert!(report.asset.is_none());
