@@ -12,7 +12,7 @@ on:
       native_trace:
         type: boolean
         default: false
-      # "fast" keeps only the Linux session for draft PRs; anything else runs every platform.
+      # "fast" keeps only the Linux session for pull requests; anything else runs every platform.
       depth:
         type: string
         default: full

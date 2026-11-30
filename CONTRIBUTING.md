@@ -187,8 +187,9 @@ those procedures directly; no personal configuration is required.
 `scripts/ci/ci-scope.py` selects the affected lanes; `just perf scope --explain` shows why. The
 `required-check` rollup rejects missing, failed, cancelled and unexpectedly skipped results.
 
-Open work in progress as a draft PR. Drafts run the fast correctness set; marking a PR ready runs
-the full set without another push. Merge after the ready run's `required-check` passes.
+Pull requests run the fast correctness set; merge once `required-check` passes. Coverage floors,
+critical mutations, Writer timing and the performance comparisons run after merge on `main` and in
+the weekly run, where a failure opens the `ci-canary` issue.
 
 Jobs that need native packages run in `ghcr.io/plethu/recite-ci`, built from `scripts/ci/Dockerfile`
 and `scripts/ci/apt-install.sh`. To change a package set, edit the script, push the branch, run `gh

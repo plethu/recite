@@ -9,7 +9,7 @@ on:
       ref:
         type: string
         default: ""
-      # "fast" skips coverage, timing and mutations for draft PRs; anything else runs them.
+      # "fast" skips coverage, timing and mutations for pull requests; anything else runs them.
       depth:
         type: string
         default: full
