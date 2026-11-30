@@ -214,6 +214,9 @@ impl ProjectRootBenchProject {
     }
 }
 
+// Transitional copy of `recite_core::compiled::project_source_candidates`. The workflow
+// performance gate builds this crate against the base revision's core, so it can switch to the
+// core owner only once that function is on `main` (#350).
 fn project_source_candidates(
     project_root: &Path,
     asset_path: &Path,

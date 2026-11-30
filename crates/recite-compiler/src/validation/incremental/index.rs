@@ -1,7 +1,7 @@
 //! Incremental document dependencies, with the batch validator as policy owner.
 //! Only changed documents and consumers/colliders of their exports are checked.
 use super::{ProjectDiagnostics, ProjectFacts, facts::Symbol};
-use crate::authoring::{Interrupted, WorkControl};
+use crate::control::{Interrupted, WorkControl};
 use crate::validation::project::first_source_span;
 use recite_core::{Diagnostic, DocumentKey, ast::SourceFile};
 use std::{

@@ -1,75 +1,33 @@
-use recite_core::{Diagnostic, DiagnosticCode, SourceSpan, ast::EffectMode, schema::SchemaTypeRef};
+use recite_core::{Diagnostic, DiagnosticCode, SourceSpan, ast::EffectMode};
 
-use super::{compiler_diagnostic, diagnostic_contract, integer_argument, string_argument};
+use super::calls::{CallContract, CallDiagnostics};
+use super::{compiler_diagnostic, diagnostic_contract, string_argument};
 
-const UNKNOWN_EFFECT_FUNCTION: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE017");
-const WRONG_EFFECT_ARITY: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE018");
-const WRONG_EFFECT_ARGUMENT_TYPE: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE019");
 const UNSUPPORTED_EFFECT_MODE: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE020");
-const INVALID_EFFECT_ARGUMENT_VALUE: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_VALIDATE021");
 
-pub(crate) fn unknown_effect_function(function: &str, span: SourceSpan) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&UNKNOWN_EFFECT_FUNCTION, "diagnostic-validate-017"),
-        format!("unknown effect function `{function}`"),
-        span,
-        vec![("function".to_owned(), string_argument(function))],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-017-help",
-        [],
-    ))
-}
-
-pub(crate) fn wrong_effect_arity(
-    function: &str,
-    expected: usize,
-    actual: usize,
-    span: SourceSpan,
-) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&WRONG_EFFECT_ARITY, "diagnostic-validate-018"),
-        format!(
-            "effect `{function}` expects {expected} argument{}, but got {actual}",
-            if expected == 1 { "" } else { "s" }
-        ),
-        span,
-        vec![
-            ("function".to_owned(), string_argument(function)),
-            ("expected".to_owned(), integer_argument(expected)),
-            ("actual".to_owned(), integer_argument(actual)),
-        ],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-018-help",
-        [],
-    ))
-}
-
-pub(crate) fn wrong_effect_argument_type(
-    function: &str,
-    index: usize,
-    expected: &SchemaTypeRef,
-    actual: &str,
-    span: SourceSpan,
-) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&WRONG_EFFECT_ARGUMENT_TYPE, "diagnostic-validate-019"),
-        format!(
-            "argument {} for effect `{function}` expects {}, but got {actual}",
-            index + 1,
-            expected,
-        ),
-        span,
-        vec![
-            ("function".to_owned(), string_argument(function)),
-            ("index".to_owned(), integer_argument(index + 1)),
-            ("expected".to_owned(), string_argument(expected.to_string())),
-            ("actual".to_owned(), string_argument(actual)),
-        ],
-    )
-}
+pub(crate) const EFFECT_CALLS: CallDiagnostics = CallDiagnostics {
+    noun: "effect",
+    unknown_function: CallContract {
+        code: DiagnosticCode::new_static("RECITE_VALIDATE017"),
+        presentation_id: "diagnostic-validate-017",
+        help_id: Some("diagnostic-validate-017-help"),
+    },
+    wrong_arity: CallContract {
+        code: DiagnosticCode::new_static("RECITE_VALIDATE018"),
+        presentation_id: "diagnostic-validate-018",
+        help_id: Some("diagnostic-validate-018-help"),
+    },
+    wrong_argument_type: CallContract {
+        code: DiagnosticCode::new_static("RECITE_VALIDATE019"),
+        presentation_id: "diagnostic-validate-019",
+        help_id: None,
+    },
+    invalid_argument_value: CallContract {
+        code: DiagnosticCode::new_static("RECITE_VALIDATE021"),
+        presentation_id: "diagnostic-validate-021",
+        help_id: Some("diagnostic-validate-021-help"),
+    },
+};
 
 pub(crate) fn unsupported_effect_mode(
     function: &str,
@@ -88,34 +46,6 @@ pub(crate) fn unsupported_effect_mode(
     )
     .with_help_presentation(super::auxiliary_presentation(
         "diagnostic-validate-020-help",
-        [],
-    ))
-}
-
-pub(crate) fn invalid_effect_argument_value(
-    function: &str,
-    index: usize,
-    expected: &SchemaTypeRef,
-    value: &str,
-    span: SourceSpan,
-) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&INVALID_EFFECT_ARGUMENT_VALUE, "diagnostic-validate-021"),
-        format!(
-            "argument {} for effect `{function}` uses unknown {} value `{value}`",
-            index + 1,
-            expected,
-        ),
-        span,
-        vec![
-            ("function".to_owned(), string_argument(function)),
-            ("index".to_owned(), integer_argument(index + 1)),
-            ("expected".to_owned(), string_argument(expected.to_string())),
-            ("value".to_owned(), string_argument(value)),
-        ],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-021-help",
         [],
     ))
 }

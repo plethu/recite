@@ -1,7 +1,7 @@
 use super::{CancellationToken, Interrupted, WorkControl};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-pub(in crate::authoring) struct CheckpointBudget(AtomicUsize);
+pub(crate) struct CheckpointBudget(AtomicUsize);
 impl WorkControl for CheckpointBudget {
     fn checkpoint(&self) -> Result<(), Interrupted> {
         self.0
@@ -13,7 +13,7 @@ impl WorkControl for CheckpointBudget {
     }
 }
 impl CancellationToken {
-    pub(in crate::authoring) fn interrupt_after(checkpoints: usize) -> CheckpointBudget {
+    pub(crate) fn interrupt_after(checkpoints: usize) -> CheckpointBudget {
         CheckpointBudget(AtomicUsize::new(checkpoints))
     }
 }
