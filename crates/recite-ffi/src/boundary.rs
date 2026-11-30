@@ -42,11 +42,7 @@ impl PanicFallback for *const c_char {
 /// catalogue registries recover from poisoning because their updates replace whole values, and
 /// the session registry discards its sessions. A payload whose destructor panics still aborts.
 pub(crate) fn contain_panics<T: PanicFallback>(body: impl FnOnce() -> T) -> T {
-    match catch_unwind(AssertUnwindSafe(|| {
-        #[cfg(test)]
-        tests::panic_if_injected();
-        body()
-    })) {
+    match catch_unwind(AssertUnwindSafe(body)) {
         Ok(value) => value,
         Err(payload) => {
             T::after_panic(&format!("internal Recite fault: {}", panic_text(&*payload)))

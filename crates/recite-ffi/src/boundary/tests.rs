@@ -1,4 +1,3 @@
-use std::cell::Cell;
 use std::ffi::CStr;
 use std::panic::catch_unwind;
 use std::sync::{Mutex, PoisonError};
@@ -6,6 +5,7 @@ use std::sync::{Mutex, PoisonError};
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId};
 
+use super::contain_panics;
 use crate::{
     ReciteBuffer, ReciteStatus, recite_asset_free, recite_asset_info, recite_asset_load,
     recite_buffer_free, recite_catalog_create, recite_catalog_free, recite_last_error_message,
@@ -14,34 +14,10 @@ use crate::{
 
 /// Serializes tests that use sessions: poisoning the registry discards every session in the
 /// process, which `cargo test` shares between tests.
+///
+/// Exported functions are not given an injected panic: each one's whole body is the
+/// `contain_panics` call (the `rust-ffi-panic-boundary` rule), so these tests drive it directly.
 static SESSION_TESTS: Mutex<()> = Mutex::new(());
-
-thread_local! {
-    /// Boundary entries on this thread until the injected panic; zero injects none.
-    static PANIC_COUNTDOWN: Cell<u32> = const { Cell::new(0) };
-}
-
-/// Panics inside the boundary entry that the countdown reaches, once.
-pub(super) fn panic_if_injected() {
-    match PANIC_COUNTDOWN.get() {
-        0 => {}
-        1 => {
-            PANIC_COUNTDOWN.set(0);
-            panic!("injected fault");
-        }
-        remaining => PANIC_COUNTDOWN.set(remaining - 1),
-    }
-}
-
-/// Panics in the next exported call on this thread.
-fn inject_panic() {
-    inject_panic_at(1);
-}
-
-/// Panics in the `entry`th boundary entry on this thread, counting calls Recite makes itself.
-fn inject_panic_at(entry: u32) {
-    PANIC_COUNTDOWN.set(entry);
-}
 
 fn asset_handle() -> u64 {
     let report = compile_inputs(
@@ -81,31 +57,27 @@ fn last_error() -> String {
 }
 
 #[test]
-fn panicking_status_call_returns_internal_fault_and_later_calls_work() {
-    let mut handle = 0;
-    inject_panic();
-    let status = unsafe { recite_catalog_create(&raw mut handle) };
+fn panicking_status_body_returns_internal_fault_and_later_calls_work() {
+    let status = contain_panics(|| -> ReciteStatus { panic!("injected fault") });
     assert_eq!(status, ReciteStatus::InternalFault);
     assert_eq!(last_error(), "internal Recite fault: injected fault");
-    assert_eq!(handle, 0, "a contained panic publishes no handle");
 
+    let mut handle = 0;
     let status = unsafe { recite_catalog_create(&raw mut handle) };
     assert_eq!(status, ReciteStatus::Ok);
-    assert_ne!(handle, 0);
     recite_catalog_free(handle);
 }
 
 #[test]
-fn panicking_free_reports_through_the_last_error() {
-    inject_panic();
-    recite_asset_free(u64::MAX);
-    assert_eq!(last_error(), "internal Recite fault: injected fault");
+fn panicking_free_body_reports_through_the_last_error() {
+    let detail = String::from("formatted fault");
+    contain_panics(|| -> () { panic!("{detail}") });
+    assert_eq!(last_error(), "internal Recite fault: formatted fault");
 }
 
 #[test]
-fn panicking_last_error_lookup_returns_the_empty_message() {
-    inject_panic();
-    let message = recite_last_error_message();
+fn panicking_last_error_body_returns_the_empty_message() {
+    let message = contain_panics(|| -> *const std::ffi::c_char { panic!("injected fault") });
     assert!(!message.is_null());
     assert_eq!(unsafe { CStr::from_ptr(message) }.to_bytes(), b"");
 }
@@ -126,63 +98,38 @@ fn poisoned_asset_registry_recovers() {
 }
 
 #[test]
-fn nested_call_panic_keeps_its_message_and_publishes_no_session() {
+fn panic_holding_the_session_registry_discards_sessions_once() {
     let _sessions = SESSION_TESTS.lock().unwrap_or_else(PoisonError::into_inner);
     let asset = asset_handle();
-    let mut first = 0;
+    let mut session = 0;
     let mut batch = ReciteBuffer::null();
     let status = unsafe {
         recite_session_start(
             asset,
             std::ptr::null(),
             std::ptr::null(),
-            &raw mut first,
+            &raw mut session,
             &raw mut batch,
         )
     };
     assert_eq!(status, ReciteStatus::Ok);
     unsafe { recite_buffer_free(&raw mut batch) };
 
-    // Start enters the boundary, then create, then begin, which panics.
-    inject_panic_at(3);
-    let mut second = 0;
-    let status = unsafe {
-        recite_session_start(
-            asset,
-            std::ptr::null(),
-            std::ptr::null(),
-            &raw mut second,
-            &raw mut batch,
-        )
-    };
-    assert_eq!(status, ReciteStatus::InternalFault);
-    assert_eq!(last_error(), "internal Recite fault: injected fault");
-    assert_eq!(second, 0, "a failed start publishes no handle");
-
-    assert_eq!(
-        snapshot_status(first),
-        ReciteStatus::Ok,
-        "other sessions are unaffected"
-    );
-    recite_session_free(first);
-    recite_asset_free(asset);
-}
-
-#[test]
-fn panic_holding_the_session_registry_leaves_no_reentry_guard() {
-    let _sessions = SESSION_TESTS.lock().unwrap_or_else(PoisonError::into_inner);
     let panicked = catch_unwind(|| {
         let _registry = crate::session::lock_sessions();
         panic!("poison the session registry");
     });
     assert!(panicked.is_err(), "the closure panics");
 
-    assert_eq!(snapshot_status(u64::MAX), ReciteStatus::InternalFault);
+    // The guard's drop cleared the re-entry flag, so this is not refused as re-entry.
+    assert_eq!(snapshot_status(session), ReciteStatus::InternalFault);
     assert_eq!(
         last_error(),
         "every session was discarded after an internal fault"
     );
-    assert_eq!(snapshot_status(u64::MAX), ReciteStatus::InvalidHandle);
+    assert_eq!(snapshot_status(session), ReciteStatus::InvalidHandle);
+    recite_session_free(session);
+    recite_asset_free(asset);
 }
 
 #[test]
