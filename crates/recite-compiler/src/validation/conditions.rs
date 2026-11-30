@@ -1,9 +1,10 @@
 use recite_core::{
-    ScalarValue, SourceSpan,
+    SourceSpan,
     ast::{Argument, Choice, ConditionCall, ConditionExpression},
-    schema::{ConditionDefinition, ConditionReturnType, SchemaTypeDefinition, SchemaTypeRef},
+    schema::{ConditionDefinition, ConditionReturnType, SchemaTypeRef},
 };
 
+use super::arguments::{ArgumentMismatch, check_argument};
 use super::state::Validator;
 use crate::diagnostics;
 
@@ -138,116 +139,29 @@ impl Validator<'_> {
         argument: &Argument,
         type_ref: &SchemaTypeRef,
     ) {
-        let span = condition_arg_span(call, index);
         let Some(schema) = self.schema else {
             return;
         };
-
-        let valid = match type_ref {
-            SchemaTypeRef::String => matches!(argument, Argument::Value(ScalarValue::String(_))),
-            SchemaTypeRef::Symbol => matches!(argument, Argument::Identifier(_)),
-            SchemaTypeRef::Int => matches!(argument, Argument::Value(ScalarValue::Integer(_))),
-            SchemaTypeRef::Float => matches!(argument, Argument::Value(ScalarValue::Float(_))),
-            SchemaTypeRef::Bool => matches!(argument, Argument::Value(ScalarValue::Boolean(_))),
-            SchemaTypeRef::Speaker => {
-                let Some(value) =
-                    self.condition_reference_argument_value(call, index, argument, type_ref, &span)
-                else {
-                    return;
-                };
-                if !schema.speakers.contains_key(value) {
-                    self.invalid_condition_argument_value(call, index, type_ref, value, span);
-                }
-                return;
-            }
-            SchemaTypeRef::Enum(enum_name) => {
-                let Some(value) =
-                    self.condition_reference_argument_value(call, index, argument, type_ref, &span)
-                else {
-                    return;
-                };
-                let Some(definition) = schema.types.get(enum_name) else {
-                    self.wrong_condition_argument_type(call, index, type_ref, argument, span);
-                    return;
-                };
-                let SchemaTypeDefinition::Enum(definition) = definition;
-                if !definition.values.contains(value) {
-                    self.invalid_condition_argument_value(call, index, type_ref, value, span);
-                }
-                return;
-            }
-            SchemaTypeRef::Registry(registry_name) => {
-                let Some(value) =
-                    self.condition_reference_argument_value(call, index, argument, type_ref, &span)
-                else {
-                    return;
-                };
-                let Some(registry) = schema.registries.get(registry_name) else {
-                    self.wrong_condition_argument_type(call, index, type_ref, argument, span);
-                    return;
-                };
-                if !registry.values.contains(value) {
-                    self.invalid_condition_argument_value(call, index, type_ref, value, span);
-                }
-                return;
-            }
-            SchemaTypeRef::Array(_) => false,
+        let Err(mismatch) = check_argument(schema, argument, type_ref) else {
+            return;
         };
-
-        if !valid {
-            self.wrong_condition_argument_type(call, index, type_ref, argument, span);
-        }
-    }
-
-    fn condition_reference_argument_value<'b>(
-        &mut self,
-        call: &ConditionCall,
-        index: usize,
-        argument: &'b Argument,
-        type_ref: &SchemaTypeRef,
-        span: &SourceSpan,
-    ) -> Option<&'b str> {
-        let value = argument_reference_value(argument);
-        if value.is_none() {
-            self.wrong_condition_argument_type(call, index, type_ref, argument, span.clone());
-        }
-        value
-    }
-
-    fn wrong_condition_argument_type(
-        &mut self,
-        call: &ConditionCall,
-        index: usize,
-        type_ref: &SchemaTypeRef,
-        argument: &Argument,
-        span: SourceSpan,
-    ) {
-        self.diagnostics
-            .push(diagnostics::wrong_condition_argument_type(
+        let span = condition_arg_span(call, index);
+        self.diagnostics.push(match mismatch {
+            ArgumentMismatch::WrongType(actual) => diagnostics::wrong_condition_argument_type(
                 &call.function,
                 index,
                 type_ref,
-                display_argument_type(argument),
+                actual,
                 span,
-            ));
-    }
-
-    fn invalid_condition_argument_value(
-        &mut self,
-        call: &ConditionCall,
-        index: usize,
-        type_ref: &SchemaTypeRef,
-        value: &str,
-        span: SourceSpan,
-    ) {
-        self.diagnostics
-            .push(diagnostics::invalid_condition_argument_value(
+            ),
+            ArgumentMismatch::UnknownValue(value) => diagnostics::invalid_condition_argument_value(
                 &call.function,
                 index,
                 type_ref,
                 value,
                 span,
-            ));
+            ),
+        });
     }
 }
 
@@ -262,22 +176,4 @@ fn condition_arg_span(call: &ConditionCall, index: usize) -> SourceSpan {
         .get(index)
         .cloned()
         .unwrap_or_else(|| call.span.clone())
-}
-
-fn argument_reference_value(argument: &Argument) -> Option<&str> {
-    match argument {
-        Argument::Identifier(value) => Some(value.as_str()),
-        Argument::Value(ScalarValue::String(value)) => Some(value.as_str()),
-        Argument::Value(_) => None,
-    }
-}
-
-fn display_argument_type(argument: &Argument) -> &'static str {
-    match argument {
-        Argument::Identifier(_) => "identifier",
-        Argument::Value(ScalarValue::String(_)) => "string",
-        Argument::Value(ScalarValue::Integer(_)) => "int",
-        Argument::Value(ScalarValue::Float(_)) => "float",
-        Argument::Value(ScalarValue::Boolean(_)) => "bool",
-    }
 }

@@ -203,7 +203,8 @@ measurements, sampling and allocation evidence.
 `recite bench <fixture-or-project>` is the stable product-facing report surface. It should support
 CI-readable JSON, Markdown summaries, local baseline comparison, benchmark-group filtering and
 fixture-scale selection. It complements the maintainer harness; Criterion output is not a product
-format contract.
+format contract. The shipped CLI therefore links `recite-benchmarks` and its
+`bench-support` hooks unconditionally rather than behind a Cargo feature.
 
 Reports must show concrete project shape: source files, blocks, lines, choices, effects, conditions,
 generated words and relevant byte sizes. Names such as `tiny` or `epic` identify fixture profiles;
