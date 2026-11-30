@@ -113,11 +113,12 @@ fn compiler_fixture_operations(
         "compile_with_schema",
         samples,
         || {
-            let report = recite_compiler::compile::compile_inputs_with_schema(
+            let report = recite_compiler::compile::CompileRequest::new(
                 inputs.clone(),
                 options.clone(),
-                &schema,
-            )?;
+                Some(&schema),
+            )
+            .asset()?;
             if !report.is_ok() {
                 return Err(error(format!(
                     "compile fixture produced {} diagnostics",

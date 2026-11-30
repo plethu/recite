@@ -4,10 +4,7 @@ use recite_compiler::{
         BuildControl, BuildEngine, BuildFailure, BuildFailureReason, BuildGeneration,
         BuildInputKind, SnapshotGeneration,
     },
-    compile::{
-        CompileInput, CompileOptions, compile_inputs_to_messagepack,
-        compile_inputs_to_messagepack_with_schema,
-    },
+    compile::{CompileInput, CompileOptions, CompileRequest},
 };
 use recite_core::compiled::{
     CompiledAssetId, CompilerVersion, SourceMapId, decode_compiled_dialogue_messagepack,
@@ -46,9 +43,9 @@ fn shared_compilation_matches_independent_outputs_and_captured_inputs()
                 );
                 let independent = match request.schema() {
                     Some(schema) => {
-                        compile_inputs_to_messagepack_with_schema(inputs.clone(), options, schema)?
+                        CompileRequest::new(inputs.clone(), options, Some(schema)).messagepack()?
                     }
-                    None => compile_inputs_to_messagepack(inputs.clone(), options)?,
+                    None => CompileRequest::new(inputs.clone(), options, None).messagepack()?,
                 };
                 assert!(independent.is_ok(), "{:?}", independent.diagnostics);
                 assert_eq!(Some(candidate.bytes()), independent.messagepack.as_deref());

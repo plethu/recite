@@ -1,6 +1,6 @@
 use recite_compiler::{
     authoring::{AuthoringError, AuthoringKernel},
-    compile::{CompileInput, CompileOptions, compile_inputs_with_schema},
+    compile::{CompileInput, CompileOptions, CompileRequest},
     pot::extract_pot_with_schema,
     validation::{ProjectCompleteness, ValidationInput, validate_inputs},
 };
@@ -57,11 +57,12 @@ fn compilation_rejects_invalid_unused_schema_declarations() {
         SourceMapId::new("dialogue.recitec.map").expect("source map ID"),
         SchemaFingerprint::NoSchema,
     );
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         [CompileInput::new("dialogue.recite", SOURCE)],
         options,
-        &schema_with_unused_invalid_declaration(),
+        Some(&schema_with_unused_invalid_declaration()),
     )
+    .asset()
     .expect("invalid schema is a diagnostic failure");
     assert!(
         report.asset.is_none(),
@@ -142,7 +143,7 @@ fn compile_with_programmatic_schema_rejects_non_finite_availability_reason_liter
         },
     );
 
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         [CompileInput::new(
             "dialogue/start.recite",
             concat!(
@@ -158,8 +159,9 @@ fn compile_with_programmatic_schema_rejects_non_finite_availability_reason_liter
             SourceMapId::new("dialogue/main.recitec.map").expect("valid source map id"),
             schema.canonical_fingerprint(),
         ),
-        &schema,
+        Some(&schema),
     )
+    .asset()
     .expect("invalid native schema is a diagnostic failure");
 
     assert!(report.asset.is_none());

@@ -10,7 +10,7 @@ use recite_benchmarks::compiler::{
 };
 use recite_benchmarks::project::BenchmarkProject;
 use recite_benchmarks::{BenchmarkFixture, BenchmarkResult};
-use recite_compiler::compile::compile_inputs_to_messagepack_with_schema;
+use recite_compiler::compile::CompileRequest;
 use recite_core::po::PoDocument;
 
 fn compiler_benchmarks(criterion: &mut Criterion) {
@@ -123,11 +123,14 @@ fn bench_compile_messagepack_with_schema(criterion: &mut Criterion, fixture: &Co
                 bencher.iter_batched(
                     || (),
                     |()| {
-                        let report = must(compile_inputs_to_messagepack_with_schema(
-                            fixture.project.compile_inputs(),
-                            fixture.project.options(),
-                            fixture.project.schema(),
-                        ));
+                        let report = must(
+                            CompileRequest::new(
+                                fixture.project.compile_inputs(),
+                                fixture.project.options(),
+                                Some(fixture.project.schema()),
+                            )
+                            .messagepack(),
+                        );
                         assert!(report.is_ok(), "{:?}", report.diagnostics);
                         let Some(bytes) = report.messagepack else {
                             panic!("valid fixture did not emit MessagePack");

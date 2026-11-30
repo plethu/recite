@@ -13,6 +13,7 @@ use crate::output::{ReciteOutput, ReciteOutputValue};
 
 /// Ordered commands for the single resource-owned session.
 #[derive(Message, Clone, Debug)]
+#[non_exhaustive]
 pub enum ReciteRequest {
     Start {
         asset: Handle<ReciteDialogueAsset>,

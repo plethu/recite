@@ -133,6 +133,10 @@ pub(super) fn fields(error: &DialogueError) -> Vec<Field<'_>> {
             Field::text("Error", "Traversal limit exceeded"),
             Field::display("Step limit", limit),
         ],
+        _ => vec![
+            Field::text("Error", "Runtime error"),
+            Field::display("Reason", error),
+        ],
     }
 }
 fn named_reason<'a>(

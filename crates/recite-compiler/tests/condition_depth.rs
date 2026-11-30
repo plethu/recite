@@ -2,9 +2,7 @@
 
 use recite_compiler::{
     authoring::{AuthoringKernel, AuthoringRequest, SavedDocument},
-    compile::{
-        CompileInput, CompileOptions, CompileReport, compile_inputs, compile_inputs_with_schema,
-    },
+    compile::{CompileInput, CompileOptions, CompileReport, CompileRequest},
     pot::{PotExtractionReport, extract_pot, extract_pot_with_schema},
     validation::{ProjectCompleteness, ValidationInput, validate_inputs, validate_source_files},
 };
@@ -89,11 +87,9 @@ fn diagnostics(source: &str, schema: Option<&ProjectSchema>) -> Vec<Diagnostic> 
 
 fn compile(source: &str, schema: Option<&ProjectSchema>) -> CompileReport {
     let inputs = [CompileInput::new(PATH, source)];
-    match schema {
-        Some(schema) => compile_inputs_with_schema(inputs, options(Some(schema)), schema),
-        None => compile_inputs(inputs, options(None)),
-    }
-    .expect("condition depth is a source diagnostic, not an encoding failure")
+    CompileRequest::new(inputs, options(schema), schema)
+        .asset()
+        .expect("condition depth is a source diagnostic, not an encoding failure")
 }
 
 fn extract(source: &str, schema: Option<&ProjectSchema>) -> PotExtractionReport {

@@ -3,7 +3,11 @@ use recite_core::{ChoiceId, EffectId};
 use crate::{ChoiceAvailability, ConditionEvaluationErrorKind, ConditionExpectedType};
 
 /// Runtime error for deterministic traversal over compiled dialogue assets.
+///
+/// A new variant also needs its category in `recite-adapter`'s `From<DialogueError>` mapping;
+/// until then the adapter reports it as a generic dialogue fault.
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
+#[non_exhaustive]
 pub enum DialogueError {
     #[error("unknown block `{block}`")]
     UnknownBlock { block: String },

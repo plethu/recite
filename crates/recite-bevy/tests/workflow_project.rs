@@ -10,7 +10,7 @@ use recite_bevy::{
     ReciteConditions, ReciteDialogueAsset, ReciteOutput, ReciteOutputValue, ReciteOwner,
     RecitePlugin, ReciteRequest,
 };
-use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs_with_schema};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
     ChoiceId,
     compiled::{CompiledAssetId, CompilerVersion, SourceMapId},
@@ -55,7 +55,7 @@ fn asset(edited: bool) -> Result<ReciteDialogueAsset, Box<dyn std::error::Error>
         SourceMapId::new("workflow.map")?,
         schema.canonical_fingerprint(),
     );
-    let report = compile_inputs_with_schema(inputs, options, &schema)?;
+    let report = CompileRequest::new(inputs, options, Some(&schema)).asset()?;
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
     Ok(ReciteDialogueAsset::from_bytes(
         &report.asset.ok_or("compiled asset")?.messagepack,

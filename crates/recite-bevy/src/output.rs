@@ -17,6 +17,7 @@ pub struct ReciteOutput {
 }
 
 #[derive(Clone, Debug)]
+#[non_exhaustive]
 pub enum ReciteOutputValue {
     Dialogue(Vec<DialogueEvent>),
     /// A restored save is active again. `events` is its first batch, which

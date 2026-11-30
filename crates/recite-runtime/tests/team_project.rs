@@ -4,7 +4,7 @@
 
 use std::{fs, path::Path};
 
-use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs_with_schema};
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
     ChoiceId,
     compiled::{CompiledAssetId, CompiledDialogue, CompilerVersion, SourceMapId},
@@ -34,7 +34,7 @@ fn team_asset(edit: impl Fn(&str) -> String) -> CompiledDialogue {
         let source = fs::read_to_string(root.join("scenes").join(name)).expect("scene source");
         CompileInput::new(format!("scenes/{name}"), edit(&source))
     });
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         inputs,
         CompileOptions::new(
             CompilerVersion::new("0.1.0").expect("compiler version"),
@@ -42,8 +42,9 @@ fn team_asset(edit: impl Fn(&str) -> String) -> CompiledDialogue {
             SourceMapId::new("build/crossing.recitec.map").expect("source map id"),
             schema.canonical_fingerprint(),
         ),
-        &schema,
+        Some(&schema),
     )
+    .asset()
     .expect("compile does not hard fail");
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
     report.asset.expect("compiled asset").dialogue

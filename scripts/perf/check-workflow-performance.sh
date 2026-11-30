@@ -74,6 +74,14 @@ if [[ ! -f "$control/crates/recite-core/src/lexical.rs" ]]; then
     "$base" >"$evidence/waiver.json"
   exit 0
 fi
+# The harness compiles through `CompileRequest` (#354), which a control from
+# before that consolidation lacks. This waiver expires the same way.
+if ! grep -q 'pub struct CompileRequest' "$control/crates/recite-compiler/src/compile/api.rs"; then
+  echo "Base $base predates CompileRequest; skipping the base comparison."
+  printf '{"status":"waived","reason":"control predates the CompileRequest entry point (#354)","control":"%s"}\n' \
+    "$base" >"$evidence/waiver.json"
+  exit 0
+fi
 # Fetch both locked graphs before the overlay needs offline resolution. A clean
 # runner may lack dependencies unused by the harness helper binary.
 cp "$control/Cargo.lock" "$evidence/control-original-Cargo.lock"

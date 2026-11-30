@@ -1,5 +1,5 @@
 use recite_compiler::compile::{
-    CompileInput, CompileOptions, CompiledAssetOutput, compile_inputs, compile_inputs_with_schema,
+    CompileInput, CompileOptions, CompileRequest, CompiledAssetOutput, compile_inputs,
 };
 use recite_core::{
     ScalarValue, Value,
@@ -78,14 +78,15 @@ pub(super) fn compile_schema_tag_surface_asset() -> CompiledAssetOutput {
     .schema
     .expect("valid generated manifest fixture");
 
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         [CompileInput::new(
             "dialogue/tag-surface.recite",
             SCHEMA_TAG_SURFACE_SOURCE,
         )],
         options_with_schema_fingerprint(),
-        &schema,
+        Some(&schema),
     )
+    .asset()
     .expect("schema tag-surface compile does not hard-fail");
     assert!(
         report.diagnostics.is_empty(),
@@ -106,7 +107,7 @@ pub(super) fn compile_literal_reason_tag_surface_asset() -> CompiledAssetOutput 
     .schema
     .expect("valid inline literal-reason schema fixture");
 
-    let report = compile_inputs_with_schema(
+    let report = CompileRequest::new(
         [CompileInput::new(
             "dialogue/literal-reason.recite",
             concat!(
@@ -117,8 +118,9 @@ pub(super) fn compile_literal_reason_tag_surface_asset() -> CompiledAssetOutput 
             ),
         )],
         options_with_schema_fingerprint(),
-        &schema,
+        Some(&schema),
     )
+    .asset()
     .expect("literal-reason tag-surface compile does not hard-fail");
     assert!(
         report.diagnostics.is_empty(),

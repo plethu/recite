@@ -155,6 +155,8 @@ impl From<DialogueError> for AdapterError {
             | DialogueError::InvalidPluralCount { .. }
             | DialogueError::LocaleLookupFailed { .. } => AdapterErrorKind::Localisation,
             DialogueError::SessionEnded => AdapterErrorKind::NoActiveSession,
+            // `DialogueError` may grow; until a new variant is mapped, report a runtime fault.
+            _ => AdapterErrorKind::DialogueFault,
         };
         AdapterError::with_detail(kind, error.to_string())
     }

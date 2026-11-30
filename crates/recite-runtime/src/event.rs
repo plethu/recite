@@ -9,7 +9,11 @@ use crate::locale::{LocaleMatch, PluralResolutionAttempt};
 pub use recite_core::ast::EffectMode;
 
 /// Structured output emitted by runtime traversal.
+///
+/// Exhaustive on purpose: each kind decides what the host does next, so a host that skipped an
+/// unknown kind would drop content or stall traversal. Adding a kind is a breaking change.
 #[derive(Clone, Debug, PartialEq)]
+// ast-grep-ignore: rust-public-enum-growth -- hosts must handle every event kind.
 pub enum DialogueEvent {
     Line(DialogueLine),
     Prompt {

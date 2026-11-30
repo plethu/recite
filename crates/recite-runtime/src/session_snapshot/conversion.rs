@@ -14,6 +14,7 @@ use super::{
 /// A typed failure while restoring snapshot availability, preserved as the
 /// source of `DialogueSessionSnapshotError::Invalid`.
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
+#[non_exhaustive]
 pub enum DialogueSessionSnapshotConversionError {
     #[error("invalid availability reason id `{id}`: {source}")]
     InvalidAvailabilityReasonId {

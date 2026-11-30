@@ -1,9 +1,6 @@
 use recite_compiler::{
     authoring::{BuildGeneration, BuildInput, BuildRequest, SnapshotGeneration},
-    compile::{
-        CompileInput, CompileOptions, compile_build_request_to_model, compile_inputs_to_model,
-        validate_build_request,
-    },
+    compile::{CompileInput, CompileOptions, CompileRequest, validate_build_request},
 };
 use recite_core::{
     DocumentKey,
@@ -36,15 +33,15 @@ fn immutable_captured_sources_match_raw_compilation_including_failures()
             SourceMapId::new("dialogue.map")?,
             SchemaFingerprint::NoSchema,
         );
-        let expected = compile_inputs_to_model(
+        let raw = CompileRequest::new(
             [CompileInput::new("dialogue.recite", source)],
             options.clone(),
             None,
-        )?;
-        assert_eq!(
-            compile_build_request_to_model(&request, options.clone())?,
-            expected
         );
+        let captured = CompileRequest::from_build_request(&request, options);
+        let expected = raw.clone().model()?;
+        assert_eq!(captured.clone().model()?, expected);
+        assert_eq!(captured.asset()?, raw.asset()?);
         assert_eq!(validate_build_request(&request), expected.diagnostics);
         assert_eq!(
             validate_build_request(&request.clone()),

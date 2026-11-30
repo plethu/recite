@@ -17,7 +17,7 @@ use crate::runtime_fixture::{
 };
 use crate::watch::run_watch_command;
 use recite_compiler::{
-    compile::{compile_inputs_to_messagepack, compile_inputs_to_messagepack_with_schema},
+    compile::CompileRequest,
     pot::{extract_pot, extract_pot_with_schema},
 };
 use recite_core::{DiagnosticCode, explain_diagnostic_code, suggest_diagnostic_code};
@@ -134,11 +134,7 @@ fn compile_command(
     let schema = load_optional_schema(choice.path.as_deref(), stderr, messages)?;
     let options = compile_options(sources.asset_id(&args.output), schema.as_ref())?;
     let inputs = sources.named_inputs();
-    let mut report = if let Some(schema) = &schema {
-        compile_inputs_to_messagepack_with_schema(inputs, options, schema)?
-    } else {
-        compile_inputs_to_messagepack(inputs, options)?
-    };
+    let mut report = CompileRequest::new(inputs, options, schema.as_ref()).messagepack()?;
     sources.relocate(&mut report.diagnostics);
 
     let reported = report_diagnostics(stderr, messages, report.diagnostics.iter())?;
