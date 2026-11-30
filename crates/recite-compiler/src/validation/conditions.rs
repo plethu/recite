@@ -75,11 +75,10 @@ impl Validator<'_> {
         };
 
         let Some(definition) = schema.conditions.get(call.function.as_str()) else {
-            self.diagnostics
-                .push(diagnostics::unknown_condition_function(
-                    &call.function,
-                    condition_function_span(call),
-                ));
+            self.diagnostics.push(
+                diagnostics::CONDITION_CALLS
+                    .unknown_function(&call.function, condition_function_span(call)),
+            );
             return;
         };
         let definition = definition.clone();
@@ -124,12 +123,8 @@ impl Validator<'_> {
         } else {
             call.span.clone()
         };
-        self.diagnostics.push(diagnostics::wrong_condition_arity(
-            &call.function,
-            expected,
-            actual,
-            span,
-        ));
+        self.diagnostics
+            .push(diagnostics::CONDITION_CALLS.wrong_arity(&call.function, expected, actual, span));
     }
 
     fn validate_condition_argument(
@@ -147,20 +142,10 @@ impl Validator<'_> {
         };
         let span = condition_arg_span(call, index);
         self.diagnostics.push(match mismatch {
-            ArgumentMismatch::WrongType(actual) => diagnostics::wrong_condition_argument_type(
-                &call.function,
-                index,
-                type_ref,
-                actual,
-                span,
-            ),
-            ArgumentMismatch::UnknownValue(value) => diagnostics::invalid_condition_argument_value(
-                &call.function,
-                index,
-                type_ref,
-                value,
-                span,
-            ),
+            ArgumentMismatch::WrongType(actual) => diagnostics::CONDITION_CALLS
+                .wrong_argument_type(&call.function, index, type_ref, actual, span),
+            ArgumentMismatch::UnknownValue(value) => diagnostics::CONDITION_CALLS
+                .invalid_argument_value(&call.function, index, type_ref, value, span),
         });
     }
 }

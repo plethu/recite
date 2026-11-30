@@ -19,10 +19,10 @@ impl<'a> Validator<'a> {
         };
 
         let Some(definition) = schema.effects.get(effect.function.as_str()) else {
-            self.diagnostics.push(diagnostics::unknown_effect_function(
-                &effect.function,
-                self.effect_function_span(effect),
-            ));
+            self.diagnostics.push(
+                diagnostics::EFFECT_CALLS
+                    .unknown_function(&effect.function, self.effect_function_span(effect)),
+            );
             return;
         };
 
@@ -54,7 +54,7 @@ impl<'a> Validator<'a> {
         } else {
             self.effect_call_span(effect)
         };
-        self.diagnostics.push(diagnostics::wrong_effect_arity(
+        self.diagnostics.push(diagnostics::EFFECT_CALLS.wrong_arity(
             &effect.function,
             expected,
             actual,
@@ -77,20 +77,15 @@ impl<'a> Validator<'a> {
         };
         let span = self.effect_arg_span(effect, index);
         self.diagnostics.push(match mismatch {
-            ArgumentMismatch::WrongType(actual) => diagnostics::wrong_effect_argument_type(
+            ArgumentMismatch::WrongType(actual) => diagnostics::EFFECT_CALLS.wrong_argument_type(
                 &effect.function,
                 index,
                 type_ref,
                 actual,
                 span,
             ),
-            ArgumentMismatch::UnknownValue(value) => diagnostics::invalid_effect_argument_value(
-                &effect.function,
-                index,
-                type_ref,
-                value,
-                span,
-            ),
+            ArgumentMismatch::UnknownValue(value) => diagnostics::EFFECT_CALLS
+                .invalid_argument_value(&effect.function, index, type_ref, value, span),
         });
     }
 

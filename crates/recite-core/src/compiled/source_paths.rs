@@ -2,10 +2,12 @@ use std::path::{Path, PathBuf};
 
 /// Files a compiled asset's recorded source path may name, most specific first.
 ///
-/// An absolute source path names itself. A relative one is tried against each
-/// directory from the asset's own up to `project_root`, then against
-/// `project_root` itself, so assets built from either the asset directory or the
-/// project root resolve. The caller reads the first candidate that exists.
+/// An absolute source path names itself. A relative one is tried against the
+/// asset's directory and then each ancestor, stopping after `project_root` when
+/// the asset lies inside it and at the filesystem root otherwise, and finally
+/// against `project_root` itself. Assets built from either the asset directory
+/// or the project root therefore resolve. The caller reads the first candidate
+/// that exists.
 #[must_use]
 pub fn project_source_candidates(
     project_root: &Path,

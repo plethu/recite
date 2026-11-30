@@ -33,6 +33,8 @@ fn assets_outside_the_root_still_try_the_root_once() {
     );
 }
 
+// `/abs/...` is only absolute on Unix.
+#[cfg(unix)]
 #[test]
 fn absolute_sources_name_themselves() {
     let candidates = project_source_candidates(
