@@ -43,7 +43,7 @@ pub(crate) fn published_assets(
         .collect::<std::collections::BTreeSet<_>>()
         .into_iter()
         .map(|asset| {
-            let dialogue = assets::compiled_file(&project_root.join(asset))?;
+            let dialogue = crate::runtime_fixture::load_compiled_asset(&project_root.join(asset))?;
             Ok((dialogue.header.asset_id.as_str().to_owned(), dialogue))
         })
         .collect()

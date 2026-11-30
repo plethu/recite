@@ -14,7 +14,6 @@ use crate::error::{CliError, SaveError};
 use crate::fs::display_path;
 use crate::i18n::{Messages, MsgId};
 
-use super::assets;
 use super::impact::{level_name, reason_text};
 
 pub(super) fn run(
@@ -35,7 +34,7 @@ pub(super) fn run(
         .asset
         .as_ref()
         .map(|path| {
-            let asset = assets::compiled_file(path)?;
+            let asset = crate::runtime_fixture::load_compiled_asset(path)?;
             let outcome = resume_session(&asset, snapshot.clone(), &ResumeOptions::new())?;
             Ok::<_, CliError>((display_path(path), outcome))
         })

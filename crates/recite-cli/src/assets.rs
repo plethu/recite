@@ -1,5 +1,5 @@
-//! Compiled assets to compare: a compiled file, a project built in memory, or
-//! a project built as it was at a git revision.
+//! Compiled assets from a `.recitec` file, a project built in memory, or a
+//! project built as it was at a git revision.
 
 use std::io::Write;
 use std::path::Path;
@@ -15,6 +15,7 @@ use crate::diagnostics::report_diagnostics_in;
 use crate::error::{CliError, SaveError};
 use crate::git;
 use crate::i18n::{Messages, MsgId};
+use crate::runtime_fixture::load_compiled_asset;
 
 /// Compiled assets keyed by asset ID, in build-target order.
 pub(crate) type Assets = Vec<(String, CompiledDialogue)>;
@@ -28,13 +29,9 @@ pub(crate) fn load(
     if path.is_dir() {
         build_project(path, stderr, messages)
     } else {
-        compiled_file(path)
+        load_compiled_asset(path)
             .map(|dialogue| vec![(dialogue.header.asset_id.as_str().to_owned(), dialogue)])
     }
-}
-
-pub(crate) fn compiled_file(path: &Path) -> Result<CompiledDialogue, CliError> {
-    crate::runtime_fixture::load_compiled_asset(path)
 }
 
 /// Builds the project at `project` as it was at `reference`, in a temporary
