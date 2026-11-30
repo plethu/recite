@@ -28,23 +28,26 @@ pub unsafe extern "C" fn recite_session_set_locale_provider(
     >,
     userdata: *mut c_void,
 ) -> ReciteStatus {
-    let Some(callback) = callback else {
-        set_last_error("locale callback is null");
-        return ReciteStatus::Validation;
-    };
-    let mut guard = match super::lock_sessions() {
-        Ok(guard) => guard,
-        Err(status) => return status,
-    };
-    let Some(session) = guard.get_mut(&session_handle) else {
-        set_last_error("unknown session handle");
-        return ReciteStatus::InvalidHandle;
-    };
-    if let Err(status) = super::ensure_session_thread(session) {
-        return status;
-    }
-    session.locale_source = FfiLocaleSource::Callback(FfiLocaleProvider::new(callback, userdata));
-    ReciteStatus::Ok
+    crate::boundary::contain_panics(|| {
+        let Some(callback) = callback else {
+            set_last_error("locale callback is null");
+            return ReciteStatus::Validation;
+        };
+        let mut guard = match super::lock_sessions() {
+            Ok(guard) => guard,
+            Err(status) => return status,
+        };
+        let Some(session) = guard.get_mut(&session_handle) else {
+            set_last_error("unknown session handle");
+            return ReciteStatus::InvalidHandle;
+        };
+        if let Err(status) = super::ensure_session_thread(session) {
+            return status;
+        }
+        session.locale_source =
+            FfiLocaleSource::Callback(FfiLocaleProvider::new(callback, userdata));
+        ReciteStatus::Ok
+    })
 }
 
 /// Removes the locale callback from a session. A session with an explicit
@@ -54,19 +57,21 @@ pub unsafe extern "C" fn recite_session_set_locale_provider(
 /// The session handle must be used only from the thread that created it.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn recite_session_clear_locale_provider(session_handle: u64) -> ReciteStatus {
-    let mut guard = match super::lock_sessions() {
-        Ok(guard) => guard,
-        Err(status) => return status,
-    };
-    let Some(session) = guard.get_mut(&session_handle) else {
-        set_last_error("unknown session handle");
-        return ReciteStatus::InvalidHandle;
-    };
-    if let Err(status) = super::ensure_session_thread(session) {
-        return status;
-    }
-    session.locale_source = FfiLocaleSource::None;
-    ReciteStatus::Ok
+    crate::boundary::contain_panics(|| {
+        let mut guard = match super::lock_sessions() {
+            Ok(guard) => guard,
+            Err(status) => return status,
+        };
+        let Some(session) = guard.get_mut(&session_handle) else {
+            set_last_error("unknown session handle");
+            return ReciteStatus::InvalidHandle;
+        };
+        if let Err(status) = super::ensure_session_thread(session) {
+            return status;
+        }
+        session.locale_source = FfiLocaleSource::None;
+        ReciteStatus::Ok
+    })
 }
 
 /// Sets or clears the explicit grammatical variant used by subsequent locale
@@ -82,11 +87,14 @@ pub unsafe extern "C" fn recite_session_set_locale_variant(
     session_handle: u64,
     variant: *const std::ffi::c_char,
 ) -> ReciteStatus {
-    let variant = match unsafe { super::parse_optional_session_string(variant, "locale variant") } {
-        Ok(variant) => variant,
-        Err(status) => return status,
-    };
-    set_locale_variant_value(session_handle, variant)
+    crate::boundary::contain_panics(|| {
+        let variant =
+            match unsafe { super::parse_optional_session_string(variant, "locale variant") } {
+                Ok(variant) => variant,
+                Err(status) => return status,
+            };
+        set_locale_variant_value(session_handle, variant)
+    })
 }
 
 fn set_locale_variant_value(session_handle: u64, variant: Option<String>) -> ReciteStatus {

@@ -193,6 +193,14 @@ Unknown or freed handles fail at the FFI boundary. Traversal limits map to
 `RECITE_STATUS_SAVE_LOAD_INCOMPATIBILITY`. Projection errors are capability-gated and are not
 emitted by adapters without presentation projection.
 
+Recite never unwinds into the host. Every exported function catches a panic in its own body and
+returns `RECITE_STATUS_INTERNAL_FAULT` with an `internal Recite fault: ...` detail; free functions
+record the detail only, and `recite_last_error_message` returns the empty string. The asset registry
+recovers afterwards, because its updates replace whole immutable assets. A panic during a session or
+catalogue operation may leave that registry partial, so all later operations on it return
+`RECITE_STATUS_INTERNAL_FAULT` for the rest of the process. Treat the status as a Recite defect:
+report it with the detail and restart the dialogue system rather than retrying.
+
 Each function that returns a non-zero status also writes a NUL-terminated, UTF-8 detail string into
 a thread-local that the host can retrieve with `recite_last_error_message() -> const char*`. The
 pointer is valid until the next `recite-ffi` call on the same thread. The host must copy it before

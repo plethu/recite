@@ -85,9 +85,10 @@ pub(crate) fn lock_sessions() -> Result<SessionRegistryGuard, ReciteStatus> {
         set_last_error("session registry cannot be re-entered from a callback");
         return Err(ReciteStatus::Validation);
     }
+    // Sessions are driven in place, so a panic during a call may have left one half-advanced.
     let guard = sessions().lock().map_err(|_| {
-        set_last_error("session registry mutex is poisoned");
-        ReciteStatus::Validation
+        set_last_error("session registry is unusable after an internal fault");
+        ReciteStatus::InternalFault
     })?;
     SESSION_REGISTRY_ACTIVE.set(true);
     Ok(SessionRegistryGuard { guard })

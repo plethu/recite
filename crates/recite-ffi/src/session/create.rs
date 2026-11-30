@@ -23,53 +23,55 @@ pub unsafe extern "C" fn recite_session_create(
     locale: *const std::ffi::c_char,
     session_handle_out: *mut u64,
 ) -> ReciteStatus {
-    if session_handle_out.is_null() {
-        set_last_error("null pointer argument");
-        return ReciteStatus::Validation;
-    }
+    crate::boundary::contain_panics(|| {
+        if session_handle_out.is_null() {
+            set_last_error("null pointer argument");
+            return ReciteStatus::Validation;
+        }
 
-    let dialogue = {
-        let guard = lock_assets();
-        match guard.get(&asset_handle).cloned() {
-            Some(dialogue) => dialogue,
-            None => {
-                set_last_error("unknown asset handle");
-                return ReciteStatus::InvalidHandle;
+        let dialogue = {
+            let guard = lock_assets();
+            match guard.get(&asset_handle).cloned() {
+                Some(dialogue) => dialogue,
+                None => {
+                    set_last_error("unknown asset handle");
+                    return ReciteStatus::InvalidHandle;
+                }
             }
-        }
-    };
+        };
 
-    let (block, options) = match unsafe { parse_session_params(start_block, locale) } {
-        Ok(values) => values,
-        Err((status, message)) => {
-            set_last_error(&message);
-            return status;
-        }
-    };
+        let (block, options) = match unsafe { parse_session_params(start_block, locale) } {
+            Ok(values) => values,
+            Err((status, message)) => {
+                set_last_error(&message);
+                return status;
+            }
+        };
 
-    let loaded = match LoadedDialogue::from_shared(dialogue) {
-        Ok(loaded) => loaded,
-        Err(error) => {
+        let loaded = match LoadedDialogue::from_shared(dialogue) {
+            Ok(loaded) => loaded,
+            Err(error) => {
+                set_last_error(&error.to_string());
+                return ReciteStatus::from(error);
+            }
+        };
+        let mut driver = SessionDriver::new();
+        if let Err(error) = driver.prepare(StartRequest {
+            asset: &loaded,
+            block_id: block.as_deref(),
+            options,
+        }) {
             set_last_error(&error.to_string());
             return ReciteStatus::from(error);
         }
-    };
-    let mut driver = SessionDriver::new();
-    if let Err(error) = driver.prepare(StartRequest {
-        asset: &loaded,
-        block_id: block.as_deref(),
-        options,
-    }) {
-        set_last_error(&error.to_string());
-        return ReciteStatus::from(error);
-    }
 
-    let handle = alloc_handle();
-    let mut guard = match super::lock_sessions() {
-        Ok(guard) => guard,
-        Err(status) => return status,
-    };
-    guard.insert(handle, FfiSession::prepared(driver));
-    unsafe { *session_handle_out = handle };
-    ReciteStatus::Ok
+        let handle = alloc_handle();
+        let mut guard = match super::lock_sessions() {
+            Ok(guard) => guard,
+            Err(status) => return status,
+        };
+        guard.insert(handle, FfiSession::prepared(driver));
+        unsafe { *session_handle_out = handle };
+        ReciteStatus::Ok
+    })
 }

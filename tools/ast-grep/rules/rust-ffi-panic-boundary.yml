@@ -1,0 +1,35 @@
+id: rust-ffi-panic-boundary
+language: Rust
+severity: error
+files:
+  - "crates/recite-ffi/src/**/*.rs"
+ignores:
+  - "**/src/**/tests.rs"
+  - "**/src/**/tests/**"
+message: Exported C functions must run their body through `crate::boundary::contain_panics`.
+note: |
+  A panic that unwinds out of an `extern "C"` function aborts the host process. Wrap the whole
+  body so a Recite panic becomes `RECITE_STATUS_INTERNAL_FAULT` instead.
+utils:
+  no-mangle-attribute:
+    kind: attribute_item
+    regex: ^#\[unsafe\(no_mangle\)\]$
+rule:
+  all:
+    - kind: function_item
+    - follows:
+        matches: no-mangle-attribute
+        stopBy:
+          not:
+            any:
+              - kind: attribute_item
+              - kind: line_comment
+              - kind: block_comment
+    - not:
+        has:
+          field: body
+          has:
+            kind: call_expression
+            has:
+              field: function
+              regex: contain_panics$

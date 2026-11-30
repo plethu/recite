@@ -55,46 +55,48 @@ pub unsafe extern "C" fn recite_session_prepare_resume(
     session_handle_out: *mut u64,
     report_out: *mut ReciteBuffer,
 ) -> ReciteStatus {
-    if session_handle_out.is_null() || report_out.is_null() {
-        set_last_error("null pointer argument");
-        return ReciteStatus::Validation;
-    }
-    let Some(level) = level_from_abi(max_level) else {
-        set_last_error(&format!("unknown resume level {max_level}"));
-        return ReciteStatus::Validation;
-    };
-    let options = ResumeOptions::new().with_max_level(level);
-    let (handle, prepared) =
-        match unsafe { prepare(asset_handle, snapshot_bytes, snapshot_len, &options) } {
-            Ok(prepared) => prepared,
-            Err(status) => return status,
+    crate::boundary::contain_panics(|| {
+        if session_handle_out.is_null() || report_out.is_null() {
+            set_last_error("null pointer argument");
+            return ReciteStatus::Validation;
+        }
+        let Some(level) = level_from_abi(max_level) else {
+            set_last_error(&format!("unknown resume level {max_level}"));
+            return ReciteStatus::Validation;
         };
-    let report = match &prepared {
-        PreparedRestore::Resumed(report) => ResumeReportWire::resumed(report),
-        PreparedRestore::Fallback(fallback) => ResumeReportWire::fallback(fallback),
-        _ => {
-            set_last_error("unsupported resume outcome");
-            return ReciteStatus::SaveLoadIncompatibility;
-        }
-    };
-    match rmp_serde::to_vec_named(&report) {
-        Ok(bytes) => {
-            unsafe {
-                *session_handle_out = handle.unwrap_or(0);
-                *report_out = ReciteBuffer::from_bytes(bytes);
+        let options = ResumeOptions::new().with_max_level(level);
+        let (handle, prepared) =
+            match unsafe { prepare(asset_handle, snapshot_bytes, snapshot_len, &options) } {
+                Ok(prepared) => prepared,
+                Err(status) => return status,
+            };
+        let report = match &prepared {
+            PreparedRestore::Resumed(report) => ResumeReportWire::resumed(report),
+            PreparedRestore::Fallback(fallback) => ResumeReportWire::fallback(fallback),
+            _ => {
+                set_last_error("unsupported resume outcome");
+                return ReciteStatus::SaveLoadIncompatibility;
             }
-            ReciteStatus::Ok
-        }
-        Err(error) => {
-            if let Some(handle) = handle
-                && let Ok(mut guard) = super::lock_sessions()
-            {
-                guard.remove(&handle);
+        };
+        match rmp_serde::to_vec_named(&report) {
+            Ok(bytes) => {
+                unsafe {
+                    *session_handle_out = handle.unwrap_or(0);
+                    *report_out = ReciteBuffer::from_bytes(bytes);
+                }
+                ReciteStatus::Ok
             }
-            set_last_error(&format!("failed to encode resume report: {error}"));
-            ReciteStatus::DialogueFault
+            Err(error) => {
+                if let Some(handle) = handle
+                    && let Ok(mut guard) = super::lock_sessions()
+                {
+                    guard.remove(&handle);
+                }
+                set_last_error(&format!("failed to encode resume report: {error}"));
+                ReciteStatus::DialogueFault
+            }
         }
-    }
+    })
 }
 
 /// Resumes a save and begins it in one call, for hosts that need no
@@ -117,40 +119,42 @@ pub unsafe extern "C" fn recite_session_resume(
     report_out: *mut ReciteBuffer,
     batch_out: *mut ReciteBuffer,
 ) -> ReciteStatus {
-    if session_handle_out.is_null() || report_out.is_null() || batch_out.is_null() {
-        set_last_error("null pointer argument");
-        return ReciteStatus::Validation;
-    }
-    let mut handle = 0;
-    let mut report = ReciteBuffer::null();
-    let status = unsafe {
-        recite_session_prepare_resume(
-            asset_handle,
-            snapshot_bytes,
-            snapshot_len,
-            max_level,
-            &raw mut handle,
-            &raw mut report,
-        )
-    };
-    if status != ReciteStatus::Ok {
-        return status;
-    }
-    if handle == 0 {
-        unsafe {
-            *session_handle_out = 0;
-            *report_out = report;
-            *batch_out = ReciteBuffer::null();
+    crate::boundary::contain_panics(|| {
+        if session_handle_out.is_null() || report_out.is_null() || batch_out.is_null() {
+            set_last_error("null pointer argument");
+            return ReciteStatus::Validation;
         }
-        return ReciteStatus::Ok;
-    }
-    let status = unsafe { super::begin_and_publish(handle, session_handle_out, batch_out) };
-    if status == ReciteStatus::Ok {
-        unsafe { *report_out = report };
-    } else {
-        unsafe { crate::buffer::recite_buffer_free(&raw mut report) };
-    }
-    status
+        let mut handle = 0;
+        let mut report = ReciteBuffer::null();
+        let status = unsafe {
+            recite_session_prepare_resume(
+                asset_handle,
+                snapshot_bytes,
+                snapshot_len,
+                max_level,
+                &raw mut handle,
+                &raw mut report,
+            )
+        };
+        if status != ReciteStatus::Ok {
+            return status;
+        }
+        if handle == 0 {
+            unsafe {
+                *session_handle_out = 0;
+                *report_out = report;
+                *batch_out = ReciteBuffer::null();
+            }
+            return ReciteStatus::Ok;
+        }
+        let status = unsafe { super::begin_and_publish(handle, session_handle_out, batch_out) };
+        if status == ReciteStatus::Ok {
+            unsafe { *report_out = report };
+        } else {
+            unsafe { crate::buffer::recite_buffer_free(&raw mut report) };
+        }
+        status
+    })
 }
 
 /// Prepares a restore; a resumed session is registered and its handle returned.
