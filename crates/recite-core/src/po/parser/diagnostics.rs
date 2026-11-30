@@ -1,21 +1,13 @@
-use self::builder::{field_name, header_message, integer, plural_message, string};
+use self::builder::{field_name, header_message, plural_message};
 use super::types::{PoDiagnosticKind, PoFieldTarget};
-use crate::{
-    DiagnosticArgumentValue, DiagnosticCode, DiagnosticPresentationId, po::PluralRuleError,
-};
+use crate::diagnostic_contracts::{arguments, po as po_contracts};
+use crate::{Diagnostic, SourceSpan, po::PluralRuleError};
 
 mod builder;
 mod markup;
 
 pub(super) use builder::{error, error_span};
 pub(super) use markup::MarkupDiagnostic;
-
-const PO_PARSE: DiagnosticCode = DiagnosticCode::new_static("RECITE_PARSE034");
-const PO_STABLE_ID: DiagnosticCode = DiagnosticCode::new_static("RECITE_ID034");
-const PO_DUPLICATE_KEY: DiagnosticCode = DiagnosticCode::new_static("RECITE_ID035");
-const PO_PLACEHOLDER: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE042");
-const PO_PLURAL: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE043");
-const PO_HEADER: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE044");
 
 /// A typed cause projected into legacy messages and structured presentations.
 pub(super) enum PoDiagnostic {
@@ -57,73 +49,139 @@ pub(super) enum PoHeaderDiagnostic {
 }
 
 impl PoDiagnostic {
-    fn code(&self) -> DiagnosticCode {
+    fn diagnostic(&self, span: SourceSpan) -> Diagnostic {
+        let message = self.message();
         match self {
-            Self::ExpectedDirective
-            | Self::ExpectedQuotedString
-            | Self::MissingField(_)
-            | Self::DuplicateField(_)
-            | Self::QuotedContinuationWithoutField
-            | Self::UnexpectedTextAfterQuotedString
-            | Self::UnterminatedQuotedString
-            | Self::UnsupportedEscape(_)
-            | Self::InvalidFieldOrder(_) => PO_PARSE,
-            Self::InvalidStableId(_) => PO_STABLE_ID,
-            Self::PlaceholderMismatch(_) => PO_PLACEHOLDER,
-            Self::InvalidPluralArms(_) => PO_PLURAL,
-            Self::InvalidHeader(_) => PO_HEADER,
-            Self::DuplicateKey { .. } => PO_DUPLICATE_KEY,
-            Self::Markup(cause) => cause.code(),
-        }
-    }
-
-    fn presentation_id(&self) -> DiagnosticPresentationId {
-        if let Self::Markup(cause) = self {
-            return cause.presentation_id();
-        }
-        let value = match self {
-            Self::ExpectedDirective => "diagnostic-parse-034-expected-directive",
-            Self::ExpectedQuotedString => "diagnostic-parse-034-expected-quoted-string",
-            Self::MissingField(_) => "diagnostic-parse-034-missing-field",
-            Self::DuplicateField(_) => "diagnostic-parse-034-duplicate-field",
-            Self::QuotedContinuationWithoutField => "diagnostic-parse-034-quoted-without-field",
-            Self::UnexpectedTextAfterQuotedString => {
-                "diagnostic-parse-034-unexpected-trailing-text"
+            Self::ExpectedDirective => po_contracts::EXPECTED_DIRECTIVE.error(message, span, ()),
+            Self::ExpectedQuotedString => {
+                po_contracts::EXPECTED_QUOTED_STRING.error(message, span, ())
             }
-            Self::UnterminatedQuotedString => "diagnostic-parse-034-unterminated-quoted-string",
-            Self::UnsupportedEscape(_) => "diagnostic-parse-034-unsupported-escape",
-            Self::InvalidFieldOrder(_) => "diagnostic-parse-034-invalid-field-order",
-            Self::InvalidStableId(_) => "diagnostic-id-034",
-            Self::DuplicateKey { .. } => "diagnostic-id-035",
-            Self::PlaceholderMismatch(_) => "diagnostic-validate-042",
+            Self::MissingField(field) => po_contracts::MISSING_FIELD.error(
+                message,
+                span,
+                arguments::Field {
+                    field: (*field).to_owned(),
+                },
+            ),
+            Self::DuplicateField(target) => po_contracts::DUPLICATE_FIELD.error(
+                message,
+                span,
+                arguments::Field {
+                    field: field_name(*target),
+                },
+            ),
+            Self::QuotedContinuationWithoutField => {
+                po_contracts::QUOTED_WITHOUT_FIELD.error(message, span, ())
+            }
+            Self::UnexpectedTextAfterQuotedString => {
+                po_contracts::UNEXPECTED_TRAILING_TEXT.error(message, span, ())
+            }
+            Self::UnterminatedQuotedString => {
+                po_contracts::UNTERMINATED_QUOTED_STRING.error(message, span, ())
+            }
+            Self::UnsupportedEscape(value) => po_contracts::UNSUPPORTED_ESCAPE.error(
+                message,
+                span,
+                arguments::Escape {
+                    escape: value.clone(),
+                },
+            ),
+            Self::InvalidFieldOrder(target) => po_contracts::INVALID_FIELD_ORDER.error(
+                message,
+                span,
+                arguments::Value {
+                    value: format!("unexpected {target:?}"),
+                },
+            ),
+            Self::InvalidStableId(value) => po_contracts::INVALID_STABLE_ID.error(
+                message,
+                span,
+                arguments::Context {
+                    context: value.clone(),
+                },
+            ),
+            Self::DuplicateKey {
+                context,
+                source_text,
+            } => po_contracts::DUPLICATE_KEY.error(
+                message,
+                span,
+                arguments::ContextSourceText {
+                    context: context.clone(),
+                    source_text: source_text.clone(),
+                },
+            ),
+            Self::PlaceholderMismatch(value) => po_contracts::PLACEHOLDER_MISMATCH.error(
+                message,
+                span,
+                arguments::Detail {
+                    detail: value.clone(),
+                },
+            ),
             Self::InvalidPluralArms(cause) => match cause {
-                PoPluralDiagnostic::ContiguousArms => "diagnostic-validate-043-contiguous-arms",
-                PoPluralDiagnostic::ExpectedArm(_) => "diagnostic-validate-043-expected-arm",
+                PoPluralDiagnostic::ContiguousArms => {
+                    po_contracts::PLURAL_CONTIGUOUS_ARMS.error(message, span, ())
+                }
+                PoPluralDiagnostic::ExpectedArm(expected) => po_contracts::PLURAL_EXPECTED_ARM
+                    .error(
+                        message,
+                        span,
+                        arguments::Expected {
+                            expected: *expected,
+                        },
+                    ),
                 PoPluralDiagnostic::RequiresPluralSource => {
-                    "diagnostic-validate-043-requires-plural-source"
+                    po_contracts::PLURAL_REQUIRES_SOURCE.error(message, span, ())
                 }
-                PoPluralDiagnostic::Count { .. } => "diagnostic-validate-043-count",
-                PoPluralDiagnostic::InvalidArm(_) => "diagnostic-validate-043-invalid-arm",
+                PoPluralDiagnostic::Count { expected, actual } => po_contracts::PLURAL_COUNT.error(
+                    message,
+                    span,
+                    arguments::ExpectedActual {
+                        expected: *expected,
+                        actual: *actual,
+                    },
+                ),
+                PoPluralDiagnostic::InvalidArm(keyword) => po_contracts::PLURAL_INVALID_ARM.error(
+                    message,
+                    span,
+                    arguments::Keyword {
+                        keyword: keyword.clone(),
+                    },
+                ),
             },
-            Self::InvalidHeader(cause) => match cause {
-                PoHeaderDiagnostic::MultipleHeaders => "diagnostic-validate-044-multiple-headers",
-                PoHeaderDiagnostic::MissingColon(_) => "diagnostic-validate-044-missing-colon",
-                PoHeaderDiagnostic::DuplicateOrEmpty(_) => {
-                    "diagnostic-validate-044-duplicate-or-empty"
+            Self::InvalidHeader(cause) => {
+                match cause {
+                    PoHeaderDiagnostic::MultipleHeaders => {
+                        po_contracts::MULTIPLE_HEADERS.error(message, span, ())
+                    }
+                    PoHeaderDiagnostic::MissingColon(line) => po_contracts::HEADER_MISSING_COLON
+                        .error(message, span, arguments::Line { line: line.clone() }),
+                    PoHeaderDiagnostic::DuplicateOrEmpty(key) => {
+                        po_contracts::HEADER_DUPLICATE_OR_EMPTY.error(
+                            message,
+                            span,
+                            arguments::Key { key: key.clone() },
+                        )
+                    }
+                    PoHeaderDiagnostic::InvalidPluralForms => {
+                        po_contracts::INVALID_PLURAL_FORMS.error(message, span, ())
+                    }
+                    PoHeaderDiagnostic::InvalidPluralRule(reason) => {
+                        po_contracts::INVALID_PLURAL_RULE.error(
+                            message,
+                            span,
+                            arguments::Detail {
+                                detail: reason.to_string(),
+                            },
+                        )
+                    }
+                    PoHeaderDiagnostic::PluralHeaderRequired => {
+                        po_contracts::PLURAL_HEADER_REQUIRED.error(message, span, ())
+                    }
                 }
-                PoHeaderDiagnostic::InvalidPluralForms => {
-                    "diagnostic-validate-044-invalid-plural-forms"
-                }
-                PoHeaderDiagnostic::InvalidPluralRule(_) => {
-                    "diagnostic-validate-044-invalid-plural-rule"
-                }
-                PoHeaderDiagnostic::PluralHeaderRequired => {
-                    "diagnostic-validate-044-plural-header-required"
-                }
-            },
-            Self::Markup(_) => unreachable!("markup presentation is handled above"),
-        };
-        DiagnosticPresentationId::new_static(value)
+            }
+            Self::Markup(cause) => cause.diagnostic(message, span),
+        }
     }
 
     fn kind(&self) -> PoDiagnosticKind {
@@ -192,61 +250,6 @@ impl PoDiagnostic {
                 format!("duplicate PO catalogue key: context `{context}` and msgid `{source_text}`")
             }
             Self::Markup(cause) => cause.message(),
-        }
-    }
-
-    fn arguments(&self) -> Vec<(String, DiagnosticArgumentValue)> {
-        match self {
-            Self::MissingField(field) => vec![("field".to_owned(), string(*field))],
-            Self::DuplicateField(target) => vec![("field".to_owned(), string(field_name(*target)))],
-            Self::UnsupportedEscape(value) => vec![("escape".to_owned(), string(value))],
-            Self::InvalidStableId(value) => vec![("context".to_owned(), string(value))],
-            Self::PlaceholderMismatch(value) => vec![("detail".to_owned(), string(value))],
-            Self::InvalidFieldOrder(target) => {
-                vec![("value".to_owned(), string(format!("unexpected {target:?}")))]
-            }
-            Self::DuplicateKey {
-                context,
-                source_text,
-            } => vec![
-                ("context".to_owned(), string(context)),
-                ("source_text".to_owned(), string(source_text)),
-            ],
-            Self::Markup(cause) => cause.arguments(),
-            Self::InvalidPluralArms(cause) => match cause {
-                PoPluralDiagnostic::ExpectedArm(expected) => {
-                    vec![("expected".to_owned(), integer(*expected))]
-                }
-                PoPluralDiagnostic::Count { expected, actual } => vec![
-                    ("expected".to_owned(), integer(*expected)),
-                    ("actual".to_owned(), integer(*actual)),
-                ],
-                PoPluralDiagnostic::InvalidArm(keyword) => {
-                    vec![("keyword".to_owned(), string(keyword))]
-                }
-                PoPluralDiagnostic::ContiguousArms | PoPluralDiagnostic::RequiresPluralSource => {
-                    Vec::new()
-                }
-            },
-            Self::InvalidHeader(cause) => match cause {
-                PoHeaderDiagnostic::MissingColon(line) => {
-                    vec![("line".to_owned(), string(line))]
-                }
-                PoHeaderDiagnostic::DuplicateOrEmpty(key) => {
-                    vec![("key".to_owned(), string(key))]
-                }
-                PoHeaderDiagnostic::InvalidPluralRule(reason) => {
-                    vec![("detail".to_owned(), string(reason.to_string()))]
-                }
-                PoHeaderDiagnostic::MultipleHeaders
-                | PoHeaderDiagnostic::InvalidPluralForms
-                | PoHeaderDiagnostic::PluralHeaderRequired => Vec::new(),
-            },
-            Self::ExpectedDirective
-            | Self::ExpectedQuotedString
-            | Self::QuotedContinuationWithoutField
-            | Self::UnexpectedTextAfterQuotedString
-            | Self::UnterminatedQuotedString => Vec::new(),
         }
     }
 }

@@ -1,5 +1,6 @@
 use super::*;
 use recite_compiler::compile::{CompileInput, compile_inputs};
+use recite_core::DiagnosticArgumentValue;
 use recite_core::project::ProjectManifest;
 use tempfile::TempDir;
 

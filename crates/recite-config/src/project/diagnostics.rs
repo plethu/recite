@@ -1,9 +1,7 @@
 use std::path::{Path, PathBuf};
 
-use recite_core::{
-    Diagnostic, DiagnosticArgumentValue, DiagnosticCode, DiagnosticSeverity, SourcePosition,
-    SourceSpan,
-};
+use recite_core::diagnostic_contracts::arguments;
+use recite_core::{Diagnostic, DiagnosticContract, DiagnosticSeverity, SourcePosition, SourceSpan};
 
 use super::manifest::PROJECT_MANIFEST_FILE;
 
@@ -11,30 +9,6 @@ use super::manifest::PROJECT_MANIFEST_FILE;
 mod diagnostic_error;
 #[path = "diagnostic_render.rs"]
 mod diagnostic_render;
-
-pub(super) const MISSING_MANIFEST: DiagnosticCode = DiagnosticCode::new_static("RECITE_CONFIG101");
-pub(super) const MANIFEST_READ: DiagnosticCode = DiagnosticCode::new_static("RECITE_CONFIG102");
-pub(super) const MANIFEST_MALFORMED: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_CONFIG103");
-pub(super) const MANIFEST_VERSION: DiagnosticCode = DiagnosticCode::new_static("RECITE_CONFIG104");
-pub(super) const INVALID_ROOT: DiagnosticCode = DiagnosticCode::new_static("RECITE_CONFIG105");
-pub(super) const INVALID_EXCLUDE: DiagnosticCode = DiagnosticCode::new_static("RECITE_CONFIG106");
-pub(super) const ROOT_MISSING: DiagnosticCode = DiagnosticCode::new_static("RECITE_CONFIG107");
-pub(super) const ROOT_READ: DiagnosticCode = DiagnosticCode::new_static("RECITE_CONFIG108");
-pub(super) const ROOT_OUTSIDE_PROJECT: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_CONFIG109");
-pub(super) const DUPLICATE_ROOT: DiagnosticCode = DiagnosticCode::new_static("RECITE_CONFIG110");
-pub(super) const OVERLAPPING_ROOT: DiagnosticCode = DiagnosticCode::new_static("RECITE_CONFIG111");
-pub(super) const DISCOVERY_READ: DiagnosticCode = DiagnosticCode::new_static("RECITE_CONFIG112");
-pub(super) const NON_UTF8_PATH: DiagnosticCode = DiagnosticCode::new_static("RECITE_CONFIG113");
-pub(super) const FILE_OUTSIDE_PROJECT: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_CONFIG114");
-pub(super) const NON_UTF8_SOURCE: DiagnosticCode = DiagnosticCode::new_static("RECITE_CONFIG115");
-pub(super) const ROOT_NOT_DIRECTORY: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_CONFIG116");
-pub(super) const INVALID_DOCUMENT_KEY: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_CONFIG117");
-pub(super) const INVALID_CATALOG: DiagnosticCode = DiagnosticCode::new_static("RECITE_CONFIG118");
 
 /// A typed, deterministic discovery diagnostic. Warnings remain in the report
 /// so callers can present overlap policy without reconstructing it from text.
@@ -103,21 +77,17 @@ pub enum ProjectDiscoveryError {
 }
 
 fn structured_diagnostic(
-    code: DiagnosticCode,
+    contract: &DiagnosticContract<arguments::Detail>,
     severity: DiagnosticSeverity,
     message: String,
     path: &Path,
 ) -> Diagnostic {
-    let diagnostic = Diagnostic::new(code.clone(), severity, message.clone(), point_span(path));
-    let Some(contract) = recite_core::config_contract_for(&code) else {
-        return diagnostic;
-    };
-    let Ok(presentation) =
-        contract.presentation([("detail", DiagnosticArgumentValue::String(message))])
-    else {
-        return diagnostic;
-    };
-    diagnostic.with_presentation(presentation)
+    contract.diagnostic(
+        severity,
+        message.clone(),
+        point_span(path),
+        arguments::Detail { detail: message },
+    )
 }
 
 fn point_span(path: &Path) -> SourceSpan {

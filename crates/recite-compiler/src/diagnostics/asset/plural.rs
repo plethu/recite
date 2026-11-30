@@ -1,8 +1,6 @@
-use recite_core::{Diagnostic, DiagnosticCode, SourceSpan};
+use recite_core::{Diagnostic, SourceSpan};
 
-use super::super::{compiler_diagnostic, diagnostic_contract};
-
-const INVALID_PLURAL_LINE: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE046");
+use recite_core::diagnostic_contracts::compiler::asset as asset_contracts;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum PluralError {
@@ -12,24 +10,19 @@ pub(crate) enum PluralError {
 }
 
 pub(crate) fn invalid_plural_line(span: SourceSpan, error: PluralError) -> Diagnostic {
-    let (presentation_id, message) = match error {
+    let (contract, message) = match error {
         PluralError::Newline => (
-            "diagnostic-validate-046-newline",
+            &asset_contracts::INVALID_PLURAL_NEWLINE,
             "invalid plural line: plural lines must contain exactly one singular and one plural body line",
         ),
         PluralError::MissingCount => (
-            "diagnostic-validate-046-missing-count",
+            &asset_contracts::INVALID_PLURAL_MISSING_COUNT,
             "invalid plural line: plural lines require `bind=(count:int=$value)`",
         ),
         PluralError::CountType => (
-            "diagnostic-validate-046-count-type",
+            &asset_contracts::INVALID_PLURAL_COUNT_TYPE,
             "invalid plural line: the `count` binding must have type `int`",
         ),
     };
-    compiler_diagnostic(
-        diagnostic_contract(&INVALID_PLURAL_LINE, presentation_id),
-        message,
-        span,
-        [],
-    )
+    contract.error(message, span, ())
 }

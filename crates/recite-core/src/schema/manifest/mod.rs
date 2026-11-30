@@ -1,4 +1,3 @@
-mod diagnostics;
 pub(crate) mod lower;
 mod producer;
 pub(crate) mod raw;
@@ -10,12 +9,12 @@ pub(crate) mod validate;
 
 pub(crate) use spans::TomlSpanIndex;
 
-use crate::{Diagnostic, DiagnosticArgumentValue};
+use crate::Diagnostic;
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::source as source_contracts;
 use serde_json::Value;
 
 use super::ProjectSchema;
-use super::schema_diagnostic;
-use diagnostics::MALFORMED_SHAPE;
 use lower::{ManifestLoadOptions, lower_manifest};
 use raw::RawManifest;
 use spans::json_error_span;
@@ -63,12 +62,12 @@ fn load_schema_manifest_str_with_options(
         Err(error) => {
             return SchemaLoadReport {
                 schema: None,
-                diagnostics: vec![schema_diagnostic(
-                    MALFORMED_SHAPE,
-                    "diagnostic-schema-001-json-parse",
+                diagnostics: vec![source_contracts::JSON_PARSE.error(
                     format!("malformed schema manifest: {error}"),
                     json_error_span(&file, &error),
-                    [("detail", DiagnosticArgumentValue::String(error.to_string()))],
+                    arguments::Detail {
+                        detail: error.to_string(),
+                    },
                 )],
             };
         }

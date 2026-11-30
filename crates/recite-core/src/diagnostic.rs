@@ -6,13 +6,14 @@ use crate::{
     DiagnosticRelatedPresentation, SourceSpan,
 };
 
-mod contract;
+pub(crate) mod contract;
 mod explanation;
 
 pub use contract::{
-    DiagnosticArgumentSpec, DiagnosticArgumentType, DiagnosticAuxiliaryPresentationContract,
+    DiagnosticArgumentSpec, DiagnosticArgumentType, DiagnosticAuxiliaryContract,
+    DiagnosticAuxiliaryPresentationContract, DiagnosticContract, DiagnosticContractArguments,
     DiagnosticPresentationContract, DiagnosticPresentationContractRegistryError,
-    auxiliary_contract_for, config_contract_for, contract_for, contracts_for_code,
+    auxiliary_contract_for, contract_for, contracts_for_code,
     migrated_diagnostic_auxiliary_presentation_contracts,
     migrated_diagnostic_presentation_contracts, presentation_for,
     validate_auxiliary_diagnostic_presentation_contracts,
@@ -81,7 +82,8 @@ impl Diagnostic {
     /// Construct a diagnostic without checking that `code` has a registered
     /// structured presentation contract. Extension producers may use this
     /// unchecked constructor when they own a separate presentation boundary;
-    /// first-party producers should prefer [`Self::error_from_contract`].
+    /// first-party producers construct diagnostics from a typed
+    /// [`DiagnosticContract`](crate::DiagnosticContract).
     #[must_use]
     pub fn new(
         code: DiagnosticCode,
@@ -103,8 +105,10 @@ impl Diagnostic {
         }
     }
 
-    /// Construct an error from a first-party contract and validate its exact
-    /// presentation arguments before returning it.
+    /// Construct an error from an untyped contract and validate its exact
+    /// presentation arguments before returning it. First-party producers use
+    /// [`DiagnosticContract::error`](crate::DiagnosticContract::error), which
+    /// checks the arguments at compile time instead.
     pub fn error_from_contract<I, K>(
         contract: &DiagnosticPresentationContract,
         message: impl Into<String>,
@@ -144,7 +148,8 @@ impl Diagnostic {
 
     /// Construct an unchecked error diagnostic. The code is not resolved
     /// against the central presentation registry; first-party producers
-    /// should prefer [`Self::error_from_contract`].
+    /// construct diagnostics from a typed
+    /// [`DiagnosticContract`](crate::DiagnosticContract).
     #[must_use]
     pub fn error(code: DiagnosticCode, message: impl Into<String>, span: SourceSpan) -> Self {
         Self::new(code, DiagnosticSeverity::Error, message, span)
@@ -164,7 +169,8 @@ impl Diagnostic {
 
     /// Attach a locale-neutral primary presentation without checking its ID
     /// against `self.code`. Extension producers may use this unchecked
-    /// builder; first-party producers should prefer [`Self::error_from_contract`].
+    /// builder; first-party producers construct diagnostics from a typed
+    /// [`DiagnosticContract`](crate::DiagnosticContract).
     #[must_use]
     pub fn with_presentation(mut self, presentation: DiagnosticPresentation) -> Self {
         self.presentation = Some(presentation);
@@ -196,6 +202,27 @@ impl Diagnostic {
     ) -> Self {
         self.explanation_presentation = Some(explanation);
         self
+    }
+
+    /// Attach the registered explanation for this diagnostic's code, if any.
+    #[must_use]
+    pub(crate) fn with_registered_explanation(self) -> Self {
+        match explain_diagnostic_code(&self.code) {
+            Some(explanation) => self.with_explanation_presentation(explanation.presentation()),
+            None => self,
+        }
+    }
+
+    /// Attach the first remediation of the registered explanation for this
+    /// diagnostic's code as its help, if there is one.
+    #[must_use]
+    pub fn with_registered_remediation_help(self) -> Self {
+        let help = explain_diagnostic_code(&self.code)
+            .and_then(|explanation| explanation.presentation().remediation.into_iter().next());
+        match help {
+            Some(help) => self.with_help_presentation(help),
+            None => self,
+        }
     }
 
     /// Convert this diagnostic to its structured record without discarding

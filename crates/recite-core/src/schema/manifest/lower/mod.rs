@@ -16,12 +16,12 @@ mod types;
 mod version;
 
 use super::SchemaLoadReport;
-use super::diagnostics::{MALFORMED_SHAPE, UNSUPPORTED_VERSION};
 use super::raw::RawManifest;
 use super::spans::{ManifestSpans, TomlSpanIndex};
 use super::validate::{validate_domain_references, validate_type_references};
-use crate::DiagnosticArgumentValue;
-use crate::schema::{ProjectSchema, schema_diagnostic};
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
+use crate::schema::ProjectSchema;
 
 use availability::{lower_availability_reasons, validate_condition_availability_reason_mappings};
 use content::{PendingReferences, lower_markup, lower_metadata};
@@ -86,23 +86,22 @@ pub(crate) fn lower_manifest_with_format(
     };
     match source_version {
         SchemaVersion::One => {}
-        SchemaVersion::Unsupported(version) => diagnostics.push(schema_diagnostic(
-            UNSUPPORTED_VERSION,
-            "diagnostic-schema-002-unsupported-version",
-            format!("unsupported schema manifest version {version}"),
-            spans.root_key_span(&file, source, "schema_version"),
-            [(
-                "version",
-                DiagnosticArgumentValue::String(version.to_owned()),
-            )],
-        )),
-        SchemaVersion::Malformed => diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-schema-version-type",
-            "schema_version must be an integer",
-            spans.root_key_span(&file, source, "schema_version"),
-            std::iter::empty::<(String, DiagnosticArgumentValue)>(),
-        )),
+        SchemaVersion::Unsupported(version) => {
+            diagnostics.push(manifest_contracts::UNSUPPORTED_VERSION.error(
+                format!("unsupported schema manifest version {version}"),
+                spans.root_key_span(&file, source, "schema_version"),
+                arguments::Version {
+                    version: version.to_owned(),
+                },
+            ))
+        }
+        SchemaVersion::Malformed => {
+            diagnostics.push(manifest_contracts::SCHEMA_VERSION_TYPE.error(
+                "schema_version must be an integer",
+                spans.root_key_span(&file, source, "schema_version"),
+                (),
+            ))
+        }
     }
 
     spans.enter_section(source, "types");

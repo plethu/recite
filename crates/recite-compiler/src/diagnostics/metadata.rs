@@ -1,33 +1,20 @@
+use recite_core::diagnostic_contracts::arguments;
+use recite_core::diagnostic_contracts::compiler::metadata as metadata_contracts;
 use recite_core::{
-    Diagnostic, DiagnosticCode, SourceSpan,
+    Diagnostic, SourceSpan,
     schema::{MetadataTarget, SchemaTypeRef},
 };
 
-use super::{compiler_diagnostic, diagnostic_contract, string_argument};
-
-const UNKNOWN_METADATA_KEY: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE026");
-const INVALID_METADATA_TARGET: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE027");
-const DUPLICATE_METADATA_KEY: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE028");
-const WRONG_METADATA_VALUE_TYPE: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE029");
-const INVALID_METADATA_VALUE: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE030");
-const INVALID_METADATA_DOMAIN_VALUE: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_VALIDATE031");
-const MISSING_METADATA_DOMAIN_CONTEXT: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_VALIDATE032");
-const MALFORMED_METADATA_DOMAIN_CONTEXT: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_VALIDATE033");
-
 pub(crate) fn unknown_metadata_key(key: &str, span: SourceSpan) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&UNKNOWN_METADATA_KEY, "diagnostic-validate-026"),
-        format!("unknown metadata key `{key}`"),
-        span,
-        vec![("key".to_owned(), string_argument(key))],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-026-help",
-        [],
-    ))
+    metadata_contracts::UNKNOWN_KEY
+        .error(
+            format!("unknown metadata key `{key}`"),
+            span,
+            arguments::Key {
+                key: key.to_owned(),
+            },
+        )
+        .with_help_presentation(metadata_contracts::UNKNOWN_KEY_HELP.presentation(()))
 }
 
 pub(crate) fn invalid_metadata_target(
@@ -35,32 +22,28 @@ pub(crate) fn invalid_metadata_target(
     target: MetadataTarget,
     span: SourceSpan,
 ) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&INVALID_METADATA_TARGET, "diagnostic-validate-027"),
-        format!("metadata key `{key}` is not allowed on {}", target.as_str()),
-        span,
-        vec![
-            ("key".to_owned(), string_argument(key)),
-            ("target".to_owned(), string_argument(target.as_str())),
-        ],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-027-help",
-        [],
-    ))
+    metadata_contracts::INVALID_TARGET
+        .error(
+            format!("metadata key `{key}` is not allowed on {}", target.as_str()),
+            span,
+            arguments::KeyTarget {
+                key: key.to_owned(),
+                target: target.as_str().to_owned(),
+            },
+        )
+        .with_help_presentation(metadata_contracts::INVALID_TARGET_HELP.presentation(()))
 }
 
 pub(crate) fn duplicate_metadata_key(key: &str, span: SourceSpan) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&DUPLICATE_METADATA_KEY, "diagnostic-validate-028"),
-        format!("metadata key `{key}` is not repeatable"),
-        span,
-        vec![("key".to_owned(), string_argument(key))],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-028-help",
-        [],
-    ))
+    metadata_contracts::DUPLICATE_KEY
+        .error(
+            format!("metadata key `{key}` is not repeatable"),
+            span,
+            arguments::Key {
+                key: key.to_owned(),
+            },
+        )
+        .with_help_presentation(metadata_contracts::DUPLICATE_KEY_HELP.presentation(()))
 }
 
 pub(crate) fn wrong_metadata_value_type(
@@ -69,23 +52,20 @@ pub(crate) fn wrong_metadata_value_type(
     actual: &str,
     span: SourceSpan,
 ) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&WRONG_METADATA_VALUE_TYPE, "diagnostic-validate-029"),
-        format!(
-            "metadata key `{key}` expects {}, but got {actual}",
-            expected,
-        ),
-        span,
-        vec![
-            ("key".to_owned(), string_argument(key)),
-            ("expected".to_owned(), string_argument(expected.to_string())),
-            ("actual".to_owned(), string_argument(actual)),
-        ],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-029-help",
-        [],
-    ))
+    metadata_contracts::WRONG_VALUE_TYPE
+        .error(
+            format!(
+                "metadata key `{key}` expects {}, but got {actual}",
+                expected,
+            ),
+            span,
+            arguments::KeyExpectedActual {
+                key: key.to_owned(),
+                expected: expected.to_string(),
+                actual: actual.to_owned(),
+            },
+        )
+        .with_help_presentation(metadata_contracts::WRONG_VALUE_TYPE_HELP.presentation(()))
 }
 
 pub(crate) fn invalid_metadata_value(
@@ -94,23 +74,20 @@ pub(crate) fn invalid_metadata_value(
     value: &str,
     span: SourceSpan,
 ) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&INVALID_METADATA_VALUE, "diagnostic-validate-030"),
-        format!(
-            "metadata key `{key}` uses unknown {} value `{value}`",
-            expected,
-        ),
-        span,
-        vec![
-            ("key".to_owned(), string_argument(key)),
-            ("expected".to_owned(), string_argument(expected.to_string())),
-            ("value".to_owned(), string_argument(value)),
-        ],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-030-help",
-        [],
-    ))
+    metadata_contracts::INVALID_VALUE
+        .error(
+            format!(
+                "metadata key `{key}` uses unknown {} value `{value}`",
+                expected,
+            ),
+            span,
+            arguments::KeyExpectedValue {
+                key: key.to_owned(),
+                expected: expected.to_string(),
+                value: value.to_owned(),
+            },
+        )
+        .with_help_presentation(metadata_contracts::INVALID_VALUE_HELP.presentation(()))
 }
 
 pub(crate) fn invalid_metadata_domain_value(
@@ -119,20 +96,17 @@ pub(crate) fn invalid_metadata_domain_value(
     value: &str,
     span: SourceSpan,
 ) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&INVALID_METADATA_DOMAIN_VALUE, "diagnostic-validate-031"),
-        format!("metadata key `{key}` uses value `{value}` outside metadata domain `{domain}`"),
-        span,
-        vec![
-            ("key".to_owned(), string_argument(key)),
-            ("domain".to_owned(), string_argument(domain)),
-            ("value".to_owned(), string_argument(value)),
-        ],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-031-help",
-        [],
-    ))
+    metadata_contracts::INVALID_DOMAIN_VALUE
+        .error(
+            format!("metadata key `{key}` uses value `{value}` outside metadata domain `{domain}`"),
+            span,
+            arguments::KeyDomainValue {
+                key: key.to_owned(),
+                domain: domain.to_owned(),
+                value: value.to_owned(),
+            },
+        )
+        .with_help_presentation(metadata_contracts::INVALID_DOMAIN_VALUE_HELP.presentation(()))
 }
 
 pub(crate) fn missing_metadata_domain_context(
@@ -141,19 +115,20 @@ pub(crate) fn missing_metadata_domain_context(
     selector: &str,
     span: SourceSpan,
 ) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&MISSING_METADATA_DOMAIN_CONTEXT, "diagnostic-validate-032"),
-        format!(
-            "metadata key `{key}` cannot resolve selector `{selector}` for metadata domain `{domain}`"
-        ),
-        span,
-        vec![
-            ("key".to_owned(), string_argument(key)),
-            ("domain".to_owned(), string_argument(domain)),
-            ("selector".to_owned(), string_argument(selector)),
-        ],
-    )
-    .with_help_presentation(super::auxiliary_presentation("diagnostic-validate-032-help", []))
+    let message = format!(
+        "metadata key `{key}` cannot resolve selector `{selector}` for metadata domain `{domain}`",
+    );
+    metadata_contracts::MISSING_DOMAIN_CONTEXT
+        .error(
+            message,
+            span,
+            arguments::KeyDomainSelector {
+                key: key.to_owned(),
+                domain: domain.to_owned(),
+                selector: selector.to_owned(),
+            },
+        )
+        .with_help_presentation(metadata_contracts::MISSING_DOMAIN_CONTEXT_HELP.presentation(()))
 }
 
 pub(crate) fn malformed_metadata_domain_context(
@@ -161,20 +136,14 @@ pub(crate) fn malformed_metadata_domain_context(
     selector: &str,
     span: SourceSpan,
 ) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(
-            &MALFORMED_METADATA_DOMAIN_CONTEXT,
-            "diagnostic-validate-033",
-        ),
-        format!("metadata key `{key}` has ambiguous or non-symbol selector `{selector}`"),
-        span,
-        vec![
-            ("key".to_owned(), string_argument(key)),
-            ("selector".to_owned(), string_argument(selector)),
-        ],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-033-help",
-        [],
-    ))
+    metadata_contracts::MALFORMED_DOMAIN_CONTEXT
+        .error(
+            format!("metadata key `{key}` has ambiguous or non-symbol selector `{selector}`"),
+            span,
+            arguments::KeySelector {
+                key: key.to_owned(),
+                selector: selector.to_owned(),
+            },
+        )
+        .with_help_presentation(metadata_contracts::MALFORMED_DOMAIN_CONTEXT_HELP.presentation(()))
 }

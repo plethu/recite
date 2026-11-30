@@ -1,14 +1,15 @@
 //! Checks only native values that the manifest transport could otherwise change.
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
+use crate::diagnostic_contracts::schema::source as source_contracts;
 use std::str::FromStr;
 
 use crate::schema::{
     AvailabilityReasonArgBinding, MetadataDomainDefinition, PresentationAffordanceFieldSource,
     ProducerMetadataValue, ProducerOrigin, ProjectSchema, SchemaLiteralValue,
-    SchemaProjectionInputSource, is_namespaced_extension_key, schema_diagnostic,
+    SchemaProjectionInputSource, is_namespaced_extension_key,
 };
-use crate::{Diagnostic, DiagnosticArgumentValue, SourceSpan};
-
-use super::super::diagnostics::MALFORMED_SHAPE;
+use crate::{Diagnostic, SourceSpan};
 
 pub(crate) enum NativeExportError {
     Float(String),
@@ -22,53 +23,44 @@ impl NativeExportError {
     pub(crate) fn diagnostic(self) -> Diagnostic {
         let span = SourceSpan::point("<native schema>", crate::SourcePosition::START);
         match self {
-            Self::Float(owner) => schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-float-not-representable",
+            Self::Float(owner) => manifest_contracts::FLOAT_NOT_REPRESENTABLE.error(
                 format!("{owner} must be a JSON number finite and representable as f64"),
                 span,
-                [("owner", DiagnosticArgumentValue::String(owner))],
+                arguments::Owner { owner },
             ),
-            Self::Extension { owner, key } => schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-origin-extension",
+            Self::Extension { owner, key } => manifest_contracts::ORIGIN_EXTENSION.error(
                 format!("{owner} origin extension '{key}' must be namespaced"),
                 span,
-                [
-                    ("owner", DiagnosticArgumentValue::String(owner)),
-                    ("key", DiagnosticArgumentValue::String(key)),
-                ],
+                arguments::OwnerKey { owner, key },
             ),
             Self::Number(owner) => {
                 let detail =
                     format!("{owner} contains a producer number that cannot be preserved as JSON");
-                schema_diagnostic(
-                    MALFORMED_SHAPE,
-                    "diagnostic-schema-001-native-invalid",
+                source_contracts::NATIVE_INVALID.error(
                     detail.clone(),
                     span,
-                    [("detail", DiagnosticArgumentValue::String(detail))],
+                    arguments::Detail { detail },
                 )
             }
             Self::Fingerprint => {
                 let detail =
                     "non-BLAKE3 producer content fingerprints must contain UTF-8 digest text";
-                schema_diagnostic(
-                    MALFORMED_SHAPE,
-                    "diagnostic-schema-001-native-invalid",
+                source_contracts::NATIVE_INVALID.error(
                     detail,
                     span,
-                    [("detail", DiagnosticArgumentValue::String(detail.to_owned()))],
+                    arguments::Detail {
+                        detail: detail.to_owned(),
+                    },
                 )
             }
             Self::SemanticDrift => {
                 let detail = "native schema changes typed semantic content when encoded as a manifest; check literal types and numeric spelling";
-                schema_diagnostic(
-                    MALFORMED_SHAPE,
-                    "diagnostic-schema-001-native-invalid",
+                source_contracts::NATIVE_INVALID.error(
                     detail,
                     span,
-                    [("detail", DiagnosticArgumentValue::String(detail.to_owned()))],
+                    arguments::Detail {
+                        detail: detail.to_owned(),
+                    },
                 )
             }
         }

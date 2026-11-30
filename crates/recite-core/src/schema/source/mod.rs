@@ -5,7 +5,6 @@
 //! JSON is an export only; it is deliberately not used when lowering TOML.
 
 mod declarations;
-mod diagnostics;
 mod edit;
 mod enum_values;
 mod export;

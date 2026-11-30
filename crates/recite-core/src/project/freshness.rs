@@ -1,15 +1,13 @@
 mod assessment;
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::freshness as freshness_contracts;
+use crate::diagnostic_contracts::project as project_contracts;
 pub use assessment::ProjectAssetFreshness;
 use assessment::SourceIssue;
 
-use super::{
-    ADDED_SOURCE, MISSING_SOURCE_ASSET, ProjectFreshnessInput, ProjectManifestSource,
-    STALE_COMPILER_COMPATIBILITY, STALE_SCHEMA_FINGERPRINT, STALE_SOURCE_FINGERPRINT,
-    UNKNOWN_PARTICIPANT, UNKNOWN_START_BLOCK, UNSUPPORTED_ASSET_VERSION,
-    diagnostics::project_diagnostic, spans::scene_key_span,
-};
+use super::{ProjectFreshnessInput, ProjectManifestSource, spans::scene_key_span};
 use crate::{
-    Diagnostic, DiagnosticArgumentValue, compiled::COMPILED_ASSET_FORMAT_VERSION_V0,
+    Diagnostic, compiled::COMPILED_ASSET_FORMAT_VERSION_V0,
     compiled::COMPILER_COMPATIBILITY_VERSION_V0, toml_spans::TomlSpanIndex,
 };
 
@@ -78,51 +76,32 @@ fn validate_scene(
         .binary_search_by(|entry| entry.id.as_str().cmp(scene.block.as_str()))
         .is_err()
     {
-        diagnostics.push(project_diagnostic(
-            &UNKNOWN_START_BLOCK,
-            "diagnostic-project-004",
+        diagnostics.push(project_contracts::UNKNOWN_START_BLOCK.error(
             format!(
                 "scene '{}' references unknown block '{}'",
                 scene.id, scene.block
             ),
             scene_key_span(file, source, spans, scene_index, "block"),
-            [
-                (
-                    "scene_id",
-                    DiagnosticArgumentValue::String(scene.id.clone()),
-                ),
-                (
-                    "block",
-                    DiagnosticArgumentValue::String(scene.block.clone()),
-                ),
-            ],
+            arguments::SceneIdBlock {
+                scene_id: scene.id.clone(),
+                block: scene.block.clone(),
+            },
         ));
     }
 
     for participant in &scene.participants {
         if !assessment.speakers.is_empty() && !assessment.speakers.contains(participant.as_str()) {
-            diagnostics.push(project_diagnostic(
-                &UNKNOWN_PARTICIPANT,
-                "diagnostic-project-008-compiled-asset",
+            diagnostics.push(project_contracts::COMPILED_ASSET_PARTICIPANT.error(
                 format!(
                     "scene '{}' participant '{participant}' is not present in compiled asset '{}'",
                     scene.id, scene.asset
                 ),
                 scene_key_span(file, source, spans, scene_index, "participants"),
-                [
-                    (
-                        "scene_id",
-                        DiagnosticArgumentValue::String(scene.id.clone()),
-                    ),
-                    (
-                        "participant",
-                        DiagnosticArgumentValue::String(participant.clone()),
-                    ),
-                    (
-                        "asset",
-                        DiagnosticArgumentValue::String(scene.asset.clone()),
-                    ),
-                ],
+                arguments::SceneIdParticipantAsset {
+                    scene_id: scene.id.clone(),
+                    participant: participant.clone(),
+                    asset: scene.asset.clone(),
+                },
             ));
         }
     }
@@ -133,16 +112,14 @@ fn validate_scene(
         .filter(|(_, issue)| matches!(issue, SourceIssue::Stale))
         .map(|(source, _)| source.path.clone())
         .collect::<Vec<_>>();
-    for (code, presentation, sources, message) in [
+    for (contract, sources, message) in [
         (
-            &STALE_SOURCE_FINGERPRINT,
-            "diagnostic-fresh-001",
+            &freshness_contracts::STALE_SOURCE,
             &changed,
             "changed since it was built",
         ),
         (
-            &ADDED_SOURCE,
-            "diagnostic-fresh-004",
+            &freshness_contracts::ADDED_SOURCE,
             &assessment.added_sources,
             "added since it was built and not in it",
         ),
@@ -150,148 +127,92 @@ fn validate_scene(
         if sources.is_empty() {
             continue;
         }
-        diagnostics.push(with_rebuild_help(
-            code,
-            project_diagnostic(
-                code,
-                presentation,
-                format!(
-                    "compiled asset '{}' is out of date: {} {message}",
-                    scene.asset,
-                    sources.join(", ")
-                ),
-                scene_key_span(file, source, spans, scene_index, "asset"),
-                [
-                    (
-                        "asset",
-                        DiagnosticArgumentValue::String(scene.asset.clone()),
+        diagnostics.push(
+            contract
+                .error(
+                    format!(
+                        "compiled asset '{}' is out of date: {} {message}",
+                        scene.asset,
+                        sources.join(", ")
                     ),
-                    (
-                        "sources",
-                        DiagnosticArgumentValue::String(sources.join(", ")),
-                    ),
-                    ("count", count_argument(sources.len())),
-                ],
-            ),
-        ));
+                    scene_key_span(file, source, spans, scene_index, "asset"),
+                    arguments::AssetSourcesCount {
+                        asset: scene.asset.clone(),
+                        sources: sources.join(", "),
+                        count: sources.len(),
+                    },
+                )
+                .with_registered_remediation_help(),
+        );
     }
 
     for (compiled_source, issue) in &assessment.source_issues {
         if let SourceIssue::Missing = issue {
-            diagnostics.push(project_diagnostic(
-                &MISSING_SOURCE_ASSET,
-                "diagnostic-project-006",
+            diagnostics.push(project_contracts::MISSING_SOURCE_ASSET.error(
                 format!(
                     "compiled asset '{}' references missing source '{}'",
                     scene.asset, compiled_source.path
                 ),
                 scene_key_span(file, source, spans, scene_index, "asset"),
-                [
-                    (
-                        "asset",
-                        DiagnosticArgumentValue::String(scene.asset.clone()),
-                    ),
-                    (
-                        "source",
-                        DiagnosticArgumentValue::String(compiled_source.path.clone()),
-                    ),
-                ],
+                arguments::AssetSource {
+                    asset: scene.asset.clone(),
+                    source: compiled_source.path.clone(),
+                },
             ));
         }
     }
 
     if assessment.schema_stale {
-        diagnostics.push(with_rebuild_help(
-            &STALE_SCHEMA_FINGERPRINT,
-            project_diagnostic(
-                &STALE_SCHEMA_FINGERPRINT,
-                "diagnostic-fresh-002",
-                format!(
-                    "compiled asset '{}' has a stale schema fingerprint",
-                    scene.asset
-                ),
-                scene_key_span(file, source, spans, scene_index, "asset"),
-                [(
-                    "asset",
-                    DiagnosticArgumentValue::String(scene.asset.clone()),
-                )],
-            ),
-        ));
+        diagnostics.push(
+            freshness_contracts::STALE_SCHEMA
+                .error(
+                    format!(
+                        "compiled asset '{}' has a stale schema fingerprint",
+                        scene.asset
+                    ),
+                    scene_key_span(file, source, spans, scene_index, "asset"),
+                    arguments::Asset {
+                        asset: scene.asset.clone(),
+                    },
+                )
+                .with_registered_remediation_help(),
+        );
     }
 
     if assessment.asset.header.compiler_compatibility_version != COMPILER_COMPATIBILITY_VERSION_V0 {
-        diagnostics.push(with_rebuild_help(
-            &STALE_COMPILER_COMPATIBILITY,
-            project_diagnostic(
-                &STALE_COMPILER_COMPATIBILITY,
-                "diagnostic-fresh-003",
-                format!(
-                    "compiled asset '{}' uses compiler compatibility version {}, expected {}",
-                    scene.asset,
-                    assessment.asset.header.compiler_compatibility_version,
-                    COMPILER_COMPATIBILITY_VERSION_V0
-                ),
-                scene_key_span(file, source, spans, scene_index, "asset"),
-                [
-                    (
-                        "asset",
-                        DiagnosticArgumentValue::String(scene.asset.clone()),
+        diagnostics.push(
+            freshness_contracts::STALE_COMPILER
+                .error(
+                    format!(
+                        "compiled asset '{}' uses compiler compatibility version {}, expected {}",
+                        scene.asset,
+                        assessment.asset.header.compiler_compatibility_version,
+                        COMPILER_COMPATIBILITY_VERSION_V0
                     ),
-                    (
-                        "version",
-                        DiagnosticArgumentValue::Integer(i64::from(
-                            assessment.asset.header.compiler_compatibility_version,
-                        )),
-                    ),
-                    (
-                        "expected",
-                        DiagnosticArgumentValue::Integer(i64::from(
-                            COMPILER_COMPATIBILITY_VERSION_V0,
-                        )),
-                    ),
-                ],
-            ),
-        ));
+                    scene_key_span(file, source, spans, scene_index, "asset"),
+                    arguments::AssetVersionExpected {
+                        asset: scene.asset.clone(),
+                        version: assessment.asset.header.compiler_compatibility_version,
+                        expected: COMPILER_COMPATIBILITY_VERSION_V0,
+                    },
+                )
+                .with_registered_remediation_help(),
+        );
     }
 
     if assessment.asset.header.format_version != COMPILED_ASSET_FORMAT_VERSION_V0 {
-        diagnostics.push(project_diagnostic(
-            &UNSUPPORTED_ASSET_VERSION,
-            "diagnostic-project-007",
+        diagnostics.push(project_contracts::UNSUPPORTED_ASSET_VERSION.error(
             format!(
                 "compiled asset '{}' uses unsupported format version {}",
                 scene.asset, assessment.asset.header.format_version
             ),
             scene_key_span(file, source, spans, scene_index, "asset"),
-            [
-                (
-                    "asset",
-                    DiagnosticArgumentValue::String(scene.asset.clone()),
-                ),
-                (
-                    "version",
-                    DiagnosticArgumentValue::Integer(i64::from(
-                        assessment.asset.header.format_version,
-                    )),
-                ),
-            ],
+            arguments::AssetVersion {
+                asset: scene.asset.clone(),
+                version: assessment.asset.header.format_version,
+            },
         ));
     }
 
     diagnostics
-}
-
-/// Attach the explanation's remediation as the diagnostic's help, so every client says how to
-/// rebuild.
-fn with_rebuild_help(code: &crate::DiagnosticCode, diagnostic: Diagnostic) -> Diagnostic {
-    match crate::explain_diagnostic_code(code)
-        .and_then(|explanation| explanation.presentation().remediation.into_iter().next())
-    {
-        Some(help) => diagnostic.with_help_presentation(help),
-        None => diagnostic,
-    }
-}
-
-fn count_argument(count: usize) -> DiagnosticArgumentValue {
-    DiagnosticArgumentValue::Integer(i64::try_from(count).unwrap_or(i64::MAX))
 }

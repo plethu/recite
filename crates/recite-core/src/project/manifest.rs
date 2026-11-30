@@ -1,17 +1,15 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::project as project_contracts;
 use std::ops::Range;
 
 use serde::Deserialize;
 use toml_edit::Document;
 
 use super::{
-    MALFORMED_MANIFEST, ProjectDiscovery, ProjectManifest, ProjectManifestLoadReport,
-    ProjectManifestMetadata, ProjectManifestSource, ProjectManifestSourceLoadReport, ProjectScene,
+    ProjectDiscovery, ProjectManifest, ProjectManifestLoadReport, ProjectManifestMetadata,
+    ProjectManifestSource, ProjectManifestSourceLoadReport, ProjectScene,
 };
-use crate::{
-    DiagnosticArgumentValue,
-    project::{diagnostics::project_diagnostic, spans::toml_error_span},
-    toml_spans::TomlSpanIndex,
-};
+use crate::{project::spans::toml_error_span, toml_spans::TomlSpanIndex};
 
 impl ProjectManifest {
     #[must_use]
@@ -98,12 +96,10 @@ fn malformed_diagnostic(
     detail: String,
     range: Option<Range<usize>>,
 ) -> crate::Diagnostic {
-    project_diagnostic(
-        &MALFORMED_MANIFEST,
-        "diagnostic-project-001",
+    project_contracts::MALFORMED_MANIFEST.error(
         format!("malformed project manifest: {detail}"),
         toml_error_span(file, source, range),
-        [("detail", DiagnosticArgumentValue::String(detail))],
+        arguments::Detail { detail },
     )
 }
 

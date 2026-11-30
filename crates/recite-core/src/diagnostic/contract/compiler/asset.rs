@@ -1,180 +1,43 @@
-use super::super::{
-    DiagnosticArgumentSpec, DiagnosticArgumentType, DiagnosticAuxiliaryPresentationContract,
-    DiagnosticPresentationContract,
-};
+use super::super::arguments::{ChoiceIdStatementKind, Key, LineId, LineIdStatementKind, Owner};
 
-const NO_ARGUMENTS: &[DiagnosticArgumentSpec] = &[];
-const KEY: &[DiagnosticArgumentSpec] = &[DiagnosticArgumentSpec::new(
-    "key",
-    DiagnosticArgumentType::String,
-)];
-const LINE_CHILD: &[DiagnosticArgumentSpec] = &[
-    DiagnosticArgumentSpec::new("line_id", DiagnosticArgumentType::String),
-    DiagnosticArgumentSpec::new("statement_kind", DiagnosticArgumentType::String),
-];
-const CHOICE_CHILD: &[DiagnosticArgumentSpec] = &[
-    DiagnosticArgumentSpec::new("choice_id", DiagnosticArgumentType::String),
-    DiagnosticArgumentSpec::new("statement_kind", DiagnosticArgumentType::String),
-];
-const LINE_ID: &[DiagnosticArgumentSpec] = &[DiagnosticArgumentSpec::new(
-    "line_id",
-    DiagnosticArgumentType::String,
-)];
-const INVALID_SPAN_OWNER: &[DiagnosticArgumentSpec] = &[DiagnosticArgumentSpec::new(
-    "owner",
-    DiagnosticArgumentType::String,
-)];
-
-const INVALID_SOURCE_SPAN_FILE: DiagnosticPresentationContract =
-    DiagnosticPresentationContract::new(
-        "RECITE_VALIDATE008",
-        "diagnostic-validate-008-file",
-        INVALID_SPAN_OWNER,
-    );
-const INVALID_SOURCE_SPAN_ORDER: DiagnosticPresentationContract =
-    DiagnosticPresentationContract::new(
-        "RECITE_VALIDATE008",
-        "diagnostic-validate-008-order",
-        INVALID_SPAN_OWNER,
-    );
-const MISSING_CHOICE_TARGET: DiagnosticPresentationContract = DiagnosticPresentationContract::new(
-    "RECITE_VALIDATE012",
-    "diagnostic-validate-012",
-    NO_ARGUMENTS,
-);
-const UNSUPPORTED_LINE_CHILD: DiagnosticPresentationContract = DiagnosticPresentationContract::new(
-    "RECITE_VALIDATE013",
-    "diagnostic-validate-013",
-    LINE_CHILD,
-);
-const UNSUPPORTED_CHOICE_CHILD: DiagnosticPresentationContract =
-    DiagnosticPresentationContract::new(
-        "RECITE_VALIDATE014",
-        "diagnostic-validate-014",
-        CHOICE_CHILD,
-    );
-const UNKNOWN_CHOICE_ECHO: DiagnosticPresentationContract =
-    DiagnosticPresentationContract::new("RECITE_VALIDATE015", "diagnostic-validate-015", LINE_ID);
-const NON_FINITE_FLOAT: DiagnosticPresentationContract = DiagnosticPresentationContract::new(
-    "RECITE_VALIDATE016",
-    "diagnostic-validate-016-condition",
-    NO_ARGUMENTS,
-);
-const NON_FINITE_EFFECT_FLOAT: DiagnosticPresentationContract = DiagnosticPresentationContract::new(
-    "RECITE_VALIDATE016",
-    "diagnostic-validate-016-effect",
-    NO_ARGUMENTS,
-);
-const NON_FINITE_METADATA_FLOAT: DiagnosticPresentationContract =
-    DiagnosticPresentationContract::new(
-        "RECITE_VALIDATE016",
-        "diagnostic-validate-016-metadata",
-        KEY,
-    );
-const INVALID_INTERPOLATION_SYNTAX: DiagnosticPresentationContract =
-    DiagnosticPresentationContract::new(
-        "RECITE_VALIDATE045",
-        "diagnostic-validate-045-unterminated",
-        NO_ARGUMENTS,
-    );
-const INVALID_INTERPOLATION_UNESCAPED: DiagnosticPresentationContract =
-    DiagnosticPresentationContract::new(
-        "RECITE_VALIDATE045",
-        "diagnostic-validate-045-unescaped",
-        NO_ARGUMENTS,
-    );
-const INVALID_INTERPOLATION_NAME: DiagnosticPresentationContract =
-    DiagnosticPresentationContract::new(
-        "RECITE_VALIDATE045",
-        "diagnostic-validate-045-invalid-name",
-        KEY,
-    );
-const INVALID_INTERPOLATION_DUPLICATE: DiagnosticPresentationContract =
-    DiagnosticPresentationContract::new(
-        "RECITE_VALIDATE045",
-        "diagnostic-validate-045-duplicate",
-        KEY,
-    );
-const INVALID_INTERPOLATION_UNUSED: DiagnosticPresentationContract =
-    DiagnosticPresentationContract::new(
-        "RECITE_VALIDATE045",
-        "diagnostic-validate-045-unused",
-        KEY,
-    );
-const INVALID_INTERPOLATION_UNBOUND: DiagnosticPresentationContract =
-    DiagnosticPresentationContract::new(
-        "RECITE_VALIDATE045",
-        "diagnostic-validate-045-unbound",
-        KEY,
-    );
-const INVALID_PLURAL_NEWLINE: DiagnosticPresentationContract = DiagnosticPresentationContract::new(
-    "RECITE_VALIDATE046",
-    "diagnostic-validate-046-newline",
-    NO_ARGUMENTS,
-);
-const INVALID_PLURAL_MISSING_COUNT: DiagnosticPresentationContract =
-    DiagnosticPresentationContract::new(
-        "RECITE_VALIDATE046",
-        "diagnostic-validate-046-missing-count",
-        NO_ARGUMENTS,
-    );
-const INVALID_PLURAL_COUNT_TYPE: DiagnosticPresentationContract =
-    DiagnosticPresentationContract::new(
-        "RECITE_VALIDATE046",
-        "diagnostic-validate-046-count-type",
-        NO_ARGUMENTS,
-    );
-
-const MISSING_CHOICE_TARGET_HELP: DiagnosticAuxiliaryPresentationContract =
-    DiagnosticAuxiliaryPresentationContract::new("diagnostic-validate-012-help", NO_ARGUMENTS);
-const UNSUPPORTED_LINE_CHILD_RELATED: DiagnosticAuxiliaryPresentationContract =
-    DiagnosticAuxiliaryPresentationContract::new("diagnostic-validate-013-related", NO_ARGUMENTS);
-const UNSUPPORTED_LINE_CHILD_HELP: DiagnosticAuxiliaryPresentationContract =
-    DiagnosticAuxiliaryPresentationContract::new("diagnostic-validate-013-help", NO_ARGUMENTS);
-const UNSUPPORTED_CHOICE_CHILD_RELATED: DiagnosticAuxiliaryPresentationContract =
-    DiagnosticAuxiliaryPresentationContract::new("diagnostic-validate-014-related", NO_ARGUMENTS);
-const UNSUPPORTED_CHOICE_CHILD_HELP: DiagnosticAuxiliaryPresentationContract =
-    DiagnosticAuxiliaryPresentationContract::new("diagnostic-validate-014-help", NO_ARGUMENTS);
-const UNKNOWN_CHOICE_ECHO_HELP: DiagnosticAuxiliaryPresentationContract =
-    DiagnosticAuxiliaryPresentationContract::new("diagnostic-validate-015-help", NO_ARGUMENTS);
-const NON_FINITE_FLOAT_HELP: DiagnosticAuxiliaryPresentationContract =
-    DiagnosticAuxiliaryPresentationContract::new("diagnostic-validate-016-help", NO_ARGUMENTS);
-
-static CONTRACTS: &[&DiagnosticPresentationContract] = &[
-    &INVALID_SOURCE_SPAN_FILE,
-    &INVALID_SOURCE_SPAN_ORDER,
-    &MISSING_CHOICE_TARGET,
-    &UNSUPPORTED_LINE_CHILD,
-    &UNSUPPORTED_CHOICE_CHILD,
-    &UNKNOWN_CHOICE_ECHO,
-    &NON_FINITE_FLOAT,
-    &NON_FINITE_EFFECT_FLOAT,
-    &NON_FINITE_METADATA_FLOAT,
-    &INVALID_INTERPOLATION_SYNTAX,
-    &INVALID_INTERPOLATION_UNESCAPED,
-    &INVALID_INTERPOLATION_NAME,
-    &INVALID_INTERPOLATION_DUPLICATE,
-    &INVALID_INTERPOLATION_UNUSED,
-    &INVALID_INTERPOLATION_UNBOUND,
-    &INVALID_PLURAL_NEWLINE,
-    &INVALID_PLURAL_MISSING_COUNT,
-    &INVALID_PLURAL_COUNT_TYPE,
-];
-static AUXILIARY_CONTRACTS: &[&DiagnosticAuxiliaryPresentationContract] = &[
-    &MISSING_CHOICE_TARGET_HELP,
-    &UNSUPPORTED_LINE_CHILD_RELATED,
-    &UNSUPPORTED_LINE_CHILD_HELP,
-    &UNSUPPORTED_CHOICE_CHILD_RELATED,
-    &UNSUPPORTED_CHOICE_CHILD_HELP,
-    &UNKNOWN_CHOICE_ECHO_HELP,
-    &NON_FINITE_FLOAT_HELP,
-];
-
-pub(super) fn contracts() -> impl Iterator<Item = &'static DiagnosticPresentationContract> {
-    CONTRACTS.iter().copied()
-}
-
-pub(super) fn auxiliary_contracts()
--> impl Iterator<Item = &'static DiagnosticAuxiliaryPresentationContract> {
-    AUXILIARY_CONTRACTS.iter().copied()
+diagnostic_contracts! {
+    primary(explained) {
+        INVALID_SOURCE_SPAN_FILE: Owner = ("RECITE_VALIDATE008", "diagnostic-validate-008-file");
+        INVALID_SOURCE_SPAN_ORDER: Owner = ("RECITE_VALIDATE008", "diagnostic-validate-008-order");
+        MISSING_CHOICE_TARGET: () = ("RECITE_VALIDATE012", "diagnostic-validate-012");
+        UNSUPPORTED_LINE_CHILD: LineIdStatementKind =
+            ("RECITE_VALIDATE013", "diagnostic-validate-013");
+        UNSUPPORTED_CHOICE_CHILD: ChoiceIdStatementKind =
+            ("RECITE_VALIDATE014", "diagnostic-validate-014");
+        UNKNOWN_CHOICE_ECHO: LineId = ("RECITE_VALIDATE015", "diagnostic-validate-015");
+        NON_FINITE_FLOAT: () = ("RECITE_VALIDATE016", "diagnostic-validate-016-condition");
+        NON_FINITE_EFFECT_FLOAT: () = ("RECITE_VALIDATE016", "diagnostic-validate-016-effect");
+        NON_FINITE_METADATA_FLOAT: Key = ("RECITE_VALIDATE016", "diagnostic-validate-016-metadata");
+        INVALID_INTERPOLATION_SYNTAX: () =
+            ("RECITE_VALIDATE045", "diagnostic-validate-045-unterminated");
+        INVALID_INTERPOLATION_UNESCAPED: () =
+            ("RECITE_VALIDATE045", "diagnostic-validate-045-unescaped");
+        INVALID_INTERPOLATION_NAME: Key =
+            ("RECITE_VALIDATE045", "diagnostic-validate-045-invalid-name");
+        INVALID_INTERPOLATION_DUPLICATE: Key =
+            ("RECITE_VALIDATE045", "diagnostic-validate-045-duplicate");
+        INVALID_INTERPOLATION_UNUSED: Key =
+            ("RECITE_VALIDATE045", "diagnostic-validate-045-unused");
+        INVALID_INTERPOLATION_UNBOUND: Key =
+            ("RECITE_VALIDATE045", "diagnostic-validate-045-unbound");
+        INVALID_PLURAL_NEWLINE: () = ("RECITE_VALIDATE046", "diagnostic-validate-046-newline");
+        INVALID_PLURAL_MISSING_COUNT: () =
+            ("RECITE_VALIDATE046", "diagnostic-validate-046-missing-count");
+        INVALID_PLURAL_COUNT_TYPE: () =
+            ("RECITE_VALIDATE046", "diagnostic-validate-046-count-type");
+    }
+    auxiliary {
+        MISSING_CHOICE_TARGET_HELP: () = "diagnostic-validate-012-help";
+        UNSUPPORTED_LINE_CHILD_RELATED: () = "diagnostic-validate-013-related";
+        UNSUPPORTED_LINE_CHILD_HELP: () = "diagnostic-validate-013-help";
+        UNSUPPORTED_CHOICE_CHILD_RELATED: () = "diagnostic-validate-014-related";
+        UNSUPPORTED_CHOICE_CHILD_HELP: () = "diagnostic-validate-014-help";
+        UNKNOWN_CHOICE_ECHO_HELP: () = "diagnostic-validate-015-help";
+        NON_FINITE_FLOAT_HELP: () = "diagnostic-validate-016-help";
+    }
 }

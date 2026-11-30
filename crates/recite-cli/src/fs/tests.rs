@@ -1,3 +1,6 @@
+use recite_core::diagnostic_contracts::arguments;
+use recite_core::diagnostic_contracts::freshness as freshness_contracts;
+use recite_core::diagnostic_contracts::project as project_contracts;
 use std::{collections::BTreeMap, fs};
 
 use recite_compiler::compile::{CompileInput, compile_inputs};
@@ -5,15 +8,10 @@ use recite_core::{
     Diagnostic, DiagnosticArgumentValue, DiagnosticSeverity, SourcePosition, SourceSpan,
     compiled::{SchemaFingerprint, decode_compiled_dialogue_messagepack},
     project::ProjectManifest,
-    project::{
-        MALFORMED_COMPILED_ASSET, MISSING_COMPILED_ASSET, STALE_COMPILER_COMPATIBILITY,
-        UNSUPPORTED_ASSET_VERSION,
-    },
 };
 use tempfile::TempDir;
 
 use super::inputs::compile_options;
-use super::project_diagnostics::project_diagnostic;
 use super::project_freshness::validate_project_asset_freshness;
 
 fn span() -> SourceSpan {
@@ -56,21 +54,13 @@ fn producer_diagnostic(root: &TempDir, asset: &str) -> Diagnostic {
 #[test]
 fn cli_project_missing_asset_uses_exact_typed_contract() {
     assert_recordable(
-        project_diagnostic(
-            &MISSING_COMPILED_ASSET,
-            "diagnostic-project-003",
+        project_contracts::MISSING_COMPILED_ASSET.error(
             "missing asset",
             span(),
-            [
-                (
-                    "scene_id",
-                    DiagnosticArgumentValue::String("scene.start".to_owned()),
-                ),
-                (
-                    "asset",
-                    DiagnosticArgumentValue::String("dialogue.recitec".to_owned()),
-                ),
-            ],
+            arguments::SceneIdAsset {
+                scene_id: "scene.start".to_owned(),
+                asset: "dialogue.recitec".to_owned(),
+            },
         ),
         "diagnostic-project-003",
         BTreeMap::from([
@@ -89,25 +79,14 @@ fn cli_project_missing_asset_uses_exact_typed_contract() {
 #[test]
 fn cli_project_malformed_asset_uses_exact_typed_contract() {
     assert_recordable(
-        project_diagnostic(
-            &MALFORMED_COMPILED_ASSET,
-            "diagnostic-project-007-malformed",
+        project_contracts::MALFORMED_COMPILED_ASSET.error(
             "malformed asset",
             span(),
-            [
-                (
-                    "scene_id",
-                    DiagnosticArgumentValue::String("scene.start".to_owned()),
-                ),
-                (
-                    "asset",
-                    DiagnosticArgumentValue::String("dialogue.recitec".to_owned()),
-                ),
-                (
-                    "detail",
-                    DiagnosticArgumentValue::String("bad bytes".to_owned()),
-                ),
-            ],
+            arguments::SceneIdAssetDetail {
+                scene_id: "scene.start".to_owned(),
+                asset: "dialogue.recitec".to_owned(),
+                detail: "bad bytes".to_owned(),
+            },
         ),
         "diagnostic-project-007-malformed",
         BTreeMap::from([
@@ -130,19 +109,14 @@ fn cli_project_malformed_asset_uses_exact_typed_contract() {
 #[test]
 fn cli_freshness_compatibility_uses_exact_typed_contract() {
     assert_recordable(
-        project_diagnostic(
-            &STALE_COMPILER_COMPATIBILITY,
-            "diagnostic-fresh-003",
+        freshness_contracts::STALE_COMPILER.error(
             "stale compiler compatibility",
             span(),
-            [
-                (
-                    "asset",
-                    DiagnosticArgumentValue::String("dialogue.recitec".to_owned()),
-                ),
-                ("version", DiagnosticArgumentValue::Integer(1)),
-                ("expected", DiagnosticArgumentValue::Integer(0)),
-            ],
+            arguments::AssetVersionExpected {
+                asset: "dialogue.recitec".to_owned(),
+                version: 1,
+                expected: 0,
+            },
         ),
         "diagnostic-fresh-003",
         BTreeMap::from([
@@ -229,7 +203,10 @@ fn unsupported_format_producer_emits_exact_recordable_project007() {
     fs::write(&asset_path, bytes).expect("unsupported format asset");
     let diagnostic = producer_diagnostic(&root, "dialogue.recitec");
 
-    assert_eq!(diagnostic.code, UNSUPPORTED_ASSET_VERSION);
+    assert_eq!(
+        &diagnostic.code,
+        project_contracts::UNSUPPORTED_ASSET_VERSION.code()
+    );
     assert_recordable(
         diagnostic,
         "diagnostic-project-007",

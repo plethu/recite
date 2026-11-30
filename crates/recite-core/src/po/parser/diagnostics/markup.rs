@@ -1,14 +1,6 @@
-use crate::{
-    DiagnosticArgumentValue, DiagnosticCode, DiagnosticPresentationId,
-    markup::MarkupUnbalancedKind, po::PoDiagnosticKind,
-};
-
-use super::builder::string;
-
-const NEW_TAG: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE048");
-const UNBALANCED_TAG: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE023");
-const MISSING_TAG: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE049");
-const ATTRIBUTE_CHANGE: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE047");
+use crate::diagnostic_contracts::compiler::markup as markup_contracts;
+use crate::diagnostic_contracts::{arguments, po as po_contracts};
+use crate::{Diagnostic, SourceSpan, markup::MarkupUnbalancedKind, po::PoDiagnosticKind};
 
 pub(crate) enum MarkupDiagnostic {
     UnknownTag(String),
@@ -25,28 +17,53 @@ pub(crate) enum MarkupDiagnostic {
 }
 
 impl MarkupDiagnostic {
-    pub(super) fn code(&self) -> DiagnosticCode {
+    pub(super) fn diagnostic(&self, message: String, span: SourceSpan) -> Diagnostic {
         match self {
-            Self::UnknownTag(_) => NEW_TAG,
-            Self::UnbalancedTag { .. } => UNBALANCED_TAG,
-            Self::MissingTag(_) => MISSING_TAG,
-            Self::AttributeChange { .. } => ATTRIBUTE_CHANGE,
+            Self::UnknownTag(tag) => po_contracts::MARKUP_NEW_TAG.error(
+                message,
+                span,
+                arguments::Tag { tag: tag.clone() },
+            ),
+            Self::UnbalancedTag { tag, kind } => {
+                match kind {
+                    MarkupUnbalancedKind::MissingClosingBracket => {
+                        markup_contracts::UNBALANCED_BRACKET.error(message, span, ())
+                    }
+                    MarkupUnbalancedKind::Standalone => markup_contracts::UNBALANCED_STANDALONE
+                        .error(message, span, arguments::Tag { tag: tag.clone() }),
+                    MarkupUnbalancedKind::NoOpening => markup_contracts::UNBALANCED_NO_OPENING
+                        .error(message, span, arguments::Tag { tag: tag.clone() }),
+                    MarkupUnbalancedKind::Mismatch { expected } => {
+                        markup_contracts::UNBALANCED_MISMATCH.error(
+                            message,
+                            span,
+                            arguments::TagExpectedTag {
+                                tag: tag.clone(),
+                                expected_tag: expected.clone(),
+                            },
+                        )
+                    }
+                }
+            }
+            Self::MissingTag(tag) => po_contracts::MARKUP_MISSING_TAG.error(
+                message,
+                span,
+                arguments::Tag { tag: tag.clone() },
+            ),
+            Self::AttributeChange {
+                tag,
+                expected,
+                actual,
+            } => po_contracts::MARKUP_ATTRIBUTE.error(
+                message,
+                span,
+                arguments::TagExpectedActual {
+                    tag: tag.clone(),
+                    expected: expected.clone(),
+                    actual: actual.clone(),
+                },
+            ),
         }
-    }
-
-    pub(super) fn presentation_id(&self) -> DiagnosticPresentationId {
-        let value = match self {
-            Self::UnknownTag(_) => "diagnostic-validate-048",
-            Self::UnbalancedTag { kind, .. } => match kind {
-                MarkupUnbalancedKind::MissingClosingBracket => "diagnostic-validate-023-bracket",
-                MarkupUnbalancedKind::Standalone => "diagnostic-validate-023-standalone",
-                MarkupUnbalancedKind::NoOpening => "diagnostic-validate-023-no-opening",
-                MarkupUnbalancedKind::Mismatch { .. } => "diagnostic-validate-023-mismatch",
-            },
-            Self::MissingTag(_) => "diagnostic-validate-049",
-            Self::AttributeChange { .. } => "diagnostic-validate-047",
-        };
-        DiagnosticPresentationId::new_static(value)
     }
 
     pub(super) fn kind(&self) -> PoDiagnosticKind {
@@ -84,33 +101,6 @@ impl MarkupDiagnostic {
             } => format!(
                 "translation changes attributes for inline markup tag `{tag}`: expected `{expected}`, got `{actual}`"
             ),
-        }
-    }
-
-    pub(super) fn arguments(&self) -> Vec<(String, DiagnosticArgumentValue)> {
-        match self {
-            Self::UnknownTag(tag) | Self::MissingTag(tag) => {
-                vec![("tag".to_owned(), string(tag))]
-            }
-            Self::UnbalancedTag { tag, kind } => match kind {
-                MarkupUnbalancedKind::MissingClosingBracket => Vec::new(),
-                MarkupUnbalancedKind::Standalone | MarkupUnbalancedKind::NoOpening => {
-                    vec![("tag".to_owned(), string(tag))]
-                }
-                MarkupUnbalancedKind::Mismatch { expected } => vec![
-                    ("tag".to_owned(), string(tag)),
-                    ("expected_tag".to_owned(), string(expected)),
-                ],
-            },
-            Self::AttributeChange {
-                tag,
-                expected,
-                actual,
-            } => vec![
-                ("tag".to_owned(), string(tag)),
-                ("expected".to_owned(), string(expected)),
-                ("actual".to_owned(), string(actual)),
-            ],
         }
     }
 }

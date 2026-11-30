@@ -1,22 +1,11 @@
+use recite_core::diagnostic_contracts::arguments;
+use recite_core::diagnostic_contracts::compiler::asset as asset_contracts;
 use recite_core::{
-    Diagnostic, DiagnosticCode, LineId, SourceSpan,
+    Diagnostic, LineId, SourceSpan,
     ast::{Choice, Line, Statement},
 };
 
-use super::super::{
-    auxiliary_presentation, compiler_diagnostic, diagnostic_contract, related_presentation,
-    string_argument,
-};
 use super::span::SourceSpanOwner;
-
-const INVALID_SOURCE_SPAN: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE008");
-const MISSING_CHOICE_TARGET: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE012");
-const UNSUPPORTED_LINE_CHILD_STATEMENT: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_VALIDATE013");
-const UNSUPPORTED_CHOICE_CHILD_STATEMENT: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_VALIDATE014");
-const UNKNOWN_CHOICE_ECHO_LINE: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE015");
-const NON_FINITE_FLOAT_VALUE: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE016");
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum SourceSpanError {
@@ -36,62 +25,49 @@ pub(crate) fn invalid_source_span(
     owner: SourceSpanOwner,
     error: SourceSpanError,
 ) -> Diagnostic {
-    let presentation_id = match error {
-        SourceSpanError::FileMismatch => "diagnostic-validate-008-file",
-        SourceSpanError::EndPrecedesStart => "diagnostic-validate-008-order",
+    let contract = match error {
+        SourceSpanError::FileMismatch => &asset_contracts::INVALID_SOURCE_SPAN_FILE,
+        SourceSpanError::EndPrecedesStart => &asset_contracts::INVALID_SOURCE_SPAN_ORDER,
     };
-    compiler_diagnostic(
-        diagnostic_contract(&INVALID_SOURCE_SPAN, presentation_id),
+    contract.error(
         format!(
             "invalid source span for {}: {}",
             owner.compatibility_label(),
             display_source_span_error(error)
         ),
         span,
-        vec![(
-            "owner".to_owned(),
-            string_argument(owner.presentation_token()),
-        )],
+        arguments::Owner {
+            owner: owner.presentation_token().to_owned(),
+        },
     )
 }
 
 pub(crate) fn missing_choice_target(choice: &Choice) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&MISSING_CHOICE_TARGET, "diagnostic-validate-012"),
-        "choice must target a block or END before it can be compiled",
-        choice.span.clone(),
-        [],
-    )
-    .with_help_presentation(auxiliary_presentation("diagnostic-validate-012-help", []))
+    asset_contracts::MISSING_CHOICE_TARGET
+        .error(
+            "choice must target a block or END before it can be compiled",
+            choice.span.clone(),
+            (),
+        )
+        .with_help_presentation(asset_contracts::MISSING_CHOICE_TARGET_HELP.presentation(()))
 }
 
 pub(crate) fn unsupported_line_child_statement(line: &Line, statement: &Statement) -> Diagnostic {
     let statement_kind = StatementKindToken::from_statement(statement);
-    compiler_diagnostic(
-        diagnostic_contract(&UNSUPPORTED_LINE_CHILD_STATEMENT, "diagnostic-validate-013"),
+    asset_contracts::UNSUPPORTED_LINE_CHILD.error(
         format!(
             "line `{}` contains a nested {} statement that v0 compiled prompts cannot represent",
             display_optional_line_id(line),
             statement_kind.as_str(),
         ),
         statement_span(statement).clone(),
-        vec![
-            (
-                "line_id".to_owned(),
-                string_argument(display_optional_line_id(line)),
-            ),
-            (
-                "statement_kind".to_owned(),
-                string_argument(statement_kind.as_str()),
-            ),
-        ],
-    )
-    .with_related_presentations([related_presentation(
-        line.span.clone(),
-        "diagnostic-validate-013-related",
-        [],
-    )])
-    .with_help_presentation(auxiliary_presentation("diagnostic-validate-013-help", []))
+        arguments::LineIdStatementKind {
+            line_id: display_optional_line_id(line),
+            statement_kind: statement_kind.as_str().to_owned(),
+        },
+    ).with_related_presentations(
+        [asset_contracts::UNSUPPORTED_LINE_CHILD_RELATED.related(line.span.clone(), ())],
+    ).with_help_presentation(asset_contracts::UNSUPPORTED_LINE_CHILD_HELP.presentation(()))
 }
 
 pub(crate) fn unsupported_choice_child_statement(
@@ -99,69 +75,57 @@ pub(crate) fn unsupported_choice_child_statement(
     statement: &Statement,
 ) -> Diagnostic {
     let statement_kind = StatementKindToken::from_statement(statement);
-    compiler_diagnostic(
-        diagnostic_contract(
-            &UNSUPPORTED_CHOICE_CHILD_STATEMENT,
-            "diagnostic-validate-014",
-        ),
+    asset_contracts::UNSUPPORTED_CHOICE_CHILD.error(
         format!(
             "choice `{}` contains a nested {} statement that v0 compiled choices cannot represent",
             display_optional_choice_id(choice),
             statement_kind.as_str(),
         ),
         statement_span(statement).clone(),
-        vec![
-            (
-                "choice_id".to_owned(),
-                string_argument(display_optional_choice_id(choice)),
-            ),
-            (
-                "statement_kind".to_owned(),
-                string_argument(statement_kind.as_str()),
-            ),
-        ],
-    )
-    .with_related_presentations([related_presentation(
-        choice.span.clone(),
-        "diagnostic-validate-014-related",
-        [],
-    )])
-    .with_help_presentation(auxiliary_presentation("diagnostic-validate-014-help", []))
+        arguments::ChoiceIdStatementKind {
+            choice_id: display_optional_choice_id(choice),
+            statement_kind: statement_kind.as_str().to_owned(),
+        },
+    ).with_related_presentations(
+        [asset_contracts::UNSUPPORTED_CHOICE_CHILD_RELATED.related(choice.span.clone(), ())],
+    ).with_help_presentation(asset_contracts::UNSUPPORTED_CHOICE_CHILD_HELP.presentation(()))
 }
 
 pub(crate) fn unknown_choice_echo_line(span: SourceSpan, line_id: &LineId) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&UNKNOWN_CHOICE_ECHO_LINE, "diagnostic-validate-015"),
-        format!("choice echo references unknown line id `{line_id}`"),
-        span,
-        vec![("line_id".to_owned(), string_argument(line_id.to_string()))],
-    )
-    .with_help_presentation(auxiliary_presentation("diagnostic-validate-015-help", []))
+    asset_contracts::UNKNOWN_CHOICE_ECHO
+        .error(
+            format!("choice echo references unknown line id `{line_id}`"),
+            span,
+            arguments::LineId {
+                line_id: line_id.to_string(),
+            },
+        )
+        .with_help_presentation(asset_contracts::UNKNOWN_CHOICE_ECHO_HELP.presentation(()))
 }
 
 pub(crate) fn non_finite_float_value(span: SourceSpan, owner: NonFiniteFloatOwner) -> Diagnostic {
     match owner {
-        NonFiniteFloatOwner::ConditionArgument => compiler_diagnostic(
-            diagnostic_contract(&NON_FINITE_FLOAT_VALUE, "diagnostic-validate-016-condition"),
-            "condition argument contains a non-finite float value",
-            span,
-            [],
-        )
-        .with_help_presentation(auxiliary_presentation("diagnostic-validate-016-help", [])),
-        NonFiniteFloatOwner::EffectArgument => compiler_diagnostic(
-            diagnostic_contract(&NON_FINITE_FLOAT_VALUE, "diagnostic-validate-016-effect"),
-            "effect argument contains a non-finite float value",
-            span,
-            [],
-        )
-        .with_help_presentation(auxiliary_presentation("diagnostic-validate-016-help", [])),
-        NonFiniteFloatOwner::MetadataValue(key) => compiler_diagnostic(
-            diagnostic_contract(&NON_FINITE_FLOAT_VALUE, "diagnostic-validate-016-metadata"),
-            format!("metadata value `{key}` contains a non-finite float value"),
-            span,
-            vec![("key".to_owned(), string_argument(key))],
-        )
-        .with_help_presentation(auxiliary_presentation("diagnostic-validate-016-help", [])),
+        NonFiniteFloatOwner::ConditionArgument => asset_contracts::NON_FINITE_FLOAT
+            .error(
+                "condition argument contains a non-finite float value",
+                span,
+                (),
+            )
+            .with_help_presentation(asset_contracts::NON_FINITE_FLOAT_HELP.presentation(())),
+        NonFiniteFloatOwner::EffectArgument => asset_contracts::NON_FINITE_EFFECT_FLOAT
+            .error(
+                "effect argument contains a non-finite float value",
+                span,
+                (),
+            )
+            .with_help_presentation(asset_contracts::NON_FINITE_FLOAT_HELP.presentation(())),
+        NonFiniteFloatOwner::MetadataValue(key) => asset_contracts::NON_FINITE_METADATA_FLOAT
+            .error(
+                format!("metadata value `{key}` contains a non-finite float value"),
+                span,
+                arguments::Key { key },
+            )
+            .with_help_presentation(asset_contracts::NON_FINITE_FLOAT_HELP.presentation(())),
     }
 }
 

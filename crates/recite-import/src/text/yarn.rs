@@ -4,7 +4,7 @@ use super::{Line, Node, plain, plain_character, unsupported_node};
 use crate::{
     ImportError,
     builder::{Builder, identifier, speaker_value},
-    diagnostics::INVALID,
+    diagnostics::ImportIssue,
 };
 
 enum State<'a> {
@@ -40,7 +40,7 @@ pub(super) fn read(source: &str, builder: &mut Builder) -> Result<(), ImportErro
                         })
                     } else {
                         builder.issue(
-                            INVALID,
+                            ImportIssue::Invalid,
                             builder.text_provenance(index + 1, text)?,
                             "node",
                             "Yarn node is missing a title.",
@@ -73,7 +73,7 @@ pub(super) fn read(source: &str, builder: &mut Builder) -> Result<(), ImportErro
     match state {
         State::Header { title: None, extra } if extra.is_empty() => Ok(()),
         _ => builder.issue(
-            INVALID,
+            ImportIssue::Invalid,
             builder.provenance(crate::Location::Document, "document"),
             "node",
             "Yarn node is incomplete; expected title, ---, body and ===.",

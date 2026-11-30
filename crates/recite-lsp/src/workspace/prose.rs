@@ -67,7 +67,7 @@ impl LspWorkspace {
         let key = document_key_for_open(document)?;
         let root = manifest.project_root();
         let setup = |error: recite_prose::ProseSetupError| {
-            let mut diagnostic = error.diagnostic(key.as_str())?;
+            let mut diagnostic = error.diagnostic(key.as_str());
             diagnostic.severity = DiagnosticSeverity::Warning;
             Some(DocumentProse::Setup(Box::new(diagnostic)))
         };

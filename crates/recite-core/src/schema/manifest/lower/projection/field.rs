@@ -1,6 +1,7 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::projection as projection_contracts;
 use std::collections::BTreeMap;
 
-use super::super::super::diagnostics::DUPLICATE_DEFINITION;
 use super::super::super::raw::{
     Named, RawPresentationAffordanceFieldDefinition, RawPresentationAffordanceFieldSource,
 };
@@ -9,8 +10,6 @@ use super::super::LoweringContext;
 use super::literal::lower_literal_for_type;
 use super::reference::{lower_output_type_ref, validate_ref_type};
 use super::{FieldSourceContext, ProjectionBinding, ProjectionTypeTables, ProjectorContext};
-use crate::DiagnosticArgumentValue;
-use crate::schema::schema_diagnostic;
 use crate::schema::{
     PresentationAffordanceFieldDefinition, PresentationAffordanceFieldSource, ProjectionInputRef,
 };
@@ -37,26 +36,20 @@ pub(super) fn lower_fields(
             field_span.clone(),
         );
         if !seen.insert(raw_field.name.clone()) {
-            lowering.diagnostics.push(schema_diagnostic(
-                DUPLICATE_DEFINITION,
-                "diagnostic-schema-003-projection-field",
-                format!(
-                    "projector '{}' output '{}' repeats field '{}'",
-                    projector_context.projector, output, raw_field.name
-                ),
-                field_span,
-                [
-                    (
-                        "projector",
-                        DiagnosticArgumentValue::String(projector_context.projector.to_owned()),
+            lowering
+                .diagnostics
+                .push(projection_contracts::FIELD_DUPLICATE.error(
+                    format!(
+                        "projector '{}' output '{}' repeats field '{}'",
+                        projector_context.projector, output, raw_field.name
                     ),
-                    ("output", DiagnosticArgumentValue::String(output.to_owned())),
-                    (
-                        "field",
-                        DiagnosticArgumentValue::String(raw_field.name.clone()),
-                    ),
-                ],
-            ));
+                    field_span,
+                    arguments::ProjectorOutputField {
+                        projector: projector_context.projector.to_owned(),
+                        output: output.to_owned(),
+                        field: raw_field.name.clone(),
+                    },
+                ));
             continue;
         }
         let mut type_path = field_path.clone();

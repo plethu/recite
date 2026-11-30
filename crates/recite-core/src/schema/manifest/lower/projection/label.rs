@@ -1,6 +1,7 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::projection as projection_contracts;
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::super::super::diagnostics::{DUPLICATE_DEFINITION, MALFORMED_SHAPE};
 use super::super::super::raw::{
     Named, RawPresentationLabelArgDefinition, RawPresentationLabelDefinition,
 };
@@ -8,18 +9,8 @@ use super::super::super::validate::validate_manifest_name;
 use super::super::LoweringContext;
 use super::reference::{lower_input_ref, lower_output_type_ref, validate_ref_type};
 use super::{LabelContext, LabelIdState, PendingTypeRefs, ProjectionBinding};
-use crate::schema::schema_diagnostic;
 use crate::schema::{PresentationLabelArgDefinition, PresentationLabelDefinition};
-use crate::{
-    Diagnostic, DiagnosticArgumentValue, PlaceholderSyntaxKind, SourceSpan,
-    extract_placeholder_names,
-};
-
-macro_rules! text_args {
-    ($($name:literal => $value:expr),* $(,)?) => {
-        [$(($name, DiagnosticArgumentValue::String($value.into()))),*]
-    };
-}
+use crate::{Diagnostic, PlaceholderSyntaxKind, SourceSpan, extract_placeholder_names};
 
 pub(super) fn lower_label(
     lowering: &mut LoweringContext<'_>,
@@ -45,16 +36,18 @@ pub(super) fn lower_label(
         .insert(raw_label.template_id.clone())
     {
         let duplicate_span = lowering.value_span_at(&template_id_path, &raw_label.template_id);
-        lowering.diagnostics.push(schema_diagnostic(
-            DUPLICATE_DEFINITION,
-            "diagnostic-schema-003-label-template",
-            format!(
-                "duplicate presentation label template id '{}'",
-                raw_label.template_id
-            ),
-            duplicate_span,
-            text_args!("template_id" => raw_label.template_id.clone()),
-        ));
+        lowering
+            .diagnostics
+            .push(projection_contracts::LABEL_TEMPLATE_DUPLICATE.error(
+                format!(
+                    "duplicate presentation label template id '{}'",
+                    raw_label.template_id
+                ),
+                duplicate_span,
+                arguments::TemplateId {
+                    template_id: raw_label.template_id.clone(),
+                },
+            ));
     }
     let mut source_text_path = label_path.clone();
     source_text_path.push("source_text".to_owned());
@@ -108,18 +101,20 @@ fn lower_label_args(
             arg_span.clone(),
         );
         if !seen.insert(raw_arg.name.clone()) {
-            lowering.diagnostics.push(schema_diagnostic(
-                DUPLICATE_DEFINITION,
-                "diagnostic-schema-003-label-argument",
-                format!(
-                    "projector '{}' output '{}' repeats label argument '{}'",
-                    context.projector,
-                    context.output,
-                    raw_arg.name
-                ),
-                arg_span,
-            text_args!("projector" => context.projector, "output" => context.output, "argument" => raw_arg.name.clone()),
-            ));
+            lowering
+                .diagnostics
+                .push(projection_contracts::LABEL_ARGUMENT_DUPLICATE.error(
+                    format!(
+                        "projector '{}' output '{}' repeats label argument '{}'",
+                        context.projector, context.output, raw_arg.name
+                    ),
+                    arg_span,
+                    arguments::ProjectorOutputArgument {
+                        projector: context.projector.to_owned(),
+                        output: context.output.to_owned(),
+                        argument: raw_arg.name.clone(),
+                    },
+                ));
             continue;
         }
         let mut type_path = arg_path.clone();
@@ -174,58 +169,76 @@ fn validate_label_placeholders(
     let placeholders = match extract_placeholder_names(source_text) {
         Ok(placeholders) => placeholders,
         Err(error) => {
-            let (presentation_id, mut arguments) = match error.kind() {
-                PlaceholderSyntaxKind::Unterminated => (
-                    "diagnostic-schema-001-label-placeholder-unterminated",
-                    Vec::new(),
-                ),
-                PlaceholderSyntaxKind::InvalidName(name) => (
-                    "diagnostic-schema-001-label-placeholder-invalid-name",
-                    vec![("name", DiagnosticArgumentValue::String(name.clone()))],
-                ),
-                PlaceholderSyntaxKind::UnescapedClosingBrace => (
-                    "diagnostic-schema-001-label-placeholder-unescaped-closing-brace",
-                    Vec::new(),
-                ),
+            let message = format!(
+                "projector '{projector}' output '{output}' presentation label '{template_id}' has invalid placeholder syntax: {}",
+                error.message()
+            );
+            let label = || arguments::ProjectorOutputTemplateId {
+                projector: projector.to_owned(),
+                output: output.to_owned(),
+                template_id: template_id.to_owned(),
             };
-            arguments.extend(text_args!("projector" => projector, "output" => output, "template_id" => template_id));
-            diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                presentation_id,
-                format!(
-                    "projector '{projector}' output '{output}' presentation label '{template_id}' has invalid placeholder syntax: {}",
-                    error.message()
-                ),
-                span,
-                arguments,
-            ));
+            diagnostics.push(match error.kind() {
+                PlaceholderSyntaxKind::Unterminated => {
+                    projection_contracts::LABEL_UNTERMINATED.error(message, span, label())
+                }
+                PlaceholderSyntaxKind::InvalidName(name) => {
+                    projection_contracts::LABEL_INVALID_NAME.error(
+                        message,
+                        span,
+                        arguments::ProjectorOutputTemplateIdName {
+                            projector: projector.to_owned(),
+                            output: output.to_owned(),
+                            template_id: template_id.to_owned(),
+                            name: name.clone(),
+                        },
+                    )
+                }
+                PlaceholderSyntaxKind::UnescapedClosingBrace => {
+                    projection_contracts::LABEL_UNESCAPED_CLOSING_BRACE.error(
+                        message,
+                        span,
+                        label(),
+                    )
+                }
+            });
             return;
         }
     };
     for placeholder in &placeholders {
         if !args.contains_key(placeholder) {
-            diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-label-unknown-arg",
-                format!(
-                    "projector '{projector}' output '{output}' presentation label '{template_id}' references unknown argument '{placeholder}'"
+            diagnostics.push(
+                projection_contracts::LABEL_UNKNOWN_ARG.error(
+                    format!(
+                        "projector '{projector}' output '{output}' presentation label '{template_id}' references unknown argument '{placeholder}'",
+                    ),
+                    span.clone(),
+                    arguments::ProjectorOutputTemplateIdPlaceholder {
+                        projector: projector.to_owned(),
+                        output: output.to_owned(),
+                        template_id: template_id.to_owned(),
+                        placeholder: placeholder.clone(),
+                    },
                 ),
-                span.clone(),
-                text_args!("projector" => projector, "output" => output, "template_id" => template_id, "placeholder" => placeholder.clone()),
-            ));
+            );
         }
     }
     for arg in args.keys() {
         if !placeholders.contains(arg) {
-            diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-label-unused-arg",
-                format!(
-                    "projector '{projector}' output '{output}' presentation label '{template_id}' argument '{arg}' is not used in its template"
+            diagnostics.push(
+                projection_contracts::LABEL_UNUSED_ARG.error(
+                    format!(
+                        "projector '{projector}' output '{output}' presentation label '{template_id}' argument '{arg}' is not used in its template",
+                    ),
+                    span.clone(),
+                    arguments::ProjectorOutputTemplateIdArg {
+                        projector: projector.to_owned(),
+                        output: output.to_owned(),
+                        template_id: template_id.to_owned(),
+                        arg: arg.clone(),
+                    },
                 ),
-                span.clone(),
-                text_args!("projector" => projector, "output" => output, "template_id" => template_id, "arg" => arg.clone()),
-            ));
+            );
         }
     }
 }

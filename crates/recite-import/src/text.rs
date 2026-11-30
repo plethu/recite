@@ -1,5 +1,5 @@
 use crate::builder::Builder;
-use crate::diagnostics::{INVALID, UNSUPPORTED};
+use crate::diagnostics::ImportIssue;
 use crate::{ImportError, ImportRequest, Location};
 
 mod ink;
@@ -32,7 +32,7 @@ pub(super) fn read(
 ) -> Result<(), ImportError> {
     if request.mapping.is_some() {
         return builder.issue(
-            INVALID,
+            ImportIssue::Invalid,
             builder.provenance(Location::Document, "mapping"),
             "mapping",
             "Field mappings apply only to JSON/CSV.",
@@ -51,14 +51,14 @@ fn unsupported_node(
     reason: &str,
 ) -> Result<(), ImportError> {
     builder.issue(
-        UNSUPPORTED,
+        ImportIssue::Unsupported,
         builder.text_provenance(node.header.number, node.header.text)?,
         "block",
         reason,
     )?;
     for line in &node.lines {
         if !line.text.trim().is_empty() {
-            builder.issue(UNSUPPORTED, builder.text_provenance(line.number, line.text)?, "held_back", "Block contains unsupported syntax; migrate it as a whole to preserve control flow.")?;
+            builder.issue(ImportIssue::Unsupported, builder.text_provenance(line.number, line.text)?, "held_back", "Block contains unsupported syntax; migrate it as a whole to preserve control flow.")?;
         }
     }
     Ok(())

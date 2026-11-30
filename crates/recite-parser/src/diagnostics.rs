@@ -1,176 +1,178 @@
-use recite_core::{Diagnostic, DiagnosticCode, SourceSpan};
+use recite_core::diagnostic_contracts::{arguments, parser as parser_contracts};
+use recite_core::{Diagnostic, SourceSpan};
 
-use crate::condition::ParseError;
-use crate::diagnostic_presentation::{
-    DiagnosticSelector, dynamic_diagnostic, explanation_remediation, static_diagnostic,
-};
-
-pub(crate) const EXPECTED_STATEMENT_OR_PROSE: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_PARSE001");
-pub(crate) const STATEMENT_BEFORE_BLOCK: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_PARSE002");
-pub(crate) const MISSING_BLOCK_ID: DiagnosticCode = DiagnosticCode::new_static("RECITE_PARSE003");
-pub(crate) const EMPTY_BLOCK_ID: DiagnosticCode = DiagnosticCode::new_static("RECITE_PARSE005");
-pub(crate) const MIXED_INDENT: DiagnosticCode = DiagnosticCode::new_static("RECITE_PARSE007");
-pub(crate) const MALFORMED_HEADER: DiagnosticCode = DiagnosticCode::new_static("RECITE_PARSE008");
-pub(crate) const MISSING_DIVERT_TARGET: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_PARSE010");
-pub(crate) const MALFORMED_DIVERT_TARGET: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_PARSE011");
-pub(crate) const MALFORMED_EFFECT: DiagnosticCode = DiagnosticCode::new_static("RECITE_PARSE012");
-pub(crate) const MALFORMED_CONDITION: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_PARSE013");
-pub(crate) const MALFORMED_CASE: DiagnosticCode = DiagnosticCode::new_static("RECITE_PARSE014");
-pub(crate) const MISPLACED_ELSE: DiagnosticCode = DiagnosticCode::new_static("RECITE_PARSE015");
-pub(crate) const MISPLACED_CASE: DiagnosticCode = DiagnosticCode::new_static("RECITE_PARSE016");
-pub(crate) const PROSE_AFTER_NESTED_STATEMENT: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_PARSE017");
-pub(crate) const TRAILING_CHOICE_IF: DiagnosticCode = DiagnosticCode::new_static("RECITE_PARSE018");
-pub(crate) const HEADER_PROSE: DiagnosticCode = DiagnosticCode::new_static("RECITE_PARSE019");
+use crate::condition::{MAX_CONDITION_SYNTAX_NESTING, ParseError, ParseErrorKind};
 
 pub(crate) fn expected_statement_or_prose(span: SourceSpan) -> Diagnostic {
-    static_diagnostic(
-        EXPECTED_STATEMENT_OR_PROSE,
+    parser_contracts::PARSE001.error(
         "expected a Recite statement header or indented prose",
         span,
+        (),
     )
 }
 
 pub(crate) fn statement_before_block(span: SourceSpan) -> Diagnostic {
-    static_diagnostic(
-        STATEMENT_BEFORE_BLOCK,
-        "statement appears before a block header",
-        span,
-    )
+    parser_contracts::PARSE002.error("statement appears before a block header", span, ())
 }
 
 pub(crate) fn missing_block_id(span: SourceSpan) -> Diagnostic {
-    static_diagnostic(
-        MISSING_BLOCK_ID,
-        "block header must include a block id",
-        span,
-    )
+    parser_contracts::PARSE003.error("block header must include a block id", span, ())
 }
 
 pub(crate) fn empty_block_id(span: SourceSpan) -> Diagnostic {
-    static_diagnostic(EMPTY_BLOCK_ID, "block id must not be empty", span)
+    parser_contracts::PARSE005.error("block id must not be empty", span, ())
 }
 
 pub(crate) fn mixed_indent(span: SourceSpan) -> Diagnostic {
-    static_diagnostic(
-        MIXED_INDENT,
-        "mixed indentation inside statement body",
-        span,
-    )
+    parser_contracts::PARSE007.error("mixed indentation inside statement body", span, ())
 }
 
 pub(crate) fn malformed_header(span: SourceSpan) -> Diagnostic {
-    static_diagnostic(MALFORMED_HEADER, "malformed statement header field", span)
+    parser_contracts::PARSE008.error("malformed statement header field", span, ())
 }
 
 pub(crate) fn missing_divert_target(span: SourceSpan) -> Diagnostic {
-    static_diagnostic(
-        MISSING_DIVERT_TARGET,
-        "divert header must include a target",
-        span,
-    )
+    parser_contracts::PARSE010.error("divert header must include a target", span, ())
 }
 
 pub(crate) fn malformed_divert_target(span: SourceSpan) -> Diagnostic {
-    static_diagnostic(MALFORMED_DIVERT_TARGET, "malformed divert target", span)
+    parser_contracts::PARSE011.error("malformed divert target", span, ())
 }
 
 pub(crate) fn malformed_effect_missing_mode(span: SourceSpan) -> Diagnostic {
-    dynamic_diagnostic(
-        MALFORMED_EFFECT,
-        "malformed effect statement: missing effect mode".to_owned(),
+    parser_contracts::PARSE012.error(
+        "malformed effect statement: missing effect mode",
         span,
-        DiagnosticSelector::MissingEffectMode,
+        arguments::Reason {
+            reason: "missing_mode".to_owned(),
+        },
     )
 }
 
 pub(crate) fn malformed_effect_invalid_mode(span: SourceSpan) -> Diagnostic {
-    dynamic_diagnostic(
-        MALFORMED_EFFECT,
-        "malformed effect statement: expected deferred, immediate, or blocking".to_owned(),
+    parser_contracts::PARSE012.error(
+        "malformed effect statement: expected deferred, immediate, or blocking",
         span,
-        DiagnosticSelector::InvalidEffectMode,
+        arguments::Reason {
+            reason: "invalid_mode".to_owned(),
+        },
     )
 }
 
 pub(crate) fn malformed_effect(error: ParseError) -> Diagnostic {
-    dynamic_diagnostic(
-        MALFORMED_EFFECT,
-        format!(
-            "malformed effect statement: {}",
-            error.compatibility_message()
+    let message = format!(
+        "malformed effect statement: {}",
+        error.compatibility_message()
+    );
+    match error.kind {
+        ParseErrorKind::UnexpectedCharacter(character) => {
+            parser_contracts::PARSE012_UNEXPECTED_CHARACTER.error(
+                message,
+                error.span,
+                arguments::Character {
+                    character: escaped_character(character),
+                },
+            )
+        }
+        kind => parser_contracts::PARSE012.error(
+            message,
+            error.span,
+            arguments::Reason {
+                reason: parse_reason(kind).to_owned(),
+            },
         ),
-        error.span,
-        DiagnosticSelector::ParseError(error.kind),
-    )
+    }
 }
 
 pub(crate) fn malformed_condition(error: ParseError) -> Diagnostic {
-    dynamic_diagnostic(
-        MALFORMED_CONDITION,
-        format!(
-            "malformed condition expression: {}",
-            error.compatibility_message()
+    let message = format!(
+        "malformed condition expression: {}",
+        error.compatibility_message()
+    );
+    match error.kind {
+        ParseErrorKind::UnexpectedCharacter(character) => {
+            parser_contracts::PARSE013_UNEXPECTED_CHARACTER.error(
+                message,
+                error.span,
+                arguments::Character {
+                    character: escaped_character(character),
+                },
+            )
+        }
+        ParseErrorKind::NestingLimitExceeded => parser_contracts::PARSE013_NESTING_LIMIT.error(
+            message,
+            error.span,
+            arguments::Limit {
+                limit: usize::from(MAX_CONDITION_SYNTAX_NESTING),
+            },
         ),
-        error.span,
-        DiagnosticSelector::ParseError(error.kind),
-    )
+        kind => parser_contracts::PARSE013.error(
+            message,
+            error.span,
+            arguments::Reason {
+                reason: parse_reason(kind).to_owned(),
+            },
+        ),
+    }
 }
 
 pub(crate) fn trailing_choice_if(span: SourceSpan) -> Diagnostic {
-    let mut diagnostic = static_diagnostic(
-        TRAILING_CHOICE_IF,
-        "old trailing choice if syntax is not valid Recite v1 syntax",
-        span,
-    );
-    if let Some(help) = explanation_remediation(TRAILING_CHOICE_IF) {
-        diagnostic = diagnostic.with_help_presentation(help);
-    }
-    diagnostic
+    parser_contracts::PARSE018
+        .error(
+            "old trailing choice if syntax is not valid Recite v1 syntax",
+            span,
+            (),
+        )
+        .with_registered_remediation_help()
 }
 
 pub(crate) fn header_prose(span: SourceSpan) -> Diagnostic {
-    let mut diagnostic =
-        static_diagnostic(HEADER_PROSE, "dialogue text is on the header line", span);
-    if let Some(help) = explanation_remediation(HEADER_PROSE) {
-        diagnostic = diagnostic.with_help_presentation(help);
-    }
-    diagnostic
+    parser_contracts::PARSE019
+        .error("dialogue text is on the header line", span, ())
+        .with_registered_remediation_help()
 }
 
 pub(crate) fn malformed_case(span: SourceSpan) -> Diagnostic {
-    static_diagnostic(
-        MALFORMED_CASE,
-        "case header must include a variant or _",
-        span,
-    )
+    parser_contracts::PARSE014.error("case header must include a variant or _", span, ())
 }
 
 pub(crate) fn misplaced_else(span: SourceSpan) -> Diagnostic {
-    static_diagnostic(
-        MISPLACED_ELSE,
-        ":else must immediately follow a sibling :if body",
-        span,
-    )
+    parser_contracts::PARSE015.error(":else must immediately follow a sibling :if body", span, ())
 }
 
 pub(crate) fn misplaced_case(span: SourceSpan) -> Diagnostic {
-    static_diagnostic(
-        MISPLACED_CASE,
-        ":case must appear inside a :match body",
-        span,
-    )
+    parser_contracts::PARSE016.error(":case must appear inside a :match body", span, ())
 }
 
 pub(crate) fn prose_after_nested_statement(span: SourceSpan) -> Diagnostic {
-    static_diagnostic(
-        PROSE_AFTER_NESTED_STATEMENT,
+    parser_contracts::PARSE017.error(
         "prose cannot follow nested statements in the same body",
         span,
+        (),
     )
+}
+
+/// The `reason` selector for syntax errors without a dedicated presentation.
+///
+/// Both callers route unexpected characters to their own presentation, and
+/// conditions route the nesting limit to theirs. Effect arguments do not nest,
+/// so effects never report the nesting limit. Those arms keep the match total
+/// rather than panicking, and resolve to the generic `*[other]` text.
+fn parse_reason(kind: ParseErrorKind) -> &'static str {
+    match kind {
+        ParseErrorKind::UnexpectedCharacter(_) => "unexpected_character",
+        ParseErrorKind::UnterminatedString => "unterminated_string",
+        ParseErrorKind::InvalidFloat => "invalid_float",
+        ParseErrorKind::InvalidInteger => "invalid_integer",
+        ParseErrorKind::ExpectedFunctionCall => "expected_function_call",
+        ParseErrorKind::ExpectedFunctionNameParen => "expected_function_name_paren",
+        ParseErrorKind::ExpectedRightParen => "expected_right_paren",
+        ParseErrorKind::ExpectedScalarArgument => "expected_scalar_argument",
+        ParseErrorKind::UnexpectedTrailingTokens => "unexpected_trailing_tokens",
+        ParseErrorKind::NestingLimitExceeded => "nesting_limit_exceeded",
+    }
+}
+
+fn escaped_character(character: char) -> String {
+    character.escape_debug().to_string()
 }

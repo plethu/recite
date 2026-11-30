@@ -1,13 +1,14 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::availability as availability_contracts;
 use std::collections::BTreeMap;
 
-use super::super::diagnostics::{INVALID_TYPE_REFERENCE, MALFORMED_SHAPE};
 use super::super::raw::RawValue;
 use super::numeric::finite_f64_literal;
 use crate::schema::{
     AvailabilityReasonArgBinding, ParameterDefinition, ProjectSchema, SchemaLiteralValue,
-    SchemaTypeDefinition, SchemaTypeRef, schema_diagnostic,
+    SchemaTypeDefinition, SchemaTypeRef,
 };
-use crate::{Diagnostic, DiagnosticArgumentValue, SourceSpan};
+use crate::{Diagnostic, SourceSpan};
 
 pub(super) fn literal_string_binding(
     diagnostics: &mut Vec<Diagnostic>,
@@ -35,30 +36,21 @@ pub(super) fn literal_string_binding(
             ))
         }
         _ => {
-            diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-availability-binding-string-type",
-                format!(
-                    "condition '{condition_name}' availability_reason argument '{}' expects {}, but got string literal",
-                    reason_param.name,
-                    reason_param.type_ref
+            diagnostics.push(
+                availability_contracts::BINDING_STRING_TYPE.error(
+                    format!(
+                        "condition '{condition_name}' availability_reason argument '{}' expects {}, but got string literal",
+                        reason_param.name,
+                        reason_param.type_ref,
+                    ),
+                    span,
+                    arguments::ConditionArgumentExpected {
+                        condition: condition_name.to_owned(),
+                        argument: reason_param.name.clone(),
+                        expected: reason_param.type_ref.to_string(),
+                    },
                 ),
-                span,
-                [
-                    (
-                        "condition",
-                        DiagnosticArgumentValue::String(condition_name.to_owned()),
-                    ),
-                    (
-                        "argument",
-                        DiagnosticArgumentValue::String(reason_param.name.clone()),
-                    ),
-                    (
-                        "expected",
-                        DiagnosticArgumentValue::String(reason_param.type_ref.to_string()),
-                    ),
-                ],
-            ));
+            );
             None
         }
     }
@@ -77,25 +69,19 @@ pub(super) fn literal_non_string_binding(
         }
         (SchemaTypeRef::Int, RawValue::Number(number)) => number.parse().ok().map_or_else(
             || {
-                diagnostics.push(schema_diagnostic(
-                    MALFORMED_SHAPE,
-                    "diagnostic-schema-001-availability-binding-int",
-                    format!(
-                        "condition '{condition_name}' availability_reason argument '{}' expects int, but got non-integer number",
-                        reason_param.name
+                diagnostics.push(
+                    availability_contracts::BINDING_INT.error(
+                        format!(
+                            "condition '{condition_name}' availability_reason argument '{}' expects int, but got non-integer number",
+                            reason_param.name,
+                        ),
+                        span,
+                        arguments::ConditionArgument {
+                            condition: condition_name.to_owned(),
+                            argument: reason_param.name.clone(),
+                        },
                     ),
-                    span,
-                    [
-                        (
-                            "condition",
-                            DiagnosticArgumentValue::String(condition_name.to_owned()),
-                        ),
-                        (
-                            "argument",
-                            DiagnosticArgumentValue::String(reason_param.name.clone()),
-                        ),
-                    ],
-                ));
+                );
                 None
             },
             |value| Some(AvailabilityReasonArgBinding::Literal(SchemaLiteralValue::Int(value))),
@@ -112,35 +98,23 @@ pub(super) fn literal_non_string_binding(
         .map(SchemaLiteralValue::Float)
         .map(AvailabilityReasonArgBinding::Literal),
         (type_ref, value) => {
-            diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-availability-binding-literal-type",
-                format!(
-                    "condition '{condition_name}' availability_reason argument '{}' expects {}, but got {} literal",
-                    reason_param.name,
-                    type_ref,
-                    literal_kind(&value)
+            diagnostics.push(
+                availability_contracts::BINDING_LITERAL_TYPE.error(
+                    format!(
+                        "condition '{condition_name}' availability_reason argument '{}' expects {}, but got {} literal",
+                        reason_param.name,
+                        type_ref,
+                        literal_kind(&value),
+                    ),
+                    span,
+                    arguments::ConditionArgumentExpectedActual {
+                        condition: condition_name.to_owned(),
+                        argument: reason_param.name.clone(),
+                        expected: type_ref.to_string(),
+                        actual: literal_kind(&value).to_owned(),
+                    },
                 ),
-                span,
-                [
-                    (
-                        "condition",
-                        DiagnosticArgumentValue::String(condition_name.to_owned()),
-                    ),
-                    (
-                        "argument",
-                        DiagnosticArgumentValue::String(reason_param.name.clone()),
-                    ),
-                    (
-                        "expected",
-                        DiagnosticArgumentValue::String(type_ref.to_string()),
-                    ),
-                    (
-                        "actual",
-                        DiagnosticArgumentValue::String(literal_kind(&value).to_owned()),
-                    ),
-                ],
-            ));
+            );
             None
         }
     }
@@ -173,35 +147,23 @@ pub(super) fn validate_string_domain(
     if known {
         return Some(());
     }
-    diagnostics.push(schema_diagnostic(
-        MALFORMED_SHAPE,
-        "diagnostic-schema-001-availability-binding-unknown-value",
-        format!(
-            "condition '{condition_name}' availability_reason argument '{}' uses unknown {} value '{}'",
-            reason_param.name,
-            reason_param.type_ref,
-            value
+    diagnostics.push(
+        availability_contracts::BINDING_UNKNOWN_VALUE.error(
+            format!(
+                "condition '{condition_name}' availability_reason argument '{}' uses unknown {} value '{}'",
+                reason_param.name,
+                reason_param.type_ref,
+                value,
+            ),
+            span,
+            arguments::ConditionArgumentExpectedValue {
+                condition: condition_name.to_owned(),
+                argument: reason_param.name.clone(),
+                expected: reason_param.type_ref.to_string(),
+                value: value.to_owned(),
+            },
         ),
-        span,
-        [
-            (
-                "condition",
-                DiagnosticArgumentValue::String(condition_name.to_owned()),
-            ),
-            (
-                "argument",
-                DiagnosticArgumentValue::String(reason_param.name.clone()),
-            ),
-            (
-                "expected",
-                DiagnosticArgumentValue::String(reason_param.type_ref.to_string()),
-            ),
-            (
-                "value",
-                DiagnosticArgumentValue::String(value.to_owned()),
-            ),
-        ],
-    ));
+    );
     None
 }
 
@@ -225,62 +187,41 @@ pub(super) fn lower_condition_param_binding(
     span: SourceSpan,
 ) -> Option<AvailabilityReasonArgBinding> {
     let Some(condition_param) = condition_params_by_name.get(condition_param_name) else {
-        diagnostics.push(schema_diagnostic(
-            INVALID_TYPE_REFERENCE,
-            "diagnostic-schema-004-unknown-condition-param",
-            format!(
-                "condition '{condition_name}' availability_reason references unknown condition parameter '{condition_param_name}'"
+        diagnostics.push(
+            availability_contracts::UNKNOWN_CONDITION_PARAM.error(
+                format!(
+                    "condition '{condition_name}' availability_reason references unknown condition parameter '{condition_param_name}'",
+                ),
+                span,
+                arguments::ConditionConditionParam {
+                    condition: condition_name.to_owned(),
+                    condition_param: condition_param_name.to_owned(),
+                },
             ),
-            span,
-            [
-                (
-                    "condition",
-                    DiagnosticArgumentValue::String(condition_name.to_owned()),
-                ),
-                (
-                    "condition_param",
-                    DiagnosticArgumentValue::String(condition_param_name.to_owned()),
-                ),
-            ],
-        ));
+        );
         return None;
     };
 
     if condition_param.type_ref != reason_param.type_ref {
-        diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-availability-binding-type-mismatch",
-            format!(
-                "condition '{condition_name}' availability_reason argument '{}' expects {}, but condition parameter '{}' has {}",
-                reason_param.name,
-                reason_param.type_ref,
-                condition_param_name,
-                condition_param.type_ref
+        diagnostics.push(
+            availability_contracts::BINDING_TYPE_MISMATCH.error(
+                format!(
+                    "condition '{condition_name}' availability_reason argument '{}' expects {}, but condition parameter '{}' has {}",
+                    reason_param.name,
+                    reason_param.type_ref,
+                    condition_param_name,
+                    condition_param.type_ref,
+                ),
+                span,
+                arguments::ConditionArgumentExpectedConditionParamActual {
+                    condition: condition_name.to_owned(),
+                    argument: reason_param.name.clone(),
+                    expected: reason_param.type_ref.to_string(),
+                    condition_param: condition_param_name.to_owned(),
+                    actual: condition_param.type_ref.to_string(),
+                },
             ),
-            span,
-            [
-                (
-                    "condition",
-                    DiagnosticArgumentValue::String(condition_name.to_owned()),
-                ),
-                (
-                    "argument",
-                    DiagnosticArgumentValue::String(reason_param.name.clone()),
-                ),
-                (
-                    "expected",
-                    DiagnosticArgumentValue::String(reason_param.type_ref.to_string()),
-                ),
-                (
-                    "condition_param",
-                    DiagnosticArgumentValue::String(condition_param_name.to_owned()),
-                ),
-                (
-                    "actual",
-                    DiagnosticArgumentValue::String(condition_param.type_ref.to_string()),
-                ),
-            ],
-        ));
+        );
         return None;
     }
 

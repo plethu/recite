@@ -1,6 +1,7 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::projection as projection_contracts;
 use std::collections::BTreeSet;
 
-use super::super::super::diagnostics::DUPLICATE_DEFINITION;
 use super::super::super::raw::{RawProjectionInput, RawProjectionInputSource};
 use super::super::super::validate::{PendingTypeReference, validate_manifest_name};
 use super::super::LoweringContext;
@@ -10,8 +11,6 @@ use super::candidate::{
 };
 use super::literal::lower_literal_for_type;
 use super::{AvailabilityReasonContext, CandidateMetadataContext, InputSourceContext};
-use crate::DiagnosticArgumentValue;
-use crate::schema::schema_diagnostic;
 use crate::schema::{
     ProjectSchema, ProjectionInput, SchemaLiteralValue, SchemaProjectionInputSource,
     SchemaProjectionSelector,
@@ -43,19 +42,16 @@ pub(super) fn lower_inputs(
                 name_span.clone(),
             );
             if !seen.insert(raw.name.clone()) {
-                lowering.diagnostics.push(schema_diagnostic(
-                    DUPLICATE_DEFINITION,
-                    "diagnostic-schema-003-projection-input",
-                    format!("projector '{projector}' repeats input '{}'", raw.name),
-                    name_span,
-                    [
-                        (
-                            "projector",
-                            DiagnosticArgumentValue::String(projector.to_owned()),
-                        ),
-                        ("input", DiagnosticArgumentValue::String(raw.name.clone())),
-                    ],
-                ));
+                lowering
+                    .diagnostics
+                    .push(projection_contracts::INPUT_DUPLICATE.error(
+                        format!("projector '{projector}' repeats input '{}'", raw.name),
+                        name_span,
+                        arguments::ProjectorInput {
+                            projector: projector.to_owned(),
+                            input: raw.name.clone(),
+                        },
+                    ));
             }
             let mut type_path = input_path.clone();
             type_path.push("type".to_owned());

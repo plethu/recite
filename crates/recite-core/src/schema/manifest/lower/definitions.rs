@@ -1,3 +1,5 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
 use std::collections::BTreeSet;
 
 use super::super::raw::{Named, RawRegistryDefinition, RawSpeakerDefinition, RawTypeDefinition};
@@ -10,11 +12,10 @@ use super::producer::{
     ProvenanceLocation, lower_origin, lower_origin_value_map, lower_producer_fingerprints,
     validate_origin_keys,
 };
+use crate::Diagnostic;
 use crate::schema::{
     EnumTypeDefinition, ProjectSchema, RegistryDefinition, SchemaTypeDefinition, SpeakerDefinition,
-    schema_diagnostic,
 };
-use crate::{Diagnostic, DiagnosticArgumentValue};
 
 pub(super) fn lower_types(
     file: &str,
@@ -40,21 +41,16 @@ pub(super) fn lower_types(
         kind_path.push("kind".to_owned());
         let kind_span = spans.value_span_at(file, source, &kind_path, &entry.value.kind);
         if entry.value.kind != "enum" {
-            diagnostics.push(schema_diagnostic(
-                super::super::diagnostics::MALFORMED_SHAPE,
-                "diagnostic-schema-001-type-kind",
+            diagnostics.push(manifest_contracts::TYPE_KIND.error(
                 format!(
                     "type '{}' uses unsupported kind '{}'",
                     entry.name, entry.value.kind
                 ),
                 kind_span,
-                [
-                    ("type", DiagnosticArgumentValue::String(entry.name.clone())),
-                    (
-                        "kind",
-                        DiagnosticArgumentValue::String(entry.value.kind.clone()),
-                    ),
-                ],
+                arguments::TypeKind {
+                    r#type: entry.name.clone(),
+                    kind: entry.value.kind.clone(),
+                },
             ));
             continue;
         }
@@ -212,15 +208,13 @@ pub(super) fn canonical_string_values_at(
             continue;
         }
         if !canonical.insert(value.clone()) {
-            context.diagnostics.push(schema_diagnostic(
-                super::super::diagnostics::DUPLICATE_DEFINITION,
-                "diagnostic-schema-003-value",
+            context.diagnostics.push(manifest_contracts::VALUE.error(
                 format!("{owner} repeats value '{value}'"),
                 value_span,
-                [
-                    ("owner", DiagnosticArgumentValue::String(owner.to_owned())),
-                    ("value", DiagnosticArgumentValue::String(value.clone())),
-                ],
+                arguments::OwnerValue {
+                    owner: owner.to_owned(),
+                    value: value.clone(),
+                },
             ));
         }
     }

@@ -1,12 +1,11 @@
-mod asset;
-mod calls;
-mod conditions;
-mod effects;
-mod ids;
-mod markup;
-mod match_arms;
-mod metadata;
-mod project;
+pub mod asset;
+pub mod conditions;
+pub mod effects;
+pub mod ids;
+pub mod markup;
+pub mod match_arms;
+pub mod metadata;
+pub mod project;
 
 use super::{DiagnosticAuxiliaryPresentationContract, DiagnosticPresentationContract};
 

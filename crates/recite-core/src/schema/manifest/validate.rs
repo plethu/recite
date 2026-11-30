@@ -1,9 +1,9 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
 use crate::lexical::is_symbol;
-use crate::{Diagnostic, DiagnosticArgumentValue, SourceSpan};
+use crate::{Diagnostic, SourceSpan};
 
-use crate::schema::{MetadataDomainDefinition, ProjectSchema, SchemaTypeRef, schema_diagnostic};
-
-use super::diagnostics::{DUPLICATE_DEFINITION, INVALID_TYPE_REFERENCE, MALFORMED_SHAPE};
+use crate::schema::{MetadataDomainDefinition, ProjectSchema, SchemaTypeRef};
 
 #[derive(Clone, Debug)]
 pub(crate) struct PendingTypeReference {
@@ -39,45 +39,32 @@ pub(crate) fn validate_domain_references(
         match schema.metadata_domains.get(&pending.domain) {
             Some(MetadataDomainDefinition::Flat(_)) => {}
             Some(MetadataDomainDefinition::Contextual(_)) if pending.require_flat => {
-                diagnostics.push(schema_diagnostic(
-                    INVALID_TYPE_REFERENCE,
-                    "diagnostic-schema-004-contextual-domain-for-flat",
-                    format!(
-                        "{} references contextual metadata domain '{}', but a flat domain is required",
-                        pending.owner, pending.domain
+                diagnostics.push(
+                    manifest_contracts::CONTEXTUAL_DOMAIN_FOR_FLAT.error(
+                        format!(
+                            "{} references contextual metadata domain '{}', but a flat domain is required",
+                            pending.owner,
+                            pending.domain,
+                        ),
+                        pending.span.clone(),
+                        arguments::OwnerDomain {
+                            owner: pending.owner.clone(),
+                            domain: pending.domain.clone(),
+                        },
                     ),
-                    pending.span.clone(),
-                    [
-                        (
-                            "owner",
-                            DiagnosticArgumentValue::String(pending.owner.clone()),
-                        ),
-                        (
-                            "domain",
-                            DiagnosticArgumentValue::String(pending.domain.clone()),
-                        ),
-                    ],
-                ));
+                );
             }
             Some(MetadataDomainDefinition::Contextual(_)) => {}
-            None => diagnostics.push(schema_diagnostic(
-                INVALID_TYPE_REFERENCE,
-                "diagnostic-schema-004-unknown-metadata-domain",
+            None => diagnostics.push(manifest_contracts::UNKNOWN_METADATA_DOMAIN.error(
                 format!(
                     "{} references unknown metadata domain '{}'",
                     pending.owner, pending.domain
                 ),
                 pending.span.clone(),
-                [
-                    (
-                        "owner",
-                        DiagnosticArgumentValue::String(pending.owner.clone()),
-                    ),
-                    (
-                        "domain",
-                        DiagnosticArgumentValue::String(pending.domain.clone()),
-                    ),
-                ],
+                arguments::OwnerDomain {
+                    owner: pending.owner.clone(),
+                    domain: pending.domain.clone(),
+                },
             )),
         }
     }
@@ -90,33 +77,23 @@ fn validate_type_ref(
 ) {
     match &pending.type_ref {
         SchemaTypeRef::Enum(name) if !schema.types.contains_key(name) => {
-            diagnostics.push(schema_diagnostic(
-                INVALID_TYPE_REFERENCE,
-                "diagnostic-schema-004-unknown-enum",
+            diagnostics.push(manifest_contracts::UNKNOWN_ENUM.error(
                 format!("{} references unknown enum type '{name}'", pending.owner),
                 pending.span.clone(),
-                [
-                    (
-                        "owner",
-                        DiagnosticArgumentValue::String(pending.owner.clone()),
-                    ),
-                    ("name", DiagnosticArgumentValue::String(name.clone())),
-                ],
+                arguments::OwnerName {
+                    owner: pending.owner.clone(),
+                    name: name.clone(),
+                },
             ));
         }
         SchemaTypeRef::Registry(name) if !schema.registries.contains_key(name) => {
-            diagnostics.push(schema_diagnostic(
-                INVALID_TYPE_REFERENCE,
-                "diagnostic-schema-004-unknown-registry",
+            diagnostics.push(manifest_contracts::UNKNOWN_REGISTRY.error(
                 format!("{} references unknown registry '{name}'", pending.owner),
                 pending.span.clone(),
-                [
-                    (
-                        "owner",
-                        DiagnosticArgumentValue::String(pending.owner.clone()),
-                    ),
-                    ("name", DiagnosticArgumentValue::String(name.clone())),
-                ],
+                arguments::OwnerName {
+                    owner: pending.owner.clone(),
+                    name: name.clone(),
+                },
             ));
         }
         SchemaTypeRef::Array(inner) => validate_type_ref(
@@ -138,15 +115,13 @@ pub(crate) fn duplicate_definition(
     name: &str,
     span: SourceSpan,
 ) {
-    diagnostics.push(schema_diagnostic(
-        DUPLICATE_DEFINITION,
-        "diagnostic-schema-003-duplicate-definition",
+    diagnostics.push(manifest_contracts::DUPLICATE_DEFINITION.error(
         format!("duplicate {kind} definition '{name}'"),
         span,
-        [
-            ("kind", DiagnosticArgumentValue::String(kind.to_owned())),
-            ("name", DiagnosticArgumentValue::String(name.to_owned())),
-        ],
+        arguments::KindName {
+            kind: kind.to_owned(),
+            name: name.to_owned(),
+        },
     ));
 }
 
@@ -157,12 +132,12 @@ pub(crate) fn validate_non_empty_string(
     span: SourceSpan,
 ) -> bool {
     if value.is_empty() || value.trim().is_empty() {
-        diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-empty-value",
+        diagnostics.push(manifest_contracts::EMPTY_VALUE.error(
             format!("{field} must not be empty"),
             span,
-            [("field", DiagnosticArgumentValue::String(field.to_owned()))],
+            arguments::Field {
+                field: field.to_owned(),
+            },
         ));
         return false;
     }
@@ -180,12 +155,12 @@ pub(crate) fn validate_manifest_name(
         return true;
     }
 
-    diagnostics.push(schema_diagnostic(
-        MALFORMED_SHAPE,
-        "diagnostic-schema-001-invalid-name",
+    diagnostics.push(manifest_contracts::INVALID_NAME.error(
         format!("{field} must be an identifier-like schema name"),
         span,
-        [("field", DiagnosticArgumentValue::String(field.to_owned()))],
+        arguments::Field {
+            field: field.to_owned(),
+        },
     ));
     false
 }

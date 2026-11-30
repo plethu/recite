@@ -1,55 +1,50 @@
-use recite_core::{
-    Diagnostic, DiagnosticArgumentValue, DiagnosticCode, DiagnosticSeverity, SourcePosition,
-    SourceSpan, contracts_for_code,
-};
+use recite_core::diagnostic_contracts::{arguments, import as import_contracts};
+use recite_core::{DiagnosticSeverity, SourcePosition, SourceSpan};
 
 use crate::{Action, ImportError, ImportItem, Location, Provenance};
 
-pub(super) const INVALID: DiagnosticCode = DiagnosticCode::new_static("RECITE_IMPORT001");
-pub(super) const UNSUPPORTED: DiagnosticCode = DiagnosticCode::new_static("RECITE_IMPORT002");
-pub(super) const LOSS: DiagnosticCode = DiagnosticCode::new_static("RECITE_IMPORT003");
+/// The kinds of import finding, each with its own diagnostic contract.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum ImportIssue {
+    Invalid,
+    Unsupported,
+    Loss,
+}
 
 pub(super) fn item(
-    code: DiagnosticCode,
+    issue: ImportIssue,
     provenance: Provenance,
     construct: &str,
     detail: impl Into<String>,
 ) -> Result<ImportItem, ImportError> {
     let detail = detail.into();
-    let (severity, action, follow_up) = if code == INVALID {
-        (
+    let (contract, severity, action, follow_up) = match issue {
+        ImportIssue::Invalid => (
+            &import_contracts::INVALID,
             DiagnosticSeverity::Error,
             Action::Rejected,
             "Correct the input or mapping and inspect again.",
-        )
-    } else if code == LOSS {
-        (
+        ),
+        ImportIssue::Loss => (
+            &import_contracts::LOSS,
             DiagnosticSeverity::Warning,
             Action::ConvertedWithLoss,
             "Review the generated source against the original behavior.",
-        )
-    } else {
-        (
+        ),
+        ImportIssue::Unsupported => (
+            &import_contracts::UNSUPPORTED,
             DiagnosticSeverity::Warning,
             Action::Skipped,
             "Migrate this construct manually before using the generated source.",
-        )
+        ),
     };
     let span = match &provenance.location {
         Location::Text { span } => span.clone(),
         _ => SourceSpan::point(&provenance.file, SourcePosition::START),
     };
-    let contract = contracts_for_code(&code)
-        .next()
-        .ok_or(ImportError::MissingContract("RECITE_IMPORT"))?;
-    let diagnostic = Diagnostic::from_contract(
-        severity,
-        contract,
-        detail.clone(),
-        span,
-        [("detail", DiagnosticArgumentValue::String(detail))],
-    )?
-    .record()?;
+    let diagnostic = contract
+        .diagnostic(severity, detail.clone(), span, arguments::Detail { detail })
+        .record()?;
     Ok(ImportItem {
         diagnostic,
         provenance,

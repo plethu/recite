@@ -1,15 +1,15 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::availability as availability_contracts;
 use std::collections::BTreeMap;
 
-use super::super::diagnostics::MALFORMED_SHAPE;
 use super::super::producer::{RawProducerFingerprint, RawProducerOrigin};
 use super::LoweringContext;
 use super::producer::{
     ProvenanceLocation, lower_origin, lower_origin_map, lower_producer_fingerprints, origin_entries,
 };
 use crate::Diagnostic;
-use crate::DiagnosticArgumentValue;
 use crate::SourceSpan;
-use crate::schema::{ContextualMetadataProvenance, FlatMetadataProvenance, schema_diagnostic};
+use crate::schema::{ContextualMetadataProvenance, FlatMetadataProvenance};
 use serde_json::Value;
 
 pub(super) struct DomainKindFields<'a> {
@@ -56,25 +56,17 @@ pub(super) fn validate_domain_kind_fields(
     };
     for &(present, field) in wrong_fields {
         if present {
-            diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-domain-kind-field",
+            diagnostics.push(availability_contracts::DOMAIN_KIND_FIELD.error(
                 format!(
                     "metadata domain '{}' does not allow '{field}' for kind '{}'",
                     fields.owner, fields.kind
                 ),
                 fields.span.clone(),
-                [
-                    (
-                        "domain",
-                        DiagnosticArgumentValue::String(fields.owner.to_owned()),
-                    ),
-                    ("field", DiagnosticArgumentValue::String(field.to_owned())),
-                    (
-                        "kind",
-                        DiagnosticArgumentValue::String(fields.kind.to_owned()),
-                    ),
-                ],
+                arguments::DomainFieldKind {
+                    domain: fields.owner.to_owned(),
+                    field: field.to_owned(),
+                    kind: fields.kind.to_owned(),
+                },
             ));
         }
     }
@@ -112,13 +104,15 @@ pub(super) fn lower_flat_domain_provenance(
                 )
             }
             Err(_) => {
-                context.diagnostics.push(schema_diagnostic(
-                    MALFORMED_SHAPE,
-                    "diagnostic-schema-001-flat-value-origins",
-                    format!("{owner} flat value_origins must map values to origins"),
-                    span.clone(),
-                    [("owner", DiagnosticArgumentValue::String(owner.to_owned()))],
-                ));
+                context
+                    .diagnostics
+                    .push(availability_contracts::FLAT_VALUE_ORIGINS.error(
+                        format!("{owner} flat value_origins must map values to origins"),
+                        span.clone(),
+                        arguments::Owner {
+                            owner: owner.to_owned(),
+                        },
+                    ));
                 BTreeMap::new()
             }
         },
@@ -171,13 +165,17 @@ pub(super) fn lower_contextual_domain_provenance(
                 .into_iter()
                 .filter_map(|(context_name, value)| {
                     if !crate::is_valid_source_name(&context_name) {
-                        context.diagnostics.push(schema_diagnostic(
-                            MALFORMED_SHAPE,
-                            "diagnostic-schema-001-context-origin-name",
-                            format!("{owner} provenance context must be an identifier-like name"),
-                            span.clone(),
-                            [("owner", DiagnosticArgumentValue::String(owner.to_owned()))],
-                        ));
+                        context.diagnostics.push(
+                            availability_contracts::CONTEXT_ORIGIN_NAME.error(
+                                format!(
+                                    "{owner} provenance context must be an identifier-like name"
+                                ),
+                                span.clone(),
+                                arguments::Owner {
+                                    owner: owner.to_owned(),
+                                },
+                            ),
+                        );
                         return None;
                     }
                     let value_origins = match origin_entries(value) {
@@ -196,14 +194,16 @@ pub(super) fn lower_contextual_domain_provenance(
                             )
                         }
                         Err(_) => {
-                            context.diagnostics.push(schema_diagnostic(
-                                MALFORMED_SHAPE,
-                                "diagnostic-schema-001-contextual-value-origins",
+                            context
+                                .diagnostics
+                                .push(availability_contracts::CONTEXTUAL_VALUE_ORIGINS.error(
                                 format!(
                                     "{owner} contextual value_origins must map contexts to values"
                                 ),
                                 span.clone(),
-                                [("owner", DiagnosticArgumentValue::String(owner.to_owned()))],
+                                arguments::Owner {
+                                    owner: owner.to_owned(),
+                                },
                             ));
                             BTreeMap::new()
                         }
@@ -212,13 +212,15 @@ pub(super) fn lower_contextual_domain_provenance(
                 })
                 .collect(),
             Err(_) => {
-                context.diagnostics.push(schema_diagnostic(
-                    MALFORMED_SHAPE,
-                    "diagnostic-schema-001-contextual-value-origins",
-                    format!("{owner} contextual value_origins must map contexts to values"),
-                    span.clone(),
-                    [("owner", DiagnosticArgumentValue::String(owner.to_owned()))],
-                ));
+                context
+                    .diagnostics
+                    .push(availability_contracts::CONTEXTUAL_VALUE_ORIGINS.error(
+                        format!("{owner} contextual value_origins must map contexts to values"),
+                        span.clone(),
+                        arguments::Owner {
+                            owner: owner.to_owned(),
+                        },
+                    ));
                 BTreeMap::new()
             }
         },
@@ -255,13 +257,15 @@ pub(super) fn lower_contextual_domain_provenance(
                     )
                 }
                 Err(_) => {
-                    context.diagnostics.push(schema_diagnostic(
-                        MALFORMED_SHAPE,
-                        "diagnostic-schema-001-context-origins",
-                        format!("{owner} context_origins must map contexts to origins"),
-                        span.clone(),
-                        [("owner", DiagnosticArgumentValue::String(owner.to_owned()))],
-                    ));
+                    context
+                        .diagnostics
+                        .push(availability_contracts::CONTEXT_ORIGINS.error(
+                            format!("{owner} context_origins must map contexts to origins"),
+                            span.clone(),
+                            arguments::Owner {
+                                owner: owner.to_owned(),
+                            },
+                        ));
                     BTreeMap::new()
                 }
             },

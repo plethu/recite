@@ -50,19 +50,21 @@
 //!
 //! # Example: Build A Diagnostic
 //!
+//! First-party producers name a typed contract, which supplies the code and
+//! presentation and checks the presentation arguments at compile time.
+//!
 //! ```
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
-//! use recite_core::{
-//!     Diagnostic, DiagnosticCategory, DiagnosticCode, SourcePosition, SourceSpan,
-//! };
+//! use recite_core::diagnostic_contracts::parser as parser_contracts;
+//! use recite_core::{DiagnosticCategory, SourcePosition, SourceSpan};
 //!
-//! let diagnostic = Diagnostic::error(
-//!     DiagnosticCode::new_static("RECITE_PARSE001"),
+//! let diagnostic = parser_contracts::PARSE001.error(
 //!     "expected a Recite statement",
 //!     SourceSpan::point(
 //!         "dialogue/start.recite",
 //!         SourcePosition::new(3, 1)?,
 //!     ),
+//!     (),
 //! );
 //!
 //! assert_eq!(diagnostic.code.category(), DiagnosticCategory::Parse);
@@ -101,12 +103,24 @@ mod text;
 mod toml_spans;
 mod value;
 
+/// First-party diagnostic contracts, grouped by producer family.
+///
+/// Producers construct diagnostics from these values, for example
+/// `compiler::metadata::UNKNOWN_KEY.error(message, span, arguments::Key { key })`,
+/// so the contract and its arguments are checked when the producer compiles.
+pub mod diagnostic_contracts {
+    pub use crate::diagnostic::contract::{
+        arguments, compiler, config, freshness, import, parser, po, project, prose, schema,
+    };
+}
+
 pub use diagnostic::{
-    Diagnostic, DiagnosticArgumentSpec, DiagnosticArgumentType,
-    DiagnosticAuxiliaryPresentationContract, DiagnosticExplanation, DiagnosticPresentationContract,
+    Diagnostic, DiagnosticArgumentSpec, DiagnosticArgumentType, DiagnosticAuxiliaryContract,
+    DiagnosticAuxiliaryPresentationContract, DiagnosticContract, DiagnosticContractArguments,
+    DiagnosticExplanation, DiagnosticPresentationContract,
     DiagnosticPresentationContractRegistryError, DiagnosticSeverity, RelatedSpan,
-    auxiliary_contract_for, config_contract_for, contract_for, contracts_for_code,
-    default_presentation_id_for_code, explain_diagnostic_code, known_diagnostic_explanations,
+    auxiliary_contract_for, contract_for, contracts_for_code, default_presentation_id_for_code,
+    explain_diagnostic_code, known_diagnostic_explanations,
     migrated_diagnostic_auxiliary_presentation_contracts,
     migrated_diagnostic_presentation_contracts, presentation_for, suggest_diagnostic_code,
     validate_auxiliary_diagnostic_presentation_contracts,

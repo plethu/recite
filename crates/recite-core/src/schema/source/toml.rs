@@ -7,9 +7,9 @@ use super::{
     lower::lower_source,
     spans,
 };
-use crate::DiagnosticArgumentValue;
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::source as source_contracts;
 use crate::schema::manifest;
-use crate::schema::schema_diagnostic;
 
 /// Load the standalone producer's versioned TOML source.
 #[must_use]
@@ -20,15 +20,12 @@ pub fn load_schema_source_str(file: impl Into<String>, source: &str) -> SchemaSo
         Err(error) => {
             return SchemaSourceLoadReport {
                 source: None,
-                diagnostics: vec![schema_diagnostic(
-                    super::diagnostics::MALFORMED_SHAPE,
-                    "diagnostic-schema-001-toml-parse",
+                diagnostics: vec![source_contracts::TOML_PARSE.error(
                     format!("malformed schema source: {}", error.message()),
                     spans::error_span(&file, source, error.span()),
-                    [(
-                        "detail",
-                        DiagnosticArgumentValue::String(error.message().to_owned()),
-                    )],
+                    arguments::Detail {
+                        detail: error.message().to_owned(),
+                    },
                 )],
             };
         }

@@ -1,16 +1,10 @@
-use super::super::super::diagnostics::{INVALID_TYPE_REFERENCE, MALFORMED_SHAPE};
 use super::super::super::raw::RawMetadataOccurrence;
 use super::selector::{selector_metadata_target, validate_metadata_key_target};
 use super::{AvailabilityReasonContext, CandidateMetadataContext};
-use crate::schema::schema_diagnostic;
+use crate::Diagnostic;
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::projection as projection_contracts;
 use crate::schema::{MetadataOccurrence, SchemaProjectionSelector, SchemaTypeRef};
-use crate::{Diagnostic, DiagnosticArgumentValue};
-
-macro_rules! text_args {
-    ($($name:literal => $value:expr),* $(,)?) => {
-        [$(($name, DiagnosticArgumentValue::String($value.into()))),*]
-    };
-}
 
 #[derive(Clone, Copy)]
 pub(super) enum CandidateKind {
@@ -53,14 +47,15 @@ pub(super) fn validate_candidate_source(
         _ => false,
     };
     if !valid {
-        diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-projection-candidate-source",
+        diagnostics.push(projection_contracts::CANDIDATE_SOURCE.error(
             format!(
                 "projector '{projector}' input '{input}' uses an incompatible candidate id source"
             ),
             span,
-            text_args!("projector" => projector, "input" => input),
+            arguments::ProjectorInput {
+                projector: projector.to_owned(),
+                input: input.to_owned(),
+            },
         ));
     }
 }
@@ -71,13 +66,20 @@ pub(super) fn validate_candidate_metadata_source(
     span: crate::SourceSpan,
 ) {
     let Some(target) = selector_metadata_target(context.selector) else {
-        diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-projection-candidate-no-target",
-            format!("projector '{}' input '{}' reads candidate metadata but its selector has no metadata target", context.projector, context.input),
-            span,
-            text_args!("projector" => context.projector, "input" => context.input),
-        ));
+        diagnostics.push(
+            projection_contracts::CANDIDATE_NO_TARGET.error(
+                format!(
+                    "projector '{}' input '{}' reads candidate metadata but its selector has no metadata target",
+                    context.projector,
+                    context.input,
+                ),
+                span,
+                arguments::ProjectorInput {
+                    projector: context.projector.to_owned(),
+                    input: context.input.to_owned(),
+                },
+            ),
+        );
         return;
     };
     let Some(metadata) = validate_metadata_key_target(
@@ -91,52 +93,88 @@ pub(super) fn validate_candidate_metadata_source(
         return;
     };
     if !metadata.repeatable && !matches!(context.occurrence, MetadataOccurrence::Only) {
-        diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-projection-occurrence-repeat",
-            format!("projector '{}' input '{}' uses repeated occurrence '{}' for non-repeatable metadata key '{}'", context.projector, context.input, occurrence_name(context.occurrence), context.key),
-            span.clone(),
-            text_args!("projector" => context.projector, "input" => context.input, "occurrence" => occurrence_name(context.occurrence), "key" => context.key),
-        ));
+        diagnostics.push(
+            projection_contracts::OCCURRENCE_REPEAT.error(
+                format!(
+                    "projector '{}' input '{}' uses repeated occurrence '{}' for non-repeatable metadata key '{}'",
+                    context.projector,
+                    context.input,
+                    occurrence_name(context.occurrence),
+                    context.key,
+                ),
+                span.clone(),
+                arguments::ProjectorInputOccurrenceKey {
+                    projector: context.projector.to_owned(),
+                    input: context.input.to_owned(),
+                    occurrence: occurrence_name(context.occurrence).to_owned(),
+                    key: context.key.to_owned(),
+                },
+            ),
+        );
     }
     match context.occurrence {
         MetadataOccurrence::All => {
             let SchemaTypeRef::Array(inner) = context.type_ref else {
-                diagnostics.push(schema_diagnostic(
-                    MALFORMED_SHAPE,
-                    "diagnostic-schema-001-projection-occurrence-all-type",
-                    format!("projector '{}' input '{}' uses occurrence 'all' but has non-array type {}", context.projector, context.input, context.type_ref),
+                diagnostics.push(projection_contracts::OCCURRENCE_ALL_TYPE.error(
+                    format!(
+                        "projector '{}' input '{}' uses occurrence 'all' but has non-array type {}",
+                        context.projector, context.input, context.type_ref
+                    ),
                     span,
-                    text_args!("projector" => context.projector, "input" => context.input, "type_ref" => context.type_ref.to_string()),
+                    arguments::ProjectorInputTypeRef {
+                        projector: context.projector.to_owned(),
+                        input: context.input.to_owned(),
+                        type_ref: context.type_ref.to_string(),
+                    },
                 ));
                 return;
             };
             if **inner != metadata.type_ref {
-                diagnostics.push(schema_diagnostic(
-                    MALFORMED_SHAPE,
-                    "diagnostic-schema-001-projection-candidate-type-mismatch",
-                    format!("projector '{}' input '{}' expects {}, but metadata key '{}' has {}", context.projector, context.input, context.type_ref, context.key, metadata.type_ref),
-                    span,
-                    text_args!("projector" => context.projector, "input" => context.input, "expected" => context.type_ref.to_string(), "key" => context.key, "actual" => metadata.type_ref.to_string()),
-                ));
+                diagnostics.push(candidate_type_mismatch(&context, &metadata.type_ref, span));
             }
         }
-        _ if matches!(context.type_ref, SchemaTypeRef::Array(_)) => diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-projection-occurrence-array",
-            format!("projector '{}' input '{}' uses array type {} without occurrence 'all'", context.projector, context.input, context.type_ref),
-            span,
-            text_args!("projector" => context.projector, "input" => context.input, "type_ref" => context.type_ref.to_string()),
-        )),
-        _ if *context.type_ref != metadata.type_ref => diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-projection-candidate-type-mismatch",
-            format!("projector '{}' input '{}' expects {}, but metadata key '{}' has {}", context.projector, context.input, context.type_ref, context.key, metadata.type_ref),
-            span,
-            text_args!("projector" => context.projector, "input" => context.input, "expected" => context.type_ref.to_string(), "key" => context.key, "actual" => metadata.type_ref.to_string()),
-        )),
+        _ if matches!(context.type_ref, SchemaTypeRef::Array(_)) => {
+            diagnostics.push(projection_contracts::OCCURRENCE_ARRAY.error(
+                format!(
+                    "projector '{}' input '{}' uses array type {} without occurrence 'all'",
+                    context.projector, context.input, context.type_ref
+                ),
+                span,
+                arguments::ProjectorInputTypeRef {
+                    projector: context.projector.to_owned(),
+                    input: context.input.to_owned(),
+                    type_ref: context.type_ref.to_string(),
+                },
+            ))
+        }
+        _ if *context.type_ref != metadata.type_ref => {
+            diagnostics.push(candidate_type_mismatch(&context, &metadata.type_ref, span));
+        }
         _ => {}
     }
+}
+
+fn candidate_type_mismatch(
+    context: &CandidateMetadataContext<'_>,
+    actual: &SchemaTypeRef,
+    span: crate::SourceSpan,
+) -> Diagnostic {
+    let expected = context.type_ref.to_string();
+    let actual = actual.to_string();
+    projection_contracts::CANDIDATE_TYPE_MISMATCH.error(
+        format!(
+            "projector '{}' input '{}' expects {expected}, but metadata key '{}' has {actual}",
+            context.projector, context.input, context.key,
+        ),
+        span,
+        arguments::ProjectorInputExpectedKeyActual {
+            projector: context.projector.to_owned(),
+            input: context.input.to_owned(),
+            expected,
+            key: context.key.to_owned(),
+            actual,
+        },
+    )
 }
 
 pub(super) fn validate_availability_reason_arg_source(
@@ -145,13 +183,20 @@ pub(super) fn validate_availability_reason_arg_source(
     span: crate::SourceSpan,
 ) {
     let SchemaProjectionSelector::AvailabilityReason { reason_id } = context.selector else {
-        diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-projection-reason-no-selector",
-            format!("projector '{}' input '{}' reads an availability reason argument but its selector is not availability_reason", context.projector, context.input),
-            span,
-            text_args!("projector" => context.projector, "input" => context.input),
-        ));
+        diagnostics.push(
+            projection_contracts::REASON_NO_SELECTOR.error(
+                format!(
+                    "projector '{}' input '{}' reads an availability reason argument but its selector is not availability_reason",
+                    context.projector,
+                    context.input,
+                ),
+                span,
+                arguments::ProjectorInput {
+                    projector: context.projector.to_owned(),
+                    input: context.input.to_owned(),
+                },
+            ),
+        );
         return;
     };
     let Some(reason) = context.schema.availability_reasons.get(reason_id) else {
@@ -162,31 +207,41 @@ pub(super) fn validate_availability_reason_arg_source(
         .iter()
         .find(|param| param.name == context.name)
     else {
-        diagnostics.push(schema_diagnostic(
-            INVALID_TYPE_REFERENCE,
-            "diagnostic-schema-004-projection-reason-arg",
+        diagnostics.push(projection_contracts::REASON_ARG.error(
             format!(
                 "projector '{}' input '{}' references unknown availability reason argument '{}'",
                 context.projector, context.input, context.name
             ),
             span,
-            text_args!("projector" => context.projector, "input" => context.input, "name" => context.name),
+            arguments::ProjectorInputName {
+                projector: context.projector.to_owned(),
+                input: context.input.to_owned(),
+                name: context.name.to_owned(),
+            },
         ));
         return;
     };
     if &param.type_ref != context.type_ref {
-        diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-projection-reason-type",
-            format!(
-                "projector '{}' input '{}' expects {}, but availability reason argument '{}' has {}",
-                context.projector, context.input, context.type_ref,
-                context.name,
-                param.type_ref
+        diagnostics.push(
+            projection_contracts::REASON_TYPE.error(
+                format!(
+                    "projector '{}' input '{}' expects {}, but availability reason argument '{}' has {}",
+                    context.projector,
+                    context.input,
+                    context.type_ref,
+                    context.name,
+                    param.type_ref,
+                ),
+                span,
+                arguments::ProjectorInputNameExpectedActual {
+                    projector: context.projector.to_owned(),
+                    input: context.input.to_owned(),
+                    name: context.name.to_owned(),
+                    expected: context.type_ref.to_string(),
+                    actual: param.type_ref.to_string(),
+                },
             ),
-            span,
-            text_args!("projector" => context.projector, "input" => context.input, "name" => context.name, "expected" => context.type_ref.to_string(), "actual" => param.type_ref.to_string()),
-        ));
+        );
     }
 }
 
@@ -205,15 +260,19 @@ pub(super) fn lower_occurrence(
         Some(RawMetadataOccurrence::Named(name)) if name == "all" => MetadataOccurrence::All,
         Some(RawMetadataOccurrence::Index(index)) => MetadataOccurrence::Index(index.index),
         Some(RawMetadataOccurrence::Named(name)) => {
-            diagnostics.push(schema_diagnostic(
-                MALFORMED_SHAPE,
-                "diagnostic-schema-001-projection-occurrence",
-                format!(
-                    "projector '{projector}' input '{input}' uses unsupported metadata occurrence '{name}'"
+            diagnostics.push(
+                projection_contracts::OCCURRENCE.error(
+                    format!(
+                        "projector '{projector}' input '{input}' uses unsupported metadata occurrence '{name}'",
+                    ),
+                    span,
+                    arguments::ProjectorInputName {
+                        projector: projector.to_owned(),
+                        input: input.to_owned(),
+                        name,
+                    },
                 ),
-                span,
-                text_args!("projector" => projector, "input" => input, "name" => name),
-            ));
+            );
             MetadataOccurrence::Only
         }
     }

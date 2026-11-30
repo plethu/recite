@@ -1,13 +1,13 @@
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::projection as projection_contracts;
 use std::collections::BTreeMap;
 
-use super::super::super::diagnostics::{INVALID_TYPE_REFERENCE, MALFORMED_SHAPE};
 use super::super::super::raw::RawProjectionInputRef;
 use super::super::super::validate::PendingTypeReference;
 use super::super::LoweringContext;
 use super::{PendingTypeRefs, ProjectionBinding, ReferenceTypeContext};
-use crate::schema::schema_diagnostic;
 use crate::schema::{ProjectSchema, ProjectionInputRef, ProjectionQueryDefinition, SchemaTypeRef};
-use crate::{Diagnostic, DiagnosticArgumentValue, SourceSpan};
+use crate::{Diagnostic, SourceSpan};
 
 pub(super) fn lower_input_refs(raw_refs: Vec<RawProjectionInputRef>) -> Vec<ProjectionInputRef> {
     raw_refs.into_iter().map(lower_input_ref).collect()
@@ -75,9 +75,7 @@ pub(super) fn validate_ref_type<T>(
         ProjectionInputRef::QueryResult { name } => context.query_types.get(name),
     };
     let Some(actual) = actual else {
-        diagnostics.push(schema_diagnostic(
-            INVALID_TYPE_REFERENCE,
-            "diagnostic-schema-004-unknown-projection-ref",
+        diagnostics.push(projection_contracts::UNKNOWN_REF.error(
             format!(
                 "projector '{}' {} references unknown {}",
                 context.projector,
@@ -85,24 +83,16 @@ pub(super) fn validate_ref_type<T>(
                 ref_name(input_ref)
             ),
             span,
-            [
-                (
-                    "projector",
-                    DiagnosticArgumentValue::String(context.projector.to_owned()),
-                ),
-                (
-                    "owner",
-                    DiagnosticArgumentValue::String(context.owner.to_owned()),
-                ),
-                ("ref", DiagnosticArgumentValue::String(ref_name(input_ref))),
-            ],
+            arguments::ProjectorOwnerRef {
+                projector: context.projector.to_owned(),
+                owner: context.owner.to_owned(),
+                r#ref: ref_name(input_ref),
+            },
         ));
         return;
     };
     if actual != context.expected {
-        diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-projection-ref-type",
+        diagnostics.push(projection_contracts::REF_TYPE.error(
             format!(
                 "projector '{}' {} expects {}, but {} has {}",
                 context.projector,
@@ -112,25 +102,13 @@ pub(super) fn validate_ref_type<T>(
                 actual
             ),
             span,
-            [
-                (
-                    "projector",
-                    DiagnosticArgumentValue::String(context.projector.to_owned()),
-                ),
-                (
-                    "owner",
-                    DiagnosticArgumentValue::String(context.owner.to_owned()),
-                ),
-                (
-                    "expected",
-                    DiagnosticArgumentValue::String(context.expected.to_string()),
-                ),
-                ("ref", DiagnosticArgumentValue::String(ref_name(input_ref))),
-                (
-                    "actual",
-                    DiagnosticArgumentValue::String(actual.to_string()),
-                ),
-            ],
+            arguments::ProjectorOwnerExpectedRefActual {
+                projector: context.projector.to_owned(),
+                owner: context.owner.to_owned(),
+                expected: context.expected.to_string(),
+                r#ref: ref_name(input_ref),
+                actual: actual.to_string(),
+            },
         ));
     }
 }

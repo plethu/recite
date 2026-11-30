@@ -1,10 +1,10 @@
-use super::super::super::super::diagnostics::MALFORMED_SHAPE;
 use super::super::super::super::raw::RawProjectionInputRef;
 use super::super::QueryArgumentContext;
 use super::super::reference::{lower_input_ref, validate_ref_type};
+use crate::diagnostic_contracts::arguments;
+use crate::diagnostic_contracts::schema::projection as projection_contracts;
 use crate::schema::ProjectionInputRef;
-use crate::schema::schema_diagnostic;
-use crate::{Diagnostic, DiagnosticArgumentValue, SourceSpan};
+use crate::{Diagnostic, SourceSpan};
 
 pub(super) fn lower_and_validate_query_args(
     diagnostics: &mut Vec<Diagnostic>,
@@ -13,35 +13,26 @@ pub(super) fn lower_and_validate_query_args(
     span: SourceSpan,
 ) -> Vec<ProjectionInputRef> {
     if raw_args.len() != context.params.len() {
-        diagnostics.push(schema_diagnostic(
-            MALFORMED_SHAPE,
-            "diagnostic-schema-001-query-arg-count",
-            format!(
-                "projector '{}' query '{}' passes {} args to projection query function '{}', expected {}",
-                context.projector,
-                context.query,
-                raw_args.len(),
-                context.function,
-                context.params.len()
+        diagnostics.push(
+            projection_contracts::QUERY_ARG_COUNT.error(
+                format!(
+                    "projector '{}' query '{}' passes {} args to projection query function '{}', expected {}",
+                    context.projector,
+                    context.query,
+                    raw_args.len(),
+                    context.function,
+                    context.params.len(),
+                ),
+                span.clone(),
+                arguments::ProjectorQueryActualFunctionExpected {
+                    projector: context.projector.to_owned(),
+                    query: context.query.to_owned(),
+                    actual: raw_args.len(),
+                    function: context.function.to_owned(),
+                    expected: context.params.len(),
+                },
             ),
-            span.clone(),
-            [
-                (
-                    "projector",
-                    DiagnosticArgumentValue::String(context.projector.to_owned()),
-                ),
-                ("query", DiagnosticArgumentValue::String(context.query.to_owned())),
-                ("actual", DiagnosticArgumentValue::Integer(raw_args.len() as i64)),
-                (
-                    "function",
-                    DiagnosticArgumentValue::String(context.function.to_owned()),
-                ),
-                (
-                    "expected",
-                    DiagnosticArgumentValue::Integer(context.params.len() as i64),
-                ),
-            ],
-        ));
+        );
     }
     raw_args
         .into_iter()

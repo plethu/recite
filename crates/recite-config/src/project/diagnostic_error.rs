@@ -1,6 +1,7 @@
 use std::path::Path;
 
-use recite_core::DiagnosticCode;
+use recite_core::diagnostic_contracts::{arguments, config as config_contracts};
+use recite_core::{DiagnosticCode, DiagnosticContract};
 
 use super::ProjectDiscoveryError;
 
@@ -34,17 +35,21 @@ impl ProjectDiscoveryError {
 
     #[must_use]
     pub fn diagnostic(&self) -> DiagnosticCode {
+        self.contract().code().clone()
+    }
+
+    fn contract(&self) -> &'static DiagnosticContract<arguments::Detail> {
         match self {
-            Self::NotFound { .. } => super::MISSING_MANIFEST,
-            Self::Read { .. } | Self::NonUtf8 { .. } => super::MANIFEST_READ,
-            Self::Malformed { .. } => super::MANIFEST_MALFORMED,
+            Self::NotFound { .. } => &config_contracts::MISSING_MANIFEST,
+            Self::Read { .. } | Self::NonUtf8 { .. } => &config_contracts::MANIFEST_READ,
+            Self::Malformed { .. } => &config_contracts::MANIFEST_MALFORMED,
             Self::MissingFormatVersion { .. } | Self::UnsupportedFormatVersion { .. } => {
-                super::MANIFEST_VERSION
+                &config_contracts::MANIFEST_VERSION
             }
-            Self::InvalidSourceRoot { .. } => super::INVALID_ROOT,
-            Self::InvalidExclude { .. } => super::INVALID_EXCLUDE,
-            Self::InvalidCatalog { .. } => super::INVALID_CATALOG,
-            Self::DuplicateRoot { .. } => super::DUPLICATE_ROOT,
+            Self::InvalidSourceRoot { .. } => &config_contracts::INVALID_ROOT,
+            Self::InvalidExclude { .. } => &config_contracts::INVALID_EXCLUDE,
+            Self::InvalidCatalog { .. } => &config_contracts::INVALID_CATALOG,
+            Self::DuplicateRoot { .. } => &config_contracts::DUPLICATE_ROOT,
         }
     }
 
@@ -63,7 +68,7 @@ impl ProjectDiscoveryError {
             | Self::DuplicateRoot { path, .. } => path,
         };
         super::structured_diagnostic(
-            self.diagnostic(),
+            self.contract(),
             recite_core::DiagnosticSeverity::Error,
             self.to_string(),
             path,

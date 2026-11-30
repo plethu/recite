@@ -1,50 +1,35 @@
-use recite_core::{Diagnostic, DiagnosticCode, SourceSpan, schema::ConditionReturnType};
+use recite_core::diagnostic_contracts::arguments;
+use recite_core::diagnostic_contracts::compiler::conditions as conditions_contracts;
+use recite_core::{Diagnostic, DiagnosticContract, SourceSpan, schema::ConditionReturnType};
 
 use super::calls::{CallContract, CallDiagnostics};
-use super::{compiler_diagnostic, diagnostic_contract, integer_argument, string_argument};
 
-const WRONG_CONDITION_RETURN_TYPE: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_VALIDATE038");
-const UNKNOWN_AVAILABILITY_REASON_OVERRIDE: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_VALIDATE039");
-const PARAMETERIZED_AVAILABILITY_REASON_OVERRIDE: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_VALIDATE040");
-const AVAILABILITY_REASON_WITHOUT_REQUIREMENT: DiagnosticCode =
-    DiagnosticCode::new_static("RECITE_VALIDATE041");
-
-const CONDITION_DEPTH_EXCEEDED: DiagnosticCode = DiagnosticCode::new_static("RECITE_VALIDATE050");
-
-pub(crate) const CONDITION_CALLS: CallDiagnostics = CallDiagnostics {
+pub(crate) static CONDITION_CALLS: CallDiagnostics = CallDiagnostics {
     noun: "condition",
     unknown_function: CallContract {
-        code: DiagnosticCode::new_static("RECITE_VALIDATE034"),
-        presentation_id: "diagnostic-validate-034",
-        help_id: Some("diagnostic-validate-034-help"),
+        contract: &conditions_contracts::UNKNOWN_FUNCTION,
+        help: Some(&conditions_contracts::UNKNOWN_FUNCTION_HELP),
     },
     wrong_arity: CallContract {
-        code: DiagnosticCode::new_static("RECITE_VALIDATE035"),
-        presentation_id: "diagnostic-validate-035",
-        help_id: Some("diagnostic-validate-035-help"),
+        contract: &conditions_contracts::WRONG_ARITY,
+        help: Some(&conditions_contracts::WRONG_ARITY_HELP),
     },
     wrong_argument_type: CallContract {
-        code: DiagnosticCode::new_static("RECITE_VALIDATE036"),
-        presentation_id: "diagnostic-validate-036",
-        help_id: None,
+        contract: &conditions_contracts::WRONG_ARGUMENT_TYPE,
+        help: None,
     },
     invalid_argument_value: CallContract {
-        code: DiagnosticCode::new_static("RECITE_VALIDATE037"),
-        presentation_id: "diagnostic-validate-037",
-        help_id: Some("diagnostic-validate-037-help"),
+        contract: &conditions_contracts::INVALID_ARGUMENT_VALUE,
+        help: Some(&conditions_contracts::INVALID_ARGUMENT_VALUE_HELP),
     },
 };
 
 pub(crate) fn condition_depth_exceeded(span: SourceSpan) -> Diagnostic {
     let limit = recite_core::compiled::MAX_COMPILED_CONDITION_DEPTH;
-    compiler_diagnostic(
-        diagnostic_contract(&CONDITION_DEPTH_EXCEEDED, "diagnostic-validate-050"),
+    conditions_contracts::CONDITION_DEPTH_EXCEEDED.error(
         format!("condition exceeds the boolean nesting limit of {limit}"),
         span,
-        [("limit".to_owned(), integer_argument(limit))],
+        arguments::Limit { limit },
     )
 }
 
@@ -55,10 +40,10 @@ pub(crate) enum ConditionReturnRequirement {
 }
 
 impl ConditionReturnRequirement {
-    const fn presentation_id(self) -> &'static str {
+    fn contract(self) -> &'static DiagnosticContract<arguments::FunctionActual> {
         match self {
-            Self::Bool => "diagnostic-validate-038-bool",
-            Self::Enum => "diagnostic-validate-038-enum",
+            Self::Bool => &conditions_contracts::WRONG_RETURN_BOOL,
+            Self::Enum => &conditions_contracts::WRONG_RETURN_ENUM,
         }
     }
 
@@ -76,66 +61,55 @@ pub(crate) fn wrong_condition_return_type(
     actual: &ConditionReturnType,
     span: SourceSpan,
 ) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(&WRONG_CONDITION_RETURN_TYPE, expected.presentation_id()),
+    expected.contract().error(
         format!(
             "condition `{function}` returns {actual}, but {} is required",
             expected.compatibility_label(),
         ),
         span,
-        vec![
-            ("function".to_owned(), string_argument(function)),
-            ("actual".to_owned(), string_argument(actual.to_string())),
-        ],
+        arguments::FunctionActual {
+            function: function.to_owned(),
+            actual: actual.to_string(),
+        },
     )
 }
 
 pub(crate) fn unknown_availability_reason_override(reason: &str, span: SourceSpan) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(
-            &UNKNOWN_AVAILABILITY_REASON_OVERRIDE,
-            "diagnostic-validate-039",
-        ),
-        format!("unknown availability reason `{reason}`"),
-        span,
-        vec![("reason".to_owned(), string_argument(reason))],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-039-help",
-        [],
-    ))
+    conditions_contracts::UNKNOWN_REASON
+        .error(
+            format!("unknown availability reason `{reason}`"),
+            span,
+            arguments::Reason {
+                reason: reason.into(),
+            },
+        )
+        .with_help_presentation(conditions_contracts::UNKNOWN_REASON_HELP.presentation(()))
 }
 
 pub(crate) fn parameterized_availability_reason_override(
     reason: &str,
     span: SourceSpan,
 ) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(
-            &PARAMETERIZED_AVAILABILITY_REASON_OVERRIDE,
-            "diagnostic-validate-040",
-        ),
-        format!("availability reason override `{reason}` must be parameterless"),
-        span,
-        vec![("reason".to_owned(), string_argument(reason))],
-    )
-    .with_help_presentation(super::auxiliary_presentation(
-        "diagnostic-validate-040-help",
-        [],
-    ))
+    conditions_contracts::PARAMETERIZED_REASON
+        .error(
+            format!("availability reason override `{reason}` must be parameterless"),
+            span,
+            arguments::Reason {
+                reason: reason.into(),
+            },
+        )
+        .with_help_presentation(conditions_contracts::PARAMETERIZED_REASON_HELP.presentation(()))
 }
 
 pub(crate) fn availability_reason_without_requirement(
     reason: &str,
     span: SourceSpan,
 ) -> Diagnostic {
-    compiler_diagnostic(
-        diagnostic_contract(
-            &AVAILABILITY_REASON_WITHOUT_REQUIREMENT,
-            "diagnostic-validate-041",
-        ),
+    conditions_contracts::REASON_WITHOUT_REQUIREMENT.error(
         format!("availability reason `{reason}` requires a choice requires=(...) clause"),
         span,
-        vec![("reason".to_owned(), string_argument(reason))],
+        arguments::Reason {
+            reason: reason.into(),
+        },
     )
 }

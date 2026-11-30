@@ -55,8 +55,6 @@ pub enum ImportError {
     Presentation(#[from] recite_core::DiagnosticPresentationError),
     #[error(transparent)]
     Record(#[from] recite_core::DiagnosticRecordError),
-    #[error("missing diagnostic contract: {0}")]
-    MissingContract(&'static str),
     #[error("source position exceeds the supported range")]
     PositionOverflow,
     #[error(transparent)]
