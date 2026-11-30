@@ -161,6 +161,7 @@ impl CapabilityReport {
     }
 
     #[must_use]
+    /// Returns sorted, de-duplicated capability entries.
     pub fn capabilities(&self) -> &[Capability] {
         &self.capabilities
     }

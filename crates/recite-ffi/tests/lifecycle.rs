@@ -190,6 +190,8 @@ fn start_choose_snapshot_restore_choose_end_lifecycle() {
 
 #[test]
 fn session_create_register_begin_sequence() {
+    // Create runs no traversal, so a handler registered before begin is visible to the opening
+    // drain.
     let bytes = compile_to_bytes(concat!(
         ":: start default\n",
         ":if ready()\n",
