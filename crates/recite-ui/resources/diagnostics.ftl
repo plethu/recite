@@ -79,6 +79,9 @@ diagnostic-parse-018 = old trailing choice if syntax is not valid Recite v1 synt
 # RECITE_PARSE019
 diagnostic-parse-019 = dialogue text is on the header line
 
+# RECITE_PARSE020
+diagnostic-parse-020 = a plural line has one body line followed directly by one `|` line
+
 # RECITE_PARSE034
 diagnostic-parse-034-expected-directive = expected PO directive
 diagnostic-parse-034-expected-quoted-string = expected quoted PO string
@@ -525,6 +528,13 @@ diagnostic-parse-018-remediation-001 = Use Recite's supported `requires` availab
 diagnostic-parse-019-meaning = Dialogue text was written on a line or choice header, where only fields belong.
 diagnostic-parse-019-cause-001 = The words a character says, or a reply's text, were typed after `>` or `?` instead of on the next line.
 diagnostic-parse-019-remediation-001 = put the text on the next line, indented under the header; the header keeps `key=value` fields and the `@id`
+
+# RECITE_PARSE020
+diagnostic-parse-020-meaning = A plural dialogue line is not one body line followed directly by one `|` line.
+diagnostic-parse-020-cause-001 = Prose follows the `|` plural form.
+diagnostic-parse-020-cause-002 = A `|` line does not directly follow the first body line, or the line already has one.
+diagnostic-parse-020-remediation-001 = Keep the singular and plural forms to one body line each.
+diagnostic-parse-020-remediation-002 = Put the single `|` line directly after the first body line.
 
 # RECITE_PARSE034
 diagnostic-parse-034-meaning = A gettext PO record is not structurally valid.

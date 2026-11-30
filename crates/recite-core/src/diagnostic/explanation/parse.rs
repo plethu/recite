@@ -125,6 +125,19 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
         ],
     ),
     DiagnosticExplanation::new(
+        "RECITE_PARSE020",
+        DiagnosticCategory::Parse,
+        "A plural dialogue line is not one body line followed directly by one `|` line.",
+        &[
+            "Prose follows the `|` plural form.",
+            "A `|` line does not directly follow the first body line, or the line already has one.",
+        ],
+        &[
+            "Keep the singular and plural forms to one body line each.",
+            "Put the single `|` line directly after the first body line.",
+        ],
+    ),
+    DiagnosticExplanation::new(
         "RECITE_PARSE034",
         DiagnosticCategory::Parse,
         "A gettext PO record is not structurally valid.",

@@ -111,70 +111,88 @@ fn plural_continuation_is_lowered_as_its_own_source_text() {
 }
 
 #[test]
-fn pipe_on_a_choice_or_non_immediate_line_remains_prose() {
+fn pipe_on_a_choice_remains_prose() {
     let source = concat!(
         ":: start default\n",
-        "> @ycxgk0k\n",
-        "  A line.\n",
-        "  Another line.\n",
-        "  | A literal pipe.\n",
-        "  ? @va0w2vn\n",
-        "    | A choice starting with a pipe.\n",
-        "    -> END\n",
-        "-> END\n",
+        "? @va0w2vn\n",
+        "  A choice.\n",
+        "  | Starting with a pipe.\n",
+        "  -> END\n",
     );
     let lowered = parse("dialogue/pipe.recite", source).lower_source_file();
     assert!(lowered.diagnostics.is_empty(), "{:?}", lowered.diagnostics);
+    let Statement::Choice(choice) = &lowered.source_file.blocks[0].statements[0] else {
+        panic!("expected choice");
+    };
+    assert_eq!(
+        choice.source_text.text,
+        "A choice.\n| Starting with a pipe."
+    );
+}
+
+/// Lowers one dialogue line whose body breaks the plural shape, returning
+/// its singular and plural text and where each `PARSE020` points.
+fn misplaced_plural(body: &str) -> (String, Option<String>, Vec<(u32, u32)>) {
+    let source =
+        format!(":: start default\n> bind=(count:int=$remaining) @ycxgk0k\n{body}-> END\n");
+    let lowered = parse("dialogue/plural-shape.recite", &source).lower_source_file();
     let Statement::Line(line) = &lowered.source_file.blocks[0].statements[0] else {
         panic!("expected line");
     };
-    assert!(line.plural_source_text.is_none());
+    let spans = lowered
+        .diagnostics
+        .iter()
+        .map(|diagnostic| {
+            assert_eq!(diagnostic.code.as_str(), "RECITE_PARSE020");
+            (diagnostic.span.start.line(), diagnostic.span.start.column())
+        })
+        .collect();
+    let plural = line
+        .plural_source_text
+        .as_ref()
+        .map(|text| text.text.clone());
+    (line.source_text.text.clone(), plural, spans)
+}
+
+#[test]
+fn prose_after_a_plural_form_is_not_joined_to_the_singular() {
     assert_eq!(
-        line.source_text.text,
-        "A line.\nAnother line.\n| A literal pipe."
+        misplaced_plural("  One letter.\n  | {count} letters.\n  More letters.\n"),
+        (
+            "One letter.".to_owned(),
+            Some("{count} letters.".to_owned()),
+            vec![(5, 3)]
+        )
     );
 }
 
 #[test]
-fn plural_body_without_a_singular_form_remains_prose() {
-    let source = concat!(
-        ":: start default\n",
-        "> bind=(count:int=$remaining) @ycxgk0k\n",
-        "  | You have {count} letters.\n",
-        "-> END\n",
+fn a_second_plural_form_is_not_joined_to_the_singular() {
+    assert_eq!(
+        misplaced_plural("  One letter.\n  | {count} letters.\n  | Many letters.\n"),
+        (
+            "One letter.".to_owned(),
+            Some("{count} letters.".to_owned()),
+            vec![(5, 3)]
+        )
     );
-    let lowered = parse("dialogue/plural-missing-singular.recite", source).lower_source_file();
-    assert!(lowered.diagnostics.is_empty(), "{:?}", lowered.diagnostics);
-    let Statement::Line(line) = &lowered.source_file.blocks[0].statements[0] else {
-        panic!("expected line");
-    };
-    assert!(line.plural_source_text.is_none());
-    assert_eq!(line.source_text.text, "| You have {count} letters.");
 }
 
 #[test]
-fn plural_body_with_an_extra_arm_preserves_it_for_validation() {
-    let source = concat!(
-        ":: start default\n",
-        "> bind=(count:int=$remaining) @ycxgk0k\n",
-        "  You have one letter.\n",
-        "  | You have {count} letters.\n",
-        "  | You have many letters.\n",
-        "-> END\n",
-    );
-    let lowered = parse("dialogue/plural-extra-arm.recite", source).lower_source_file();
-    assert!(lowered.diagnostics.is_empty(), "{:?}", lowered.diagnostics);
-    let Statement::Line(line) = &lowered.source_file.blocks[0].statements[0] else {
-        panic!("expected line");
-    };
-    assert_eq!(
-        line.plural_source_text
-            .as_ref()
-            .map(|text| text.text.as_str()),
-        Some("You have {count} letters.")
-    );
-    assert_eq!(
-        line.source_text.text,
-        "You have one letter.\n| You have many letters."
-    );
+fn a_pipe_line_away_from_the_first_body_line_is_not_read_as_prose() {
+    for (body, singular, line) in [
+        ("  | {count} letters.\n", "", 3),
+        (
+            "  One letter.\n  Still one.\n  | {count} letters.\n",
+            "One letter.\nStill one.",
+            5,
+        ),
+        ("  One letter.\n\n  | {count} letters.\n", "One letter.", 5),
+    ] {
+        assert_eq!(
+            misplaced_plural(body),
+            (singular.to_owned(), None, vec![(line, 3)]),
+            "{body:?}"
+        );
+    }
 }

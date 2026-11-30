@@ -23,5 +23,6 @@ diagnostic_contracts! {
         PARSE017: () = ("RECITE_PARSE017", "diagnostic-parse-017");
         PARSE018: () = ("RECITE_PARSE018", "diagnostic-parse-018");
         PARSE019: () = ("RECITE_PARSE019", "diagnostic-parse-019");
+        PARSE020: () = ("RECITE_PARSE020", "diagnostic-parse-020");
     }
 }

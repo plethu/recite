@@ -1,7 +1,9 @@
 use recite_core::ast::Statement;
 
 use crate::body::{BodyBoundary, BodyCursor, BodyStep};
-use crate::diagnostics::{expected_statement_or_prose, prose_after_nested_statement};
+use crate::diagnostics::{
+    expected_statement_or_prose, misplaced_plural_form, prose_after_nested_statement,
+};
 use crate::layout::{ClassifiedLine, classify_line};
 use crate::source::{span_for_line, span_for_text};
 
@@ -47,12 +49,12 @@ impl Lowerer<'_, '_> {
             let trimmed = line.trimmed_content();
             let indent = line.indent_len();
 
-            if allow_plural
-                && plural_text.is_none()
-                && text_lines.len() == 1
-                && !blank_after_text
-                && trimmed.starts_with('|')
-            {
+            if allow_plural && trimmed.starts_with('|') && !saw_statement {
+                if plural_text.is_some() || text_lines.len() != 1 || blank_after_text {
+                    self.reject_misplaced_plural_form(line.number, indent);
+                    cursor.advance();
+                    continue;
+                }
                 let continuation = trimmed.strip_prefix('|').unwrap_or_default();
                 let content = continuation
                     .strip_prefix([' ', '\t'])
@@ -93,6 +95,12 @@ impl Lowerer<'_, '_> {
                 continue;
             }
 
+            if plural_text.is_some() {
+                self.reject_misplaced_plural_form(line.number, indent);
+                cursor.advance();
+                continue;
+            }
+
             if text_lines.is_empty() {
                 text_start_line = line.number;
                 text_start_column = indent + 1;
@@ -111,6 +119,15 @@ impl Lowerer<'_, '_> {
             statements,
             next_index: cursor.index(),
         }
+    }
+
+    fn reject_misplaced_plural_form(&mut self, line_number: u32, indent: usize) {
+        mark_all(self.recovery);
+        self.diagnostics.push(misplaced_plural_form(span_for_line(
+            self.path,
+            line_number,
+            indent + 1,
+        )));
     }
 
     pub(super) fn lower_statement_body(&mut self, header_index: usize) -> (Vec<Statement>, usize) {

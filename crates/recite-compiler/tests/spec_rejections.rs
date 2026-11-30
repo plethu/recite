@@ -182,7 +182,16 @@ rejects! {
     ) => ["RECITE_VALIDATE045"];
     third_plural_form: block(
         "> bind=(count:int=$count) @l_a\n  One.\n  | Many {count}.\n  | More {count}.\n"
-    ) => ["RECITE_VALIDATE046"];
+    ) => ["RECITE_PARSE020"];
+    prose_after_plural_form: block(
+        "> bind=(count:int=$count) @l_a\n  One.\n  | Many {count}.\n  More many.\n"
+    ) => ["RECITE_PARSE020"];
+    plural_form_after_second_body_line: block(
+        "> bind=(count:int=$count) @l_a\n  One.\n  Still one.\n  | Many {count}.\n"
+    ) => ["RECITE_PARSE020"];
+    plural_form_after_blank_line: block(
+        "> bind=(count:int=$count) @l_a\n  One.\n\n  | Many {count}.\n"
+    ) => ["RECITE_PARSE020"];
 }
 
 // One indent width per body.

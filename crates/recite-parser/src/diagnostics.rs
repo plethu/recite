@@ -152,6 +152,14 @@ pub(crate) fn prose_after_nested_statement(span: SourceSpan) -> Diagnostic {
     )
 }
 
+pub(crate) fn misplaced_plural_form(span: SourceSpan) -> Diagnostic {
+    parser_contracts::PARSE020.error(
+        "a plural line has one body line followed directly by one `|` line",
+        span,
+        (),
+    )
+}
+
 /// The `reason` selector for syntax errors without a dedicated presentation.
 ///
 /// Both callers route unexpected characters to their own presentation, and
