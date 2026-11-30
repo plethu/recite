@@ -7,7 +7,6 @@
 mod adapter;
 mod adapter_error;
 mod adapter_model;
-mod adapter_policy;
 mod adapter_surface;
 mod binding_types;
 mod bindings;

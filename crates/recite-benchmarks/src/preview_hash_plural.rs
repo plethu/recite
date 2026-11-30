@@ -22,7 +22,7 @@ fn hash_plural_resolution(
 ) {
     hash_len(hasher, resolution.attempts.len());
     for attempt in &resolution.attempts {
-        hash_text(hasher, &attempt.locale);
+        hash_text(hasher, attempt.locale.as_str());
         hash_text(hasher, &attempt.context);
         hash_text(hasher, &attempt.key);
         hash_optional_u64(hasher, attempt.selected_arm.map(|arm| arm as u64));

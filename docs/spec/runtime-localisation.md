@@ -73,9 +73,11 @@ request must match the mode, function and arguments of the blocking effect it wa
 assets are immutable, so advancing reuses their validated identity. Live session source identity is
 bound by start or validated restore. A matching full-payload fingerprint covers that immutable
 identity without rescanning source rows; independent equal assets remain equivalent, and snapshot
-validation and structured mismatch errors remain unchanged.
-[Serialization compatibility](../serialization-compatibility.md) governs unpublished snapshots and
-future format changes.
+validation and structured mismatch errors remain unchanged. Saved locales are stored as strings and
+restored through `LocaleId`, so a non-canonical spelling such as `en_gb` restores as `en-GB` and a
+malformed one rejects the snapshot. This applies to the session locale and to the preview snapshot's
+plural provenance. [Serialization compatibility](../serialization-compatibility.md) governs
+unpublished snapshots and future format changes.
 
 #### Restoring a save in a patched asset
 
@@ -238,6 +240,11 @@ The chain is the responsibility of the locale provider implementation. The spec 
   diagnostics or trace mode so missing translations and unintended fallbacks can be caught in tests.
 - Fallback resolution must be deterministic for a given `(id, source, locale, variant, count)`
   tuple.
+
+[`LocaleId`](../../crates/recite-core/src/locale_id.rs) owns both rules. Constructing one
+canonicalises a well-formed BCP-47 tag (`fr_ca` becomes `fr-CA`) and rejects anything else, and
+`LocaleId::fallback_chain` yields the truncation order. Runtime, adapter and provider types hold a
+`LocaleId`; only wire and C ABI encodings carry the locale as a string, and they parse it on entry.
 
 The runtime never invents broader locales beyond BCP-47 truncation. Cross-locale fallback (e.g.,
 `nb` → `nn`) is the caller's job, configured outside the provider.

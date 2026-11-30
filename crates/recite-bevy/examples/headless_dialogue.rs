@@ -164,7 +164,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .resource_mut::<ReciteCatalog>()
         .0
         .insert_for_domain(
-            "fr-FR",
+            &LocaleId::new("fr-FR")?,
             TextDomain::Line,
             "ffee6p8",
             "Welcome.",

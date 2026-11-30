@@ -1,6 +1,6 @@
 use recite_core::{
-    AvailabilityReasonId, ChoiceId, EffectId, LineId, MetadataEntry, ScalarValue, SourcePosition,
-    SourceSpan, Value, compiled::CompiledAssetId,
+    AvailabilityReasonId, ChoiceId, EffectId, LineId, LocaleId, MetadataEntry, ScalarValue,
+    SourcePosition, SourceSpan, Value, compiled::CompiledAssetId,
 };
 use recite_runtime::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonOrigin,
@@ -81,7 +81,11 @@ fn plural_provenance_is_part_of_line_evidence() {
             resolution: DialoguePluralResolution {
                 attempts: Vec::new(),
                 outcome: recite_runtime::DialoguePluralResolutionOutcome::Translated {
-                    matched: Some(LocaleMatch::new("en", "dialogue", "line")),
+                    matched: Some(LocaleMatch::new(
+                        LocaleId::new("en").expect("locale"),
+                        "dialogue",
+                        "line",
+                    )),
                 },
             },
         }),
@@ -92,7 +96,11 @@ fn plural_provenance_is_part_of_line_evidence() {
         .expect("test plural exists")
         .resolution
         .outcome = recite_runtime::DialoguePluralResolutionOutcome::Translated {
-        matched: Some(LocaleMatch::new("en", "dialogue", "changed")),
+        matched: Some(LocaleMatch::new(
+            LocaleId::new("en").expect("locale"),
+            "dialogue",
+            "changed",
+        )),
     };
     assert_ne!(first, digest(&PreviewEvent::Line(line)));
 }

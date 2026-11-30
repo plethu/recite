@@ -532,7 +532,7 @@ impl ReferenceDriver {
         };
 
         let session_result = if let Some(locale) = locale {
-            let locale = match LocaleId::new(locale.to_owned()) {
+            let locale = match LocaleId::new(locale) {
                 Ok(locale) => locale,
                 Err(error) => {
                     return self.error(CATEGORY_LOCALISATION_ERROR, error.to_string());

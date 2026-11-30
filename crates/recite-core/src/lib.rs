@@ -90,6 +90,7 @@ mod diagnostic_record;
 mod document_key;
 mod error;
 mod ids;
+mod locale_id;
 mod source_id;
 mod source_line_index;
 mod source_location;
@@ -121,7 +122,8 @@ pub use diagnostic_presentation_record::{DiagnosticArguments, DiagnosticPresenta
 pub use diagnostic_record::{DIAGNOSTIC_RECORD_VERSION, DiagnosticRecord, DiagnosticRecordError};
 pub use document_key::{DocumentKey, DocumentKeyError};
 pub use error::CoreValueError;
-pub use ids::{AvailabilityReasonId, BlockId, ChoiceId, EffectId, LineId, LocaleId, SpeakerId};
+pub use ids::{AvailabilityReasonId, BlockId, ChoiceId, EffectId, LineId, SpeakerId};
+pub use locale_id::{InvalidLocaleId, LocaleId};
 pub use source_id::{
     GENERATED_STABLE_ID_LEN, SourceId, StableId, StableIdGenerator, is_valid_source_name,
     is_valid_stable_id,

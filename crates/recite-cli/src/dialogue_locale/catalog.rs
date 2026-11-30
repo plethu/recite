@@ -11,7 +11,7 @@ use crate::error::CliError;
 #[derive(Debug, Default)]
 struct CatalogValidation {
     translations: BTreeMap<CatalogKey, CatalogValue>,
-    plural_forms: BTreeMap<String, String>,
+    plural_forms: BTreeMap<LocaleId, String>,
 }
 
 impl CatalogValidation {
@@ -22,23 +22,23 @@ impl CatalogValidation {
     ) -> Result<(), CliError> {
         let parsed = parse_po_catalog(&catalog.path, source)?;
         if let Some(plural_forms) = parsed.plural_forms {
-            let locale = catalog.locale.as_str().to_owned();
-            if let Some(existing) = self.plural_forms.get(&locale)
+            if let Some(existing) = self.plural_forms.get(&catalog.locale)
                 && existing != &plural_forms
             {
                 return Err(CliError::DialogueCatalogPluralFormsConflict {
                     path: catalog.path.clone(),
-                    locale,
+                    locale: catalog.locale.clone(),
                     existing: existing.clone(),
                     provided: plural_forms,
                 });
             }
-            self.plural_forms.insert(locale, plural_forms);
+            self.plural_forms
+                .insert(catalog.locale.clone(), plural_forms);
         }
 
         for entry in parsed.entries {
             let key = CatalogKey {
-                locale: catalog.locale.as_str().to_owned(),
+                locale: catalog.locale.clone(),
                 context: entry.context,
                 source_text: entry.source_text,
                 plural_source_text: entry.plural_source_text,
@@ -83,7 +83,7 @@ impl DialogueCatalogProvider {
         for (catalog, source) in captured {
             provider
                 .import_po(
-                    catalog.locale.as_str(),
+                    &catalog.locale,
                     &catalog.path.display().to_string(),
                     &source,
                 )
@@ -152,23 +152,6 @@ impl LocaleProvider for DialogueCatalogProvider {
     }
 }
 
-pub(super) fn locale_fallbacks(locale: &str) -> Vec<String> {
-    let mut fallbacks = vec![locale.to_owned()];
-    let mut current = locale;
-    while let Some((parent, _)) = current.rsplit_once('-') {
-        if parent.is_empty() {
-            break;
-        }
-        if parent.parse::<language_tags::LanguageTag>().is_ok()
-            && !fallbacks.iter().any(|fallback| fallback == parent)
-        {
-            fallbacks.push(parent.to_owned());
-        }
-        current = parent;
-    }
-    fallbacks
-}
-
 #[derive(Clone, Debug)]
 pub(crate) struct DialogueCatalogSource {
     pub(crate) locale: LocaleId,
@@ -177,7 +160,7 @@ pub(crate) struct DialogueCatalogSource {
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 struct CatalogKey {
-    locale: String,
+    locale: LocaleId,
     context: String,
     source_text: String,
     plural_source_text: Option<String>,

@@ -94,7 +94,7 @@ impl FfiPluralResolution {
         let matched = outcome.matched();
         Self {
             attempts,
-            matched_locale: matched.map(|matched| matched.locale.clone()),
+            matched_locale: matched.map(|matched| matched.locale.to_string()),
             matched_context: matched.map(|matched| matched.context.clone()),
             matched_key: matched.map(|matched| matched.key.clone()),
             matched_arm: outcome.matched_arm(selected_arm),

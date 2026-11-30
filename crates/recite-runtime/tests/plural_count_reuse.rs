@@ -120,7 +120,7 @@ impl LocaleProvider for TranslatedPluralProvider {
                 template: "Vous avez {count} lettres.".to_owned(),
                 selected_arm: 1,
                 matched: Some(LocaleMatch::new(
-                    "fr-FR",
+                    locale_id("fr-FR"),
                     PLURAL_ID.to_owned(),
                     PLURAL_ID.to_owned(),
                 )),
@@ -227,4 +227,8 @@ fn count_lookup_failures_keep_their_existing_errors_and_single_call() {
         assert_eq!(error, expected);
         assert_eq!(values.calls.get(), 1);
     }
+}
+
+fn locale_id(value: &str) -> LocaleId {
+    LocaleId::new(value).unwrap_or_else(|error| panic!("locale: {error}"))
 }

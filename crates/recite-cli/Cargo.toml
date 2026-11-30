@@ -21,7 +21,6 @@ prose = ["recite-prose/harper"]
 clap.workspace = true
 crossterm.workspace = true
 hex.workspace = true
-language-tags.workspace = true
 notify.workspace = true
 ratatui.workspace = true
 recite-adapter.workspace = true

@@ -84,7 +84,7 @@ impl LocaleProvider for TrialCatalogues {
                 .and_then(|(entry, _)| entry.translation())
                 .filter(|t| !t.is_empty());
             attempts.push(LocaleLookupAttempt::new(
-                candidate.locale().as_str(),
+                candidate.locale().clone(),
                 &context,
                 id,
                 if translation.is_some() {
@@ -96,7 +96,7 @@ impl LocaleProvider for TrialCatalogues {
             if let Some(translation) = translation {
                 return Ok(LocaleLookupProvenance::translated(
                     translation,
-                    Some(LocaleMatch::new(candidate.locale().as_str(), context, id)),
+                    Some(LocaleMatch::new(candidate.locale().clone(), context, id)),
                 )
                 .with_attempts(attempts));
             }
@@ -143,7 +143,7 @@ impl LocaleProvider for TrialCatalogues {
                 PluralResolutionOutcome::Matched
             };
             result.attempts.push(PluralResolutionAttempt {
-                locale: candidate.locale().as_str().into(),
+                locale: candidate.locale().clone(),
                 context: context.clone(),
                 key: id.into(),
                 selected_arm: arm,
@@ -153,7 +153,7 @@ impl LocaleProvider for TrialCatalogues {
                 result.translation = Some(PluralTranslation {
                     template: template.into(),
                     selected_arm,
-                    matched: Some(LocaleMatch::new(candidate.locale().as_str(), context, id)),
+                    matched: Some(LocaleMatch::new(candidate.locale().clone(), context, id)),
                 });
                 break;
             }
@@ -164,12 +164,11 @@ impl LocaleProvider for TrialCatalogues {
         &self,
         resolution: &PluralResolution,
     ) -> Result<Option<usize>, LocaleError> {
-        let Some(locale) = resolution.matched().map(|matched| matched.locale.as_str()) else {
+        let Some(locale) = resolution.matched().map(|matched| &matched.locale) else {
             return Ok(None);
         };
-        let locale = LocaleId::new(locale).map_err(|e| LocaleError::new(e.to_string()))?;
         Ok(self
-            .rule(&locale)
+            .rule(locale)
             .and_then(|rule| recite_core::po::validate_plural_rule(rule).ok()))
     }
 }

@@ -86,7 +86,7 @@ fn first_party_error_wrappers_use_dedicated_catalog_ids_and_arguments() {
     assert_localized(
         || CliError::DialogueCatalogPluralFormsConflict {
             path: PathBuf::from("catalog.po"),
-            locale: "fr".to_owned(),
+            locale: recite_core::LocaleId::new("fr").expect("locale"),
             existing: "nplurals=2".to_owned(),
             provided: "nplurals=3".to_owned(),
         },
