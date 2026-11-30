@@ -1,3 +1,4 @@
+use recite_core::lexical::SPEAKER_FIELD;
 use recite_core::{DocumentKey, SourceLineIndex, SourcePosition};
 
 use super::super::snapshot::{AuthoringSnapshot, DocumentSnapshot};
@@ -22,7 +23,7 @@ impl AuthoringSnapshot {
                 ..
             } => (metadata_key, target),
             context::Site::Speakers(_) => (
-                "speaker".to_owned(),
+                SPEAKER_FIELD.to_owned(),
                 recite_core::schema::MetadataTarget::Line,
             ),
             _ => return None,

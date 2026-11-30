@@ -1,8 +1,10 @@
 #![cfg(test)]
 
 use recite_core::ast::EffectMode;
-use recite_core::lexical::{is_placeholder_name, is_symbol};
-use recite_core::schema::{ConditionReturnType, MetadataTarget, SchemaTypeRef};
+use recite_core::lexical::{SPEAKER_FIELD, is_placeholder_name, is_symbol};
+use recite_core::schema::{
+    ConditionReturnType, MetadataContextSelector, MetadataTarget, SchemaTypeRef,
+};
 
 #[test]
 fn effect_modes_round_trip_through_their_source_spelling() {
@@ -107,6 +109,44 @@ fn condition_return_types_accept_only_bool_and_enum() {
     );
     for spelling in ["int", "array:enum:mood", "enum:"] {
         assert!(spelling.parse::<ConditionReturnType>().is_err());
+    }
+}
+
+#[test]
+fn metadata_context_selectors_round_trip_through_their_source_spelling() {
+    let selectors = [
+        (MetadataContextSelector::FieldSpeaker, "field:speaker"),
+        (
+            MetadataContextSelector::MetadataKey("quest.stage-2".to_owned()),
+            "metadata:quest.stage-2",
+        ),
+    ];
+    for (selector, spelling) in selectors {
+        let key = selector.header_field().to_owned();
+        assert!(spelling.ends_with(&format!(":{key}")));
+        assert_eq!(selector.to_string(), spelling);
+        assert_eq!(spelling.parse::<MetadataContextSelector>(), Ok(selector));
+    }
+
+    assert_eq!(
+        MetadataContextSelector::FieldSpeaker.header_field(),
+        SPEAKER_FIELD
+    );
+
+    for spelling in [
+        "",
+        "field:id",
+        "metadata",
+        "metadata:",
+        "metadata:1st",
+        "metadatamood",
+        "Field:speaker",
+    ] {
+        let error = spelling
+            .parse::<MetadataContextSelector>()
+            .expect_err("not a selector spelling");
+        assert_eq!(error.kind(), "metadata context selector");
+        assert_eq!(error.found(), spelling);
     }
 }
 

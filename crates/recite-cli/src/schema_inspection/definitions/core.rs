@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use recite_core::schema::{
-    AvailabilityReasonArgBinding, MetadataContextSelector, MetadataDomainDefinition,
-    MissingMetadataContextPolicy, SchemaLiteralValue, SchemaTypeDefinition,
+    AvailabilityReasonArgBinding, MetadataDomainDefinition, MissingMetadataContextPolicy,
+    SchemaLiteralValue, SchemaTypeDefinition,
 };
 
 use super::super::fingerprints::producer_fingerprint_projection;
@@ -73,7 +73,7 @@ pub(crate) fn json_metadata_domain_definition(
         }),
         MetadataDomainDefinition::Contextual(domain) => serde_json::json!({
             "kind": "contextual",
-            "selector": json_selector(&domain.selector),
+            "selector": domain.selector.to_string(),
             "values_by_context": domain.values_by_context.iter().map(|(name, values)| (name.clone(), values.iter().collect::<Vec<_>>())).collect::<BTreeMap<_, _>>(),
             "missing_context": json_missing_context(&domain.missing_context),
             "origin": domain.provenance.origin.as_ref().map(origin_json),
@@ -81,13 +81,6 @@ pub(crate) fn json_metadata_domain_definition(
             "value_origins": domain.provenance.value_origins.iter().map(|(context, values)| (context.clone(), values.iter().map(|(name, origin)| (name.clone(), origin_json(origin))).collect::<BTreeMap<_, _>>())).collect::<BTreeMap<_, _>>(),
             "producer_fingerprints": domain.provenance.producer_fingerprints.iter().map(producer_fingerprint_projection).collect::<Vec<_>>(),
         }),
-    }
-}
-
-pub(crate) fn json_selector(value: &MetadataContextSelector) -> String {
-    match value {
-        MetadataContextSelector::FieldSpeaker => "field:speaker".to_owned(),
-        MetadataContextSelector::MetadataKey(name) => format!("metadata:{name}"),
     }
 }
 

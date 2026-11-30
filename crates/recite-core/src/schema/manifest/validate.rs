@@ -1,10 +1,7 @@
 use crate::lexical::is_symbol;
 use crate::{Diagnostic, DiagnosticArgumentValue, SourceSpan};
 
-use crate::schema::{
-    MetadataContextSelector, MetadataDomainDefinition, ProjectSchema, SchemaTypeRef,
-    schema_diagnostic,
-};
+use crate::schema::{MetadataDomainDefinition, ProjectSchema, SchemaTypeRef, schema_diagnostic};
 
 use super::diagnostics::{DUPLICATE_DEFINITION, INVALID_TYPE_REFERENCE, MALFORMED_SHAPE};
 
@@ -191,14 +188,4 @@ pub(crate) fn validate_manifest_name(
         [("field", DiagnosticArgumentValue::String(field.to_owned()))],
     ));
     false
-}
-
-pub(crate) fn parse_metadata_context_selector(value: &str) -> Option<MetadataContextSelector> {
-    match value {
-        "field:speaker" => Some(MetadataContextSelector::FieldSpeaker),
-        _ => value
-            .strip_prefix("metadata:")
-            .filter(|name| is_symbol(name))
-            .map(|name| MetadataContextSelector::MetadataKey(name.to_owned())),
-    }
 }

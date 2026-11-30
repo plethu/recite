@@ -2,9 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::super::super::diagnostics::{DUPLICATE_DEFINITION, MALFORMED_SHAPE};
 use super::super::super::raw::{Named, RawMetadataDomainDefinition};
-use super::super::super::validate::{
-    PendingDomainReference, parse_metadata_context_selector, validate_manifest_name,
-};
+use super::super::super::validate::{PendingDomainReference, validate_manifest_name};
 use super::super::definitions::canonical_string_values_at;
 use super::super::domains_context::lower_missing_context;
 use super::super::domains_provenance::{
@@ -89,7 +87,7 @@ fn lower_selector(
     let mut selector_path = site.path.clone();
     selector_path.push("selector".to_owned());
     let selector_span = context.value_span_at(&selector_path, selector);
-    let Some(selector) = parse_metadata_context_selector(selector) else {
+    let Ok(selector) = selector.parse::<MetadataContextSelector>() else {
         context.diagnostics.push(schema_diagnostic(
             MALFORMED_SHAPE,
             "diagnostic-schema-001-domain-selector",

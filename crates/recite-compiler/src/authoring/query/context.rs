@@ -1,3 +1,4 @@
+use recite_core::lexical::SPEAKER_FIELD;
 use recite_core::{
     DocumentKey, SourceLineIndex, SourcePosition, SourceSpan, schema::MetadataTarget,
 };
@@ -112,7 +113,7 @@ pub(super) fn at(
     if let Some(assignment) = assignment_at(line, cursor) {
         let token_start = assignment.value_start;
         let token = span(key, source, token_start, cursor);
-        if assignment.key == "speaker" && !trimmed.starts_with('?') {
+        if assignment.key == SPEAKER_FIELD && !trimmed.starts_with('?') {
             return Some(Site::Speakers(token));
         }
         return Some(Site::MetadataValue {
