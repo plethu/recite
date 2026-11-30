@@ -144,9 +144,8 @@ fn choice_with_reason_tree_and_echo() -> DialogueChoice {
         source_text: "choose".to_owned(),
         text: "Choose".to_owned(),
         metadata: Vec::new(),
-        availability: ChoiceAvailability {
-            is_available: false,
-            primary_reason: Some(ChoiceAvailabilityReason {
+        availability: ChoiceAvailability::unavailable(
+            Some(ChoiceAvailabilityReason {
                 id: AvailabilityReasonId::new("locked").expect("test ID is valid"),
                 source_text: "locked".to_owned(),
                 text: "Not ready".to_owned(),
@@ -156,10 +155,10 @@ fn choice_with_reason_tree_and_echo() -> DialogueChoice {
                 }),
                 args: Vec::new(),
             }),
-            reason_tree: Some(ChoiceAvailabilityReasonTree::RequirementSourceText(
+            Some(ChoiceAvailabilityReasonTree::RequirementSourceText(
                 "has_key".to_owned(),
             )),
-        },
+        ),
         echo: ChoiceEchoMode::None,
     }
 }
@@ -174,7 +173,10 @@ fn choice_digest(choice: &DialogueChoice) -> blake3::Hash {
 fn choice_reason_tree_changes_choice_evidence_independently() {
     let mut choice = choice_with_reason_tree_and_echo();
     let first = choice_digest(&choice);
-    choice.availability.reason_tree = Some(ChoiceAvailabilityReasonTree::RequirementSourceText(
+    let ChoiceAvailability::Unavailable(reasons) = &mut choice.availability else {
+        panic!("fixture choice is unavailable");
+    };
+    reasons.reason_tree = Some(ChoiceAvailabilityReasonTree::RequirementSourceText(
         "changed".to_owned(),
     ));
     assert_ne!(first, choice_digest(&choice));

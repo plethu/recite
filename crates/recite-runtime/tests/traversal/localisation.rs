@@ -319,7 +319,7 @@ fn availability_reasons_are_localised_and_rendered_with_args() {
         panic!("expected prompt");
     };
 
-    let Some(ChoiceAvailabilityReasonTree::Reason(reason)) = &choices[0].availability.reason_tree
+    let Some(ChoiceAvailabilityReasonTree::Reason(reason)) = &choices[0].availability.reason_tree()
     else {
         panic!("expected reason tree");
     };

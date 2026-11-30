@@ -157,11 +157,11 @@ fn add_prompt_slots(shape: &mut PreviewTraceShape, prompt: &PreviewPrompt) {
 fn add_choice_slots(shape: &mut PreviewTraceShape, choice: &DialogueChoice) {
     shape.nested_slot_count += choice.metadata.len();
     shape.non_empty_collection_count += usize::from(!choice.metadata.is_empty());
-    if let Some(reason) = &choice.availability.primary_reason {
+    if let Some(reason) = &choice.availability.primary_reason() {
         shape.nested_slot_count += reason.args.len();
         shape.non_empty_collection_count += usize::from(!reason.args.is_empty());
     }
-    if let Some(tree) = &choice.availability.reason_tree {
+    if let Some(tree) = &choice.availability.reason_tree() {
         add_reason_tree_slots(shape, tree);
     }
 }

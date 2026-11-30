@@ -112,10 +112,12 @@ fn ffi_echo(echo: ChoiceEchoMode) -> FfiEcho {
 }
 
 fn ffi_availability(av: ChoiceAvailability) -> FfiAvailability {
-    FfiAvailability {
-        is_available: av.is_available,
-        primary_reason: av.primary_reason.map(ffi_availability_reason),
-        reason_tree: av.reason_tree.map(ffi_reason_tree),
+    match av {
+        ChoiceAvailability::Available => FfiAvailability::available(),
+        ChoiceAvailability::Unavailable(reasons) => FfiAvailability::unavailable(
+            reasons.primary_reason.map(ffi_availability_reason),
+            reasons.reason_tree.map(ffi_reason_tree),
+        ),
     }
 }
 

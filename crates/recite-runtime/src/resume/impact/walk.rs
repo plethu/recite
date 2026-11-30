@@ -134,7 +134,7 @@ impl Walker<'_> {
                             .map(|choice| PendingPromptChoice {
                                 id: choice.id.clone(),
                                 target: choice.target.clone(),
-                                availability: ChoiceAvailability::available(),
+                                availability: ChoiceAvailability::Available,
                             })
                             .collect(),
                         reemit_on_next: false,

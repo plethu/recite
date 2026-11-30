@@ -172,9 +172,32 @@ pub(in crate::runtime_fixture) struct TraceChoice {
 
 #[derive(Clone, Debug, Serialize)]
 pub(in crate::runtime_fixture) struct TraceChoiceAvailability {
-    pub(in crate::runtime_fixture) is_available: bool,
-    pub(in crate::runtime_fixture) primary_reason: Option<TraceChoiceAvailabilityReason>,
-    pub(in crate::runtime_fixture) reason_tree: Option<TraceChoiceAvailabilityReasonTree>,
+    is_available: bool,
+    primary_reason: Option<TraceChoiceAvailabilityReason>,
+    reason_tree: Option<TraceChoiceAvailabilityReasonTree>,
+}
+
+impl TraceChoiceAvailability {
+    /// The private fields leave these constructors as the only way to build
+    /// a record, so an available choice never carries reasons.
+    pub(in crate::runtime_fixture) const fn available() -> Self {
+        Self {
+            is_available: true,
+            primary_reason: None,
+            reason_tree: None,
+        }
+    }
+
+    pub(in crate::runtime_fixture) const fn unavailable(
+        primary_reason: Option<TraceChoiceAvailabilityReason>,
+        reason_tree: Option<TraceChoiceAvailabilityReasonTree>,
+    ) -> Self {
+        Self {
+            is_available: false,
+            primary_reason,
+            reason_tree,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]

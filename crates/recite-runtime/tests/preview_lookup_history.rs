@@ -122,8 +122,8 @@ fn resolve_prompt(preview: &mut PreviewSession<'_>, provider: &SwitchingProvider
     else {
         panic!("expected resolved prompt, got {:?}", output.events());
     };
-    assert!(!prompt.choices()[0].availability.is_available);
-    assert!(prompt.choices()[1].availability.is_available);
+    assert!(!prompt.choices()[0].availability.is_available());
+    assert!(prompt.choices()[1].availability.is_available());
 }
 
 #[test]

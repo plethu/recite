@@ -68,32 +68,51 @@ pub struct DialogueChoice {
     pub echo: ChoiceEchoMode,
 }
 
+/// Whether a choice may be selected, with the reasons it may not.
 #[derive(Clone, Debug, PartialEq)]
-pub struct ChoiceAvailability {
-    pub is_available: bool,
+pub enum ChoiceAvailability {
+    Available,
+    Unavailable(Box<ChoiceUnavailability>),
+}
+
+/// Why a choice is unavailable. Either reason may be absent when the
+/// requirement names no reason.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ChoiceUnavailability {
     pub primary_reason: Option<ChoiceAvailabilityReason>,
     pub reason_tree: Option<ChoiceAvailabilityReasonTree>,
 }
 
 impl ChoiceAvailability {
     #[must_use]
-    pub fn available() -> Self {
-        Self {
-            is_available: true,
-            primary_reason: None,
-            reason_tree: None,
-        }
-    }
-
-    #[must_use]
     pub fn unavailable(
         primary_reason: Option<ChoiceAvailabilityReason>,
         reason_tree: Option<ChoiceAvailabilityReasonTree>,
     ) -> Self {
-        Self {
-            is_available: false,
+        Self::Unavailable(Box::new(ChoiceUnavailability {
             primary_reason,
             reason_tree,
+        }))
+    }
+
+    #[must_use]
+    pub const fn is_available(&self) -> bool {
+        matches!(self, Self::Available)
+    }
+
+    #[must_use]
+    pub fn primary_reason(&self) -> Option<&ChoiceAvailabilityReason> {
+        match self {
+            Self::Available => None,
+            Self::Unavailable(reasons) => reasons.primary_reason.as_ref(),
+        }
+    }
+
+    #[must_use]
+    pub fn reason_tree(&self) -> Option<&ChoiceAvailabilityReasonTree> {
+        match self {
+            Self::Available => None,
+            Self::Unavailable(reasons) => reasons.reason_tree.as_ref(),
         }
     }
 }

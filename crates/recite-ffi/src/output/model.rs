@@ -132,11 +132,34 @@ pub(crate) struct FfiEcho {
     pub explicit_line_id: Option<String>,
 }
 
+/// Flat availability record. Its fields are private so that only the two
+/// constructors, which cannot pair an available choice with reasons, build it.
 #[derive(Serialize)]
 pub(crate) struct FfiAvailability {
-    pub is_available: bool,
-    pub primary_reason: Option<FfiAvailabilityReason>,
-    pub reason_tree: Option<FfiReasonTree>,
+    is_available: bool,
+    primary_reason: Option<FfiAvailabilityReason>,
+    reason_tree: Option<FfiReasonTree>,
+}
+
+impl FfiAvailability {
+    pub(crate) const fn available() -> Self {
+        Self {
+            is_available: true,
+            primary_reason: None,
+            reason_tree: None,
+        }
+    }
+
+    pub(crate) const fn unavailable(
+        primary_reason: Option<FfiAvailabilityReason>,
+        reason_tree: Option<FfiReasonTree>,
+    ) -> Self {
+        Self {
+            is_available: false,
+            primary_reason,
+            reason_tree,
+        }
+    }
 }
 
 #[derive(Serialize)]

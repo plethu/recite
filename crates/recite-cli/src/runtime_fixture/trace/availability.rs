@@ -14,16 +14,18 @@ pub(super) fn trace_availability(
     availability: &ChoiceAvailability,
     dialogue_trace: &PreviewTrace,
 ) -> TraceChoiceAvailability {
-    TraceChoiceAvailability {
-        is_available: availability.is_available,
-        primary_reason: availability
-            .primary_reason
-            .as_ref()
-            .map(|reason| trace_availability_reason(reason, dialogue_trace)),
-        reason_tree: availability
-            .reason_tree
-            .as_ref()
-            .map(|tree| trace_availability_reason_tree(tree, dialogue_trace)),
+    match availability {
+        ChoiceAvailability::Available => TraceChoiceAvailability::available(),
+        ChoiceAvailability::Unavailable(reasons) => TraceChoiceAvailability::unavailable(
+            reasons
+                .primary_reason
+                .as_ref()
+                .map(|reason| trace_availability_reason(reason, dialogue_trace)),
+            reasons
+                .reason_tree
+                .as_ref()
+                .map(|tree| trace_availability_reason_tree(tree, dialogue_trace)),
+        ),
     }
 }
 

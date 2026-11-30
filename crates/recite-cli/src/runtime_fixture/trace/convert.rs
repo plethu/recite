@@ -85,7 +85,7 @@ pub(in crate::runtime_fixture) fn trace_choice(
         source_text: choice.source_text.clone(),
         text: choice.text.clone(),
         metadata: choice.metadata.iter().map(trace_metadata).collect(),
-        is_available: choice.availability.is_available,
+        is_available: choice.availability.is_available(),
         localisation: trace_localisation(
             dialogue_trace,
             choice.id.as_str(),
@@ -94,8 +94,7 @@ pub(in crate::runtime_fixture) fn trace_choice(
         availability: trace_availability(&choice.availability, dialogue_trace),
         unavailable_reason: choice
             .availability
-            .primary_reason
-            .as_ref()
+            .primary_reason()
             .map(|reason| reason.text.clone()),
     }
 }
