@@ -137,10 +137,7 @@ pub(super) fn hash_dialogue_error(
             tag(hasher, 26);
             hash_len(hasher, *limit);
         }
-        _ => {
-            tag(hasher, u8::MAX);
-            hash_text(hasher, &error.to_string());
-        }
+        _ => tag(hasher, 255),
     }
 }
 
@@ -186,10 +183,7 @@ pub(super) fn hash_session_snapshot_error(
                 tag(hasher, 0);
             }
         }
-        _ => {
-            tag(hasher, u8::MAX);
-            hash_text(hasher, &error.to_string());
-        }
+        _ => tag(hasher, 255),
     }
 }
 
@@ -222,10 +216,7 @@ fn hash_snapshot_conversion_error(
                     hash_text(hasher, kind);
                     hash_text(hasher, value);
                 }
-                _ => {
-                    tag(hasher, u8::MAX);
-                    hash_text(hasher, &source.to_string());
-                }
+                _ => tag(hasher, 255),
             }
         }
         recite_runtime::snapshot::DialogueSessionSnapshotConversionError::InvalidEffectRequest {
@@ -236,10 +227,7 @@ fn hash_snapshot_conversion_error(
             hash_text(hasher, id);
             hash_text(hasher, reason);
         }
-        _ => {
-            tag(hasher, u8::MAX);
-            hash_text(hasher, &error.to_string());
-        }
+        _ => tag(hasher, 255),
     }
 }
 
