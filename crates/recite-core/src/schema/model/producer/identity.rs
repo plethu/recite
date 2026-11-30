@@ -22,13 +22,11 @@ impl ProducerIdentity {
         Ok(Self { kind, id })
     }
 
-    /// Returns the producer kind.
     #[must_use]
     pub fn kind(&self) -> &str {
         &self.kind
     }
 
-    /// Returns the producer identifier.
     #[must_use]
     pub fn id(&self) -> &str {
         &self.id
@@ -39,10 +37,8 @@ impl ProducerIdentity {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Error)]
 #[non_exhaustive]
 pub enum ProducerIdentityPart {
-    /// Producer kind.
     #[error("producer kind")]
     Kind,
-    /// Producer identifier.
     #[error("producer id")]
     Id,
 }
@@ -51,7 +47,6 @@ pub enum ProducerIdentityPart {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Error)]
 #[non_exhaustive]
 pub enum ProducerIdentityError {
-    /// A component was empty.
     #[error("{part} must not be empty")]
     Empty { part: ProducerIdentityPart },
     /// A component contained only whitespace.

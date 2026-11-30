@@ -2,7 +2,6 @@ use crate::{BlockId, SourceExtent, SourceSpan, SpeakerId};
 
 use super::{SourceMetadata, Statement};
 
-/// A parsed Recite source file.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SourceFile {
     pub path: String,
