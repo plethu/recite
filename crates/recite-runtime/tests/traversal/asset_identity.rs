@@ -1,5 +1,6 @@
 use super::*;
 use recite_core::compiled::CompiledArgument;
+use recite_runtime::AssetContentDifference;
 
 #[test]
 fn next_rejects_changed_executable_tables_with_unchanged_metadata() {
@@ -35,8 +36,10 @@ fn next_rejects_changed_executable_tables_with_unchanged_metadata() {
         let mut attempt = session.clone();
         assert!(matches!(
             runtime_next(candidate, &mut attempt, &EmptyDialogueContext),
-            Err(DialogueError::AssetContentMismatch { reason, .. })
-                if reason.contains("compiled payload fingerprint")
+            Err(DialogueError::AssetContentMismatch {
+                difference: AssetContentDifference::CompiledPayload,
+                ..
+            })
         ));
     }
 

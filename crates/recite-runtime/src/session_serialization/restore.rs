@@ -1,12 +1,12 @@
 use recite_core::compiled::{BlockIndex, CompiledDialogue, StatementIndex};
 
+use crate::DialogueSession;
 use crate::session::SessionPhase;
 use crate::session_snapshot::{
-    CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION, DialogueSessionSnapshot, SessionSnapshotRef,
-    statement_range,
+    CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION, DialogueSessionSnapshot, DialogueSessionSnapshotError,
+    SessionSnapshotRef, resume_anchor_snapshot, statement_range,
 };
 use crate::traversal::AssetView;
-use crate::{DialogueError, DialogueSession};
 
 use super::identity::ensure_snapshot_matches_asset;
 use super::pending_effect::restore_pending_effect;
@@ -23,9 +23,9 @@ use super::stack::{restore_frames, validate_range_stack, validate_statement_poin
 pub fn restore_session(
     asset: &CompiledDialogue,
     snapshot: DialogueSessionSnapshot,
-) -> Result<DialogueSession, DialogueError> {
+) -> Result<DialogueSession, DialogueSessionSnapshotError> {
     if snapshot.snapshot_format_version != CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION {
-        return Err(DialogueError::UnsupportedSessionSnapshotFormat {
+        return Err(DialogueSessionSnapshotError::UnsupportedFormat {
             snapshot_format_version: snapshot.snapshot_format_version,
         });
     }
@@ -111,7 +111,7 @@ fn ensure_resume_fields_match(
     asset: &CompiledDialogue,
     session: &DialogueSession,
     snapshot: &DialogueSessionSnapshot,
-) -> Result<(), DialogueError> {
+) -> Result<(), DialogueSessionSnapshotError> {
     let expected = SessionSnapshotRef::new(asset, session)?;
     if snapshot.block_id != expected.block_id() {
         return Err(invalid_snapshot(
@@ -123,7 +123,7 @@ fn ensure_resume_fields_match(
             "saved block digests do not match the current block",
         ));
     }
-    if snapshot.resume_anchor != expected.resume_anchor().to_snapshot() {
+    if snapshot.resume_anchor != resume_anchor_snapshot(expected.resume_anchor()) {
         return Err(invalid_snapshot(
             "saved resume anchor does not match the saved position",
         ));

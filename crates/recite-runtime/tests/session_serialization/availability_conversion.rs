@@ -50,7 +50,7 @@ fn malformed_primary_reason_id_preserves_typed_conversion_source() {
         .primary_reason = Some(reason_snapshot(""));
 
     let error = restore_session(&asset, snapshot).expect_err("empty reason ID is invalid");
-    let DialogueError::InvalidSessionSnapshot {
+    let DialogueSessionSnapshotError::Invalid {
         reason,
         source: Some(source),
     } = &error
@@ -91,7 +91,7 @@ fn malformed_nested_reason_id_preserves_typed_conversion_source() {
     ]));
 
     let error = restore_session(&asset, snapshot).expect_err("blank reason ID is invalid");
-    let DialogueError::InvalidSessionSnapshot {
+    let DialogueSessionSnapshotError::Invalid {
         reason,
         source: Some(source),
     } = &error
@@ -137,7 +137,7 @@ fn available_choice_with_reason_data_is_rejected() {
         let error =
             restore_session(&asset, snapshot).expect_err("contradictory availability is invalid");
         assert!(
-            matches!(error, DialogueError::InvalidSessionSnapshot { source: Some(source), .. }
+            matches!(error, DialogueSessionSnapshotError::Invalid { source: Some(source), .. }
             if matches!(source.as_ref(), DialogueSessionSnapshotConversionError::AvailableChoiceHasReasons))
         );
     }

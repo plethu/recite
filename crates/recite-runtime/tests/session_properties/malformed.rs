@@ -1,6 +1,6 @@
 use recite_runtime::{
-    ConditionQuery, ConditionValue, DialogueError, next,
-    snapshot::{restore_session, snapshot_session},
+    ConditionQuery, ConditionValue, next,
+    snapshot::{DialogueSessionSnapshotError, restore_session, snapshot_session},
     start_scene,
 };
 
@@ -35,7 +35,7 @@ fn malformed_pending_prompt_shapes_fail_before_restoration()
             3 => pending.choices[0].id.clear(),
             _ => invalid.ended = true,
         }
-        let Err(DialogueError::InvalidSessionSnapshot { reason, .. }) =
+        let Err(DialogueSessionSnapshotError::Invalid { reason, .. }) =
             restore_session(&asset, invalid)
         else {
             panic!("malformed prompt must be refused");

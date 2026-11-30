@@ -32,6 +32,12 @@ impl From<recite_runtime::DialogueError> for CliError {
     }
 }
 
+impl From<recite_runtime::snapshot::DialogueSessionSnapshotError> for CliError {
+    fn from(error: recite_runtime::snapshot::DialogueSessionSnapshotError) -> Self {
+        Self::SessionSnapshot(error)
+    }
+}
+
 impl From<recite_benchmarks::BenchmarkError> for CliError {
     fn from(error: recite_benchmarks::BenchmarkError) -> Self {
         Self::Benchmark(error)
