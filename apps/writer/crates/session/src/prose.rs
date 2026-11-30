@@ -176,13 +176,9 @@ impl Checker {
 }
 
 fn setup(error: &ProseSetupError, key: &str) -> Outcome {
-    match error.diagnostic(key) {
-        Some(mut diagnostic) => {
-            diagnostic.severity = DiagnosticSeverity::Warning;
-            Outcome::Setup(Box::new(diagnostic))
-        }
-        None => Outcome::Findings(Arc::from([])),
-    }
+    let mut diagnostic = error.diagnostic(key);
+    diagnostic.severity = DiagnosticSeverity::Warning;
+    Outcome::Setup(Box::new(diagnostic))
 }
 
 #[cfg(test)]
