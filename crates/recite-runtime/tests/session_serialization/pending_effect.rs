@@ -1,4 +1,5 @@
 use super::*;
+use recite_runtime::snapshot::DialogueStatementSignatureSnapshot;
 
 #[test]
 fn restores_pending_effect_and_reemits_same_request_once() {
@@ -138,4 +139,47 @@ fn blocking_asset() -> CompiledDialogue {
             "-> END\n",
         ),
     )
+}
+
+#[test]
+fn effects_of_every_mode_in_the_resume_anchor_keep_the_owned_encoding() {
+    let asset = compile_asset(
+        "dialogue/start.recite",
+        concat!(
+            ":: start default\n",
+            "> @intro\n",
+            "  Intro.\n",
+            "! deferred note_seen()\n",
+            "! immediate play_sfx(snap)\n",
+            "! blocking grant_item(map)\n",
+            "> @after_grant\n",
+            "  Granted.\n",
+            "-> END\n",
+        ),
+    );
+    let mut session = start_scene(&asset, None).expect("starts");
+    next(&asset, &mut session).expect("emits intro line");
+    assert_effect(next(&asset, &mut session), "play_sfx");
+    assert_effect(next(&asset, &mut session), "grant_item");
+
+    let snapshot = snapshot_session(&asset, &session).expect("session snapshots");
+    let modes: Vec<_> = snapshot
+        .resume_anchor
+        .position
+        .trail
+        .iter()
+        .filter_map(|signature| match signature {
+            DialogueStatementSignatureSnapshot::Effect { mode, .. } => Some(*mode),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        modes,
+        [
+            DialogueEffectModeSnapshot::Deferred,
+            DialogueEffectModeSnapshot::Immediate,
+            DialogueEffectModeSnapshot::Blocking,
+        ]
+    );
+    assert_snapshot_encoding(&asset, &session);
 }

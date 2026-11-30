@@ -7,19 +7,20 @@ use recite_core::{
     compiled::{BlockIndex, CompiledDialogue},
 };
 
+use crate::anchor::{BlockDigests, block_digests};
 use crate::session_serialization::references::{
     choice_id, invalid_snapshot, invalid_snapshot_with_source, restore_effects, restore_locale,
 };
 use crate::session_serialization::{decode_session_snapshot_messagepack, restore_session};
 use crate::session_snapshot::{
     CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION, DialogueBlockDigestsSnapshot,
-    DialogueLandmarkSnapshot, DialogueSessionSnapshot, content_fingerprint_snapshot,
-    effect_request_from_snapshot, schema_fingerprint_snapshot,
+    DialogueLandmarkSnapshot, DialogueSessionSnapshot, DialogueSessionSnapshotError,
+    block_digests_snapshot, content_fingerprint_snapshot, effect_request_from_snapshot,
+    schema_fingerprint_snapshot,
 };
 use crate::traversal::AssetView;
 use crate::{DialogueEffectRequest, DialogueError, DialogueSession};
 
-use super::digest::{BlockDigests, block_digests};
 use super::locate::locate_session;
 use super::outcome::{
     PromptResume, ResumeFallback, ResumeFallbackReason, ResumeLandmark, ResumeLevel, ResumeOptions,
@@ -34,7 +35,7 @@ pub fn resume_session_messagepack(
     asset: &CompiledDialogue,
     bytes: &[u8],
     options: &ResumeOptions,
-) -> Result<SessionResume, DialogueError> {
+) -> Result<SessionResume, DialogueSessionSnapshotError> {
     resume_session(asset, decode_session_snapshot_messagepack(bytes)?, options)
 }
 
@@ -52,9 +53,9 @@ pub fn resume_session(
     asset: &CompiledDialogue,
     snapshot: DialogueSessionSnapshot,
     options: &ResumeOptions,
-) -> Result<SessionResume, DialogueError> {
+) -> Result<SessionResume, DialogueSessionSnapshotError> {
     if snapshot.snapshot_format_version != CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION {
-        return Err(DialogueError::UnsupportedSessionSnapshotFormat {
+        return Err(DialogueSessionSnapshotError::UnsupportedFormat {
             snapshot_format_version: snapshot.snapshot_format_version,
         });
     }
@@ -68,7 +69,8 @@ pub fn resume_session(
             actual_format_version: header.format_version,
             expected_compiler_compatibility_version: snapshot.asset_compiler_compatibility_version,
             actual_compiler_compatibility_version: header.compiler_compatibility_version,
-        });
+        }
+        .into());
     }
     let payload =
         asset
@@ -165,7 +167,10 @@ struct SavedState {
 }
 
 impl SavedState {
-    fn parse(snapshot: &DialogueSessionSnapshot, block_id: BlockId) -> Result<Self, DialogueError> {
+    fn parse(
+        snapshot: &DialogueSessionSnapshot,
+        block_id: BlockId,
+    ) -> Result<Self, DialogueSessionSnapshotError> {
         if snapshot.pending_prompt.is_some() && snapshot.pending_effect.is_some()
             || snapshot.ended
                 && (snapshot.pending_prompt.is_some() || snapshot.pending_effect.is_some())
@@ -225,7 +230,7 @@ impl SavedState {
 }
 
 fn change_level(saved: &DialogueBlockDigestsSnapshot, current: BlockDigests) -> ResumeLevel {
-    let current = current.to_snapshot();
+    let current = block_digests_snapshot(current);
     if saved.content == current.content {
         ResumeLevel::UnchangedBlock
     } else if saved.structure == current.structure {
@@ -248,7 +253,7 @@ fn find_block(
 
 pub(crate) fn landmark_from_snapshot(
     saved: &DialogueLandmarkSnapshot,
-) -> Result<ResumeLandmark, DialogueError> {
+) -> Result<ResumeLandmark, DialogueSessionSnapshotError> {
     let line_id = |value: &str| {
         recite_core::LineId::new(value).map_err(|error| invalid_snapshot(error.to_string()))
     };
@@ -261,6 +266,6 @@ pub(crate) fn landmark_from_snapshot(
     })
 }
 
-fn choice_ids(values: &[String]) -> Result<Vec<ChoiceId>, DialogueError> {
+fn choice_ids(values: &[String]) -> Result<Vec<ChoiceId>, DialogueSessionSnapshotError> {
     values.iter().map(|value| choice_id(value)).collect()
 }

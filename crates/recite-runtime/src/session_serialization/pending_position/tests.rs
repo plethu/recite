@@ -1,5 +1,5 @@
 use super::validate_pending_statement_position;
-use crate::DialogueError;
+use crate::snapshot::DialogueSessionSnapshotError;
 use proptest::prelude::*;
 use recite_core::compiled::{StatementIndex, StatementRange};
 
@@ -26,7 +26,7 @@ proptest! {
         );
         match actual {
             Ok(()) => prop_assert!(expected),
-            Err(DialogueError::InvalidSessionSnapshot { .. }) => prop_assert!(!expected),
+            Err(DialogueSessionSnapshotError::Invalid { .. }) => prop_assert!(!expected),
             Err(error) => prop_assert!(false, "unexpected error: {error}"),
         }
     }
@@ -46,7 +46,7 @@ fn statement_before_range_and_nonadjacent_next_are_rejected() {
                 range,
                 StatementIndex::new(next),
             ),
-            Err(DialogueError::InvalidSessionSnapshot { .. })
+            Err(DialogueSessionSnapshotError::Invalid { .. })
         ));
     }
     assert!(

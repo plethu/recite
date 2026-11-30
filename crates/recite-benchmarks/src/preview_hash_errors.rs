@@ -1,4 +1,4 @@
-use crate::preview_hash_dialogue_errors::hash_dialogue_error;
+use crate::preview_hash_dialogue_errors::{hash_dialogue_error, hash_session_snapshot_error};
 use crate::preview_hash_primitives::{hash_expected_type, hash_text, hash_u64, tag};
 
 pub(super) fn hash_preview_error(
@@ -71,6 +71,10 @@ pub(super) fn hash_preview_error(
         PreviewError::EffectRestorePending { effect_id } => {
             tag(hasher, 16);
             hash_text(hasher, effect_id.as_str());
+        }
+        PreviewError::SessionSnapshot(error) => {
+            tag(hasher, 17);
+            hash_session_snapshot_error(hasher, error);
         }
         _ => tag(hasher, 255),
     }

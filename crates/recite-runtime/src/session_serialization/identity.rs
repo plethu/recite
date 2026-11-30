@@ -2,19 +2,19 @@ use recite_core::compiled::{
     CompiledDialogue, ContentFingerprint, canonical_compiled_dialogue_fingerprint,
 };
 
-use crate::DialogueError;
 use crate::session_snapshot::{
-    DialogueSessionSnapshot, content_fingerprint_snapshot, schema_fingerprint_snapshot,
-    source_snapshot,
+    DialogueSessionSnapshot, DialogueSessionSnapshotError, content_fingerprint_snapshot,
+    schema_fingerprint_snapshot, source_snapshot,
 };
+use crate::{AssetContentDifference, DialogueError};
 
 pub(super) fn ensure_snapshot_matches_asset(
     asset: &CompiledDialogue,
     snapshot: &DialogueSessionSnapshot,
-) -> Result<ContentFingerprint, DialogueError> {
+) -> Result<ContentFingerprint, DialogueSessionSnapshotError> {
     let actual_schema_fingerprint = schema_fingerprint_snapshot(&asset.header.schema_fingerprint);
     if snapshot.schema_fingerprint != actual_schema_fingerprint {
-        return Err(DialogueError::SchemaMismatch {
+        return Err(DialogueSessionSnapshotError::SchemaMismatch {
             asset_id: snapshot.asset_id.clone(),
             expected_schema_fingerprint: snapshot.schema_fingerprint.clone(),
             actual_schema_fingerprint,
@@ -32,19 +32,14 @@ pub(super) fn ensure_snapshot_matches_asset(
             actual_format_version: asset.header.format_version,
             expected_compiler_compatibility_version: snapshot.asset_compiler_compatibility_version,
             actual_compiler_compatibility_version: asset.header.compiler_compatibility_version,
-        });
+        }
+        .into());
     }
     if snapshot.compiler_version != asset.header.compiler_version.as_str() {
-        return asset_content_mismatch(
-            snapshot,
-            "compiler version differs from the provided compiled asset",
-        );
+        return asset_content_mismatch(snapshot, AssetContentDifference::CompilerVersion);
     }
     if snapshot.source_map_id != asset.header.source_map_id.as_str() {
-        return asset_content_mismatch(
-            snapshot,
-            "source map id differs from the provided compiled asset",
-        );
+        return asset_content_mismatch(snapshot, AssetContentDifference::SourceMap);
     }
     let sources = asset
         .sources
@@ -52,10 +47,7 @@ pub(super) fn ensure_snapshot_matches_asset(
         .map(source_snapshot)
         .collect::<Vec<_>>();
     if snapshot.sources != sources {
-        return asset_content_mismatch(
-            snapshot,
-            "source fingerprints differ from the provided compiled asset",
-        );
+        return asset_content_mismatch(snapshot, AssetContentDifference::SourceFingerprints);
     }
     let actual_compiled_payload_fingerprint = canonical_compiled_dialogue_fingerprint(asset)
         .map_err(|error| DialogueError::MalformedCompiledAsset {
@@ -64,10 +56,7 @@ pub(super) fn ensure_snapshot_matches_asset(
     if snapshot.compiled_payload_fingerprint
         != content_fingerprint_snapshot(&actual_compiled_payload_fingerprint)
     {
-        return asset_content_mismatch(
-            snapshot,
-            "compiled payload fingerprint differs from the provided compiled asset",
-        );
+        return asset_content_mismatch(snapshot, AssetContentDifference::CompiledPayload);
     }
 
     Ok(actual_compiled_payload_fingerprint)
@@ -75,10 +64,11 @@ pub(super) fn ensure_snapshot_matches_asset(
 
 fn asset_content_mismatch<T>(
     snapshot: &DialogueSessionSnapshot,
-    reason: impl Into<String>,
-) -> Result<T, DialogueError> {
+    difference: AssetContentDifference,
+) -> Result<T, DialogueSessionSnapshotError> {
     Err(DialogueError::AssetContentMismatch {
         asset_id: snapshot.asset_id.clone(),
-        reason: reason.into(),
-    })
+        difference,
+    }
+    .into())
 }

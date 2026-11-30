@@ -4,19 +4,19 @@ use recite_core::compiled::{
     CompiledBlock, CompiledMatchPattern, CompiledStatementKind, StatementIndex, StatementRange,
 };
 
-use crate::DialogueError;
+use crate::anchor::{StatementKey, statement_key};
 use crate::session::{
     PendingEffect, PendingPrompt, PendingPromptChoice, SessionPhase, StatementFrame,
 };
 use crate::session_serialization::references::{invalid_snapshot, invalid_snapshot_with_source};
 use crate::session_snapshot::{
     DialogueBranchSnapshot, DialogueEffectModeSnapshot, DialogueLandmarkSnapshot,
-    DialoguePositionAnchorSnapshot, DialogueSessionSnapshot, DialogueStatementSignatureSnapshot,
-    availability_from_snapshot, effect_request_from_snapshot,
+    DialoguePositionAnchorSnapshot, DialogueSessionSnapshot, DialogueSessionSnapshotError,
+    DialogueStatementSignatureSnapshot, availability_from_snapshot, effect_request_from_snapshot,
 };
 use crate::traversal::{AssetView, dialogue_effect_request};
 
-use super::key::{StatementKey, statement_key};
+use super::matching::{landmark_changed_kind, landmark_matches, signature_matches};
 use super::outcome::{PromptResume, ResumeFallbackReason};
 use super::relocate::landmark_from_snapshot;
 
@@ -35,7 +35,7 @@ pub(super) fn locate_session(
     block: &CompiledBlock,
     snapshot: &DialogueSessionSnapshot,
     structure_unchanged: bool,
-) -> Result<Result<LocatedPosition, ResumeFallbackReason>, DialogueError> {
+) -> Result<Result<LocatedPosition, ResumeFallbackReason>, DialogueSessionSnapshotError> {
     if snapshot.ended {
         let range = block.statements;
         return Ok(Ok(LocatedPosition {
@@ -211,7 +211,7 @@ fn locate(
     view: AssetView<'_>,
     range: StatementRange,
     anchor: &DialoguePositionAnchorSnapshot,
-) -> Result<Result<StatementIndex, ResumeFallbackReason>, DialogueError> {
+) -> Result<Result<StatementIndex, ResumeFallbackReason>, DialogueSessionSnapshotError> {
     let start = range.start.as_u32();
     let end = range_end(range)?.as_u32();
     let base = match &anchor.landmark {
@@ -225,8 +225,8 @@ fn locate(
                 else {
                     continue;
                 };
-                changed_kind |= landmark.changed_kind_of(saved);
-                if landmark.matches(saved) {
+                changed_kind |= landmark_changed_kind(landmark, saved);
+                if landmark_matches(landmark, saved) {
                     if found.is_some() {
                         return Ok(Err(ResumeFallbackReason::LandmarkAmbiguous {
                             landmark: landmark_from_snapshot(saved)?,
@@ -258,7 +258,7 @@ fn locate(
         let matches = index < end
             && matches!(
                 statement_key(view, StatementIndex::new(index))?,
-                StatementKey::Signature(signature) if signature.matches(saved)
+                StatementKey::Signature(signature) if signature_matches(&signature, saved)
             );
         if !matches {
             return Ok(Err(ResumeFallbackReason::StatementsChanged {
@@ -276,7 +276,7 @@ fn locate(
 fn name_enclosing(
     reason: ResumeFallbackReason,
     enclosing: Option<&DialogueLandmarkSnapshot>,
-) -> Result<ResumeFallbackReason, DialogueError> {
+) -> Result<ResumeFallbackReason, DialogueSessionSnapshotError> {
     Ok(match (reason, enclosing) {
         (ResumeFallbackReason::StatementsChanged { landmark: None }, Some(enclosing)) => {
             ResumeFallbackReason::StatementsChanged {
@@ -291,7 +291,7 @@ fn select_branch(
     view: AssetView<'_>,
     statement: StatementIndex,
     branch: &DialogueBranchSnapshot,
-) -> Result<Option<StatementRange>, DialogueError> {
+) -> Result<Option<StatementRange>, DialogueSessionSnapshotError> {
     Ok(match (&view.statement_at(statement)?.kind, branch) {
         (
             CompiledStatementKind::If {
@@ -337,7 +337,7 @@ fn landmark_exists(view: AssetView<'_>, saved: &DialogueLandmarkSnapshot) -> boo
     }
 }
 
-fn previous(index: StatementIndex) -> Result<StatementIndex, DialogueError> {
+fn previous(index: StatementIndex) -> Result<StatementIndex, DialogueSessionSnapshotError> {
     index
         .as_u32()
         .checked_sub(1)
@@ -345,7 +345,7 @@ fn previous(index: StatementIndex) -> Result<StatementIndex, DialogueError> {
         .ok_or_else(|| invalid_snapshot("saved position has no preceding statement"))
 }
 
-fn range_end(range: StatementRange) -> Result<StatementIndex, DialogueError> {
+fn range_end(range: StatementRange) -> Result<StatementIndex, DialogueSessionSnapshotError> {
     range
         .start
         .as_u32()

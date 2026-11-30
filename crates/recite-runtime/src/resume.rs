@@ -7,16 +7,12 @@
 //! falls back with a structured reason. Resume never guesses between
 //! ambiguous positions.
 
-mod anchor;
-mod digest;
 mod impact;
-mod key;
 mod locate;
+mod matching;
 mod outcome;
 mod relocate;
 
-pub(crate) use anchor::{ResumeAnchor, resume_anchor};
-pub(crate) use digest::{BlockDigests, DIGEST_ALGORITHM, block_digests};
 pub use impact::{
     SaveImpactReport, SaveImpactSummary, SavePointImpact, SavePointKind, SavePointOutcome,
     analyze_save_impact,
