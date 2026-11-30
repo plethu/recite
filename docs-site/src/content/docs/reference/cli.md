@@ -234,11 +234,13 @@ Emits the same headless run as deterministic JSON, the default format for snapsh
 conformance checks, and CI. `--metrics` adds instrumentation, including timing fields that are not
 snapshot-stable.
 
-### `recite play [OPTIONS] [--block <BLOCK>] <ASSET>`
+### `recite play [OPTIONS] [--scene <SCENE>] [--block <BLOCK>] [PATH]`
 
-Interactive playback for writers. `--ui auto|tui|plain` selects the surface, `--keymap standard|vim`
-the TUI bindings, and `--locale` plus repeatable `--catalog LOCALE=PATH` preview
-translations through the runtime locale provider.
+Interactive playback for writers. `PATH` is a project folder or a compiled `.recitec` asset, and
+defaults to the project here. A project is built in memory, so nothing is written, and play starts
+at the block of its first scene or the one `--scene` names; `--block` overrides either. `--ui
+auto|tui|plain` selects the surface, `--keymap standard|vim` the TUI bindings, and `--locale` plus
+repeatable `--catalog LOCALE=PATH` preview translations through the runtime locale provider.
 
 `--ui auto` uses the TUI only when stdin and stdout are interactive terminals; otherwise it falls
 back to `--ui plain`. Use `--ui plain` for screen readers, scripts, pipes, and CI. Plain mode keeps

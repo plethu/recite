@@ -132,7 +132,7 @@ locale = "en-GB"
         .arg("--help")
         .env("RECITE_CONFIG", &config));
     play.assert_success().assert_stderr("");
-    play.assert_stdout_contains("Play a compiled asset interactively");
+    play.assert_stdout_contains("Play a project or compiled asset interactively");
     play.assert_stdout_contains("--block <BLOCK>");
     play.assert_stdout_contains("--ui <UI>");
     play.assert_stdout_contains("--locale <LOCALE>");

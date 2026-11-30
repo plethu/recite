@@ -284,8 +284,14 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
             set_about(command, messages.text(MsgId::CliHelpCommandPlay));
             set_arg_help(
                 command,
-                "asset",
+                "target",
                 messages.text(MsgId::CliHelpArgAssetPlay),
+                messages,
+            );
+            set_arg_help(
+                command,
+                "scene",
+                messages.text(MsgId::CliHelpArgScene),
                 messages,
             );
             set_arg_help(

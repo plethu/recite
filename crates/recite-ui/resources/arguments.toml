@@ -842,9 +842,20 @@ declared = "string"
 [arguments."cli-error-block-required"]
 asset = "string"
 
+[arguments."cli-error-block-unused"]
+asset = "string"
+used = "string"
+
 [arguments."cli-error-block-ambiguous"]
 asset = "string"
 blocks = "string"
+
+[arguments."cli-error-play-source"]
+path = "string"
+
+[arguments."cli-error-scene-unknown"]
+scene = "string"
+scenes = "string"
 
 [arguments."lsp-code-action-apply-suggestion"]
 suggestion = "string"

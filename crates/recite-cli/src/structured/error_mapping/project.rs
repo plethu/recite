@@ -50,13 +50,17 @@ pub(super) fn default<'a>(
     fallback_path: Option<&'a Path>,
 ) -> ErrorParts<'a> {
     match error {
-        ProjectDefaultError::BlockRequired { .. } | ProjectDefaultError::BlockAmbiguous { .. } => {
-            input(
-                ErrorCode::ProjectDiscovery,
-                ErrorOperation::DiscoverProject,
-                fallback_path,
-            )
-        }
+        ProjectDefaultError::BlockRequired { .. }
+        | ProjectDefaultError::BlockUnused { .. }
+        | ProjectDefaultError::BlockAmbiguous { .. }
+        | ProjectDefaultError::SceneUnknown { .. }
+        | ProjectDefaultError::NoScenes
+        | ProjectDefaultError::PlaySource { .. }
+        | ProjectDefaultError::SceneNeedsProject => input(
+            ErrorCode::ProjectDiscovery,
+            ErrorOperation::DiscoverProject,
+            fallback_path,
+        ),
         ProjectDefaultError::SchemaFreshPair
         | ProjectDefaultError::SchemaFreshNoSchema
         | ProjectDefaultError::SchemaFreshNoProducer

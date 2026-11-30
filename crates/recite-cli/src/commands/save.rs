@@ -7,11 +7,11 @@ use crate::args::SaveCommand;
 use crate::error::CliError;
 use crate::i18n::Messages;
 
-mod assets;
 mod impact;
 mod inspect;
 
-pub(crate) use assets::Assets;
+use crate::assets;
+pub(crate) use crate::assets::Assets;
 
 /// Baseline assets for `watch --baseline`: a compiled asset file when
 /// `spec` names one, otherwise a git revision of the project.

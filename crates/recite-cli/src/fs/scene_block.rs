@@ -24,24 +24,32 @@ pub(crate) fn start_block(asset: &Path, explicit: Option<&str>) -> Result<String
         .unwrap_or_else(|| Path::new("."));
     let project = discover_project(start).map_err(|_| missing())?;
     let manifest = project.manifest();
-    let asset = fs::canonicalize(asset).map_err(|_| missing())?;
-    let blocks = manifest
-        .source()
-        .manifest()
-        .scenes
+    let canonical = fs::canonicalize(asset).map_err(|_| missing())?;
+    let scenes = &manifest.source().manifest().scenes;
+    let blocks = scenes
         .iter()
         .filter(|scene| {
             fs::canonicalize(resolve_project_path(manifest.project_root(), &scene.asset))
-                .is_ok_and(|path| path == asset)
+                .is_ok_and(|path| path == canonical)
         })
         .map(|scene| scene.block.clone())
         .collect::<BTreeSet<_>>();
     let mut blocks = blocks.into_iter();
     match (blocks.next(), blocks.next()) {
         (Some(block), None) => Ok(block),
-        (None, _) => Err(missing()),
+        (None, _) if scenes.is_empty() => Err(missing()),
+        (None, _) => Err(ProjectDefaultError::BlockUnused {
+            asset: display_path(asset),
+            used: scenes
+                .iter()
+                .map(|scene| scene.asset.clone())
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect(),
+        }
+        .into()),
         (Some(first), Some(second)) => Err(ProjectDefaultError::BlockAmbiguous {
-            asset: display_path(&asset),
+            asset: display_path(&canonical),
             blocks: [first, second].into_iter().chain(blocks).collect(),
         }
         .into()),

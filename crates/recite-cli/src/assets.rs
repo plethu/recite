@@ -8,7 +8,7 @@ use recite_build::{ProjectBuildEngine, ProjectBuildPreparation, ProjectBuildPrep
 use recite_compiler::authoring::{
     BuildControl, BuildEngine, BuildFailure, BuildGeneration, SnapshotGeneration,
 };
-use recite_config::discover_project;
+use recite_config::{ProjectDiscoveryReport, discover_project};
 use recite_core::compiled::{CompiledDialogue, decode_compiled_dialogue_messagepack};
 
 use crate::diagnostics::report_diagnostics_in;
@@ -20,7 +20,7 @@ use crate::i18n::{Messages, MsgId};
 pub(crate) type Assets = Vec<(String, CompiledDialogue)>;
 
 /// A compiled `.recitec` file, or every asset a project directory builds.
-pub(super) fn load(
+pub(crate) fn load(
     path: &Path,
     stderr: &mut dyn Write,
     messages: &Messages,
@@ -33,20 +33,13 @@ pub(super) fn load(
     }
 }
 
-pub(super) fn compiled_file(path: &Path) -> Result<CompiledDialogue, CliError> {
-    let bytes = std::fs::read(path).map_err(|source| CliError::Read {
-        path: path.to_owned(),
-        source,
-    })?;
-    decode_compiled_dialogue_messagepack(&bytes).map_err(|source| CliError::DecodeAsset {
-        path: path.to_owned(),
-        source,
-    })
+pub(crate) fn compiled_file(path: &Path) -> Result<CompiledDialogue, CliError> {
+    crate::runtime_fixture::load_compiled_asset(path)
 }
 
 /// Builds the project at `project` as it was at `reference`, in a temporary
 /// directory that is removed afterwards.
-pub(super) fn project_at_revision(
+pub(crate) fn project_at_revision(
     project: &Path,
     reference: &str,
     stderr: &mut dyn Write,
@@ -139,6 +132,15 @@ fn build_project(
 ) -> Result<Assets, CliError> {
     let discovery =
         discover_project(root).map_err(|source| CliError::ProjectDiscovery { source })?;
+    build_discovered(discovery, stderr, messages)
+}
+
+/// Builds every scene asset of an already discovered project in memory.
+pub(crate) fn build_discovered(
+    discovery: ProjectDiscoveryReport,
+    stderr: &mut dyn Write,
+    messages: &Messages,
+) -> Result<Assets, CliError> {
     // Diagnostic excerpts come from this project's files, which for a
     // baseline are a checkout rather than the working tree.
     let project_root = discovery.manifest().project_root().to_owned();

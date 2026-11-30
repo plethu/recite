@@ -24,6 +24,7 @@ use std::io::{self, IsTerminal, Write};
 use std::process::ExitCode;
 
 mod args;
+mod assets;
 mod cli_help;
 mod commands;
 mod diagnostics;

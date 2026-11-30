@@ -331,7 +331,10 @@ pub(crate) enum PlayKeymap {
 
 #[derive(Debug, Args)]
 pub(crate) struct PlayArgs {
-    pub(crate) asset: PathBuf,
+    #[arg(value_name = "PATH")]
+    pub(crate) target: Option<PathBuf>,
+    #[arg(long)]
+    pub(crate) scene: Option<String>,
     #[arg(long)]
     pub(crate) block: Option<String>,
     #[arg(long, value_enum, default_value_t = PlayUi::Auto)]

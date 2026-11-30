@@ -115,6 +115,7 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpArgProducerId
         | MsgId::CliHelpArgAssetRun
         | MsgId::CliHelpArgAssetPlay
+        | MsgId::CliHelpArgScene
         | MsgId::CliHelpArgBlock
         | MsgId::CliHelpArgBlockProject
         | MsgId::CliHelpArgFixture
@@ -325,7 +326,12 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorNoInputsOutsideProject
         | MsgId::CliErrorSchemaRequired
         | MsgId::CliErrorBlockRequired
+        | MsgId::CliErrorBlockUnused
         | MsgId::CliErrorBlockAmbiguous
+        | MsgId::CliErrorSceneUnknown
+        | MsgId::CliErrorNoScenes
+        | MsgId::CliErrorPlaySource
+        | MsgId::CliErrorSceneNeedsProject
         | MsgId::CliErrorSchemaFreshPair
         | MsgId::CliErrorSchemaFreshNoSchema
         | MsgId::CliErrorSchemaFreshNoProducer
