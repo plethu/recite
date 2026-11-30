@@ -16,7 +16,11 @@ pub struct ReciteOutput {
     pub value: ReciteOutputValue,
 }
 
+/// Exhaustive on purpose, like [`DialogueEvent`]: each value settles a request or carries
+/// dialogue the game must present, so a game that skipped an unknown value would stall.
+/// Adding a value is a breaking change.
 #[derive(Clone, Debug)]
+// ast-grep-ignore: rust-public-enum-growth -- games must handle every output value.
 pub enum ReciteOutputValue {
     Dialogue(Vec<DialogueEvent>),
     /// A restored save is active again. `events` is its first batch, which

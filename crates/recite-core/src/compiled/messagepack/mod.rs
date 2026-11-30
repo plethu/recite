@@ -50,6 +50,7 @@ impl std::error::Error for CompiledAssetEncodeError {}
 
 /// Error returned when decoding public v0 compiled dialogue asset bytes.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum CompiledAssetDecodeError {
     UnsupportedFormat {
         format_version: u16,

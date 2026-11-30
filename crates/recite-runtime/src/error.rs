@@ -8,6 +8,7 @@ use crate::{
 
 /// Runtime error for deterministic traversal over compiled dialogue assets.
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
+#[non_exhaustive]
 pub enum DialogueError {
     #[error("unknown block `{block}`")]
     UnknownBlock { block: String },

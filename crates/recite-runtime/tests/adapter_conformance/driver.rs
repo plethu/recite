@@ -1045,6 +1045,7 @@ impl ReferenceDriver {
             DialogueError::TraversalLimitExceeded { .. } => {
                 CATEGORY_STALE_OR_INCOMPATIBLE_ASSET_ERROR
             }
+            _ => panic!("conformance driver has no category for runtime error: {error}"),
         }
     }
 
