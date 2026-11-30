@@ -11,15 +11,15 @@ snapshots, the Rust API, the C ABI and Writer may change between minor versions 
 Initial pre-release development of the dialogue compiler/runtime, authoring tools and engine
 companions. [The README](README.md) introduces the current toolchain.
 
-- Every `recite` command is one word and each option has one name. `recite project check-fresh`
-  is `recite project validate --fresh` and `recite schema check-fresh` is `recite schema check`.
+- Every `recite` command is one word and each option has one name. `recite project check-fresh` is
+  `recite project validate --fresh` and `recite schema check-fresh` is `recite schema check`.
   `--output-format` is `--format` on every command, `play --dialogue-locale` and
   `--dialogue-catalog` are `--locale` and `--catalog`, `watch --save-baseline` is `--baseline` and
-  `import --output-dir` is `--output`. Scripts and editor tasks that call the old names fail with
-  an unknown-argument error.
+  `import --output-dir` is `--output`. Scripts and editor tasks that call the old names fail with an
+  unknown-argument error.
 - `recite play` takes a project folder, or nothing for the project here: it builds the project in
-  memory and starts its first scene, or the one `--scene` names. Passing a `.recite` source file,
-  or an asset no scene uses, says so and names the assets the scenes use.
+  memory and starts its first scene, or the one `--scene` names. Passing a `.recite` source file, or
+  an asset no scene uses, says so and names the assets the scenes use.
 - Language enums have one owner each. `recite_core::ast::EffectMode` replaces `CompiledEffectMode`
   and the runtime's `DialogueEffectMode`; `recite_runtime::DialogueArgument` replaces
   `DialogueEffectArgument`, `ChoiceAvailabilityReasonValue`, `PreviewConditionArgument` and Godot's

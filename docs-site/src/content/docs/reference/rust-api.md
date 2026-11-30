@@ -15,8 +15,8 @@ on docs.rs.
 ## Supported crates
 
 Recite is pre-release, so every Rust API may still change between minor versions. The crates below
-are the ones intended as supported API at v1. `just release api` holds the crates in this
-table to an additive-only budget against an accepted baseline.
+are the ones intended as supported API at v1. `just release api` holds the crates in this table to
+an additive-only budget against an accepted baseline.
 
 | Crate                                                 | Purpose                                         |
 | ----------------------------------------------------- | ----------------------------------------------- |

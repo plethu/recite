@@ -139,9 +139,9 @@ same.
 
 ### `recite project validate [--fresh] <PROJECT_ROOT>`
 
-Validates `recite.project.toml` and the compiled assets it references. `--fresh` checks only
-whether those assets are fresh relative to current source fingerprints, schema fingerprint, and
-compiler compatibility version. Wire it into CI to catch stale assets.
+Validates `recite.project.toml` and the compiled assets it references. `--fresh` checks only whether
+those assets are fresh relative to current source fingerprints, schema fingerprint, and compiler
+compatibility version. Wire it into CI to catch stale assets.
 
 ### `recite watch [--baseline <REF|ASSET>] <PROJECT_ROOT>`
 

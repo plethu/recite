@@ -49,9 +49,9 @@ just play realistic/v1-pack
 and Clippy. mise pins tools in `.config/mise/`, `package.json` pins Bun and `global.json` pins .NET;
 `just setup` installs them. `deps` checks advisories, licences, bans and sources for the root, Zed
 and Writer graphs and reports unused dependencies. `play` builds a fixture project in memory and
-plays it; pass a fixture under `fixtures/`, a project folder or a compiled asset, then any
-`recite play` options. The Godot bindings and `option-ext` keep their MPL-2.0 licences;
-distributions must retain dependency notices and the MPL source obligations described in the
+plays it; pass a fixture under `fixtures/`, a project folder or a compiled asset, then any `recite
+play` options. The Godot bindings and `option-ext` keep their MPL-2.0 licences; distributions must
+retain dependency notices and the MPL source obligations described in the
 [Mozilla FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).
 
 Lint suppressions need the narrowest scope and a literal `reason`; FFI reasons begin `ffi:` and

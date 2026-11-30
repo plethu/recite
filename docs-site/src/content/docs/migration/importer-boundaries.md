@@ -26,11 +26,11 @@ when present, and its source location. Locations use text spans, JSON Pointer pa
 row/column/header fields. CSV row numbers count records, including the header; quoted multiline
 records do not turn subsequent record numbers into physical line numbers.
 
-| Status     | Meaning                                                                                     | Writing                                                |
-| ---------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `complete` | All encountered constructs in the documented subset converted and native validation passed. | Allowed into a new directory.                          |
+| Status     | Meaning                                                                                     | Writing                                            |
+| ---------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `complete` | All encountered constructs in the documented subset converted and native validation passed. | Allowed into a new directory.                      |
 | `partial`  | Native validation passed, but the report records skipped, lossy or unresolved constructs.   | Requires `--accept-partial` as well as `--output`. |
-| `invalid`  | Input/mapping errors, no supported blocks, or native validation failure.                    | Refused, including with `--accept-partial`.            |
+| `invalid`  | Input/mapping errors, no supported blocks, or native validation failure.                    | Refused, including with `--accept-partial`.        |
 
 Import items carry the shared diagnostic record, provenance, construct, action and follow-up.
 `RECITE_IMPORT001` rejects bad input or mappings; `RECITE_IMPORT002` reports skipped constructs;
