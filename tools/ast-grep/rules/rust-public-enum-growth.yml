@@ -8,7 +8,6 @@ files:
   - "crates/recite-compiler/src/**/*.rs"
   - "crates/recite-config/src/**/*.rs"
   - "crates/recite-core/src/**/*.rs"
-  - "crates/recite-godot/src/**/*.rs"
   - "crates/recite-import/src/**/*.rs"
   - "crates/recite-parser/src/**/*.rs"
   - "crates/recite-runtime/src/**/*.rs"

@@ -33,10 +33,10 @@ table to an additive-only budget against an accepted baseline.
 [`recite-bevy`](https://docs.rs/recite-bevy/) is a supported engine companion. Its compatibility is
 checked by its own conformance and host tests rather than by `api-check`.
 
-Public error, request and other growing enums in these crates are `#[non_exhaustive]`, so new
-variants are additive; match them with a wildcard arm. An enum stays exhaustive only where its
-Rustdoc says why, as `DialogueEvent` does: a host must handle every kind, so adding one is a
-breaking change.
+Public error, event, request and output enums in these crates, Bevy's included, are
+`#[non_exhaustive]`, so new variants are additive; match them with a wildcard arm. An enum stays
+exhaustive only where its Rustdoc says why, as `DialogueEvent` does: a host must handle every kind,
+so adding one is a breaking change.
 
 ## Other crates
 

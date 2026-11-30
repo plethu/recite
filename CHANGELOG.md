@@ -19,9 +19,9 @@ companions. [The README](README.md) introduces the current toolchain.
   `compile_inputs_with_catalogue` and `compile_build_request_to_model` functions: build a request
   from raw inputs and an optional schema, or from a `BuildRequest`, then call `asset`,
   `messagepack`, `model` or `catalogued_model`. `compile_inputs` remains for schema-less assets.
-- Growing public error and request enums in the core, compiler, config, runtime and Bevy crates are
-  `#[non_exhaustive]`; match them with a wildcard arm. `DialogueEvent` and Bevy's
-  `ReciteOutputValue` stay exhaustive because hosts must handle every kind. The [Rust API
+- Public error, event, request and output enums in the core, compiler, config, runtime and Bevy
+  crates are `#[non_exhaustive]`; match them with a wildcard arm. `DialogueEvent` stays exhaustive
+  because hosts must handle every kind. The [Rust API
   reference](docs-site/src/content/docs/reference/rust-api.md) lists the supported crates.
 - Saves survive dialogue patches. `recite_runtime::resume::resume_session` restores a save against a
   patched asset: it resumes exactly, in an unchanged or text-edited block, or relocated through the
