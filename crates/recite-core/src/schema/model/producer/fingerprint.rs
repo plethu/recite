@@ -33,10 +33,8 @@ pub(crate) fn producer_content_fingerprint_detailed(
     };
     let digest =
         FingerprintDigest::new(digest).map_err(|_| ProducerContentFingerprintError::EmptyDigest)?;
-    ContentFingerprint::new(algorithm, digest).map_err(|error| match error {
-        crate::compiled::CompiledValueError::InvalidFingerprintDigestLength { actual, .. } => {
-            ProducerContentFingerprintError::Blake3DigestLength { actual }
-        }
-        _ => unreachable!("algorithm and digest have already passed their validation"),
-    })
+    let actual = digest.as_bytes().len();
+    // `ContentFingerprint::new` rejects only a digest whose length its algorithm fixes: blake3's.
+    ContentFingerprint::new(algorithm, digest)
+        .map_err(|_| ProducerContentFingerprintError::Blake3DigestLength { actual })
 }
