@@ -48,8 +48,9 @@ pub(crate) fn trace_shape(trace: &PreviewTrace) -> PreviewTraceShape {
     shape.non_empty_collection_count += usize::from(shape.localized_lookup_count > 0);
     shape.non_empty_collection_count += usize::from(shape.plural_line_count > 0);
     for (_, plural) in trace.plural_lines() {
-        shape.nested_slot_count += plural.attempts.len();
-        shape.non_empty_collection_count += usize::from(!plural.attempts.is_empty());
+        let attempts = &plural.resolution.attempts;
+        shape.nested_slot_count += attempts.len();
+        shape.non_empty_collection_count += usize::from(!attempts.is_empty());
     }
     for lookup in trace.localized_lookups() {
         shape.nested_slot_count += lookup.attempts.len();

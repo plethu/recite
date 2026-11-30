@@ -1,6 +1,7 @@
 use std::fmt;
 
 use crate::tagged_value::TaggedValue;
+use recite_runtime::localisation::LocaleMatch;
 use rmp_serde::encode;
 use serde::Serialize;
 
@@ -71,15 +72,59 @@ pub(crate) struct FfiPlural {
     pub resolution: FfiPluralResolution,
 }
 
+/// Flat plural resolution record. Its fields are private so that only the
+/// two constructors, which keep the arms and match data consistent with the
+/// outcome, build it.
 #[derive(Serialize)]
 pub(crate) struct FfiPluralResolution {
-    pub attempts: Vec<FfiPluralAttempt>,
-    pub matched_locale: Option<String>,
-    pub matched_context: Option<String>,
-    pub matched_key: Option<String>,
-    pub matched_arm: Option<usize>,
-    pub source_fallback_arm: Option<usize>,
-    pub outcome: &'static str,
+    attempts: Vec<FfiPluralAttempt>,
+    matched_locale: Option<String>,
+    matched_context: Option<String>,
+    matched_key: Option<String>,
+    matched_arm: Option<usize>,
+    source_fallback_arm: Option<usize>,
+    outcome: &'static str,
+}
+
+impl FfiPluralResolution {
+    pub(crate) fn translated(
+        attempts: Vec<FfiPluralAttempt>,
+        matched: Option<LocaleMatch>,
+        selected_arm: usize,
+    ) -> Self {
+        let (matched_locale, matched_context, matched_key) = match matched {
+            Some(LocaleMatch {
+                locale,
+                context,
+                key,
+            }) => (Some(locale), Some(context), Some(key)),
+            None => (None, None, None),
+        };
+        Self {
+            attempts,
+            matched_locale,
+            matched_context,
+            matched_key,
+            matched_arm: Some(selected_arm),
+            source_fallback_arm: None,
+            outcome: "translated",
+        }
+    }
+
+    pub(crate) const fn english_source_fallback(
+        attempts: Vec<FfiPluralAttempt>,
+        selected_arm: usize,
+    ) -> Self {
+        Self {
+            attempts,
+            matched_locale: None,
+            matched_context: None,
+            matched_key: None,
+            matched_arm: None,
+            source_fallback_arm: Some(selected_arm),
+            outcome: "english_source_fallback",
+        }
+    }
 }
 
 #[derive(Serialize)]

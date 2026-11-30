@@ -346,7 +346,9 @@ fn localise_reason_template(
                 &resolved,
             );
         }
-        resolved.template.unwrap_or_else(|| source_text.to_owned())
+        resolved
+            .into_template()
+            .unwrap_or_else(|| source_text.to_owned())
     } else {
         source_text.to_owned()
     };

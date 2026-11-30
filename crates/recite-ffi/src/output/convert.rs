@@ -2,7 +2,8 @@ use recite_core::{ScalarValue, Value};
 use recite_runtime::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonOrigin,
     ChoiceAvailabilityReasonTree, ChoiceEchoMode, DialogueEffectMode, DialogueEffectRequest,
-    DialogueEvent, DialogueLine, DialoguePlural, DialoguePluralResolutionOutcome,
+    DialogueEvent, DialogueLine, DialoguePlural, DialoguePluralResolution,
+    DialoguePluralResolutionOutcome,
     localisation::{PluralResolutionAttempt, PluralResolutionOutcome},
 };
 
@@ -44,23 +45,26 @@ fn ffi_plural(plural: DialoguePlural) -> FfiPlural {
         plural_source_text: plural.plural_source_text,
         count: plural.count,
         selected_arm: plural.selected_arm,
-        resolution: FfiPluralResolution {
-            attempts: plural
-                .resolution
-                .attempts
-                .into_iter()
-                .map(ffi_plural_attempt)
-                .collect(),
-            matched_locale: plural.resolution.matched_locale,
-            matched_context: plural.resolution.matched_context,
-            matched_key: plural.resolution.matched_key,
-            matched_arm: plural.resolution.matched_arm,
-            source_fallback_arm: plural.resolution.source_fallback_arm,
-            outcome: match plural.resolution.outcome {
-                DialoguePluralResolutionOutcome::Translated => "translated",
-                DialoguePluralResolutionOutcome::EnglishSourceFallback => "english_source_fallback",
-            },
-        },
+        resolution: ffi_plural_resolution(plural.resolution, plural.selected_arm),
+    }
+}
+
+fn ffi_plural_resolution(
+    resolution: DialoguePluralResolution,
+    selected_arm: usize,
+) -> FfiPluralResolution {
+    let attempts = resolution
+        .attempts
+        .into_iter()
+        .map(ffi_plural_attempt)
+        .collect();
+    match resolution.outcome {
+        DialoguePluralResolutionOutcome::Translated { matched } => {
+            FfiPluralResolution::translated(attempts, matched, selected_arm)
+        }
+        DialoguePluralResolutionOutcome::EnglishSourceFallback => {
+            FfiPluralResolution::english_source_fallback(attempts, selected_arm)
+        }
     }
 }
 

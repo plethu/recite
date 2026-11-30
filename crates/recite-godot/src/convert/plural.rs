@@ -26,58 +26,50 @@ pub(super) fn plural_dictionary(plural: &DialoguePlural) -> VarDictionary {
             .collect::<VarArray>()
             .to_variant(),
     );
-    set_variant(
-        &mut resolution,
-        "matched_locale",
-        plural
-            .resolution
-            .matched_locale
-            .as_deref()
-            .map_or_else(Variant::nil, |value| value.to_variant()),
-    );
-    set_variant(
-        &mut resolution,
-        "matched_context",
-        plural
-            .resolution
-            .matched_context
-            .as_deref()
-            .map_or_else(Variant::nil, |value| value.to_variant()),
-    );
-    set_variant(
-        &mut resolution,
-        "matched_key",
-        plural
-            .resolution
-            .matched_key
-            .as_deref()
-            .map_or_else(Variant::nil, |value| value.to_variant()),
-    );
-    set_variant(
-        &mut resolution,
-        "matched_arm",
-        plural
-            .resolution
-            .matched_arm
-            .map(|arm| (arm as i64).to_variant())
-            .unwrap_or_else(Variant::nil),
-    );
-    set_variant(
-        &mut resolution,
-        "source_fallback_arm",
-        plural
-            .resolution
-            .source_fallback_arm
-            .map(|arm| (arm as i64).to_variant())
-            .unwrap_or_else(Variant::nil),
-    );
-    resolution.set(
-        "outcome",
-        match plural.resolution.outcome {
-            DialoguePluralResolutionOutcome::Translated => "translated",
-            DialoguePluralResolutionOutcome::EnglishSourceFallback => "english_source_fallback",
-        },
-    );
+    // The dictionary keeps the flat shape: the selected arm repeats as either
+    // the matched or the source-fallback arm.
+    let (matched, matched_arm, source_fallback_arm, outcome) = match &plural.resolution.outcome {
+        DialoguePluralResolutionOutcome::Translated { matched } => (
+            matched.as_ref(),
+            Some(plural.selected_arm),
+            None,
+            "translated",
+        ),
+        DialoguePluralResolutionOutcome::EnglishSourceFallback => (
+            None,
+            None,
+            Some(plural.selected_arm),
+            "english_source_fallback",
+        ),
+    };
+    for (key, value) in [
+        (
+            "matched_locale",
+            matched.map(|matched| matched.locale.as_str()),
+        ),
+        (
+            "matched_context",
+            matched.map(|matched| matched.context.as_str()),
+        ),
+        ("matched_key", matched.map(|matched| matched.key.as_str())),
+    ] {
+        set_variant(
+            &mut resolution,
+            key,
+            value.map_or_else(Variant::nil, |value| value.to_variant()),
+        );
+    }
+    for (key, arm) in [
+        ("matched_arm", matched_arm),
+        ("source_fallback_arm", source_fallback_arm),
+    ] {
+        set_variant(
+            &mut resolution,
+            key,
+            arm.map_or_else(Variant::nil, |arm| (arm as i64).to_variant()),
+        );
+    }
+    resolution.set("outcome", outcome);
     set_variant(&mut dictionary, "resolution", resolution.to_variant());
     dictionary
 }

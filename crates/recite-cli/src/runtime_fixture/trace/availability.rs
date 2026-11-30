@@ -131,5 +131,5 @@ fn trace_availability_reason_tree(
 fn localized_template(trace: &PreviewTrace, id: &str) -> Option<String> {
     trace
         .latest_localized_lookup(id, TextDomain::AvailabilityReason)
-        .and_then(|lookup| lookup.resolved_text.clone())
+        .and_then(|lookup| lookup.template().map(str::to_owned))
 }

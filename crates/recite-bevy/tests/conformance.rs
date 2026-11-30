@@ -20,7 +20,8 @@ use recite_core::{
 use recite_runtime::resume::ResumeOptions;
 use recite_runtime::{
     ConditionEvaluationError, ConditionValue, DialogueEvent, DialoguePluralResolutionOutcome,
-    EffectAck, localisation::PluralResolutionOutcome,
+    EffectAck,
+    localisation::{LocaleMatch, PluralResolutionOutcome},
 };
 use serde_json::Value;
 
@@ -98,27 +99,24 @@ fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
         plural.selected_arm,
         expected["selected_arm"].as_u64().expect("arm") as usize
     );
+    let resolution = &expected["resolution"];
     assert_eq!(
-        plural.resolution.matched_locale.as_deref(),
-        expected["resolution"]["matched_locale"].as_str()
-    );
-    assert_eq!(
-        plural.resolution.matched_context.as_deref(),
-        expected["resolution"]["matched_context"].as_str()
-    );
-    assert_eq!(
-        plural.resolution.matched_key.as_deref(),
-        expected["resolution"]["matched_key"].as_str()
-    );
-    assert_eq!(
-        plural.resolution.matched_arm,
-        expected["resolution"]["matched_arm"]
-            .as_u64()
-            .map(|arm| arm as usize)
+        resolution["matched_arm"].as_u64().map(|arm| arm as usize),
+        Some(plural.selected_arm)
     );
     assert_eq!(
         plural.resolution.outcome,
-        DialoguePluralResolutionOutcome::Translated
+        DialoguePluralResolutionOutcome::Translated {
+            matched: Some(LocaleMatch::new(
+                resolution["matched_locale"]
+                    .as_str()
+                    .expect("matched locale"),
+                resolution["matched_context"]
+                    .as_str()
+                    .expect("matched context"),
+                resolution["matched_key"].as_str().expect("matched key"),
+            )),
+        }
     );
     assert_eq!(
         plural.resolution.attempts.len(),

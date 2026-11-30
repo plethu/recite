@@ -2,7 +2,7 @@ use recite_core::{
     AvailabilityReasonId, ChoiceId, EffectId, LineId, MetadataEntry, SourceSpan, SpeakerId,
 };
 
-use crate::locale::PluralResolutionAttempt;
+use crate::locale::{LocaleMatch, PluralResolutionAttempt};
 
 /// Structured output emitted by runtime traversal.
 #[derive(Clone, Debug, PartialEq)]
@@ -44,17 +44,27 @@ pub struct DialoguePlural {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DialoguePluralResolution {
     pub attempts: Vec<PluralResolutionAttempt>,
-    pub matched_locale: Option<String>,
-    pub matched_context: Option<String>,
-    pub matched_key: Option<String>,
-    pub matched_arm: Option<usize>,
-    pub source_fallback_arm: Option<usize>,
     pub outcome: DialoguePluralResolutionOutcome,
 }
 
+impl DialoguePluralResolution {
+    /// The catalogue entry that supplied a translation, when reported.
+    #[must_use]
+    pub const fn matched(&self) -> Option<&LocaleMatch> {
+        match &self.outcome {
+            DialoguePluralResolutionOutcome::Translated { matched } => matched.as_ref(),
+            DialoguePluralResolutionOutcome::EnglishSourceFallback => None,
+        }
+    }
+}
+
+/// How the delivered plural arm ([`DialoguePlural::selected_arm`]) was chosen.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum DialoguePluralResolutionOutcome {
-    Translated,
+    /// A catalogue translation supplied the arm. `matched` names its entry
+    /// when the provider reports one.
+    Translated { matched: Option<LocaleMatch> },
+    /// No translation matched, so English's binary rule chose a source form.
     EnglishSourceFallback,
 }
 

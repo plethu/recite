@@ -1,14 +1,14 @@
 use super::Field;
 use recite_runtime::{
-    LocalizedLookupTrace, PluralLineTrace,
-    localisation::{LocaleLookupOutcome, PluralResolutionOutcome, TextDomain},
+    DialoguePluralResolutionOutcome, LocalizedLookupTrace, PluralLineTrace,
+    localisation::{LocaleLookupOutcome, LocaleMatch, PluralResolutionOutcome, TextDomain},
 };
 
 pub(super) fn singular(lookup: &LocalizedLookupTrace, index: usize) -> Option<Field<'_>> {
     Some(match index {
         0 => Field::text("Stable ID", lookup.id.as_str()),
         1 => Field::text("Source text", lookup.source_text.as_str()),
-        2 => Field::optional("Resolved text", lookup.resolved_text.as_deref()),
+        2 => Field::optional("Resolved text", lookup.template()),
         3 => Field::text(
             "Text domain",
             match lookup.domain {
@@ -18,10 +18,23 @@ pub(super) fn singular(lookup: &LocalizedLookupTrace, index: usize) -> Option<Fi
                 TextDomain::AvailabilityReason => "Availability reason",
             },
         ),
-        4 => Field::optional("Matched language", lookup.matched_locale.as_deref()),
-        5 => Field::optional("Matched context", lookup.matched_context.as_deref()),
-        6 => Field::optional("Matched key", lookup.matched_key.as_deref()),
-        7 => Field::text("Outcome", outcome(&lookup.outcome)),
+        4 => Field::optional(
+            "Matched language",
+            matched_field(lookup.matched(), |m| &m.locale),
+        ),
+        5 => Field::optional(
+            "Matched context",
+            matched_field(lookup.matched(), |m| &m.context),
+        ),
+        6 => Field::optional("Matched key", matched_field(lookup.matched(), |m| &m.key)),
+        7 => Field::text(
+            "Outcome",
+            outcome(&if lookup.translation.is_some() {
+                LocaleLookupOutcome::Matched
+            } else {
+                LocaleLookupOutcome::MissingEntry
+            }),
+        ),
         8 => Field::display("Lookup attempts", lookup.attempts.len()),
         index => {
             let index = index - 9;
@@ -47,6 +60,12 @@ pub(super) fn singular(lookup: &LocalizedLookupTrace, index: usize) -> Option<Fi
         }
     })
 }
+fn matched_field(
+    matched: Option<&LocaleMatch>,
+    field: impl FnOnce(&LocaleMatch) -> &String,
+) -> Option<&str> {
+    matched.map(|matched| field(matched).as_str())
+}
 fn outcome(outcome: &LocaleLookupOutcome) -> &'static str {
     match outcome {
         LocaleLookupOutcome::Matched => "Matched",
@@ -58,33 +77,32 @@ pub(super) fn plural<'a>(
     lookup: &'a PluralLineTrace,
     index: usize,
 ) -> Option<Field<'a>> {
+    let matched = lookup.resolution.matched();
+    let translated = matches!(
+        lookup.resolution.outcome,
+        DialoguePluralResolutionOutcome::Translated { .. }
+    );
     Some(match index {
         0 => Field::text("Stable ID", id),
         1 => Field::text("Singular source text", lookup.singular_source_text.as_str()),
         2 => Field::text("Plural source text", lookup.plural_source_text.as_str()),
         3 => Field::display("Count", lookup.count),
         4 => Field::display("Selected plural form", lookup.selected_arm + 1),
-        5 => Field::optional("Matched language", lookup.matched_locale.as_deref()),
-        6 => Field::optional("Matched context", lookup.matched_context.as_deref()),
-        7 => Field::optional("Matched key", lookup.matched_key.as_deref()),
+        5 => Field::optional("Matched language", matched_field(matched, |m| &m.locale)),
+        6 => Field::optional("Matched context", matched_field(matched, |m| &m.context)),
+        7 => Field::optional("Matched key", matched_field(matched, |m| &m.key)),
         8 => Field::text(
             "Matched plural form",
-            lookup
-                .matched_arm
-                .map(|arm| (arm + 1).to_string())
-                .unwrap_or_else(|| "None".into()),
+            plural_form(translated, lookup.selected_arm),
         ),
         9 => Field::text(
             "Source fallback form",
-            lookup
-                .source_fallback_arm
-                .map(|arm| (arm + 1).to_string())
-                .unwrap_or_else(|| "None".into()),
+            plural_form(!translated, lookup.selected_arm),
         ),
-        10 => Field::display("Lookup attempts", lookup.attempts.len()),
+        10 => Field::display("Lookup attempts", lookup.resolution.attempts.len()),
         index => {
             let index = index - 11;
-            let attempt = lookup.attempts.get(index / 5)?;
+            let attempt = lookup.resolution.attempts.get(index / 5)?;
             match index % 5 {
                 0 => Field::text(
                     format!("Attempt {} · Language", index / 5 + 1),
@@ -117,4 +135,12 @@ pub(super) fn plural<'a>(
             }
         }
     })
+}
+/// Shows a one-based plural form when `applies`, otherwise "None".
+fn plural_form(applies: bool, arm: usize) -> String {
+    if applies {
+        (arm + 1).to_string()
+    } else {
+        "None".into()
+    }
 }

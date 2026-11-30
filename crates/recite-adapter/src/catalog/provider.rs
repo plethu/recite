@@ -1,7 +1,8 @@
 use recite_core::LocaleId;
 use recite_runtime::localisation::{
-    LocaleError, LocaleLookupAttempt, LocaleLookupOutcome, LocaleLookupProvenance, LocaleProvider,
-    PluralResolution, PluralResolutionAttempt, PluralResolutionOutcome, TextDomain,
+    LocaleError, LocaleLookupAttempt, LocaleLookupOutcome, LocaleLookupProvenance, LocaleMatch,
+    LocaleProvider, PluralResolution, PluralResolutionAttempt, PluralResolutionOutcome,
+    PluralTranslation, TextDomain,
 };
 
 use super::{CatalogKey, ReciteDialogueCatalog, contexts, gettext_context, valid_locale};
@@ -16,7 +17,7 @@ impl LocaleProvider for ReciteDialogueCatalog {
         variant: Option<&str>,
     ) -> Result<Option<String>, LocaleError> {
         self.lookup_with_provenance(id, source_text, domain, locale, variant)
-            .map(|resolved| resolved.template)
+            .map(LocaleLookupProvenance::into_template)
     }
 
     fn lookup_with_provenance(
@@ -41,9 +42,11 @@ impl LocaleProvider for ReciteDialogueCatalog {
                         id,
                         LocaleLookupOutcome::Matched,
                     ));
-                    return Ok(LocaleLookupProvenance::new(Some(text))
-                        .with_match(candidate_locale, candidate_context, id)
-                        .with_attempts(attempts));
+                    return Ok(LocaleLookupProvenance::translated(
+                        text,
+                        Some(LocaleMatch::new(candidate_locale, candidate_context, id)),
+                    )
+                    .with_attempts(attempts));
                 }
                 attempts.push(LocaleLookupAttempt::new(
                     candidate_locale,
@@ -53,7 +56,7 @@ impl LocaleProvider for ReciteDialogueCatalog {
                 ));
             }
         }
-        Ok(LocaleLookupProvenance::new(None).with_attempts(attempts))
+        Ok(LocaleLookupProvenance::untranslated().with_attempts(attempts))
     }
 
     fn resolve_plural(
@@ -116,21 +119,21 @@ impl LocaleProvider for ReciteDialogueCatalog {
                     PluralResolutionOutcome::Matched,
                 ));
                 return Ok(PluralResolution {
-                    template: Some(text.clone()),
-                    selected_arm: Some(arm),
-                    matched_locale: Some(candidate_locale.clone()),
-                    matched_context: Some(candidate_context),
-                    matched_key: Some(id.to_owned()),
+                    translation: Some(PluralTranslation {
+                        template: text.clone(),
+                        selected_arm: arm,
+                        matched: Some(LocaleMatch::new(
+                            candidate_locale.clone(),
+                            candidate_context,
+                            id.to_owned(),
+                        )),
+                    }),
                     attempts,
                 });
             }
         }
         Ok(PluralResolution {
-            template: None,
-            selected_arm: None,
-            matched_locale: None,
-            matched_context: None,
-            matched_key: None,
+            translation: None,
             attempts,
         })
     }
@@ -139,7 +142,7 @@ impl LocaleProvider for ReciteDialogueCatalog {
         &self,
         resolution: &PluralResolution,
     ) -> Result<Option<usize>, LocaleError> {
-        let Some(locale) = resolution.matched_locale.as_deref() else {
+        let Some(locale) = resolution.matched().map(|matched| matched.locale.as_str()) else {
             return Ok(None);
         };
         self.plural_forms

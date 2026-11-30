@@ -7,6 +7,7 @@ use recite_runtime::{
     ChoiceAvailabilityReasonTree, ChoiceAvailabilityReasonValue, ChoiceEchoMode, DialogueChoice,
     DialogueEffectMode, DialogueEffectRequest, DialogueError, DialogueLine, DialoguePlural,
     DialoguePluralResolution, EffectAck,
+    localisation::LocaleMatch,
     preview::{PreviewConditionRequestId, PreviewError, PreviewEvent, PreviewOutput},
 };
 
@@ -79,12 +80,9 @@ fn plural_provenance_is_part_of_line_evidence() {
             selected_arm: 1,
             resolution: DialoguePluralResolution {
                 attempts: Vec::new(),
-                matched_locale: Some("en".to_owned()),
-                matched_context: Some("dialogue".to_owned()),
-                matched_key: Some("line".to_owned()),
-                matched_arm: Some(1),
-                source_fallback_arm: None,
-                outcome: recite_runtime::DialoguePluralResolutionOutcome::Translated,
+                outcome: recite_runtime::DialoguePluralResolutionOutcome::Translated {
+                    matched: Some(LocaleMatch::new("en", "dialogue", "line")),
+                },
             },
         }),
     };
@@ -93,7 +91,9 @@ fn plural_provenance_is_part_of_line_evidence() {
         .as_mut()
         .expect("test plural exists")
         .resolution
-        .matched_key = Some("changed".to_owned());
+        .outcome = recite_runtime::DialoguePluralResolutionOutcome::Translated {
+        matched: Some(LocaleMatch::new("en", "dialogue", "changed")),
+    };
     assert_ne!(first, digest(&PreviewEvent::Line(line)));
 }
 

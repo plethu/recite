@@ -75,11 +75,7 @@ impl LocaleProvider for RecordingLocaleProvider {
         recite_runtime::localisation::LocaleError,
     > {
         Ok(recite_runtime::localisation::PluralResolution {
-            template: None,
-            selected_arm: None,
-            matched_locale: None,
-            matched_context: None,
-            matched_key: None,
+            translation: None,
             attempts: Vec::new(),
         })
     }
