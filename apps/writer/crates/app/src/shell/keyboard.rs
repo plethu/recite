@@ -49,7 +49,6 @@ pub struct Context<P> {
 /// A surface that takes focus from the document until it is dismissed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Modal {
-    /// The Settings side sheet.
     Settings,
     /// The decision to keep, save or discard work before closing.
     CloseDecision,

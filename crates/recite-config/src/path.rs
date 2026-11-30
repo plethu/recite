@@ -28,9 +28,7 @@ pub struct PlatformRoots {
     pub xdg_config_home: Option<PathBuf>,
     /// `$HOME`, used for Linux's `~/.config` fallback.
     pub home: Option<PathBuf>,
-    /// macOS `Application Support` directory.
     pub application_support: Option<PathBuf>,
-    /// Windows roaming `AppData` directory.
     pub roaming_app_data: Option<PathBuf>,
 }
 
@@ -96,7 +94,6 @@ impl ResolvedConfigPath {
         Self { path, source }
     }
 
-    /// Returns the selected file path.
     #[must_use]
     pub fn path(&self) -> &Path {
         &self.path
