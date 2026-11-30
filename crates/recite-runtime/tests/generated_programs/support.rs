@@ -352,7 +352,7 @@ pub(super) fn observe(event: &DialogueEvent) -> Observation {
                 .map(|choice| ChoiceObservation {
                     id: choice.id.as_str().to_owned(),
                     text: choice.text.clone(),
-                    available: choice.availability.is_available,
+                    available: choice.availability.is_available(),
                 })
                 .collect(),
         },

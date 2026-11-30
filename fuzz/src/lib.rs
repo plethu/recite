@@ -138,7 +138,7 @@ pub fn play_with(
             DialogueEvent::Prompt { choices, .. } => {
                 let Some(choice) = choices
                     .iter()
-                    .find(|choice| choice.availability.is_available)
+                    .find(|choice| choice.availability.is_available())
                 else {
                     return;
                 };

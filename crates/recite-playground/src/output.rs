@@ -1,7 +1,7 @@
 use recite_core::{Diagnostic, DiagnosticRecord};
 use recite_runtime::{
-    DialogueChoice, DialogueEffectArgument, DialogueEffectMode, DialogueEffectRequest,
-    DialogueEvent, DialogueLine,
+    ChoiceAvailability, DialogueChoice, DialogueEffectArgument, DialogueEffectMode,
+    DialogueEffectRequest, DialogueEvent, DialogueLine,
 };
 use serde::Serialize;
 
@@ -85,8 +85,13 @@ impl From<DialogueChoice> for BrowserChoice {
         Self {
             id: choice.id.as_str().to_owned(),
             text: choice.text,
-            available: choice.availability.is_available,
-            reason: choice.availability.primary_reason.map(|reason| reason.text),
+            available: choice.availability.is_available(),
+            reason: match choice.availability {
+                ChoiceAvailability::Available => None,
+                ChoiceAvailability::Unavailable(reasons) => {
+                    reasons.primary_reason.map(|reason| reason.text)
+                }
+            },
         }
     }
 }

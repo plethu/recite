@@ -18,11 +18,7 @@ fn reason_snapshot(id: &str) -> DialogueChoiceAvailabilityReasonSnapshot {
 
 #[test]
 fn malformed_primary_reason_id_reports_typed_context() {
-    let snapshot = DialogueChoiceAvailabilitySnapshot {
-        is_available: false,
-        primary_reason: Some(reason_snapshot("")),
-        reason_tree: None,
-    };
+    let snapshot = DialogueChoiceAvailabilitySnapshot::unavailable(Some(reason_snapshot("")), None);
 
     let error = availability_from_snapshot(snapshot).expect_err("empty reason ID is invalid");
 
@@ -39,13 +35,12 @@ fn malformed_primary_reason_id_reports_typed_context() {
 
 #[test]
 fn malformed_nested_reason_id_reports_typed_context() {
-    let snapshot = DialogueChoiceAvailabilitySnapshot {
-        is_available: false,
-        primary_reason: None,
-        reason_tree: Some(DialogueChoiceAvailabilityReasonTreeSnapshot::All(vec![
+    let snapshot = DialogueChoiceAvailabilitySnapshot::unavailable(
+        None,
+        Some(DialogueChoiceAvailabilityReasonTreeSnapshot::All(vec![
             DialogueChoiceAvailabilityReasonTreeSnapshot::Reason(reason_snapshot("  ")),
         ])),
-    };
+    );
 
     let error = availability_from_snapshot(snapshot).expect_err("blank reason ID is invalid");
 

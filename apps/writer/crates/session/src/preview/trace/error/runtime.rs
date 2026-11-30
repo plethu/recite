@@ -89,8 +89,7 @@ pub(super) fn fields(error: &DialogueError) -> Vec<Field<'_>> {
             Field::optional(
                 "Reason",
                 availability
-                    .primary_reason
-                    .as_ref()
+                    .primary_reason()
                     .map(|reason| reason.text.as_str()),
             ),
         ],

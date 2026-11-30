@@ -9,7 +9,8 @@ use recite_runtime::{
     DialogueError, DialogueEvent, DialogueSessionOptions, DialogueTrace, EmptyDialogueContext,
     LocaleResolution,
     localisation::{
-        InterpolationValueProvider, LocaleError, LocaleProvider, PluralResolution, TextDomain,
+        InterpolationValueProvider, LocaleError, LocaleMatch, LocaleProvider, PluralResolution,
+        PluralTranslation, TextDomain,
     },
     next_with, start_scene, start_scene_with_options,
 };
@@ -115,11 +116,15 @@ impl LocaleProvider for TranslatedPluralProvider {
         _variant: Option<&str>,
     ) -> Result<PluralResolution, LocaleError> {
         Ok(PluralResolution {
-            template: Some("Vous avez {count} lettres.".to_owned()),
-            selected_arm: Some(1),
-            matched_locale: Some("fr-FR".to_owned()),
-            matched_context: Some(PLURAL_ID.to_owned()),
-            matched_key: Some(PLURAL_ID.to_owned()),
+            translation: Some(PluralTranslation {
+                template: "Vous avez {count} lettres.".to_owned(),
+                selected_arm: 1,
+                matched: Some(LocaleMatch::new(
+                    "fr-FR",
+                    PLURAL_ID.to_owned(),
+                    PLURAL_ID.to_owned(),
+                )),
+            }),
             attempts: Vec::new(),
         })
     }

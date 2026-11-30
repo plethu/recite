@@ -148,11 +148,26 @@ fn plural_lookup_uses_variant_then_locale_fallback_and_base_priority() {
             Some("formal"),
         )
         .expect("variant lookup");
-    assert_eq!(resolution.template, Some("variant many {count}".to_owned()));
-    assert_eq!(resolution.selected_arm, Some(2));
-    assert_eq!(resolution.matched_locale.as_deref(), Some("fr"));
     assert_eq!(
-        resolution.matched_context.as_deref(),
+        resolution
+            .translation
+            .as_ref()
+            .map(|translation| translation.template.clone()),
+        Some("variant many {count}".to_owned())
+    );
+    assert_eq!(
+        resolution
+            .translation
+            .as_ref()
+            .map(|translation| translation.selected_arm),
+        Some(2)
+    );
+    assert_eq!(
+        resolution.matched().map(|matched| matched.locale.as_str()),
+        Some("fr")
+    );
+    assert_eq!(
+        resolution.matched().map(|matched| matched.context.as_str()),
         Some("rthh7ab&formal")
     );
     assert_eq!(
@@ -167,7 +182,8 @@ fn plural_lookup_uses_variant_then_locale_fallback_and_base_priority() {
                 Some("casual"),
             )
             .expect("base lookup")
-            .template,
+            .translation
+            .map(|translation| translation.template),
         Some("base many {count}".to_owned())
     );
 }
@@ -222,9 +238,24 @@ fn plural_resolution_uses_the_matching_catalogues_rule_only() {
             None,
         )
         .expect("plural resolution");
-    assert_eq!(resolution.template.as_deref(), Some("base singular"));
-    assert_eq!(resolution.matched_locale.as_deref(), Some("fr"));
-    assert_eq!(resolution.selected_arm, Some(0));
+    assert_eq!(
+        resolution
+            .translation
+            .as_ref()
+            .map(|translation| translation.template.as_str()),
+        Some("base singular")
+    );
+    assert_eq!(
+        resolution.matched().map(|matched| matched.locale.as_str()),
+        Some("fr")
+    );
+    assert_eq!(
+        resolution
+            .translation
+            .as_ref()
+            .map(|translation| translation.selected_arm),
+        Some(0)
+    );
     assert_eq!(resolution.attempts.len(), 2);
     assert_eq!(resolution.attempts[0].locale, "fr-CA");
     assert_eq!(resolution.attempts[0].selected_arm, Some(1));
