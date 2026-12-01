@@ -16,7 +16,9 @@ mod script;
 mod structure;
 mod workbench;
 
-pub use coverage::{CoverageFailure, CoverageRequest, FixtureCoverage, Gap, ProjectFixture};
+pub use coverage::{
+    CoverageFailure, CoverageRequest, FixtureCoverage, Gap, Inside, ProjectFixture,
+};
 pub use document::{
     AnalysisStamp, CompletionSnapshot, DiagnosticSnapshot, Document, EditError, EditOperation,
     PreparedPreview, PreviewRequest, ProjectContext,

@@ -99,8 +99,8 @@ fn an_unknown_start_block_is_reported() {
     let failure = model
         .coverage_request()
         .unwrap()
-        .run("cellar", &[])
+        .run("vault", &[])
         .err()
         .unwrap();
-    assert!(matches!(failure, CoverageFailure::UnknownBlock(block) if block == "cellar"));
+    assert!(matches!(failure, CoverageFailure::UnknownBlock(block) if block == "vault"));
 }

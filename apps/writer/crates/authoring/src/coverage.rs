@@ -2,7 +2,7 @@
 //!
 //! The project is compiled in memory from the captured revision, so a list stays honest about
 //! unsaved edits, and [`FixtureCoverage::revision`] says which revision it describes.
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use recite_compiler::authoring::{
@@ -10,7 +10,9 @@ use recite_compiler::authoring::{
     CoverageUnit, FixtureRun, coverage_report,
 };
 use recite_core::BlockId;
-use recite_core::compiled::{CompiledDialogue, CompiledDivertTarget, CompiledStatementKind};
+use recite_core::compiled::{
+    CompiledDialogue, CompiledDivertTarget, CompiledStatementKind, StatementRange,
+};
 use recite_fixture::{FixtureError, FixtureLoadError, load_identified_fixture, observe_coverage};
 
 use crate::preview::compile_snapshot;
@@ -39,7 +41,7 @@ pub struct FixtureCoverage {
     /// Every item no run visited that the scene can reach, in source order.
     pub gaps: Vec<Gap>,
     pub unreadable: Vec<(ProjectFixture, FixtureLoadError)>,
-    reachable: HashSet<BlockId>,
+    reachable: BTreeSet<BlockId>,
 }
 
 impl FixtureCoverage {
@@ -65,6 +67,16 @@ impl FixtureCoverage {
 pub struct Gap {
     pub item: CoverageItem,
     pub text: Option<String>,
+    /// For a beat no run entered, the items inside it that it stands for.
+    pub inside: Inside,
+}
+
+/// What an unentered beat holds, so its single row accounts for the summary's counts.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Inside {
+    pub lines: usize,
+    pub replies: usize,
+    pub branches: usize,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -140,7 +152,7 @@ impl CoverageRequest {
 /// replies and branches are not listed one by one.
 fn gaps(
     dialogue: &CompiledDialogue,
-    reachable: &HashSet<BlockId>,
+    reachable: &BTreeSet<BlockId>,
     report: &CoverageReport,
 ) -> Vec<Gap> {
     let unentered = report
@@ -150,7 +162,7 @@ fn gaps(
             CoverageUnit::Block(id) if item.state != CoverageState::Visited => Some(id),
             _ => None,
         })
-        .collect::<HashSet<_>>();
+        .collect::<BTreeSet<_>>();
     let mut gaps = report
         .items()
         .iter()
@@ -172,6 +184,10 @@ fn gaps(
                     .map(|choice| choice.authored_source_text.clone()),
                 CoverageUnit::Block(_) | CoverageUnit::Arm(_) => None,
             },
+            inside: match &item.unit {
+                CoverageUnit::Block(id) => inside(report, id),
+                _ => Inside::default(),
+            },
             item: item.clone(),
         })
         .collect::<Vec<_>>();
@@ -190,8 +206,8 @@ fn position(gap: &Gap) -> (&str, u32, u32) {
 
 /// The beats a run from `entry` could enter, following every divert and reply whatever the
 /// conditions say.
-fn reachable(dialogue: &CompiledDialogue, entry: &BlockId) -> HashSet<BlockId> {
-    let mut found = HashSet::new();
+fn reachable(dialogue: &CompiledDialogue, entry: &BlockId) -> BTreeSet<BlockId> {
+    let mut found = BTreeSet::new();
     let mut pending = dialogue
         .blocks
         .iter()
@@ -207,38 +223,64 @@ fn reachable(dialogue: &CompiledDialogue, entry: &BlockId) -> HashSet<BlockId> {
         while let Some(range) = ranges.pop() {
             let start = range.start.as_u32() as usize;
             for statement in &dialogue.statements[start..start + range.len as usize] {
-                match &statement.kind {
-                    CompiledStatementKind::Divert(CompiledDivertTarget::Block(target)) => {
-                        pending.push(target.as_u32() as usize);
-                    }
-                    CompiledStatementKind::Prompt { choices, .. } => {
-                        let first = choices.start.as_u32() as usize;
-                        for choice in &dialogue.choices[first..first + choices.len as usize] {
-                            if let CompiledDivertTarget::Block(target) = choice.target {
-                                pending.push(target.as_u32() as usize);
-                            }
-                        }
-                    }
-                    CompiledStatementKind::If {
-                        then_statements,
-                        else_statements,
-                        ..
-                    } => ranges.extend([*then_statements, *else_statements]),
-                    CompiledStatementKind::Match { arms, .. } => {
-                        let first = arms.start.as_u32() as usize;
-                        ranges.extend(
-                            dialogue.match_arms[first..first + arms.len as usize]
-                                .iter()
-                                .map(|arm| arm.statements),
-                        );
-                    }
-                    CompiledStatementKind::Line(_)
-                    | CompiledStatementKind::Divert(CompiledDivertTarget::End)
-                    | CompiledStatementKind::Effect(_)
-                    | CompiledStatementKind::End => {}
-                }
+                exits(dialogue, &statement.kind, &mut pending, &mut ranges);
             }
         }
     }
     found
+}
+
+/// Where a statement can lead: blocks it diverts to, and nested statements it can run.
+fn exits(
+    dialogue: &CompiledDialogue,
+    statement: &CompiledStatementKind,
+    blocks: &mut Vec<usize>,
+    ranges: &mut Vec<StatementRange>,
+) {
+    let mut divert = |target: &CompiledDivertTarget| {
+        if let CompiledDivertTarget::Block(target) = target {
+            blocks.push(target.as_u32() as usize);
+        }
+    };
+    match statement {
+        CompiledStatementKind::Divert(target) => divert(target),
+        CompiledStatementKind::Prompt { choices, .. } => {
+            let first = choices.start.as_u32() as usize;
+            dialogue.choices[first..first + choices.len as usize]
+                .iter()
+                .for_each(|choice| divert(&choice.target));
+        }
+        CompiledStatementKind::If {
+            then_statements,
+            else_statements,
+            ..
+        } => ranges.extend([*then_statements, *else_statements]),
+        CompiledStatementKind::Match { arms, .. } => {
+            let first = arms.start.as_u32() as usize;
+            ranges.extend(
+                dialogue.match_arms[first..first + arms.len as usize]
+                    .iter()
+                    .map(|arm| arm.statements),
+            );
+        }
+        CompiledStatementKind::Line(_)
+        | CompiledStatementKind::Effect(_)
+        | CompiledStatementKind::End => {}
+    }
+}
+
+fn inside(report: &CoverageReport, block: &BlockId) -> Inside {
+    report
+        .items()
+        .iter()
+        .filter(|item| &item.block == block)
+        .fold(Inside::default(), |mut inside, item| {
+            match item.unit.kind() {
+                CoverageKind::Line => inside.lines += 1,
+                CoverageKind::Choice => inside.replies += 1,
+                CoverageKind::Arm => inside.branches += 1,
+                CoverageKind::Block => {}
+            }
+            inside
+        })
 }

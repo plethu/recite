@@ -110,6 +110,7 @@ fn coverage_lists_what_the_project_fixtures_miss_from_the_first_scene() {
             "Start · offered, never chosen".to_owned()
         )]
     );
+    assert_eq!(gaps_heading(panel.gaps()), "1 reply not reached");
     assert!(!writer.coverage_is_stale());
 
     writer.open_coverage_item(0);
@@ -126,6 +127,17 @@ fn coverage_lists_what_the_project_fixtures_miss_from_the_first_scene() {
             .map(|passage| passage.id.as_str()),
         Some("kq3mz8a")
     );
+    assert_eq!(writer.workspaces.coverage.opened, Some(0));
+    writer.history_step(false);
+    support::finish_navigation(&mut writer, &mut jobs).unwrap();
+    assert!(writer.workspaces.screen == Screen::Coverage);
+    assert_eq!(
+        writer.workspaces.coverage.opened,
+        Some(0),
+        "returning runs the fixtures again and keeps the row opened"
+    );
+    writer.history_step(true);
+    support::finish_navigation(&mut writer, &mut jobs).unwrap();
 
     writer.change(|model| {
         model.set_draft("Back home.".into());
@@ -140,7 +152,66 @@ fn coverage_lists_what_the_project_fixtures_miss_from_the_first_scene() {
     assert!(writer.workspaces.screen == Screen::Coverage);
     assert_eq!(writer.workspaces.coverage.scene.as_deref(), Some("cellar"));
     assert!(gaps(&writer).is_empty());
+    assert_eq!(
+        writer.workspaces.coverage.opened, None,
+        "another scene forgets the opened row"
+    );
     assert!(!writer.coverage_is_stale());
+}
+
+#[test]
+fn a_line_gone_from_the_script_is_reported_not_opened() {
+    let Opened {
+        _directory,
+        _runtime,
+        mut writer,
+        mut jobs,
+    } = open("\"fixtures/*.toml\"");
+    writer.open_project_workspace(Open::Coverage);
+    support::finish_navigation(&mut writer, &mut jobs).unwrap();
+    if let Some(Outcome::Ran(coverage)) = &mut writer.workspaces.coverage.outcome {
+        coverage.gaps[0].item.unit =
+            CoverageUnit::Choice(recite_core::ChoiceId::new("zz9zz9z").unwrap());
+    }
+    writer.open_coverage_item(0);
+    assert!(!writer.navigation.busy());
+    assert!(writer.workspaces.screen == Screen::Coverage);
+    assert!(
+        writer.status.contains("no longer in the script"),
+        "{}",
+        writer.status
+    );
+}
+
+#[test]
+fn an_unentered_beat_says_what_it_stands_for() {
+    let gap = Gap {
+        item: recite_compiler::authoring::CoverageItem {
+            unit: CoverageUnit::Block(recite_core::BlockId::new("cellar").unwrap()),
+            block: recite_core::BlockId::new("cellar").unwrap(),
+            location: recite_core::SourceSpan::point(
+                "scene.recite",
+                recite_core::SourcePosition::new(10, 1).unwrap(),
+            ),
+            state: CoverageState::Unobserved,
+            observed_by: Vec::new(),
+        },
+        text: None,
+        inside: Inside {
+            lines: 2,
+            replies: 1,
+            branches: 0,
+        },
+    };
+    assert_eq!(gap_words(&gap), "Cellar");
+    assert_eq!(
+        gap_context(&gap),
+        "Beat never entered · 2 lines and 1 reply inside"
+    );
+    assert_eq!(
+        gaps_heading(std::slice::from_ref(&gap)),
+        "1 beat not reached"
+    );
 }
 
 #[test]
@@ -170,11 +241,17 @@ fn a_stopped_fixture_says_what_it_lacks() {
     );
     assert_eq!(
         note.as_deref(),
-        Some("fixtures/dock.toml stopped: it has no [choices] entry for ffee6p8.")
+        Some(
+            "fixtures/dock.toml stopped: it has no [choices] entry for ffee6p8. Items it would \
+             have reached may be listed as not reached."
+        )
     );
     assert_eq!(
         run_note("loop.toml", &RunOutcome::StoppedAtLimit { limit: 10_000 }).as_deref(),
-        Some("loop.toml stopped after 10,000 steps without reaching the end.")
+        Some(
+            "loop.toml stopped after 10,000 steps without reaching the end. Items it would have \
+             reached may be listed as not reached."
+        )
     );
     assert_eq!(run_note("dock.toml", &RunOutcome::Completed), None);
 }

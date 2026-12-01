@@ -160,13 +160,10 @@ impl Writer {
                 outcome,
                 ..
             } => {
-                let panel = &mut self.workspaces.coverage;
-                panel.scenes = std::mem::take(scenes);
-                panel.scene = scene.take();
-                panel.outcome = Some(std::mem::replace(
-                    outcome,
-                    coverage::Outcome::Failed(String::new()),
-                ));
+                let outcome = std::mem::replace(outcome, coverage::Outcome::Failed(String::new()));
+                self.workspaces
+                    .coverage
+                    .accept(std::mem::take(scenes), scene.take(), outcome);
                 Screen::Coverage
             }
             Prepared::Build { targets, .. } => {

@@ -31,6 +31,8 @@ const EXTREMES: &[&str] = &[
     "tools.build",
     "tools.rename",
     "tools.declarations",
+    "tools.coverage",
+    "tools.coverage.opened",
     "tools.disk",
     "tools.updates",
 ];

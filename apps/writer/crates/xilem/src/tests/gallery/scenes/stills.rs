@@ -362,27 +362,41 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
             },
         );
     }
-    for (id, title, intent, fixtures, stale) in [
+    for (id, title, intent, fixtures, after) in [
         (
             "tools.coverage",
             "Coverage",
             "What the project's fixtures never reach from the chosen scene, each opening its line; one hub fixture runs until the step limit.",
             true,
-            false,
+            Coverage::Ran,
+        ),
+        (
+            "tools.coverage.opened",
+            "Coverage, after opening a gap",
+            "Back from the script: the row last opened keeps its mark and takes focus.",
+            true,
+            Coverage::Opened,
         ),
         (
             "tools.coverage.stale",
             "Coverage, out of date",
             "The list after the script changed beneath it, with the banner that runs it again.",
             true,
+            Coverage::Stale,
+        ),
+        (
+            "tools.coverage.reached",
+            "Coverage, everything reached",
+            "A scene whose every beat, line and reply the fixtures reach.",
             true,
+            Coverage::Reached,
         ),
         (
             "tools.coverage.none",
             "Coverage, no fixtures",
             "Empty state: scenes to start from but no fixtures selected in the project file.",
             false,
-            false,
+            Coverage::Ran,
         ),
     ] {
         record.scene(
@@ -400,21 +414,37 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
                     variant,
                 );
                 command(&mut stage, WriterCommand::Coverage);
-                if stale {
-                    stage.act(|app| {
+                match after {
+                    Coverage::Ran => {}
+                    Coverage::Opened => {
+                        stage.act(|app| {
+                            if let Some(writer) = app.writer.as_mut() {
+                                writer.open_coverage_item(1);
+                            }
+                        });
+                        command(&mut stage, WriterCommand::Back);
+                    }
+                    Coverage::Stale => {
+                        stage.act(|app| {
+                            if let Some(writer) = app.writer.as_mut() {
+                                writer.return_to_writing();
+                                writer.edit_beat(0);
+                            }
+                        });
+                        draft(&mut stage, "Take a number. Take a bucket.");
+                        command(&mut stage, WriterCommand::Apply);
+                        // Returning to the sheet keeps the earlier list, which is the stale state.
+                        stage.act(|app| {
+                            if let Some(writer) = app.writer.as_mut() {
+                                writer.workspaces.screen = crate::workspaces::Screen::Coverage;
+                            }
+                        });
+                    }
+                    Coverage::Reached => stage.act(|app| {
                         if let Some(writer) = app.writer.as_mut() {
-                            writer.return_to_writing();
-                            writer.edit_beat(0);
+                            writer.run_coverage(Some("harbour".into()));
                         }
-                    });
-                    draft(&mut stage, "Take a number. Take a bucket.");
-                    command(&mut stage, WriterCommand::Apply);
-                    // Returning to the sheet keeps the earlier list, which is the stale state.
-                    stage.act(|app| {
-                        if let Some(writer) = app.writer.as_mut() {
-                            writer.workspaces.screen = crate::workspaces::Screen::Coverage;
-                        }
-                    });
+                    }),
                 }
                 stage.shot(record, title);
             },
@@ -556,4 +586,13 @@ fn coverage_project(path: &Path, fixtures: bool) {
         )
         .expect("circling fixture");
     }
+}
+
+/// What a coverage scene does after the first run.
+#[derive(Clone, Copy)]
+enum Coverage {
+    Ran,
+    Opened,
+    Stale,
+    Reached,
 }
