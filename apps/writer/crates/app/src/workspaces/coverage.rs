@@ -77,6 +77,19 @@ impl Writer {
         self.navigate(crate::navigation::Target::ProjectWorkspace(Open::Coverage));
     }
 
+    /// Opens the project file in the external editor, where `[discovery]` selects fixtures.
+    pub fn open_coverage_manifest(&mut self) {
+        if self.external.busy() || self.project_action_blocked() {
+            return;
+        }
+        let Some(project) = self.session.project() else {
+            return;
+        };
+        let request =
+            crate::external_editor::Request::coverage_manifest(project, self.editor.clone());
+        self.launch_editor(std::sync::Arc::new(request));
+    }
+
     pub fn coverage_is_stale(&self) -> bool {
         self.workspaces
             .coverage

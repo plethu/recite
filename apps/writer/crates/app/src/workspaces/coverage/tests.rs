@@ -255,3 +255,27 @@ fn a_stopped_fixture_says_what_it_lacks() {
     );
     assert_eq!(run_note("dock.toml", &RunOutcome::Completed), None);
 }
+
+#[test]
+fn the_empty_sheet_opens_the_project_file_and_says_what_comes_next() {
+    let Opened {
+        _directory,
+        _runtime,
+        mut writer,
+        mut jobs,
+    } = open("");
+    writer.open_project_workspace(Open::Coverage);
+    support::finish_navigation(&mut writer, &mut jobs).unwrap();
+    let (sender, mut requests) = unbounded_channel();
+    writer.external.sender = Some(sender);
+    writer.open_coverage_manifest();
+    let request = requests.try_recv().unwrap();
+    assert_eq!(
+        request.path(),
+        _directory.path().join("recite.project.toml")
+    );
+    assert_eq!(
+        request.next_step(),
+        "Choose Run fixtures to check coverage again"
+    );
+}

@@ -10,7 +10,7 @@ use crate::presentation::segments::{segment, segments_along};
 use crate::presentation::sheet_text::one_line;
 use crate::presentation::tokens::size;
 use crate::presentation::{Type, control_inset, paragraph, print, space, text_button};
-use recite_compiler::authoring::CoverageKind;
+use recite_compiler::authoring::{CoverageKind, CoverageUnit};
 use recite_writer_app::workspaces::coverage::{
     Outcome, gap_context, gap_words, gaps_heading, run_note, scene_title,
 };
@@ -141,7 +141,15 @@ fn outcome(writer: &Writer, width: f64) -> impl WidgetView<Writer> + use<> {
     Either::B(
         flex_col((
             paragraph(scale, words, width.min(measure(scale))),
-            snippet.map(|snippet| print::id(scale, snippet).color(writer.palette.ink)),
+            snippet.map(|snippet| {
+                flex_col((
+                    print::id(scale, snippet).color(writer.palette.ink),
+                    text_button(scale, "Open project file", Writer::open_coverage_manifest)
+                        .disabled(blocked(writer) || writer.external.busy()),
+                ))
+                .cross_axis_alignment(CrossAxisAlignment::Start)
+                .gap(space::TEXT.px())
+            }),
         ))
         .cross_axis_alignment(CrossAxisAlignment::Start)
         .gap(space::TEXT.px()),
@@ -280,6 +288,11 @@ fn gap_row(writer: &Writer, position: usize, width: f64) -> impl WidgetView<Writ
     };
     let selected = panel.opened == Some(position);
     let (words, context) = (gap_words(gap), gap_context(gap));
+    // The script's own words are quoted in its face; beats and branches are named by the sheet.
+    let role = match gap.item.unit {
+        CoverageUnit::Line(_) | CoverageUnit::Choice(_) if gap.text.is_some() => Type::Quote,
+        _ => Type::Control,
+    };
     let line = width - 2. * control_inset(scale);
     let height = f64::from((Type::Control.metrics().1 + Type::Meta.metrics().1 + 2.) * scale);
     let caption = format!("{words} · {context}");
@@ -293,7 +306,7 @@ fn gap_row(writer: &Writer, position: usize, width: f64) -> impl WidgetView<Writ
                         &writer.palette,
                         selected,
                         f64::from(scale),
-                        one_line(words, Type::Control, scale, writer.palette.ink),
+                        one_line(words, role, scale, writer.palette.ink),
                     ),
                     one_line(context, Type::Meta, scale, writer.palette.muted),
                 ))

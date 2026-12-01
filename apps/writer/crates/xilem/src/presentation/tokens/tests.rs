@@ -13,6 +13,7 @@ fn interface_roles_scale_with_the_interface_and_keep_their_leading() {
         (Type::Display, 32., 36.),
         (Type::Section, 24., 28.),
         (Type::Beat, 22., 28.),
+        (Type::Quote, 14., 20.),
         (Type::Control, 14., 20.),
         (Type::Body, 14., 20.),
         (Type::Meta, 12., 16.),
@@ -31,6 +32,7 @@ fn interface_roles_scale_with_the_interface_and_keep_their_leading() {
     // line on the sheet.
     assert_eq!(Type::Beat.weight(), FontWeight::SEMI_BOLD);
     assert_eq!(Type::Beat.families(), FONT_PROSE);
+    assert_eq!(Type::Quote.families(), FONT_PROSE);
     assert_eq!(Type::Id.families(), FONT_MONO);
     assert_eq!(Type::Meta.families(), FONT_UI);
 }
