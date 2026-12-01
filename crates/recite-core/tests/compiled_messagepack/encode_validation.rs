@@ -332,3 +332,40 @@ fn condition_depth_is_checked_at_every_compiled_asset_boundary() {
         }
     }
 }
+
+#[test]
+fn statement_ranges_must_form_a_tree() {
+    use recite_core::compiled::StatementIndex;
+    let branch = |then_start, then_len| CompiledStatementKind::If {
+        condition: CompiledConditionExpression::Call(CompiledConditionCall {
+            function: "ready".to_owned(),
+            args: Vec::new(),
+        }),
+        then_statements: TableRange::new(StatementIndex::new(then_start), then_len),
+        else_statements: TableRange::new(StatementIndex::new(0), 0),
+    };
+    let end = CompiledStatement {
+        kind: CompiledStatementKind::End,
+        source_map: SourceMapIndex::new(0),
+    };
+
+    let mut nested = decode_valid();
+    nested.statements[0].kind = branch(1, 1);
+    nested.statements.push(end.clone());
+    let nested = CompiledDialogue::new(nested);
+    let bytes = encode_compiled_dialogue_messagepack(&nested).expect("a nested branch encodes");
+    decode_compiled_dialogue_messagepack(&bytes).expect("a nested branch decodes");
+
+    let mut cycle = decode_valid();
+    cycle.statements[0].kind = branch(0, 1);
+    assert_rejected(cycle, "does not follow it");
+
+    let mut shared = decode_valid();
+    shared.blocks[0].statements.len = 2;
+    shared.statements[0].kind = branch(1, 1);
+    shared.statements.push(end);
+    assert_rejected(
+        shared,
+        "statement 1 belongs to more than one statement range",
+    );
+}
