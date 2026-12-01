@@ -15,8 +15,8 @@ use crate::args::CheckIdsArgs;
 use crate::diagnostics::{InputDiagnostics, report_diagnostics, report_targeted_diagnostics};
 use crate::error::CliError;
 use crate::fs::{collect_input_files, validate_inputs};
-use crate::git;
 use crate::i18n::{Messages, MsgId};
+use recite_build::git;
 
 pub(super) fn run(
     args: &CheckIdsArgs,

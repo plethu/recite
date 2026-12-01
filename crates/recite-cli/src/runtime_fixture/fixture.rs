@@ -2,10 +2,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use recite_core::{
-    ScalarValue,
-    compiled::{CompiledDialogue, decode_compiled_dialogue_messagepack},
-};
+use recite_core::{ScalarValue, compiled::CompiledDialogue};
 use recite_runtime::localisation::{InterpolationValueProvider, LocaleError};
 use serde::Deserialize;
 
@@ -13,14 +10,7 @@ use crate::dialogue_locale::DialoguePreviewConfig;
 use crate::error::CliError;
 
 pub(crate) fn load_compiled_asset(path: &Path) -> Result<CompiledDialogue, CliError> {
-    let bytes = fs::read(path).map_err(|source| CliError::Read {
-        path: path.to_owned(),
-        source,
-    })?;
-    decode_compiled_dialogue_messagepack(&bytes).map_err(|source| CliError::DecodeAsset {
-        path: path.to_owned(),
-        source,
-    })
+    recite_build::read_compiled_asset(path).map_err(CliError::from)
 }
 
 pub(crate) fn load_runtime_fixture(path: &Path) -> Result<RuntimeFixture, CliError> {

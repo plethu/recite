@@ -18,6 +18,7 @@ use crate::i18n::{Messages, MsgId};
 use recite_ui::UiArg;
 
 use crate::assets::{self, Assets};
+use recite_build::Baseline;
 
 pub(super) fn run(
     args: &SaveImpactArgs,
@@ -28,9 +29,12 @@ pub(super) fn run(
     let candidates = assets::load(&args.candidate, stderr, messages)?;
     let baselines = match (&args.baseline, &args.since) {
         (Some(baseline), _) => assets::load(baseline, stderr, messages)?,
-        (None, Some(reference)) => {
-            assets::project_at_revision(&args.candidate, reference, stderr, messages)?
-        }
+        (None, Some(reference)) => assets::baseline(
+            &args.candidate,
+            &Baseline::Revision(reference.clone()),
+            stderr,
+            messages,
+        )?,
         (None, None) => unreachable!("clap requires --baseline or --since"),
     };
     let reports = compare(&baselines, &candidates)?;
