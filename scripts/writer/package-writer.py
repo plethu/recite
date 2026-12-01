@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "apps/writer/packaging"
 PACKAGER_VERSION = "0.11.8"
 PACKAGE = "recite-writer"
+NOTICES = ROOT / "target/notices" / PACKAGE / "THIRD-PARTY-NOTICES.md"
+LICENCE_FILES = ("LICENSE", "LICENSE-MIT", "LICENSE-APACHE", NOTICES.name)
 ABI_SYMBOL = re.compile(r"Name: (GLIBC|GLIBCXX|CXXABI)_([0-9]+(?:\.[0-9]+)+)\b")
 
 
@@ -94,6 +96,11 @@ def load_config(target, target_dir, output_dir):
     config["binariesDir"] = str(target_dir / "release")
     config["outDir"] = str(output_dir)
     return config
+
+
+def write_notices():
+    """Generate the dependency notices every installer ships beside Recite's own licences."""
+    subprocess.run([ROOT / "scripts/writer/writer-notices.sh"], cwd=ROOT, check=True)
 
 
 def stage_binary(config, directory, target, source):
@@ -173,6 +180,8 @@ def main():
         )
     if not binary.is_file():
         parser.error(f"missing built writer: {binary}")
+    write_notices()
+    config["resources"].append({"src": str(NOTICES), "target": f"licenses/{NOTICES.name}"})
     output_dir.mkdir(parents=True, exist_ok=True)
     if target == "linux":
         abi = linux_abi(binary)

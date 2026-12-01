@@ -58,6 +58,7 @@ PACKAGING_PREFIXES = (
     "assets/identity/",
     "scripts/writer/package-writer",
     "scripts/writer/check-writer-package",
+    "scripts/writer/writer-notices",
     "tests/writer-packaging/",
 )
 ENGINE_COMPANION_PREFIXES = (

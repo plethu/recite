@@ -36,6 +36,13 @@ tar -C "$repo_root/examples/godot/basic-dialogue" \
   | tar -C "$stage/examples/basic-dialogue" -xf -
 cp "$cargo_target_dir/$profile/librecite_godot.so" "$stage/addons/recite/bin/"
 cp "$repo_root/LICENSE-MIT" "$repo_root/LICENSE-APACHE" "$stage/addons/recite/"
+# The addon links MPL-2.0 Godot bindings among its dependencies; regenerate their notices when
+# the locked graph or this crate's features change.
+notices="$cargo_target_dir/notices/recite-godot/THIRD-PARTY-NOTICES.md"
+if [[ ! "$notices" -nt "$repo_root/Cargo.lock" || ! "$notices" -nt "$repo_root/crates/recite-godot/Cargo.toml" ]]; then
+  "$repo_root/scripts/release/third-party-notices.sh" "$notices" "$repo_root/crates/recite-godot/Cargo.toml" recite-godot
+fi
+cp "$notices" "$stage/addons/recite/"
 
 # The output directory may contain a consumer project. Replace only paths
 # owned by this package, and never touch its authored dialogue or scenes.

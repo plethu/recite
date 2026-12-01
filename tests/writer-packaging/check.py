@@ -44,6 +44,8 @@ class PackageConfigTests(unittest.TestCase):
             packaged = []
 
             def run(command, **_):
+                if Path(command[0]).name == "writer-notices.sh":
+                    return
                 if command[:2] == ["cargo", "build"]:
                     self.assertEqual(command[command.index("-p") + 1], "recite-writer")
                 else:
@@ -52,6 +54,10 @@ class PackageConfigTests(unittest.TestCase):
                     staged = Path(config["binariesDir"]) / "recite-writer.exe"
                     self.assertEqual(staged.read_bytes(), b"Writer binary")
                     self.assertEqual(config["identifier"], "io.github.plethu.recite")
+                    self.assertIn(
+                        "licenses/THIRD-PARTY-NOTICES.md",
+                        [resource["target"] for resource in config["resources"]],
+                    )
                     self.assertNotEqual(staged.parent, release)
                     packaged.append(staged)
 
@@ -217,7 +223,7 @@ class PackageConfigTests(unittest.TestCase):
             )
             licenses = payload / "usr/lib/recite-writer/licenses"
             licenses.mkdir(parents=True)
-            for name in ("LICENSE", "LICENSE-MIT", "LICENSE-APACHE"):
+            for name in package_writer.LICENCE_FILES:
                 (licenses / name).write_text("fixture\n")
             artifact = base / "recite-writer.deb"
             self.build_deb_fixture(payload, artifact)
