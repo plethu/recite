@@ -198,6 +198,7 @@ impl RunTranscript {
                         label: Label::Choice {
                             number: index + 1,
                             selected: is_selected,
+                            available: choice.available,
                         },
                         text,
                         trailing: choice.id.clone(),

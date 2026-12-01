@@ -59,10 +59,7 @@ pub(super) fn render_prompt<'a>(
                     messages,
                     palette,
                 ),
-                Line::from(Span::styled(
-                    messages.text(MsgId::TuiEnumConditionHint),
-                    palette.teal(),
-                )),
+                Line::from(messages.text(MsgId::TuiEnumConditionHint)),
                 input_line(
                     messages.text(MsgId::TuiInputEnumVariant),
                     input,
@@ -100,7 +97,7 @@ pub(super) fn render_prompt<'a>(
             if let Some(line) = line {
                 lines.push(prompt_header_line(
                     TuiTranscriptKind::Prompt,
-                    Some(line.id.as_str()),
+                    None,
                     line.speaker.as_deref(),
                     messages,
                     palette,
@@ -108,7 +105,7 @@ pub(super) fn render_prompt<'a>(
                 if repeat_line {
                     lines.extend(spoken_rows(
                         line.text.as_str(),
-                        None,
+                        Some(line.id.as_str()),
                         width as usize,
                         palette,
                     ));
@@ -296,8 +293,13 @@ fn input_line<'a>(
             Span::raw(command.to_owned()),
         ]);
     }
+    // The caret and a drawn cursor mark where typing goes; the terminal's own cursor is hidden.
     Line::from(vec![
-        Span::styled(format!("{label:<8}"), palette.teal()),
+        Span::styled(label, palette.teal()),
+        Span::raw(" "),
+        Span::styled(">", palette.emphasis()),
+        Span::raw(" "),
         Span::raw(input.as_str()),
+        Span::styled(" ", palette.plain().add_modifier(Modifier::REVERSED)),
     ])
 }

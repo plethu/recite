@@ -123,19 +123,21 @@ fn render_transcript_entry<'a>(
             vec![Line::from(spans)]
         }
         TuiTranscriptKind::Line | TuiTranscriptKind::Prompt => {
-            if let Some(id) = entry.id.as_deref() {
-                spans.push(Span::raw(" "));
-                spans.push(Span::styled(id.to_owned(), palette.navy()));
-            }
+            // The ID sits at the right of the words, as it does for every line and choice.
             let mut lines = vec![Line::from(spans)];
-            lines.extend(spoken_rows(entry.text.as_str(), None, width, palette));
+            lines.extend(spoken_rows(
+                entry.text.as_str(),
+                entry.id.as_deref(),
+                width,
+                palette,
+            ));
             lines
         }
     }
 }
 
-/// A speech's words under a teal gutter. A line continuing its speaker's run has no heading, so
-/// its ID sits at the right of its first row, as a choice's does.
+/// A speech's words under a plum gutter, with the line's ID at the right of the first row, as a
+/// choice's is.
 pub(super) fn spoken_rows<'a>(
     text: &str,
     id: Option<&str>,

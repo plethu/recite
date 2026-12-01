@@ -29,7 +29,11 @@ pub(crate) enum Label {
     Kind(String),
     Speaker(String),
     Unspoken,
-    Choice { number: usize, selected: bool },
+    Choice {
+        number: usize,
+        selected: bool,
+        available: bool,
+    },
 }
 
 impl Row {
@@ -186,12 +190,20 @@ impl Layout {
                 (text.clone(), ink.plum(&text))
             }
             Label::Unspoken => (String::new(), String::new()),
-            Label::Choice { number, selected } => {
+            Label::Choice {
+                number,
+                selected,
+                available,
+            } => {
                 let marker = if *selected { ">" } else { " " };
                 let text = format!("{marker} {number:>2}");
                 let text = format!("{text:>width$}", width = self.label);
-                // Every number is something to type, so all of them take the plum.
-                let inked = ink.plum(&text);
+                // Every number that can be typed takes the plum; an unavailable one stays plain.
+                let inked = if *available {
+                    ink.plum(&text)
+                } else {
+                    text.clone()
+                };
                 (text, inked)
             }
         }

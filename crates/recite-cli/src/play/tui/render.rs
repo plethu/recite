@@ -158,7 +158,15 @@ fn prompt_height(prompt: &TuiPrompt, width: u16, repeat_line: bool, messages: &M
             let prompt_lines = line
                 .as_ref()
                 .filter(|_| repeat_line)
-                .map(|line| 1 + wrapped_line_count(line.text.as_str(), width as usize, 2))
+                .map(|line| {
+                    1 + transcript::spoken_rows(
+                        line.text.as_str(),
+                        Some(line.id.as_str()),
+                        width as usize,
+                        TuiPalette::default(),
+                    )
+                    .len()
+                })
                 .unwrap_or(1);
             let visible: usize = choices
                 .iter()
@@ -188,14 +196,6 @@ fn available_prompt_height(frame_height: u16, queue_height: u16) -> u16 {
         .saturating_sub(5)
         .saturating_sub(1)
         .max(2)
-}
-
-fn wrapped_line_count(text: &str, width: usize, indent: usize) -> usize {
-    if text.is_empty() {
-        return 0;
-    }
-    let prefix_width = if indent == 2 { 4 } else { indent };
-    transcript::wrap_display(text, width.saturating_sub(prefix_width).max(8)).len()
 }
 
 fn deferred_queue_height(state: &TuiState) -> u16 {

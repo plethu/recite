@@ -117,7 +117,7 @@ impl<'a, R: ?Sized, W: Write + ?Sized> PlainPlayUi<'a, R, W> {
             .format(MsgId::PlayInvalidInput, [("message", message)]);
         let row = Row {
             label: Label::Unspoken,
-            text: message,
+            text: self.terminal.ink.warning(message),
             trailing: String::new(),
         };
         self.row(row)

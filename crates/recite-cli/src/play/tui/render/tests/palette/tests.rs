@@ -107,7 +107,8 @@ fn colorless_render_omits_foreground_colors_and_keeps_choice_affordances() {
     assert!(content.contains(">  1  Help."));
     assert!(content.contains("locked"));
     assert!(content.contains("Locked. (unavailable: needs key)"));
-    assert!(content.contains("prompt intro"));
+    assert!(content.contains("prompt"));
+    assert!(content.contains("intro"));
     assert!(content.contains("effect blocking grant_item (map)"));
     assert!(content.contains("choice id/index>"));
     assert!(content.contains("type an ID or number"));

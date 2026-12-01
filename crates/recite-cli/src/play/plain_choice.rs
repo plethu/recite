@@ -46,6 +46,7 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
                 label: Label::Choice {
                     number: index + 1,
                     selected: false,
+                    available: choice.availability.is_available(),
                 },
                 text,
                 trailing: choice.id.as_str().to_owned(),
