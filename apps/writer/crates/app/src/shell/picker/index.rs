@@ -105,7 +105,11 @@ impl Picker {
             self.entries = (0..results.len())
                 .filter_map(|index| results.get(index))
                 .map(|hit| {
-                    let mut title = format!("{} · {}", hit.document(), hit.beat());
+                    let mut title = format!(
+                        "{} · {}",
+                        recite_writer_session::choices::document_name(hit.document()),
+                        hit.beat()
+                    );
                     if !hit.speaker().is_empty() {
                         title.push_str(&format!(" · {}", hit.speaker()));
                     }

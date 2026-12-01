@@ -52,7 +52,9 @@ pub(in crate::view) fn footer(state: &Writer) -> Option<impl WidgetView<Writer> 
 pub(in crate::view) fn head(state: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
     let beat = state.reading.selected.as_ref()?;
     let key = state.session.model().document().key().as_str();
-    let scene = key.rsplit('/').next().unwrap_or(key).to_owned();
+    let scene =
+        recite_writer_session::choices::document_name(key.rsplit('/').next().unwrap_or(key))
+            .to_owned();
     let grid = Layout::resolve(state).grid;
     Some(running_head(
         flex_col((
