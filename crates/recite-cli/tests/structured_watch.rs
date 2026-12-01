@@ -22,10 +22,7 @@ struct WatchProcess {
 impl WatchProcess {
     fn start(root: &std::path::Path, invocation_id: Option<&str>) -> Self {
         let mut command = recite();
-        command
-            .arg("watch")
-            .arg("--output-format")
-            .arg("structured");
+        command.arg("watch").arg("--format").arg("structured");
         if let Some(invocation_id) = invocation_id {
             command.arg("--invocation-id").arg(invocation_id);
         }

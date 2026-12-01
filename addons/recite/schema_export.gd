@@ -78,7 +78,7 @@ static func _prepare(resource: Resource, manifest_path: String) -> Dictionary:
 				staged,
 				"--producer-kind",
 				"godot",
-				"--output-format",
+				"--format",
 				"structured",
 				"--producer-id",
 				declarations_resource.producer_id

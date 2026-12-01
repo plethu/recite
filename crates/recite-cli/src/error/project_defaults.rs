@@ -9,13 +9,23 @@ pub(crate) enum ProjectDefaultError {
     SchemaRequired,
     /// No `--block` and no single project scene that uses the asset.
     BlockRequired { asset: String },
+    /// No `--block`, and the project's scenes all use other assets.
+    BlockUnused { asset: String, used: Vec<String> },
     /// No `--block`, and several project scenes start the asset at different blocks.
     BlockAmbiguous { asset: String, blocks: Vec<String> },
-    /// `schema check-fresh` was given only one of `--expected` and `--actual`.
+    /// `--scene` named no scene of the project.
+    SceneUnknown { scene: String, scenes: Vec<String> },
+    /// A project to play declares no scenes to start from.
+    NoScenes,
+    /// `play` was given a dialogue source file rather than a project or compiled asset.
+    PlaySource { path: String },
+    /// `--scene` was given with a compiled asset rather than a project.
+    SceneNeedsProject,
+    /// `schema check` was given only one of `--expected` and `--actual`.
     SchemaFreshPair,
-    /// `schema check-fresh` in a project whose manifest declares no schema.
+    /// `schema check` in a project whose manifest declares no schema.
     SchemaFreshNoSchema,
-    /// `schema check-fresh` in a project with no registered producer.
+    /// `schema check` in a project with no registered producer.
     SchemaFreshNoProducer,
     /// The registered producer failed to export a schema to compare.
     SchemaProducer { detail: String },
@@ -39,6 +49,26 @@ impl std::fmt::Display for ProjectDefaultError {
             Self::BlockRequired { asset } => write!(
                 formatter,
                 "pass --block: no scene in recite.project.toml uses {asset}"
+            ),
+            Self::BlockUnused { asset, used } => write!(
+                formatter,
+                "pass --block: no scene in recite.project.toml uses {asset}; its scenes use {}",
+                used.join(", ")
+            ),
+            Self::SceneUnknown { scene, scenes } => write!(
+                formatter,
+                "recite.project.toml has no scene {scene}; its scenes are {}",
+                scenes.join(", ")
+            ),
+            Self::NoScenes => formatter.write_str(
+                "recite.project.toml declares no scenes to play; pass a compiled asset and --block",
+            ),
+            Self::PlaySource { path } => write!(
+                formatter,
+                "{path} is dialogue source; play its project folder, or compile it to a .recitec first"
+            ),
+            Self::SceneNeedsProject => formatter.write_str(
+                "--scene picks a project scene; pass the project folder rather than a compiled asset",
             ),
             Self::BlockAmbiguous { asset, blocks } => write!(
                 formatter,
@@ -70,6 +100,19 @@ impl ProjectDefaultError {
             Self::BlockRequired { asset } => {
                 messages.format(MsgId::CliErrorBlockRequired, [("asset", asset.clone())])
             }
+            Self::BlockUnused { asset, used } => messages.format(
+                MsgId::CliErrorBlockUnused,
+                [("asset", asset.clone()), ("used", used.join(", "))],
+            ),
+            Self::SceneUnknown { scene, scenes } => messages.format(
+                MsgId::CliErrorSceneUnknown,
+                [("scene", scene.clone()), ("scenes", scenes.join(", "))],
+            ),
+            Self::NoScenes => messages.text(MsgId::CliErrorNoScenes),
+            Self::PlaySource { path } => {
+                messages.format(MsgId::CliErrorPlaySource, [("path", path.clone())])
+            }
+            Self::SceneNeedsProject => messages.text(MsgId::CliErrorSceneNeedsProject),
             Self::BlockAmbiguous { asset, blocks } => messages.format(
                 MsgId::CliErrorBlockAmbiguous,
                 [("asset", asset.clone()), ("blocks", blocks.join(", "))],

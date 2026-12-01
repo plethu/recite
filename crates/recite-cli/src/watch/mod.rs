@@ -70,7 +70,7 @@ pub(crate) fn run_watch_command(
         .map_err(watch_error)?;
 
     let save_baseline = args
-        .save_baseline
+        .baseline
         .as_deref()
         .map(|spec| save::load_baseline(&project_root, spec, stderr, messages))
         .transpose()?;
@@ -229,9 +229,9 @@ pub(crate) fn run_structured_watch_command(
     args: WatchArgs,
     stdout: &mut dyn Write,
 ) -> Result<std::process::ExitCode, CliError> {
-    if args.save_baseline.is_some() {
+    if args.baseline.is_some() {
         return Err(CliError::Watch {
-            message: "--save-baseline reports readable output; run `recite save impact` for JSON"
+            message: "--baseline reports readable output; run `recite save impact` for JSON"
                 .to_owned(),
         });
     }

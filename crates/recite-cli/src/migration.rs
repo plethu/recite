@@ -56,9 +56,9 @@ pub(crate) struct ImportArgs {
     pub(crate) schema: Option<PathBuf>,
     /// New directory for report.json and validated imported.recite.
     #[arg(long)]
-    pub(crate) output_dir: Option<PathBuf>,
+    pub(crate) output: Option<PathBuf>,
     /// Permit writing a partial conversion with explicit skipped constructs.
-    #[arg(long, requires = "output_dir")]
+    #[arg(long, requires = "output")]
     pub(crate) accept_partial: bool,
 }
 
@@ -126,7 +126,7 @@ pub(crate) fn run(
     }
     let writable = report.status == ImportStatus::Complete
         || (report.status == ImportStatus::Partial && args.accept_partial);
-    if let Some(destination) = args.output_dir {
+    if let Some(destination) = args.output {
         if !writable {
             return Err(CliError::Diagnostics);
         }

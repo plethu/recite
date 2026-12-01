@@ -106,7 +106,7 @@ fn colorless_render_omits_foreground_colors_and_keeps_choice_affordances() {
     assert!(buffer.content.iter().all(|cell| cell.fg == Color::Reset));
     assert!(content.contains(">  1  Help."));
     assert!(content.contains("locked"));
-    assert!(content.contains("unavailable: needs key"));
+    assert!(content.contains("Locked. (unavailable: needs key)"));
     assert!(content.contains("prompt intro"));
     assert!(content.contains("effect blocking grant_item (map)"));
     assert!(content.contains("choice id/index>"));
@@ -186,5 +186,29 @@ fn accessible_contrast_uses_alternate_palette_when_color_is_enabled() {
             .1
             .fg,
         Some(Color::Gray)
+    );
+}
+
+#[test]
+fn unavailable_marker_stays_a_separate_word_when_the_choice_wraps() {
+    let messages = Messages::load(&crate::i18n::UiLocale::default()).expect("messages");
+    let choice = TuiChoiceRow {
+        index: 1,
+        id: "wpgvzx4".to_owned(),
+        text: "Ask her to wait while you thread the wire recording.".to_owned(),
+        is_available: false,
+        unavailable_reason: None,
+        is_visible: true,
+    };
+    let text = prompt::choice_text(&choice, &messages);
+    assert_eq!(
+        text,
+        "Ask her to wait while you thread the wire recording. (unavailable)"
+    );
+    let (rows, _) = prompt::choice_text_rows(&text, &choice.id, 60);
+    assert!(rows.len() > 1, "{rows:?}");
+    assert!(
+        rows.iter().all(|row| !row.contains("recording.(")),
+        "{rows:?}"
     );
 }

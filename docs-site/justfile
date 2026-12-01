@@ -2,10 +2,14 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 set positional-arguments
 set default-list
 
-# Install the pinned build runtime and frozen workspace packages.
-setup:
+# Install the pinned build runtime and frozen workspace packages; --browsers adds Playwright's.
+setup *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "${1:-}" in "" | --browsers) ;; *) echo 'Expected no argument or --browsers' >&2; exit 2 ;; esac
     mise install node bun
     ../scripts/install-js-dependencies.sh ..
+    if [[ "${1:-}" == --browsers ]]; then bun run playwright install; fi
 
 # Run the site with hot reload.
 dev *args: wasm
@@ -34,7 +38,7 @@ fmt *args:
     cd .. && mise -E quality exec -- dprint fmt docs-site "$@"
 
 # Test the built site in Chromium, Firefox, and WebKit through Compose.
-test-browser *args:
+test *args:
     ./check-browser.sh "$@"
 
 # Generate native browser bindings for the real compiler/runtime host.

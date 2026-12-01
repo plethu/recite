@@ -12,7 +12,7 @@ just web setup
 just web dev
 just web build
 just web verify
-just web test-browser
+just web test
 ```
 
 `setup` installs pinned tools and the frozen Bun workspace. `dev` combines Eleventy's content

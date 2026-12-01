@@ -229,7 +229,7 @@ impl std::fmt::Display for CliError {
                 reason.fallback_message()
             ),
             Self::DialogueCatalogMissingLocale => formatter.write_str(
-                "dialogue catalogs require a dialogue locale; pass --dialogue-locale for play or set [dialogue].locale in the fixture",
+                "dialogue catalogs require a dialogue locale; pass --locale for play or set [dialogue].locale in the fixture",
             ),
             Self::DialogueCatalogSpecInvalid { spec } => write!(
                 formatter,

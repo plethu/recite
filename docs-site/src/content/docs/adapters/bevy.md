@@ -89,10 +89,10 @@ reports its error and retains the last accepted revision. See the
 [shared authoring walkthrough](/adapters/authoring/) for the full edit/import/restart loop.
 
 Source/schema freshness is distinct from compiled revision compatibility. When the game sees only
-`.recitec` bytes, `ReciteAssetFreshness::Unavailable` is explicit. Run `recite project check-fresh
-<project-root>` where current source and schema inputs are visible. A compiled asset that fails
-import validation cannot start a session. Active asset and locale catalogue replacement during a
-session are separate operations; the compiled dialogue revision never swaps in place.
+`.recitec` bytes, `ReciteAssetFreshness::Unavailable` is explicit. Run `recite project validate
+--fresh <project-root>` where current source and schema inputs are visible. A compiled asset that
+fails import validation cannot start a session. Active asset and locale catalogue replacement during
+a session are separate operations; the compiled dialogue revision never swaps in place.
 
 ## Compatibility and evidence
 

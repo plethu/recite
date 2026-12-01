@@ -126,7 +126,7 @@ class ConfigInputTests(unittest.TestCase):
             )
 
     def test_component_dependency_recipe_does_not_run_writer_tests(self):
-        old = "supply-chain:\n    cargo deny --config deny.toml check\n"
+        old = "deps:\n    cargo deny --config deny.toml check\n"
         self.assertEqual(
             routed(
                 "apps/writer/justfile",
@@ -156,7 +156,7 @@ class ConfigInputTests(unittest.TestCase):
         )
 
     def test_local_aggregate_changes_do_not_hide_changes_to_ci_capabilities(self):
-        old = "_verify:\n    old\n\ncore-check:\n    old\n"
+        old = "_verify:\n    old\n\n_core:\n    old\n"
         new = old.replace("old", "new")
         self.assertEqual(routed("justfile", "justfile", old, new), {"rust", "maintainability"})
 
@@ -221,13 +221,13 @@ class ConfigInputTests(unittest.TestCase):
                 ["just", "--dry-run", recipe], cwd=ROOT, text=True, stderr=subprocess.STDOUT
             )
 
-        quality = plan("_check-quality")
+        quality = plan("_quality")
         complete = plan("_verify")
-        for operation in ("supply-chain", "unused-deps", "perf check", "perf setup"):
+        for operation in ("just deps", "perf check", "perf setup"):
             self.assertNotIn(operation, quality)
             self.assertIn(operation, complete)
         for operation in (
-            "_check-quality",
+            "_quality",
             "check-git-policy.sh",
             "tests/git-policy/check-integration.sh",
             "tests/trusted-policy/check.sh",
@@ -360,14 +360,12 @@ class ConfigInputTests(unittest.TestCase):
                     self.assertEqual(scope.shared_config_lanes(path, "base", "head"), expected)
         for recipe, expected in {
             "fmt": scope.JUST,
-            "_check-quality": scope.JUST,
+            "_quality": scope.JUST,
             "clippy": {"rust", "maintainability"},
-            "_clippy-rust": {"rust", "maintainability"},
-            "core-check": {"rust", "maintainability"},
+            "_clippy": {"rust", "maintainability"},
+            "_core": {"rust", "maintainability"},
             "coverage": {"rust", "maintainability"},
             "mutants": {"rust", "maintainability"},
-            "host-check": {"hosts", "maintainability"},
-            "editor-native-check": {"editor-native", "maintainability"},
             "check": scope.JUST,
             "_verify": scope.JUST,
         }.items():

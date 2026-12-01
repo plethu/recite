@@ -139,7 +139,7 @@ implement, iterate and present again.
 
 When the maintainer explicitly signs off:
 
-1. Re-capture at 1x, run `mise exec -- just writer gallery-bless <out>`, and add a `decisions.md`
+1. Re-capture at 1x, run `mise exec -- just writer gallery --bless <out>`, and add a `decisions.md`
    log entry: date, request, direction, patterns relied on, rejected options, dissent, maintainer
    feedback, and accessibility evidence.
 2. Commit the design change, `design/baseline/` and `decisions.md` together, following

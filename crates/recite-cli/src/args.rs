@@ -50,7 +50,7 @@ pub(crate) enum Command {
     Trace(TraceArgs),
     Play(PlayArgs),
     Bench(BenchArgs),
-    /// Inspect a bounded migration; write only with --output-dir.
+    /// Inspect a bounded migration; write only with --output.
     Import(crate::migration::ImportArgs),
 }
 
@@ -63,7 +63,7 @@ pub(crate) enum ProseCommand {
 pub(crate) struct ProseCheckArgs {
     /// Select human-readable or version-1 newline-delimited structured output.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
-    pub(crate) output_format: OutputFormat,
+    pub(crate) format: OutputFormat,
     /// Caller-owned identifier copied into each structured protocol record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
@@ -83,15 +83,12 @@ pub(crate) enum IdCommand {
 pub(crate) enum SchemaCommand {
     Inspect(InspectSchemaArgs),
     Export(ExportSchemaArgs),
-    #[command(name = "check-fresh")]
-    CheckFresh(ProducerFreshnessArgs),
+    Check(ProducerFreshnessArgs),
 }
 
 #[derive(Debug, Subcommand)]
 pub(crate) enum ProjectCommand {
-    Validate(ProjectRootArgs),
-    #[command(name = "check-fresh")]
-    CheckFresh(ProjectRootArgs),
+    Validate(ProjectValidateArgs),
 }
 
 #[derive(Debug, Args)]
@@ -188,7 +185,7 @@ pub(crate) struct ValidateArgs {
     pub(crate) only: Option<ValidateOnly>,
     /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
-    pub(crate) output_format: OutputFormat,
+    pub(crate) format: OutputFormat,
     /// Identifier to copy into each structured record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
@@ -197,8 +194,10 @@ pub(crate) struct ValidateArgs {
 }
 
 #[derive(Debug, Args)]
-pub(crate) struct ProjectRootArgs {
+pub(crate) struct ProjectValidateArgs {
     pub(crate) project_root: PathBuf,
+    #[arg(long)]
+    pub(crate) fresh: bool,
 }
 
 #[derive(Debug, Args)]
@@ -236,7 +235,7 @@ pub(crate) struct ExportSchemaArgs {
     pub(crate) producer_id: Option<String>,
     /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
-    pub(crate) output_format: OutputFormat,
+    pub(crate) format: OutputFormat,
     /// Identifier to copy into each structured record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
@@ -246,14 +245,14 @@ pub(crate) struct ExportSchemaArgs {
 pub(crate) struct WatchArgs {
     /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
-    pub(crate) output_format: OutputFormat,
+    pub(crate) format: OutputFormat,
     /// Identifier to copy into each structured record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
     /// After each build, report where saves from this git revision or
     /// compiled asset resume. Readable output only.
     #[arg(long, value_name = "REF|ASSET")]
-    pub(crate) save_baseline: Option<String>,
+    pub(crate) baseline: Option<String>,
     pub(crate) project_root: PathBuf,
 }
 
@@ -270,7 +269,7 @@ pub(crate) struct CompileArgs {
     pub(crate) schema: Option<PathBuf>,
     /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
-    pub(crate) output_format: OutputFormat,
+    pub(crate) format: OutputFormat,
     /// Identifier to copy into each structured record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
@@ -286,7 +285,7 @@ pub(crate) struct ExtractArgs {
     pub(crate) schema: Option<PathBuf>,
     /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
-    pub(crate) output_format: OutputFormat,
+    pub(crate) format: OutputFormat,
     /// Identifier to copy into each structured record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
@@ -303,7 +302,7 @@ pub(crate) struct RuntimeArgs {
     pub(crate) fixture: PathBuf,
     /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
-    pub(crate) output_format: OutputFormat,
+    pub(crate) format: OutputFormat,
     /// Identifier to copy into each structured record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
@@ -332,7 +331,10 @@ pub(crate) enum PlayKeymap {
 
 #[derive(Debug, Args)]
 pub(crate) struct PlayArgs {
-    pub(crate) asset: PathBuf,
+    #[arg(value_name = "PATH")]
+    pub(crate) target: Option<PathBuf>,
+    #[arg(long)]
+    pub(crate) scene: Option<String>,
     #[arg(long)]
     pub(crate) block: Option<String>,
     #[arg(long, value_enum, default_value_t = PlayUi::Auto)]
@@ -340,9 +342,9 @@ pub(crate) struct PlayArgs {
     #[arg(long, value_enum)]
     pub(crate) keymap: Option<PlayKeymap>,
     #[arg(long)]
-    pub(crate) dialogue_locale: Option<String>,
+    pub(crate) locale: Option<String>,
     #[arg(long)]
-    pub(crate) dialogue_catalog: Vec<String>,
+    pub(crate) catalog: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]

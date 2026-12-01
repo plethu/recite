@@ -13,7 +13,7 @@ test("search loads on demand and finds CLI flags and Recite syntax", async ({ pa
   const input = dialog.getByRole("textbox", { name: "Search", exact: true });
   await expect(input).toBeFocused();
   for (const [query, title] of [
-    ["--output-format", "CLI"],
+    ["--format", "CLI"],
     ["speaker=guard", "Source Format"],
     ["stable IDs", "Source Format"],
   ]) {

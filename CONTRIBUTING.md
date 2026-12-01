@@ -22,14 +22,16 @@ mise exec -- just check
 
 `just check` installs the JavaScript workspace dependencies from the frozen lockfile before using
 them. It checks Rust, editor packages, adapters, docs, dependency policy, spelling, and benchmark
-smoke. `just verify` and `mise run verify` run that same gate. It is serial and slow: it repeats the
-test suite under coverage and mutation and runs every host. While editing, use `just check-fast`
-(formatting, lints, tests and docs for the core workspace) and the affected area's own command; CI
-runs the rest in parallel. With mise activated in your shell, the `mise exec --` prefix is
-unnecessary. Run `just` to list the cross-project commands and modules, or `just web`, `just
-writer`, `just editor`, `just engines`, `just stress`, or `just perf` to list one area's commands.
-Each module is also callable from its own directory without the area name, for example `cd
-apps/writer && just run --project /path/to/project`.
+smoke. `mise run verify` runs that same gate. It is serial and slow: it repeats the test suite under
+coverage and mutation and runs every host. While editing, use `just check fast` (formatting, lints,
+tests and docs for the core workspace) and the affected area's own command, such as `just editor
+check`, `just engines check` or `just writer check`; CI runs the rest in parallel. Every command is
+one word, and variants are options: `just fmt --check`, `just test --doc`, `just check core`. With
+mise activated in your shell, the `mise exec --` prefix is unnecessary. Run `just` to list the
+cross-project commands and modules, or `just web`, `just writer`, `just editor`, `just engines`,
+`just stress`, or `just perf` to list one area's commands. Each module is also callable from its own
+directory without the area name, for example `cd apps/writer && just run --project
+/path/to/project`.
 
 For a focused change:
 
@@ -37,16 +39,19 @@ For a focused change:
 just fmt
 just clippy
 just test -p recite-runtime -E 'test(restore)'
-just test-doc -p recite-runtime
+just test --doc -p recite-runtime
 just editor zed test
-just supply-chain
+just deps
+just play realistic/v1-pack
 ```
 
-`fmt` rewrites maintained sources; `fmt-check` only checks them. `lint` runs the language linters
+`fmt` rewrites maintained sources; `fmt --check` only checks them. `lint` runs the language linters
 and Clippy. mise pins tools in `.config/mise/`, `package.json` pins Bun and `global.json` pins .NET;
-`just setup` installs them. `supply-chain` checks advisories, licences, bans and sources for the
-root, Zed and Writer graphs. The Godot bindings and `option-ext` keep their MPL-2.0 licences;
-distributions must retain dependency notices and the MPL source obligations described in the
+`just setup` installs them. `deps` checks advisories, licences, bans and sources for the root, Zed
+and Writer graphs and reports unused dependencies. `play` builds a fixture project in memory and
+plays it; pass a fixture under `fixtures/`, a project folder or a compiled asset, then any `recite
+play` options. The Godot bindings and `option-ext` keep their MPL-2.0 licences; distributions must
+retain dependency notices and the MPL source obligations described in the
 [Mozilla FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).
 
 Lint suppressions need the narrowest scope and a literal `reason`; FFI reasons begin `ffi:` and
@@ -223,17 +228,16 @@ consumer evidence; green CI alone does not establish readiness.
 
 1. Create a release branch such as `release/prepare-v0-2-0-beta-1` from current `main`, linked to
    that release issue. Branches follow the usual kebab-case policy; tags retain exact SemVer.
-   Provision tools with `just release setup`, inspect `just release prepare VERSION`, then apply
-   with `just release set-version VERSION`. This helper updates the core product only; the FFI
+   Provision tools with `just release setup`, inspect `just release version VERSION`, then apply
+   with `just release version VERSION --apply`. This helper updates the core product only; the FFI
    version is deliberately excluded. Writer keeps its own preview version: when a release ships
-   Writer changes, use `just release prepare-writer VERSION` and `just release set-writer-version
-   VERSION` with Writer's next version in the same PR. Review the manifest, lockfile, installer and
-   AppStream changes and update `CHANGELOG.md`. Commit with `[REC-N] release: prepare VERSION` and
-   use the usual protected PR workflow with `Refs #N`, keeping the release issue open until
-   publication succeeds. No helper commits, tags, pushes or publishes.
+   Writer changes, add `--writer` with Writer's next version in the same PR. Review the manifest,
+   lockfile, installer and AppStream changes and update `CHANGELOG.md`. Commit with `[REC-N]
+   release: prepare VERSION` and use the usual protected PR workflow with `Refs #N`, keeping the
+   release issue open until publication succeeds. No helper commits, tags, pushes or publishes.
 2. After the approved merge, resolve the complete commit ID. Dispatch **Release candidate** from
    `main`, supplying that exact `commit`, prepared `version` and `api_baseline`: a prior accepted
-   revision recorded in the release issue. `just release api-check BASELINE` also runs locally. It
+   revision recorded in the release issue. `just release api BASELINE` also runs locally. It
    resolves the baseline to a full SHA and checks default-feature core/parser/compiler/runtime,
    build/config/import/adapter/UI APIs with an explicit additive-only budget. This avoids permissive
    version inference across beta/RC numbers. Engine adapters, FFI/ABI, persisted formats and feature

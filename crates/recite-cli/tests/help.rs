@@ -50,10 +50,7 @@ fn help_covers_issue_25_commands_and_options() {
     let project = run(recite().args(["project", "validate", "--help"]));
     project.assert_success().assert_stderr("");
     project.assert_stdout_contains("recite.project.toml");
-
-    let fresh = run(recite().args(["project", "check-fresh", "--help"]));
-    fresh.assert_success().assert_stderr("");
-    fresh.assert_stdout_contains("compiled assets are fresh");
+    project.assert_stdout_contains("compiled assets are fresh");
 
     let inspect = run(recite().args(["schema", "inspect", "--help"]));
     inspect.assert_success().assert_stderr("");
@@ -75,7 +72,7 @@ fn help_covers_issue_25_commands_and_options() {
     let watch = run(recite().arg("watch").arg("--help"));
     watch.assert_success().assert_stderr("");
     watch.assert_stdout_contains("Usage: recite watch [OPTIONS] <PROJECT_ROOT>");
-    watch.assert_stdout_contains("--output-format <OUTPUT_FORMAT>");
+    watch.assert_stdout_contains("--format <FORMAT>");
     watch.assert_stdout_contains("--invocation-id <INVOCATION_ID>");
     watch.assert_stdout_contains("recite.project.toml");
 
@@ -96,8 +93,8 @@ fn help_covers_issue_25_commands_and_options() {
     play.assert_stdout_contains("--block <BLOCK>");
     play.assert_stdout_contains("--ui <UI>");
     play.assert_stdout_contains("--keymap <KEYMAP>");
-    play.assert_stdout_contains("--dialogue-locale <DIALOGUE_LOCALE>");
-    play.assert_stdout_contains("--dialogue-catalog <DIALOGUE_CATALOG>");
+    play.assert_stdout_contains("--locale <LOCALE>");
+    play.assert_stdout_contains("--catalog <CATALOG>");
 }
 
 #[test]
@@ -135,10 +132,10 @@ locale = "en-GB"
         .arg("--help")
         .env("RECITE_CONFIG", &config));
     play.assert_success().assert_stderr("");
-    play.assert_stdout_contains("Play a compiled asset interactively");
+    play.assert_stdout_contains("Play a project or compiled asset interactively");
     play.assert_stdout_contains("--block <BLOCK>");
     play.assert_stdout_contains("--ui <UI>");
-    play.assert_stdout_contains("--dialogue-locale <DIALOGUE_LOCALE>");
+    play.assert_stdout_contains("--locale <LOCALE>");
     play.assert_stdout_contains("-h, --help");
 
     let bench = run(recite()
@@ -178,7 +175,7 @@ locale = "en-GB"
     group.assert_stdout_contains("Print help");
 
     let leaf = run(recite()
-        .args(["schema", "check-fresh", "--help"])
+        .args(["schema", "check", "--help"])
         .env("RECITE_CONFIG", &config));
     leaf.assert_success().assert_stderr("");
     leaf.assert_stdout_contains(

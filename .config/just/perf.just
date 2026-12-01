@@ -3,18 +3,21 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 set positional-arguments
 set default-list
 
-# Install the scoped runner and sync the locked Python 3.12 environment.
-setup:
-    mise -E lsp exec -- uv sync --locked --python "$(mise which python)" --no-python-downloads
+# Install the scoped runner and sync the locked Python 3.12 environment; --regression instead
+# installs the pinned native regression runner (Valgrind is an external host tool).
+setup *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "${1:-}" in
+        --regression) mise -E perf install cargo:gungraun-runner ;;
+        "") mise -E lsp exec -- uv sync --locked --python "$(mise which python)" --no-python-downloads ;;
+        *) echo 'Expected no argument or --regression' >&2; exit 2 ;;
+    esac
 
 # Run LSP harness and CI contract tests; quality owns formatting and linting.
 check:
     mise -E checks,lsp run check:ci-contracts
     cargo test --locked -p recite-perf
-
-# Install the pinned native regression runner; Valgrind is an external host tool.
-regression-setup:
-    mise -E perf install cargo:gungraun-runner
 
 # Compare fixed instruction/heap workloads; full adds the medium corpus.
 regression base scope="pr" output="target/workflow-performance":
@@ -33,16 +36,18 @@ bench target scales="tiny,small" *args:
 smoke:
     scripts/perf/benchmark-smoke.sh
 
-# Report warm adapter choice and preview replay allocations at bounded history sizes.
-allocations:
-    cargo run --locked --release -p recite-benchmarks --example session_allocations
+# Report allocations: session (default) for warm adapter choice and preview replay at bounded
+# history sizes, ffi for the C ABI sessions.
+allocations target="session":
+    case "$1" in \
+      session) cargo run --locked --release -p recite-benchmarks --example session_allocations ;; \
+      ffi) cargo run --locked --release -p recite-ffi --example ffi_session_allocations ;; \
+      *) echo 'Expected session or ffi' >&2; exit 2 ;; \
+    esac
 
 # Measure the real C ABI: registry lookup, callbacks, rollback and host encoding.
 ffi *args:
     cargo bench --locked -p recite-ffi --bench sessions -- "$@"
-
-ffi-allocations:
-    cargo run --locked --release -p recite-ffi --example ffi_session_allocations
 
 # Build the process probes' server and fixture generator before measurement.
 build:

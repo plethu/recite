@@ -177,7 +177,7 @@ export class CommandRegistry {
     const invocationId = this.makeInvocationId();
     const commandArgs = [
       command,
-      "--output-format",
+      "--format",
       "structured",
       "--invocation-id",
       invocationId,

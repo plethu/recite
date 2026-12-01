@@ -65,7 +65,7 @@ fn validate(expression: &str) -> Result<(ExitStatus, Vec<Value>, String), Box<dy
     let stderr = tempfile::tempfile()?;
     let child = Command::new(env!("CARGO_BIN_EXE_recite"))
         .arg("validate")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg(source)
         .stdout(Stdio::from(stdout.try_clone()?))

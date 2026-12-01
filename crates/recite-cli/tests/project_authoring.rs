@@ -157,7 +157,7 @@ fn check_fresh_does_not_emit_discovered_source_diagnostics() {
     validate.assert_stderr_contains("--> dialogue/malformed.recite:2:12");
 
     recite()
-        .args(["project", "check-fresh"])
+        .args(["project", "validate", "--fresh"])
         .arg(temp.path())
         .assert_success()
         .assert_stderr("ok  project, no diagnostics\n");

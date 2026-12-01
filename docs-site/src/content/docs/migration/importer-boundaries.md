@@ -4,13 +4,13 @@ description: Inspect source mappings and losses before writing editable Recite s
 ---
 
 `recite import` reads one document and prints a JSON report. It does not write files unless you
-supply `--output-dir`. The input family is explicit: `json`, `csv`, `twee`, `ink` or `yarn`.
+supply `--output`. The input family is explicit: `json`, `csv`, `twee`, `ink` or `yarn`.
 
 From the Recite checkout, after building the CLI:
 
 ```sh
 recite import fixtures/import/passages.twee --from twee
-recite import fixtures/import/passages.twee --from twee --output-dir migrated
+recite import fixtures/import/passages.twee --from twee --output migrated
 ```
 
 The destination must not exist. A successful write creates `report.json` and `imported.recite`; it
@@ -26,11 +26,11 @@ when present, and its source location. Locations use text spans, JSON Pointer pa
 row/column/header fields. CSV row numbers count records, including the header; quoted multiline
 records do not turn subsequent record numbers into physical line numbers.
 
-| Status     | Meaning                                                                                     | Writing                                                |
-| ---------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `complete` | All encountered constructs in the documented subset converted and native validation passed. | Allowed into a new directory.                          |
-| `partial`  | Native validation passed, but the report records skipped, lossy or unresolved constructs.   | Requires `--accept-partial` as well as `--output-dir`. |
-| `invalid`  | Input/mapping errors, no supported blocks, or native validation failure.                    | Refused, including with `--accept-partial`.            |
+| Status     | Meaning                                                                                     | Writing                                            |
+| ---------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `complete` | All encountered constructs in the documented subset converted and native validation passed. | Allowed into a new directory.                      |
+| `partial`  | Native validation passed, but the report records skipped, lossy or unresolved constructs.   | Requires `--accept-partial` as well as `--output`. |
+| `invalid`  | Input/mapping errors, no supported blocks, or native validation failure.                    | Refused, including with `--accept-partial`.        |
 
 Import items carry the shared diagnostic record, provenance, construct, action and follow-up.
 `RECITE_IMPORT001` rejects bad input or mappings; `RECITE_IMPORT002` reports skipped constructs;

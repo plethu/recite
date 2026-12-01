@@ -181,7 +181,7 @@ fn localisation_and_play_errors_keep_owned_details_and_fallback_operation() {
         (
             CliError::DialogueCatalogMissingLocale,
             json!({"category":"localisation","code":"dialogue_catalog_missing_locale","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
-            "dialogue catalogs require a dialogue locale; pass --dialogue-locale for play or set [dialogue].locale in the fixture",
+            "dialogue catalogs require a dialogue locale; pass --locale for play or set [dialogue].locale in the fixture",
         ),
         (
             CliError::DialogueCatalogSpecInvalid {

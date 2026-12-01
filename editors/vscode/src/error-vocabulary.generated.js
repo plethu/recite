@@ -1,4 +1,4 @@
-// Generated from CLI error enums; update with `just editor protocol-update`.
+// Generated from CLI error enums; update with `just editor protocol`.
 export const errorCategories = new Set([
   "input",
   "io",

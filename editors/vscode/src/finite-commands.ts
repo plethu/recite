@@ -24,14 +24,7 @@ export async function finiteCommand(
     return undefined;
   }
   const invocationId = registry.makeInvocationId();
-  const commandArgs = [
-    command,
-    ...args,
-    "--output-format",
-    "structured",
-    "--invocation-id",
-    invocationId,
-  ];
+  const commandArgs = [command, ...args, "--format", "structured", "--invocation-id", invocationId];
   return executeFiniteCommand(registry, configuration, command, invocationId, commandArgs, {
     ...options,
     sourceSnapshot,

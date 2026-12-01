@@ -100,10 +100,7 @@ function M.new(options)
     local config, command, args = session.config, session.command, session.args
     local argv = { session.binary, command }
     vim.list_extend(argv, args)
-    vim.list_extend(
-      argv,
-      { "--output-format", "structured", "--invocation-id", session.invocation_id }
-    )
+    vim.list_extend(argv, { "--format", "structured", "--invocation-id", session.invocation_id })
     session.process = process.start_finite({
       argv = argv,
       cwd = session.cwd,

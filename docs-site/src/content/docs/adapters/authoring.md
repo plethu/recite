@@ -71,9 +71,9 @@ revision stays unchanged. The new session should show `The door is closed.`. Res
 scene or Unity Play Mode is the simplest way to try this in the editor; the adapter also preserves
 an active session when its available asset is updated programmatically.
 
-In a second terminal, run `recite project check-fresh .` after the successful build. It compares
-compiled fingerprints with the source and schema. A game that loads only the compiled file cannot
-make that comparison.
+In a second terminal, run `recite project validate --fresh .` after the successful build. It
+compares compiled fingerprints with the source and schema. A game that loads only the compiled file
+cannot make that comparison.
 
 ## If the new text does not appear
 

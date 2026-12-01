@@ -85,7 +85,7 @@ macro_rules! cli_message_ids {
         | MsgId::CliRecordingImportPreview
         | MsgId::CliRecordingImportApplied
         | MsgId::CliHelpCommandProjectValidate
-        | MsgId::CliHelpCommandProjectCheckFresh
+        | MsgId::CliHelpArgProjectFresh
         | MsgId::CliHelpCommandSchemaInspect
         | MsgId::CliHelpCommandSchemaExport
         | MsgId::CliHelpCommandExplain
@@ -115,6 +115,7 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpArgProducerId
         | MsgId::CliHelpArgAssetRun
         | MsgId::CliHelpArgAssetPlay
+        | MsgId::CliHelpArgScene
         | MsgId::CliHelpArgBlock
         | MsgId::CliHelpArgBlockProject
         | MsgId::CliHelpArgFixture
@@ -135,7 +136,7 @@ macro_rules! cli_message_ids {
         | MsgId::ExplainCommonCauses
         | MsgId::ExplainHowToFix
         | MsgId::ExplainListItem
-        | MsgId::CliHelpCommandSchemaCheckFresh
+        | MsgId::CliHelpCommandSchemaCheck
         | MsgId::CliHelpArgSchemaFreshRoot
         | MsgId::CliHelpGroupAuthoring
         | MsgId::CliHelpGroupBuilding
@@ -325,7 +326,12 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorNoInputsOutsideProject
         | MsgId::CliErrorSchemaRequired
         | MsgId::CliErrorBlockRequired
+        | MsgId::CliErrorBlockUnused
         | MsgId::CliErrorBlockAmbiguous
+        | MsgId::CliErrorSceneUnknown
+        | MsgId::CliErrorNoScenes
+        | MsgId::CliErrorPlaySource
+        | MsgId::CliErrorSceneNeedsProject
         | MsgId::CliErrorSchemaFreshPair
         | MsgId::CliErrorSchemaFreshNoSchema
         | MsgId::CliErrorSchemaFreshNoProducer

@@ -7,7 +7,7 @@ catch visual drift and accessibility regressions.
 ```sh
 mise exec -- just writer gallery                    # capture, then compare with design/baseline
 mise exec -- just writer gallery target/g 'map.,overlay.' 2   # only matching entries, at 2x
-mise exec -- just writer gallery-bless target/g     # after maintainer sign-off only
+mise exec -- just writer gallery --bless target/g   # after maintainer sign-off only
 ```
 
 ## What is captured
@@ -75,6 +75,6 @@ any regression.
 
 `baseline/` holds the last design the maintainer signed off: `manifest.json`, `frames/` and `a11y/`,
 captured at 1x. `decisions.md` records why it looks the way it does. Replace the baseline only
-through `just writer gallery-bless` after explicit maintainer sign-off, in the same commit as the
+through `just writer gallery --bless` after explicit maintainer sign-off, in the same commit as the
 design change and its `decisions.md` entry. The design council workflow that produces those
 sign-offs is `.agents/skills/recite-writer-design-council/SKILL.md`.

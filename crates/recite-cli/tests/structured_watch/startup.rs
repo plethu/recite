@@ -12,7 +12,7 @@ fn structured_watch_reports_fatal_startup_as_typed_stopped_record() {
     let mut command = recite();
     let output = command
         .arg("watch")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg(&missing)
         .output()
@@ -39,7 +39,7 @@ fn structured_watch_reports_file_root_as_typed_stopped_record() {
     let mut command = recite();
     let output = command
         .arg("watch")
-        .arg("--output-format")
+        .arg("--format")
         .arg("structured")
         .arg(&file)
         .output()

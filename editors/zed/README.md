@@ -71,8 +71,8 @@ editor's normal save events.
   explicit, user-invoked output location and may replace an existing generated asset; and
 - `watch` uses `$ZED_WORKTREE_ROOT`.
 
-Every task opts into `--output-format structured`. Zed's task terminal does not parse those records
-into diagnostics, and this extension does not add a human output matcher or a second diagnostic
+Every task opts into `--format structured`. Zed's task terminal does not parse those records into
+diagnostics, and this extension does not add a human output matcher or a second diagnostic
 controller; LSP diagnostics remain the diagnostic authority. `run` and `trace` tasks are
 intentionally absent because their required compiled asset, block, and fixture cannot be safely
 inferred from the current buffer. Add an explicit project task when those inputs are known.

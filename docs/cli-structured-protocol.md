@@ -3,14 +3,14 @@
 Recite's non-interactive commands support an opt-in machine-output boundary:
 
 ```text
-recite validate [--schema SCHEMA] [--only markup|metadata] --output-format structured [--invocation-id ID] PATHS...
-recite prose check --output-format structured [--invocation-id ID] PATHS...
-recite compile --output OUTPUT --output-format structured [--invocation-id ID] PATHS...
-recite extract --output-format structured [--output OUTPUT] [--invocation-id ID] PATHS...
-recite schema export --schema SCHEMA --output OUTPUT [--producer-kind KIND --producer-id ID] --output-format structured [--invocation-id ID]
-recite run --output-format structured [--invocation-id ID] ASSET --block BLOCK --fixture FIXTURE
-recite trace --output-format structured [--invocation-id ID] ASSET --block BLOCK --fixture FIXTURE
-recite watch --output-format structured [--invocation-id ID] PROJECT-ROOT
+recite validate [--schema SCHEMA] [--only markup|metadata] --format structured [--invocation-id ID] PATHS...
+recite prose check --format structured [--invocation-id ID] PATHS...
+recite compile --output OUTPUT --format structured [--invocation-id ID] PATHS...
+recite extract --format structured [--output OUTPUT] [--invocation-id ID] PATHS...
+recite schema export --schema SCHEMA --output OUTPUT [--producer-kind KIND --producer-id ID] --format structured [--invocation-id ID]
+recite run --format structured [--invocation-id ID] ASSET --block BLOCK --fixture FIXTURE
+recite trace --format structured [--invocation-id ID] ASSET --block BLOCK --fixture FIXTURE
+recite watch --format structured [--invocation-id ID] PROJECT-ROOT
 ```
 
 The `command` field in every record is the command path as typed: `validate`, `prose check`,
@@ -130,5 +130,4 @@ command as structured or human-only, so the compiler rejects a new command, or a
 real command path in the CLI tree.
 
 `ErrorOperation` names failure stages (`export_schema`, `validate_project`), not commands, and is
-projected to the editors with `just editor protocol-update`. A command rename does not rename an
-operation.
+projected to the editors with `just editor protocol`. A command rename does not rename an operation.

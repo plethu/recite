@@ -1,4 +1,4 @@
-//! `project validate` and `project check-fresh`: checks on a project root.
+//! `project validate`, optionally only for compiled-asset freshness.
 
 use std::io::Write;
 use std::path::PathBuf;
@@ -16,10 +16,12 @@ pub(super) fn run(
 ) -> Result<(), CliError> {
     match command {
         ProjectCommand::Validate(args) => {
-            project_check(args.project_root, validate_project, stderr, messages)
-        }
-        ProjectCommand::CheckFresh(args) => {
-            project_check(args.project_root, check_fresh, stderr, messages)
+            let validate = if args.fresh {
+                check_fresh
+            } else {
+                validate_project
+            };
+            project_check(args.project_root, validate, stderr, messages)
         }
     }
 }

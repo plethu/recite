@@ -1,8 +1,12 @@
 use std::io::{self, IsTerminal, Write};
+use std::path::Path;
+
+use recite_config::discover_project;
+use recite_core::compiled::CompiledDialogue;
 
 use crate::args::{PlayArgs, PlayUi};
 use crate::dialogue_locale::{LoadedDialoguePreview, dialogue_preview_from_play_args};
-use crate::error::CliError;
+use crate::error::{CliError, ProjectDefaultError};
 use crate::i18n::{Messages, MsgId};
 use crate::runtime_fixture::load_compiled_asset;
 use crate::tui::TuiSettings;
@@ -21,14 +25,31 @@ pub(crate) fn run_play_command(
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
 ) -> Result<(), CliError> {
-    let asset = load_compiled_asset(&args.asset)?;
-    let block = crate::fs::start_block(&args.asset, args.block.as_deref())?;
     let settings = TuiSettings::load(args.keymap)?;
     let messages = Messages::load(&settings.locale)?;
-    let dialogue_preview =
-        dialogue_preview_from_play_args(args.dialogue_locale, args.dialogue_catalog)?
-            .map(LoadedDialoguePreview::load)
-            .transpose()?;
+    let target = args.target.as_deref().unwrap_or(Path::new("."));
+    let (asset, block) = if target.is_dir() {
+        play_project(target, args.scene.as_deref(), args.block, stderr, &messages)?
+    } else if args.scene.is_some() {
+        return Err(ProjectDefaultError::SceneNeedsProject.into());
+    } else if target
+        .extension()
+        .is_some_and(|extension| extension == "recite")
+    {
+        return Err(ProjectDefaultError::PlaySource {
+            path: crate::fs::display_path(target),
+        }
+        .into());
+    } else {
+        let asset = load_compiled_asset(target)?;
+        (
+            asset,
+            crate::fs::start_block(target, args.block.as_deref())?,
+        )
+    };
+    let dialogue_preview = dialogue_preview_from_play_args(args.locale, args.catalog)?
+        .map(LoadedDialoguePreview::load)
+        .transpose()?;
     let dialogue_preview = dialogue_preview
         .as_ref()
         .map(LoadedDialoguePreview::traversal_preview);
@@ -44,6 +65,36 @@ pub(crate) fn run_play_command(
             tui::run_tui_stdio(&asset, &block, settings, messages, dialogue_preview)
         }
     }
+}
+
+/// Builds the project in memory and starts its chosen scene, the first one by default.
+fn play_project(
+    root: &Path,
+    scene: Option<&str>,
+    block: Option<String>,
+    stderr: &mut dyn Write,
+    messages: &Messages,
+) -> Result<(CompiledDialogue, String), CliError> {
+    let discovery =
+        discover_project(root).map_err(|source| CliError::ProjectDiscovery { source })?;
+    let scenes = &discovery.manifest().source().manifest().scenes;
+    let chosen = match scene {
+        Some(id) => scenes.iter().find(|scene| scene.id == id).ok_or_else(|| {
+            ProjectDefaultError::SceneUnknown {
+                scene: id.to_owned(),
+                scenes: scenes.iter().map(|scene| scene.id.clone()).collect(),
+            }
+        })?,
+        None => scenes.first().ok_or(ProjectDefaultError::NoScenes)?,
+    };
+    let (asset_id, start) = (chosen.asset.clone(), chosen.block.clone());
+    let asset = crate::assets::build_discovered(discovery, stderr, messages)?
+        .into_iter()
+        .find_map(|(id, asset)| (id == asset_id).then_some(asset))
+        .ok_or_else(|| CliError::MalformedCompiledAsset {
+            reason: format!("the project build produced no {asset_id}"),
+        })?;
+    Ok((asset, block.unwrap_or(start)))
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

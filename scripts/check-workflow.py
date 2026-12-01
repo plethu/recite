@@ -44,7 +44,7 @@ def watch_edits(recite, root):
     records = queue.Queue()
     with tempfile.TemporaryFile(mode="w+") as errors:
         process = subprocess.Popen(
-            [str(recite), "watch", ".", "--output-format", "structured"],
+            [str(recite), "watch", ".", "--format", "structured"],
             cwd=root,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
@@ -75,7 +75,7 @@ def watch_edits(recite, root):
             source.write_text(original.replace("The case narrows", "The case turns"))
             wait_build(records, "succeeded")
             assert asset.read_bytes() != before, "corrected edit did not publish"
-            command(recite, root, "project", "check-fresh", ".")
+            command(recite, root, "project", "validate", "--fresh", ".")
         finally:
             if process.poll() is None:
                 process.stdin.write('{"version":1,"command":"watch","action":"cancel"}\n')

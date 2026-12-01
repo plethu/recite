@@ -37,12 +37,3 @@ run = "just check"
 [tasks.verify]
 description = "Alias for the complete check"
 run = "just check"
-
-[tasks.check-tree-sitter]
-description = "Check the Recite Tree-sitter grammar and editor captures"
-env = { XDG_CACHE_HOME = "{{config_root}}/target/tree-sitter-cache" }
-run = "scripts/editors/check-tree-sitter.sh"
-
-[tasks.watch-stress]
-description = "Measure real watch rebuilds on generated fixture scales"
-run = "cargo test --locked -p recite-cli --test watch_stress -- --ignored --nocapture"

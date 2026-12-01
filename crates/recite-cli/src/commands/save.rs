@@ -7,13 +7,13 @@ use crate::args::SaveCommand;
 use crate::error::CliError;
 use crate::i18n::Messages;
 
-mod assets;
 mod impact;
 mod inspect;
 
-pub(crate) use assets::Assets;
+use crate::assets;
+pub(crate) use crate::assets::Assets;
 
-/// Baseline assets for `watch --save-baseline`: a compiled asset file when
+/// Baseline assets for `watch --baseline`: a compiled asset file when
 /// `spec` names one, otherwise a git revision of the project.
 pub(crate) fn load_baseline(
     project_root: &Path,
@@ -43,7 +43,7 @@ pub(crate) fn published_assets(
         .collect::<std::collections::BTreeSet<_>>()
         .into_iter()
         .map(|asset| {
-            let dialogue = assets::compiled_file(&project_root.join(asset))?;
+            let dialogue = crate::runtime_fixture::load_compiled_asset(&project_root.join(asset))?;
             Ok((dialogue.header.asset_id.as_str().to_owned(), dialogue))
         })
         .collect()

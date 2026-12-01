@@ -275,12 +275,13 @@ jobs:
       - name: Install repository toolchain
         uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
         with:
+          version: "2026.11.12"
           install_args: node bun just
 
       - name: Verify documentation in browsers
         run: |
-          just --dry-run web test-browser
-          just web test-browser
+          just --dry-run web test
+          just web test
 
       - name: Upload browser test results
         if: always()
@@ -411,7 +412,7 @@ jobs:
         with:
           install_args: rust just aqua:jqlang/jq cargo:cargo-nextest
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-      - run: just perf regression-setup
+      - run: just perf setup --regression
       - name: Compare bounded workflows
         env:
           EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -459,9 +460,7 @@ jobs:
         with:
           install_args: rust just cargo:cargo-deny cargo:cargo-machete
       - name: Check declared and used dependencies
-        run: |
-          just unused-deps
-          just supply-chain
+        run: just deps
 
   package-config:
     needs: changes
@@ -545,7 +544,7 @@ jobs:
           just --list
           just --dry-run web verify
           just --dry-run writer check
-          just --dry-run editor zed fmt-check
+          just --dry-run editor zed fmt --check
           just --dry-run engines godot
           just --dry-run stress scale
           just --dry-run perf bench lsp
@@ -553,7 +552,7 @@ jobs:
           just --dry-run release plan
 
       - name: Run maintainability checks
-        run: just _check-quality
+        run: just _quality
 
       - name: Retain completed check results
         if: always() && steps.check-cache.outcome == 'success'

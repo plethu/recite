@@ -16,3 +16,21 @@ fn grouped_help_wraps_descriptions_with_continuation_indentation() {
         );
     }
 }
+
+#[test]
+fn every_command_is_one_word() {
+    fn walk(command: &clap::Command, path: &str) {
+        for sub in command.get_subcommands() {
+            let name = sub.get_name();
+            assert!(
+                name.chars().all(|c| c.is_ascii_lowercase()),
+                "`{path} {name}` should be one word; express variants as options"
+            );
+            walk(sub, &format!("{path} {name}"));
+        }
+    }
+    walk(
+        &<crate::args::Cli as clap::CommandFactory>::command(),
+        "recite",
+    );
+}

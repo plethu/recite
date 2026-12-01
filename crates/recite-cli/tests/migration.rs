@@ -165,7 +165,7 @@ fn whitespace_loss_requires_explicit_partial_write_acceptance() {
         let output = run(recite()
             .arg("import")
             .arg(&input)
-            .args(["--from", family, "--output-dir"])
+            .args(["--from", family, "--output"])
             .arg(&destination));
         output.assert_failure();
         let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("report");
@@ -174,7 +174,7 @@ fn whitespace_loss_requires_explicit_partial_write_acceptance() {
         run(recite()
             .arg("import")
             .arg(&input)
-            .args(["--from", family, "--accept-partial", "--output-dir"])
+            .args(["--from", family, "--accept-partial", "--output"])
             .arg(&destination))
         .assert_success();
         run(recite()
@@ -198,7 +198,7 @@ fn inspection_is_read_only_and_complete_import_produces_native_source() {
     run(recite()
         .arg("import")
         .arg(&input)
-        .args(["--from", "twee", "--output-dir"])
+        .args(["--from", "twee", "--output"])
         .arg(&destination))
     .assert_success();
     assert_eq!(
@@ -242,21 +242,21 @@ fn partial_import_requires_explicit_acceptance_and_never_overwrites() {
     run(recite()
         .arg("import")
         .arg(&input)
-        .args(["--from", "twee", "--output-dir"])
+        .args(["--from", "twee", "--output"])
         .arg(&destination))
     .assert_failure();
     assert!(!destination.exists());
     run(recite()
         .arg("import")
         .arg(&input)
-        .args(["--from", "twee", "--accept-partial", "--output-dir"])
+        .args(["--from", "twee", "--accept-partial", "--output"])
         .arg(&destination))
     .assert_success();
     let before = fs::read(destination.join("imported.recite")).expect("source");
     run(recite()
         .arg("import")
         .arg(&input)
-        .args(["--from", "twee", "--accept-partial", "--output-dir"])
+        .args(["--from", "twee", "--accept-partial", "--output"])
         .arg(&destination))
     .assert_failure();
     assert_eq!(
@@ -274,7 +274,7 @@ fn invalid_output_is_inspectable_but_cannot_be_published_even_with_partial_flag(
     let output = run(recite()
         .arg("import")
         .arg(&input)
-        .args(["--from", "twee", "--accept-partial", "--output-dir"])
+        .args(["--from", "twee", "--accept-partial", "--output"])
         .arg(&destination));
     output.assert_failure();
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("report");
@@ -298,7 +298,7 @@ fn output_symlink_is_rejected_without_touching_its_target() {
     run(recite()
         .arg("import")
         .arg(&input)
-        .args(["--from", "twee", "--output-dir"])
+        .args(["--from", "twee", "--output"])
         .arg(&destination))
     .assert_failure();
     assert!(!temp.path().join("imported.recite").exists());
@@ -348,10 +348,10 @@ fn unknown_speakers_are_written_only_with_partial_acceptance_and_listed_once() {
     assert_eq!(speakers[0]["action"], "unresolved");
 
     let destination = temp.path().join("converted");
-    run(import().arg("--output-dir").arg(&destination)).assert_failure();
+    run(import().arg("--output").arg(&destination)).assert_failure();
     assert!(!destination.exists());
     run(import()
-        .args(["--accept-partial", "--output-dir"])
+        .args(["--accept-partial", "--output"])
         .arg(&destination))
     .assert_success();
     assert!(

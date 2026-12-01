@@ -29,13 +29,7 @@ fn structured_validate_honours_schema_and_only_with_the_same_records_as_human_mo
     );
 
     let output = run(recite()
-        .args([
-            "validate",
-            "--only",
-            "metadata",
-            "--output-format",
-            "structured",
-        ])
+        .args(["validate", "--only", "metadata", "--format", "structured"])
         .arg("--schema")
         .arg(&schema)
         .arg(&source));

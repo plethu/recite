@@ -191,7 +191,7 @@ fn grouped_command(name: &str, about: &str, name_width: usize, columns: usize) -
 }
 
 /// Options that only matter to editors, CI and other tools, listed after the ones people type.
-const MACHINE_OUTPUT_ARGS: [&str; 2] = ["output_format", "invocation_id"];
+const MACHINE_OUTPUT_ARGS: [&str; 2] = ["format", "invocation_id"];
 
 /// Give every argument an explicit localised heading. An argument without one lands in clap's
 /// built-in "Options" section, which printed a second, identically named heading.

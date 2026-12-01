@@ -17,7 +17,7 @@ use crate::error::{CliError, SaveError};
 use crate::i18n::{Messages, MsgId};
 use recite_ui::UiArg;
 
-use super::assets::{self, Assets};
+use crate::assets::{self, Assets};
 
 pub(super) fn run(
     args: &SaveImpactArgs,

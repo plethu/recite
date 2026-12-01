@@ -284,7 +284,7 @@ function M.new(options)
       argv = {
         binary,
         "watch",
-        "--output-format",
+        "--format",
         "structured",
         "--invocation-id",
         invocation_id,

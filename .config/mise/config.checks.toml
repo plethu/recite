@@ -62,11 +62,11 @@ run = "cargo fmt --all -- --check"
 
 [tasks."check:fmt-zed"]
 extends = "cached-check"
-run = "just editor zed fmt-check"
+run = "just editor zed fmt --check"
 
 [tasks."check:fmt-other"]
 extends = "cached-check"
-run = "just quality _fmt-check"
+run = "just quality _fmt"
 
 # Include tracked discovery and the separately installed analyzer.
 [tasks."check:fmt-other".cache]

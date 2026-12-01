@@ -268,7 +268,7 @@ cp "$repo_root/tests/godot-host/check_example.gd" "$tmpdir/example/"
 # Wait for the protocol's completion event, rather than consuming a fixed sleep
 # window. Parse complete JSON before stopping the producer, so a partial record
 # cannot be mistaken for readiness. The final check validates terminal success.
-timeout 30s "$CARGO_TARGET_DIR/debug/recite" watch --output-format structured \
+timeout 30s "$CARGO_TARGET_DIR/debug/recite" watch --format structured \
   "$tmpdir/example" >"$tmpdir/example-watch.ndjson" 2>"$tmpdir/example-watch.stderr" &
 watch_pid=$!
 watch_deadline=$((SECONDS + 30))

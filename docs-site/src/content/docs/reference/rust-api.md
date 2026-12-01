@@ -15,8 +15,8 @@ on docs.rs.
 ## Supported crates
 
 Recite is pre-release, so every Rust API may still change between minor versions. The crates below
-are the ones intended as supported API at v1. `just release api-check` holds the crates in this
-table to an additive-only budget against an accepted baseline.
+are the ones intended as supported API at v1. `just release api` holds the crates in this table to
+an additive-only budget against an accepted baseline.
 
 | Crate                                                 | Purpose                                         |
 | ----------------------------------------------------- | ----------------------------------------------- |
@@ -31,7 +31,7 @@ table to an additive-only budget against an accepted baseline.
 | [`recite-ui`](https://docs.rs/recite-ui/)             | Fluent resources for Recite-owned interfaces    |
 
 [`recite-bevy`](https://docs.rs/recite-bevy/) is a supported engine companion. Its compatibility is
-checked by its own conformance and host tests rather than by `api-check`.
+checked by its own conformance and host tests rather than by `just release api`.
 
 Public error, event, request and output enums in these crates, Bevy's included, are
 `#[non_exhaustive]`, so new variants are additive; match them with a wildcard arm. An enum stays

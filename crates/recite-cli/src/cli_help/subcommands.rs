@@ -13,7 +13,7 @@ use args::{
 };
 
 /// Localise `command` and, for noun groups, everything beneath it. Entries are keyed by the full
-/// command path (`schema check-fresh`), so the same verb can exist under two nouns.
+/// command path (`schema check`), so the same verb can exist under two nouns.
 pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent: &str) {
     let path = if parent.is_empty() {
         command.get_name().to_owned()
@@ -39,7 +39,7 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
             for (id, message) in [
                 ("from", MsgId::CliHelpArgImportFrom),
                 ("mapping", MsgId::CliHelpArgImportMapping),
-                ("output_dir", MsgId::CliHelpArgImportOutputDir),
+                ("output", MsgId::CliHelpArgImportOutputDir),
                 ("accept_partial", MsgId::CliHelpArgImportAcceptPartial),
             ] {
                 set_arg_help(command, id, messages.text(message), messages);
@@ -146,16 +146,10 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
                 messages.text(MsgId::CliHelpArgProjectRoot),
                 messages,
             );
-        }
-        "project check-fresh" => {
-            set_about(
-                command,
-                messages.text(MsgId::CliHelpCommandProjectCheckFresh),
-            );
             set_arg_help(
                 command,
-                "project_root",
-                messages.text(MsgId::CliHelpArgProjectRoot),
+                "fresh",
+                messages.text(MsgId::CliHelpArgProjectFresh),
                 messages,
             );
         }
@@ -195,11 +189,8 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
                 messages,
             );
         }
-        "schema check-fresh" => {
-            set_about(
-                command,
-                messages.text(MsgId::CliHelpCommandSchemaCheckFresh),
-            );
+        "schema check" => {
+            set_about(command, messages.text(MsgId::CliHelpCommandSchemaCheck));
             set_positional_arg_help(
                 command,
                 "project_root",
@@ -270,7 +261,7 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
             );
             set_arg_help(
                 command,
-                "save_baseline",
+                "baseline",
                 messages.text(MsgId::CliHelpArgWatchSaveBaseline),
                 messages,
             );
@@ -293,8 +284,14 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
             set_about(command, messages.text(MsgId::CliHelpCommandPlay));
             set_arg_help(
                 command,
-                "asset",
+                "target",
                 messages.text(MsgId::CliHelpArgAssetPlay),
+                messages,
+            );
+            set_arg_help(
+                command,
+                "scene",
+                messages.text(MsgId::CliHelpArgScene),
                 messages,
             );
             set_arg_help(
@@ -312,13 +309,13 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
             );
             set_arg_help(
                 command,
-                "dialogue_locale",
+                "locale",
                 messages.text(MsgId::CliHelpArgDialogueLocale),
                 messages,
             );
             set_arg_help(
                 command,
-                "dialogue_catalog",
+                "catalog",
                 messages.text(MsgId::CliHelpArgDialogueCatalog),
                 messages,
             );

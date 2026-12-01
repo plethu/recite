@@ -86,7 +86,7 @@ language, appears as one warning.
 
 ```bash
 recite prose check dialogue/
-recite prose check dialogue/ --output-format structured
+recite prose check dialogue/ --format structured
 ```
 
 `prose check` exits with status 1 when it reports any finding, so a CI job can require clean prose.
