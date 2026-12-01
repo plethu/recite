@@ -38,3 +38,8 @@ pub fn speakers(speakers: Vec<String>) -> Vec<PickerOption> {
         })
         .collect()
 }
+
+/// A source file as Writer names it: its path as written, without the `.recite` every source has.
+pub fn document_name(key: &str) -> &str {
+    key.strip_suffix(".recite").unwrap_or(key)
+}

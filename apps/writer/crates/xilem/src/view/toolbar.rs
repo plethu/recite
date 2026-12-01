@@ -116,7 +116,10 @@ fn history(state: &Writer) -> impl WidgetView<Writer> + use<> {
         // is still read aloud. Like the file tab, it keeps 96px and takes the row's spare width.
         titled.then(|| {
             one_line(
-                key.rsplit('/').next().unwrap_or(key).to_owned(),
+                recite_writer_session::choices::document_name(
+                    key.rsplit('/').next().unwrap_or(key),
+                )
+                .to_owned(),
                 Type::Section,
                 scale,
                 state.palette.ink,

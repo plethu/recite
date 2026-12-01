@@ -121,11 +121,7 @@ fn the_scene_title_and_beat_headings_are_headings_at_levels_one_and_two() {
         pending.extend(node.children());
     }
     // Screen-reader users move between them: the scene at 1, the selected and read-only beats at 2.
-    for expected in [
-        ("relay_hub.recite", 1),
-        ("relay_desk", 2),
-        ("missing_courier", 2),
-    ] {
+    for expected in [("relay_hub", 1), ("relay_desk", 2), ("missing_courier", 2)] {
         assert!(
             headings.contains(&(expected.0.to_owned(), Some(expected.1))),
             "{expected:?} in {headings:?}"
