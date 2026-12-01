@@ -5912,7 +5912,7 @@ checksum = "03251193000f4bd3b042892be858ee50e8b3719f2b08e5833ac4353724632430"
 
 [[package]]
 name = "recite-build"
-version = "0.1.0"
+version = "0.2.0-beta.1"
 dependencies = [
  "atomic-write-file",
  "recite-compiler",
@@ -5926,7 +5926,7 @@ dependencies = [
 
 [[package]]
 name = "recite-compiler"
-version = "0.1.0"
+version = "0.2.0-beta.1"
 dependencies = [
  "hex",
  "recite-core",
@@ -5939,7 +5939,7 @@ dependencies = [
 
 [[package]]
 name = "recite-config"
-version = "0.1.0"
+version = "0.2.0-beta.1"
 dependencies = [
  "atomic-write-file",
  "dirs",
@@ -5955,7 +5955,7 @@ dependencies = [
 
 [[package]]
 name = "recite-core"
-version = "0.1.0"
+version = "0.2.0-beta.1"
 dependencies = [
  "atomic-write-file",
  "blake3",
@@ -5976,7 +5976,7 @@ dependencies = [
 
 [[package]]
 name = "recite-parser"
-version = "0.1.0"
+version = "0.2.0-beta.1"
 dependencies = [
  "recite-core",
  "rowan",
@@ -5984,7 +5984,7 @@ dependencies = [
 
 [[package]]
 name = "recite-prose"
-version = "0.1.0"
+version = "0.2.0-beta.1"
 dependencies = [
  "harper-core",
  "recite-core",
@@ -5994,7 +5994,7 @@ dependencies = [
 
 [[package]]
 name = "recite-runtime"
-version = "0.1.0"
+version = "0.2.0-beta.1"
 dependencies = [
  "blake3",
  "memchr",
@@ -6006,7 +6006,7 @@ dependencies = [
 
 [[package]]
 name = "recite-ui"
-version = "0.1.0"
+version = "0.2.0-beta.1"
 dependencies = [
  "fluent-bundle",
  "fluent-syntax",
@@ -6019,7 +6019,7 @@ dependencies = [
 
 [[package]]
 name = "recite-writer"
-version = "0.0.0"
+version = "0.1.0-beta.1"
 dependencies = [
  "accesskit_atspi_common",
  "accesskit_winit",
@@ -6047,7 +6047,7 @@ dependencies = [
 
 [[package]]
 name = "recite-writer-app"
-version = "0.0.0"
+version = "0.1.0-beta.1"
 dependencies = [
  "color",
  "kurbo",
@@ -6063,7 +6063,7 @@ dependencies = [
 
 [[package]]
 name = "recite-writer-model"
-version = "0.0.0"
+version = "0.1.0-beta.1"
 dependencies = [
  "criterion",
  "dhat",
@@ -6081,7 +6081,7 @@ dependencies = [
 
 [[package]]
 name = "recite-writer-session"
-version = "0.0.0"
+version = "0.1.0-beta.1"
 dependencies = [
  "async-channel",
  "atomic-write-file",

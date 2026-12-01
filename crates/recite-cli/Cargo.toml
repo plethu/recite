@@ -29,7 +29,7 @@ notify.workspace = true
 ratatui.workspace = true
 recite-adapter.workspace = true
 # `recite bench` ships the benchmark harness and its `bench-support` hooks in the CLI build.
-recite-benchmarks = { path = "../recite-benchmarks", version = "0.1.0" }
+recite-benchmarks = { path = "../recite-benchmarks", version = "0.2.0-beta.1" }
 recite-build.workspace = true
 recite-compiler.workspace = true
 recite-config.workspace = true

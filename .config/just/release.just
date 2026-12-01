@@ -33,12 +33,19 @@ version version *flags:
         mise -E release exec -- cargo release version "$version" --manifest-path apps/writer/Cargo.toml --workspace --isolated --config "$PWD/release.toml" "${apply[@]}"
         if (( ${#apply[@]} )); then
             mise -E release exec -- cargo release replace --manifest-path apps/writer/Cargo.toml --package recite-writer --isolated --config "$PWD/apps/writer/packaging/release.toml" --execute --no-confirm
+            # recite-perf follows Writer's model crate by path; record its version in the root lockfile.
+            cargo metadata --quiet --format-version 1 > /dev/null
             mise -E quality exec -- dprint fmt apps/writer/packaging/common.json
         fi
     else
-        mise -E release exec -- cargo release version "$version" --workspace --exclude recite-ffi --exclude recite-release --isolated --config release.toml "${apply[@]}"
-        # Writer follows the core crates by path; record their new version in its lockfile.
-        if (( ${#apply[@]} )); then cargo metadata --quiet --manifest-path apps/writer/Cargo.toml --format-version 1 > /dev/null; fi
+        mise -E release exec -- cargo release version "$version" --workspace --exclude recite-ffi --exclude recite-release --exclude recite-perf --isolated --config release.toml "${apply[@]}"
+        # Writer and the fuzz crate follow the core crates by path; record their new version in
+        # their own lockfiles.
+        if (( ${#apply[@]} )); then
+            for manifest in apps/writer/Cargo.toml fuzz/Cargo.toml; do
+                cargo metadata --quiet --manifest-path "$manifest" --format-version 1 > /dev/null
+            done
+        fi
     fi
 
 # `just deps` fails on unmaintained direct dependencies only; record these in the release issue.
