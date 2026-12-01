@@ -23,6 +23,11 @@ mod release '.config/just/release.just'
 default:
     @just --list
 
+# Screenshot the human CLI and play TUI in a terminal emulator, per theme and colour setting.
+screens output="target/terminal-gallery" only="" scale="2":
+    cargo build --locked -p recite-cli
+    bun tools/terminal-gallery/capture.ts --binary target/debug/recite --out "$1" --only "$2" --scale "$3"
+
 # Install JavaScript workspace dependencies from the committed lockfile.
 setup:
     just quality setup
