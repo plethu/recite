@@ -30,6 +30,7 @@ recite-build.workspace = true
 recite-compiler.workspace = true
 recite-config.workspace = true
 recite-core.workspace = true
+recite-fixture.workspace = true
 recite-import.workspace = true
 recite-parser.workspace = true
 recite-prose.workspace = true

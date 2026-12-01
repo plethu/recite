@@ -64,7 +64,7 @@ impl<R: ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
             recite_runtime::ConditionValue::EnumVariant(value) => value.clone(),
         };
         let label = self.messages.text(MsgId::RunLabelCondition);
-        let query = super::plain_input::condition_query_text(request);
+        let query = recite_fixture::condition_query(request);
         self.row(Row::kind(label, &query, result))
     }
 

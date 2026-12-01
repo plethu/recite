@@ -13,7 +13,7 @@ use crate::ink::Ink;
 use crate::play::run_play_command;
 use crate::runtime_fixture::{
     RuntimeFixtureOptions, dialogue_preview_from_fixture, execute_runtime_fixture,
-    load_compiled_asset, load_runtime_fixture,
+    load_compiled_asset,
 };
 use crate::watch::run_watch_command;
 use recite_compiler::{
@@ -242,7 +242,7 @@ fn runtime_command_with_options(
     messages: &Messages,
 ) -> Result<(), CliError> {
     let asset = load_compiled_asset(&args.asset)?;
-    let fixture = load_runtime_fixture(&args.fixture)?;
+    let fixture = recite_fixture::load_fixture(&args.fixture)?;
     let dialogue_preview = dialogue_preview_from_fixture(&fixture)?
         .map(LoadedDialoguePreview::load)
         .transpose()?;

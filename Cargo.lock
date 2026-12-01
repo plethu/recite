@@ -5705,6 +5705,7 @@ dependencies = [
  "recite-compiler",
  "recite-config",
  "recite-core",
+ "recite-fixture",
  "recite-import",
  "recite-parser",
  "recite-prose",
@@ -5796,6 +5797,19 @@ dependencies = [
  "serde_bytes",
  "serde_json",
  "stats_alloc",
+]
+
+[[package]]
+name = "recite-fixture"
+version = "0.1.0"
+dependencies = [
+ "recite-compiler",
+ "recite-core",
+ "recite-runtime",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "toml 1.1.8+spec-1.1.0",
 ]
 
 [[package]]

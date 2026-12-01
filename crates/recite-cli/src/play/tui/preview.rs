@@ -1,4 +1,5 @@
 use recite_core::{ChoiceId, EffectId, compiled::CompiledDialogue};
+use recite_fixture::condition_query;
 use recite_runtime::{
     ConditionExpectedType, ConditionValue, DialogueEffectRequest, DialogueLine,
     preview::{ConditionAnswer, PreviewConditionRequest, PreviewConditionResult, PreviewPrompt},
@@ -9,7 +10,6 @@ use crate::i18n::{Messages, MsgId};
 use crate::runtime_format::format_effect_arguments;
 use crate::tui::{Keymap, PromptMode, TextBuffer, TuiInteractionState};
 
-use super::super::plain_input::condition_query_text;
 use super::super::preview::PreviewPlayUi;
 use super::TuiPlayUi;
 use super::choice::resolve_choice;
@@ -121,7 +121,7 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> PreviewPlayUi
         &mut self,
         request: &PreviewConditionRequest,
     ) -> Result<ConditionAnswer, CliError> {
-        let query = condition_query_text(request);
+        let query = condition_query(request);
         self.prepare_condition_prompt(request, query.clone());
         match request.query().expected_type() {
             ConditionExpectedType::Enum => Ok(ConditionAnswer::Value(ConditionValue::EnumVariant(
@@ -143,7 +143,7 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> PreviewPlayUi
         let PreviewConditionResult::Value(value) = result else {
             return Ok(());
         };
-        let query = condition_query_text(request);
+        let query = condition_query(request);
         let value = match value {
             ConditionValue::Bool(value) => value.to_string(),
             ConditionValue::EnumVariant(value) => value.clone(),
