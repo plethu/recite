@@ -1,15 +1,18 @@
 # Changelog
 
 Notable changes to Recite are documented here, following
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Recite is pre-release: everything sits
-under Unreleased. Dialogue source and author-visible IDs written for a published preview keep
-compiling, or the release that changes them ships an automated migration. Compiled assets,
-snapshots, the Rust API, the C ABI and Writer may change between minor versions before 1.0.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dialogue source and author-visible IDs
+written for a published preview keep compiling, or the release that changes them ships an automated
+migration. Compiled assets, snapshots, the Rust API, the C ABI and Writer may change between minor
+versions before 1.0.
 
 ## [Unreleased]
 
-Initial pre-release development of the dialogue compiler/runtime, authoring tools and engine
-companions. [The README](README.md) introduces the current toolchain.
+## [0.2.0-beta.1] - 2026-12-01
+
+The first numbered preview, with Writer 0.1.0-beta.1 on its own version line. Downloads are
+unsigned. Initial pre-release development of the dialogue compiler/runtime, authoring tools and
+engine companions. [The README](README.md) introduces the current toolchain.
 
 - Every `recite` command is one word and each option has one name. `recite project check-fresh` is
   `recite project validate --fresh` and `recite schema check-fresh` is `recite schema check`.
