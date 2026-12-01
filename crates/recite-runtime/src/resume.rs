@@ -15,7 +15,7 @@ mod relocate;
 
 pub use impact::{
     SaveImpactReport, SaveImpactSummary, SavePointImpact, SavePointKind, SavePointOutcome,
-    analyze_save_impact,
+    analyze_save_impact, analyze_save_impact_until,
 };
 pub use outcome::{
     PromptResume, ResumeFallback, ResumeFallbackReason, ResumeLandmark, ResumeLevel, ResumeOptions,

@@ -96,6 +96,7 @@ impl Server {
         if let Some((_, control)) = self.querying {
             control.interrupt();
         }
+        self.save_impact.interrupt();
         let joined = self.workers.join();
         result.and(joined)
     }
@@ -135,6 +136,10 @@ impl Server {
             } else {
                 self.connection.receiver.clone()
             };
+            let save_impact_start = self
+                .save_impact
+                .waiting_until()
+                .map_or_else(never, crossbeam_channel::at);
             let handed_off;
             select_biased! {
                 send(sender, {
@@ -160,6 +165,8 @@ impl Server {
                 recv(self.workers.analyzed) -> result => self.analysis_finished(result.map_err(|_| ServerError::WorkerPanic)?)?,
                 recv(self.workers.queried) -> result => self.query_finished(result.map_err(|_| ServerError::WorkerPanic)?),
                 recv(self.workers.impacted) -> result => self.save_impact_finished(result.map_err(|_| ServerError::WorkerPanic)?)?,
+                // Editing paused; the next pass of the loop starts the run.
+                recv(save_impact_start) -> _ => {},
                 recv(input) -> message => match message {
                     Ok(message) => self.receive(message)?,
                     Err(_) => return if self.shutdown_requested { Ok(()) } else { Err(ServerError::Disconnected) },

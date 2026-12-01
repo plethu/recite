@@ -79,6 +79,11 @@ fn save_fallback_appears_and_clears_as_saves_move() {
 }
 
 #[test]
+fn interrupted_analysis_is_repeated_whole() {
+    super::save_impact::interrupted_analysis_is_repeated_whole();
+}
+
+#[test]
 fn removed_block_is_reported_on_the_manifest() {
     super::save_impact::removed_block_is_reported_on_the_manifest();
 }

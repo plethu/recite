@@ -8,7 +8,10 @@ use lsp_types::{
 };
 use tempfile::TempDir;
 
+use recite_compiler::authoring::BuildControl;
+
 use super::support::{Harness, file_uri, full_change, harness_for_root, write_file};
+use crate::save_impact::{ImpactAnalyzer, Interrupted, Trigger};
 
 const MANIFEST: &str = concat!(
     "format_version = 1\n\n",
@@ -141,6 +144,27 @@ pub(super) fn save_fallback_appears_and_clears_as_saves_move() {
         save_fallbacks(published).is_empty()
     });
     harness.finish_after_publications();
+}
+
+pub(super) fn interrupted_analysis_is_repeated_whole() {
+    let temp = released_project(MANIFEST);
+    let root = temp.path();
+    let changed = RELEASED.replace("open_map(town)", "open_map(harbour)");
+    write_file(root, "main.recite", &changed);
+    let paths = [(root.join("main.recite"), Trigger::Saved)];
+    let mut analyzer = ImpactAnalyzer::default();
+
+    let stopped = BuildControl::new();
+    stopped.cancel();
+    assert_eq!(analyzer.run(&paths, &stopped).err(), Some(Interrupted));
+    // Nothing from the interrupted run counts as published.
+    let batch = analyzer
+        .run(&paths, &BuildControl::new())
+        .unwrap_or_else(|Interrupted| panic!("an uncancelled run completes"));
+    let [project] = &batch.projects[..] else {
+        panic!("one analyzed project: {batch:?}");
+    };
+    assert_eq!(project.sources.values().flatten().count(), 1);
 }
 
 pub(super) fn removed_block_is_reported_on_the_manifest() {

@@ -3,7 +3,8 @@
 //!
 //! This needs a full project build, which is too slow for keystrokes, so it
 //! runs on its own worker after a save and its findings join the workspace as
-//! an update. The classification is the runtime's [`analyze_save_impact`];
+//! an update. The worker competes with keystroke analysis for memory and
+//! cores, so an edit interrupts it and it starts again once editing pauses. The classification is the runtime's [`analyze_save_impact`];
 //! this module only places it on block headers and the manifest.
 
 use std::collections::BTreeMap;
@@ -11,10 +12,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use recite_build::{AssetError, Baseline, CompiledAssets};
+use recite_compiler::authoring::BuildControl;
 use recite_config::{PROJECT_MANIFEST_FILE, discover_project};
 use recite_core::Diagnostic;
 use recite_core::project::ProjectManifest;
-use recite_runtime::resume::analyze_save_impact;
+use recite_runtime::resume::analyze_save_impact_until;
 
 mod placement;
 use placement::Groups;
@@ -69,8 +71,16 @@ pub(crate) struct ImpactAnalyzer {
     analyzed: BTreeMap<PathBuf, ProjectImpact>,
 }
 
+/// The analysis was interrupted; nothing it found is kept.
+#[derive(Debug, Eq, PartialEq)]
+pub(crate) struct Interrupted;
+
 impl ImpactAnalyzer {
-    pub(crate) fn run(&mut self, paths: &[(PathBuf, Trigger)]) -> ImpactBatch {
+    pub(crate) fn run(
+        &mut self,
+        paths: &[(PathBuf, Trigger)],
+        control: &BuildControl,
+    ) -> Result<ImpactBatch, Interrupted> {
         let mut roots = BTreeMap::new();
         for (path, trigger) in paths {
             if let Some(root) = manifest_directory(path) {
@@ -79,6 +89,7 @@ impl ImpactAnalyzer {
             }
         }
         let mut batch = ImpactBatch::default();
+        let mut analyzed = Vec::new();
         for (root, saved) in roots {
             if !saved && self.analyzed.contains_key(&root) {
                 continue;
@@ -87,10 +98,17 @@ impl ImpactAnalyzer {
                 root: root.clone(),
                 ..ProjectImpact::default()
             };
-            if let Err(warning) = self.analyze(&root, &mut impact) {
-                batch.warnings.push(warning);
+            match self.analyze(&root, &mut impact, control) {
+                Ok(()) => {}
+                Err(Failure::Interrupted) => return Err(Interrupted),
+                Err(Failure::Warning(warning)) => batch.warnings.push(warning),
             }
-            let changed = match self.analyzed.insert(root, impact.clone()) {
+            analyzed.push(impact);
+        }
+        // Commit only a complete run, so an interrupted one is repeated whole
+        // and none of its findings are taken for already published.
+        for impact in analyzed {
+            let changed = match self.analyzed.insert(impact.root.clone(), impact.clone()) {
                 Some(previous) => previous != impact,
                 None => !impact.is_empty(),
             };
@@ -98,10 +116,15 @@ impl ImpactAnalyzer {
                 batch.projects.push(impact);
             }
         }
-        batch
+        Ok(batch)
     }
 
-    fn analyze(&mut self, root: &Path, impact: &mut ProjectImpact) -> Result<(), String> {
+    fn analyze(
+        &mut self,
+        root: &Path,
+        impact: &mut ProjectImpact,
+        control: &BuildControl,
+    ) -> Result<(), Failure> {
         let manifest_path = root.join(PROJECT_MANIFEST_FILE);
         let Ok(text) = std::fs::read_to_string(&manifest_path) else {
             return Ok(());
@@ -116,25 +139,30 @@ impl ImpactAnalyzer {
         };
         let baseline = Baseline::parse(spec, root);
         let baselines = self
-            .baseline(root, &baseline)
-            .map_err(|error| format!("save impact against `{spec}`: {error}"))?;
-        let discovery = discover_project(root).map_err(|error| error.to_string())?;
+            .baseline(root, &baseline, control)
+            .map_err(|error| Failure::build(error, format!("save impact against `{spec}`")))?;
+        let discovery =
+            discover_project(root).map_err(|error| Failure::Warning(error.to_string()))?;
         // Content with errors has no build to compare; the editor already
         // shows those errors.
-        let candidates = match recite_build::build_discovered(discovery) {
+        let candidates = match recite_build::build_discovered(discovery, control) {
             Ok(candidates) => candidates,
             Err(AssetError::Rejected(_)) => return Ok(()),
-            Err(error) => return Err(format!("save impact: {error}")),
+            Err(error) => return Err(Failure::build(error, "save impact".to_owned())),
         };
         let mut groups = Groups::default();
         for (asset, baseline) in baselines.iter() {
             let Some((_, candidate)) = candidates.iter().find(|(id, _)| id == asset) else {
-                return Err(format!(
+                return Err(Failure::Warning(format!(
                     "save impact: the project no longer builds `{asset}`, which `{spec}` has"
-                ));
+                )));
             };
-            let report = analyze_save_impact(baseline, candidate)
-                .map_err(|error| format!("save impact for `{asset}`: {error}"))?;
+            let report =
+                analyze_save_impact_until(baseline, candidate, || control.cancellation().is_some())
+                    .map_err(|error| {
+                        Failure::Warning(format!("save impact for `{asset}`: {error}"))
+                    })?
+                    .ok_or(Failure::Interrupted)?;
             for point in report.fallbacks() {
                 groups.add(asset, point);
             }
@@ -147,9 +175,10 @@ impl ImpactAnalyzer {
         &mut self,
         root: &Path,
         baseline: &Baseline,
+        control: &BuildControl,
     ) -> Result<Arc<CompiledAssets>, AssetError> {
         let Baseline::Revision(reference) = baseline else {
-            return recite_build::load_baseline(root, baseline).map(Arc::new);
+            return recite_build::load_baseline(root, baseline, control).map(Arc::new);
         };
         let commit = recite_build::git::commit_id(root, reference).map_err(|detail| {
             AssetError::Revision {
@@ -161,11 +190,26 @@ impl ImpactAnalyzer {
         if let Some(assets) = self.revisions.get(&key) {
             return Ok(Arc::clone(assets));
         }
-        let assets = Arc::new(recite_build::load_baseline(root, baseline)?);
+        let assets = Arc::new(recite_build::load_baseline(root, baseline, control)?);
         // Keep only the current commit of each project.
         self.revisions.retain(|(cached, _), _| cached != root);
         self.revisions.insert(key, Arc::clone(&assets));
         Ok(assets)
+    }
+}
+
+enum Failure {
+    Interrupted,
+    /// Why the project could not be analyzed, for the client's log.
+    Warning(String),
+}
+
+impl Failure {
+    fn build(error: AssetError, context: String) -> Self {
+        match error {
+            AssetError::Cancelled => Self::Interrupted,
+            error => Self::Warning(format!("{context}: {error}")),
+        }
     }
 }
 

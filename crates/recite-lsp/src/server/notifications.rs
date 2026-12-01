@@ -27,6 +27,9 @@ impl Server {
         if !self.documents.accept(&mut update) {
             return Ok(());
         }
+        if update.changed_uri().is_some() {
+            self.save_impact.edited();
+        }
         self.save_impact.queue.extend(update.save_impact_triggers());
         self.enqueue_update(update)
     }
