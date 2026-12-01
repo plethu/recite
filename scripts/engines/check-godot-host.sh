@@ -97,6 +97,7 @@ fi
 mkdir -p "$package_tmpdir/extracted" "$tmpdir/addons"
 tar -xzf "$package_tmpdir/first/recite-godot-addon.tar.gz" -C "$package_tmpdir/extracted"
 test -f "$package_tmpdir/extracted/addons/recite/README.md"
+grep -q "Mozilla Public License 2.0" "$package_tmpdir/extracted/addons/recite/THIRD-PARTY-NOTICES.md"
 test -f "$package_tmpdir/extracted/examples/basic-dialogue/dialogue/basic.recite"
 cp -R "$package_tmpdir/extracted/addons/recite" "$tmpdir/addons/"
 

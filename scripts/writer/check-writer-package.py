@@ -119,7 +119,7 @@ def check_linux(directory):
             raise ValueError("desktop entry does not hand over one URL")
         if "MimeType=x-scheme-handler/recite;" not in entry:
             raise ValueError("desktop entry lacks recite:// registration")
-        for name in ("LICENSE", "LICENSE-MIT", "LICENSE-APACHE"):
+        for name in package_writer.LICENCE_FILES:
             if not list(root.rglob(name)):
                 raise ValueError(f"Debian package lacks {name}")
         launch_cli(binary)
@@ -149,7 +149,7 @@ def check_macos(directory, expected_arch):
     if architectures != [expected_arch]:
         raise ValueError(f"expected native {expected_arch} binary, found {architectures}")
     launch_cli(binary)
-    for name in ("LICENSE", "LICENSE-MIT", "LICENSE-APACHE"):
+    for name in package_writer.LICENCE_FILES:
         if not list(bundle.rglob(name)):
             raise ValueError(f"macOS bundle lacks {name}")
     subprocess.run(
@@ -169,7 +169,7 @@ def check_macos(directory, expected_arch):
 def check_windows(directory):
     installer = one(directory, ".exe")
     listing = subprocess.check_output(["7z", "l", str(installer)], text=True)
-    for name in ("recite-writer.exe", "LICENSE-MIT", "LICENSE-APACHE"):
+    for name in ("recite-writer.exe", "LICENSE-MIT", "LICENSE-APACHE", package_writer.NOTICES.name):
         if name not in listing:
             raise ValueError(f"NSIS installer lacks {name}")
     # Disposable Windows CI checks install, same-version reinstall, uninstall,

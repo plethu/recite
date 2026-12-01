@@ -40,6 +40,9 @@ modules:
           - docs-site/node_modules
           - .venv
       - cargo-sources.json
+      # Generated outside the sandbox by scripts/writer/writer-notices.sh.
+      - type: file
+        path: ../../../../target/notices/recite-writer/THIRD-PARTY-NOTICES.md
     build-commands:
       - cargo --offline --frozen build --manifest-path apps/writer/Cargo.toml -p recite-writer --release -j 4
       - install -Dm755 apps/writer/target/release/recite-writer /app/bin/recite-writer
@@ -50,6 +53,7 @@ modules:
       - install -Dm644 LICENSE /app/share/licenses/io.github.plethu.recite/LICENSE
       - install -Dm644 LICENSE-MIT /app/share/licenses/io.github.plethu.recite/LICENSE-MIT
       - install -Dm644 LICENSE-APACHE /app/share/licenses/io.github.plethu.recite/LICENSE-APACHE
+      - install -Dm644 THIRD-PARTY-NOTICES.md /app/share/licenses/io.github.plethu.recite/THIRD-PARTY-NOTICES.md
       - install -Dm644 apps/writer/assets/fonts/fraunces/OFL.txt /app/share/licenses/io.github.plethu.recite/fonts/Fraunces-OFL.txt
       - install -Dm644 apps/writer/assets/fonts/literata/OFL.txt /app/share/licenses/io.github.plethu.recite/fonts/Literata-OFL.txt
       - install -Dm644 apps/writer/assets/fonts/ibm-plex-sans/OFL.txt /app/share/licenses/io.github.plethu.recite/fonts/IBM-Plex-Sans-OFL.txt

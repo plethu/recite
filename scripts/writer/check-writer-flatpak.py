@@ -140,6 +140,7 @@ def check_export(output: Path) -> None:
         f"share/licenses/{APP_ID}/LICENSE",
         f"share/licenses/{APP_ID}/LICENSE-MIT",
         f"share/licenses/{APP_ID}/LICENSE-APACHE",
+        f"share/licenses/{APP_ID}/THIRD-PARTY-NOTICES.md",
         f"share/licenses/{APP_ID}/fonts/Fraunces-OFL.txt",
         f"share/licenses/{APP_ID}/fonts/Literata-OFL.txt",
         f"share/licenses/{APP_ID}/fonts/IBM-Plex-Sans-OFL.txt",

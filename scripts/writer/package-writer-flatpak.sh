@@ -24,6 +24,11 @@ if ! command -v flatpak-builder >/dev/null; then
   exit 1
 fi
 
+if [[ ! -s "$repo/target/notices/recite-writer/THIRD-PARTY-NOTICES.md" ]]; then
+  echo 'run scripts/writer/writer-notices.sh first' >&2
+  exit 1
+fi
+
 # The SDK and Rust extension must already be installed in the selected Flatpak
 # installation. This script only builds and exports an artifact.
 flatpak-builder \

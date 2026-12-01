@@ -46,7 +46,7 @@ jobs:
           # Versions stay in Mise; each lane provisions only its command dependencies.
           install_args: >-
             ${{ inputs.lane == 'core' && 'rust just cargo:cargo-nextest'
-            || inputs.lane == 'hosts' && 'rust just python dotnet cargo:cbindgen cargo:cargo-nextest aqua:BurntSushi/ripgrep aqua:jqlang/jq godot'
+            || inputs.lane == 'hosts' && 'rust just python dotnet cargo:cbindgen cargo:cargo-nextest aqua:BurntSushi/ripgrep aqua:jqlang/jq github:EmbarkStudios/cargo-about godot'
             || inputs.lane == 'editor-native' && 'rust just python node bun aqua:BurntSushi/ripgrep aqua:tree-sitter/tree-sitter aqua:neovim/neovim cargo:ast-grep'
             || inputs.lane == 'writer' && 'rust just python cargo:ast-grep cargo:cargo-llvm-cov'
             || 'rust just' }}
