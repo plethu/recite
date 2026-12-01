@@ -244,11 +244,11 @@ repeatable `--catalog LOCALE=PATH` preview translations through the runtime loca
 
 `--ui auto` uses the TUI only when stdin and stdout are interactive terminals; otherwise it falls
 back to `--ui plain`. Use `--ui plain` for screen readers, scripts, pipes, and CI. Plain mode keeps
-the same ordered runtime event stream as the TUI and writes it in the same script layout as
-`recite run`: a label column for speakers and events, the words, and IDs or results on the right,
-with each question asked on its own line. Piped output keeps one uncolored row per event and
-records every answer; on a terminal the words wrap, color follows the settings below, and answers
-the terminal already echoed are not repeated.
+the same ordered runtime event stream as the TUI and writes it in the same script layout as `recite
+run`: a label column for speakers and events, the words, and IDs or results on the right, with each
+question asked on its own line. Piped output keeps one uncolored row per event and records every
+answer; on a terminal the words wrap, color follows the settings below, and answers the terminal
+already echoed are not repeated.
 
 Interactive UI preferences live in `$RECITE_CONFIG`, `$XDG_CONFIG_HOME/recite/config.toml`, or
 `~/.config/recite/config.toml`, not in project manifests:
