@@ -73,10 +73,7 @@ pub(super) enum TuiPrompt {
         input: TextBuffer,
     },
     Effect {
-        mode: String,
         id: String,
-        function: String,
-        args: String,
         interaction: TuiInteractionState,
         input: TextBuffer,
     },

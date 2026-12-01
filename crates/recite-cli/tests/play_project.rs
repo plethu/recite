@@ -48,7 +48,7 @@ fn play_builds_the_project_in_memory_and_starts_a_scene() {
         .current_dir(temp.path())
         .args(["play", "--ui", "plain"]));
     here.assert_success();
-    here.assert_stdout_contains("play asset=build/dialogue.recitec block=start");
+    here.assert_stdout_contains("recite play  asset build/dialogue.recitec  block start");
     here.assert_stdout_contains("Hello.");
 
     let detour = run(recite()
@@ -56,7 +56,7 @@ fn play_builds_the_project_in_memory_and_starts_a_scene() {
         .arg(temp.path())
         .args(["--scene", "detour", "--ui", "plain"]));
     detour.assert_success();
-    detour.assert_stdout_contains("block=other");
+    detour.assert_stdout_contains("block other");
     detour.assert_stdout_contains("Elsewhere.");
 
     let block = run(recite()
@@ -64,7 +64,7 @@ fn play_builds_the_project_in_memory_and_starts_a_scene() {
         .arg(temp.path())
         .args(["--scene", "opening", "--block", "other", "--ui", "plain"]));
     block.assert_success();
-    block.assert_stdout_contains("block=other");
+    block.assert_stdout_contains("block other");
 
     assert!(
         !temp.path().join("build").exists(),

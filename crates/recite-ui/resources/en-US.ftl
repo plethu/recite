@@ -277,24 +277,13 @@ watch-event-error = watcher event error: {$error}
 
 play-tui-starting = starting recite play TUI; use --ui plain for line-oriented output
 
-play-start = play asset={$asset} block={$block}
-play-line = line {$id}: {$text}
-play-prompt-line = prompt {$id}: {$text}
-play-prompt = prompt
-play-choice-row = {"  "}[{$index}] {$id}: {$text}{ $available ->
-    [true] {""}
-   *[false] {" "}(unavailable)
-}
-play-choice-prompt = choice>
-play-condition-prompt = condition {$query} [y/n]>
-play-condition-result = condition {$query} = {$result}
-play-selected-choice = selected choice {$id}
-play-effect = effect {$mode} id={$id} function={$function} args={$args}
-play-ack-prompt = ack {$id} with Enter or `ack`>
-play-ack-completed = acknowledged effect {$id} completed
-play-end = end
-play-deferred-effects = deferred effects:
-play-deferred-effect-row = {"  "}{$function} {$args}
+play-start = recite play  asset {$asset}  block {$block}
+play-choice-prompt = 1-{$count} or a choice ID
+play-condition-prompt = {$query}  [y/n]
+play-enum-condition-prompt = {$query}  [enum variant]
+play-ack-prompt = Enter to acknowledge
+play-choice-unavailable = (unavailable)
+play-choice-unavailable-reason = (unavailable: {$reason})
 play-invalid-input = invalid input: {$message}
 
 play-error-enter-y-or-n = enter y or n
@@ -336,10 +325,6 @@ tui-header-title = recite play
 tui-header-asset = asset
 tui-header-block = block
 tui-waiting = Waiting for the next runtime event...
-tui-metadata-mode = mode
-tui-metadata-runtime-effect-id = runtime effect ID
-tui-metadata-function = function
-tui-metadata-args = args
 tui-input-answer = answer
 tui-input-enum-variant = variant
 tui-input-ack = ack

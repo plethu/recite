@@ -107,7 +107,8 @@ fn colorless_render_omits_foreground_colors_and_keeps_choice_affordances() {
     assert!(content.contains(">  1  Help."));
     assert!(content.contains("locked"));
     assert!(content.contains("Locked. (unavailable: needs key)"));
-    assert!(content.contains("prompt intro"));
+    assert!(content.contains("prompt"));
+    assert!(content.contains("intro"));
     assert!(content.contains("effect blocking grant_item (map)"));
     assert!(content.contains("choice id/index>"));
     assert!(content.contains("type an ID or number"));
@@ -139,10 +140,7 @@ fn colorless_condition_and_effect_prompts_keep_textual_controls() {
         asset: "asset".to_owned(),
         block: "start".to_owned(),
         prompt: TuiPrompt::Effect {
-            mode: "blocking".to_owned(),
             id: "grant#1".to_owned(),
-            function: "grant_item".to_owned(),
-            args: "(map)".to_owned(),
             interaction: TuiInteractionState::new(PromptMode::Insert).with_help(false),
             input: TextBuffer::default(),
         },
@@ -155,10 +153,11 @@ fn colorless_condition_and_effect_prompts_keep_textual_controls() {
         ..TuiState::default()
     };
     let effect_content = render_tui_content(&effect, 80, 18);
-    assert!(effect_content.contains("effect grant#1"));
-    assert!(effect_content.contains("runtime effect ID"));
-    assert!(effect_content.contains("function"));
     assert!(effect_content.contains("Press Enter to acknowledge"));
+    assert!(
+        !effect_content.contains("grant#1"),
+        "runtime effect IDs stay in `recite trace`"
+    );
 }
 
 #[test]
@@ -185,7 +184,7 @@ fn accessible_contrast_uses_alternate_palette_when_color_is_enabled() {
         transcript::transcript_label(TuiTranscriptKind::Choice, &messages, accessible)
             .1
             .fg,
-        Some(Color::Gray)
+        Some(Color::LightCyan)
     );
 }
 

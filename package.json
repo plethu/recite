@@ -3,10 +3,11 @@
   "private": true,
   "workspaces": [
     "docs-site",
-    "editors/vscode"
+    "editors/vscode",
+    "tools/terminal-gallery"
   ],
   "scripts": {
-    "js:check": "bun run --bun oxlint --deny-warnings && tsc --noEmit -p tsconfig.tools.json && bun run --filter recite-vscode typecheck && bun run js:unused",
+    "js:check": "bun run --bun oxlint --deny-warnings && tsc --noEmit -p tsconfig.tools.json && bun run --filter recite-vscode typecheck && bun run --filter @recite/terminal-gallery typecheck && bun run js:unused",
     "js:fmt": "bun run --bun oxfmt \"**/*.{js,mjs,cjs,ts,mts,cts,tsx}\"",
     "js:fmt-check": "bun run --bun oxfmt --check \"**/*.{js,mjs,cjs,ts,mts,cts,tsx}\"",
     "js:test": "bun test --timeout 30000",

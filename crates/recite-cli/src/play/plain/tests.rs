@@ -35,7 +35,13 @@ fn run_plain(asset: &CompiledDialogue, input: &str) -> Result<String, CliError> 
     let mut input = input.as_bytes();
     let mut output = Vec::new();
     let messages = Messages::load(&crate::i18n::UiLocale::default()).expect("messages");
-    let mut ui = PlainPlayUi::new(&mut input, &mut output, &messages);
+    let mut ui = PlainPlayUi::new(
+        &mut input,
+        &mut output,
+        &messages,
+        asset,
+        PlainTerminal::default(),
+    );
     run_preview(asset, "start", None, &mut ui)?;
     Ok(String::from_utf8(output).expect("utf8"))
 }
@@ -62,12 +68,12 @@ fn plain_play_selects_choice_by_index_answers_condition_and_acknowledges_blockin
 
     let output = run_plain(&asset, "y\n1\nack\n").expect("play succeeds");
 
-    assert!(output.contains("condition trusts(player) = true"));
-    assert!(output.contains("selected choice vhfgkr9"));
-    assert!(output.contains("effect blocking"));
-    assert!(output.contains("acknowledged effect"));
-    assert!(output.contains("line mr71a02: Helped."));
-    assert!(output.contains("deferred effects:"));
+    assert!(output.contains("condition  trusts(player)  true"));
+    assert!(output.contains("choose     vhfgkr9"));
+    assert!(output.contains("effect     grant_item(map)  blocking"));
+    assert!(output.contains("Enter to acknowledge >"));
+    assert!(output.contains("Helped.  mr71a02"));
+    assert!(output.contains("deferred   finish(help)"));
 }
 
 #[test]
@@ -90,8 +96,8 @@ fn plain_play_selects_choice_by_id() {
 
     let output = run_plain(&asset, "zf9v6at\n").expect("play succeeds");
 
-    assert!(output.contains("selected choice zf9v6at"));
-    assert!(output.contains("line z663db9: Helped."));
+    assert!(output.contains("choose     zf9v6at"));
+    assert!(output.contains("Helped.  z663db9"));
 }
 
 #[test]
@@ -118,9 +124,9 @@ fn plain_play_can_select_numeric_choice_id() {
 
     let output = run_plain(&asset, "2\n").expect("play succeeds");
 
-    assert!(output.contains("selected choice numeric_choice"));
-    assert!(output.contains("line numeric_line: Numeric ID selected."));
-    assert!(!output.contains("selected choice skip"));
+    assert!(output.contains("choose     numeric_choice"));
+    assert!(output.contains("Numeric ID selected.  numeric_line"));
+    assert!(!output.contains("choose     skip"));
 }
 
 #[test]
@@ -140,7 +146,7 @@ fn plain_play_reprompts_after_invalid_choice_and_condition_input() {
     assert!(output.contains("invalid input: choice selection cannot be empty"));
     assert!(output.contains("invalid input: choice ID `bad id` is not available here"));
     assert!(output.contains("invalid input: choice index 99 is out of range"));
-    assert!(output.contains("selected choice e553mvb"));
+    assert!(output.contains("choose     e553mvb"));
 }
 
 #[test]
@@ -167,11 +173,11 @@ fn plain_play_reprompts_for_unavailable_choice_without_recording_selection() {
 
     let output = run_plain(&asset, "n\n1\nsyp5q7k\n").expect("play succeeds");
 
-    assert!(output.contains("condition trusts(player) = false"));
+    assert!(output.contains("condition  trusts(player)  false"));
     assert!(output.contains("invalid input: choice `pwmkh0r` is unavailable"));
-    assert!(!output.contains("selected choice pwmkh0r"));
-    assert!(output.contains("selected choice syp5q7k"));
-    assert!(output.contains("line left: Left."));
+    assert!(!output.contains("choose     pwmkh0r"));
+    assert!(output.contains("choose     syp5q7k"));
+    assert!(output.contains("Left.  left"));
 }
 
 #[test]
@@ -223,10 +229,10 @@ fn plain_preview_preserves_typed_event_order_for_condition_and_choice() {
     ));
     let output = run_plain(&asset, "y\n1\n").expect("play succeeds");
     let condition = output
-        .find("condition trusts(player) = true")
+        .find("condition  trusts(player)  true")
         .expect("condition");
-    let prompt = output.find("prompt ffee6p8: Welcome.").expect("prompt");
-    let selected = output.find("selected choice rthh7ab").expect("selection");
+    let prompt = output.find("Welcome.  ffee6p8").expect("prompt");
+    let selected = output.find("choose     rthh7ab").expect("selection");
     let end = output.find("end").expect("end");
     assert!(condition < prompt && prompt < selected && selected < end);
 }
@@ -235,7 +241,13 @@ fn run_plain_capture(asset: &CompiledDialogue, input: &str) -> (Result<(), CliEr
     let mut input = input.as_bytes();
     let mut output = Vec::new();
     let messages = Messages::load(&crate::i18n::UiLocale::default()).expect("messages");
-    let mut ui = PlainPlayUi::new(&mut input, &mut output, &messages);
+    let mut ui = PlainPlayUi::new(
+        &mut input,
+        &mut output,
+        &messages,
+        asset,
+        PlainTerminal::default(),
+    );
     let result = run_preview(asset, "start", None, &mut ui);
     (result, String::from_utf8(output).expect("utf8"))
 }
@@ -278,13 +290,11 @@ fn plain_play_reports_post_choice_condition_eof_as_cli_error() {
             field: "condition answer"
         }
     ));
-    assert_eq!(output.matches("selected choice h01fyzq").count(), 1);
+    assert_eq!(output.matches("choose     h01fyzq").count(), 1);
     assert!(
-        output
-            .find("selected choice h01fyzq")
-            .expect("accepted choice")
+        output.find("choose     h01fyzq").expect("accepted choice")
             < output
-                .find("condition trusts(player)")
+                .find("condition  trusts(player)")
                 .expect("condition prompt")
     );
 }
@@ -295,18 +305,22 @@ fn plain_play_reports_post_choice_condition_io_without_duplicate_selection() {
     let mut input = ErrorAfterInput::new("h01fyzq\n");
     let mut output = Vec::new();
     let messages = Messages::load(&crate::i18n::UiLocale::default()).expect("messages");
-    let mut ui = PlainPlayUi::new(&mut input, &mut output, &messages);
+    let mut ui = PlainPlayUi::new(
+        &mut input,
+        &mut output,
+        &messages,
+        &asset,
+        PlainTerminal::default(),
+    );
     let result = run_preview(&asset, "start", None, &mut ui);
     let output = String::from_utf8(output).expect("utf8");
 
     assert!(matches!(result, Err(CliError::Io(_))));
-    assert_eq!(output.matches("selected choice h01fyzq").count(), 1);
+    assert_eq!(output.matches("choose     h01fyzq").count(), 1);
     assert!(
-        output
-            .find("selected choice h01fyzq")
-            .expect("accepted choice")
+        output.find("choose     h01fyzq").expect("accepted choice")
             < output
-                .find("condition trusts(player)")
+                .find("condition  trusts(player)")
                 .expect("condition prompt")
     );
 }
@@ -317,12 +331,45 @@ fn plain_preview_presents_choice_before_followup_condition() {
 
     let (result, output) = run_plain_capture(&asset, "1\ny\n");
     result.expect("play succeeds");
-    let selected = output
-        .find("selected choice h01fyzq")
-        .expect("selected choice");
+    let selected = output.find("choose     h01fyzq").expect("selected choice");
     let condition = output
-        .rfind("condition trusts(player) = true")
+        .rfind("condition  trusts(player)  true")
         .expect("follow-up condition result");
-    assert_eq!(output.matches("selected choice h01fyzq").count(), 1);
+    assert_eq!(output.matches("choose     h01fyzq").count(), 1);
     assert!(selected < condition);
+}
+
+#[test]
+fn plain_play_on_a_terminal_leaves_answers_to_the_echo_and_groups_a_speech() {
+    let asset = asset(concat!(
+        ":: start default speaker=lacuna\n",
+        "> @first\n",
+        "  Listen.\n",
+        "> @second\n",
+        "  Again.\n",
+        "> @ask\n",
+        "  Well?\n",
+        "  ? requires=(trusts(player)) @go\n",
+        "    Go.\n",
+        "    -> END\n",
+    ));
+    let mut input = "y\n1\n".as_bytes();
+    let mut output = Vec::new();
+    let messages = Messages::load(&crate::i18n::UiLocale::default()).expect("messages");
+    let terminal = PlainTerminal {
+        echoes_input: true,
+        ..PlainTerminal::default()
+    };
+    let mut ui = PlainPlayUi::new(&mut input, &mut output, &messages, &asset, terminal);
+    run_preview(&asset, "start", None, &mut ui).expect("play succeeds");
+    let output = String::from_utf8(output).expect("utf8");
+
+    assert!(output.contains("LACUNA     Listen.  first"), "{output}");
+    assert!(output.contains("           Again.  second"), "{output}");
+    assert!(
+        output.contains("condition  trusts(player)  [y/n] > "),
+        "{output}"
+    );
+    assert!(!output.contains("trusts(player)  true"), "{output}");
+    assert!(!output.contains("choose     go"), "{output}");
 }

@@ -1,0 +1,15 @@
+{
+  "name": "@recite/terminal-gallery",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture": "bun capture.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/bun": "1.4.3",
+    "@typescript/native": "npm:typescript@7.0.2",
+    "@xterm/xterm": "5.5.0"
+  }
+}

@@ -14,7 +14,7 @@ fn launch_resource_matches_the_typed_inventory() {
     contract
         .validate(DEFAULT_RESOURCE)
         .expect("complete launch catalog");
-    assert_eq!(MsgId::ALL.len(), 979);
+    assert_eq!(MsgId::ALL.len(), 967);
 
     #[derive(Deserialize)]
     struct Inventory {
@@ -375,7 +375,7 @@ fn incomplete_test_locale_is_not_a_support_claim_but_falls_back() {
     ]);
     assert_eq!(
         catalog.format(MsgId::PlayStart, &args),
-        "play asset=asset-1 block=start"
+        "recite play  asset asset-1  block start"
     );
     assert_eq!(
         UiLocale::parse("system").expect("system").to_string(),

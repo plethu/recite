@@ -1,7 +1,8 @@
 //! Terminal inks for human output: Recite's two-ink identity mapped onto the ANSI palette.
 //!
-//! Plum (ANSI magenta) marks what the reader acts on: carets, the selected choice and speakers.
-//! Teal (ANSI cyan) draws rules, labels and locations, as the second ink does on paper. Words a
+//! Plum (ANSI magenta) marks people and what the reader acts on: speakers, carets and the selected
+//! choice. Teal (ANSI cyan) draws rules, labels and locations, as the second ink does on paper.
+//! Mint (ANSI green) sets results and navy (ANSI blue) sets stable IDs, as Writer does. Words a
 //! reader must read stay in the terminal's own foreground and are never faint, because faint text
 //! fails contrast on light terminal themes. Colour follows each stream's terminal check and the
 //! shared `NO_COLOR`/`CLICOLOR` settings; structured output never passes through here.
@@ -84,6 +85,16 @@ impl Ink {
     /// Teal labels that lead a line, such as `ok` and `help:`.
     pub(crate) fn teal_strong(self, text: impl Display) -> String {
         self.sgr("1;36", text)
+    }
+
+    /// Mint: a result, such as a condition's answer or an effect's mode.
+    pub(crate) fn mint(self, text: impl Display) -> String {
+        self.sgr("32", text)
+    }
+
+    /// Navy: a stable line or choice ID.
+    pub(crate) fn navy(self, text: impl Display) -> String {
+        self.sgr("34", text)
     }
 
     pub(crate) fn path(self, text: impl Display) -> String {

@@ -9,17 +9,19 @@ use crate::i18n::{Messages, MsgId};
 use super::choice_selection::ChoiceSelection;
 use super::plain_input::read_line;
 use super::plain_ui::PlainPlayUi;
+use crate::script_layout::{Label, Row};
 
 impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
     pub(super) fn read_choice(&mut self, prompt: &PreviewPrompt) -> Result<ChoiceId, CliError> {
         self.write_prompt(prompt)?;
         loop {
+            self.write_choice_question(prompt)?;
             let input = read_line(self.input, "choice selection")?;
+            self.answered()?;
             let selection = match ChoiceSelection::parse(input.trim(), self.messages) {
                 Ok(selection) => selection,
                 Err(CliError::PlayInvalidInput(message)) => {
                     self.invalid_input(message)?;
-                    self.write_prompt(prompt)?;
                     continue;
                 }
                 Err(error) => return Err(error),
@@ -28,56 +30,41 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
                 Ok(choice) => return Ok(choice),
                 Err(message) => self.invalid_input(message)?,
             }
-            self.write_prompt(prompt)?;
         }
     }
 
     fn write_prompt(&mut self, prompt: &PreviewPrompt) -> Result<(), CliError> {
         if let Some(line) = prompt.line() {
-            writeln!(
-                self.output,
-                "{}",
-                self.messages.format(
-                    MsgId::PlayPromptLine,
-                    [
-                        ("id", line.id.as_str().to_owned()),
-                        ("text", line.text.clone()),
-                    ]
-                )
-            )?;
-        } else {
-            writeln!(self.output, "{}", self.messages.text(MsgId::PlayPrompt))?;
+            self.write_line(line)?;
         }
         for (index, choice) in prompt.choices().iter().enumerate() {
-            let args = recite_ui::UiArgs::from([
-                ("index".to_owned(), recite_ui::UiArg::from(index + 1)),
-                ("id".to_owned(), recite_ui::UiArg::from(choice.id.as_str())),
-                (
-                    "text".to_owned(),
-                    recite_ui::UiArg::from(choice.text.as_str()),
-                ),
-                (
-                    "available".to_owned(),
-                    recite_ui::UiArg::from(choice.availability.is_available()),
-                ),
-            ]);
-            writeln!(
-                self.output,
-                "{}",
-                self.messages.format_args(MsgId::PlayChoiceRow, &args)
-            )?;
+            let text = match unavailable_note(self.messages, choice) {
+                Some(note) => format!("{} {note}", choice.text),
+                None => choice.text.clone(),
+            };
+            self.row(Row {
+                label: Label::Choice {
+                    number: index + 1,
+                    selected: false,
+                    available: choice.availability.is_available(),
+                },
+                text,
+                trailing: choice.id.as_str().to_owned(),
+            })?;
         }
-        self.write_choice_prompt()
+        Ok(())
     }
 
-    fn write_choice_prompt(&mut self) -> Result<(), CliError> {
-        write!(
-            self.output,
-            "{} ",
-            self.messages.text(MsgId::PlayChoicePrompt)
-        )?;
-        self.output.flush()?;
-        Ok(())
+    fn write_choice_question(&mut self, prompt: &PreviewPrompt) -> Result<(), CliError> {
+        let label = self.kind_label(MsgId::RunLabelChoose);
+        let question = self.messages.format(
+            MsgId::PlayChoicePrompt,
+            recite_ui::UiArgs::from([(
+                "count".to_owned(),
+                recite_ui::UiArg::from(prompt.choices().len()),
+            )]),
+        );
+        self.question(&label, &question)
     }
 
     fn resolve_choice(
@@ -138,6 +125,25 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
             }
         }
     }
+}
+
+fn unavailable_note(messages: &Messages, choice: &DialogueChoice) -> Option<String> {
+    if choice.availability.is_available() {
+        return None;
+    }
+    Some(
+        match choice
+            .availability
+            .primary_reason()
+            .map(|reason| reason.source_text.as_str())
+        {
+            Some(reason) if !reason.is_empty() => messages.format(
+                MsgId::PlayChoiceUnavailableReason,
+                [("reason", reason.to_owned())],
+            ),
+            _ => messages.text(MsgId::PlayChoiceUnavailable),
+        },
+    )
 }
 
 fn unavailable_choice_message(messages: &Messages, choice: &DialogueChoice) -> String {

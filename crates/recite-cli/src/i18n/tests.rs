@@ -36,7 +36,7 @@ fn formats_messages_with_variables() {
                 ("block", "start".to_owned())
             ],
         ),
-        "play asset=asset-1 block=start"
+        "recite play  asset asset-1  block start"
     );
 }
 
@@ -58,7 +58,7 @@ fn missing_requested_message_falls_back_to_default_catalog() {
                 ("block", "start".to_owned())
             ],
         ),
-        "play asset=asset-1 block=start"
+        "recite play  asset asset-1  block start"
     );
 }
 
@@ -80,7 +80,7 @@ fn malformed_non_default_catalog_falls_back_to_default_catalog() {
                 ("block", "start".to_owned())
             ],
         ),
-        "play asset=asset-1 block=start"
+        "recite play  asset asset-1  block start"
     );
 }
 

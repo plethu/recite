@@ -16,27 +16,53 @@ pub(super) fn render_transcript<'a>(
     if height == 0 {
         return Text::from(Vec::<Line<'a>>::new());
     }
+    let mut entries = entries.rev().peekable();
     let mut lines = Vec::new();
-    let mut previous_spoken = false;
-    for entry in entries.rev() {
-        // Spoken lines are separated like paragraphs; events between them stay together.
-        let spoken = is_spoken(entry.kind);
-        if !lines.is_empty() && (spoken || previous_spoken) {
+    // Whether the entry below the current one is spoken, and whether it continues this speech.
+    let mut below: Option<(bool, bool)> = None;
+    while let Some(entry) = entries.next() {
+        let continues = entries
+            .peek()
+            .is_some_and(|previous| continues_speech(previous, entry));
+        // Speeches are separated like paragraphs; events between them, and one speaker's run of
+        // lines, stay together.
+        if let Some((below_spoken, below_continues)) = below
+            && !below_continues
+            && (below_spoken || is_spoken(entry.kind))
+        {
             lines.push(Line::from(""));
         }
-        previous_spoken = spoken;
-        lines.extend(
+        let rendered = if continues {
+            spoken_rows(
+                entry.text.as_str(),
+                entry.id.as_deref(),
+                width as usize,
+                palette,
+            )
+        } else {
             render_transcript_entry(entry, width as usize, messages, palette)
-                .into_iter()
-                .rev(),
-        );
+        };
+        lines.extend(rendered.into_iter().rev());
+        below = Some((is_spoken(entry.kind), continues));
         if lines.len() >= usize::from(height) {
             break;
         }
     }
     lines.truncate(usize::from(height));
+    // A paragraph gap cut off at the top would only push the transcript down.
+    while lines.last().is_some_and(|line| line.width() == 0) {
+        lines.pop();
+    }
     lines.reverse();
     Text::from(lines)
+}
+
+/// A line by the speaker of the line before it reads as the same speech, without a new heading.
+fn continues_speech(previous: &TuiTranscriptEntry, entry: &TuiTranscriptEntry) -> bool {
+    entry.kind == TuiTranscriptKind::Line
+        && is_spoken(previous.kind)
+        && entry.speaker.is_some()
+        && entry.speaker == previous.speaker
 }
 
 fn is_spoken(kind: TuiTranscriptKind) -> bool {
@@ -68,18 +94,24 @@ fn render_transcript_entry<'a>(
             spans.push(Span::raw(entry.text.as_str()));
             if let Some(id) = entry.id.as_deref() {
                 spans.push(Span::raw("  "));
-                spans.push(Span::styled(id.to_owned(), palette.muted()));
+                spans.push(Span::styled(id.to_owned(), palette.navy()));
             }
             vec![Line::from(spans)]
         }
         TuiTranscriptKind::Condition | TuiTranscriptKind::Choice => {
             if let Some(id) = entry.id.as_deref() {
                 spans.push(Span::raw(" "));
-                spans.push(Span::styled(id.to_owned(), palette.muted()));
+                // A condition's query is what was asked; a bare choice ID is a reference.
+                let style = if entry.kind == TuiTranscriptKind::Condition {
+                    palette.plain()
+                } else {
+                    palette.navy()
+                };
+                spans.push(Span::styled(id.to_owned(), style));
             }
             if !entry.text.is_empty() {
                 spans.push(Span::raw(" -> "));
-                spans.push(Span::raw(entry.text.as_str()));
+                spans.push(Span::styled(entry.text.as_str(), palette.mint()));
             }
             vec![Line::from(spans)]
         }
@@ -91,32 +123,44 @@ fn render_transcript_entry<'a>(
             vec![Line::from(spans)]
         }
         TuiTranscriptKind::Line | TuiTranscriptKind::Prompt => {
-            if let Some(id) = entry.id.as_deref() {
-                spans.push(Span::raw(" "));
-                spans.push(Span::styled(id.to_owned(), palette.muted()));
-            }
+            // The ID sits at the right of the words, as it does for every line and choice.
             let mut lines = vec![Line::from(spans)];
-            lines.extend(wrap_continuation(entry.text.as_str(), width, 2));
+            lines.extend(spoken_rows(
+                entry.text.as_str(),
+                entry.id.as_deref(),
+                width,
+                palette,
+            ));
             lines
         }
     }
 }
 
-pub(super) fn wrap_continuation(text: &str, width: usize, indent: usize) -> Vec<Line<'_>> {
-    let prefix = if indent == 2 {
-        "  | ".to_owned()
-    } else {
-        " ".repeat(indent)
-    };
-    let available = width.saturating_sub(prefix.width()).max(8);
-    if text.is_empty() {
-        return Vec::new();
-    }
-    wrap_display(text, available)
+/// A speech's words under a plum gutter, with the line's ID at the right of the first row, as a
+/// choice's is.
+pub(super) fn spoken_rows<'a>(
+    text: &str,
+    id: Option<&str>,
+    width: usize,
+    palette: TuiPalette,
+) -> Vec<Line<'a>> {
+    let id_room = id.map_or(0, |id| id.width() + 2);
+    let measure = width.saturating_sub(GUTTER.width() + id_room).max(8);
+    let mut rows: Vec<Line<'a>> = wrap_display(text, measure)
         .into_iter()
-        .map(|row| Line::from(format!("{prefix}{row}")))
-        .collect()
+        .map(|row| Line::from(vec![Span::styled(GUTTER, palette.plum()), Span::raw(row)]))
+        .collect();
+    if let (Some(id), Some(first)) = (id, rows.first_mut()) {
+        let fill = (GUTTER.width() + measure + 2).saturating_sub(first.width());
+        first.spans.push(Span::raw(" ".repeat(fill)));
+        first
+            .spans
+            .push(Span::styled(id.to_owned(), palette.navy()));
+    }
+    rows
 }
+
+const GUTTER: &str = "  \u{2502} ";
 
 /// Wrap by terminal display width: CJK and other wide characters take two columns, and a run
 /// with no spaces (as in Chinese or Japanese) breaks between characters.
@@ -185,14 +229,14 @@ pub(super) fn transcript_label(
         TuiTranscriptKind::Effect | TuiTranscriptKind::Ack | TuiTranscriptKind::Deferred => {
             palette.effect_label()
         }
-        TuiTranscriptKind::End => palette.muted(),
+        TuiTranscriptKind::End => palette.teal(),
     };
     (label, style)
 }
 
 /// A speaker's name in capitals, as Writer's margin labels set it.
 fn speaker_span(speaker: &str, palette: TuiPalette) -> Span<'static> {
-    Span::styled(speaker.to_uppercase(), palette.title())
+    Span::styled(speaker.to_uppercase(), palette.speaker())
 }
 
 pub(super) fn prompt_header_line<'a>(
@@ -208,7 +252,13 @@ pub(super) fn prompt_header_line<'a>(
     }];
     if let Some(id) = id {
         spans.push(Span::raw(" "));
-        spans.push(Span::styled(id.to_owned(), palette.muted()));
+        // A condition prompt's header carries its query, which is read, not referenced.
+        let style = if kind == TuiTranscriptKind::Condition {
+            palette.plain()
+        } else {
+            palette.navy()
+        };
+        spans.push(Span::styled(id.to_owned(), style));
     }
     Line::from(spans)
 }
