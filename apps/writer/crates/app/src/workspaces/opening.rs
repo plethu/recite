@@ -9,6 +9,7 @@ use std::path::PathBuf;
 #[derive(Clone, Copy)]
 pub enum Open {
     Declarations,
+    Coverage,
     Build,
     Settings,
     Rename,
@@ -16,6 +17,8 @@ pub enum Open {
 pub struct Work {
     root: PathBuf,
     action: Open,
+    /// For coverage: the revision to run against and the scene to start from.
+    coverage: Option<(recite_writer_model::CoverageRequest, Option<String>)>,
 }
 pub enum Prepared {
     Rename {
@@ -30,6 +33,12 @@ pub enum Prepared {
     Build {
         root: PathBuf,
         targets: Vec<(String, Vec<String>)>,
+    },
+    Coverage {
+        root: PathBuf,
+        scenes: Vec<coverage::Scene>,
+        scene: Option<String>,
+        outcome: coverage::Outcome,
     },
     Settings {
         root: PathBuf,
@@ -54,9 +63,21 @@ impl Work {
         {
             return Err("Wait for the current project job before refreshing its workspace.".into());
         }
+        let coverage = match action {
+            Open::Coverage => Some((
+                writer
+                    .session
+                    .model()
+                    .coverage_request()
+                    .map_err(|error| crate::feedback::workbench(&error))?,
+                writer.workspaces.coverage.scene.clone(),
+            )),
+            _ => None,
+        };
         Ok(Self {
             root: project.root().to_owned(),
             action,
+            coverage,
         })
     }
     pub fn execute(self) -> Result<Prepared, String> {
@@ -74,6 +95,10 @@ impl Work {
                     session: Some(Box::new(session)),
                     rows,
                 })
+            }
+            Open::Coverage => {
+                let (request, scene) = self.coverage.ok_or("Coverage was not captured.")?;
+                Ok(coverage_run(self.root, &request, scene))
             }
             Open::Build => Ok(Prepared::Build {
                 targets: builds::targets(&self.root)?,
@@ -96,6 +121,7 @@ impl Writer {
     pub fn accept_project_workspace(&mut self, prepared: &mut Prepared) -> Result<(), String> {
         let root = match prepared {
             Prepared::Declarations { root, .. }
+            | Prepared::Coverage { root, .. }
             | Prepared::Build { root, .. }
             | Prepared::Settings { root, .. } => root,
             Prepared::Rename { root } => root,
@@ -128,6 +154,21 @@ impl Writer {
                 }
                 Screen::Declarations
             }
+            Prepared::Coverage {
+                scenes,
+                scene,
+                outcome,
+                ..
+            } => {
+                let panel = &mut self.workspaces.coverage;
+                panel.scenes = std::mem::take(scenes);
+                panel.scene = scene.take();
+                panel.outcome = Some(std::mem::replace(
+                    outcome,
+                    coverage::Outcome::Failed(String::new()),
+                ));
+                Screen::Coverage
+            }
             Prepared::Build { targets, .. } => {
                 std::mem::swap(&mut files.builds.targets, targets);
                 if files.builds.selected.as_ref().is_some_and(|selected| {
@@ -158,5 +199,66 @@ impl Writer {
         self.workspaces.screen = screen;
         self.status = "Ready".into();
         Ok(())
+    }
+}
+
+/// Runs the project's fixtures from the chosen scene, or the first one, off the interface thread.
+fn coverage_run(
+    root: PathBuf,
+    request: &recite_writer_model::CoverageRequest,
+    scene: Option<String>,
+) -> Prepared {
+    let found = recite_config::discover_project(&root).map(|report| {
+        let manifest = report.manifest();
+        let scenes = manifest
+            .source()
+            .manifest()
+            .scenes
+            .iter()
+            .map(|scene| coverage::Scene {
+                id: scene.id.clone(),
+                block: scene.block.clone(),
+            })
+            .collect::<Vec<_>>();
+        let fixtures = manifest
+            .discover_fixtures()
+            .0
+            .into_iter()
+            .map(|fixture| recite_writer_model::ProjectFixture {
+                key: fixture.key().as_str().to_owned(),
+                path: fixture.path().to_owned(),
+            })
+            .collect::<Vec<_>>();
+        (scenes, fixtures)
+    });
+    let (scenes, fixtures) = match found {
+        Ok(found) => found,
+        Err(error) => {
+            return Prepared::Coverage {
+                root,
+                scenes: Vec::new(),
+                scene,
+                outcome: coverage::Outcome::Failed(error.to_string()),
+            };
+        }
+    };
+    let chosen = scene
+        .as_deref()
+        .and_then(|id| scenes.iter().find(|candidate| candidate.id == id))
+        .or_else(|| scenes.first())
+        .cloned();
+    let outcome = match &chosen {
+        None => coverage::Outcome::NoScenes,
+        Some(_) if fixtures.is_empty() => coverage::Outcome::NoFixtures,
+        Some(chosen) => match request.run(&chosen.block, &fixtures) {
+            Ok(coverage) => coverage::Outcome::Ran(Box::new(coverage)),
+            Err(error) => coverage::Outcome::Failed(error.to_string()),
+        },
+    };
+    Prepared::Coverage {
+        root,
+        scene: chosen.map(|chosen| chosen.id),
+        scenes,
+        outcome,
     }
 }

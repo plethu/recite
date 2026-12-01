@@ -45,7 +45,9 @@ impl Shell {
                     .is_some()
             }
             C::Preview => idle,
-            C::Declarations | C::Build | C::Rename => idle && writer.session.project().is_some(),
+            C::Declarations | C::Coverage | C::Build | C::Rename => {
+                idle && writer.session.project().is_some()
+            }
             C::Localise => !writer.project_action_blocked() && writer.session.project().is_some(),
             C::Back | C::Forward => {
                 idle && writer

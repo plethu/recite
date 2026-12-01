@@ -39,6 +39,7 @@ pub fn label(command: WriterCommand, focused: bool) -> String {
         WriterCommand::Preview => text(MsgId::WriterGuiTryScene),
         WriterCommand::Localise => text(MsgId::WriterLocalise),
         WriterCommand::Declarations => text(MsgId::WriterDeclarations),
+        WriterCommand::Coverage => "Check coverage".into(),
         WriterCommand::Build => text(MsgId::WriterBuildScenes),
         WriterCommand::Rename => text(MsgId::WriterRenameProject),
         WriterCommand::Settings => text(MsgId::WriterGuiUserPreferences),

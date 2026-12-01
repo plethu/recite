@@ -56,6 +56,7 @@ impl Attention {
             } else {
                 let pane = match screen {
                     Screen::Declarations => Pane::Declarations,
+                    Screen::Coverage => Pane::Coverage,
                     Screen::Build => Pane::Build,
                     Screen::Settings => Pane::Settings,
                     Screen::Rename => Pane::Rename,

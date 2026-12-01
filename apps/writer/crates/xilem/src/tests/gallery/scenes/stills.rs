@@ -362,6 +362,64 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
             },
         );
     }
+    for (id, title, intent, fixtures, stale) in [
+        (
+            "tools.coverage",
+            "Coverage",
+            "What the project's fixtures never reach from the chosen scene, each opening its line; one hub fixture runs until the step limit.",
+            true,
+            false,
+        ),
+        (
+            "tools.coverage.stale",
+            "Coverage, out of date",
+            "The list after the script changed beneath it, with the banner that runs it again.",
+            true,
+            true,
+        ),
+        (
+            "tools.coverage.none",
+            "Coverage, no fixtures",
+            "Empty state: scenes to start from but no fixtures selected in the project file.",
+            false,
+            false,
+        ),
+    ] {
+        record.scene(
+            Meta {
+                id,
+                group: "Workspaces",
+                title,
+                intent,
+            },
+            |record| {
+                let directory = sample();
+                coverage_project(directory.path(), fixtures);
+                let mut stage = stage(
+                    App::with_writer(open(directory.path(), "relay_hub.recite")),
+                    variant,
+                );
+                command(&mut stage, WriterCommand::Coverage);
+                if stale {
+                    stage.act(|app| {
+                        if let Some(writer) = app.writer.as_mut() {
+                            writer.return_to_writing();
+                            writer.edit_beat(0);
+                        }
+                    });
+                    draft(&mut stage, "Take a number. Take a bucket.");
+                    command(&mut stage, WriterCommand::Apply);
+                    // Returning to the sheet keeps the earlier list, which is the stale state.
+                    stage.act(|app| {
+                        if let Some(writer) = app.writer.as_mut() {
+                            writer.workspaces.screen = crate::workspaces::Screen::Coverage;
+                        }
+                    });
+                }
+                stage.shot(record, title);
+            },
+        );
+    }
     record.scene(
         Meta {
             id: "localise.none",
@@ -466,4 +524,36 @@ fn refuse_rename<V: WidgetView<App, Widget = Passthrough>>(stage: &mut Stage<App
             tools.finish(writer);
         }
     });
+}
+
+/// Two scenes to start from and, with `fixtures`, a hub fixture that leaves and one that circles.
+fn coverage_project(path: &Path, fixtures: bool) {
+    let manifest = fs::read_to_string(path.join("recite.project.toml")).expect("sample manifest");
+    let discovery = if fixtures {
+        "[discovery]\nfixtures = [\"fixtures/*.toml\"]\n"
+    } else {
+        ""
+    };
+    fs::write(
+        path.join("recite.project.toml"),
+        format!(
+            "{manifest}{discovery}\
+             [[scenes]]\nid = \"relay\"\nasset = \"build/relay.recitec\"\nblock = \"relay_desk\"\nparticipants = [\"mara\"]\n\
+             [[scenes]]\nid = \"harbour\"\nasset = \"build/harbour.recitec\"\nblock = \"harbour\"\nparticipants = [\"mara\"]\n"
+        ),
+    )
+    .expect("coverage manifest");
+    if fixtures {
+        fs::create_dir(path.join("fixtures")).expect("fixtures folder");
+        fs::write(
+            path.join("fixtures/leave.toml"),
+            "[choices]\nrelay_desk = \"leave_desk\"\n",
+        )
+        .expect("leaving fixture");
+        fs::write(
+            path.join("fixtures/history.toml"),
+            "[choices]\nrelay_desk = \"ask_station\"\nstation_history = \"ask_names\"\n",
+        )
+        .expect("circling fixture");
+    }
 }

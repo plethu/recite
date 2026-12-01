@@ -16,6 +16,7 @@ const SCREENS: &[Screen] = &[
     Screen::Preview,
     Screen::Rules,
     Screen::Declarations,
+    Screen::Coverage,
     Screen::Build,
     Screen::Rename,
     Screen::Disk,
@@ -151,7 +152,7 @@ fn every_linked_screen_has_the_same_destination_on_cold_and_existing_window_navi
             if !cold
                 && matches!(
                     screen,
-                    Screen::Declarations | Screen::Build | Screen::Rename
+                    Screen::Declarations | Screen::Coverage | Screen::Build | Screen::Rename
                 )
             {
                 assert_eq!(

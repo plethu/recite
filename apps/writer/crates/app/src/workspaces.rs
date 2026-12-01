@@ -1,5 +1,6 @@
 //! Project screens retain writing widgets; durable state remains in the shared project owner.
 mod builds;
+pub mod coverage;
 pub use builds::BuildResult;
 pub mod declarations;
 pub mod external;
@@ -18,6 +19,7 @@ pub enum Screen {
     #[default]
     Write,
     Declarations,
+    Coverage,
     Build,
     Settings,
     Rename,
@@ -47,6 +49,7 @@ impl ContextUpdate {
 pub struct Workspaces {
     pub screen: Screen,
     pub declarations: declarations::Panel,
+    pub coverage: coverage::Panel,
     pub settings: settings::Panel,
     pub rename: rename::Panel,
     pub external: external::Panel,
@@ -103,6 +106,8 @@ impl Writer {
         }
         let retained = self.session.project().is_some_and(|project| match action {
             Open::Declarations => project.files().declarations.is_some(),
+            // Each opening runs the fixtures again, against the revision being written.
+            Open::Coverage => false,
             Open::Build => project.files().builds.busy(),
             Open::Settings => project.files().settings.is_some(),
             Open::Rename => true,
@@ -118,6 +123,7 @@ impl Writer {
             self.remember_location();
             self.workspaces.screen = match action {
                 Open::Declarations => Screen::Declarations,
+                Open::Coverage => Screen::Coverage,
                 Open::Build => Screen::Build,
                 Open::Settings => Screen::Settings,
                 Open::Rename => Screen::Rename,

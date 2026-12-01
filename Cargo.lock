@@ -5994,6 +5994,7 @@ version = "0.1.0-beta.1"
 dependencies = [
  "recite-compiler",
  "recite-core",
+ "recite-fixture",
  "recite-parser",
  "recite-runtime",
  "ropey",

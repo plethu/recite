@@ -24,6 +24,7 @@ impl Plan {
     pub fn capture(writer: &Writer, screen: LinkedScreen) -> Result<Self, String> {
         let action = match screen {
             LinkedScreen::Declarations => Open::Declarations,
+            LinkedScreen::Coverage => Open::Coverage,
             LinkedScreen::Build => Open::Build,
             LinkedScreen::Rename => Open::Rename,
             LinkedScreen::Disk => return Ok(Self::Disk),

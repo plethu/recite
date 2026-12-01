@@ -2,10 +2,15 @@
 //!
 //! The project is compiled in memory from the captured revision, so a list stays honest about
 //! unsaved edits, and [`FixtureCoverage::revision`] says which revision it describes.
+use std::collections::HashSet;
 use std::path::PathBuf;
 
-use recite_compiler::authoring::{CoverageError, CoverageReport, FixtureRun, coverage_report};
+use recite_compiler::authoring::{
+    CoverageCounts, CoverageError, CoverageItem, CoverageKind, CoverageReport, CoverageState,
+    CoverageUnit, FixtureRun, coverage_report,
+};
 use recite_core::BlockId;
+use recite_core::compiled::{CompiledDialogue, CompiledDivertTarget, CompiledStatementKind};
 use recite_fixture::{FixtureError, FixtureLoadError, load_identified_fixture, observe_coverage};
 
 use crate::preview::compile_snapshot;
@@ -22,17 +27,44 @@ pub struct ProjectFixture {
     pub path: PathBuf,
 }
 
+/// The project as one revision captured it, ready to run fixtures off the interface thread.
 pub struct CoverageRequest {
     source: PreviewRequest,
-    block: String,
-    fixtures: Vec<ProjectFixture>,
 }
 
 /// One coverage run: the report over the fixtures that loaded, and those that did not.
 pub struct FixtureCoverage {
     pub revision: DocumentVersion,
     pub report: CoverageReport,
+    /// Every item no run visited that the scene can reach, in source order.
+    pub gaps: Vec<Gap>,
     pub unreadable: Vec<(ProjectFixture, FixtureLoadError)>,
+    reachable: HashSet<BlockId>,
+}
+
+impl FixtureCoverage {
+    /// How many items of `kind` the runs visited, out of those the scene can reach.
+    pub fn counts(&self, kind: CoverageKind) -> CoverageCounts {
+        self.report
+            .items()
+            .iter()
+            .filter(|item| item.unit.kind() == kind && self.reachable.contains(&item.block))
+            .fold(CoverageCounts::default(), |mut counts, item| {
+                counts.total += 1;
+                match item.state {
+                    CoverageState::Visited => counts.visited += 1,
+                    CoverageState::OfferedOnly => counts.offered_only += 1,
+                    CoverageState::Unobserved => {}
+                }
+                counts
+            })
+    }
+}
+
+/// An item no run visited, with the words it says when it is a line or a reply.
+pub struct Gap {
+    pub item: CoverageItem,
+    pub text: Option<String>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -48,17 +80,11 @@ pub enum CoverageFailure {
 }
 
 impl Workbench {
-    /// Captures the current revision for a coverage run that starts every fixture at `block`.
-    pub fn coverage_request(
-        &self,
-        block: String,
-        fixtures: Vec<ProjectFixture>,
-    ) -> Result<CoverageRequest, WorkbenchError> {
+    /// Captures the current revision for a coverage run.
+    pub fn coverage_request(&self) -> Result<CoverageRequest, WorkbenchError> {
         self.require_applied()?;
         Ok(CoverageRequest {
             source: PreviewRequest::capture(self.document(), None),
-            block,
-            fixtures,
         })
     }
 }
@@ -68,17 +94,21 @@ impl CoverageRequest {
         self.source.revision()
     }
 
-    /// Compiles the captured revision and runs each fixture from the block. Fixtures that cannot
+    /// Compiles the captured revision and runs each fixture from `block`. Fixtures that cannot
     /// be read are set aside rather than failing the others.
-    pub fn run(&self) -> Result<FixtureCoverage, CoverageFailure> {
+    pub fn run(
+        &self,
+        block: &str,
+        fixtures: &[ProjectFixture],
+    ) -> Result<FixtureCoverage, CoverageFailure> {
         let (dialogue, _) = compile_snapshot(&self.source)?;
-        let entry = BlockId::new(self.block.clone())
+        let entry = BlockId::new(block)
             .ok()
-            .filter(|block| dialogue.blocks.iter().any(|candidate| &candidate.id == block))
-            .ok_or_else(|| CoverageFailure::UnknownBlock(self.block.clone()))?;
+            .filter(|id| dialogue.blocks.iter().any(|candidate| &candidate.id == id))
+            .ok_or_else(|| CoverageFailure::UnknownBlock(block.to_owned()))?;
         let mut runs = Vec::<FixtureRun>::new();
         let mut unreadable = Vec::new();
-        for fixture in &self.fixtures {
+        for fixture in fixtures {
             let (loaded, mut identity) = match load_identified_fixture(&fixture.path) {
                 Ok(loaded) => loaded,
                 Err(error) => {
@@ -90,13 +120,125 @@ impl CoverageRequest {
             // Lines, choices and arms do not depend on the locale, so a fixture's catalogues
             // are recorded in its identity but the run uses the source text.
             runs.push(observe_coverage(
-                &dialogue, &self.block, &loaded, identity, None, STEP_LIMIT,
+                &dialogue, block, &loaded, identity, None, STEP_LIMIT,
             )?);
         }
+        let report = coverage_report(&dialogue, &entry, &runs)?;
+        let reachable = reachable(&dialogue, &entry);
         Ok(FixtureCoverage {
             revision: self.revision(),
-            report: coverage_report(&dialogue, &entry, &runs)?,
+            gaps: gaps(&dialogue, &reachable, &report),
+            report,
             unreadable,
+            reachable,
         })
     }
+}
+
+/// The items no run visited that the scene can reach, in source order. Beats only another scene
+/// leads to are left out, and a beat no run entered stands for everything in it, so its lines,
+/// replies and branches are not listed one by one.
+fn gaps(
+    dialogue: &CompiledDialogue,
+    reachable: &HashSet<BlockId>,
+    report: &CoverageReport,
+) -> Vec<Gap> {
+    let unentered = report
+        .items()
+        .iter()
+        .filter_map(|item| match &item.unit {
+            CoverageUnit::Block(id) if item.state != CoverageState::Visited => Some(id),
+            _ => None,
+        })
+        .collect::<HashSet<_>>();
+    let mut gaps = report
+        .items()
+        .iter()
+        .filter(|item| item.state != CoverageState::Visited && reachable.contains(&item.block))
+        .filter(|item| {
+            matches!(item.unit, CoverageUnit::Block(_)) || !unentered.contains(&item.block)
+        })
+        .map(|item| Gap {
+            text: match &item.unit {
+                CoverageUnit::Line(id) => dialogue
+                    .lines
+                    .iter()
+                    .find(|line| &line.id == id)
+                    .map(|line| line.authored_source_text.clone()),
+                CoverageUnit::Choice(id) => dialogue
+                    .choices
+                    .iter()
+                    .find(|choice| &choice.id == id)
+                    .map(|choice| choice.authored_source_text.clone()),
+                CoverageUnit::Block(_) | CoverageUnit::Arm(_) => None,
+            },
+            item: item.clone(),
+        })
+        .collect::<Vec<_>>();
+    gaps.sort_by(|a, b| position(a).cmp(&position(b)));
+    gaps
+}
+
+fn position(gap: &Gap) -> (&str, u32, u32) {
+    let location = &gap.item.location;
+    (
+        location.file.as_str(),
+        location.start.line(),
+        location.start.column(),
+    )
+}
+
+/// The beats a run from `entry` could enter, following every divert and reply whatever the
+/// conditions say.
+fn reachable(dialogue: &CompiledDialogue, entry: &BlockId) -> HashSet<BlockId> {
+    let mut found = HashSet::new();
+    let mut pending = dialogue
+        .blocks
+        .iter()
+        .position(|block| &block.id == entry)
+        .into_iter()
+        .collect::<Vec<_>>();
+    while let Some(index) = pending.pop() {
+        let block = &dialogue.blocks[index];
+        if !found.insert(block.id.clone()) {
+            continue;
+        }
+        let mut ranges = vec![block.statements];
+        while let Some(range) = ranges.pop() {
+            let start = range.start.as_u32() as usize;
+            for statement in &dialogue.statements[start..start + range.len as usize] {
+                match &statement.kind {
+                    CompiledStatementKind::Divert(CompiledDivertTarget::Block(target)) => {
+                        pending.push(target.as_u32() as usize);
+                    }
+                    CompiledStatementKind::Prompt { choices, .. } => {
+                        let first = choices.start.as_u32() as usize;
+                        for choice in &dialogue.choices[first..first + choices.len as usize] {
+                            if let CompiledDivertTarget::Block(target) = choice.target {
+                                pending.push(target.as_u32() as usize);
+                            }
+                        }
+                    }
+                    CompiledStatementKind::If {
+                        then_statements,
+                        else_statements,
+                        ..
+                    } => ranges.extend([*then_statements, *else_statements]),
+                    CompiledStatementKind::Match { arms, .. } => {
+                        let first = arms.start.as_u32() as usize;
+                        ranges.extend(
+                            dialogue.match_arms[first..first + arms.len as usize]
+                                .iter()
+                                .map(|arm| arm.statements),
+                        );
+                    }
+                    CompiledStatementKind::Line(_)
+                    | CompiledStatementKind::Divert(CompiledDivertTarget::End)
+                    | CompiledStatementKind::Effect(_)
+                    | CompiledStatementKind::End => {}
+                }
+            }
+        }
+    }
+    found
 }

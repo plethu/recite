@@ -113,6 +113,7 @@ impl Plan {
             | LinkedScreen::Preview
             | LinkedScreen::Rules
             | LinkedScreen::Declarations
+            | LinkedScreen::Coverage
             | LinkedScreen::Build
             | LinkedScreen::Rename
             | LinkedScreen::Disk => Target::Hidden,

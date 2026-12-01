@@ -3,6 +3,7 @@ use crate::{Phase, Writer};
 pub(crate) use recite_writer_app::workspaces::*;
 mod builds;
 pub(crate) use builds::result as build_result;
+mod coverage;
 mod declarations;
 mod external;
 pub(crate) mod rename;
@@ -23,6 +24,7 @@ pub(crate) fn panel(writer: &Writer) -> impl xilem::WidgetView<Writer> + use<> {
         rename::panel(writer),
         external::panel(writer),
         crate::localisation::panel(writer),
+        coverage::panel(writer),
     ))
     .active(match writer.workspaces.screen {
         Screen::Build => 1,
@@ -30,6 +32,7 @@ pub(crate) fn panel(writer: &Writer) -> impl xilem::WidgetView<Writer> + use<> {
         Screen::Rename => 3,
         Screen::External => 4,
         Screen::Localisation => 5,
+        Screen::Coverage => 6,
         Screen::Write | Screen::Declarations => 0,
     })
 }
