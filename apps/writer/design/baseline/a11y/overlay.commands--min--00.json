@@ -244,13 +244,12 @@
 {"role":"Label","label":null,"value":"Localise","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[141.0,771.0,755.0,788.0],"text":[14.0,18.0]},
 {"role":"Button","label":"Declarations","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[128.0,795.0,768.0,828.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Declarations","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[141.0,804.0,755.0,821.0],"text":[14.0,18.0]},
-{"role":"Button","label":"Build scenes","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[128.0,828.0,768.0,861.0],"text":[14.0,18.0]},
-{"role":"Label","label":null,"value":"Build scenes","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[141.0,837.0,755.0,854.0],"text":[14.0,18.0]},
-{"role":"Button","label":"Rename beat","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[128.0,861.0,768.0,894.0],"text":[14.0,18.0]},
-{"role":"Label","label":null,"value":"Rename beat","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[141.0,870.0,542.0,887.0],"text":[14.0,18.0]},
-{"role":"Label","label":null,"value":"F2","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[741.0,868.0,755.0,884.0],"text":[12.0,16.0]},
-{"role":"Button","label":"User preferences","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[128.0,894.0,768.0,927.0],"text":[14.0,18.0]},
-{"role":"Label","label":null,"value":"User preferences","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[141.0,903.0,542.0,920.0],"text":[14.0,18.0]},
-{"role":"Label","label":null,"value":"Ctrl+,","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[725.0,901.0,755.0,917.0],"text":[12.0,16.0]},
-{"role":"Label","label":null,"value":"34 results · Up/Down choose · Enter runs · Esc returns","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[128.0,411.0,419.0,427.0],"text":[12.0,16.0]}
+{"role":"Button","label":"Check coverage","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[128.0,828.0,768.0,861.0],"text":[14.0,18.0]},
+{"role":"Label","label":null,"value":"Check coverage","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[141.0,837.0,755.0,854.0],"text":[14.0,18.0]},
+{"role":"Button","label":"Build scenes","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[128.0,861.0,768.0,894.0],"text":[14.0,18.0]},
+{"role":"Label","label":null,"value":"Build scenes","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[141.0,870.0,755.0,887.0],"text":[14.0,18.0]},
+{"role":"Button","label":"Rename beat","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[128.0,894.0,768.0,927.0],"text":[14.0,18.0]},
+{"role":"Label","label":null,"value":"Rename beat","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[141.0,903.0,542.0,920.0],"text":[14.0,18.0]},
+{"role":"Label","label":null,"value":"F2","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[741.0,901.0,755.0,917.0],"text":[12.0,16.0]},
+{"role":"Label","label":null,"value":"35 results · Up/Down choose · Enter runs · Esc returns","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[128.0,411.0,419.0,427.0],"text":[12.0,16.0]}
 ]}
