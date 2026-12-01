@@ -216,6 +216,9 @@ scope while addressing release blockers. Changing code or an embedded version re
 candidate run. Published versions and signed tags are immutable; corrections get a new version. Do
 not use build metadata to distinguish releases.
 
+Beta and RC previews publish only GitHub release artifacts, so they leave no permanent crates.io
+versions. Stable versions, from `0.2.0` on, also publish the selected Rust crates to crates.io.
+
 Writer preserves SemVer in application identity. Debian installers map the prerelease separator to
 `~` so beta → RC → stable upgrades follow
 [Debian's version ordering](https://www.debian.org/doc/debian-policy/ch-controlfields.html#version).
@@ -257,13 +260,14 @@ consumer evidence; green CI alone does not establish readiness.
    version/commit and release issue. Before the first publication, configure the GitHub `release`
    environment to allow only `main` and require maintainer approval. Its optional
    `CARGO_REGISTRY_TOKEN` is needed only when explicitly selecting Rust `crates` to publish. Leave
-   that input blank for artifact-only previews. For first registry publication, use `registry_only`
-   with dependency-ordered batches within cargo-release's default five-new-crate limit; each batch
-   checks the same candidate and publishes no GitHub release. Once those dependencies are available,
-   run final publication with `registry_only` false and any remaining selected crates. Publication
-   checks workflow origin, tag identity and all hashes, stages a draft, then publishes those
-   artifacts without rebuilding them. Beta/RC versions are GitHub prereleases. Registry publication
-   verifies crate packages separately; it does not rebuild the downloadable artifacts.
+   that input blank for previews; the workflow refuses crates for a prerelease version. For first
+   registry publication, use `registry_only` with dependency-ordered batches within cargo-release's
+   default five-new-crate limit; each batch checks the same candidate and publishes no GitHub
+   release. Once those dependencies are available, run final publication with `registry_only` false
+   and any remaining selected crates. Publication checks workflow origin, tag identity and all
+   hashes, stages a draft, then publishes those artifacts without rebuilding them. Beta/RC versions
+   are GitHub prereleases. Registry publication verifies crate packages separately; it does not
+   rebuild the downloadable artifacts.
 5. Verify the published assets and notes, close the release issue and reconcile its milestone. If
    publication fails, inspect partial registry uploads and the unpublished draft before retrying;
    delete only an incomplete draft, never overwrite a public release or re-upload different bytes
