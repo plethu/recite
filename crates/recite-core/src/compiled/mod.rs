@@ -41,9 +41,9 @@ pub use rows::{
 };
 pub use source_paths::project_source_candidates;
 pub use table::{
-    BlockIndex, ChoiceIndex, ChoiceRange, EffectIndex, LineIndex, MatchArmIndex, MatchArmRange,
-    MetadataIndex, MetadataRange, SourceFileIndex, SourceMapIndex, SpeakerIndex, StatementIndex,
-    StatementRange, TableRange,
+    BlockIndex, BranchArm, ChoiceIndex, ChoiceRange, EffectIndex, LineIndex, MatchArmIndex,
+    MatchArmRange, MetadataIndex, MetadataRange, SourceFileIndex, SourceMapIndex, SpeakerIndex,
+    StatementIndex, StatementRange, TableRange,
 };
 pub use wire::*;
 

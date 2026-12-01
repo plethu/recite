@@ -2,29 +2,68 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use recite_core::{ScalarValue, compiled::CompiledDialogue};
+use recite_compiler::authoring::{CatalogueIdentity, FixtureIdentity};
+use recite_core::{
+    ScalarValue,
+    compiled::{CompiledDialogue, canonical_source_fingerprint},
+};
 use recite_runtime::localisation::{InterpolationValueProvider, LocaleError};
 use serde::Deserialize;
 
 use crate::dialogue_locale::DialoguePreviewConfig;
 use crate::error::CliError;
+use crate::fs::display_path;
 
 pub(crate) fn load_compiled_asset(path: &Path) -> Result<CompiledDialogue, CliError> {
     recite_build::read_compiled_asset(path).map_err(CliError::from)
 }
 
 pub(crate) fn load_runtime_fixture(path: &Path) -> Result<RuntimeFixture, CliError> {
-    let source = fs::read_to_string(path).map_err(|source| CliError::Read {
-        path: path.to_owned(),
-        source,
-    })?;
+    parse_runtime_fixture(path, &read_text(path)?)
+}
+
+/// Loads a fixture with the identity a coverage report records for it and its catalogues.
+pub(crate) fn load_identified_fixture(
+    path: &Path,
+) -> Result<(RuntimeFixture, FixtureIdentity), CliError> {
+    let source = read_text(path)?;
+    let fixture = parse_runtime_fixture(path, &source)?;
+    let catalogues = fixture
+        .dialogue
+        .catalogs
+        .values()
+        .flatten()
+        .map(|catalogue| {
+            Ok(CatalogueIdentity {
+                path: display_path(catalogue),
+                fingerprint: canonical_source_fingerprint(&read_text(catalogue)?),
+            })
+        })
+        .collect::<Result<_, CliError>>()?;
+    let identity = FixtureIdentity {
+        path: display_path(path),
+        fingerprint: canonical_source_fingerprint(&source),
+        locale: fixture.dialogue.locale.clone(),
+        catalogues,
+    };
+    Ok((fixture, identity))
+}
+
+fn parse_runtime_fixture(path: &Path, source: &str) -> Result<RuntimeFixture, CliError> {
     let mut fixture: RuntimeFixture =
-        toml::from_str(&source).map_err(|source| CliError::FixtureToml {
+        toml::from_str(source).map_err(|source| CliError::FixtureToml {
             path: path.to_owned(),
             source,
         })?;
     fixture.dialogue.resolve_paths(path);
     Ok(fixture)
+}
+
+fn read_text(path: &Path) -> Result<String, CliError> {
+    fs::read_to_string(path).map_err(|source| CliError::Read {
+        path: path.to_owned(),
+        source,
+    })
 }
 
 pub(crate) fn dialogue_preview_from_fixture(

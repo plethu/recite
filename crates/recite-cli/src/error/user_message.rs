@@ -135,6 +135,10 @@ impl CliError {
                 MsgId::CliErrorFixtureToml,
                 [("path", display_path(path)), ("source", source.to_string())],
             ),
+            Self::CoverageRequirements { path, source } => messages.format(
+                MsgId::CliErrorCoverageRequirements,
+                [("path", display_path(path)), ("source", source.to_string())],
+            ),
             Self::AssetMetadata { path, source } => messages.format(
                 MsgId::CliErrorAssetMetadata,
                 [("path", display_path(path)), ("source", source.to_string())],

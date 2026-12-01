@@ -1,6 +1,6 @@
 use recite_core::compiled::{
-    CompiledDialogue, CompiledDivertTarget, CompiledMatchPattern, CompiledStatementKind,
-    StatementRange,
+    BranchArm, CompiledDialogue, CompiledDivertTarget, CompiledMatchPattern, CompiledStatementKind,
+    MatchArmIndex, StatementIndex, StatementRange,
 };
 
 use crate::context::DialogueContext;
@@ -13,6 +13,7 @@ use super::condition::{evaluate_condition, evaluate_enum_condition};
 use super::effect::handle_effect;
 use super::flow::{enter_block, enter_statement_range, finish_scene, next_statement_after};
 use super::output::{LocaleLookup, LocaleResolution, dialogue_choice, dialogue_line};
+use super::trace::TraversalStep;
 use super::{AssetView, malformed};
 
 const MAX_INTERNAL_STEPS: usize = 10_000;
@@ -153,7 +154,7 @@ pub(super) fn next_with_locale(
             }
             CompiledStatementKind::Divert(target) => match target {
                 CompiledDivertTarget::Block(block_index) => {
-                    enter_block(asset_view, session, *block_index)?;
+                    enter_block(asset_view, session, *block_index, locale.trace)?;
                 }
                 CompiledDivertTarget::End => return finish_scene(session),
             },
@@ -166,18 +167,20 @@ pub(super) fn next_with_locale(
                 else_statements,
             } => {
                 let condition_is_true = evaluate_condition(context, condition)?;
-                let selected_range = if condition_is_true {
-                    *then_statements
+                let (arm, selected_range) = if condition_is_true {
+                    (BranchArm::Then, *then_statements)
                 } else {
-                    *else_statements
+                    (BranchArm::Else, *else_statements)
                 };
+                record_branch(locale, session.next_statement, arm);
                 let continuation = next_statement_after(session.next_statement)?;
                 enter_statement_range(asset_view, session, selected_range, continuation)?;
             }
             CompiledStatementKind::Match { scrutinee, arms } => {
                 let variant = evaluate_enum_condition(context, scrutinee)?;
-                let selected_range =
+                let (arm, selected_range) =
                     select_match_arm(asset_view, *arms, &scrutinee.function, variant)?;
+                record_branch(locale, session.next_statement, BranchArm::Match(arm));
                 let continuation = next_statement_after(session.next_statement)?;
                 enter_statement_range(asset_view, session, selected_range, continuation)?;
             }
@@ -237,22 +240,28 @@ fn represent_prompt(
     })
 }
 
+fn record_branch(locale: LocaleLookup<'_>, statement: StatementIndex, arm: BranchArm) {
+    if let Some(trace) = locale.trace {
+        trace.record_step(TraversalStep::TookBranch { statement, arm });
+    }
+}
+
 fn select_match_arm(
     asset: AssetView<'_>,
-    arms: recite_core::compiled::MatchArmRange,
+    range: recite_core::compiled::MatchArmRange,
     function: &str,
     variant: String,
-) -> Result<StatementRange, DialogueError> {
-    let arms = asset.match_arms(arms)?;
+) -> Result<(MatchArmIndex, StatementRange), DialogueError> {
+    let arms = asset.match_arms(range)?;
     let mut wildcard_range = None;
 
-    for arm in arms {
+    for (index, arm) in (range.start.as_u32()..).map(MatchArmIndex::new).zip(arms) {
         match &arm.pattern {
             CompiledMatchPattern::Variant(value) if *value == variant => {
-                return Ok(arm.statements);
+                return Ok((index, arm.statements));
             }
             CompiledMatchPattern::Wildcard if wildcard_range.is_none() => {
-                wildcard_range = Some(arm.statements);
+                wildcard_range = Some((index, arm.statements));
             }
             CompiledMatchPattern::Variant(_) | CompiledMatchPattern::Wildcard => {}
         }

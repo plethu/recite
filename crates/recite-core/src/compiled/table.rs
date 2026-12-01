@@ -28,6 +28,15 @@ define_table_index!(MetadataIndex);
 define_table_index!(EffectIndex);
 define_table_index!(SourceMapIndex);
 
+/// One way out of a compiled `:if` or `:match` statement. An `:if` without `:else` still has an
+/// `Else` arm: the path taken when its condition is false.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
+pub enum BranchArm {
+    Then,
+    Else,
+    Match(MatchArmIndex),
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub struct TableRange<I> {
     pub start: I,

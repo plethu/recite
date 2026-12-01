@@ -4,6 +4,7 @@ use recite_runtime::{
 };
 
 use super::fixture::{FixtureConditionValue, RuntimeFixture};
+use super::preview_driver::MissingCondition;
 use super::trace::{TraceScalar, condition_query_text};
 
 pub(super) fn make_inputs_revision() -> PreviewInputRevision {
@@ -14,7 +15,7 @@ pub(super) fn make_inputs_revision() -> PreviewInputRevision {
 pub(super) fn condition_answer(
     fixture: &RuntimeFixture,
     request: &PreviewConditionRequest,
-) -> Result<recite_runtime::preview::ConditionAnswer, crate::error::CliError> {
+) -> Result<recite_runtime::preview::ConditionAnswer, MissingCondition> {
     let arguments = request
         .query()
         .arguments()
@@ -23,8 +24,9 @@ pub(super) fn condition_answer(
         .collect::<Vec<_>>();
     let query = condition_query_text(request.query().function(), &arguments);
     let Some(value) = fixture.conditions.get(&query) else {
-        return Ok(recite_runtime::preview::ConditionAnswer::Failed {
-            reason: format!("fixture is missing condition `{query}`"),
+        return Err(MissingCondition {
+            function: request.query().function().to_owned(),
+            query,
         });
     };
     let answer = match (request.query().expected_type(), value) {

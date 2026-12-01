@@ -1,5 +1,6 @@
 mod build;
 mod catalog_summary;
+mod coverage;
 mod edit;
 mod engine;
 mod input;
@@ -30,6 +31,12 @@ pub use catalog_summary::{
     CatalogEntryStatus, CatalogFallbackCandidate, CatalogIdentity, CatalogInput, CatalogMatch,
     CatalogRecordStatus, CatalogResolution, CatalogResolutionPolicy, CatalogSummary,
     CatalogSummaryError, CatalogVariant, TranslationStatus,
+};
+pub use coverage::{
+    ArmKey, COVERAGE_REPORT_VERSION, CatalogueIdentity, CoverageCounts, CoverageError,
+    CoverageIdentity, CoverageItem, CoverageKind, CoverageReport, CoverageState, CoverageUnit,
+    FixtureIdentity, FixtureRun, Observation, RunFailure, RunOutcome, UnmetReason,
+    UnmetRequirement, coverage_report,
 };
 pub use edit::{
     AuthoringEditError, AuthoringEditOperation, AuthoringEditPlan, EditPrecondition, SourceEdit,

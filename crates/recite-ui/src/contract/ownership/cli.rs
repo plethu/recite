@@ -51,6 +51,34 @@ macro_rules! cli_message_ids {
         | MsgId::CliCatalogStateSourceChanged
         | MsgId::CliCatalogRefreshed
         | MsgId::CliCatalogCurrent
+        | MsgId::CliHelpCommandCoverage
+        | MsgId::CliHelpArgCoverageFixture
+        | MsgId::CliHelpArgCoverageRequire
+        | MsgId::CliHelpArgCoverageMaxSteps
+        | MsgId::CliHelpArgCoverageFormat
+        | MsgId::CliCoverageSummary
+        | MsgId::CliCoverageRunCompleted
+        | MsgId::CliCoverageRunStopped
+        | MsgId::CliCoverageRunMissingCondition
+        | MsgId::CliCoverageRunMissingChoice
+        | MsgId::CliCoverageRunUnacknowledgedEffect
+        | MsgId::CliCoverageRunError
+        | MsgId::CliCoveragePartial
+        | MsgId::CliCoverageBlocks
+        | MsgId::CliCoverageLines
+        | MsgId::CliCoverageChoices
+        | MsgId::CliCoverageArms
+        | MsgId::CliCoverageUnobservedHeading
+        | MsgId::CliCoverageItem
+        | MsgId::CliCoverageItemOffered
+        | MsgId::CliCoverageKindBlock
+        | MsgId::CliCoverageKindLine
+        | MsgId::CliCoverageKindChoice
+        | MsgId::CliCoverageKindArm
+        | MsgId::CliCoverageUnmetHeading
+        | MsgId::CliCoverageUnmet
+        | MsgId::CliCoverageUnmetNoRun
+        | MsgId::CliCoverageUnmetUnknown
         | MsgId::CliHelpCommandRecording
         | MsgId::CliHelpCommandRecordingStatus
         | MsgId::CliHelpCommandRecordingExport
@@ -311,6 +339,7 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorCatalogMalformed
         | MsgId::CliErrorCatalogRefresh
         | MsgId::CliErrorCatalogChanged
+        | MsgId::CliErrorCoverageRequirements
         | MsgId::CliErrorRecordingLocale
         | MsgId::CliErrorRecordingSidecar
         | MsgId::CliErrorRecordingHandoff

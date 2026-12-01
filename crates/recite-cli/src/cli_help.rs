@@ -69,7 +69,7 @@ const COMMAND_GROUPS: [(MsgId, &[&str]); 5] = [
     ),
     (
         MsgId::CliHelpGroupRunning,
-        &["run", "trace", "play", "bench"],
+        &["run", "trace", "coverage", "play", "bench"],
     ),
     (MsgId::CliHelpGroupHelp, &["explain", "help"]),
 ];

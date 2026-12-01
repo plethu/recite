@@ -18,24 +18,25 @@ Top-level commands act on dialogue source or compiled assets in the build pipeli
 names a thing other than the dialogue itself, so work on it sits under one name. Every command is
 one word; variants are options:
 
-| Group              | Commands                                                                                        |
-| ------------------ | ----------------------------------------------------------------------------------------------- |
-| `id`               | `check`, `assign`, `rename`, `reassign`                                                         |
-| `prose`            | `check`                                                                                         |
-| `catalog`          | `status`, `refresh`                                                                             |
-| `recording`        | `status`, `export`, `import`                                                                    |
-| `schema`           | `inspect`, `export`, `check`                                                                    |
-| `project`          | `validate`                                                                                      |
-| `save`             | `impact`, `inspect`                                                                             |
-| Top-level commands | `validate`, `compile`, `extract`, `watch`, `run`, `trace`, `play`, `bench`, `import`, `explain` |
+| Group              | Commands                                                                                                    |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `id`               | `check`, `assign`, `rename`, `reassign`                                                                     |
+| `prose`            | `check`                                                                                                     |
+| `catalog`          | `status`, `refresh`                                                                                         |
+| `recording`        | `status`, `export`, `import`                                                                                |
+| `schema`           | `inspect`, `export`, `check`                                                                                |
+| `project`          | `validate`                                                                                                  |
+| `save`             | `impact`, `inspect`                                                                                         |
+| Top-level commands | `validate`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `play`, `bench`, `import`, `explain` |
 
 `recite <group>` lists its commands, and `recite <group> <command> --help` documents one.
 
 Inside a project, commands read `recite.project.toml`. `validate`, `compile` and `extract` default
-to the project's sources and its `[project].schema`, and `run`, `trace` and `play` default to the
-block of the scene that uses the asset. Cross-file targets such as `src/objects.recite::objects`
-resolve from the project root whichever path you pass, so `recite validate .`, `recite validate src`
-and `recite validate src/arrival.recite` agree. Explicit arguments always win.
+to the project's sources and its `[project].schema`, and `run`, `trace`, `coverage` and `play`
+default to the block of the scene that uses the asset. Cross-file targets such as
+`src/objects.recite::objects` resolve from the project root whichever path you pass, so `recite
+validate .`, `recite validate src` and `recite validate src/arrival.recite` agree. Explicit
+arguments always win.
 
 ## Authoring checks
 
@@ -236,6 +237,30 @@ Emits the same headless run as deterministic JSON, the default format for snapsh
 conformance checks, and CI. `--metrics` adds instrumentation, including timing fields that are not
 snapshot-stable.
 
+### `recite coverage [OPTIONS] --fixture <FIXTURE>... <ASSET>`
+
+Runs each fixture from the start block and reports which blocks were entered, which lines were
+delivered, which choices were offered or selected, and which `:if`, `:else` and `:match` arms were
+taken. Anything no run reached is listed as not reached by these fixtures; coverage never claims
+that content is unreachable. A run that is missing an answer, fails, or reaches `--max-steps`
+(10,000 runtime operations by default) still reports what it reached, and the report is then
+partial.
+
+Arms have no stable ID, so they are named after their branching statement, as in
+`src/gate.recite:15:1#else`, and the name moves when the source above them changes. `--format json`
+prints a `coverage/1` document with fingerprints of the asset, schema, fixtures and their
+catalogues, so a saved report can be recognised as stale.
+
+`--require coverage.toml` fails the command when any listed unit is not visited, naming the
+fixtures that reached its block. A required choice must be selected, not only offered:
+
+```toml
+blocks = ["yard"]
+lines = ["slipped"]
+choices = ["unlock"]
+arms = ["src/gate.recite:15:1#else"]
+```
+
 ### `recite play [OPTIONS] [--scene <SCENE>] [--block <BLOCK>] [PATH]`
 
 Interactive playback for writers. `PATH` is a project folder or a compiled `.recitec` asset, and
@@ -288,6 +313,8 @@ recite project validate --fresh .
 recite save impact --since v1.2.0 --check .
 recite catalog status --check
 recite trace build/scenes.recitec --block main --fixture tests/golden.toml
+recite coverage build/scenes.recitec --block main --fixture tests/golden.toml \
+  --require tests/coverage.toml
 ```
 
 ## Migration inspection
