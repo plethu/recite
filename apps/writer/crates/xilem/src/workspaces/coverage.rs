@@ -12,7 +12,7 @@ use crate::presentation::tokens::size;
 use crate::presentation::{Type, control_inset, paragraph, print, space, text_button};
 use recite_compiler::authoring::{CoverageKind, CoverageUnit};
 use recite_writer_app::workspaces::coverage::{
-    Outcome, gap_context, gap_words, gaps_heading, run_note, scene_title,
+    Outcome, gap_context, gap_words, gaps_heading, run_note,
 };
 use recite_writer_model::FixtureCoverage;
 use xilem::{
@@ -70,7 +70,7 @@ fn scenes(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
                 segment(
                     scale,
                     &writer.palette,
-                    scene_title(scene),
+                    scene.id.clone(),
                     panel.scene.as_ref() == Some(&scene.id),
                     disabled,
                     move |writer: &mut Writer| writer.run_coverage(Some(id.clone())),

@@ -4,7 +4,6 @@ use recite_compiler::authoring::{
     CoverageKind, CoverageState, CoverageUnit, RunFailure, RunOutcome,
 };
 use recite_writer_model::{DocumentVersion, FixtureCoverage, Gap, Inside};
-use recite_writer_session::choices::display_name;
 use recite_writer_session::location::{Location, Screen as LinkedScreen};
 
 /// A manifest scene: where a coverage run starts.
@@ -137,11 +136,11 @@ impl Writer {
     }
 }
 
-/// What a gap is, in a writer's words: the line or reply itself, the beat, or the branch.
+/// What a gap is: the line or reply itself, the beat's id, or the branch.
 pub fn gap_words(gap: &Gap) -> String {
     match (&gap.item.unit, &gap.text) {
         (CoverageUnit::Line(_) | CoverageUnit::Choice(_), Some(text)) => text.clone(),
-        (CoverageUnit::Block(id), _) => display_name(id.as_str()),
+        (CoverageUnit::Block(id), _) => id.as_str().to_owned(),
         (CoverageUnit::Arm(key), _) => {
             let arm = key.as_str().rsplit_once('#').map_or("", |(_, arm)| arm);
             let arm = if arm == "_" { "otherwise" } else { arm };
@@ -151,7 +150,7 @@ pub fn gap_words(gap: &Gap) -> String {
     }
 }
 
-/// Where a gap is and what no fixture did with it: "Station History · never said".
+/// Where a gap is and what no fixture did with it: "station_history · never said".
 pub fn gap_context(gap: &Gap) -> String {
     let missed = match (&gap.item.unit, gap.item.state) {
         (CoverageUnit::Block(_), _) => return beat_context(gap.inside),
@@ -160,7 +159,7 @@ pub fn gap_context(gap: &Gap) -> String {
         (CoverageUnit::Line(_), _) => "never said",
         (CoverageUnit::Arm(_), _) => "never taken",
     };
-    format!("{} · {missed}", display_name(gap.item.block.as_str()))
+    format!("{} · {missed}", gap.item.block)
 }
 
 /// "Beat never entered · 2 lines and 3 replies inside": what the beat's one row stands for.
@@ -208,11 +207,6 @@ fn listed(parts: &[String]) -> String {
         [only] => only.clone(),
         [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
     }
-}
-
-/// The scene as the picker names it.
-pub fn scene_title(scene: &Scene) -> String {
-    display_name(&scene.id)
 }
 
 /// Why a fixture stopped before the end, as a sentence, or nothing when it ran through.

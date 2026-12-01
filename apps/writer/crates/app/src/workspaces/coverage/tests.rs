@@ -107,7 +107,7 @@ fn coverage_lists_what_the_project_fixtures_miss_from_the_first_scene() {
         // The cellar is its own scene, out of this one's reach.
         [(
             "Home.".to_owned(),
-            "Start · offered, never chosen".to_owned()
+            "start · offered, never chosen".to_owned()
         )]
     );
     assert_eq!(gaps_heading(panel.gaps()), "1 reply not reached");
@@ -203,7 +203,7 @@ fn an_unentered_beat_says_what_it_stands_for() {
             branches: 0,
         },
     };
-    assert_eq!(gap_words(&gap), "Cellar");
+    assert_eq!(gap_words(&gap), "cellar");
     assert_eq!(
         gap_context(&gap),
         "Beat never entered · 2 lines and 1 reply inside"
