@@ -110,7 +110,7 @@ mod value;
 /// so the contract and its arguments are checked when the producer compiles.
 pub mod diagnostic_contracts {
     pub use crate::diagnostic::contract::{
-        arguments, compiler, config, freshness, import, parser, po, project, prose, schema,
+        arguments, compiler, config, freshness, import, parser, po, project, prose, save, schema,
     };
 }
 

@@ -8,7 +8,7 @@ use recite_core::compiled::{
 };
 use recite_runtime::resume::{
     PromptResume, ResumeFallbackReason, ResumeLevel, SavePointKind, SavePointOutcome,
-    analyze_save_impact,
+    analyze_save_impact, analyze_save_impact_until,
 };
 
 const BASE: &str = concat!(
@@ -54,6 +54,25 @@ fn identical_assets_resume_every_point_exactly() {
     assert_eq!(summary.total, 6);
     assert_eq!(summary.exact, 6);
     assert_eq!(report.fallbacks().count(), 0);
+}
+
+#[test]
+fn a_stopped_analysis_returns_nothing() {
+    let base = compile(BASE);
+    let checks = std::cell::Cell::new(0);
+    // Stop before the second of the two blocks.
+    let stopped = analyze_save_impact_until(&base, &base, || {
+        checks.set(checks.get() + 1);
+        checks.get() > 1
+    })
+    .expect("analyses");
+    assert_eq!(stopped, None);
+    assert_eq!(checks.get(), 2);
+    let report = analyze_save_impact_until(&base, &base, || false).expect("analyses");
+    assert_eq!(
+        report,
+        Some(analyze_save_impact(&base, &base).expect("analyses"))
+    );
 }
 
 #[test]

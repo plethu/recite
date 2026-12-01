@@ -127,6 +127,19 @@ impl Harness {
         }
     }
 
+    /// The next notification of any kind, for publications that arrive after
+    /// background work.
+    pub(in crate::tests) fn recv_notification_within(
+        &self,
+        timeout: std::time::Duration,
+    ) -> Notification {
+        match self.client.receiver.recv_timeout(timeout) {
+            Ok(Message::Notification(notification)) => notification,
+            Ok(other) => panic!("expected a notification, got {other:?}"),
+            Err(error) => panic!("timed out or failed waiting for a notification: {error}"),
+        }
+    }
+
     pub(in crate::tests) fn assert_no_message(&self) {
         for _ in 0..10 {
             if let Ok(message) = self.client.receiver.try_recv() {
@@ -353,6 +366,24 @@ impl Harness {
     }
 
     pub(in crate::tests) fn finish(self) {
+        self.shutdown(Self::recv_response);
+    }
+
+    /// Shuts down while background work may still publish diagnostics.
+    pub(in crate::tests) fn finish_after_publications(self) {
+        self.shutdown(|this| {
+            loop {
+                match this.client.receiver.recv() {
+                    Ok(Message::Response(response)) => return response,
+                    Ok(Message::Notification(_)) => {}
+                    Ok(other) => panic!("expected response, got {other:?}"),
+                    Err(error) => panic!("failed to receive response: {error}"),
+                }
+            }
+        });
+    }
+
+    fn shutdown(self, response: impl FnOnce(&Self) -> Response) {
         let mut this = self;
         let id = this.next_request_id();
         this.send(Message::Request(Request {
@@ -360,7 +391,7 @@ impl Harness {
             method: Shutdown::METHOD.to_owned(),
             params: Value::Null,
         }));
-        let response = this.recv_response();
+        let response = response(&this);
         assert!(response.error.is_none());
         this.send_notification(Exit::METHOD, ());
 

@@ -133,6 +133,18 @@ pub fn analyze_save_impact(
     baseline: &CompiledDialogue,
     candidate: &CompiledDialogue,
 ) -> Result<SaveImpactReport, DialogueSessionSnapshotError> {
+    analyze_save_impact_until(baseline, candidate, || false)
+        .map(|report| report.unwrap_or_else(|| unreachable!("the analysis is never stopped")))
+}
+
+/// [`analyze_save_impact`], checking `stop` between blocks and returning
+/// `None` once it answers true, so an editor can give up the analysis of a
+/// large asset as soon as it is stale.
+pub fn analyze_save_impact_until(
+    baseline: &CompiledDialogue,
+    candidate: &CompiledDialogue,
+    stop: impl Fn() -> bool,
+) -> Result<Option<SaveImpactReport>, DialogueSessionSnapshotError> {
     let baseline_view = AssetView::new(baseline)?;
     let candidate_view = AssetView::new(candidate)?;
     let payload = baseline
@@ -144,12 +156,15 @@ pub fn analyze_save_impact(
     let identical = candidate.content_fingerprint().ok() == Some(&payload);
     let mut walker = Walker::new(baseline, baseline_view, candidate, candidate_view, payload);
     for index in 0..baseline.blocks.len() {
+        if stop() {
+            return Ok(None);
+        }
         walker.block(BlockIndex::new(u32::try_from(index).unwrap_or(u32::MAX)))?;
     }
-    Ok(SaveImpactReport {
+    Ok(Some(SaveImpactReport {
         identical,
         schema_changed: baseline.header.schema_fingerprint != candidate.header.schema_fingerprint,
         compiler_changed: baseline.header.compiler_version != candidate.header.compiler_version,
         points: walker.into_points(),
-    })
+    }))
 }

@@ -1,6 +1,6 @@
 use super::{
     DiagnosticAuxiliaryPresentationContract, DiagnosticPresentationContract, compiler, config,
-    freshness, import, parser, po, project, prose, schema,
+    freshness, import, parser, po, project, prose, save, schema,
 };
 
 mod lookup;
@@ -30,6 +30,7 @@ pub fn migrated_diagnostic_presentation_contracts()
         .chain(schema::contracts())
         .chain(import::contracts())
         .chain(prose::contracts())
+        .chain(save::contracts())
 }
 
 /// Structured contracts for related-span and help presentations emitted by

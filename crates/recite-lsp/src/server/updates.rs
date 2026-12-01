@@ -1,3 +1,4 @@
+use crate::save_impact::{ImpactBatch, Trigger};
 use crate::workspace::{DiagnosticRefresh, LspWorkspace, WorkspaceChangeResult};
 use lsp_server::Notification;
 use lsp_types::notification::{
@@ -16,6 +17,8 @@ pub(super) enum Update {
     Save(DidSaveTextDocumentParams),
     Close(DidCloseTextDocumentParams),
     Watch(DidChangeWatchedFilesParams),
+    /// Findings from the save-impact worker.
+    SaveImpact(std::sync::Arc<ImpactBatch>),
 }
 impl Update {
     pub(super) fn parse(notification: Notification) -> Option<Self> {
@@ -41,6 +44,24 @@ impl Update {
                 .ok()
                 .map(Self::Watch),
             _ => None,
+        }
+    }
+    /// Files whose project's save impact this update may change.
+    pub(super) fn save_impact_triggers(&self) -> Vec<(std::path::PathBuf, Trigger)> {
+        let saved =
+            |uri: &Uri| crate::paths::uri_to_file_path(uri).map(|path| (path, Trigger::Saved));
+        match self {
+            Self::Save(p) => saved(&p.text_document.uri).into_iter().collect(),
+            Self::Open(p) => crate::paths::uri_to_file_path(&p.text_document.uri)
+                .map(|path| (path, Trigger::Opened))
+                .into_iter()
+                .collect(),
+            Self::Watch(p) => p
+                .changes
+                .iter()
+                .filter_map(|event| saved(&event.uri))
+                .collect(),
+            Self::Change(_) | Self::Close(_) | Self::SaveImpact(_) => Vec::new(),
         }
     }
     pub(super) fn changed_uri(&self) -> Option<&Uri> {
@@ -90,6 +111,11 @@ impl Update {
                 .iter()
                 .flat_map(|event| workspace.refresh_watched_uri(&event.uri))
                 .collect(),
+            Self::SaveImpact(batch) => {
+                let mut uris = workspace.apply_save_impact(batch);
+                uris.extend(workspace.open_diagnostic_uris().cloned());
+                return uris;
+            }
         };
         // Update results identify invalidations only. Diagnostics belong to
         // the final candidate, after every accepted update has been applied.

@@ -55,6 +55,7 @@ impl LspWorkspace {
             next_partition_build_id: super::PartitionBuildId::default(),
             ui_catalog,
             prose: std::sync::Arc::default(),
+            save_impact: std::sync::Arc::default(),
         };
         workspace.rebuild_for_documents_with_schemas(saved, documents, schemas)?;
         Ok(workspace)
@@ -108,9 +109,15 @@ impl LspWorkspace {
     }
 
     pub(crate) fn project_diagnostics_all(&self) -> Vec<DiagnosticRefresh> {
+        let with_impact = self
+            .save_impact
+            .values()
+            .filter_map(|impact| Some(&impact.manifest.as_ref()?.path))
+            .collect::<BTreeSet<_>>();
         self.saved
             .manifest_diagnostics()
             .values()
+            .filter(|entry| !with_impact.contains(&entry.path))
             .filter_map(|entry| {
                 Some(DiagnosticRefresh::Publish(super::DocumentDiagnostics {
                     uri: crate::paths::file_path_to_uri(&entry.path)?,
@@ -120,6 +127,7 @@ impl LspWorkspace {
                     generation: self.generation,
                 }))
             })
+            .chain(self.save_impact_manifests())
             .collect()
     }
 }

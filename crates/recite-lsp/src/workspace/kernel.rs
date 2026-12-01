@@ -95,11 +95,15 @@ impl LspWorkspace {
                 |doc| doc.diagnostics().to_vec(),
             );
         diagnostics.extend(self.prose_diagnostics(document));
+        diagnostics.extend(
+            self.save_impact_diagnostics(&document.identity().uri)
+                .cloned(),
+        );
         DiagnosticRefresh::publish_open(document, diagnostics, self.generation)
     }
 
     pub(crate) fn publish_saved_document(&self, document: &SavedDocument) -> DiagnosticRefresh {
-        let diagnostics = self
+        let mut diagnostics = self
             .partition_id_for_saved(document)
             .and_then(|id| self.partitions.get(&id))
             .and_then(|partition| {
@@ -107,6 +111,10 @@ impl LspWorkspace {
                     .and_then(|key| partition.kernel.snapshot().document(&key))
             })
             .map_or_else(Vec::new, |doc| doc.diagnostics().to_vec());
+        diagnostics.extend(
+            self.save_impact_diagnostics(&document.identity.uri)
+                .cloned(),
+        );
         DiagnosticRefresh::publish_saved(document, diagnostics, self.generation)
     }
 

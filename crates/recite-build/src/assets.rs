@@ -75,6 +75,9 @@ pub enum AssetError {
     NotAProject { path: PathBuf },
     #[error("cannot build the project at `{reference}`: {detail}")]
     Revision { reference: String, detail: String },
+    /// The caller's [`BuildControl`] stopped the build.
+    #[error("the build was cancelled")]
+    Cancelled,
 }
 
 /// A build that reported diagnostics. A baseline built from a revision keeps
@@ -91,11 +94,15 @@ pub struct RejectedBuild {
 }
 
 /// The assets of `baseline` for the project at `project`.
-pub fn load_baseline(project: &Path, baseline: &Baseline) -> Result<CompiledAssets, AssetError> {
+pub fn load_baseline(
+    project: &Path,
+    baseline: &Baseline,
+    control: &BuildControl,
+) -> Result<CompiledAssets, AssetError> {
     match baseline {
         Baseline::Asset(path) => read_compiled_asset(path)
             .map(|dialogue| vec![(dialogue.header.asset_id.as_str().to_owned(), dialogue)]),
-        Baseline::Revision(reference) => project_at_revision(project, reference),
+        Baseline::Revision(reference) => project_at_revision(project, reference, control),
     }
 }
 
@@ -103,7 +110,7 @@ pub fn load_baseline(project: &Path, baseline: &Baseline) -> Result<CompiledAsse
 pub fn load_assets(path: &Path) -> Result<CompiledAssets, AssetError> {
     if path.is_dir() {
         let discovery = discover_project(path).map_err(ProjectBuildPreparationError::Discovery)?;
-        build_discovered(discovery)
+        build_discovered(discovery, &BuildControl::new())
     } else {
         read_compiled_asset(path)
             .map(|dialogue| vec![(dialogue.header.asset_id.as_str().to_owned(), dialogue)])
@@ -123,7 +130,11 @@ pub fn read_compiled_asset(path: &Path) -> Result<CompiledDialogue, AssetError> 
 
 /// Builds the project at `project` as it was at `reference`, in a temporary
 /// directory that is removed afterwards.
-pub fn project_at_revision(project: &Path, reference: &str) -> Result<CompiledAssets, AssetError> {
+pub fn project_at_revision(
+    project: &Path,
+    reference: &str,
+    control: &BuildControl,
+) -> Result<CompiledAssets, AssetError> {
     let baseline_error = |detail: String| AssetError::Revision {
         reference: reference.to_owned(),
         detail,
@@ -174,7 +185,7 @@ pub fn project_at_revision(project: &Path, reference: &str) -> Result<CompiledAs
     };
     let discovery =
         discover_project(&project_root).map_err(ProjectBuildPreparationError::Discovery)?;
-    match build_discovered(discovery) {
+    match build_discovered(discovery, control) {
         Err(AssetError::Rejected(rejected)) => Err(AssetError::Rejected(RejectedBuild {
             reference: Some(reference.to_owned()),
             _checkout: Some(checkout),
@@ -197,8 +208,16 @@ fn link(target: &str, destination: &Path) -> std::io::Result<()> {
 }
 
 /// Builds every scene asset of an already discovered project in memory,
-/// without writing output.
-pub fn build_discovered(discovery: ProjectDiscoveryReport) -> Result<CompiledAssets, AssetError> {
+/// without writing output. `control` is checked between build stages.
+pub fn build_discovered(
+    discovery: ProjectDiscoveryReport,
+    control: &BuildControl,
+) -> Result<CompiledAssets, AssetError> {
+    let checkpoint = || match control.cancellation() {
+        Some(_) => Err(AssetError::Cancelled),
+        None => Ok(()),
+    };
+    checkpoint()?;
     let project_root = discovery.manifest().project_root().to_owned();
     let rejected = |diagnostics: Vec<Diagnostic>| {
         AssetError::Rejected(RejectedBuild {
@@ -217,8 +236,9 @@ pub fn build_discovered(discovery: ProjectDiscoveryReport) -> Result<CompiledAss
         ProjectBuildPreparation::Ready(request) => *request,
         ProjectBuildPreparation::Rejected { diagnostics } => return Err(rejected(diagnostics)),
     };
+    checkpoint()?;
     let mut engine = ProjectBuildEngine::new(&request);
-    let candidates = match engine.build(request.build_request(), &BuildControl::new()) {
+    let candidates = match engine.build(request.build_request(), control) {
         Ok(candidates) => candidates,
         Err(BuildFailure::Diagnostics { diagnostics }) => return Err(rejected(diagnostics)),
         Err(failure) => {
@@ -227,6 +247,8 @@ pub fn build_discovered(discovery: ProjectDiscoveryReport) -> Result<CompiledAss
             });
         }
     };
+    // A cancelled engine returns the candidates it finished, not an error.
+    checkpoint()?;
     candidates
         .iter()
         .map(|candidate| {

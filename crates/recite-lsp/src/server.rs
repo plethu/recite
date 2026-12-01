@@ -18,6 +18,7 @@ use identity::{QuerySerial, UpdateRevision};
 mod notifications;
 mod query;
 mod requests;
+mod save_impact;
 mod scheduling;
 mod text_sync;
 mod trace;
@@ -53,6 +54,7 @@ struct Server {
     serial: QuerySerial,
     output: VecDeque<Publication>,
     dirty_diagnostics: Vec<Uri>,
+    save_impact: save_impact::SaveImpactState,
     shutdown_requested: bool,
     exit_received: bool,
 }
@@ -81,6 +83,7 @@ impl Server {
             serial: QuerySerial::default(),
             output: VecDeque::new(),
             dirty_diagnostics: Vec::new(),
+            save_impact: save_impact::SaveImpactState::default(),
             shutdown_requested: false,
             exit_received: false,
         }
@@ -93,6 +96,7 @@ impl Server {
         if let Some((_, control)) = self.querying {
             control.interrupt();
         }
+        self.save_impact.interrupt();
         let joined = self.workers.join();
         result.and(joined)
     }
@@ -132,6 +136,10 @@ impl Server {
             } else {
                 self.connection.receiver.clone()
             };
+            let save_impact_start = self
+                .save_impact
+                .waiting_until()
+                .map_or_else(never, crossbeam_channel::at);
             let handed_off;
             select_biased! {
                 send(sender, {
@@ -156,6 +164,9 @@ impl Server {
                 },
                 recv(self.workers.analyzed) -> result => self.analysis_finished(result.map_err(|_| ServerError::WorkerPanic)?)?,
                 recv(self.workers.queried) -> result => self.query_finished(result.map_err(|_| ServerError::WorkerPanic)?),
+                recv(self.workers.impacted) -> result => self.save_impact_finished(result.map_err(|_| ServerError::WorkerPanic)?)?,
+                // Editing paused; the next pass of the loop starts the run.
+                recv(save_impact_start) -> _ => {},
                 recv(input) -> message => match message {
                     Ok(message) => self.receive(message)?,
                     Err(_) => return if self.shutdown_requested { Ok(()) } else { Err(ServerError::Disconnected) },
@@ -186,7 +197,7 @@ impl Server {
             Message::Response(_) => Ok(()),
         }
     }
-    fn publish_startup_warning(&mut self, message: String) -> Result<(), ServerError> {
+    fn log_warning(&mut self, message: String) -> Result<(), ServerError> {
         self.send(
             Notification::new(
                 LogMessage::METHOD.to_owned(),

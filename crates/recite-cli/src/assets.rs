@@ -4,6 +4,7 @@ use std::io::Write;
 use std::path::Path;
 
 use recite_build::{AssetError, Baseline, ProjectBuildPreparationError};
+use recite_compiler::authoring::BuildControl;
 use recite_config::ProjectDiscoveryReport;
 
 use crate::diagnostics::report_diagnostics_in;
@@ -28,7 +29,7 @@ pub(crate) fn baseline(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<Assets, CliError> {
-    recite_build::load_baseline(project, baseline)
+    recite_build::load_baseline(project, baseline, &BuildControl::new())
         .map_err(|error| reported(error, stderr, messages))
 }
 
@@ -51,7 +52,8 @@ pub(crate) fn build_discovered(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<Assets, CliError> {
-    recite_build::build_discovered(discovery).map_err(|error| reported(error, stderr, messages))
+    recite_build::build_discovered(discovery, &BuildControl::new())
+        .map_err(|error| reported(error, stderr, messages))
 }
 
 /// Reports a rejected build's diagnostics, then converts the error.

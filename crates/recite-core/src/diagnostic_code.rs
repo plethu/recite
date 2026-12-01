@@ -16,6 +16,7 @@ pub enum DiagnosticCategory {
     Parse,
     Project,
     Prose,
+    Save,
     Schema,
     Validation,
     Unknown,
@@ -33,6 +34,7 @@ impl DiagnosticCategory {
             Self::Parse => "parse",
             Self::Project => "project",
             Self::Prose => "prose",
+            Self::Save => "save",
             Self::Schema => "schema",
             Self::Validation => "validation",
             Self::Unknown => "unknown",
@@ -173,6 +175,8 @@ const fn diagnostic_category(value: &[u8]) -> DiagnosticCategory {
         DiagnosticCategory::Project
     } else if starts_with(value, b"RECITE_PROSE") {
         DiagnosticCategory::Prose
+    } else if starts_with(value, b"RECITE_SAVE") {
+        DiagnosticCategory::Save
     } else if starts_with(value, b"RECITE_FRESH") {
         DiagnosticCategory::Freshness
     } else if starts_with(value, b"RECITE_SCHEMA") {

@@ -2,14 +2,16 @@ use super::{QuerySerial, UpdateRevision};
 use super::{freshness::Epochs, query::Query, updates::Update};
 use crate::{
     diagnostics::{clear_diagnostics, publish_diagnostics},
+    save_impact::{ImpactAnalyzer, ImpactBatch, Interrupted, Trigger},
     workspace::{DiagnosticRefresh, LspWorkspace, WorkspaceConfig},
 };
 use crossbeam_channel::{Receiver, bounded};
 use lsp_types::{InitializeParams, PublishDiagnosticsParams, Uri};
-use recite_compiler::authoring::CancellationToken;
+use recite_compiler::authoring::{BuildControl, CancellationToken};
 use recite_ui::UiCatalog;
 use std::{
     collections::BTreeMap,
+    path::PathBuf,
     sync::{
         Arc,
         mpsc::{SyncSender, sync_channel},
@@ -53,8 +55,11 @@ pub(super) struct Workers {
     pub(super) analyzed: Receiver<AnalysisResult>,
     pub(super) query: SyncSender<QueryJob>,
     pub(super) queried: Receiver<QueryResult>,
+    pub(super) save_impact: SyncSender<(Vec<(PathBuf, Trigger)>, BuildControl)>,
+    pub(super) impacted: Receiver<Result<ImpactBatch, Interrupted>>,
     analysis_thread: JoinHandle<()>,
     query_thread: JoinHandle<()>,
+    save_impact_thread: JoinHandle<()>,
 }
 impl Workers {
     pub(super) fn start(params: InitializeParams, catalog: UiCatalog) -> Self {
@@ -102,20 +107,44 @@ impl Workers {
                 }
             }
         });
+        let (save_impact, inputs) = sync_channel::<(Vec<(PathBuf, Trigger)>, BuildControl)>(1);
+        let (outputs, impacted) = bounded(1);
+        let save_impact_thread = thread::spawn(move || {
+            let mut analyzer = ImpactAnalyzer::default();
+            while let Ok((paths, control)) = inputs.recv() {
+                tracing::trace!(phase = "save_impact_start");
+                let batch = analyzer.run(&paths, &control);
+                tracing::trace!(phase = "save_impact_end");
+                if outputs.send(batch).is_err() {
+                    break;
+                }
+            }
+        });
         Self {
             analysis,
             analyzed,
             query,
             queried,
+            save_impact,
+            impacted,
             analysis_thread,
             query_thread,
+            save_impact_thread,
         }
     }
     pub(super) fn join(self) -> Result<(), super::ServerError> {
-        drop((self.analysis, self.query, self.analyzed, self.queried));
+        drop((
+            self.analysis,
+            self.query,
+            self.save_impact,
+            self.analyzed,
+            self.queried,
+            self.impacted,
+        ));
         let analysis = self.analysis_thread.join();
         let query = self.query_thread.join();
-        if analysis.is_err() || query.is_err() {
+        let save_impact = self.save_impact_thread.join();
+        if analysis.is_err() || query.is_err() || save_impact.is_err() {
             return Err(super::ServerError::WorkerPanic);
         }
         Ok(())

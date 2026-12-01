@@ -89,6 +89,12 @@ The baseline is a git revision or a compiled asset path relative to the project.
 `recite save impact --check .` needs no `--since`, and `recite watch .` prints the same report after
 each rebuild. `--baseline` and `--since` still override it for one run.
 
+The language server reads it too. Each time you save, it builds the project in the background and
+marks the header of every block whose saves would fall back with a `RECITE_SAVE001` information
+diagnostic, naming how many save points fall back and why. A removed block is reported on the
+manifest's scene. Keystrokes never wait for this build, and nothing is shown while the project has
+errors.
+
 ## Restore saves in your game
 
 Every adapter restores against the asset you have now and tells you what happened. Pick how far a

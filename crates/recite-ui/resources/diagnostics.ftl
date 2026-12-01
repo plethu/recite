@@ -389,6 +389,40 @@ diagnostic-prose-101 = unsupported prose language: {$detail}
 diagnostic-prose-102 = could not read prose dictionary: {$detail}
 diagnostic-prose-103 = prose checking is unavailable: {$detail}
 
+# RECITE_SAVE001
+diagnostic-save-001 = { $count ->
+    [one] {$count} save point in block `{$block}` from the baseline release falls back
+   *[other] {$count} save points in block `{$block}` from the baseline release fall back
+}: they cannot resume where they were
+diagnostic-save-001-block-removed = { $count ->
+    [one] {$count} save point in block `{$block}` from the baseline release falls back
+   *[other] {$count} save points in block `{$block}` from the baseline release fall back
+}: the block was removed or renamed
+diagnostic-save-001-landmark-removed = { $count ->
+    [one] {$count} save point in block `{$block}` from the baseline release falls back
+   *[other] {$count} save points in block `{$block}` from the baseline release fall back
+}: {$landmark} no longer exists as the line or prompt it was
+diagnostic-save-001-landmark-moved = { $count ->
+    [one] {$count} save point in block `{$block}` from the baseline release falls back
+   *[other] {$count} save points in block `{$block}` from the baseline release fall back
+}: {$landmark} moved to another block or branch
+diagnostic-save-001-landmark-ambiguous = { $count ->
+    [one] {$count} save point in block `{$block}` from the baseline release falls back
+   *[other] {$count} save points in block `{$block}` from the baseline release fall back
+}: the choices of {$landmark} now belong to more than one prompt
+diagnostic-save-001-statements-changed = { $count ->
+    [one] {$count} save point in block `{$block}` from the baseline release falls back
+   *[other] {$count} save points in block `{$block}` from the baseline release fall back
+}: a statement between {$landmark} and the save point was added, removed or edited
+diagnostic-save-001-statements-changed-start = { $count ->
+    [one] {$count} save point in block `{$block}` from the baseline release falls back
+   *[other] {$count} save points in block `{$block}` from the baseline release fall back
+}: a statement between the start of the block and the save point was added, removed or edited
+diagnostic-save-001-branch-removed = { $count ->
+    [one] {$count} save point in block `{$block}` from the baseline release falls back
+   *[other] {$count} save points in block `{$block}` from the baseline release fall back
+}: the `if` or `match` branch it was inside no longer exists
+
 # RECITE_FRESH001
 diagnostic-fresh-001-meaning = A compiled asset was built from an older version of the project's sources.
 diagnostic-fresh-001-cause-001 = The source dialogue changed after the asset was compiled.
@@ -615,6 +649,14 @@ diagnostic-prose-102-remediation-001 = Point `[prose].dictionaries` at project-r
 diagnostic-prose-103-meaning = This Recite build does not include a prose checker.
 diagnostic-prose-103-cause-001 = The binary was built without the `prose` Cargo feature.
 diagnostic-prose-103-remediation-001 = Use an official Recite build, or rebuild with the default features enabled.
+
+# RECITE_SAVE001
+diagnostic-save-001-meaning = Players who saved here in the project's `[saves] baseline` release cannot resume where they were after this change; the game's fallback decides where they continue.
+diagnostic-save-001-cause-001 = A statement between the block's last stable ID and the save point was added, removed or edited.
+diagnostic-save-001-cause-002 = The stable ID a save point is located by was removed, moved to another block or duplicated.
+diagnostic-save-001-cause-003 = The block was removed or renamed.
+diagnostic-save-001-remediation-001 = Keep the edit if the fallback is intended, and acknowledge the block with `recite save impact --check --allow-fallback BLOCK` in CI.
+diagnostic-save-001-remediation-002 = Otherwise restore the statement or stable ID, or add a stable ID next to the save point so saves can relocate.
 
 # RECITE_SCHEMA001
 diagnostic-schema-001-meaning = A schema manifest has a malformed shape.

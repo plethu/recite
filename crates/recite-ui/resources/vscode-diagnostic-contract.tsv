@@ -453,6 +453,26 @@ diagnostic-prose-003	text	string
 diagnostic-prose-101	detail	string
 diagnostic-prose-102	detail	string
 diagnostic-prose-103	detail	string
+diagnostic-save-001	block	string
+diagnostic-save-001	count	integer
+diagnostic-save-001-block-removed	block	string
+diagnostic-save-001-block-removed	count	integer
+diagnostic-save-001-landmark-removed	block	string
+diagnostic-save-001-landmark-removed	count	integer
+diagnostic-save-001-landmark-removed	landmark	string
+diagnostic-save-001-landmark-moved	block	string
+diagnostic-save-001-landmark-moved	count	integer
+diagnostic-save-001-landmark-moved	landmark	string
+diagnostic-save-001-landmark-ambiguous	block	string
+diagnostic-save-001-landmark-ambiguous	count	integer
+diagnostic-save-001-landmark-ambiguous	landmark	string
+diagnostic-save-001-statements-changed	block	string
+diagnostic-save-001-statements-changed	count	integer
+diagnostic-save-001-statements-changed	landmark	string
+diagnostic-save-001-statements-changed-start	block	string
+diagnostic-save-001-statements-changed-start	count	integer
+diagnostic-save-001-branch-removed	block	string
+diagnostic-save-001-branch-removed	count	integer
 diagnostic-validate-012-help
 diagnostic-validate-013-related
 diagnostic-validate-013-help
@@ -660,6 +680,12 @@ diagnostic-prose-102-remediation-001
 diagnostic-prose-103-meaning
 diagnostic-prose-103-cause-001
 diagnostic-prose-103-remediation-001
+diagnostic-save-001-meaning
+diagnostic-save-001-cause-001
+diagnostic-save-001-cause-002
+diagnostic-save-001-cause-003
+diagnostic-save-001-remediation-001
+diagnostic-save-001-remediation-002
 diagnostic-schema-001-meaning
 diagnostic-schema-001-cause-001
 diagnostic-schema-001-remediation-001
