@@ -1,10 +1,12 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use super::super::catalogs::{enumerate_catalogs, literal_base, parse_catalog_pattern};
 use super::super::diagnostics::{DiscoveryDiagnostic, ProjectDiscoveryError};
 use super::super::enumerate::{Coverage, DiscoveredRoot, covers, enumerate_root};
 use super::super::glob::{GlobPattern, normalize_relative, validate_relative_pattern};
+use super::super::selection::{
+    CATALOG_SUFFIX, FIXTURE_SUFFIX, enumerate_selected, literal_base, parse_selection_pattern,
+};
 use super::search::find_manifest;
 use super::{PROJECT_MANIFEST_FORMAT_VERSION, ProjectDiscoveryReport, ProjectManifest};
 
@@ -149,8 +151,22 @@ pub(in crate::project) fn discover_source(
         };
         validate_relative_pattern(pattern).map_err(invalid)?;
         let normalized = normalize_relative(pattern);
-        let glob = parse_catalog_pattern(&normalized).map_err(invalid)?;
+        let glob =
+            parse_selection_pattern(&normalized, CATALOG_SUFFIX, "catalogue").map_err(invalid)?;
         catalog_patterns.push((normalized, glob));
+    }
+    let mut fixture_patterns = Vec::new();
+    for pattern in &manifest.discovery.fixtures {
+        let invalid = |reason| ProjectDiscoveryError::InvalidFixture {
+            path: manifest_path.clone(),
+            pattern: pattern.clone(),
+            reason,
+        };
+        validate_relative_pattern(pattern).map_err(invalid)?;
+        let normalized = normalize_relative(pattern);
+        let glob =
+            parse_selection_pattern(&normalized, FIXTURE_SUFFIX, "fixture").map_err(invalid)?;
+        fixture_patterns.push((normalized, glob));
     }
     // An exclude that covers a root or a catalogue base would silently empty it.
     let starts = roots
@@ -160,6 +176,11 @@ pub(in crate::project) fn discover_source(
             catalog_patterns
                 .iter()
                 .map(|(source, _)| ("catalogue pattern base", literal_base(source))),
+        )
+        .chain(
+            fixture_patterns
+                .iter()
+                .map(|(source, _)| ("fixture pattern base", literal_base(source))),
         )
         .filter(|(_, start)| !start.is_empty() && start != ".");
     for (kind, start) in starts {
@@ -201,9 +222,10 @@ pub(in crate::project) fn discover_source(
         );
     }
     documents.sort_by(|left, right| left.key().cmp(right.key()));
-    let catalogs = enumerate_catalogs(
+    let catalogs = enumerate_selected(
         &project_root,
         &catalog_patterns,
+        CATALOG_SUFFIX,
         &excludes,
         &mut diagnostics,
     );
@@ -226,6 +248,7 @@ pub(in crate::project) fn discover_source(
             excludes: normalized_excludes,
             exclude_patterns: excludes,
             catalogs: catalog_patterns,
+            fixtures: fixture_patterns,
         },
         documents,
         catalogs,

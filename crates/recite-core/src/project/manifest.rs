@@ -201,6 +201,8 @@ struct RawProjectDiscovery {
     excludes: Vec<String>,
     #[serde(default)]
     catalogs: Vec<String>,
+    #[serde(default)]
+    fixtures: Vec<String>,
 }
 
 impl RawProjectManifest {
@@ -219,6 +221,7 @@ impl RawProjectManifest {
                     .unwrap_or_else(|| ProjectDiscovery::default().source_roots),
                 excludes: self.discovery.excludes,
                 catalogs: self.discovery.catalogs,
+                fixtures: self.discovery.fixtures,
             },
             recording: super::ProjectRecording {
                 direction: self.recording.direction,

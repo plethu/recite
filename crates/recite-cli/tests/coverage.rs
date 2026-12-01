@@ -228,3 +228,26 @@ fn requirements_must_be_valid_toml_with_known_sections() {
     output.assert_failure();
     output.assert_stderr_contains("failed to parse coverage requirements coverage.toml");
 }
+
+#[test]
+fn without_fixture_flags_the_project_fixture_globs_are_run() {
+    let temp = project();
+    let none = coverage(temp.path(), &["--format", "json"]);
+    none.assert_failure();
+    none.assert_stderr_contains("pass --fixture, or select fixtures with [discovery].fixtures");
+
+    write_file(
+        temp.path(),
+        "recite.project.toml",
+        "format_version = 1\n\n[discovery]\nfixtures = [\"*.toml\"]\n",
+    );
+    let output = coverage(temp.path(), &["--format", "json"]);
+    output.assert_success().assert_stderr("");
+    let fixtures = json(&output)["identity"]["fixtures"]
+        .as_array()
+        .expect("fixtures")
+        .iter()
+        .map(|fixture| fixture["path"].as_str().expect("path").to_owned())
+        .collect::<Vec<_>>();
+    assert_eq!(fixtures, ["unlock.toml", "wait.toml"]);
+}

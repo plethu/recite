@@ -380,6 +380,7 @@ diagnostic-config-115 = project source is not valid UTF-8: {$detail}
 diagnostic-config-116 = project source root is not a directory: {$detail}
 diagnostic-config-117 = project source has an invalid document key: {$detail}
 diagnostic-config-118 = invalid project catalogue pattern: {$detail}
+diagnostic-config-119 = invalid project fixture pattern: {$detail}
 
 # RECITE_PROSE001-103
 diagnostic-prose-001 = possible spelling mistake '{$text}': {$detail} ({$rule})

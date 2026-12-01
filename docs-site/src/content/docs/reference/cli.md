@@ -237,7 +237,7 @@ Emits the same headless run as deterministic JSON, the default format for snapsh
 conformance checks, and CI. `--metrics` adds instrumentation, including timing fields that are not
 snapshot-stable.
 
-### `recite coverage [OPTIONS] --fixture <FIXTURE>... <ASSET>`
+### `recite coverage [OPTIONS] [--fixture <FIXTURE>]... <ASSET>`
 
 Runs each fixture from the start block and reports which blocks were entered, which lines were
 delivered, which choices were offered or selected, and which `:if`, `:else` and `:match` arms were
@@ -245,6 +245,9 @@ taken. Anything no run reached is listed as not reached by these fixtures; cover
 that content is unreachable. A run that is missing an answer, fails, or reaches `--max-steps`
 (10,000 runtime operations by default) still reports what it reached, and the report is then
 partial.
+
+Without `--fixture`, coverage runs the fixtures that the project's `[discovery].fixtures` globs
+select, such as `fixtures = ["tests/fixtures/*.toml"]` in `recite.project.toml`.
 
 Arms have no stable ID, so they are named after their branching statement, as in
 `src/gate.recite:15:1#else`, and the name moves when the source above them changes. `--format json`

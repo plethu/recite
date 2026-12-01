@@ -19,6 +19,7 @@ return {
   ["diagnostic-config-116"] = { arguments = { { name = "detail", type = "string" } }, template = "project source root is not a directory: {$detail}" },
   ["diagnostic-config-117"] = { arguments = { { name = "detail", type = "string" } }, template = "project source has an invalid document key: {$detail}" },
   ["diagnostic-config-118"] = { arguments = { { name = "detail", type = "string" } }, template = "invalid project catalogue pattern: {$detail}" },
+  ["diagnostic-config-119"] = { arguments = { { name = "detail", type = "string" } }, template = "invalid project fixture pattern: {$detail}" },
   ["diagnostic-fresh-001"] = { arguments = { { name = "asset", type = "string" }, { name = "count", type = "integer" }, { name = "sources", type = "string" } } },
   ["diagnostic-fresh-001-cause-001"] = { arguments = {  } },
   ["diagnostic-fresh-001-meaning"] = { arguments = {  } },

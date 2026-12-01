@@ -18,7 +18,8 @@ impl ProjectDiscoveryError {
             | Self::UnsupportedFormatVersion { path, .. }
             | Self::InvalidSourceRoot { path, .. }
             | Self::InvalidExclude { path, .. }
-            | Self::InvalidCatalog { path, .. } => Some(path),
+            | Self::InvalidCatalog { path, .. }
+            | Self::InvalidFixture { path, .. } => Some(path),
             Self::DuplicateRoot { manifest, .. } => Some(manifest),
         }
     }
@@ -49,6 +50,7 @@ impl ProjectDiscoveryError {
             Self::InvalidSourceRoot { .. } => &config_contracts::INVALID_ROOT,
             Self::InvalidExclude { .. } => &config_contracts::INVALID_EXCLUDE,
             Self::InvalidCatalog { .. } => &config_contracts::INVALID_CATALOG,
+            Self::InvalidFixture { .. } => &config_contracts::INVALID_FIXTURE,
             Self::DuplicateRoot { .. } => &config_contracts::DUPLICATE_ROOT,
         }
     }
@@ -65,6 +67,7 @@ impl ProjectDiscoveryError {
             | Self::InvalidSourceRoot { path, .. }
             | Self::InvalidExclude { path, .. }
             | Self::InvalidCatalog { path, .. }
+            | Self::InvalidFixture { path, .. }
             | Self::DuplicateRoot { path, .. } => path,
         };
         super::structured_diagnostic(
