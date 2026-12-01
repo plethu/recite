@@ -288,6 +288,7 @@ play-invalid-input = invalid input: {$message}
 
 play-error-enter-y-or-n = enter y or n
 play-error-enter-enum-variant = enter an enum variant
+play-error-unhandled-enum-variant = `{$variant}` is not handled here; enter one of {$variants}
 play-error-press-enter-or-ack = press Enter or type ack
 play-error-empty-choice = choice selection cannot be empty
 play-error-choice-index-out-of-range = choice index {$index} is out of range; enter 1-{$count} or a choice ID

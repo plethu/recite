@@ -143,7 +143,8 @@ impl From<DialogueError> for AdapterError {
                 }
                 _ => AdapterErrorKind::ConditionEvaluationFailed,
             },
-            DialogueError::ConditionResultTypeMismatch { .. } => {
+            DialogueError::ConditionResultTypeMismatch { .. }
+            | DialogueError::UnhandledConditionEnumVariant { .. } => {
                 AdapterErrorKind::InvalidConditionResult
             }
             DialogueError::ConditionDepthLimitExceeded { .. } => {

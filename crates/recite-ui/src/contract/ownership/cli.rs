@@ -243,6 +243,7 @@ macro_rules! cli_message_ids {
         | MsgId::PlayInvalidInput
         | MsgId::PlayErrorEnterYOrN
         | MsgId::PlayErrorEnterEnumVariant
+        | MsgId::PlayErrorUnhandledEnumVariant
         | MsgId::PlayErrorPressEnterOrAck
         | MsgId::PlayErrorEmptyChoice
         | MsgId::PlayErrorChoiceIndexOutOfRange

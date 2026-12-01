@@ -315,7 +315,7 @@ message_ids! {
     WatchEventError, CliHelpArgHelp, CliHelpArgVersion, PlayTuiStarting,
     PlayStart, PlayChoicePrompt, PlayConditionPrompt, PlayEnumConditionPrompt, PlayAckPrompt,
     PlayChoiceUnavailable, PlayChoiceUnavailableReason,
-    PlayInvalidInput, PlayErrorEnterYOrN, PlayErrorEnterEnumVariant, PlayErrorPressEnterOrAck, PlayErrorEmptyChoice,
+    PlayInvalidInput, PlayErrorEnterYOrN, PlayErrorEnterEnumVariant, PlayErrorUnhandledEnumVariant, PlayErrorPressEnterOrAck, PlayErrorEmptyChoice,
     PlayErrorChoiceIndexOutOfRange, PlayErrorChoiceIdInvalid, PlayErrorChoiceIdUnavailable, PlayErrorChoiceUnavailable, PlayErrorChoiceUnavailableReason,
     RunEffect, RunLabelEffect, RunLabelCondition, RunLabelChoose, RunLabelEnd, RunLabelDeferred, RunEndText, RunChoiceUnavailable, RunEffectAcknowledged, RunEffectMode, TuiReady, TuiFinished, TuiCommand, TuiCommandWithValue,
     TuiUnknownCommand, TuiChoiceInputPrefix, TuiChoiceInput, TuiEnumVariantInput, TuiConditionYesRow,
