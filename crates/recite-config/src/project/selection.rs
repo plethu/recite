@@ -1,9 +1,9 @@
-//! Project-declared dialogue PO catalogue enumeration.
+//! Files the manifest selects by glob: dialogue PO catalogues from
+//! `[discovery].catalogs` and runtime fixtures from `[discovery].fixtures`.
 //!
-//! Catalogues are selected only by the manifest's `[discovery].catalogs`
-//! globs. Selection reuses the source walker's exclusion and containment
-//! rules but returns paths rather than text: callers read a catalogue when an
-//! operation needs it, so editors do not retain every translation in memory.
+//! Selection reuses the source walker's exclusion and containment rules but
+//! returns paths rather than text: callers read a file when an operation needs
+//! it, so editors do not retain every translation in memory.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -13,18 +13,19 @@ use recite_core::DocumentKey;
 use super::diagnostics::DiscoveryDiagnostic;
 use super::enumerate::is_excluded_relative;
 use super::glob::GlobPattern;
-use super::project_relative_key;
+use super::{PROJECT_MANIFEST_FILE, project_relative_key};
 
-const CATALOG_SUFFIX: &str = ".po";
+pub(super) const CATALOG_SUFFIX: &str = ".po";
+pub(super) const FIXTURE_SUFFIX: &str = ".toml";
 
-/// One project-owned dialogue PO catalogue selected by the manifest.
+/// One project-owned file selected by a manifest glob.
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
-pub struct DiscoveredCatalog {
+pub struct DiscoveredFile {
     key: DocumentKey,
     path: PathBuf,
 }
 
-impl DiscoveredCatalog {
+impl DiscoveredFile {
     /// Project-relative slash key, disjoint from `.recite` document keys.
     #[must_use]
     pub fn key(&self) -> &DocumentKey {
@@ -38,24 +39,27 @@ impl DiscoveredCatalog {
     }
 }
 
-/// Validates one manifest catalogue glob and returns its matcher.
-pub(super) fn parse_catalog_pattern(pattern: &str) -> Result<GlobPattern, String> {
+/// Validates one manifest glob that must select `suffix` files and returns its matcher.
+pub(super) fn parse_selection_pattern(
+    pattern: &str,
+    suffix: &str,
+    kind: &str,
+) -> Result<GlobPattern, String> {
     let glob = GlobPattern::parse(pattern)?;
-    if !pattern.ends_with(CATALOG_SUFFIX) {
-        return Err(format!(
-            "catalogue patterns must select `{CATALOG_SUFFIX}` files"
-        ));
+    if !pattern.ends_with(suffix) {
+        return Err(format!("{kind} patterns must select `{suffix}` files"));
     }
     Ok(glob)
 }
 
-/// Enumerates every catalogue matched by `patterns`, sorted by key.
-pub(super) fn enumerate_catalogs(
+/// Enumerates every `suffix` file matched by `patterns`, sorted by key.
+pub(super) fn enumerate_selected(
     project_root: &Path,
     patterns: &[(String, GlobPattern)],
+    suffix: &str,
     excludes: &[GlobPattern],
     diagnostics: &mut Vec<DiscoveryDiagnostic>,
-) -> Vec<DiscoveredCatalog> {
+) -> Vec<DiscoveredFile> {
     // A set keeps the result sorted and deduplicates overlapping patterns.
     let mut found = BTreeSet::new();
     for (source, pattern) in patterns {
@@ -63,6 +67,7 @@ pub(super) fn enumerate_catalogs(
         let mut walk = Walk {
             project_root,
             pattern,
+            suffix,
             excludes,
             diagnostics,
             found: &mut found,
@@ -71,8 +76,8 @@ pub(super) fn enumerate_catalogs(
         match std::fs::symlink_metadata(&directory) {
             Ok(metadata) if metadata.is_dir() => walk.directory(&directory),
             Ok(metadata) if metadata.is_file() => walk.file(directory),
-            // A pattern that selects nothing yet is not an error: locales are
-            // commonly added after the manifest is written.
+            // A pattern that selects nothing yet is not an error: locales and
+            // fixtures are commonly added after the manifest is written.
             Ok(_) | Err(_) => {}
         }
     }
@@ -96,9 +101,10 @@ pub(super) fn literal_base(pattern: &str) -> String {
 struct Walk<'a> {
     project_root: &'a Path,
     pattern: &'a GlobPattern,
+    suffix: &'a str,
     excludes: &'a [GlobPattern],
     diagnostics: &'a mut Vec<DiscoveryDiagnostic>,
-    found: &'a mut BTreeSet<DiscoveredCatalog>,
+    found: &'a mut BTreeSet<DiscoveredFile>,
 }
 
 impl Walk<'_> {
@@ -146,7 +152,9 @@ impl Walk<'_> {
                 .push(DiscoveryDiagnostic::NonUtf8Path { path });
             return;
         };
-        if !relative.ends_with(CATALOG_SUFFIX)
+        // A project manifest is configuration, never a selected file, even under `**/*.toml`.
+        if !relative.ends_with(self.suffix)
+            || path.file_name() == Some(PROJECT_MANIFEST_FILE.as_ref())
             || !self.pattern.matches(&relative)
             || is_excluded_relative(&relative, self.excludes)
         {
@@ -172,7 +180,7 @@ impl Walk<'_> {
         };
         match DocumentKey::new(key) {
             Ok(key) => {
-                self.found.insert(DiscoveredCatalog {
+                self.found.insert(DiscoveredFile {
                     key,
                     path: canonical,
                 });

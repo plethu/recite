@@ -322,7 +322,7 @@ pub(crate) struct CoverageArgs {
     pub(crate) asset: PathBuf,
     #[arg(long)]
     pub(crate) block: Option<String>,
-    #[arg(long, required = true)]
+    #[arg(long)]
     pub(crate) fixture: Vec<PathBuf>,
     #[arg(long)]
     pub(crate) require: Option<PathBuf>,

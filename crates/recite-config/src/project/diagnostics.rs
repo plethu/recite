@@ -72,6 +72,12 @@ pub enum ProjectDiscoveryError {
         pattern: String,
         reason: String,
     },
+    #[error("project manifest {path} has invalid fixture pattern {pattern:?}: {reason}")]
+    InvalidFixture {
+        path: PathBuf,
+        pattern: String,
+        reason: String,
+    },
     #[error("project source roots contain duplicate canonical path {path}")]
     DuplicateRoot { path: PathBuf, manifest: PathBuf },
 }

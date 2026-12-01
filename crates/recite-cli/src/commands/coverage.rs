@@ -3,15 +3,16 @@
 mod report;
 
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use recite_compiler::authoring::{ArmKey, CoverageUnit, coverage_report};
+use recite_config::{ProjectDiscoveryError, discover_project};
 use recite_core::{BlockId, ChoiceId, LineId};
 use serde::Deserialize;
 
 use crate::args::{CoverageArgs, ReportFormat};
 use crate::dialogue_locale::LoadedDialoguePreview;
-use crate::error::CliError;
+use crate::error::{CliError, ProjectDefaultError};
 use crate::i18n::Messages;
 use crate::runtime_fixture::{dialogue_preview_from_fixture, load_compiled_asset};
 
@@ -23,8 +24,8 @@ pub(super) fn run(
     let asset = load_compiled_asset(&args.asset)?;
     let block = crate::fs::start_block(&args.asset, args.block.as_deref())?;
     let required = args.require.as_deref().map(load_requirements).transpose()?;
-    let runs = args
-        .fixture
+    let fixtures = fixture_paths(&args.asset, &args.fixture)?;
+    let runs = fixtures
         .iter()
         .map(|path| {
             let (fixture, identity) = recite_fixture::load_identified_fixture(path)?;
@@ -67,6 +68,39 @@ pub(super) fn run(
 }
 
 /// The units a project requires its fixtures to visit. There is deliberately no percentage gate.
+/// The fixtures to run: those passed, else the project's `[discovery].fixtures`, named relative
+/// to the working directory when they are under it.
+fn fixture_paths(asset: &Path, explicit: &[PathBuf]) -> Result<Vec<PathBuf>, CliError> {
+    if !explicit.is_empty() {
+        return Ok(explicit.to_vec());
+    }
+    let start = asset
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let project = match discover_project(start) {
+        Ok(project) => project,
+        Err(ProjectDiscoveryError::NotFound { .. }) => {
+            return Err(ProjectDefaultError::FixturesRequired.into());
+        }
+        Err(source) => return Err(CliError::ProjectDiscovery { source }),
+    };
+    let (fixtures, _) = project.manifest().discover_fixtures();
+    if fixtures.is_empty() {
+        return Err(ProjectDefaultError::FixturesRequired.into());
+    }
+    let here = std::env::current_dir().and_then(std::fs::canonicalize).ok();
+    Ok(fixtures
+        .iter()
+        .map(|fixture| {
+            here.as_deref()
+                .and_then(|here| fixture.path().strip_prefix(here).ok())
+                .unwrap_or(fixture.path())
+                .to_owned()
+        })
+        .collect())
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Requirements {

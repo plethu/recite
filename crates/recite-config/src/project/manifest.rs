@@ -2,10 +2,10 @@ use std::path::{Path, PathBuf};
 
 use recite_core::project::ProjectManifestSource;
 
-use super::catalogs::{DiscoveredCatalog, enumerate_catalogs};
 use super::diagnostics::{DiscoveryDiagnostic, ProjectDiscoveryError};
 use super::enumerate::{Coverage, DiscoveredDocument, DiscoveredRoot, is_excluded_relative};
 use super::glob::GlobPattern;
+use super::selection::{CATALOG_SUFFIX, DiscoveredFile, FIXTURE_SUFFIX, enumerate_selected};
 
 #[path = "manifest_discovery.rs"]
 mod discovery;
@@ -25,6 +25,7 @@ pub struct ProjectManifest {
     excludes: Vec<String>,
     exclude_patterns: Vec<GlobPattern>,
     catalogs: Vec<(String, GlobPattern)>,
+    fixtures: Vec<(String, GlobPattern)>,
 }
 
 impl ProjectManifest {
@@ -75,15 +76,31 @@ impl ProjectManifest {
     /// added after discovery is not missed. Diagnostics mean the selection may
     /// be incomplete.
     #[must_use]
-    pub fn discover_catalogs(&self) -> (Vec<DiscoveredCatalog>, Vec<DiscoveryDiagnostic>) {
+    pub fn discover_catalogs(&self) -> (Vec<DiscoveredFile>, Vec<DiscoveryDiagnostic>) {
         let mut diagnostics = Vec::new();
-        let catalogs = enumerate_catalogs(
+        let catalogs = enumerate_selected(
             &self.project_root,
             &self.catalogs,
+            CATALOG_SUFFIX,
             &self.exclude_patterns,
             &mut diagnostics,
         );
         (catalogs, diagnostics)
+    }
+
+    /// Enumerates the runtime fixtures `[discovery].fixtures` selects now, sorted by key.
+    /// Diagnostics mean the selection may be incomplete.
+    #[must_use]
+    pub fn discover_fixtures(&self) -> (Vec<DiscoveredFile>, Vec<DiscoveryDiagnostic>) {
+        let mut diagnostics = Vec::new();
+        let fixtures = enumerate_selected(
+            &self.project_root,
+            &self.fixtures,
+            FIXTURE_SUFFIX,
+            &self.exclude_patterns,
+            &mut diagnostics,
+        );
+        (fixtures, diagnostics)
     }
 
     /// Whether a canonical path is an eligible source path under this
@@ -121,7 +138,7 @@ impl ProjectManifest {
 pub struct ProjectDiscoveryReport {
     manifest: ProjectManifest,
     documents: Vec<DiscoveredDocument>,
-    catalogs: Vec<DiscoveredCatalog>,
+    catalogs: Vec<DiscoveredFile>,
     diagnostics: Vec<DiscoveryDiagnostic>,
     coverage: Coverage,
 }
@@ -140,7 +157,7 @@ impl ProjectDiscoveryReport {
     /// Dialogue PO catalogues selected by `[discovery].catalogs`, sorted by
     /// key. Callers read their text when an operation needs it.
     #[must_use]
-    pub fn catalogs(&self) -> &[DiscoveredCatalog] {
+    pub fn catalogs(&self) -> &[DiscoveredFile] {
         &self.catalogs
     }
 

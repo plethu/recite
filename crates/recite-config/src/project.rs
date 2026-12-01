@@ -4,19 +4,18 @@
 //! It deliberately does not parse dialogue or speak an editor protocol; those
 //! concerns remain in the compiler and LSP crates respectively.
 
-mod catalogs;
 mod diagnostics;
 mod enumerate;
 mod glob;
 mod manifest;
 mod schema;
+mod selection;
 mod starter;
 
 pub use starter::{StarterProjectError, create_starter_project, starter_files, starter_slug};
 
 pub use schema::{LoadedProjectSchema, ProjectSchemaError};
 
-pub use catalogs::DiscoveredCatalog;
 pub use diagnostics::{DiscoveryDiagnostic, ProjectDiscoveryError};
 pub use enumerate::{
     Coverage, DiscoveredDocument, DiscoveredRoot, allows_unscoped_source_path,
@@ -27,6 +26,7 @@ pub use manifest::{
     ProjectManifest, discover_project,
 };
 pub use recite_core::{DocumentKey, DocumentKeyError};
+pub use selection::DiscoveredFile;
 
 mod settings;
 pub use settings::{ProjectSettings, ProjectSettingsError};

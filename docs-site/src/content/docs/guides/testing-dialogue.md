@@ -29,7 +29,9 @@ To see what a set of fixtures leaves out, run them together with `recite coverag
 blocks, lines, choices and branch arms no fixture reached. Add the answer or choice a gap needs to
 the fixture that should reach it and run it again. The report describes these fixtures, not every
 game state: an unreached line may still be reachable from answers the fixtures do not give. When a
-path matters, list it in a `--require` file so CI fails if a fixture change stops covering it.
+path matters, list it in a `--require` file so CI fails if a fixture change stops covering it. List
+the fixture set once in `recite.project.toml`, as `fixtures = ["tests/fixtures/*.toml"]` under
+`[discovery]`, and `recite coverage` runs it when no `--fixture` is given.
 
 For save/load, test the engine or runtime session API. Save at a choice prompt and at a blocking
 effect, restore against the original compiled revision, and verify that the same pending effect is

@@ -137,6 +137,7 @@ export default Object.freeze({
   "diagnostic-config-116": {"template":"project source root is not a directory: {$detail}","arguments":[{"name":"detail","type":"string"}]},
   "diagnostic-config-117": {"template":"project source has an invalid document key: {$detail}","arguments":[{"name":"detail","type":"string"}]},
   "diagnostic-config-118": {"template":"invalid project catalogue pattern: {$detail}","arguments":[{"name":"detail","type":"string"}]},
+  "diagnostic-config-119": {"template":"invalid project fixture pattern: {$detail}","arguments":[{"name":"detail","type":"string"}]},
   "diagnostic-prose-001": {"template":"possible spelling mistake '{$text}': {$detail} ({$rule})","arguments":[{"name":"detail","type":"string"},{"name":"rule","type":"string"},{"name":"text","type":"string"}]},
   "diagnostic-prose-002": {"template":"possible grammar problem in '{$text}': {$detail} ({$rule})","arguments":[{"name":"detail","type":"string"},{"name":"rule","type":"string"},{"name":"text","type":"string"}]},
   "diagnostic-prose-003": {"template":"style suggestion for '{$text}': {$detail} ({$rule})","arguments":[{"name":"detail","type":"string"},{"name":"rule","type":"string"},{"name":"text","type":"string"}]},

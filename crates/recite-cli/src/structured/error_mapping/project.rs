@@ -51,6 +51,7 @@ pub(super) fn default<'a>(
 ) -> ErrorParts<'a> {
     match error {
         ProjectDefaultError::BlockRequired { .. }
+        | ProjectDefaultError::FixturesRequired
         | ProjectDefaultError::BlockUnused { .. }
         | ProjectDefaultError::BlockAmbiguous { .. }
         | ProjectDefaultError::SceneUnknown { .. }

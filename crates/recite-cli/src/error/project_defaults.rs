@@ -7,6 +7,8 @@ pub(crate) enum ProjectDefaultError {
     NoInputsOutsideProject,
     /// `--only metadata` found neither `--schema` nor a project schema.
     SchemaRequired,
+    /// `coverage` got no `--fixture`, and the project selects no fixtures.
+    FixturesRequired,
     /// No `--block` and no single project scene that uses the asset.
     BlockRequired { asset: String },
     /// No `--block`, and the project's scenes all use other assets.
@@ -45,6 +47,9 @@ impl std::fmt::Display for ProjectDefaultError {
             ),
             Self::SchemaRequired => formatter.write_str(
                 "--only metadata needs a schema: pass --schema, or declare [project].schema in recite.project.toml",
+            ),
+            Self::FixturesRequired => formatter.write_str(
+                "pass --fixture, or select fixtures with [discovery].fixtures in recite.project.toml",
             ),
             Self::BlockRequired { asset } => write!(
                 formatter,
@@ -97,6 +102,7 @@ impl ProjectDefaultError {
         match self {
             Self::NoInputsOutsideProject => messages.text(MsgId::CliErrorNoInputsOutsideProject),
             Self::SchemaRequired => messages.text(MsgId::CliErrorSchemaRequired),
+            Self::FixturesRequired => messages.text(MsgId::CliErrorFixturesRequired),
             Self::BlockRequired { asset } => {
                 messages.format(MsgId::CliErrorBlockRequired, [("asset", asset.clone())])
             }

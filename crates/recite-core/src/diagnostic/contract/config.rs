@@ -20,5 +20,6 @@ diagnostic_contracts! {
         ROOT_NOT_DIRECTORY: Detail = ("RECITE_CONFIG116", "diagnostic-config-116");
         INVALID_DOCUMENT_KEY: Detail = ("RECITE_CONFIG117", "diagnostic-config-117");
         INVALID_CATALOG: Detail = ("RECITE_CONFIG118", "diagnostic-config-118");
+        INVALID_FIXTURE: Detail = ("RECITE_CONFIG119", "diagnostic-config-119");
     }
 }

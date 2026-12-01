@@ -75,6 +75,8 @@ pub struct ProjectDiscovery {
     /// Project-relative slash-separated globs selecting the project's dialogue
     /// gettext PO catalogues. Empty when the project declares none.
     pub catalogs: Vec<String>,
+    /// Project-relative slash-separated globs selecting the runtime fixtures that coverage runs.
+    pub fixtures: Vec<String>,
 }
 
 impl Default for ProjectDiscovery {
@@ -83,6 +85,7 @@ impl Default for ProjectDiscovery {
             source_roots: vec![".".to_owned()],
             excludes: Vec::new(),
             catalogs: Vec::new(),
+            fixtures: Vec::new(),
         }
     }
 }
