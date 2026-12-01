@@ -15,7 +15,7 @@ use crate::fs::{
 };
 use crate::runtime_fixture::{
     RuntimeFixtureOptions, dialogue_preview_from_fixture, execute_runtime_fixture,
-    load_compiled_asset, load_runtime_fixture, trace_document,
+    load_compiled_asset, trace_document,
 };
 
 use super::command::StructuredCommand;
@@ -319,7 +319,7 @@ fn runtime(
     options: RuntimeFixtureOptions,
 ) -> Result<StructuredOutcome, CliError> {
     let asset = load_compiled_asset(&args.asset)?;
-    let fixture = load_runtime_fixture(&args.fixture)?;
+    let fixture = recite_fixture::load_fixture(&args.fixture)?;
     let dialogue_preview = dialogue_preview_from_fixture(&fixture)?
         .map(crate::dialogue_locale::LoadedDialoguePreview::load)
         .transpose()?;

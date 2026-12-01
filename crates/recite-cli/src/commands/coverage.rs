@@ -13,10 +13,7 @@ use crate::args::{CoverageArgs, ReportFormat};
 use crate::dialogue_locale::LoadedDialoguePreview;
 use crate::error::CliError;
 use crate::i18n::Messages;
-use crate::runtime_fixture::{
-    dialogue_preview_from_fixture, load_compiled_asset, load_identified_fixture,
-    observe_fixture_run,
-};
+use crate::runtime_fixture::{dialogue_preview_from_fixture, load_compiled_asset};
 
 pub(super) fn run(
     args: CoverageArgs,
@@ -30,11 +27,11 @@ pub(super) fn run(
         .fixture
         .iter()
         .map(|path| {
-            let (fixture, identity) = load_identified_fixture(path)?;
+            let (fixture, identity) = recite_fixture::load_identified_fixture(path)?;
             let preview = dialogue_preview_from_fixture(&fixture)?
                 .map(LoadedDialoguePreview::load)
                 .transpose()?;
-            observe_fixture_run(
+            Ok(recite_fixture::observe_coverage(
                 &asset,
                 &block,
                 &fixture,
@@ -43,7 +40,7 @@ pub(super) fn run(
                     .as_ref()
                     .map(LoadedDialoguePreview::traversal_preview),
                 args.max_steps as usize,
-            )
+            )?)
         })
         .collect::<Result<Vec<_>, CliError>>()?;
     let report = coverage_report(&asset, &BlockId::new(block)?, &runs).map_err(|error| {

@@ -1,0 +1,21 @@
+[package]
+name = "recite-fixture"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Runtime fixtures: host answers that drive Recite dialogue headlessly, for traces and coverage."
+readme.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[dependencies]
+recite-compiler.workspace = true
+recite-core.workspace = true
+recite-runtime.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true

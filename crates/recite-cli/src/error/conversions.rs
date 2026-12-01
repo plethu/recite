@@ -49,3 +49,80 @@ impl From<recite_config::ConfigError> for CliError {
         Self::UserConfig { source }
     }
 }
+
+impl From<recite_fixture::FixtureLoadError> for CliError {
+    fn from(error: recite_fixture::FixtureLoadError) -> Self {
+        match error {
+            recite_fixture::FixtureLoadError::Read { path, source } => Self::Read { path, source },
+            recite_fixture::FixtureLoadError::Toml { path, source } => {
+                Self::FixtureToml { path, source }
+            }
+        }
+    }
+}
+
+impl From<recite_fixture::FixtureError> for CliError {
+    fn from(error: recite_fixture::FixtureError) -> Self {
+        use recite_fixture::FixtureError;
+        use recite_runtime::preview::PreviewError;
+        use recite_runtime::{ConditionEvaluationErrorKind, DialogueError};
+
+        match error {
+            FixtureError::MissingCondition { function, query } => {
+                Self::Runtime(DialogueError::ConditionEvaluationFailed {
+                    function,
+                    reason: format!("fixture is missing condition `{query}`"),
+                    kind: ConditionEvaluationErrorKind::EvaluationFailed,
+                })
+            }
+            FixtureError::MissingChoice { prompt_keys } => {
+                Self::MissingFixtureChoice { prompt_keys }
+            }
+            FixtureError::AmbiguousChoice {
+                block,
+                prompt_count,
+            } => Self::AmbiguousFixtureChoice {
+                block,
+                prompt_count,
+            },
+            FixtureError::ChoiceNotInPrompt {
+                choice,
+                prompt_keys,
+            } => Self::FixtureChoiceNotInPrompt {
+                choice,
+                prompt_keys,
+            },
+            FixtureError::ChoiceIndexOutOfRange {
+                index,
+                choice_count,
+                prompt_keys,
+            } => Self::FixtureChoiceIndexOutOfRange {
+                index,
+                choice_count,
+                prompt_keys,
+            },
+            FixtureError::InvalidChoiceId(error) => Self::Core(error),
+            FixtureError::UnacknowledgedEffect { effect } => {
+                Self::BlockingEffectNeedsAcknowledgement { effect }
+            }
+            FixtureError::MalformedAsset { reason }
+            | FixtureError::Preview(
+                PreviewError::Runtime(DialogueError::MalformedCompiledAsset { reason })
+                | PreviewError::AssetRevisionFailed { reason },
+            ) => Self::MalformedCompiledAsset { reason },
+            FixtureError::Runtime(error) | FixtureError::Preview(PreviewError::Runtime(error)) => {
+                Self::Runtime(error)
+            }
+            FixtureError::Preview(PreviewError::ConditionResultTypeMismatch {
+                function,
+                expected,
+                actual,
+            }) => Self::Runtime(DialogueError::ConditionResultTypeMismatch {
+                function,
+                expected,
+                actual,
+            }),
+            FixtureError::Preview(error) => Self::Preview(error),
+        }
+    }
+}

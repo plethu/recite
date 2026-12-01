@@ -1,13 +1,12 @@
 use std::io::{Read, Write};
 
 use recite_runtime::{
-    ConditionArgument, ConditionExpectedType, ConditionValue,
+    ConditionExpectedType, ConditionValue,
     preview::{ConditionAnswer, PreviewConditionRequest},
 };
 
 use crate::error::CliError;
 use crate::i18n::MsgId;
-use crate::runtime_format::format_condition_query;
 
 use super::plain_ui::PlainPlayUi;
 use crate::script_layout::Label;
@@ -17,7 +16,7 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
         &mut self,
         request: &PreviewConditionRequest,
     ) -> Result<ConditionAnswer, CliError> {
-        let query = condition_query_text(request);
+        let query = recite_fixture::condition_query(request);
         let label = self.kind_label(MsgId::RunLabelCondition);
         match request.query().expected_type() {
             ConditionExpectedType::Enum => loop {
@@ -66,17 +65,6 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
             self.invalid_input(self.messages.text(MsgId::PlayErrorPressEnterOrAck))?;
         }
     }
-}
-
-pub(super) fn condition_query_text(request: &PreviewConditionRequest) -> String {
-    format_condition_query(
-        request.query().function(),
-        request
-            .query()
-            .arguments()
-            .iter()
-            .map(ConditionArgument::from),
-    )
 }
 
 fn bool_answer(value: bool) -> ConditionAnswer {

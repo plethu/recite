@@ -1,15 +1,14 @@
 use recite_runtime::{
     ConditionValue,
-    preview::{
-        PreviewConditionRequest, PreviewConditionResult, PreviewEvent, PreviewPrompt, PreviewTrace,
-    },
+    preview::{PreviewConditionResult, PreviewEvent, PreviewPrompt, PreviewTrace},
 };
 
+use recite_fixture::{PromptCardinality, condition_query};
+
 use super::metrics::RuntimeMetricsCollector;
-use super::prompt::PromptCardinality;
 use super::trace::{
     TraceCondition, TraceConditionValue, TraceEvent, TracePrompt, TracePromptIdentity, TraceScalar,
-    condition_query_text, trace_choice, trace_effect, trace_line,
+    trace_choice, trace_effect, trace_line,
 };
 use super::transcript::{RunChoice, RunLine, RunTranscript};
 use crate::error::CliError;
@@ -36,7 +35,7 @@ pub(super) fn project_event(
             let PreviewConditionResult::Value(value) = result else {
                 return Ok(());
             };
-            let query = trace_condition_query(request);
+            let query = condition_query(request);
             let condition = TraceCondition {
                 query: query.clone(),
                 function: request.query().function().to_owned(),
@@ -93,7 +92,7 @@ pub(super) fn project_event(
                 prompt: TracePromptIdentity {
                     block: prompt.block().as_str().to_owned(),
                     line: prompt.line().map(|line| line.as_str().to_owned()),
-                    fixture_keys: fixture_keys(prompt, prompt_cardinality),
+                    fixture_keys: prompt_cardinality.fixture_keys(prompt),
                 },
                 choice: choice_id.as_str().to_owned(),
             });
@@ -171,7 +170,7 @@ fn trace_prompt(
         identity: TracePromptIdentity {
             block: identity.block().as_str().to_owned(),
             line: identity.line().map(|line| line.as_str().to_owned()),
-            fixture_keys: fixture_keys(identity, prompt_cardinality),
+            fixture_keys: prompt_cardinality.fixture_keys(identity),
         },
         line: prompt.line().map(|line| trace_line(line, preview_trace)),
         choices: prompt
@@ -180,30 +179,6 @@ fn trace_prompt(
             .map(|choice| trace_choice(choice, preview_trace))
             .collect(),
     }
-}
-
-fn fixture_keys(
-    identity: &recite_runtime::preview::PreviewPromptIdentity,
-    prompt_cardinality: &PromptCardinality,
-) -> Vec<String> {
-    let mut keys = identity
-        .line()
-        .map(|line| vec![line.as_str().to_owned()])
-        .unwrap_or_default();
-    if prompt_cardinality.for_block(identity.block()) == 1 {
-        keys.push(identity.block().as_str().to_owned());
-    }
-    keys
-}
-
-fn trace_condition_query(request: &PreviewConditionRequest) -> String {
-    let arguments = request
-        .query()
-        .arguments()
-        .iter()
-        .map(TraceScalar::from)
-        .collect::<Vec<_>>();
-    condition_query_text(request.query().function(), &arguments)
 }
 
 fn trace_condition_value(value: &ConditionValue) -> TraceConditionValue {
