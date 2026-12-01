@@ -36,7 +36,7 @@ pub(super) fn run(
             messages,
         )?,
         (None, None) => {
-            let baseline = configured_baseline(&args.candidate)?;
+            let baseline = assets::configured_baseline(&args.candidate)?;
             assets::baseline(&args.candidate, &baseline, stderr, messages)?
         }
     };
@@ -85,19 +85,6 @@ pub(super) fn run(
         return Err(CliError::Diagnostics);
     }
     Ok(())
-}
-
-/// The `[saves] baseline` of the candidate project, when no option names one.
-fn configured_baseline(candidate: &std::path::Path) -> Result<Baseline, CliError> {
-    let missing = || SaveError::NoBaseline {
-        candidate: crate::fs::display_path(candidate),
-    };
-    if !candidate.is_dir() {
-        return Err(missing().into());
-    }
-    let discovery = recite_config::discover_project(candidate)
-        .map_err(|source| CliError::ProjectDiscovery { source })?;
-    Baseline::configured(discovery.manifest()).ok_or_else(|| missing().into())
 }
 
 pub(super) fn write_reports(
