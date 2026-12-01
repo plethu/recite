@@ -968,3 +968,76 @@ detail = "string"
 [arguments."cli-error-save-snapshot"]
 path = "string"
 detail = "string"
+
+[arguments."cli-coverage-summary"]
+asset = "string"
+fixtures = "integer"
+block = "string"
+
+[arguments."cli-coverage-run-completed"]
+fixture = "string"
+steps = "integer"
+
+[arguments."cli-coverage-run-stopped"]
+fixture = "string"
+limit = "integer"
+
+[arguments."cli-coverage-run-missing-condition"]
+fixture = "string"
+query = "string"
+
+[arguments."cli-coverage-run-missing-choice"]
+fixture = "string"
+prompt_keys = "string"
+
+[arguments."cli-coverage-run-unacknowledged-effect"]
+fixture = "string"
+effect = "string"
+
+[arguments."cli-coverage-run-error"]
+fixture = "string"
+message = "string"
+
+[arguments."cli-coverage-blocks"]
+visited = "integer"
+total = "integer"
+
+[arguments."cli-coverage-lines"]
+visited = "integer"
+total = "integer"
+
+[arguments."cli-coverage-choices"]
+visited = "integer"
+total = "integer"
+offered = "integer"
+
+[arguments."cli-coverage-arms"]
+visited = "integer"
+total = "integer"
+
+[arguments."cli-coverage-item"]
+kind = "string"
+key = "string"
+location = "string"
+
+[arguments."cli-coverage-item-offered"]
+kind = "string"
+key = "string"
+location = "string"
+
+[arguments."cli-coverage-unmet"]
+kind = "string"
+key = "string"
+fixtures = "string"
+
+[arguments."cli-coverage-unmet-no-run"]
+kind = "string"
+key = "string"
+
+[arguments."cli-coverage-unmet-unknown"]
+kind = "string"
+key = "string"
+
+[arguments."cli-error-coverage-requirements"]
+path = "string"
+source = "string"

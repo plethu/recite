@@ -4,6 +4,7 @@ use crate::event::DialogueEvent;
 use crate::session::{SessionPhase, StatementFrame};
 use crate::{DialogueError, DialogueSession};
 
+use super::trace::{DialogueTrace, TraversalStep};
 use super::{AssetView, malformed};
 
 pub(super) fn finish_scene(session: &mut DialogueSession) -> Result<DialogueEvent, DialogueError> {
@@ -21,12 +22,16 @@ pub(super) fn enter_block(
     asset: AssetView<'_>,
     session: &mut DialogueSession,
     block_index: BlockIndex,
+    trace: Option<&DialogueTrace>,
 ) -> Result<(), DialogueError> {
     let block = asset.block_at(block_index)?;
     session.current_block = block_index;
     session.current_range = block.statements;
     session.next_statement = block.statements.start;
     session.continuation_stack.clear();
+    if let Some(trace) = trace {
+        trace.record_step(TraversalStep::EnteredBlock(block_index));
+    }
 
     Ok(())
 }

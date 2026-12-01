@@ -11,7 +11,7 @@ use crate::{DialogueError, DialogueSession};
 use super::AssetView;
 use super::advance::next_with_locale;
 use super::availability::choice_availability;
-use super::flow::finish_scene;
+use super::flow::{enter_block, finish_scene};
 use super::output::{LocaleLookup, LocaleResolution, dialogue_choice};
 
 pub fn choose(
@@ -80,26 +80,21 @@ fn choose_with_locale(
         });
     }
 
-    let next_location = match choice.target {
-        CompiledDivertTarget::Block(block_index) => {
-            let block = asset_view.block_at(block_index)?;
-            Some((block_index, block.statements.start))
-        }
-        CompiledDivertTarget::End => None,
-    };
+    let target = choice.target.clone();
+    if let CompiledDivertTarget::Block(block_index) = target {
+        asset_view.block_at(block_index)?;
+    }
 
     session.phase = SessionPhase::Running;
     session.selected_choice_history.push(choice_id);
 
-    if let Some((block_index, statement_index)) = next_location {
-        session.current_block = block_index;
-        session.current_range = asset_view.block_at(block_index)?.statements;
-        session.next_statement = statement_index;
-        session.continuation_stack.clear();
-        return next_with_locale(asset, session, context, locale);
+    match target {
+        CompiledDivertTarget::Block(block_index) => {
+            enter_block(asset_view, session, block_index, locale.trace)?;
+            next_with_locale(asset, session, context, locale)
+        }
+        CompiledDivertTarget::End => finish_scene(session),
     }
-
-    finish_scene(session)
 }
 
 pub(super) struct PromptChoices {

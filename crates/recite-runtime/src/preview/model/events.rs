@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use recite_core::{BlockId, ChoiceId, EffectId, LocaleId, compiled::CompiledAssetId};
 
 use crate::{DialogueChoice, DialogueEffectRequest, DialogueEvent, DialogueLine, EffectAck};
-use crate::{LocalizedLookupTrace, PluralLineTrace, localisation::TextDomain};
+use crate::{LocalizedLookupTrace, PluralLineTrace, TraversalStep, localisation::TextDomain};
 
 use super::api::{PreviewConditionRequest, PreviewConditionResult, PreviewPromptIdentity};
 use super::errors::PreviewError;
@@ -134,6 +134,7 @@ pub struct PreviewTrace {
     plural_lines: Vec<(String, PluralLineTrace)>,
     localized_lookups: Vec<LocalizedLookupTrace>,
     latest_lookup_positions: BTreeMap<TextDomain, BTreeMap<String, usize>>,
+    path: Vec<TraversalStep>,
 }
 
 impl PreviewTrace {
@@ -145,6 +146,7 @@ impl PreviewTrace {
             plural_lines: Vec::new(),
             localized_lookups: Vec::new(),
             latest_lookup_positions: BTreeMap::new(),
+            path: Vec::new(),
         }
     }
 
@@ -201,7 +203,14 @@ impl PreviewTrace {
         self.localized_lookups.get(*position)
     }
 
+    /// Committed block entries and branch arms in traversal order.
+    #[must_use]
+    pub fn path(&self) -> &[TraversalStep] {
+        &self.path
+    }
+
     pub(crate) fn merge_runtime_trace(&mut self, trace: &crate::DialogueTrace) {
+        self.path.extend(trace.path());
         self.plural_lines.extend(trace.plural_lines());
         for lookup in trace.localized_lookups() {
             self.latest_lookup_positions

@@ -86,6 +86,10 @@ pub(crate) enum CliError {
         path: PathBuf,
         source: toml::de::Error,
     },
+    CoverageRequirements {
+        path: PathBuf,
+        source: toml::de::Error,
+    },
     AssetMetadata {
         path: PathBuf,
         source: io::Error,
@@ -288,6 +292,13 @@ impl std::fmt::Display for CliError {
                 write!(
                     formatter,
                     "failed to parse fixture {}: {source}",
+                    display_path(path)
+                )
+            }
+            Self::CoverageRequirements { path, source } => {
+                write!(
+                    formatter,
+                    "failed to parse coverage requirements {}: {source}",
                     display_path(path)
                 )
             }

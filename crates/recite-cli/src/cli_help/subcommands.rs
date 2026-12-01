@@ -280,6 +280,18 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
                 messages,
             );
         }
+        "coverage" => {
+            set_about(command, messages.text(MsgId::CliHelpCommandCoverage));
+            localise_runtime_args(command, messages, MsgId::CliHelpArgAssetRun);
+            for (id, message) in [
+                ("fixture", MsgId::CliHelpArgCoverageFixture),
+                ("require", MsgId::CliHelpArgCoverageRequire),
+                ("max_steps", MsgId::CliHelpArgCoverageMaxSteps),
+                ("format", MsgId::CliHelpArgCoverageFormat),
+            ] {
+                set_arg_help(command, id, messages.text(message), messages);
+            }
+        }
         "play" => {
             set_about(command, messages.text(MsgId::CliHelpCommandPlay));
             set_arg_help(

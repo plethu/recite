@@ -48,6 +48,7 @@ pub(crate) enum Command {
     Watch(WatchArgs),
     Run(RuntimeArgs),
     Trace(TraceArgs),
+    Coverage(CoverageArgs),
     Play(PlayArgs),
     Bench(BenchArgs),
     /// Inspect a bounded migration; write only with --output.
@@ -314,6 +315,21 @@ pub(crate) struct TraceArgs {
     pub(crate) runtime: RuntimeArgs,
     #[arg(long)]
     pub(crate) metrics: bool,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct CoverageArgs {
+    pub(crate) asset: PathBuf,
+    #[arg(long)]
+    pub(crate) block: Option<String>,
+    #[arg(long, required = true)]
+    pub(crate) fixture: Vec<PathBuf>,
+    #[arg(long)]
+    pub(crate) require: Option<PathBuf>,
+    #[arg(long, default_value_t = 10_000, value_parser = clap::value_parser!(u32).range(1..))]
+    pub(crate) max_steps: u32,
+    #[arg(long, value_enum, default_value_t = ReportFormat::Text)]
+    pub(crate) format: ReportFormat,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]

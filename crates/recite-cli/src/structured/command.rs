@@ -109,6 +109,7 @@ impl Command {
                 | IdCommand::Reassign(_),
             )
             | Self::Catalog(_)
+            | Self::Coverage(_)
             | Self::Recording(_)
             | Self::Schema(SchemaCommand::Inspect(_) | SchemaCommand::Check(_))
             | Self::Project(ProjectCommand::Validate(_))

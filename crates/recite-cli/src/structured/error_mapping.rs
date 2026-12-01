@@ -151,7 +151,7 @@ pub(crate) fn structured_error(
                 prompt_count: *prompt_count,
             },
         ),
-        CliError::FixtureToml { path, .. } => {
+        CliError::FixtureToml { path, .. } | CliError::CoverageRequirements { path, .. } => {
             fixture(ErrorCode::FixtureToml, ErrorOperation::LoadFixture, path)
         }
         CliError::AssetMetadata { path, .. } => {

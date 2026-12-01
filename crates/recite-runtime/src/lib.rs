@@ -89,8 +89,9 @@ pub use event::{
 };
 pub use session::{DialogueSession, DialogueSessionOptions, SessionTraversal};
 pub use traversal::{
-    DialogueTrace, LocaleResolution, LocalizedLookupTrace, PluralLineTrace, acknowledge_effect,
-    choose, choose_with, next, next_with, start_scene, start_scene_with_options,
+    DialogueTrace, LocaleResolution, LocalizedLookupTrace, PluralLineTrace, TraversalStep,
+    acknowledge_effect, choose, choose_with, next, next_with, start_scene,
+    start_scene_with_options,
 };
 
 #[cfg(feature = "bench-support")]

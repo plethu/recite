@@ -1,5 +1,7 @@
 use std::cell::RefCell;
 
+use recite_core::compiled::{BlockIndex, BranchArm, StatementIndex};
+
 use crate::DialoguePluralResolution;
 use crate::locale::{
     LocaleLookupAttempt, LocaleLookupProvenance, LocaleMatch, LocaleTranslation, TextDomain,
@@ -18,6 +20,20 @@ pub struct DialogueTrace {
     plural_lines: RefCell<Vec<(String, PluralLineTrace)>>,
     plural_arm_counts: RefCell<Vec<(String, usize)>>,
     localized_lookups: RefCell<Vec<LocalizedLookupTrace>>,
+    path: RefCell<Vec<TraversalStep>>,
+}
+
+/// Where traversal went between outputs, for coverage tools. Lines, prompts and effects are
+/// already in the event stream; these are the moves that emit nothing.
+#[non_exhaustive]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum TraversalStep {
+    /// A divert or a selected choice entered a block. The scene's start block is not recorded.
+    EnteredBlock(BlockIndex),
+    TookBranch {
+        statement: StatementIndex,
+        arm: BranchArm,
+    },
 }
 
 #[non_exhaustive]
@@ -93,6 +109,14 @@ impl DialogueTrace {
 
     pub(crate) fn localized_lookups(&self) -> Vec<LocalizedLookupTrace> {
         self.localized_lookups.borrow().clone()
+    }
+
+    pub(crate) fn path(&self) -> Vec<TraversalStep> {
+        self.path.borrow().clone()
+    }
+
+    pub(crate) fn record_step(&self, step: TraversalStep) {
+        self.path.borrow_mut().push(step);
     }
 
     pub(crate) fn record_localized_availability_template(&self, id: &str, template: &str) {
