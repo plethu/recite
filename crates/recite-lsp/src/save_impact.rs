@@ -3,8 +3,7 @@
 //!
 //! This needs a full project build, which is too slow for keystrokes, so it
 //! runs on its own worker after a save and its findings join the workspace as
-//! an update. The worker competes with keystroke analysis for memory and
-//! cores, so an edit interrupts it and it starts again once editing pauses. The classification is the runtime's [`analyze_save_impact`];
+//! an update. The classification is the runtime's [`analyze_save_impact_until`];
 //! this module only places it on block headers and the manifest.
 
 use std::collections::BTreeMap;
