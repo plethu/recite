@@ -32,7 +32,7 @@ fn project(fixtures: &str) -> tempfile::TempDir {
         format!(
             "format_version = 1\n[project]\ncontent_set = \"test\"\nversion = \"1\"\nschema = \"schema.json\"\n\
              [discovery]\nfixtures = [{fixtures}]\n\
-             [[scenes]]\nid = \"start\"\nasset = \"build/start.recitec\"\nblock = \"start\"\nparticipants = [\"mara\"]\n\
+             [[scenes]]\nid = \"start\"\ntitle = \"Opening\"\nasset = \"build/start.recitec\"\nblock = \"start\"\nparticipants = [\"mara\"]\n\
              [[scenes]]\nid = \"cellar\"\nasset = \"build/cellar.recitec\"\nblock = \"cellar\"\nparticipants = [\"mara\"]\n"
         ),
     )
@@ -101,7 +101,11 @@ fn coverage_lists_what_the_project_fixtures_miss_from_the_first_scene() {
     );
     let panel = &writer.workspaces.coverage;
     assert_eq!(panel.scene.as_deref(), Some("start"));
-    assert_eq!(panel.scenes.len(), 2);
+    assert_eq!(
+        panel.scenes.iter().map(Scene::name).collect::<Vec<_>>(),
+        ["Opening", "cellar"],
+        "a scene without a title is named by its id"
+    );
     assert_eq!(
         gaps(&writer),
         // The cellar is its own scene, out of this one's reach.

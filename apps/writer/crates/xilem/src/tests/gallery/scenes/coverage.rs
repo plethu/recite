@@ -134,7 +134,7 @@ pub(super) fn coverage_project(path: &Path, fixtures: bool) {
         path.join("recite.project.toml"),
         format!(
             "{manifest}{discovery}\
-             [[scenes]]\nid = \"relay\"\nasset = \"build/relay.recitec\"\nblock = \"relay_desk\"\nparticipants = [\"mara\"]\n\
+             [[scenes]]\nid = \"relay\"\ntitle = \"Relay Hub\"\nasset = \"build/relay.recitec\"\nblock = \"relay_desk\"\nparticipants = [\"mara\"]\n\
              [[scenes]]\nid = \"harbour\"\nasset = \"build/harbour.recitec\"\nblock = \"harbour\"\nparticipants = [\"mara\"]\n"
         ),
     )

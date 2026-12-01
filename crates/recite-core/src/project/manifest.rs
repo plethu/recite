@@ -259,6 +259,7 @@ struct RawProjectMetadata {
 #[serde(deny_unknown_fields)]
 struct RawProjectScene {
     id: String,
+    title: Option<String>,
     presentation: Option<String>,
     asset: String,
     block: String,
@@ -271,6 +272,7 @@ impl RawProjectScene {
     fn into_scene(self) -> ProjectScene {
         ProjectScene {
             id: self.id,
+            title: self.title,
             presentation: self.presentation,
             asset: self.asset,
             block: self.block,
