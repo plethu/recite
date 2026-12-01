@@ -85,6 +85,32 @@ self_cell::self_cell! {
     }
 }
 
+/// Compiles the project as the request captured it, with the dialogue's source catalogue.
+pub(crate) fn compile_snapshot(
+    request: &crate::PreviewRequest,
+) -> Result<(CompiledDialogue, recite_core::po::PotDocument), PreviewError> {
+    let snapshot = request.kernel.snapshot();
+    let inputs = snapshot
+        .documents()
+        .iter()
+        .map(|input| CompileInput::new(input.key().as_str(), input.source_text()));
+    let options = CompileOptions::new(
+        CompilerVersion::new("0.1.0")?,
+        CompiledAssetId::new("workbench/preview.recitec")?,
+        SourceMapId::new("workbench/preview.map")?,
+        request.context.schema.as_ref().map_or(
+            SchemaFingerprint::NoSchema,
+            ProjectSchema::canonical_fingerprint,
+        ),
+    );
+    let report =
+        CompileRequest::new(inputs, options, request.context.schema.as_ref()).catalogued_model()?;
+    let output = report.output.ok_or(PreviewError::InvalidSource)?;
+    validate_compiled_dialogue(&output.dialogue)
+        .map_err(|error| CompileError::Serialization(error.to_string()))?;
+    Ok((output.dialogue, output.catalogue))
+}
+
 impl Preview {
     pub fn new(document: &Document) -> Result<Self, PreviewError> {
         Self::at_block(document, None)
@@ -109,28 +135,9 @@ impl Preview {
         setup: PreviewSetup,
     ) -> Result<Self, PreviewError> {
         let trial_options = setup.options();
-        let snapshot = request.kernel.snapshot();
-        let inputs = snapshot
-            .documents()
-            .iter()
-            .map(|input| CompileInput::new(input.key().as_str(), input.source_text()));
-        let options = CompileOptions::new(
-            CompilerVersion::new("0.1.0")?,
-            CompiledAssetId::new("workbench/preview.recitec")?,
-            SourceMapId::new("workbench/preview.map")?,
-            request.context.schema.as_ref().map_or(
-                SchemaFingerprint::NoSchema,
-                ProjectSchema::canonical_fingerprint,
-            ),
-        );
-        let report = CompileRequest::new(inputs, options, request.context.schema.as_ref())
-            .catalogued_model()?;
-        let output = report.output.ok_or(PreviewError::InvalidSource)?;
+        let (asset, catalogue) = compile_snapshot(request)?;
         let catalogues =
-            catalogue::TrialCatalogues::new(setup.catalogues, &setup.policy, &output.catalogue)?;
-        let asset = output.dialogue;
-        validate_compiled_dialogue(&asset)
-            .map_err(|error| CompileError::Serialization(error.to_string()))?;
+            catalogue::TrialCatalogues::new(setup.catalogues, &setup.policy, &catalogue)?;
         Ok(Self {
             session: OwnedPreview::try_new(asset, |asset| {
                 PreviewSession::new(asset, block, trial_options)

@@ -3,6 +3,7 @@
 
 pub use recite_compiler::authoring::DocumentVersion;
 
+mod coverage;
 mod document;
 mod draft_snapshot;
 mod edits;
@@ -19,6 +20,7 @@ pub use document::{
     AnalysisStamp, CompletionSnapshot, DiagnosticSnapshot, Document, EditError, EditOperation,
     PreparedPreview, PreviewRequest, ProjectContext,
 };
+pub use coverage::{CoverageFailure, CoverageRequest, FixtureCoverage, ProjectFixture};
 pub use draft_snapshot::DraftSnapshot;
 pub use examples::{WRITER_EXAMPLES, WriterExample};
 pub use flow::{SceneLink, scene_endings, scene_links};

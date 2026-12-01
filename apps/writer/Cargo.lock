@@ -5975,6 +5975,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "recite-fixture"
+version = "0.2.0-beta.1"
+dependencies = [
+ "recite-compiler",
+ "recite-core",
+ "recite-runtime",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+ "toml 1.1.8+spec-1.1.0",
+]
+
+[[package]]
 name = "recite-parser"
 version = "0.2.0-beta.1"
 dependencies = [
@@ -6069,12 +6082,14 @@ dependencies = [
  "dhat",
  "recite-compiler",
  "recite-core",
+ "recite-fixture",
  "recite-parser",
  "recite-runtime",
  "ropey",
  "self_cell 1.3.0",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror 2.0.20",
  "toml_edit",
 ]

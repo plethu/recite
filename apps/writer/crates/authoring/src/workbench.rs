@@ -202,7 +202,7 @@ impl Workbench {
                 .as_ref()
                 .is_some_and(|p| p.revision() != self.document.revision())
     }
-    fn require_applied(&self) -> Result<(), WorkbenchError> {
+    pub(crate) fn require_applied(&self) -> Result<(), WorkbenchError> {
         if self.has_draft() {
             return Err(WorkbenchError::DraftPending);
         }
