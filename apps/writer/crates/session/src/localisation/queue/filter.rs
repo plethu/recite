@@ -40,8 +40,9 @@ impl QueueIndex {
                     id: entry.id(),
                     source: entry.source_text().to_lowercase(),
                     context: entry.context().map(str::to_lowercase),
+                    // A caption names a beat by its id; a query may write its underscores as spaces.
                     caption: Destination::with_current_passage(entry, passage)
-                        .map(|d| d.caption().to_lowercase()),
+                        .map(|d| d.caption().to_lowercase().replace('_', " ")),
                     forms: entry
                         .translation()
                         .into_iter()

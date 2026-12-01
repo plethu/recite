@@ -12,14 +12,14 @@ fn default_beat_metadata_follows_the_selected_authored_beat() {
     let mut writer = open(&directory).unwrap();
     assert!(writer.reading.is_default);
     writer.change(|model| model.select(View::Source));
-    click(&mut writer, &["Start · Start"]).unwrap();
+    click(&mut writer, &["Start · start"]).unwrap();
     assert!(
         writer.reading.is_default,
         "retained block metadata survives Source"
     );
-    click(&mut writer, &["Later · end"]).unwrap();
+    click(&mut writer, &["later · end"]).unwrap();
     assert!(!writer.reading.is_default);
-    click(&mut writer, &["Start · Start"]).unwrap();
+    click(&mut writer, &["Start · start"]).unwrap();
     assert!(writer.reading.is_default);
 }
 
@@ -73,7 +73,7 @@ fn blank_document_creates_a_beat_and_edits_its_frozen_first_line() {
 fn empty_and_effect_only_beats_have_distinct_reading_states() {
     let directory = project(":: start default\n").unwrap();
     let mut writer = open(&directory).unwrap();
-    click(&mut writer, &["Start · Start"]).unwrap();
+    click(&mut writer, &["Start · start"]).unwrap();
     assert!(
         labels(&mut writer)
             .unwrap()
@@ -90,7 +90,7 @@ fn empty_and_effect_only_beats_have_distinct_reading_states() {
     drop(writer);
     let directory = project(":: start default\n!blocking overlay(work)\n-> END\n").unwrap();
     let mut writer = open(&directory).unwrap();
-    click(&mut writer, &["Start · Start · end"]).unwrap();
+    click(&mut writer, &["Start · start · end"]).unwrap();
     let labels = labels(&mut writer).unwrap();
     // An effect reads as its call, its source line beside it as a source label.
     assert!(
@@ -298,7 +298,7 @@ fn add_line_inserts_after_the_line_being_written_and_lands_in_the_new_line() {
     let directory =
         project(":: start default\n> @a1\n  First.\n\n> @a2\n  Second.\n-> END\n").unwrap();
     let mut writer = open(&directory).unwrap();
-    click(&mut writer, &["Start · Start · end"]).unwrap();
+    click(&mut writer, &["Start · start · end"]).unwrap();
     writer.change(|model| model.select(View::Passage("a1".into())));
     click(&mut writer, &["Add line"]).unwrap();
     let source = writer.session.model().document().source().to_owned();

@@ -19,7 +19,7 @@ pub fn synopsis(entries: &[ScriptEntry]) -> Synopsis {
                     let speaker = match &p.kind {
                         PassageKind::Dialogue { speaker } => speaker
                             .as_deref()
-                            .map(crate::choices::display_name)
+                            .map(ToString::to_string)
                             .unwrap_or_else(|| "Dialogue".into()),
                         PassageKind::Choice { .. } => "Reply".into(),
                     };

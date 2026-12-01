@@ -6,7 +6,6 @@ use crate::presentation::space;
 use crate::presentation::tokens::breakpoint;
 use crate::presentation::tokens::size;
 use crate::presentation::{Icon, Type, print};
-use recite_writer_session::choices::display_name;
 use xilem::masonry::kurbo::Axis;
 use xilem::masonry::widgets::{FlexBasis, FlexParams};
 use xilem::view::FlexSpacer;
@@ -117,7 +116,7 @@ fn history(state: &Writer) -> impl WidgetView<Writer> + use<> {
         // is still read aloud. Like the file tab, it keeps 96px and takes the row's spare width.
         titled.then(|| {
             one_line(
-                display_name(key.rsplit('/').next().unwrap_or(key)),
+                key.rsplit('/').next().unwrap_or(key).to_owned(),
                 Type::Section,
                 scale,
                 state.palette.ink,

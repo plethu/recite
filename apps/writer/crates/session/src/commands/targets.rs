@@ -11,7 +11,7 @@ impl Target {
     pub fn label(&self) -> String {
         self.beat.as_ref().map_or_else(
             || self.document.clone(),
-            |beat| format!("{} · {}", self.document, crate::choices::display_name(beat)),
+            |beat| format!("{} · {}", self.document, beat),
         )
     }
     pub fn location(&self, origin: Location) -> Location {

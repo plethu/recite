@@ -112,7 +112,7 @@ fn focus_destination(scale: u16) {
         pod.new_widget,
         (1280, 720),
     );
-    let first = named(&harness, "Start");
+    let first = named(&harness, "start");
     harness.focus_on(Some(first));
     settle(
         writer,
@@ -132,9 +132,9 @@ fn focus_destination(scale: u16) {
         surface,
     );
     assert_eq!(writer.map_selected(), Some("later"));
-    assert_eq!(harness.focused_widget_id(), Some(named(&harness, "Later")));
+    assert_eq!(harness.focused_widget_id(), Some(named(&harness, "later")));
     assert!(writer.map.scene(writer).unwrap().focus.is_none());
-    for title in ["Later", "Move Later"] {
+    for title in ["later", "Move later"] {
         let widget = harness.get_widget_with_id(named(&harness, title));
         let bounds = widget
             .ctx()
@@ -179,7 +179,7 @@ fn pointer_capture_survives_a_card_leaving_the_viewport_and_returning() {
         pod.new_widget,
         (1280, 1000),
     );
-    let grip = named(&harness, "Move Start");
+    let grip = named(&harness, "Move start");
     let widget = harness.get_widget_with_id(grip);
     let bounds = widget
         .ctx()
@@ -270,7 +270,7 @@ fn only_a_successful_primary_double_click_renames_the_clicked_card_in_place() {
             &mut local,
             surface,
         );
-        let id = named(&harness, "Later · end");
+        let id = named(&harness, "later · end");
         let widget = harness.get_widget_with_id(id);
         let bounds = widget
             .ctx()

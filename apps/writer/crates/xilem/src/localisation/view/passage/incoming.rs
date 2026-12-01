@@ -24,7 +24,7 @@ pub(super) fn incoming(
                     scale,
                     format!(
                         "{} → {}",
-                        display_name(&origin),
+                        origin,
                         link.label.chars().take(160).collect::<String>()
                     ),
                 )

@@ -297,11 +297,11 @@ fn a_choice_slip_opens_on_the_current_value_and_marks_its_label_expanded() {
     mounted.settle();
     // The end of the conversation is not a beat, so destinations keep their kinds.
     assert_eq!(
-        open(&mut mounted, "Change destination, Station History…"),
-        ("Station History".into(), false)
+        open(&mut mounted, "Change destination, station_history…"),
+        ("station_history".into(), false)
     );
     let index = mounted.state.picker.as_ref().unwrap().active;
     mounted.state.activate_picker(index);
     mounted.settle();
-    assert!(mounted.is_expanded("Change destination, Station History…", false));
+    assert!(mounted.is_expanded("Change destination, station_history…", false));
 }

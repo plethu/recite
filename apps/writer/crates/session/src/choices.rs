@@ -12,7 +12,7 @@ pub fn destinations(beats: Vec<String>) -> Vec<PickerOption> {
     beats
         .into_iter()
         .map(|value| PickerOption {
-            title: display_name(&value),
+            title: value.to_string(),
             value,
             detail: "Beat in this scene".into(),
             annotation: String::new(),
@@ -37,20 +37,4 @@ pub fn speakers(speakers: Vec<String>) -> Vec<PickerOption> {
             annotation: String::new(),
         })
         .collect()
-}
-
-pub fn display_name(identifier: &str) -> String {
-    let name = identifier
-        .strip_suffix(".recite")
-        .unwrap_or(identifier)
-        .replace('_', " ");
-    name.split(' ')
-        .map(|word| {
-            let mut chars = word.chars();
-            chars.next().map_or_else(String::new, |first| {
-                first.to_uppercase().collect::<String>() + chars.as_str()
-            })
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
 }

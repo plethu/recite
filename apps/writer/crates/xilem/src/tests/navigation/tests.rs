@@ -14,30 +14,16 @@ fn scene_navigation_disambiguates_equal_file_names_before_switching() {
     }
     let mut writer = open(&directory).unwrap();
     let captions = labels(&mut writer).unwrap();
-    assert!(
-        captions
-            .iter()
-            .any(|name| name == "Scene · one/scene.recite")
-    );
-    assert!(
-        captions
-            .iter()
-            .any(|name| name == "Scene · two/scene.recite")
-    );
-    assert!(!support::is_expanded(
-        &mut writer,
-        "Scene · two/scene.recite"
-    ));
-    click(&mut writer, &["Scene · two/scene.recite"]).unwrap();
+    assert!(captions.iter().any(|name| name == "one/scene.recite"));
+    assert!(captions.iter().any(|name| name == "two/scene.recite"));
+    assert!(!support::is_expanded(&mut writer, "two/scene.recite"));
+    click(&mut writer, &["two/scene.recite"]).unwrap();
     assert_eq!(
         writer.session.project().unwrap().current().path(),
         directory.path().join("two/scene.recite")
     );
     // The open scene's disclosure reports its state; its name carries no glyph.
-    assert!(support::is_expanded(
-        &mut writer,
-        "Scene · two/scene.recite"
-    ));
+    assert!(support::is_expanded(&mut writer, "two/scene.recite"));
 }
 
 #[test]
@@ -50,7 +36,7 @@ fn inactive_draft_guards_window_closing_and_save_close_covers_every_open_file() 
         model.set_draft("Keep my first draft.".into());
         Ok(())
     });
-    click(&mut writer, &["Other"]).unwrap();
+    click(&mut writer, &["other.recite"]).unwrap();
     assert_eq!(writer.session.project().unwrap().current().path(), other);
     assert!(!writer.session.project().unwrap().current().dirty());
     click(&mut writer, &["Workspace", "Close"]).unwrap();
@@ -77,7 +63,7 @@ fn failed_inactive_save_keeps_the_window_open_and_displays_the_conflicting_file(
         model.set_draft("Local first draft.".into());
         Ok(())
     });
-    click(&mut writer, &["Other"]).unwrap();
+    click(&mut writer, &["other.recite"]).unwrap();
     fs::write(
         directory.path().join("scene.recite"),
         ":: external\n-> END\n",
@@ -105,8 +91,8 @@ fn every_file_is_a_row_without_opening_unvisited_documents() {
     }
     let mut writer = open(&directory).unwrap();
     let labels = labels(&mut writer).unwrap();
-    assert!(labels.iter().any(|label| label == "File 00"));
-    assert!(labels.iter().any(|label| label == "File 11"));
+    assert!(labels.iter().any(|label| label == "file_00.recite"));
+    assert!(labels.iter().any(|label| label == "file_11.recite"));
     assert!(
         !labels
             .iter()
