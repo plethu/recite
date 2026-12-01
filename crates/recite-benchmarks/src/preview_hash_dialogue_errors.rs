@@ -105,6 +105,19 @@ pub(super) fn hash_dialogue_error(
             hash_expected_type(hasher, *expected);
             hash_expected_type(hasher, *actual);
         }
+        DialogueError::UnhandledConditionEnumVariant {
+            function,
+            variant,
+            handled,
+        } => {
+            tag(hasher, 27);
+            hash_text(hasher, function);
+            hash_text(hasher, variant);
+            hash_len(hasher, handled.len());
+            for value in handled {
+                hash_text(hasher, value);
+            }
+        }
         DialogueError::ConditionDepthLimitExceeded { limit } => {
             tag(hasher, 15);
             hash_len(hasher, *limit);

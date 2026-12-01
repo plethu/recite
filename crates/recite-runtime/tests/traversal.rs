@@ -4,9 +4,8 @@ use recite_core::{
     ChoiceId, EffectId, LocaleId,
     compiled::{
         BlockIndex, BlockLookupEntry, BlockLookupTable, ChoiceRange, CompiledConditionCall,
-        CompiledConditionExpression, CompiledDialogue, CompiledDivertTarget, CompiledMatchArm,
-        CompiledMatchPattern, CompiledStatementKind, EffectIndex, LineIndex, MatchArmIndex,
-        MatchArmRange,
+        CompiledConditionExpression, CompiledDialogue, CompiledDivertTarget, CompiledStatementKind,
+        EffectIndex, LineIndex, MatchArmIndex, MatchArmRange,
     },
 };
 use recite_runtime::{

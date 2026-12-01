@@ -74,6 +74,44 @@ fn match_wildcard_runs_only_when_no_variant_matches() {
 }
 
 #[test]
+fn match_reports_a_variant_no_arm_handles_as_a_condition_error() {
+    let asset = compile_asset(
+        "dialogue/start.recite",
+        concat!(
+            ":: start default\n",
+            ":match relationship(operator, lacuna)\n",
+            "  :case cold\n",
+            "    > @k3wq7ma\n",
+            "      Cold.\n",
+            "  :case trusted\n",
+            "    > @t8vnd2c\n",
+            "      Trusted.\n",
+            "-> END\n",
+        ),
+    );
+    let context = RecordingContext::default().with_enum("relationship", "1");
+    let mut session = start_scene(&asset, None).expect("starts");
+    let before = session.clone();
+
+    let error = next_with_context(&asset, &mut session, &context).expect_err("unhandled variant");
+
+    assert_eq!(
+        error,
+        DialogueError::UnhandledConditionEnumVariant {
+            function: "relationship".to_owned(),
+            variant: "1".to_owned(),
+            handled: vec!["cold".to_owned(), "trusted".to_owned()],
+        }
+    );
+    assert_eq!(
+        error.to_string(),
+        "condition `relationship` returned enum variant `1`, which no `:case` arm handles; \
+         expected one of cold, trusted"
+    );
+    assert_eq!(session, before);
+}
+
+#[test]
 fn match_arm_bodies_traverse_runtime_constructs() {
     let asset = compile_asset(
         "dialogue/start.recite",

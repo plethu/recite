@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 
 use recite_core::{ChoiceId, compiled::CompiledDialogue};
 use recite_runtime::{
-    EffectAck, EffectMode,
+    DialogueError, EffectAck, EffectMode,
     preview::{
         ConditionAnswer, PreviewCommand, PreviewConditionRequest, PreviewConditionResult,
         PreviewError, PreviewEvent, PreviewInputRevision, PreviewInputs, PreviewOptions,
@@ -12,6 +12,7 @@ use recite_runtime::{
 
 use crate::dialogue_locale::DialogueTraversalPreview;
 use crate::error::CliError;
+use crate::i18n::{Messages, MsgId};
 
 /// Presentation-neutral event loop for interactive preview consumers.
 ///
@@ -53,22 +54,43 @@ pub(super) fn run_preview<U: PreviewPlayUi>(
 
         match event {
             PreviewEvent::ConditionRequested(request) => {
-                let answer = loop {
-                    match ui.condition(&request) {
-                        Ok(answer) => break answer,
+                let output = loop {
+                    let answer = match ui.condition(&request) {
+                        Ok(answer) => answer,
                         Err(CliError::PlayInvalidInput(message)) => {
                             ui.invalid_input(message)?;
+                            continue;
                         }
                         Err(error) => return Err(error),
+                    };
+                    let output = session.dispatch(
+                        PreviewCommand::Answer {
+                            request_id: request.id(),
+                            answer,
+                        },
+                        inputs,
+                    );
+                    // Preview keeps the request pending, so the same question can be asked again.
+                    if let [
+                        PreviewEvent::Error(PreviewError::Runtime(
+                            DialogueError::UnhandledConditionEnumVariant {
+                                variant, handled, ..
+                            },
+                        )),
+                    ] = output.events()
+                    {
+                        let message = ui.messages().format(
+                            MsgId::PlayErrorUnhandledEnumVariant,
+                            [
+                                ("variant", variant.clone()),
+                                ("variants", handled.join(", ")),
+                            ],
+                        );
+                        ui.invalid_input(message)?;
+                        continue;
                     }
+                    break output;
                 };
-                let output = session.dispatch(
-                    PreviewCommand::Answer {
-                        request_id: request.id(),
-                        answer,
-                    },
-                    inputs,
-                );
                 enqueue_events(&mut pending, output.events(), &mut announced_choice);
             }
             PreviewEvent::ConditionResult { request, result } => {
@@ -205,6 +227,7 @@ fn preview_error(error: PreviewError) -> CliError {
 }
 
 pub(super) trait PreviewPlayUi {
+    fn messages(&self) -> &Messages;
     fn start(&mut self, asset: &CompiledDialogue, block: &str) -> Result<(), CliError>;
     fn line(&mut self, line: &recite_runtime::DialogueLine) -> Result<(), CliError>;
     fn choice(&mut self, prompt: &PreviewPrompt) -> Result<ChoiceId, CliError>;

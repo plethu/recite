@@ -5,7 +5,7 @@ use recite_runtime::{
 };
 
 use crate::error::CliError;
-use crate::i18n::MsgId;
+use crate::i18n::{Messages, MsgId};
 use crate::runtime_format::format_effect_arguments;
 use crate::tui::{Keymap, PromptMode, TextBuffer, TuiInteractionState};
 
@@ -58,6 +58,10 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> TuiPlayUi<'_, B
 impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> PreviewPlayUi
     for TuiPlayUi<'_, B>
 {
+    fn messages(&self) -> &Messages {
+        &self.messages
+    }
+
     fn start(&mut self, asset: &CompiledDialogue, block: &str) -> Result<(), CliError> {
         self.state.asset = asset.header.asset_id.as_str().to_owned();
         self.state.block = block.to_owned();

@@ -73,6 +73,15 @@ pub enum DialogueError {
         expected: ConditionExpectedType,
         actual: ConditionExpectedType,
     },
+    #[error(
+        "condition `{function}` returned enum variant `{variant}`, which no `:case` arm handles; expected one of {}",
+        .handled.join(", ")
+    )]
+    UnhandledConditionEnumVariant {
+        function: String,
+        variant: String,
+        handled: Vec<String>,
+    },
     #[error("condition expression exceeded maximum evaluation depth {limit}")]
     ConditionDepthLimitExceeded { limit: usize },
     #[error("interpolation value `{name}` failed: {reason}")]

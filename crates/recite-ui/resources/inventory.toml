@@ -597,6 +597,7 @@ resource_ids = [
     "play-invalid-input",
     "play-error-enter-y-or-n",
     "play-error-enter-enum-variant",
+    "play-error-unhandled-enum-variant",
     "play-error-press-enter-or-ack",
     "play-error-empty-choice",
     "play-error-choice-index-out-of-range",

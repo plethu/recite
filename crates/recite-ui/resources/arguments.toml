@@ -169,6 +169,10 @@ args = "string"
 [arguments."play-invalid-input"]
 message = "string"
 
+[arguments."play-error-unhandled-enum-variant"]
+variant = "string"
+variants = "string"
+
 [arguments."play-error-choice-index-out-of-range"]
 index = "integer"
 count = "integer"

@@ -77,6 +77,27 @@ fn plain_play_selects_choice_by_index_answers_condition_and_acknowledges_blockin
 }
 
 #[test]
+fn plain_play_asks_again_when_an_enum_answer_has_no_arm() {
+    let asset = asset(concat!(
+        ":: start default\n",
+        ":match relationship(operator, lacuna)\n",
+        "  :case cold\n",
+        "    > @hx3mz7q\n",
+        "      Cold.\n",
+        "  :case trusted\n",
+        "    > @p2kd8wn\n",
+        "      Trusted.\n",
+        "-> END\n",
+    ));
+
+    let output = run_plain(&asset, "1\ntrusted\n").expect("play succeeds");
+
+    assert!(output.contains("`1` is not handled here; enter one of cold, trusted"));
+    assert!(output.contains("condition  relationship(operator, lacuna)  trusted"));
+    assert!(output.contains("Trusted.  p2kd8wn"));
+}
+
+#[test]
 fn plain_play_selects_choice_by_id() {
     let asset = asset(concat!(
         ":: start default\n",

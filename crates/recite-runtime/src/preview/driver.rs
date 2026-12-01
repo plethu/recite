@@ -6,7 +6,7 @@ use super::model::{
 };
 use super::projection::new_deferred_events;
 use super::trial::{Trial, TrialFailure};
-use crate::LocaleResolution;
+use crate::{DialogueError, LocaleResolution};
 
 impl<'asset> PreviewSession<'asset> {
     pub(super) fn run_operation(
@@ -131,6 +131,26 @@ impl<'asset> PreviewSession<'asset> {
         );
         let (event, block) = match result {
             Ok(committed) => committed,
+            Err(TrialFailure::Error(
+                error @ PreviewError::Runtime(DialogueError::UnhandledConditionEnumVariant {
+                    ..
+                }),
+            )) if !answers.is_empty() => {
+                // Earlier answers already passed their match during the trial
+                // that requested the latest one, so only the newest answer can
+                // be outside the enum. Drop it and keep its request pending so
+                // the host can answer again.
+                let mut answers = answers;
+                answers.pop();
+                self.pending = Some(PendingOperation {
+                    operation,
+                    answers,
+                    requests,
+                    prior_status,
+                    input_revision: inputs.revision,
+                });
+                return self.error(error);
+            }
             Err(TrialFailure::Error(error)) => {
                 self.pending = None;
                 self.state.status = prior_status;

@@ -106,6 +106,16 @@ pub(super) fn fields(error: &DialogueError) -> Vec<Field<'_>> {
             Field::display("Expected type", expected),
             Field::display("Actual type", actual),
         ],
+        DialogueError::UnhandledConditionEnumVariant {
+            function,
+            variant,
+            handled,
+        } => vec![
+            Field::text("Error", "Unhandled condition variant"),
+            Field::text("Function", function.as_str()),
+            Field::text("Variant", variant.as_str()),
+            Field::text("Handled variants", handled.join(", ")),
+        ],
         DialogueError::ConditionDepthLimitExceeded { limit } => vec![
             Field::text("Error", "Condition depth exceeded"),
             Field::display("Depth limit", limit),

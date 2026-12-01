@@ -5,7 +5,7 @@ use std::cell::Cell;
 
 use preview_support::asset;
 use recite_runtime::{
-    ConditionValue,
+    ConditionValue, DialogueError,
     localisation::{LocaleError, LocaleProvider, PluralResolution, TextDomain},
     preview::{
         ConditionAnswer, PreviewConditionResult, PreviewError, PreviewEvent, PreviewInputs,
@@ -336,5 +336,71 @@ fn successful_enum_condition_replay_is_typed_and_deterministic() {
             result: PreviewConditionResult::Value(ConditionValue::EnumVariant(value)),
             ..
         }, PreviewEvent::Line(line)] if value == "ready" && line.text == "Ready."
+    ));
+}
+
+#[test]
+fn unhandled_enum_answer_keeps_its_request_pending_for_another_answer() {
+    let asset = asset(concat!(
+        ":: start default\n",
+        ":if trusts(player)\n",
+        "  :match mood()\n",
+        "    :case ready\n",
+        "      > @w3xnt5r\n        Ready.\n",
+        "    :case tired\n",
+        "      > @rbgkhpf\n        Tired.\n",
+        "-> END\n",
+    ));
+    let mut preview = PreviewSession::new(&asset, None, PreviewOptions::new()).expect("start");
+    let trusts = match preview.step(PreviewInputs::new()).events() {
+        [PreviewEvent::ConditionRequested(request)] => request.clone(),
+        events => panic!("expected trust query, got {events:?}"),
+    };
+    let mood = match preview
+        .answer(
+            trusts.id(),
+            ConditionAnswer::Value(ConditionValue::Bool(true)),
+            PreviewInputs::new(),
+        )
+        .events()
+    {
+        [
+            PreviewEvent::ConditionResult { .. },
+            PreviewEvent::ConditionRequested(request),
+        ] => request.clone(),
+        events => panic!("expected mood query, got {events:?}"),
+    };
+    let before = preview.session().clone();
+
+    let rejected = preview.answer(
+        mood.id(),
+        ConditionAnswer::Value(ConditionValue::EnumVariant("1".to_owned())),
+        PreviewInputs::new(),
+    );
+
+    assert_eq!(
+        rejected.events(),
+        [PreviewEvent::Error(PreviewError::Runtime(
+            DialogueError::UnhandledConditionEnumVariant {
+                function: "mood".to_owned(),
+                variant: "1".to_owned(),
+                handled: vec!["ready".to_owned(), "tired".to_owned()],
+            }
+        ))]
+    );
+    assert_eq!(*preview.session(), before);
+    assert!(matches!(
+        preview.state().status(),
+        PreviewStatus::WaitingForCondition { request } if request.id() == mood.id()
+    ));
+
+    let retried = preview.answer(
+        mood.id(),
+        ConditionAnswer::Value(ConditionValue::EnumVariant("tired".to_owned())),
+        PreviewInputs::new(),
+    );
+    assert!(matches!(
+        retried.events(),
+        [PreviewEvent::ConditionResult { .. }, PreviewEvent::Line(line)] if line.text == "Tired."
     ));
 }

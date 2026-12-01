@@ -1022,7 +1022,8 @@ impl ReferenceDriver {
                 ..
             } => CATEGORY_MISSING_CONDITION_HANDLER_ERROR,
             DialogueError::ConditionEvaluationFailed { .. } => CATEGORY_CONDITION_EVALUATION_ERROR,
-            DialogueError::ConditionResultTypeMismatch { .. } => {
+            DialogueError::ConditionResultTypeMismatch { .. }
+            | DialogueError::UnhandledConditionEnumVariant { .. } => {
                 CATEGORY_INVALID_CONDITION_RESULT_ERROR
             }
             DialogueError::ConditionDepthLimitExceeded { .. } => {

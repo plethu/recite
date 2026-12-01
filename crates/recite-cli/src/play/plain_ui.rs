@@ -132,6 +132,10 @@ impl<'a, R: ?Sized, W: Write + ?Sized> PlainPlayUi<'a, R, W> {
 }
 
 impl<R: Read + ?Sized, W: Write + ?Sized> PreviewPlayUi for PlainPlayUi<'_, R, W> {
+    fn messages(&self) -> &Messages {
+        self.messages
+    }
+
     fn start(&mut self, asset: &CompiledDialogue, block: &str) -> Result<(), CliError> {
         self.write_start(asset, block)
     }
