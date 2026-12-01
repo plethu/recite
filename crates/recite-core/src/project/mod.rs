@@ -23,7 +23,16 @@ pub struct ProjectManifest {
     pub discovery: ProjectDiscovery,
     pub recording: ProjectRecording,
     pub prose: ProjectProse,
+    pub saves: ProjectSaves,
     pub scenes: Vec<ProjectScene>,
+}
+
+/// `[saves]`: the release players' saves were taken against.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ProjectSaves {
+    /// A git revision, such as the last release tag, or a project-relative
+    /// compiled asset. Save-impact tools compare the project against it.
+    pub baseline: Option<String>,
 }
 
 /// `[prose]`: spelling and grammar checking of author-facing prose.

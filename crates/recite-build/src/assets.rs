@@ -40,6 +40,14 @@ impl Baseline {
             Self::Revision(spec.to_owned())
         }
     }
+
+    /// The baseline a project's `[saves] baseline` names, with an asset path
+    /// resolved against the project root.
+    #[must_use]
+    pub fn configured(manifest: &recite_config::ProjectManifest) -> Option<Self> {
+        let spec = manifest.source().manifest().saves.baseline.as_deref()?;
+        Some(Self::parse(spec, manifest.project_root()))
+    }
 }
 
 /// Why compiled assets could not be produced.

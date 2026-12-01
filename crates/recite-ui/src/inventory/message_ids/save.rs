@@ -44,6 +44,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliSaveInspectRestoresNothing => Some("cli-save-inspect-restores-nothing"),
         super::MsgId::CliErrorSaveBaseline => Some("cli-error-save-baseline"),
         super::MsgId::CliErrorSaveSinceNeedsProject => Some("cli-error-save-since-needs-project"),
+        super::MsgId::CliErrorSaveNoBaseline => Some("cli-error-save-no-baseline"),
         super::MsgId::CliErrorSaveMissingAsset => Some("cli-error-save-missing-asset"),
         super::MsgId::CliErrorSaveBuild => Some("cli-error-save-build"),
         super::MsgId::CliErrorSaveSnapshot => Some("cli-error-save-snapshot"),

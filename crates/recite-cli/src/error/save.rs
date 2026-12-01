@@ -10,6 +10,8 @@ pub(crate) enum SaveError {
     Baseline { reference: String, detail: String },
     /// `--since` compares project builds, so the candidate must be a project.
     SinceNeedsProject { candidate: String },
+    /// No option names a baseline and the candidate project configures none.
+    NoBaseline { candidate: String },
     /// The candidate builds no asset with the baseline's asset ID.
     MissingAsset { asset: String },
     /// The project build failed for a reason other than diagnostics.
@@ -30,6 +32,10 @@ impl fmt::Display for SaveError {
             Self::SinceNeedsProject { candidate } => write!(
                 formatter,
                 "--since compares project builds; {candidate} is not a project directory"
+            ),
+            Self::NoBaseline { candidate } => write!(
+                formatter,
+                "no baseline for {candidate}: pass --baseline or --since, or set `baseline` under [saves] in recite.project.toml"
             ),
             Self::MissingAsset { asset } => write!(
                 formatter,
@@ -52,6 +58,10 @@ impl SaveError {
             ),
             Self::SinceNeedsProject { candidate } => messages.format(
                 MsgId::CliErrorSaveSinceNeedsProject,
+                [("candidate", candidate.clone())],
+            ),
+            Self::NoBaseline { candidate } => messages.format(
+                MsgId::CliErrorSaveNoBaseline,
                 [("candidate", candidate.clone())],
             ),
             Self::MissingAsset { asset } => {
