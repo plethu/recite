@@ -234,22 +234,23 @@ fn summary(coverage: &FixtureCoverage) -> String {
         "{fixtures} {}",
         if fixtures == 1 { "fixture" } else { "fixtures" }
     )];
-    for (kind, noun) in [
-        (CoverageKind::Block, "beats entered"),
-        (CoverageKind::Line, "lines said"),
-        (CoverageKind::Choice, "replies chosen"),
-        (CoverageKind::Arm, "branches taken"),
+    for (kind, one, many) in [
+        (CoverageKind::Block, "beat entered", "beats entered"),
+        (CoverageKind::Line, "line said", "lines said"),
+        (CoverageKind::Choice, "reply chosen", "replies chosen"),
+        (CoverageKind::Arm, "branch taken", "branches taken"),
     ] {
         let counts = coverage.counts(kind);
         if counts.total > 0 {
+            let noun = if counts.total == 1 { one } else { many };
             parts.push(format!("{} of {} {noun}", counts.visited, counts.total));
         }
     }
     parts.join(" · ")
 }
 
-/// A gap row holds its words over its context, two lines tall.
-const PITCH: f64 = size::ROW + 16.;
+/// A gap row holds its words over its context, two lines and the underscore's room tall.
+const PITCH: f64 = size::ROW + 18.;
 
 fn gap_list(writer: &Writer, count: usize, width: f64) -> impl WidgetView<Writer> + use<> {
     let scale = f64::from(writer.ui_scale());
@@ -280,7 +281,7 @@ fn gap_row(writer: &Writer, position: usize, width: f64) -> impl WidgetView<Writ
     let selected = panel.opened == Some(position);
     let (words, context) = (gap_words(gap), gap_context(gap));
     let line = width - 2. * control_inset(scale);
-    let height = f64::from((Type::Control.metrics().1 + Type::Meta.metrics().1) * scale);
+    let height = f64::from((Type::Control.metrics().1 + Type::Meta.metrics().1 + 2.) * scale);
     let caption = format!("{words} · {context}");
     Either::A(
         flex_col((listed(
@@ -297,7 +298,8 @@ fn gap_row(writer: &Writer, position: usize, width: f64) -> impl WidgetView<Writ
                     one_line(context, Type::Meta, scale, writer.palette.muted),
                 ))
                 .cross_axis_alignment(CrossAxisAlignment::Start)
-                .gap(0.px())
+                // Room for the selected row's underscore above the context.
+                .gap((2. * f64::from(scale)).px())
                 .dims(
                     Dimensions::AUTO
                         .with_width(line.px())
