@@ -251,8 +251,8 @@ Arms have no stable ID, so they are named after their branching statement, as in
 prints a `coverage/1` document with fingerprints of the asset, schema, fixtures and their
 catalogues, so a saved report can be recognised as stale.
 
-`--require coverage.toml` fails the command when any listed unit is not visited, naming the
-fixtures that reached its block. A required choice must be selected, not only offered:
+`--require coverage.toml` fails the command when any listed unit is not visited, naming the fixtures
+that reached its block. A required choice must be selected, not only offered:
 
 ```toml
 blocks = ["yard"]
