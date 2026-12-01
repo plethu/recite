@@ -9,6 +9,7 @@ mod import;
 mod parse;
 mod project;
 mod prose;
+mod save;
 mod schema;
 mod validation;
 
@@ -149,6 +150,7 @@ const GROUPS: &[&[DiagnosticExplanation]] = &[
     parse::EXPLANATIONS,
     project::EXPLANATIONS,
     prose::EXPLANATIONS,
+    save::EXPLANATIONS,
     schema::EXPLANATIONS,
     validation::EXPLANATIONS,
 ];

@@ -12,6 +12,7 @@ mod project_index;
 mod project_refresh;
 mod prose;
 mod query_index;
+mod save_impact;
 mod schema_index;
 mod schema_lifecycle;
 mod snapshot;
@@ -61,6 +62,8 @@ pub(crate) struct LspWorkspace {
     pub(crate) ui_catalog: std::sync::Arc<UiCatalog>,
     /// Shared across workspace clones so checkers and findings are reused.
     prose: std::sync::Arc<prose::ProseService>,
+    /// Save-impact findings by canonical project root, from the save-impact worker.
+    save_impact: std::sync::Arc<BTreeMap<std::path::PathBuf, crate::save_impact::ProjectImpact>>,
 }
 
 impl LspWorkspace {

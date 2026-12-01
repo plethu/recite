@@ -28,6 +28,7 @@ mod edit_projection;
 pub(crate) mod features;
 mod paths;
 mod position;
+mod save_impact;
 mod server;
 mod summary;
 mod workspace;

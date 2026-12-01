@@ -90,7 +90,7 @@ fn run_connection_with_startup(
         register_watched_files(&mut server)?;
     }
     if let Some(warning) = startup.warning {
-        server.publish_startup_warning(warning)?;
+        server.log_warning(warning)?;
     }
     server.run()
 }

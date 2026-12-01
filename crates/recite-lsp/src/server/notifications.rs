@@ -27,18 +27,28 @@ impl Server {
         if !self.documents.accept(&mut update) {
             return Ok(());
         }
-        let scope = update
-            .changed_uri()
-            .and_then(|uri| self.known_scope(uri))
-            .map(str::to_owned);
-        self.epochs
-            .advance(scope.as_deref())
-            .ok_or(ServerError::SequenceExhausted)?;
+        self.save_impact.queue.extend(update.save_impact_triggers());
+        self.enqueue_update(update)
+    }
+
+    /// Queues an accepted update for analysis.
+    pub(super) fn enqueue_update(&mut self, update: Update) -> Result<(), ServerError> {
+        // Save-impact findings change diagnostics only, so they leave
+        // outstanding requests current.
+        if !matches!(update, Update::SaveImpact(_)) {
+            let scope = update
+                .changed_uri()
+                .and_then(|uri| self.known_scope(uri))
+                .map(str::to_owned);
+            self.epochs
+                .advance(scope.as_deref())
+                .ok_or(ServerError::SequenceExhausted)?;
+            self.invalidate();
+        }
         self.revision = self
             .revision
             .checked_next()
             .ok_or(ServerError::SequenceExhausted)?;
-        self.invalidate();
         if let Some(uri) = update.changed_uri() {
             // Only coalesce inside a pure-change segment. Lifecycle and filesystem
             // notifications are ordering barriers, even when they name other files.

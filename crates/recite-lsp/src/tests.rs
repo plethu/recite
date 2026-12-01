@@ -15,6 +15,7 @@ mod project_indexes;
 mod prose;
 #[path = "tests/protocol_registry/tests.rs"]
 mod protocol_registry;
+mod save_impact;
 mod stable_id_rename;
 mod support;
 mod sync;

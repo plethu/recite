@@ -18,8 +18,16 @@ pub fn repository_at(anchor: &Path, reference: &str) -> Result<PathBuf, String> 
     // `--show-toplevel` resolves symbolic links; resolve the same way so
     // `pathspec` can strip this prefix from canonical paths.
     let root = std::fs::canonicalize(&root).unwrap_or_else(|_| PathBuf::from(root));
-    git(
-        &root,
+    commit_id(&root, reference)?;
+    Ok(root)
+}
+
+/// The commit `reference` names in the repository containing `anchor`, so a
+/// baseline built from a moving reference such as a branch is rebuilt when it
+/// moves.
+pub fn commit_id(anchor: &Path, reference: &str) -> Result<String, String> {
+    let commit = git_text(
+        anchor,
         &[
             "rev-parse",
             "--verify",
@@ -31,7 +39,7 @@ pub fn repository_at(anchor: &Path, reference: &str) -> Result<PathBuf, String> 
     .map_err(|_| {
         "the revision is not available; fetch it (and its tags) before checking".to_owned()
     })?;
-    Ok(root)
+    Ok(commit.trim_end().to_owned())
 }
 
 /// `path` relative to the repository `root`, for use as a git pathspec and as

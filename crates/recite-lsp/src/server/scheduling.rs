@@ -57,6 +57,7 @@ impl Server {
         if self.shutdown_requested {
             return Ok(());
         }
+        self.schedule_save_impact()?;
         if self.analyzing.is_none()
             && !self
                 .output

@@ -81,6 +81,7 @@ pub mod po;
 pub mod project;
 pub mod prose;
 mod registry;
+pub mod save;
 pub mod schema;
 mod typed;
 

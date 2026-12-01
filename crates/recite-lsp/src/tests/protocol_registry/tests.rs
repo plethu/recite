@@ -74,6 +74,21 @@ fn prose_diagnostics_are_opt_in_per_project() {
 }
 
 #[test]
+fn save_fallback_appears_and_clears_as_saves_move() {
+    super::save_impact::save_fallback_appears_and_clears_as_saves_move();
+}
+
+#[test]
+fn removed_block_is_reported_on_the_manifest() {
+    super::save_impact::removed_block_is_reported_on_the_manifest();
+}
+
+#[test]
+fn unavailable_baseline_is_logged() {
+    super::save_impact::unavailable_baseline_is_logged();
+}
+
+#[test]
 fn prose_diagnostics_cover_prose_only() {
     super::prose::prose_diagnostics_cover_prose_only();
 }
