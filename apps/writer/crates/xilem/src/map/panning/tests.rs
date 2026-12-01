@@ -195,14 +195,14 @@ fn wheel_scrolling_translates_retained_cards_until_it_settles_or_reaches_the_ove
     let mut probe = probe(native::surface);
     let mut cost = PanCost::default();
     probe.harness.mouse_move(probe.empty_canvas());
-    let (camera, card) = (probe.camera_y(), probe.card_y("Beat 1"));
+    let (camera, card) = (probe.camera_y(), probe.card_y("beat_1"));
     for _ in 0..3 {
         probe.harness.mouse_wheel(Vec2::new(0., -40.));
         probe.frame(&mut cost);
     }
     assert_eq!(cost.rebuilds, 0);
     assert_eq!(probe.camera_y(), camera);
-    assert_eq!(probe.card_y("Beat 1"), card - 120.);
+    assert_eq!(probe.card_y("beat_1"), card - 120.);
     probe.harness.animate_ms(60);
     probe.frame(&mut cost);
     assert_eq!(
@@ -214,7 +214,7 @@ fn wheel_scrolling_translates_retained_cards_until_it_settles_or_reaches_the_ove
     assert_eq!(cost.rebuilds, 1);
     assert_eq!(probe.camera_y(), camera - 120.);
     assert_eq!(
-        probe.card_y("Beat 1"),
+        probe.card_y("beat_1"),
         card - 120.,
         "committing must not move cards"
     );
@@ -258,7 +258,7 @@ fn escape_during_a_drag_restores_the_gesture_origin_after_intermediate_commits()
     let mut probe = probe(native::surface);
     let mut cost = PanCost::default();
     let start = probe.empty_canvas();
-    let (camera, card) = (probe.camera_y(), probe.card_y("Beat 1"));
+    let (camera, card) = (probe.camera_y(), probe.card_y("beat_1"));
     probe.harness.mouse_move(start);
     probe
         .harness
@@ -273,7 +273,7 @@ fn escape_during_a_drag_restores_the_gesture_origin_after_intermediate_commits()
         camera - 200.,
         "the second move crossed the overscan"
     );
-    assert_eq!(probe.card_y("Beat 1"), card - 260.);
+    assert_eq!(probe.card_y("beat_1"), card - 260.);
     probe
         .harness
         .process_text_event(TextEvent::Keyboard(KeyboardEvent {
@@ -283,7 +283,7 @@ fn escape_during_a_drag_restores_the_gesture_origin_after_intermediate_commits()
         }));
     probe.frame(&mut cost);
     assert_eq!(probe.camera_y(), camera);
-    assert_eq!(probe.card_y("Beat 1"), card);
+    assert_eq!(probe.card_y("beat_1"), card);
     assert!(matches!(
         probe.writer().map.scene(probe.writer()).unwrap().gesture,
         Gesture::Idle

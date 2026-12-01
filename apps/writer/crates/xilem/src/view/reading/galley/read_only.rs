@@ -107,7 +107,7 @@ fn read_only_row(
             None::<Label>,
             // As tall as the route button it stands for, so the row keeps the editable height.
             flex_col((Sheet::Destination
-                .label(page, format!("→ {}", display_name(target)))
+                .label(page, format!("→ {target}"))
                 .color(state.palette.teal_text)
                 .prop(LineBreaking::WordWrap)
                 .width(
@@ -141,10 +141,10 @@ fn passage_row(
     let destination = match &passage.kind {
         PassageKind::Choice {
             destination: Some(target),
-        } if target != "END" => Some(format!("→ {}", display_name(target))),
+        } if target != "END" => Some(format!("→ {target}")),
         PassageKind::Dialogue { .. } => joined
             .filter(|target| *target != "END")
-            .map(|target| format!("→ {}", display_name(target))),
+            .map(|target| format!("→ {target}")),
         PassageKind::Choice { .. } => None,
     };
     let column = grid.destination > 0.;

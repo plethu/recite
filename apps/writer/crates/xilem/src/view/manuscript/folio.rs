@@ -52,20 +52,14 @@ pub(in crate::view) fn footer(state: &Writer) -> Option<impl WidgetView<Writer> 
 pub(in crate::view) fn head(state: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
     let beat = state.reading.selected.as_ref()?;
     let key = state.session.model().document().key().as_str();
-    let scene = recite_writer_session::choices::display_name(key.rsplit('/').next().unwrap_or(key));
+    let scene = key.rsplit('/').next().unwrap_or(key).to_owned();
     let grid = Layout::resolve(state).grid;
     Some(running_head(
         flex_col((
-            print::meta(
-                Page::of(state).folio(),
-                format!(
-                    "{scene} › {}",
-                    recite_writer_session::choices::display_name(beat)
-                ),
-            )
-            .weight(FontWeight::SEMI_BOLD)
-            .color(state.palette.muted)
-            .prop(LineBreaking::Clip),
+            print::meta(Page::of(state).folio(), format!("{scene} › {beat}"))
+                .weight(FontWeight::SEMI_BOLD)
+                .color(state.palette.muted)
+                .prop(LineBreaking::Clip),
             print::hairline(&state.palette),
         ))
         .cross_axis_alignment(CrossAxisAlignment::Stretch)

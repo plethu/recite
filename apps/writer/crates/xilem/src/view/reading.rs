@@ -13,7 +13,6 @@ use crate::presentation::{Page, Sheet, Type};
 use crate::reading::{Content, Row};
 use recite_core::DocumentKey;
 use recite_writer_model::{AnalysisStamp, RouteOwner};
-use recite_writer_session::choices::display_name;
 mod controls;
 mod effect;
 mod galley;

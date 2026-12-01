@@ -114,7 +114,7 @@ fn scene_map_renders_at_personal_scales_and_split_workspace() {
                 assert_eq!(writer.map.workspace, Workspace::Split);
             }
             assert!(
-                labels.iter().any(|label| label.contains("Start")),
+                labels.iter().any(|label| label.contains("start")),
                 "{labels:?}"
             );
             for dpi in [1., 1.25, 1.] {
@@ -128,7 +128,7 @@ fn scene_map_renders_at_personal_scales_and_split_workspace() {
                     native::surface,
                 );
                 let scene = writer.map.scene(writer).unwrap();
-                let card = harness.get_widget_with_id(native::named(&harness, "Start"));
+                let card = harness.get_widget_with_id(native::named(&harness, "start"));
                 let bounds = card
                     .ctx()
                     .window_transform()

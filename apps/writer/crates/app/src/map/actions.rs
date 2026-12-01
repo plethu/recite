@@ -1,7 +1,6 @@
 //! Checked transitions between map presentation and the shared authoring session.
 use super::*;
 use kurbo;
-use recite_writer_session::choices::display_name;
 use tokio::sync::mpsc as async_mpsc;
 impl Writer {
     pub fn find_map_beat(&mut self, search: String) {
@@ -9,13 +8,16 @@ impl Writer {
             return;
         };
         scene.search = search;
-        let query = scene.search.trim().to_lowercase();
+        // Ids are searched with spaces or underscores alike.
+        let query = scene.search.trim().to_lowercase().replace(' ', "_");
         let found = (!query.is_empty())
             .then(|| {
-                scene.projection.graph.blocks.iter().find(|block| {
-                    block.id.to_lowercase().contains(&query)
-                        || display_name(&block.id).to_lowercase().contains(&query)
-                })
+                scene
+                    .projection
+                    .graph
+                    .blocks
+                    .iter()
+                    .find(|block| block.id.to_lowercase().contains(&query))
             })
             .flatten()
             .map(|block| block.id.clone());

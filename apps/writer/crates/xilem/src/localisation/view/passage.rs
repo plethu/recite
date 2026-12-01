@@ -8,7 +8,6 @@ mod translation;
 mod updates;
 use super::*;
 use crate::{attention::PaneEntry, keyed::column, presentation::print};
-use recite_writer_session::choices::display_name;
 use xilem::{AnyWidgetView, masonry::kurbo::Axis};
 
 pub(super) fn passage(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
@@ -59,7 +58,7 @@ pub(super) fn passage(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>
         .collect();
     Some(
         flex_col((
-            crate::view::tool_head(writer, display_name(&beat.name), actions(writer))
+            crate::view::tool_head(writer, beat.name.to_string(), actions(writer))
                 .prop(PaneEntry(true)),
             running_head(writer),
             updates::updates(writer, beat, width),

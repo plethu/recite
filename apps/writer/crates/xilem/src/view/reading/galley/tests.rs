@@ -41,10 +41,7 @@ fn the_galley_sets_the_whole_scene_with_only_the_selected_beat_editable() {
     assert!(total > 1);
     // Every other beat is a named heading button that says what pressing it does.
     let second = mounted.state.reading.script().unwrap()[1].id.clone();
-    mounted.find(&format!(
-        "Edit beat {}, 2 of {total}",
-        display_name(&second)
-    ));
+    mounted.find(&format!("Edit beat {second}, 2 of {total}"));
     // Read-only beats expose their dialogue as text in reading order, not only through the button.
     let rows = mounted.state.reading.beat_rows(1).unwrap();
     let line = rows
@@ -124,7 +121,11 @@ fn the_scene_title_and_beat_headings_are_headings_at_levels_one_and_two() {
         pending.extend(node.children());
     }
     // Screen-reader users move between them: the scene at 1, the selected and read-only beats at 2.
-    for expected in [("Relay Hub", 1), ("Relay Desk", 2), ("Missing Courier", 2)] {
+    for expected in [
+        ("relay_hub.recite", 1),
+        ("relay_desk", 2),
+        ("missing_courier", 2),
+    ] {
         assert!(
             headings.contains(&(expected.0.to_owned(), Some(expected.1))),
             "{expected:?} in {headings:?}"
