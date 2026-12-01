@@ -156,6 +156,8 @@ struct RawProjectManifest {
     #[serde(default)]
     prose: RawProjectProse,
     #[serde(default)]
+    saves: RawProjectSaves,
+    #[serde(default)]
     scenes: Vec<RawProjectScene>,
 }
 
@@ -164,6 +166,12 @@ struct RawProjectManifest {
 struct RawProjectRecording {
     #[serde(default)]
     direction: Vec<String>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawProjectSaves {
+    baseline: Option<String>,
 }
 
 #[derive(Default, Deserialize)]
@@ -223,6 +231,9 @@ impl RawProjectManifest {
                 ignore_speakers: self.prose.ignore_speakers,
                 ignore_ids: self.prose.ignore_ids,
                 metadata_keys: self.prose.metadata_keys,
+            },
+            saves: super::ProjectSaves {
+                baseline: self.saves.baseline,
             },
             scenes: self
                 .scenes

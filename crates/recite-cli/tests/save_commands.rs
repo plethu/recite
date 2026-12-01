@@ -203,6 +203,58 @@ fn json_report_lists_every_save_point_against_a_compiled_baseline() {
 }
 
 #[test]
+fn the_project_baseline_is_the_default() {
+    let temp = released_project();
+    let dialogue = temp.path().join("dialogue");
+    let manifest = dialogue.join("recite.project.toml");
+    let unchanged = "build/dialogue.recitec: unchanged; all 7 save points restore exactly\n";
+
+    std::fs::write(
+        &manifest,
+        format!("{MANIFEST}\n[saves]\nbaseline = \"v1\"\n"),
+    )
+    .expect("manifest");
+    let output = recite()
+        .args(["save", "impact", "--check"])
+        .arg(&dialogue)
+        .assert_success();
+    assert_eq!(stdout(&output), unchanged);
+
+    // An asset path is relative to the project, not to where the command runs.
+    write_asset(&dialogue.join("shipped.recitec"), &compile(RELEASED));
+    std::fs::write(
+        &manifest,
+        format!("{MANIFEST}\n[saves]\nbaseline = \"shipped.recitec\"\n"),
+    )
+    .expect("manifest");
+    let output = recite()
+        .current_dir(temp.path())
+        .args(["save", "impact", "--check", "dialogue"])
+        .assert_success();
+    assert!(
+        stdout(&output).contains("build/dialogue.recitec: "),
+        "{}",
+        stdout(&output)
+    );
+}
+
+#[test]
+fn impact_without_a_baseline_says_where_to_set_one() {
+    let temp = released_project();
+    let output = recite()
+        .args(["save", "impact"])
+        .arg(temp.path().join("dialogue"))
+        .output()
+        .expect("runs");
+    output.assert_failure();
+    assert!(
+        stderr(&output).contains("set `baseline` under [saves]"),
+        "{}",
+        stderr(&output)
+    );
+}
+
+#[test]
 fn since_needs_a_project_directory() {
     let temp = TempDir::new().expect("tempdir");
     let asset = temp.path().join("shipped.recitec");

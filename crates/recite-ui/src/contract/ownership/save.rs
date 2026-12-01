@@ -44,6 +44,7 @@ macro_rules! save_message_ids {
         | MsgId::CliSaveInspectRestoresNothing
         | MsgId::CliErrorSaveBaseline
         | MsgId::CliErrorSaveSinceNeedsProject
+        | MsgId::CliErrorSaveNoBaseline
         | MsgId::CliErrorSaveMissingAsset
         | MsgId::CliErrorSaveBuild
         | MsgId::CliErrorSaveSnapshot

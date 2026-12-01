@@ -32,6 +32,19 @@ pub(crate) fn baseline(
         .map_err(|error| reported(error, stderr, messages))
 }
 
+/// The `[saves] baseline` of the candidate project, when no option names one.
+pub(crate) fn configured_baseline(candidate: &Path) -> Result<Baseline, CliError> {
+    let missing = || SaveError::NoBaseline {
+        candidate: crate::fs::display_path(candidate),
+    };
+    if !candidate.is_dir() {
+        return Err(missing().into());
+    }
+    let discovery = recite_config::discover_project(candidate)
+        .map_err(|source| CliError::ProjectDiscovery { source })?;
+    Baseline::configured(discovery.manifest()).ok_or_else(|| missing().into())
+}
+
 /// Builds every scene asset of an already discovered project in memory.
 pub(crate) fn build_discovered(
     discovery: ProjectDiscoveryReport,

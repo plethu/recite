@@ -35,7 +35,10 @@ pub(super) fn run(
             stderr,
             messages,
         )?,
-        (None, None) => unreachable!("clap requires --baseline or --since"),
+        (None, None) => {
+            let baseline = assets::configured_baseline(&args.candidate)?;
+            assets::baseline(&args.candidate, &baseline, stderr, messages)?
+        }
     };
     let reports = compare(&baselines, &candidates)?;
     let allowed = args

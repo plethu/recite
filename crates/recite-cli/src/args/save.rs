@@ -18,7 +18,7 @@ pub(crate) struct SaveImpactArgs {
     #[arg(value_name = "CANDIDATE", default_value = ".")]
     pub(crate) candidate: PathBuf,
     /// Compiled asset players' saves were taken against.
-    #[arg(long, value_name = "ASSET", required_unless_present = "since")]
+    #[arg(long, value_name = "ASSET")]
     pub(crate) baseline: Option<PathBuf>,
     /// Git revision whose project build players' saves were taken against.
     #[arg(long, value_name = "REF", conflicts_with = "baseline")]

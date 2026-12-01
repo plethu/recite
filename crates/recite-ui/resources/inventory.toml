@@ -793,6 +793,7 @@ resource_ids = [
     "cli-save-inspect-restores-nothing",
     "cli-error-save-baseline",
     "cli-error-save-since-needs-project",
+    "cli-error-save-no-baseline",
     "cli-error-save-missing-asset",
     "cli-error-save-build",
     "cli-error-save-snapshot",

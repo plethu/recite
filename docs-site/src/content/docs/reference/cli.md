@@ -146,8 +146,9 @@ compatibility version. Wire it into CI to catch stale assets.
 ### `recite watch [--baseline <REF|ASSET>] <PROJECT_ROOT>`
 
 Watches project inputs and rebuilds manifest assets on change. This is the authoring loop companion
-to editor diagnostics. With `--baseline`, each successful rebuild also prints the `save impact`
-report against a git revision or compiled asset. That report is readable output only.
+to editor diagnostics. With `--baseline`, or `[saves] baseline` in `recite.project.toml`, each
+successful rebuild also prints the `save impact` report against a git revision or compiled asset.
+That report is readable output only.
 
 ## Saves
 
@@ -161,10 +162,11 @@ Options: `--baseline <ASSET>` or `--since <REF>`, `--check`, `--allow-fallback <
 Saves a session at every point a player could save in the baseline and restores each one against the
 candidate, using the runtime's own restore. The candidate is a compiled asset or a project root
 (default `.`), built in memory. `--baseline` names a compiled asset; `--since` builds the project as
-it was at a git revision, such as the last release tag. Assets are paired by asset ID. The report
-counts save points that restore exactly, in unchanged blocks, with edited text, relocated, or fall
-back, and lists each fallback with its source location and reason. `--check` fails while a fallback
-is outside the blocks named by `--allow-fallback`. `--format json` lists every save point.
+it was at a git revision, such as the last release tag. Without either, a project candidate uses its
+`[saves] baseline`. Assets are paired by asset ID. The report counts save points that restore
+exactly, in unchanged blocks, with edited text, relocated, or fall back, and lists each fallback
+with its source location and reason. `--check` fails while a fallback is outside the blocks named by
+`--allow-fallback`. `--format json` lists every save point.
 
 ### `recite save inspect [--asset <ASSET>] [--format text|json] <SAVE>`
 

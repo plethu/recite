@@ -956,6 +956,9 @@ detail = "string"
 [arguments."cli-error-save-since-needs-project"]
 candidate = "string"
 
+[arguments."cli-error-save-no-baseline"]
+candidate = "string"
+
 [arguments."cli-error-save-missing-asset"]
 asset = "string"
 

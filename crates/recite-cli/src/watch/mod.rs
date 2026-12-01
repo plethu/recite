@@ -4,6 +4,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use notify::{RecursiveMode, Watcher, recommended_watcher};
+use recite_build::Baseline;
 use recite_config::discover_project;
 use recite_ui::UiArg;
 use time::{OffsetDateTime, UtcOffset};
@@ -73,10 +74,9 @@ pub(crate) fn run_watch_command(
     let save_baseline = args
         .baseline
         .as_deref()
-        .map(|spec| {
-            let baseline = recite_build::Baseline::parse(spec, Path::new("."));
-            crate::assets::baseline(&project_root, &baseline, stderr, messages)
-        })
+        .map(|spec| Baseline::parse(spec, Path::new(".")))
+        .or_else(|| Baseline::configured(discovery.manifest()))
+        .map(|baseline| crate::assets::baseline(&project_root, &baseline, stderr, messages))
         .transpose()?;
     let mut state = WatchState::new(project_root);
     state.manifest = Some(discovery.manifest().clone());

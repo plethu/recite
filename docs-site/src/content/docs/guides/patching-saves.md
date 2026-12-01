@@ -77,7 +77,17 @@ patched.recitec`. In CI, add `--check`, which fails while any save point falls b
 is intended, acknowledge its block with `--allow-fallback town`. `--format json` writes every save
 point with its outcome.
 
-While writing, `recite watch --baseline v1.2.0 .` prints the same report after each rebuild.
+Name the release once in `recite.project.toml`, and `save impact`, `watch` and the editor all
+compare against it:
+
+```toml
+[saves]
+baseline = "v1.2.0"
+```
+
+The baseline is a git revision or a compiled asset path relative to the project. With it set,
+`recite save impact --check .` needs no `--since`, and `recite watch .` prints the same report after
+each rebuild. `--baseline` and `--since` still override it for one run.
 
 ## Restore saves in your game
 
