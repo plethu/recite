@@ -1,4 +1,4 @@
-//! Read project files at a git revision, for commands whose baseline is a
+//! Read project files at a git revision, for tools whose baseline is a
 //! release tag rather than a file the author keeps.
 //!
 //! The baseline is read from git rather than a sidecar so source stays the only
@@ -11,7 +11,7 @@ use std::process::{Command, Stdio};
 
 /// The repository root containing `anchor`, after checking `reference`
 /// names a commit there.
-pub(crate) fn repository_at(anchor: &Path, reference: &str) -> Result<PathBuf, String> {
+pub fn repository_at(anchor: &Path, reference: &str) -> Result<PathBuf, String> {
     let root = git_text(anchor, &["rev-parse", "--show-toplevel"], None)?
         .trim_end()
         .to_owned();
@@ -36,7 +36,7 @@ pub(crate) fn repository_at(anchor: &Path, reference: &str) -> Result<PathBuf, S
 
 /// `path` relative to the repository `root`, for use as a git pathspec and as
 /// a path inside a checkout of the repository. The root itself is `.`.
-pub(crate) fn pathspec(root: &Path, path: &Path) -> Result<String, String> {
+pub fn pathspec(root: &Path, path: &Path) -> Result<String, String> {
     // Canonical paths have no `..` or symbolic links, so the relative path is
     // also valid inside a checkout that contains only the listed files.
     let canonical = std::fs::canonicalize(path)
@@ -54,7 +54,7 @@ pub(crate) fn pathspec(root: &Path, path: &Path) -> Result<String, String> {
 /// accepts, as `(repository path, contents)`. Only accepted files are read;
 /// symbolic links are skipped, since their targets are listed in their own
 /// right.
-pub(crate) fn files_at(
+pub fn files_at(
     root: &Path,
     reference: &str,
     pathspecs: &[String],
@@ -181,20 +181,12 @@ fn read_batch_object(output: &mut dyn BufRead, contents: &mut Vec<u8>) -> Result
     Ok(())
 }
 
-pub(crate) fn git_text(
-    directory: &Path,
-    args: &[&str],
-    input: Option<&[u8]>,
-) -> Result<String, String> {
+fn git_text(directory: &Path, args: &[&str], input: Option<&[u8]>) -> Result<String, String> {
     String::from_utf8(git(directory, args, input)?)
         .map_err(|_| "git output is not valid UTF-8".to_owned())
 }
 
-pub(crate) fn git(
-    directory: &Path,
-    args: &[&str],
-    input: Option<&[u8]>,
-) -> Result<Vec<u8>, String> {
+fn git(directory: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<u8>, String> {
     let mut stdout = Vec::new();
     git_streaming(directory, args, input, |output| {
         output

@@ -1,4 +1,5 @@
 use std::io::Write;
+use std::path::Path;
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -72,7 +73,10 @@ pub(crate) fn run_watch_command(
     let save_baseline = args
         .baseline
         .as_deref()
-        .map(|spec| save::load_baseline(&project_root, spec, stderr, messages))
+        .map(|spec| {
+            let baseline = recite_build::Baseline::parse(spec, Path::new("."));
+            crate::assets::baseline(&project_root, &baseline, stderr, messages)
+        })
         .transpose()?;
     let mut state = WatchState::new(project_root);
     state.manifest = Some(discovery.manifest().clone());
