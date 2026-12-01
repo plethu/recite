@@ -10,7 +10,7 @@ use super::super::state::{
     TuiChoiceRow, TuiDeferredEffectRow, TuiDeferredQueueState, TuiPrompt, TuiState,
     TuiTranscriptKind,
 };
-use super::transcript::{prompt_header_line, wrap_continuation};
+use super::transcript::{prompt_header_line, spoken_rows};
 
 pub(super) fn render_prompt<'a>(
     prompt: &'a TuiPrompt,
@@ -23,7 +23,7 @@ pub(super) fn render_prompt<'a>(
     match prompt {
         TuiPrompt::None => vec![Line::from(Span::styled(
             messages.text(MsgId::TuiWaiting),
-            palette.muted(),
+            palette.teal(),
         ))],
         TuiPrompt::Finished { .. } => vec![Line::from("")],
         TuiPrompt::Condition {
@@ -61,7 +61,7 @@ pub(super) fn render_prompt<'a>(
                 ),
                 Line::from(Span::styled(
                     messages.text(MsgId::TuiEnumConditionHint),
-                    palette.muted(),
+                    palette.teal(),
                 )),
                 input_line(
                     messages.text(MsgId::TuiInputEnumVariant),
@@ -71,45 +71,23 @@ pub(super) fn render_prompt<'a>(
                 ),
             ]
         }
+        // The transcript's last line already names the effect and its mode.
         TuiPrompt::Effect {
-            mode,
-            id,
-            function,
-            args,
-            input,
-            interaction,
-            ..
+            input, interaction, ..
         } => {
-            vec![
-                prompt_header_line(
-                    TuiTranscriptKind::Effect,
-                    Some(id.as_str()),
-                    None,
-                    messages,
+            vec![if interaction.command().is_empty() {
+                Line::from(Span::styled(
+                    messages.text(MsgId::TuiAckEnterHint),
+                    palette.emphasis(),
+                ))
+            } else {
+                input_line(
+                    messages.text(MsgId::TuiInputAck),
+                    input,
+                    interaction.command(),
                     palette,
-                ),
-                metadata_line(messages.text(MsgId::TuiMetadataMode), mode, palette),
-                metadata_line(
-                    messages.text(MsgId::TuiMetadataRuntimeEffectId),
-                    id,
-                    palette,
-                ),
-                metadata_line(messages.text(MsgId::TuiMetadataFunction), function, palette),
-                metadata_line(messages.text(MsgId::TuiMetadataArgs), args, palette),
-                if interaction.command().is_empty() {
-                    Line::from(Span::styled(
-                        messages.text(MsgId::TuiAckEnterHint),
-                        palette.emphasis(),
-                    ))
-                } else {
-                    input_line(
-                        messages.text(MsgId::TuiInputAck),
-                        input,
-                        interaction.command(),
-                        palette,
-                    )
-                },
-            ]
+                )
+            }]
         }
         TuiPrompt::Choice {
             line,
@@ -128,7 +106,12 @@ pub(super) fn render_prompt<'a>(
                     palette,
                 ));
                 if repeat_line {
-                    lines.extend(wrap_continuation(line.text.as_str(), width as usize, 2));
+                    lines.extend(spoken_rows(
+                        line.text.as_str(),
+                        None,
+                        width as usize,
+                        palette,
+                    ));
                 }
             } else {
                 lines.push(prompt_header_line(
@@ -144,7 +127,7 @@ pub(super) fn render_prompt<'a>(
                 let style = if choice.is_available {
                     palette.plain()
                 } else {
-                    palette.muted()
+                    palette.disabled()
                 };
                 let is_selected = Some(choice.index) == selected_index;
                 let marker = if is_selected { ">" } else { " " };
@@ -166,7 +149,14 @@ pub(super) fn render_prompt<'a>(
                             Span::raw("  "),
                             Span::styled(row, text_style),
                             Span::raw(" ".repeat(gap)),
-                            Span::styled(choice.id.clone(), palette.muted()),
+                            Span::styled(
+                                choice.id.clone(),
+                                if choice.is_available {
+                                    palette.navy()
+                                } else {
+                                    palette.disabled()
+                                },
+                            ),
                         ]));
                     } else {
                         lines.push(Line::from(vec![
@@ -236,7 +226,7 @@ pub(super) fn render_deferred_queue<'a>(
             state.palette.emphasis(),
         ),
         Span::raw(" "),
-        Span::styled(status, state.palette.muted()),
+        Span::styled(status, state.palette.teal()),
     ])];
     lines.extend(
         state
@@ -250,8 +240,8 @@ pub(super) fn render_deferred_queue<'a>(
 
 fn deferred_queue_row(effect: &TuiDeferredEffectRow, palette: TuiPalette) -> Line<'_> {
     Line::from(vec![
-        Span::styled("  ", palette.muted()),
-        Span::styled(effect.id.as_str(), palette.muted()),
+        Span::styled("  ", palette.teal()),
+        Span::styled(effect.id.as_str(), palette.teal()),
         Span::raw(" "),
         Span::raw(effect.function.as_str()),
         Span::raw(" "),
@@ -269,7 +259,7 @@ fn condition_row<'a>(
     let marker_style = if is_selected {
         palette.selected_marker()
     } else {
-        palette.muted()
+        palette.teal()
     };
     let label = match (keymap, value) {
         (Keymap::Standard, true) => messages.text(MsgId::TuiConditionYesShortcutRow),
@@ -289,7 +279,7 @@ fn command_line(command: &str, palette: TuiPalette) -> Line<'_> {
         return Line::from("");
     }
     Line::from(vec![
-        Span::styled(":", palette.muted()),
+        Span::styled(":", palette.teal()),
         Span::raw(command.to_owned()),
     ])
 }
@@ -302,19 +292,12 @@ fn input_line<'a>(
 ) -> Line<'a> {
     if !command.is_empty() {
         return Line::from(vec![
-            Span::styled(":", palette.muted()),
+            Span::styled(":", palette.teal()),
             Span::raw(command.to_owned()),
         ]);
     }
     Line::from(vec![
-        Span::styled(format!("{label:<8}"), palette.muted()),
+        Span::styled(format!("{label:<8}"), palette.teal()),
         Span::raw(input.as_str()),
-    ])
-}
-
-fn metadata_line<'a>(label: String, value: &'a str, palette: TuiPalette) -> Line<'a> {
-    Line::from(vec![
-        Span::styled(format!("{label:<18}"), palette.muted()),
-        Span::raw(value),
     ])
 }

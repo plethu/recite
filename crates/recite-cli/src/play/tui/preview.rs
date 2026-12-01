@@ -150,10 +150,7 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> PreviewPlayUi
     fn effect(&mut self, effect: &DialogueEffectRequest) -> Result<(), CliError> {
         let args = format_effect_arguments(&effect.args);
         self.state.prompt = TuiPrompt::Effect {
-            mode: effect.mode.to_string(),
             id: effect.id.as_str().to_owned(),
-            function: effect.function.clone(),
-            args: args.clone(),
             interaction: TuiInteractionState::new(PromptMode::Insert),
             input: TextBuffer::default(),
         };

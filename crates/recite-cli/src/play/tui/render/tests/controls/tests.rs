@@ -275,10 +275,7 @@ fn tui_render_stays_structured_on_narrow_terminal() {
             text: "blocking grant_item (map)".to_owned(),
         }],
         prompt: TuiPrompt::Effect {
-            mode: "blocking".to_owned(),
             id: "grant#1".to_owned(),
-            function: "grant_item".to_owned(),
-            args: "(map)".to_owned(),
             interaction: TuiInteractionState::new(PromptMode::Insert),
             input: TextBuffer::default(),
         },
@@ -290,9 +287,6 @@ fn tui_render_stays_structured_on_narrow_terminal() {
     let content = render_tui_content(&state, 60, 16);
 
     assert!(content.contains("recite play"));
-    assert!(content.contains("effect grant#1"));
-    assert!(content.contains("runtime effect ID"));
-    assert!(content.contains("grant#1"));
     assert!(content.contains("Press Enter to acknowledge"));
     assert!(!content.contains("Enter or ack"));
     assert!(!content.contains("Blocking Effect"));

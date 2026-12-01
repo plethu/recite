@@ -35,7 +35,8 @@ fn transcript_entries_render_as_separated_stacked_blocks() {
 
     assert!(debug.contains("prompt"));
     assert!(debug.contains("intro_001"));
-    assert!(debug.contains("  | The relay board is lit up."));
+    assert!(debug.contains("  │ "));
+    assert!(debug.contains("The relay board is lit up."));
     assert!(debug.contains("effect"));
     assert!(debug.contains("immediate play_sfx"));
     assert!(
@@ -123,7 +124,7 @@ fn active_choice_prompt_uses_transcript_prompt_header_and_wrapped_text() {
     let content = render_tui_content(&state, 80, 18);
 
     assert!(content.contains("prompt intro_001"));
-    assert!(content.contains("| The relay board is lit up. What do you check first?"));
+    assert!(content.contains("│ The relay board is lit up. What do you check first?"));
     assert!(content.contains(">  1  Ask Mira."));
     assert!(content.contains("ask_mira"));
     assert!(!content.contains("Choose a branch"));
@@ -176,8 +177,8 @@ fn wrapped_choice_prompt_allocates_height_for_visible_choices() {
     };
     let content = render_tui_content(&state, 36, 28);
 
-    assert!(content.contains("| The relay board is lit up beside"));
-    assert!(content.contains("| a blinking maintenance console"));
+    assert!(content.contains("│ The relay board is lit up beside"));
+    assert!(content.contains("│ a blinking maintenance console"));
     assert!(content.contains("  3  Leave."));
     assert!(content.contains("leave"));
     assert!(content.contains("Leave."));

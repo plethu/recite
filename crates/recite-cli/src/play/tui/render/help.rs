@@ -58,7 +58,7 @@ pub(super) fn help_overlay_lines(
         )),
         Line::from(""),
     ];
-    let heading_style = state.palette.muted().add_modifier(Modifier::BOLD);
+    let heading_style = state.palette.teal().add_modifier(Modifier::BOLD);
     lines.extend(table_row(
         &heading.0,
         &heading.1,

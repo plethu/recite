@@ -29,7 +29,11 @@ fn original_tail<'a>(
         lines.pop();
     }
     let start = lines.len().saturating_sub(height as usize);
-    Text::from(lines.split_off(start))
+    let mut tail = lines.split_off(start);
+    while tail.first().is_some_and(|line| line.width() == 0) {
+        tail.remove(0);
+    }
+    Text::from(tail)
 }
 #[test]
 fn viewport_tail_preserves_logical_lines_separators_and_unicode_wrapping() {

@@ -105,13 +105,13 @@ fn header_lines<'a>(
             Span::raw("  "),
             Span::styled(
                 format!("{} ", messages.text(MsgId::TuiHeaderAsset)),
-                palette.muted(),
+                palette.teal(),
             ),
             Span::raw(state.asset.as_str()),
             Span::raw("  "),
             Span::styled(
                 format!("{} ", messages.text(MsgId::TuiHeaderBlock)),
-                palette.muted(),
+                palette.teal(),
             ),
             Span::styled(
                 state.block.as_str(),
@@ -177,7 +177,7 @@ fn prompt_height(prompt: &TuiPrompt, width: u16, repeat_line: bool, messages: &M
         }
         TuiPrompt::Condition { .. } => 5,
         TuiPrompt::EnumCondition { .. } => 4,
-        TuiPrompt::Effect { .. } => 7,
+        TuiPrompt::Effect { .. } => 2,
     }
 }
 

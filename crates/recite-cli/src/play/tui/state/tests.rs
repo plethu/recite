@@ -108,10 +108,7 @@ fn help_mode_closes_for_choice_condition_effect_and_finished_prompts() {
             input: TextBuffer::default(),
         },
         TuiPrompt::Effect {
-            mode: "blocking".to_owned(),
             id: "effect#1".to_owned(),
-            function: "grant_item".to_owned(),
-            args: "(key)".to_owned(),
             interaction: TuiInteractionState::new(PromptMode::Insert).with_help(true),
             input: TextBuffer::default(),
         },

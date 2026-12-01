@@ -66,7 +66,7 @@ fn versioned_and_legacy_configs_are_consumed_by_cli_play() {
         let path = write_file(temp.path(), name, config);
         let output = play_with_config(&asset, &path.to_string_lossy(), &config_root);
         output.assert_success().assert_stderr("");
-        output.assert_stdout_contains("line ffee6p8: Hello.");
+        output.assert_stdout_contains("Hello.  ffee6p8");
     }
 }
 

@@ -46,13 +46,13 @@ fn footer_line<'a>(state: &'a TuiState, messages: &'a Messages, hints: KeyHints)
         }
     }
     if help.is_empty() {
-        return Line::from(Span::styled(state.status.as_str(), state.palette.muted()));
+        return Line::from(Span::styled(state.status.as_str(), state.palette.teal()));
     }
     if state.status.is_empty() {
         return Line::from(help);
     }
     Line::from(vec![
-        Span::styled(state.status.as_str(), state.palette.muted()),
+        Span::styled(state.status.as_str(), state.palette.teal()),
         Span::raw("  "),
         Span::raw(help),
     ])

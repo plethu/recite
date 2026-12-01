@@ -150,47 +150,19 @@ error = "string"
 asset = "string"
 block = "string"
 
-[arguments."play-line"]
-id = "string"
-text = "string"
-
-[arguments."play-prompt-line"]
-id = "string"
-text = "string"
-
-[arguments."play-choice-row"]
-index = "integer"
-id = "string"
-text = "string"
-available = "boolean"
-
 [arguments."play-condition-prompt"]
 query = "string"
 
-[arguments."play-condition-result"]
+[arguments."play-enum-condition-prompt"]
 query = "string"
-result = "string"
 
-[arguments."play-selected-choice"]
-id = "string"
+[arguments."play-choice-prompt"]
+count = "integer"
 
-[arguments."play-effect"]
-mode = "string"
-id = "string"
-function = "string"
-args = "string"
+[arguments."play-choice-unavailable-reason"]
+reason = "string"
 
 [arguments."run-effect"]
-function = "string"
-args = "string"
-
-[arguments."play-ack-prompt"]
-id = "string"
-
-[arguments."play-ack-completed"]
-id = "string"
-
-[arguments."play-deferred-effect-row"]
 function = "string"
 args = "string"
 

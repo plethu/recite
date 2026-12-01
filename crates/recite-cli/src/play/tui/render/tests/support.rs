@@ -67,10 +67,7 @@ pub(super) fn enum_condition_prompt(show_help: bool) -> TuiPrompt {
 
 pub(super) fn effect_prompt(show_help: bool) -> TuiPrompt {
     TuiPrompt::Effect {
-        mode: "blocking".to_owned(),
         id: "grant#1".to_owned(),
-        function: "grant_item".to_owned(),
-        args: "(map)".to_owned(),
         interaction: TuiInteractionState::new(PromptMode::Insert).with_help(show_help),
         input: TextBuffer::default(),
     }

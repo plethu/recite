@@ -199,9 +199,9 @@ locale = "fr-FR"
         .expect("write stdin");
     let output = child.wait_with_output().expect("wait");
     output.assert_success().assert_stderr("");
-    output.assert_stdout_contains("prompt intro: Bonjour.");
-    output.assert_stdout_contains("[1] help: Aidez-moi.");
-    output.assert_stdout_contains("line helped: Done.");
+    output.assert_stdout_contains("Bonjour.  intro");
+    output.assert_stdout_contains("1  Aidez-moi.  help");
+    output.assert_stdout_contains("Done.  helped");
 }
 
 #[test]

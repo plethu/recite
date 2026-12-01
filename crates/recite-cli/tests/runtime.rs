@@ -449,9 +449,9 @@ tired_line = "rest"
     let output = child.wait_with_output().expect("wait");
 
     output.assert_success().assert_stderr("");
-    output.assert_stdout_contains("condition thread_stage(thread) = tired");
-    output.assert_stdout_contains("prompt tired_line: Tired.");
-    output.assert_stdout_contains("selected choice rest");
+    output.assert_stdout_contains("condition  thread_stage(thread)  tired");
+    output.assert_stdout_contains("Tired.  tired_line");
+    output.assert_stdout_contains("choose     rest");
 }
 
 #[test]
@@ -501,25 +501,25 @@ fn play_plain_accepts_piped_input_and_keeps_run_trace_stable() {
     let output = child.wait_with_output().expect("wait");
 
     output.assert_success().assert_stderr("");
-    output.assert_stdout_contains("play asset=");
-    output.assert_stdout_contains("condition trusts(player) = true");
-    output.assert_stdout_contains("selected choice c6c3pxx");
-    output.assert_stdout_contains("effect blocking id=");
-    output.assert_stdout_contains("acknowledged effect");
-    output.assert_stdout_contains("line aqp0m89: Helped.");
-    output.assert_stdout_contains("deferred effects:");
+    output.assert_stdout_contains("recite play  asset ");
+    output.assert_stdout_contains("condition  trusts(player)  true");
+    output.assert_stdout_contains("choose     c6c3pxx");
+    output.assert_stdout_contains("  blocking");
+    output.assert_stdout_contains("Enter to acknowledge >");
+    output.assert_stdout_contains("Helped.  aqp0m89");
+    output.assert_stdout_contains("deferred   ");
     assert_stdout_sequence(
         &output,
         [
-            "play asset=",
-            "condition trusts(player) = true",
-            "prompt spaamtv: Welcome.",
-            "selected choice c6c3pxx",
-            "effect blocking id=",
-            "acknowledged effect",
-            "line aqp0m89: Helped.",
+            "recite play  asset ",
+            "condition  trusts(player)  true",
+            "Welcome.  spaamtv",
+            "choose     c6c3pxx",
+            "  blocking",
+            "Enter to acknowledge >",
+            "Helped.  aqp0m89",
             "end",
-            "deferred effects:",
+            "deferred   ",
         ],
     );
 
@@ -542,8 +542,8 @@ fn play_plain_accepts_piped_input_and_keeps_run_trace_stable() {
     let output = child.wait_with_output().expect("wait");
 
     output.assert_success().assert_stderr("");
-    output.assert_stdout_contains("condition trusts(player) = false");
-    output.assert_stdout_contains("selected choice xag6ece");
+    output.assert_stdout_contains("condition  trusts(player)  false");
+    output.assert_stdout_contains("choose     xag6ece");
     output.assert_stdout_contains("end");
 
     let output = run(recite()
@@ -614,8 +614,8 @@ locale = "en-GB"
     let output = child.wait_with_output().expect("wait");
 
     output.assert_success().assert_stderr("");
-    output.assert_stdout_contains("prompt dqqhcve: Welcome.");
-    output.assert_stdout_contains("selected choice g2mnzyz");
+    output.assert_stdout_contains("Welcome.  dqqhcve");
+    output.assert_stdout_contains("choose     g2mnzyz");
 
     let bad_config = write_file(
         temp.path(),

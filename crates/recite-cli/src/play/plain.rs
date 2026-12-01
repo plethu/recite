@@ -6,7 +6,7 @@ use crate::dialogue_locale::DialogueTraversalPreview;
 use crate::error::CliError;
 use crate::i18n::Messages;
 
-use super::plain_ui::PlainPlayUi;
+use super::plain_ui::{PlainPlayUi, PlainTerminal};
 use super::preview::run_preview;
 
 pub(super) fn run_plain_stdio(
@@ -17,7 +17,7 @@ pub(super) fn run_plain_stdio(
     dialogue_preview: Option<DialogueTraversalPreview<'_>>,
 ) -> Result<(), CliError> {
     let mut stdin = io::stdin().lock();
-    let mut ui = PlainPlayUi::new(&mut stdin, stdout, messages);
+    let mut ui = PlainPlayUi::new(&mut stdin, stdout, messages, asset, PlainTerminal::detect());
     run_preview(asset, block, dialogue_preview, &mut ui)
 }
 

@@ -244,8 +244,11 @@ repeatable `--catalog LOCALE=PATH` preview translations through the runtime loca
 
 `--ui auto` uses the TUI only when stdin and stdout are interactive terminals; otherwise it falls
 back to `--ui plain`. Use `--ui plain` for screen readers, scripts, pipes, and CI. Plain mode keeps
-the same ordered runtime event stream as the TUI and emits prompts, choices, conditions, effects,
-acknowledgements, deferred effects, and end state as line-oriented text.
+the same ordered runtime event stream as the TUI and writes it in the same script layout as
+`recite run`: a label column for speakers and events, the words, and IDs or results on the right,
+with each question asked on its own line. Piped output keeps one uncolored row per event and
+records every answer; on a terminal the words wrap, color follows the settings below, and answers
+the terminal already echoed are not repeated.
 
 Interactive UI preferences live in `$RECITE_CONFIG`, `$XDG_CONFIG_HOME/recite/config.toml`, or
 `~/.config/recite/config.toml`, not in project manifests:
@@ -261,7 +264,7 @@ contrast = "standard"    # "standard" or "accessible"
 show_unavailable_choices = true
 ```
 
-With `color = "auto"`, the TUI disables color when `NO_COLOR` is present or `CLICOLOR=0`. `color =
+With `color = "auto"`, play disables color when `NO_COLOR` is present or `CLICOLOR=0`. `color =
 "always"` overrides those environment variables, and `color = "never"` disables color. `contrast =
 "accessible"` selects a higher-contrast TUI palette when color is enabled. Color is never the only
 meaning carrier: selected choices keep a `>` marker, unavailable choices keep textual

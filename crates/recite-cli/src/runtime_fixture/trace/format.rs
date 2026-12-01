@@ -1,8 +1,6 @@
-use recite_runtime::{ConditionArgument, DialogueArgument};
+use recite_runtime::ConditionArgument;
 
-use crate::runtime_format::{
-    format_condition_query, format_effect_arguments as format_effect_args,
-};
+use crate::runtime_format::format_condition_query;
 
 use super::model::TraceScalar;
 
@@ -24,10 +22,4 @@ fn trace_scalar_display_argument(argument: &TraceScalar) -> ConditionArgument<'_
         TraceScalar::Float(value) => ConditionArgument::Float(*value),
         TraceScalar::Boolean(value) => ConditionArgument::Boolean(*value),
     }
-}
-
-pub(in crate::runtime_fixture) fn format_effect_arguments(
-    arguments: &[DialogueArgument],
-) -> String {
-    format_effect_args(arguments)
 }

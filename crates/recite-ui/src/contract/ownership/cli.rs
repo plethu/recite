@@ -234,20 +234,12 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpArgVersion
         | MsgId::PlayTuiStarting
         | MsgId::PlayStart
-        | MsgId::PlayLine
-        | MsgId::PlayPromptLine
-        | MsgId::PlayPrompt
-        | MsgId::PlayChoiceRow
         | MsgId::PlayChoicePrompt
         | MsgId::PlayConditionPrompt
-        | MsgId::PlayConditionResult
-        | MsgId::PlaySelectedChoice
-        | MsgId::PlayEffect
+        | MsgId::PlayEnumConditionPrompt
         | MsgId::PlayAckPrompt
-        | MsgId::PlayAckCompleted
-        | MsgId::PlayEnd
-        | MsgId::PlayDeferredEffects
-        | MsgId::PlayDeferredEffectRow
+        | MsgId::PlayChoiceUnavailable
+        | MsgId::PlayChoiceUnavailableReason
         | MsgId::PlayInvalidInput
         | MsgId::PlayErrorEnterYOrN
         | MsgId::PlayErrorEnterEnumVariant

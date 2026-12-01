@@ -4,7 +4,6 @@ use recite_runtime::{
         PreviewConditionRequest, PreviewConditionResult, PreviewEvent, PreviewPrompt, PreviewTrace,
     },
 };
-use recite_ui::UiArg;
 
 use super::metrics::RuntimeMetricsCollector;
 use super::prompt::PromptCardinality;
@@ -14,7 +13,8 @@ use super::trace::{
 };
 use super::transcript::{RunChoice, RunLine, RunTranscript};
 use crate::error::CliError;
-use crate::i18n::{Messages, MsgId};
+use crate::i18n::Messages;
+use crate::runtime_format::effect_call;
 
 pub(crate) struct RuntimeExecution {
     pub(crate) run: RunTranscript,
@@ -159,19 +159,6 @@ fn run_line(line: &recite_runtime::DialogueLine) -> RunLine {
             .map(|speaker| speaker.as_str().to_owned()),
         text: line.text.clone(),
     }
-}
-
-fn effect_call(effect: &recite_runtime::DialogueEffectRequest, messages: &Messages) -> String {
-    messages.format(
-        MsgId::RunEffect,
-        [
-            ("function", UiArg::from(effect.function.clone())),
-            (
-                "args",
-                UiArg::from(super::trace::format_effect_arguments(&effect.args)),
-            ),
-        ],
-    )
 }
 
 fn trace_prompt(

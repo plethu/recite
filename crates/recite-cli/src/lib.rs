@@ -41,6 +41,7 @@ mod runtime_format;
 mod schema_export;
 mod schema_freshness;
 mod schema_inspection;
+mod script_layout;
 mod structured;
 mod tui;
 pub mod watch;

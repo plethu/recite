@@ -10,6 +10,7 @@ use crate::i18n::MsgId;
 use crate::runtime_format::format_condition_query;
 
 use super::plain_ui::PlainPlayUi;
+use crate::script_layout::Label;
 
 impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
     pub(super) fn read_condition(
@@ -17,12 +18,17 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
         request: &PreviewConditionRequest,
     ) -> Result<ConditionAnswer, CliError> {
         let query = condition_query_text(request);
+        let label = self.kind_label(MsgId::RunLabelCondition);
         match request.query().expected_type() {
             ConditionExpectedType::Enum => loop {
-                self.write_condition_prompt(&query)?;
+                let question = self
+                    .messages
+                    .format(MsgId::PlayEnumConditionPrompt, [("query", query.clone())]);
+                self.question(&label, &question)?;
                 let value = read_line(self.input, "condition enum answer")?
                     .trim()
                     .to_owned();
+                self.answered()?;
                 if value.is_empty() {
                     self.invalid_input(self.messages.text(MsgId::PlayErrorEnterEnumVariant))?;
                     continue;
@@ -30,12 +36,13 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
                 return Ok(ConditionAnswer::Value(ConditionValue::EnumVariant(value)));
             },
             ConditionExpectedType::Bool => loop {
-                self.write_condition_prompt(&query)?;
-                match read_line(self.input, "condition answer")?
-                    .trim()
-                    .to_ascii_lowercase()
-                    .as_str()
-                {
+                let question = self
+                    .messages
+                    .format(MsgId::PlayConditionPrompt, [("query", query.clone())]);
+                self.question(&label, &question)?;
+                let answer = read_line(self.input, "condition answer")?;
+                self.answered()?;
+                match answer.trim().to_ascii_lowercase().as_str() {
                     "y" | "yes" | "true" | "1" => return Ok(bool_answer(true)),
                     "n" | "no" | "false" | "0" => return Ok(bool_answer(false)),
                     _ => self.invalid_input(self.messages.text(MsgId::PlayErrorEnterYOrN))?,
@@ -46,35 +53,18 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
 
     pub(super) fn read_acknowledgement(
         &mut self,
-        effect: &recite_runtime::DialogueEffectRequest,
+        _effect: &recite_runtime::DialogueEffectRequest,
     ) -> Result<(), CliError> {
         loop {
-            write!(
-                self.output,
-                "{} ",
-                self.messages.format(
-                    MsgId::PlayAckPrompt,
-                    [("id", effect.id.as_str().to_owned())]
-                )
-            )?;
-            self.output.flush()?;
+            let question = self.messages.text(MsgId::PlayAckPrompt);
+            self.question(&Label::Unspoken, &question)?;
             let input = read_line(self.input, "blocking effect acknowledgement")?;
+            self.answered()?;
             if input.trim().is_empty() || input.trim().eq_ignore_ascii_case("ack") {
                 return Ok(());
             }
             self.invalid_input(self.messages.text(MsgId::PlayErrorPressEnterOrAck))?;
         }
-    }
-
-    fn write_condition_prompt(&mut self, query: &str) -> Result<(), CliError> {
-        write!(
-            self.output,
-            "{} ",
-            self.messages
-                .format(MsgId::PlayConditionPrompt, [("query", query.to_owned())])
-        )?;
-        self.output.flush()?;
-        Ok(())
     }
 }
 
