@@ -98,11 +98,6 @@ def load_config(target, target_dir, output_dir):
     return config
 
 
-def write_notices():
-    """Generate the dependency notices every installer ships beside Recite's own licences."""
-    subprocess.run([ROOT / "scripts/writer/writer-notices.sh"], cwd=ROOT, check=True)
-
-
 def stage_binary(config, directory, target, source):
     """Preserve the installed name without changing Cargo's fingerprinted output."""
     staged = directory / ("recite-writer.exe" if target == "windows" else "recite-writer")
@@ -180,7 +175,8 @@ def main():
         )
     if not binary.is_file():
         parser.error(f"missing built writer: {binary}")
-    write_notices()
+    if not NOTICES.is_file():
+        parser.error(f"missing {NOTICES}; run scripts/writer/writer-notices.sh first")
     config["resources"].append({"src": str(NOTICES), "target": f"licenses/{NOTICES.name}"})
     output_dir.mkdir(parents=True, exist_ok=True)
     if target == "linux":
