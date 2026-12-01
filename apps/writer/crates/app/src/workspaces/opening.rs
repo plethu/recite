@@ -218,6 +218,7 @@ fn coverage_run(
             .iter()
             .map(|scene| coverage::Scene {
                 id: scene.id.clone(),
+                title: scene.title.clone(),
                 block: scene.block.clone(),
             })
             .collect::<Vec<_>>();

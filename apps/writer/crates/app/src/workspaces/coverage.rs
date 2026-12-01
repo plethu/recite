@@ -10,7 +10,16 @@ use recite_writer_session::location::{Location, Screen as LinkedScreen};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Scene {
     pub id: String,
+    /// The manifest's name for the scene, if it gives one.
+    pub title: Option<String>,
     pub block: String,
+}
+
+impl Scene {
+    /// The scene as the picker names it: its title, or its id as written.
+    pub fn name(&self) -> &str {
+        self.title.as_deref().unwrap_or(&self.id)
+    }
 }
 
 pub enum Outcome {
