@@ -200,7 +200,9 @@
           "a11y": "a11y/script.galley--light--01.json",
           "size": "1200x800",
           "scale": 1.0,
-          "warnings": [],
+          "warnings": [
+            "no live control named \"Edit beat Station Answer, 7 of 9\""
+          ],
           "lint": []
         },
         {
@@ -241,7 +243,9 @@
           "a11y": "a11y/script.long-scene--light--01.json",
           "size": "1200x800",
           "scale": 1.0,
-          "warnings": [],
+          "warnings": [
+            "no live control named \"Watch 22\""
+          ],
           "lint": []
         }
       ]
@@ -1014,7 +1018,9 @@
           "a11y": "a11y/script.choices--light--01.json",
           "size": "1200x800",
           "scale": 1.0,
-          "warnings": [],
+          "warnings": [
+            "no live control named \"Change destination, Missing Courier…\""
+          ],
           "lint": []
         }
       ]
@@ -1782,7 +1788,9 @@
           "a11y": "a11y/script.galley--dark--01.json",
           "size": "1200x800",
           "scale": 1.0,
-          "warnings": [],
+          "warnings": [
+            "no live control named \"Edit beat Station Answer, 7 of 9\""
+          ],
           "lint": []
         },
         {
@@ -1823,7 +1831,9 @@
           "a11y": "a11y/script.long-scene--dark--01.json",
           "size": "1200x800",
           "scale": 1.0,
-          "warnings": [],
+          "warnings": [
+            "no live control named \"Watch 22\""
+          ],
           "lint": []
         }
       ]
@@ -2596,7 +2606,9 @@
           "a11y": "a11y/script.choices--dark--01.json",
           "size": "1200x800",
           "scale": 1.0,
-          "warnings": [],
+          "warnings": [
+            "no live control named \"Change destination, Missing Courier…\""
+          ],
           "lint": []
         }
       ]
@@ -3301,7 +3313,9 @@
           "a11y": "a11y/script.galley--mono--01.json",
           "size": "1200x800",
           "scale": 1.0,
-          "warnings": [],
+          "warnings": [
+            "no live control named \"Edit beat Station Answer, 7 of 9\""
+          ],
           "lint": []
         },
         {
@@ -3916,7 +3930,9 @@
           "a11y": "a11y/script.choices--mono--01.json",
           "size": "1200x800",
           "scale": 1.0,
-          "warnings": [],
+          "warnings": [
+            "no live control named \"Change destination, Missing Courier…\""
+          ],
           "lint": []
         }
       ]
@@ -4335,7 +4351,9 @@
           "a11y": "a11y/script.galley--min--01.json",
           "size": "900x650",
           "scale": 1.0,
-          "warnings": [],
+          "warnings": [
+            "no live control named \"Edit beat Station Answer, 7 of 9\""
+          ],
           "lint": []
         },
         {
@@ -4950,7 +4968,9 @@
           "a11y": "a11y/script.choices--min--01.json",
           "size": "900x650",
           "scale": 1.0,
-          "warnings": [],
+          "warnings": [
+            "no live control named \"Change destination, Missing Courier…\""
+          ],
           "lint": []
         }
       ]
@@ -5086,7 +5106,9 @@
           "a11y": "a11y/script.galley--ui200--01.json",
           "size": "1200x800",
           "scale": 1.0,
-          "warnings": [],
+          "warnings": [
+            "no live control named \"Edit beat Station Answer, 7 of 9\""
+          ],
           "lint": []
         },
         {
@@ -5701,7 +5723,9 @@
           "a11y": "a11y/script.choices--ui200--01.json",
           "size": "1200x800",
           "scale": 1.0,
-          "warnings": [],
+          "warnings": [
+            "no live control named \"Change destination, Missing Courier…\""
+          ],
           "lint": []
         }
       ]
