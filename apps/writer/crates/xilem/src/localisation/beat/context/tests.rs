@@ -36,17 +36,17 @@ fn incoming_prompt_pages_preserve_the_draft_and_navigate_to_the_chosen_origin() 
     let mut mounted = Mounted::new(writer, surface);
     mounted.state.navigation.sender = Some(sender);
     mounted.state.navigation.runtime = Some(runtime.handle().clone());
-    assert!(!mounted.contains_text("Origin 0 → Question 0?"));
+    assert!(!mounted.contains_text("origin_0 → Question 0?"));
     assert!(mounted.is_expanded("Incoming prompts (6)", false));
     mounted.activate("Incoming prompts (6)");
     assert!(mounted.is_expanded("Incoming prompts (6)", true));
     for index in 0..4 {
-        assert!(mounted.contains_text(&format!("Origin {index} → Question {index}?")));
+        assert!(mounted.contains_text(&format!("origin_{index} → Question {index}?")));
     }
-    assert!(!mounted.contains_text("Origin 4 → Question 4?"));
+    assert!(!mounted.contains_text("origin_4 → Question 4?"));
     mounted.activate("More incoming prompts");
-    assert!(!mounted.contains_text("Origin 0 → Question 0?"));
-    assert!(mounted.contains_text("Origin 4 → Question 4?"));
+    assert!(!mounted.contains_text("origin_0 → Question 0?"));
+    assert!(mounted.contains_text("origin_4 → Question 4?"));
     assert!(
         mounted
             .harness
@@ -55,18 +55,18 @@ fn incoming_prompt_pages_preserve_the_draft_and_navigate_to_the_chosen_origin() 
             .is_disabled()
     );
     mounted.activate("Incoming prompts (6)");
-    assert!(!mounted.contains_text("Origin 4 → Question 4?"));
+    assert!(!mounted.contains_text("origin_4 → Question 4?"));
     mounted.activate("Incoming prompts (6)");
-    assert!(mounted.contains_text("Origin 4 → Question 4?"));
+    assert!(mounted.contains_text("origin_4 → Question 4?"));
     mounted.activate("Previous incoming prompts");
-    assert!(mounted.contains_text("Origin 0 → Question 0?"));
+    assert!(mounted.contains_text("origin_0 → Question 0?"));
     assert_eq!(mounted.state.session.model().recovery(), before);
     assert_eq!(
         fs::read_to_string(directory.path().join("scene.recite")).unwrap(),
         source
     );
     mounted.activate("More incoming prompts");
-    mounted.activate("Origin 4 → Question 4?");
+    mounted.activate("origin_4 → Question 4?");
     support::finish_navigation(&mut mounted.state, &mut jobs).unwrap();
     mounted.settle();
     assert_eq!(

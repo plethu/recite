@@ -107,8 +107,8 @@ impl Picker {
                 .map(|hit| {
                     let mut title = format!(
                         "{} · {}",
-                        hit.document(),
-                        recite_writer_session::choices::display_name(hit.beat())
+                        recite_writer_session::choices::document_name(hit.document()),
+                        hit.beat()
                     );
                     if !hit.speaker().is_empty() {
                         title.push_str(&format!(" · {}", hit.speaker()));

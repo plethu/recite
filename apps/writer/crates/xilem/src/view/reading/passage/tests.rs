@@ -77,8 +77,8 @@ fn destinations_share_one_left_aligned_column_in_the_grid() {
             .transform_rect_bbox(widget.ctx().border_box())
             .x0
     };
-    let column = left("→ Missing Courier");
-    for name in ["→ Station History", "→ Insult", "→ Goodbye"] {
+    let column = left("→ missing_courier");
+    for name in ["→ station_history", "→ insult", "→ goodbye"] {
         assert_eq!(left(name), column, "{name}");
     }
     // The reply numbers count the replies; no separate count is spelled out.
@@ -111,7 +111,7 @@ fn replies_keep_the_column_rhythm_and_never_move_while_one_is_edited() {
     let (second, third) = (bounds("Edit passage 2"), bounds("Edit passage 3"));
     // The taller of a row's reply and destination ends the row; then the 16px column gap. A
     // reserved source-label line would add about 22px more.
-    let row_end = second.y1.max(bounds("→ Missing Courier").y1);
+    let row_end = second.y1.max(bounds("→ missing_courier").y1);
     assert!(
         third.y0 - row_end <= 20.,
         "resting rows reserve nothing below themselves: {second:?} {third:?}"
@@ -203,7 +203,7 @@ fn the_speaker_label_and_destination_are_the_controls_in_their_own_places() {
         mounted.settle();
         (
             text_bounds(mounted, "MARA")[0],
-            text_bounds(mounted, "Missing Courier")[0],
+            text_bounds(mounted, "missing_courier")[0],
             bounds_of(mounted, line),
         )
     };
@@ -222,7 +222,7 @@ fn the_speaker_label_and_destination_are_the_controls_in_their_own_places() {
     assert!(!mounted.contains_text("Speaker…"));
     let replying = select(&mut mounted, "ask_work", "Manuscript");
     assert_eq!(replying.1, resting.1);
-    let control = bounds_of(&mounted, "Change destination, Missing Courier…");
+    let control = bounds_of(&mounted, "Change destination, missing_courier…");
     assert!(control.contains(replying.1.center()), "{control:?}");
     assert!(control.height() >= 24., "{control:?}");
     assert!(!mounted.contains_text("Destination…"));
@@ -243,7 +243,7 @@ fn a_beat_s_continuation_is_the_route_on_its_last_line_s_row() {
     mounted.settle();
     let line = bounds_of(&mounted, "Edit passage 2");
     // The route names what it changes and where the beat goes now; it is the only control.
-    let route = bounds_of(&mounted, "Change continuation, Next…");
+    let route = bounds_of(&mounted, "Change continuation, next…");
     assert!(route.x0 >= line.x1 - 1., "{route:?} beside {line:?}");
     assert!(
         route.y0 < line.y1 && route.y1 > line.y0,

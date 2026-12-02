@@ -40,8 +40,14 @@ impl Destination {
     }
     pub fn caption(&self) -> String {
         self.document.as_ref().map_or_else(
-            || crate::choices::display_name(&self.beat),
-            |document| format!("{document} · {}", crate::choices::display_name(&self.beat)),
+            || self.beat.to_string(),
+            |document| {
+                format!(
+                    "{} · {}",
+                    crate::choices::document_name(document),
+                    self.beat
+                )
+            },
         )
     }
 }

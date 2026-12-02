@@ -281,7 +281,7 @@ fn mounted_project_text_pages_load_all_matches_and_apply_the_field_only_on_navig
     );
     assert!(!mounted.state.writer.as_ref().unwrap().navigation.busy());
     mounted.replace_text("Search query", "needle129");
-    mounted.activate_selected_prefix("scene.recite · ");
+    mounted.activate_selected_prefix("scene · ");
     assert!(mounted.state.picker.is_none());
     support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut navigation).unwrap();
     let model = mounted.state.writer.as_ref().unwrap().session.model();

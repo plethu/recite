@@ -5,7 +5,6 @@ use crate::presentation::control_style::{ControlStyle, styled};
 use crate::presentation::disclosure;
 use crate::presentation::pane;
 use crate::presentation::space;
-use recite_writer_session::choices::display_name;
 use xilem::view::button;
 
 pub(super) fn panel(state: &Writer, scene: &Scene) -> impl WidgetView<Writer> + use<> {
@@ -24,7 +23,7 @@ pub(super) fn panel(state: &Writer, scene: &Scene) -> impl WidgetView<Writer> + 
                             scene
                                 .selected
                                 .as_deref()
-                                .map(display_name)
+                                .map(ToString::to_string)
                                 .unwrap_or_default()
                         ),
                     ),

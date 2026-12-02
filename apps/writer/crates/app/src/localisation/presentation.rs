@@ -2,7 +2,6 @@
 pub use super::slot::Owner;
 use super::*;
 use recite_writer_model::Passage;
-use recite_writer_session::choices::display_name;
 use recite_writer_session::localisation::{
     context_data, navigation::Destination as SourceDestination,
 };
@@ -25,11 +24,11 @@ fn caption(entry: &recite_core::po::PoEntry, passages: &[Passage]) -> String {
     let beat = passages
         .iter()
         .find(|passage| passage.id == anchor)
-        .map(|passage| display_name(&passage.section));
+        .map(|passage| passage.section.to_string());
     match (beat, variant.is_empty()) {
         (Some(beat), true) => beat,
         (Some(beat), false) => format!("{beat} · {variant} variant"),
-        (None, false) => format!("{} variant", display_name(variant)),
+        (None, false) => format!("{variant} variant"),
         (None, true) => "Catalogue entry".to_owned(),
     }
 }

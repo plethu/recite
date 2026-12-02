@@ -220,7 +220,7 @@ fn beat_row(state: &Writer, rows: &Rows<'_>, beat: &Beat) -> impl WidgetView<Wri
     let text = format!(
         "{}{}{}",
         if beat.start { "Start · " } else { "" },
-        display_name(&id),
+        id,
         if beat.end { " · end" } else { "" }
     );
     let problem = rows.problems.iter().any(|(beat, _)| beat == &id);

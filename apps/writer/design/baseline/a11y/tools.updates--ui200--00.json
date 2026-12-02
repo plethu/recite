@@ -1,5 +1,5 @@
 {"frame":"tools.updates--ui200--00","nodes":[
-{"role":"Label","label":null,"value":"harbour.recite","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[224.0,4.0,408.0,44.0],"text":[28.0,40.0]},
+{"role":"Label","label":null,"value":"harbour","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[224.0,4.0,327.0,44.0],"text":[28.0,40.0]},
 {"role":"Button","label":"Scenes…","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[528.0,0.0,694.0,66.0],"text":[28.0,40.0]},
 {"role":"Label","label":null,"value":"Scenes…","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[553.0,13.0,669.0,53.0],"text":[28.0,40.0]},
 {"role":"TabList","label":"Mode","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[702.0,0.0,981.0,66.0],"text":[28.0,40.0]},

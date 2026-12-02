@@ -33,7 +33,7 @@ fn pin_applies_outgoing_text_and_remains_a_snapshot_through_navigation() {
     let pinned = pinned_text(&writer);
     assert!(pinned.contains("Accepted greeting."));
     writer.trial.visible = true;
-    click(&mut writer, &["Second · end"]).unwrap();
+    click(&mut writer, &["second · end"]).unwrap();
     assert!(
         !writer.trial.visible,
         "choosing a beat must reveal its writing"
@@ -108,7 +108,7 @@ fn destination_preview_leaves_an_invalid_draft_open_and_edit_uses_normal_admissi
     });
     let view = writer.session.model().view().clone();
     let rows = writer.reading.rows.clone();
-    click(&mut writer, &["→ Second"]).unwrap();
+    click(&mut writer, &["→ second"]).unwrap();
     assert!(writer.destination_expanded("second"));
     assert_eq!(writer.session.model().view(), &view);
     assert_eq!(writer.session.model().draft(), "-> syntax");
@@ -119,10 +119,10 @@ fn destination_preview_leaves_an_invalid_draft_open_and_edit_uses_normal_admissi
             .iter()
             .any(|text| text == "Second.")
     );
-    click(&mut writer, &["Edit Second"]).unwrap();
+    click(&mut writer, &["Edit second"]).unwrap();
     assert_eq!(writer.session.model().view(), &view);
     assert_eq!(writer.session.model().draft(), "-> syntax");
-    assert!(is_expanded(&mut writer, "→ Second"));
-    click(&mut writer, &["→ Second"]).unwrap();
+    assert!(is_expanded(&mut writer, "→ second"));
+    click(&mut writer, &["→ second"]).unwrap();
     assert!(!writer.destination_expanded("second"));
 }

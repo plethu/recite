@@ -161,7 +161,7 @@ fn map_search_reveals_a_named_beat_and_keeps_native_typing_focus() {
         }
         pending.extend(node.children());
     }
-    assert_eq!(selected, ["Later · end"]);
+    assert_eq!(selected, ["later · end"]);
     assert_eq!(mounted.find("Find a beat"), field);
     assert!(
         mounted

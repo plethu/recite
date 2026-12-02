@@ -15,7 +15,6 @@ use crate::presentation::tokens::sidebar;
 use crate::presentation::{Icon, SMALL, Type, control_inset, mark};
 use crate::presentation::{disclosure, disclosure_width, group::named};
 use outline::outline;
-use recite_writer_session::choices::display_name;
 use xilem::masonry::parley::style::FontWeight;
 use xilem::masonry::properties::LineBreaking;
 use xilem::view::button;
@@ -110,28 +109,21 @@ fn project_files(state: &Writer) -> impl WidgetView<Writer> + use<> {
             let current = project.is_some_and(|project| project.current().path() == path);
             let key = document.key.as_str();
             let basename = key.rsplit('/').next().unwrap_or(key);
-            let title = display_name(basename);
+            // Two files with one name are told apart by their paths.
             let ambiguous = documents.iter().any(|other| {
-                other.key != document.key
-                    && other
-                        .key
-                        .as_str()
-                        .rsplit('/')
-                        .next()
-                        .map(display_name)
-                        .as_deref()
-                        == Some(title.as_str())
+                other.key != document.key && other.key.as_str().rsplit('/').next() == Some(basename)
             });
             let ink = if current {
                 state.palette.accent
             } else {
                 state.palette.ink
             };
-            let caption = if ambiguous {
-                format!("{title} · {key}")
+            let caption = recite_writer_session::choices::document_name(if ambiguous {
+                key
             } else {
-                title
-            };
+                basename
+            })
+            .to_owned();
             // A scene row in Control semibold, its beats nested below it when it is open. Unsaved
             // work shows the halftone dot at the row's end, in a slot every row keeps, beside the
             // words that say so.
@@ -176,12 +168,14 @@ fn project_files(state: &Writer) -> impl WidgetView<Writer> + use<> {
         .collect::<Vec<_>>();
     flex_col((
         state.session.checked_out().then(|| {
-            let key = state.session.model().document().key().to_string();
+            let key = recite_writer_session::choices::document_name(
+                state.session.model().document().key().as_str(),
+            )
+            .to_owned();
             label(
                 scale,
                 format!(
-                    "{} · {key}{}",
-                    display_name(&key),
+                    "{key}{}",
                     if state.session.current_dirty() {
                         " · Unsaved"
                     } else {
