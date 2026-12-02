@@ -241,5 +241,5 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   (#400), as option 4B of the coverage review.
 - **Direction.** The scene picker shows a scene's title when it has one and its id otherwise. The
   gallery's relay scene is titled "Relay Hub" and harbour is not, so both cases show.
-- **Accessibility evidence.** No regressions; the picker's radio button takes the title as its
-  name, so the comparison lists "relay" as renamed and focus as moving to "Relay Hub".
+- **Accessibility evidence.** No regressions; the picker's radio button takes the title as its name,
+  so the comparison lists "relay" as renamed and focus as moving to "Relay Hub".
