@@ -109,6 +109,14 @@ impl Writer {
         self.navigate(crate::navigation::Target::ProjectWorkspace(Open::Coverage));
     }
 
+    /// A coverage run is on its way to the sheet.
+    fn coverage_pending(&self) -> bool {
+        matches!(
+            self.navigation.pending_target(),
+            Some(crate::navigation::Target::ProjectWorkspace(Open::Coverage))
+        )
+    }
+
     pub(crate) fn run_queued_coverage(&mut self) {
         if let Some(scene) = self.workspaces.coverage.queued.take() {
             self.run_coverage(scene);

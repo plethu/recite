@@ -1,5 +1,5 @@
 //! Frame sequences through interactions, one frame per step and optional motion frames.
-use super::stills::{coverage_project, navigated};
+use super::coverage::{coverage_project, navigated};
 use super::*;
 
 pub(in crate::tests::gallery) fn transitions(

@@ -119,6 +119,9 @@ impl Navigation {
     pub fn busy(&self) -> bool {
         self.pending.is_some() || self.deferred_save.is_some() || self.field.busy()
     }
+    pub(crate) fn pending_target(&self) -> Option<&Target> {
+        self.pending.as_ref().map(|request| &request.target)
+    }
     pub fn applying_preview(&self) -> bool {
         self.pending
             .as_ref()
@@ -307,15 +310,6 @@ impl Writer {
         {
             request.cancel.interrupt();
         }
-    }
-    /// A coverage run is on its way to the sheet.
-    pub(crate) fn coverage_pending(&self) -> bool {
-        self.navigation.pending.as_ref().is_some_and(|request| {
-            matches!(
-                request.target,
-                Target::ProjectWorkspace(crate::workspaces::Open::Coverage)
-            )
-        })
     }
     pub(crate) fn cancel_project_workspace_open(&mut self) {
         if self
