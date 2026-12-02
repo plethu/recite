@@ -186,8 +186,8 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
 - **Request.** A Writer sheet for `recite coverage` (#240). It runs every project fixture from a
   chosen scene and lists what the fixtures miss, and each item opens its line in the script.
 - **Direction.** A quiet proof list, not a dashboard.
-  - The heading is a sentence that names each kind ("5 beats and 3 replies not reached"). A
-    one-line summary of the counts sits under it.
+  - The heading is a sentence that names each kind ("5 beats and 3 replies not reached"). A one-line
+    summary of the counts sits under it.
   - Rows are two lines: the words, with the beat and what no fixture did beneath them. A beat no
     fixture entered is one row that stands for what it holds.
   - Quoted lines and replies are set in a new Quote role (Literata 500, 14/20). Beats and branches
@@ -197,9 +197,9 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
     fixtures", the same name as the head's action.
   - The empty state gives the manifest line to add and an "Open project file" action.
   - Scenes and beats are named by their ids as written.
-- **Patterns relied on.** Recognition over recall, visible system status, stable placement,
-  one name per action, errors that say how to fix them, empty states that invite the next action,
-  and progressive disclosure for the scene picker.
+- **Patterns relied on.** Recognition over recall, visible system status, stable placement, one name
+  per action, errors that say how to fix them, empty states that invite the next action, and
+  progressive disclosure for the scene picker.
 - **Rejected.**
   - Per-kind bars, because they read as a dashboard.
   - A slot reserved for slips.
