@@ -362,6 +362,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
             },
         );
     }
+    super::coverage::coverage(record, variant);
     record.scene(
         Meta {
             id: "localise.none",

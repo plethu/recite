@@ -10,6 +10,7 @@ pub enum ProjectNext {
     ImportSettings,
     ReloadSettings,
     ImportMerge,
+    RunCoverage,
 }
 
 #[derive(Clone)]
@@ -107,6 +108,22 @@ impl Request {
             link: None,
         }
     }
+    /// A project file the coverage sheet points at: the manifest, or a fixture.
+    pub(crate) fn coverage_file(
+        project: &ProjectSession,
+        path: PathBuf,
+        editor: Option<EditorCommand>,
+    ) -> Self {
+        Self {
+            target: Target::ProjectFile {
+                root: project.root().to_owned(),
+                path,
+                next: ProjectNext::RunCoverage,
+            },
+            editor,
+            link: None,
+        }
+    }
     pub fn source(path: PathBuf, editor: Option<EditorCommand>) -> Self {
         Self {
             target: Target::Source(path),
@@ -180,6 +197,10 @@ impl Request {
                 next: ProjectNext::ImportMerge,
                 ..
             } => "Choose Import reviewed merge to validate its changes",
+            Target::ProjectFile {
+                next: ProjectNext::RunCoverage,
+                ..
+            } => "Choose Run fixtures to check coverage again",
         }
     }
 }

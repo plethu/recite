@@ -12,6 +12,7 @@ publish = false
 [workspace.dependencies]
 recite-compiler = { path = "../../crates/recite-compiler" }
 recite-core = { path = "../../crates/recite-core" }
+recite-fixture = { path = "../../crates/recite-fixture" }
 recite-parser = { path = "../../crates/recite-parser" }
 recite-runtime = { path = "../../crates/recite-runtime" }
 recite-writer-app = { path = "crates/app", version = "0.1.0-beta.1" }

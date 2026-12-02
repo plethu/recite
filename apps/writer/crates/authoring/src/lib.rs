@@ -3,6 +3,7 @@
 
 pub use recite_compiler::authoring::DocumentVersion;
 
+mod coverage;
 mod document;
 mod draft_snapshot;
 mod edits;
@@ -15,6 +16,9 @@ mod script;
 mod structure;
 mod workbench;
 
+pub use coverage::{
+    CoverageFailure, CoverageRequest, FixtureCoverage, Gap, Inside, ProjectFixture,
+};
 pub use document::{
     AnalysisStamp, CompletionSnapshot, DiagnosticSnapshot, Document, EditError, EditOperation,
     PreparedPreview, PreviewRequest, ProjectContext,

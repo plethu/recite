@@ -134,6 +134,9 @@ pub(crate) enum Type {
     /// Literata 600, 22/28: beat headings in the galley, in the manuscript's face, so the scene
     /// title stays the sheet's only display line.
     Beat,
+    /// Literata 500, 14/20: a line or reply quoted in a row, in the manuscript's face, so it reads
+    /// as the script's words rather than the interface's.
+    Quote,
     /// Plex Sans 500, 14/20: buttons, tabs, rows and menu items.
     Control,
     /// Plex Sans 400, 14/20: guidance and sentences.
@@ -151,21 +154,21 @@ impl Type {
             Self::Display => (32., 36.),
             Self::Section => (24., 28.),
             Self::Beat => (22., 28.),
-            Self::Control | Self::Body => (14., 20.),
+            Self::Quote | Self::Control | Self::Body => (14., 20.),
             Self::Meta | Self::Id => (12., 16.),
         }
     }
     pub const fn weight(self) -> FontWeight {
         match self {
             Self::Display | Self::Section | Self::Beat => FontWeight::SEMI_BOLD,
-            Self::Control => FontWeight::MEDIUM,
+            Self::Quote | Self::Control => FontWeight::MEDIUM,
             Self::Body | Self::Meta | Self::Id => FontWeight::NORMAL,
         }
     }
     pub const fn families(self) -> &'static [&'static str] {
         match self {
             Self::Display | Self::Section => FONT_DISPLAY,
-            Self::Beat => FONT_PROSE,
+            Self::Beat | Self::Quote => FONT_PROSE,
             Self::Control | Self::Body | Self::Meta => FONT_UI,
             Self::Id => FONT_MONO,
         }

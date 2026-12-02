@@ -119,6 +119,9 @@ impl Navigation {
     pub fn busy(&self) -> bool {
         self.pending.is_some() || self.deferred_save.is_some() || self.field.busy()
     }
+    pub(crate) fn pending_target(&self) -> Option<&Target> {
+        self.pending.as_ref().map(|request| &request.target)
+    }
     pub fn applying_preview(&self) -> bool {
         self.pending
             .as_ref()
@@ -377,6 +380,9 @@ impl Writer {
             Target::Workspace(_) => "Preparing scene map… Your current work stays open.",
             Target::MapRefresh => "Updating scene map… You can keep editing.",
             Target::Reload => "Preparing disk reload… Your current work stays open.",
+            Target::ProjectWorkspace(crate::workspaces::Open::Coverage) => {
+                "Running fixtures… Your work stays open."
+            }
             _ => "Preparing navigation… You can keep editing.",
         }
         .into();

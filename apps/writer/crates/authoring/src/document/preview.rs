@@ -34,6 +34,9 @@ impl PreviewRequest {
             block,
         }
     }
+    pub fn revision(&self) -> DocumentVersion {
+        self.revision
+    }
     pub fn is_current(&self, workbench: &Workbench) -> bool {
         let document = workbench.document();
         !workbench.has_draft()

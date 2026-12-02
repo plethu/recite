@@ -56,6 +56,9 @@ impl Shell {
             (Some(writer), WriterCommand::Declarations) => {
                 writer.open_project_workspace(Open::Declarations)
             }
+            (Some(writer), WriterCommand::Coverage) => {
+                writer.open_project_workspace(Open::Coverage)
+            }
             (Some(writer), WriterCommand::Build) => writer.build_scenes(),
             (Some(writer), WriterCommand::Rename) => writer.rename_beat(),
             (Some(writer), WriterCommand::NextMatch | WriterCommand::PreviousMatch) => {

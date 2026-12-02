@@ -180,3 +180,57 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
     20px reading size.
   - The AT-SPI probes in `tests/writer-native` were updated but not run here, because the container
     has no Wayland host.
+
+### 2026-12-01 · Coverage sheet (council rounds 1–2)
+
+- **Request.** A Writer sheet for `recite coverage` (#240). It runs every project fixture from a
+  chosen scene and lists what the fixtures miss, and each item opens its line in the script.
+- **Direction.** A quiet proof list, not a dashboard.
+  - The heading is a sentence that names each kind ("5 beats and 3 replies not reached"). A one-line
+    summary of the counts sits under it.
+  - Rows are two lines: the words, with the beat and what no fixture did beneath them. A beat no
+    fixture entered is one row that stands for what it holds.
+  - Quoted lines and replies are set in a new Quote role (Literata 500, 14/20). Beats and branches
+    stay in Control.
+  - The last opened row keeps its plate and underscore and takes focus on return.
+  - Out-of-date, stopped and unreadable runs are errata slips. The out-of-date slip carries "Run
+    fixtures", the same name as the head's action.
+  - The empty state gives the manifest line to add and an "Open project file" action.
+  - Scenes and beats are named by their ids as written.
+- **Patterns relied on.** Recognition over recall, visible system status, stable placement, one name
+  per action, errors that say how to fix them, empty states that invite the next action, and
+  progressive disclosure for the scene picker.
+- **Rejected.**
+  - Per-kind bars, because they read as a dashboard.
+  - A slot reserved for slips.
+  - A combobox for more than four scenes (deferred).
+  - Disabling rows of a stale list.
+  - Rows grouped under beat headings (option 1B).
+  - Wrapping long rows (option 2B).
+- **Dissent recorded.**
+  - In round 1 each member wanted a different grouping: dot-leader contents, a galley margin grid,
+    and margin labels.
+  - Open notes: muted text on the selection plate (the same pair as Declarations), and a faint frame
+    on a selected, unfocused mono row.
+- **Maintainer feedback.**
+  - Each choice was shown with both options rendered.
+  - Picks: a flat list (1A), ellipsis with the full accessible name (2A, held loosely), Literata
+    quotes (3B, with #399 to revisit other 14px text), and the "Open project file" action (5B).
+  - Names made up from ids are out. The sheet shows ids now; #400 adds optional scene titles and
+    #401 removes `display_name` across Writer.
+- **Accessibility evidence.**
+  - The comparison report shows no accessibility regressions. The coverage scenes are new.
+  - Palette contrast tests pass.
+  - Rows are at least 49px tall, each row is one Tab stop and the list itself is not, and each row's
+    accessible name is "words · context".
+  - Mono, minimum-window and 200% frames were checked. At 200% the sheet scrolls to the opened row.
+  - The `flow.coverage-tab` strip, also in mono, walks Run fixtures, Copy link, Close, the scene
+    picker, Open fixture and then each row.
+- **Regression review.**
+  - Starting a run removed the focused control; Run fixtures now stays enabled, a second press
+    queues one more run, and a non-Write screen that loses focus restores it to its pane.
+  - The 200% and opened frames were captured mid-run and showed the script; scenes now wait for
+    navigation, and the two "text shrank" entries this produced compare against those wrong frames.
+  - Added: the run result and "Running fixtures…" in the status line, "Open fixture" on stopped
+    slips with a loop hint, "Open project file" for unreadable manifests, list room for slips, and
+    the stale and empty scenes at the extremes. The maintainer confirmed the sign-off still holds.

@@ -204,5 +204,5 @@
 {"role":"Button","label":"Redo","value":null,"interactive":true,"focusable":false,"focused":false,"disabled":true,"bounds":[38.0,1165.0,1158.0,1231.0],"text":[28.0,37.0]},
 {"role":"Label","label":null,"value":"Redo","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[63.0,1181.0,768.0,1215.0],"text":[28.0,37.0]},
 {"role":"Label","label":null,"value":"Unavailable in this context","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[850.0,1178.0,1133.0,1210.0],"text":[24.0,32.0]},
-{"role":"Label","label":null,"value":"34 results · Up/Down choose · Enter runs · Esc returns","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[38.0,583.0,620.0,615.0],"text":[24.0,32.0]}
+{"role":"Label","label":null,"value":"35 results · Up/Down choose · Enter runs · Esc returns","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[38.0,583.0,620.0,615.0],"text":[24.0,32.0]}
 ]}

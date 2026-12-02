@@ -76,6 +76,7 @@ pub enum Pane {
     Script,
     Preview,
     Declarations,
+    Coverage,
     Build,
     Settings,
     Rename,

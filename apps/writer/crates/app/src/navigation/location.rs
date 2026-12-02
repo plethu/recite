@@ -32,6 +32,7 @@ impl Writer {
                 .map(|root| root.to_string_lossy().into_owned()),
             screen: match self.workspaces.screen {
                 WorkspaceScreen::Declarations => LinkedScreen::Declarations,
+                WorkspaceScreen::Coverage => LinkedScreen::Coverage,
                 WorkspaceScreen::Build => LinkedScreen::Build,
                 WorkspaceScreen::Rename => LinkedScreen::Rename,
                 WorkspaceScreen::External => LinkedScreen::Disk,
