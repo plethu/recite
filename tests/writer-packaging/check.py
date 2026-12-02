@@ -43,9 +43,10 @@ class PackageConfigTests(unittest.TestCase):
             built.write_bytes(b"Writer binary")
             packaged = []
 
+            notices = base / "THIRD-PARTY-NOTICES.md"
+            notices.write_text("Notices.")
+
             def run(command, **_):
-                if Path(command[0]).name == "writer-notices.sh":
-                    return
                 if command[:2] == ["cargo", "build"]:
                     self.assertEqual(command[command.index("-p") + 1], "recite-writer")
                 else:
@@ -70,6 +71,7 @@ class PackageConfigTests(unittest.TestCase):
             ]
             with (
                 patch.object(sys, "argv", argv),
+                patch.object(package_writer, "NOTICES", notices),
                 patch.object(package_writer, "host_platform", return_value="windows"),
                 patch.object(
                     package_writer.subprocess,

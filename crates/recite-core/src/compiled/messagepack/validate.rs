@@ -1,5 +1,7 @@
 use super::{CompiledAssetDecodeError, malformed};
-use crate::compiled::{CompiledDialogue, MetadataIndex, StatementIndex};
+use crate::compiled::{
+    CompiledDialogue, CompiledStatementKind, MetadataIndex, StatementIndex, StatementRange,
+};
 
 mod rows;
 mod semantics;
@@ -87,6 +89,7 @@ pub(super) fn validate_dialogue(
             arm.source_map.as_u32(),
         )?;
     }
+    validate_statement_tree(dialogue)?;
     validate_lines(dialogue, mode)?;
     validate_choices(dialogue, mode)?;
     for metadata in &dialogue.metadata {
@@ -185,5 +188,55 @@ pub(super) fn validate_dialogue(
     )?;
     validate_disjoint_lookup_ids(&dialogue.line_lookup, &dialogue.choice_lookup)?;
 
+    Ok(())
+}
+
+/// Statement ranges must form the tree the compiler lays out: each statement
+/// belongs to at most one block or nested range, and nested ranges follow the
+/// statement that owns them. Walkers recurse through nested ranges, so a cycle
+/// would never terminate and a shared range would be visited repeatedly.
+/// Expects every range to be in bounds already.
+fn validate_statement_tree(dialogue: &CompiledDialogue) -> Result<(), CompiledAssetDecodeError> {
+    let mut owned = vec![false; dialogue.statements.len()];
+    let mut claim = |parent: Option<usize>, range: StatementRange| {
+        let start = range.start.as_u32() as usize;
+        if let Some(parent) = parent.filter(|&parent| !range.is_empty() && start <= parent) {
+            return Err(malformed(format!(
+                "statement {parent} owns a nested statement range that does not follow it"
+            )));
+        }
+        let end = start + range.len as usize;
+        for (offset, owned) in owned[start..end].iter_mut().enumerate() {
+            if std::mem::replace(owned, true) {
+                return Err(malformed(format!(
+                    "statement {} belongs to more than one statement range",
+                    start + offset
+                )));
+            }
+        }
+        Ok(())
+    };
+    for block in &dialogue.blocks {
+        claim(None, block.statements)?;
+    }
+    for (parent, statement) in dialogue.statements.iter().enumerate() {
+        match &statement.kind {
+            CompiledStatementKind::If {
+                then_statements,
+                else_statements,
+                ..
+            } => {
+                claim(Some(parent), *then_statements)?;
+                claim(Some(parent), *else_statements)?;
+            }
+            CompiledStatementKind::Match { arms, .. } => {
+                let start = arms.start.as_u32() as usize;
+                for arm in &dialogue.match_arms[start..start + arms.len as usize] {
+                    claim(Some(parent), arm.statements)?;
+                }
+            }
+            _ => {}
+        }
+    }
     Ok(())
 }

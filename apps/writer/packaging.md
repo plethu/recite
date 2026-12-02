@@ -18,6 +18,7 @@ Packages are built with cargo-packager 0.11.8:
 mise -E packaging install cargo:cargo-packager
 mise -E packaging exec -- python tests/writer-packaging/check.py
 mise -E packaging exec -- python scripts/writer/package-writer.py --check-config
+mise -E packaging exec -- scripts/writer/writer-notices.sh
 mise -E packaging exec -- python scripts/writer/package-writer.py            # writes target/writer-packages/
 mise -E packaging exec -- python scripts/writer/check-writer-package.py target/writer-packages/linux
 mise -E packaging exec -- python scripts/writer/check-writer-desktop-links.py /path/to/extracted-deb
