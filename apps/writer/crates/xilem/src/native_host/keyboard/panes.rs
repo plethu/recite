@@ -54,21 +54,13 @@ impl Attention {
                     focus_script(root);
                 }
             } else {
-                let pane = match screen {
-                    Screen::Declarations => Pane::Declarations,
-                    Screen::Coverage => Pane::Coverage,
-                    Screen::Build => Pane::Build,
-                    Screen::Settings => Pane::Settings,
-                    Screen::Rename => Pane::Rename,
-                    Screen::External => Pane::External,
-                    Screen::Localisation => Pane::Localisation,
-                    Screen::Write => Pane::Script,
-                };
-                if let Some(target) = targets(root).iter().find(|target| target.pane == pane) {
-                    reveal_entry(root, target.entry);
-                }
+                focus_pane(root, workspace_pane(screen));
             }
             self.screen = Some(screen);
+        } else if screen != Screen::Write && root.focused_widget().is_none() {
+            // A control that held focus was disabled or left the sheet, as a run's banner does once
+            // the list is current again; focus returns to the sheet rather than the window's top.
+            focus_pane(root, workspace_pane(screen));
         }
         if screen != Screen::Write {
             self.synchronize_request(root, context);
@@ -102,6 +94,18 @@ impl Attention {
                 move_focus(root, request.motion());
             }
         }
+    }
+}
+fn workspace_pane(screen: Screen) -> Pane {
+    match screen {
+        Screen::Declarations => Pane::Declarations,
+        Screen::Coverage => Pane::Coverage,
+        Screen::Build => Pane::Build,
+        Screen::Settings => Pane::Settings,
+        Screen::Rename => Pane::Rename,
+        Screen::External => Pane::External,
+        Screen::Localisation => Pane::Localisation,
+        Screen::Write => Pane::Script,
     }
 }
 pub(super) fn focus_script(root: &mut RenderRoot) {

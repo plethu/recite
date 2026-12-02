@@ -55,6 +55,7 @@ impl Writer {
                     self.require_finished_composition()?;
                     self.accept_project_workspace(prepared)?;
                     self.remember_location();
+                    self.run_queued_coverage();
                     Ok(())
                 }
             }

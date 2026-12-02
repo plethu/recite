@@ -33,12 +33,14 @@ const EXTREMES: &[&str] = &[
     "tools.declarations",
     "tools.coverage",
     "tools.coverage.opened",
+    "tools.coverage.stale",
+    "tools.coverage.none",
     "tools.disk",
     "tools.updates",
 ];
 
 /// Transitions whose meaning depends on contrast alone.
-const MONO_TRANSITIONS: &[&str] = &["flow.tab-walk"];
+const MONO_TRANSITIONS: &[&str] = &["flow.tab-walk", "flow.coverage-tab"];
 
 #[test]
 #[ignore = "renders the design gallery; run it with `just writer gallery`"]

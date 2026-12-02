@@ -112,6 +112,11 @@ fn coverage_lists_what_the_project_fixtures_miss_from_the_first_scene() {
     );
     assert_eq!(gaps_heading(panel.gaps()), "1 reply not reached");
     assert!(!writer.coverage_is_stale());
+    assert_eq!(writer.status, "Fixtures ran: 1 reply not reached.");
+    assert_eq!(
+        summary(panel.report().unwrap()),
+        "1 fixture · 1 of 1 beat entered · 1 of 1 line said · 1 of 2 replies chosen"
+    );
 
     writer.open_coverage_item(0);
     support::finish_navigation(&mut writer, &mut jobs).unwrap();
@@ -157,6 +162,28 @@ fn coverage_lists_what_the_project_fixtures_miss_from_the_first_scene() {
         "another scene forgets the opened row"
     );
     assert!(!writer.coverage_is_stale());
+
+    writer.run_coverage(Some("start".into()));
+    assert!(
+        !writer.coverage_blocked(),
+        "a running sheet still takes another run"
+    );
+    writer.run_coverage(Some("cellar".into()));
+    support::finish_navigation(&mut writer, &mut jobs).unwrap();
+    assert_eq!(writer.workspaces.coverage.scene.as_deref(), Some("cellar"));
+    assert!(
+        gaps(&writer).is_empty(),
+        "the queued run, for the cellar, ran last"
+    );
+    assert_eq!(writer.status, "Fixtures ran: everything reached.");
+}
+
+#[test]
+fn an_unreadable_fixture_says_it_did_not_run() {
+    assert_eq!(
+        unreadable_note("fixtures/broken.toml", "expected `=`"),
+        "fixtures/broken.toml could not be read, so it did not run: expected `=`"
+    );
 }
 
 #[test]
@@ -249,8 +276,9 @@ fn a_stopped_fixture_says_what_it_lacks() {
     assert_eq!(
         run_note("loop.toml", &RunOutcome::StoppedAtLimit { limit: 10_000 }).as_deref(),
         Some(
-            "loop.toml stopped after 10,000 steps without reaching the end. Items it would have \
-             reached may be listed as not reached."
+            "loop.toml stopped after 10,000 steps without reaching the end; check whether its \
+             [choices] lead round a loop. Items it would have reached may be listed as not \
+             reached."
         )
     );
     assert_eq!(run_note("dock.toml", &RunOutcome::Completed), None);
@@ -270,6 +298,7 @@ fn the_empty_sheet_opens_the_project_file_and_says_what_comes_next() {
     writer.external.sender = Some(sender);
     writer.open_coverage_manifest();
     let request = requests.try_recv().unwrap();
+    assert!(writer.workspaces.coverage.needs_project_file());
     assert_eq!(
         request.path(),
         _directory.path().join("recite.project.toml")

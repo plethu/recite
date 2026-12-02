@@ -19,6 +19,8 @@ pub enum Outcome {
     NoScenes,
     /// `[discovery].fixtures` selects no fixtures.
     NoFixtures,
+    /// The project file could not be read.
+    Unreadable(String),
     Failed(String),
 }
 
@@ -30,6 +32,8 @@ pub struct Panel {
     pub outcome: Option<Outcome>,
     /// The gap last opened from this run, held so a return lands on it.
     pub opened: Option<usize>,
+    /// A run asked for while another was pending, with its scene; it starts once that one lands.
+    queued: Option<Option<String>>,
 }
 
 impl Panel {
@@ -60,6 +64,30 @@ impl Panel {
         self.report().map_or(&[], |coverage| &coverage.gaps)
     }
 
+    /// What the last run found, in a sentence for the status line.
+    pub(super) fn result(&self) -> String {
+        match &self.outcome {
+            Some(Outcome::Ran(coverage)) if coverage.gaps.is_empty() => {
+                "Fixtures ran: everything reached.".into()
+            }
+            Some(Outcome::Ran(coverage)) => {
+                format!("Fixtures ran: {}.", gaps_heading(&coverage.gaps))
+            }
+            Some(Outcome::NoScenes) => "No scenes to start from.".into(),
+            Some(Outcome::NoFixtures) => "No fixtures to run.".into(),
+            Some(Outcome::Unreadable(message) | Outcome::Failed(message)) => message.clone(),
+            None => "Ready".into(),
+        }
+    }
+
+    /// Nothing can run until the project file changes, so opening it is the next step.
+    pub fn needs_project_file(&self) -> bool {
+        matches!(
+            self.outcome,
+            Some(Outcome::NoScenes | Outcome::NoFixtures | Outcome::Unreadable(_))
+        )
+    }
+
     /// The results describe an earlier revision than the one being written.
     pub fn stale(&self, current: DocumentVersion) -> bool {
         self.report()
@@ -68,24 +96,52 @@ impl Panel {
 }
 
 impl Writer {
-    /// Runs the project's fixtures again from `scene`, or from the scene last used.
+    /// Runs the project's fixtures again from `scene`, or from the scene last used. A request
+    /// made while a run is pending waits for it, so the sheet's controls stay usable meanwhile.
     pub fn run_coverage(&mut self, scene: Option<String>) {
+        if self.coverage_pending() {
+            self.workspaces.coverage.queued = Some(scene);
+            return;
+        }
         if let Some(scene) = scene {
             self.workspaces.coverage.scene = Some(scene);
         }
         self.navigate(crate::navigation::Target::ProjectWorkspace(Open::Coverage));
     }
 
+    pub(crate) fn run_queued_coverage(&mut self) {
+        if let Some(scene) = self.workspaces.coverage.queued.take() {
+            self.run_coverage(scene);
+        }
+    }
+
+    /// The sheet cannot start a run: another action holds the editor.
+    pub fn coverage_blocked(&self) -> bool {
+        self.phase != Phase::Writing
+            || self.work.busy()
+            || (self.navigation.busy() && !self.coverage_pending())
+    }
+
     /// Opens the project file in the external editor, where `[discovery]` selects fixtures.
     pub fn open_coverage_manifest(&mut self) {
+        self.open_coverage_file(recite_config::PROJECT_MANIFEST_FILE);
+    }
+
+    /// Opens a fixture, named by its project-relative key, in the external editor.
+    pub fn open_coverage_fixture(&mut self, key: &str) {
+        self.open_coverage_file(key);
+    }
+
+    fn open_coverage_file(&mut self, relative: &str) {
         if self.external.busy() || self.project_action_blocked() {
             return;
         }
         let Some(project) = self.session.project() else {
             return;
         };
+        let path = project.root().join(relative);
         let request =
-            crate::external_editor::Request::coverage_manifest(project, self.editor.clone());
+            crate::external_editor::Request::coverage_file(project, path, self.editor.clone());
         self.launch_editor(std::sync::Arc::new(request));
     }
 
@@ -111,7 +167,6 @@ impl Writer {
             CoverageUnit::Choice(id) => Some(id.as_str().to_owned()),
             CoverageUnit::Block(_) | CoverageUnit::Arm(_) => None,
         };
-        self.workspaces.coverage.opened = Some(index);
         let document = self.session.model().document();
         // A stale list can name a line since deleted or renamed; say so rather than misdirect.
         if let Some(id) = &passage
@@ -122,6 +177,7 @@ impl Writer {
                 "That line is no longer in the script. Run fixtures to update the list.".into();
             return;
         }
+        self.workspaces.coverage.opened = Some(index);
         let location = Location {
             screen: LinkedScreen::Write,
             document: item.location.file.clone(),
@@ -209,16 +265,43 @@ fn listed(parts: &[String]) -> String {
     }
 }
 
+/// "3 fixtures · 12 of 15 lines · 4 of 6 replies chosen · 2 of 3 branches", leaving out kinds the
+/// scene does not have.
+pub fn summary(coverage: &FixtureCoverage) -> String {
+    let fixtures = coverage.report.identity().fixtures.len();
+    let mut parts = vec![format!(
+        "{fixtures} {}",
+        if fixtures == 1 { "fixture" } else { "fixtures" }
+    )];
+    for (kind, one, many) in [
+        (CoverageKind::Block, "beat entered", "beats entered"),
+        (CoverageKind::Line, "line said", "lines said"),
+        (CoverageKind::Choice, "reply chosen", "replies chosen"),
+        (CoverageKind::Arm, "branch taken", "branches taken"),
+    ] {
+        let counts = coverage.counts(kind);
+        if counts.total > 0 {
+            let noun = if counts.total == 1 { one } else { many };
+            parts.push(format!("{} of {} {noun}", counts.visited, counts.total));
+        }
+    }
+    parts.join(" · ")
+}
+
+/// Why a fixture could not run, as a sentence.
+pub fn unreadable_note(fixture: &str, error: impl std::fmt::Display) -> String {
+    format!("{fixture} could not be read, so it did not run: {error}")
+}
+
 /// Why a fixture stopped before the end, as a sentence, or nothing when it ran through.
 pub fn run_note(fixture: &str, outcome: &RunOutcome) -> Option<String> {
     let why = match outcome {
         RunOutcome::Completed => return None,
-        RunOutcome::StoppedAtLimit { limit } => {
-            format!(
-                "stopped after {} steps without reaching the end",
-                grouped(*limit)
-            )
-        }
+        RunOutcome::StoppedAtLimit { limit } => format!(
+            "stopped after {} steps without reaching the end; check whether its [choices] lead \
+             round a loop",
+            grouped(*limit)
+        ),
         RunOutcome::Failed(RunFailure::MissingCondition { query }) => {
             format!("stopped: it has no [conditions] answer for {query}")
         }

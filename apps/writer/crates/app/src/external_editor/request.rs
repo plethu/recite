@@ -108,15 +108,16 @@ impl Request {
             link: None,
         }
     }
-    /// The project file, opened from the coverage sheet to select fixtures.
-    pub(crate) fn coverage_manifest(
+    /// A project file the coverage sheet points at: the manifest, or a fixture.
+    pub(crate) fn coverage_file(
         project: &ProjectSession,
+        path: PathBuf,
         editor: Option<EditorCommand>,
     ) -> Self {
         Self {
             target: Target::ProjectFile {
                 root: project.root().to_owned(),
-                path: project.root().join(recite_config::PROJECT_MANIFEST_FILE),
+                path,
                 next: ProjectNext::RunCoverage,
             },
             editor,

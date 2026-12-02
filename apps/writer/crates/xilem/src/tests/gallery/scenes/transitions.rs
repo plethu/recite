@@ -1,4 +1,5 @@
 //! Frame sequences through interactions, one frame per step and optional motion frames.
+use super::stills::{coverage_project, navigated};
 use super::*;
 
 pub(in crate::tests::gallery) fn transitions(
@@ -127,6 +128,26 @@ pub(in crate::tests::gallery) fn transitions(
             let mut stage = stage(App::with_writer(open(directory.path(), "relay_hub.recite")), variant);
             stage.harness.focus_on(None);
             for index in 1..=8 {
+                stage.tab(false);
+                stage.shot(record, &format!("Tab {index}"));
+            }
+        },
+    );
+    record.scene(
+        Meta {
+            id: "flow.coverage-tab",
+            group: "Transitions",
+            title: "Keyboard through coverage",
+            intent: "Arrival focus on the coverage sheet, then each Tab stop: order, visibility and ring contrast.",
+        },
+        |record| {
+            let directory = sample();
+            coverage_project(directory.path(), true);
+            let mut stage = stage(App::with_writer(open(directory.path(), "relay_hub.recite")), variant);
+            command(&mut stage, WriterCommand::Coverage);
+            navigated(&mut stage);
+            stage.shot(record, "Arrival");
+            for index in 1..=6 {
                 stage.tab(false);
                 stage.shot(record, &format!("Tab {index}"));
             }

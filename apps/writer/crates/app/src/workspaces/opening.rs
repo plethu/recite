@@ -194,7 +194,11 @@ impl Writer {
         self.cancel_map_gesture();
         self.attention.leave_focus();
         self.workspaces.screen = screen;
-        self.status = "Ready".into();
+        self.status = if screen == Screen::Coverage {
+            self.workspaces.coverage.result()
+        } else {
+            "Ready".into()
+        };
         Ok(())
     }
 }
@@ -235,7 +239,7 @@ fn coverage_run(
                 root,
                 scenes: Vec::new(),
                 scene,
-                outcome: coverage::Outcome::Failed(error.to_string()),
+                outcome: coverage::Outcome::Unreadable(error.to_string()),
             };
         }
     };

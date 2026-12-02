@@ -10,9 +10,9 @@ use crate::presentation::segments::{segment, segments_along};
 use crate::presentation::sheet_text::one_line;
 use crate::presentation::tokens::size;
 use crate::presentation::{Type, control_inset, paragraph, print, space, text_button};
-use recite_compiler::authoring::{CoverageKind, CoverageUnit};
+use recite_compiler::authoring::CoverageUnit;
 use recite_writer_app::workspaces::coverage::{
-    Outcome, gap_context, gap_words, gaps_heading, run_note,
+    Outcome, gap_context, gap_words, gaps_heading, run_note, summary, unreadable_note,
 };
 use recite_writer_model::FixtureCoverage;
 use xilem::{
@@ -41,7 +41,10 @@ pub(super) fn panel(writer: &Writer) -> impl WidgetView<Writer> + use<> {
                 |writer: &mut Writer| writer.run_coverage(None),
             ),),
         )
-        .prop(PaneEntry(writer.workspaces.coverage.opened.is_none())),
+        .prop(PaneEntry(
+            writer.workspaces.coverage.opened.is_none()
+                && !writer.workspaces.coverage.needs_project_file(),
+        )),
         scenes(writer),
         stale(writer, width),
         outcome(writer, width),
@@ -53,7 +56,7 @@ pub(super) fn panel(writer: &Writer) -> impl WidgetView<Writer> + use<> {
 }
 
 fn blocked(writer: &Writer) -> bool {
-    writer.phase() != Phase::Writing || writer.navigation.busy() || writer.work.busy()
+    writer.coverage_blocked()
 }
 
 /// The scene the fixtures start from; one scene is not a choice.
@@ -121,9 +124,10 @@ fn stale(writer: &Writer, width: f64) -> Option<impl WidgetView<Writer> + use<>>
 
 fn outcome(writer: &Writer, width: f64) -> impl WidgetView<Writer> + use<> {
     let scale = writer.ui_scale();
-    let (words, snippet) = match &writer.workspaces.coverage.outcome {
+    let panel = &writer.workspaces.coverage;
+    let (words, snippet) = match &panel.outcome {
         Some(Outcome::Ran(coverage)) => return Either::A(report(writer, coverage, width)),
-        None => ("Running the project's fixtures…".to_owned(), None),
+        None => (String::new(), None),
         Some(Outcome::NoScenes) => (
             "This project has no scenes to start from. Add a [[scenes]] entry with an id, an \
              asset path and a start block to recite.project.toml, then run fixtures."
@@ -136,19 +140,21 @@ fn outcome(writer: &Writer, width: f64) -> impl WidgetView<Writer> + use<> {
                 .to_owned(),
             Some("fixtures = [\"fixtures/**/*.toml\"]"),
         ),
-        Some(Outcome::Failed(message)) => (message.clone(), None),
+        Some(Outcome::Unreadable(message) | Outcome::Failed(message)) => (message.clone(), None),
     };
     Either::B(
         flex_col((
             paragraph(scale, words, width.min(measure(scale))),
-            snippet.map(|snippet| {
+            snippet.map(|snippet| print::id(scale, snippet).color(writer.palette.ink)),
+            // Until the project file changes nothing can run, so its action takes the sheet's
+            // focus ahead of Run fixtures.
+            panel.needs_project_file().then(|| {
                 flex_col((
-                    print::id(scale, snippet).color(writer.palette.ink),
                     text_button(scale, "Open project file", Writer::open_coverage_manifest)
-                        .disabled(blocked(writer) || writer.external.busy()),
+                        .disabled(writer.project_action_blocked() || writer.external.busy()),
                 ))
                 .cross_axis_alignment(CrossAxisAlignment::Start)
-                .gap(space::TEXT.px())
+                .prop(PaneEntry(true))
             }),
         ))
         .cross_axis_alignment(CrossAxisAlignment::Start)
@@ -166,6 +172,7 @@ fn slip(
     writer: &Writer,
     lead: &'static str,
     note: String,
+    fixture: String,
     width: f64,
 ) -> impl WidgetView<Writer> + use<> {
     let scale = writer.ui_scale();
@@ -176,7 +183,12 @@ fn slip(
             Type::Control
                 .label(scale, note)
                 .prop(LineBreaking::WordWrap),
-            flex_row(()),
+            flex_row((
+                text_button(scale, "Open fixture", move |writer: &mut Writer| {
+                    writer.open_coverage_fixture(&fixture);
+                })
+                .disabled(writer.project_action_blocked() || writer.external.busy()),
+            )),
         ),
         true,
         width,
@@ -194,21 +206,22 @@ fn report(
     let notes = report
         .runs()
         .zip(fixtures)
-        .filter_map(|((outcome, _), fixture)| run_note(&fixture.path, outcome))
-        .map(|note| slip(writer, "Stopped early", note, width))
+        .filter_map(|((outcome, _), fixture)| {
+            run_note(&fixture.path, outcome).map(|note| (note, fixture.path.clone()))
+        })
+        .map(|(note, fixture)| slip(writer, "Stopped early", note, fixture, width))
         .chain(coverage.unreadable.iter().map(|(fixture, error)| {
             slip(
                 writer,
                 "Unreadable",
-                format!(
-                    "{} could not be read, so it did not run: {error}",
-                    fixture.key
-                ),
+                unreadable_note(&fixture.key, error),
+                fixture.key.clone(),
                 width,
             )
         }))
         .collect::<Vec<_>>();
     let gaps = coverage.gaps.len();
+    let slips = notes.len() + usize::from(writer.coverage_is_stale());
     flex_col((
         print::section_heading(
             scale,
@@ -227,43 +240,31 @@ fn report(
                 width.min(measure(scale)),
             ))
         } else {
-            Either::B(gap_list(writer, gaps, width))
+            Either::B(gap_list(writer, gaps, slips, width))
         },
     ))
     .cross_axis_alignment(CrossAxisAlignment::Start)
     .gap(space::TEXT.px())
 }
 
-/// "3 fixtures · 12 of 15 lines · 4 of 6 replies chosen · 2 of 3 branches", leaving out kinds the
-/// scene does not have.
-fn summary(coverage: &FixtureCoverage) -> String {
-    let fixtures = coverage.report.identity().fixtures.len();
-    let mut parts = vec![format!(
-        "{fixtures} {}",
-        if fixtures == 1 { "fixture" } else { "fixtures" }
-    )];
-    for (kind, one, many) in [
-        (CoverageKind::Block, "beat entered", "beats entered"),
-        (CoverageKind::Line, "line said", "lines said"),
-        (CoverageKind::Choice, "reply chosen", "replies chosen"),
-        (CoverageKind::Arm, "branch taken", "branches taken"),
-    ] {
-        let counts = coverage.counts(kind);
-        if counts.total > 0 {
-            let noun = if counts.total == 1 { one } else { many };
-            parts.push(format!("{} of {} {noun}", counts.visited, counts.total));
-        }
-    }
-    parts.join(" · ")
-}
-
 /// A gap row holds its words over its context, two lines and the underscore's room tall.
 const PITCH: f64 = size::ROW + 18.;
 
-fn gap_list(writer: &Writer, count: usize, width: f64) -> impl WidgetView<Writer> + use<> {
+/// What one slip or banner above the list takes from its height, with the gap after it. The
+/// master chrome already leaves room for the first.
+const SLIP: f64 = 64.;
+
+fn gap_list(
+    writer: &Writer,
+    count: usize,
+    slips: usize,
+    width: f64,
+) -> impl WidgetView<Writer> + use<> {
     let scale = f64::from(writer.ui_scale());
-    // Only the rows in view are mounted; the list keeps the sheet's height below the summary.
-    let fitting = ((writer.viewport.height / scale - size::MASTER_CHROME) / PITCH)
+    // Only the rows in view are mounted; the list keeps the sheet's height below the summary and
+    // any slips, so the sheet itself does not scroll as well.
+    let chrome = size::MASTER_CHROME + SLIP * slips.saturating_sub(1) as f64 + 8.;
+    let fitting = ((writer.viewport.height / scale - chrome) / PITCH)
         .floor()
         .max(4.) as usize;
     let lines = count.min(fitting) as f64 * PITCH * scale;

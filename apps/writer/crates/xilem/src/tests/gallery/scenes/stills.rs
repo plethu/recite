@@ -414,6 +414,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
                     variant,
                 );
                 command(&mut stage, WriterCommand::Coverage);
+                navigated(&mut stage);
                 match after {
                     Coverage::Ran => {}
                     Coverage::Opened => {
@@ -422,7 +423,9 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
                                 writer.open_coverage_item(1);
                             }
                         });
+                        navigated(&mut stage);
                         command(&mut stage, WriterCommand::Back);
+                        navigated(&mut stage);
                     }
                     Coverage::Stale => {
                         stage.act(|app| {
@@ -433,6 +436,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
                         });
                         draft(&mut stage, "Take a number. Take a bucket.");
                         command(&mut stage, WriterCommand::Apply);
+                        navigated(&mut stage);
                         // Returning to the sheet keeps the earlier list, which is the stale state.
                         stage.act(|app| {
                             if let Some(writer) = app.writer.as_mut() {
@@ -440,11 +444,21 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
                             }
                         });
                     }
-                    Coverage::Reached => stage.act(|app| {
-                        if let Some(writer) = app.writer.as_mut() {
-                            writer.run_coverage(Some("harbour".into()));
-                        }
-                    }),
+                    Coverage::Reached => {
+                        stage.act(|app| {
+                            if let Some(writer) = app.writer.as_mut() {
+                                writer.run_coverage(Some("harbour".into()));
+                            }
+                        });
+                        navigated(&mut stage);
+                    }
+                }
+                if stage.state.writer.as_ref().is_none_or(|writer| {
+                    writer.workspaces.screen != crate::workspaces::Screen::Coverage
+                }) {
+                    stage
+                        .warnings
+                        .push("the coverage sheet is not showing".into());
                 }
                 stage.shot(record, title);
             },
@@ -556,8 +570,24 @@ fn refuse_rename<V: WidgetView<App, Widget = Passthrough>>(stage: &mut Stage<App
     });
 }
 
+/// Settle until the pending navigation, such as a coverage run, has been accepted.
+pub(super) fn navigated<V: WidgetView<App, Widget = Passthrough>>(stage: &mut Stage<App, V>) {
+    for _ in 0..200 {
+        if stage
+            .state
+            .writer
+            .as_ref()
+            .is_none_or(|writer| !writer.navigation.busy())
+        {
+            return;
+        }
+        stage.settle();
+    }
+    stage.warnings.push("navigation did not finish".into());
+}
+
 /// Two scenes to start from and, with `fixtures`, a hub fixture that leaves and one that circles.
-fn coverage_project(path: &Path, fixtures: bool) {
+pub(super) fn coverage_project(path: &Path, fixtures: bool) {
     let manifest = fs::read_to_string(path.join("recite.project.toml")).expect("sample manifest");
     let discovery = if fixtures {
         "[discovery]\nfixtures = [\"fixtures/*.toml\"]\n"
