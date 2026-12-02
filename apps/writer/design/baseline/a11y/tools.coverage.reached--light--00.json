@@ -72,5 +72,6 @@
 {"role":"Label","label":null,"value":"2 fixtures · 1 of 1 beat entered · 3 of 3 lines said","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[281.0,248.0,537.0,264.0],"text":[12.0,16.0]},
 {"role":"Document","label":null,"value":"The fixtures reach every beat, line, reply and branch this scene leads to.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[281.0,276.0,841.0,293.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,780.0,87.0,796.0],"text":[12.0,16.0]},
-{"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[107.0,780.0,175.0,796.0],"text":[12.0,16.0]}
+{"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[107.0,780.0,175.0,796.0],"text":[12.0,16.0]},
+{"role":"Label","label":null,"value":"Fixtures ran: everything reached.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[195.0,780.0,1184.0,796.0],"text":[12.0,16.0]}
 ]}

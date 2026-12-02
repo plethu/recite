@@ -1346,6 +1346,87 @@
       ]
     },
     {
+      "id": "flow.coverage-tab--light",
+      "group": "Transitions",
+      "title": "Keyboard through coverage",
+      "intent": "Arrival focus on the coverage sheet, then each Tab stop: order, visibility and ring contrast.",
+      "variant": "light",
+      "kind": "sequence",
+      "strip": "strips/flow.coverage-tab--light.webp",
+      "frames": [
+        {
+          "name": "flow.coverage-tab--light--00",
+          "caption": "Arrival",
+          "file": "frames/flow.coverage-tab--light--00.webp",
+          "a11y": "a11y/flow.coverage-tab--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--light--01",
+          "caption": "Tab 1",
+          "file": "frames/flow.coverage-tab--light--01.webp",
+          "a11y": "a11y/flow.coverage-tab--light--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--light--02",
+          "caption": "Tab 2",
+          "file": "frames/flow.coverage-tab--light--02.webp",
+          "a11y": "a11y/flow.coverage-tab--light--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--light--03",
+          "caption": "Tab 3",
+          "file": "frames/flow.coverage-tab--light--03.webp",
+          "a11y": "a11y/flow.coverage-tab--light--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--light--04",
+          "caption": "Tab 4",
+          "file": "frames/flow.coverage-tab--light--04.webp",
+          "a11y": "a11y/flow.coverage-tab--light--04.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--light--05",
+          "caption": "Tab 5",
+          "file": "frames/flow.coverage-tab--light--05.webp",
+          "a11y": "a11y/flow.coverage-tab--light--05.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--light--06",
+          "caption": "Tab 6",
+          "file": "frames/flow.coverage-tab--light--06.webp",
+          "a11y": "a11y/flow.coverage-tab--light--06.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "flow.preview--light",
       "group": "Transitions",
       "title": "Previewing a scene",
@@ -2847,6 +2928,87 @@
       ]
     },
     {
+      "id": "flow.coverage-tab--dark",
+      "group": "Transitions",
+      "title": "Keyboard through coverage",
+      "intent": "Arrival focus on the coverage sheet, then each Tab stop: order, visibility and ring contrast.",
+      "variant": "dark",
+      "kind": "sequence",
+      "strip": "strips/flow.coverage-tab--dark.webp",
+      "frames": [
+        {
+          "name": "flow.coverage-tab--dark--00",
+          "caption": "Arrival",
+          "file": "frames/flow.coverage-tab--dark--00.webp",
+          "a11y": "a11y/flow.coverage-tab--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--dark--01",
+          "caption": "Tab 1",
+          "file": "frames/flow.coverage-tab--dark--01.webp",
+          "a11y": "a11y/flow.coverage-tab--dark--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--dark--02",
+          "caption": "Tab 2",
+          "file": "frames/flow.coverage-tab--dark--02.webp",
+          "a11y": "a11y/flow.coverage-tab--dark--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--dark--03",
+          "caption": "Tab 3",
+          "file": "frames/flow.coverage-tab--dark--03.webp",
+          "a11y": "a11y/flow.coverage-tab--dark--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--dark--04",
+          "caption": "Tab 4",
+          "file": "frames/flow.coverage-tab--dark--04.webp",
+          "a11y": "a11y/flow.coverage-tab--dark--04.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--dark--05",
+          "caption": "Tab 5",
+          "file": "frames/flow.coverage-tab--dark--05.webp",
+          "a11y": "a11y/flow.coverage-tab--dark--05.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--dark--06",
+          "caption": "Tab 6",
+          "file": "frames/flow.coverage-tab--dark--06.webp",
+          "a11y": "a11y/flow.coverage-tab--dark--06.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "flow.preview--dark",
       "group": "Transitions",
       "title": "Previewing a scene",
@@ -3428,6 +3590,48 @@
       ]
     },
     {
+      "id": "tools.coverage.stale--mono",
+      "group": "Workspaces",
+      "title": "Coverage, out of date",
+      "intent": "The list after the script changed beneath it, with the banner that runs it again.",
+      "variant": "mono",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "tools.coverage.stale--mono--00",
+          "caption": "Coverage, out of date",
+          "file": "frames/tools.coverage.stale--mono--00.webp",
+          "a11y": "a11y/tools.coverage.stale--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "tools.coverage.none--mono",
+      "group": "Workspaces",
+      "title": "Coverage, no fixtures",
+      "intent": "Empty state: scenes to start from but no fixtures selected in the project file.",
+      "variant": "mono",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "tools.coverage.none--mono--00",
+          "caption": "Coverage, no fixtures",
+          "file": "frames/tools.coverage.none--mono--00.webp",
+          "a11y": "a11y/tools.coverage.none--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "localise.none--mono",
       "group": "Workspaces",
       "title": "Localise, no catalogue yet",
@@ -3801,6 +4005,87 @@
           "caption": "Tab 8",
           "file": "frames/flow.tab-walk--mono--07.webp",
           "a11y": "a11y/flow.tab-walk--mono--07.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "flow.coverage-tab--mono",
+      "group": "Transitions",
+      "title": "Keyboard through coverage",
+      "intent": "Arrival focus on the coverage sheet, then each Tab stop: order, visibility and ring contrast.",
+      "variant": "mono",
+      "kind": "sequence",
+      "strip": "strips/flow.coverage-tab--mono.webp",
+      "frames": [
+        {
+          "name": "flow.coverage-tab--mono--00",
+          "caption": "Arrival",
+          "file": "frames/flow.coverage-tab--mono--00.webp",
+          "a11y": "a11y/flow.coverage-tab--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--mono--01",
+          "caption": "Tab 1",
+          "file": "frames/flow.coverage-tab--mono--01.webp",
+          "a11y": "a11y/flow.coverage-tab--mono--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--mono--02",
+          "caption": "Tab 2",
+          "file": "frames/flow.coverage-tab--mono--02.webp",
+          "a11y": "a11y/flow.coverage-tab--mono--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--mono--03",
+          "caption": "Tab 3",
+          "file": "frames/flow.coverage-tab--mono--03.webp",
+          "a11y": "a11y/flow.coverage-tab--mono--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--mono--04",
+          "caption": "Tab 4",
+          "file": "frames/flow.coverage-tab--mono--04.webp",
+          "a11y": "a11y/flow.coverage-tab--mono--04.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--mono--05",
+          "caption": "Tab 5",
+          "file": "frames/flow.coverage-tab--mono--05.webp",
+          "a11y": "a11y/flow.coverage-tab--mono--05.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.coverage-tab--mono--06",
+          "caption": "Tab 6",
+          "file": "frames/flow.coverage-tab--mono--06.webp",
+          "a11y": "a11y/flow.coverage-tab--mono--06.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -4331,6 +4616,48 @@
           "caption": "Coverage, after opening a gap",
           "file": "frames/tools.coverage.opened--min--00.webp",
           "a11y": "a11y/tools.coverage.opened--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "tools.coverage.stale--min",
+      "group": "Workspaces",
+      "title": "Coverage, out of date",
+      "intent": "The list after the script changed beneath it, with the banner that runs it again.",
+      "variant": "min",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "tools.coverage.stale--min--00",
+          "caption": "Coverage, out of date",
+          "file": "frames/tools.coverage.stale--min--00.webp",
+          "a11y": "a11y/tools.coverage.stale--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "tools.coverage.none--min",
+      "group": "Workspaces",
+      "title": "Coverage, no fixtures",
+      "intent": "Empty state: scenes to start from but no fixtures selected in the project file.",
+      "variant": "min",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "tools.coverage.none--min--00",
+          "caption": "Coverage, no fixtures",
+          "file": "frames/tools.coverage.none--min--00.webp",
+          "a11y": "a11y/tools.coverage.none--min--00.json",
           "size": "900x650",
           "scale": 1.0,
           "warnings": [],
@@ -5040,6 +5367,48 @@
           "caption": "Coverage, after opening a gap",
           "file": "frames/tools.coverage.opened--ui200--00.webp",
           "a11y": "a11y/tools.coverage.opened--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "tools.coverage.stale--ui200",
+      "group": "Workspaces",
+      "title": "Coverage, out of date",
+      "intent": "The list after the script changed beneath it, with the banner that runs it again.",
+      "variant": "ui200",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "tools.coverage.stale--ui200--00",
+          "caption": "Coverage, out of date",
+          "file": "frames/tools.coverage.stale--ui200--00.webp",
+          "a11y": "a11y/tools.coverage.stale--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "tools.coverage.none--ui200",
+      "group": "Workspaces",
+      "title": "Coverage, no fixtures",
+      "intent": "Empty state: scenes to start from but no fixtures selected in the project file.",
+      "variant": "ui200",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "tools.coverage.none--ui200--00",
+          "caption": "Coverage, no fixtures",
+          "file": "frames/tools.coverage.none--ui200--00.webp",
+          "a11y": "a11y/tools.coverage.none--ui200--00.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],

@@ -224,4 +224,13 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   - Rows are at least 49px tall, each row is one Tab stop and the list itself is not, and each row's
     accessible name is "words · context".
   - Mono, minimum-window and 200% frames were checked. At 200% the sheet scrolls to the opened row.
-  - No manual Tab walk was run.
+  - The `flow.coverage-tab` strip, also in mono, walks Run fixtures, Copy link, Close, the scene
+    picker, Open fixture and then each row.
+- **Regression review.**
+  - Starting a run removed the focused control; Run fixtures now stays enabled, a second press
+    queues one more run, and a non-Write screen that loses focus restores it to its pane.
+  - The 200% and opened frames were captured mid-run and showed the script; scenes now wait for
+    navigation, and the two "text shrank" entries this produced compare against those wrong frames.
+  - Added: the run result and "Running fixtures…" in the status line, "Open fixture" on stopped
+    slips with a loop hint, "Open project file" for unreadable manifests, list room for slips, and
+    the stale and empty scenes at the extremes. The maintainer confirmed the sign-off still holds.

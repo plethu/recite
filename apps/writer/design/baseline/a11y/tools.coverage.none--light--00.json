@@ -55,7 +55,7 @@
 {"role":"ScrollView","label":"Workspace","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[249.0,91.0,1175.0,756.0],"text":[32.0,39.0]},
 {"role":"Heading","label":"Coverage","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[281.0,115.0,416.0,151.0],"text":[32.0,39.0]},
 {"role":"Label","label":null,"value":"Coverage","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[281.0,115.0,416.0,151.0],"text":[32.0,39.0]},
-{"role":"Button","label":"Run fixtures","value":null,"interactive":true,"focusable":true,"focused":true,"disabled":false,"bounds":[958.0,117.0,1063.0,150.0],"text":[14.0,20.0]},
+{"role":"Button","label":"Run fixtures","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[958.0,117.0,1063.0,150.0],"text":[14.0,20.0]},
 {"role":"Label","label":null,"value":"Run fixtures","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[971.0,124.0,1050.0,144.0],"text":[14.0,20.0]},
 {"role":"Button","label":"Copy link","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1075.0,117.0,1107.0,149.0],"text":null},
 {"role":"Image","label":"Copy link","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[1081.0,123.0,1101.0,143.0],"text":null},
@@ -69,8 +69,9 @@
 {"role":"Label","label":null,"value":"harbour","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[415.0,170.0,466.0,190.0],"text":[14.0,20.0]},
 {"role":"Document","label":null,"value":"No fixtures to run. Select them under [discovery] in recite.project.toml, then run fixtures:","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[281.0,208.0,841.0,225.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"fixtures = [\"fixtures/**/*.toml\"]","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[281.0,237.0,519.0,253.0],"text":[12.0,16.0]},
-{"role":"Button","label":"Open project file","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[281.0,265.0,413.0,298.0],"text":[14.0,20.0]},
+{"role":"Button","label":"Open project file","value":null,"interactive":true,"focusable":true,"focused":true,"disabled":false,"bounds":[281.0,265.0,413.0,298.0],"text":[14.0,20.0]},
 {"role":"Label","label":null,"value":"Open project file","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[294.0,272.0,400.0,292.0],"text":[14.0,20.0]},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,780.0,87.0,796.0],"text":[12.0,16.0]},
-{"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[107.0,780.0,175.0,796.0],"text":[12.0,16.0]}
+{"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[107.0,780.0,175.0,796.0],"text":[12.0,16.0]},
+{"role":"Label","label":null,"value":"No fixtures to run.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[195.0,780.0,1184.0,796.0],"text":[12.0,16.0]}
 ]}
