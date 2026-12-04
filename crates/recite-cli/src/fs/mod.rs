@@ -20,5 +20,5 @@ pub(crate) use scene_block::start_block;
 pub(crate) use schema::{
     LoadedSchema, load_optional_schema, load_schema, load_schema_for_freshness, warn_schema_choice,
 };
-pub(crate) use sources::{LooseKeys, SchemaChoice, SourceSet};
+pub(crate) use sources::{LooseKeys, SchemaChoice, SourceSet, paths_or_project_roots};
 pub(crate) use write::write_staged;

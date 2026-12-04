@@ -71,7 +71,7 @@ fn help_covers_issue_25_commands_and_options() {
 
     let watch = run(recite().arg("watch").arg("--help"));
     watch.assert_success().assert_stderr("");
-    watch.assert_stdout_contains("Usage: recite watch [OPTIONS] <PROJECT_ROOT>");
+    watch.assert_stdout_contains("Usage: recite watch [OPTIONS] [PROJECT_ROOT]");
     watch.assert_stdout_contains("--format <FORMAT>");
     watch.assert_stdout_contains("--invocation-id <INVOCATION_ID>");
     watch.assert_stdout_contains("recite.project.toml");

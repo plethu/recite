@@ -129,7 +129,6 @@ macro_rules! cli_message_ids {
         | MsgId::CliImportSummary
         | MsgId::CliHelpCommandImport
         | MsgId::CliHelpCommandBench
-        | MsgId::CliHelpArgPaths
         | MsgId::CliHelpArgPathsProject
         | MsgId::CliHelpArgSchema
         | MsgId::CliHelpArgSchemaProject
