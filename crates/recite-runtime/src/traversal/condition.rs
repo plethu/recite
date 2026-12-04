@@ -1,4 +1,4 @@
-use recite_core::compiled::{CompiledConditionCall, CompiledConditionExpression};
+use recite_core::compiled::{CompiledConditionCall, CompiledConditionExpression, CompiledMatchArm};
 
 use crate::DialogueError;
 use crate::context::{ConditionExpectedType, ConditionQuery, ConditionValue, DialogueContext};
@@ -67,7 +67,8 @@ fn evaluate_condition_call(
     context: &dyn DialogueContext,
     call: &CompiledConditionCall,
 ) -> Result<bool, DialogueError> {
-    match evaluate_condition_value(context, call, ConditionExpectedType::Bool)? {
+    let query = ConditionQuery::boolean(&call.function, &call.args);
+    match evaluate_condition_value(context, call, query)? {
         ConditionValue::Bool(value) => Ok(value),
         value => Err(DialogueError::ConditionResultTypeMismatch {
             function: call.function.clone(),
@@ -80,8 +81,10 @@ fn evaluate_condition_call(
 pub(super) fn evaluate_enum_condition(
     context: &dyn DialogueContext,
     call: &CompiledConditionCall,
+    arms: &[CompiledMatchArm],
 ) -> Result<String, DialogueError> {
-    match evaluate_condition_value(context, call, ConditionExpectedType::Enum)? {
+    let query = ConditionQuery::enumeration(&call.function, &call.args, arms);
+    match evaluate_condition_value(context, call, query)? {
         ConditionValue::EnumVariant(value) => Ok(value),
         value => Err(DialogueError::ConditionResultTypeMismatch {
             function: call.function.clone(),
@@ -94,14 +97,10 @@ pub(super) fn evaluate_enum_condition(
 fn evaluate_condition_value(
     context: &dyn DialogueContext,
     call: &CompiledConditionCall,
-    expected_type: ConditionExpectedType,
+    query: ConditionQuery<'_>,
 ) -> Result<ConditionValue, DialogueError> {
     context
-        .evaluate_condition(ConditionQuery::new(
-            &call.function,
-            &call.args,
-            expected_type,
-        ))
+        .evaluate_condition(query)
         .map_err(|error| DialogueError::ConditionEvaluationFailed {
             function: call.function.clone(),
             reason: error.reason().to_owned(),

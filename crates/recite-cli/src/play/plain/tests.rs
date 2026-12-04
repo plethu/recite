@@ -92,6 +92,7 @@ fn plain_play_asks_again_when_an_enum_answer_has_no_arm() {
 
     let output = run_plain(&asset, "1\ntrusted\n").expect("play succeeds");
 
+    assert!(output.contains("relationship(operator, lacuna)  [cold/trusted] >"));
     assert!(output.contains("`1` is not handled here; enter one of cold, trusted"));
     assert!(output.contains("condition  relationship(operator, lacuna)  trusted"));
     assert!(output.contains("Trusted.  p2kd8wn"));
