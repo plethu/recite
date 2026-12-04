@@ -52,6 +52,34 @@ impl KeyedSource {
     }
 }
 
+/// The named paths, or with none the source roots of the project at the working directory.
+pub(crate) fn paths_or_project_roots(paths: &[PathBuf]) -> Result<Vec<PathBuf>, CliError> {
+    if !paths.is_empty() {
+        return Ok(paths.to_vec());
+    }
+    let project = project_here()?;
+    let roots = project
+        .manifest()
+        .roots()
+        .iter()
+        .map(|root| root.path().to_owned())
+        .collect::<Vec<_>>();
+    if roots.is_empty() {
+        return Err(CliError::NoInputs);
+    }
+    Ok(roots)
+}
+
+fn project_here() -> Result<ProjectDiscoveryReport, CliError> {
+    let start = std::env::current_dir().map_err(CliError::Io)?;
+    discover_project(&start).map_err(|error| match error {
+        recite_config::ProjectDiscoveryError::NotFound { .. } => {
+            ProjectDefaultError::NoInputsOutsideProject.into()
+        }
+        source => CliError::ProjectDiscovery { source },
+    })
+}
+
 impl SourceSet {
     /// Read the named paths, or with none the sources of the project at the working directory.
     pub(crate) fn read(paths: &[PathBuf], loose: LooseKeys<'_>) -> Result<Self, CliError> {
@@ -74,14 +102,7 @@ impl SourceSet {
     }
 
     fn project_sources() -> Result<Self, CliError> {
-        let start = std::env::current_dir().map_err(CliError::Io)?;
-        let project = match discover_project(&start) {
-            Ok(project) => project,
-            Err(recite_config::ProjectDiscoveryError::NotFound { .. }) => {
-                return Err(ProjectDefaultError::NoInputsOutsideProject.into());
-            }
-            Err(source) => return Err(CliError::ProjectDiscovery { source }),
-        };
+        let project = project_here()?;
         let named = project
             .documents()
             .iter()

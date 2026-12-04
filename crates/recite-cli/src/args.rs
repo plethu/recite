@@ -68,7 +68,6 @@ pub(crate) struct ProseCheckArgs {
     /// Caller-owned identifier copied into each structured protocol record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
-    #[arg(required = true)]
     pub(crate) paths: Vec<PathBuf>,
 }
 
@@ -94,7 +93,6 @@ pub(crate) enum ProjectCommand {
 
 #[derive(Debug, Args)]
 pub(crate) struct InputArgs {
-    #[arg(required = true)]
     pub(crate) paths: Vec<PathBuf>,
 }
 
@@ -196,6 +194,7 @@ pub(crate) struct ValidateArgs {
 
 #[derive(Debug, Args)]
 pub(crate) struct ProjectValidateArgs {
+    #[arg(value_name = "PROJECT_ROOT", default_value = ".")]
     pub(crate) project_root: PathBuf,
     #[arg(long)]
     pub(crate) fresh: bool,
@@ -254,6 +253,7 @@ pub(crate) struct WatchArgs {
     /// compiled asset resume. Readable output only.
     #[arg(long, value_name = "REF|ASSET")]
     pub(crate) baseline: Option<String>,
+    #[arg(value_name = "PROJECT_ROOT", default_value = ".")]
     pub(crate) project_root: PathBuf,
 }
 
@@ -371,6 +371,7 @@ pub(crate) enum BenchFormat {
 
 #[derive(Debug, Args)]
 pub(crate) struct BenchArgs {
+    #[arg(default_value = ".")]
     pub(crate) target: String,
     #[arg(long)]
     pub(crate) scale: Vec<String>,
