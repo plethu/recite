@@ -152,6 +152,7 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpArgKeymap
         | MsgId::CliHelpArgDialogueLocale
         | MsgId::CliHelpArgDialogueCatalog
+        | MsgId::CliHelpArgBenchTarget
         | MsgId::CliHelpArgBenchScale
         | MsgId::CliHelpArgBenchGroup
         | MsgId::CliHelpArgBenchFormat
