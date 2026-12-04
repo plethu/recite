@@ -10,7 +10,7 @@ fn bench_help_documents_report_options() {
     let output = run(recite().arg("bench").arg("--help"));
 
     output.assert_success().assert_stderr("");
-    output.assert_stdout_contains("Usage: recite bench [OPTIONS] <TARGET>");
+    output.assert_stdout_contains("Usage: recite bench [OPTIONS] [TARGET]");
     output.assert_stdout_contains("--scale <SCALE>");
     output.assert_stdout_contains("--group <GROUP>");
     output.assert_stdout_contains("--format <FORMAT>");

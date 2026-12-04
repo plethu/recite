@@ -139,11 +139,34 @@ fn a_different_explicit_schema_is_used_with_a_warning() {
 }
 
 #[test]
+fn checks_default_to_the_project_above_the_working_directory() {
+    let (_temp, root) = v1_pack();
+    run(recite()
+        .current_dir(&root)
+        .args(["compile", "-o", "build/dialogue.recitec"]))
+    .assert_success();
+    let src = root.join("src");
+    for args in [
+        &["project", "validate"][..],
+        &["id", "check"],
+        &["id", "assign", "--check"],
+        &["bench", "--samples", "1"],
+    ] {
+        run(recite().current_dir(&src).args(args)).assert_success();
+    }
+    let prose = run(recite().current_dir(&src).args(["prose", "check"]));
+    prose.assert_stderr_contains("arrival.recite");
+    prose.assert_stderr_contains("localization.recite");
+}
+
+#[test]
 fn no_paths_outside_a_project_explains_what_to_pass() {
     let temp = TempDir::new().expect("tempdir");
-    let output = run(recite().current_dir(temp.path()).arg("validate"));
-    assert!(!output.status.success());
-    output.assert_stderr_contains("no recite.project.toml found here or above");
+    for args in [&["validate"][..], &["id", "check"], &["prose", "check"]] {
+        let output = run(recite().current_dir(temp.path()).args(args));
+        assert!(!output.status.success());
+        output.assert_stderr_contains("no recite.project.toml found here or above");
+    }
 }
 
 #[test]

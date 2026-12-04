@@ -27,7 +27,6 @@ cli-help-command-run = Run a compiled asset headlessly with fixture data
 cli-help-command-trace = Emit deterministic JSON for a headless fixture run
 cli-help-command-play = Play a project or compiled asset interactively
 cli-help-command-bench = Generate benchmark scale reports for fixtures or a project root
-cli-help-arg-paths = One or more .recite files, or directories containing .recite files
 cli-help-arg-paths-project = .recite files or directories to read; defaults to the sources of the project here
 cli-help-arg-since = Git revision whose stable IDs must still exist, such as the last release tag
 cli-help-arg-allow-removed = Stable ID intentionally removed since --since; repeat for each ID
