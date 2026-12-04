@@ -136,6 +136,8 @@ pub struct ProjectManifestMetadata {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ProjectScene {
     pub id: String,
+    /// What tools call the scene; a blank title loads as none, and without one they show the id.
+    pub title: Option<String>,
     pub presentation: Option<String>,
     pub asset: String,
     pub block: String,

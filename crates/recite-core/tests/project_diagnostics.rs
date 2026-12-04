@@ -101,3 +101,18 @@ fn malformed_project_source_keeps_parser_span_and_structured_record() {
     assert_recordable(diagnostic);
     assert_eq!(diagnostic.span.start, position(3, 17));
 }
+
+#[test]
+fn a_scene_title_is_optional_and_a_blank_one_is_absent() {
+    let source = "[[scenes]]\nid = \"relay\"\ntitle = \"Relay Hub\"\nasset = \"relay.recitec\"\nblock = \"relay_desk\"\n\n[[scenes]]\nid = \"harbour\"\nasset = \"harbour.recitec\"\nblock = \"harbour\"\n\n[[scenes]]\nid = \"cellar\"\ntitle = \"  \"\nasset = \"cellar.recitec\"\nblock = \"cellar\"\n";
+    let report = ProjectManifest::load_str_with_spans("recite.project.toml", source);
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    let loaded = report.source.expect("source loads");
+    let titles = loaded
+        .manifest()
+        .scenes
+        .iter()
+        .map(|scene| scene.title.as_deref())
+        .collect::<Vec<_>>();
+    assert_eq!(titles, [Some("Relay Hub"), None, None]);
+}
