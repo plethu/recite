@@ -275,7 +275,7 @@ message_ids! {
     CliHelpArgImportInput, CliHelpArgImportFrom, CliHelpArgImportMapping, CliHelpArgImportOutputDir, CliHelpArgImportAcceptPartial, CliImportSummary, CliHelpCommandImport, CliHelpCommandRun, CliHelpCommandTrace, CliHelpCommandPlay, CliHelpCommandBench, CliHelpArgPaths, CliHelpArgPathsProject,
     CliHelpArgSchema, CliHelpArgSchemaProject, CliHelpArgSchemaInspection, CliHelpArgProjectRoot, CliHelpArgDiagnosticCode, CliHelpArgOutputCompile, CliHelpArgOutputExtract, CliHelpArgOutputSchema, CliHelpArgProducerKind, CliHelpArgProducerId,
     CliHelpArgAssetRun, CliHelpArgAssetPlay, CliHelpArgScene, CliHelpArgBlock, CliHelpArgBlockProject, CliHelpArgFixture, CliHelpArgMetrics, CliHelpArgUi,
-    CliHelpArgKeymap, CliHelpArgDialogueLocale, CliHelpArgDialogueCatalog, CliHelpArgBenchScale, CliHelpArgBenchGroup,
+    CliHelpArgKeymap, CliHelpArgDialogueLocale, CliHelpArgDialogueCatalog, CliHelpArgBenchTarget, CliHelpArgBenchScale, CliHelpArgBenchGroup,
     CliHelpArgBenchFormat, CliHelpArgBenchOutput, CliHelpArgBenchBaseline, CliHelpArgBenchSamples, ExplainCode,
     ExplainCategory, ExplainMeaning, ExplainCommonCauses, ExplainHowToFix, ExplainListItem,
     CliHelpCommandSchemaCheck, CliHelpArgSchemaFreshRoot, CliHelpGroupAuthoring, CliHelpGroupBuilding, CliHelpGroupLocalisation, CliHelpGroupRunning, CliHelpGroupHelp, CliSuccessOk, CliNoteLabel, CliSuccessFiles, CliSuccessProject, CliSuccessCompiled, CliSuccessExtracted, CliDiagnosticErrors, CliDiagnosticWarnings, CliDiagnosticNotes, CliDiagnosticSummary,

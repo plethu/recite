@@ -163,6 +163,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliHelpArgKeymap => Some("cli-help-arg-keymap"),
         super::MsgId::CliHelpArgDialogueLocale => Some("cli-help-arg-dialogue-locale"),
         super::MsgId::CliHelpArgDialogueCatalog => Some("cli-help-arg-dialogue-catalog"),
+        super::MsgId::CliHelpArgBenchTarget => Some("cli-help-arg-bench-target"),
         super::MsgId::CliHelpArgBenchScale => Some("cli-help-arg-bench-scale"),
         super::MsgId::CliHelpArgBenchGroup => Some("cli-help-arg-bench-group"),
         super::MsgId::CliHelpArgBenchFormat => Some("cli-help-arg-bench-format"),

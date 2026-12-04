@@ -506,6 +506,7 @@ resource_ids = [
     "cli-help-arg-keymap",
     "cli-help-arg-dialogue-locale",
     "cli-help-arg-dialogue-catalog",
+    "cli-help-arg-bench-target",
     "cli-help-arg-bench-scale",
     "cli-help-arg-bench-group",
     "cli-help-arg-bench-format",
