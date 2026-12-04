@@ -47,10 +47,18 @@ pub(super) fn render_prompt<'a>(
         }
         TuiPrompt::EnumCondition {
             query,
+            variants,
             input,
             interaction,
-            ..
         } => {
+            let hint = if variants.is_empty() {
+                messages.text(MsgId::TuiEnumConditionHint)
+            } else {
+                messages.format(
+                    MsgId::TuiEnumConditionVariantsHint,
+                    [("variants", variants.join(", "))],
+                )
+            };
             vec![
                 prompt_header_line(
                     TuiTranscriptKind::Condition,
@@ -59,7 +67,7 @@ pub(super) fn render_prompt<'a>(
                     messages,
                     palette,
                 ),
-                Line::from(messages.text(MsgId::TuiEnumConditionHint)),
+                Line::from(hint),
                 input_line(
                     messages.text(MsgId::TuiInputEnumVariant),
                     input,

@@ -13,6 +13,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::TuiConditionYesShortcutRow => Some("tui-condition-yes-shortcut-row"),
         super::MsgId::TuiConditionNoShortcutRow => Some("tui-condition-no-shortcut-row"),
         super::MsgId::TuiEnumConditionHint => Some("tui-enum-condition-hint"),
+        super::MsgId::TuiEnumConditionVariantsHint => Some("tui-enum-condition-variants-hint"),
         super::MsgId::TuiAckEnterHint => Some("tui-ack-enter-hint"),
         super::MsgId::TuiHeaderTitle => Some("tui-header-title"),
         super::MsgId::TuiHeaderAsset => Some("tui-header-asset"),

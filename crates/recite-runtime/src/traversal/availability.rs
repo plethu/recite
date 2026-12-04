@@ -168,11 +168,7 @@ fn evaluate_availability_call(
     locale: LocaleLookup<'_>,
 ) -> Result<(bool, Option<ChoiceAvailabilityReasonTree>), DialogueError> {
     let is_available = match context
-        .evaluate_condition(ConditionQuery::new(
-            &call.function,
-            &call.args,
-            ConditionExpectedType::Bool,
-        ))
+        .evaluate_condition(ConditionQuery::boolean(&call.function, &call.args))
         .map_err(|error| DialogueError::ConditionEvaluationFailed {
             function: call.function.clone(),
             reason: error.reason().to_owned(),
