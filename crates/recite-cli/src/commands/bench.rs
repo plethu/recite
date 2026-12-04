@@ -1,8 +1,4 @@
-use std::{
-    io::Write,
-    path::{Path, PathBuf},
-    str::FromStr,
-};
+use std::{io::Write, path::Path, str::FromStr};
 
 use recite_benchmarks::report::{
     BenchGroup, BenchReport, BenchReportOptions, BenchTarget, build_bench_report, default_scale,
@@ -55,7 +51,12 @@ fn bench_target(target: &str, scales: &[String]) -> Result<BenchTarget, CliError
                 message: "--scale is only supported for synthetic fixture targets".to_owned(),
             });
         }
-        return Ok(BenchTarget::ProjectRoot(PathBuf::from(path)));
+        // A folder inside a project benchmarks that project, as other commands treat it.
+        let root = recite_config::discover_project(path).map_or_else(
+            |_| path.to_path_buf(),
+            |project| project.manifest().project_root().to_path_buf(),
+        );
+        return Ok(BenchTarget::ProjectRoot(root));
     }
 
     if target == "synthetic" || target == "fixtures" {

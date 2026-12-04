@@ -150,6 +150,7 @@ fn checks_default_to_the_project_above_the_working_directory() {
         &["project", "validate"][..],
         &["id", "check"],
         &["id", "assign", "--check"],
+        &["bench", "--samples", "1"],
     ] {
         run(recite().current_dir(&src).args(args)).assert_success();
     }
