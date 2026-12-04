@@ -272,7 +272,7 @@ impl RawProjectScene {
     fn into_scene(self) -> ProjectScene {
         ProjectScene {
             id: self.id,
-            title: self.title,
+            title: self.title.filter(|title| !title.trim().is_empty()),
             presentation: self.presentation,
             asset: self.asset,
             block: self.block,

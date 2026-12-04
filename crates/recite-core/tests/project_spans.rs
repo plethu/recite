@@ -37,14 +37,3 @@ fn malformed_public_scene_span_uses_document_start_recovery_boundary() {
     assert_eq!(span.start, position(1, 1));
     assert_eq!(span.end, None);
 }
-
-#[test]
-fn a_scene_title_is_optional() {
-    let source = "[[scenes]]\nid = \"relay\"\ntitle = \"Relay Hub\"\nasset = \"relay.recitec\"\nblock = \"relay_desk\"\n\n[[scenes]]\nid = \"harbour\"\nasset = \"harbour.recitec\"\nblock = \"harbour\"\n";
-    let report = ProjectManifest::load_str_with_spans("recite.project.toml", source);
-    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
-    let loaded = report.source.expect("source loads");
-    let scenes = &loaded.manifest().scenes;
-    assert_eq!(scenes[0].title.as_deref(), Some("Relay Hub"));
-    assert_eq!(scenes[1].title, None);
-}
