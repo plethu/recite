@@ -42,6 +42,7 @@ pub struct PreviewConditionQuery {
     pub(crate) function: String,
     pub(crate) arguments: Vec<DialogueArgument>,
     pub(crate) expected_type: crate::ConditionExpectedType,
+    pub(crate) enum_variants: Vec<String>,
 }
 
 impl PreviewConditionQuery {
@@ -60,6 +61,13 @@ impl PreviewConditionQuery {
         self.expected_type
     }
 
+    /// Variants the dialogue's `:case` arms name, in source order. Empty for a boolean query. A
+    /// match with a wildcard arm also accepts variants not listed here.
+    #[must_use]
+    pub fn enum_variants(&self) -> &[String] {
+        &self.enum_variants
+    }
+
     pub(crate) fn from_query(query: crate::ConditionQuery<'_>) -> Self {
         Self {
             function: query.function().to_owned(),
@@ -69,6 +77,7 @@ impl PreviewConditionQuery {
                 .map(DialogueArgument::from)
                 .collect(),
             expected_type: query.expected_type(),
+            enum_variants: query.enum_variants().map(str::to_owned).collect(),
         }
     }
 }
