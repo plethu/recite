@@ -118,12 +118,9 @@ fn project_files(state: &Writer) -> impl WidgetView<Writer> + use<> {
             } else {
                 state.palette.ink
             };
-            let caption = recite_writer_session::choices::document_name(if ambiguous {
-                key
-            } else {
-                basename
-            })
-            .to_owned();
+            let caption =
+                recite_writer_session::names::file_label(if ambiguous { key } else { basename })
+                    .to_owned();
             // A scene row in Control semibold, its beats nested below it when it is open. Unsaved
             // work shows the halftone dot at the row's end, in a slot every row keeps, beside the
             // words that say so.
@@ -168,23 +165,9 @@ fn project_files(state: &Writer) -> impl WidgetView<Writer> + use<> {
         .collect::<Vec<_>>();
     flex_col((
         state.session.checked_out().then(|| {
-            let key = recite_writer_session::choices::document_name(
-                state.session.model().document().key().as_str(),
-            )
-            .to_owned();
-            label(
-                scale,
-                format!(
-                    "{key}{}",
-                    if state.session.current_dirty() {
-                        " · Unsaved"
-                    } else {
-                        ""
-                    }
-                ),
-            )
-            .prop(LineBreaking::WordWrap)
-            .width((sidebar_width(state) - sidebar::ROW).px())
+            label(scale, state.document_caption())
+                .prop(LineBreaking::WordWrap)
+                .width((sidebar_width(state) - sidebar::ROW).px())
         }),
         state
             .session
@@ -220,7 +203,12 @@ fn examples(state: &Writer) -> impl WidgetView<Writer> + use<> {
                                 &state.palette,
                                 selected,
                                 f64::from(scale),
-                                one_line(example.name, Type::Control, scale, state.palette.ink),
+                                one_line(
+                                    recite_writer_session::names::file_label(example.name),
+                                    Type::Control,
+                                    scale,
+                                    state.palette.ink,
+                                ),
                             )
                             .width(width.px()),
                             move |state: &mut Writer| state.select_example(index),

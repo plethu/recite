@@ -124,9 +124,7 @@ const TITLE_FIELD_ROOM: f64 = 2.;
 /// The scene's title in Display, once at the top of the sheet.
 fn scene_title(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + use<> {
     let key = state.session.model().document().key().as_str();
-    let scene =
-        recite_writer_session::choices::document_name(key.rsplit('/').next().unwrap_or(key))
-            .to_owned();
+    let scene = recite_writer_session::names::scene_label(key).to_owned();
     sized_box(heading_role(
         1,
         scene.clone(),

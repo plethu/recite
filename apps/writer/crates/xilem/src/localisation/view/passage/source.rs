@@ -111,7 +111,7 @@ fn destination(
                         },
                     )
                     .expanded(writer.destination_expanded(destination))
-                    .accessible_label(route_name(&destination.to_string()))
+                    .accessible_label(route_name(destination))
                     .disabled(writer.project_action_blocked())
                     .background_color(writer.palette.surface),
                 )

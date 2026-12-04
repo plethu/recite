@@ -46,7 +46,7 @@ impl Writer {
             .sections()
             .into_iter()
             .map(|value| PickerOption {
-                title: value.to_string(),
+                title: value.clone(),
                 detail: value.clone(),
                 value,
                 annotation: String::new(),

@@ -60,7 +60,9 @@ pub(super) fn pinned(state: &Writer) -> Option<impl WidgetView<Writer> + use<>> 
                         format!(
                             "Pinned snapshot · {} · {}",
                             pinned.snapshot.block().id,
-                            pinned.snapshot.document(),
+                            recite_writer_session::names::file_label(
+                                pinned.snapshot.document().as_str()
+                            ),
                         ),
                     )
                     .prop(LineBreaking::WordWrap)

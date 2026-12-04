@@ -93,7 +93,7 @@ fn identity_bar(
                 Some(Bar::under(app.theme.palette.teal, 0., 0.)),
                 sized_box(
                     one_line(
-                        recite_writer_session::choices::document_name(
+                        recite_writer_session::names::file_label(
                             writer.session.model().document().key().as_str(),
                         )
                         .to_owned(),

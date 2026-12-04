@@ -110,10 +110,9 @@ fn actions(writer: &Writer) -> impl WidgetView<Writer> + use<> {
 }
 /// The running head under the title: the source file, then the catalogue's language and file.
 fn running_head(writer: &Writer) -> impl WidgetView<Writer> + use<> {
-    let source = recite_writer_session::choices::document_name(
-        writer.session.model().document().key().as_str(),
-    )
-    .to_owned();
+    let source =
+        recite_writer_session::names::file_label(writer.session.model().document().key().as_str())
+            .to_owned();
     print::meta(
         writer.ui_scale(),
         if writer.localisation.has_catalogue() {

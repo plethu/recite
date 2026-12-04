@@ -193,7 +193,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
                     writer.change(|model| model.select(recite_writer_model::View::Passage(reply)));
                 }
             });
-            let destination = "Change destination, Missing Courier…";
+            let destination = "Change destination, missing_courier…";
             let corner = stage.corner(destination);
             stage.activate(destination);
             stage.act(|app| {

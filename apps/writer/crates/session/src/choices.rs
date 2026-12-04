@@ -12,7 +12,7 @@ pub fn destinations(beats: Vec<String>) -> Vec<PickerOption> {
     beats
         .into_iter()
         .map(|value| PickerOption {
-            title: value.to_string(),
+            title: value.clone(),
             value,
             detail: "Beat in this scene".into(),
             annotation: String::new(),
@@ -37,9 +37,4 @@ pub fn speakers(speakers: Vec<String>) -> Vec<PickerOption> {
             annotation: String::new(),
         })
         .collect()
-}
-
-/// A source file as Writer names it: its path as written, without the `.recite` every source has.
-pub fn document_name(key: &str) -> &str {
-    key.strip_suffix(".recite").unwrap_or(key)
 }

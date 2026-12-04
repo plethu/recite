@@ -107,7 +107,7 @@ impl Picker {
                 .map(|hit| {
                     let mut title = format!(
                         "{} · {}",
-                        recite_writer_session::choices::document_name(hit.document()),
+                        recite_writer_session::names::file_label(hit.document()),
                         hit.beat()
                     );
                     if !hit.speaker().is_empty() {
