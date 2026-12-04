@@ -177,7 +177,7 @@
 {"role":"Image","label":"◆","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[354.0,1015.0,366.0,1027.0],"text":null},
 {"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[872.0,90.0,884.0,589.0],"text":null},
 {"role":"Label","label":null,"value":"relay_hub › station_history","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[312.0,98.0,868.0,114.0],"text":[12.0,16.0]},
-{"role":"Label","label":null,"value":"relay_hub.recite · station_history","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[224.0,598.0,802.0,614.0],"text":[12.0,16.0]},
+{"role":"Label","label":null,"value":"relay_hub · station_history","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[224.0,598.0,802.0,614.0],"text":[12.0,16.0]},
 {"role":"Label","label":null,"value":"Beat 6 of 9","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[810.0,598.0,868.0,614.0],"text":[12.0,16.0]},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,630.0,87.0,646.0],"text":[12.0,16.0]},
 {"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[107.0,630.0,175.0,646.0],"text":[12.0,16.0]},

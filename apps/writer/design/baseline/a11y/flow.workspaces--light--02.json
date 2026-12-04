@@ -245,7 +245,7 @@
 {"role":"Label","label":null,"value":"END","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[784.0,2839.0,806.0,2855.0],"text":[12.0,16.0]},
 {"role":"Image","label":"◆","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[810.0,2841.0,822.0,2853.0],"text":null},
 {"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1172.0,90.0,1184.0,739.0],"text":null},
-{"role":"Label","label":null,"value":"relay_hub.recite · relay_desk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[680.0,748.0,1102.0,764.0],"text":[12.0,16.0]},
+{"role":"Label","label":null,"value":"relay_hub · relay_desk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[680.0,748.0,1102.0,764.0],"text":[12.0,16.0]},
 {"role":"Label","label":null,"value":"Beat 1 of 9","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[1110.0,748.0,1168.0,764.0],"text":[12.0,16.0]},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,780.0,87.0,796.0],"text":[12.0,16.0]},
 {"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[107.0,780.0,175.0,796.0],"text":[12.0,16.0]}

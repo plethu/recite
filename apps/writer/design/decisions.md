@@ -256,6 +256,9 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   picker until Writer keeps the schema loaded (#403).
 - **Maintainer feedback.** Before and after frames, with and without `.recite`, were shown side by
   side; the maintainer chose the recommendation for both.
-- **Accessibility evidence.** Every accessible name follows its visible text. The ten "text shrank"
-  entries for `relay_hub.recite` match the 12px path on the disk-change slip, which is unchanged,
-  because the 14px file tab beside it now reads `relay_hub`.
+- **Accessibility evidence.** Every accessible name follows its visible text. The "text shrank"
+  entries match a smaller label that now shares a name with a larger one, such as the 12px folio
+  foot and the file tab both reading `relay_hub`; no text changed size.
+- **Regression review.** Three gallery steps still named controls by the old made-up names, so the
+  first bless showed no destination slip and no focused beat; they now use ids, and the frames match
+  main's. The close dialog, folio foot, pinned snapshot and examples list also drop `.recite`.

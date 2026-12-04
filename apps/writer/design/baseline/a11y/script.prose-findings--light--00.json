@@ -90,7 +90,7 @@
 {"role":"Label","label":null,"value":"Replace with “stamps”","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[658.0,615.0,805.0,635.0],"text":[14.0,20.0]},
 {"role":"Button","label":"Add “stampd” to the project dictionary","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[826.0,608.0,1101.0,641.0],"text":[14.0,20.0]},
 {"role":"Label","label":null,"value":"Add “stampd” to the project dictionary","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[839.0,615.0,1087.0,635.0],"text":[14.0,20.0]},
-{"role":"Label","label":null,"value":"harbour.recite · harbour","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[281.0,728.0,1077.0,744.0],"text":[12.0,16.0]},
+{"role":"Label","label":null,"value":"harbour · harbour","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[281.0,728.0,1077.0,744.0],"text":[12.0,16.0]},
 {"role":"Label","label":null,"value":"Beat 1 of 1","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[1085.0,728.0,1143.0,744.0],"text":[12.0,16.0]},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,780.0,87.0,796.0],"text":[12.0,16.0]},
 {"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[107.0,780.0,175.0,796.0],"text":[12.0,16.0]},

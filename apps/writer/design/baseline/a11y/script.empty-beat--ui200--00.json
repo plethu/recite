@@ -51,7 +51,7 @@
 {"role":"Label","label":null,"value":"Reply","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[410.0,560.0,482.0,600.0],"text":[28.0,40.0]},
 {"role":"Button","label":"Add beat","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[511.0,547.0,661.0,613.0],"text":[28.0,40.0]},
 {"role":"Label","label":null,"value":"Beat","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[576.0,560.0,636.0,600.0],"text":[28.0,40.0]},
-{"role":"Label","label":null,"value":"empty_beat.recite · empty_beat","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,696.0,1018.0,728.0],"text":[24.0,32.0]},
+{"role":"Label","label":null,"value":"empty_beat · empty_beat","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,696.0,1018.0,728.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"Beat 1 of 1","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[1026.0,696.0,1143.0,728.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"Temporary example","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,764.0,230.0,796.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[270.0,764.0,405.0,796.0],"text":[24.0,32.0]},

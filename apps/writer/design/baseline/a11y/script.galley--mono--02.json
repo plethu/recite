@@ -175,7 +175,7 @@
 {"role":"Image","label":"◆","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[435.0,1283.0,447.0,1295.0],"text":null},
 {"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,91.0,1175.0,719.0],"text":null},
 {"role":"Label","label":null,"value":"relay_hub › pump_house","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[393.0,99.0,1143.0,115.0],"text":[12.0,16.0]},
-{"role":"Label","label":null,"value":"relay_hub.recite · pump_house","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[281.0,728.0,1077.0,744.0],"text":[12.0,16.0]},
+{"role":"Label","label":null,"value":"relay_hub · pump_house","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[281.0,728.0,1077.0,744.0],"text":[12.0,16.0]},
 {"role":"Label","label":null,"value":"Beat 4 of 9","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[1085.0,728.0,1143.0,744.0],"text":[12.0,16.0]},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,780.0,87.0,796.0],"text":[12.0,16.0]},
 {"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[107.0,780.0,175.0,796.0],"text":[12.0,16.0]}
