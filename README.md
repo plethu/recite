@@ -7,6 +7,7 @@
 </picture>
 
 [![CI](https://github.com/plethu/recite/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/plethu/recite/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/plethu/recite?style=flat-square&label=release&color=683e62&labelColor=241f27)](https://github.com/plethu/recite/releases/latest)
 [![MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-683e62?style=flat-square&labelColor=241f27)](LICENSE)
 
 > Words are events, they do things, change things.
