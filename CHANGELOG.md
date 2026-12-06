@@ -8,6 +8,9 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- `recite new` also compiles the starter scene to `build/main.recitec`, so `recite project validate`,
+  `recite run` and `recite coverage` work on a project as soon as it's created.
+
 ## [0.2.0] - 2026-12-06
 
 The first release, with Writer 0.1.0 beside it as a preview on its own version line. Install the CLI

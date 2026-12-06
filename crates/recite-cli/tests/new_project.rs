@@ -1,6 +1,6 @@
 #![cfg(test)]
 //! `recite new` writes a project whose scene validates, plays from its fixture and is covered by
-//! it, and never overwrites an existing file.
+//! it as created, and never overwrites an existing file.
 
 use std::fs;
 
@@ -10,7 +10,7 @@ mod support;
 use support::*;
 
 #[test]
-fn new_project_validates_compiles_and_runs_its_fixture() {
+fn new_project_validates_and_runs_its_fixture_as_created() {
     let temp = TempDir::new().expect("tempdir");
     run(recite().current_dir(temp.path()).args(["new", "story"]))
         .assert_success()
@@ -18,10 +18,7 @@ fn new_project_validates_compiles_and_runs_its_fixture() {
     let project = temp.path().join("story");
 
     run(recite().current_dir(&project).arg("validate")).assert_success();
-    run(recite()
-        .current_dir(&project)
-        .args(["compile", "-o", "build/main.recitec"]))
-    .assert_success();
+    run(recite().current_dir(&project).args(["project", "validate"])).assert_success();
     let output = run(recite().current_dir(&project).args([
         "run",
         "build/main.recitec",
@@ -36,6 +33,11 @@ fn new_project_validates_compiles_and_runs_its_fixture() {
         .args(["coverage", "build/main.recitec"]))
     .assert_success()
     .assert_stdout_contains("lines: 2 of 2 delivered");
+    run(recite()
+        .current_dir(&project)
+        .args(["compile", "-o", "build/main.recitec"]))
+    .assert_success();
+    run(recite().current_dir(&project).args(["project", "validate"])).assert_success();
 }
 
 #[test]

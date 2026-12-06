@@ -1,4 +1,5 @@
 use std::io::{IsTerminal, Write};
+use std::path::{Path, PathBuf};
 
 use crate::args::{Command, CompileArgs, ExplainArgs, ExtractArgs, RuntimeArgs, TraceArgs};
 use crate::diagnostics::{Subject, report_diagnostics, report_success};
@@ -130,13 +131,45 @@ fn compile_command(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let sources = SourceSet::read(&args.paths, LooseKeys::OutputRoot(&args.output))?;
-    reject_output_input_alias(&args.output, &sources.named_paths())?;
-    let file_count = sources.named.len();
-    let choice = sources.effective_schema(args.schema.as_deref());
+    let compiled = write_compiled(
+        &args.paths,
+        args.schema.as_deref(),
+        &args.output,
+        stderr,
+        messages,
+    )?;
+    if compiled.reported == 0 {
+        report_success(
+            stderr,
+            messages,
+            Subject::Compiled {
+                files: compiled.files,
+                output: &args.output,
+            },
+        )?;
+    }
+    Ok(())
+}
+
+struct Compiled {
+    files: usize,
+    reported: usize,
+}
+
+/// Compiles the sources to `output`, reporting their diagnostics but not the success.
+fn write_compiled(
+    paths: &[PathBuf],
+    schema: Option<&Path>,
+    output: &Path,
+    stderr: &mut dyn Write,
+    messages: &Messages,
+) -> Result<Compiled, CliError> {
+    let sources = SourceSet::read(paths, LooseKeys::OutputRoot(output))?;
+    reject_output_input_alias(output, &sources.named_paths())?;
+    let choice = sources.effective_schema(schema);
     warn_schema_choice(stderr, messages, &choice)?;
     let schema = load_optional_schema(choice.path.as_deref(), stderr, messages)?;
-    let options = compile_options(sources.asset_id(&args.output), schema.as_ref())?;
+    let options = compile_options(sources.asset_id(output), schema.as_ref())?;
     let inputs = sources.named_inputs();
     let mut report = CompileRequest::new(inputs, options, schema.as_ref()).messagepack()?;
     sources.relocate(&mut report.diagnostics);
@@ -145,19 +178,11 @@ fn compile_command(
     let Some(messagepack) = report.messagepack else {
         return Err(CliError::Diagnostics);
     };
-
-    write_staged(&args.output, &messagepack)?;
-    if reported == 0 {
-        report_success(
-            stderr,
-            messages,
-            Subject::Compiled {
-                files: file_count,
-                output: &args.output,
-            },
-        )?;
-    }
-    Ok(())
+    write_staged(output, &messagepack)?;
+    Ok(Compiled {
+        files: sources.named.len(),
+        reported,
+    })
 }
 
 fn extract_command(
