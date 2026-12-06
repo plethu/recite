@@ -359,6 +359,45 @@ fn a_closing_modal_returns_focus_to_the_successor_of_a_control_it_replaced() {
 }
 
 #[test]
+fn closed_preview_inputs_return_to_the_preview_when_their_opener_is_gone() {
+    use crate::app::keyboard::DefaultFocus;
+    let (mut root, _signals) = mounted();
+    let mut keyboard = Keyboard::default();
+    let card = root.get_widget_with_tag(MAP).unwrap().id();
+    let result = root.get_widget_with_tag(RESULT).unwrap().id();
+    let script = root.get_widget_with_tag(SCRIPT).unwrap().id();
+    // The map card's pane stands in for the preview, and the active result for a menu item.
+    let mut pending = vec![root.get_layer_root(0)];
+    let mut pane = None;
+    while let Some(widget) = pending.pop() {
+        if widget.downcast::<SizedBox>().is_some()
+            && widget.children().iter().any(|child| child.id() == card)
+        {
+            pane = Some(widget.id());
+        }
+        pending.extend(widget.children());
+    }
+    root.edit_widget(pane.unwrap(), |mut widget| {
+        widget.insert_prop(Region(Some(Pane::Preview)));
+    });
+    root.edit_widget(script, |mut widget| {
+        widget.insert_prop(DefaultFocus(true));
+    });
+    root.focus_on(Some(result));
+    let (mut configuring, _) = context();
+    configuring.modal = Some(Modal::PreviewInputs);
+    input::scope(&mut root, configuring);
+    keyboard.synchronize(&mut root);
+    assert_eq!(root.focused_widget(), Some(field(&root, SCRIPT)));
+    // The menu that opened the inputs closed behind them.
+    root.edit_widget(result, |mut widget| widget.ctx.set_disabled(true));
+    let (context, _) = context();
+    input::scope(&mut root, context);
+    keyboard.synchronize(&mut root);
+    assert_eq!(root.focused_widget(), Some(card));
+}
+
+#[test]
 fn focus_left_behind_a_mounted_modal_surface_returns_to_its_default_control() {
     use crate::app::keyboard::{DefaultFocus, ModalSurface};
     let (mut root, _signals) = mounted();

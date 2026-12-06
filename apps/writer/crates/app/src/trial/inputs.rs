@@ -49,10 +49,11 @@ pub struct Settings {
 
 /// The Configure preview slip's surroundings in the layer it floats in, as the native host
 /// measured them: how far right its action starts, where the head above the transcript ends,
-/// and the layer's height.
+/// and the layer's height. The head and room are measured whenever the preview shows, so the slip
+/// opens in place; the action only while the slip is open, so `x` is absent until then.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct InputsAnchor {
-    pub x: u32,
+    pub x: Option<u32>,
     pub head: u32,
     pub height: u32,
 }
@@ -70,8 +71,12 @@ impl Settings {
 
 impl Writer {
     /// Record where the Configure preview slip's action and head are, as the host measured them.
+    /// A measurement without the action keeps the action's last known place.
     pub fn place_trial_inputs(&mut self, anchor: InputsAnchor) {
-        self.trial.settings.anchor = Some(anchor);
+        let x = anchor
+            .x
+            .or_else(|| self.trial.settings.anchor.and_then(|known| known.x));
+        self.trial.settings.anchor = Some(InputsAnchor { x, ..anchor });
     }
     pub fn review_trial_inputs(&mut self) {
         if self.phase != super::Phase::Writing || self.session.read_only() || !self.trial.failed() {

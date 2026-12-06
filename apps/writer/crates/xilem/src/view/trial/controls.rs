@@ -83,7 +83,8 @@ fn actions(state: &Writer) -> impl WidgetView<Writer> + use<> {
     let continuing = page.is_some_and(can_continue) && !unfinished && !applying && !busy;
     let waiting = page.is_some_and(|page| !page.ended && !can_continue(page));
     let restart_primary = !continuing && !waiting;
-    let configuring = state.phase() != Phase::Writing;
+    // A read-only project can still try its scenes with other inputs.
+    let configure_disabled = state.phase() != Phase::Writing;
     flex_row((
         // Always in the row, unavailable while the run cannot go on, so no action moves as a run
         // starts, waits on a reply or ends. After a step that leaves it unavailable, focus moves
@@ -144,7 +145,7 @@ fn actions(state: &Writer) -> impl WidgetView<Writer> + use<> {
         sized_box(print::action_disclosing(
             scale,
             ("Configure…", "Configure preview"),
-            (state.configuring_trial(), configuring),
+            (state.configuring_trial(), configure_disabled),
             |state: &mut Writer| {
                 if state.configuring_trial() {
                     state.close_trial_inputs();

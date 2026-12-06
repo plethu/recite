@@ -2,13 +2,13 @@
 use super::*;
 use crate::app::keyboard::ModalSurface;
 use crate::presentation::control_style::{ControlStyle, styled};
-use crate::presentation::fit_content;
 use crate::presentation::group::dialog;
 use crate::presentation::slip::OFFSET;
 use crate::presentation::space;
 use crate::presentation::tokens::size;
 use crate::presentation::{self, Icon};
 use crate::presentation::{Type, Typeset};
+use crate::presentation::{fit_content, placed};
 use recite_writer_app::trial::InputsAnchor;
 use recite_writer_session::messages::{MsgId, text};
 use xilem::masonry::theme;
@@ -24,71 +24,76 @@ const RING_ROOM: f64 = size::FOCUS_OUTLINE + 3.;
 /// keep their ring room clear of it so a focused field's ring is never under the thumb.
 const SCROLLBAR: f64 = theme::SCROLLBAR_WIDTH + 2. * theme::SCROLLBAR_PAD;
 
-/// The Configure preview slip: the next run's inputs on floating paper, hanging under Configure
-/// preview over the transcript, which stays in place beneath. Until the host has measured that
-/// action it sits at the transcript's right edge. The language query takes focus as it opens, Tab
-/// stays inside, and Esc or its close returns to the preview.
+/// The Configure preview slip: the next run's inputs on floating paper. It hangs under the preview's
+/// head, over the transcript, while one whole value fits below; otherwise it lies over the head.
+/// Until the host has measured the head it lies over it, and until it has measured Configure… it
+/// sits at the paper's right edge. Its first
+/// control takes focus as it opens, Tab stays inside, and closing returns focus to its opener.
 pub(super) fn slip(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + use<> {
     let scale = state.ui_scale();
     let width = (size::SLIP_WIDTH * f64::from(scale)).min(state.content_width() - OFFSET);
     // Inside the paper's 1px edges, with room for the slip's stock to show.
     let last = (grid.width - 2. - width - OFFSET).max(0.);
     let anchor = state.trial.settings.anchor;
-    let left = anchor.map_or(last, |anchor| f64::from(anchor.x).min(last));
+    let left = anchor
+        .and_then(|anchor| anchor.x)
+        .map_or(last, |x| f64::from(x).min(last));
     let top = top(anchor, scale);
     let inner = width - 2. - space::KINDS - SCROLLBAR - RING_ROOM;
     let disabled = state.phase() != Phase::Writing || state.session.read_only();
-    // Room for the slip's stock offset inside the transcript's area.
-    // The slip hugs its fields up to the transcript's height, and scrolls inside past that.
-    sized_box(presentation::slip::slip(
-        &state.palette,
-        fit_content(
-            sized_box(dialog(
-                "Configure preview",
-                flex_col((
-                    flex_row((
-                        label(scale, "Configure preview")
-                            .typeset(Type::Section, scale)
+    // The slip hugs its fields up to the room below its top, keeping its stock offset inside the
+    // paper, and scrolls inside past that. Its placement box leaves the head beside it pressable.
+    placed(
+        Padding {
+            top: top.px(),
+            left: left.px(),
+            right: OFFSET.px(),
+            bottom: OFFSET.px(),
+        },
+        presentation::slip::slip(
+            &state.palette,
+            fit_content(
+                sized_box(dialog(
+                    "Configure preview",
+                    flex_col((
+                        flex_row((
+                            label(scale, "Configure preview")
+                                .typeset(Type::Section, scale)
+                                .flex(1.),
+                            print::icon_action(
+                                scale,
+                                "Done with preview inputs",
+                                Icon::Close,
+                                &state.palette,
+                                false,
+                                Writer::close_trial_inputs,
+                            ),
+                        ))
+                        .cross_axis_alignment(CrossAxisAlignment::Center)
+                        .gap(space::SIBLINGS.px())
+                        .padding(Padding {
+                            left: RING_ROOM.px(),
+                            right: space::KINDS.px(),
+                            ..Padding::ZERO
+                        }),
+                        pane("Preview inputs", editor(state, disabled, inner))
+                            .constrain_horizontal(true)
                             .flex(1.),
-                        print::icon_action(
-                            scale,
-                            "Done with preview inputs",
-                            Icon::Close,
-                            &state.palette,
-                            false,
-                            Writer::close_trial_inputs,
-                        ),
                     ))
-                    .cross_axis_alignment(CrossAxisAlignment::Center)
-                    .gap(space::SIBLINGS.px())
-                    .padding(Padding {
-                        left: RING_ROOM.px(),
-                        right: space::KINDS.px(),
-                        ..Padding::ZERO
-                    }),
-                    pane("Preview inputs", editor(state, disabled, inner))
-                        .constrain_horizontal(true)
-                        .flex(1.),
+                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .gap(space::TEXT.px()),
                 ))
-                .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                .gap(space::TEXT.px()),
-            ))
-            .width(width.px())
-            .padding(Padding {
-                top: space::KINDS.px(),
-                bottom: space::KINDS.px(),
-                left: (space::KINDS - RING_ROOM).px(),
-                right: 0.px(),
-            })
-            .prop(ModalSurface(true)),
+                .width(width.px())
+                .padding(Padding {
+                    top: space::KINDS.px(),
+                    bottom: space::KINDS.px(),
+                    left: (space::KINDS - RING_ROOM).px(),
+                    right: 0.px(),
+                })
+                .prop(ModalSurface(true)),
+            ),
         ),
-    ))
-    .padding(Padding {
-        top: top.px(),
-        left: left.px(),
-        right: OFFSET.px(),
-        bottom: OFFSET.px(),
-    })
+    )
 }
 
 /// The least height the slip needs to show one whole value with its label and hint: its padding,
@@ -130,7 +135,7 @@ fn editor(state: &Writer, disabled: bool, width: f64) -> impl WidgetView<Writer>
             Review::Diagnostic => "Values were valid when checked. Changes apply to the next run.",
             // The slip may lie over the head's failure panel, so it says why it opened.
             Review::Value { .. } => {
-                "Restart stopped at the marked value. Changes apply to the next run."
+                "The preview stopped at the marked value. Changes apply to the next run."
             }
             _ => "Changes apply to the next run; this one keeps its inputs.",
         },

@@ -214,7 +214,7 @@ fn the_configure_preview_slip_hangs_where_the_host_measured_its_action() {
         Generations::default(),
         Invocation {
             action: Action::PlaceInputsSlip(InputsAnchor {
-                x: 135,
+                x: Some(135),
                 head: 210,
                 height: 640,
             }),
@@ -224,8 +224,26 @@ fn the_configure_preview_slip_hangs_where_the_host_measured_its_action() {
     assert_eq!(
         shell.writer.as_ref().unwrap().trial.settings.anchor,
         Some(InputsAnchor {
-            x: 135,
+            x: Some(135),
             head: 210,
+            height: 640,
+        })
+    );
+    // The head is measured again while the slip is closed; the action keeps its last place.
+    shell
+        .writer
+        .as_mut()
+        .unwrap()
+        .place_trial_inputs(InputsAnchor {
+            x: None,
+            head: 290,
+            height: 640,
+        });
+    assert_eq!(
+        shell.writer.as_ref().unwrap().trial.settings.anchor,
+        Some(InputsAnchor {
+            x: Some(135),
+            head: 290,
             height: 640,
         })
     );

@@ -144,7 +144,13 @@ fn the_slip_hangs_under_the_head_only_while_one_value_fits_below_it() {
     // One whole value with its label and hint, the help line and the slip's own head.
     assert_eq!(floor(1.), 227.);
     assert_eq!(floor(2.), 352.);
-    let anchor = |head, height| Some(InputsAnchor { x: 0, head, height });
+    let anchor = |head, height| {
+        Some(InputsAnchor {
+            x: Some(0),
+            head,
+            height,
+        })
+    };
     // The minimum window at 100% has room under the head; 200% at 1200×800 and 1280×720 do not.
     assert_eq!(top(anchor(243, 650), 1.), 243.);
     assert_eq!(top(anchor(275, 530), 2.), space::SIBLINGS);

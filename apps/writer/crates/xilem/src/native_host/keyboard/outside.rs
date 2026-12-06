@@ -1,7 +1,8 @@
-//! A press outside the Configure preview slip puts it away, as Esc does. The slip has no backdrop,
-//! so the press goes no further: it closes the slip and does not also act on what lies beneath.
+//! A primary press outside a surface that closes on one puts it away, as Esc does. The press goes
+//! no further, so it does not also act on what lies beneath. The head the surface hangs under
+//! counts as inside: its actions, such as Restart preview, act at once and leave the slip open.
 use super::*;
-use crate::app::keyboard::ModalSurface;
+use crate::app::keyboard::{ModalSurface, SlipHead};
 use xilem::masonry::kurbo::{Point, Rect};
 use xilem::masonry::widgets::SizedBox;
 use xilem::winit::dpi::PhysicalPosition;
@@ -22,15 +23,20 @@ impl Outside {
     pub(super) fn left(&mut self) {
         self.pointer = None;
     }
-    /// Whether this button event belongs to a press outside the slip, which then dismisses it.
+    /// Whether this button event belongs to a press outside the surface, which then dismisses it.
+    /// While text is being composed the press is left to the field, so nothing uncommitted is lost.
     pub(super) fn button(
         &mut self,
         root: &RenderRoot,
         button: MouseButton,
         state: ElementState,
+        composing: bool,
     ) -> bool {
         if state == ElementState::Released {
             return self.swallowed.take_if(|held| *held == button).is_some();
+        }
+        if button != MouseButton::Left || composing {
+            return false;
         }
         let Some(context) = root
             .get_widget_with_tag(TAG)
@@ -38,36 +44,47 @@ impl Outside {
         else {
             return false;
         };
-        if context.modal != Some(Modal::PreviewInputs) || context.picker_open {
+        let Some(modal) = context
+            .modal
+            .filter(|modal| modal.closes_on_outside_press() && !context.picker_open)
+        else {
             return false;
-        }
+        };
         let Some(pointer) = self.pointer else {
             return false;
         };
-        let surfaces = surfaces(root);
-        if surfaces.is_empty() || surfaces.iter().any(|surface| surface.contains(pointer)) {
+        let inside = inside(root);
+        if inside.is_empty() || inside.iter().any(|area| area.contains(pointer)) {
             return false;
         }
         self.swallowed = Some(button);
         let _ = context.proxy.message(Invocation {
-            action: Action::DismissModal(Modal::PreviewInputs),
+            action: Action::DismissModal(modal),
             generation: context.generation,
         });
         true
     }
 }
-/// The window rectangles of the mounted modal surfaces.
-fn surfaces(root: &RenderRoot) -> Vec<Rect> {
+/// The window rectangles that count as inside: the mounted modal surfaces and the head they hang
+/// under. Empty when no surface is mounted.
+fn inside(root: &RenderRoot) -> Vec<Rect> {
     let mut found = Vec::new();
+    let mut surfaces = false;
     let mut pending = vec![root.get_layer_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() {
             continue;
         }
-        if widget
-            .downcast::<SizedBox>()
-            .is_some_and(|surface| surface.get_prop::<ModalSurface>().0)
+        let mark = widget.downcast::<SizedBox>().map(|area| {
+            (
+                area.get_prop::<ModalSurface>().0,
+                area.get_prop::<SlipHead>().0,
+            )
+        });
+        if let Some((surface, head)) = mark
+            && (surface || head)
         {
+            surfaces |= surface;
             found.push(
                 widget
                     .ctx()
@@ -77,6 +94,9 @@ fn surfaces(root: &RenderRoot) -> Vec<Rect> {
             continue;
         }
         pending.extend(widget.children());
+    }
+    if !surfaces {
+        found.clear();
     }
     found
 }

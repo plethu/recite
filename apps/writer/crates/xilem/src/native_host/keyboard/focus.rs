@@ -3,7 +3,7 @@ use super::*;
 use crate::app::keyboard::CommandGeneration;
 use crate::app::keyboard::{Action, DefaultFocus, Invocation, PickerAnchor};
 use crate::app::picker;
-use crate::attention::{EditRequest, EditingTarget};
+use crate::attention::{EditRequest, EditingTarget, Pane};
 use crate::localisation::{TranslationField, TranslationTarget};
 use crate::presentation::marks::Wedge;
 use crate::rules::view;
@@ -51,9 +51,11 @@ pub(super) struct Focus {
     editing: Option<EditingTarget>,
     edit_request: Option<EditRequest>,
     /// Where an inline rename's slip was last told to hang.
-    slip: Option<(u32, u32, u32)>,
-    /// The inputs slip was just placed somewhere new, so its focused value is shown again.
-    slip_moved: bool,
+    rename_slip: Option<(u32, u32)>,
+    /// What the inputs slip was last told of its surroundings.
+    inputs_slip: Option<InputsAnchor>,
+    /// The open inputs slip was just placed somewhere new, so its focused value is shown again.
+    inputs_moved: bool,
     /// Whether a control held focus after the last pass.
     held: bool,
     /// The control this host last moved focus to, while it still holds it.
@@ -114,12 +116,18 @@ impl Focus {
                 self.modal_return = None;
                 self.enter_modal(root);
             }
-            (Some(_), None) => {
+            (Some(closed), None) => {
                 if let Some(Some(target)) = self.modal_return.take()
                     && !root.focus_on(Some(target))
                 {
-                    // The control was rebuilt, as a renamed row is: focus its successor.
-                    root.focus_on(return_focus(root));
+                    // The opener went away. The preview's inputs return to the preview they set
+                    // up, as when a Workspace menu item opened them; for any other surface the
+                    // control was rebuilt, as a renamed row is, and its successor takes focus.
+                    if closed != Modal::PreviewInputs
+                        || !super::panes::focus_pane(root, Pane::Preview)
+                    {
+                        root.focus_on(return_focus(root));
+                    }
                 }
             }
             _ => self.enter_modal(root),
@@ -143,45 +151,57 @@ impl Focus {
     /// Hang an inline rename's slip from the heading or row it renames, and the Configure preview
     /// slip under its action, again whenever that moves.
     fn synchronize_slip(&mut self, root: &mut RenderRoot, context: &Context) {
-        let inputs = match context.modal {
-            Some(Modal::Rename) => false,
-            Some(Modal::PreviewInputs) => true,
-            _ => {
-                self.slip = None;
-                return;
-            }
-        };
+        if context.modal != Some(Modal::Rename) {
+            self.rename_slip = None;
+        }
         if root.needs_rewrite_passes() {
             return;
         }
-        let Some(corner) = slip_anchor(root) else {
+        if context.modal == Some(Modal::Rename) {
+            self.place_rename_slip(root, context);
+        }
+        self.place_inputs_slip(root, context);
+    }
+    fn place_rename_slip(&mut self, root: &RenderRoot, context: &Context) {
+        let Some((x, y)) = slip_anchor(root) else {
             return;
         };
-        // The inputs slip floats over the preview's paper, so it is placed in that layer: its
-        // action's offset, where the head ends and how much room the layer has.
-        let placement = if inputs {
-            let (Some((x, y, height)), Some(head)) = (slip_host(root), slip_head(root)) else {
-                return;
-            };
-            (corner.0.saturating_sub(x), head.saturating_sub(y), height)
-        } else {
-            (corner.0, corner.1, 0)
-        };
-        if self.slip != Some(placement) {
-            // The inputs slip may move once its head is measured, leaving the scroll that showed
-            // the focused value in the old geometry: show it again once the move has settled.
-            self.slip_moved = inputs;
-            self.slip = Some(placement);
-            let (x, y, height) = placement;
+        if self.rename_slip != Some((x, y)) {
+            self.rename_slip = Some((x, y));
             let _ = context.proxy.message(Invocation {
-                action: if inputs {
-                    Action::PlaceInputsSlip(InputsAnchor { x, head: y, height })
-                } else {
-                    Action::PlaceRenameSlip { x, y }
-                },
+                action: Action::PlaceRenameSlip { x, y },
                 generation: context.generation,
             });
-        } else if std::mem::take(&mut self.slip_moved) {
+        }
+    }
+    /// The inputs slip floats over the preview's paper, so it is placed in that layer: where the
+    /// head ends and how much room the layer has, measured whenever the preview shows so the slip
+    /// opens in place, and its action's offset, which marks itself only while the slip is open.
+    fn place_inputs_slip(&mut self, root: &mut RenderRoot, context: &Context) {
+        let (Some((left, top, height)), Some(head)) = (slip_host(root), slip_head(root)) else {
+            self.inputs_slip = None;
+            return;
+        };
+        let open = context.modal == Some(Modal::PreviewInputs);
+        let x = slip_anchor(root)
+            .filter(|_| open)
+            .map(|corner| corner.0.saturating_sub(left))
+            .or(self.inputs_slip.and_then(|known| known.x));
+        let anchor = InputsAnchor {
+            x,
+            head: head.saturating_sub(top),
+            height,
+        };
+        if self.inputs_slip != Some(anchor) {
+            // A move leaves the scroll that showed the focused value in the old geometry: show
+            // it again once the move has settled.
+            self.inputs_moved = open;
+            self.inputs_slip = Some(anchor);
+            let _ = context.proxy.message(Invocation {
+                action: Action::PlaceInputsSlip(anchor),
+                generation: context.generation,
+            });
+        } else if std::mem::take(&mut self.inputs_moved) {
             super::panes::reveal_focused_entry(root);
         }
     }

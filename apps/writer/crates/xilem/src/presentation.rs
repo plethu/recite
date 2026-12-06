@@ -2,8 +2,10 @@
 mod emphasized_text;
 mod excerpt;
 mod fit_content;
+mod placed;
 pub(crate) use excerpt::excerpt;
 pub(crate) use fit_content::fit_content;
+pub(crate) use placed::placed;
 mod lowered;
 pub(crate) use lowered::lowered;
 mod overhang;

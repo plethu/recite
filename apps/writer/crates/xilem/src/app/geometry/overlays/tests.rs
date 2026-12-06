@@ -103,6 +103,19 @@ fn the_configure_slip_keeps_its_fields_clear_of_its_scrollbar_and_says_it_is_ope
                 "{scale}%: {name} {bounds:?} runs under the scrollbar of {pane:?}"
             );
         }
+        if scale == 100 {
+            // The slip hangs under the head, and its placement leaves the head's actions to the
+            // pointer: Start preview takes a press with the slip open.
+            let before = writer_of(&mut mounted).trial.status.clone();
+            let start = mounted.find("Start preview");
+            mounted.harness.mouse_click_on(start, None);
+            mounted.settle();
+            assert_ne!(
+                writer_of(&mut mounted).trial.status,
+                before,
+                "the press started a run"
+            );
+        }
         writer_of(&mut mounted).close_trial_inputs();
         mounted.settle();
         assert!(mounted.is_expanded("Configure preview", false), "{scale}%");

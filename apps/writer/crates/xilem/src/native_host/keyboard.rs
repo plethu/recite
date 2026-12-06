@@ -110,7 +110,8 @@ impl Keyboard {
             WindowEvent::CursorMoved { position, .. } => self.outside.moved(root, *position),
             WindowEvent::CursorLeft { .. } => self.outside.left(),
             WindowEvent::MouseInput { button, state, .. } => {
-                return self.outside.button(root, *button, *state)
+                let composing = !matches!(self.composition, Composition::Idle);
+                return self.outside.button(root, *button, *state, composing)
                     || self.history_mouse(root, *button, *state);
             }
             WindowEvent::KeyboardInput {

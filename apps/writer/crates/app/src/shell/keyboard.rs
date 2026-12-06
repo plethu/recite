@@ -57,6 +57,14 @@ pub enum Modal {
     /// A beat renamed in place, and its consequence slip.
     Rename,
 }
+impl Modal {
+    /// Whether a press outside the surface puts it away. The preview's inputs have no backdrop
+    /// and float over a live preview, so a press elsewhere means the author is done with them;
+    /// the others are decisions or carry a backdrop, and close only by their own controls or Esc.
+    pub fn closes_on_outside_press(self) -> bool {
+        matches!(self, Self::PreviewInputs)
+    }
+}
 pub struct Invocation {
     pub action: Action,
     pub generation: CommandGeneration,
