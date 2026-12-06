@@ -53,3 +53,15 @@ fn turning_source_only_off_restores_the_last_language_or_opens_the_language_sear
     assert_eq!(writer.trial.settings.locale, "fr-CA");
     assert!(!writer.trial.settings.choosing_language);
 }
+
+#[test]
+fn putting_the_inputs_slip_away_leaves_focus_to_return_to_its_opener() {
+    let directory = support::project(":: start default\n> @ffee6p8\n  Hello.\n-> END\n").unwrap();
+    let mut writer = support::open(&directory).unwrap();
+    writer.configure_trial();
+    let opened = writer.attention.pane_request().cloned();
+    writer.close_trial_inputs();
+    // No pane request of its own: the host returns focus to the control that opened the slip.
+    assert_eq!(writer.attention.pane_request().cloned(), opened);
+    assert!(!writer.configuring_trial());
+}

@@ -139,12 +139,19 @@ fn actions(state: &Writer) -> impl WidgetView<Writer> + use<> {
             )
             .disabled(closing || (!applying && !state.trial.can_cancel()))
         }),
-        // Its slip hangs from under it while open.
-        sized_box(print::action_named(
+        // Its slip hangs from under it while open, and it reports that, as Context and Trace
+        // beside it report theirs; pressing it again puts the slip away.
+        sized_box(print::action_disclosing(
             scale,
             ("Configure…", "Configure preview"),
-            configuring,
-            Writer::configure_trial,
+            (state.configuring_trial(), configuring),
+            |state: &mut Writer| {
+                if state.configuring_trial() {
+                    state.close_trial_inputs();
+                } else {
+                    state.configure_trial();
+                }
+            },
         ))
         .prop(SlipAnchor(state.configuring_trial())),
         context::toggle(state),

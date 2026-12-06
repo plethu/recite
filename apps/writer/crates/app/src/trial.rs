@@ -139,10 +139,10 @@ impl Writer {
     pub fn configuring_trial(&self) -> bool {
         self.trial.visible && self.trial.settings.open && !self.attention.is_focused()
     }
+    /// Put the inputs slip away; focus returns to whatever opened it, as for every modal surface.
     pub fn close_trial_inputs(&mut self) {
         self.trial.settings.open = false;
         self.trial.settings.review = Review::Inputs;
-        self.focus_pane(PaneMotion::To(Pane::Preview));
     }
     pub fn return_from_trial(&mut self) {
         if self.navigation.applying_preview() {
