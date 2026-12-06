@@ -267,11 +267,11 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
 
 - **Request.** Found by the Configure preview council (#447): at the minimum window the Preview
   caption wrapped to two lines and its second line sat on the Continue plate (#452).
-- **Direction.** A stacked sheet head sets its caption at its column's width (the head less the
-  link and close icons), so the grid measures the wrapped height and the actions start below the
-  last line. Every `sheet_head` user was recaptured at the minimum window; only Preview wraps.
+- **Direction.** A stacked sheet head sets its caption at its column's width (the head less the link
+  and close icons), so the grid measures the wrapped height and the actions start below the last
+  line. Every `sheet_head` user was recaptured at the minimum window; only Preview wraps.
 - **Rejected.** A `flex(1)` caption, which the grid sized before settling the column's width; a
   toolkit change to the grid's row sizing, which a test did not show to be the cause.
 - **Follow-up.** The wide, unstacked head overruns the same way when its caption wraps (#453).
-- **Accessibility evidence.** No regressions. A stacked caption's label now spans its column, so
-  the a11y bounds of 14 frames widen with no change to their names, roles or text.
+- **Accessibility evidence.** No regressions. A stacked caption's label now spans its column, so the
+  a11y bounds of 14 frames widen with no change to their names, roles or text.
