@@ -57,6 +57,14 @@ pub enum Modal {
     /// A beat renamed in place, and its consequence slip.
     Rename,
 }
+impl Modal {
+    /// Whether a press outside the surface puts it away. The preview's inputs have no backdrop
+    /// and float over a live preview, so a press elsewhere means the author is done with them;
+    /// the others are decisions or carry a backdrop, and close only by their own controls or Esc.
+    pub fn closes_on_outside_press(self) -> bool {
+        matches!(self, Self::PreviewInputs)
+    }
+}
 pub struct Invocation {
     pub action: Action,
     pub generation: CommandGeneration,
@@ -97,10 +105,8 @@ pub enum Action {
         x: u32,
         y: u32,
     },
-    /// The Configure preview slip hangs under its action, this far right of the transcript.
-    PlaceInputsSlip {
-        x: u32,
-    },
+    /// The Configure preview slip's action and head, measured in the layer it floats in.
+    PlaceInputsSlip(crate::trial::InputsAnchor),
 }
 impl std::fmt::Debug for Invocation {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

@@ -137,3 +137,27 @@ fn source_only_hides_the_language_search_and_the_wording_placeholder_names_the_d
             .any(|(name, _)| name == "Find preview language")
     );
 }
+
+#[test]
+fn the_slip_hangs_under_the_head_only_while_one_value_fits_below_it() {
+    use recite_writer_app::trial::InputsAnchor;
+    // One whole value with its label and hint, the help line and the slip's own head.
+    assert_eq!(floor(1.), 227.);
+    assert_eq!(floor(2.), 352.);
+    let anchor = |head, height| {
+        Some(InputsAnchor {
+            x: Some(0),
+            head,
+            height,
+        })
+    };
+    // The minimum window at 100% has room under the head; 200% at 1200×800 and 1280×720 do not.
+    assert_eq!(top(anchor(243, 650), 1.), 243.);
+    assert_eq!(top(anchor(275, 530), 2.), space::SIBLINGS);
+    assert_eq!(top(anchor(290, 440), 2.), space::SIBLINGS);
+    // Exactly enough room still hangs; one pixel less lies over the head.
+    assert_eq!(top(anchor(100, 100 + 227 + 4), 1.), 100.);
+    assert_eq!(top(anchor(100, 100 + 227 + 3), 1.), space::SIBLINGS);
+    // Before the host has measured, the slip lies over the head rather than guessing.
+    assert_eq!(top(None, 1.), space::SIBLINGS);
+}

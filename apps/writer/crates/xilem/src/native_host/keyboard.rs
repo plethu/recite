@@ -8,6 +8,7 @@ mod in_view;
 mod keys;
 use keys::{Keystroke, Stroke, key, physical};
 mod manuscript;
+mod outside;
 mod panes;
 mod picker;
 mod project;
@@ -58,6 +59,7 @@ pub(crate) struct Keyboard {
     reading: reading::Position,
     in_view: in_view::InView,
     ring: ring::RingInView,
+    outside: outside::Outside,
 }
 impl Keyboard {
     pub fn reset(&mut self) {
@@ -105,8 +107,12 @@ impl Keyboard {
                 self.composition = Composition::Idle
             }
             WindowEvent::Focused(false) => self.blur(root),
+            WindowEvent::CursorMoved { position, .. } => self.outside.moved(root, *position),
+            WindowEvent::CursorLeft { .. } => self.outside.left(),
             WindowEvent::MouseInput { button, state, .. } => {
-                return self.history_mouse(root, *button, *state);
+                let composing = !matches!(self.composition, Composition::Idle);
+                return self.outside.button(root, *button, *state, composing)
+                    || self.history_mouse(root, *button, *state);
             }
             WindowEvent::KeyboardInput {
                 event,

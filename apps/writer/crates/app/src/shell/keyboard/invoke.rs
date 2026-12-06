@@ -81,9 +81,9 @@ impl Shell {
                     writer.place_inline_rename(x, y);
                 }
             }
-            Action::PlaceInputsSlip { x } => {
+            Action::PlaceInputsSlip(anchor) => {
                 if let Some(writer) = &mut self.writer {
-                    writer.place_trial_inputs(x);
+                    writer.place_trial_inputs(anchor);
                 }
             }
             Action::RenameBeat(target) => {

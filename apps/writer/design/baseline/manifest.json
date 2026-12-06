@@ -835,6 +835,27 @@
       ]
     },
     {
+      "id": "preview.review-inputs--light",
+      "group": "Workspaces",
+      "title": "Reviewing a refused value",
+      "intent": "Restart refused a value: Review current inputs opens the slip on it, its label, field and error read together.",
+      "variant": "light",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.review-inputs--light--00",
+          "caption": "Review current inputs",
+          "file": "frames/preview.review-inputs--light--00.webp",
+          "a11y": "a11y/preview.review-inputs--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "script.disk-changed--light",
       "group": "Workspaces",
       "title": "Disk change banner",
@@ -2417,6 +2438,27 @@
       ]
     },
     {
+      "id": "preview.review-inputs--dark",
+      "group": "Workspaces",
+      "title": "Reviewing a refused value",
+      "intent": "Restart refused a value: Review current inputs opens the slip on it, its label, field and error read together.",
+      "variant": "dark",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.review-inputs--dark--00",
+          "caption": "Review current inputs",
+          "file": "frames/preview.review-inputs--dark--00.webp",
+          "a11y": "a11y/preview.review-inputs--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "script.disk-changed--dark",
       "group": "Workspaces",
       "title": "Disk change banner",
@@ -3737,6 +3779,27 @@
       ]
     },
     {
+      "id": "preview.review-inputs--mono",
+      "group": "Workspaces",
+      "title": "Reviewing a refused value",
+      "intent": "Restart refused a value: Review current inputs opens the slip on it, its label, field and error read together.",
+      "variant": "mono",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.review-inputs--mono--00",
+          "caption": "Review current inputs",
+          "file": "frames/preview.review-inputs--mono--00.webp",
+          "a11y": "a11y/preview.review-inputs--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "script.disk-changed--mono",
       "group": "Workspaces",
       "title": "Disk change banner",
@@ -4771,6 +4834,27 @@
       ]
     },
     {
+      "id": "preview.review-inputs--min",
+      "group": "Workspaces",
+      "title": "Reviewing a refused value",
+      "intent": "Restart refused a value: Review current inputs opens the slip on it, its label, field and error read together.",
+      "variant": "min",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.review-inputs--min--00",
+          "caption": "Review current inputs",
+          "file": "frames/preview.review-inputs--min--00.webp",
+          "a11y": "a11y/preview.review-inputs--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "script.disk-changed--min",
       "group": "Workspaces",
       "title": "Disk change banner",
@@ -5514,6 +5598,27 @@
           "caption": "Configure preview",
           "file": "frames/preview.configure--ui200--00.webp",
           "a11y": "a11y/preview.configure--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.review-inputs--ui200",
+      "group": "Workspaces",
+      "title": "Reviewing a refused value",
+      "intent": "Restart refused a value: Review current inputs opens the slip on it, its label, field and error read together.",
+      "variant": "ui200",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.review-inputs--ui200--00",
+          "caption": "Review current inputs",
+          "file": "frames/preview.review-inputs--ui200--00.webp",
+          "a11y": "a11y/preview.review-inputs--ui200--00.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],

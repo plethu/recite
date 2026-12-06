@@ -2,7 +2,7 @@
 //! control, the first problem wedge, and the control an opened picker hangs from.
 use super::*;
 use crate::app::keyboard::{
-    FallbackFocus, ModalSurface, RenamesBeat, ReturnFocus, SlipAnchor, SlipHost,
+    FallbackFocus, ModalSurface, RenamesBeat, ReturnFocus, SlipAnchor, SlipHead, SlipHost,
 };
 use crate::workspaces::rename::inline::Target;
 use xilem::masonry::widgets::{RadioButton, SizedBox, ZStack};
@@ -150,8 +150,8 @@ pub(crate) fn slip_anchor(root: &RenderRoot) -> Option<(u32, u32)> {
     }
     None
 }
-/// The left edge, in window coordinates, of the mounted stack a slip floats in.
-pub(super) fn slip_host(root: &RenderRoot) -> Option<u32> {
+/// The origin and height, in window coordinates, of the mounted stack a slip floats in.
+pub(super) fn slip_host(root: &RenderRoot) -> Option<(u32, u32, u32)> {
     let mut pending = vec![root.get_layer_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() {
@@ -162,7 +162,33 @@ pub(super) fn slip_host(root: &RenderRoot) -> Option<u32> {
             .is_some_and(|host| host.get_prop::<SlipHost>().0)
         {
             let origin = widget.ctx().window_transform() * widget.ctx().border_box().origin();
-            return Some(origin.x.max(0.).round() as u32);
+            return Some((
+                origin.x.max(0.).round() as u32,
+                origin.y.max(0.).round() as u32,
+                widget.ctx().border_box().height().max(0.).round() as u32,
+            ));
+        }
+        pending.extend(widget.children());
+    }
+    None
+}
+/// The bottom edge, in window coordinates, of the mounted head a slip hangs under.
+pub(super) fn slip_head(root: &RenderRoot) -> Option<u32> {
+    let mut pending = vec![root.get_layer_root(0)];
+    while let Some(widget) = pending.pop() {
+        if widget.ctx().is_stashed() {
+            continue;
+        }
+        if widget
+            .downcast::<SizedBox>()
+            .is_some_and(|head| head.get_prop::<SlipHead>().0)
+        {
+            let corner = widget.ctx().window_transform() * widget.ctx().border_box().origin();
+            return Some(
+                (corner.y + widget.ctx().border_box().height())
+                    .max(0.)
+                    .round() as u32,
+            );
         }
         pending.extend(widget.children());
     }

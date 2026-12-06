@@ -42,9 +42,20 @@ pub struct Settings {
     /// Source-only is off but no language is chosen yet: the language search is open for one.
     pub choosing_language: bool,
     pub review: Review,
-    /// How far right of the preview's transcript the Configure preview action starts, as the
-    /// native host measured it, so the slip hangs under the action that opened it.
-    pub anchor: Option<u32>,
+    /// Where the native host measured the Configure preview slip's surroundings, so the slip
+    /// hangs under the action that opened it when there is room.
+    pub anchor: Option<InputsAnchor>,
+}
+
+/// The Configure preview slip's surroundings in the layer it floats in, as the native host
+/// measured them: how far right its action starts, where the head above the transcript ends,
+/// and the layer's height. The head and room are measured whenever the preview shows, so the slip
+/// opens in place; the action only while the slip is open, so `x` is absent until then.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct InputsAnchor {
+    pub x: Option<u32>,
+    pub head: u32,
+    pub height: u32,
 }
 
 impl Settings {
@@ -59,9 +70,13 @@ impl Settings {
 }
 
 impl Writer {
-    /// Hang the Configure preview slip `x` right of the transcript's edge, under its action.
-    pub fn place_trial_inputs(&mut self, x: u32) {
-        self.trial.settings.anchor = Some(x);
+    /// Record where the Configure preview slip's action and head are, as the host measured them.
+    /// A measurement without the action keeps the action's last known place.
+    pub fn place_trial_inputs(&mut self, anchor: InputsAnchor) {
+        let x = anchor
+            .x
+            .or_else(|| self.trial.settings.anchor.and_then(|known| known.x));
+        self.trial.settings.anchor = Some(InputsAnchor { x, ..anchor });
     }
     pub fn review_trial_inputs(&mut self) {
         if self.phase != super::Phase::Writing || self.session.read_only() || !self.trial.failed() {

@@ -200,6 +200,7 @@ fn an_opened_picker_takes_the_place_of_the_label_that_opened_it() {
 
 #[test]
 fn the_configure_preview_slip_hangs_where_the_host_measured_its_action() {
+    use crate::trial::InputsAnchor;
     use keyboard::{Action, Generations, Invocation, Scope};
     let directory = test_support::project(SOURCE).unwrap();
     let mut shell = Shell::with_writer(test_support::open(&directory).unwrap());
@@ -212,13 +213,39 @@ fn the_configure_preview_slip_hangs_where_the_host_measured_its_action() {
         &shortcuts,
         Generations::default(),
         Invocation {
-            action: Action::PlaceInputsSlip { x: 135 },
+            action: Action::PlaceInputsSlip(InputsAnchor {
+                x: Some(135),
+                head: 210,
+                height: 640,
+            }),
             generation: Generations::default().command,
         },
     ));
     assert_eq!(
         shell.writer.as_ref().unwrap().trial.settings.anchor,
-        Some(135)
+        Some(InputsAnchor {
+            x: Some(135),
+            head: 210,
+            height: 640,
+        })
+    );
+    // The head is measured again while the slip is closed; the action keeps its last place.
+    shell
+        .writer
+        .as_mut()
+        .unwrap()
+        .place_trial_inputs(InputsAnchor {
+            x: None,
+            head: 290,
+            height: 640,
+        });
+    assert_eq!(
+        shell.writer.as_ref().unwrap().trial.settings.anchor,
+        Some(InputsAnchor {
+            x: Some(135),
+            head: 290,
+            height: 640,
+        })
     );
 }
 

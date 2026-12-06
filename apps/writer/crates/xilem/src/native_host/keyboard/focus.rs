@@ -3,10 +3,11 @@ use super::*;
 use crate::app::keyboard::CommandGeneration;
 use crate::app::keyboard::{Action, DefaultFocus, Invocation, PickerAnchor};
 use crate::app::picker;
-use crate::attention::{EditRequest, EditingTarget};
+use crate::attention::{EditRequest, EditingTarget, Pane};
 use crate::localisation::{TranslationField, TranslationTarget};
 use crate::presentation::marks::Wedge;
 use crate::rules::view;
+use recite_writer_app::trial::InputsAnchor;
 use xilem::masonry::accesskit;
 use xilem::masonry::core::{Widget, WidgetRef};
 use xilem::masonry::widgets::{Button, TextInput};
@@ -16,7 +17,7 @@ pub(super) use targets::renames;
 pub(crate) use targets::slip_anchor;
 use targets::{
     default_focus, fallback_focus, find, first_wedge, marked, outside_modal, place_picker,
-    return_focus, slip_host,
+    return_focus, slip_head, slip_host,
 };
 
 #[derive(Clone, Default, PartialEq)]
@@ -50,7 +51,11 @@ pub(super) struct Focus {
     editing: Option<EditingTarget>,
     edit_request: Option<EditRequest>,
     /// Where an inline rename's slip was last told to hang.
-    slip: Option<(u32, u32)>,
+    rename_slip: Option<(u32, u32)>,
+    /// What the inputs slip was last told of its surroundings.
+    inputs_slip: Option<InputsAnchor>,
+    /// The open inputs slip was just placed somewhere new, so its focused value is shown again.
+    inputs_moved: bool,
     /// Whether a control held focus after the last pass.
     held: bool,
     /// The control this host last moved focus to, while it still holds it.
@@ -111,10 +116,17 @@ impl Focus {
                 self.modal_return = None;
                 self.enter_modal(root);
             }
-            (Some(_), None) => {
-                if let Some(Some(target)) = self.modal_return.take()
-                    && !root.focus_on(Some(target))
+            (Some(closed), None) => {
+                let opener = self.modal_return.take().flatten();
+                if opener.is_some_and(|target| root.focus_on(Some(target))) {
+                    // Back on the control that opened the surface.
+                } else if closed == Modal::PreviewInputs
+                    && super::panes::focus_pane(root, Pane::Preview)
                 {
+                    // The preview's inputs return to the preview they set up when their opener
+                    // has gone: a Workspace menu item closes with its menu as the slip opens, so
+                    // nothing held focus to return to.
+                } else if opener.is_some() {
                     // The control was rebuilt, as a renamed row is: focus its successor.
                     root.focus_on(return_focus(root));
                 }
@@ -139,43 +151,65 @@ impl Focus {
     }
     /// Hang an inline rename's slip from the heading or row it renames, and the Configure preview
     /// slip under its action, again whenever that moves.
-    fn synchronize_slip(&mut self, root: &RenderRoot, context: &Context) {
-        let inputs = match context.modal {
-            Some(Modal::Rename) => false,
-            Some(Modal::PreviewInputs) => true,
-            _ => {
-                self.slip = None;
-                return;
-            }
-        };
+    fn synchronize_slip(&mut self, root: &mut RenderRoot, context: &Context) {
+        if context.modal != Some(Modal::Rename) {
+            self.rename_slip = None;
+        }
         if root.needs_rewrite_passes() {
             return;
         }
-        let Some(corner) = slip_anchor(root) else {
+        if context.modal == Some(Modal::Rename) {
+            self.place_rename_slip(root, context);
+        }
+        self.place_inputs_slip(root, context);
+    }
+    fn place_rename_slip(&mut self, root: &RenderRoot, context: &Context) {
+        let Some((x, y)) = slip_anchor(root) else {
             return;
         };
-        // The inputs slip floats in the transcript under the head, so only its offset matters.
-        let corner = if inputs {
-            let Some(edge) = slip_host(root) else {
-                return;
-            };
-            (corner.0.saturating_sub(edge), 0)
-        } else {
-            corner
-        };
-        if self.slip != Some(corner) {
-            self.slip = Some(corner);
+        if self.rename_slip != Some((x, y)) {
+            self.rename_slip = Some((x, y));
             let _ = context.proxy.message(Invocation {
-                action: if inputs {
-                    Action::PlaceInputsSlip { x: corner.0 }
-                } else {
-                    Action::PlaceRenameSlip {
-                        x: corner.0,
-                        y: corner.1,
-                    }
-                },
+                action: Action::PlaceRenameSlip { x, y },
                 generation: context.generation,
             });
+        }
+    }
+    /// The inputs slip floats over the preview's paper, so it is placed in that layer: where the
+    /// head ends and how much room the layer has, measured whenever the preview shows so the slip
+    /// opens in place, and its action's offset, which marks itself only while the slip is open.
+    fn place_inputs_slip(&mut self, root: &mut RenderRoot, context: &Context) {
+        // The host is looked for first, so a screen without a preview is walked once.
+        let Some((left, top, height)) = slip_host(root) else {
+            self.inputs_slip = None;
+            return;
+        };
+        let Some(head) = slip_head(root) else {
+            self.inputs_slip = None;
+            return;
+        };
+        let open = context.modal == Some(Modal::PreviewInputs);
+        // Measured only while open; the app keeps the last place it was told.
+        let x = open
+            .then(|| slip_anchor(root))
+            .flatten()
+            .map(|corner| corner.0.saturating_sub(left));
+        let anchor = InputsAnchor {
+            x,
+            head: head.saturating_sub(top),
+            height,
+        };
+        if self.inputs_slip != Some(anchor) {
+            // A move leaves the scroll that showed the focused value in the old geometry: show
+            // it again once the move has settled.
+            self.inputs_moved = open;
+            self.inputs_slip = Some(anchor);
+            let _ = context.proxy.message(Invocation {
+                action: Action::PlaceInputsSlip(anchor),
+                generation: context.generation,
+            });
+        } else if std::mem::take(&mut self.inputs_moved) {
+            super::panes::reveal_focused_entry(root);
         }
     }
     fn enter_modal(&mut self, root: &mut RenderRoot) {

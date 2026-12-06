@@ -2,6 +2,7 @@
 //! the run's actions, and the close icon back to writing. It stays put above the transcript.
 use super::*;
 use crate::app::keyboard::SlipAnchor;
+use crate::app::keyboard::SlipHead;
 use crate::presentation::control_style::ControlStyle;
 use crate::presentation::sheet_head::{Close, Layout, sheet_head};
 use xilem::masonry::core::ArcStr;
@@ -55,6 +56,7 @@ pub(super) fn header(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + u
         left: (grid.pad + grid.text()).px(),
         right: grid.pad.px(),
     })
+    .prop(SlipHead(true))
 }
 
 /// Whether the run waits only for the writer to go on: no replies, question or effect pending.
@@ -81,7 +83,8 @@ fn actions(state: &Writer) -> impl WidgetView<Writer> + use<> {
     let continuing = page.is_some_and(can_continue) && !unfinished && !applying && !busy;
     let waiting = page.is_some_and(|page| !page.ended && !can_continue(page));
     let restart_primary = !continuing && !waiting;
-    let configuring = state.phase() != Phase::Writing;
+    // A read-only project can still try its scenes with other inputs.
+    let configure_disabled = state.phase() != Phase::Writing;
     flex_row((
         // Always in the row, unavailable while the run cannot go on, so no action moves as a run
         // starts, waits on a reply or ends. After a step that leaves it unavailable, focus moves
@@ -137,12 +140,19 @@ fn actions(state: &Writer) -> impl WidgetView<Writer> + use<> {
             )
             .disabled(closing || (!applying && !state.trial.can_cancel()))
         }),
-        // Its slip hangs from under it while open.
-        sized_box(print::action_named(
+        // Its slip hangs from under it while open, and it reports that, as Context and Trace
+        // beside it report theirs; pressing it again puts the slip away.
+        sized_box(print::action_disclosing(
             scale,
             ("Configure…", "Configure preview"),
-            configuring,
-            Writer::configure_trial,
+            (state.configuring_trial(), configure_disabled),
+            |state: &mut Writer| {
+                if state.configuring_trial() {
+                    state.close_trial_inputs();
+                } else {
+                    state.configure_trial();
+                }
+            },
         ))
         .prop(SlipAnchor(state.configuring_trial())),
         context::toggle(state),

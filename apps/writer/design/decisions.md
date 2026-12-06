@@ -275,3 +275,67 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
 - **Follow-up.** The wide, unstacked head overruns the same way when its caption wraps (#453).
 - **Accessibility evidence.** No regressions. A stacked caption's label now spans its column, so the
   a11y bounds of 14 frames widen with no change to their names, roles or text.
+
+### 2026-12-06 · Configure preview at 200% (council round 1, two iterations)
+
+- **Request.** At 200% the Configure preview slip squeezed under the Preview head, leaving a pane
+  too short to show one value with its error (#447): 119 px at 1200×800 and about 43 px at 1280×720,
+  where a value needs about 162.
+- **Direction.** The slip hangs under the head while the room below holds one complete value group,
+  and otherwise lies over the head, 8 px below the paper top, so the sheet's edge and the slip's
+  stock still show. One comparison picks the placement, from tokens (227 px at 100%, 352 px at
+  200%). The host measures the head and the room, and the slip's widget tree is the same in both
+  placements. In the gallery it lies over the head at 200% and hangs exactly as before elsewhere.
+- **Refused values.** A value Restart refused takes the invalid field style and reports its error to
+  assistive technology. The hint is the error wedge followed by "Error: Enter a whole number." in
+  the error ink, as a refused beat name reads. Review current inputs shows the reviewed group, from
+  label to hint, whole: the reviewed group is never cut, and other content in the pane scrolls
+  normally. In that review the help line reads "The preview stopped at the marked value. Changes
+  apply to the next run.", true whether Start or Restart was pressed.
+- **Configure….** It reports expanded while the slip is open, and pressing it again puts the slip
+  away, through the disclosure helper that Context and Trace beside it use. The council's direction
+  named the pressed plate; all three members preferred one convention in the row, and the maintainer
+  agreed. The gallery's a11y capture does not record `expanded`, so a geometry test asserts it.
+- **Closing.** Closing returns focus to whatever opened the slip, Configure… or Review current
+  inputs, and to the preview when that opener has gone, as a Workspace menu item has by then. The
+  slip keeps Tab inside it and has no backdrop. A primary press outside it puts it away and goes no
+  further, so it does not also act on what lies beneath; while the slip hangs, the head above it
+  counts as inside, so Restart preview acts at once and the slip stays open until the run starts, as
+  before. Raised at 200%, the slip covers the head and is put away before restarting; an action
+  inside the slip is #457. A press while text is being composed goes no further and leaves the slip
+  open. The slip's placement box takes no pointer events, so the head beside a hanging slip stays
+  pressable and hoverable.
+- **Scrollbar.** The pane's overlay scrollbar runs in the slip's right margin, and the fields keep
+  their ring room clear of it, so a focused field's ring is never under the thumb.
+- **Patterns.** Stable placement chosen by one comparison; errors shown with their fix; visible
+  status; progressive disclosure. Settings at 200% is the precedent for an overlay that takes the
+  room it needs.
+- **Rejected.** Tightening the slip's own chrome, which cannot reach 162 px; collapsing the head's
+  caption, which moves the actions; a side sheet or window-level dialog at large scale, which gives
+  one command two kinds of surface and hides the run; opening the inputs into the flow, which pushes
+  the transcript down; capping fields at the field column, which never binds here; padding the end
+  of the pane so the reviewed group can sit at its top, which adds blank scroll range for everyone.
+- **Dissent.** One member wanted a short slip to keep hanging whenever its whole content fits; one
+  wanted the raised slip 16 px below the paper top; one would set "Interpolation values" at Control
+  weight. One wanted a 1 px ink rule on a scrolled edge, which needs the scroll offset at paint
+  time; the maintainer left it out for now.
+- **Maintainer feedback.** Signed off with the council's recommendation on every open choice: a
+  press outside closes the slip, no continuation rule, and the section heading at Section size.
+- **Measurement.** The host measures the head and its room whenever the preview shows, so the slip
+  opens in place, including after the failure panel appears; Configure… is measured while the slip
+  is open, and the first open in a session may still paint one frame at the paper's right edge.
+- **Accessibility evidence.** No regressions; the comparison's only change to justify is the scene
+  now starting a run, so "Start preview" reads "Restart preview". Palette rows check the error wedge
+  on the slip's paper at 3:1 in light, dark and mono, beside the existing 4.5:1 row for error text.
+  Tests cover the placement rule at 1x and 2x and at 1280×720/200%; the fields clearing the
+  scrollbar and the expanded state at 100% and 200%; Start preview taking a press beside the open
+  slip; focus returning to the opener, and to the preview after opening from the Workspace menu; and
+  a press outside closing the slip, but not one on the head, by another button or during
+  composition. The Tab-walk strip and a 1280×720 gallery frame were not captured; the gallery's 200%
+  window is 1200×800.
+- **Regression review.** Found the opener-gone focus return, the placement box hiding the head from
+  the pointer, the outside press swallowing Restart, other buttons and composition, the help line
+  naming Restart after a failed Start, the slip opening at a stale height, and policy and comments
+  left in the frontend; each is fixed as above, with the outside-press policy on `Modal` in
+  `recite-writer-app`. Its preferred fix for Restart at 200%, an action inside the slip, changes the
+  design and is #457.

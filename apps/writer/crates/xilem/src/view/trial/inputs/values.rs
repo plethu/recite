@@ -1,11 +1,14 @@
 use super::*;
 use crate::attention::{EntryContext, PaneEntry};
-use crate::presentation::print::section_heading;
+use crate::presentation::control_style::{ControlStyle, styled};
+use crate::presentation::marks::{GLYPH, wedge_glyph};
+use crate::presentation::print::{self, section_heading};
 use crate::presentation::space;
 use crate::presentation::{Type, Typeset};
 use crate::trial::VALUE_PAGE;
 use recite_core::ast::{InterpolationBinding, InterpolationType};
 use recite_writer_session::preview::parse_value;
+use xilem::masonry::core::ArcStr;
 
 pub(super) fn values(
     state: &Writer,
@@ -101,18 +104,35 @@ fn field(
         let invalid = (!value.is_empty() || state.trial.settings.review.targets(binding))
             && binding.value_type != InterpolationType::String
             && parse_value(binding.value_type, &value).is_err();
+        let scale = state.ui_scale();
         let caption = format!("Preview value: {name}");
-        let input = text_input(value, move |state: &mut Writer, value| {
-            state.trial.settings.values.insert(name.clone(), value);
-        })
-        .typeset(Type::Body, state.ui_scale())
-        .disabled(disabled)
-        .prop(properties::TextAreaLabel::new(caption));
+        let error = invalid.then(|| ArcStr::from(format!("Enter a {kind}.")));
+        let input = styled(
+            if invalid {
+                ControlStyle::InvalidField
+            } else {
+                ControlStyle::Field
+            },
+            text_input(value, move |state: &mut Writer, value| {
+                state.trial.settings.values.insert(name.clone(), value);
+            })
+            .typeset(Type::Body, scale)
+            .disabled(disabled)
+            .prop(properties::TextAreaLabel::new(caption).with_error(error.clone())),
+        );
         Either::B(
             flex_col((
-                label(state.ui_scale(), format!("{} · {kind}", binding.value)),
+                label(scale, format!("{} · {kind}", binding.value)),
                 sized_box(input).width(width.px()),
-                invalid.then(|| label(state.ui_scale(), format!("Enter a {kind}."))),
+                // The refusal in the error ink after the error sign, as a refused name reads.
+                error.map(|error| {
+                    flex_row((
+                        wedge_glyph(GLYPH * f64::from(scale), state.palette.error),
+                        print::caption(scale, format!("Error: {error}")).color(state.palette.error),
+                    ))
+                    .cross_axis_alignment(CrossAxisAlignment::Center)
+                    .gap(space::UNIT.px())
+                }),
             ))
             .cross_axis_alignment(CrossAxisAlignment::Start)
             .gap(space::SIBLINGS.px()),
