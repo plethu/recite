@@ -17,7 +17,7 @@ env:
 jobs:
   binaries:
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: ${{ matrix.timeout-minutes || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -28,6 +28,8 @@ jobs:
             target: aarch64-unknown-linux-gnu
           - runner: macos-15-intel
             target: x86_64-apple-darwin
+            # Its release build alone takes 17 to 27 minutes.
+            timeout-minutes: 45
           - runner: macos-15
             target: aarch64-apple-darwin
           - runner: windows-2025
