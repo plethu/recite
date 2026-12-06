@@ -361,11 +361,13 @@ fn margin_marks_hold_three_to_one_wherever_they_repeat() {
                 contrast(p.unsaved, host)
             );
         }
-        // The problem wedge repeats on the sheet, in the scene list and on the selected row.
+        // The problem wedge repeats on the sheet, in the scene list, on the selected row and
+        // beside a refused value on a slip.
         for (host, name) in [
             (p.surface, "sheet"),
             (desk, "desk"),
             (p.plate, "selected row"),
+            (p.floating, "slip"),
         ] {
             assert!(
                 contrast(p.error, host) >= 3.,

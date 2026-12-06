@@ -18,12 +18,41 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
                 variant,
             );
             visit(&mut stage, located(Screen::Preview, "relay_hub.recite"));
+            // Over a run, as its intent says, so the transcript is there beneath the slip.
+            stage.activate("Start preview");
+            stage.activate("Configure preview");
+            stage.shot(record, "Configure preview");
+        },
+    );
+    record.scene(
+        Meta {
+            id: "preview.review-inputs",
+            group: "Workspaces",
+            title: "Reviewing a refused value",
+            intent: "Restart refused a value: Review current inputs opens the slip on it, its label, field and error read together.",
+        },
+        |record| {
+            let directory = sample();
+            std::fs::write(
+                directory.path().join("tickets.recite"),
+                ":: counter\n> bind=(name:string=$person) @tickets_hello\n  Morning, {name}.\n> bind=(count:int=$tickets) @tickets_left\n  {count} ticket left.\n  | {count} tickets left.\n-> END\n",
+            )
+            .unwrap();
+            let mut stage = stage(
+                App::with_writer(open(directory.path(), "tickets.recite")),
+                variant,
+            );
+            visit(&mut stage, located(Screen::Preview, "tickets.recite"));
             stage.act(|app| {
                 if let Some(writer) = &mut app.writer {
-                    writer.configure_trial();
+                    let values = &mut writer.trial.settings.values;
+                    values.insert("person".into(), "Ada".into());
+                    values.insert("tickets".into(), "many".into());
                 }
             });
-            stage.shot(record, "Configure preview");
+            stage.activate("Start preview");
+            stage.activate("Review current inputs");
+            stage.shot(record, "Review current inputs");
         },
     );
     record.scene(

@@ -52,6 +52,8 @@ pub(super) struct Focus {
     edit_request: Option<EditRequest>,
     /// Where an inline rename's slip was last told to hang.
     slip: Option<(u32, u32, u32)>,
+    /// The inputs slip was just placed somewhere new, so its focused value is shown again.
+    slip_moved: bool,
     /// Whether a control held focus after the last pass.
     held: bool,
     /// The control this host last moved focus to, while it still holds it.
@@ -140,7 +142,7 @@ impl Focus {
     }
     /// Hang an inline rename's slip from the heading or row it renames, and the Configure preview
     /// slip under its action, again whenever that moves.
-    fn synchronize_slip(&mut self, root: &RenderRoot, context: &Context) {
+    fn synchronize_slip(&mut self, root: &mut RenderRoot, context: &Context) {
         let inputs = match context.modal {
             Some(Modal::Rename) => false,
             Some(Modal::PreviewInputs) => true,
@@ -166,6 +168,9 @@ impl Focus {
             (corner.0, corner.1, 0)
         };
         if self.slip != Some(placement) {
+            // The inputs slip may move once its head is measured, leaving the scroll that showed
+            // the focused value in the old geometry: show it again once the move has settled.
+            self.slip_moved = inputs;
             self.slip = Some(placement);
             let (x, y, height) = placement;
             let _ = context.proxy.message(Invocation {
@@ -176,6 +181,8 @@ impl Focus {
                 },
                 generation: context.generation,
             });
+        } else if std::mem::take(&mut self.slip_moved) {
+            super::panes::reveal_focused_entry(root);
         }
     }
     fn enter_modal(&mut self, root: &mut RenderRoot) {

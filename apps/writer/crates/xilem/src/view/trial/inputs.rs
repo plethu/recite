@@ -116,10 +116,13 @@ fn editor(state: &Writer, disabled: bool, width: f64) -> impl WidgetView<Writer>
     // One line: what a change here applies to.
     let help = paragraph(
         scale,
-        if matches!(state.trial.settings.review, Review::Diagnostic) {
-            "Values were valid when checked. Changes apply to the next run."
-        } else {
-            "Changes apply to the next run; this one keeps its inputs."
+        match state.trial.settings.review {
+            Review::Diagnostic => "Values were valid when checked. Changes apply to the next run.",
+            // The slip may lie over the head's failure panel, so it says why it opened.
+            Review::Value { .. } => {
+                "Restart stopped at the marked value. Changes apply to the next run."
+            }
+            _ => "Changes apply to the next run; this one keeps its inputs.",
         },
         width,
     );

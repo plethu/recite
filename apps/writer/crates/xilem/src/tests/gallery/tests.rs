@@ -19,6 +19,7 @@ const EXTREMES: &[&str] = &[
     "overlay.commands",
     "overlay.close",
     "preview.configure",
+    "preview.review-inputs",
     "script.disk-changed",
     "script.build-result",
     "script.rename",

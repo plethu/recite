@@ -247,6 +247,44 @@ pub(super) fn reveal_editor(root: &mut RenderRoot, id: WidgetId) {
         Portal::set_viewport_pos(&mut widget.downcast::<Portal<Flex>>(), position);
     });
 }
+/// Bring the focused control's whole entry group into view, as entering its pane does: a value's
+/// label, field and hint together, rather than the field alone.
+pub(super) fn reveal_focused_entry(root: &mut RenderRoot) {
+    let Some(focused) = root.focused_widget() else {
+        return;
+    };
+    if let Some(context) = entry_context(root.get_layer_root(0), focused, None) {
+        root.handle_access_event(accesskit::ActionRequest {
+            action: accesskit::Action::ScrollIntoView,
+            target_tree: accesskit::TreeId::ROOT,
+            target_node: context.to_raw().into(),
+            data: None,
+        });
+    }
+    reveal_focused(root);
+}
+/// The nearest `EntryContext` group around `target`, searching down from `widget`.
+fn entry_context(
+    widget: WidgetRef<'_, dyn Widget>,
+    target: WidgetId,
+    context: Option<WidgetId>,
+) -> Option<WidgetId> {
+    let context = if widget
+        .downcast::<Flex>()
+        .is_some_and(|flex| flex.get_prop::<EntryContext>().0)
+    {
+        Some(widget.id())
+    } else {
+        context
+    };
+    if widget.id() == target {
+        return context;
+    }
+    widget
+        .children()
+        .into_iter()
+        .find_map(|child| entry_context(child, target, context))
+}
 pub(super) fn reveal_focused(root: &mut RenderRoot) {
     if let Some(id) = root.focused_widget() {
         let control = focused_control(root, id);
