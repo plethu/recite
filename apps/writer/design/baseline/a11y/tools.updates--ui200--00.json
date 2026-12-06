@@ -27,7 +27,7 @@
 {"role":"ScrollView","label":"Workspace","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[25.0,227.0,1175.0,740.0],"text":[64.0,79.0]},
 {"role":"Heading","label":"Source updates","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,251.0,496.0,323.0],"text":[64.0,79.0]},
 {"role":"Label","label":null,"value":"Source updates","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,251.0,496.0,323.0],"text":[64.0,79.0]},
-{"role":"Label","label":null,"value":"New entries: 43 · Changed source entries: 1 · Removed entries: 0","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,327.0,871.0,367.0],"text":[28.0,40.0]},
+{"role":"Label","label":null,"value":"New entries: 43 · Changed source entries: 1 · Removed entries: 0","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,327.0,999.0,367.0],"text":[28.0,40.0]},
 {"role":"Button","label":"Recheck source updates","value":null,"interactive":true,"focusable":true,"focused":true,"disabled":false,"bounds":[57.0,379.0,216.0,445.0],"text":[28.0,40.0]},
 {"role":"Label","label":null,"value":"Recheck","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[82.0,392.0,191.0,432.0],"text":[28.0,40.0]},
 {"role":"Button","label":"Apply source updates to PO","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[224.0,379.0,632.0,445.0],"text":[28.0,40.0]},
