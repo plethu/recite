@@ -7,6 +7,7 @@ use crate::attention::{EditRequest, EditingTarget};
 use crate::localisation::{TranslationField, TranslationTarget};
 use crate::presentation::marks::Wedge;
 use crate::rules::view;
+use recite_writer_app::trial::InputsAnchor;
 use xilem::masonry::accesskit;
 use xilem::masonry::core::{Widget, WidgetRef};
 use xilem::masonry::widgets::{Button, TextInput};
@@ -16,7 +17,7 @@ pub(super) use targets::renames;
 pub(crate) use targets::slip_anchor;
 use targets::{
     default_focus, fallback_focus, find, first_wedge, marked, outside_modal, place_picker,
-    return_focus, slip_host,
+    return_focus, slip_head, slip_host,
 };
 
 #[derive(Clone, Default, PartialEq)]
@@ -50,7 +51,7 @@ pub(super) struct Focus {
     editing: Option<EditingTarget>,
     edit_request: Option<EditRequest>,
     /// Where an inline rename's slip was last told to hang.
-    slip: Option<(u32, u32)>,
+    slip: Option<(u32, u32, u32)>,
     /// Whether a control held focus after the last pass.
     held: bool,
     /// The control this host last moved focus to, while it still holds it.
@@ -154,25 +155,24 @@ impl Focus {
         let Some(corner) = slip_anchor(root) else {
             return;
         };
-        // The inputs slip floats in the transcript under the head, so only its offset matters.
-        let corner = if inputs {
-            let Some(edge) = slip_host(root) else {
+        // The inputs slip floats over the preview's paper, so it is placed in that layer: its
+        // action's offset, where the head ends and how much room the layer has.
+        let placement = if inputs {
+            let (Some((x, y, height)), Some(head)) = (slip_host(root), slip_head(root)) else {
                 return;
             };
-            (corner.0.saturating_sub(edge), 0)
+            (corner.0.saturating_sub(x), head.saturating_sub(y), height)
         } else {
-            corner
+            (corner.0, corner.1, 0)
         };
-        if self.slip != Some(corner) {
-            self.slip = Some(corner);
+        if self.slip != Some(placement) {
+            self.slip = Some(placement);
+            let (x, y, height) = placement;
             let _ = context.proxy.message(Invocation {
                 action: if inputs {
-                    Action::PlaceInputsSlip { x: corner.0 }
+                    Action::PlaceInputsSlip(InputsAnchor { x, head: y, height })
                 } else {
-                    Action::PlaceRenameSlip {
-                        x: corner.0,
-                        y: corner.1,
-                    }
+                    Action::PlaceRenameSlip { x, y }
                 },
                 generation: context.generation,
             });

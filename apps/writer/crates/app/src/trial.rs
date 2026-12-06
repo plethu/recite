@@ -15,7 +15,7 @@ use tokio::sync::mpsc::UnboundedSender;
 
 pub mod captions;
 mod inputs;
-pub use inputs::{Review, Settings, VALUE_PAGE};
+pub use inputs::{InputsAnchor, Review, Settings, VALUE_PAGE};
 pub mod preparation;
 mod recovery;
 pub use preparation::{Outcome, Preparation};

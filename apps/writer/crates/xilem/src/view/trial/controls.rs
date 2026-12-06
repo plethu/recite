@@ -2,6 +2,7 @@
 //! the run's actions, and the close icon back to writing. It stays put above the transcript.
 use super::*;
 use crate::app::keyboard::SlipAnchor;
+use crate::app::keyboard::SlipHead;
 use crate::presentation::control_style::ControlStyle;
 use crate::presentation::sheet_head::{Close, Layout, sheet_head};
 use xilem::masonry::core::ArcStr;
@@ -55,6 +56,7 @@ pub(super) fn header(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + u
         left: (grid.pad + grid.text()).px(),
         right: grid.pad.px(),
     })
+    .prop(SlipHead(true))
 }
 
 /// Whether the run waits only for the writer to go on: no replies, question or effect pending.

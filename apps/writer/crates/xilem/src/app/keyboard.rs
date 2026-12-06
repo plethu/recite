@@ -59,8 +59,20 @@ impl Property for SlipAnchor {
 }
 impl UsesProperty<SlipAnchor> for SizedBox {}
 
-/// Marks the stack a slip floats in, such as the preview's transcript under Configure preview:
-/// the host measures the slip's anchor from its edge.
+/// Marks the head a slip hangs under when there is room below it, such as the preview's head
+/// above its transcript.
+#[derive(Clone, Copy, Default, PartialEq)]
+pub(crate) struct SlipHead(pub bool);
+impl Property for SlipHead {
+    fn static_default() -> &'static Self {
+        static OTHER: SlipHead = SlipHead(false);
+        &OTHER
+    }
+}
+impl UsesProperty<SlipHead> for SizedBox {}
+
+/// Marks the stack a slip floats in, such as the preview's paper under Configure preview: the
+/// host measures the slip's anchor and head from its edges.
 #[derive(Clone, Copy, Default, PartialEq)]
 pub(crate) struct SlipHost(pub bool);
 impl Property for SlipHost {

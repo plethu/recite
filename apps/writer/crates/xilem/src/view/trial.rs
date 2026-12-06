@@ -33,10 +33,17 @@ pub(super) fn panel(state: &Writer) -> impl WidgetView<Writer> + use<> {
             state,
             (&grid, state.content_width()),
             flex_col((
-                controls::header(state, &grid),
+                // Configure preview's slip floats over the head and transcript together, so it can
+                // lie over the head when the room under it is too short (see `inputs::slip`).
                 zstack((
-                    pane("Transcript", columns(&grid, content(state, &grid)))
-                        .constrain_horizontal(true),
+                    flex_col((
+                        controls::header(state, &grid),
+                        pane("Transcript", columns(&grid, content(state, &grid)))
+                            .constrain_horizontal(true)
+                            .flex(1.),
+                    ))
+                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .gap(0.px()),
                     state
                         .configuring_trial()
                         .then(|| inputs::slip(state, &grid)),

@@ -9,6 +9,7 @@ use crate::presentation::space;
 use crate::presentation::tokens::size;
 use crate::presentation::{self, Icon};
 use crate::presentation::{Type, Typeset};
+use recite_writer_app::trial::InputsAnchor;
 use recite_writer_session::messages::{MsgId, text};
 use xilem::{masonry::properties, view::checkbox};
 
@@ -28,11 +29,9 @@ pub(super) fn slip(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + use
     let width = (size::SLIP_WIDTH * f64::from(scale)).min(state.content_width() - OFFSET);
     // Inside the paper's 1px edges, with room for the slip's stock to show.
     let last = (grid.width - 2. - width - OFFSET).max(0.);
-    let left = state
-        .trial
-        .settings
-        .anchor
-        .map_or(last, |x| f64::from(x).min(last));
+    let anchor = state.trial.settings.anchor;
+    let left = anchor.map_or(last, |anchor| f64::from(anchor.x).min(last));
+    let top = top(anchor, scale);
     let inner = width - 2. * space::KINDS - 2.;
     let disabled = state.phase() != Phase::Writing || state.session.read_only();
     // Room for the slip's stock offset inside the transcript's area.
@@ -75,11 +74,41 @@ pub(super) fn slip(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + use
         ),
     ))
     .padding(Padding {
+        top: top.px(),
         left: left.px(),
         right: OFFSET.px(),
         bottom: OFFSET.px(),
-        ..Padding::all(0.px())
     })
+}
+
+/// The least height the slip needs to show one whole value with its label and hint: its padding,
+/// border and heading row, the help line, one value group, and room for a focused field's ring.
+fn floor(scale: f32) -> f64 {
+    let s = f64::from(scale);
+    let line = f64::from(Type::Body.metrics().1) * s;
+    let group = line + space::SIBLINGS + size::ROW * s + space::SIBLINGS + line;
+    2. * space::KINDS
+        + 2.
+        + size::ICON_TARGET * s
+        + space::TEXT
+        + line
+        + space::GROUPS
+        + group
+        + 2. * RING_ROOM
+}
+
+/// How far down the slip's layer it starts: under the head when the room below holds `floor`,
+/// otherwise just under the paper's top edge, lying over the head. Until the host has measured
+/// the head it lies over it too.
+fn top(anchor: Option<InputsAnchor>, scale: f32) -> f64 {
+    match anchor {
+        Some(anchor)
+            if f64::from(anchor.height.saturating_sub(anchor.head)) >= floor(scale) + OFFSET =>
+        {
+            f64::from(anchor.head)
+        }
+        _ => space::SIBLINGS,
+    }
 }
 
 fn editor(state: &Writer, disabled: bool, width: f64) -> impl WidgetView<Writer> + use<> {
