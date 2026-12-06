@@ -336,6 +336,12 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
             set_about(command, messages.text(MsgId::CliHelpCommandBench));
             set_arg_help(
                 command,
+                "target",
+                messages.text(MsgId::CliHelpArgBenchTarget),
+                messages,
+            );
+            set_arg_help(
+                command,
                 "scale",
                 messages.text(MsgId::CliHelpArgBenchScale),
                 messages,
