@@ -18,6 +18,10 @@ outlines; the assets share the repository's MIT OR Apache-2.0 license.
 - `recite-mark.svg`: the r and colon on a grained paper tile with the same print recipe, for large
   formats. `../../apps/writer/packaging/icons/recite-writer.svg` is the same mark as clean artwork
   for Writer's packaged icon: no grain, no filters.
+- `../../docs-site/public/favicon.svg`: the Writer icon redrawn for browser tabs. The r and colon
+  are scaled 118% about the tile's centre, and the shadow offset is 128 units, a whole pixel at 16
+  and two at 32. `favicon.ico` beside it holds 16, 32 and 48 pixel frames, the 16 without the
+  shadow, and `apple-touch-icon.png` is the SVG at 180 pixels with square corners.
 - `grain.png`: a 256-pixel tile of paper grain for canvas and sidebar surfaces. Keep it off the
   reading surface and out from behind prose and code. Chrome text at 13 to 14 pixels may sit on
   grained canvas, because the grain peaks at 7% alpha.
