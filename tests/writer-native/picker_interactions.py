@@ -74,7 +74,7 @@ def run(api, bus, registry, binary, output):
                 type_text("other")
                 key("Down")
                 window.wait(
-                    lambda: window.selected(lambda name: name == "zz-other.recite · Other"),
+                    lambda: window.selected(lambda name: name == "zz-other · other"),
                     "keyboard result selection",
                 )
                 capture(output, "-go-to")
@@ -117,12 +117,16 @@ def run(api, bus, registry, binary, output):
                 key("p", control=True)
                 query = field(window, "Search query")
                 window.wait(lambda: focused(window, query), "repeat-search query focus")
-                type_text("recite")
-                key("Down")
-                window.wait(
-                    lambda: window.selected(lambda name: name == "scene.recite · Opening"),
-                    "accepted repeated scene target",
-                )
+                # Matches a beat in each file, so the repeated lookup has somewhere to go next.
+                type_text("o")
+
+                def scene_target():
+                    if window.selected(lambda name: name == "scene · opening"):
+                        return True
+                    key("Down")
+                    return False
+
+                window.wait(scene_target, "accepted repeated scene target")
                 key("Return")
                 window.wait(lambda: not window.find("Search query"), "lookup accepted")
                 window.focus(window.find_action("Find scene, beat or text…"))

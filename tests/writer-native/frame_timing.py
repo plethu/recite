@@ -29,8 +29,6 @@ STEP_TO_PAINT_P50_BUDGET_MS = 30.0
 # Beats stepped down and back up with Primary+arrows, spaced so each step is timed on its own.
 STEPS = 8
 STEP_DELAY_MS = 150
-# Presses this close together come from one wtype keystroke.
-PAIRED_PRESS_MS = 20
 CPU_BACKEND = "imaging_vello_cpu"
 LINE = re.compile(
     r"^\[\s*(\d+)\.(\d+)\]\s+(?:\{[^}]*\}\s+)?(->\s+)?([a-z_0-9]+)@(\d+)\.([a-z_0-9]+)\((.*)\)"
@@ -105,22 +103,20 @@ def timings(events, start, end):
         elif event["message"] == "commit" and attached:
             attached = False
             frames.append(event["t"])
-    presses = [
-        e["t"]
-        for e in events
-        if not e["request"]
-        and e["interface"] == "wl_keyboard"
-        and e["message"] == "key"
-        and e["args"].rstrip().endswith(", 1")
-        and start <= e["t"] <= end
-    ]
-    # wtype sends a second press within a millisecond or two of the first (a keymap switch, or the
-    # modifier before an arrow); the last press of such a pair is the keystroke.
-    presses = [
-        press
-        for press, following in zip(presses, presses[1:] + [None])
-        if following is None or following - press > PAIRED_PRESS_MS
-    ]
+    # Writer binds two wl_keyboard objects, so each keystroke arrives once on each with the same
+    # serial; the later delivery is the keystroke. A runner stall can bunch real keystrokes together,
+    # so they are told apart by serial rather than by spacing.
+    keystrokes = {}
+    for e in events:
+        if (
+            not e["request"]
+            and e["interface"] == "wl_keyboard"
+            and e["message"] == "key"
+            and e["args"].rstrip().endswith(", 1")
+            and start <= e["t"] <= end
+        ):
+            keystrokes[e["args"].split(",", 1)[0]] = e["t"]
+    presses = sorted(keystrokes.values())
     painted = [t for t in frames if start <= t]
     latencies, unpainted, late = [], 0, 0
     for press, following in zip(presses, presses[1:] + [None]):

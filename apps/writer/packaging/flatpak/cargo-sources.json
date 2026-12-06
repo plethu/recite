@@ -2,8 +2,8 @@
     {
         "type": "git",
         "url": "https://github.com/plethu/accesskit",
-        "commit": "9fa7febed546dd525f6bbe7291a397014d6528cf",
-        "dest": "flatpak-cargo/git/accesskit-9fa7feb"
+        "commit": "8b31336b1e006559eecc9cea1e39d4252005d108",
+        "dest": "flatpak-cargo/git/accesskit-8b31336"
     },
     {
         "type": "git",
@@ -59,7 +59,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/accesskit-9fa7feb/platforms/atspi-common\" \"cargo/vendor/accesskit_atspi_common\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/accesskit-8b31336/platforms/atspi-common\" \"cargo/vendor/accesskit_atspi_common\""
         ]
     },
     {
@@ -90,7 +90,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/accesskit-9fa7feb/consumer\" \"cargo/vendor/accesskit_consumer\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/accesskit-8b31336/consumer\" \"cargo/vendor/accesskit_consumer\""
         ]
     },
     {
@@ -11771,7 +11771,7 @@
     },
     {
         "type": "inline",
-        "contents": "[source.vendored-sources]\ndirectory = \"cargo/vendor\"\n\n[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.\"https://github.com/plethu/accesskit\"]\ngit = \"https://github.com/plethu/accesskit\"\nreplace-with = \"vendored-sources\"\nrev = \"9fa7febed546dd525f6bbe7291a397014d6528cf\"\n\n[source.\"https://github.com/plethu/copypasta\"]\ngit = \"https://github.com/plethu/copypasta\"\nreplace-with = \"vendored-sources\"\nrev = \"98fba518cc6f6f97ba2fa87d82fb0390c69c7584\"\n\n[source.\"https://github.com/plethu/xilem\"]\ngit = \"https://github.com/plethu/xilem\"\nreplace-with = \"vendored-sources\"\nrev = \"6fe5f3426b0a3c8ca086df874174c80a12c08b6e\"\n",
+        "contents": "[source.vendored-sources]\ndirectory = \"cargo/vendor\"\n\n[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.\"https://github.com/plethu/accesskit\"]\ngit = \"https://github.com/plethu/accesskit\"\nreplace-with = \"vendored-sources\"\nrev = \"8b31336b1e006559eecc9cea1e39d4252005d108\"\n\n[source.\"https://github.com/plethu/copypasta\"]\ngit = \"https://github.com/plethu/copypasta\"\nreplace-with = \"vendored-sources\"\nrev = \"98fba518cc6f6f97ba2fa87d82fb0390c69c7584\"\n\n[source.\"https://github.com/plethu/xilem\"]\ngit = \"https://github.com/plethu/xilem\"\nreplace-with = \"vendored-sources\"\nrev = \"6fe5f3426b0a3c8ca086df874174c80a12c08b6e\"\n",
         "dest": "cargo",
         "dest-filename": "config"
     }

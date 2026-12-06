@@ -133,7 +133,7 @@ def run(api, bus, registry, binary, output):
                 results["manuscript_accessible_name"] = True
                 # The scene title and the beat heading are headings a screen reader can jump to.
                 heading = int(api.Atspi.Role.HEADING)
-                for title in ("Scene", "Opening"):
+                for title in ("scene", "opening"):
                     assert any(
                         name == title and window.call(node, "Accessible", "GetRole")[0] == heading
                         for node, name in window.nodes()

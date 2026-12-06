@@ -76,7 +76,7 @@ def run(api, bus, registry, binary, output):
                 window.wait(lambda: focused(window, query), "passage query autofocus")
                 type_text("Courier 39")
                 window.wait(
-                    lambda: window.find_text("39 · line_39", contains=True),
+                    lambda: window.find_text("39 · @line_39", contains=True),
                     "off-page passage result",
                 )
                 # Focused native text has an animated caret; assert its state, then
@@ -129,11 +129,11 @@ def run(api, bus, registry, binary, output):
                         lambda: document_caption(window, "other_8.recite", selected=True),
                         "off-page file revealed",
                     )
-                    window.wait(lambda: window.find("Beat 178"), "off-page beat revealed")
+                    window.wait(lambda: window.find("beat_178"), "off-page beat revealed")
                     results["accepted_destination_reveals_file_and_beat_pages"] = True
                 else:
                     window.wait(
-                        lambda: window.find_text("other_8.recite", contains=True),
+                        lambda: window.find_text("other_8", contains=True),
                         "selected document in compact shell",
                     )
                 capture_settled(window, output, "-rail-destination")

@@ -20,22 +20,17 @@ def manuscript(window):
 
 
 def document_caption(window, name, selected=None):
-    key = name.removesuffix(" · Unsaved")
-    basename = key.rsplit("/", 1)[-1].removesuffix(".recite")
-    display = " ".join(
-        word[:1].upper() + word[1:] for word in basename.replace("_", " ").split(" ")
-    )
+    # Navigation labels a file by its path without the .recite suffix, or by its basename when no
+    # other file shares it. The open file's row reports EXPANDED.
+    label = name.removesuffix(" · Unsaved").removesuffix(".recite")
+    labels = {label, label.rsplit("/", 1)[-1]}
     for node, caption in window.nodes():
-        clean = caption.removesuffix(" · Unsaved")
-        matches = clean in (key, "Current · " + key, display) or clean.endswith(" · " + key)
         if not (
-            matches
+            caption.removesuffix(" · Unsaved") in labels
             and "org.a11y.atspi.Action" in window.call(node, "Accessible", "GetInterfaces")[0]
         ):
             continue
-        # The open scene's disclosure reports EXPANDED; its name carries no glyph.
-        current = clean == "Current · " + key or window.has_state(node, "EXPANDED")
-        if selected is None or current == selected:
+        if selected is None or window.has_state(node, "EXPANDED") == selected:
             return caption
     return None
 
