@@ -36,7 +36,7 @@ git_policy_sentence_count() {
 
 git_policy_validate_commit_message() {
   local message="$1"
-  local subject body expected_issue count
+  local subject body expected_issue
 
   subject="${message%%$'\n'*}"
   if [[ "$message" == *$'\n'* ]]; then
@@ -57,12 +57,33 @@ git_policy_validate_commit_message() {
     fi
   fi
 
-  if git_policy_is_attribution_trailer "$body"; then
+  git_policy_validate_commit_body "$message" "$body"
+}
+
+# Rules for what a commit adds to main besides its subject: one explanatory
+# sentence at most, no attribution trailers, no CI skip directives.
+git_policy_validate_commit_body() {
+  local message="$1"
+  local body="$2"
+  local count
+
+  if git_policy_is_attribution_trailer "$body" || git_policy_has_ci_skip_directive "$message"; then
     return 1
   fi
 
   count="$(git_policy_sentence_count "$body")"
   [[ "$count" -le 1 ]]
+}
+
+# A contributor's fork commit keeps its own subject; its body still lands on main.
+git_policy_validate_fork_commit_message() {
+  local message="$1"
+  local body=""
+
+  if [[ "$message" == *$'\n'* ]]; then
+    body="${message#*$'\n'}"
+  fi
+  git_policy_validate_commit_body "$message" "$body"
 }
 
 git_policy_run_fixture_checks() {

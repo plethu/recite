@@ -1,16 +1,61 @@
 # Contributing
 
-Recite is public source, but isn't accepting external code contributions yet while v1 architecture
-settles, to minimise churn.
+Recite welcomes contributions. One person maintains it, so the process below spends my attention,
+and yours, on changes we've agreed on before anyone writes code.
 
-Issues, questions, and design feedback are still welcome on GitHub, especially where they clarify
-real authoring, localisation, runtime, or tooling needs. Unsolicited external code pull requests may
-be auto-closed for the time being; invited maintainer work follows the repository workflow below.
+## Start with an issue
 
-After the v1 shape is stable, I'll review and publish fuller contribution guidelines covering pull
-request scope, tests, review expectations, compatibility policy, and release process.
+Every change starts as an issue, including bug fixes and documentation. Use the
+[issue forms](https://github.com/plethu/recite/issues/new/choose): a bug report says what you did,
+what you expected and what happened; a proposal describes the problem or need before any solution.
+Questions, and notes on how Recite went for you, are welcome too.
 
-## Maintainer setup
+When an issue is ready for someone outside the project to take on, I label it
+`contribution/welcome`. Say on the issue that you'd like to work on it and I'll assign it to you.
+
+A pull request then:
+
+- links its issue in the description with `Closes #N`, or `Refs #N` if work remains afterwards;
+- has a title in the form `[REC-N] <type>: <subject>`, such as `[REC-42] fix: keep line IDs when
+  reordering`, because the title becomes the commit on `main`. Branch names and commit subjects in
+  your fork are up to you. Commit bodies are kept on `main`, so keep each to one sentence at most,
+  without attribution trailers or CI skip directives such as `[skip ci]`; and
+- passes the checks below for the area it changes.
+
+An automated check applies this every half hour. A pull request with no linked issue gets one
+comment explaining what to do and closes after 14 days. One linked to an issue I haven't triaged yet
+waits on me, with no deadline. For a small fix that obviously needs no discussion, I may label the
+pull request `contribution/accepted` instead. First-time contributors' CI runs after I approve it.
+
+## AI assistance
+
+You may use AI tools. These rules apply:
+
+- You are the author. Understand every line you submit, be ready to explain it in review, and run
+  the checks yourself.
+- Describe how you used AI tools in the pull request; the template asks. Honest disclosure is never
+  a reason to reject a change.
+- A person writes, or reads and edits, every issue, pull request description and comment before it
+  is posted. Don't point agents at the tracker to open issues, pull requests or comments unattended.
+- Generated output must be yours to license under MIT OR Apache-2.0. Don't submit copied code or
+  text.
+- I close contributions that look generated and unreviewed without a detailed review.
+
+I use coding agents heavily on Recite myself. Agent-written pull requests and comments here are
+posted from my account, after my review, and say so in a footer. The same accountability applies.
+
+## What to expect
+
+I aim to reply to new issues within a week, but this is a side project and some weeks won't manage
+it. Changes must keep the product invariants in [AGENTS.md](AGENTS.md#product-invariants): runtime
+traversal stays deterministic, game state stays outside the runtime, and written line and choice IDs
+stay stable. Larger design changes start as a proposal labelled `status/design-needed`.
+
+Contributions are accepted under the project's MIT OR Apache-2.0 licence, as Apache-2.0 section 5
+describes. Report security problems privately, as [SECURITY.md](SECURITY.md) describes, not in a
+public issue.
+
+## Development setup
 
 From a checkout, install the pinned tools and run the complete check:
 
@@ -117,6 +162,9 @@ PR artifacts, not in the source tree.
 - Code, tests, fixtures and schemas own behaviour. GitHub owns task, milestone and release state.
 
 ## Change and review workflow
+
+This section covers branches in this repository. Pull requests from forks need only the title and
+issue link described in [Start with an issue](#start-with-an-issue).
 
 Start standalone work from `main` on a short-lived `<kind>/<short-kebab-topic>` branch. Supported
 kinds are `feat`, `fix`, `refactor`, `perf`, `ci`, `docs`, `test`, `build`, `chore`, `spike`,

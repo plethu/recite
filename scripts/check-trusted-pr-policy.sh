@@ -182,6 +182,14 @@ if [[ "$fetched_head" != "$head_sha" ]]; then
   exit 1
 fi
 
+# Contributors name their fork's branches and commits; history takes the PR
+# title through squash merge, so the base policy checks only the title and
+# issue linkage for them.
+fork_pr=0
+if [[ "$head_repo" != "$base_repo" ]]; then
+  fork_pr=1
+fi
+
 labels_integration=0
 if jq -e 'any(.labels[]?; .name == "workflow/integration")' <<<"$live_pr" >/dev/null; then
   labels_integration=1
@@ -197,6 +205,7 @@ RECITE_PR_TITLE="$title" \
   RECITE_BRANCH_NAME="$head_ref" \
   RECITE_INTEGRATION_LABEL="$labels_integration" \
   RECITE_INTEGRATION_PR="$labels_integration" \
+  RECITE_FORK_PR="$fork_pr" \
   GITHUB_EVENT_NAME=pull_request \
   GITHUB_HEAD_REF="$head_ref" \
   GITHUB_BASE_REF="$base_ref" \

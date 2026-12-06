@@ -1,0 +1,42 @@
+name: Proposal
+description: A feature, a change to the language or tools, or a contribution you'd like to make.
+labels:
+  - kind/design
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Start with the problem. A clear need is easier to agree on than a finished design, and
+        there may be a way to meet it that already exists or fits Recite better.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: Who runs into it, in what situation, and what it costs them today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you have in mind
+      description: Your idea for meeting the need, if you have one. Sketches and examples are fine.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you've tried or considered
+      description: Workarounds, other tools, or approaches you ruled out and why.
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Would you like to implement it?
+      options:
+        - "Yes, once we've agreed the approach"
+        - Maybe, with some guidance
+        - No, I'm raising the need
+    validations:
+      required: true
+  - type: textarea
+    id: ai-use
+    attributes:
+      label: AI use
+      description: If an AI tool helped write this, say how. A person must read it before posting.

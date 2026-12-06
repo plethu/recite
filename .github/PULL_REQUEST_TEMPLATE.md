@@ -1,22 +1,22 @@
 # Pull request
 
-External code contributions are currently closed while v1 architecture settles; invited work follows
-[CONTRIBUTING.md](../CONTRIBUTING.md#change-and-review-workflow).
+<!--
+Title: [REC-N] <type>: <subject>, where N is the issue number, for example
+[REC-42] fix: keep line IDs when reordering. The title becomes the commit on main.
 
-Use a title matching `[REC-N] <type>(optional-scope): <subject>` and matching issue linkage in the
-body. For a milestone integration PR, identify the tracking issue and accepted slices below; the
-contributor workflow defines its branch and label requirements.
+Link the issue below with Closes #N, or Refs #N if work remains after this.
+Changes start as an issue; see CONTRIBUTING.md.
+-->
 
-## Summary
+Closes #
 
-<!-- What changed, and why? -->
+## What changed and why
 
-## Delivery mode
+## How you checked it
 
-<!-- Standalone PR, or milestone integration PR with its tracking issue and accepted slices.
-     Match the title's issue code: Closes/Fixes/Resolves #N when complete, or Refs/References #N
-     when work remains. Milestone integrations require a closing reference. -->
+<!-- Commands you ran and what they showed. Say what you couldn't check. -->
 
-## Checks
+## AI use
 
-<!-- State commands and outcomes, including any unverified surfaces. -->
+<!-- "None", or how you used AI tools, for example "autocomplete" or "drafted the tests, which I
+     reviewed and edited". You're responsible for every line either way; see CONTRIBUTING.md. -->

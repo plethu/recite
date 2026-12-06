@@ -4,6 +4,12 @@
 # from branch spelling and commit-message validation so the integration mode
 # cannot be inferred from statement order in the entrypoint.
 
+# The squash commit on main keeps the PR title and its source commits' messages,
+# so a directive in any of them would skip the push checks for that commit.
+git_policy_has_ci_skip_directive() {
+  grep -Eiq '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^[[:space:]]*skip-checks:[[:space:]]*true' <<<"$1"
+}
+
 git_policy_is_valid_pr_title() {
   [[ "$1" =~ ^\[REC-[1-9][0-9]*\]\ [a-z][a-z0-9-]*(\([^[:space:]]+\))?!?:\ [^[:space:]].*$ ]]
 }
@@ -124,6 +130,11 @@ git_policy_validate_pr_metadata() {
   local title_issue_code
 
   if [[ -n "${RECITE_PR_TITLE:-}" ]]; then
+    # The title becomes the squash commit's subject on main.
+    if git_policy_has_ci_skip_directive "$RECITE_PR_TITLE"; then
+      echo "pull-request title must not contain a CI skip directive: $RECITE_PR_TITLE" >&2
+      return 1
+    fi
     if ! title_issue_code="$(git_policy_issue_code_from_pr_title "$RECITE_PR_TITLE")"; then
       echo "invalid pull-request title: $RECITE_PR_TITLE" >&2
       echo "expected [REC-N] <type>(optional-scope): <concise subject>" >&2

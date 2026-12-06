@@ -1,0 +1,17 @@
+name: Question or feedback
+description: Ask how to do something, or tell me how Recite went for you.
+labels:
+  - question
+body:
+  - type: textarea
+    id: message
+    attributes:
+      label: Your question or feedback
+      description: What you were trying to do and where you got to. Rough notes are fine.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `recite --version`, if it's relevant.

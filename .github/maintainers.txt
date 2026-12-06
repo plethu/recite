@@ -1,0 +1,4 @@
+# Accounts the contribution gate leaves alone: maintainers and the bots they run.
+# Exact GitHub logins, one per line.
+plethu
+renovate[bot]
