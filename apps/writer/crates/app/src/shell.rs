@@ -157,12 +157,16 @@ impl Shell {
             .native_path
             .clone()
             .unwrap_or_else(|| PathBuf::from(self.path.trim()));
+        // Unsaved work isn't a failed project: say what to do in the status, not behind details.
+        if !self.can_replace() {
+            self.status = format!(
+                "Return to Writer and save changes before {} another project. Example edits must \
+                 be discarded explicitly.",
+                if self.creating { "creating" } else { "opening" }
+            );
+            return;
+        }
         if self.creating {
-            if !self.can_replace() {
-                self.status =
-                    "Return to Writer and save changes before creating another project.".into();
-                return;
-            }
             match self.send(Job::Create {
                 path,
                 name: self.name.trim().to_owned(),
