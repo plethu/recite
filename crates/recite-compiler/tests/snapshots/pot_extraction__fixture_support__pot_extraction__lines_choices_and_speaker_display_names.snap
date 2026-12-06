@@ -12,7 +12,7 @@ msgstr ""
 
 #. file: dialogue/a.recite
 #. block: start
-#. speaker: narrator
+#. choice
 #: dialogue/a.recite:5:5
 msgctxt "ask_work"
 msgid "Ask about work."

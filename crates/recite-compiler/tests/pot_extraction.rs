@@ -93,19 +93,54 @@ fn structured_entries_preserve_context_before_formatting() {
     assert_eq!(first_reference.line, 3);
     assert_eq!(first_reference.column, 3);
 
+    // A choice is the player's reply, not the line above it: it never takes that line's speaker.
     assert_eq!(document.entries[1].context, "agree_001");
     assert_eq!(document.entries[1].source_text, "Yes.");
     assert_eq!(
         document.entries[1].comments,
-        [
-            "file: dialogue/prompt.recite",
-            "block: start",
-            "speaker: hazel"
-        ]
+        ["file: dialogue/prompt.recite", "block: start", "choice"]
     );
     let second_reference = document.entries[1].reference.as_ref().unwrap();
     assert_eq!(second_reference.line, 5);
     assert_eq!(second_reference.column, 5);
+}
+
+#[test]
+fn a_choice_is_marked_as_a_choice_not_given_its_blocks_speaker() {
+    let inputs = vec![CompileInput::new(
+        "dialogue/inn.recite",
+        concat!(
+            ":: start default speaker=innkeeper\n",
+            "> @offer\n",
+            "  Stew?\n",
+            "? @take\n",
+            "  Pour me a bowl.\n",
+            "  -> END\n",
+        ),
+    )];
+
+    let document = extract_pot(inputs).catalog.expect("valid POT catalog");
+
+    let comments = |context: &str| {
+        document
+            .entries
+            .iter()
+            .find(|entry| entry.context == context)
+            .map(|entry| entry.comments.clone())
+            .expect(context)
+    };
+    assert_eq!(
+        comments("offer"),
+        [
+            "file: dialogue/inn.recite",
+            "block: start",
+            "speaker: innkeeper"
+        ]
+    );
+    assert_eq!(
+        comments("take"),
+        ["file: dialogue/inn.recite", "block: start", "choice"]
+    );
 }
 
 #[test]
