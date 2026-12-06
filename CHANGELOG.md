@@ -8,12 +8,32 @@ versions before 1.0.
 
 ## [Unreleased]
 
-## [0.2.0-beta.1] - 2026-12-01
+## [0.2.0] - 2026-12-06
 
-The first numbered preview, with Writer 0.1.0-beta.1 on its own version line. Downloads are
-unsigned. Initial pre-release development of the dialogue compiler/runtime, authoring tools and
-engine companions. [The README](README.md) introduces the current toolchain.
+The first release, with Writer 0.1.0 beside it as a preview on its own version line. Install the CLI
+and language server with the shell or PowerShell installer, Homebrew, winget, Cargo or Nix, as the
+[install guide](https://recite.plethu.co.uk/getting-started/install/) describes; the documentation
+now lives at <https://recite.plethu.co.uk/>. Writer downloads are unsigned. Contributions are open,
+starting from an issue, as [CONTRIBUTING.md](CONTRIBUTING.md) explains.
 
+- `recite new [PATH]` creates a project whose scene plays straight away, with a fixture that runs it
+  headlessly. It never overwrites a file. First Scene now starts there.
+- The CLI's package is `recite`, so `cargo install recite recite-lsp` installs both programs.
+  Release archives and installers are named `recite-<target>` and `recite-installer.sh`/`.ps1`.
+- `recite coverage` reports which blocks, lines, choices and branch arms a project's runtime
+  fixtures reach, and lists what they never reach. `[discovery].fixtures` globs choose the fixtures,
+  and Writer's Coverage sheet runs them from a chosen scene.
+- Inside a project, `project validate`, `watch`, `bench`, `id` and `prose check` default to the
+  project here, as `validate`, `compile` and `extract` already did. Bare `bench` and `prose check`
+  keep paths relative and honour `[discovery].excludes`.
+- When `play` asks for an enum condition, it names the variants the match handles, and says when a
+  wildcard arm takes any other.
+- A missing fixture answer names the `[choices]` keys it accepts. `recite-lsp --version` and
+  `--help` answer without an editor.
+- Top-level help groups `save` with the building commands and describes `bench`'s target.
+- A manifest scene may have a `title`, which Writer's Coverage sheet shows. Writer names beats,
+  scenes and speakers by their IDs and files by their paths, instead of making names from IDs.
+- A compiled asset whose statement ranges do not form a tree fails to load instead of being read.
 - Every `recite` command is one word and each option has one name. `recite project check-fresh` is
   `recite project validate --fresh` and `recite schema check-fresh` is `recite schema check`.
   `--output-format` is `--format` on every command, `play --dialogue-locale` and
@@ -30,11 +50,11 @@ engine companions. [The README](README.md) introduces the current toolchain.
   an unchanged serde form. `DialogueArgument` is exhaustive, like the language's closed scalar set,
   so hosts that matched `PreviewConditionArgument` or `AdapterValue` can drop their wildcard arm.
   Effect modes, metadata targets, schema type references, condition return types and metadata
-  context selectors gain `Display` and `FromStr` for their canonical spellings, and
-  `recite_core::lexical` owns the symbol and placeholder name rules and `SPEAKER_FIELD`, the
+  context selectors gain `Display` and `FromStr` for their canonical spellings.
+  `recite_core::lexical` owns the symbol and placeholder name rules, along with `SPEAKER_FIELD`, the
   `speaker` header field name.
 - `recite-core` source AST and `recite-parser` lowering remain pre-1.0 APIs: authoring span and
-  recovery fields must be constructed through the published constructors/builders and read through
+  recovery fields must be built through the published constructors or builders and read through
   their accessors; direct struct literals are not a compatibility promise.
 - The C ABI contains Recite's own panics instead of aborting the host: every exported function
   returns `RECITE_STATUS_INTERNAL_FAULT` (ABI 0.9, Unity `ReciteStatus.InternalFault`) with a detail
@@ -62,8 +82,8 @@ engine companions. [The README](README.md) introduces the current toolchain.
   - `ValidationParticipation` reads its completeness from a `SourceRecovery` set keyed by
     `SourceRecoveryClass`, and the LSP file summary reuses it.
 - Saves survive dialogue patches. `recite_runtime::resume::resume_session` restores a save against a
-  patched asset: it resumes exactly, in an unchanged or text-edited block, or relocated through the
-  save's stable IDs, and otherwise returns a structured fallback that carries the saved block,
+  patched asset: it resumes exactly, in an unchanged or text-edited block, or by relocating through
+  the save's stable IDs; otherwise it returns a structured fallback that carries the saved block,
   deferred effects and pending blocking effect. Snapshot v1 is corrected to carry the resume anchor,
   block digests and complete effect requests, so development snapshots must be regenerated.
   `snapshot_session` and `encode_session_messagepack` now take the session's asset.
@@ -91,8 +111,8 @@ engine companions. [The README](README.md) introduces the current toolchain.
   be recompiled.
 - Validation rejects a repeated `:case <variant>` arm, which traversal never selects
   (`RECITE_VALIDATE052`), and any arm after `:case _`, including a second wildcard
-  (`RECITE_VALIDATE053`): the wildcard must be the last arm. A `recite save impact --since` or
-  `recite watch --save-baseline` release that contains such arms now fails to build; the report
+  (`RECITE_VALIDATE053`): the wildcard must be the last arm. A release containing such arms now
+  fails to build under `recite save impact --since` or `recite watch --save-baseline`; the report
   names that revision, and the shipped compiled asset still works as the baseline.
 - With a schema, validation checks every `:match` against its scrutinee's enum: a `:case` for an
   undeclared variant is `RECITE_VALIDATE054`, with a suggestion when one is close, and a match

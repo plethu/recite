@@ -2,7 +2,7 @@
   "name": "recite-writer",
   "productName": "Recite Writer",
   "identifier": "io.github.plethu.recite",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0",
   "category": "GraphicsAndDesign",
   "description": "Write and localise deterministic dialogue for games",
   "homepage": "https://github.com/plethu/recite",
