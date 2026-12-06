@@ -31,28 +31,28 @@ and
 ### Before
 
 ```text
-Conversation: Gate
-Guard: Papers?
-Player Response: Here they are.
-Condition: Variable["HasPass"] == true
-Sequence: SetActive(Gate,true)
+Conversation: GuildHall
+Doorman: Name's not on the list, friend.
+Player Response: I've got the guildmaster's seal right here.
+Condition: Variable["HasGuildSeal"] == true
+Sequence: SetActive(HallDoor,true)
 ```
 
 ### After
 
 ```recite
-:: gate_check default
-> speaker=guard @gate_001
-  Papers?
+:: guild_door default speaker=doorman
+> @door_halt
+  Name's not on the list, friend.
 
-? requires=(has_pass(player)) @gate_show_pass
-  Here they are.
-  -> open_gate
+? requires=(has_item(guildmaster_seal)) @door_show_seal
+  I've got the guildmaster's seal right here.
+  -> admit_guest
 
-:: open_gate
-! blocking set_gate_open(town_gate)
-> speaker=guard @gate_002
-  Go on.
+:: admit_guest speaker=doorman
+! blocking unlock_door(guild_hall)
+> @door_welcome
+  Ah, my apologies. Straight through, and the wine's better at the far table.
 -> END
 ```
 
@@ -66,30 +66,30 @@ Godot. References: [Dialogue Manager docs](https://dialogue.nathanhoad.net/) and
 ### Before
 
 ```text
-~ start
-Guide: Take this lantern.
-$> Inventory.add_item("lantern")
-- Thanks => end
+~ tonic
+Herbalist: Drink this before you cross the bog.
+$> Inventory.add_item("marsh_tonic")
+- Tastes awful, doesn't it? => aftertaste
 
-~ end
-Guide: Keep it lit.
+~ aftertaste
+Herbalist: Like boiled boots. Works, though.
 => END
 ```
 
 ### After
 
 ```recite
-:: start default
-> speaker=guide @start_001
-  Take this lantern.
-! blocking grant_item(lantern)
-? @start_thanks
-  Thanks.
-  -> end
+:: tonic default speaker=herbalist
+> @tonic_offer
+  Drink this before you cross the bog.
+! blocking grant_item(marsh_tonic)
+? @tonic_ask_taste
+  Tastes awful, doesn't it?
+  -> aftertaste
 
-:: end
-> speaker=guide @end_001
-  Keep it lit.
+:: aftertaste speaker=herbalist
+> @tonic_taste
+  Like boiled boots. Works, though.
 -> END
 ```
 
@@ -104,32 +104,37 @@ animations, signal listeners, and autoloads into Godot code. References: Dialogi
 ### Before
 
 ```text
-label Start
-Mira: The lift is offline.
-- Try the switch
-    do PowerPanel.try_switch()
-    jump Check
+label Hatch
+Kestrel: The cargo hatch is jammed again.
+- Give the lever a kick
+    do Hatch.pull_lever()
+    jump Result
 
-label Check
-if {Power.online}:
-    Mira: That worked.
+label Result
+if {Hatch.open}:
+    Kestrel: Never argue with a good boot.
+else:
+    Kestrel: Still solid. We'll need oil, or a bigger boot.
 ```
 
 ### After
 
 ```recite
-:: start default
-> speaker=mira @lift_001
-  The lift is offline.
-? @lift_try_switch
-  Try the switch.
-  -> check
+:: hatch default speaker=kestrel
+> @hatch_jammed
+  The cargo hatch is jammed again.
+? @hatch_kick
+  Give the lever a kick.
+  -> result
 
-:: check
-! blocking try_switch(power_panel)
-:if power_online()
-  > speaker=mira @lift_002
-    That worked.
+:: result speaker=kestrel
+! blocking pull_lever(cargo_hatch)
+:if hatch_open()
+  > @hatch_freed
+    Never argue with a good boot.
+:else
+  > @hatch_stuck
+    Still solid. We'll need oil, or a bigger boot.
 -> END
 ```
 
@@ -143,28 +148,28 @@ your game.
 ### Before
 
 ```text
-== start
-Guide: Take this lantern. $start_001
-{ trigger give_lantern }
-* Thanks -> end
+== delivery
+Courier: Parcel for the clockmaker, marked urgent. $parcel_001
+{ trigger give_parcel }
+* I'll drop it off on my way. -> thanks
 
-== end
-Guide: Keep it lit. $end_001
+== thanks
+Courier: Don't shake it. It's been ticking since noon. $parcel_002
 ```
 
 ### After
 
 ```recite
-:: start default
-> speaker=guide @start_001
-  Take this lantern.
-! blocking give_lantern()
-? @start_thanks
-  Thanks.
-  -> end
+:: delivery default speaker=courier
+> @parcel_001
+  Parcel for the clockmaker, marked urgent.
+! blocking give_parcel()
+? @parcel_accept
+  I'll drop it off on my way.
+  -> thanks
 
-:: end
-> speaker=guide @end_001
-  Keep it lit.
+:: thanks speaker=courier
+> @parcel_002
+  Don't shake it. It's been ticking since noon.
 -> END
 ```

@@ -26,8 +26,8 @@ fn new_project_validates_and_runs_its_fixture_as_created() {
         "tests/start.toml",
     ]));
     output.assert_success();
-    output.assert_run_selected("choice_look");
-    output.assert_stdout_contains("look_around_line");
+    output.assert_run_selected("order_stew");
+    output.assert_stdout_contains("pour_bowl");
     run(recite()
         .current_dir(&project)
         .args(["coverage", "build/main.recitec"]))

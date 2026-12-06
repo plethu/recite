@@ -3,19 +3,69 @@ title: Localising dialogue
 description: Extract stable gettext contexts, manage PO catalogues, record voice takes, and test locales.
 ---
 
-Start with the [complete CLI workflow](/examples/headless-cli/). Stable `@` IDs identify lines and
-choices independently of their wording; keep those IDs when revising prose so translations stay
-attached.
+Stable `@` IDs identify lines and choices independently of their wording. Keep those IDs when
+revising prose so translations stay attached. For a larger multi-scene project with a schema and
+catalogue already wired up, see the [complete CLI workflow](/examples/headless-cli/).
 
 ## Extract and refresh catalogues
 
-```sh
-recite extract src --schema schema/realistic.schema.json -o dialogue.pot
+Take a spaceport customs scene whose greeting includes a `{name}` placeholder:
+
+```recite title="src/customs.recite"
+:: desk default speaker=agent
+
+> tone=dry bind=(name:string=$name) @greet_passenger
+  Welcome to Bay Nine, {name}. Declare any live cargo before the scanner does it for you.
+
+? @declare_nothing
+  Just my toolkit.
+  -> END
 ```
 
-The POT template carries source text, stable `msgctxt` IDs, and source file/line references. List a
-project's catalogues under `[discovery].catalogs` in `recite.project.toml`, then check and update
-them as scripts evolve:
+Extract a gettext POT template from the source:
+
+```sh
+recite extract src/customs.recite -o dialogue.pot
+```
+
+```text title="dialogue.pot"
+#. file: src/customs.recite
+#. block: desk
+#. speaker: agent
+#: src/customs.recite:4:3
+msgctxt "greet_passenger"
+msgid "Welcome to Bay Nine, {name}. Declare any live cargo before the scanner does it for you."
+msgstr ""
+
+#. file: src/customs.recite
+#. block: desk
+#. speaker: agent
+#: src/customs.recite:7:3
+msgctxt "declare_nothing"
+msgid "Just my toolkit."
+msgstr ""
+```
+
+The POT template carries source text, stable `msgctxt` IDs, and source file, block, and speaker
+comments. Translators fill in `msgstr` in each locale's PO catalogue, keeping the `msgctxt` ID and
+placeholder names intact:
+
+```text title="locales/fr.po"
+msgid ""
+msgstr ""
+"Language: fr\n"
+
+msgctxt "greet_passenger"
+msgid "Welcome to Bay Nine, {name}. Declare any live cargo before the scanner does it for you."
+msgstr "Bienvenue en baie neuf, {name}. Déclarez toute cargaison vivante avant que le scanner ne s'en charge."
+
+msgctxt "declare_nothing"
+msgid "Just my toolkit."
+msgstr "Juste ma boîte à outils."
+```
+
+List a project's catalogues under `[discovery].catalogs` in `recite.project.toml`, then check and
+update them as scripts evolve:
 
 ```sh
 recite catalog status
@@ -28,34 +78,63 @@ recite catalog refresh
 - Only a person clears fuzzy/review status. In CI, `recite catalog status --check` fails until every
   entry is translated and reviewed.
 
+For instance, if you shorten `@greet_passenger` to `...before the scanner finds it.` and run `recite
+catalog refresh`, Recite keeps the existing French translation attached to `greet_passenger` and
+marks it for review:
+
+```text title="locales/fr.po (after refresh)"
+#. file: src/customs.recite
+#. block: desk
+#. speaker: agent
+#: src/customs.recite:4:3
+#, fuzzy
+#| msgid "Welcome to Bay Nine, {name}. Declare any live cargo before the scanner does it for you."
+msgctxt "greet_passenger"
+msgid "Welcome to Bay Nine, {name}. Declare any live cargo before the scanner finds it."
+msgstr "Bienvenue en baie neuf, {name}. Déclarez toute cargaison vivante avant que le scanner ne s'en charge."
+```
+
 Any standard gettext tool works alongside Recite as long as it preserves `msgctxt`. Recite Writer
 also edits PO catalogues in place while preserving comments, contexts, and unknown fields.
 
 ## Test locales headlessly and interactively
 
-Select a locale and catalogue in a runtime fixture:
+Select a locale, catalogue, and placeholder values in a runtime fixture:
 
-```toml title="runtime-fixture.toml"
+```toml title="tests/customs-fr.toml"
 [dialogue]
-locale = "en-US"
+locale = "fr"
 [dialogue.catalogs]
-en-US = ["locales/en-US.po"]
+fr = ["../locales/fr.po"]
+
+[interpolation_values]
+name = { string = "Sora" }
+
+[choices]
+desk = "declare_nothing"
 ```
 
 Catalogue paths are relative to the fixture. Run or trace the compiled scene to check translated
 output and fallback decisions:
 
 ```sh
-recite run build/dialogue.recitec --block arrival --fixture runtime-fixture.toml
-recite trace build/dialogue.recitec --block arrival --fixture runtime-fixture.toml
+recite run build/dialogue.recitec --block desk --fixture tests/customs-fr.toml
+recite trace build/dialogue.recitec --block desk --fixture tests/customs-fr.toml
+```
+
+```text
+AGENT      Bienvenue en baie neuf, Sora. Déclarez toute cargaison vivante avant que le scanner ne s'en charge.  greet_passenger
+choose
+     >  1  Juste ma boîte à outils.  declare_nothing
+end        end of the conversation
 ```
 
 For interactive CLI preview, pass `--locale` and `--catalog` directly (interactive play prompts you
 at each branch rather than reading a fixture):
 
 ```sh
-recite play build/dialogue.recitec --block arrival --ui plain \
-  --locale en-US --catalog en-US=locales/en-US.po
+recite play build/dialogue.recitec --block desk --ui plain \
+  --locale fr --catalog fr=locales/fr.po
 ```
 
 Preserve markup tags, interpolation placeholder names, and gettext plural arm counts when
@@ -101,13 +180,13 @@ render works in source, catalogues, and the runtime. This site bundles Latin, Cy
 faces; other scripts use your system fonts.
 
 <div class="script-samples">
-  <p lang="ru">Если ты насчёт передатчика — возьми номерок.</p>
-  <p lang="el">Αν ήρθες για τον πομπό, πάρε αριθμό.</p>
-  <p lang="ja">送信機のことなら、番号札を取ってください。</p>
-  <p lang="zh-Hans">如果你是为了发射机来的，请先取号。</p>
-  <p lang="ko">송신기 때문에 왔다면 번호표를 뽑으세요.</p>
-  <p lang="ar" dir="rtl">إذا جئت بخصوص جهاز الإرسال، فخذ رقماً.</p>
-  <p lang="he" dir="rtl">אם באת בגלל המשדר, קח מספר.</p>
-  <p lang="hi">अगर आप ट्रांसमीटर के बारे में आए हैं, तो नंबर ले लीजिए।</p>
-  <p lang="th">ถ้าคุณมาเรื่องเครื่องส่งสัญญาณ กรุณารับบัตรคิว</p>
+  <p lang="ru">Три серебряных за карту, и без возврата, если заблудишься.</p>
+  <p lang="el">Τρία ασημένια για τον χάρτη, και χωρίς επιστροφή αν χαθείς.</p>
+  <p lang="ja">地図は銀貨三枚だ。道に迷っても払い戻しはしないぞ。</p>
+  <p lang="zh-Hans">地图三枚银币，迷路了概不退款。</p>
+  <p lang="ko">지도는 은화 세 닢이고, 길을 잃어도 환불은 없습니다.</p>
+  <p lang="ar" dir="rtl">ثلاث قطع فضية مقابل الخريطة، ولا استرداد إذا ضللت الطريق.</p>
+  <p lang="he" dir="rtl">שלושה מטבעות כסף על המפה, ואין החזר אם תלך לאיבוד.</p>
+  <p lang="hi">नक्शे के तीन चाँदी के सिक्के, और रास्ता भटके तो पैसे वापस नहीं।</p>
+  <p lang="th">แผนที่ราคาสามเหรียญเงิน หลงทางแล้วไม่คืนเงินนะ</p>
 </div>

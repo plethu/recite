@@ -42,11 +42,10 @@ index only when opened. The index retains hyphens, underscores and colons for CL
 terms; browser tests exercise representative queries and retry after a failed load. Index only
 authored content, excluding navigation and playground controls.
 
-The playground uses `fixtures/recite/valid/landing-junction.recite` and Recite's real Rust compiler
-and runtime. `just web wasm` generates the ignored bridge and binary; keep wasm-bindgen versions
-aligned in `.config/mise/config.site.toml` and Cargo. The worker and WASM load on Run. Source stays
-in the browser; resource limits, exact integers, cancellation and recovery have browser and Rust
-coverage.
+The playground uses `fixtures/recite/valid/landing-shop.recite` and Recite's real Rust compiler and
+runtime. `just web wasm` generates the ignored bridge and binary; keep wasm-bindgen versions aligned
+in `.config/mise/config.site.toml` and Cargo. The worker and WASM load on Run. Source stays in the
+browser; resource limits, exact integers, cancellation and recovery have browser and Rust coverage.
 
 Canonical identity assets come from `assets/identity`. The shared print palette and self-hosted
 fonts come from the Writer/site redesign. Keep colours in `src/styles/tokens.css`, explicit CSS

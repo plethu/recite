@@ -76,11 +76,11 @@ use recite_core::{ChoiceId, LocaleId};
 use recite_runtime::{ConditionValue, DialogueEvent, EffectAck, EffectMode};
 
 #[derive(Resource)]
-struct Clearance(bool);
+struct BoardingPass(bool);
 
 fn register_conditions(mut conditions: ResMut<ReciteConditions>) {
-    conditions.register("has_clearance", |world, _query| {
-        Ok(ConditionValue::Bool(world.resource::<Clearance>().0))
+    conditions.register("has_boarding_pass", |world, _query| {
+        Ok(ConditionValue::Bool(world.resource::<BoardingPass>().0))
     });
 }
 
@@ -157,8 +157,8 @@ use recite_bevy::ReciteSchema;
 use recite_core::schema::ProducerIdentity;
 
 let mut schema = ReciteSchema::new();
-schema.condition("has_clearance")?.returns_bool();
-let _ = schema.effect("grant_key")?.blocking();
+schema.condition("has_boarding_pass")?.returns_bool();
+let _ = schema.effect("unlock_airlock")?.blocking();
 
 let json = schema.export_json_with_producer(
     ProducerIdentity::new("bevy", "my-game/dialogue-schema")?,

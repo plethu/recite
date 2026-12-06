@@ -36,18 +36,33 @@ reports mappings, skipped constructs, and ID assignment before writing editable 
 ## Target shape
 
 ```recite
-:: first_migrated_scene default
-> speaker=mentor @scene_001
-  Keep the example small until validation is boring.
+:: supply_locker default speaker=hollis
 
-? @scene_ask_next
-  What should I check next?
-  -> checklist
+:if night_shift()
+  > mood=dry @locker_night
+    Grab a spare battery from the shelf. The ridge path gets dark fast after nine.
+:else
+  > mood=casual @locker_day
+    Pick one from the rack before you head up the trail. Budget won't stretch to both.
 
-:: checklist
-> speaker=mentor @scene_002
-  IDs, conditions, effects, metadata, then localisation.
-! deferred mark_thread(first_migrated_scene, reviewed)
+? @pick_radio
+  I'll take the spare radio.
+  -> give_radio
+
+? @pick_binoculars
+  Give me the field glasses.
+  -> give_binoculars
+
+:: give_radio speaker=hollis
+! deferred grant_item(handheld_radio)
+> @locker_radio
+  Channel four is open if the weather turns.
+-> END
+
+:: give_binoculars speaker=hollis
+! deferred grant_item(field_glasses)
+> @locker_glasses
+  Focus ring sticks a little, but the lenses are clean.
 -> END
 ```
 

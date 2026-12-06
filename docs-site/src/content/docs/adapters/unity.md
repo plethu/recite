@@ -34,11 +34,11 @@ using UnityEngine;
 public sealed class DialogueDriver : MonoBehaviour
 {
     [SerializeField] private ReciteDialogueRunner runner;
-    private bool hasRelayKey;
+    private bool hasCellarKey;
 
     private void Start()
     {
-        runner.Service.RegisterCondition("has_key", _ => hasRelayKey);
+        runner.Service.RegisterCondition("has_key", _ => hasCellarKey);
         runner.StartDialogue();
     }
 
@@ -48,7 +48,7 @@ public sealed class DialogueDriver : MonoBehaviour
             && effectOutput.Effect.Mode == "blocking"
             && effectOutput.Effect.Function == "grant_item")
         {
-            hasRelayKey = true;
+            hasCellarKey = true;
             runner.AcknowledgeEffect(effectOutput.Effect.Id);
         }
     }

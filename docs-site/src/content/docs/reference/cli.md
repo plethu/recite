@@ -224,15 +224,15 @@ which blocks, lines, choices, and `:if`/`:else`/`:match` arms were reached—plu
 those fixtures. Runs that fail, miss an input, or hit `--max-steps` (default 10,000) still produce a
 partial report.
 
-Branch arms have no stable ID and are named by source location (`src/gate.recite:15:1#else`). Pass
+Branch arms have no stable ID and are named by source location (`src/bounty.recite:25:1#else`). Pass
 `--format json` for a fingerprinted `coverage/1` report, or `--require coverage.toml` to fail CI if
 any required unit goes unvisited (required choices must be selected, not just offered):
 
 ```toml title="coverage.toml"
-blocks = ["yard"]
-lines = ["slipped"]
-choices = ["unlock"]
-arms = ["src/gate.recite:15:1#else"]
+blocks = ["accept_job"]
+lines = ["bounty_warn"]
+choices = ["bounty_accept"]
+arms = ["src/bounty.recite:25:1#else"]
 ```
 
 ### `recite play [OPTIONS] [--scene <SCENE>] [--block <BLOCK>] [PATH]`

@@ -20,27 +20,28 @@ fixtures = ["tests/*.toml"]
 id = "start"
 asset = "build/main.recitec"
 block = "start"
-participants = ["narrator"]
+participants = ["innkeeper"]
 "#;
 
 const SCENE: &str = "\
-:: start default speaker=narrator
+:: start default speaker=innkeeper
+# Change the words freely; keep each @id so translations and saves stay attached.
 
-> @welcome
-  This is your first scene. Change these words, save, and play it again.
+> @greeting
+  Kitchen's nearly shut, but there's stew left if you don't mind it thick.
 
-? @choice_look
-  Look around.
-  -> look_around
+? @order_stew
+  I'll take a bowl, thanks.
+  -> serve_stew
 
-? @choice_finish
-  That's enough for now.
+? @decline_stew
+  I ate on the road, thanks.
   -> END
 
-:: look_around speaker=narrator
+:: serve_stew speaker=innkeeper
 
-> @look_around_line
-  Every line and choice ends with an ID. Keep it when you change the words, and translations and saves will still find it.
+> @pour_bowl
+  Grab a stool by the hearth. Bread's included, and I won't charge you for the spoon.
 
 -> END
 ";
@@ -48,7 +49,7 @@ const SCENE: &str = "\
 const FIXTURE: &str = r#"# A runtime fixture answers each prompt, so `recite run` and `recite coverage` can play the
 # scene without anyone at the keyboard. The key names the prompt's block; the value is a choice ID.
 [choices]
-start = "choice_look"
+start = "order_stew"
 "#;
 
 const GITIGNORE: &str = "/build/\n";

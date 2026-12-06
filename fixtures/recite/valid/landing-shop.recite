@@ -1,0 +1,45 @@
+:: stall default speaker=bram
+
+> @pitch
+  The compass? Twelve silver.
+  Points north most days.
+  Tuesdays, the pier.
+
+> speaker=pip @undercut
+  He dropped it off the pier
+  last Tuesday.
+
+? @haggle
+  Eight, given the dip.
+  -> haggle
+
+? @buy
+  Twelve it is. Wrap it up.
+  -> buy
+
+:: haggle speaker=bram
+
+> @counter
+  Ten, no extras. Pip, stop helping.
+
+! deferred charge_silver(10)
+-> handover
+
+:: buy speaker=bram
+
+> @pleased
+  A customer with manners. Take the spare wax-cloth pouch too.
+
+! deferred charge_silver(12)
+! deferred grant_item(wax_pouch)
+-> handover
+
+:: handover speaker=bram
+
+! immediate play_sfx(coin_clink)
+! deferred grant_item(brass_compass)
+
+> @farewell
+  If the needle starts spinning, walk the other way.
+
+-> END

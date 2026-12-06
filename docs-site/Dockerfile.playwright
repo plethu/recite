@@ -27,7 +27,7 @@ RUN bun install --filter @recite/docs-site --frozen-lockfile
 
 COPY docs-site/ ./docs-site/
 COPY assets/identity/ ./assets/identity/
-COPY fixtures/recite/valid/landing-junction.recite ./fixtures/recite/valid/landing-junction.recite
+COPY fixtures/recite/valid/landing-shop.recite ./fixtures/recite/valid/landing-shop.recite
 COPY editors/vscode/syntaxes/recite.tmLanguage.json ./editors/vscode/syntaxes/recite.tmLanguage.json
 RUN bun run --cwd docs-site build
 

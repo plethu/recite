@@ -46,10 +46,10 @@ or `Assets/Dialogue` in Unity) with this manifest:
 format_version = 1
 
 [[scenes]]
-id = "refresh_demo"
+id = "garage_refresh"
 asset = "build/dialogue.recitec"
-block = "start"
-participants = ["narrator"]
+block = "bench"
+participants = ["mechanic"]
 ```
 
 A scene may also carry an optional `title`, which Writer shows in place of its `id`.
@@ -57,17 +57,19 @@ A scene may also carry an optional `title`, which Writer shows in place of its `
 Beside the manifest, create `main.recite`:
 
 ```recite title="main.recite"
-:: start default speaker=narrator
-> @ffee6p8
-  The door is open.
-? @rthh7ab
-  Leave.
+:: bench default speaker=mechanic
+
+> @bench_ready
+  Your alternator's ready on the bench. Pick it up before five.
+
+? @bench_take
+  I'll grab it now.
   -> END
 ```
 
-Keep `@ffee6p8` and `@rthh7ab` intact when editing their wording; use `recite id assign` (or your
-editor's quick fix) to fill in IDs for new lines. If your scene uses game conditions or effects,
-export the engine's schema first and set `[project].schema` to its relative path.
+Keep `@bench_ready` and `@bench_take` intact when editing their wording; use `recite id assign` (or
+your editor's quick fix) to fill in IDs for new lines. If your scene uses game conditions or
+effects, export the engine's schema first and set `[project].schema` to its relative path.
 
 ## Watch an edit
 
@@ -78,14 +80,15 @@ recite id check main.recite
 recite watch .
 ```
 
-Wait for the first build, load `build/dialogue.recitec` in your engine, start the `start` block, and
+Wait for the first build, load `build/dialogue.recitec` in your engine, start the `bench` block, and
 leave the conversation sitting at its choice prompt.
 
 1. **Trigger a failed rebuild:** change `-> END` to `-> missing_block` and save. Both your editor
    LSP and the `watch` terminal report the missing target while leaving the working `.recitec`
    untouched.
-2. **Publish a valid edit:** restore `-> END`, change the line to `The door is closed.`, and save.
-   Wait for `watch` to rebuild, then refresh the asset in your engine:
+2. **Publish a valid edit:** restore `-> END`, change the line to `Shop closes early today. Pick up
+   your alternator before four.`, and save. Wait for `watch` to rebuild, then refresh the asset in
+   your engine:
 
 | Engine    | Import the rebuilt asset                                                           | Start a new session                                                          |
 | --------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
@@ -93,8 +96,8 @@ leave the conversation sitting at its choice prompt.
 | **Godot** | Let the editor reimport the file; stop and rerun the scene to reload the Resource. | Start the dialogue through `ReciteDialogueNode`.                             |
 | **Unity** | Return to the Editor (or run **Assets &gt; Refresh**).                             | Stop and re-enter Play Mode with `ReciteDialogueRunner`.                     |
 
-The conversation already waiting at the prompt keeps working with `@rthh7ab`; the new session shows
-`The door is closed.`
+The conversation already waiting at the prompt keeps working with `@bench_take`; the new session
+shows `Shop closes early today. Pick up your alternator before four.`
 
 ## Check freshness and saves
 

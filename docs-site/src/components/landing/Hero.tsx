@@ -1,9 +1,17 @@
 import { text } from "../../content/messages.ts";
 
-const example =
-  ":: junction default\n\n> speaker=Technician @again\n  Again.\n\n? @plan\n  Unfold the survey plan.\n  -> plan";
+/** The playground scene's opening, up to and including its first choice's jump. */
+function opening(source: string): string {
+  const lines = source.split("\n");
+  const choice = lines.findIndex((line) => line.startsWith("?"));
+  const jump = lines.findIndex((line, index) => index > choice && line.trim().startsWith("->"));
+  if (choice < 0 || jump < 0) {
+    throw new Error("The playground scene needs a choice with a jump for the landing excerpt.");
+  }
+  return lines.slice(0, jump + 1).join("\n");
+}
 
-export function LandingHero() {
+export function LandingHero({ source }: { source: string }) {
   return (
     <div class="hero">
       <div>
@@ -20,8 +28,8 @@ export function LandingHero() {
       </div>
       <figure class="scene-leaf">
         <span class="halftone" aria-hidden="true" />
-        <figcaption>junction.recite</figcaption>
-        <pre>{example}</pre>
+        <figcaption>shop.recite</figcaption>
+        <pre>{opening(source)}</pre>
       </figure>
     </div>
   );

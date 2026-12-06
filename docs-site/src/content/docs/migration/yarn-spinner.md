@@ -9,16 +9,16 @@ recite import story.yarn --from yarn
 
 ## Example input
 
-```text title="nodes.yarn"
-title: Start
+```text title="bakery.yarn"
+title: Counter
 ---
-Operator: The station is quiet. #line:ffee6p8
-<<jump End>>
+Nadia: Fresh rye loaves are out of the oven, if you don't mind burning your fingers. #line:rye_offer
+<<jump Wrapping>>
 ===
 
-title: End
+title: Wrapping
 ---
-Operator: The signal returns.
+Nadia: Wrapped in greaseproof paper. Don't drop it in the mud on your way home.
 ===
 ```
 

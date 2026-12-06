@@ -10,22 +10,26 @@ prose.
 ## Minimal scene
 
 ```recite
-:: gate_check default speaker=guard
+:: boarding_check default speaker=agent
 
-> mood=impatient @b1w0tg8
-  Papers?
+> mood=tired @boarding_halt
+  Shuttle boards in two minutes. Have you got a transit pass?
 
-:if has_pass(player)
-  ? @w388zqy
-    Here they are.
-    -> open_gate
+:if has_boarding_pass(player)
+  ? @show_pass
+    Cleared by flight ops this morning.
+    -> airlock_open
 
-:: open_gate speaker=guard
+? @turn_back
+  I'll catch the next orbital launch.
+  -> END
 
-! blocking set_gate_open(town_gate)
+:: airlock_open speaker=agent
 
-> @xg4jb1d
-  Go on.
+! blocking unlock_airlock(bay_four)
+
+> @boarding_cleared
+  Pass checks out. Head down the gantry and strap in before the chime.
 
 -> END
 ```
@@ -35,50 +39,62 @@ prose.
 Statement headers carry fields and metadata; indented lines below hold prose or nested statements.
 Blank lines inside a prose body are preserved as paragraph breaks.
 
-| Sigil              | Construct     | Example                               | Notes                                                               |
-| ------------------ | ------------- | ------------------------------------- | ------------------------------------------------------------------- |
-| `::`               | Block         | `:: gate_check default speaker=guard` | Named entry point; `default` marks the default starting block.      |
-| `>`                | Line          | `> speaker=guard @a6p6x73`            | Indented prose body; header ends with a stable `@id`.               |
-| `?`                | Choice        | `? tone=polite @m8tz49s`              | Indented choice text and `->` target; header ends with `@id`.       |
-| `!`                | Effect        | `! blocking set_gate_open(town_gate)` | Typed request (`immediate`, `deferred`, or `blocking`).             |
-| `->`               | Target        | `-> open_gate` / `-> END`             | Jumps to another block or ends traversal.                           |
-| `:if` / `:else`    | Branch        | `:if has_pass(player)`                | Structural conditional over host-supplied boolean conditions.       |
-| `:match` / `:case` | Enum dispatch | `:match gate_state(town_gate)`        | Exhaustive branch over a schema-declared enum (`:case _` wildcard). |
-| `#`                | Comment       | `# comment`                           | Ignored by the compiler.                                            |
+| Sigil              | Construct     | Example                                   | Notes                                                               |
+| ------------------ | ------------- | ----------------------------------------- | ------------------------------------------------------------------- |
+| `::`               | Block         | `:: boarding_check default speaker=agent` | Named entry point; `default` marks the default starting block.      |
+| `>`                | Line          | `> speaker=agent @boarding_halt`          | Indented prose body; header ends with a stable `@id`.               |
+| `?`                | Choice        | `? tone=polite @show_pass`                | Indented choice text and `->` target; header ends with `@id`.       |
+| `!`                | Effect        | `! blocking unlock_airlock(bay_four)`     | Typed request (`immediate`, `deferred`, or `blocking`).             |
+| `->`               | Target        | `-> airlock_open` / `-> END`              | Jumps to another block or ends traversal.                           |
+| `:if` / `:else`    | Branch        | `:if has_boarding_pass(player)`           | Structural conditional over host-supplied boolean conditions.       |
+| `:match` / `:case` | Enum dispatch | `:match lift_status(shaft_b)`             | Exhaustive branch over a schema-declared enum (`:case _` wildcard). |
+| `#`                | Comment       | `# comment`                               | Ignored by the compiler.                                            |
 
 ## Lines and speakers
 
 Dialogue prose is not a quoted string. It is the indented body owned by a line header:
 
 ```recite
-> speaker=guard portrait=neutral @qekwjc5
-  Move along.
+> speaker=cole portrait=weary @case_note
+  The safe was unlocked from the inside.
 ```
 
-Speaker is structured data on the header, not text parsed from the body. Write `speaker=guard`
-instead of `Guard: Move along.` so validation, localisation, runtime output, and adapters all see
-the same speaker value.
+Speaker is structured data on the header, not text parsed from the body. Write `speaker=cole`
+instead of `Cole: The safe was unlocked from the inside.` so validation, localisation, runtime
+output, and adapters all see the same speaker value.
+
+When a project schema declares speakers, `recite validate --schema` catches typos before the build
+reaches the game. Writing `speaker=col` when the schema declares `cole` fails with a suggestion:
+
+```text
+error[RECITE_VALIDATE051]: unknown speaker `col`
+  --> scene.recite:2:11
+  |
+2 | > speaker=col @case_note
+  |           ^^^
+  = help: did you mean `cole`?
+```
 
 ## Block default speaker
 
 A block can provide a default speaker for lines that do not name one:
 
 ```recite
-:: gate_check default speaker=guard
+:: heist_comms default speaker=handler
 
-> @gate_001
-  Papers?
+> @vault_plan
+  Guard changes shift at midnight. You have four minutes to clear the gallery.
 
-> speaker=captain @gate_002
-  Let them through.
+> speaker=maya @alarm_note
+  Three minutes. The east corridor still has pressure plates.
 
-> mood=impatient @gate_003
-  Well?
+> mood=dry @comms_reply
+  Three minutes, then. Watch where you step.
 ```
 
-Here `@gate_001` and `@gate_003` inherit `guard`, while `@gate_002` overrides it with `captain`.
-Only `speaker` inherits from the block header; other metadata stays on the statement that declares
-it.
+Here `@vault_plan` and `@comms_reply` inherit `handler`, while `@alarm_note` overrides it with
+`maya`. Only `speaker` inherits from the block header; other metadata stays on the statement that
+declares it.
 
 ## Metadata
 
@@ -86,27 +102,28 @@ Metadata entries are ordered and checked against the project schema. Repeated ke
 the schema permits them.
 
 ```recite
-:: gate_check default speaker=guard location=town_gate
+:: workshop default speaker=orla location=clock_bench
 
-> portrait=neutral caption="Door closes" @gate_004
-  Last warning.
+> portrait=focused caption="Mainspring clicks into place" @bench_greet
+  Leave the pocket watch by the oil lamp. I'll look at the escapement after lunch.
 ```
 
-Bare values are symbols or references (`portrait=neutral`, `location=town_gate`). Quoted values are
-literal strings (`caption="Door closes"`). Block metadata describes the block itself; attach
-presentation cues, tags, or translator context directly to the line or choice they belong to.
+Bare values are symbols or references (`portrait=focused`, `location=clock_bench`). Quoted values
+are literal strings (`caption="Mainspring clicks into place"`). Block metadata describes the block
+itself; attach presentation cues, tags, or translator context directly to the line or choice they
+belong to.
 
 ## Choices and targets
 
 Choices are localisable records with stable IDs, body text, metadata, and a target:
 
 ```recite
-? tone=polite @njnwr3m
-  Here they are.
-  -> open_gate
+? tone=polite @hire_accept
+  Tell me who paid for the cargo manifest.
+  -> follow_lead
 
-? @gate_leave
-  I'll come back later.
+? @hire_decline
+  Not for forty silver.
   -> END
 ```
 
@@ -122,16 +139,15 @@ Choose between `requires=(...)` and `:if` depending on whether locked options sh
 Choices may be nested under a line to form a prompt:
 
 ```recite
-> @gate_prompt_001
-  What do you show the guard?
+> @drawer_prompt
+  The desk drawer is locked, though the keyhole is clean.
 
-  :if has_pass(player)
-    ? @hewxgyh
-      The signed pass.
-      -> open_gate
+  ? requires=(has_item(desk_key)) @drawer_unlock
+    Try the small key from the coat pocket.
+    -> open_drawer
 
-  ? @gate_back_away
-    Nothing.
+  ? @drawer_leave
+    Leave the desk alone.
     -> END
 ```
 
@@ -141,23 +157,23 @@ Conditions are pure queries evaluated by the host. They control which branches r
 game state:
 
 ```recite
-:if reputation_at_least(town_guard, 3)
-  > @gate_known_001
-    I know you. Go on.
+:if spared_smuggler()
+  > speaker=tessa @camp_spared
+    You let Korin keep his boat. Let's hope he's worth it.
 :else
-  > @gate_unknown_001
-    Papers?
+  > speaker=tessa @camp_arrested
+    Korin's in the lockup, and the coast is quieter for it.
 ```
 
 Use `:match` and `:case` for schema-declared enum values:
 
 ```recite
-:match gate_state(town_gate)
-  :case open
-    -> open_gate
-  :case closed
-    > @gate_closed_001
-      Not today.
+:match lift_status(shaft_b)
+  :case ready
+    -> board_lift
+  :case locked
+    > speaker=dispatcher @lift_locked
+      Service lift's locked out from the control room. Take the stairs.
   :case _
     -> END
 ```
@@ -166,9 +182,9 @@ Effects are typed requests emitted to the host; your game code handles the actua
 animation, or inventory change.
 
 ```recite
-! immediate play_sfx(gate_unlock)
-! deferred mark_thread(gate_check, completed)
-! blocking set_gate_open(town_gate)
+! immediate play_sfx(airlock_hiss)
+! deferred complete_contract(cargo_run)
+! blocking unlock_airlock(bay_four)
 ```
 
 | Timing      | When emitted                       | Traversal behaviour                                                            |
@@ -182,12 +198,12 @@ animation, or inventory change.
 Every line and choice needs a stable ID before compilation:
 
 ```recite
-> @gate_005
-  Keep moving.
+> @dispatch_check
+  Tower Four, read me? Visibility on the north ridge just dropped to twenty metres.
 
-? @gate_ask_news
-  Any news from the road?
-  -> road_news
+? @dispatch_ask_storm
+  Any word on how fast the front is moving?
+  -> storm_report
 ```
 
 A line or choice header ends with one `@id` field after its metadata. IDs start with a lowercase

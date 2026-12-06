@@ -84,6 +84,62 @@ with `landmark_ambiguous`.
 
 ## Check a patch before you ship it
 
+Start from a shipped pit-wall radio scene:
+
+```recite title="src/pit_wall.recite (shipped)"
+:: pit_wall default speaker=engineer
+
+> @box_call
+  Box this lap. Left rear is loosing grip.
+
+? @confirm_box
+  Copy, coming in.
+  -> pit_entry
+
+? @stay_out
+  One more lap.
+  -> END
+
+:: pit_entry speaker=engineer
+
+> @entry_call
+  Watch the damp line at the bollard.
+
+! blocking open_telemetry(car_4)
+
+> @entry_clear
+  Crew is ready on softs.
+
+-> END
+
+:: post_race speaker=chief
+
+> @debrief
+  Good stint. Grab some water before the stewards call.
+
+-> END
+```
+
+In a patch, you fix the `loosing` typo in `@box_call` to `losing`, leave `post_race` untouched, and
+insert a speed-limiter reminder in `pit_entry` right before the blocking telemetry call:
+
+```recite title="src/pit_wall.recite (patched pit_entry)"
+:: pit_entry speaker=engineer
+
+> @entry_call
+  Watch the damp line at the bollard.
+
+> @entry_limiter
+  Hit the pit limiter at the white board.
+
+! blocking open_telemetry(car_4)
+
+> @entry_clear
+  Crew is ready on softs.
+
+-> END
+```
+
 `recite save impact` saves at every point a player could and restores each save against your patched
 build. Compare the project with your last release tag:
 
@@ -92,14 +148,20 @@ recite save impact --since v1.2.0 .
 ```
 
 ```text
-build/dialogue.recitec: 7 save points: 0 exact, 3 in unchanged blocks, 2 with edited text, 1 relocated, 1 falls back
-main.recite:17:1: a save waiting for blocking effect `open_map` in block `town` falls back: a statement between @l_town and the save point was added, removed or edited
+build/dialogue.recitec: 9 save points: 0 exact, 2 in unchanged blocks, 3 with edited text, 3 relocated, 1 falls back
+src/pit_wall.recite:19:1: a save waiting for blocking effect `open_telemetry` in block `pit_entry` falls back: a statement between @entry_call and the save point was added, removed or edited
 ```
 
-To compare compiled files instead of git revisions, pass `--baseline shipped.recitec
-patched.recitec`. In CI, add `--check`, which fails while any save point falls back. When a fallback
-is intended, acknowledge its block with `--allow-fallback town`. `--format json` writes every save
-point with its outcome.
+Fixing the typo in `@box_call` resumes cleanly (`3 with edited text`), untouched `post_race` resumes
+in place (`2 in unchanged blocks`), and the other three save points in `pit_entry`—saves taken
+before the inserted line or after `open_telemetry`—resume as `3 relocated` because Recite finds them
+by their stable IDs. Only a player who saved while waiting on `open_telemetry` falls back, because
+`@entry_limiter` was inserted between `@entry_call` and that effect.
+
+To compare compiled files instead of git revisions, pass `--baseline shipped/dialogue.recitec
+build/dialogue.recitec`. In CI, add `--check`, which fails while any save point falls back. When a
+fallback is intended, acknowledge its block with `--allow-fallback pit_entry`. `--format json`
+writes every save point with its outcome.
 
 Name the release once in `recite.project.toml`, and `save impact`, `watch`, and the editor all
 compare against it:

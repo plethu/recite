@@ -9,17 +9,17 @@ recite import story.ink --from ink
 
 ## Example input and output
 
-```text title="knots.ink"
+```text title="camp.ink"
 === Start ===
-The station is quiet.
-+ [Listen] -> End
-=== End ===
-The signal returns.
+Rain's let up, and the road south is finally dry enough for the cart.
++ [Pack the tent] -> Road
+=== Road ===
+Give me five minutes to hitch the mule, then we're off.
 -> END
 ```
 
-Menu-only `[Listen]` choices become Recite choices without an echoed dialogue line; `-> END` ends
-traversal.
+Menu-only `[Pack the tent]` choices become Recite choices without an echoed dialogue line; `-> END`
+ends traversal.
 
 ## Supported vs. manual migration
 

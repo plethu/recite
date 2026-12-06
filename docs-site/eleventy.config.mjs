@@ -20,7 +20,7 @@ export default function (config) {
   config.addWatchTarget("./tools/**/*");
   // Absolute external paths avoid remapping the content watcher’s working directory.
   config.addWatchTarget(resolve("../assets/identity/**/*"));
-  config.addWatchTarget(resolve("../fixtures/recite/valid/landing-junction.recite"));
+  config.addWatchTarget(resolve("../fixtures/recite/valid/landing-shop.recite"));
   config.addPassthroughCopy({ public: "/" });
   config.addGlobalData("site", () => site);
   config.on("eleventy.before", async () => {
