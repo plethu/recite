@@ -7,8 +7,8 @@ The `recite` binary is the headless surface of the toolchain: everything a CI jo
 engine build step needs without an editor or adapter. This page covers common commands; `recite
 --help` owns the full command and flag list.
 
-Path arguments accept one or more `.recite` files or directories containing them. Commands taking
-`<PROJECT_ROOT>` expect a directory containing `recite.project.toml`. Validation-style commands
+Path arguments accept one or more `.recite` files or directories containing them. `PROJECT_ROOT`
+is any folder in a project; Recite finds `recite.project.toml` there or above. Validation-style commands
 report structured diagnostics with stable codes; runtime and filesystem failures exit non-zero with
 a CLI error message.
 
@@ -31,9 +31,12 @@ one word; variants are options:
 
 `recite <group>` lists its commands, and `recite <group> <command> --help` documents one.
 
-Inside a project, commands read `recite.project.toml`. `validate`, `compile` and `extract` default
-to the project's sources and its `[project].schema`, and `run`, `trace`, `coverage` and `play`
-default to the block of the scene that uses the asset. Cross-file targets such as
+Inside a project, commands read `recite.project.toml`, from the folder you run them in or any
+folder above. Without paths, `validate`, `compile`, `extract`, `id check`, `id assign` and `prose
+check` read the project's sources (leaving out `[discovery].excludes`), and `validate`, `compile`
+and `extract` use its `[project].schema`. `project validate`, `watch`, `bench`, `schema check`,
+`catalog`, `recording` and `play` default to the project here. `run`, `trace`, `coverage` and
+`play` default to the block of the scene that uses the asset. Cross-file targets such as
 `src/objects.recite::objects` resolve from the project root whichever path you pass, so `recite
 validate .`, `recite validate src` and `recite validate src/arrival.recite` agree. Explicit
 arguments always win.

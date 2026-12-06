@@ -16,7 +16,7 @@ use recite_prose::{ProseChecker, ProseEdit, ProseSettings};
 use crate::args::{ProseCheckArgs, ProseCommand};
 use crate::diagnostics::{Subject, report_diagnostics, report_success};
 use crate::error::CliError;
-use crate::fs::{collect_input_files, display_path, paths_or_project_roots};
+use crate::fs::{collect_input_files, display_path, paths_or_project_documents};
 use crate::i18n::Messages;
 
 pub(super) fn run(
@@ -52,7 +52,7 @@ pub(crate) struct ProseReport {
 }
 
 pub(crate) fn check_prose(paths: &[PathBuf]) -> Result<ProseReport, CliError> {
-    let files = collect_input_files(&paths_or_project_roots(paths)?)?;
+    let files = collect_input_files(&paths_or_project_documents(paths)?)?;
     let mut projects = BTreeMap::<PathBuf, Option<Project>>::new();
     let mut checkers = BTreeMap::<Option<PathBuf>, Result<ProseChecker, Vec<Diagnostic>>>::new();
     let mut setup = Vec::new();
