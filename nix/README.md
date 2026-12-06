@@ -2,7 +2,7 @@
 
 The flake builds `recite` (the CLI and `recite-lsp`) and `recite-writer` from the repository's two
 locked Cargo workspaces. It pins nixpkgs and rust-overlay in `flake.lock` and selects the Rust
-version from `.config/mise/config.toml`. The [package definition](packages.nix) owns the Writer's
+version from `.config/mise/config.toml`. The [package definition](packages.nix) handles Writer's
 runtime libraries and desktop integration.
 
 From a committed checkout:
@@ -39,14 +39,14 @@ setups. Without a configuration, `nix profile install github:plethu/recite/v0.2.
 the CLI and language server.
 
 For an untracked working copy, use `path:$PWD` in place of `.` so Nix includes new files. The Linux
-writer output installs a desktop entry and icon for `recite://` links. Installing or activating that
-association belongs to the user's desktop/package manager. On Linux, the package supplies `msginit`
+Writer output installs a desktop entry and icon for `recite://` links; installing or activating that
+association is up to the user's desktop or package manager. On Linux, the package supplies `msginit`
 and `xdg-open` as PATH fallbacks; on macOS it supplies `msginit`. Configured editor and producer
 commands still resolve from the user's PATH first.
 
-The flake declares x86-64 and AArch64 Linux and macOS outputs. Evaluation alone does not establish
-native build or desktop acceptance on every platform; record actual host results separately. The
-smoke checks exercise headless CLI entry points, not GUI, accessibility, URL activation, or
+The flake declares x86-64 and AArch64 Linux and macOS outputs. Evaluating the flake does not verify
+native builds or desktop behaviour on every platform; record actual host results separately. The
+smoke checks exercise headless CLI entry points, not the GUI, accessibility, URL activation, or
 installed-host integration. On Linux distributions outside NixOS, launching a Vulkan or OpenGL GUI
-may also require host GPU driver integration (for example, nixGL); a successful package build or
-`--help` run does not verify that desktop path.
+may also need host GPU driver integration (for example, nixGL); a passing package build or `--help`
+run does not test that desktop path.
