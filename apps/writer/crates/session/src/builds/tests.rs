@@ -7,7 +7,7 @@ fn target_listing_is_stable_by_asset_and_preserves_source_order_within_each_outp
     let directory = tempfile::tempdir()?;
     fs::write(
         directory.path().join("recite.project.toml"),
-        "format_version=1\n[[scenes]]\nid='first'\nasset='z.recitec'\nblock='start'\n[[scenes]]\nid='second'\nasset='a.recitec'\nblock='start'\n[[scenes]]\nid='third'\nasset='z.recitec'\nblock='start'\n",
+        "format_version=1\n[[scenes]]\nid='first'\ntitle='First light'\nasset='z.recitec'\nblock='start'\n[[scenes]]\nid='second'\nasset='a.recitec'\nblock='start'\n[[scenes]]\nid='third'\nasset='z.recitec'\nblock='start'\n",
     )?;
     fs::write(
         directory.path().join("scene.recite"),
@@ -17,7 +17,10 @@ fn target_listing_is_stable_by_asset_and_preserves_source_order_within_each_outp
         targets(directory.path())?,
         vec![
             ("a.recitec".into(), vec!["second".into()]),
-            ("z.recitec".into(), vec!["first".into(), "third".into()])
+            (
+                "z.recitec".into(),
+                vec!["First light".into(), "third".into()]
+            )
         ]
     );
     Ok(())

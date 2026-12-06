@@ -15,7 +15,7 @@ pub fn targets(root: &std::path::Path) -> Result<Vec<(String, Vec<String>)>, Str
         targets
             .entry(scene.asset.clone())
             .or_default()
-            .push(scene.id.clone());
+            .push(scene.name().to_owned());
     }
     Ok(targets.into_iter().collect())
 }

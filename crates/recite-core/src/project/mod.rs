@@ -136,13 +136,20 @@ pub struct ProjectManifestMetadata {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ProjectScene {
     pub id: String,
-    /// What tools call the scene; a blank title loads as none, and without one they show the id.
+    /// A blank title loads as none.
     pub title: Option<String>,
     pub presentation: Option<String>,
     pub asset: String,
     pub block: String,
     pub participants: Vec<String>,
     pub cinematic_scene: Option<String>,
+}
+
+impl ProjectScene {
+    /// What tools call the scene: its title, or its id as written.
+    pub fn name(&self) -> &str {
+        self.title.as_deref().unwrap_or(&self.id)
+    }
 }
 
 /// Filesystem and decoded-asset data needed for freshness validation.
