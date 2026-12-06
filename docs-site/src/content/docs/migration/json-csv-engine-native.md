@@ -1,37 +1,50 @@
 ---
 title: JSON and CSV imports
-description: Map explicit fields from flat records to validated Recite source.
+description: Map flat JSON object arrays or CSV tables to validated Recite source.
 ---
 
-The JSON reader accepts an array of flat objects, and the CSV reader accepts a header row followed
-by records. Both require a JSON mapping file with exact, case-sensitive field names. This mapping
-matches the checked examples:
+The JSON importer reads an array of flat objects; the CSV importer reads a headered table (quoted
+commas and multiline records are supported). Both require an explicit, case-sensitive JSON mapping
+file:
 
-```json
+```json title="mapping.json"
 { "block": "node", "text": "text", "id": "id", "speaker": "speaker", "target": "next" }
 ```
 
-Only `block` and `text` mappings are required. Omit optional mappings when your input lacks those
-fields. Every configured field must appear in each record and contain a string. Empty optional
-values mean no ID, speaker or jump.
+| Mapping key | Required | Meaning                                                                    |
+| ----------- | -------- | -------------------------------------------------------------------------- |
+| `block`     | Yes      | Groups consecutive rows into a block (a block cannot be reopened later).   |
+| `text`      | Yes      | Dialogue line text (non-empty string).                                     |
+| `id`        | No       | Stable `@id` (empty string means generate one).                            |
+| `speaker`   | No       | Structured `speaker=` identifier (must be a valid bare identifier).        |
+| `target`    | No       | Static jump ending the block (`END` ends traversal; empty means continue). |
 
-```sh
-recite import fixtures/import/lines.json --from json --mapping fixtures/import/mapping.json
-recite import fixtures/import/lines.csv --from csv --mapping fixtures/import/mapping.json
+Omit any optional key your data does not have. Every configured key must exist on every row and hold
+a string value.
+
+## Example input and command
+
+```csv title="lines.csv"
+node,id,speaker,text,next
+start,l_quiet,operator,"The station is quiet.",
+start,l_move,operator,"Check the relay.",end
+end,l_done,operator,"Signal restored.",END
 ```
 
-Each row or object emits a plain dialogue line, and consecutive records with the same block belong
-together. A non-empty target ends that block with a static jump (`END` means termination), and a
-block cannot be reopened later in the input. Speakers must be native identifiers. Native validation
-catches duplicate IDs and missing targets; `--schema` also checks the game's declarations.
+```sh
+recite import lines.csv --from csv --mapping mapping.json
+recite import lines.json --from json --mapping mapping.json
+```
 
-Unmapped fields are reported, including their JSON Pointer or CSV column/header. Repeated JSON keys,
-repeated CSV headers, multiple mappings to one field, missing fields and non-string mapped values
-are rejected. Embedded scripts, nested choice arrays, conditions, effects, metadata, multiline text,
-markup and interpolation need manual migration. The CSV parser handles quoted commas, and the report
-distinguishes record locations from physical text lines.
+Pass `--schema schema.json` to validate speakers and declarations during inspection.
 
-Use the [inspection and write workflow](/migration/importer-boundaries/) to review a partial result.
-Neither reader infers semantics from familiar-looking names. Engine-native resources, spreadsheet
-formatting and formulas, scenes and runtime save files do not fit this input shape. Export a bounded
-table explicitly or migrate those parts manually.
+## Rejected vs. manual constructs
+
+- **Rejected outright:** repeated JSON keys or CSV headers, two mapping keys pointing at one column,
+  missing configured fields, or non-string values. Unmapped columns are reported in the JSON report
+  with their JSON Pointer or CSV column/header.
+- **Migrate manually:** nested choice arrays, embedded scripts, conditions, effects, metadata,
+  multiline prose, markup, interpolation, spreadsheet formulas, and engine-native resources.
+
+Follow [inspecting an import](/migration/importer-boundaries/) to review reports before writing
+`.recite` output.

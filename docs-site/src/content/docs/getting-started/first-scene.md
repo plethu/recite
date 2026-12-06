@@ -3,9 +3,8 @@ title: First Scene
 description: Create a project, play its scene, edit it, and run it headlessly from a fixture.
 ---
 
-This walkthrough starts a project, plays its scene, changes it, and runs it without anyone at the
-keyboard. It needs only the CLI; no engine or adapter is involved. Every command below is real, and
-the output is what it prints.
+This walkthrough starts a project, plays its scene, edits it, and runs it headlessly from a fixture.
+It needs only the CLI—no game engine or adapter.
 
 ## Create a project
 
@@ -24,7 +23,7 @@ next: cd my-story && recite play
 - `recite.project.toml`, the project manifest. It names one scene (`start`), the compiled asset it
   builds into, and the block it begins at.
 - `src/main.recite`, the scene's script.
-- `tests/start.toml`, a fixture that answers the scene's choice so it can run headlessly.
+- `tests/start.toml`, a fixture that supplies the choice selection for headless runs.
 - `.gitignore`, which keeps the `build/` folder out of version control.
 
 Commands that work on a project find it from the folder you run them in, or any folder above.
@@ -117,8 +116,8 @@ A game, or a test, runs the compiled asset. Build it into the path the manifest 
 recite compile -o build/main.recitec
 ```
 
-The fixture in `tests/start.toml` answers the scene's one prompt. The key names the block the prompt
-is in, and the value is the ID of the choice to take:
+The fixture in `tests/start.toml` supplies the choice for the scene's prompt. The key names the
+block, and the value is the ID of the choice to take:
 
 ```toml
 [choices]
@@ -140,9 +139,9 @@ end        end of the conversation
 ```
 
 A speaker's name appears when the speaker changes. The same fixture gives the same run every time.
-If a fixture has no answer for a prompt, `run` names the key it needs. `recite trace` prints the run
-as structured JSON for snapshot tests and CI, and `recite coverage` reports which lines and choices
-the project's fixtures reach:
+If a fixture is missing a choice or condition for a prompt, `run` fails and names the key it needs.
+`recite trace` prints the run as structured JSON for snapshot tests and CI, and `recite coverage`
+reports which lines and choices the project's fixtures reach:
 
 ```bash
 recite coverage build/main.recitec

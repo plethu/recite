@@ -12,26 +12,50 @@ Saves taken between conversations are not affected: they hold no Recite session.
 ## What a save holds
 
 A Recite save records where the conversation is. It uses the block's ID, the last line or prompt
-before that point and the statements after it, all through their stable `@` IDs. It also keeps the
+before that point, and the statements after it, all through their stable `@` IDs. It also keeps the
 effects the conversation has already requested, exactly as they were requested. It never holds game
 state.
+
+<figure class="doc-diagram">
+  <figcaption>Save restore outcomes</figcaption>
+  <div class="doc-split">
+    <div class="doc-node doc-node-stamp">
+      <strong>Resume check</strong>
+      <span>snapshot bytes + patched .recitec matched by block &amp; stable @ IDs</span>
+    </div>
+    <svg class="doc-fork" viewBox="0 0 32 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M 0 50 L 14 50 L 14 24 L 30 24" class="f-teal" />
+      <path d="M 0 50 L 14 50 L 14 76 L 30 76" class="f-plum" />
+    </svg>
+    <div class="doc-outcomes">
+      <div class="doc-node doc-node-plate">
+        <strong>Resumed (session continues)</strong>
+        <span class="d-accent">exact · unchanged_block · text_edited · relocated</span>
+      </div>
+      <div class="doc-node doc-node-box">
+        <strong>Fallback (no session started)</strong>
+        <span class="d-plum">block_id · reason · pending &amp; deferred effects</span>
+      </div>
+    </div>
+  </div>
+</figure>
 
 When you restore a save against a compiled asset, Recite compares the asset with the one the save
 was taken against:
 
-| Result            | When                                                                                                                                                                                 | What the player sees                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| `exact`           | The asset is the one the save was taken against                                                                                                                                      | The conversation continues                                  |
-| `unchanged_block` | The patch changed other blocks or files, the compiler or the schema, but not the saved block                                                                                         | The conversation continues                                  |
-| `text_edited`     | Only text, speakers, interpolation or metadata changed in the saved block                                                                                                            | The conversation continues with the corrected text          |
-| `relocated`       | The saved block's structure changed, but the saved point was found again through its stable IDs                                                                                      | The conversation continues, including any newly added lines |
-| fallback          | The block is gone, the line or prompt that located the save is gone or moved to another block or branch, or a statement between that line and the save was added, removed or changed | No session; your game decides what happens next             |
+| Result            | When                                                                                                                                                                                  | What the player sees                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `exact`           | The asset is the one the save was taken against                                                                                                                                       | The conversation continues                                  |
+| `unchanged_block` | The patch changed other blocks or files, the compiler, or the schema, but not the saved block                                                                                         | The conversation continues                                  |
+| `text_edited`     | Only text, speakers, interpolation, or metadata changed in the saved block                                                                                                            | The conversation continues with the corrected text          |
+| `relocated`       | The saved block's structure changed, but the saved point was found again through its stable IDs                                                                                       | The conversation continues, including any newly added lines |
+| fallback          | The block is gone, the line or prompt that located the save is gone or moved to another block or branch, or a statement between that line and the save was added, removed, or changed | No session; your game handles the fallback                  |
 
-A prompt that was waiting when the player saved is presented again when the save is restored, so
-your game does not need to remember it. If the patch only changed text in that block, the prompt
-keeps the availability it had when the player saved. Any other change to the block, such as an added
-choice or a new requirement on one, evaluates the prompt again from the patched content, querying
-your conditions.
+A prompt that was waiting when the player saved is presented again on restore, so your code does not
+need to store it separately. If the patch only changed text in that block, the prompt keeps the
+availability it had when the player saved. For any structural change to the block—such as an added
+choice or a new requirement on one—the runtime re-evaluates the prompt against your current
+condition handlers.
 
 A save taken after a conversation ended restores no conversation, whatever the patch changed.
 Adapters report that no session is active, exactly as for the unpatched build.
@@ -47,7 +71,7 @@ as they were saved, even if the patch removed the effect from the source.
 | Fix a typo or reword a line or choice                                                                                      | Resume, with the new text               | Unaffected                                                                                                         |
 | Add a line before the last line the player saw, or after the save point                                                    | Resume; added lines after it are played | Unaffected                                                                                                         |
 | Add a line between the last line the player saw and the save point, including before an `if` or `match` the save is inside | Fall back                               | Unaffected                                                                                                         |
-| Add, remove, reorder or re-gate choices at a waiting prompt                                                                | Resume; the prompt is evaluated again   | Unaffected                                                                                                         |
+| Add, remove, reorder, or re-gate choices at a waiting prompt                                                               | Resume; the prompt is evaluated again   | Unaffected                                                                                                         |
 | Change an effect's arguments or a condition next to the save                                                               | Fall back                               | Unaffected                                                                                                         |
 | Delete the line the player saved after, or move it to another block or branch                                              | Fall back                               | Unaffected                                                                                                         |
 | Move that line within its block or branch                                                                                  | Resume after its new position           | Unaffected                                                                                                         |
@@ -77,10 +101,10 @@ patched.recitec`. In CI, add `--check`, which fails while any save point falls b
 is intended, acknowledge its block with `--allow-fallback town`. `--format json` writes every save
 point with its outcome.
 
-Name the release once in `recite.project.toml`, and `save impact`, `watch` and the editor all
+Name the release once in `recite.project.toml`, and `save impact`, `watch`, and the editor all
 compare against it:
 
-```toml
+```toml title="recite.project.toml"
 [saves]
 baseline = "v1.2.0"
 ```
@@ -97,42 +121,38 @@ errors.
 
 ## Restore saves in your game
 
-Every adapter restores against the asset you have now and tells you what happened. Pick how far a
-save may move with a maximum level: `relocated` (the default) accepts any deterministic resume, and
-`exact` resumes only against the asset the save was taken against.
+Every adapter restores against the current asset and lets you bound how far a save may move with a
+maximum level (`relocated` by default accepts any deterministic resume; `exact` accepts only the
+original asset):
 
-- **Bevy:** send `ReciteRequest::Restore { asset, snapshot, variant, options: ResumeOptions::new()
-  }`. You receive `ReciteOutputValue::Resumed { report, events }` or
-  `ReciteOutputValue::ResumeFallback(fallback)`.
-- **Godot:** `restore()` or `restore_with_options(asset, bytes, variant, "relocated")`. Read
-  `result.restore_outcome()`: its `outcome` is `resumed` or `fallback`.
-- **Unity:** `ReciteDialogueService.Resume(asset, snapshot)` returns a `ReciteRestoreResult`.
-  `ReciteDialogueRunner.Restore` raises `ResumeFallback` when a save falls back.
-- **C ABI:** `recite_session_prepare_resume` or `recite_session_resume` with a
-  `RECITE_RESUME_LEVEL_*` constant. They write a MessagePack report with the same fields.
-- **Rust:** `recite_runtime::resume::resume_session_messagepack`.
+| Target    | Call                                                                                 | Outcome                                                                       |
+| --------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| **Bevy**  | `ReciteRequest::Restore { asset, snapshot, variant, options: ResumeOptions::new() }` | `ReciteOutputValue::Resumed { report, events }` or `ResumeFallback(fallback)` |
+| **Godot** | `restore()` or `restore_with_options(asset, bytes, variant, "relocated")`            | `result.restore_outcome()` (`resumed` or `fallback`)                          |
+| **Unity** | `ReciteDialogueService.Resume(asset, snapshot)` or `ReciteDialogueRunner.Restore`    | `ReciteRestoreResult` / `ResumeFallback` event                                |
+| **C ABI** | `recite_session_prepare_resume` or `recite_session_resume` (`RECITE_RESUME_LEVEL_*`) | MessagePack report with the same fields                                       |
+| **Rust**  | `resume_session_messagepack` (in `recite_runtime::resume`)                           | Structured resume report or fallback                                          |
 
-The older exact-only restores (`recite_session_prepare_restore`, Unity's `Restore`) still reject any
-changed asset.
+Older exact-only APIs (`recite_session_prepare_restore`, Unity's `Restore` without resume level)
+still reject any changed asset.
 
 ## Handle a fallback
 
 A fallback names the block the player saved in, whether that block still exists, and why the save
-could not resume. It also carries the effects the dialogue had already requested. A reasonable
-policy:
+could not resume, alongside the effects already queued before the save. A clean policy:
 
-1. Reconcile the pending blocking effect, if any. The conversation was waiting on it.
-2. If the block still exists, restart it. In Rust, `ResumeFallback::restart_block` does this in the
-   saved locale. Otherwise end the conversation and leave the player where the game put them.
-3. Apply the deferred effects, which the conversation already promised your game. A restart replays
-   the block, so its deferred statements before the save point are requested again and delivered
-   with the restarted conversation's end. When you restart, apply only the saved effects the replay
-   will not request again, or make those effects idempotent.
-4. Log the reason, so support can match a report to the patch.
+1. Reconcile the pending blocking effect, if any—the conversation was waiting on it.
+2. If the block still exists, restart it (`ResumeFallback::restart_block` in Rust restarts in the
+   saved locale). Otherwise end the conversation and leave the player in gameplay.
+3. Apply the queued deferred effects. Because restarting the block replays statements before the
+   save point, any deferred effect earlier in that block will be emitted again when the restarted
+   conversation ends—either apply only the saved effects the replay won't re-emit, or make deferred
+   effects idempotent.
+4. Log the fallback reason so support reports match up with the patch.
 
 ## Investigate a player's save
 
 `recite save inspect player.sav` shows what a save holds without running the game: the block, the
-point inside it, a waiting prompt or effect, and the deferred effects. Add `--asset patched.recitec`
+point inside it, a waiting prompt or effect, and any deferred effects. Add `--asset patched.recitec`
 to see how that save restores against a build. The output contains stable IDs and effect names, but
 no line text.

@@ -4,7 +4,10 @@ test("landing page leads into the manual", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("A dialogue language for games");
-  await expect(page.getByRole("heading", { level: 2, name: "At the junction" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Try a scene" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "How Recite sits beside your game" }),
+  ).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Recite source" })).toContainText(
     "N-2 is stamped",
   );
@@ -15,10 +18,10 @@ test("landing page leads into the manual", async ({ page }) => {
 
 test("landing page offers a bounded comparison of dialogue tools", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Choosing dialogue tools" }).click();
+  await page.getByRole("link", { name: "Compare dialogue tools" }).click();
   await expect(page).toHaveURL(/\/guides\/alternatives\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Choosing dialogue tools");
-  await expect(page.getByText("qualitative judgements", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table").first()).toBeVisible();
 });
 
 test("landing page reflows and records visual evidence", async ({ page }, testInfo) => {

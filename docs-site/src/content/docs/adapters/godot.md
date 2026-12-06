@@ -4,37 +4,109 @@ description: Install the Godot 4 addon and run dialogue through native Resources
 ---
 
 Recite's Godot addon imports compiled `.recitec` files as `ReciteDialogueResource` and runs sessions
-through `ReciteDialogueNode`. The Node returns structured operation results and emits ordered output
-and error signals. Runtime effects are requests for game code to handle. `snapshot()` returns save
-bytes; `restore()` and `restore_with_options()` resume them against the current asset, and
-`restore_outcome()` on the result reports `resumed` or `fallback`. See
+through `ReciteDialogueNode`. The verified target is Godot `4.6.3` on Linux x86_64; other platforms
+need a matching GDExtension build and entry in `recite.gdextension`.
+
+## Install
+
+Build the release GDExtension archive from a Recite checkout (`RECITE_GODOT_PROFILE=debug` for a
+debug build):
+
+```sh
+scripts/engines/package-godot-addon.sh
+```
+
+Extract `recite-godot-addon.tar.gz`, copy `addons/recite` into your Godot project, and enable
+**Recite** under **Project Settings → Plugins**. The archive also includes a playable
+`examples/basic-dialogue` project.
+
+## Run a scene
+
+Load a compiled `.recitec` as a `ReciteDialogueResource`, connect `output` and `adapter_error` on a
+`ReciteDialogueNode`, and start a block:
+
+```gdscript title="dialogue_ui.gd"
+extends Control
+
+var recite: ReciteDialogueNode
+var asset: ReciteDialogueResource
+
+func _ready() -> void:
+	recite = ReciteDialogueNode.new()
+	add_child(recite)
+	recite.output.connect(_on_recite_output)
+	recite.adapter_error.connect(_on_recite_error)
+
+	asset = ResourceLoader.load("res://dialogue/basic.recitec") as ReciteDialogueResource
+	var started := recite.start(asset, "start", "en-GB")
+	if not started.is_ok():
+		push_error(started.error())
+
+func _on_recite_output(output: ReciteOutput) -> void:
+	var data := output.data()
+	match data.get("kind", ""):
+		"line":
+			print(data["line"]["text"])
+		"prompt":
+			for choice in data["choices"]:
+				if choice["availability"]["is_available"]:
+					recite.select_choice(choice["id"])
+					break
+		"effect":
+			var effect: Dictionary = data["effect"]
+			if effect["mode"] == "blocking":
+				recite.acknowledge_effect(effect["id"], true, "")
+		"end":
+			for effect in data["deferred_effects"]:
+				print("deferred: %s" % effect["function"])
+
+func _on_recite_error(error: ReciteAdapterError) -> void:
+	push_error(error.data())
+```
+
+Condition callables return a `bool`, a `String` (for schema enums), or a `ReciteConditionFailure`
+with its `message` set.
+
+For saves, call `recite.snapshot()` and persist the bytes beside your game save. Restore with
+`recite.restore(asset, bytes)` or `recite.restore_with_options(...)`, then check
+`result.restore_outcome()` (`resumed` or `fallback`). See
 [Patching a shipped game](/guides/patching-saves/).
 
-Build the installable addon from the repository with `scripts/engines/package-godot-addon.sh`. It
-creates a release GDExtension archive containing `addons/recite` and `examples/basic-dialogue`; copy
-the addon into a Godot project and enable **Recite** under Project Settings → Plugins. See the
-[addon installation and authoring guide](https://github.com/plethu/recite/tree/main/addons/recite)
-and the
-[basic dialogue example](https://github.com/plethu/recite/tree/main/examples/godot/basic-dialogue).
+## Localisation
 
-The example includes `recite.project.toml`: run `recite watch .` from that project to rebuild its
-`.recitec` file after an edit. Check diagnostics and IDs, wait for the editor to reimport the
-rebuilt file, then start a new session. The [authoring walkthrough](/adapters/authoring/) gives a
-reproducible source edit and failed-build exercise. To upgrade, close Godot and replace the entire
-`addons/recite` directory with the new archive's copy while leaving authored project files in place;
-reopen Godot to import with the new extension.
+Store translations in a `ReciteDialogueCatalogResource` (which survives Godot `.tres` save/load) and
+attach it to `ReciteDialogueNode`:
 
-The editor validates compiled assets on import. A valid edit becomes available to the next session,
-while an active session keeps its loaded revision. A failed reimport keeps the previous valid
-revision and exposes its structured error. `node.asset_state(asset)` reports active and available
-canonical identities separately. Compiled-only assets report source and schema freshness as
-unavailable.
+```gdscript
+var catalog := ReciteDialogueCatalogResource.new()
+catalog.set_plural_forms("fr", "nplurals=2; plural=(n != 1);")
+catalog.add_translation("fr", "greeting", "Hello {name}.", "Bonjour {name}.", "formal")
+catalog.add_plural_translation(
+	"fr", "letters", "One letter.", "{count} letters.",
+	["Une lettre.", "{count} lettres."], "formal"
+)
 
-`ReciteDialogueCatalogResource` accepts PO catalogues and survives Resource save/load. For native
-schema declarations, save a `ReciteSchemaDeclarations` Resource with a stable `producer_id`, then
-use **Project → Tools → Export Recite Schema**. The addon invokes the canonical Recite CLI exporter
-and preserves the previous manifest if validation fails.
+$ReciteDialogueNode.set_locale_catalog(catalog)
+$ReciteDialogueNode.start_with_variant(asset, "start", "fr-CA", "formal")
+```
 
-The verified host target is the official Godot 4.6.3 Linux x86_64 standard build. The
-[verification scope](https://github.com/plethu/recite/blob/main/addons/recite/README.md#verification)
-distinguishes Godot execution from Rust-only checks and unavailable capability gates.
+On save restore, keep the catalogue assigned, supply any interpolation values again, and use
+`restore_with_variant` when a grammatical variant is active.
+
+## Export schema and refresh assets
+
+Create a `ReciteSchemaDeclarations` Resource with a stable `producer_id`, point Project Settings
+`recite/schema_resource` and `recite/schema_manifest` (and optionally `recite/cli_path`) at your
+files, and run **Project → Tools → Export Recite Schema**. Failed exports keep the previous manifest
+intact.
+
+Godot keeps a derived `.lastgood` byte cache beside imported `.res` files inside `.godot/`; call
+`node.asset_state(asset)` to compare active and available revision identities. See
+[shared lifecycle rules](/adapters/#shared-lifecycle-rules) and the
+[edit and refresh walkthrough](/adapters/authoring/).
+
+## Upgrading
+
+Close Godot, keep your authored `.recite`, `.recitec`, scene, schema, and catalogue files, and
+replace the entire `addons/recite` folder with the new archive's copy (don't merge over an old copy,
+or removed scripts will linger). Reopen Godot to load the new native library and reimport assets.

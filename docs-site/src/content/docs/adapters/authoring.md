@@ -3,20 +3,46 @@ title: Edit and refresh dialogue
 description: Try source diagnostics, watch builds, and a new dialogue revision in your engine.
 ---
 
-An edit becomes playable after Recite compiles it and the engine imports the result. A running
-dialogue keeps its original revision. Start another session to hear the new text.
+An edit becomes playable after Recite compiles it and the engine imports the result. Running
+conversations keep the revision they started with; new sessions pick up the rebuilt asset.
+
+<figure class="doc-diagram">
+  <figcaption>Edit, import, and session lifecycle</figcaption>
+  <div class="doc-flow">
+    <div class="doc-node">
+      <strong>1. Edit .recite</strong>
+      <span>LSP or Writer</span>
+    </div>
+    <span class="doc-arrow" aria-hidden="true"></span>
+    <div class="doc-node doc-node-stamp">
+      <strong>2. recite watch</strong>
+      <span>validate + compile</span>
+      <span class="doc-branch-note">On failure: keeps previous .recitec</span>
+    </div>
+    <span class="doc-arrow" aria-hidden="true"></span>
+    <div class="doc-node doc-node-plate">
+      <strong>3. Engine import</strong>
+      <span>validates .recitec</span>
+      <span class="doc-branch-note">On reject: keeps last valid revision</span>
+    </div>
+    <span class="doc-arrow" aria-hidden="true"></span>
+    <div class="doc-node doc-node-box">
+      <strong>4. Sessions</strong>
+      <span class="d-accent">Next session: uses new revision</span>
+      <span>Active session: stays pinned to old</span>
+    </div>
+  </div>
+</figure>
 
 ## Set up a small project
 
-Install the adapter using the [Bevy](/adapters/bevy/), [Godot](/adapters/godot/), or
-[Unity](/adapters/unity/) guide. Build the CLI with `cargo build --locked -p recite` from the Recite
-checkout, then put its `target/debug` directory on your shell's `PATH`.
+Install the CLI from the [install guide](/getting-started/install/) and add an adapter using the
+[Bevy](/adapters/bevy/), [Godot](/adapters/godot/), or [Unity](/adapters/unity/) guide.
 
-Create a directory for this exercise inside the engine's asset directory: `assets/dialogue` for a
-default Bevy asset source, `dialogue` in a Godot project, or `Assets/Dialogue` in Unity. Put this
-`recite.project.toml` inside it:
+Create a directory inside the engine's asset tree (`assets/dialogue` in Bevy, `dialogue` in Godot,
+or `Assets/Dialogue` in Unity) with this manifest:
 
-```toml
+```toml title="recite.project.toml"
 format_version = 1
 
 [[scenes]]
@@ -26,11 +52,11 @@ block = "start"
 participants = ["narrator"]
 ```
 
-A scene may also have a `title`, which tools such as Writer show in place of its id.
+A scene may also carry an optional `title`, which Writer shows in place of its `id`.
 
 Beside the manifest, create `main.recite`:
 
-```recite
+```recite title="main.recite"
 :: start default speaker=narrator
 > @ffee6p8
   The door is open.
@@ -39,51 +65,42 @@ Beside the manifest, create `main.recite`:
   -> END
 ```
 
-The `@` IDs identify the line and choice. Keep them when editing their text. Run `recite id assign`,
-or use the editor's stable-ID action, to add missing IDs. If you use game conditions or effects,
-export the engine's schema first and set `[project].schema` to that manifest's relative path.
+Keep `@ffee6p8` and `@rthh7ab` intact when editing their wording; use `recite id assign` (or your
+editor's quick fix) to fill in IDs for new lines. If your scene uses game conditions or effects,
+export the engine's schema first and set `[project].schema` to its relative path.
 
 ## Watch an edit
 
-From the directory containing `recite.project.toml`, run:
+From the directory holding `recite.project.toml`:
 
 ```sh
 recite id check main.recite
 recite watch .
 ```
 
-Wait for the first successful build. Load `build/dialogue.recitec` in your engine and start the
-`start` block. Leave the dialogue at its choice prompt.
+Wait for the first build, load `build/dialogue.recitec` in your engine, start the `start` block, and
+leave the conversation sitting at its choice prompt.
 
-Open `main.recite` in an editor with the Recite language server enabled. Change `-> END` to `->
-missing_block`. The editor should report the missing target; save to see the build diagnostic in the
-watch terminal too. The failed build leaves the previous compiled asset in place.
+1. **Trigger a failed rebuild:** change `-> END` to `-> missing_block` and save. Both your editor
+   LSP and the `watch` terminal report the missing target while leaving the working `.recitec`
+   untouched.
+2. **Publish a valid edit:** restore `-> END`, change the line to `The door is closed.`, and save.
+   Wait for `watch` to rebuild, then refresh the asset in your engine:
 
-Restore `-> END`, change the line to `The door is closed.`, and save. Wait for the successful
-rebuild, then refresh the engine asset:
+| Engine    | Import the rebuilt asset                                                           | Start a new session                                                          |
+| --------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **Bevy**  | Call `AssetServer::reload(path)` and wait for `ReciteAssetImport::Accepted`.       | Send `ReciteRequest::End`, then `ReciteRequest::Start` with the same handle. |
+| **Godot** | Let the editor reimport the file; stop and rerun the scene to reload the Resource. | Start the dialogue through `ReciteDialogueNode`.                             |
+| **Unity** | Return to the Editor (or run **Assets &gt; Refresh**).                             | Stop and re-enter Play Mode with `ReciteDialogueRunner`.                     |
 
-| Engine | Import the new revision                                                                                                                                        | Start a new session                                                                     |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Bevy   | Call `AssetServer::reload("dialogue/build/dialogue.recitec")` and wait for `ReciteAssetImport::Accepted`. The adapter does not enable automatic file watching. | Send `ReciteRequest::End`, then `ReciteRequest::Start` with the same handle.            |
-| Godot  | Let the editor finish importing the changed file. Stop and rerun the scene to reload its imported Resource.                                                    | Start the dialogue through `ReciteDialogueNode` as in the example.                      |
-| Unity  | Return to the Editor and let it import the file. If automatic refresh is disabled, use **Assets > Refresh**.                                                   | Stop and re-enter Play Mode with the imported asset assigned to `ReciteDialogueRunner`. |
+The conversation already waiting at the prompt keeps working with `@rthh7ab`; the new session shows
+`The door is closed.`
 
-The dialogue already at the prompt must remain usable with its original choice ID, since its
-compiled revision has not changed. The new session should show `The door is closed.`. Restarting a
-Godot scene or Unity Play Mode is the simplest way to try this in the editor; the adapter also
-preserves an active session when the available asset is updated programmatically.
+## Check freshness and saves
 
-In a second terminal, run `recite project validate --fresh .` after the successful build. It
-compares compiled fingerprints with the source and schema. A game that loads only the compiled file
-cannot make that comparison.
+In a second terminal, run `recite project validate --fresh .` to verify that the compiled `.recitec`
+matches your current source and schema files.
 
-## If the new text does not appear
-
-Check the watch result first, then the engine's import result. A failed build does not replace the
-compiled file, a rejected import may keep its last valid revision and report an error, and even a
-successful import leaves a running session on its original revision.
-
-A saved session restores against the revision you have now. A text edit resumes in place, and most
-other edits resume through the save's stable IDs. The rest fall back with a structured reason, so
-your game can restart the conversation. [Patching a shipped game](/guides/patching-saves/) lists
-which edits do what and how to check a patch with `recite save impact`.
+To see how a player save behaves across a dialogue edit—when it resumes in place versus when it
+falls back—read [Patching a shipped game](/guides/patching-saves/) and check edits with `recite save
+impact`.

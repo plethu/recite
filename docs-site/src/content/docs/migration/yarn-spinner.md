@@ -1,42 +1,43 @@
 ---
 title: Yarn Spinner imports
-description: Inspect Yarn source and convert plain nodes, line IDs and static jumps.
+description: Inspect Yarn source and convert plain nodes, speakers, line IDs, and static jumps.
 ---
 
 ```sh
-recite import fixtures/import/nodes.yarn --from yarn
+recite import story.yarn --from yarn
 ```
 
-The checked subset accepts `title: Name`, `---`, plain body lines and a closing `===`. A body may
-finish with a static `<<jump Target>>`. A speaker ID followed by `:` becomes the structured speaker,
-including Unicode names such as `Élodie`. IDs must fit one bare native header value; whitespace,
-control characters, quotes, backslashes, brackets and parentheses require manual migration. A
-trailing `#line:ID` is retained or mapped according to the
-[import ID rules](/migration/importer-boundaries/).
+## Example input
 
-```text
+```text title="nodes.yarn"
 title: Start
 ---
 Operator: The station is quiet. #line:ffee6p8
 <<jump End>>
 ===
+
+title: End
+---
+Operator: The signal returns.
+===
 ```
 
-Write the node delimiters and body at the start of each line. The checked fixture contains a
-complete two-node document with the target present. Plain `//` comment lines are ignored.
+Node delimiters (`title:`, `---`, `===`) and body lines must start at column 1.
 
-Options, indented bodies, expressions, commands other than static jumps, general tags, custom
-headers, saliency, detours and once/visit behaviour require manual migration. The reader holds back
-the affected node and reports its lines; it does not remove a conditional command and import its
-body unconditionally. Incomplete nodes are invalid. A jump into a held-back or missing node fails
-native validation.
+## Supported vs. manual migration
 
-Map game commands to schema-checked effects and state reads to conditions after review. Yarn
-variable storage, presenters, localisation databases and save data are not imported. The source
-reader does not execute Yarn commands.
+| Supported by `recite import --from yarn`                                                              | Held back for manual migration                                                     |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Plain nodes (`title:`, `---`, `===`) and `//` comments                                                | Incomplete nodes, indented bodies, custom headers                                  |
+| `Speaker: text` prefixes (including Unicode names such as `Élodie` that fit a bare Recite identifier) | Speaker names containing spaces, quotes, backslashes, brackets, or parentheses     |
+| Trailing `#line:ID` tags (retained per [import ID rules](/migration/importer-boundaries/))            | General tags, expressions, saliency, detours, once/visit behaviour                 |
+| Final static `<<jump Target>>`                                                                        | Options (`->`), conditional commands (`<<if>>`), and all other `<<command>>` calls |
 
-See Yarn Spinner's
-[nodes and lines](https://docs.yarnspinner.dev/2.2/getting-started/writing-in-yarn/lines-nodes-and-options)
-and
-[tags and metadata](https://docs.yarnspinner.dev/write-yarn-scripts/advanced-scripting/tags-metadata).
-They explain the syntax; the supported input contract is the bounded fixture above.
+When a node contains an unsupported command or branch, the importer holds back the entire node
+rather than stripping a condition and importing its body unconditionally. Jumps to a held-back or
+missing node fail native validation so nothing slips past review.
+
+Yarn variable storage, presenters, localisation spreadsheets, and save files are not imported; see
+[inspecting an import](/migration/importer-boundaries/) and the [migration overview](/migration/).
+Syntax reference:
+[Yarn Spinner lines and nodes](https://docs.yarnspinner.dev/2.2/getting-started/writing-in-yarn/lines-nodes-and-options).

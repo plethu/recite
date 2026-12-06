@@ -111,7 +111,8 @@
   }
 
   button:disabled {
-    background: var(--tint-well);
+    background: transparent;
+    border: 1px dashed var(--color-rule);
     color: var(--color-muted);
     cursor: default;
   }
@@ -620,6 +621,479 @@
       margin-block: 0 0.5rem;
     }
 
+    .compare-head {
+      margin-block-end: 1.5rem;
+    }
+
+    .compare-head h2 {
+      margin-block-end: 0.5rem;
+    }
+
+    .compare-intro {
+      max-inline-size: var(--measure-reading);
+      margin: 0;
+      color: var(--color-muted);
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+      gap: var(--space-step);
+      align-items: stretch;
+    }
+
+    .plate {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      padding: 1rem 1rem 0.9rem;
+      border: 1px solid var(--color-hairline);
+      background: var(--color-paper);
+      isolation: isolate;
+    }
+
+    .plate-typical {
+      border-style: dashed;
+      border-color: var(--color-rule);
+      background: var(--color-inset);
+    }
+
+    .plate-recite {
+      --plate-bleed: 0.75rem;
+
+      border: var(--stroke-stamp) solid var(--color-plum);
+      box-shadow: 0.4rem 0.4rem 0 var(--color-teal);
+    }
+
+    /* Riso halftone strip along the outer edge of the Recite plate, never behind text. */
+    .plate-halftone {
+      position: absolute;
+      inset-block: calc(-1 * var(--plate-bleed));
+      inset-inline-end: calc(-1 * var(--plate-bleed));
+      inline-size: var(--plate-bleed);
+      z-index: -1;
+      opacity: 0.6;
+      background: radial-gradient(var(--color-teal) 0.8px, transparent 1px) 0 0 / 5px 5px;
+      pointer-events: none;
+    }
+
+    /* Registration crosshair on the Recite plate, echoing the hero specimen leaf. */
+    .plate-recite::after {
+      content: "";
+      position: absolute;
+      inset-block-end: calc(-1 * var(--plate-bleed) - 0.35rem);
+      inset-inline-start: calc(-1 * var(--plate-bleed) - 0.15rem);
+      inline-size: 0.95rem;
+      block-size: 0.95rem;
+      color: var(--color-teal);
+      background:
+        linear-gradient(currentcolor, currentcolor) center / 1px 100% no-repeat,
+        linear-gradient(currentcolor, currentcolor) center / 100% 1px no-repeat,
+        radial-gradient(circle, transparent 3.5px, currentcolor 3.5px 4.5px, transparent 4.5px);
+      pointer-events: none;
+    }
+
+    .plate figcaption {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.25rem 0.75rem;
+      margin-block-end: 0.75rem;
+      padding-block-end: 0.5rem;
+      border-block-end: var(--rule-section);
+    }
+
+    .plate-tag {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .plate-typical .plate-tag {
+      color: var(--color-muted);
+    }
+
+    .plate-recite .plate-tag {
+      color: var(--color-plum);
+    }
+
+    .plate-sub {
+      color: var(--color-muted);
+      font-family: var(--font-code);
+      font-size: 0.78rem;
+    }
+
+    .plate-body {
+      display: grid;
+      grid-template-rows: minmax(5.75rem, auto) auto auto 1fr auto;
+      align-items: center;
+      flex: 1;
+    }
+
+    .plate svg {
+      display: block;
+      overflow: visible;
+    }
+
+    .diag-node {
+      padding: 0.65rem 0.85rem;
+      border-radius: var(--radius-control);
+    }
+
+    .diag-node p {
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    .diag-node-dashed {
+      background: var(--color-paper);
+      border: 1px dashed var(--color-rule);
+    }
+
+    .diag-node-muted {
+      background: var(--color-paper);
+      border: 1px solid var(--color-rule);
+    }
+
+    .diag-node-well {
+      background: var(--color-inset);
+      border: 1px solid var(--color-hairline);
+      border-block-end: 1.5px solid var(--color-ink);
+    }
+
+    .diag-node-stamp {
+      background: var(--color-paper);
+      border: var(--stroke-stamp) solid var(--color-plum);
+      box-shadow: 0.25rem 0.25rem 0 color-mix(in oklch, var(--color-teal) 35%, transparent);
+    }
+
+    .diag-node-asset {
+      background: var(--color-plate);
+      border: var(--stroke-stamp) solid var(--color-teal);
+      text-align: center;
+    }
+
+    .diag-node-game {
+      background: var(--color-floating);
+      border: 1.25px solid var(--color-ink);
+      box-shadow: var(--offset-stock) var(--offset-stock) 0 var(--color-stock);
+    }
+
+    .diag-title {
+      color: var(--color-ink);
+      font-family: var(--font-prose);
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .diag-title-plum {
+      color: var(--color-plum);
+      font-family: var(--font-prose);
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .diag-title-muted {
+      color: var(--color-muted);
+      font-family: var(--font-prose);
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .diag-detail {
+      margin-block-start: 0.2rem;
+      color: var(--color-muted);
+      font-family: var(--font-code);
+      font-size: 0.74rem;
+    }
+
+    .diag-detail-ink {
+      margin-block-start: 0.2rem;
+      color: var(--color-ink);
+      font-family: var(--font-code);
+      font-size: 0.74rem;
+    }
+
+    .diag-mono-plum {
+      color: var(--color-plum);
+      font-family: var(--font-code);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .diag-mono-ink {
+      color: var(--color-ink);
+      font-family: var(--font-code);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .diag-mono-teal {
+      color: var(--color-teal-text);
+      font-family: var(--font-code);
+      font-size: 0.74rem;
+      font-weight: 500;
+    }
+
+    .diag-ci-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.35fr) auto minmax(0, 0.75fr);
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .diag-h-arrow {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .diag-v-connector {
+      display: flex;
+      justify-content: center;
+      padding-block: 0.15rem;
+    }
+
+    .diag-v-right {
+      justify-content: flex-end;
+      padding-inline-end: 1.75rem;
+    }
+
+    .diag-tangled {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-block-size: 6.75rem;
+      padding-block: 0.9rem;
+    }
+
+    .diag-tangled-svg {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .diag-tangled-chips {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.4rem 0.65rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .diag-lanes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+      min-block-size: 5.5rem;
+      align-items: center;
+    }
+
+    .diag-lane {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    .diag-lane-arrow {
+      flex: none;
+    }
+
+    .diag-chip {
+      display: inline-block;
+      padding: 0.25rem 0.55rem;
+      border-radius: var(--radius-control);
+      font-family: var(--font-code);
+      font-size: 0.74rem;
+      line-height: 1.3;
+      text-align: center;
+    }
+
+    .diag-chip-muted {
+      background: var(--color-paper);
+      border: 1px solid var(--color-hairline);
+      color: var(--color-muted);
+    }
+
+    .diag-chip-plum {
+      background: var(--color-floating);
+      border: 1px solid var(--color-plum);
+      color: var(--color-plum);
+      font-weight: 500;
+    }
+
+    .diag-chip-teal {
+      background: var(--color-floating);
+      border: 1px solid var(--color-teal);
+      color: var(--color-teal-text);
+      font-weight: 500;
+    }
+
+    .plate .arrow-muted {
+      fill: var(--color-rule);
+    }
+
+    .plate .arrow-teal {
+      fill: var(--color-teal);
+    }
+
+    .plate .arrow-plum {
+      fill: var(--color-plum);
+    }
+
+    .plate .edge-muted {
+      fill: none;
+      stroke: var(--color-rule);
+      stroke-width: 1.5;
+      stroke-dasharray: 4 3;
+    }
+
+    .plate .edge-tangled {
+      fill: none;
+      stroke: var(--color-rule);
+      stroke-width: 1.5;
+      stroke-dasharray: 5 5;
+      animation: riso-drift 3.4s linear infinite;
+    }
+
+    .plate .edge-tangled-b {
+      animation-duration: 2.5s;
+      animation-direction: reverse;
+    }
+
+    .plate .edge-tangled-c {
+      animation-duration: 4.1s;
+    }
+
+    .plate .edge-teal-static {
+      fill: none;
+      stroke: var(--color-teal);
+      stroke-width: 1.5;
+      opacity: 0.4;
+    }
+
+    .plate .edge-teal-flow {
+      fill: none;
+      stroke: var(--color-teal);
+      stroke-width: 2;
+      stroke-dasharray: 7 11;
+      stroke-linecap: round;
+      animation: riso-flow 1.8s linear infinite;
+    }
+
+    .plate .edge-plum-static {
+      fill: none;
+      stroke: var(--color-plum);
+      stroke-width: 1.5;
+      opacity: 0.4;
+    }
+
+    .plate .edge-plum-flow {
+      fill: none;
+      stroke: var(--color-plum);
+      stroke-width: 2;
+      stroke-dasharray: 7 11;
+      stroke-linecap: round;
+      animation: riso-flow 1.8s linear infinite;
+    }
+
+    .compare-link {
+      margin-block: 1.5rem 0;
+    }
+
+    @media (width < 34rem) {
+      .plate-body {
+        grid-template-rows: auto;
+      }
+
+      .diag-ci-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.25rem;
+      }
+
+      .diag-h-arrow {
+        block-size: 1.85rem;
+        transform: rotate(90deg);
+      }
+
+      .diag-v-right {
+        justify-content: center;
+        padding-inline-end: 0;
+      }
+
+      .diag-lanes {
+        gap: 0.35rem;
+        min-block-size: 4.75rem;
+      }
+
+      .diag-lane {
+        gap: 0.25rem;
+      }
+
+      .diag-chip {
+        padding: 0.2rem 0.35rem;
+        font-size: 0.68rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .plate .edge-tangled {
+        animation: none;
+      }
+
+      .plate .edge-teal-static,
+      .plate .edge-plum-static {
+        opacity: 1;
+      }
+
+      .plate .edge-teal-flow,
+      .plate .edge-plum-flow {
+        display: none;
+        animation: none;
+      }
+    }
+
+    @media print {
+      .plate .edge-tangled {
+        animation: none;
+      }
+
+      .plate .edge-teal-static,
+      .plate .edge-plum-static {
+        opacity: 1;
+      }
+
+      .plate .edge-teal-flow,
+      .plate .edge-plum-flow {
+        display: none;
+        animation: none;
+      }
+    }
+
+    @media (width < 30rem) {
+      .plate-recite {
+        --plate-bleed: 0.4rem;
+
+        margin-inline-end: 0.4rem;
+      }
+
+      .plate-halftone,
+      .plate-recite::after {
+        display: none;
+      }
+    }
+
     .copy > :not(h2) {
       max-inline-size: var(--measure-reading);
     }
@@ -687,9 +1161,23 @@
     }
 
     /* The native file control is visually replaced by a tonal label; the input keeps focus. */
+    .playground-files {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 1.25rem;
+      margin-block: 0.5rem 0;
+    }
+
+    .playground-files a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--target-min);
+    }
+
     .file-pick {
       position: relative;
-      margin-block: 0.75rem;
+      margin-block: 0;
     }
 
     .file-pick input {
@@ -729,7 +1217,7 @@
     .playground-output {
       display: flex;
       flex-direction: column;
-      min-block-size: 27.5rem;
+      min-block-size: 11rem;
       padding: 1rem 1.25rem 1.25rem;
       background: var(--color-floating);
       border: 1px solid var(--color-rule);
@@ -826,6 +1314,10 @@
     @container scene (width > 56rem) {
       .playground-columns {
         grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      }
+
+      .playground-output {
+        min-block-size: 27.5rem;
       }
     }
 
@@ -958,5 +1450,25 @@
     html {
       scroll-behavior: auto;
     }
+  }
+}
+
+@keyframes riso-flow {
+  from {
+    stroke-dashoffset: 18;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes riso-drift {
+  from {
+    stroke-dashoffset: 0;
+  }
+
+  to {
+    stroke-dashoffset: -20;
   }
 }

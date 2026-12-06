@@ -1,28 +1,34 @@
 ---
 title: Twee and Twine source imports
-description: Inspect passages and convert plain text with standalone static links.
+description: Inspect Twee passages and convert plain text with standalone static links.
 ---
 
 ```sh
-recite import fixtures/import/passages.twee --from twee
+recite import story.twee --from twee
 ```
 
-The reader accepts passage headers such as `:: Start`, plain text and a final group of standalone
-links. Supported links are `[[Target]]`, `[[Label->Target]]`, `[[Target<-Label]]` and
-`[[Label|Target]]`. A link group must follow a dialogue line and becomes a Recite choice prompt;
-passage names are mapped to generated block IDs in the report.
+## Example input
 
-Story data, scripts, styles, header tags and metadata, story-format macros, inline links and
-formatting require manual migration. A passage containing unsupported syntax is held back as a
-whole, with source spans in the report. Targets that were not imported fail native validation. The
-importer does not read a published Twine HTML game or run its story format.
+```text title="passages.twee"
+:: Start
+The station is quiet.
+[[Listen->End]]
+[[Leave|Exit]]
 
-Choose the intended entry block after reviewing the name mappings. The first converted passage
-becomes the generated default; `StoryData` is held back and does not select an entry passage
-automatically. Review the [report and generated source](/migration/importer-boundaries/) before
-writing.
+:: End
+The signal returns.
+```
 
-The
-[Twee 3 specification](https://github.com/iftechfoundation/twine-specs/blob/master/twee-3-specification.md)
-defines the wider container format. This reader supports only the documented plain passage-and-link
-subset and makes no SugarCube or Harlowe runtime promise.
+## Supported vs. manual migration
+
+| Supported by `recite import --from twee`                                                             | Held back for manual migration                                       |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Plain passage headers (`:: Start`)                                                                   | `StoryData`, header tags/metadata, scripts, styles                   |
+| Plain dialogue text                                                                                  | Story-format macros (SugarCube, Harlowe, etc.) and formatting markup |
+| Final standalone link groups (``[[Target]]``, ``[[Label->Target]]``, ``[[Target<-Label]]``, `[[Label | Target]]`) following a line                                          | Inline links embedded inside prose, published Twine HTML exports |
+
+Passages with unsupported syntax are held back as a whole with their source spans reported. The
+first converted passage becomes the default block (`StoryData` does not select an entry passage
+automatically), so confirm the intended entry block when reviewing the report via
+[inspecting an import](/migration/importer-boundaries/). Syntax reference:
+[Twee 3 specification](https://github.com/iftechfoundation/twine-specs/blob/master/twee-3-specification.md).

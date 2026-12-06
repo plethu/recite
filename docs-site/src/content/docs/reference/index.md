@@ -15,8 +15,8 @@ Use the reference for exact syntax and behaviour. For a worked introduction, sta
   snapshots, and compatibility boundaries.
 - [Support and known limits](/reference/support/): what a 0.x release promises, what is tested
   where, and what isn't finished.
-- [Benchmarks](/reference/benchmarks/): commands, fixture scales, regression policy, and the
-  evidence still needed for a release baseline.
+- [Benchmarks](/reference/benchmarks/): targets, fixture scales, smoke checks, and paired LSP
+  comparisons.
 
 The [engine adapter guides](/adapters/) cover host-specific loading, effects, save/load, and asset
 refresh.

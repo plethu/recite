@@ -3,49 +3,98 @@ title: Unity
 description: Install and use the Unity GameObject adapter.
 ---
 
-Recite's Unity Package Manager package focuses on Unity 6.7+, with tested, best-effort Mono
-compatibility on Unity 2022.3. The current bundle includes a Linux x86_64 native plugin for the
-Editor and standalone player. The base package has no Entities dependency.
+Recite's Unity Package Manager package targets Unity `6.7+` (`6000.7.0b2` tested with IL2CPP, plus
+an experimental CoreCLR player check) with best-effort compatibility on Unity `2022.3`
+(`2022.3.62f3` tested with Mono). The current bundle ships a Linux x86_64 native plugin
+(`librecite_ffi.so`); other platforms need a matching `recite-ffi` build and `PluginImporter` setup.
+The package has no Entities dependency.
 
-Build the tarball from the Recite checkout and add it through Unity Package Manager's **Add package
-from tarball** action:
+## Install
 
-```bash
+Build the UPM tarball from a Recite checkout and add it via Unity Package Manager's **Add package
+from tarball**:
+
+```sh
 CARGO_TARGET_DIR=/path/on/disk/recite-target scripts/engines/unity/build-upm.sh
 ```
 
-Import the **Basic Dialogue** sample, then run **Tools > Recite > Migrate Legacy Compiled Asset
-References** so Unity binds the imported object's actual local ID. The sample shows a
-`ReciteDialogueRunner` scene with an imported `.recitec` asset, condition registration, structured
-output, choice selection, blocking effect acknowledgement, and snapshot restore. Register handlers
-in `Start` or later, after the runner's `Awake`. `ReciteDialogueRunner.Restore` resumes saves within
-its **Max Resume Level** and raises **Resume Fallback** when a save cannot resume in the assigned
-asset; `ReciteDialogueService.Resume` returns the same outcome as a `ReciteRestoreResult`. See
-[Patching a shipped game](/guides/patching-saves/).
+The script writes `com.recite.dialogue-0.1.0-linux-x86_64.tgz`, including the **Basic Dialogue**
+sample.
 
-For translated dialogue, pass PO bytes to `SetPoCatalog` before `Start`, then choose a locale.
-Recite's native parser owns gettext validation, locale fallback, plural selection, and translation
-lookup. Missing translations use authored source text. A failed catalogue update retains the last
-valid one.
+## Run a scene
 
-For a project schema, create a `ReciteSchemaRegistration` asset and use **Tools > Recite > Export
-Schema**. The editor passes the asset's stable GUID to the `recite schema export` CLI, which
-validates and writes the canonical manifest. Build dialogue with the CLI or `recite watch`; Unity
-imports valid compiled `.recitec` files. A rejected reimport falls back to a GUID-keyed last-valid
-copy in `Library/Recite/CompiledCache` when available, and deleting `Library` removes this derived
-cache. Active sessions keep the revision they started with, while a new session takes the latest
-valid revision available.
+Use `ReciteDialogueRunner` on a GameObject for UnityEvent-driven scenes. Register condition
+callbacks in `Start` (or later, after the runner's `Awake` creates its service):
 
-Projects upgrading scenes that referenced `.recitec` as a `TextAsset` should keep the file's `.meta`
-GUID and run **Tools > Recite > Migrate Legacy Compiled Asset References**. The command backs up
-changed scene and prefab YAML in `Library/Recite/MigrationBackups`.
+```csharp title="DialogueDriver.cs"
+using Recite.Unity;
+using Recite.Unity.GameObjects;
+using UnityEngine;
 
-Follow the [authoring walkthrough](/adapters/authoring/) to try an edit, diagnostic, rebuild, and
-session restart.
+public sealed class DialogueDriver : MonoBehaviour
+{
+    [SerializeField] private ReciteDialogueRunner runner;
+    private bool hasRelayKey;
 
-The tested versions are 6000.7.0b2 and 2022.3.62f3 on Linux x86_64. Both pass EditMode and PlayMode
-tests; desktop player checks pass on 6.7 IL2CPP and 2022.3 Mono. A separate 6.7 CoreCLR player check
-also passes, but that backend is experimental. Other platforms have not been verified.
+    private void Start()
+    {
+        runner.Service.RegisterCondition("has_key", _ => hasRelayKey);
+        runner.StartDialogue();
+    }
 
-See the [package README](https://github.com/plethu/recite/tree/main/Packages/com.recite.dialogue)
-for APIs, build commands, and the support matrix.
+    public void OnReciteOutput(ReciteOutput output)
+    {
+        if (output is ReciteEffectOutput effectOutput
+            && effectOutput.Effect.Mode == "blocking"
+            && effectOutput.Effect.Function == "grant_item")
+        {
+            hasRelayKey = true;
+            runner.AcknowledgeEffect(effectOutput.Effect.Id);
+        }
+    }
+
+    public void Choose(string choiceId) => runner.SelectChoice(choiceId);
+}
+```
+
+For plain C# code without a MonoBehaviour, drive `ReciteDialogueService` directly (all calls and
+`Dispose` must stay on the owner thread):
+
+```csharp
+using var service = new ReciteDialogueService();
+service.RegisterCondition("has_key", args => inventory.Has((string)args[0]));
+service.SetInterpolationValues(new[] { ReciteInterpolationValue.String("name", "Ada") });
+service.SetPoCatalog(new[] { new RecitePoDocument("fr", File.ReadAllBytes("fr.po")) });
+
+var first = service.Start(compiledAsset.ToDialogueAsset(), locale: "fr-CA");
+```
+
+Save sessions with `Snapshot()` and resume against the current asset using
+`ReciteDialogueRunner.Restore` (configured with **Max Resume Level** and **Resume Fallback**) or
+`ReciteDialogueService.Resume`. See [Patching a shipped game](/guides/patching-saves/).
+
+## Localisation
+
+Pass PO bytes via `SetPoCatalog` before `Start`. Recite validates gettext plural rules, entries, and
+placeholders; a failed catalogue update leaves the previous catalogue active, and missing
+translations fall back to authored source text. Call `SetLocaleVariant` when using grammatical
+variants.
+
+## Export schema and refresh assets
+
+Create a `ReciteSchemaRegistration` asset, set its output path (`Assets/*.json`), and run **Tools
+&gt; Recite &gt; Export Schema**. The editor passes the asset's stable GUID to `recite schema
+export` and keeps the previous manifest if validation fails.
+
+Unity's `ScriptedImporter` validates `.recitec` imports and caches the last valid copy under
+`Library/Recite/CompiledCache/<asset GUID>.recitec` (deleting `Library` clears this derived cache).
+See [shared lifecycle rules](/adapters/#shared-lifecycle-rules) and the
+[edit and refresh walkthrough](/adapters/authoring/).
+
+## Upgrading legacy scenes
+
+Older scenes that referenced `.recitec` files as a Unity `TextAsset` (including fresh imports of the
+**Basic Dialogue** sample before first rebind) need their scene references updated to
+`ReciteCompiledAsset`. Keep the original `.recitec.meta` GUID and run **Tools &gt; Recite &gt;
+Migrate Legacy Compiled Asset References**. Original scene and prefab YAML is backed up under
+`Library/Recite/MigrationBackups`.
