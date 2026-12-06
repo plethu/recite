@@ -5,6 +5,8 @@ use std::{
     fs::{self, OpenOptions},
     io::{self, Write},
     path::{Path, PathBuf},
+    thread,
+    time::Duration,
 };
 
 /// Preserve accepted source and the unapplied field draft before an explicit reload.
@@ -22,6 +24,27 @@ pub fn export_recovery(
     let (_, path) = copy.keep().map_err(|error| error.error)?;
     sync_directory(parent)?;
     Ok(path)
+}
+
+/// How long a save waits on the editor lock before reporting another holder, as a count of short
+/// pauses. A process spawned anywhere in Writer, such as an external editor, holds a copy of every
+/// open descriptor until it starts its own program, and with it the lock; that lasts well under
+/// the quarter second this allows.
+const LOCK_PAUSE: Duration = Duration::from_millis(5);
+const LOCK_PAUSES: u32 = 50;
+
+fn lock(file: &fs::File) -> Result<(), FileError> {
+    let mut pauses = 0;
+    loop {
+        match file.try_lock() {
+            Ok(()) => return Ok(()),
+            Err(fs::TryLockError::WouldBlock) if pauses < LOCK_PAUSES => {
+                pauses += 1;
+                thread::sleep(LOCK_PAUSE);
+            }
+            Err(error) => return Err(FileError::Locked(io::Error::other(error))),
+        }
+    }
 }
 
 pub fn read_regular(path: &Path) -> Result<String, FileError> {
@@ -54,9 +77,7 @@ fn replace_checked_with_sync(
         .truncate(false)
         .open(&lock_path)
         .map_err(FileError::Locked)?;
-    lock_file
-        .try_lock()
-        .map_err(|error| FileError::Locked(io::Error::other(error)))?;
+    lock(&lock_file)?;
     let old = read_regular(path)?;
     // A prior replacement may be visible even though its directory sync failed.
     // Converge under the same lock without rewriting or creating another backup.
