@@ -166,7 +166,7 @@ fn bare_checks_skip_excluded_sources_and_print_relative_paths() {
     fs::create_dir_all(root.join("src/drafts")).expect("create drafts");
     fs::write(
         root.join("src/drafts/wip.recite"),
-        ":: wip\n> speaker=narrator\n  Teh draft has no id.\n-> END\n",
+        ":: wip\n> speaker=narrator\n  The radiocomputer draft has no id.\n-> END\n",
     )
     .expect("write draft");
     let src = root.join("src");
