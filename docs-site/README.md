@@ -3,7 +3,7 @@
 Eleventy builds the site from Markdown and TSX. Hono renders TSX to HTML during the build; it adds
 no browser framework. Bun runs the build and bundles browser modules and CSS. TypeScript 7 checks
 the templates, tooling and browser code. Hosting needs only static files, without a Node server or
-search service. Deployment is tracked in #231 and is not configured here.
+search service.
 
 From the repository root, prefix these commands with `mise exec --` unless mise is activated:
 
@@ -97,3 +97,17 @@ grain never shows behind prose or code. Below a 30rem viewport the sheet goes fu
 - **Not carried over.** Code blocks keep the literal source; margin speaker labels would change what
   readers copy. The landing hero keeps the print offset, which Writer allows on identity surfaces.
   Unsaved-work dots have no meaning on a static page.
+
+## Deployment
+
+The site is served from Cloudflare Pages at <https://recite.plethu.co.uk/>, through a CNAME at
+the `plethu.co.uk` DNS host to the `recite` Pages project. Publishing a release deploys the site
+from its tag, so the documentation matches what people can install. For a documentation-only fix,
+dispatch **Deploy documentation** from `main` with the tag or commit to publish. The workflow builds
+the site, uploads it with the pinned Wrangler and waits until the public URL serves that revision.
+
+`/revision.txt` names the published commit and ref. To roll back, dispatch the workflow with an
+earlier tag, or pick an earlier production deployment under the project's Deployments in the
+Cloudflare dashboard, which takes effect immediately. The workflow needs the
+`CLOUDFLARE_API_TOKEN` secret (Cloudflare Pages edit permission) and the `CLOUDFLARE_ACCOUNT_ID`
+variable.
