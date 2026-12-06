@@ -214,6 +214,7 @@ pub(crate) fn captioned_head<
             scale,
             // Narrower than this, the sheet's actions take a row under its title.
             stacked: state.page_width() < breakpoint::SHEET_ROW * f64::from(scale),
+            width: state.page_width(),
         },
         &state.palette,
         (title, caption, actions),
