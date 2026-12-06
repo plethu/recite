@@ -10,9 +10,9 @@ temporary="$(mktemp -d "${TMPDIR:-/tmp}/recite-bevy-perf.XXXXXX")"
 trap 'rm -rf "$temporary"' EXIT
 
 CARGO_TARGET_DIR="$target_dir" cargo build -p recite-bevy --example performance_probe --offline
-CARGO_TARGET_DIR="$target_dir" cargo run --quiet -p recite-cli --offline -- compile --output "$artifact_dir/runtime.recitec" "$source_file"
+CARGO_TARGET_DIR="$target_dir" cargo run --quiet -p recite --offline -- compile --output "$artifact_dir/runtime.recitec" "$source_file"
 sed 's/Intro line\./Intro line changed./' "$source_file" >"$temporary/changed.recite"
-CARGO_TARGET_DIR="$target_dir" cargo run --quiet -p recite-cli --offline -- compile --output "$artifact_dir/changed.recitec" "$temporary/changed.recite"
+CARGO_TARGET_DIR="$target_dir" cargo run --quiet -p recite --offline -- compile --output "$artifact_dir/changed.recitec" "$temporary/changed.recite"
 
 probe="$target_dir/debug/examples/performance_probe"
 bevy_version="$(cargo pkgid --offline bevy_ecs)"

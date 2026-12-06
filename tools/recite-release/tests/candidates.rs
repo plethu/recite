@@ -79,13 +79,13 @@ fn receipt_rejects_changed_missing_extra_and_wrong_identity_artifacts() {
         ]),
         "different version or commit",
     );
-    candidate.write("artifacts/cli/recite-cli.tar.xz", b"changed archive");
+    candidate.write("artifacts/cli/recite.tar.xz", b"changed archive");
     failure(candidate.verify(), "differ from");
-    candidate.write("artifacts/cli/recite-cli.tar.xz", b"archive");
+    candidate.write("artifacts/cli/recite.tar.xz", b"archive");
     candidate.write("artifacts/extra", b"unexpected");
     failure(candidate.verify(), "differ from");
     fs::remove_file(candidate.root().join("artifacts/extra")).unwrap();
-    fs::remove_file(candidate.root().join("artifacts/cli/recite-cli.tar.xz")).unwrap();
+    fs::remove_file(candidate.root().join("artifacts/cli/recite.tar.xz")).unwrap();
     failure(candidate.seal(), "missing planned distribution artifact");
     failure(candidate.verify(), "differ from");
 }
@@ -95,7 +95,7 @@ fn incomplete_targets_and_writer_groups_cannot_be_sealed() {
     let candidate = Candidate::new();
     let mut plan: Value =
         serde_json::from_slice(&fs::read(candidate.root().join("plan.json")).unwrap()).unwrap();
-    plan["artifacts"]["recite-cli.tar.xz"]["target_triples"] = json!([]);
+    plan["artifacts"]["recite.tar.xz"]["target_triples"] = json!([]);
     candidate.write("plan.json", &serde_json::to_vec(&plan).unwrap());
     failure(candidate.seal(), "every configured distribution target");
     candidate.artifacts();
@@ -126,7 +126,7 @@ fn public_assets_preserve_dist_urls_and_disambiguate_host_metadata() {
         "artifacts",
         "assets",
     ]));
-    assert!(candidate.root().join("assets/recite-cli.tar.xz").is_file());
+    assert!(candidate.root().join("assets/recite.tar.xz").is_file());
     assert!(
         candidate
             .root()

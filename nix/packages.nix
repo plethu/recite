@@ -63,11 +63,11 @@
     version = cliVersion;
     src = source;
     cargoLock.lockFile = ../Cargo.lock;
-    cargoBuildFlags = ["-p" "recite-cli"];
-    cargoTestFlags = ["-p" "recite-cli"];
+    cargoBuildFlags = ["-p" "recite" "-p" "recite-lsp"];
+    cargoTestFlags = ["-p" "recite"];
     doCheck = false;
     meta = {
-      description = "Deterministic dialogue compiler CLI";
+      description = "Recite dialogue compiler CLI and language server";
       mainProgram = "recite";
       license = with lib.licenses; [mit asl20];
       platforms = lib.platforms.linux ++ lib.platforms.darwin;

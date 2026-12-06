@@ -150,7 +150,7 @@ if [[ -z "$tree_sitter_bin" ]]; then
 fi
 (
   cd "$repo_root"
-  "$cargo_bin" test --locked -q -p recite-cli --lib structured::tests::error_vocabulary_projections_are_current
+  "$cargo_bin" test --locked -q -p recite --lib structured::tests::error_vocabulary_projections_are_current
 )
 nvim_version="$($nvim_bin --headless --version | sed -n '1s/^NVIM v//p')"
 if [[ -z "$nvim_version" ]]; then
@@ -212,7 +212,7 @@ printf '%s\n' \
 chmod +x "$delayed_lsp"
 
 echo "== Neovim headless filetype/LSP/structured-command checks =="
-"$cargo_bin" build --locked -q -p recite-lsp -p recite-cli
+"$cargo_bin" build --locked -q -p recite-lsp -p recite
 
 parser_root="$scratch/parser-runtime"
 mkdir -p "$parser_root/parser"

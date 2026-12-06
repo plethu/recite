@@ -245,7 +245,7 @@ if [[ -z "$lsp_bin" || -z "$cli_bin" ]]; then
   }
   cargo_target="$probe_dir/cargo-target"
   echo "== build exact Recite host binaries in temporary target =="
-  CARGO_TARGET_DIR="$cargo_target" "$cargo_bin" build --locked -q -p recite-lsp -p recite-cli
+  CARGO_TARGET_DIR="$cargo_target" "$cargo_bin" build --locked -q -p recite-lsp -p recite
   [[ -z "$lsp_bin" ]] && lsp_bin="$cargo_target/debug/recite-lsp"
   [[ -z "$cli_bin" ]] && cli_bin="$cargo_target/debug/recite"
 fi

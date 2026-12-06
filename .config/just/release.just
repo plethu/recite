@@ -66,8 +66,9 @@ audit:
 
 # Write the third-party licence notices each CLI/LSP archive includes.
 notices:
-    for package in recite-cli recite-lsp; do \
-      scripts/release/third-party-notices.sh "target/notices/$package/THIRD-PARTY-NOTICES.md" "crates/$package/Cargo.toml" "$package"; \
+    for pair in recite:recite-cli recite-lsp:recite-lsp; do \
+      package="${pair%%:*}"; \
+      scripts/release/third-party-notices.sh "target/notices/$package/THIRD-PARTY-NOTICES.md" "crates/${pair#*:}/Cargo.toml" "$package"; \
     done
 
 # Produce local CLI/LSP artifacts using cargo-dist's archive and checksum machinery.

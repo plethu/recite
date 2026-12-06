@@ -13,7 +13,7 @@ From a Recite checkout, build the CLI and copy the project to a new directory. T
 use a temporary directory so you can experiment without editing the repository's fixtures.
 
 ```sh
-cargo build --locked -p recite-cli
+cargo build --locked -p recite
 export PATH="$PWD/target/debug:$PATH"
 work=$(mktemp -d)
 cp -R fixtures/realistic/v1-pack "$work/dialogue"

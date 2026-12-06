@@ -14,7 +14,7 @@ check:
 
 # Run the copyable CLI project and Bevy companion together.
 workflow:
-    cargo build --locked -p recite-cli
+    cargo build --locked -p recite
     python3 scripts/check-workflow.py --recite target/debug/recite
     python3 scripts/check-team-workflow.py --recite target/debug/recite
     cargo test --locked -p recite-bevy --test workflow_project

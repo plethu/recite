@@ -102,16 +102,16 @@ test -f "$package_tmpdir/extracted/examples/basic-dialogue/dialogue/basic.recite
 cp -R "$package_tmpdir/extracted/addons/recite" "$tmpdir/addons/"
 
 echo "== compile host fixture ==" >&2
-cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite -- \
   compile --output "$tmpdir/dialogue/basic.recitec" \
   "$repo_root/examples/godot/basic-dialogue/dialogue/basic.recite"
-cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite -- \
   compile --output "$tmpdir/dialogue/plural.recitec" \
   "$repo_root/fixtures/recite/valid/adapter_conformance/plural_runtime.recite"
-cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite -- \
   compile --output "$tmpdir/dialogue/runtime.recitec" \
   "$repo_root/fixtures/recite/valid/adapter_conformance/runtime_surface.recite"
-cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite -- \
   compile --output "$tmpdir/dialogue/runtime_changed.recitec" \
   "$repo_root/fixtures/recite/valid/adapter_conformance/runtime_surface_changed.recite"
 cat >"$tmpdir/schema_a.toml" <<'EOF'
@@ -130,15 +130,15 @@ id = "godot-host-schema"
 kind = "enum"
 values = ["right"]
 EOF
-cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite -- \
   schema export --schema "$tmpdir/schema_a.toml" --output "$tmpdir/schema_a.json"
-cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite -- \
   schema export --schema "$tmpdir/schema_b.toml" --output "$tmpdir/schema_b.json"
-cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite -- \
   compile --schema "$tmpdir/schema_a.json" --output "$tmpdir/dialogue/schema_prompt.recitec" \
   "$tmpdir/dialogue/schema_prompt.recite"
 cp "$tmpdir/dialogue/schema_prompt.recitec" "$tmpdir/dialogue/schema_a.recitec"
-cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite -- \
   compile --schema "$tmpdir/schema_b.json" --output "$tmpdir/dialogue/schema_prompt.recitec" \
   "$tmpdir/dialogue/schema_prompt.recite"
 cp "$tmpdir/dialogue/schema_prompt.recitec" "$tmpdir/dialogue/schema_b.recitec"
@@ -311,7 +311,7 @@ cp -R "$package_tmpdir/extracted/addons/recite" "$tmpdir/upgrade/addons/"
 printf 'obsolete addon code\n' >"$tmpdir/upgrade/addons/recite/obsolete-addon.gd"
 printf 'author-owned dialogue data\n' >"$tmpdir/upgrade/dialogue/owner-keep.txt"
 cp "$repo_root/tests/godot-host/check_example.gd" "$tmpdir/upgrade/"
-cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite -- \
   compile --output "$tmpdir/upgrade/dialogue/basic.recitec" \
   "$tmpdir/upgrade/dialogue/basic.recite"
 authored_before="$(sha256sum "$tmpdir/upgrade/dialogue/owner-keep.txt" "$tmpdir/upgrade/dialogue/basic.recite" "$tmpdir/upgrade/dialogue/basic.recitec")"

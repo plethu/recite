@@ -44,7 +44,7 @@ for file in "$lf_file" "$crlf_file" "$eof_file"; do
     sed -n '1,160p' "$tree" >&2
     exit 1
   fi
-  if ! cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+  if ! cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite -- \
     validate "$file" >"$production_output" 2>&1; then
     echo "production parser rejected valid compact-divert fixture: $file" >&2
     sed -n '1,100p' "$production_output" >&2
@@ -85,7 +85,7 @@ if ((recovery_rc > 1)) \
   sed -n '1,160p' "$recovery_tree" >&2
   exit 1
 fi
-if cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+if cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite -- \
   validate "$recovery_file" >"$production_output" 2>&1; then
   echo "production parser unexpectedly accepted malformed compact-divert recovery" >&2
   sed -n '1,100p' "$production_output" >&2
