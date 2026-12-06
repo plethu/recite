@@ -290,15 +290,19 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   assistive technology. The hint is the error wedge followed by "Error: Enter a whole number." in
   the error ink, as a refused beat name reads. Review current inputs shows the reviewed group, from
   label to hint, whole: the reviewed group is never cut, and other content in the pane scrolls
-  normally. In that review the help line reads "Restart stopped at the marked value. Changes apply
-  to the next run."
+  normally. In that review the help line reads "The preview stopped at the marked value. Changes
+  apply to the next run.", true whether Start or Restart was pressed.
 - **Configure….** It reports expanded while the slip is open, and pressing it again puts the slip
   away, through the disclosure helper that Context and Trace beside it use. The council's direction
   named the pressed plate; all three members preferred one convention in the row, and the maintainer
   agreed. The gallery's a11y capture does not record `expanded`, so a geometry test asserts it.
 - **Closing.** Closing returns focus to whatever opened the slip, Configure… or Review current
-  inputs. The slip keeps Tab inside it and has no backdrop; a press outside it puts it away and goes
-  no further, so the press does not also act on what lies beneath.
+  inputs, and to the preview when that opener has gone, as a Workspace menu item has. The slip keeps
+  Tab inside it and has no backdrop. A primary press outside it puts it away and goes no further, so
+  it does not also act on what lies beneath; the head the slip hangs under counts as inside, so
+  Restart preview acts at once and the slip stays open until the run starts, as before. A press
+  while text is being composed is left to the field. The slip's placement box takes no pointer
+  events, so the head beside a hanging slip stays pressable and hoverable.
 - **Scrollbar.** The pane's overlay scrollbar runs in the slip's right margin, and the fields keep
   their ring room clear of it, so a focused field's ring is never under the thumb.
 - **Patterns.** Stable placement chosen by one comparison; errors shown with their fix; visible
@@ -315,13 +319,21 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   time; the maintainer left it out for now.
 - **Maintainer feedback.** Signed off with the council's recommendation on every open choice: a
   press outside closes the slip, no continuation rule, and the section heading at Section size.
-- **Known limitation.** The host places the slip after the first layout, so the first open in a
-  session may paint one frame raised before the slip drops into place. Measuring the head whenever
-  the preview is open would remove it.
+- **Measurement.** The host measures the head and its room whenever the preview shows, so the slip
+  opens in place, including after the failure panel appears; Configure… is measured while the slip
+  is open, and the first open in a session may still paint one frame at the paper's right edge.
 - **Accessibility evidence.** No regressions; the comparison's only change to justify is the scene
   now starting a run, so "Start preview" reads "Restart preview". Palette rows check the error wedge
   on the slip's paper at 3:1 in light, dark and mono, beside the existing 4.5:1 row for error text.
   Tests cover the placement rule at 1x and 2x and at 1280×720/200%; the fields clearing the
-  scrollbar and the expanded state at 100% and 200%; focus returning to the opener; and a press
-  outside closing the slip. The Tab-walk strip and a 1280×720 gallery frame were not captured; the
-  gallery's 200% window is 1200×800.
+  scrollbar and the expanded state at 100% and 200%; Start preview taking a press beside the open
+  slip; focus returning to the opener, and to the preview when the opener has gone; and a press
+  outside closing the slip, but not one on the head, by another button or during composition. The
+  Tab-walk strip and a 1280×720 gallery frame were not captured; the gallery's 200% window is
+  1200×800.
+- **Regression review.** Found the opener-gone focus return, the placement box hiding the head from
+  the pointer, the outside press swallowing Restart, other buttons and composition, the help line
+  naming Restart after a failed Start, the slip opening at a stale height, and policy and comments
+  left in the frontend; each is fixed as above, with the outside-press policy on `Modal` in
+  `recite-writer-app`. Its preferred fix for Restart, an action inside the slip, was left for a
+  later pass because it changes the design.

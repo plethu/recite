@@ -68,7 +68,7 @@
 {"role":"Button","label":"Done with preview inputs","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[827.0,253.0,859.0,285.0],"text":null},
 {"role":"Image","label":"Done with preview inputs","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[833.0,259.0,853.0,279.0],"text":null},
 {"role":"ScrollView","label":"Preview inputs","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[407.0,297.0,875.0,601.0],"text":[24.0,29.0]},
-{"role":"Document","label":null,"value":"Restart stopped at the marked value. Changes apply to the next run.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[415.0,162.0,857.0,179.0],"text":[14.0,18.0]},
+{"role":"Document","label":null,"value":"The preview stopped at the marked value. Changes apply to the next run.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[415.0,145.0,857.0,179.0],"text":[14.0,18.0]},
 {"role":"CheckBox","label":"Use source language only","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[415.0,203.0,603.0,235.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Use source language only","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[440.0,210.0,600.0,227.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Preview wording","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[415.0,259.0,519.0,279.0],"text":[14.0,20.0]},
