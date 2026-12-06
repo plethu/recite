@@ -78,9 +78,9 @@ recite catalog refresh
 - Only a person clears fuzzy/review status. In CI, `recite catalog status --check` fails until every
   entry is translated and reviewed.
 
-For instance, if you shorten `@greet_passenger` to `...before the scanner finds it.` and run
-`recite catalog refresh`, Recite keeps the existing French translation attached to `greet_passenger`
-and marks it for review:
+For instance, if you shorten `@greet_passenger` to `...before the scanner finds it.` and run `recite
+catalog refresh`, Recite keeps the existing French translation attached to `greet_passenger` and
+marks it for review:
 
 ```text title="locales/fr.po (after refresh)"
 #. file: src/customs.recite
