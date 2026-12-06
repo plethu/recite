@@ -16,6 +16,7 @@ from localisation_interactions import (
     reveal,
     reveal_field,
     search_entries,
+    show_queue,
 )
 from native_window import attach, key
 from project_interactions import manuscript
@@ -25,7 +26,6 @@ from writer_interactions import SOURCE, capture
 
 
 def queue_ready(window):
-    window.reveal_start("Copy link")
     window.wait(lambda: window.find_text("Catalogue ready.", prefix=True), "queue publication")
 
 
@@ -65,20 +65,18 @@ def run(api, bus, registry, binary, output):
                         lambda: "Saved by the translation shortcut." in po.read_text(),
                         "translation PO write",
                     )
-                    window.reveal_start("Copy link")
                     window.wait(
                         lambda: window.find_text("Translations saved."),
                         "translation-local shortcut completion",
                     )
                     assert "Saved by the translation shortcut." in po.read_text()
                     assert source.read_text() == SOURCE
-                    window.reveal_start("Return to writing")
-                    window.act("Return to writing")
+                    # A compact translation entry leaves its way back to the Write tab.
+                    window.act("Return to writing" if window.find("Return to writing") else "Write")
                     assert window.text(manuscript(window)) == "Unapplied source stays private."
                     results[f"translation_shortcut_preserves_source_and_manuscript_{scale}"] = True
                     command(window, "Localise")
-                    window.reveal_start("Return to translation queue")
-                    window.act("Return to translation queue")
+                    show_queue(window)
                     queue_ready(window)
                     open_entry(window)
                     key("Left", alt=True)
@@ -95,8 +93,7 @@ def run(api, bus, registry, binary, output):
                         True
                     )
                     edit(window, "Discard first translation.")
-                    window.reveal_start("Return to translation queue")
-                    window.act("Return to translation queue")
+                    show_queue(window)
                     queue_ready(window)
                     search_entries(window, "second")
                     open_entry(window)
@@ -106,13 +103,7 @@ def run(api, bus, registry, binary, output):
                         lambda: window.find("Discard translations and close"),
                         "explicit translation discard",
                     )
-                    window.focus(window._outer_scrollbar())
-                    key("Home")
-                    time.sleep(0.15)
                     capture(output, f"-close-context-{scale}")
-                    if scale == 200:
-                        key("Page_Down")
-                        time.sleep(0.15)
                     reveal(window, "Discard translations and close")
                     time.sleep(0.15)
                     capture(output, f"-discard-{scale}")
@@ -133,8 +124,7 @@ def run(api, bus, registry, binary, output):
                         window.text(field(window, "Translation form 1"))
                         == "Saved by the translation shortcut."
                     )
-                    window.reveal_start("Return to translation queue")
-                    window.act("Return to translation queue")
+                    show_queue(window)
                     queue_ready(window)
                     search_entries(window, "second")
                     open_entry(window)

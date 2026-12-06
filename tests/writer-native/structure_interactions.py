@@ -101,9 +101,11 @@ def exercise(api, bus, registry, arguments, log, source, output, results, launch
     try:
         window.document_action("Read beat")
         window.wait(lambda: window.find_text(":if trusts(player)"), "conditional Script heading")
-        window.wait(lambda: window.find_text("Effect ·", prefix=True), "read-only effect")
+        window.wait(
+            lambda: window.find_text("Overlays (work) now", prefix=True), "read-only effect"
+        )
         capture(output, "-script")
-        window.act("Empty")
+        window.act("empty")
         window.wait(
             lambda: window.find_text("No dialogue yet.", prefix=True), "empty beat inspection"
         )

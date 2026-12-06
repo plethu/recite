@@ -44,7 +44,7 @@ def exercise(window, project, output, results):
     po = project / "fr.po"
     open_catalogue(window, po)
     search_entries(window, "formal")
-    reveal_text(window, "1 matching entries", prefix=True)
+    reveal_text(window, "1 matching entry", prefix=True)
     open_entry(window)
     edit(window, "Un brouillon distant.")
     capture(output, "-editing")
@@ -70,6 +70,8 @@ def exercise(window, project, output, results):
     capture(output, "-inputs")
     restart(window, "Un courrier.")
     results["preview_action_stages_catalogue_language_and_wording"] = True
+    # Restarting closes the inputs, and the drafts toggle lives among them.
+    action(window, "Configure preview")
     action(window, "Include unsaved translations")
     restart(window, "Un brouillon distant.")
     capture_end(window, output, "-draft-preview")
@@ -77,7 +79,7 @@ def exercise(window, project, output, results):
     results["preview_can_capture_draft_without_publishing_po"] = True
     action(window, "Return to writing")
     key("p", control=True)
-    fill(window, "Search query", "scene.recite")
+    fill(window, "Search query", "scene")
     key("Return")
     window.wait(lambda: not window.find("Search query"), "explicit source document navigation")
     reveal_field(window, "Manuscript")

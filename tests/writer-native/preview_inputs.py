@@ -123,7 +123,7 @@ def exercise(window, po, output, results):
     window.wait(lambda: window.text(original) == original_text, "clean source before preview")
     open_catalogue(window, po)
     search_entries(window, "Hello")
-    reveal_text(window, "1 matching entries", prefix=True)
+    reveal_text(window, "1 matching entry", prefix=True)
     open_entry(window)
     edit(window, "Salut {name}.")
     action(window, "Return to writing")

@@ -27,9 +27,7 @@ def launch(api, bus, registry, arguments, log, manuscript=True):
 
     window = attach(api, bus, registry, process)
     if not manuscript:
-        window.wait(
-            lambda: window.find("Project") or window.find("Open in editor"), "native writer tools"
-        )
+        window.wait(lambda: window.find("Workspace"), "native writer tools")
         return process, window, None
     node = window.wait(
         lambda: next(

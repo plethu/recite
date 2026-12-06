@@ -14,6 +14,14 @@ from project_interactions import manuscript
 from writer_interactions import SOURCE, capture
 
 
+def editor_ready(window):
+    """Whether no launch is running and the Workspace menu offers to open the editor."""
+    if window.find("Cancel editor launch"):
+        return False
+    window.document_control("Open in editor")
+    return window.enabled("Open in editor")
+
+
 def run(api, bus, registry, binary, output):
     results = {"backend": "owned Wayland", "scenario": "editor"}
     process, window = None, None
@@ -62,8 +70,9 @@ def run(api, bus, registry, binary, output):
                 results[
                     "preferred_application_receives_literal_path_without_applying_field_draft"
                 ] = True
+                # A running launch offers to cancel in place of a second launch.
                 window.wait(
-                    lambda: not window.enabled("Open in editor"), "one active editor launcher"
+                    lambda: window.find("Cancel editor launch"), "one active editor launcher"
                 )
                 window.focus(node)
                 type_text("x")
@@ -76,18 +85,15 @@ def run(api, bus, registry, binary, output):
                     lambda: window.text(node).endswith(" unfinished"),
                     "undo while editor stays open",
                 )
+                # The status line moves on to the edit; the cancel control stays while it runs.
                 window.wait(
-                    lambda: window.find_text(
-                        "Editor request active for scene.recite.", contains=True
-                    ),
+                    lambda: window.find("Cancel editor launch"),
                     "persistent editor request feedback after typing",
                 )
                 capture(output, "-active")
                 results["independent_editor_does_not_block_native_typing_or_undo"] = True
                 release.touch()
-                window.wait(
-                    lambda: window.enabled("Open in editor"), "launcher completion restores action"
-                )
+                window.wait(lambda: editor_ready(window), "launcher completion restores action")
                 external = SOURCE + "\n# changed externally\n"
                 source.write_text(external)
                 before = receipt.stat().st_mtime_ns
@@ -125,9 +131,7 @@ def run(api, bus, registry, binary, output):
                     ),
                     "failed launcher feedback",
                 )
-                window.wait(
-                    lambda: window.enabled("Open in editor"), "failed launcher restores retry"
-                )
+                window.wait(lambda: editor_ready(window), "failed launcher restores retry")
                 assert window.text(node).endswith(" unfinished")
                 feedback = window.find_text("Could not start the configured editor", contains=True)
                 results["failure_feedback_text"] = window.text(feedback)
@@ -158,9 +162,7 @@ def run(api, bus, registry, binary, output):
                     lambda: receipt.stat().st_mtime_ns != before,
                     "fallback from failed explicit editor",
                 )
-                window.wait(
-                    lambda: window.enabled("Open in editor"), "preferred launcher completion"
-                )
+                window.wait(lambda: editor_ready(window), "preferred launcher completion")
                 assert window.text(node).endswith(" unfinished")
                 results[
                     "failed_override_can_use_system_default_without_restarting_or_losing_draft"

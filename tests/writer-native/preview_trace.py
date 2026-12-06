@@ -51,7 +51,7 @@ def exercise(window, project, output, results):
     manuscript(window)
     open_catalogue(window, project / "fr.po")
     search_entries(window, "formal")
-    reveal_text(window, "1 matching entries", prefix=True)
+    reveal_text(window, "1 matching entry", prefix=True)
     open_entry(window)
     action(window, "Preview this passage")
     action(window, "Configure preview")
@@ -68,10 +68,13 @@ def exercise(window, project, output, results):
     reveal_text(window, "spoken")
     capture(output, "-typed-argument")
     results["condition_arguments_preserve_identifier_and_string_types"] = True
+    # An open trace record takes the transcript's place, so close it to answer.
+    action(window, "Preview trace")
     action(window, "Answer true")
     reveal_text(window, "Bonjour formel.")
     action(window, "Continue preview")
     reveal_text(window, "2 billets")
+    action(window, "Preview trace")
     action(window, "Trace: Translation lookups")
     action(window, "Open trace record 1 · Translation lookup · Hello.")
     reveal_text(window, "Resolved text", prefix=True)

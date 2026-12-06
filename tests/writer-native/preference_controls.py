@@ -21,8 +21,22 @@ def reveal_preference(window, label):
         rect = window.call(node, "Component", "GetExtents", coordinates)[0]
         return rect[1] >= viewport[1] and rect[1] + rect[3] <= viewport[1] + viewport[3]
 
+    heading_role = int(window.api.Atspi.Role.HEADING)
+
+    def heading():
+        # The sheet and its pane carry the same name as the heading.
+        return next(
+            (
+                node
+                for node, name in window.nodes()
+                if name == "Settings"
+                and window.call(node, "Accessible", "GetRole")[0] == heading_role
+            ),
+            None,
+        )
+
     window.wait(
-        lambda: (heading := window.find("Settings")) is not None and within(heading),
+        lambda: (node := heading()) is not None and within(node),
         "preferences heading after Home",
     )
 

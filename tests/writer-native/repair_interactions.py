@@ -6,7 +6,7 @@ import tempfile
 import traceback
 from pathlib import Path
 
-from native_window import attach
+from native_window import attach, key
 from startup_interactions import field, fill
 from writer_interactions import SOURCE, capture
 
@@ -50,7 +50,9 @@ def run(api, bus, registry, binary, output):
                 window = attach(api, bus, registry, process)
                 window.wait(lambda: window.find("Open in editor"), "recovered source repair")
                 assert not window.enabled("Save")
+                window.document_control("Save all")
                 assert not window.enabled("Save all")
+                key("Escape")
                 assert source.read_text() == SOURCE
                 capture(output, "-recovered")
                 window.act("Open in editor")

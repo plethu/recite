@@ -57,8 +57,15 @@ def _reveal(window, find, label):
     visible, scrollbar = window.wait(locate, "control or outer scrollbar: " + label)
     if visible:
         return
+    # A view that is still changing can retire the scrollbar it just exposed.
+    settle(window)
+    if find():
+        return
+    scrollbar = window.wait(lambda: window.content_scrollbar(label), "outer scrollbar: " + label)
     window.focus(scrollbar)
     key("Home")
+    # Keys are handled asynchronously: page on only once each scroll has landed.
+    settle(window)
 
     def page():
         if find():
@@ -68,9 +75,24 @@ def _reveal(window, find, label):
             return False
         window.focus(scrollbar)
         key("Page_Down")
+        settle(window)
         return bool(find())
 
     window.wait(page, "scrolled control: " + label)
+
+
+def settle(window):
+    """Wait until two consecutive reads of the exposed controls agree."""
+    previous = None
+
+    def unchanged():
+        nonlocal previous
+        current = [name for _, name in window.nodes()]
+        same = current == previous
+        previous = current
+        return same
+
+    window.wait(unchanged, "view settled")
 
 
 def open_catalogue(window, path):
@@ -93,6 +115,8 @@ def show_queue(window):
             "Return to translation queue",
             "Catalogue files",
             "Hide catalogue files",
+            # A project without a catalogue shows its empty state instead of a queue.
+            "Open a catalogue…",
         ):
             if window.find(caption) and window.enabled(caption):
                 return caption
@@ -102,7 +126,11 @@ def show_queue(window):
     if caption in ("Open translation queue", "Return to translation queue"):
         window.act(caption)
         window.wait(
-            lambda: window.find("Catalogue files") or window.find("Hide catalogue files"),
+            lambda: (
+                window.find("Catalogue files")
+                or window.find("Hide catalogue files")
+                or window.find("Search translations")
+            ),
             "translation queue ready",
         )
 

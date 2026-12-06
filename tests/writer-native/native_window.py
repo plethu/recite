@@ -282,9 +282,10 @@ class NativeWindow:
         self.reveal_down(label, prefix=prefix, contains=contains)
 
     def _outer_scrollbar(self):
-        # Named panes remain exposed while their content scrolls. Prefer the
-        # active preview for content probes; manuscript requests select Script.
-        for label in ("Conversation preview", "Script pane"):
+        # Named panes remain exposed while their content scrolls. Settings sits over
+        # everything while open; then prefer the active preview for content probes;
+        # manuscript requests select Script.
+        for label in ("Settings", "Conversation preview", "Script pane"):
             scrollbar = self.section_scrollbar(label)
             if scrollbar is not None:
                 return scrollbar

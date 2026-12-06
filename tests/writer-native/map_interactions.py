@@ -86,20 +86,20 @@ def run(api, bus, registry, binary, output):
                 type_text("x")
                 window.wait(lambda: window.text(node) == "At the gate.x", "initial typing")
                 window.act("Map")
-                selected = window.wait(lambda: card(window, "Start"), "accepted Map card")
-                window.wait(lambda: selected_item(window, "Start"), "selected native beat item")
+                selected = window.wait(lambda: card(window, "start"), "accepted Map card")
+                window.wait(lambda: selected_item(window, "start"), "selected native beat item")
                 capture(output, "-map")
-                item = beat_item(window, "Later")
+                item = beat_item(window, "later")
                 window.call(item, "Action", "DoAction", api.GLib.Variant("(i)", (0,)))
                 window.wait(
-                    lambda: selected_item(window, "Later"),
+                    lambda: selected_item(window, "later"),
                     "accessible item selects without opening Script",
                 )
                 assert window.find("Script pane") is None
-                item = beat_item(window, "Start")
+                item = beat_item(window, "start")
                 window.call(item, "Action", "DoAction", api.GLib.Variant("(i)", (0,)))
                 window.wait(
-                    lambda: selected_item(window, "Start"), "accessible item restores selection"
+                    lambda: selected_item(window, "start"), "accessible item restores selection"
                 )
                 selector = window.find_action("Script")
                 window.focus(selector)
@@ -124,19 +124,19 @@ def run(api, bus, registry, binary, output):
                 )
                 results["read_beat_remains_actionable_after_clean_field_blur"] = True
                 window.act("Map")
-                selected = window.wait(lambda: card(window, "Start"), "return to Map")
+                selected = window.wait(lambda: card(window, "start"), "return to Map")
                 window.focus(selected)
                 key("Down")
-                selected = window.wait(lambda: card(window, "Later"), "spatial beat selection")
-                window.wait(lambda: focused_card(window, "Later"), "focus follows selected beat")
+                selected = window.wait(lambda: card(window, "later"), "spatial beat selection")
+                window.wait(lambda: focused_card(window, "later"), "focus follows selected beat")
                 window.wait(
-                    lambda: selected_item(window, "Later"), "native selected state follows beat"
+                    lambda: selected_item(window, "later"), "native selected state follows beat"
                 )
-                assert selected_item(window, "Start") is None
+                assert selected_item(window, "start") is None
                 results["native_beat_item_selected_state_tracks_keyboard_selection"] = True
                 capture(output, "-selected")
                 grip = window.wait(
-                    lambda: window.find("Move Later", prefix=True), "selected move grip"
+                    lambda: window.find("Move later", prefix=True), "selected move grip"
                 )
                 window.focus(grip)
                 key("Right")
@@ -150,7 +150,7 @@ def run(api, bus, registry, binary, output):
                 assert next(iter(positions)).startswith("passage:")
                 assert source.read_text() == SOURCE
                 results["keyboard_move_persists_outside_dialogue_source"] = True
-                window.focus(window.wait(lambda: card(window, "Later"), "moved beat"))
+                window.focus(window.wait(lambda: card(window, "later"), "moved beat"))
                 for _ in range(4):
                     window.act("Zoom out")
                 viewport = window.wait(lambda: window.find("Scene map"), "overview viewport")
@@ -159,18 +159,18 @@ def run(api, bus, registry, binary, output):
                 )
                 capture(output, "-overview")
                 key("Up")
-                selected = window.wait(lambda: card(window, "Start"), "overview keyboard promotion")
-                window.wait(lambda: focused_card(window, "Start"), "promoted native card focus")
+                selected = window.wait(lambda: card(window, "start"), "overview keyboard promotion")
+                window.wait(lambda: focused_card(window, "start"), "promoted native card focus")
                 key("Down")
-                selected = window.wait(lambda: card(window, "Later"), "return to selected beat")
-                window.wait(lambda: focused_card(window, "Later"), "returned native focus")
+                selected = window.wait(lambda: card(window, "later"), "return to selected beat")
+                window.wait(lambda: focused_card(window, "later"), "returned native focus")
                 results["overview_native_focus_and_keyboard_promotion"] = True
-                window.focus(window.wait(lambda: card(window, "Later"), "moved beat"))
+                window.focus(window.wait(lambda: card(window, "later"), "moved beat"))
                 key("slash")
                 query = field(window, "Search query")
                 window.wait(lambda: focused(window, query), "Map slash opens Go to")
                 key("Escape")
-                selected = window.wait(lambda: card(window, "Later"), "Map focus after lookup")
+                selected = window.wait(lambda: card(window, "later"), "Map focus after lookup")
                 window.focus(selected)
                 key("Return")
                 # Split can place its manuscript below the map in a short window.

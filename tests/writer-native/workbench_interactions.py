@@ -136,7 +136,8 @@ def run(api, bus, registry, binary, output):
                         lambda: window.find_text("Our courier", prefix=True),
                         "Missing Courier reading",
                     )
-                    split = "Split unavailable" if scale == 200 else "Split"
+                    # Too narrow at 200%, Split stays in place but disabled.
+                    split = "Split"
                     if scale == 200:
                         assert not window.enabled(split)
                     else:
