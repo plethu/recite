@@ -3,7 +3,7 @@ title: Checking spelling and grammar
 description: Check dialogue and choice prose for spelling and grammar in editors and CI, without flagging Recite syntax.
 ---
 
-Recite checks the prose authors write, the bodies of lines and choices, and leaves headers, stable
+Recite checks the prose authors write (the bodies of lines and choices) and leaves headers, stable
 IDs, speakers, conditions, effects, diverts and comments alone. Checking runs locally with the
 bundled [Harper](https://github.com/automattic/harper) engine: no prose leaves your machine, and no
 account, server or network connection is needed. Findings are warnings and never stop `validate` or
@@ -74,12 +74,12 @@ of saving it, save it to refresh the findings. Turn off other spell-checking ext
 
 ## In Writer
 
-When the open project enables `[prose]`, Writer checks the open document in the background. Its
-findings are notes rather than problems: the status line counts them apart from the document's
-problems, beats are not marked for them, and the list under the manuscript shows each one in plain
-wording with its suggested replacements and, for a spelling, adding the word to the project's first
-dictionary. Suggestions that keep every letter of a misspelling come first. A replacement is one
-undoable edit; apply or discard a pending draft first. A setup problem, such as an unsupported
+When the open project enables `[prose]`, Writer checks the current document in the background. Its
+findings are notes rather than problems: the status line counts them apart from document problems,
+and beats are not marked for them. The list under the manuscript shows each note in plain wording
+with its suggested replacements and, for a spelling note, an option to add the word to the project's
+first dictionary. Suggestions that keep every letter of a misspelling come first. A replacement is
+one undoable edit; apply or discard a pending draft first. A setup problem, such as an unsupported
 language, appears as one warning.
 
 ## In CI

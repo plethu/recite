@@ -16,8 +16,8 @@ build and execute quickly:
 just perf smoke
 ```
 
-The script uses the checked-in tiny fixture. Criterion `--test` executes cases without saving
-baselines or comparing timings; it establishes buildability and execution only.
+The script uses the checked-in tiny fixture. Criterion `--test` runs the cases without saving
+baselines or comparing timings, so it only checks that the benchmarks build and run.
 
 The CI benchmark lane also runs a separate paired LSP regression check:
 
@@ -28,9 +28,9 @@ just perf compare BASE_COMMIT
 
 This builds both revisions and samples them on the same runner. The
 [checked-in policy](https://github.com/plethu/recite/blob/main/scripts/lsp/lsp-performance-policy.json)
-owns exact workloads, sample counts, thresholds and confirmation rounds. It requires matching output
-fingerprints and complete evidence; raw samples and binary identities remain artifacts under
-`target/lsp-performance/`. These Linux process checks do not establish cross-platform rendering,
+defines the exact workloads, sample counts, thresholds and confirmation rounds. It requires matching
+output fingerprints and complete evidence; raw samples and binary identities are kept as artifacts
+under `target/lsp-performance/`. These Linux process checks do not cover cross-platform rendering,
 cold-storage startup or arbitrary-session memory budgets.
 
 ## Full suites
@@ -49,9 +49,9 @@ RECITE_BENCH_SCALES=medium cargo bench -p recite-benchmarks
 RECITE_BENCH_SCALES=large,epic cargo bench -p recite-benchmarks -- --sample-size 10
 ```
 
-The preview target is the exception: its no-environment default is the checked-in `tiny` fixture
-plus `realistic:v1-pack`, so traversal evidence covers both a generated shape and an authored
-project.
+The preview target is the exception: when that variable is unset, it defaults to the checked-in
+`tiny` fixture plus `realistic:v1-pack`, so traversal evidence covers both a generated shape and an
+authored project.
 
 The same selector also accepts checked-in realistic packs:
 
@@ -70,9 +70,9 @@ Linux runner profile or a documented release-measurement profile. Before those b
 threshold misses are review triggers: investigate the change, record the likely cause, and decide
 whether to accept, tune, or follow up.
 
-Investigate superlinear behavior and unexplained allocation growth on representative fixtures as
-well as timing regressions.
+Investigate superlinear behaviour and unexplained allocation growth on representative fixtures, not
+just timing regressions.
 
-For maintainer profiling workflow, Linux profiler guidance, memory investigation commands, and the
-`recite bench` report boundary, see the
+For the maintainer profiling workflow, Linux profiler guidance, memory investigation commands, and
+the `recite bench` report boundary, see the
 [profiling and optimisation playbook](https://github.com/plethu/recite/blob/main/docs/profiling-and-optimisation.md).

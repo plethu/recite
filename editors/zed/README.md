@@ -9,9 +9,9 @@ Tree-sitter query. Highlighting remains syntax-only.
 
 ## Local source development
 
-This is a source/development installation path, not a published gallery installation. From a Recite
-checkout, open Zed's command palette and run `zed: install dev extension` (or use Extensions →
-Install Dev Extension), then select the repository's `editors/zed` directory. Zed builds the
+This installs from a local source checkout rather than the published extension gallery. From a
+Recite checkout, open Zed's command palette and run `zed: install dev extension` (or use Extensions
+→ Install Dev Extension), then select the repository's `editors/zed` directory. Zed builds the
 extension and its pinned grammar from that directory. Rust with the `wasm32-wasip2` target and the
 grammar build prerequisites must be available to the host; the repository gate uses host checks when
 that target is unavailable.
@@ -20,8 +20,8 @@ Run `scripts/editors/run-editor-host-check.sh zed` to exercise development-exten
 rendering, LSP features, versioned code actions and rename, static tasks, keyboard diagnostics, and
 process cleanup in a private Linux compositor. The run writes a log and result under
 `target/editor-host-evidence/`. The UTF-16 probe checks a request position after a non-BMP marker;
-it does not establish response-range rendering behavior. macOS and Windows host smoke and gallery
-installation remain unverified.
+it does not establish response-range rendering behaviour. macOS and Windows host smoke tests and
+gallery installation remain unverified.
 
 See Zed's [extension development guide](https://zed.dev/docs/extensions/developing-extensions) for
 the host-side development-extension workflow.
@@ -50,36 +50,36 @@ the binary only when the default PATH lookup is not suitable:
 
 Configured arguments and environment variables are passed through in stable key order. The extension
 does not duplicate project-root or configuration discovery. If no configured path exists and
-`recite-lsp` is not on PATH, Zed receives an actionable error naming both installation and
-configuration options.
+`recite-lsp` is not on PATH, Zed receives an error naming both installation and configuration
+options.
 
 The LSP binary override applies only to the language server. It does not set the executable used by
-static tasks: `recite` must separately be available on the task process PATH (or be wrapped by an
-explicit project task).
+static tasks: `recite` must still be available on the task process PATH (or wrapped by an explicit
+project task).
 
 ## Static tasks
 
 The language package provides only tasks whose inputs can be derived from Zed without guessing
 project semantics:
 
+- `validate` and `extract` use the current `$ZED_FILE`;
+- `compile` writes to the sibling path `$ZED_DIRNAME/$ZED_STEM.recitec`. This is an explicit,
+  user-invoked output location and may replace an existing generated asset; and
+- `watch` uses `$ZED_WORKTREE_ROOT`.
+
 Each task declares `save: "current"`, so launching validate, extract, compile, or watch saves the
 current buffer without saving unrelated open buffers. Subsequent watch rebuilds still depend on the
 editor's normal save events.
 
-- `validate` and `extract` use the current `$ZED_FILE`;
-- `compile` writes to the explicit sibling path `$ZED_DIRNAME/$ZED_STEM.recitec`. This is an
-  explicit, user-invoked output location and may replace an existing generated asset; and
-- `watch` uses `$ZED_WORKTREE_ROOT`.
-
-Every task opts into `--format structured`. Zed's task terminal does not parse those records into
+Every task passes `--format structured`. Zed's task terminal does not parse those records into
 diagnostics, and this extension does not add a human output matcher or a second diagnostic
-controller; LSP diagnostics remain the diagnostic authority. `run` and `trace` tasks are
-intentionally absent because their required compiled asset, block, and fixture cannot be safely
-inferred from the current buffer. Add an explicit project task when those inputs are known.
+controller; LSP remains the diagnostic authority. `run` and `trace` tasks are intentionally absent
+because their required compiled asset, block, and fixture cannot be safely inferred from the current
+buffer. Add an explicit project task when those inputs are known.
 
-Zed owns terminal task lifecycle, including Ctrl-C. These tasks do not supply a structured watch
+Zed owns the terminal task lifecycle, including Ctrl-C. These tasks do not supply a structured watch
 controller. The Linux probe exercises named keyboard actions and clean process stopping; it does not
-establish complete accessibility, screen-reader or other-platform behavior.
+establish complete accessibility, screen-reader or other-platform behaviour.
 
 ## Evidence and limits
 

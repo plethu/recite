@@ -68,10 +68,10 @@ rebuild, then refresh the engine asset:
 | Godot  | Let the editor finish importing the changed file. Stop and rerun the scene to reload its imported Resource.                                                    | Start the dialogue through `ReciteDialogueNode` as in the example.                      |
 | Unity  | Return to the Editor and let it import the file. If automatic refresh is disabled, use **Assets > Refresh**.                                                   | Stop and re-enter Play Mode with the imported asset assigned to `ReciteDialogueRunner`. |
 
-The dialogue already at the prompt must remain usable with its original choice ID. Its compiled
-revision stays unchanged. The new session should show `The door is closed.`. Restarting a Godot
-scene or Unity Play Mode is the simplest way to try this in the editor; the adapter also preserves
-an active session when its available asset is updated programmatically.
+The dialogue already at the prompt must remain usable with its original choice ID, since its
+compiled revision has not changed. The new session should show `The door is closed.`. Restarting a
+Godot scene or Unity Play Mode is the simplest way to try this in the editor; the adapter also
+preserves an active session when the available asset is updated programmatically.
 
 In a second terminal, run `recite project validate --fresh .` after the successful build. It
 compares compiled fingerprints with the source and schema. A game that loads only the compiled file
@@ -80,8 +80,8 @@ cannot make that comparison.
 ## If the new text does not appear
 
 Check the watch result first, then the engine's import result. A failed build does not replace the
-compiled file. A rejected engine import may retain its last valid revision and report an error. A
-successful import still leaves a running session on its original revision.
+compiled file, a rejected import may keep its last valid revision and report an error, and even a
+successful import leaves a running session on its original revision.
 
 A saved session restores against the revision you have now. A text edit resumes in place, and most
 other edits resume through the save's stable IDs. The rest fall back with a structured reason, so

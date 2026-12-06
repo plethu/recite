@@ -7,19 +7,18 @@ the output directory and copy its `addons/recite` directory into a Godot project
 contains `examples/basic-dialogue`, a small playable project with its `.recite` source and project
 manifest. Enable **Recite** in Project Settings → Plugins. The packaged library is a native
 GDExtension; other platforms require a corresponding native build and library entry in
-`recite.gdextension`. The package includes both MIT and Apache-2.0 license texts. Source:
+`recite.gdextension`. The package includes both MIT and Apache-2.0 licence texts. Source:
 <https://github.com/plethu/recite>.
 
 The editor imports `.recitec` files as `ReciteDialogueResource`. Build them with `recite compile`;
 load a source path through `ResourceLoader.load()` or reference it from another Godot Resource.
 `ReciteDialogueNode` owns a session and emits structured `output` and `adapter_error` signals. Asset
-refreshes apply to the next session. A rejected candidate reports a structured load error and leaves
-a previously loaded Resource revision intact. A clean project with no prior valid import cannot use
-an invalid compiled file. Compiled-only imports have no claim about source/schema freshness; compare
-the active and available content identities with `node.asset_state(asset)` for loaded revision
-visibility. The editor keeps a derived `.lastgood` byte cache alongside its imported `.res`;
-clearing Godot's `.godot` import directory clears this fallback, so the source must import validly
-again.
+refreshes apply to the next session. A rejected import reports a structured load error and leaves a
+previously loaded Resource revision intact. A clean project with no prior valid import cannot use an
+invalid compiled file. Compiled-only imports cannot tell whether source or schema files are fresh;
+call `node.asset_state(asset)` to compare the active and available content identities. The editor
+keeps a derived `.lastgood` byte cache alongside its imported `.res`; clearing Godot's `.godot`
+import directory clears this fallback, so the source must import cleanly again.
 
 Condition callables return a Boolean for Boolean conditions, a string for enum conditions, or a
 `ReciteConditionFailure` object with its `message` property set to report a game-query failure. The
@@ -46,8 +45,8 @@ canonical schema field names. Set `recite/schema_resource` to its `res://` path,
 addon writes temporary TOML and asks the CLI to validate and export the canonical JSON with `godot`
 producer identity and fingerprint. Failed exports leave the previous manifest in place. The menu
 polls one child job while normal exports run, drains both output pipes, and cancels the job when the
-plugin unloads. Declarations changed during export require another export; the stale result does not
-replace the prior manifest. The synchronous `export_resource` helper remains available for
+plugin unloads. If declarations change during export, run the export again; the stale result does
+not replace the previous manifest. The synchronous `export_resource` helper remains available for
 automation.
 
 ## Localisation
@@ -68,7 +67,7 @@ $ReciteDialogueNode.set_locale_catalog(catalog)
 $ReciteDialogueNode.start_with_variant(dialogue, "start", "fr-CA", "formal")
 ```
 
-The Resource stores entries and plural headers in serializable Godot properties. When a Resource is
+The Resource stores entries and plural headers in serialisable Godot properties. When a Resource is
 loaded, the Rust adapter rebuilds a validated, owned catalogue from those properties. Placeholder
 names must be preserved; plural entries must have exactly the rule's `nplurals` arms. Empty
 translated arms use the normal source-text fallback. The lookup order is explicit variant context,
@@ -85,7 +84,7 @@ save may move. No catalogue lookup or traversal operation performs game-side eff
 Rust unit tests cover the catalogue's line, choice, availability-reason, presentation-label, plural,
 variant, fallback, placeholder, and restore semantics. The executable host conformance lane is
 `scripts/engines/check-godot-host.sh`. It builds the GDExtension, compiles the basic dialogue
-fixture, initializes a clean Godot project, and exercises malformed persisted
+fixture, initialises a clean Godot project, and exercises malformed persisted
 array/dictionary/plural shapes, reload-before-mutation, a `.tres` round trip, class registration,
 and output signal delivery. It uses the official Godot 4.6.3 stable Linux x86_64 standard build
 (`4.6.3.stable.official.7d41c59c4`), matching the crate's `api-4-6` feature; set `GODOT` to that
@@ -95,10 +94,10 @@ is the required engine-hosted evidence before changing the Resource format.
 ## Verification
 
 The [host tests](https://github.com/plethu/recite/blob/main/tests/godot-host/run_tests.gd) observe
-transactional batches through actual Godot classes and signals; related Rust tests do not establish
-exact manifest execution. They also exercise rejected imports, persisted Resources, reentrant signal
-order and a clean packaged example. Immutable session ownership prevents replacing the asset during
+transactional batches through actual Godot classes and signals, and exercise rejected imports,
+persisted Resources, reentrant signal order and a clean packaged example; related Rust tests do not
+establish exact manifest execution. Immutable session ownership prevents replacing the asset during
 advance. Projection is unsupported; compiled-only imports cannot establish source/schema freshness.
 The
 [shared scenarios](https://github.com/plethu/recite/blob/main/fixtures/adapter-conformance/v1/scenarios.json)
-own required observations.
+own the required observations.

@@ -8,21 +8,21 @@ Keep the original project and migrate one conversation first. Map entries to blo
 choices; preserve identifiers or record their old-to-new mapping. Put state queries in declared
 conditions, game actions in typed effects, and descriptive presentation data in metadata.
 
-Matching text does not establish matching traversal, timing or saves. Engine UI, resources and
-integration code remain host-owned. Use the [source reference](/reference/source-format/) and
+Matching text does not mean traversal, timing or saves match. Engine UI, resources and integration
+code remain host-owned. Use the [source reference](/reference/source-format/) and
 [testing workflow](/guides/testing-dialogue/) to validate each intended path, then check it in the
-engine. The [migration overview](/migration/) owns the common adoption steps.
+engine. The [migration overview](/migration/) covers the common adoption steps.
 
 ## Dialogue System for Unity
 
-Conversations become blocks; actor/conversant fields become structured speakers and metadata.
-Quest/custom fields need a decision between descriptive metadata and queried host state. Pure Lua
-conditions need schema declarations; sequencer commands and Lua/trigger actions need effects with
-explicit host timing and blocking acknowledgement. Reconcile existing quest state and save data with
-host-owned game state and Recite snapshots.
+Conversations become blocks; actor and conversant fields become structured speakers and metadata.
+For quest and custom fields, decide what belongs in descriptive metadata and what should be queried
+from host state. Pure Lua conditions need schema declarations, while sequencer commands and Lua or
+trigger actions become effects with explicit host timing and blocking acknowledgement. Reconcile
+existing quest state and save data with host-owned game state and Recite snapshots.
 
-Unity prefabs, components, triggers, camera/UI setup and third-party integrations do not transfer.
-These mappings follow the Pixel Crushers 2.x
+Unity prefabs, components, triggers, camera and UI setup, and third-party integrations do not
+transfer. These mappings follow the Pixel Crushers 2.x
 [getting-started](https://www.pixelcrushers.com/dialogue_system/manual2x/html/getting_started.html),
 [quick-start](https://www.pixelcrushers.com/dialogue_system/manual2x/html/quick_start.html),
 [condition](https://www.pixelcrushers.com/dialogue_system/manual2x/html/trigger_conditions.html) and
@@ -61,9 +61,10 @@ Sequence: SetActive(Gate,true)
 
 Cues become blocks, responses become choices, jumps become targets and tags become metadata. Replace
 mutations with declared effects; game code owns the state change. Randomised lines need separate
-candidates with explicit host selection. Inline waits, speed/text effects and concurrent lines need
-metadata or host presentation behavior; mutation timing and randomisation are not implicitly
-preserved. Balloons, scenes, plugin/autoload settings and node/method references stay in Godot.
+candidates with explicit host selection. Inline waits, speed and text effects, and concurrent lines
+need metadata or host presentation behaviour; mutation timing and randomisation are not implicitly
+preserved. Balloons, scenes, plugin and autoload settings, and node or method references stay in
+Godot.
 
 See the official [overview](https://dialogue.nathanhoad.net/),
 [basic dialogue](https://github.com/nathanhoad/godot_dialogue_manager/blob/main/docs/Basic_Dialogue.md)
@@ -103,12 +104,12 @@ Guide: Keep it lit.
 
 ## Dialogic
 
-Timeline labels/jumps become blocks/targets, character text becomes lines with `speaker=`, and
-choices become Recite choices. Review timeline indentation and event grouping by hand. Character
-staging, signal events and variable writes need decisions between metadata, effects and host state;
-move signal listeners and actual calls into Godot code. Editor data, character resources, portrait
-animation, scenes/autoloads and presentation remain outside Recite. Custom and built-in events have
-no automatic compatibility layer.
+Timeline labels become blocks, jumps become targets, character text becomes lines with `speaker=`,
+and choices become Recite choices. Review timeline indentation and event grouping by hand. For
+character staging, signal events and variable writes, decide what belongs in metadata, effects or
+host state, and move signal listeners and actual calls into Godot code. Editor data, character
+resources, portrait animation, scenes, autoloads and presentation remain outside Recite. Custom and
+built-in events have no automatic compatibility layer.
 
 See Dialogic 2's [timeline syntax](https://docs.dialogic.pro/timeline-text-syntax.html),
 [variables](https://docs.dialogic.pro/variables.html) and

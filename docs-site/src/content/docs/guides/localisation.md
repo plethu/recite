@@ -57,9 +57,9 @@ cover catalogue errors, fallback, markup and interpolation. The shared adapter t
 and plural resolution. Preserve markup, interpolation names and plural structure when translating;
 an apparently readable translation can still violate those contracts.
 
-Recite Writer can edit PO entries while retaining comments, contexts and unknown fields. Translator
-review and language quality remain human work. Engine catalogue installation is covered by the
-corresponding adapter guide.
+Recite Writer can edit PO entries while keeping comments, contexts and unknown fields. Translator
+review and language quality remain human work. Each adapter guide covers installing catalogues in
+that engine.
 
 ## Recording voice
 
@@ -79,7 +79,7 @@ recite recording import fr-session-1.csv --locale fr --apply
 ```
 
 The script opens in any spreadsheet. The studio fills in the `take` column with each recording's
-path or URL, and optionally `by`, `date` and `note`. Recite checks every row before recording
+path or URL, and optionally `by`, `date` and `note`. Recite checks every row before writing
 anything, so a line reworded since the handoff, a missing audio file or a mistyped ID stops the
 import instead of being guessed. Takes are kept in `recording/fr.toml` with the revision they were
 recorded against.

@@ -6,7 +6,7 @@ description: Compare authoring and integration approaches, then test a small par
 A dialogue tool affects how people write, how a game reads their work, and what must change when
 either side changes. Choose around the work your team needs to do.
 
-The comparisons here concern authoring and integration models. They are qualitative assessments, not
+The comparisons here look at authoring and integration models. They are qualitative judgements, not
 performance measurements or claims that the tools are interchangeable. Recite's v1 scope includes
 the CLI, language server, supported text editors, standalone Writer, localisation workflow, and
 engine adapters. Release preparation is still in progress; check
@@ -31,7 +31,7 @@ presentation and engine integrations, include that work in the cost of changing 
 ### Ink
 
 [Ink](https://www.inklestudios.com/ink/) combines a narrative language with Inky’s write-and-play
-workflow. Examine how your story uses its flow and state features before planning a move.
+workflow. Look at how your story uses its flow and state features before planning a move.
 
 Recite imports a small knot, divert, and choice subset. Weave, variables, expressions, and other
 unsupported constructs need redesign. Read the [Ink migration notes](/migration/ink/).
@@ -47,18 +47,18 @@ variables, and history-dependent behaviour need manual work. Read the
 
 ### Dialogue Manager
 
-[Dialogue Manager](https://dialogue.nathanhoad.net/) provides script authoring within Godot, native
-translation support, and a stateless runtime that leaves game state with the host.
+[Dialogue Manager](https://dialogue.nathanhoad.net/) keeps script authoring inside Godot, with
+native translation support and a stateless runtime that leaves game state with the host.
 
-A move to Recite requires reviewing conditions and mutations against its schema and effect model.
+Moving to Recite means checking your conditions and mutations against its schema and effect model.
 Godot presentation and project setup stay separate. Read the
 [Dialogue Manager migration notes](/migration/manual/#dialogue-manager).
 
 ### Dialogic
 
-[Dialogic](https://docs.dialogic.pro/) provides timeline events, visual and text editors,
-characters, and presentation tools for Godot. Include the timeline behaviour and presentation you
-use when assessing the work involved in changing tools.
+[Dialogic](https://docs.dialogic.pro/) bundles timeline events, visual and text editors, characters,
+and presentation tools for Godot. Count the timeline behaviour and presentation you use when
+weighing the work of changing tools.
 
 Recite has no automatic Dialogic importer. The
 [Dialogic migration notes](/migration/manual/#dialogic) describe how to map dialogue and identify
@@ -68,7 +68,7 @@ the parts that need manual work.
 
 For
 [Dialogue System for Unity](https://www.pixelcrushers.com/dialogue_system/manual2x/html/getting_started.html),
-inventory the conversations, UI, sequencing, quests, and Unity integrations your project uses before
+list the conversations, UI, sequencing, quests, and Unity integrations your project uses before
 replacing dialogue traversal.
 
 Recite does not import the Unity project or reproduce those systems. Read the
@@ -77,12 +77,12 @@ integration work.
 
 ### Clyde
 
-[Clyde](https://github.com/viniciusgerevini/clyde) provides a dialogue language with branching,
+[Clyde](https://github.com/viniciusgerevini/clyde) is a dialogue language with branching,
 translations, and game integration through variables and events. Compare those behaviours with
 Recite’s conditions, typed effects, and localisation model.
 
-Migration is manual. Recite v1 includes neither a Clyde importer nor a compatibility runtime. Read
-the [Clyde migration notes](/migration/manual/#clyde).
+Migration is manual. Recite v1 has no Clyde importer or compatibility runtime. Read the
+[Clyde migration notes](/migration/manual/#clyde).
 
 For passage-based work, the [Twee and Twine notes](/migration/twee/) describe the limited source
 forms Recite can import. A published Twine game, its story format, and its presentation are separate
@@ -98,8 +98,8 @@ Write down the behaviour you need to preserve. Convert the supported source, ins
 report, and represent game operations as declared effects. Then run the scene against fixtures and
 compare its outputs with the intended paths.
 
-Test it in the engine too. A headless trace can check traversal and effect requests; it cannot
-establish that your dialogue UI, input, timing, or save flow works for players.
+Test it in the engine too. A headless trace can check traversal and effect requests; it cannot tell
+you whether your dialogue UI, input, timing, or save flow works for players.
 
 Compare the cost of editing that scene, finding a mistake, reviewing a change, and integrating it
 into the game. Those observations will be more useful than a feature count.
@@ -107,10 +107,10 @@ into the game. Those observations will be more useful than a feature count.
 ## Performance and release evidence
 
 Recite’s [benchmark reference](/reference/benchmarks/) documents the maintained workloads and
-regression policy. Smoke runs establish buildability and execution, not comparative speed or memory
+regression policy. Smoke runs only show that things build and run, not comparative speed or memory
 use. A useful comparison needs the same workload, named versions and hardware, and a clear account
 of what was measured.
 
 Check the [distribution guide](/guides/distribution/) and relevant [engine adapter](/adapters/) for
-package and platform evidence. Build and fixture results do not establish desktop accessibility,
-engine compatibility or suitability for your project.
+package and platform evidence. Build and fixture results do not prove desktop accessibility, engine
+compatibility or suitability for your project.

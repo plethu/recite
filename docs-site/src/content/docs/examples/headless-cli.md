@@ -41,7 +41,7 @@ recite trace build/dialogue.recitec --block arrival --fixture runtime-fixture.to
 ```
 
 The POT contains stable contexts such as `ffee6p8`. The runtime fixture selects choices by those
-IDs, supplies condition results and acknowledges blocking effects. Its `[dialogue]` section selects
+IDs, supplies condition results and acknowledges blocking effects. Its `[dialogue]` section chooses
 the included `en-US` catalogue. The run prints the LACUNA conversation; trace returns the structured
 events and decisions. Running the same fixture again produces the same trace.
 
@@ -70,10 +70,10 @@ From the repository root:
 mise exec -- just engines workflow
 ```
 
-This copies the fixture, runs the commands above, compares two traces and checks watch
-failure/recovery. It also runs the same project through a headless Bevy App: a blocking-effect
-snapshot restores the pending request, a refresh keeps the active revision, and a new session sees
-the changed text.
+This copies the fixture, runs the commands above, compares two traces and checks watch failure and
+recovery. It also runs the same project through a headless Bevy App: a blocking-effect snapshot
+restores the pending request, a refresh keeps the active revision, and a new session sees the
+changed text.
 
 The
 [Bevy workflow test](https://github.com/plethu/recite/blob/main/crates/recite-bevy/tests/workflow_project.rs)

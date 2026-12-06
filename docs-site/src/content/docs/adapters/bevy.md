@@ -30,10 +30,11 @@ app.add_plugins((TaskPoolPlugin::default(), AssetPlugin::default(), RecitePlugin
 
 Load `.recitec` through `AssetServer::load::<ReciteDialogueAsset>(path)`. Wait for
 `ReciteAssetStatus` with `ReciteAssetImport::Accepted` before sending a start request. A rejected
-load emits a typed `AdapterError`, attempted asset path, and retained revision if one exists. The
-accepted revision contains both the authored Recite asset ID and its canonical compiled content
-fingerprint; these are separate from Bevy's `AssetId` and `Entity` values. The standalone
-`ReciteDialogueAsset::from_bytes` constructor supports headless tests and host-managed bytes.
+load emits a typed `AdapterError`, the attempted asset path, and the retained revision if one
+exists. The accepted revision contains both the authored Recite asset ID and its canonical compiled
+content fingerprint; these are separate from Bevy's `AssetId` and `Entity` values. For headless
+tests or host-managed bytes, you can construct an asset directly with
+`ReciteDialogueAsset::from_bytes`.
 
 The singleton `ReciteOwner` resource holds one active dialogue session. Send `ReciteRequest::Start {
 asset, block_id, locale, variant }`, then `SelectChoice(ChoiceId)`, `AcknowledgeEffect { effect:
@@ -46,16 +47,16 @@ emits `Resumed { report, events }` or `ResumeFallback(fallback)`; see
 [Patching a shipped game](/guides/patching-saves/).
 
 Requests are processed in message order during `Update`. Every operation emits one `ReciteOutput`
-with a monotonic sequence and an ordered batch or structured error. The shared driver drains
-synchronously through lines and immediate effects until a prompt, blocking effect, end, or error. On
-failure it commits no partial traversal batch. `ReciteSet` orders `PrepareContext`,
+with a monotonic sequence and either an ordered batch or a structured error. The shared driver
+drains synchronously through lines and immediate effects until a prompt, blocking effect, end, or
+error. On failure it commits no partial traversal batch. `ReciteSet` orders `PrepareContext`,
 `ProcessRequests`, and `Output`; register game context producers before `ProcessRequests` and output
-consumers in `Output` or after it. An idle frame reads an empty request queue and performs no
-dialogue traversal.
+consumers in `Output` or after it. On an idle frame, the request queue is empty and no dialogue
+traversal runs.
 
 Register pure typed Rust condition handlers in `ReciteConditions`. Each handler receives a read-only
 `&World` and a `ConditionQuery`; it must return a `ConditionValue` or a typed
-`ConditionEvaluationError`. Keep queries deterministic and free of game mutation. Game systems
+`ConditionEvaluationError`. Keep queries deterministic without mutating game state. Game systems
 observe generic `DialogueEvent::Effect` requests, convert them to their own typed effect commands if
 useful, execute the game action, then acknowledge blocking effects with `EffectAck::Completed` or
 `EffectAck::Failed { reason }`. Recite does not perform the action.
@@ -63,12 +64,12 @@ useful, execute the game action, then acknowledge blocking effects with `EffectA
 Import gettext PO text with `ReciteCatalog.0.import_po(locale, path, text)`; the shared parser
 validates and applies each document transactionally. You can also insert entries directly. The
 catalogue is borrowed on every operation, so replacing this resource changes the next operation of
-an active session. The session locale is explicit at start, and `None` uses authored source text. A
-grammatical variant is supplied at start or restore. `ReciteInterpolation` carries typed caller
-values for placeholders; it is separate from the serialized session. Line and choice outputs retain
-source text, localized text, stable IDs, metadata, and structured plural provenance. If a catalogue
-is absent, the source text remains available. Validate malformed PO input in authoring/import code
-before replacing the catalogue.
+an active session. The session locale is set explicitly at start (`None` uses authored source text),
+and any grammatical variant is supplied at start or restore. `ReciteInterpolation` carries typed
+caller values for placeholders; it is separate from the serialised session. Line and choice outputs
+retain source text, localised text, stable IDs, metadata, and structured plural provenance. If a
+catalogue is absent, the source text remains available. Check for malformed PO input in authoring or
+import code before replacing the catalogue.
 
 ## Schema and authoring refresh
 
@@ -77,9 +78,9 @@ builder or `recite_schema!` macro, then call
 `export_json_with_producer(ProducerIdentity::new("bevy", stable_id)?)`. Choose an ID owned by the
 registration asset, independent of its filesystem path. `export_json()` is a lower-level unowned
 export; it does not stamp native producer identity or input freshness. Both delegate to the
-canonical serializer and validator used by Recite core; compiler, CLI, and LSP consume that
-generated manifest. A host-owned TOML transport can instead run `recite schema export --schema
-schema.toml --output schema.json --producer-kind bevy --producer-id stable_id`.
+canonical serialiser and validator used by Recite core; the compiler, CLI, and LSP consume that
+generated manifest. For a host-owned TOML transport, run `recite schema export --schema schema.toml
+--output schema.json --producer-kind bevy --producer-id stable_id` instead.
 
 After exporting the schema and rebuilding with `recite watch <project-root>`, explicitly call
 `AssetServer::reload(path)`: this crate's CPU-only default dependencies do not enable automatic file
@@ -88,18 +89,19 @@ active session retains its original asset, even at a prompt or blocking effect. 
 reports its error and retains the last accepted revision. See the
 [shared authoring walkthrough](/adapters/authoring/) for the full edit/import/restart loop.
 
-Source/schema freshness is distinct from compiled revision compatibility. When the game sees only
-`.recitec` bytes, `ReciteAssetFreshness::Unavailable` is explicit. Run `recite project validate
---fresh <project-root>` where current source and schema inputs are visible. A compiled asset that
-fails import validation cannot start a session. Active asset and locale catalogue replacement during
-a session are separate operations; the compiled dialogue revision never swaps in place.
+Source and schema freshness is separate from compiled revision compatibility. When the game sees
+only `.recitec` bytes, freshness is reported explicitly as `ReciteAssetFreshness::Unavailable`. Run
+`recite project validate --fresh <project-root>` where current source and schema inputs are visible.
+A compiled asset that fails import validation cannot start a session. Asset replacement and locale
+catalogue replacement during a session are independent; the compiled dialogue revision never swaps
+in place.
 
 ## Compatibility and evidence
 
 The crate pins Bevy `=0.20.1`. Its
 [package guide](https://github.com/plethu/recite/blob/main/crates/recite-bevy/README.md) owns
-conformance coverage, performance probes and clean-consumer verification. The adapter has no
-presentation projection capability.
+conformance coverage, performance probes and clean-consumer verification. The adapter does not
+provide presentation projection.
 
 Use a repository path dependency until publication. Follow the package guide's
 [installation and upgrade procedure](https://github.com/plethu/recite/blob/main/crates/recite-bevy/README.md#installing-and-upgrading),

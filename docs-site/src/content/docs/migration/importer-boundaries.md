@@ -37,16 +37,16 @@ Import items carry the shared diagnostic record, provenance, construct, action a
 `RECITE_IMPORT003` marks a lossy conversion. Native diagnostics retain their usual codes and point
 into `imported.recite`; use the generated-line mappings to relate them to the input.
 
-With a schema that declares speakers, a speaker the schema does not know is kept as written rather
-than rejecting the import. Each such name is reported once, as an `unresolved` item with
+With a schema that declares speakers, the importer keeps an unknown speaker as written instead of
+rejecting the import. Each such name is reported once, as an `unresolved` item with
 `RECITE_VALIDATE051`, the closest declared speaker when one is a likely typo, and the provenance of
 its first use. Everything else is still validated natively, so the result is `partial`: declare the
 speakers in the schema or correct the input, or write with `--accept-partial` and fix the names in
 the generated source.
 
 Leading or trailing whitespace in dialogue and choice labels is reported as a loss before
-normalization. These conversions are partial and require review before writing, even when the
-normalized text passes native validation.
+normalisation. These conversions are partial and require review before writing, even when the
+normalised text passes native validation.
 
 Inspection exits successfully for complete or partial results. Invalid results exit 1. A write
 request for partial output without `--accept-partial` also exits 1. Operational failures, including
@@ -77,8 +77,8 @@ passage names in separate files stay distinct. For a jump to a block defined in 
 `dialogue/south.recite` in the project. Without the mapping, a missing local target stays invalid.
 Inspection uses temporary blocks for declared cross-file targets and for a missing local default;
 compile or validate the assembled project to check those declarations against the real blocks and
-its single default. After adopting the source, edit that source and keep its IDs; import is not an
-incremental synchronization command.
+its single default. Once you adopt the generated source, edit it directly and keep its IDs; import
+is not an incremental synchronisation command.
 
 Pass `--schema path/to/schema.json` when checking against your game's schema. Generated source goes
 through the native parser, compiler validation and compiler. A complete report establishes the

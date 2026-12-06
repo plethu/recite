@@ -57,15 +57,15 @@ Its envelope contains `batch_format_version = 0` (u16); adapters must reject unk
 
 Condition payloads have no independent version field. Future callback or batch changes require an
 explicit compatibility mechanism under
-[serialization compatibility](serialization-compatibility.md), such as an ABI-major reset, versioned
+[serialisation compatibility](serialization-compatibility.md), such as an ABI-major reset, versioned
 entrypoint or envelope. The current ABI has no negotiation.
 
 The Unity byte-codec probe with MessagePack-CSharp 3.1.11 preserved managed adapter conformance and
 reduced allocation. Adoption is deferred under the current self-contained UPM distribution: bundled
 assemblies conflict with a consumer's existing MessagePack installation, while upstream uses a
 [shared NuGet installation](https://github.com/MessagePack-CSharp/MessagePack-CSharp#unity-support).
-Reevaluate when Unity distribution chooses one shared dependency owner. Either implementation must
-retain Recite's typed projection and strict malformed-input checks.
+Re-evaluate once the Unity distribution has a single shared dependency owner. Either implementation
+must retain Recite's typed projection and strict malformed-input checks.
 
 Availability reasons optionally carry `origin`: either `condition_call` with `function` and tagged
 `args`, or `requirement_expression` with `source_text`. This is an additive batch-v0 field; its
@@ -92,7 +92,7 @@ presentation label contexts retain their distinct domains.
 revision; installing a callback switches back. A session retains its attached revision after the
 handle changes or is freed. Refreshing catalogues therefore builds a new candidate handle from all
 configured PO files, then attaches it after every import succeeds. For restored sessions, attach the
-catalogue after preparation and before begin so the first batch is localized.
+catalogue after preparation and before begin so the first batch is localised.
 
 ## Session Lifecycle Functions
 
@@ -102,7 +102,7 @@ configuration, then begin traversal. Failed preparation publishes no handle; fai
 the prepared checkpoint for correction and retry. The two convenience functions `start` and
 `restore` begin immediately and are suitable only when no host configuration is needed. Failures
 free their prepared session and leave output slots unchanged. The grammatical variant is not
-serialized and must be supplied again when restoring.
+serialised and must be supplied again when restoring.
 
 Choosing a choice or acknowledging an effect drains the next output batch. Restoring a pending
 blocking effect re-emits it once, and a pending prompt is presented again in the resumption batch.
@@ -110,7 +110,7 @@ Ended snapshots reject restore and resume with `RECITE_STATUS_NO_ACTIVE_SESSION`
 asset or any revision of it.
 
 `EffectAck::Completed` maps to `ack_completed = 1`; failure maps to `ack_completed = 0` with its
-reason. Hosts that cannot surface the reason pass `failure_reason = null` and still acknowledge
+reason. Hosts that cannot supply the reason pass `failure_reason = null` and still acknowledge
 failure. Free session handles and returned buffers through their matching Recite deallocation
 functions.
 
@@ -143,14 +143,14 @@ with a localisation error if any is malformed.
 ## String and Buffer Ownership
 
 Recite allocates output; the host copies it and frees it through the same library. Failed calls
-leave caller output slots unchanged. Initialize those slots deliberately; a failure does not promise
+leave caller output slots unchanged. Initialise those slots deliberately; a failure does not promise
 a null pointer or zero length.
 
 Input strings (`start_block`, `locale`, `choice_id`, etc.) are borrowed for the call; Recite retains
 no pointer after return.
 
 Call `recite_buffer_free` exactly once for each output buffer. Another allocator causes undefined
-behavior; the generated header must state this prominently.
+behaviour; the generated header must state this prominently.
 
 Unity must distribute one native `recite-ffi` library for both Mono and IL2CPP P/Invoke. Never free
 a buffer through another copy, a separately recompiled backend library or a separately linked
@@ -170,7 +170,7 @@ snapshot; hosts must provide them again on restore when the resumption drain nee
 
 ## Generated C Header
 
-Consume the generated header linked above rather than hand-maintaining declarations. It is generated
+Use the generated header linked above rather than hand-maintaining declarations. It is generated
 from `crates/recite-ffi` with `cbindgen.toml`.
 
 Run `scripts/engines/generate-ffi-header.sh --write` after changing the FFI surface. The project
@@ -180,7 +180,7 @@ header is stale.
 Header version constants (`RECITE_FFI_VERSION_MAJOR`, `RECITE_FFI_VERSION_MINOR`, and
 `RECITE_FFI_VERSION_PATCH`) match the `recite-ffi` crate version. The ABI is currently unreleased
 and unstable: 0.x minor revisions may change the interface, and hosts must ship matching headers,
-bindings and native libraries. After stabilization, incompatible changes require a major bump; patch
+bindings and native libraries. After stabilisation, incompatible changes require a major bump; patch
 versions remain for documentation and implementation changes.
 
 ## Error Codes
@@ -273,7 +273,7 @@ session-owned reusable buffer is sufficient.
 
 ## Threading and Reentrancy
 
-Hosts serialize operations on a session and retain its condition callbacks and `userdata` for the
+Hosts serialise operations on a session and retain its condition callbacks and `userdata` for the
 session's lifetime. Locale callback lifetime is specified above. Asset handles may be shared for
 reads; do not race disposal with an operation using that handle.
 

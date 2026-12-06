@@ -103,7 +103,7 @@ values are literal strings, such as `caption="Door closes"`.
 
 Ordinary block metadata describes the block itself. It is not inherited by lines or choices. Put
 presentation cues, tags, or translator context on the statement that owns them unless a documented
-statement field has specific defaulting behavior.
+statement field has specific defaulting behaviour.
 
 ## Choices and targets
 
@@ -121,10 +121,10 @@ Choices are localisable records with stable IDs, body text, metadata, and a targ
 
 Targets jump to another block or end traversal with `END`. Unknown targets are validation errors.
 
-Use `requires=(...)` to keep a choice visible while making its availability conditional, with
-`reason=...` for the schema-owned player-facing explanation. Use `:if` when the choice should be
-structurally absent instead. Unavailable choices remain structured prompt items; hidden choices are
-absent.
+Use `requires=(...)` to keep a choice visible while making it conditionally available, with
+`reason=...` for the schema-owned player-facing explanation. Use `:if` to omit the choice from the
+structure instead. Unavailable choices stay in the prompt as structured items; hidden ones are left
+out.
 
 Choices may be nested under a line to model a prompt:
 
@@ -178,7 +178,7 @@ mutation, animation, sound, inventory change, or scene action actually happens.
 ! blocking set_gate_open(town_gate)
 ```
 
-Blocking effects require the host to acknowledge the effect before traversal continues.
+Blocking effects require the host to acknowledge them before traversal continues.
 
 ## Stable IDs
 
@@ -196,8 +196,8 @@ The current compiler contract requires every line and choice to have a stable ID
 A line or choice header ends with one `@id` field after its metadata. An ID uses lowercase letters,
 digits, `_`, `.` and `-`, and starts with a letter or `_`. Write a readable ID yourself, or leave it
 out and let `recite id assign` or the LSP's missing-ID action append a generated seven-character ID.
-Neither rewrites an existing ID. Changing an ID changes identity, and changed source text requires
-catalogue refresh and translation review.
+Neither rewrites an existing ID. Changing an ID changes identity, and editing source text requires
+refreshing the catalogues and reviewing translations.
 
 Once an ID is written, it is frozen. Tooling must not silently rewrite existing IDs because
 localisation, fixtures, traces, and save-compatible dialogue state depend on stable identifiers. To

@@ -13,4 +13,4 @@ Concrete format readers own their accepted subsets. Shared source generation own
 generated identifiers, source mappings and native validation. The CLI owns filesystem access, report
 rendering and writes to a new destination. The migration guide owns result states, ID adoption and
 supported subsets. Import is a one-time source conversion, not a source-runtime compatibility layer
-or an incremental synchronization protocol.
+or an incremental synchronisation protocol.

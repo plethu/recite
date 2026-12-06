@@ -1,9 +1,9 @@
 # Recite site
 
-Eleventy builds the site from Markdown and TSX. Hono renders TSX to HTML during the build; it adds
-no browser framework. Bun runs the build and bundles browser modules and CSS. TypeScript 7 checks
-the templates, tooling and browser code. Hosting needs only static files, without a Node server or
-search service.
+Eleventy builds the site from Markdown and TSX, with Hono rendering TSX to HTML at build time and
+adding no browser framework. Bun runs the build and bundles browser modules and CSS, while
+TypeScript 7 checks the templates, tooling and browser code. Hosting needs only static files, with
+no Node server or search service.
 
 From the repository root, prefix these commands with `mise exec --` unless mise is activated:
 
@@ -28,12 +28,12 @@ GitHub-style heading fragments. `tools/content.ts` validates and renders content
 has its own Eleventy template in `src/pages/`; documents and projects use their own pagination.
 `tools/site.ts` prepares shared assets and reference navigation, while `tools/output.ts` writes
 redirects, sitemaps and the search index. Reference pages include a sidebar; guides use a reading
-layout. The same Markdown renderer supplies accessible code/table scrolling and Shiki syntax colors
-through theme tokens. Maintained Markdown may contain HTML for language and direction metadata. It
+layout. The same Markdown renderer supplies accessible code/table scrolling and Shiki syntax colours
+through theme tokens. Maintained Markdown may contain HTML for language and direction metadata; it
 is trusted repository content, not an untrusted publishing endpoint.
 
 Showcase records belong under `src/content/showcase/`. Each needs a title, summary and HTTPS
-`projectUrl`. Optional `image` and nonempty `imageAlt` must appear together. Drafts do not publish.
+`projectUrl`. Optional `image` and non-empty `imageAlt` must appear together. Drafts do not publish.
 The empty state is intentional; do not add investigation fixtures as real projects.
 
 The header, section menus and reading content work without JavaScript. Theme controls use a small
@@ -49,16 +49,16 @@ in the browser; resource limits, exact integers, cancellation and recovery have 
 coverage.
 
 Canonical identity assets come from `assets/identity`. The shared print palette and self-hosted
-fonts come from the Writer/site redesign. Keep colors in `src/styles/tokens.css`, explicit CSS
-layers and native scopes. Font licenses and subset sources live in `public/fonts/FONTS.md`. English
+fonts come from the Writer/site redesign. Keep colours in `src/styles/tokens.css`, explicit CSS
+layers and native scopes. Font licences and subset sources live in `public/fonts/FONTS.md`. English
 interface messages live in `src/content/i18n/en.json`; additional locales require route, message,
 search and script-layout support rather than an implicit fallback. Set `SITE_URL` to the public
 origin when preparing deployment; the default is localhost.
 
-Before changing generators or browser behavior, preserve routes, heading links, no-JavaScript
-reading and playground limits. Run `just web verify` and the browser suite across pages, themes and
-engines, then inspect desktop and narrow-screen renders. Do not retain parallel generator
-implementations or disposable investigation output after a migration.
+When changing generators or browser behaviour, preserve routes, heading links, no-JavaScript reading
+and playground limits. Run `just web verify` and the browser suite across pages, themes and engines,
+then inspect desktop and narrow-screen renders. Do not retain parallel generator implementations or
+disposable investigation output after a migration.
 
 ## Design
 
