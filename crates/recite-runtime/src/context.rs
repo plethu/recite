@@ -1,4 +1,7 @@
-use recite_core::{ScalarValue, compiled::CompiledArgument};
+use recite_core::{
+    ScalarValue,
+    compiled::{CompiledArgument, CompiledMatchArm, CompiledMatchPattern},
+};
 
 use crate::DialogueArgument;
 
@@ -76,19 +79,34 @@ impl DialogueContext for EmptyDialogueContext {
 pub struct ConditionQuery<'a> {
     function: &'a str,
     arguments: ConditionArguments<'a>,
-    expected_type: ConditionExpectedType,
+    result: QueryResult<'a>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum QueryResult<'a> {
+    Bool,
+    /// The arms of the `:case` match the answer selects from.
+    Enum(&'a [CompiledMatchArm]),
 }
 
 impl<'a> ConditionQuery<'a> {
-    pub(crate) fn new(
+    pub(crate) fn boolean(function: &'a str, arguments: &'a [CompiledArgument]) -> Self {
+        Self {
+            function,
+            arguments: ConditionArguments { arguments },
+            result: QueryResult::Bool,
+        }
+    }
+
+    pub(crate) fn enumeration(
         function: &'a str,
         arguments: &'a [CompiledArgument],
-        expected_type: ConditionExpectedType,
+        arms: &'a [CompiledMatchArm],
     ) -> Self {
         Self {
             function,
             arguments: ConditionArguments { arguments },
-            expected_type,
+            result: QueryResult::Enum(arms),
         }
     }
 
@@ -104,8 +122,40 @@ impl<'a> ConditionQuery<'a> {
 
     #[must_use]
     pub fn expected_type(&self) -> ConditionExpectedType {
-        self.expected_type
+        match self.result {
+            QueryResult::Bool => ConditionExpectedType::Bool,
+            QueryResult::Enum(_) => ConditionExpectedType::Enum,
+        }
     }
+
+    /// Variants the dialogue's `:case` arms name, in source order. Empty for a boolean query.
+    pub fn enum_variants(&self) -> impl Iterator<Item = &'a str> + use<'a> {
+        named_variants(self.arms())
+    }
+
+    /// Whether a `:case _` arm takes any variant [`Self::enum_variants`] does not name. False for
+    /// a boolean query.
+    #[must_use]
+    pub fn accepts_other_variants(&self) -> bool {
+        self.arms()
+            .iter()
+            .any(|arm| arm.pattern == CompiledMatchPattern::Wildcard)
+    }
+
+    fn arms(&self) -> &'a [CompiledMatchArm] {
+        match self.result {
+            QueryResult::Bool => &[],
+            QueryResult::Enum(arms) => arms,
+        }
+    }
+}
+
+/// The variants a match's arms name, which is also what an unhandled answer is told it may use.
+pub(crate) fn named_variants(arms: &[CompiledMatchArm]) -> impl Iterator<Item = &str> {
+    arms.iter().filter_map(|arm| match &arm.pattern {
+        CompiledMatchPattern::Variant(variant) => Some(variant.as_str()),
+        CompiledMatchPattern::Wildcard => None,
+    })
 }
 
 /// Runtime condition result requested from the host context.

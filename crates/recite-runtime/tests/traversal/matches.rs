@@ -401,3 +401,61 @@ fn a_variant_arm_after_the_wildcard_in_an_older_asset_is_still_selected() {
         assert_eq!(line.id.as_str(), expected, "{stage}");
     }
 }
+
+/// Answers every condition with its first named variant, keeping what each query offered.
+#[derive(Default)]
+struct OfferedVariants(RefCell<Vec<(Vec<String>, bool)>>);
+
+impl recite_runtime::DialogueContext for OfferedVariants {
+    fn evaluate_condition(
+        &self,
+        query: ConditionQuery<'_>,
+    ) -> Result<recite_runtime::ConditionValue, ConditionEvaluationError> {
+        let variants: Vec<String> = query.enum_variants().map(str::to_owned).collect();
+        self.0
+            .borrow_mut()
+            .push((variants.clone(), query.accepts_other_variants()));
+        Ok(match query.expected_type() {
+            ConditionExpectedType::Bool => recite_runtime::ConditionValue::Bool(true),
+            ConditionExpectedType::Enum => {
+                recite_runtime::ConditionValue::EnumVariant(variants[0].clone())
+            }
+        })
+    }
+}
+
+#[test]
+fn condition_queries_offer_the_match_variants_only_to_enum_conditions() {
+    let asset = compile_asset(
+        "dialogue/start.recite",
+        concat!(
+            ":: start default\n",
+            ":if ready()\n",
+            "  > @c3vt8kq\n",
+            "    Ready.\n",
+            ":match thread_stage(thread)\n",
+            "  :case tired\n",
+            "    > @w6rm2hd\n",
+            "      Tired.\n",
+            "  :case rested\n",
+            "    > @f9pz4ne\n",
+            "      Rested.\n",
+            "  :case _\n",
+            "    > @j2kd7tx\n",
+            "      Other.\n",
+            "-> END\n",
+        ),
+    );
+    let context = OfferedVariants::default();
+    let mut session = start_scene(&asset, None).expect("starts");
+    next_with_context(&asset, &mut session, &context).expect("ready line");
+    next_with_context(&asset, &mut session, &context).expect("tired line");
+
+    assert_eq!(
+        context.0.take(),
+        [
+            (Vec::new(), false),
+            (vec!["tired".to_owned(), "rested".to_owned()], true),
+        ]
+    );
+}

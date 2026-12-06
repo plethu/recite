@@ -77,6 +77,43 @@ fn plain_play_selects_choice_by_index_answers_condition_and_acknowledges_blockin
 }
 
 #[test]
+fn plain_play_says_a_wildcard_arm_takes_other_variants() {
+    let asset = asset(concat!(
+        ":: start default\n",
+        ":match relationship(operator, lacuna)\n",
+        "  :case active\n",
+        "    > @b4nx7qe\n",
+        "      Active.\n",
+        "  :case _\n",
+        "    > @g8rw3mt\n",
+        "      Anything else.\n",
+        "-> END\n",
+    ));
+
+    let output = run_plain(&asset, "inactive\n").expect("play succeeds");
+
+    assert!(output.contains("relationship(operator, lacuna)  [active/…] >"));
+    assert!(output.contains("Anything else.  g8rw3mt"));
+}
+
+#[test]
+fn plain_play_asks_for_any_variant_when_only_a_wildcard_matches() {
+    let asset = asset(concat!(
+        ":: start default\n",
+        ":match relationship(operator, lacuna)\n",
+        "  :case _\n",
+        "    > @v5ck2pr\n",
+        "      Any.\n",
+        "-> END\n",
+    ));
+
+    let output = run_plain(&asset, "trusted\n").expect("play succeeds");
+
+    assert!(output.contains("relationship(operator, lacuna)  [enum variant] >"));
+    assert!(output.contains("Any.  v5ck2pr"));
+}
+
+#[test]
 fn plain_play_asks_again_when_an_enum_answer_has_no_arm() {
     let asset = asset(concat!(
         ":: start default\n",
@@ -92,6 +129,7 @@ fn plain_play_asks_again_when_an_enum_answer_has_no_arm() {
 
     let output = run_plain(&asset, "1\ntrusted\n").expect("play succeeds");
 
+    assert!(output.contains("relationship(operator, lacuna)  [cold/trusted] >"));
     assert!(output.contains("`1` is not handled here; enter one of cold, trusted"));
     assert!(output.contains("condition  relationship(operator, lacuna)  trusted"));
     assert!(output.contains("Trusted.  p2kd8wn"));

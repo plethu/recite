@@ -104,6 +104,8 @@ fn help_mode_closes_for_choice_condition_effect_and_finished_prompts() {
         },
         TuiPrompt::EnumCondition {
             query: "memory_pressure(hazel, music_shop)".to_owned(),
+            variants: Vec::new(),
+            accepts_other_variants: false,
             interaction: TuiInteractionState::new(PromptMode::Insert).with_help(true),
             input: TextBuffer::default(),
         },
@@ -143,6 +145,8 @@ fn condition_selection_moves_and_sets_answer() {
 fn enum_condition_prompt_uses_text_input_and_not_boolean_selection() {
     let mut prompt = TuiPrompt::EnumCondition {
         query: "memory_pressure(hazel, music_shop)".to_owned(),
+        variants: Vec::new(),
+        accepts_other_variants: false,
         interaction: TuiInteractionState::new(PromptMode::Normal),
         input: TextBuffer::default(),
     };

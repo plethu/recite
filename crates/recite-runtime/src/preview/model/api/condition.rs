@@ -42,6 +42,8 @@ pub struct PreviewConditionQuery {
     pub(crate) function: String,
     pub(crate) arguments: Vec<DialogueArgument>,
     pub(crate) expected_type: crate::ConditionExpectedType,
+    pub(crate) enum_variants: Vec<String>,
+    pub(crate) accepts_other_variants: bool,
 }
 
 impl PreviewConditionQuery {
@@ -60,6 +62,17 @@ impl PreviewConditionQuery {
         self.expected_type
     }
 
+    /// Variants the dialogue's `:case` arms name, in source order. Empty for a boolean query.
+    pub fn enum_variants(&self) -> impl Iterator<Item = &str> {
+        self.enum_variants.iter().map(String::as_str)
+    }
+
+    /// Whether a `:case _` arm takes any variant [`Self::enum_variants`] does not name.
+    #[must_use]
+    pub fn accepts_other_variants(&self) -> bool {
+        self.accepts_other_variants
+    }
+
     pub(crate) fn from_query(query: crate::ConditionQuery<'_>) -> Self {
         Self {
             function: query.function().to_owned(),
@@ -69,6 +82,8 @@ impl PreviewConditionQuery {
                 .map(DialogueArgument::from)
                 .collect(),
             expected_type: query.expected_type(),
+            enum_variants: query.enum_variants().map(str::to_owned).collect(),
+            accepts_other_variants: query.accepts_other_variants(),
         }
     }
 }

@@ -204,6 +204,10 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::PlayChoicePrompt => Some("play-choice-prompt"),
         super::MsgId::PlayConditionPrompt => Some("play-condition-prompt"),
         super::MsgId::PlayEnumConditionPrompt => Some("play-enum-condition-prompt"),
+        super::MsgId::PlayEnumConditionOpenPrompt => Some("play-enum-condition-open-prompt"),
+        super::MsgId::PlayEnumConditionVariantsPrompt => {
+            Some("play-enum-condition-variants-prompt")
+        }
         super::MsgId::PlayAckPrompt => Some("play-ack-prompt"),
         super::MsgId::PlayChoiceUnavailable => Some("play-choice-unavailable"),
         super::MsgId::PlayChoiceUnavailableReason => Some("play-choice-unavailable-reason"),

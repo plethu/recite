@@ -69,6 +69,10 @@ pub(super) enum TuiPrompt {
     },
     EnumCondition {
         query: String,
+        /// Variants the match names, offered in the hint; empty when only a wildcard arm matches.
+        variants: Vec<String>,
+        /// A `:case _` arm takes variants the hint does not name.
+        accepts_other_variants: bool,
         interaction: TuiInteractionState,
         input: TextBuffer,
     },

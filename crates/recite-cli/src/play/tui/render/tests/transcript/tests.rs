@@ -327,6 +327,8 @@ fn tui_render_enum_condition_prompt_shows_query_and_variant_input() {
         transcript: Vec::new(),
         prompt: TuiPrompt::EnumCondition {
             query: "memory_pressure(hazel, music_shop)".to_owned(),
+            variants: vec!["low".to_owned(), "high".to_owned()],
+            accepts_other_variants: true,
             interaction: TuiInteractionState::new(PromptMode::Insert),
             input,
         },
@@ -338,7 +340,7 @@ fn tui_render_enum_condition_prompt_shows_query_and_variant_input() {
     let content = render_tui_content(&state, 80, 16);
 
     assert!(content.contains("condition memory_pressure(hazel, music_shop)"));
-    assert!(content.contains("Type an enum variant and press Enter."));
+    assert!(content.contains("Type low, high or any other variant and press Enter."));
     assert!(content.contains("variant > high"));
     assert!(content.contains("enum variant> high"));
     assert!(content.contains("variant type"));

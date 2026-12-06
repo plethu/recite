@@ -1,9 +1,9 @@
 use recite_core::compiled::{
-    BranchArm, CompiledDialogue, CompiledDivertTarget, CompiledMatchPattern, CompiledStatementKind,
-    MatchArmIndex, StatementIndex, StatementRange,
+    BranchArm, CompiledDialogue, CompiledDivertTarget, CompiledMatchArm, CompiledMatchPattern,
+    CompiledStatementKind, MatchArmIndex, StatementIndex, StatementRange,
 };
 
-use crate::context::DialogueContext;
+use crate::context::{DialogueContext, named_variants};
 use crate::event::DialogueEvent;
 use crate::session::{PendingPrompt, SessionPhase};
 use crate::{DialogueError, DialogueSession};
@@ -177,9 +177,10 @@ pub(super) fn next_with_locale(
                 enter_statement_range(asset_view, session, selected_range, continuation)?;
             }
             CompiledStatementKind::Match { scrutinee, arms } => {
-                let variant = evaluate_enum_condition(context, scrutinee)?;
+                let arm_rows = asset_view.match_arms(*arms)?;
+                let variant = evaluate_enum_condition(context, scrutinee, arm_rows)?;
                 let (arm, selected_range) =
-                    select_match_arm(asset_view, *arms, &scrutinee.function, variant)?;
+                    select_match_arm(arms.start, arm_rows, &scrutinee.function, variant)?;
                 record_branch(locale, session.next_statement, BranchArm::Match(arm));
                 let continuation = next_statement_after(session.next_statement)?;
                 enter_statement_range(asset_view, session, selected_range, continuation)?;
@@ -247,15 +248,14 @@ fn record_branch(locale: LocaleLookup<'_>, statement: StatementIndex, arm: Branc
 }
 
 fn select_match_arm(
-    asset: AssetView<'_>,
-    range: recite_core::compiled::MatchArmRange,
+    first: MatchArmIndex,
+    arms: &[CompiledMatchArm],
     function: &str,
     variant: String,
 ) -> Result<(MatchArmIndex, StatementRange), DialogueError> {
-    let arms = asset.match_arms(range)?;
     let mut wildcard_range = None;
 
-    for (index, arm) in (range.start.as_u32()..).map(MatchArmIndex::new).zip(arms) {
+    for (index, arm) in (first.as_u32()..).map(MatchArmIndex::new).zip(arms) {
         match &arm.pattern {
             CompiledMatchPattern::Variant(value) if *value == variant => {
                 return Ok((index, arm.statements));
@@ -272,12 +272,6 @@ fn select_match_arm(
     wildcard_range.ok_or_else(|| DialogueError::UnhandledConditionEnumVariant {
         function: function.to_owned(),
         variant,
-        handled: arms
-            .iter()
-            .filter_map(|arm| match &arm.pattern {
-                CompiledMatchPattern::Variant(value) => Some(value.clone()),
-                CompiledMatchPattern::Wildcard => None,
-            })
-            .collect(),
+        handled: named_variants(arms).map(str::to_owned).collect(),
     })
 }

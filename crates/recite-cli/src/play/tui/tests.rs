@@ -16,6 +16,8 @@ fn condition_prompt_uses_expected_type_specific_state() {
     let boolean = condition_prompt(
         ConditionExpectedType::Bool,
         "trusts(mira)".to_owned(),
+        Vec::new(),
+        false,
         true,
         Keymap::Standard,
     );
@@ -31,6 +33,8 @@ fn condition_prompt_uses_expected_type_specific_state() {
     let enumeration = condition_prompt(
         ConditionExpectedType::Enum,
         "memory_pressure(hazel, music_shop)".to_owned(),
+        vec!["low".to_owned(), "high".to_owned()],
+        false,
         true,
         Keymap::Vim,
     );
@@ -38,6 +42,8 @@ fn condition_prompt_uses_expected_type_specific_state() {
         enumeration,
         TuiPrompt::EnumCondition {
             query: "memory_pressure(hazel, music_shop)".to_owned(),
+            variants: vec!["low".to_owned(), "high".to_owned()],
+            accepts_other_variants: false,
             interaction: TuiInteractionState::new(PromptMode::Normal),
             input: TextBuffer::default(),
         }

@@ -404,3 +404,53 @@ fn unhandled_enum_answer_keeps_its_request_pending_for_another_answer() {
         [PreviewEvent::ConditionResult { .. }, PreviewEvent::Line(line)] if line.text == "Tired."
     ));
 }
+
+#[test]
+fn condition_requests_name_the_match_variants_and_whether_others_are_taken() {
+    let requested_query = |source: &str| {
+        let asset = asset(source);
+        let mut preview = PreviewSession::new(&asset, None, PreviewOptions::new()).expect("start");
+        let output = preview.step(PreviewInputs::new());
+        let [PreviewEvent::ConditionRequested(request)] = output.events() else {
+            panic!("expected a condition request, got {:?}", output.events());
+        };
+        request.query().clone()
+    };
+    let closed = requested_query(concat!(
+        ":: start default\n",
+        ":match mood(mira)\n",
+        "  :case calm\n",
+        "    > @k2mq8vd\n",
+        "      Calm.\n",
+        "  :case wary\n",
+        "    > @t7xr4bn\n",
+        "      Wary.\n",
+        "-> END\n",
+    ));
+    assert_eq!(closed.enum_variants().collect::<Vec<_>>(), ["calm", "wary"]);
+    assert!(!closed.accepts_other_variants());
+
+    let open = requested_query(concat!(
+        ":: start default\n",
+        ":match mood(mira)\n",
+        "  :case calm\n",
+        "    > @h5wz2pc\n",
+        "      Calm.\n",
+        "  :case _\n",
+        "    > @n8cq3yf\n",
+        "      Other.\n",
+        "-> END\n",
+    ));
+    assert_eq!(open.enum_variants().collect::<Vec<_>>(), ["calm"]);
+    assert!(open.accepts_other_variants());
+
+    let boolean = requested_query(concat!(
+        ":: start default\n",
+        ":if ready()\n",
+        "  > @r4vk9dm\n",
+        "    Ready.\n",
+        "-> END\n",
+    ));
+    assert_eq!(boolean.enum_variants().count(), 0);
+    assert!(!boolean.accepts_other_variants());
+}
