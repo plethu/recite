@@ -20,19 +20,31 @@ CENTRE = (661.2, -443.4)  # The tile's centre in the icon's viewBox.
 SHADOW = 'transform="translate(56.0 56.0)"'
 
 
+def replace_once(svg, old, new):
+    # The source is hand-drawn artwork; fail loudly when it stops matching what this expects.
+    if svg.count(old) != 1:
+        raise SystemExit(f"{SOURCE.name}: expected one {old!r}")
+    return svg.replace(old, new)
+
+
 def variant(offset, *, rounded=True):
     """The tab artwork with the shadow `offset` viewBox units away, or none when it is None."""
     svg = SOURCE.read_text()
-    svg = svg.replace("Recite Writer", "Recite").replace('width="512"', 'width="32"')
-    svg = svg.replace('height="512"', 'height="32"')
+    svg = replace_once(svg, 'aria-label="Recite Writer"', 'aria-label="Recite"')
+    svg = replace_once(svg, "<title>Recite Writer</title>", "<title>Recite</title>")
+    svg = replace_once(svg, 'width="512"', 'width="32"')
+    svg = replace_once(svg, 'height="512"', 'height="32"')
     if offset is None:
-        svg = re.sub(rf'<g fill="#00838a" {re.escape(SHADOW)}>.*?</g>\s*', "", svg, flags=re.S)
+        shadow = rf'<g fill="#00838a" {re.escape(SHADOW)}>.*?</g>\s*'
+        svg, count = re.subn(shadow, "", svg, flags=re.S)
+        if count != 1:
+            raise SystemExit(f"{SOURCE.name}: expected one shadow group")
     else:
         # The glyphs are scaled, so the translate is too.
         inner = round(offset / SCALE, 1)
-        svg = svg.replace(SHADOW, f'transform="translate({inner} {inner})"')
+        svg = replace_once(svg, SHADOW, f'transform="translate({inner} {inner})"')
     if not rounded:
-        svg = svg.replace(' rx="448.5"', "")
+        svg = replace_once(svg, ' rx="448.5"', "")
     start = svg.index('<g fill="#')
     end = svg.rindex("</g>") + len("</g>")
     x, y = CENTRE
@@ -50,8 +62,9 @@ def render(svg, size, path):
 
 
 def main():
-    # 128 units is one pixel at 16 and two at 32; the brand offset is 56.
-    tab, brand = variant(128), variant(56)
+    # 128 units is one pixel at 16 and two at 32. The brand's 0.028 em is 56 units in the glyphs,
+    # 66 once they are scaled.
+    tab, brand = variant(128), variant(66)
     (PUBLIC / "favicon.svg").write_text(tab)
     # The repository formats SVG with dprint; keep the generated file in that form.
     subprocess.run(["dprint", "fmt", str(PUBLIC / "favicon.svg")], check=True, capture_output=True)
@@ -61,7 +74,7 @@ def main():
         render(tab, 32, frames[1])
         render(brand, 48, frames[2])
         subprocess.run(["magick", *map(str, frames), str(PUBLIC / "favicon.ico")], check=True)
-    render(variant(56, rounded=False), 180, PUBLIC / "apple-touch-icon.png")
+    render(variant(66, rounded=False), 180, PUBLIC / "apple-touch-icon.png")
 
 
 if __name__ == "__main__":
