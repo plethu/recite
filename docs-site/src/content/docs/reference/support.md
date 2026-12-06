@@ -3,60 +3,55 @@ title: Support and known limits
 description: What a 0.x release promises, what is tested where, and what isn't finished yet.
 ---
 
-Recite is at 0.2: early, used in real projects, and still changing. This page says what you can rely
-on, how it's tested, and where the rough edges are.
+Recite is at 0.2: early, usable in real projects, and still changing. This page says what you can
+rely on, how it's tested, and where the rough edges are.
 
 ## What stays stable
 
-Dialogue source and the IDs you write in it keep working. A script that compiles with one release
-compiles with the next, or that release ships an automated migration for it.
+Dialogue source and the `@` IDs you write in it keep working. A script that compiles with one
+release compiles with the next, or that release ships an automated migration for it.
 
-Before 1.0, these can change between minor versions (0.2 to 0.3):
+Before 1.0, these can change between minor versions (`0.2` to `0.3`):
 
 - compiled assets (`.recitec`) and saved sessions;
 - the Rust API and the C ABI;
-- Writer, and its settings.
+- Writer and its settings.
 
 A reader refuses a version it doesn't support instead of guessing, as
 [serialization compatibility](/reference/serialization-compatibility/) describes. Recompile your
-assets with the release you upgrade to. The
-[changelog](https://github.com/plethu/recite/blob/main/CHANGELOG.md) lists each change and what to
-do about it.
+assets when upgrading, and check the
+[changelog](https://github.com/plethu/recite/blob/main/CHANGELOG.md) for any migration notes.
 
 ## Which releases get fixes
 
-Only the newest release series. A fix ships as a patch release, such as 0.2.1, when it can.
+Only the newest release series. Fixes ship as patch releases (`0.2.1`, etc.) when possible.
 
 ## What is tested where
 
-- **CLI and language server:** built for Linux (x86-64 and Arm64), macOS (Intel and Apple silicon)
-  and Windows (x86-64). Every release's archives are unpacked and run on each of those targets
-  before publication. The full test suite runs on Linux, and the language server's editing-session
-  tests also run on Windows and macOS.
-- **Editors:** the ready-made editor integrations are tested against real editor builds on Linux;
-  other editors use the same language server.
-- **Engines:** the Godot 4.6 adapter is tested in a headless Godot on Linux, and the Bevy 0.20
-  companion in headless Bevy apps. The Unity package targets Unity 6.7 and later, and currently
-  bundles its native plugin for Linux x86-64 only.
-- **Writer:** builds for all three desktop platforms. It is a preview with its own version number.
+| Component               | Targets built                                                         | Automated testing                                                                             | Status                                  |
+| ----------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------- |
+| **CLI &amp; LSP**       | Linux (x86-64, Arm64), macOS (Intel, Apple Silicon), Windows (x86-64) | Full suite on Linux; archive smoke on all targets; LSP session tests on Linux, macOS, Windows | Early release (`0.2`)                   |
+| **Editor integrations** | VS Code / VSCodium, Neovim, Zed, Helix                                | Tested against real editor builds on Linux                                                    | Checkout install (marketplaces pending) |
+| **Bevy adapter**        | Rust / Bevy `=0.20.1`                                                 | Headless Bevy app conformance tests                                                           | Path dependency / crate                 |
+| **Godot adapter**       | Godot `4.6.3` (Linux x86-64 GDExtension)                              | Headless Godot 4.6.3 host tests on Linux                                                      | Checkout build                          |
+| **Unity adapter**       | Unity `6.7+` (IL2CPP) &amp; `2022.3` (Mono), Linux x86-64             | EditMode, PlayMode, and standalone player tests on Linux                                      | Checkout UPM tarball                    |
+| **Writer**              | macOS, Windows, Linux (`.deb`, Flatpak, Nix)                          | Headless &amp; visual gallery checks                                                          | Preview (own version line)              |
 
 ## Known limits
 
-- **Unsigned downloads.** macOS and Windows warn before the first launch of Writer, and the
+- **Unsigned downloads:** macOS and Windows warn on first launch of Writer; the
   [install page](/getting-started/install/#writer) shows how to proceed.
-- **Writer accessibility.** Writer supports the keyboard and screen readers, with automated checks,
-  but hasn't been tested by hand with assistive technology on every platform. Please report anything
-  that gets in your way.
-- **Package managers.** New winget versions wait for Microsoft's review, so they can arrive a few
-  days after a release.
-
-Some things Recite leaves to your game on purpose. Game state lives in the game, and a script's
-effects are typed requests that your code decides whether to carry out. Scripts can't run arbitrary
-code.
+- **Editor marketplaces:** VS Code Marketplace, Open VSX (VSCodium, Cursor), and the Zed extension
+  gallery are not published yet; see [editors](/getting-started/editors/).
+- **Writer accessibility:** Writer supports keyboard navigation and screen readers with automated
+  checks, but hasn't been hand-tested with assistive technology on every platform. Please report
+  anything that gets in your way.
+- **Package manager lag:** New winget versions wait for Microsoft's review and can arrive a few days
+  after a release.
 
 ## Getting help
 
-Ask questions, report bugs and propose changes through the
+Ask questions, report bugs, and propose changes through the
 [issue forms](https://github.com/plethu/recite/issues/new/choose). Report security problems
-privately, as the [security policy](https://github.com/plethu/recite/blob/main/SECURITY.md)
+privately as the [security policy](https://github.com/plethu/recite/blob/main/SECURITY.md)
 describes.

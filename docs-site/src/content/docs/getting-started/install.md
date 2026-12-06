@@ -45,9 +45,28 @@ With Rust 1.96 or newer, from [rustup](https://rustup.rs/):
 cargo install --locked recite recite-lsp
 ```
 
-With Nix, `nix profile install github:plethu/recite#recite` installs both programs. Home Manager
-users can import the flake's module and set `programs.recite.enable = true`; the
-[Nix notes](https://github.com/plethu/recite/blob/main/nix/README.md) show the configuration.
+With Nix, install directly from the flake:
+
+```bash
+nix profile install github:plethu/recite#recite
+```
+
+Home Manager users can add the flake input and enable the module (plus Writer if wanted):
+
+```nix title="flake.nix"
+{
+  inputs.recite.url = "github:plethu/recite/v0.2.0";
+
+  # In your Home Manager configuration:
+  imports = [inputs.recite.homeManagerModules.default];
+  programs.recite = {
+    enable = true;        # recite and recite-lsp
+    writer.enable = true; # optional: Writer preview
+  };
+}
+```
+
+`overlays.default` also exposes `recite` and `recite-writer` for NixOS or other overlay setups.
 
 To build the latest development version instead, clone the repository and install from it:
 

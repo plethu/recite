@@ -1,34 +1,39 @@
 ---
 title: Localising dialogue
-description: Extract stable contexts and test a PO catalogue in a deterministic run.
+description: Extract stable gettext contexts, manage PO catalogues, record voice takes, and test locales.
 ---
 
-Start with the [complete example](/examples/headless-cli/). Its stable IDs identify the lines and
-choices independently of their text. Keep those IDs when editing; changing an ID changes the
-localisation identity.
+Start with the [complete CLI workflow](/examples/headless-cli/). Stable `@` IDs identify lines and
+choices independently of their wording; keep those IDs when revising prose so translations stay
+attached.
+
+## Extract and refresh catalogues
 
 ```sh
 recite extract src --schema schema/realistic.schema.json -o dialogue.pot
 ```
 
-The POT gives translators the source text, stable context and source references. List a project's
-catalogues under `[discovery].catalogs` in `recite.project.toml`, then keep them in step with the
-source:
+The POT template carries source text, stable `msgctxt` IDs, and source file/line references. List a
+project's catalogues under `[discovery].catalogs` in `recite.project.toml`, then check and update
+them as scripts evolve:
 
 ```sh
 recite catalog status
 recite catalog refresh
 ```
 
-`status` lists entries that are missing, untranslated or need review, including translations whose
-source wording changed since they were written. `refresh` adds new entries, keeps existing
-translations and marks changed ones fuzzy with the old source recorded, so a translator can see what
-changed. Only a person marks an entry reviewed. In CI, `recite catalog status --check` fails until
-every entry is translated and reviewed. Other gettext tools work too, as long as they preserve
-contexts. The example includes `locales/en-US.po`; it is a test catalogue, not a claim of additional
-language coverage.
+- `status` lists missing, untranslated, and `source changed` entries.
+- `refresh` adds new entries, keeps existing translations, and marks reworded entries fuzzy with the
+  previous source text recorded so translators can see what changed.
+- Only a person clears fuzzy/review status. In CI, `recite catalog status --check` fails until every
+  entry is translated and reviewed.
 
-The example's `runtime-fixture.toml` selects it explicitly:
+Any standard gettext tool works alongside Recite as long as it preserves `msgctxt`. Recite Writer
+also edits PO catalogues in place while preserving comments, contexts, and unknown fields.
+
+## Test locales headlessly and interactively
+
+Select a locale and catalogue in a runtime fixture:
 
 ```toml title="runtime-fixture.toml"
 [dialogue]
@@ -37,40 +42,36 @@ locale = "en-US"
 en-US = ["locales/en-US.po"]
 ```
 
-Catalogue paths are relative to the fixture. Run the same compiled scene with that fixture to check
-the translated text and inspect the trace for resolution and fallback decisions:
+Catalogue paths are relative to the fixture. Run or trace the compiled scene to check translated
+output and fallback decisions:
 
 ```sh
 recite run build/dialogue.recitec --block arrival --fixture runtime-fixture.toml
 recite trace build/dialogue.recitec --block arrival --fixture runtime-fixture.toml
 ```
 
-For interactive CLI preview, select a locale and catalogue explicitly:
+For interactive CLI preview, pass `--locale` and `--catalog` directly (interactive play prompts you
+at each branch rather than reading a fixture):
 
 ```sh
 recite play build/dialogue.recitec --block arrival --ui plain \
   --locale en-US --catalog en-US=locales/en-US.po
 ```
 
-Interactive play asks for decisions; it does not read the runtime fixture. The CLI's locale tests
-cover catalogue errors, fallback, markup and interpolation. The shared adapter tests cover singular
-and plural resolution. Preserve markup, interpolation names and plural structure when translating;
-an apparently readable translation can still violate those contracts.
-
-Recite Writer can edit PO entries while keeping comments, contexts and unknown fields. Translator
-review and language quality remain human work. Each adapter guide covers installing catalogues in
-that engine.
+Preserve markup tags, interpolation placeholder names, and gettext plural arm counts when
+translating—Recite rejects malformed catalogues rather than displaying broken substitutions. Each
+[engine adapter](/adapters/) guide covers loading catalogues in-game.
 
 ## Recording voice
 
-Name the line metadata that directs a performance in `recite.project.toml`:
+Name the line metadata keys that direct voice performance in `recite.project.toml`:
 
 ```toml title="recite.project.toml"
 [recording]
 direction = ["tone"]
 ```
 
-Then hand lines to a studio and bring the takes back:
+Then export a studio script, have the studio fill in takes, and import them back:
 
 ```sh
 recite recording status --locale fr
@@ -78,22 +79,26 @@ recite recording export --locale fr --handoff fr-session-1 --output fr-session-1
 recite recording import fr-session-1.csv --locale fr --apply
 ```
 
-The script opens in any spreadsheet. The studio fills in the `take` column with each recording's
-path or URL, and optionally `by`, `date` and `note`. Recite checks every row before writing
-anything, so a line reworded since the handoff, a missing audio file or a mistyped ID stops the
-import instead of being guessed. Takes are kept in `recording/fr.toml` with the revision they were
-recorded against.
+The exported CSV opens in any spreadsheet. The studio fills in the `take` column with each audio
+file's path or URL (and optionally `by`, `date`, and `note`). Before writing `recording/fr.toml`,
+Recite validates every row—stopping on a line reworded since handoff, a missing audio file, or a
+mistyped ID rather than guessing. Leave out `--locale` to record the source language. Only reviewed
+translations are handed off.
 
-A line needs a new recording when its text, its speaker or one of its direction values changes;
-status then lists it as stale. A translation goes to review only when the source wording changes, so
-a direction change does not trouble translators. Leave out `--locale` to record the source language.
-Only reviewed translations are handed off.
+### What triggers review vs. re-recording
+
+| Change made                                                | Translation needs review?        | Voice recording marked stale? |
+| ---------------------------------------------------------- | -------------------------------- | ----------------------------- |
+| **Line wording edited**                                    | Yes (`source changed` / fuzzy)   | Yes                           |
+| **Speaker changed**                                        | No                               | Yes                           |
+| **`[recording].direction` metadata changed** (e.g. `tone`) | No (doesn't trouble translators) | Yes                           |
+| **Other presentation metadata changed**                    | No                               | No                            |
 
 ## Dialogue in other scripts
 
-Recite stores dialogue as UTF-8 and leaves shaping to the host, so any script a game can render
-works in source, catalogues and the runtime. This site bundles Latin, Cyrillic and Greek faces;
-other scripts use the reader's system fonts.
+Recite stores dialogue as UTF-8 and leaves text shaping to the host, so any script your game can
+render works in source, catalogues, and the runtime. This site bundles Latin, Cyrillic, and Greek
+faces; other scripts use your system fonts.
 
 <div class="script-samples">
   <p lang="ru">Если ты насчёт передатчика — возьми номерок.</p>

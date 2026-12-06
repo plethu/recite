@@ -1,53 +1,85 @@
 ---
 title: Rust API
-description: Which Recite crates are supported Rust API, and where their Rustdoc lives.
+description: Supported Recite crates, how they layer together, and how to browse their Rustdoc.
 ---
 
-Rustdoc is the API reference for Recite crates. Build the current workspace docs with:
+Rustdoc is the complete API reference for the workspace crates. Build and open it locally from a
+checkout:
 
 ```bash
 cargo doc --workspace --no-deps --open
 ```
 
-Until crates are published, local Rustdoc is the reliable reference; published docs will live on
-docs.rs.
+Published crate documentation lives on docs.rs once each crate is published.
+
+<figure class="doc-diagram">
+  <figcaption>Crate layering</figcaption>
+  <div class="doc-layers">
+    <div class="doc-layer-row">
+      <div class="doc-node doc-node-box">
+        <strong>recite-adapter</strong><span>engine-neutral driver</span>
+      </div>
+      <div class="doc-node doc-node-box">
+        <strong>recite-bevy</strong><span>Bevy 0.20 plugin</span>
+      </div>
+      <div class="doc-node doc-node-box">
+        <strong>recite-ffi · recite-godot</strong><span>C ABI &amp; GDExtension</span>
+      </div>
+    </div>
+    <div class="doc-layer-row">
+      <div class="doc-node">
+        <strong>recite-parser</strong><span>syntax &amp; source maps</span>
+      </div>
+      <div class="doc-node">
+        <strong>recite-compiler</strong><span>validation &amp; .recitec</span>
+      </div>
+      <div class="doc-node doc-node-plate">
+        <strong>recite-runtime</strong><span>sessions &amp; resume</span>
+      </div>
+      <div class="doc-node">
+        <strong>config · build · import</strong><span>manifests &amp; migration</span>
+      </div>
+    </div>
+    <div class="doc-layer-row">
+      <div class="doc-node doc-node-stamp">
+        <strong>recite-core</strong>
+        <span>identifiers · values · diagnostics · schema model · compiled format</span>
+      </div>
+    </div>
+  </div>
+</figure>
 
 ## Supported crates
 
-Recite is pre-release, so every Rust API may still change between minor versions. The crates below
-are the ones intended as supported API at v1. `just release api` holds the crates in this table to
-an additive-only budget against an accepted baseline.
+Recite is pre-release (`0.x`), so Rust APIs may still change between minor versions. The crates
+below are the intended public library surface for 1.0:
 
-| Crate                                                 | Purpose                                         |
-| ----------------------------------------------------- | ----------------------------------------------- |
-| [`recite-core`](https://docs.rs/recite-core/)         | Identifiers, values, diagnostics, schema model  |
-| [`recite-parser`](https://docs.rs/recite-parser/)     | Source parsing and source mapping               |
-| [`recite-compiler`](https://docs.rs/recite-compiler/) | Validation, compilation and POT extraction      |
-| [`recite-runtime`](https://docs.rs/recite-runtime/)   | Deterministic dialogue sessions                 |
-| [`recite-build`](https://docs.rs/recite-build/)       | Saved-project build preparation and publication |
-| [`recite-config`](https://docs.rs/recite-config/)     | Project configuration and capability contracts  |
-| [`recite-import`](https://docs.rs/recite-import/)     | Migration from other dialogue formats           |
-| [`recite-adapter`](https://docs.rs/recite-adapter/)   | Engine-independent host driver                  |
-| [`recite-ui`](https://docs.rs/recite-ui/)             | Fluent resources for Recite-owned interfaces    |
+| Crate                                                 | Purpose                                                    |
+| ----------------------------------------------------- | ---------------------------------------------------------- |
+| [`recite-core`](https://docs.rs/recite-core/)         | Identifiers, values, diagnostics, and schema model         |
+| [`recite-parser`](https://docs.rs/recite-parser/)     | Source parsing and source mapping                          |
+| [`recite-compiler`](https://docs.rs/recite-compiler/) | Validation, compilation, and POT extraction                |
+| [`recite-runtime`](https://docs.rs/recite-runtime/)   | Deterministic dialogue sessions and save resume            |
+| [`recite-build`](https://docs.rs/recite-build/)       | Saved-project build preparation and publication            |
+| [`recite-config`](https://docs.rs/recite-config/)     | Project configuration and capability contracts             |
+| [`recite-import`](https://docs.rs/recite-import/)     | Migration from Ink, Yarn, Twee, JSON, and CSV              |
+| [`recite-adapter`](https://docs.rs/recite-adapter/)   | Engine-independent host driver                             |
+| [`recite-ui`](https://docs.rs/recite-ui/)             | Fluent resources for Recite-owned interfaces               |
+| [`recite-bevy`](https://docs.rs/recite-bevy/)         | Bevy 0.20 companion plugin ([Bevy guide](/adapters/bevy/)) |
 
-[`recite-bevy`](https://docs.rs/recite-bevy/) is a supported engine companion. Its compatibility is
-checked by its own conformance and host tests rather than by `just release api`.
+Public error, event, request, and output enums in these crates are `#[non_exhaustive]`, so match
+them with a wildcard arm. An enum stays exhaustive only where its Rustdoc explains why—for example
+`DialogueEvent`, where every host must handle every variant.
 
-Public error, event, request and output enums in these crates, Bevy's included, are
-`#[non_exhaustive]`, so new variants are additive; match them with a wildcard arm. An enum stays
-exhaustive only where its Rustdoc says why, as `DialogueEvent` does: a host must handle every kind,
-so adding one is a breaking change.
+## Program and internal crates
 
-## Other crates
+These crates exist to deliver Recite's tools and bindings; their contract is the program or protocol
+they implement rather than a stable Rust API:
 
-These crates are published or built for Recite's own programs. Their contract is the program or
-protocol they implement, not their Rust items, which carry no stability promise.
-
-- `recite` and `recite-lsp`: the [command line](/reference/cli/) and the language server protocol.
-  Their library targets exist for tests and packagers.
-- `recite-ffi`: the C ABI, which has its own version line.
-- `recite-godot`: the [Godot classes and signals](/adapters/godot/).
-- `recite-prose`, `recite-benchmarks` and `recite-fixturegen`: implementation crates, published only
-  because the CLI and language server use them for prose checking and `recite bench`.
-
-`recite-playground`, `recite-testkit`, `recite-perf` and `recite-release` are not published.
+- `recite` and `recite-lsp`: the [CLI](/reference/cli/) and language server.
+- `recite-ffi`: the C ABI (versioned independently).
+- `recite-godot`: the [Godot GDExtension](/adapters/godot/).
+- `recite-prose`, `recite-benchmarks`, and `recite-fixturegen`: internal support crates for prose
+  checking and `recite bench`.
+- `recite-playground`, `recite-testkit`, `recite-perf`, and `recite-release`: workspace-only, not
+  published.

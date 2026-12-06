@@ -1,23 +1,32 @@
 ---
 title: Bevy
-description: Load compiled Recite dialogue and drive a single session in Bevy 0.20.
+description: Load compiled Recite dialogue and drive a session in Bevy 0.20.
 ---
 
-`recite-bevy` is a Bevy 0.20.1 companion for compiled `.recitec` assets. It uses Bevy's app, ECS,
-asset, and reflection crates. The library brings no renderer, window, audio, or UI dependency; game
-code chooses presentation and executes effects. The plugin can run in a headless `App`.
+`recite-bevy` integrates compiled `.recitec` assets with Bevy `=0.20.1`. It depends only on Bevy's
+app, ECS, asset, and reflection crates—no renderer, window, audio, or UI—so it works identically in
+a full game and in headless tests.
 
-The
-[headless example](https://github.com/plethu/recite/blob/main/crates/recite-bevy/examples/headless_dialogue.rs)
-runs from the repository with `cargo run -p recite-bevy --example headless_dialogue`. It uses the
-compiler as an authoring-only dev dependency; the shipped library loads compiled assets.
+## Install
 
-## Setup
+Until the workspace crates are published to crates.io, depend on `recite-bevy` by path from a
+checkout:
 
-Add `RecitePlugin` after Bevy's `AssetPlugin`. `DefaultPlugins` includes the asset plugin. A
-headless app can use `TaskPoolPlugin`, `AssetPlugin`, and `RecitePlugin` in that order.
-`TaskPoolPlugin` is needed when an `AssetServer` reads from disk; manually inserted assets do not
-use the IO pool.
+```toml title="Cargo.toml"
+[dependencies]
+recite-bevy = { path = "../recite/crates/recite-bevy" }
+```
+
+To try the full working example from a checkout:
+
+```sh
+cargo run -p recite-bevy --example headless_dialogue
+```
+
+## Plugin and frame order
+
+Add `RecitePlugin` after `AssetPlugin` (`DefaultPlugins` already includes `AssetPlugin`; a headless
+`App` adds `TaskPoolPlugin` when loading from disk):
 
 ```rust
 use bevy_app::{App, TaskPoolPlugin};
@@ -28,81 +37,141 @@ let mut app = App::new();
 app.add_plugins((TaskPoolPlugin::default(), AssetPlugin::default(), RecitePlugin));
 ```
 
-Load `.recitec` through `AssetServer::load::<ReciteDialogueAsset>(path)`. Wait for
-`ReciteAssetStatus` with `ReciteAssetImport::Accepted` before sending a start request. A rejected
-load emits a typed `AdapterError`, the attempted asset path, and the retained revision if one
-exists. The accepted revision contains both the authored Recite asset ID and its canonical compiled
-content fingerprint; these are separate from Bevy's `AssetId` and `Entity` values. For headless
-tests or host-managed bytes, you can construct an asset directly with
-`ReciteDialogueAsset::from_bytes`.
+Requests run in message order during `Update` across three ordered `ReciteSet` phases. On idle
+frames with no queued requests, no traversal runs.
 
-The singleton `ReciteOwner` resource holds one active dialogue session. Send `ReciteRequest::Start {
-asset, block_id, locale, variant }`, then `SelectChoice(ChoiceId)`, `AcknowledgeEffect { effect:
-EffectId, ack: EffectAck }`, `Snapshot`, `Restore`, or `End`. Selection and acknowledgement require
-stable authored IDs. A second start or an operation without a session emits a
-`ReciteOutputValue::Error` with a stable error category. `Snapshot` returns opaque Recite session
-bytes; save game state separately and provide caller-owned interpolation values again after restore.
-`Restore { asset, snapshot, variant, options }` restores against the asset's current revision and
-emits `Resumed { report, events }` or `ResumeFallback(fallback)`; see
+<figure class="doc-diagram">
+  <figcaption>Bevy Update schedule (ReciteSet)</figcaption>
+  <div class="doc-flow">
+    <div class="doc-node">
+      <strong>1. PrepareContext</strong>
+      <span>update conditions, catalogues, and placeholders</span>
+    </div>
+    <span class="doc-arrow" aria-hidden="true"></span>
+    <div class="doc-node doc-node-stamp">
+      <strong>2. ProcessRequests</strong>
+      <span>drain ReciteRequest · emit ReciteOutput</span>
+    </div>
+    <span class="doc-arrow" aria-hidden="true"></span>
+    <div class="doc-node doc-node-box">
+      <strong>3. Output</strong>
+      <span>read ReciteOutput · render UI &amp; run effects</span>
+    </div>
+  </div>
+</figure>
+
+## Run a session
+
+Register pure condition handlers in `ReciteConditions`, load a `.recitec` through
+`AssetServer::load::<ReciteDialogueAsset>(path)` (waiting for `ReciteAssetImport::Accepted` in
+`ReciteAssetStatus`, or construct one directly with `ReciteDialogueAsset::from_bytes` in tests),
+then drive the session by sending `ReciteRequest` messages and reading `ReciteOutput`:
+
+```rust
+use bevy_ecs::prelude::*;
+use recite_bevy::{
+    ReciteConditions, ReciteDialogueAsset, ReciteOutput, ReciteOutputValue, ReciteRequest,
+};
+use recite_core::{ChoiceId, LocaleId};
+use recite_runtime::{ConditionValue, DialogueEvent, EffectAck, EffectMode};
+
+#[derive(Resource)]
+struct Clearance(bool);
+
+fn register_conditions(mut conditions: ResMut<ReciteConditions>) {
+    conditions.register("has_clearance", |world, _query| {
+        Ok(ConditionValue::Bool(world.resource::<Clearance>().0))
+    });
+}
+
+fn handle_outputs(
+    mut outputs: MessageReader<ReciteOutput>,
+    mut requests: MessageWriter<ReciteRequest>,
+) {
+    for output in outputs.read() {
+        let ReciteOutputValue::Dialogue(events) = &output.value else {
+            continue;
+        };
+        for event in events {
+            match event {
+                DialogueEvent::Line(line) => println!("{}", line.text),
+                DialogueEvent::Prompt { choices, .. } => {
+                    // Present choices to the player, then send SelectChoice(choice.id).
+                    let _ = choices;
+                }
+                DialogueEvent::Effect(effect) if effect.mode == EffectMode::Blocking => {
+                    // Perform the game action, then acknowledge by stable effect ID.
+                    requests.write(ReciteRequest::AcknowledgeEffect {
+                        effect: effect.id.clone(),
+                        ack: EffectAck::Completed,
+                    });
+                }
+                DialogueEvent::End { deferred_effects } => {
+                    // Run any deferred effects queued during the scene.
+                    let _ = deferred_effects;
+                }
+                _ => {}
+            }
+        }
+    }
+}
+```
+
+### Core resources and messages
+
+| Type                  | Role                                                                                                                  |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `ReciteOwner`         | Singleton resource owning the active dialogue session.                                                                |
+| `ReciteRequest`       | `Start`, `SelectChoice(ChoiceId)`, `AcknowledgeEffect`, `Snapshot`, `Restore`, `End`.                                 |
+| `ReciteOutput`        | Ordered response with monotonic sequence (`Dialogue`, `Snapshot`, `Resumed`, `ResumeFallback`, `Error`).              |
+| `ReciteConditions`    | Pure read-only condition callbacks (`(&World, &ConditionQuery) -> Result<ConditionValue, ConditionEvaluationError>`). |
+| `ReciteCatalog`       | Optional gettext PO catalogues (`ReciteCatalog.0.import_po(locale, path, text)`), borrowed on every step.             |
+| `ReciteInterpolation` | Caller-owned placeholder values (kept separate from serialised saves).                                                |
+| `ReciteAssetStatus`   | Emits `ReciteAssetImport::Accepted` or `Rejected` with content fingerprints and retained revisions.                   |
+
+### Saving and restoring
+
+Send `ReciteRequest::Snapshot` to obtain opaque session bytes (`ReciteOutputValue::Snapshot`) and
+store them alongside your game save. On load, repopulate `ReciteInterpolation` and send:
+
+```rust
+requests.write(ReciteRequest::Restore {
+    asset: handle.clone(),
+    snapshot: saved_bytes,
+    variant: Some("formal".to_owned()),
+    options: recite_runtime::resume::ResumeOptions::new(),
+});
+```
+
+Restore emits `ReciteOutputValue::Resumed { report, events }` or
+`ReciteOutputValue::ResumeFallback(fallback)`. See
 [Patching a shipped game](/guides/patching-saves/).
 
-Requests are processed in message order during `Update`. Every operation emits one `ReciteOutput`
-with a monotonic sequence and either an ordered batch or a structured error. The shared driver
-drains synchronously through lines and immediate effects until a prompt, blocking effect, end, or
-error. On failure it commits no partial traversal batch. `ReciteSet` orders `PrepareContext`,
-`ProcessRequests`, and `Output`; register game context producers before `ProcessRequests` and output
-consumers in `Output` or after it. On an idle frame, the request queue is empty and no dialogue
-traversal runs.
+## Schema export and refresh
 
-Register pure typed Rust condition handlers in `ReciteConditions`. Each handler receives a read-only
-`&World` and a `ConditionQuery`; it must return a `ConditionValue` or a typed
-`ConditionEvaluationError`. Keep queries deterministic without mutating game state. Game systems
-observe generic `DialogueEvent::Effect` requests, convert them to their own typed effect commands if
-useful, execute the game action, then acknowledge blocking effects with `EffectAck::Completed` or
-`EffectAck::Failed { reason }`. Recite does not perform the action.
+Declare conditions, effects, speakers, and registries with `ReciteSchema` (or `recite_schema!`) and
+export the manifest with a stable producer ID independent of filesystem paths:
 
-Import gettext PO text with `ReciteCatalog.0.import_po(locale, path, text)`; the shared parser
-validates and applies each document transactionally. You can also insert entries directly. The
-catalogue is borrowed on every operation, so replacing this resource changes the next operation of
-an active session. The session locale is set explicitly at start (`None` uses authored source text),
-and any grammatical variant is supplied at start or restore. `ReciteInterpolation` carries typed
-caller values for placeholders; it is separate from the serialised session. Line and choice outputs
-retain source text, localised text, stable IDs, metadata, and structured plural provenance. If a
-catalogue is absent, the source text remains available. Check for malformed PO input in authoring or
-import code before replacing the catalogue.
+```rust
+use recite_bevy::ReciteSchema;
+use recite_core::schema::ProducerIdentity;
 
-## Schema and authoring refresh
+let mut schema = ReciteSchema::new();
+schema.condition("has_clearance")?.returns_bool();
+let _ = schema.effect("grant_key")?.blocking();
 
-Declare schema-owned conditions, effects, speakers, and other domains with `ReciteSchema`'s typed
-builder or `recite_schema!` macro, then call
-`export_json_with_producer(ProducerIdentity::new("bevy", stable_id)?)`. Choose an ID owned by the
-registration asset, independent of its filesystem path. `export_json()` is a lower-level unowned
-export; it does not stamp native producer identity or input freshness. Both delegate to the
-canonical serialiser and validator used by Recite core; the compiler, CLI, and LSP consume that
-generated manifest. For a host-owned TOML transport, run `recite schema export --schema schema.toml
---output schema.json --producer-kind bevy --producer-id stable_id` instead.
+let json = schema.export_json_with_producer(
+    ProducerIdentity::new("bevy", "my-game/dialogue-schema")?,
+)?;
+```
 
-After exporting the schema and rebuilding with `recite watch <project-root>`, explicitly call
-`AssetServer::reload(path)`: this crate's CPU-only default dependencies do not enable automatic file
-watching. Wait for `ReciteAssetImport::Accepted` before starting against the rebuilt revision. The
-active session retains its original asset, even at a prompt or blocking effect. A rejected refresh
-reports its error and retains the last accepted revision. See the
-[shared authoring walkthrough](/adapters/authoring/) for the full edit/import/restart loop.
+Because `recite-bevy`'s default CPU-only build does not enable Bevy's file watcher, call
+`AssetServer::reload(path)` after `recite watch` rebuilds an asset and wait for
+`ReciteAssetImport::Accepted`. See [shared lifecycle rules](/adapters/#shared-lifecycle-rules) and
+the [edit and refresh walkthrough](/adapters/authoring/).
 
-Source and schema freshness is separate from compiled revision compatibility. When the game sees
-only `.recitec` bytes, freshness is reported explicitly as `ReciteAssetFreshness::Unavailable`. Run
-`recite project validate --fresh <project-root>` where current source and schema inputs are visible.
-A compiled asset that fails import validation cannot start a session. Asset replacement and locale
-catalogue replacement during a session are independent; the compiled dialogue revision never swaps
-in place.
+## Upgrading
 
-## Compatibility and evidence
-
-The crate pins Bevy `=0.20.1`. Its
-[package guide](https://github.com/plethu/recite/blob/main/crates/recite-bevy/README.md) owns
-conformance coverage, performance probes and clean-consumer verification. The adapter does not
-provide presentation projection.
-
-Use a repository path dependency until publication. Follow the package guide's
-[installation and upgrade procedure](https://github.com/plethu/recite/blob/main/crates/recite-bevy/README.md#installing-and-upgrading),
-including save compatibility checks.
+Keep `recite-bevy` and the other Recite crates on the same release and stay on Bevy `=0.20.1`. After
+upgrading, re-export your schema manifest, rebuild `.recitec` assets, run `recite project validate
+--fresh`, and check save compatibility with `recite save impact --since`.

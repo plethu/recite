@@ -8,9 +8,14 @@ export function SourceEditor({ source }: { source: string }) {
         {source}
       </textarea>
       <RunControls />
-      <div class="file-pick">
-        <input id="recite-file" type="file" accept=".recite,text/plain" disabled />
-        <label for="recite-file">{text("playground.open")}</label>
+      <div class="playground-files">
+        <div class="file-pick">
+          <input id="recite-file" type="file" accept=".recite,text/plain" disabled />
+          <label for="recite-file">{text("playground.open")}</label>
+        </div>
+        <a href="/examples/junction.recite" download="junction.recite">
+          {text("playground.download")}
+        </a>
       </div>
       <noscript>
         <p>{text("playground.noJs")}</p>
@@ -31,9 +36,6 @@ function RunControls() {
       <button type="button" data-reset hidden>
         {text("playground.reset")}
       </button>
-      <a href="/examples/junction.recite" download="junction.recite">
-        {text("playground.download")}
-      </a>
     </div>
   );
 }

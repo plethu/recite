@@ -305,14 +305,16 @@
   }
 
   @supports (animation-timeline: scroll()) {
-    .markdown-content pre {
+    .markdown-content pre,
+    .markdown-content table {
       animation: source-more linear both;
       animation-timeline: scroll(self inline);
       mask-image: linear-gradient(to left, transparent, oklch(0% 0 0deg) var(--source-fade));
     }
 
-    /* A focused well scrolls by keyboard and keeps its whole focus ring. */
-    .markdown-content pre:focus-visible {
+    /* A focused well or table scrolls by keyboard and keeps its whole focus ring. */
+    .markdown-content pre:focus-visible,
+    .markdown-content table:focus-visible {
       animation: none;
       mask-image: none;
     }
@@ -365,8 +367,20 @@
 
   .markdown-content th, .markdown-content td {
     border: 1px solid var(--color-hairline);
-    padding: 0.6rem;
+    padding: 0.55rem 0.7rem;
     text-align: start;
+    vertical-align: top;
+    overflow-wrap: break-word;
+  }
+
+  .markdown-content td code {
+    overflow-wrap: break-word;
+  }
+
+  @media (width < 42rem) {
+    .markdown-content td:not(:first-child) {
+      min-inline-size: 11rem;
+    }
   }
 
   .markdown-content th {
@@ -610,5 +624,217 @@
     border-block-start: var(--rule-section);
     color: var(--color-muted);
     font-size: 0.8125rem;
+  }
+
+  /* Inline riso-styled diagrams embedded in documentation pages. */
+  .markdown-content .doc-diagram {
+    margin: 1.5rem 0;
+    padding: 1rem;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-paper);
+    box-shadow: var(--offset-stock) var(--offset-stock) 0 var(--color-stock);
+  }
+
+  .markdown-content .doc-diagram figcaption {
+    margin-block-end: 0.85rem;
+    padding-block-end: 0.45rem;
+    border-block-end: var(--rule-section);
+    color: var(--color-plum);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .markdown-content .doc-flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .markdown-content .doc-node {
+    flex: 1 1 5.5rem;
+    padding: 0.6rem 0.7rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-rule);
+    background: var(--color-inset);
+    line-height: 1.35;
+  }
+
+  .markdown-content .doc-node-stamp {
+    background: var(--color-paper);
+    border: var(--stroke-stamp) solid var(--color-plum);
+    box-shadow: 0.2rem 0.2rem 0 color-mix(in oklch, var(--color-teal) 30%, transparent);
+  }
+
+  .markdown-content .doc-node-plate {
+    background: var(--color-plate);
+    border: var(--stroke-stamp) solid var(--color-teal);
+  }
+
+  .markdown-content .doc-node-box {
+    background: var(--color-floating);
+    border: 1.25px solid var(--color-ink);
+  }
+
+  .markdown-content .doc-node strong {
+    display: block;
+    color: var(--color-ink);
+    font-family: var(--font-prose);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .markdown-content .doc-node-stamp strong {
+    color: var(--color-plum);
+  }
+
+  .markdown-content .doc-node span {
+    display: block;
+    margin-block-start: 0.2rem;
+    color: var(--color-muted);
+    font-family: var(--font-code);
+    font-size: 0.76rem;
+  }
+
+  .markdown-content .doc-node .d-accent {
+    color: var(--color-teal-text);
+    font-weight: 500;
+  }
+
+  .markdown-content .doc-node .d-plum {
+    color: var(--color-plum);
+    font-weight: 500;
+  }
+
+  .markdown-content .doc-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1.25rem;
+    min-block-size: 1rem;
+    flex: none;
+  }
+
+  .markdown-content .doc-arrow::before {
+    content: "";
+    inline-size: 0.7rem;
+    block-size: 2px;
+    background: var(--color-teal);
+  }
+
+  .markdown-content .doc-arrow::after {
+    content: "";
+    inline-size: 0.42rem;
+    block-size: 0.52rem;
+    background: var(--color-teal);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  .markdown-content .doc-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.8fr);
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .markdown-content .doc-outcomes {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .markdown-content .doc-channels {
+    display: grid;
+    gap: 0.35rem;
+    align-content: center;
+  }
+
+  .markdown-content .doc-boundary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0.6rem;
+  }
+
+  .markdown-content .doc-channel {
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius-control);
+    background: var(--color-floating);
+    font-family: var(--font-code);
+    font-size: 0.74rem;
+    text-align: center;
+  }
+
+  .markdown-content .doc-channel-teal {
+    border: 1px solid var(--color-teal);
+    color: var(--color-teal-text);
+  }
+
+  .markdown-content .doc-channel-plum {
+    border: 1px solid var(--color-plum);
+    color: var(--color-plum);
+  }
+
+  .markdown-content .doc-layers {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .markdown-content .doc-layer-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+    gap: 0.5rem;
+  }
+
+  .markdown-content .doc-branch-note {
+    margin-block-start: 0.5rem;
+    padding-block-start: 0.45rem;
+    border-block-start: 1px dashed var(--color-rule);
+    color: var(--color-muted);
+    font-family: var(--font-code);
+    font-size: 0.74rem;
+  }
+
+  .markdown-content .doc-fork {
+    display: block;
+    inline-size: 2rem;
+    block-size: 100%;
+    min-block-size: 5rem;
+    overflow: visible;
+  }
+
+  .markdown-content .doc-fork path {
+    fill: none;
+    stroke-width: 1.75;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .markdown-content .doc-fork .f-teal {
+    stroke: var(--color-teal);
+  }
+
+  .markdown-content .doc-fork .f-plum {
+    stroke: var(--color-plum);
+  }
+
+  .markdown-content .doc-fork .f-muted {
+    stroke: var(--color-rule);
+    stroke-dasharray: 4 3;
+  }
+
+  @media (width < 42rem) {
+    .markdown-content .doc-split,
+    .markdown-content .doc-boundary {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .markdown-content .doc-split > .doc-arrow {
+      transform: rotate(90deg);
+    }
+
+    .markdown-content .doc-fork {
+      display: none;
+    }
   }
 }

@@ -1,22 +1,132 @@
 ---
 title: Editors
-description: Use Recite through a ready-made integration or in any editor that speaks LSP.
+description: Set up Recite in VS Code, VSCodium, Neovim, Zed, Helix, or any editor that speaks LSP.
 ---
 
 Recite's language server, `recite-lsp`, brings diagnostics, completion, hover, go-to-definition,
-references, rename and stable-ID fixes to any editor or IDE that speaks the Language Server
-Protocol. Install it alongside the CLI, as the [install guide](/getting-started/install/) shows.
+references, version-safe rename, and stable-ID quick fixes to any editor or IDE that speaks the
+Language Server Protocol. Install `recite` and `recite-lsp` first from the
+[install guide](/getting-started/install/).
 
-Ready-made integrations set the server up for you and add syntax highlighting:
-[VS Code and VSCodium](https://github.com/plethu/recite/blob/main/editors/vscode/README.md),
-[Neovim](https://github.com/plethu/recite/blob/main/editors/recite-neovim/README.md),
-[Zed](https://github.com/plethu/recite/blob/main/editors/zed/README.md) and
-[Helix](https://github.com/plethu/recite/blob/main/editors/helix/README.md).
-
-In any other editor, register `recite-lsp` as the language server for files ending in `.recite`,
-talking over standard input and output, with the folder that holds `recite.project.toml` as the
-workspace root. Editors that highlight with Tree-sitter can use the
-[Recite grammar](https://github.com/plethu/recite/tree/main/editors/recite-tree-sitter).
-
-Writer, the standalone desktop app, needs none of this; its download is on the
+Writer, the standalone desktop app, needs no editor setup; its downloads are on the
 [install page](/getting-started/install/#writer).
+
+> Marketplace packages for VS Code, Open VSX (VSCodium, Cursor), and the Zed extension gallery are
+> not published yet. Until they are, install the editor packages from a checkout as shown below.
+
+## VS Code, VSCodium, and Open VSX editors
+
+The extension registers `.recite` files, adds TextMate syntax highlighting, starts `recite-lsp`, and
+exposes CLI commands (`validate`, `compile`, `extract`, `run`, `trace`, `watch`) in the command
+palette.
+
+Build the `.vsix` package from a repository checkout and install it:
+
+```sh
+bun run --filter recite-vscode package
+code --install-extension editors/vscode/dist/recite-*.vsix
+# Or for VSCodium:
+codium --install-extension editors/vscode/dist/recite-*.vsix
+```
+
+By default the extension resolves `recite-lsp` and `recite` from `PATH`. Override them in settings
+when needed:
+
+```json title="settings.json"
+{
+  "recite.lsp.path": "/path/to/recite-lsp",
+  "recite.cli.path": "/path/to/recite",
+  "recite.lsp.projectRoot": "/path/to/your-game-dialogue"
+}
+```
+
+Use **Recite: Rename block or stable ID** (`recite.renameBlock`) from the command palette to rename
+a block or `@id` across files and PO catalogues safely. Native `F2` rename is intentionally disabled
+because VS Code's `WorkspaceEdit` drops the server's document-version checks before applying.
+
+## Neovim
+
+The Neovim integration (`editors/recite-neovim`, Neovim 0.10.4+) needs no plugin manager. Add it to
+`runtimepath` in `init.lua`:
+
+```lua title="init.lua"
+vim.opt.rtp:prepend("/absolute/path/to/recite/editors/recite-neovim")
+```
+
+To override the server path, root directory, or attach keymaps, call `setup` (or set
+`vim.g.recite_options` before `runtimepath` loads):
+
+```lua title="init.lua"
+require("recite").setup({
+  lsp = {
+    cmd = { "/absolute/path/to/recite-lsp" },
+    on_attach = function(client, bufnr)
+      -- Add personal LSP mappings here; Recite installs no default keymaps.
+    end,
+  },
+})
+```
+
+For Tree-sitter syntax highlighting, build the parser library from the checkout once:
+
+```sh
+mkdir -p editors/recite-neovim/parser
+tree-sitter build editors/recite-tree-sitter \
+  --output editors/recite-neovim/parser/recite.so
+```
+
+Use `recite.dll` on Windows. Available commands: `:ReciteValidate`, `:ReciteCompile`,
+`:ReciteExtract`, `:ReciteRun`, `:ReciteTrace`, `:ReciteWatchStart`, `:ReciteWatchStop`, and
+`:checkhealth recite`.
+
+## Zed
+
+Zed loads the extension from the checkout via **Extensions → Install Dev Extension** (or the command
+palette action `zed: install dev extension`) pointed at `editors/zed`. Building the dev extension
+requires Rust with the `wasm32-wasip2` target.
+
+`recite-lsp` is resolved from `PATH`. To point Zed at a specific binary or config file:
+
+```json title="settings.json"
+{
+  "lsp": {
+    "recite-lsp": {
+      "binary": {
+        "path": "/path/to/recite-lsp",
+        "arguments": [],
+        "env": {
+          "RECITE_CONFIG": "/path/to/recite/config.toml"
+        }
+      }
+    }
+  }
+}
+```
+
+The extension also provides static tasks for `validate`, `extract`, `compile` (to a sibling
+`.recitec`), and `watch`, using `recite` from `PATH`.
+
+## Helix
+
+Merge the `[language-server.recite-lsp]`, `[[language]]`, and `[[grammar]]` tables from
+`editors/helix/languages.toml` into `~/.config/helix/languages.toml` (don't overwrite an existing
+file—its `use-grammars` table only enables `recite`), and copy
+`editors/helix/runtime/queries/recite/highlights.scm` into
+`~/.config/helix/runtime/queries/recite/highlights.scm`.
+
+Then fetch and build the Tree-sitter grammar:
+
+```sh
+hx --grammar fetch
+hx --grammar build
+```
+
+Helix picks the topmost `recite.project.toml` between a file and the workspace root; open the
+intended project root directly if you keep nested projects in one repository.
+
+## Any other LSP editor
+
+Register `recite-lsp` as the language server for `.recite` files over standard input and output,
+using the directory containing `recite.project.toml` as the workspace root. Editors that highlight
+with Tree-sitter can use the grammar in
+[`editors/recite-tree-sitter`](https://github.com/plethu/recite/tree/main/editors/recite-tree-sitter).

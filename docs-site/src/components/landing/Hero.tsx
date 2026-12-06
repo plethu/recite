@@ -10,12 +10,11 @@ export function LandingHero() {
         <h1 id="_top" data-pagefind-meta="title" tabindex={-1} data-print={text("landing.title")}>
           {text("landing.title")}
         </h1>
-        <p class="lead">{text("landing.lead")}</p>
         <p class="actions">
-          <a class="primary" href="#scene-heading">
-            {text("playground.run")}
+          <a class="primary" href="/getting-started/first-scene/">
+            {text("landing.action.firstScene")}
           </a>
-          <a href="/getting-started/first-scene/">{text("landing.action.firstScene")}</a>
+          <a href="#scene-heading">{text("landing.scene.title")}</a>
           <a href="/reference/source-format/">{text("landing.action.sourceFormat")}</a>
         </p>
       </div>

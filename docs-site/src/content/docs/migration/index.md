@@ -1,51 +1,41 @@
 ---
 title: Migration
-description: Transition guides for evaluating and moving existing dialogue content into Recite.
+description: Evaluate existing dialogue projects and move them into Recite.
 ---
 
-These guides help teams take stock of existing dialogue content, decide what maps cleanly to Recite,
-and see what should stay manual. They do not promise automatic full compatibility with another
-dialogue tool.
+Start small: convert one conversation, timeline, node, or data file first, validate it headlessly,
+and verify how it fits your game before touching the rest of your project.
 
-Recite is useful when the goal is deterministic runtime traversal, structured outputs,
-schema-checked effects, stable line and choice IDs, and validation outside the game engine. A
-migration should preserve author intent first, then reshape source into Recite's native model.
+## Tool support
 
-Recite includes importers for JSON/CSV, Twee, Ink and Yarn, each covering a documented subset. Start
-with [import inspection](/migration/importer-boundaries/) to see source mappings and unsupported
-constructs. Dialogic, Dialogue Manager, Dialogue System for Unity and Clyde have manual guidance
-only.
+| Source format                 | Automated importer               | Scope                                                              | Guide                                                             |
+| ----------------------------- | -------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| **JSON &amp; CSV**            | `recite import --from json\|csv` | Flat object arrays or headered tables via field mapping            | [JSON and CSV](/migration/json-csv-engine-native/)                |
+| **Ink**                       | `recite import --from ink`       | Named knots, plain lines, static diverts, sticky menu-only choices | [Ink](/migration/ink/)                                            |
+| **Yarn Spinner**              | `recite import --from yarn`      | Plain nodes, speakers, `#line:` IDs, static jumps                  | [Yarn Spinner](/migration/yarn-spinner/)                          |
+| **Twee / Twine**              | `recite import --from twee`      | Plain passages and final standalone static link groups             | [Twee and Twine](/migration/twee/)                                |
+| **Dialogue System for Unity** | Manual                           | Conversations, Lua conditions, sequencer commands                  | [Manual migrations](/migration/manual/#dialogue-system-for-unity) |
+| **Dialogue Manager (Godot)**  | Manual                           | Cues, responses, mutations, tags                                   | [Manual migrations](/migration/manual/#dialogue-manager)          |
+| **Dialogic (Godot)**          | Manual                           | Timeline labels, choices, signals, character staging               | [Manual migrations](/migration/manual/#dialogic)                  |
+| **Clyde**                     | Manual                           | Blocks, options, variables, events                                 | [Manual migrations](/migration/manual/#clyde)                     |
 
-## Start here
+Start with [inspecting an import](/migration/importer-boundaries/) to see how `recite import`
+reports mappings, skipped constructs, and ID assignment before writing editable `.recite` files.
 
-1. Pick the closest source-tool guide.
-2. Make a small migration slice: one conversation, timeline, node, knot, or data file.
-3. Convert structure first: blocks, lines, choices, targets.
-4. Move presentation and tags into metadata.
-5. Move host-game actions into typed effects.
-6. Move state checks into pure condition functions declared in schema.
-7. Run validation before attempting engine integration.
+## Source-to-Recite mapping
 
-```bash
-recite validate dialogue/migrated/*.recite
-recite compile --output build/dialogue.recitec dialogue/migrated/*.recite
-```
+| Existing concept                       | Recite equivalent                                              | Needs manual review                                     |
+| -------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------- |
+| Conversations, knots, nodes, timelines | Blocks (`:: name`) and targets (`-> block` / `-> END`)         | Cross-file routing and default entry blocks             |
+| Dialogue lines and choices             | Lines (`>`) and choices (`?`) with stable `@id`                | Text-derived translation IDs that drift on edit         |
+| Speaker names                          | Structured `speaker=` headers                                  | Inline `Speaker: text` prose or missing schema speakers |
+| Portraits, tags, camera hints          | Ordered schema-checked metadata                                | Engine-specific timelines, typewriter FX, UI panels     |
+| State checks &amp; flags               | Pure schema-declared conditions (`:if`, `:match`, `requires=`) | Random, saliency, visit-count, or history rules         |
+| Scripted game actions &amp; mutations  | Typed effects (`! immediate \| deferred \| blocking`)          | Any inline code executed directly by dialogue           |
 
-## Guides
+## Target shape
 
-- [Dialogue System for Unity](/migration/manual/#dialogue-system-for-unity)
-- [Dialogue Manager](/migration/manual/#dialogue-manager)
-- [Dialogic](/migration/manual/#dialogic)
-- [Yarn Spinner](/migration/yarn-spinner/)
-- [Ink](/migration/ink/)
-- [Twee/Twine](/migration/twee/)
-- [Clyde (manual)](/migration/manual/#clyde)
-- [JSON, CSV, and engine-native formats](/migration/json-csv-engine-native/)
-- [Importer boundaries](/migration/importer-boundaries/)
-
-## Recite target shape
-
-```text
+```recite
 :: first_migrated_scene default
 > speaker=mentor @scene_001
   Keep the example small until validation is boring.
@@ -61,26 +51,15 @@ recite compile --output build/dialogue.recitec dialogue/migrated/*.recite
 -> END
 ```
 
-## What to preserve
+Validate and compile your migrated slice before wiring it into an engine:
 
-- Speaker identity as structured speaker fields, not prose parsing.
-- Choice identity as stable choice IDs.
-- Line identity as stable line IDs.
-- Branch targets as block references.
-- Tags, portraits, emotions, camera hints, and source provenance as metadata.
-- Game operations as explicit effects.
-- State checks as pure condition calls.
-
-## What to review manually
-
-- Any source construct that executes code from dialogue.
-- Random, saliency, visited-count, or history-sensitive behaviour.
-- Visual editor layout and engine object references.
-- UI behaviour such as typewriter timing, portraits, speaker panels, or input handling.
-- Localisation IDs that were generated from source text and may drift after editing.
+```sh
+recite validate dialogue/migrated/*.recite
+recite compile --output build/dialogue.recitec dialogue/migrated/*.recite
+```
 
 ## Related docs
 
-- [Importer Boundaries](/migration/importer-boundaries/)
+- [Inspecting an import](/migration/importer-boundaries/)
 - [Source Format](/reference/source-format/)
 - [CLI](/reference/cli/)

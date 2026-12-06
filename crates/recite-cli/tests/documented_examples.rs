@@ -128,7 +128,7 @@ fn native_migration_examples_compile_without_a_game_engine() {
     pages.sort();
     for path in pages {
         let document = std::fs::read_to_string(path).expect("migration guide");
-        for source in blocks(&document, "text")
+        for source in blocks(&document, "recite")
             .into_iter()
             .filter(|source| source.trim_start().starts_with("::"))
         {

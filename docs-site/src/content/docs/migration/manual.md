@@ -1,33 +1,32 @@
 ---
 title: Manual migrations
-description: Map existing Unity, Godot and Clyde dialogue without an automatic importer.
+description: Map Dialogue System for Unity, Dialogue Manager, Dialogic, and Clyde into Recite.
 ---
 
-Dialogue System for Unity, Dialogue Manager, Dialogic and Clyde have no automatic Recite importer.
-Keep the original project and migrate one conversation first. Map entries to blocks, lines and
-choices; preserve identifiers or record their old-to-new mapping. Put state queries in declared
-conditions, game actions in typed effects, and descriptive presentation data in metadata.
+These tools have no automatic Recite importer. Keep your existing project alongside, migrate one
+representative conversation first, and verify it with [testing dialogue](/guides/testing-dialogue/)
+before expanding. Matching text does not mean traversal, timing, or saves match—engine UI,
+sequencing, and game state stay in your game code.
 
-Matching text does not mean traversal, timing or saves match. Engine UI, resources and integration
-code remain host-owned. Use the [source reference](/reference/source-format/) and
-[testing workflow](/guides/testing-dialogue/) to validate each intended path, then check it in the
-engine. The [migration overview](/migration/) covers the common adoption steps.
+| Recite           | Dialogue System for Unity | Dialogue Manager (Godot) | Dialogic (Godot)         | Clyde                     |
+| ---------------- | ------------------------- | ------------------------ | ------------------------ | ------------------------- |
+| **Block (`::`)** | Conversation              | Cue (`~ name`)           | Timeline / `label`       | `== block`                |
+| **Line (`>`)**   | Dialogue entry (`Actor`)  | `Speaker: text`          | Character line           | `Speaker: text` (`$id`)   |
+| **Choice (`?`)** | Player response           | `- Response => target`   | `- Choice`               | `*` / `+` option          |
+| **Condition**    | Pure Lua condition        | `if` condition           | `if {Var}:`              | `{ var }` conditional     |
+| **Effect (`!`)** | Sequencer / Lua trigger   | `$> mutation`            | `do` / signal event      | `{ set ... }` / `trigger` |
+| **Metadata**     | Custom fields / tags      | `[#tag]`                 | Staging / portrait hints | `#tag`                    |
 
 ## Dialogue System for Unity
 
-Conversations become blocks; actor and conversant fields become structured speakers and metadata.
-For quest and custom fields, decide what belongs in descriptive metadata and what should be queried
-from host state. Pure Lua conditions need schema declarations, while sequencer commands and Lua or
-trigger actions become effects with explicit host timing and blocking acknowledgement. Reconcile
-existing quest state and save data with host-owned game state and Recite snapshots.
-
-Unity prefabs, components, triggers, camera and UI setup, and third-party integrations do not
-transfer. These mappings follow the Pixel Crushers 2.x
-[getting-started](https://www.pixelcrushers.com/dialogue_system/manual2x/html/getting_started.html),
-[quick-start](https://www.pixelcrushers.com/dialogue_system/manual2x/html/quick_start.html),
-[condition](https://www.pixelcrushers.com/dialogue_system/manual2x/html/trigger_conditions.html) and
-[sequencer](https://www.pixelcrushers.com/dialogue_system/manual2x/html/_sequencer_command_animation_8cs.html)
-references.
+Split quest/custom fields into descriptive metadata versus host-queried conditions. Pure Lua
+conditions become schema conditions; sequencer commands and Lua triggers become typed effects
+(blocking where dialogue must wait). Unity prefabs, triggers, cameras, and UI panels stay in Unity.
+References: Pixel Crushers 2.x
+[manual](https://www.pixelcrushers.com/dialogue_system/manual2x/html/getting_started.html),
+[conditions](https://www.pixelcrushers.com/dialogue_system/manual2x/html/trigger_conditions.html),
+and
+[sequencer](https://www.pixelcrushers.com/dialogue_system/manual2x/html/_sequencer_command_animation_8cs.html).
 
 ### Before
 
@@ -41,7 +40,7 @@ Sequence: SetActive(Gate,true)
 
 ### After
 
-```text
+```recite
 :: gate_check default
 > speaker=guard @gate_001
   Papers?
@@ -59,18 +58,10 @@ Sequence: SetActive(Gate,true)
 
 ## Dialogue Manager
 
-Cues become blocks, responses become choices, jumps become targets and tags become metadata. Replace
-mutations with declared effects; game code owns the state change. Randomised lines need separate
-candidates with explicit host selection. Inline waits, speed and text effects, and concurrent lines
-need metadata or host presentation behaviour; mutation timing and randomisation are not implicitly
-preserved. Balloons, scenes, plugin and autoload settings, and node or method references stay in
-Godot.
-
-See the official [overview](https://dialogue.nathanhoad.net/),
-[basic dialogue](https://github.com/nathanhoad/godot_dialogue_manager/blob/main/docs/Basic_Dialogue.md)
-and
-[conditions/mutations](https://github.com/nathanhoad/godot_dialogue_manager/blob/main/docs/Conditions_Mutations.md)
-references.
+Replace `$>` mutations with declared effects, and model randomised lines as explicit host-selected
+branches. Inline waits, typewriter speed tags, concurrent lines, balloons, and autoloads stay in
+Godot. References: [Dialogue Manager docs](https://dialogue.nathanhoad.net/) and
+[conditions &amp; mutations](https://github.com/nathanhoad/godot_dialogue_manager/blob/main/docs/Conditions_Mutations.md).
 
 ### Before
 
@@ -87,7 +78,7 @@ Guide: Keep it lit.
 
 ### After
 
-```text
+```recite
 :: start default
 > speaker=guide @start_001
   Take this lantern.
@@ -104,15 +95,10 @@ Guide: Keep it lit.
 
 ## Dialogic
 
-Timeline labels become blocks, jumps become targets, character text becomes lines with `speaker=`,
-and choices become Recite choices. Review timeline indentation and event grouping by hand. For
-character staging, signal events and variable writes, decide what belongs in metadata, effects or
-host state, and move signal listeners and actual calls into Godot code. Editor data, character
-resources, portrait animation, scenes, autoloads and presentation remain outside Recite. Custom and
-built-in events have no automatic compatibility layer.
-
-See Dialogic 2's [timeline syntax](https://docs.dialogic.pro/timeline-text-syntax.html),
-[variables](https://docs.dialogic.pro/variables.html) and
+Review timeline indentation and event grouping by hand; move character resources, portrait
+animations, signal listeners, and autoloads into Godot code. References: Dialogic 2
+[timeline syntax](https://docs.dialogic.pro/timeline-text-syntax.html),
+[variables](https://docs.dialogic.pro/variables.html), and
 [signals](https://docs.dialogic.pro/dialogic-signals.html).
 
 ### Before
@@ -131,7 +117,7 @@ if {Power.online}:
 
 ### After
 
-```text
+```recite
 :: start default
 > speaker=mira @lift_001
   The lift is offline.
@@ -149,5 +135,36 @@ if {Power.online}:
 
 ## Clyde
 
-Migrate by hand against the native source and schema contracts. Review state-dependent traversal,
-localisation, engine bindings and saved data separately; no runtime compatibility is promised.
+Clyde line `$id` markers map cleanly to Recite `@id` fields, while Clyde `{ set ... }` variable
+writes and `trigger` events map to typed Recite effects and schema conditions. Once-only `*` options
+and shuffle/cycle variations need explicit host condition queries, since Recite keeps visit state in
+your game.
+
+### Before
+
+```text
+== start
+Guide: Take this lantern. $start_001
+{ trigger give_lantern }
+* Thanks -> end
+
+== end
+Guide: Keep it lit. $end_001
+```
+
+### After
+
+```recite
+:: start default
+> speaker=guide @start_001
+  Take this lantern.
+! blocking give_lantern()
+? @start_thanks
+  Thanks.
+  -> end
+
+:: end
+> speaker=guide @end_001
+  Keep it lit.
+-> END
+```

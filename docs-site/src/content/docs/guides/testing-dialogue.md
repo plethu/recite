@@ -1,60 +1,90 @@
 ---
 title: Testing dialogue
-description: Verify source, host decisions, effects and saved sessions without rendering a game.
+description: Verify source, conditions, effects, coverage, and saves in CI without opening the game.
 ---
 
-Use a runtime fixture to make the game's answers explicit. In the
-[complete example](/examples/headless-cli/), `runtime-fixture.toml` records boolean and enum
-condition results, selected choice IDs, and automatic blocking-effect acknowledgement. It also
-selects the test PO catalogue.
+Recite lets you catch broken dialogue before anyone launches the engine. A runtime fixture supplies
+the condition values, choice IDs, and blocking-effect acknowledgements for a headless run:
+
+```toml title="tests/arrival.toml"
+[dialogue]
+locale = "en-US"
+[dialogue.catalogs]
+en-US = ["locales/en-US.po"]
+
+[conditions]
+"has_item(cipher_key)" = true
+"quest_stage(missing_train)" = { enum = "contested" }
+
+[choices]
+"ffee6p8" = "wpgvzx4"
+
+[effects]
+auto_ack_blocking = true
+```
+
+Use choice IDs rather than display text so rewording a line never breaks a fixture. If a fixture is
+missing a condition or choice along the path, `recite run` and `recite trace` fail and name the
+missing key instead of guessing.
+
+## Validate, run, and trace
 
 ```sh
-recite validate src
-recite compile src --schema schema/realistic.schema.json -o build/dialogue.recitec
-recite run build/dialogue.recitec --block arrival --fixture runtime-fixture.toml
-recite trace build/dialogue.recitec --block arrival --fixture runtime-fixture.toml
+recite validate src --schema schema/game.schema.json
+recite compile src --schema schema/game.schema.json -o build/dialogue.recitec
+recite run build/dialogue.recitec --block arrival --fixture tests/arrival.toml
+recite trace build/dialogue.recitec --block arrival --fixture tests/arrival.toml
 recite project validate --fresh .
 ```
 
-Use choice IDs in fixtures so editing the displayed text does not change the selection. Supply every
-condition and choice needed by the path. A fixture that cannot answer a prompt fails rather than
-inventing a game decision.
+`recite trace` writes structured records for lines, choices, metadata, effect order, and
+termination. Snapshot or assert on structured JSON (`--format json`) rather than terminal layout,
+and add separate fixtures for branches that exercise materially different game states.
 
-Trace records let you assert lines, choices, metadata, effect order and termination. Compare
-structured fields or deterministic JSON, rather than terminal layout. The sample's smoke check runs
-the same trace twice and requires equality. Add fixtures for different answers when they exercise
-materially different behaviour.
+## Branch coverage
 
-To see what a set of fixtures leaves out, run them together with `recite coverage`. It lists the
-blocks, lines, choices and branch arms no fixture reached. To close a gap, add the missing answer or
-choice to the fixture that should reach it and run `recite coverage` again. The report describes
-these fixtures, not every game state: an unreached line may still be reachable from answers the
-fixtures do not give. When a path matters, list it in a `--require` file so CI fails if a fixture
-change stops covering it. Put the fixture set in `recite.project.toml` once, as `fixtures =
-["tests/fixtures/*.toml"]` under `[discovery]`, so `recite coverage` uses those fixtures whenever no
-`--fixture` is given.
+Configure your fixture globs once in `recite.project.toml`:
 
-For save/load, test the engine or runtime session API. Save at a choice prompt and at a blocking
-effect, restore against the original compiled revision, and verify that the same pending effect is
-re-emitted. The game must acknowledge the right request and handle its own persistence. The Bevy
-workflow test covers the blocking boundary and refresh behaviour using the same source project.
-
-## CI entry points
-
-From the Recite checkout:
-
-```sh
-mise exec -- just engines workflow
-cargo test --locked -p recite-import
-cargo test --locked -p recite --test migration
+```toml title="recite.project.toml"
+[discovery]
+fixtures = ["tests/*.toml"]
 ```
 
-`just engines workflow` creates a fresh copy and verifies source/schema checks, extraction,
-run/trace, stale-build recovery and Bevy save/refresh. It also replays the
-[team workflow](/guides/team-workflow/) across separate clones. The repository's normal project gate
-includes it. A project's own CI can run the documented `recite` commands after building the CLI at a
-pinned revision.
+Then run `recite coverage` to list every block, line, choice, and branch arm that no fixture
+reached:
 
-Use the existing [package checks](/guides/distribution/) for installation and upgrade evidence.
-Rendering, input feel, assistive technology and editor interaction require their own host checks; a
-passing headless trace does not cover them.
+```sh
+recite coverage build/dialogue.recitec
+recite coverage build/dialogue.recitec --require tests/required-paths.txt
+```
+
+Coverage measures only the paths exercised by your fixtures; an unreached line may still be
+reachable under other game conditions. Pass `--require` with a list of must-cover IDs or blocks so
+CI fails if a refactor drops coverage of a critical path.
+
+## Save compatibility
+
+Test save/load both statically and in your engine adapter:
+
+- Run `recite save impact --since <last-release> --check .` in CI to verify every save point in the
+  edited dialogue either resumes deterministically or is explicitly allowed to fall back. See
+  [Patching a shipped game](/guides/patching-saves/).
+- In your engine tests, save at a choice prompt and at a blocking effect, restore against the
+  compiled asset, and verify that the pending prompt or blocking effect ID is re-emitted cleanly.
+
+## Wiring CI for your project
+
+A typical game CI job runs the full check against a pinned `recite` CLI version:
+
+```sh
+recite validate src --schema schema/game.schema.json
+recite id check src --since v1.0.0
+recite compile src --schema schema/game.schema.json -o build/dialogue.recitec
+recite project validate --fresh .
+recite catalog status --check
+recite coverage build/dialogue.recitec --require tests/required-paths.txt
+recite save impact --since v1.0.0 --check .
+```
+
+Add `--format structured` on any command whose diagnostics your CI parses as JSON. See
+[Working as a team](/guides/team-workflow/) for multi-branch merge checks and schema drift gates.

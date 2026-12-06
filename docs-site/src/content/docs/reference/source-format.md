@@ -9,7 +9,7 @@ prose.
 
 ## Minimal scene
 
-```text
+```recite
 :: gate_check default speaker=guard
 
 > mood=impatient @b1w0tg8
@@ -30,34 +30,27 @@ prose.
 -> END
 ```
 
-The example defines a default block, one structurally conditional choice, a typed blocking effect
-request, and an `END` target.
-
 ## Statements
 
-Recite uses a small statement vocabulary:
-
-```text
-:: block_name default speaker=guard  # block
-> speaker=guard             # line @a6p6x73
-?                         # choice @m8tz49s
-! blocking set_gate_open(town_gate)  # effect
--> open_gate                         # target
-:if has_pass(player)                 # conditional branch
-:else                                # else branch
-:match gate_state(town_gate)         # enum dispatch
-:case open                           # match arm
-# comment                            # comment
-```
-
-Statement headers can carry fields and metadata. Statement bodies are indented below the header.
+Statement headers carry fields and metadata; indented lines below hold prose or nested statements.
 Blank lines inside a prose body are preserved as paragraph breaks.
+
+| Sigil              | Construct     | Example                               | Notes                                                               |
+| ------------------ | ------------- | ------------------------------------- | ------------------------------------------------------------------- |
+| `::`               | Block         | `:: gate_check default speaker=guard` | Named entry point; `default` marks the default starting block.      |
+| `>`                | Line          | `> speaker=guard @a6p6x73`            | Indented prose body; header ends with a stable `@id`.               |
+| `?`                | Choice        | `? tone=polite @m8tz49s`              | Indented choice text and `->` target; header ends with `@id`.       |
+| `!`                | Effect        | `! blocking set_gate_open(town_gate)` | Typed request (`immediate`, `deferred`, or `blocking`).             |
+| `->`               | Target        | `-> open_gate` / `-> END`             | Jumps to another block or ends traversal.                           |
+| `:if` / `:else`    | Branch        | `:if has_pass(player)`                | Structural conditional over host-supplied boolean conditions.       |
+| `:match` / `:case` | Enum dispatch | `:match gate_state(town_gate)`        | Exhaustive branch over a schema-declared enum (`:case _` wildcard). |
+| `#`                | Comment       | `# comment`                           | Ignored by the compiler.                                            |
 
 ## Lines and speakers
 
 Dialogue prose is not a quoted string. It is the indented body owned by a line header:
 
-```text
+```recite
 > speaker=guard portrait=neutral @qekwjc5
   Move along.
 ```
@@ -70,46 +63,44 @@ the same speaker value.
 
 A block can provide a default speaker for lines that do not name one:
 
-```text
+```recite
 :: gate_check default speaker=guard
 
-> @gnrhw2n
+> @gate_001
   Papers?
 
-> speaker=captain @e9c132f
+> speaker=captain @gate_002
   Let them through.
 
-> mood=impatient @kje99zw
+> mood=impatient @gate_003
   Well?
 ```
 
-Here `gate_001` and `gate_003` inherit `guard`. `gate_002` explicitly overrides the speaker with
-`captain`. The default speaker is speaker context only; it is not general metadata inheritance.
+Here `@gate_001` and `@gate_003` inherit `guard`, while `@gate_002` overrides it with `captain`.
+Only `speaker` inherits from the block header; other metadata stays on the statement that declares
+it.
 
 ## Metadata
 
-Metadata entries are ordered and schema-validated. Repeated keys are allowed when the project schema
-permits them.
+Metadata entries are ordered and checked against the project schema. Repeated keys are allowed when
+the schema permits them.
 
-```text
+```recite
 :: gate_check default speaker=guard location=town_gate
 
 > portrait=neutral caption="Door closes" @gate_004
   Last warning.
 ```
 
-Bare values are symbols or references, such as `portrait=neutral` and `location=town_gate`. Quoted
-values are literal strings, such as `caption="Door closes"`.
-
-Ordinary block metadata describes the block itself. It is not inherited by lines or choices. Put
-presentation cues, tags, or translator context on the statement that owns them unless a documented
-statement field has specific defaulting behaviour.
+Bare values are symbols or references (`portrait=neutral`, `location=town_gate`). Quoted values are
+literal strings (`caption="Door closes"`). Block metadata describes the block itself; attach
+presentation cues, tags, or translator context directly to the line or choice they belong to.
 
 ## Choices and targets
 
 Choices are localisable records with stable IDs, body text, metadata, and a target:
 
-```text
+```recite
 ? tone=polite @njnwr3m
   Here they are.
   -> open_gate
@@ -119,16 +110,18 @@ Choices are localisable records with stable IDs, body text, metadata, and a targ
   -> END
 ```
 
-Targets jump to another block or end traversal with `END`. Unknown targets are validation errors.
+Targets jump to another block or end traversal with `END`. Unknown targets fail validation.
 
-Use `requires=(...)` to keep a choice visible while making it conditionally available, with
-`reason=...` for the schema-owned player-facing explanation. Use `:if` to omit the choice from the
-structure instead. Unavailable choices stay in the prompt as structured items; hidden ones are left
-out.
+Choose between `requires=(...)` and `:if` depending on whether locked options should stay visible:
 
-Choices may be nested under a line to model a prompt:
+| Mechanism        | Included in prompt?     | Player-facing reason              | Typical use                                                 |
+| ---------------- | ----------------------- | --------------------------------- | ----------------------------------------------------------- |
+| `requires=(...)` | Yes, marked unavailable | Optional `reason=...` from schema | Show a locked option (e.g. missing key or stat check).      |
+| `:if ...`        | No, omitted when false  | None                              | Hide options that make no sense in the current world state. |
 
-```text
+Choices may be nested under a line to form a prompt:
+
+```recite
 > @gate_prompt_001
   What do you show the guard?
 
@@ -144,10 +137,10 @@ Choices may be nested under a line to model a prompt:
 
 ## Conditions and effects
 
-Conditions are pure queries over host-provided state. They decide whether structural branches are
-included; they do not mutate the game:
+Conditions are pure queries evaluated by the host. They control which branches run without mutating
+game state:
 
-```text
+```recite
 :if reputation_at_least(town_guard, 3)
   > @gate_known_001
     I know you. Go on.
@@ -156,9 +149,9 @@ included; they do not mutate the game:
     Papers?
 ```
 
-Use `:match` and `:case` for schema-declared enum state:
+Use `:match` and `:case` for schema-declared enum values:
 
-```text
+```recite
 :match gate_state(town_gate)
   :case open
     -> open_gate
@@ -169,22 +162,26 @@ Use `:match` and `:case` for schema-declared enum state:
     -> END
 ```
 
-Effects are typed requests emitted to the host. Recite reports the request; the game decides what
-mutation, animation, sound, inventory change, or scene action actually happens.
+Effects are typed requests emitted to the host; your game code handles the actual mutation, audio,
+animation, or inventory change.
 
-```text
+```recite
 ! immediate play_sfx(gate_unlock)
 ! deferred mark_thread(gate_check, completed)
 ! blocking set_gate_open(town_gate)
 ```
 
-Blocking effects require the host to acknowledge them before traversal continues.
+| Timing      | When emitted                       | Traversal behaviour                                                            |
+| ----------- | ---------------------------------- | ------------------------------------------------------------------------------ |
+| `immediate` | As traversal reaches the statement | Emitted in order; traversal keeps going without waiting.                       |
+| `deferred`  | Collected and returned on `END`    | Queued during the scene and delivered together when the conversation finishes. |
+| `blocking`  | As traversal reaches the statement | Pauses traversal until your game acknowledges the request by its stable ID.    |
 
 ## Stable IDs
 
-The current compiler contract requires every line and choice to have a stable ID before compilation:
+Every line and choice needs a stable ID before compilation:
 
-```text
+```recite
 > @gate_005
   Keep moving.
 
@@ -193,31 +190,30 @@ The current compiler contract requires every line and choice to have a stable ID
   -> road_news
 ```
 
-A line or choice header ends with one `@id` field after its metadata. An ID uses lowercase letters,
-digits, `_`, `.` and `-`, and starts with a letter or `_`. Write a readable ID yourself, or leave it
-out and let `recite id assign` or the LSP's missing-ID action append a generated seven-character ID.
-Neither rewrites an existing ID. Changing an ID changes identity, and editing source text requires
-refreshing the catalogues and reviewing translations.
+A line or choice header ends with one `@id` field after its metadata. IDs start with a lowercase
+letter or `_` and may contain lowercase letters, digits, `_`, `.`, and `-`. Write a readable ID
+yourself, or leave it blank and let `recite id assign` or your editor's quick fix append a generated
+seven-character ID.
 
-Once an ID is written, it is frozen. Tooling must not silently rewrite existing IDs because
-localisation, fixtures, traces, and save-compatible dialogue state depend on stable identifiers. To
-change one deliberately, use `recite id rename`, `recite id reassign` or your editor's rename on the
-`@id` field: they update the header and the matching `msgctxt` entries in the project's catalogues
-together.
+Once written, an ID is frozen—localisation, fixtures, traces, and player saves all key on it, so
+normal tooling never rewrites existing IDs. Editing prose keeps the ID intact (refresh PO catalogues
+afterwards so translators review the changed wording). When you genuinely need to rename an ID, use
+`recite id rename`, `recite id reassign`, or your editor's rename action so the header and matching
+PO `msgctxt` entries stay in sync.
 
 ## Glossary
 
-Recite Writer names things for the people writing dialogue. The source format and the CLI name the
-same things after their syntax. Each Writer term maps to one source or CLI term:
+Recite Writer uses narrative terms for writers, while the source format and CLI name constructs
+after their syntax:
 
-| Writer               | Source format and CLI | Notes                                                                                                      |
-| -------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| scene                | a `.recite` file      | One file of blocks. Writer's sidebar lists scenes.                                                         |
-| beat                 | block (`:: name`)     | One named block; a map card in Writer.                                                                     |
-| line                 | line (`> … @id`)      | A localisable line of dialogue with an optional speaker.                                                   |
-| reply                | choice (`? … @id`)    | An option the player picks; its `->` target is the reply's destination.                                    |
-| Try scene, Run scene | `recite play`         | Writer's Try scene and the playground's Run scene both traverse the compiled scene, as `recite play` does. |
-| problems             | diagnostics           | Writer's status bar counts the open scene's diagnostics.                                                   |
+| Writer               | Source format and CLI | Notes                                                                   |
+| -------------------- | --------------------- | ----------------------------------------------------------------------- |
+| scene                | `.recite` file        | One file of blocks. Writer's sidebar lists scenes.                      |
+| beat                 | block (`:: name`)     | One named block; a map card in Writer.                                  |
+| line                 | line (`> … @id`)      | A localisable line of dialogue with an optional speaker.                |
+| reply                | choice (`? … @id`)    | An option the player picks; its `->` target is the reply's destination. |
+| Try scene, Run scene | `recite play`         | Both traverse the compiled scene with the same runtime.                 |
+| problems             | diagnostics           | Writer's status bar counts the open scene's diagnostics.                |
 
 ## Related docs
 

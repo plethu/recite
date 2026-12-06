@@ -1,31 +1,45 @@
 ---
-title: Preparing and checking packages
-description: Find package procedures and release acceptance requirements.
+title: Packages and distribution
+description: Where each Recite package is published, how to install it, and what to include in bug reports.
 ---
 
-Use each package's own installation and upgrade instructions. Record the source revision, artefact
-hash, and tested OS and architecture; a numbered developer preview does not count as serious-v1
-acceptance.
+Prebuilt installers for `recite`, `recite-lsp`, and Writer are published on
+[GitHub Releases](https://github.com/plethu/recite/releases/latest), alongside Homebrew, winget, and
+Nix. Editor extensions and engine adapters currently build from a checkout until their respective
+marketplaces are wired up.
 
-| Surface                            | Package procedures                                                                          |
-| ---------------------------------- | ------------------------------------------------------------------------------------------- |
-| CLI and LSP                        | [Installation](/getting-started/install/)                                                   |
-| Writer native packages and Flatpak | [Writer packaging](https://github.com/plethu/recite/blob/main/apps/writer/packaging.md)     |
-| Nix                                | [Flake setup](https://github.com/plethu/recite/blob/main/nix/README.md)                     |
-| VS Code/VSCodium                   | [Extension guide](https://github.com/plethu/recite/blob/main/editors/vscode/README.md)      |
-| Neovim                             | [Package guide](https://github.com/plethu/recite/blob/main/editors/recite-neovim/README.md) |
-| Zed                                | [Extension guide](https://github.com/plethu/recite/blob/main/editors/zed/README.md)         |
-| Bevy, Godot and Unity              | [Engine guides](/adapters/)                                                                 |
+| Surface                                    | Distribution                                                                           | Guide                                              |
+| ------------------------------------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| **CLI &amp; LSP**                          | Shell/PowerShell installers, Homebrew, winget, Cargo, Nix                              | [Install](/getting-started/install/)               |
+| **Writer (preview)**                       | macOS `.dmg`, Windows `.exe`, Linux `.deb` &amp; Flatpak, Nix                          | [Install Writer](/getting-started/install/#writer) |
+| **VS Code / VSCodium, Neovim, Zed, Helix** | Built or loaded from checkout (Open VSX, VS Code Marketplace, and Zed gallery pending) | [Editors](/getting-started/editors/)               |
+| **Bevy, Godot, Unity**                     | Path dependency / GDExtension archive / UPM tarball from checkout                      | [Engine adapters](/adapters/)                      |
 
-## Signing and release records
+## Building Writer packages from source
 
-The
-[release workflow](https://github.com/plethu/recite/blob/main/CONTRIBUTING.md#preparing-and-publishing-releases)
-covers candidate validation, signatures, publication and unresolved limits. Package builds and
-checksums do not prove signing, notarisation, store acceptance, desktop integration or
-accessibility. Those claims need results for the shipped candidate and declared host profile.
+| Platform | Artifact                                                 | `recite://` links                                |
+| -------- | -------------------------------------------------------- | ------------------------------------------------ |
+| Linux    | Flatpak (`io.github.plethu.recite`) and `.deb`           | Desktop entry routes links to the running window |
+| macOS    | Apple Silicon and Intel `.dmg`                           | Not registered yet                               |
+| Windows  | Current-user NSIS `.exe`                                 | Not registered yet                               |
+| Nix      | `github:plethu/recite#recite-writer` (Linux &amp; macOS) | Linux desktop entry                              |
 
-When filing a bug report, include the revision, package hash, engine or runtime version when
-applicable, OS and architecture, exact command, and a small source and schema fixture. Remove
-private content before sharing it through the
-[issue tracker](https://github.com/plethu/recite/issues).
+Native packages build with `cargo-packager`:
+
+```sh
+mise -E packaging install cargo:cargo-packager
+mise -E packaging exec -- python scripts/writer/package-writer.py
+```
+
+For Flatpak, run `scripts/writer/package-writer-flatpak.sh /path/to/output` with `flatpak-builder`
+and the GNOME 50 / Rust 25.08 SDKs installed.
+
+## Signing status and bug reports
+
+Writer downloads are currently unsigned; [install Writer](/getting-started/install/#writer) lists
+the macOS Gatekeeper and Windows SmartScreen steps. Release provenance and SHA-256 checksums ship
+with every GitHub Release.
+
+When filing a bug on the [issue tracker](https://github.com/plethu/recite/issues), include the
+Recite version or commit SHA, your OS and architecture, engine version (if applicable), the exact
+command you ran, and a small `.recite` + schema snippet that reproduces the issue.
