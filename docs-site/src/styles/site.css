@@ -474,6 +474,7 @@
     .release {
       max-inline-size: var(--measure-reading);
       font-size: 0.9rem;
+      text-wrap: pretty;
     }
 
     .actions {

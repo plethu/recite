@@ -41,7 +41,7 @@ export function ReleaseNotice() {
       </p>
       <p class="release-links">
         <a href="/getting-started/install/">{text("landing.release.install")}</a>
-        <a href="/guides/distribution/">{text("landing.release.packages")}</a>
+        <a href="/reference/support/">{text("landing.release.support")}</a>
       </p>
     </aside>
   );

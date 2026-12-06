@@ -9,8 +9,8 @@ either side changes. Choose around the work your team needs to do.
 The comparisons here look at authoring and integration models. They are qualitative judgements, not
 performance measurements or claims that the tools are interchangeable. Recite's v1 scope includes
 the CLI, language server, supported text editors, standalone Writer, localisation workflow, and
-engine adapters. Release preparation is still in progress; check
-[packages and release status](/guides/distribution/) before planning adoption.
+engine adapters. Recite 0.2 is an early release; check the [support notes](/reference/support/)
+before planning adoption.
 
 ## When to consider Recite
 
