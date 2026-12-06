@@ -71,3 +71,48 @@ fn desired_content_does_not_bypass_symlink_rejection() -> Result<(), Box<dyn std
     ));
     Ok(())
 }
+
+/// The editor lock on `path`, opened as another process or a spawning child would hold it.
+fn hold_lock(path: &Path) -> Result<fs::File, Box<dyn std::error::Error>> {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".recite-editor.lock");
+    let lock = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(PathBuf::from(name))?;
+    lock.try_lock()?;
+    Ok(lock)
+}
+
+#[test]
+fn a_lock_held_for_a_moment_does_not_refuse_a_save() -> Result<(), Box<dyn std::error::Error>> {
+    // A child spawned elsewhere in the process holds a copy of the lock's descriptor until it
+    // starts its own program; the save waits that moment out instead of reporting a lock.
+    let root = tempfile::tempdir()?;
+    let path = root.path().join("scene.recite");
+    fs::write(&path, "before")?;
+    let lock = hold_lock(&path)?;
+    let release = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        drop(lock);
+    });
+    replace_checked(&path, "before", "after")?;
+    release.join().expect("the holder lets go");
+    assert_eq!(fs::read_to_string(&path)?, "after");
+    Ok(())
+}
+
+#[test]
+fn a_lock_another_writer_keeps_still_refuses_a_save() -> Result<(), Box<dyn std::error::Error>> {
+    let root = tempfile::tempdir()?;
+    let path = root.path().join("scene.recite");
+    fs::write(&path, "before")?;
+    let _lock = hold_lock(&path)?;
+    assert!(matches!(
+        replace_checked(&path, "before", "after"),
+        Err(FileError::Locked(_))
+    ));
+    assert_eq!(fs::read_to_string(&path)?, "before");
+    Ok(())
+}
