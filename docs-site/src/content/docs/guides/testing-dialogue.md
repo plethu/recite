@@ -23,20 +23,21 @@ inventing a game decision.
 Trace records let you assert lines, choices, metadata, effect order and termination. Compare
 structured fields or deterministic JSON, rather than terminal layout. The sample's smoke check runs
 the same trace twice and requires equality. Add fixtures for different answers when they exercise
-materially different behavior.
+materially different behaviour.
 
 To see what a set of fixtures leaves out, run them together with `recite coverage`. It lists the
-blocks, lines, choices and branch arms no fixture reached. Add the answer or choice a gap needs to
-the fixture that should reach it and run it again. The report describes these fixtures, not every
-game state: an unreached line may still be reachable from answers the fixtures do not give. When a
-path matters, list it in a `--require` file so CI fails if a fixture change stops covering it. List
-the fixture set once in `recite.project.toml`, as `fixtures = ["tests/fixtures/*.toml"]` under
-`[discovery]`, and `recite coverage` runs it when no `--fixture` is given.
+blocks, lines, choices and branch arms no fixture reached. To close a gap, add the missing answer or
+choice to the fixture that should reach it and run `recite coverage` again. The report describes
+these fixtures, not every game state: an unreached line may still be reachable from answers the
+fixtures do not give. When a path matters, list it in a `--require` file so CI fails if a fixture
+change stops covering it. Put the fixture set in `recite.project.toml` once, as `fixtures =
+["tests/fixtures/*.toml"]` under `[discovery]`, so `recite coverage` uses those fixtures whenever no
+`--fixture` is given.
 
 For save/load, test the engine or runtime session API. Save at a choice prompt and at a blocking
 effect, restore against the original compiled revision, and verify that the same pending effect is
 re-emitted. The game must acknowledge the right request and handle its own persistence. The Bevy
-workflow test covers the blocking boundary and refresh behavior using the same source project.
+workflow test covers the blocking boundary and refresh behaviour using the same source project.
 
 ## CI entry points
 

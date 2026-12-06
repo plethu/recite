@@ -1,7 +1,7 @@
 # Serialization compatibility decision
 
-This defines Recite's current binary boundaries. Recite is an unpublished work in progress. Its
-snapshot contract is being completed as v1; development iterations do not create released
+This note defines Recite's current binary boundaries. Recite is an unpublished work in progress. Its
+snapshot contract is being completed as v1; development iterations do not create release
 compatibility obligations or require new format numbers.
 
 ## Decision
@@ -26,7 +26,7 @@ snapshot, or FFI format.
 
 Readers reject unsupported encoding and compatibility versions, including FFI batch versions, before
 interpreting payloads. They never guess support from incidental fields or silently fall back. The
-[C ABI contract](c-abi-boundary-design.md#output-payload-encoding) has no current negotiation; a
+[C ABI contract](c-abi-boundary-design.md#output-payload-encoding) currently has no negotiation; a
 future FFI format needs an explicit ABI-major change, additive versioned entrypoint or versioned
 envelope design.
 
@@ -46,9 +46,9 @@ invent missing identity from the asset supplied during restore.
 
 ## Why MessagePack remains
 
-MessagePack has a complete validated Recite implementation and real host paths. Recite's compiled
-profile supplies determinism and model rules that a generic codec does not. Snapshots and FFI retain
-their separate validation and lifecycles.
+MessagePack already has a complete, validated Recite implementation and working host paths. Recite's
+compiled profile supplies determinism and model rules that a generic codec does not. Snapshots and
+FFI retain their separate validation and lifecycles.
 
 Generate current asset and session sizes with `memory_profile_report`. No candidate format has
 comparable Recite measurements. Generic claims such as “zero-copy” or “fast” do not justify
@@ -57,18 +57,18 @@ replacing the implemented boundary.
 | Candidate                                                                                | Decision record and primary evidence                                                                                                                                                                      |
 | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Deterministic CBOR](https://www.rfc-editor.org/rfc/rfc8949.html#section-4.2)            | General future escape hatch. Its deterministic profile is credible, but Recite would still own mapping, limits, validation, and migration. External save inspection does not currently justify that work. |
-| [FlatBuffers](https://flatbuffers.dev/evolution/)                                        | Asset-only measured hypothesis. Its direct-read benefit must be demonstrated on Recite's large immutable assets; it is not a snapshot or FFI default.                                                     |
+| [FlatBuffers](https://flatbuffers.dev/evolution/)                                        | Asset-only option, pending measurement. Its direct-read benefit must be demonstrated on Recite's large immutable assets; it is not a snapshot or FFI default.                                             |
 | [Protocol Buffers](https://protobuf.dev/programming-guides/serialization-not-canonical/) | Conditional on generated bindings becoming a product requirement. Non-canonical deterministic output makes it a poor default for asset fingerprints.                                                      |
-| [BSON](https://bsonspec.org/spec.html)                                                   | Reject as a default: its document/Mongo ecosystem and duplicate-key behavior do not answer Recite's compatibility problem.                                                                                |
+| [BSON](https://bsonspec.org/spec.html)                                                   | Reject as a default: its document/Mongo ecosystem and duplicate-key behaviour do not answer Recite's compatibility problem.                                                                               |
 | [Cap'n Proto](https://capnproto.org/otherlang.html)                                      | Reject as a default: schema/toolchain and cross-language support costs are not justified by an unmeasured layout benefit.                                                                                 |
 
 ## Unpublished format corrections
 
 Before the first tagged release, intentional compiled v0 corrections are permitted. Update models,
 codecs, validation, inspection and fixtures together, with byte changes reviewed. Snapshot v1
-corrections follow the same coordination; discarded development snapshots need no migration reader.
-FFI batches and condition payloads keep their own contracts. After the first release, compiled
-changes follow explicit format/compatibility version rules.
+corrections follow the same rule; discarded development snapshots need no migration reader. FFI
+batches and condition payloads keep their own contracts. After the first release, compiled changes
+follow explicit format/compatibility version rules.
 
 ## Future format gate
 
@@ -89,7 +89,7 @@ host needs it. Migration must go through typed Recite models. An accepted candid
   allocator ownership, statuses, callback non-reentrancy and condition errors where applicable.
 
 The first rollout is additive or dual-read. Writers keep producing the old format until the
-migration is demonstrated.
+migration is proven.
 
 ## Migration and deprecation
 

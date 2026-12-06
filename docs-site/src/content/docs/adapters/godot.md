@@ -24,11 +24,11 @@ reproducible source edit and failed-build exercise. To upgrade, close Godot and 
 `addons/recite` directory with the new archive's copy while leaving authored project files in place;
 reopen Godot to import with the new extension.
 
-The editor imports validated compiled assets. A valid edit becomes available to the next session,
-while an active session retains its loaded revision. A failed reimport retains the previous valid
-imported revision and exposes its structured error. `node.asset_state(asset)` reports active and
-available canonical identities separately. Compiled-only assets report source and schema freshness
-as unavailable.
+The editor validates compiled assets on import. A valid edit becomes available to the next session,
+while an active session keeps its loaded revision. A failed reimport keeps the previous valid
+revision and exposes its structured error. `node.asset_state(asset)` reports active and available
+canonical identities separately. Compiled-only assets report source and schema freshness as
+unavailable.
 
 `ReciteDialogueCatalogResource` accepts PO catalogues and survives Resource save/load. For native
 schema declarations, save a `ReciteSchemaDeclarations` Resource with a stable `producer_id`, then

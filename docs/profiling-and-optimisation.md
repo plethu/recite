@@ -57,15 +57,16 @@ candidate are measured with the same current harness; limits live in
 
 ## Investigation and acceptance
 
-Reproduce the symptom, name the suspected cause, measure it, change the owner, and repeat the same
-measurement. Measure an authored realistic fixture and a stress fixture, and collect timings, CPU
-stacks and allocation evidence before choosing a fix. Fix the simplest attributed cause first; added
-caching or representations need measured benefit. Verify output parity, IDs, ordering, snapshots and
-failure recovery, then remeasure the final implementation. Record conclusions and reopening triggers
-in the PR or the existing decision record.
+Reproduce the symptom, name the suspected cause, measure it, change the owning code, and repeat the
+same measurement. Measure a realistic authored fixture and a stress fixture, and collect timings,
+CPU stacks and allocation evidence before choosing a fix. Fix the simplest attributed cause first;
+any new cache or representation needs a measured benefit. Verify output parity, IDs, ordering,
+snapshots and failure recovery, then remeasure the final implementation. Record conclusions and
+reopening triggers in the PR or the existing decision record.
 
-Criterion smoke (`--test`) only proves execution. Compare identical toolchains, features and
-profiles, and record machine and load conditions. Local results do not establish release trends.
+Criterion smoke (`--test`) only checks that the benchmarks run. Compare identical toolchains,
+features and profiles, and record machine and load conditions. Local results do not establish
+release trends.
 
 ## Attribute CPU and heap costs
 

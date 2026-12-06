@@ -9,8 +9,8 @@ has no server, file locks or approval state of its own; your repository's review
 stays in charge.
 
 The [team project](https://github.com/plethu/recite/tree/main/fixtures/realistic/team-pack) is a
-small ferry crossing written this way, and the repository check below replays a complete team
-journey on it.
+small ferry crossing written this way, and the repository check below replays a full team workflow
+on it.
 
 ## Divide the files
 
@@ -54,12 +54,12 @@ Two clean checkouts of the same revision compile identical bytes and produce ide
 
 - **Edits to the same line.** Git stops with conflict markers. If markers are committed by mistake,
   validation fails with RECITE_PARSE001 at the marker.
-- **Duplicate IDs.** Two writers who pick the same new ID in different files merge cleanly.
-  Validation reports RECITE_ID003 and compilation is refused. Keep the ID on the line published
-  first and give the other a fresh one with `recite id reassign scenes/office.recite:12`, using the
-  file and line of its header.
-- **Renamed blocks.** A block renamed on one branch, while another branch adds a link to its old
-  name, merges cleanly. Validation reports RECITE_VALIDATE007 at the stale link.
+- **Duplicate IDs.** If two writers pick the same new ID in different files, the branches merge
+  cleanly. Validation reports RECITE_ID003 and compilation is refused. Keep the ID on the line
+  published first and give the other a fresh one with `recite id reassign scenes/office.recite:12`,
+  using the file and line of its header.
+- **Renamed blocks.** Renaming a block on one branch while another branch adds a link to its old
+  name merges cleanly too. Validation reports RECITE_VALIDATE007 at the stale link.
 - **Translations of changed lines.** PO changes merge like any text, translator comments included.
   When a writer rewords a line, its translation no longer matches, and the runtime shows the source
   text rather than an outdated translation. `recite catalog status --check` lists that entry as
@@ -112,8 +112,9 @@ The same files and commands work for one person, with or without a repository se
 
 ## Repository check
 
-From a Recite checkout, `mise exec -- just engines workflow` replays this journey in separate clones
-of a scratch repository: two writers and a translator merge independent changes; an edit to the same
-line, a duplicate ID, a stale link and a removed published ID are each refused until repaired; a
-schema rename is detected, exported and repaired; and two clean checkouts build identical output. A
-runtime test saves and restores the same project at a choice and a blocking effect.
+From a Recite checkout, `mise exec -- just engines workflow` replays this sequence in separate
+clones of a scratch repository: two writers and a translator merge independent changes; an edit to
+the same line, a duplicate ID, a stale link and a removed published ID are each refused until
+repaired; a schema rename is detected, exported and repaired; and two clean checkouts build
+identical output. A runtime test saves and restores the same project at a choice and a blocking
+effect.

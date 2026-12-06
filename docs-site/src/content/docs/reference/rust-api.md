@@ -3,14 +3,14 @@ title: Rust API
 description: Which Recite crates are supported Rust API, and where their Rustdoc lives.
 ---
 
-Rustdoc is the API reference for Recite crates. Build the current workspace reference with:
+Rustdoc is the API reference for Recite crates. Build the current workspace docs with:
 
 ```bash
 cargo doc --workspace --no-deps --open
 ```
 
-Until crates are published, local Rustdoc is the reliable reference. Published references will live
-on docs.rs.
+Until crates are published, local Rustdoc is the reliable reference; published docs will live on
+docs.rs.
 
 ## Supported crates
 

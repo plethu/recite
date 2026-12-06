@@ -1,7 +1,7 @@
 # Recite Dialogue for Unity
 
 This Unity Package Manager package declares Unity 2022.3 as its minimum for best-effort
-compatibility. **Unity 6.7+ is the primary development and runtime modernization target**, with a
+compatibility. **Unity 6.7+ is the primary development and runtime modernisation target**, with a
 deliberately small Linux x86_64 host test matrix. Mono remains a best-effort backend for the pinned
 2022.3 lane. The current bundle contains a Linux x86_64 native plugin for the Editor and standalone
 player. Other platforms need a matching `recite-ffi` build and PluginImporter configuration. The
@@ -38,16 +38,16 @@ Basic Dialogue sample. The native plugin exports Recite FFI 0.7.0. Source-tree i
 
 Import the Basic Dialogue sample from Package Manager, then run **Tools > Recite > Migrate Legacy
 Compiled Asset References** to bind its scene to the imported `.recitec` object's actual Unity local
-ID. Its scene uses `ReciteDialogueRunner` and an imported `.recitec` asset. Register conditions from
-a component's `Start` or later, after the runner's `Awake` has created its thread-affine service.
-The runner ends a session on disable and disposes it on destruction; re-enabling permits another
-start. Calls and disposal must occur on the service's owner thread. UnityEvents expose structured
-output and errors. A listener may call another runner operation; the runner delivers the current
-batch fully before a nested operation's output.
+ID. The scene uses `ReciteDialogueRunner` with an imported `.recitec` asset. Register conditions in
+a component's `Start` or later, once the runner's `Awake` has created its thread-affine service. The
+runner ends a session on disable (allowing a new start if re-enabled) and disposes it on
+destruction; all calls and disposal must happen on the service's owner thread. Structured output and
+errors are exposed through UnityEvents. If a listener calls another runner operation, the runner
+finishes delivering the current batch before emitting the nested operation's output.
 
 ## Runtime
 
-`ReciteDialogueService` is a plain C# one-session owner. Its `Start`, `SelectChoice`,
+`ReciteDialogueService` is a plain C# owner for a single session. Its `Start`, `SelectChoice`,
 `AcknowledgeEffect`, `Snapshot`, and `Restore` methods use native Recite traversal. Conditions are
 synchronous queries. Effects are requests for the game to perform and acknowledge, never game
 mutations inside Recite. Pass stable choice/effect IDs from structured output. Save the opaque
@@ -65,14 +65,14 @@ service.SetPoCatalog(new[] { new RecitePoDocument("fr", File.ReadAllBytes("fr.po
 var first = service.Start(compiledAsset.ToDialogueAsset(), locale: "fr-CA");
 ```
 
-`SetPoCatalog` accepts all PO files for a revision, including multiple files per locale. The native
-parser validates gettext plural rules, entries, conflicts, and placeholders. A failed candidate
-leaves the previous catalogue in place. A successful refresh applies to the current session's next
-traversal; previously returned output is unchanged. `SetPoCatalog(null)` removes the provider for
-the active and later sessions. Source text is used where no translation matches. `SetLocaleVariant`
-can change the active grammatical variant. Restore passes the owned catalogue before the first
-output drain. The C ABI still offers callbacks for non-C# hosts; this package's built-in
-localisation path is PO only.
+`SetPoCatalog` accepts all PO files for a revision, including multiple files per locale, and the
+native parser validates gettext plural rules, entries, conflicts, and placeholders. A failed
+candidate leaves the previous catalogue in place; a successful refresh takes effect on the current
+session's next traversal without changing previously returned output. `SetPoCatalog(null)` removes
+the provider for the active and later sessions, and source text is used wherever no translation
+matches. `SetLocaleVariant` changes the active grammatical variant, and restore passes the owned
+catalogue before the first output drain. While the C ABI still offers callbacks for non-C# hosts,
+this package's built-in localisation path is PO only.
 
 `ActiveAssetInfo` reports the native-validated revision retained by an active session. The imported
 resource reports the latest available revision and whether it came from the last-valid cache.
@@ -102,9 +102,9 @@ Build dialogue with the CLI or `recite watch`, then let Unity import the resulti
 GUID>.recitec`. A failed candidate logs an import error and republishes the validated last-good
 bytes with `IsUsingRetainedRevision`, `ImportStatus`, and `ImportMessage` exposed. An existing
 active session keeps its original revision; the next start uses the latest valid available revision.
-A successful reimport clears retained status. This cache is derived local state: deleting `Library`
-loses last-good fallback and requires a valid source rebuild. Cache write failure fails import
-rather than claiming a durable last-good revision.
+A successful reimport clears the retained status. This cache is derived local state: deleting
+`Library` loses the last-good fallback and requires a valid source rebuild. If writing the cache
+fails, the import fails rather than claiming a durable last-good revision.
 
 ## Upgrading old scenes
 
@@ -134,17 +134,19 @@ own required observations. Projection is unsupported, and isolated compiled asse
 source/schema freshness. The larger managed suite is distinct from the single imported-resource
 player smoke test. The informational `.NET 8` probe prints iteration counts and total time for
 native load/metadata decode, managed line/effect conversion, condition traversal, and inactive
-service access; it has no pass threshold. With Unity Editor installed, the host runner extracts the
-built UPM archive into a temporary clean consumer project and executes EditMode and PlayMode tests.
-The optional Linux standalone player modes use Unity Test Framework's `testSettingsFile` to select
-Mono or IL2CPP; the matching Linux build support and IL2CPP module must be installed. The CoreCLR
-mode separately probes whether the Editor offers that enum, selects it explicitly, and runs an
-experimental player test; it is not a production backend claim. Linux desktop test players run with
-`-batchmode -nographics` and a 90-second runtime limit after launch. Set `TMPDIR=/var/tmp` to place
-the clean consumer project and default result directory there when the host requires a different
-temporary-file location. Set `RECITE_UNITY_UPM_BUNDLE` to test a specific archive and
-`RECITE_UNITY_TEST_RESULTS` to retain logs/XML at a chosen location. Headless .NET results alone are
-not evidence of Mono, IL2CPP, ScriptedImporter, serialization, or Unity scene behavior. In clean
-Linux x86_64 consumers, both Editor suites passed 3 EditMode and 3 PlayMode tests. The 2022.3.62f3
-Mono player and 6.7.0b2 IL2CPP player each passed the imported-resource PlayMode test (1/1); the
-6.7.0b2 CoreCLR preview player also passed that test (1/1).
+service access; it has no pass threshold.
+
+With Unity Editor installed, the host runner extracts the built UPM archive into a temporary clean
+consumer project and runs EditMode and PlayMode tests. The optional Linux standalone player modes
+use Unity Test Framework's `testSettingsFile` to select Mono or IL2CPP; the matching Linux build
+support and IL2CPP module must be installed. The CoreCLR mode separately probes whether the Editor
+offers the CoreCLR enum, selects it explicitly, and runs an experimental player test; it is not a
+production backend claim. Linux desktop test players run with `-batchmode -nographics` and a
+90-second runtime limit after launch. Set `TMPDIR=/var/tmp` if the host needs the clean consumer
+project and default result directory in a different temporary location. Set
+`RECITE_UNITY_UPM_BUNDLE` to test a specific archive and `RECITE_UNITY_TEST_RESULTS` to retain
+logs/XML at a chosen location. Headless .NET results alone are not evidence of Mono, IL2CPP,
+ScriptedImporter, serialisation, or Unity scene behaviour. In clean Linux x86_64 consumers, both
+Editor suites passed 3 EditMode and 3 PlayMode tests. The 2022.3.62f3 Mono player and 6.7.0b2 IL2CPP
+player each passed the imported-resource PlayMode test (1/1); the 6.7.0b2 CoreCLR preview player
+also passed that test (1/1).

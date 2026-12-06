@@ -18,7 +18,7 @@ test("landing page offers a bounded comparison of dialogue tools", async ({ page
   await page.getByRole("link", { name: "Choosing dialogue tools" }).click();
   await expect(page).toHaveURL(/\/guides\/alternatives\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Choosing dialogue tools");
-  await expect(page.getByText("qualitative assessments", { exact: false })).toBeVisible();
+  await expect(page.getByText("qualitative judgements", { exact: false })).toBeVisible();
 });
 
 test("landing page reflows and records visual evidence", async ({ page }, testInfo) => {

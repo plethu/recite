@@ -11,8 +11,8 @@ The shipped `languages.toml` is a standalone configuration: its `use-grammars = 
 over an existing Helix configuration, because that would discard unrelated language servers,
 grammars, and user policy.
 
-For an absent user configuration, this guarded command installs the language file and
-Recite-specific query:
+If you do not have a Helix user configuration yet, this guarded command installs the language file
+and Recite-specific query:
 
 ```sh
 config_dir="$HOME/.config/helix"
@@ -33,9 +33,9 @@ cp /absolute/path/to/recite/editors/helix/runtime/queries/recite/highlights.scm 
 
 If `languages.toml` already exists, stop and merge these three tables into it:
 `[language-server.recite-lsp]`, the `[[language]]` entry, and the `[[grammar]]` entry. Preserve the
-existing `use-grammars` policy; if it uses an `only` list, add `recite` to that list rather than
-replacing the list with only `recite`. The query is Recite-specific, but inspect an existing
-destination before replacing it. For a project-local setup, make the same guarded merge in
+existing `use-grammars` policy; if it uses an `only` list, add `recite` to it rather than replacing
+the list with `recite` alone. The query is Recite-specific, but still inspect any existing query
+file before replacing it. For a project-local setup, make the same guarded merge in
 `.helix/languages.toml` and set `HELIX_RUNTIME` to a runtime directory containing the query.
 
 The configured command is `recite-lsp`, resolved through `PATH`. For a checkout-local development
@@ -48,8 +48,8 @@ configuration; Helix does not merge or reproduce those semantics.
 The grammar is fetched from the Recite repository at the pinned revision in `languages.toml`, with
 `subpath = "editors/recite-tree-sitter"` because the grammar lives inside the main repository.
 `use-grammars = { only = ["recite"] }` keeps Helix's grammar commands scoped to this Recite entry.
-After installing Helix's grammar build prerequisites, run from the configuration containing this
-file:
+After installing Helix's grammar build prerequisites, run these from a directory using this
+configuration:
 
 ```sh
 hx --grammar fetch
@@ -57,16 +57,15 @@ hx --grammar build
 ```
 
 The installed command may be named `helix` rather than `hx`; use the command provided by the
-package. The query projection is syntax-only and tolerant of partial buffers. Parser/compiler/LSP
-diagnostics remain authoritative for IDs, references, schema, conditions, effects, markup, and
+package. The query projection is syntax-only and tolerant of partial buffers. Parser, compiler, and
+LSP diagnostics remain authoritative for IDs, references, schema, conditions, effects, markup, and
 recovery.
 
 ## Project roots and limits
 
 `recite.project.toml` is a Helix LSP root marker. Helix chooses the topmost matching marker between
-the file and the workspace root; that is not a claim of Recite's nearest-manifest discovery
-semantics. Open the intended project root and verify the resulting workspace before relying on
-nested projects.
+the file and the workspace root; that does not match Recite's nearest-manifest discovery rules. Open
+the intended project root and verify the resulting workspace before relying on nested projects.
 
 This integration intentionally provides no task definitions, watch controller, structured CLI
 diagnostic matcher, cancellation implementation, or default keymaps. Use the ordinary `recite` CLI

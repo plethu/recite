@@ -3,8 +3,8 @@ title: Preparing and checking packages
 description: Find package procedures and release acceptance requirements.
 ---
 
-Use the package's own installation and upgrade instructions. Record the source revision, artifact
-hash and tested OS/architecture; a numbered developer preview does not establish serious-v1
+Use each package's own installation and upgrade instructions. Record the source revision, artefact
+hash, and tested OS and architecture; a numbered developer preview does not count as serious-v1
 acceptance.
 
 | Surface                            | Package procedures                                                                          |
@@ -21,10 +21,11 @@ acceptance.
 
 The
 [release workflow](https://github.com/plethu/recite/blob/main/CONTRIBUTING.md#preparing-and-publishing-releases)
-owns candidate validation, signatures, publication and unresolved limits. Package builds and
-checksums do not establish signing, notarisation, store acceptance, desktop integration or
+covers candidate validation, signatures, publication and unresolved limits. Package builds and
+checksums do not prove signing, notarisation, store acceptance, desktop integration or
 accessibility. Those claims need results for the shipped candidate and declared host profile.
 
-For a bug report, include revision, package hash, engine/runtime version when applicable,
-OS/architecture, exact command and a small source/schema fixture. Remove private content before
-sharing it through the [issue tracker](https://github.com/plethu/recite/issues).
+When filing a bug report, include the revision, package hash, engine or runtime version when
+applicable, OS and architecture, exact command, and a small source and schema fixture. Remove
+private content before sharing it through the
+[issue tracker](https://github.com/plethu/recite/issues).

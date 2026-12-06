@@ -40,7 +40,7 @@ includes a process ID.
   validation. Diagnostics remain in the result data.
 
 Clap syntax and argument errors happen before the structured protocol starts. They retain Clap's
-existing process and presentation behavior.
+existing process and presentation behaviour.
 
 ## Result data
 
@@ -54,9 +54,9 @@ artifact metadata (when `--output` is supplied) or typed `entries`; an extract w
 diagnostics contains diagnostics only. A successful `schema export` contains diagnostics and
 required `artifact` metadata; invalid schema input returns content diagnostics without an artifact
 and preserves any existing output. `run` and `trace` return the deterministic runtime `trace` model;
-they do not return localized human run lines. The protocol does not add redundant `valid`,
+they do not return localised human run lines. The protocol does not add redundant `valid`,
 `compiled`, or `extracted` booleans: `status` and the command-specific data shape identify the
-outcome phase.
+outcome.
 
 Artifact metadata contains an exact machine path projection and `size_bytes`. It never contains
 artifact bytes. Paths use `utf8` when representable and an exact platform byte or wide-unit encoding
@@ -70,12 +70,12 @@ source spans. Human compatibility messages are not used to drive machine decisio
 `command.error` has `status: "failure"`, exit `1`, and an error object with stable `category`,
 `code`, and `operation` fields. Where applicable it also contains exact `path`, `related_path`, and
 typed `details`. Categories distinguish input, I/O, schema, compilation, asset, fixture, runtime,
-localisation, configuration, serialization, and other stable failure classes. Errors are mapped from
+localisation, configuration, serialisation, and other stable failure classes. Errors are mapped from
 typed CLI failures rather than parsed display text.
 
 Structured mode writes protocol records only to stdout and does not leak human diagnostics or
-localized run output to stderr. A broken output pipe is handled as the normal CLI write failure;
-callers should treat an incomplete stream as non-conforming rather than attempting recovery from a
+localised run output to stderr. A broken output pipe is handled as the normal CLI write failure;
+callers should treat an incomplete stream as non-conforming rather than trying to recover from a
 partial record.
 
 ## Structured `watch`

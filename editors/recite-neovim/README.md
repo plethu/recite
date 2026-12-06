@@ -41,7 +41,7 @@ require("recite").setup({
 The default command is `{ "recite-lsp" }`, resolved through Neovim's `PATH`. For a checkout-local
 development binary, use `/absolute/path/to/recite/target/debug/recite-lsp` or install it with `cargo
 install --path crates/recite-lsp`. Do not put a project-relative path in the configuration: an
-absolute command makes which server is running inspectable and deterministic.
+absolute path makes the chosen server inspectable and deterministic.
 
 No default keymaps are installed. Neovim's normal LSP actions remain available through its built-in
 commands and APIs. An `on_attach` callback and explicit `capabilities` can be supplied under `lsp`
@@ -63,9 +63,9 @@ manifest, the buffer's containing directory is used. This follows the shared dis
 nearer manifest wins, while a manifest's `discovery.source_roots` and `excludes` stay owned by
 `recite-config` and are not reimplemented in Lua.
 
-The language server separately loads the shared user configuration. It honors `$RECITE_CONFIG` first
-and then the platform configuration location (`$XDG_CONFIG_HOME/recite/config.toml` on Linux). The
-Neovim integration does not read, merge, or write that file. Project semantics belong in
+The language server separately loads the shared user configuration. It honours `$RECITE_CONFIG`
+first and then the platform configuration location (`$XDG_CONFIG_HOME/recite/config.toml` on Linux).
+The Neovim integration does not read, merge, or write that file. Project semantics belong in
 `recite.project.toml`, not in Neovim settings. An explicit schema manifest can be passed to the
 server through `lsp.init_options` when needed:
 
@@ -81,11 +81,12 @@ The server owns schema resolution and semantic answers. Rename and code actions 
 preconditions and are left unapplied when refused. Re-running `setup` with changed options
 reattaches clients while preserving supplied callbacks and capabilities.
 
-`lsp.flags.debounce_text_changes` defaults to 50 ms; override it to coalesce more typing. Unexpected
-server exits are retried with bounded backoff for still-open Recite buffers. Exhausted recovery is
-reported. An intentional `require("recite").stop(client_id)` is not restarted, and `autostart =
-false` remains respected after reconfiguration. Each distinct configuration retains its own recovery
-state; callback errors are reported without preventing cleanup.
+`lsp.flags.debounce_text_changes` defaults to 50 ms; override it to coalesce more typing. If the
+server exits unexpectedly while Recite buffers are still open, the integration retries with bounded
+backoff and reports when recovery is exhausted. An intentional `require("recite").stop(client_id)`
+is not restarted, and `autostart = false` still holds after reconfiguration. Each distinct
+configuration keeps its own recovery state, and callback errors are reported without blocking
+cleanup.
 
 ## Tree-sitter highlighting
 
@@ -107,9 +108,9 @@ fixture coverage. `scripts/editors/check-neovim.sh` builds and loads the ABI14 p
 is the authoritative integration gate; it does not install the Neovim parser library.
 
 Highlighting starts automatically for `recite` buffers when the parser is available. Without it, the
-filetype and LSP still work. The grammar only provides tolerant visual captures; parser/compiler/LSP
-diagnostics remain the authority for malformed syntax, IDs, references, schema, conditions, effects,
-markup, and match exhaustiveness.
+filetype and LSP still work. The grammar only provides tolerant visual captures; parser, compiler,
+and LSP diagnostics remain the authority for malformed syntax, IDs, references, schema, conditions,
+effects, markup, and match exhaustiveness.
 
 ## Authoring commands
 
@@ -130,14 +131,14 @@ recite.extract({ project_root = "/path/to/project", paths = { "/path/to/project/
 The corresponding commands are `:ReciteValidate`, `:ReciteCompile`, `:ReciteExtract`, `:ReciteRun`,
 `:ReciteTrace`, `:ReciteWatchStart`, and `:ReciteWatchStop`. Run and trace deliberately require
 explicit asset, block, and fixture paths; Neovim does not guess runtime inputs. Compile derives
-`build/dialogue.recitec` under the selected project when `output` is omitted, creates its missing
-parent after input and CLI preflight, and reports that path because an existing generated file may
-be replaced. Explicit output paths retain the CLI's directory semantics. Set `commands.binary` to an
-absolute checkout-local executable when PATH discovery is not suitable.
+`build/dialogue.recitec` under the selected project when `output` is omitted, creates the parent
+directory if missing (after input and CLI preflight), and reports the path because an existing
+generated file may be replaced. Explicit output paths retain the CLI's directory semantics. Set
+`commands.binary` to an absolute checkout-local executable when PATH discovery is not suitable.
 
 The adapter passes argv directly to `vim.system`, uses the explicit project root as its working
-directory, validates the version-1 finite and watch NDJSON records, and owns a separate child
-lifecycle from the LSP client. CLI diagnostics use a `recite-cli` namespace and are only projected
+directory, validates the version-1 finite and watch NDJSON records, and keeps its child lifecycle
+separate from the LSP client. CLI diagnostics use a `recite-cli` namespace and are only projected
 for clean disk-backed buffers; unsaved or changed buffers retain LSP ownership. Watch owns one
 child, uses the version-1 stdin cancel record, and bounds TERM/KILL recovery. Late records from
 retired generations are ignored.

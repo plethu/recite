@@ -3,9 +3,8 @@ title: Examples
 description: Copyable projects and checks for Recite authoring and engine integration.
 ---
 
-Start with the [complete CLI workflow](/examples/headless-cli/). Its maintained project includes
-source, schema, localisation and a runtime fixture; the same project is exercised through the Bevy
-companion.
+Start with the [complete CLI workflow](/examples/headless-cli/). It uses a maintained project with
+source, schema, localisation and a runtime fixture, and the Bevy companion runs the same project.
 
 For engine-specific setup, use the examples shipped with the [Bevy](/adapters/bevy/),
 [Godot](/adapters/godot/) or [Unity](/adapters/unity/) package. Follow
