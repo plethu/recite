@@ -9,14 +9,17 @@ recite import story.twee --from twee
 
 ## Example input
 
-```text title="passages.twee"
-:: Start
-The station is quiet.
-[[Listen->End]]
-[[Leave|Exit]]
+```text title="apothecary.twee"
+:: Counter
+Two bottles left on the shelf: one cures poison, one dyes your hair bright green.
+[[Take the green-labelled bottle->Cured]]
+[[Leave them both|WalkOut]]
 
-:: End
-The signal returns.
+:: Cured
+Lucky guess. That's the antidote.
+
+:: WalkOut
+Probably wise. I've been meaning to relabel those since winter.
 ```
 
 ## Supported vs. manual migration

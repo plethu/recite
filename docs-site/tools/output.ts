@@ -22,7 +22,7 @@ export async function writeSiteOutput(site: SiteData, directory: string, urls: s
       resolve(directory, "_redirects"),
       redirects.map(({ from, to }) => `${from} ${to} 301`).join("\n") + "\n",
     ),
-    write(resolve(directory, "examples/junction.recite"), site.playground.source),
+    write(resolve(directory, "examples/shop.recite"), site.playground.source),
     ...redirects.map(({ from, to }) =>
       write(
         resolve(directory, `.${from}`, "index.html"),

@@ -9,17 +9,17 @@ test("real compiler/runtime load on Run and both branches are playable by keyboa
   });
   await page.goto("/");
   const source = page.getByRole("textbox", { name: "Recite source" });
-  await expect(source).toContainText(":: junction default");
+  await expect(source).toContainText(":: stall default speaker=bram");
   expect(wasmRequests).toEqual([]);
   const transcript = page.getByRole("list", { name: "Dialogue transcript" });
   for (const [choice, expected] of [
-    ["Restore auxiliary power.", "A contactor closes."],
-    ["Unfold the survey plan.", "The paper opens"],
+    ["Eight silver, given the dip.", "Ten, no extras. Pip, stop helping."],
+    ["Twelve it is. Wrap it up.", "A customer with manners."],
   ] as const) {
     await page.getByRole("button", { name: "Run scene", exact: true }).focus();
     await page.keyboard.press("Enter");
-    await expect(transcript).toContainText("N-2 is stamped");
-    for (let step = 0; step < 3; step += 1) {
+    await expect(transcript).toContainText("Twelve silver for the compass.");
+    for (let step = 0; step < 2; step += 1) {
       const next = page.getByRole("button", { name: "Continue", exact: true });
       await expect(next).toBeEnabled();
       await expect(next).toBeFocused();
@@ -29,7 +29,9 @@ test("real compiler/runtime load on Run and both branches are playable by keyboa
     await reply.focus();
     await page.keyboard.press("Enter");
     await expect(transcript).toContainText(expected);
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    for (let step = 0; step < 3; step += 1) {
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+    }
     await expect(page.getByRole("status")).toContainText("Scene ended");
   }
   expect(wasmRequests.length).toBeGreaterThan(0);
@@ -42,7 +44,7 @@ test("edited and opened Recite files execute; real diagnostics replace invalid s
   const source = page.getByRole("textbox", { name: "Recite source" });
   const original = await source.inputValue();
   const transcript = page.getByRole("list", { name: "Dialogue transcript" });
-  await source.fill(original.replace("Junction.", "😀 <img src=x onerror=alert(1)>"));
+  await source.fill(original.replace("Twelve silver", "😀 <img src=x onerror=alert(1)>"));
   await page.getByRole("button", { name: "Run scene", exact: true }).click();
   await expect(transcript).toContainText("😀 <img src=x onerror=alert(1)>");
   await expect(transcript.locator("img")).toHaveCount(0);
@@ -96,7 +98,7 @@ test("cycles and oversized input recover; Stop cancels a pending WASM load", asy
   await page.unroute("**/*.wasm");
   await page.getByRole("button", { name: "Run scene", exact: true }).click();
   await expect(page.getByRole("list", { name: "Dialogue transcript" })).toContainText(
-    "N-2 is stamped",
+    "Twelve silver for the compass.",
   );
 });
 
@@ -120,7 +122,7 @@ test("effect integers stay exact and memory exhaustion allows a fresh scene", as
   await expect(page.getByRole("button", { name: "Continue", exact: true })).toHaveCount(0);
   await source.fill(original);
   await page.getByRole("button", { name: "Run scene", exact: true }).click();
-  await expect(transcript).toContainText("N-2 is stamped");
+  await expect(transcript).toContainText("Twelve silver for the compass.");
 });
 
 test("slow successful initialization has a separate loading deadline", async ({
@@ -149,6 +151,6 @@ test("slow successful initialization has a separate loading deadline", async ({
   await expect(page.getByRole("button", { name: "Stop execution" })).toBeEnabled();
   release();
   await expect(page.getByRole("list", { name: "Dialogue transcript" })).toContainText(
-    "N-2 is stamped",
+    "Twelve silver for the compass.",
   );
 });

@@ -104,7 +104,7 @@ fn first_scene_walkthrough_matches_what_recite_does() {
     ]));
     transcript.assert_success();
     assert_eq!(
-        String::from_utf8_lossy(&transcript.stdout).replace(generated, "d7fy42j"),
+        String::from_utf8_lossy(&transcript.stdout).replace(generated, "hmjvbc8"),
         outputs[3]
     );
     run(recite()

@@ -9,7 +9,7 @@ test("landing page leads into the manual", async ({ page }) => {
     page.getByRole("heading", { level: 2, name: "How Recite sits beside your game" }),
   ).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Recite source" })).toContainText(
-    "N-2 is stamped",
+    "Twelve silver for the compass.",
   );
   await page.getByRole("link", { name: "Write a first scene" }).click();
   await expect(page).toHaveURL(/\/getting-started\/first-scene\/$/);
@@ -65,7 +65,7 @@ test("source and manual remain available without JavaScript", async ({ browser }
       const page = await context.newPage();
       await page.goto("/");
       await expect(page.getByRole("textbox", { name: "Recite source" })).toContainText(
-        ":: junction default",
+        ":: stall default speaker=bram",
       );
       await expect(page.getByRole("button", { name: "Run scene" })).toBeHidden();
       await expect(page.getByRole("group", { name: "Theme", exact: true })).toBeHidden();

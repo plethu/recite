@@ -13,7 +13,7 @@ export function SourceEditor({ source }: { source: string }) {
           <input id="recite-file" type="file" accept=".recite,text/plain" disabled />
           <label for="recite-file">{text("playground.open")}</label>
         </div>
-        <a href="/examples/junction.recite" download="junction.recite">
+        <a href="/examples/shop.recite" download="shop.recite">
           {text("playground.download")}
         </a>
       </div>

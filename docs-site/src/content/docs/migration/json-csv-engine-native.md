@@ -26,9 +26,9 @@ a string value.
 
 ```csv title="lines.csv"
 node,id,speaker,text,next
-start,l_quiet,operator,"The station is quiet.",
-start,l_move,operator,"Check the relay.",end
-end,l_done,operator,"Signal restored.",END
+dispatch,route_parcel,dispatcher,"Express parcel for Elm Street, needs a signature before noon.",
+dispatch,route_shortcut,dispatcher,"Cut through the park lane, the high street is dug up again.",confirm
+confirm,route_sent,dispatcher,"Logged you out. Ring the bell if the lobby door is locked.",END
 ```
 
 ```sh

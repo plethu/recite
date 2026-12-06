@@ -3,21 +3,56 @@ title: Testing dialogue
 description: Verify source, conditions, effects, coverage, and saves in CI without opening the game.
 ---
 
-Recite lets you catch broken dialogue before anyone launches the engine. A runtime fixture supplies
-the condition values, choice IDs, and blocking-effect acknowledgements for a headless run:
+Recite lets you catch broken dialogue before anyone launches the engine. Start with a short
+quest-giver scene: a town captain hires the player to clear a basilisk out of the old mill, warns
+them if they lack a mirror shield, and starts the quest once they accept.
 
-```toml title="tests/arrival.toml"
-[dialogue]
-locale = "en-US"
-[dialogue.catalogs]
-en-US = ["locales/en-US.po"]
+```recite title="src/bounty.recite"
+:: bounty_desk default speaker=captain
 
+> @bounty_intro
+  The mill road's been shut since Tuesday. Something with scales moved into the wheelhouse.
+
+:match quest_stage(mill_basilisk)
+  :case open
+    ? @bounty_accept
+      I'll clear the wheelhouse.
+      -> accept_job
+    ? @bounty_later
+      Ask me again after breakfast.
+      -> END
+  :case done
+    > @bounty_done
+      Road's open again, thanks to you.
+    -> END
+  :case _
+    > @bounty_pending
+      Still crawling with scales up there. Come back once the wheelhouse is clear.
+    -> END
+
+:: accept_job speaker=captain
+
+:if has_item(mirror_shield)
+  > @bounty_ready
+    Good, you brought a polished shield. Don't look it in the eye.
+:else
+  > @bounty_warn
+    Buy a mirror shield from Orla before you go, unless you fancy becoming a lawn ornament.
+
+! blocking start_quest(mill_basilisk)
+-> END
+```
+
+A runtime fixture supplies the condition values, choice IDs, and blocking-effect acknowledgements
+for a headless run:
+
+```toml title="tests/bounty-equipped.toml"
 [conditions]
-"has_item(cipher_key)" = true
-"quest_stage(missing_train)" = { enum = "contested" }
+"quest_stage(mill_basilisk)" = { enum = "open" }
+"has_item(mirror_shield)" = true
 
 [choices]
-"ffee6p8" = "wpgvzx4"
+bounty_desk = "bounty_accept"
 
 [effects]
 auto_ack_blocking = true
@@ -32,9 +67,23 @@ missing key instead of guessing.
 ```sh
 recite validate src --schema schema/game.schema.json
 recite compile src --schema schema/game.schema.json -o build/dialogue.recitec
-recite run build/dialogue.recitec --block arrival --fixture tests/arrival.toml
-recite trace build/dialogue.recitec --block arrival --fixture tests/arrival.toml
+recite run build/dialogue.recitec --block bounty_desk --fixture tests/bounty-equipped.toml
+recite trace build/dialogue.recitec --block bounty_desk --fixture tests/bounty-equipped.toml
 recite project validate --fresh .
+```
+
+`recite run` prints the transcript, including every condition query and emitted effect:
+
+```text
+CAPTAIN    The mill road's been shut since Tuesday. Something with scales moved into the wheelhouse.  bounty_intro
+condition  quest_stage(mill_basilisk)  enum open
+choose
+     >  1  I'll clear the wheelhouse.  bounty_accept
+        2  Ask me again after breakfast.  bounty_later
+condition  has_item(mirror_shield)  true
+CAPTAIN    Good, you brought a polished shield. Don't look it in the eye.  bounty_ready
+effect     start_quest(mill_basilisk)  blocking, acknowledged
+end        end of the conversation
 ```
 
 `recite trace` writes structured records for lines, choices, metadata, effect order, and
@@ -55,7 +104,68 @@ reached:
 
 ```sh
 recite coverage build/dialogue.recitec
-recite coverage build/dialogue.recitec --require tests/required-paths.txt
+recite coverage build/dialogue.recitec --require coverage.toml
+```
+
+With only `tests/bounty-equipped.toml`, coverage shows which lines and arms still lack a fixture:
+
+```text
+build/dialogue.recitec from 1 fixture, starting at bounty_desk
+  tests/bounty-equipped.toml: completed in 8 steps
+blocks: 2 of 2 entered
+lines: 2 of 5 delivered
+choices: 1 of 2 selected, 1 more offered
+branch arms: 2 of 5 taken; arms are named by source location and move when the source above them changes
+
+not reached by these fixtures:
+  choice @bounty_later at src/bounty.recite:11:5, offered but not selected
+  arm src/bounty.recite:6:1#done at src/bounty.recite:14:3
+  line @bounty_done at src/bounty.recite:15:5
+  arm src/bounty.recite:6:1#_ at src/bounty.recite:18:3
+  line @bounty_pending at src/bounty.recite:19:5
+  arm src/bounty.recite:25:1#else at src/bounty.recite:25:1
+  line @bounty_warn at src/bounty.recite:29:3
+```
+
+Add a second fixture for the unarmed branch and list the paths CI must keep covering in
+`coverage.toml`:
+
+```toml title="tests/bounty-unarmed.toml"
+[conditions]
+"quest_stage(mill_basilisk)" = { enum = "open" }
+"has_item(mirror_shield)" = false
+
+[choices]
+bounty_desk = "bounty_accept"
+
+[effects]
+auto_ack_blocking = true
+```
+
+```toml title="coverage.toml"
+blocks = ["bounty_desk", "accept_job"]
+lines = ["bounty_ready", "bounty_warn"]
+choices = ["bounty_accept"]
+```
+
+Running `recite coverage build/dialogue.recitec --require coverage.toml` now closes the `:else`
+warning branch and exits 0:
+
+```text
+build/dialogue.recitec from 2 fixtures, starting at bounty_desk
+  tests/bounty-equipped.toml: completed in 8 steps
+  tests/bounty-unarmed.toml: completed in 8 steps
+blocks: 2 of 2 entered
+lines: 3 of 5 delivered
+choices: 1 of 2 selected, 1 more offered
+branch arms: 3 of 5 taken; arms are named by source location and move when the source above them changes
+
+not reached by these fixtures:
+  choice @bounty_later at src/bounty.recite:11:5, offered but not selected
+  arm src/bounty.recite:6:1#done at src/bounty.recite:14:3
+  line @bounty_done at src/bounty.recite:15:5
+  arm src/bounty.recite:6:1#_ at src/bounty.recite:18:3
+  line @bounty_pending at src/bounty.recite:19:5
 ```
 
 Coverage measures only the paths exercised by your fixtures; an unreached line may still be
@@ -82,7 +192,7 @@ recite id check src --since v1.0.0
 recite compile src --schema schema/game.schema.json -o build/dialogue.recitec
 recite project validate --fresh .
 recite catalog status --check
-recite coverage build/dialogue.recitec --require tests/required-paths.txt
+recite coverage build/dialogue.recitec --require coverage.toml
 recite save impact --since v1.0.0 --check .
 ```
 

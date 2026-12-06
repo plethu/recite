@@ -80,10 +80,10 @@ attach it to `ReciteDialogueNode`:
 ```gdscript
 var catalog := ReciteDialogueCatalogResource.new()
 catalog.set_plural_forms("fr", "nplurals=2; plural=(n != 1);")
-catalog.add_translation("fr", "greeting", "Hello {name}.", "Bonjour {name}.", "formal")
+catalog.add_translation("fr", "shop_welcome", "Welcome back, {name}.", "Bon retour, {name}.", "formal")
 catalog.add_plural_translation(
-	"fr", "letters", "One letter.", "{count} letters.",
-	["Une lettre.", "{count} lettres."], "formal"
+	"fr", "potion_stock", "One healing potion left.", "{count} healing potions left.",
+	["Il reste une potion de soin.", "Il reste {count} potions de soin."], "formal"
 )
 
 $ReciteDialogueNode.set_locale_catalog(catalog)

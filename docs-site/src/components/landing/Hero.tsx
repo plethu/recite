@@ -1,7 +1,7 @@
 import { text } from "../../content/messages.ts";
 
 const example =
-  ":: junction default\n\n> speaker=Technician @again\n  Again.\n\n? @plan\n  Unfold the survey plan.\n  -> plan";
+  ":: stall default speaker=bram\n\n> @pitch\n  Twelve silver for the compass.\n  Points north most days.\n  Tuesdays, it points at the pier.\n\n> speaker=pip @pip_comment\n  He dropped it off the pier\n  last Tuesday.\n\n? @haggle\n  Eight silver, given the dip.\n  -> haggle";
 
 export function LandingHero() {
   return (
@@ -20,7 +20,7 @@ export function LandingHero() {
       </div>
       <figure class="scene-leaf">
         <span class="halftone" aria-hidden="true" />
-        <figcaption>junction.recite</figcaption>
+        <figcaption>shop.recite</figcaption>
         <pre>{example}</pre>
       </figure>
     </div>

@@ -43,51 +43,52 @@ standard input instead, which suits screen readers and scripts.
 `src/main.recite` holds two blocks:
 
 ```recite
-:: start default speaker=narrator
+:: start default speaker=innkeeper
+# Change the words freely; keep each @id so translations and saves stay attached.
 
-> @welcome
-  This is your first scene. Change these words, save, and play it again.
+> @greeting
+  Kitchen's nearly shut, but there's stew left if you don't mind it thick.
 
-? @choice_look
-  Look around.
-  -> look_around
+? @order_stew
+  I'll take a bowl, thanks.
+  -> serve_stew
 
-? @choice_finish
-  That's enough for now.
+? @decline_stew
+  I ate on the road, thanks.
   -> END
 
-:: look_around speaker=narrator
+:: serve_stew speaker=innkeeper
 
-> @look_around_line
-  Every line and choice ends with an ID. Keep it when you change the words, and translations and saves will still find it.
+> @pour_bowl
+  Grab a stool by the hearth. Bread's included, and I won't charge you for the spoon.
 
 -> END
 ```
 
 - `::` starts a block. `default` marks the block a compiled asset starts from when nothing names
-  another, and `speaker=narrator` gives every line in the block a speaker unless a line says
+  another, and `speaker=innkeeper` gives every line in the block a speaker unless a line says
   otherwise. The manifest lists the speakers that take part in the scene.
 - `>` is a line, with its text indented beneath it.
 - `?` is a choice the player can take, and `->` says where it goes: another block, or `END`.
-- `@welcome` and the other `@` names are stable IDs. Localisation, saves and tests key on them, so
+- `@greeting` and the other `@` names are stable IDs. Localisation, saves and tests key on them, so
   keep an ID when you edit its text.
 
 ## Change it
 
-Add a line to the `look_around` block, above its `-> END`, without an ID:
+Add a line to the `serve_stew` block, above its `-> END`, without an ID:
 
 ```recite
 >
-  The lamp is still warm.
+  If you want seconds, just knock on the hatch.
 ```
 
 `recite validate` checks the project's sources without running anything:
 
 ```text
 error[RECITE_ID001]: line header must include a stable line id
-   --> src/main.recite:19:1
+   --> src/main.recite:20:1
    |
-19 | >
+20 | >
    | ^
    = help: end the line header with `@id`, or run `recite id assign`
 ```
@@ -102,7 +103,7 @@ recite id assign src/main.recite
 ok  assigned 1 stable ID in src/main.recite
 ```
 
-The new line's header now ends with a generated ID such as `@d7fy42j`. Yours will differ: IDs are
+The new line's header now ends with a generated ID such as `@hmjvbc8`. Yours will differ: IDs are
 generated fresh, which makes a clash with an ID added on another branch unlikely.
 
 The language server offers the same fix in your editor. While you write, `recite watch .` rebuilds
@@ -121,7 +122,7 @@ block, and the value is the ID of the choice to take:
 
 ```toml
 [choices]
-start = "choice_look"
+start = "order_stew"
 ```
 
 ```bash
@@ -129,12 +130,12 @@ recite run build/main.recitec --fixture tests/start.toml
 ```
 
 ```text
-NARRATOR   This is your first scene. Change these words, save, and play it again.  welcome
+INNKEEPER  Kitchen's nearly shut, but there's stew left if you don't mind it thick.  greeting
 choose
-     >  1  Look around.  choice_look
-        2  That's enough for now.  choice_finish
-NARRATOR   Every line and choice ends with an ID. Keep it when you change the words, and translations and saves will still find it.  look_around_line
-           The lamp is still warm.  d7fy42j
+     >  1  I'll take a bowl, thanks.  order_stew
+        2  I ate on the road, thanks.  decline_stew
+INNKEEPER  Grab a stool by the hearth. Bread's included, and I won't charge you for the spoon.  pour_bowl
+           If you want seconds, just knock on the hatch.  hmjvbc8
 end        end of the conversation
 ```
 
@@ -156,7 +157,7 @@ choices: 1 of 2 selected, 1 more offered
 branch arms: 0 of 0 taken; arms are named by source location and move when the source above them changes
 
 not reached by these fixtures:
-  choice @choice_finish at src/main.recite:10:1, offered but not selected
+  choice @decline_stew at src/main.recite:11:1, offered but not selected
 ```
 
 ## Extract text for translation

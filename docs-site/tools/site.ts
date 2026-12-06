@@ -7,7 +7,7 @@ export async function buildSite(root: string) {
   const [{ documents, projects }, assets, source, wordmark] = await Promise.all([
     loadContent(root),
     buildAssets(root),
-    file(resolve(root, "../fixtures/recite/valid/landing-junction.recite")).text(),
+    file(resolve(root, "../fixtures/recite/valid/landing-shop.recite")).text(),
     file(resolve(root, "../assets/identity/recite-wordmark.svg")).text(),
   ]);
   return {

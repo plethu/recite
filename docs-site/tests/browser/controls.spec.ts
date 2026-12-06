@@ -57,7 +57,7 @@ test("search recovers after a miss and leads to the manual", async ({ page }) =>
   await page.getByRole("link", { name: "Recite home", exact: true }).click();
   await page.getByRole("button", { name: "Run scene", exact: true }).click();
   await expect(page.getByRole("list", { name: "Dialogue transcript" })).toContainText(
-    "N-2 is stamped",
+    "Twelve silver for the compass.",
   );
 });
 

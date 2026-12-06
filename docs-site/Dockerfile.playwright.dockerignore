@@ -21,7 +21,7 @@
 !fixtures/
 !fixtures/recite/
 !fixtures/recite/valid/
-!fixtures/recite/valid/landing-junction.recite
+!fixtures/recite/valid/landing-shop.recite
 docs-site/node_modules/
 docs-site/dist/
 docs-site/playwright-report/

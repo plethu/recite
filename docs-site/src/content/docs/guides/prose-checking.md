@@ -35,27 +35,45 @@ invented vocabulary.
 
 ## What counts as prose
 
-```text
-:: harbour default
+```recite
+:: stables default
 # Notes for the team are comments and are not checked.
-> speaker=rhea caption="The door creaks open" @rhea_arrival
-  [slow]Welcome back, {name}.[/slow] The lamps in Vexmoor
-  were already lit.
+> speaker=maren caption="Horse stamps in the straw" bind=(name:string=$name) @maren_greet
+  [slow]Back already, {name}?[/slow] Half of Dunhollow still owes you
+  for the roof repair.
 
-  ? @go_market
-    To the market.
-    -> market
+  ? @ask_horses
+    Is the grey mare saddled?
+    -> saddle_up
+
+:: saddle_up
+> speaker=maren @maren_mare
+  [She checks the cinch.] Ready by the trough. Tightened the girth twice,
+  because she puffs up when she sees the saddle.
+-> END
 ```
 
 The line body and the choice body are checked as sentences, with the wrapped line joined and blank
 lines treated as paragraph breaks. Markup tags such as `[slow]` are removed before checking, so the
 words around them keep their context, and placeholders such as `{name}` stay opaque: they are never
 flagged and never trigger an article or agreement rule. `\{` and `\}` are read as braces. Bracketed
-stage directions such as `[The stalls are shuttered.]` are checked as prose. The `caption` value is
+stage directions such as `[She checks the cinch.]` are checked as prose. The `caption` value is
 checked only when `metadata_keys` lists it.
 
-`Vexmoor` would be flagged until it is added to a project dictionary. Incomplete lines are checked
-while you type, even before they have IDs.
+Running `recite prose check` flags `Dunhollow` until it is added to a project dictionary, leaving
+the Recite syntax, markup, and `{name}` placeholder alone:
+
+```text
+warning[RECITE_PROSE001]: possible spelling mistake 'Dunhollow': Did you mean “Unfollow”? (SpellCheck)
+  --> src/stables.recite:4:46
+  |
+4 |   [slow]Back already, {name}?[/slow] Half of Dunhollow still owes you
+  |                                              ^^^^^^^^^
+
+1 warning in 1 file
+```
+
+Incomplete lines are checked while you type, even before they have IDs.
 
 ## In your editor
 
