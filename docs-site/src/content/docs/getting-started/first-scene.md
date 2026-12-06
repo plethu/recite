@@ -1,99 +1,175 @@
 ---
 title: First Scene
-description: Write, validate, compile, play, and headlessly run a minimal Recite scene.
+description: Create a project, play its scene, edit it, and run it headlessly from a fixture.
 ---
 
-This walkthrough takes one scene from source to a deterministic headless run using only the CLI. It
-does not need an engine or adapter. Every command below is the real invocation against the file
-shown.
+This walkthrough starts a project, plays its scene, changes it, and runs it without anyone at the
+keyboard. It needs only the CLI; no engine or adapter is involved. Every command below is the real
+invocation, and the output is what it prints.
 
-## Write the scene
+## Create a project
 
-Create `dialogue/crossroads.recite`:
+```bash
+recite new my-story
+cd my-story
+```
 
 ```text
-:: which_way default
+ok  created a project in my-story
+next: cd my-story && recite play
+```
 
-> speaker=alice @alice_way_001
-  Would you tell me, please, which way I ought to go from here?
+`recite new` writes four files, and never overwrites one that already exists:
 
-> speaker=cheshire_cat portrait=grin @cat_way_001
-  That depends a good deal on where you want to get to.
+- `recite.project.toml`, the project manifest. It names one scene, `start`, the compiled asset it
+  builds into, and the block it begins at.
+- `src/main.recite`, the scene's script.
+- `tests/start.toml`, a fixture that answers the scene's choice so it can run headlessly.
+- `.gitignore`, which keeps the `build/` folder out of version control.
 
-? @answer_anywhere
-  I don't much care where.
-  -> anywhere
+Commands that work on a project find it from the folder you run them in, or any folder above.
 
-:: anywhere
+## Play it
 
-> speaker=cheshire_cat @cat_anywhere_001
-  Then it doesn't matter which way you go.
+```bash
+recite play
+```
 
-! deferred mark_thread(alice_crossroads, direction_unsettled)
+`play` builds the project in memory and starts its scene. Pick a choice by its number or ID and
+press Enter. `?` shows the keys, and Ctrl-C quits. `recite play --ui plain` reads choices from
+standard input instead, which suits screen readers and scripts.
+
+## Read the script
+
+`src/main.recite` holds two blocks:
+
+```recite
+:: start default speaker=narrator
+
+> @welcome
+  This is your first scene. Change these words, save, and play it again.
+
+? @choice_look
+  Look around.
+  -> look_around
+
+? @choice_finish
+  That's enough for now.
+  -> END
+
+:: look_around speaker=narrator
+
+> @look_around_line
+  Every line and choice ends with an ID. Keep it when you change the words, and translations and saves will still find it.
+
 -> END
 ```
 
-Each line and choice header ends with its stable ID, such as `@alice_way_001`. Localisation and
-saves key on that ID, so keep it when you edit the text. You can write a readable ID yourself, or
-leave the header without one and run `recite id assign`; the LSP's missing-ID action does the same
-in your editor, and clients may configure it on save. The `! deferred` statement is a typed effect
-request. The runtime never executes it; it hands it to your game when the scene ends.
+- `::` starts a block. `default` marks the block a compiled asset starts from when nothing names
+  another, and `speaker=narrator` gives every line in the block a speaker unless a line says
+  otherwise. The manifest lists the speakers that take part in the scene.
+- `>` is a line, with its text indented beneath it.
+- `?` is a choice the player can take, and `->` says where it goes: another block, or `END`.
+- `@welcome` and the other `@` names are stable IDs. Localisation, saves and tests key on them, so
+  keep an ID when you edit its text.
 
-## Validate and compile
+## Change it
 
-```bash
-recite validate dialogue/crossroads.recite
-recite compile dialogue/crossroads.recite -o crossroads.recitec
+Add a line to the `look_around` block, above its `-> END`, without an ID:
+
+```recite
+>
+  The lamp is still warm.
 ```
 
-`validate` exits non-zero with structured diagnostics if the scene is malformed: wrong indentation,
-duplicate IDs, or a divert to a missing block. `compile` writes the deterministic MessagePack asset
-the runtime consumes.
+`recite validate` checks the project's sources without running anything:
 
-## Play it interactively
-
-```bash
-recite play crossroads.recitec --block which_way
+```text
+error[RECITE_ID001]: line header must include a stable line id
+   --> src/main.recite:19:1
+   |
+19 | >
+   | ^
+   = help: end the line header with `@id`, or run `recite id assign`
 ```
 
-`play` is the writer's REPL: it renders lines and prompts in a TUI (or plain mode with `--ui plain`)
-and lets you pick choices.
-
-## Run it headlessly
-
-Deterministic runs use a TOML fixture that answers every prompt. Create `fixture.toml`:
-
-```toml
-[choices]
-"which_way" = "answer_anywhere"
-```
+You can write a readable ID yourself, or let Recite pick one:
 
 ```bash
-recite run crossroads.recitec --block which_way --fixture fixture.toml
+recite id assign src/main.recite
 ```
 
 ```text
-ALICE         Would you tell me, please, which way I ought to go from here?  alice_way_001
-CHESHIRE_CAT  That depends a good deal on where you want to get to.  cat_way_001
-choose
-        >  1  I don't much care where.  answer_anywhere
-CHESHIRE_CAT  Then it doesn't matter which way you go.  cat_anywhere_001
-end           end of the conversation
-deferred      mark_thread(alice_crossroads, direction_unsettled)
+ok  assigned 1 stable ID in src/main.recite
 ```
 
-If the fixture is missing an answer for a prompt, `run` tells you the exact key it expected. `recite
-trace` emits the same run as structured JSON for snapshot tests and CI.
+The new line's header now ends with a generated ID such as `@d7fy42j`. Yours will differ: IDs are
+generated fresh, which makes a clash with an ID added on another branch unlikely.
 
-## Extract localisation entries
+The language server offers the same fix in your editor. While you write, `recite watch .` rebuilds
+the project's asset each time you save and reports problems as they appear.
+
+## Run it headlessly
+
+A game, or a test, runs the compiled asset. Build it into the path the manifest names:
 
 ```bash
-recite extract dialogue/crossroads.recite
+recite compile -o build/main.recitec
 ```
 
-This produces gettext POT entries whose `msgctxt` is the stable ID. Prose edits keep that ID, but
-gettext matches the source text too: refresh the catalogue and review retained translations after
+The fixture in `tests/start.toml` answers the scene's one prompt. The key names the block the prompt
+is in, and the value is the ID of the choice to take:
+
+```toml
+[choices]
+start = "choice_look"
+```
+
+```bash
+recite run build/main.recitec --fixture tests/start.toml
+```
+
+```text
+NARRATOR   This is your first scene. Change these words, save, and play it again.  welcome
+choose
+     >  1  Look around.  choice_look
+        2  That's enough for now.  choice_finish
+NARRATOR   Every line and choice ends with an ID. Keep it when you change the words, and translations and saves will still find it.  look_around_line
+           The lamp is still warm.  d7fy42j
+end        end of the conversation
+```
+
+A speaker's name appears when the speaker changes. The same fixture gives the same run every time.
+If a fixture has no answer for a prompt, `run` names the key it needs. `recite trace` prints the run
+as structured JSON for snapshot tests and CI, and `recite coverage` reports which lines and choices
+the project's fixtures reach:
+
+```bash
+recite coverage build/main.recitec
+```
+
+```text
+build/main.recitec from 1 fixture, starting at start
+  tests/start.toml: completed in 5 steps
+blocks: 2 of 2 entered
+lines: 3 of 3 delivered
+choices: 1 of 2 selected, 1 more offered
+branch arms: 0 of 0 taken; arms are named by source location and move when the source above them changes
+
+not reached by these fixtures:
+  choice @choice_finish at src/main.recite:10:1, offered but not selected
+```
+
+## Extract text for translation
+
+```bash
+recite extract
+```
+
+This prints gettext POT entries whose `msgctxt` is each line's stable ID. Prose edits keep that ID,
+but gettext matches the source text too, so refresh catalogues and review translations after
 changing prose.
 
-From here: the [source format reference](/reference/source-format/) covers the full statement
-vocabulary, and the [CLI reference](/reference/cli/) covers every command.
+From here, the [complete example](/examples/headless-cli/) adds a schema, conditions, effects your
+game performs, and localised runs. The [source format reference](/reference/source-format/) covers
+every statement, and the [CLI reference](/reference/cli/) covers every command.

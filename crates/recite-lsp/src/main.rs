@@ -1,6 +1,27 @@
 use std::fs::File;
 use tracing_subscriber::fmt::time::Uptime;
+const USAGE: &str = "\
+recite-lsp: the Recite language server
+
+Editors start it and talk to it over standard input and output; there is
+nothing to run by hand. See https://recite.plethu.co.uk/ for editor setup.
+
+Usage: recite-lsp [--version | --help]
+";
+
 fn main() {
+    // Editors may pass their own flags, such as --stdio; only these two are the server's.
+    match std::env::args().nth(1).as_deref() {
+        Some("--version" | "-V") => {
+            println!("recite-lsp {}", env!("CARGO_PKG_VERSION"));
+            return;
+        }
+        Some("--help" | "-h") => {
+            print!("{USAGE}");
+            return;
+        }
+        _ => {}
+    }
     if let Err(error) = configure_trace() {
         eprintln!("recite-lsp: cannot configure native trace: {error}");
         std::process::exit(1);

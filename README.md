@@ -21,25 +21,36 @@ tool I've always wished I had when working on dialogue-heavy games.
 [Open image](docs/assets/recite-scene.png)
 
 I want the tooling to hold up as a story gets ambitious: scenes you can review and
-[test](docs-site/src/content/docs/guides/testing-dialogue.md),
-[localisation IDs](docs-site/src/content/docs/guides/localisation.md) that survive nearby edits, and
+[test](https://recite.plethu.co.uk/guides/testing-dialogue/),
+[localisation IDs](https://recite.plethu.co.uk/guides/localisation/) that survive nearby edits, and
 validation before you open the game.
 
 Scripts make
-[typed, schema-checked requests](docs-site/src/content/docs/reference/source-format.md#conditions-and-effects)
+[typed, schema-checked requests](https://recite.plethu.co.uk/reference/source-format/#conditions-and-effects)
 to your game rather than changing its state themselves.
 
 Use [Writer](apps/writer/README.md), or the
-[compiler](docs-site/src/content/docs/getting-started/install.md) and LSP with
+[compiler](https://recite.plethu.co.uk/getting-started/install/) and LSP with
 [VS Code](editors/vscode/README.md), [Neovim](editors/recite-neovim/README.md) or
 [Zed](editors/zed/README.md). Engine integrations: [Bevy](crates/recite-bevy/README.md) ·
 [Godot](addons/recite/README.md) · [Unity](Packages/com.recite.dialogue/README.md).
 
-It's still a preview (`0.1.0`), so you'll need to build from source for now. Scripts you write and
-their IDs will keep working from one release to the next, or come with a migration. Compiled files,
-saves and the APIs can still change before 1.0, and Writer is earlier along than the rest.
+This is an early release, 0.2. Scripts you write and their IDs will keep working from one release to
+the next, or come with a migration. Compiled files, saves and the APIs can still change before 1.0,
+and Writer is earlier along than the rest. The
+[support notes](https://recite.plethu.co.uk/reference/support/) say what's covered and what isn't
+yet.
 
-[Docs](docs-site/src/content/docs/) · [Run the playground locally](docs-site/README.md). I haven't
-put the site up yet.
+[Install it](https://recite.plethu.co.uk/getting-started/install/), then start a project:
 
-I'd love to hear how you get on with it. [Code contributions aren't open yet](CONTRIBUTING.md).
+```sh
+recite new my-story
+cd my-story
+recite play
+```
+
+The [documentation](https://recite.plethu.co.uk/) walks on from there.
+
+I'd love to hear how you get on with it. Questions, rough edges and ideas are all welcome as
+[issues](https://github.com/plethu/recite/issues/new/choose), and code contributions are open, with
+an issue first; [CONTRIBUTING.md](CONTRIBUTING.md) explains how.

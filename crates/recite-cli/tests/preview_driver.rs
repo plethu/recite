@@ -191,5 +191,5 @@ fn multi_prompt_trace_exposes_only_line_fixture_keys_and_missing_selection_is_di
         .arg(&missing_fixture));
     output
         .assert_failure()
-        .assert_stderr_contains("missing a [choices]");
+        .assert_stderr_contains("add a [choices] entry keyed by z0g6c80");
 }

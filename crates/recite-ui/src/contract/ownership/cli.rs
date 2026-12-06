@@ -117,6 +117,8 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpCommandSchemaInspect
         | MsgId::CliHelpCommandSchemaExport
         | MsgId::CliHelpCommandExplain
+        | MsgId::CliHelpCommandNew
+        | MsgId::CliHelpArgNewPath
         | MsgId::CliHelpCommandWatch
         | MsgId::CliHelpCommandRun
         | MsgId::CliHelpCommandTrace
@@ -177,6 +179,8 @@ macro_rules! cli_message_ids {
         | MsgId::CliSuccessProject
         | MsgId::CliSuccessCompiled
         | MsgId::CliSuccessExtracted
+        | MsgId::CliNewCreated
+        | MsgId::CliNewNext
         | MsgId::CliDiagnosticErrors
         | MsgId::CliDiagnosticWarnings
         | MsgId::CliDiagnosticNotes

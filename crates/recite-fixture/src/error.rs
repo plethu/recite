@@ -27,8 +27,8 @@ pub enum FixtureError {
     #[error("fixture is missing condition `{query}`")]
     MissingCondition { function: String, query: String },
     #[error(
-        "fixture is missing a [choices] entry for prompt {}; supported keys for this prompt are listed in trace prompt.identity.fixture_keys",
-        prompt_keys.join("|")
+        "fixture has no answer for this prompt; add a [choices] entry keyed by {}, whose value is the ID of the choice to take",
+        prompt_keys.join(" or ")
     )]
     MissingChoice { prompt_keys: Vec<String> },
     #[error(

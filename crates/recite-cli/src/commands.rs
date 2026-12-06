@@ -26,6 +26,7 @@ mod bench;
 mod catalog;
 mod coverage;
 mod id;
+mod new;
 mod project;
 mod project_files;
 pub(crate) mod prose;
@@ -42,6 +43,7 @@ pub(crate) fn run_command(
     messages: &Messages,
 ) -> Result<(), CliError> {
     match command {
+        Command::New(args) => new::run(args, stderr, messages),
         Command::Validate(args) => validate::run(args, stderr, messages),
         Command::Prose(command) => prose::run(command, stderr, messages),
         Command::Compile(args) => compile_command(args, stderr, messages),

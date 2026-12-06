@@ -242,6 +242,15 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
         "project" => localise_group(command, messages, MsgId::CliHelpCommandProject, &path),
         "schema" => localise_group(command, messages, MsgId::CliHelpCommandSchema, &path),
         "save" | "save impact" | "save inspect" => save::localise(command, messages, &path),
+        "new" => {
+            set_about(command, messages.text(MsgId::CliHelpCommandNew));
+            set_arg_help(
+                command,
+                "path",
+                messages.text(MsgId::CliHelpArgNewPath),
+                messages,
+            );
+        }
         "explain" => {
             set_about(command, messages.text(MsgId::CliHelpCommandExplain));
             set_arg_help(
@@ -294,43 +303,17 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
         }
         "play" => {
             set_about(command, messages.text(MsgId::CliHelpCommandPlay));
-            set_arg_help(
-                command,
-                "target",
-                messages.text(MsgId::CliHelpArgAssetPlay),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "scene",
-                messages.text(MsgId::CliHelpArgScene),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "block",
-                messages.text(MsgId::CliHelpArgBlockProject),
-                messages,
-            );
-            set_arg_help(command, "ui", messages.text(MsgId::CliHelpArgUi), messages);
-            set_arg_help(
-                command,
-                "keymap",
-                messages.text(MsgId::CliHelpArgKeymap),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "locale",
-                messages.text(MsgId::CliHelpArgDialogueLocale),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "catalog",
-                messages.text(MsgId::CliHelpArgDialogueCatalog),
-                messages,
-            );
+            for (id, message) in [
+                ("target", MsgId::CliHelpArgAssetPlay),
+                ("scene", MsgId::CliHelpArgScene),
+                ("block", MsgId::CliHelpArgBlockProject),
+                ("ui", MsgId::CliHelpArgUi),
+                ("keymap", MsgId::CliHelpArgKeymap),
+                ("locale", MsgId::CliHelpArgDialogueLocale),
+                ("catalog", MsgId::CliHelpArgDialogueCatalog),
+            ] {
+                set_arg_help(command, id, messages.text(message), messages);
+            }
         }
         "bench" => {
             set_about(command, messages.text(MsgId::CliHelpCommandBench));

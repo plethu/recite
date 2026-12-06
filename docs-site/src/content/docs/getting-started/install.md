@@ -1,45 +1,89 @@
 ---
 title: Install
-description: Build the Recite CLI from source and verify the toolchain.
+description: Install the recite CLI and language server, and Writer if you want it.
 ---
 
-Recite is pre-release. An old `recite` 0.0.1 snapshot exists on crates.io, but the current `recite`
-and `recite-lsp` packages are not published, so install them from source. The workspace requires
-Rust 1.96 or newer; use the pinned `.config/mise/config.toml` toolchain when reproducing checks.
-[rustup](https://rustup.rs/) is the usual way to get one.
+Recite has two command-line programs: `recite`, which checks, builds, plays and tests dialogue, and
+`recite-lsp`, the language server your editor starts for diagnostics and completion. Install both in
+whichever way suits your system.
 
-Install the `recite` binary straight from the repository:
+## macOS and Linux
 
 ```bash
-cargo install --locked --git https://github.com/plethu/recite recite
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/plethu/recite/releases/latest/download/recite-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/plethu/recite/releases/latest/download/recite-lsp-installer.sh | sh
 ```
 
-Or from a clone, which is the better path if you also want the fixtures and examples:
+Or with [Homebrew](https://brew.sh/):
+
+```bash
+brew install plethu/tap/recite plethu/tap/recite-lsp
+```
+
+## Windows
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/plethu/recite/releases/latest/download/recite-installer.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/plethu/recite/releases/latest/download/recite-lsp-installer.ps1 | iex"
+```
+
+Or with winget:
+
+```powershell
+winget install Plethu.Recite
+winget install Plethu.ReciteLanguageServer
+```
+
+Microsoft reviews each new winget version before it appears, so a release can reach the installer
+script a few days before it reaches winget.
+
+## Cargo, Nix, or from source
+
+With Rust 1.96 or newer, from [rustup](https://rustup.rs/):
+
+```bash
+cargo install --locked recite recite-lsp
+```
+
+With Nix, `nix profile install github:plethu/recite#recite` installs both programs. Home Manager
+users can import the flake's module and set `programs.recite.enable = true`; the
+[Nix notes](https://github.com/plethu/recite/blob/main/nix/README.md) show the configuration.
+
+To build the latest development version instead, clone the repository and install from it:
 
 ```bash
 git clone https://github.com/plethu/recite
 cd recite
 cargo install --locked --path crates/recite-cli
+cargo install --locked --path crates/recite-lsp
 ```
 
-Verify the install:
+## Check the install
 
 ```bash
 recite --version
+recite-lsp --version
 ```
 
-The language server installs the same way when you want editor diagnostics:
+Both print the same version. Then set up your editor with the
+[VS Code](https://github.com/plethu/recite/blob/main/editors/vscode/README.md),
+[Neovim](https://github.com/plethu/recite/blob/main/editors/recite-neovim/README.md) or
+[Zed](https://github.com/plethu/recite/blob/main/editors/zed/README.md) instructions, or carry on
+without one.
 
-```bash
-cargo install --locked --git https://github.com/plethu/recite recite-lsp
-```
+## Writer
 
-Because Recite is pre-release, on-disk formats and CLI flags may still change between commits;
-recompile your `.recitec` assets with the same toolchain version you author with, and see the
-[CHANGELOG](https://github.com/plethu/recite/blob/main/CHANGELOG.md) for what's moving.
+Writer is a desktop app for writing and previewing scenes, still a preview. Download it from the
+[latest release](https://github.com/plethu/recite/releases/latest): a `.dmg` for macOS, an installer
+`.exe` for Windows, and a `.deb` or Flatpak bundle for Linux. Nix users can install
+`github:plethu/recite#recite-writer`.
 
-Next: write and run a scene in [First Scene](/getting-started/first-scene/).
+The downloads aren't signed yet. On macOS, the first launch is blocked: open **System Settings**,
+then **Privacy & Security**, and choose **Open Anyway** for Writer. On Windows, SmartScreen may warn
+about an unrecognised app; choose **More info**, then **Run anyway**.
 
-For Writer, Nix, editor and engine packages, use the
-[package preparation guide](/guides/distribution/). Current artifacts can be built and tested
-locally before the first full release.
+## Next
+
+[Create a project and play its first scene](/getting-started/first-scene/). The
+[release notes](https://github.com/plethu/recite/blob/main/CHANGELOG.md) list what changed, and
+[packaging](/guides/distribution/) covers building the packages yourself.

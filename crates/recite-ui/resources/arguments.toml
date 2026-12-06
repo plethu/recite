@@ -849,6 +849,12 @@ count = "integer"
 count = "integer"
 output = "string"
 
+[arguments."cli-new-created"]
+path = "string"
+
+[arguments."cli-new-next"]
+command = "string"
+
 [arguments."cli-success-extracted"]
 count = "integer"
 output = "string"

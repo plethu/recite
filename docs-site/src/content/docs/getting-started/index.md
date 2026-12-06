@@ -3,11 +3,12 @@ title: Getting started
 description: Install Recite, write a scene, and run it before connecting a game engine.
 ---
 
-Start with a small scene you can read in full. You will give its lines and choices stable IDs,
-validate the source, compile it, and inspect a headless run.
+Start with a small scene you can read in full. You will create a project, play it, give a new line a
+stable ID, and run the scene headlessly from a fixture.
 
-1. [Install Recite](/getting-started/install/) and check the available commands.
-2. [Write a first scene](/getting-started/first-scene/) with a line, a choice, and a destination.
+1. [Install Recite](/getting-started/install/): the CLI, the language server, and Writer if you want
+   it.
+2. [Create a project and play its first scene](/getting-started/first-scene/).
 3. [Run the complete example](/examples/headless-cli/) to work with a schema, conditions, effects,
    localisation, and traces.
 4. [Connect an engine](/adapters/) when you are ready to present the scene in Bevy, Godot, or Unity.

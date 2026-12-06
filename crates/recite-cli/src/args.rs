@@ -20,6 +20,7 @@ pub(crate) struct Cli {
 
 #[derive(Debug, Subcommand)]
 pub(crate) enum Command {
+    New(NewArgs),
     Validate(ValidateArgs),
     /// Spelling and grammar in dialogue prose.
     #[command(subcommand)]
@@ -255,6 +256,12 @@ pub(crate) struct WatchArgs {
     pub(crate) baseline: Option<String>,
     #[arg(value_name = "PROJECT_ROOT", default_value = ".")]
     pub(crate) project_root: PathBuf,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct NewArgs {
+    #[arg(default_value = ".")]
+    pub(crate) path: PathBuf,
 }
 
 #[derive(Debug, Args)]
