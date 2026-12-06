@@ -206,6 +206,16 @@ fn directional_and_cyclic_pane_focus_use_live_geometry_and_restore_writing_focus
     context.attention = writer.attention.clone();
     attention.synchronize(&mut root, &context);
     assert_eq!(root.focused_widget(), Some(map));
+    // The command entering focus can move focus to the script before the panes see it; leaving
+    // still returns to where focus was in the workspace.
+    writer.toggle_focus();
+    root.focus_on(Some(script));
+    context.attention = writer.attention.clone();
+    attention.synchronize(&mut root, &context);
+    writer.toggle_focus();
+    context.attention = writer.attention.clone();
+    attention.synchronize(&mut root, &context);
+    assert_eq!(root.focused_widget(), Some(map));
     root.edit_widget(map, |mut widget| widget.ctx.set_disabled(true));
     root.focus_on(Some(navigation));
     writer.focus_pane(PaneMotion::Right);
