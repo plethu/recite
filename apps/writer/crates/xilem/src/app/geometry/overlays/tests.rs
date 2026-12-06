@@ -4,7 +4,9 @@ use super::*;
 use crate::Writer;
 use crate::app::picker::Search;
 use crate::native_host::keyboard::focus::slip_anchor;
+use crate::presentation::tokens::size;
 use crate::workspaces::tests::ToolDriver;
+use xilem::masonry::theme;
 
 /// Opens one overlay over the window.
 type Open = fn(&mut App);
@@ -18,11 +20,50 @@ fn writer_of(
 fn dialogs(
     mounted: &Mounted<App, impl WidgetView<App, Widget = Passthrough>>,
 ) -> Vec<(String, Rect)> {
+    nodes(mounted, Role::Dialog)
+}
+
+/// The fixture project in a 1200×800 window at `scale` percent, with the folder it lives in.
+/// Boxed, since the harness is large enough that copies of it in a debug test frame overflow
+/// the default test stack.
+fn window(
+    scale: u16,
+) -> (
+    tempfile::TempDir,
+    Box<Mounted<App, impl WidgetView<App, Widget = Passthrough>>>,
+) {
+    let directory = support::project(recite_writer_model::FIXTURE).unwrap();
+    let mut writer = support::open(&directory).unwrap();
+    let mut config = writer.config.clone();
+    config.writer.presentation = config
+        .writer
+        .presentation
+        .with_value(WriterPresentationField::UiScale, scale)
+        .unwrap();
+    writer.configure(config.clone());
+    let mut app = App::with_writer(writer);
+    app.preferences.config = config;
+    app.theme.refresh(&app.shell.preferences.config.writer);
+    let properties = app.theme.properties.clone();
+    let mut mounted = Box::new(Mounted::new(app, page));
+    mounted.harness.set_default_properties(properties);
+    mounted
+        .harness
+        .process_window_event(WindowEvent::Resize((1200, 800).into()));
+    mounted.settle();
+    (directory, mounted)
+}
+
+/// The bounds of every accessibility node with `role`, by label.
+fn nodes(
+    mounted: &Mounted<App, impl WidgetView<App, Widget = Passthrough>>,
+    role: Role,
+) -> Vec<(String, Rect)> {
     let tree = mounted.harness.access_tree();
     let mut pending = vec![tree.state().root()];
     let mut found = Vec::new();
     while let Some(node) = pending.pop() {
-        if node.role() == Role::Dialog
+        if node.role() == role
             && let Some(bounds) = node.bounding_box()
         {
             let bounds = Rect::new(bounds.x0, bounds.y0, bounds.x1, bounds.y1);
@@ -31,6 +72,41 @@ fn dialogs(
         pending.extend(node.children());
     }
     found
+}
+
+#[test]
+fn the_configure_slip_keeps_its_fields_clear_of_its_scrollbar_and_says_it_is_open() {
+    let scrollbar = theme::SCROLLBAR_WIDTH + 2. * theme::SCROLLBAR_PAD;
+    let ring = size::FOCUS_OUTLINE + 3.;
+    for scale in [100, 200] {
+        let (_directory, mut mounted) = window(scale);
+        writer_of(&mut mounted).trial.visible = true;
+        mounted.settle();
+        assert!(mounted.is_expanded("Configure preview", false), "{scale}%");
+        writer_of(&mut mounted).configure_trial();
+        mounted.settle();
+        assert!(mounted.is_expanded("Configure preview", true), "{scale}%");
+        let pane = nodes(&mounted, Role::ScrollView)
+            .into_iter()
+            .find(|(name, _)| name == "Preview inputs")
+            .expect("the slip's scrolling fields")
+            .1;
+        let fields: Vec<_> = nodes(&mounted, Role::TextInput)
+            .into_iter()
+            .filter(|(_, bounds)| bounds.x0 >= pane.x0 && bounds.x1 <= pane.x1)
+            .collect();
+        assert!(!fields.is_empty(), "{scale}%: the slip has fields");
+        for (name, bounds) in fields {
+            // A focused field's ring stays left of the overlay scrollbar at the pane's right edge.
+            assert!(
+                bounds.x1 + ring <= pane.x1 - scrollbar,
+                "{scale}%: {name} {bounds:?} runs under the scrollbar of {pane:?}"
+            );
+        }
+        writer_of(&mut mounted).close_trial_inputs();
+        mounted.settle();
+        assert!(mounted.is_expanded("Configure preview", false), "{scale}%");
+    }
 }
 
 #[test]
@@ -63,25 +139,7 @@ fn no_overlay_runs_past_a_1200_by_800_window_at_200_percent() {
         }),
     ];
     for (overlay, open) in overlays {
-        let directory = support::project(recite_writer_model::FIXTURE).unwrap();
-        let mut writer = support::open(&directory).unwrap();
-        let mut config = writer.config.clone();
-        config.writer.presentation = config
-            .writer
-            .presentation
-            .with_value(WriterPresentationField::UiScale, 200)
-            .unwrap();
-        writer.configure(config.clone());
-        let mut app = App::with_writer(writer);
-        app.preferences.config = config;
-        app.theme.refresh(&app.shell.preferences.config.writer);
-        let properties = app.theme.properties.clone();
-        let mut mounted = Mounted::new(app, page);
-        mounted.harness.set_default_properties(properties);
-        mounted
-            .harness
-            .process_window_event(WindowEvent::Resize((1200, 800).into()));
-        mounted.settle();
+        let (_directory, mut mounted) = window(200);
         open(&mut mounted.state);
         mounted.settle();
         if overlay == "rename slip" {

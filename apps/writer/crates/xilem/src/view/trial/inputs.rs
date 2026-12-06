@@ -11,6 +11,7 @@ use crate::presentation::{self, Icon};
 use crate::presentation::{Type, Typeset};
 use recite_writer_app::trial::InputsAnchor;
 use recite_writer_session::messages::{MsgId, text};
+use xilem::masonry::theme;
 use xilem::{masonry::properties, view::checkbox};
 
 mod language;
@@ -19,6 +20,9 @@ mod values;
 /// Room each side of the slip's scrolling fields for a focused control's ring, which the slip's
 /// own padding gives up so the fields keep their place under the heading.
 const RING_ROOM: f64 = size::FOCUS_OUTLINE + 3.;
+/// The scrolling fields' overlay scrollbar, which runs in the slip's right margin; the fields
+/// keep their ring room clear of it so a focused field's ring is never under the thumb.
+const SCROLLBAR: f64 = theme::SCROLLBAR_WIDTH + 2. * theme::SCROLLBAR_PAD;
 
 /// The Configure preview slip: the next run's inputs on floating paper, hanging under Configure
 /// preview over the transcript, which stays in place beneath. Until the host has measured that
@@ -32,7 +36,7 @@ pub(super) fn slip(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + use
     let anchor = state.trial.settings.anchor;
     let left = anchor.map_or(last, |anchor| f64::from(anchor.x).min(last));
     let top = top(anchor, scale);
-    let inner = width - 2. * space::KINDS - 2.;
+    let inner = width - 2. - space::KINDS - SCROLLBAR - RING_ROOM;
     let disabled = state.phase() != Phase::Writing || state.session.read_only();
     // Room for the slip's stock offset inside the transcript's area.
     // The slip hugs its fields up to the transcript's height, and scrolls inside past that.
@@ -57,7 +61,11 @@ pub(super) fn slip(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + use
                     ))
                     .cross_axis_alignment(CrossAxisAlignment::Center)
                     .gap(space::SIBLINGS.px())
-                    .padding(Padding::from_vh(0.px(), RING_ROOM.px())),
+                    .padding(Padding {
+                        left: RING_ROOM.px(),
+                        right: space::KINDS.px(),
+                        ..Padding::ZERO
+                    }),
                     pane("Preview inputs", editor(state, disabled, inner))
                         .constrain_horizontal(true)
                         .flex(1.),
@@ -66,10 +74,12 @@ pub(super) fn slip(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + use
                 .gap(space::TEXT.px()),
             ))
             .width(width.px())
-            .padding(Padding::from_vh(
-                space::KINDS.px(),
-                (space::KINDS - RING_ROOM).px(),
-            ))
+            .padding(Padding {
+                top: space::KINDS.px(),
+                bottom: space::KINDS.px(),
+                left: (space::KINDS - RING_ROOM).px(),
+                right: 0.px(),
+            })
             .prop(ModalSurface(true)),
         ),
     ))
@@ -158,7 +168,11 @@ fn editor(state: &Writer, disabled: bool, width: f64) -> impl WidgetView<Writer>
     ))
     .cross_axis_alignment(CrossAxisAlignment::Start)
     .gap(space::GROUPS.px())
-    .padding(Padding::from_vh(0.px(), RING_ROOM.px()))
+    .padding(Padding {
+        left: RING_ROOM.px(),
+        right: (SCROLLBAR + RING_ROOM).px(),
+        ..Padding::ZERO
+    })
 }
 
 fn wording(state: &Writer, disabled: bool, width: f64) -> impl WidgetView<Writer> + use<> {
