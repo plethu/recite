@@ -7,6 +7,9 @@ description = "Shared local configuration and capability contracts for Recite to
 readme.workspace = true
 repository.workspace = true
 license.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
 atomic-write-file.workspace = true

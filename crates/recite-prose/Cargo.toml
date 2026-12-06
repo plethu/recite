@@ -7,6 +7,9 @@ description = "Spelling and grammar checking of Recite dialogue prose."
 readme.workspace = true
 repository.workspace = true
 license.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [features]
 default = ["harper"]

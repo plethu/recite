@@ -8,6 +8,9 @@ readme = "README.md"
 repository.workspace = true
 license.workspace = true
 exclude = ["tests/**"]
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
 bevy_app.workspace = true

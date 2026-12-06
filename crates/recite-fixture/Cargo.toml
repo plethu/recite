@@ -7,6 +7,9 @@ description = "Runtime fixtures: host answers that drive Recite dialogue headles
 readme.workspace = true
 repository.workspace = true
 license.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
 recite-compiler.workspace = true

@@ -7,6 +7,9 @@ description = "Shared Fluent resource contract for Recite-owned user interfaces.
 readme.workspace = true
 repository.workspace = true
 license.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
 fluent-bundle.workspace = true

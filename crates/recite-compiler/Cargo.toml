@@ -7,6 +7,9 @@ description = "Recite compiler, validator, POT extractor, and compiled asset wri
 readme.workspace = true
 repository.workspace = true
 license.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
 hex.workspace = true

@@ -12,7 +12,8 @@ targets = [
     "aarch64-apple-darwin",
     "x86_64-pc-windows-msvc",
 ]
-installers = ["shell", "powershell"]
+installers = ["shell", "powershell", "homebrew"]
+tap = "plethu/homebrew-tap"
 pr-run-mode = "plan"
 hosting = ["github"]
 source-tarball = true

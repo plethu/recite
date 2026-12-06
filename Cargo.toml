@@ -32,7 +32,10 @@ edition = "2024"
 rust-version = "1.96"
 readme = "README.md"
 repository = "https://github.com/plethu/recite"
+homepage = "https://recite.plethu.co.uk"
 license = "MIT OR Apache-2.0"
+keywords = ["dialogue", "gamedev", "narrative", "localisation", "interactive-fiction"]
+categories = ["game-development", "compilers"]
 
 [workspace.metadata.recite]
 # Exact paths let the mutation preflight reject stale or empty contract scopes.
