@@ -46,17 +46,18 @@ def action(window, caption):
 
 
 def apply_source(window, text):
-    window.reveal_start("Return to writing")
-    window.act("Return to writing")
+    # A compact translation entry leaves its way back to the Write tab.
+    window.act("Return to writing" if window.find("Return to writing") else "Write")
     reveal_field(window, "Manuscript")
     native = manuscript(window)
     window.focus(native)
     key("a", control=True)
     type_text(text)
     window.wait(lambda: window.text(native) == text, "source field text")
-    reveal(window, "Apply draft")
+    # Apply draft lives in the Workspace menu while the manuscript has the edit.
+    window.document_control("Apply draft")
     window.wait(lambda: window.enabled("Apply draft"), "source Apply available")
-    action(window, "Apply draft")
+    window.act("Apply draft")
     reveal_text(window, "Applied edit updated.")
     command(window, "Localise")
 
@@ -134,16 +135,14 @@ def run(api, bus, registry, binary, output, scale=100):
                 results["source_review_is_observational"] = True
                 apply_source(window, "The last tram crosses the harbour.")
                 capture(output, "-stale-review-before-apply")
-                action(window, "Apply source updates to PO")
-                window.reveal_start("Return to writing")
+                # A newer source retires the open review, so nothing stale can be published.
                 window.wait(
-                    lambda: window.find_text("source or translation drafts changed", contains=True),
-                    "stale source review rejected",
+                    lambda: window.find("Apply source updates to PO") is None,
+                    "stale source review retired",
                 )
                 assert 'msgid "The last tram waits."' in po.read_text()
                 results["newer_source_invalidates_review_without_publishing"] = True
-                action(window, "Recheck source updates")
-                window.reveal_start("Return to writing")
+                action(window, "Review source updates")
                 window.wait(
                     lambda: window.find_text("Source update review ready.", prefix=True),
                     "current source review accepted",

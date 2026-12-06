@@ -117,6 +117,8 @@ def show_queue(window):
             "Hide catalogue files",
             # A project without a catalogue shows its empty state instead of a queue.
             "Open a catalogue…",
+            # The queue itself is already showing.
+            "Search translations",
         ):
             if window.find(caption) and window.enabled(caption):
                 return caption
@@ -137,7 +139,9 @@ def show_queue(window):
 
 def catalogue_action(window, caption):
     show_queue(window)
-    if not window.find(caption) and window.find("Catalogue files"):
+    if not window.find(caption) and not window.find("Hide catalogue files"):
+        # The files open from the queue's head, which a long or enlarged queue scrolls away.
+        reveal(window, "Catalogue files")
         window.act("Catalogue files")
     reveal(window, caption)
     window.act(caption)

@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import tempfile
+import time
 import traceback
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from localisation_interactions import (
     edit,
     open_catalogue,
     open_entry,
+    reveal,
     reveal_field,
     reveal_text,
 )
@@ -26,6 +28,20 @@ def replace(path, source):
     temporary = path.with_suffix(".replacement")
     temporary.write_text(source)
     temporary.replace(path)
+
+
+def reveal_notice(window):
+    """Reveal the changed-on-disk notice once the file watcher has reported the write."""
+    # The notice appears at the top of the sheet whenever the watcher reports, which can be after
+    # a reveal has already paged past it; start from the top again until it shows.
+    deadline = time.monotonic() + 30
+    while True:
+        try:
+            reveal(window, "Compare changed file")
+            return
+        except RuntimeError:
+            if time.monotonic() > deadline:
+                raise
 
 
 def run(api, bus, registry, binary, output):
@@ -59,7 +75,7 @@ def run(api, bus, registry, binary, output):
                     window.wait(lambda: window.text(native) == original + "x", "pending source")
                     disk = SOURCE.replace("The last tram waits.", "The external tram left.")
                     replace(source, disk)
-                    window.reveal_start("Compare changed file")
+                    reveal_notice(window)
                     window.wait(
                         lambda: window.find_text("CHANGED ON DISK") and window.find_text("1 file"),
                         "source notice",
@@ -88,7 +104,7 @@ def run(api, bus, registry, binary, output):
                     edit(window, "Une traduction à conserver.")
                     po_disk = PO.replace("Le dernier tram attend.", "Une version externe.")
                     replace(po, po_disk)
-                    window.reveal_start("Compare changed file")
+                    reveal_notice(window)
                     window.wait(
                         lambda: window.find_text("CHANGED ON DISK") and window.find_text("1 file"),
                         "catalogue notice",

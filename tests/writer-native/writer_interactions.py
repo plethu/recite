@@ -215,7 +215,8 @@ def run(api, bus, registry, binary, output):
                 saved_before_close = source.read_text()
                 window.document_action("Close")
                 window.wait(lambda: window.find("Close and keep recovery"), "close guard")
-                assert window.find("Save") is None
+                # The guard makes the document behind it inert: still there, but disabled.
+                assert not window.enabled("Save")
                 try:
                     window.call(save_control, "Action", "DoAction", api.GLib.Variant("(i)", (0,)))
                 except api.GLib.Error:
@@ -272,7 +273,8 @@ def run(api, bus, registry, binary, output):
                 window.reveal_end("Open in editor")
                 assert window.enabled("Open in editor")
                 assert source.read_text() == malformed
-                assert not window.enabled("Add beat")
+                # Nothing structural can be added to a source that doesn't parse.
+                assert window.find("Add beat") is None or not window.enabled("Add beat")
                 window.document_action("Configure preview")
                 window.wait(lambda: window.find("Start preview"), "initial preview action")
                 assert not window.enabled("Start preview")
