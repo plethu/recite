@@ -16,7 +16,7 @@ use recite_core::Diagnostic;
 
 use super::inputs::{collect_input_files, common_path_prefix, compile_path_root};
 use super::paths::{canonical_output_path, display_path};
-use crate::error::{CliError, ProjectDefaultError};
+use crate::error::CliError;
 
 /// How sources are keyed when no project contains them.
 #[derive(Clone, Copy)]
@@ -52,77 +52,6 @@ impl KeyedSource {
     }
 }
 
-/// The named paths, or with none the source roots of the project at the working directory,
-/// relative to it.
-pub(crate) fn paths_or_project_roots(paths: &[PathBuf]) -> Result<Vec<PathBuf>, CliError> {
-    if !paths.is_empty() {
-        return Ok(paths.to_vec());
-    }
-    let project = project_here()?;
-    let cwd = current_dir_canonical()?;
-    let roots = project
-        .manifest()
-        .roots()
-        .iter()
-        .map(|root| relative_to(&cwd, root.path()))
-        .collect::<Vec<_>>();
-    if roots.is_empty() {
-        return Err(CliError::NoInputs);
-    }
-    Ok(roots)
-}
-
-/// The named paths, or with none the sources of the project at the working directory, relative
-/// to it. Unlike the source roots, this leaves out `[discovery].excludes`.
-pub(crate) fn paths_or_project_documents(paths: &[PathBuf]) -> Result<Vec<PathBuf>, CliError> {
-    if !paths.is_empty() {
-        return Ok(paths.to_vec());
-    }
-    let project = project_here()?;
-    let cwd = current_dir_canonical()?;
-    let documents = project
-        .documents()
-        .iter()
-        .map(|document| relative_to(&cwd, document.path()))
-        .collect::<Vec<_>>();
-    if documents.is_empty() {
-        return Err(CliError::NoInputs);
-    }
-    Ok(documents)
-}
-
-fn current_dir_canonical() -> Result<PathBuf, CliError> {
-    std::env::current_dir()
-        .and_then(fs::canonicalize)
-        .map_err(CliError::Io)
-}
-
-/// `path` as reached from `base`, both canonical, so output names files as the user would type
-/// them: `src/a.recite` from the project root, `a.recite` or `../other/b.recite` from `src`.
-fn relative_to(base: &Path, path: &Path) -> PathBuf {
-    let shared = base
-        .components()
-        .zip(path.components())
-        .take_while(|(left, right)| left == right)
-        .count();
-    let mut relative: PathBuf = base.components().skip(shared).map(|_| "..").collect();
-    relative.extend(path.components().skip(shared));
-    if relative.as_os_str().is_empty() {
-        relative.push(".");
-    }
-    relative
-}
-
-fn project_here() -> Result<ProjectDiscoveryReport, CliError> {
-    let start = std::env::current_dir().map_err(CliError::Io)?;
-    discover_project(&start).map_err(|error| match error {
-        recite_config::ProjectDiscoveryError::NotFound { .. } => {
-            ProjectDefaultError::NoInputsOutsideProject.into()
-        }
-        source => CliError::ProjectDiscovery { source },
-    })
-}
-
 impl SourceSet {
     /// Read the named paths, or with none the sources of the project at the working directory.
     pub(crate) fn read(paths: &[PathBuf], loose: LooseKeys<'_>) -> Result<Self, CliError> {
@@ -145,7 +74,7 @@ impl SourceSet {
     }
 
     fn project_sources() -> Result<Self, CliError> {
-        let project = project_here()?;
+        let project = super::here::project_here()?;
         let named = project
             .documents()
             .iter()

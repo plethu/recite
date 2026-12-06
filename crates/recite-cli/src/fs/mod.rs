@@ -1,3 +1,4 @@
+mod here;
 mod inputs;
 mod paths;
 mod project;
@@ -12,6 +13,7 @@ mod write;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use here::{paths_or_project_documents, paths_or_project_roots};
 pub(crate) use inputs::{collect_input_files, compile_options, validate_inputs, validate_sources};
 pub(crate) use paths::{display_path, reject_output_input_alias, resolve_project_path};
 pub(crate) use project::{check_fresh, validate_project};
@@ -20,7 +22,5 @@ pub(crate) use scene_block::start_block;
 pub(crate) use schema::{
     LoadedSchema, load_optional_schema, load_schema, load_schema_for_freshness, warn_schema_choice,
 };
-pub(crate) use sources::{
-    LooseKeys, SchemaChoice, SourceSet, paths_or_project_documents, paths_or_project_roots,
-};
+pub(crate) use sources::{LooseKeys, SchemaChoice, SourceSet};
 pub(crate) use write::write_staged;
