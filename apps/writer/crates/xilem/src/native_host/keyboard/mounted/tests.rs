@@ -25,6 +25,8 @@ mod composition;
 mod input;
 #[path = "manuscript/tests.rs"]
 mod manuscript;
+#[path = "outside/tests.rs"]
+mod outside;
 #[path = "preview/tests.rs"]
 mod preview;
 #[path = "project/tests.rs"]
