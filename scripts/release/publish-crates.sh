@@ -4,13 +4,14 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage:
-  publish-crates.sh plan      Print the publishable crates in dependency order
-  publish-crates.sh publish   Publish them to crates.io (needs CARGO_REGISTRY_TOKEN)
+  publish-crates.sh plan              Print the publishable crates in dependency order
+  publish-crates.sh publish VERSION   Publish them to crates.io (needs CARGO_REGISTRY_TOKEN)
 
 Publishes every workspace crate whose manifest allows crates.io, after the
 workspace crates it depends on. A version crates.io already has is skipped, so
 a run stopped by a failure can simply be repeated. When crates.io's limit on new
-crates is reached, it waits until the time crates.io gives and continues.
+crates is reached, it waits until the time crates.io gives and continues. Every
+crate must carry VERSION, apart from recite-ffi, which has its own version line.
 EOF
 }
 
@@ -20,7 +21,9 @@ plan() {
   cargo metadata --locked --no-deps --format-version 1 | jq -r '
     [.packages[] | select(.publish == null)
       | {name, version,
-         deps: [.dependencies[] | select(.path != null and .kind != "dev") | .name]}] as $pkgs
+         # A dev-dependency with a version stays in the published manifest, so it must
+         # be on crates.io first; a path-only one is dropped when packaging.
+         deps: [.dependencies[] | select(.path != null and (.kind != "dev" or .req != "*")) | .name]}] as $pkgs
     | ($pkgs | map(.name)) as $names
     | {done: [], left: $pkgs}
     | until(.left | length == 0;
@@ -58,11 +61,19 @@ retry_delay() {
 }
 
 publish() {
+  local expected="$1" rows name version output delay
   test -n "${CARGO_REGISTRY_TOKEN:-}" || {
     echo 'CARGO_REGISTRY_TOKEN is required' >&2
     exit 2
   }
-  local name version output delay
+  # Plan completely before publishing anything, so a planning failure stops the run.
+  rows="$(plan)"
+  while read -r name version; do
+    if [[ "$version" != "$expected" && "$name" != recite-ffi ]]; then
+      echo "$name is $version, not the release version $expected" >&2
+      exit 1
+    fi
+  done <<<"$rows"
   while read -r name version; do
     if on_crates_io "$name" "$version"; then
       echo "$name $version is already on crates.io"
@@ -87,12 +98,18 @@ publish() {
         exit 1
       fi
     done
-  done < <(plan)
+  done <<<"$rows"
 }
 
 case "${1:-}" in
   plan) plan ;;
-  publish) publish ;;
+  publish)
+    [[ $# -eq 2 ]] || {
+      usage >&2
+      exit 2
+    }
+    publish "$2"
+    ;;
   -h | --help | help) usage ;;
   *)
     usage >&2

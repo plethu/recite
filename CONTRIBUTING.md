@@ -309,19 +309,21 @@ consumer evidence; green CI alone does not establish readiness.
    requires maintainer approval; it holds `CARGO_REGISTRY_TOKEN`, `HOMEBREW_TAP_SSH_KEY` (a write
    deploy key for `plethu/homebrew-tap`) and `WINGET_TOKEN` (a `public_repo` token for the
    `plethu/winget-pkgs` fork). Publication checks workflow origin, tag identity and all hashes,
-   stages a draft, then publishes those artifacts without rebuilding them. Beta/RC versions are
-   GitHub prereleases. For a stable version, tick **crates**: `scripts/release/publish-crates.sh`
-   publishes every publishable workspace crate in dependency order, skips versions crates.io already
-   has and waits out its new-crate rate limit, so a failed run can simply be dispatched again. The
-   workflow refuses crates for a prerelease. After a stable publication it also pushes the released
-   Homebrew formulae to `plethu/homebrew-tap`, opens one winget-pkgs pull request per package with
-   `scripts/release/winget.sh`, and deploys the documentation site from the tag. The first winget
-   submission needs the maintainer to accept Microsoft's CLA on the pull request.
+   stages a draft with the verified artifacts, and publishes it without rebuilding anything. Beta/RC
+   versions are GitHub prereleases. A stable version then reaches the package managers: the released
+   Homebrew formulae go to `plethu/homebrew-tap` and the documentation site is deployed from the
+   tag, both only when this is the newest stable release, and `scripts/release/winget.sh` opens one
+   winget-pkgs pull request per package. The first winget submission needs the maintainer to accept
+   Microsoft's CLA on the pull request. Ticking **crates** publishes every publishable workspace
+   crate last, in dependency order, waiting out crates.io's new-crate rate limit; the workflow
+   refuses crates for a prerelease. A failed run can be dispatched again with the same inputs: it
+   reuses its unpublished draft, never touches a release that is already public, skips
+   package-manager updates that already happened and crate versions crates.io already has.
 5. Verify the published assets and notes, close the release issue and reconcile its milestone. If
-   publication fails, inspect partial registry uploads and the unpublished draft before retrying;
-   delete only an incomplete draft, never overwrite a public release or re-upload different bytes
-   under an existing crate version. Stable promotion requires a stable-version preparation PR and
-   fresh candidate, even when its code matches the last RC.
+   publication fails, read the failed step before dispatching again. Never delete or edit a public
+   release, and never re-upload different bytes under an existing crate version. Stable promotion
+   requires a stable-version preparation PR and fresh candidate, even when its code matches the last
+   RC.
 
 ### Fixes to a published release
 

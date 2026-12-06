@@ -36,13 +36,15 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    # Publishing crates for the first time waits out crates.io's new-crate rate limit.
+    # A first crates.io publication waits out crates.io's new-crate rate limit.
     timeout-minutes: 300
     environment: release
     permissions:
       contents: write
       actions: read
       issues: read
+    outputs:
+      newest: ${{ steps.newest.outputs.newest }}
     env:
       MISE_ENV: release
       MISE_EXEC_AUTO_INSTALL: "false"
@@ -60,7 +62,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
         with:
-          install_args: rust github:crate-ci/cargo-release aqua:jqlang/jq aqua:cli/cli
+          install_args: rust aqua:jqlang/jq aqua:cli/cli
       - name: Require the successful candidate workflow and a signed immutable tag
         run: |
           [[ "$CANDIDATE_RUN" =~ ^[0-9]+$ && "$RELEASE_ISSUE" =~ ^[0-9]+$ ]]
@@ -96,96 +98,76 @@ jobs:
           target/debug/recite-release provenance target/publication/release-receipt.json "$CANDIDATE_RUN" "$(jq -r .head_sha target/candidate-run.json)"
           target/debug/recite-release assets "$VERSION" "$COMMIT" target/publication/release-receipt.json target/publication/artifacts target/publication/assets
           target/debug/recite-release version "$VERSION" > target/version.json
-      - name: Reserve an unpublished draft before registry publication
+      # A rerun reuses its own unpublished draft. A release that is already public is only
+      # finished: package managers and crates catch up, and its assets are never touched.
+      - name: Reserve or reuse the draft
+        id: reserve
         run: |
+          if public=$(gh release view "v$VERSION" --repo plethu/recite --json isDraft --jq '.isDraft | not' 2>/dev/null); then
+            echo "public=$public" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           flags=()
           if [[ $(jq -r .prerelease target/version.json) == true ]]; then flags+=(--prerelease); fi
           gh release create "v$VERSION" --repo plethu/recite --verify-tag --draft --title "Recite $VERSION" --notes-file target/release-notes.md "${flags[@]}"
+          echo "public=false" >> "$GITHUB_OUTPUT"
+      - name: Attach the verified artifacts and publish
+        if: steps.reserve.outputs.public == 'false'
+        run: |
+          gh release upload "v$VERSION" target/publication/assets/* target/publication/release-receipt.json --repo plethu/recite --clobber
+          gh release edit "v$VERSION" --repo plethu/recite --draft=false
+      - name: Check whether this is the newest stable release
+        id: newest
+        run: |
+          latest=$(gh api repos/plethu/recite/releases/latest --jq .tag_name)
+          echo "newest=$([[ "$latest" == "v$VERSION" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      # Homebrew and the documentation follow the newest stable release, so a fix to an older
+      # series never replaces them.
+      - name: Update the Homebrew tap
+        if: "!contains(inputs.version, '-') && steps.newest.outputs.newest == 'true'"
+        env:
+          TAP_KEY: ${{ secrets.HOMEBREW_TAP_SSH_KEY }}
+        run: |
+          (cd target/publication/assets && grep -E '  recite(-lsp)?\.rb$' SHA256SUMS | sha256sum -c -)
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$TAP_KEY" > ~/.ssh/tap && chmod 600 ~/.ssh/tap
+          # GitHub's published host key, from https://api.github.com/meta.
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND='ssh -i ~/.ssh/tap -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes'
+          git clone --depth 1 git@github.com:plethu/homebrew-tap.git "$RUNNER_TEMP/tap"
+          mkdir -p "$RUNNER_TEMP/tap/Formula"
+          cp target/publication/assets/recite.rb target/publication/assets/recite-lsp.rb "$RUNNER_TEMP/tap/Formula/"
+          cd "$RUNNER_TEMP/tap"
+          git add Formula
+          if git diff --cached --quiet; then echo "The tap already has $VERSION"; exit 0; fi
+          git -c user.name='Recite release' -c user.email='recite-release@users.noreply.github.com' \
+            commit -m "recite $VERSION"
+          git push origin HEAD
+          rm -f ~/.ssh/tap
+      - name: Open the winget-pkgs pull requests
+        if: "!contains(inputs.version, '-')"
+        env:
+          GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          scripts/release/winget.sh manifests "$VERSION" target/publication/assets/SHA256SUMS "$RUNNER_TEMP/winget"
+          scripts/release/winget.sh submit "$VERSION" "$RUNNER_TEMP/winget"
+      # Last, because building crates runs their dependencies' build scripts: no later step
+      # holds a secret, and the step itself gets no GitHub token.
       - name: Publish the workspace crates
         if: inputs.crates
         env:
+          GH_TOKEN: ""
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
           test -n "$CARGO_REGISTRY_TOKEN"
           # Run main's publisher against the verified commit's crates.
           cp scripts/release/publish-crates.sh "$RUNNER_TEMP/publish-crates.sh"
           git checkout --detach "$COMMIT"
-          "$RUNNER_TEMP/publish-crates.sh" publish
-      - name: Attach the verified artifacts
-        run: |
-          gh release upload "v$VERSION" target/publication/assets/* --repo plethu/recite
-          gh release upload "v$VERSION" target/publication/release-receipt.json --repo plethu/recite
-      - name: Publish the complete release
-        run: gh release edit "v$VERSION" --repo plethu/recite --draft=false
-
-  # Stable releases also reach package managers and the documentation site,
-  # each from the assets the publish job verified and released.
-  homebrew:
-    needs: publish
-    if: "!contains(inputs.version, '-')"
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment: release
-    permissions:
-      contents: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ inputs.version }}
-    steps:
-      - name: Download and verify the released formulae
-        run: |
-          gh release download "v$VERSION" --repo plethu/recite --dir formulae -p 'recite.rb' -p 'recite-lsp.rb' -p SHA256SUMS
-          (cd formulae && grep -E '  recite(-lsp)?\.rb$' SHA256SUMS | sha256sum -c -)
-      - name: Update the tap
-        env:
-          TAP_KEY: ${{ secrets.HOMEBREW_TAP_SSH_KEY }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$TAP_KEY" > ~/.ssh/tap && chmod 600 ~/.ssh/tap
-          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts
-          export GIT_SSH_COMMAND='ssh -i ~/.ssh/tap -o IdentitiesOnly=yes'
-          git clone --depth 1 git@github.com:plethu/homebrew-tap.git tap
-          mkdir -p tap/Formula
-          cp formulae/recite.rb formulae/recite-lsp.rb tap/Formula/
-          cd tap
-          git add Formula
-          if git diff --cached --quiet; then echo "Tap already has $VERSION"; exit 0; fi
-          git -c user.name='Recite release' -c user.email='recite-release@users.noreply.github.com' \
-            commit -m "recite $VERSION"
-          git push origin HEAD
-
-  winget:
-    needs: publish
-    if: "!contains(inputs.version, '-')"
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    environment: release
-    permissions:
-      contents: read
-    env:
-      VERSION: ${{ inputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
-        with:
-          install_args: uv
-      - name: Write and validate the manifests
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download "v$VERSION" --repo plethu/recite --dir release -p SHA256SUMS
-          scripts/release/winget.sh manifests "$VERSION" release/SHA256SUMS winget
-          scripts/release/winget.sh validate winget
-      - name: Open the winget-pkgs pull requests
-        env:
-          GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
-        run: scripts/release/winget.sh submit "$VERSION" winget
+          "$RUNNER_TEMP/publish-crates.sh" publish "$VERSION"
 
   docs:
     needs: publish
-    if: "!contains(inputs.version, '-')"
+    if: "!contains(inputs.version, '-') && needs.publish.outputs.newest == 'true'"
     uses: ./.github/workflows/docs-deploy.yml
     with:
       ref: v${{ inputs.version }}

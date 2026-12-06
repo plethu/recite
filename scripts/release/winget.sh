@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Usage:
   winget.sh manifests VERSION SHA256SUMS OUT   Write manifests for the released zips
-  winget.sh validate OUT                       Check them against the winget schema
+  winget.sh validate OUT                       Check them against the winget schema (CI)
   winget.sh submit VERSION OUT                 Open one winget-pkgs pull request per package
 
 Recite's CLI and language server are separate winget packages, because
@@ -18,6 +18,8 @@ EOF
 }
 
 schema_version=1.28.0
+# The winget-cli commit whose JSON schemas `validate` checks against.
+schema_commit=794d29b57265de6508aae1fefb41839b7e7a1006
 upstream=microsoft/winget-pkgs
 fork=plethu/winget-pkgs
 release_url=https://github.com/plethu/recite/releases/download
@@ -54,7 +56,7 @@ $header
 # yaml-language-server: \$schema=https://aka.ms/winget-manifest.version.$schema_version.schema.json
 
 PackageIdentifier: $identifier
-PackageVersion: $version
+PackageVersion: "$version"
 DefaultLocale: en-US
 ManifestType: version
 ManifestVersion: $schema_version
@@ -64,7 +66,7 @@ $header
 # yaml-language-server: \$schema=https://aka.ms/winget-manifest.installer.$schema_version.schema.json
 
 PackageIdentifier: $identifier
-PackageVersion: $version
+PackageVersion: "$version"
 InstallerType: zip
 NestedInstallerType: portable
 Installers:
@@ -73,7 +75,7 @@ Installers:
   - RelativeFilePath: $exe
     PortableCommandAlias: $command
   InstallerUrl: $release_url/v$version/$zip
-  InstallerSha256: $sha
+  InstallerSha256: "$sha"
 ManifestType: installer
 ManifestVersion: $schema_version
 EOF
@@ -82,7 +84,7 @@ $header
 # yaml-language-server: \$schema=https://aka.ms/winget-manifest.defaultLocale.$schema_version.schema.json
 
 PackageIdentifier: $identifier
-PackageVersion: $version
+PackageVersion: "$version"
 PackageLocale: en-US
 Publisher: plethu
 PublisherUrl: https://github.com/plethu
@@ -111,7 +113,7 @@ validate() {
   schema_dir="$(mktemp -d)"
   trap 'rm -rf -- "$schema_dir"' RETURN
   for kind in version installer defaultLocale; do
-    curl -fsSL "https://raw.githubusercontent.com/microsoft/winget-cli/master/schemas/JSON/manifests/v$schema_version/manifest.$kind.$schema_version.json" \
+    curl -fsSL "https://raw.githubusercontent.com/microsoft/winget-cli/$schema_commit/schemas/JSON/manifests/v$schema_version/manifest.$kind.$schema_version.json" \
       -o "$schema_dir/$kind.json"
   done
   while IFS= read -r file; do
@@ -134,7 +136,8 @@ submit() {
       continue
     fi
     branch="$identifier-$version"
-    if [[ -n "$(gh pr list --repo "$upstream" --head "$branch" --state open --json number --jq '.[].number')" ]]; then
+    if [[ -n "$(gh pr list --repo "$upstream" --head "$branch" --state open --json number,headRepositoryOwner \
+      --jq '.[] | select(.headRepositoryOwner.login == "plethu") | .number')" ]]; then
       echo "$identifier $version already has an open pull request"
       continue
     fi
