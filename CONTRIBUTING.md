@@ -305,22 +305,25 @@ consumer evidence; green CI alone does not establish readiness.
    refs/tags/vVERSION`. The signing key must be registered with GitHub so its tag API reports a
    verified signature. Never force-update or recycle a version tag.
 4. Dispatch **Publish verified release** from `main` with the successful candidate run, same
-   version/commit and release issue. Before the first publication, configure the GitHub `release`
-   environment to allow only `main` and require maintainer approval. Its optional
-   `CARGO_REGISTRY_TOKEN` is needed only when explicitly selecting Rust `crates` to publish. Leave
-   that input blank for previews; the workflow refuses crates for a prerelease version. For first
-   registry publication, use `registry_only` with dependency-ordered batches within cargo-release's
-   default five-new-crate limit; each batch checks the same candidate and publishes no GitHub
-   release. Once those dependencies are available, run final publication with `registry_only` false
-   and any remaining selected crates. Publication checks workflow origin, tag identity and all
-   hashes, stages a draft, then publishes those artifacts without rebuilding them. Beta/RC versions
-   are GitHub prereleases. Registry publication verifies crate packages separately; it does not
-   rebuild the downloadable artifacts.
+   version/commit and release issue. The GitHub `release` environment allows only `main` and
+   requires maintainer approval; it holds `CARGO_REGISTRY_TOKEN`, `HOMEBREW_TAP_SSH_KEY` (a write
+   deploy key for `plethu/homebrew-tap`) and `WINGET_TOKEN` (a `public_repo` token for the
+   `plethu/winget-pkgs` fork). Publication checks workflow origin, tag identity and all hashes,
+   stages a draft with the verified artifacts, and publishes it without rebuilding anything. Beta/RC
+   versions are GitHub prereleases. A stable version then reaches the package managers: the released
+   Homebrew formulae go to `plethu/homebrew-tap` and the documentation site is deployed from the
+   tag, both only when this is the newest stable release, and `scripts/release/winget.sh` opens one
+   winget-pkgs pull request per package. The first winget submission needs the maintainer to accept
+   Microsoft's CLA on the pull request. Ticking **crates** publishes every publishable workspace
+   crate last, in dependency order, waiting out crates.io's new-crate rate limit; the workflow
+   refuses crates for a prerelease. A failed run can be dispatched again with the same inputs: it
+   reuses its unpublished draft, never touches a release that is already public, skips
+   package-manager updates that already happened and crate versions crates.io already has.
 5. Verify the published assets and notes, close the release issue and reconcile its milestone. If
-   publication fails, inspect partial registry uploads and the unpublished draft before retrying;
-   delete only an incomplete draft, never overwrite a public release or re-upload different bytes
-   under an existing crate version. Stable promotion requires a stable-version preparation PR and
-   fresh candidate, even when its code matches the last RC.
+   publication fails, read the failed step before dispatching again. Never delete or edit a public
+   release, and never re-upload different bytes under an existing crate version. Stable promotion
+   requires a stable-version preparation PR and fresh candidate, even when its code matches the last
+   RC.
 
 ### Fixes to a published release
 

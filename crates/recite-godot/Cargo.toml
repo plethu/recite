@@ -7,6 +7,9 @@ description = "Godot 4 GDExtension adapter for Recite dialogue runtime."
 readme.workspace = true
 repository.workspace = true
 license.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [lib]
 crate-type = ["cdylib", "rlib"]

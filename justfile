@@ -161,6 +161,7 @@ _verify:
     bash tests/git-policy/check-integration.sh
     bash tests/trusted-policy/check.sh
     bash tests/contribution-gate/check.sh
+    bash tests/release/check-winget.sh
     bash tests/editor-parity/check.sh
     scripts/editors/check-vscode.sh
     scripts/editors/check-helix.sh

@@ -136,6 +136,9 @@ jobs:
       - name: Check contribution gate fixtures
         run: bash tests/contribution-gate/check.sh
 
+      - name: Check winget manifests against the winget schema
+        run: bash tests/release/check-winget.sh
+
       - name: Retain completed check results
         if: always() && steps.check-cache.outcome == 'success'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4

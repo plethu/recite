@@ -7,6 +7,9 @@ description = "Bounded migration assistants for editable Recite source."
 readme = "README.md"
 repository.workspace = true
 license.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
 blake3.workspace = true

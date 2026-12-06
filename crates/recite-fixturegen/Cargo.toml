@@ -7,6 +7,9 @@ description = "Deterministic synthetic fixture generator for Recite benchmark pr
 readme.workspace = true
 repository.workspace = true
 license.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [package.metadata.dist]
 dist = false

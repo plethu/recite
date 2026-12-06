@@ -20,11 +20,7 @@ on:
         required: true
         type: string
       crates:
-        description: Optional space-separated crate names to publish; blank skips registry publication
-        type: string
-        default: ""
-      registry_only:
-        description: Publish only a registry batch; defer GitHub release publication
+        description: Publish every publishable workspace crate to crates.io (stable versions only)
         type: boolean
         default: false
 
@@ -40,12 +36,15 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # A first crates.io publication waits out crates.io's new-crate rate limit.
+    timeout-minutes: 300
     environment: release
     permissions:
       contents: write
       actions: read
       issues: read
+    outputs:
+      newest: ${{ steps.newest.outputs.newest }}
     env:
       MISE_ENV: release
       MISE_EXEC_AUTO_INSTALL: "false"
@@ -63,13 +62,14 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
         with:
-          install_args: rust github:crate-ci/cargo-release aqua:jqlang/jq aqua:cli/cli
+          install_args: rust aqua:jqlang/jq aqua:cli/cli
+          # Crates build later in this job; a saved toolchain cache must not carry anything from it.
+          cache: false
       - name: Require the successful candidate workflow and a signed immutable tag
         run: |
           [[ "$CANDIDATE_RUN" =~ ^[0-9]+$ && "$RELEASE_ISSUE" =~ ^[0-9]+$ ]]
-          if [[ "$REGISTRY_ONLY" == true ]]; then test -n "$CRATES"; fi
           # Previews ship as GitHub release artifacts only; crates.io gets stable versions.
-          if [[ "$VERSION" == *-* && -n "$CRATES" ]]; then echo "Prerelease $VERSION cannot publish crates." >&2; exit 1; fi
+          if [[ "$VERSION" == *-* && "$CRATES" == true ]]; then echo "Prerelease $VERSION cannot publish crates." >&2; exit 1; fi
           mkdir -p target
           gh api repos/plethu/recite/environments/release | jq -e 'any(.protection_rules[]; .type == "required_reviewers" and (.reviewers | length) > 0) and .deployment_branch_policy.custom_branch_policies'
           gh api repos/plethu/recite/environments/release/deployment-branch-policies | jq -e '.branch_policies | length == 1 and .[0].name == "main" and .[0].type == "branch"'
@@ -83,8 +83,6 @@ jobs:
           gh api "repos/plethu/recite/git/tags/$tag_object" > target/release-tag.json
           jq -e --arg commit "$COMMIT" --arg tag "v$VERSION" '.verification.verified and .tag == $tag and .object.type == "commit" and .object.sha == $commit' target/release-tag.json
           gh issue view "$RELEASE_ISSUE" --repo plethu/recite --json body --jq '.body' > target/release-notes.md
-        env:
-          REGISTRY_ONLY: ${{ inputs.registry_only }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: verified-candidate
@@ -102,34 +100,88 @@ jobs:
           target/debug/recite-release provenance target/publication/release-receipt.json "$CANDIDATE_RUN" "$(jq -r .head_sha target/candidate-run.json)"
           target/debug/recite-release assets "$VERSION" "$COMMIT" target/publication/release-receipt.json target/publication/artifacts target/publication/assets
           target/debug/recite-release version "$VERSION" > target/version.json
-      - name: Reserve an unpublished draft before registry publication
-        if: "!inputs.registry_only"
+      # Homebrew, the docs and GitHub's Latest badge follow the newest stable release, so a fix
+      # to an older series never replaces them.
+      - name: Check whether this is the newest stable release
+        id: newest
         run: |
+          newest=false
+          if [[ $(jq -r .prerelease target/version.json) != true ]]; then
+            highest=$({ gh release list --repo plethu/recite --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName'; echo "v$VERSION"; } | sort -V | tail -n 1)
+            [[ "$highest" == "v$VERSION" ]] && newest=true
+          fi
+          echo "newest=$newest" >> "$GITHUB_OUTPUT"
+      # A rerun reuses its own unpublished draft. A release that is already public is only
+      # finished: package managers and crates catch up, and its assets are never touched.
+      - name: Reserve or reuse the draft
+        id: reserve
+        run: |
+          if public=$(gh release view "v$VERSION" --repo plethu/recite --json isDraft --jq '.isDraft | not' 2>"$RUNNER_TEMP/view.err"); then
+            echo "public=$public" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          grep -q 'release not found' "$RUNNER_TEMP/view.err" || { cat "$RUNNER_TEMP/view.err" >&2; exit 1; }
           flags=()
           if [[ $(jq -r .prerelease target/version.json) == true ]]; then flags+=(--prerelease); fi
           gh release create "v$VERSION" --repo plethu/recite --verify-tag --draft --title "Recite $VERSION" --notes-file target/release-notes.md "${flags[@]}"
-      - name: Publish selected Cargo crates
-        if: inputs.crates != ''
+          echo "public=false" >> "$GITHUB_OUTPUT"
+      - name: Attach the verified artifacts and publish
+        if: steps.reserve.outputs.public == 'false'
         env:
+          NEWEST: ${{ steps.newest.outputs.newest }}
+        run: |
+          gh release upload "v$VERSION" target/publication/assets/* target/publication/release-receipt.json --repo plethu/recite --clobber
+          flags=()
+          if [[ $(jq -r .prerelease target/version.json) != true ]]; then flags+=("--latest=$NEWEST"); fi
+          gh release edit "v$VERSION" --repo plethu/recite --draft=false "${flags[@]}"
+      - name: Update the Homebrew tap
+        if: "!contains(inputs.version, '-') && steps.newest.outputs.newest == 'true'"
+        env:
+          TAP_KEY: ${{ secrets.HOMEBREW_TAP_SSH_KEY }}
+        run: |
+          (cd target/publication/assets && grep -E '  recite(-lsp)?\.rb$' SHA256SUMS | sha256sum -c -)
+          # The key never outlives this step, whichever way it exits.
+          key="$RUNNER_TEMP/tap-key"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$TAP_KEY" > "$key")
+          # GitHub's published host key, from https://api.github.com/meta.
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          git clone --depth 1 git@github.com:plethu/homebrew-tap.git "$RUNNER_TEMP/tap"
+          mkdir -p "$RUNNER_TEMP/tap/Formula"
+          cp target/publication/assets/recite.rb target/publication/assets/recite-lsp.rb "$RUNNER_TEMP/tap/Formula/"
+          cd "$RUNNER_TEMP/tap"
+          git add Formula
+          if git diff --cached --quiet; then echo "The tap already has $VERSION"; exit 0; fi
+          git -c user.name='Recite release' -c user.email='recite-release@users.noreply.github.com' \
+            commit -m "recite $VERSION"
+          git push origin HEAD
+      - name: Open the winget-pkgs pull requests
+        if: "!contains(inputs.version, '-')"
+        env:
+          GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          scripts/release/winget.sh manifests "$VERSION" target/publication/assets/SHA256SUMS "$RUNNER_TEMP/winget"
+          scripts/release/winget.sh submit "$VERSION" "$RUNNER_TEMP/winget"
+      # Last, because building crates runs their dependencies' build scripts: no later step
+      # holds a secret, and the step itself gets no GitHub token.
+      - name: Publish the workspace crates
+        if: inputs.crates
+        env:
+          GH_TOKEN: ""
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
           test -n "$CARGO_REGISTRY_TOKEN"
+          # Run main's publisher against the verified commit's crates.
+          cp scripts/release/publish-crates.sh "$RUNNER_TEMP/publish-crates.sh"
           git checkout --detach "$COMMIT"
-          read -ra packages <<< "$CRATES"
-          cargo metadata --locked --no-deps --format-version 1 > target/publication/cargo-packages.json
-          args=()
-          for package in "${packages[@]}"; do
-            jq -e --arg name "$package" '.packages[] | select(.name == $name) | .publish == null or (.publish | length) > 0' target/publication/cargo-packages.json
-            args+=(--package "$package")
-          done
-          test "${#args[@]}" -gt 0
-          cargo release publish "${args[@]}" --isolated --config release.toml --allow-branch HEAD
-          cargo release publish "${args[@]}" --isolated --config release.toml --allow-branch HEAD --execute --no-confirm
-      - name: Attach the verified artifacts
-        if: "!inputs.registry_only"
-        run: |
-          gh release upload "v$VERSION" target/publication/assets/* --repo plethu/recite
-          gh release upload "v$VERSION" target/publication/release-receipt.json --repo plethu/recite
-      - name: Publish the complete release
-        if: "!inputs.registry_only"
-        run: gh release edit "v$VERSION" --repo plethu/recite --draft=false
+          "$RUNNER_TEMP/publish-crates.sh" publish "$VERSION"
+
+  docs:
+    needs: publish
+    if: "!contains(inputs.version, '-') && needs.publish.outputs.newest == 'true'"
+    uses: ./.github/workflows/docs-deploy.yml
+    with:
+      ref: v${{ inputs.version }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

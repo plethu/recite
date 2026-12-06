@@ -7,6 +7,9 @@ description = "Saved-project build preparation and publication for Recite client
 readme.workspace = true
 repository.workspace = true
 license.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
 atomic-write-file.workspace = true

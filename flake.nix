@@ -26,6 +26,12 @@
     in
       import ./nix/packages.nix {inherit pkgs crane;};
   in {
+    overlays.default = final: _prev: {
+      inherit (self.packages.${final.stdenv.hostPlatform.system}) recite recite-writer;
+    };
+
+    homeManagerModules.default = import ./nix/home-manager.nix self;
+
     packages = eachSystem (system: let
       packages = packagesFor system;
     in {
@@ -54,8 +60,32 @@
       cli-smoke = packages.pkgs.runCommand "recite-smoke" {} ''
         ${packages.recite}/bin/recite --help > /dev/null
         ${packages.recite}/bin/recite --version > /dev/null
+        test -x ${packages.recite}/bin/recite-lsp
         touch "$out"
       '';
+      # Evaluates the Home Manager module against a stand-in for Home Manager's
+      # `home.packages`, so the check needs no Home Manager input.
+      home-manager-module = let
+        evaluated = packages.pkgs.lib.evalModules {
+          modules = [
+            self.homeManagerModules.default
+            {
+              options.home.packages = packages.pkgs.lib.mkOption {
+                type = packages.pkgs.lib.types.listOf packages.pkgs.lib.types.package;
+                default = [];
+              };
+              config._module.args.pkgs = packages.pkgs;
+              config.programs.recite = {
+                enable = true;
+                writer.enable = true;
+              };
+            }
+          ];
+        };
+        installed = map (package: package.name) evaluated.config.home.packages;
+      in
+        assert installed == [packages.recite.name packages.recite-writer.name];
+          packages.pkgs.runCommand "recite-home-manager-module" {} "touch $out";
       writer-smoke = packages.pkgs.runCommand "recite-writer-smoke" {} ''
         ${packages.recite-writer}/bin/recite-writer --help > /dev/null
         ${packages.recite-writer}/bin/recite-writer --version > /dev/null
