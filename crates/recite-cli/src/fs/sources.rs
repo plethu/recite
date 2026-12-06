@@ -16,7 +16,7 @@ use recite_core::Diagnostic;
 
 use super::inputs::{collect_input_files, common_path_prefix, compile_path_root};
 use super::paths::{canonical_output_path, display_path};
-use crate::error::{CliError, ProjectDefaultError};
+use crate::error::CliError;
 
 /// How sources are keyed when no project contains them.
 #[derive(Clone, Copy)]
@@ -74,14 +74,7 @@ impl SourceSet {
     }
 
     fn project_sources() -> Result<Self, CliError> {
-        let start = std::env::current_dir().map_err(CliError::Io)?;
-        let project = match discover_project(&start) {
-            Ok(project) => project,
-            Err(recite_config::ProjectDiscoveryError::NotFound { .. }) => {
-                return Err(ProjectDefaultError::NoInputsOutsideProject.into());
-            }
-            Err(source) => return Err(CliError::ProjectDiscovery { source }),
-        };
+        let project = super::here::project_here()?;
         let named = project
             .documents()
             .iter()

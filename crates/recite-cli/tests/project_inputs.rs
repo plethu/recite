@@ -139,11 +139,90 @@ fn a_different_explicit_schema_is_used_with_a_warning() {
 }
 
 #[test]
+fn checks_default_to_the_project_above_the_working_directory() {
+    let (_temp, root) = v1_pack();
+    run(recite()
+        .current_dir(&root)
+        .args(["compile", "-o", "build/dialogue.recitec"]))
+    .assert_success();
+    let src = root.join("src");
+    for args in [
+        &["project", "validate"][..],
+        &["id", "check"],
+        &["id", "assign", "--check"],
+    ] {
+        run(recite().current_dir(&src).args(args)).assert_success();
+    }
+}
+
+/// Bare checks read the sources `validate` reads, and name them as typed from here.
+#[test]
+fn bare_checks_skip_excluded_sources_and_print_relative_paths() {
+    let (_temp, root) = v1_pack();
+    let manifest = root.join("recite.project.toml");
+    let mut text = fs::read_to_string(&manifest).expect("read manifest");
+    text.push_str("\n[discovery]\nexcludes = [\"src/drafts/**\"]\n");
+    fs::write(&manifest, text).expect("write manifest");
+    fs::create_dir_all(root.join("src/drafts")).expect("create drafts");
+    fs::write(
+        root.join("src/drafts/wip.recite"),
+        ":: wip\n> speaker=narrator\n  The radiocomputer draft has no id.\n-> END\n",
+    )
+    .expect("write draft");
+    let src = root.join("src");
+
+    run(recite().current_dir(&src).args(["id", "check"]))
+        .assert_success()
+        .assert_stderr("ok  5 files, no diagnostics\n");
+    let prose = run(recite()
+        .current_dir(&src)
+        .args(["prose", "check", "--format", "structured"]));
+    prose.assert_exit_code(1);
+    prose.assert_stdout_contains("\"file\":\"arrival.recite\"");
+    prose.assert_stdout_contains("\"file\":\"localization.recite\"");
+    assert!(
+        !stdout(&prose).contains("wip.recite"),
+        "excluded draft was checked"
+    );
+}
+
+#[test]
+fn bench_names_the_project_as_reached_from_here() {
+    let (_temp, root) = v1_pack();
+    run(recite()
+        .current_dir(&root)
+        .args(["compile", "-o", "build/dialogue.recitec"]))
+    .assert_success();
+    for (directory, expected) in [(root.clone(), "."), (root.join("src"), "..")] {
+        let output = run(recite().current_dir(&directory).args([
+            "bench",
+            "--samples",
+            "1",
+            "--format",
+            "json",
+        ]));
+        output.assert_success();
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("bench JSON");
+        assert_eq!(report["targets"][0]["target"], expected);
+    }
+}
+
+#[test]
 fn no_paths_outside_a_project_explains_what_to_pass() {
     let temp = TempDir::new().expect("tempdir");
-    let output = run(recite().current_dir(temp.path()).arg("validate"));
-    assert!(!output.status.success());
-    output.assert_stderr_contains("no recite.project.toml found here or above");
+    for args in [
+        &["validate"][..],
+        &["id", "check"],
+        &["prose", "check"],
+        &["project", "validate"],
+        &["watch"],
+        &["bench"],
+    ] {
+        let output = run(recite().current_dir(temp.path()).args(args));
+        assert!(!output.status.success(), "`recite {}`", args.join(" "));
+        output.assert_stderr_contains("recite.project.toml");
+        output.assert_stderr_not_contains("os error");
+    }
 }
 
 #[test]

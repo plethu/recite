@@ -14,7 +14,7 @@ use recite_parser::parse;
 use crate::args::CheckIdsArgs;
 use crate::diagnostics::{InputDiagnostics, report_diagnostics, report_targeted_diagnostics};
 use crate::error::CliError;
-use crate::fs::{collect_input_files, validate_inputs};
+use crate::fs::{collect_input_files, paths_or_project_roots, validate_inputs};
 use crate::i18n::{Messages, MsgId};
 use recite_build::git;
 
@@ -23,7 +23,8 @@ pub(super) fn run(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let diagnostics = validate_inputs(&args.inputs.paths, None)?;
+    let paths = paths_or_project_roots(&args.inputs.paths)?;
+    let diagnostics = validate_inputs(&paths, None)?;
     let Some(reference) = &args.since else {
         return report_targeted_diagnostics(
             stderr,
@@ -33,8 +34,8 @@ pub(super) fn run(
         );
     };
 
-    let current = current_ids(&args.inputs.paths)?;
-    let removed = baseline_ids(&args.inputs.paths, reference)?
+    let current = current_ids(&paths)?;
+    let removed = baseline_ids(&paths, reference)?
         .into_iter()
         .filter(|id| !current.contains(id) && !args.allow_removed.contains(id))
         .collect::<Vec<_>>();

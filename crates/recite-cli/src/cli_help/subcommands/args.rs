@@ -1,14 +1,8 @@
 //! Shared help text for arguments that several commands declare.
 use crate::i18n::{Messages, MsgId};
 
-/// Commands whose paths and schema default to the project's.
-pub(super) fn localise_project_defaults(command: &mut clap::Command, messages: &Messages) {
-    set_arg_help(
-        command,
-        "paths",
-        messages.text(MsgId::CliHelpArgPathsProject),
-        messages,
-    );
+/// Commands whose schema defaults to the project's.
+pub(super) fn localise_project_schema(command: &mut clap::Command, messages: &Messages) {
     set_arg_help(
         command,
         "schema",
@@ -21,7 +15,7 @@ pub(super) fn localise_paths(command: &mut clap::Command, messages: &Messages) {
     set_arg_help(
         command,
         "paths",
-        messages.text(MsgId::CliHelpArgPaths),
+        messages.text(MsgId::CliHelpArgPathsProject),
         messages,
     );
 }

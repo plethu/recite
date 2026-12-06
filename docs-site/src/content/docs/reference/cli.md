@@ -7,10 +7,10 @@ The `recite` binary is the headless surface of the toolchain: everything a CI jo
 engine build step needs without an editor or adapter. This page covers common commands; `recite
 --help` owns the full command and flag list.
 
-Path arguments accept one or more `.recite` files or directories containing them. Commands taking
-`<PROJECT_ROOT>` expect a directory containing `recite.project.toml`. Validation-style commands
-report structured diagnostics with stable codes; runtime and filesystem failures exit non-zero with
-a CLI error message.
+Path arguments accept one or more `.recite` files or directories containing them. `PROJECT_ROOT` is
+any folder in a project; Recite finds `recite.project.toml` there or above. Validation-style
+commands report structured diagnostics with stable codes; runtime and filesystem failures exit
+non-zero with a CLI error message.
 
 ## Command map
 
@@ -31,8 +31,11 @@ one word; variants are options:
 
 `recite <group>` lists its commands, and `recite <group> <command> --help` documents one.
 
-Inside a project, commands read `recite.project.toml`. `validate`, `compile` and `extract` default
-to the project's sources and its `[project].schema`, and `run`, `trace`, `coverage` and `play`
+Inside a project, commands read `recite.project.toml`, from the folder you run them in or any folder
+above. Without paths, `validate`, `compile`, `extract`, `id check`, `id assign` and `prose check`
+read the project's sources (leaving out `[discovery].excludes`), and `validate`, `compile` and
+`extract` use its `[project].schema`. `project validate`, `watch`, `bench`, `schema check`,
+`catalog`, `recording` and `play` default to the project here. `run`, `trace`, `coverage` and `play`
 default to the block of the scene that uses the asset. Cross-file targets such as
 `src/objects.recite::objects` resolve from the project root whichever path you pass, so `recite
 validate .`, `recite validate src` and `recite validate src/arrival.recite` agree. Explicit
@@ -48,14 +51,14 @@ With `--schema`, it also checks metadata, markup and declarations against a sche
 markup` or `--only metadata` reports just that diagnostic category; syntax errors are always
 reported because they stop validation. `--only metadata` needs a schema, passed or declared.
 
-### `recite prose check <PATHS>...`
+### `recite prose check [PATHS]...`
 
 Checks spelling and grammar in line and choice prose with the settings in the nearest
 `recite.project.toml` `[prose]` table, and never flags headers, IDs, conditions or other syntax.
 Findings are warnings with `RECITE_PROSE` codes; the command exits 1 when it reports any, while
 `validate` and `compile` ignore prose. See [checking spelling and grammar](/guides/prose-checking/).
 
-### `recite id check [--since <REF>] [--allow-removed <ID>]... <PATHS>...`
+### `recite id check [--since <REF>] [--allow-removed <ID>]... [PATHS]...`
 
 Reports stable line and choice ID diagnostics: missing, malformed, or duplicate IDs.
 
@@ -65,7 +68,7 @@ release tag, and pass `--allow-removed <ID>` for each line you removed on purpos
 another file keeps its ID. If the revision is not available, for example in a shallow CI clone
 without tags, the command fails instead of comparing against nothing.
 
-### `recite id assign [--dry-run | --check] <PATHS>...`
+### `recite id assign [--dry-run | --check] [PATHS]...`
 
 Appends a generated stable ID to every line and choice header that has none, after the header's last
 field. Existing IDs are never rewritten. If a file has syntax errors or a malformed ID, it reports
@@ -138,13 +141,13 @@ Compiles source dialogue into a deterministic MessagePack `.recitec` asset. Iden
 input produces identical bytes when compile options, including the output asset ID/path, are the
 same.
 
-### `recite project validate [--fresh] <PROJECT_ROOT>`
+### `recite project validate [--fresh] [PROJECT_ROOT]`
 
 Validates `recite.project.toml` and the compiled assets it references. `--fresh` checks only whether
 those assets are fresh relative to current source fingerprints, schema fingerprint, and compiler
 compatibility version. Wire it into CI to catch stale assets.
 
-### `recite watch [--baseline <REF|ASSET>] <PROJECT_ROOT>`
+### `recite watch [--baseline <REF|ASSET>] [PROJECT_ROOT]`
 
 Watches project inputs and rebuilds manifest assets on change. This is the authoring loop companion
 to editor diagnostics. With `--baseline`, or `[saves] baseline` in `recite.project.toml`, each

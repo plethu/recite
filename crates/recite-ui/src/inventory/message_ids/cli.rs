@@ -140,7 +140,6 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliHelpCommandTrace => Some("cli-help-command-trace"),
         super::MsgId::CliHelpCommandPlay => Some("cli-help-command-play"),
         super::MsgId::CliHelpCommandBench => Some("cli-help-command-bench"),
-        super::MsgId::CliHelpArgPaths => Some("cli-help-arg-paths"),
         super::MsgId::CliHelpArgPathsProject => Some("cli-help-arg-paths-project"),
         super::MsgId::CliHelpArgSchema => Some("cli-help-arg-schema"),
         super::MsgId::CliHelpArgSchemaProject => Some("cli-help-arg-schema-project"),

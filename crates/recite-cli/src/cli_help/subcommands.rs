@@ -8,7 +8,7 @@ mod recording;
 mod save;
 
 use args::{
-    localise_paths, localise_project_defaults, localise_runtime_args, localise_schema, set_about,
+    localise_paths, localise_project_schema, localise_runtime_args, localise_schema, set_about,
     set_arg_help, set_positional_arg_help,
 };
 
@@ -55,7 +55,7 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
                 messages,
             );
             localise_paths(command, messages);
-            localise_project_defaults(command, messages);
+            localise_project_schema(command, messages);
         }
         "compile" => {
             set_about(command, messages.text(MsgId::CliHelpCommandCompile));
@@ -67,7 +67,7 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
             );
             localise_schema(command, messages);
             localise_paths(command, messages);
-            localise_project_defaults(command, messages);
+            localise_project_schema(command, messages);
         }
         "extract" => {
             set_about(command, messages.text(MsgId::CliHelpCommandExtract));
@@ -79,7 +79,7 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
             );
             localise_schema(command, messages);
             localise_paths(command, messages);
-            localise_project_defaults(command, messages);
+            localise_project_schema(command, messages);
         }
         "id check" => {
             set_about(command, messages.text(MsgId::CliHelpCommandIdCheck));

@@ -483,7 +483,6 @@ resource_ids = [
     "cli-help-command-trace",
     "cli-help-command-play",
     "cli-help-command-bench",
-    "cli-help-arg-paths",
     "cli-help-arg-paths-project",
     "cli-help-arg-schema",
     "cli-help-arg-schema-project",
