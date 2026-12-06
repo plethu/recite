@@ -6,6 +6,8 @@
 git_policy_run_commit_range() {
   local repo_root="$1"
   local branch_name="$2"
+  # Fork pull requests check only what their commits add besides the subject.
+  local validator="${3:-git_policy_validate_commit_message}"
   local base_ref head_ref base_sha head_sha message commit
   local commits=()
   local failures=0
@@ -47,11 +49,15 @@ git_policy_run_commit_range() {
 
   for commit in "${commits[@]}"; do
     message="$(git -C "$repo_root" show -s --format=%B "$commit")"
-    if git_policy_validate_commit_message "$message"; then
+    if "$validator" "$message"; then
       echo "commit message passed: ${commit:0:12} $(git -C "$repo_root" show -s --format=%s "$commit")"
     else
       echo "invalid commit message: $commit" >&2
-      echo "expected [REC-N] <type>: <subject>, at most one body sentence, and no agent-attribution trailers" >&2
+      if [[ "$validator" == git_policy_validate_fork_commit_message ]]; then
+        echo "squash merge keeps commit bodies: use at most one body sentence, no attribution trailers and no CI skip directives" >&2
+      else
+        echo "expected [REC-N] <type>: <subject>, at most one body sentence, no agent-attribution trailers and no CI skip directives" >&2
+      fi
       failures=$((failures + 1))
     fi
   done

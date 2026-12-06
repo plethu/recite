@@ -31,7 +31,7 @@ reference matching the title code. Integration mode requires a closing reference
 and label, branch, and main base metadata. RECITE_FORK_PR=1 marks a pull request
 from another repository: its branch name and commit subjects are the
 contributor's own, because the squash commit takes the checked PR title, so
-only the title and issue linkage are checked.
+the title, issue linkage and commit bodies are checked.
 EOF
 }
 
@@ -100,6 +100,8 @@ if [[ "$fork_pr" == "1" ]]; then
   fi
   git_policy_validate_pr_metadata "$pr_context" 0
   echo "branch name and commit subjects belong to the contributor's fork; squash merge uses the checked title"
+  git_policy_run_commit_range "$repo_root" "$(git_policy_resolve_branch_name "$repo_root")" \
+    git_policy_validate_fork_commit_message
   exit 0
 fi
 

@@ -17,8 +17,9 @@ A pull request then:
 
 - links its issue in the description with `Closes #N`, or `Refs #N` if work remains afterwards;
 - has a title in the form `[REC-N] <type>: <subject>`, such as `[REC-42] fix: keep line IDs when
-  reordering`, because the title becomes the commit on `main`. Branch names and commit messages in
-  your fork are up to you; and
+  reordering`, because the title becomes the commit on `main`. Branch names and commit subjects in
+  your fork are up to you. Commit bodies are kept on `main`, so keep each to one sentence at most,
+  without attribution trailers or CI skip directives such as `[skip ci]`; and
 - passes the checks below for the area it changes.
 
 An automated check applies this every half hour. A pull request with no linked issue gets one

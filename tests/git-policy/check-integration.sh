@@ -294,15 +294,17 @@ if run_policy "[REC-163] chore: integrate milestone" 0 1 >/dev/null 2>&1; then
   exit 1
 fi
 
-# A fork's branch name and commit subjects are the contributor's own: only the
-# title, which becomes the squash commit, and its issue linkage are checked.
+# A fork's branch name and commit subjects are the contributor's own: the title,
+# which becomes the squash commit, its issue linkage and the commit bodies that
+# squash merge keeps are checked.
+fork_base_sha="$(git -C "$clone_root" rev-parse HEAD)"
 git -C "$clone_root" commit --quiet --allow-empty -m "fix typo"
-if ! RECITE_FORK_PR=1 run_policy "[REC-144] docs: fix a typo" 0 0 main main 'Closes #144' >/dev/null; then
-  echo "fork PR with a valid title was rejected for its own branch or commits" >&2
+if ! RECITE_FORK_PR=1 run_policy "[REC-144] docs: fix a typo" 0 0 main main 'Closes #144' "$fork_base_sha" >/dev/null; then
+  echo "fork PR with a valid title was rejected for its own branch or commit subject" >&2
   exit 1
 fi
 for title in 'fix typo' '[REC-145] docs: fix a typo'; do
-  if RECITE_FORK_PR=1 run_policy "$title" 0 0 main main 'Closes #144' >/dev/null 2>&1; then
+  if RECITE_FORK_PR=1 run_policy "$title" 0 0 main main 'Closes #144' "$fork_base_sha" >/dev/null 2>&1; then
     echo "fork PR with an invalid or mismatched title was accepted: $title" >&2
     exit 1
   fi
@@ -311,9 +313,17 @@ if RECITE_FORK_PR=1 run_policy "[REC-163] chore: integrate milestone" 0 1 >/dev/
   echo "fork PR was accepted as a milestone integration" >&2
   exit 1
 fi
-if run_policy "[REC-144] docs: fix a typo" 0 0 feat/typo main 'Closes #144' "$ordinary_base_sha" >/dev/null 2>&1; then
+if run_policy "[REC-144] docs: fix a typo" 0 0 feat/typo main 'Closes #144' "$fork_base_sha" >/dev/null 2>&1; then
   echo "same-repository PR skipped commit-subject checks" >&2
   exit 1
 fi
+for body in 'Two sentences. Both kept on main.' 'Tidy it [skip ci]' 'Co-Authored-By: fixture <fixture@example.invalid>'; do
+  git -C "$clone_root" commit --quiet --allow-empty -m "tidy" -m "$body"
+  if RECITE_FORK_PR=1 run_policy "[REC-144] docs: fix a typo" 0 0 main main 'Closes #144' "$fork_base_sha" >/dev/null 2>&1; then
+    echo "fork PR commit body that squash merge would keep was accepted: $body" >&2
+    exit 1
+  fi
+  git -C "$clone_root" reset --quiet --soft HEAD~1
+done
 
 echo "Git policy integration-mode fixtures passed."

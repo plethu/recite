@@ -8,7 +8,7 @@ Usage:
   contribution-gate.sh review PR...   Review the named pull requests
   contribution-gate.sh sweep          Close pull requests left without an issue
   contribution-gate.sh decide         Read decision input JSON on stdin (tests)
-  contribution-gate.sh links          Read a PR body on stdin, print linked issues
+  contribution-gate.sh links          Read {title, body} JSON on stdin, print the issues checked
 
 Applies CONTRIBUTING's issue-first rule to pull requests from people outside
 .github/maintainers.txt: one explanatory comment, a label, and closure after
@@ -36,8 +36,9 @@ allowlist_json() {
 message_for() {
   local state="$1" issue="$2" title="$3"
   local title_hint=''
+  # The title is the contributor's text, so the comment never quotes it.
   if [[ -n "$issue" && ! "$title" =~ ^\[REC-[1-9][0-9]*\]\  ]]; then
-    title_hint=$'\n\n'"The squash commit takes this pull request's title, so it needs the form \`[REC-${issue}] <type>: <subject>\`, for example \`[REC-${issue}] fix: ${title}\`. I can adjust it when merging if you'd rather."
+    title_hint=$'\n\n'"The squash commit takes this pull request's title, so it needs the form \`[REC-${issue}] <type>: <subject>\`. I can adjust it when merging if you'd rather."
   fi
   case "$state" in
     needs-issue)
@@ -72,7 +73,7 @@ decide() {
 }
 
 links() {
-  jq -Rs -c -f "$gate_dir/links.jq"
+  jq -c -f "$gate_dir/links.jq"
 }
 
 api() {
@@ -92,12 +93,12 @@ upsert_comment() {
   local pr="$1" state="$2" body="$3"
   local existing comment_id old_body
   existing="$(api --paginate "repos/${repository}/issues/${pr}/comments" \
-    --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"${marker}\"))) | {id, body}" | tail -n 1)"
+    --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"${marker}\"))) | {id, body}" | tail -n 1)" || return 1
   # A first comment is posted only when something is needed from the author
   # or they are waiting on the maintainer; later states update it in place.
   if [[ -z "$existing" ]]; then
     [[ "$state" == welcome || "$state" == accepted || -z "$body" ]] && return 0
-    api --method POST "repos/${repository}/issues/${pr}/comments" -f "body=${marker}"$'\n'"${body}" >/dev/null
+    api --method POST "repos/${repository}/issues/${pr}/comments" -f "body=${marker}"$'\n'"${body}" >/dev/null || return 1
     return 0
   fi
   comment_id="$(jq -r .id <<<"$existing")"
@@ -108,37 +109,48 @@ upsert_comment() {
 
 review_one() {
   local pr="$1" pr_json author labels body title linked issues_json number issue_json decision state issue
-  pr_json="$(api "repos/${repository}/pulls/${pr}")"
+  pr_json="$(api "repos/${repository}/pulls/${pr}")" || return 1
   [[ "$(jq -r .state <<<"$pr_json")" == open ]] || return 0
-  author="$(jq -r .user.login <<<"$pr_json")"
-  labels="$(jq -c '[.labels[].name]' <<<"$pr_json")"
-  body="$(jq -r '.body // ""' <<<"$pr_json")"
-  title="$(jq -r .title <<<"$pr_json")"
-  linked="$(links <<<"$body")"
+  author="$(jq -r .user.login <<<"$pr_json")" || return 1
+  labels="$(jq -c '[.labels[].name]' <<<"$pr_json")" || return 1
+  body="$(jq -r '.body // ""' <<<"$pr_json")" || return 1
+  title="$(jq -r .title <<<"$pr_json")" || return 1
+  linked="$(jq -n -c --arg title "$title" --arg body "$body" '{title: $title, body: $body}' | links)" || return 1
   issues_json='[]'
   for number in $(jq -r '.[]' <<<"$linked"); do
-    if issue_json="$(api "repos/${repository}/issues/${number}" 2>/dev/null)"; then
-      issues_json="$(jq -c --argjson issue "$issue_json" '. + [$issue | {number, is_pull_request: has("pull_request"), state, labels: [.labels[].name], assignees: [.assignees[].login]}]' <<<"$issues_json")"
+    if ! issue_json="$(api "repos/${repository}/issues/${number}" 2>&1)"; then
+      # A number that names no issue simply isn't linkage; anything else is a failure.
+      grep -q 'HTTP 404' <<<"$issue_json" && continue
+      printf '%s\n' "$issue_json" >&2
+      return 1
     fi
+    issues_json="$(jq -c --argjson issue "$issue_json" '. + [$issue | {number, is_pull_request: has("pull_request"), state, labels: [.labels[].name], assignees: [.assignees[].login]}]' <<<"$issues_json")" || return 1
   done
   decision="$(jq -n -c --argjson allowlist "$(allowlist_json)" --arg author "$author" \
     --argjson labels "$labels" --arg body "$body" --argjson issues "$issues_json" \
-    '{allowlist: $allowlist, pr: {author: $author, labels: $labels, body: $body}, issues: $issues}' | decide)"
-  state="$(jq -r .state <<<"$decision")"
-  issue="$(jq -r '.issue // ""' <<<"$decision")"
+    '{allowlist: $allowlist, pr: {author: $author, labels: $labels, body: $body}, issues: $issues}' | decide)" || return 1
+  state="$(jq -r .state <<<"$decision")" || return 1
+  issue="$(jq -r '.issue // ""' <<<"$decision")" || return 1
+  case "$state" in
+    exempt | accepted | welcome | assigned-elsewhere | awaiting-maintainer | needs-issue) ;;
+    *)
+      echo "unexpected gate decision for #${pr}: ${decision}" >&2
+      return 1
+      ;;
+  esac
   echo "#${pr} by ${author}: ${state}${issue:+ (#${issue})}"
   [[ "$state" == exempt ]] && return 0
 
   local has_needs has_awaiting want_needs=0 want_awaiting=0
-  has_needs="$(jq -r --arg l "$needs_issue_label" 'if any(.[]; . == $l) then 1 else 0 end' <<<"$labels")"
-  has_awaiting="$(jq -r --arg l "$awaiting_label" 'if any(.[]; . == $l) then 1 else 0 end' <<<"$labels")"
+  has_needs="$(jq -r --arg l "$needs_issue_label" 'if any(.[]; . == $l) then 1 else 0 end' <<<"$labels")" || return 1
+  has_awaiting="$(jq -r --arg l "$awaiting_label" 'if any(.[]; . == $l) then 1 else 0 end' <<<"$labels")" || return 1
   case "$state" in
     needs-issue) want_needs=1 ;;
     awaiting-maintainer | assigned-elsewhere) want_awaiting=1 ;;
   esac
-  set_label "$pr" "$needs_issue_label" "$want_needs" "$has_needs"
-  set_label "$pr" "$awaiting_label" "$want_awaiting" "$has_awaiting"
-  upsert_comment "$pr" "$state" "$(message_for "$state" "$issue" "$title")"
+  set_label "$pr" "$needs_issue_label" "$want_needs" "$has_needs" || return 1
+  set_label "$pr" "$awaiting_label" "$want_awaiting" "$has_awaiting" || return 1
+  upsert_comment "$pr" "$state" "$(message_for "$state" "$issue" "$title")" || return 1
 }
 
 review() {

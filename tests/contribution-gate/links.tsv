@@ -1,13 +1,18 @@
-# expected issue numbers (JSON)<TAB>pull request body (\n is a newline)
-[12]	Closes #12
-[12]	fixes #12.
-[12,7]	Resolves #12\nRefs #7
-[7]	References #7
-[12]	Closes #12 and fixes #12
-[]	notrefs #5
-[]	Refs #1640x
-[]	Refs # 12
-[]	Reference #12
-[]	<!-- Closes #N when the change completes an issue -->
-[3]	<!-- Closes #N -->\nCloses #3
-[]	Fixes a typo in the guide
+# expected issue numbers (JSON)<TAB>pull request title<TAB>body (\n is a newline)
+[12]	Fix a typo	Closes #12
+[12]	Fix a typo	fixes #12.
+[12,7]	Fix a typo	Resolves #12\nRefs #7
+[7]	Fix a typo	References #7
+[12]	Fix a typo	Closes #12 and fixes #12
+[]	Fix a typo	notrefs #5
+[]	Fix a typo	Refs #1640x
+[]	Fix a typo	Refs # 12
+[]	Fix a typo	Reference #12
+[]	Fix a typo	<!-- Closes #N when the change completes an issue -->
+[3]	Fix a typo	<!-- Closes #N -->\nCloses #3
+[]	Fix a typo	Fixes a typo in the guide
+[42]	[REC-42] fix: keep IDs	Fixes a typo
+[42,3]	[REC-42] fix: keep IDs	Refs #3\nCloses #42
+[]	fix [REC-42]: keep IDs	no links
+[1,2,3,4]	Fix a typo	Refs #1 Refs #2 Refs #3 Refs #4 Refs #5 Refs #6
+[9,1,2,3]	[REC-9] docs: many	Refs #1 Refs #2 Refs #3 Refs #4

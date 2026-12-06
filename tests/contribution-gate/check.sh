@@ -17,11 +17,11 @@ while IFS= read -r case_json; do
   fi
 done <"$fixtures/decisions.jsonl"
 
-while IFS=$'\t' read -r expected body; do
+while IFS=$'\t' read -r expected title body; do
   [[ -z "$expected" || "$expected" == \#* ]] && continue
-  actual="$(printf '%b' "$body" | "$gate" links)"
+  actual="$(jq -n -c --arg title "$title" --arg body "$(printf '%b' "$body")" '{title: $title, body: $body}' | "$gate" links)"
   if [[ "$actual" != "$expected" ]]; then
-    echo "links '$body': expected $expected, got $actual" >&2
+    echo "links '$title' / '$body': expected $expected, got $actual" >&2
     failures=$((failures + 1))
   fi
 done <"$fixtures/links.tsv"
