@@ -39,20 +39,20 @@ You may use AI tools. These rules apply:
   is posted. Don't point agents at the tracker to open issues, pull requests or comments unattended.
 - Generated output must be yours to license under MIT OR Apache-2.0. Don't submit copied code or
   text.
-- I close contributions that look generated and unreviewed without a detailed review.
+- If a contribution looks generated and unreviewed, I close it without a detailed review.
 
 I use coding agents heavily on Recite myself. Agent-written pull requests and comments here are
 posted from my account, after my review, and say so in a footer. The same accountability applies.
 
 ## What to expect
 
-I aim to reply to new issues within a week, but this is a side project and some weeks won't manage
+I aim to reply to new issues within a week, but this is a side project and some weeks I won't manage
 it. Changes must keep the product invariants in [AGENTS.md](AGENTS.md#product-invariants): runtime
 traversal stays deterministic, game state stays outside the runtime, and written line and choice IDs
 stay stable. Larger design changes start as a proposal labelled `status/design-needed`.
 
 Contributions are accepted under the project's MIT OR Apache-2.0 licence, as Apache-2.0 section 5
-describes. Report security problems privately, as [SECURITY.md](SECURITY.md) describes, not in a
+describes. Report security problems privately, as [SECURITY.md](SECURITY.md) explains, not in a
 public issue.
 
 ## Development setup
@@ -67,15 +67,15 @@ mise exec -- just check
 
 `just check` installs the JavaScript workspace dependencies from the frozen lockfile before using
 them. It checks Rust, editor packages, adapters, docs, dependency policy, spelling, and benchmark
-smoke. `mise run verify` runs that same gate. It is serial and slow: it repeats the test suite under
-coverage and mutation and runs every host. While editing, use `just check fast` (formatting, lints,
-tests and docs for the core workspace) and the affected area's own command, such as `just editor
-check`, `just engines check` or `just writer check`; CI runs the rest in parallel. Every command is
-one word, and variants are options: `just fmt --check`, `just test --doc`, `just check core`. With
-mise activated in your shell, the `mise exec --` prefix is unnecessary. Run `just` to list the
-cross-project commands and modules, or `just web`, `just writer`, `just editor`, `just engines`,
-`just stress`, or `just perf` to list one area's commands. Each module is also callable from its own
-directory without the area name, for example `cd apps/writer && just run --project
+smoke tests. `mise run verify` runs that same gate. It is serial and slow: it repeats the test suite
+under coverage and mutation and runs every host. While editing, use `just check fast` (formatting,
+lints, tests and docs for the core workspace) and the affected area's own command, such as `just
+editor check`, `just engines check` or `just writer check`; CI runs the rest in parallel. Every
+command is one word, and variants are options: `just fmt --check`, `just test --doc`, `just check
+core`. With mise activated in your shell, the `mise exec --` prefix is unnecessary. Run `just` to
+list the cross-project commands and modules, or `just web`, `just writer`, `just editor`, `just
+engines`, `just stress`, or `just perf` to list one area's commands. You can also run each module
+from its own directory without the area name, for example `cd apps/writer && just run --project
 /path/to/project`.
 
 For a focused change:
@@ -106,11 +106,11 @@ enforces this against the base branch.
 The complete check needs network access for dependency installation and the advisory database. Its
 isolated fixture builds also need temporary disk space. If `/tmp` is a small RAM-backed filesystem,
 use `TMPDIR=/var/tmp just check`; the temporary directory must be outside the checkout so isolation
-checks and editor project discovery retain their intended boundaries. Rust and Unity headless tests
-require no database or running game. The complete adapter gate also runs a temporary headless Godot
-project; its pinned 4.6.3 host is provisioned by the scoped `.config/mise/config.godot.toml`
-environment. That host lane currently requires Linux x86_64. Other platform-host and expensive
-stress evidence have explicit commands:
+checks and editor project discovery keep their boundaries. Rust and Unity headless tests require no
+database or running game. The complete adapter gate also runs a temporary headless Godot project;
+the scoped `.config/mise/config.godot.toml` environment installs its pinned 4.6.3 host. That host
+lane currently requires Linux x86_64. Other platform-host checks and expensive stress tests have
+their own commands:
 
 ```sh
 just stress scale --nocapture
@@ -121,21 +121,21 @@ just editor host vscode
 just editor host zed
 ```
 
-Host commands fail when their prerequisites are absent. The VS Code/VSCodium and Zed runners
+Host commands fail when their prerequisites are missing. The VS Code/VSCodium and Zed runners
 currently require Linux x86_64, Cage, wtype, and official host downloads; see their `--help` output.
 These runs do not establish other-platform support or replace the release benchmark baseline.
 
 The required Rust CI lane also runs `just coverage` and `just mutants`; the Writer lane runs `just
 writer coverage`. The coverage floors live in those recipes and the mutation scope in `Cargo.toml`
-workspace metadata. Run the affected assurance command before changing those contracts or tests, and
-do not exclude production paths or suppress mutants to meet a threshold.
+workspace metadata. Run the relevant check before changing those contracts or tests, and do not
+exclude production paths or suppress mutants to meet a threshold.
 
 ### Local check reuse
 
-During editing, run the affected commands above. `just perf scope --working-tree --explain` plans
-coverage from committed, staged, unstaged and untracked source using the CI selector; it ignores
-build output and does not execute checks. Use `just check` at a complete integration checkpoint.
-Repeat a check when its inputs change or a failure still needs investigation.
+While editing, run the relevant commands above. `just perf scope --working-tree --explain` plans
+which checks to run from committed, staged, unstaged and untracked source using the CI selector; it
+ignores build output and does not run them. Use `just check` at an integration checkpoint. Repeat a
+check when its inputs change or a failure still needs investigation.
 
 Formatting, linting, spelling and workflow checks reuse mise's task cache. For a fresh run, prefix
 the command with `MISE_TASK_CACHE=off`. Git policy, advisories, Rust tests, coverage, mutations and
@@ -174,7 +174,7 @@ Commit subjects begin with `[REC-N] <type>(optional-scope): <subject>`, with at 
 body sentence and no agent-attribution trailers. Run `scripts/check-git-policy.sh` locally.
 Standalone PR titles use the same issue code as every commit in their range; the body includes
 `Closes #N`, `Fixes #N`, `Resolves #N`, `Refs #N` or `References #N` matching that title. Use a
-closing reference when the PR completes the issue; use a nonclosing reference when work remains
+closing reference when the PR completes the issue; use a non-closing reference when work remains
 after merge.
 
 Milestone work uses a coordinator-owned `integration/<short-kebab-topic>` branch from `main`.
@@ -192,7 +192,7 @@ gh pr checks PR --repo plethu/recite --required
 gh pr merge PR --repo plethu/recite --squash --delete-branch --match-head-commit REVIEWED_SHA
 ```
 
-Merge only when authorized, against the reviewed head. Optional automated reviews are advisory; they
+Merge only when authorised, against the reviewed head. Optional automated reviews are advisory; they
 do not replace maintainer approval or cover later changes. Verify linked issue and milestone state
 after merging. Do not bypass protection with direct pushes to `main`.
 
@@ -218,8 +218,8 @@ RECITE_BRANCH_NAME=ci/topic RECITE_HEAD_REF="$revision" scripts/check-git-policy
 
 The empty child initially has the delivery tree. Before making further edits, use the same
 `RECITE_BRANCH_NAME` and `RECITE_HEAD_REF` overrides for `mise exec -- just check`. Checks read the
-current working tree; after subsequent edits, return to the delivery tree before verifying that SHA.
-Once publication is authorized, push the verified revision with `git push origin
+current working tree; if you edit further, return to the delivery tree before verifying that SHA.
+Once publication is authorised, push the verified revision with `git push origin
 "$revision:refs/heads/ci/topic"` and follow the protected PR workflow above. Review and merge the
 SHA resolved after signing; rewriting or signing again changes it. jj change IDs help track edits,
 but check reuse follows source inputs rather than change IDs. jj 0.45.1 does not support `jj
@@ -247,8 +247,8 @@ Renovate (`.github/renovate.json`) proposes grouped tool and action updates; Rus
 stay manual because the trusted policy pins its parser toolchain.
 
 Only the weekly scheduled run covers every lane. When it or a push to `main` fails, CI opens or
-updates one issue labelled `ci-canary`; the next passing scheduled run closes it, or close it by
-hand once a fix has passed on `main`.
+updates one issue labelled `ci-canary`; the next passing scheduled run closes it, or you can close
+it by hand once a fix has passed on `main`.
 
 ## Preparing and publishing releases
 

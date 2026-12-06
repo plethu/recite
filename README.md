@@ -18,22 +18,13 @@ tool I've always wished I had when working on dialogue-heavy games.
 
 ![The same Relay Hub scene in Neovim with Recite LSP (left) and Writer's branching graph (right), showing its greeting and four branches.](docs/assets/recite-scene.png)
 
-[Open image](docs/assets/recite-scene.png)
+I want the tooling to hold up as a story gets ambitious: scenes you can review and test,
+localisation IDs that survive nearby edits, and validation before you open the game. Scripts make
+typed, schema-checked requests to your game rather than changing its state themselves.
 
-I want the tooling to hold up as a story gets ambitious: scenes you can review and
-[test](https://recite.plethu.co.uk/guides/testing-dialogue/),
-[localisation IDs](https://recite.plethu.co.uk/guides/localisation/) that survive nearby edits, and
-validation before you open the game.
-
-Scripts make
-[typed, schema-checked requests](https://recite.plethu.co.uk/reference/source-format/#conditions-and-effects)
-to your game rather than changing its state themselves.
-
-Use [Writer](apps/writer/README.md), or the
-[compiler](https://recite.plethu.co.uk/getting-started/install/) and LSP with
-[VS Code](editors/vscode/README.md), [Neovim](editors/recite-neovim/README.md) or
-[Zed](editors/zed/README.md). Engine integrations: [Bevy](crates/recite-bevy/README.md) ·
-[Godot](addons/recite/README.md) · [Unity](Packages/com.recite.dialogue/README.md).
+Work in Writer, Recite's own desktop app (the graph above), or in most editors and IDEs through the
+language server. Scenes run in Bevy, Godot or Unity. If your dialogue is already in Ink, Yarn
+Spinner or Twee, `recite import` brings over a documented subset.
 
 This is an early release, 0.2. Scripts you write and their IDs will keep working from one release to
 the next, or come with a migration. Compiled files, saves and the APIs can still change before 1.0,
@@ -41,7 +32,9 @@ and Writer is earlier along than the rest. The
 [support notes](https://recite.plethu.co.uk/reference/support/) say what's covered and what isn't
 yet.
 
-[Install it](https://recite.plethu.co.uk/getting-started/install/), then start a project:
+## Try it
+
+[Install Recite](https://recite.plethu.co.uk/getting-started/install/), then start a project:
 
 ```sh
 recite new my-story
@@ -49,8 +42,9 @@ cd my-story
 recite play
 ```
 
-The [documentation](https://recite.plethu.co.uk/) walks on from there.
+The [documentation](https://recite.plethu.co.uk/) carries on from there, including editor and engine
+setup.
 
 I'd love to hear how you get on with it. Questions, rough edges and ideas are all welcome as
-[issues](https://github.com/plethu/recite/issues/new/choose), and code contributions are open, with
-an issue first; [CONTRIBUTING.md](CONTRIBUTING.md) explains how.
+[issues](https://github.com/plethu/recite/issues/new/choose). Code contributions are open too,
+starting from an issue; [CONTRIBUTING.md](CONTRIBUTING.md) explains how.

@@ -4,8 +4,8 @@ description: Create a project, play its scene, edit it, and run it headlessly fr
 ---
 
 This walkthrough starts a project, plays its scene, changes it, and runs it without anyone at the
-keyboard. It needs only the CLI; no engine or adapter is involved. Every command below is the real
-invocation, and the output is what it prints.
+keyboard. It needs only the CLI; no engine or adapter is involved. Every command below is real, and
+the output is what it prints.
 
 ## Create a project
 
@@ -21,7 +21,7 @@ next: cd my-story && recite play
 
 `recite new` writes four files, and never overwrites one that already exists:
 
-- `recite.project.toml`, the project manifest. It names one scene, `start`, the compiled asset it
+- `recite.project.toml`, the project manifest. It names one scene (`start`), the compiled asset it
   builds into, and the block it begins at.
 - `src/main.recite`, the scene's script.
 - `tests/start.toml`, a fixture that answers the scene's choice so it can run headlessly.

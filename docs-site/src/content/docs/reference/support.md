@@ -33,7 +33,8 @@ Only the newest release series. A fix ships as a patch release, such as 0.2.1, w
   and Windows (x86-64). Every release's archives are unpacked and run on each of those targets
   before publication. The full test suite runs on Linux, and the language server's editing-session
   tests also run on Windows and macOS.
-- **Editors:** VS Code and VSCodium, Neovim and Zed are tested against real editor builds on Linux.
+- **Editors:** the ready-made editor integrations are tested against real editor builds on Linux;
+  other editors use the same language server.
 - **Engines:** the Godot 4.6 adapter is tested in a headless Godot on Linux, and the Bevy 0.20
   companion in headless Bevy apps. The Unity package targets Unity 6.7 and later, and currently
   bundles its native plugin for Linux x86-64 only.
