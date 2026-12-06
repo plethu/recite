@@ -10,8 +10,8 @@ pub struct Target {
 impl Target {
     pub fn label(&self) -> String {
         self.beat.as_ref().map_or_else(
-            || self.document.clone(),
-            |beat| format!("{} · {}", self.document, crate::choices::display_name(beat)),
+            || crate::names::file_label(&self.document).to_owned(),
+            |beat| format!("{} · {beat}", crate::names::file_label(&self.document)),
         )
     }
     pub fn location(&self, origin: Location) -> Location {

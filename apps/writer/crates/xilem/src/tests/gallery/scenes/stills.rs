@@ -130,8 +130,8 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
                     writer.edit_beat(5);
                 }
             });
-            stage.shot(record, "Station history under the running head");
-            stage.focus("Edit beat Station Answer, 7 of 9");
+            stage.shot(record, "station_history under the running head");
+            stage.focus("Edit beat station_answer, 7 of 9");
             stage.shot(record, "Next beat heading focused");
             // A continuation sits in the destination column whether or not its beat is mounted.
             stage.harness.focus_on(None);
@@ -140,7 +140,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
                     writer.edit_beat(3);
                 }
             });
-            stage.shot(record, "Pump House continues to Courier Route");
+            stage.shot(record, "pump_house continues to courier_route");
         },
     );
     record.scene(
@@ -172,8 +172,8 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
                     writer.edit_beat(23);
                 }
             });
-            stage.shot(record, "Watch 24 kept in view");
-            stage.focus("Watch 22");
+            stage.shot(record, "watch_24 kept in view");
+            stage.focus("watch_22");
             stage.shot(record, "A beat row focused");
         },
     );

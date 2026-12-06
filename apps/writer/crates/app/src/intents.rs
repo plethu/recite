@@ -51,7 +51,9 @@ impl Writer {
     pub fn document_caption(&self) -> String {
         format!(
             "{}{}",
-            self.session.model().document().key(),
+            recite_writer_session::names::file_label(
+                self.session.model().document().key().as_str()
+            ),
             if self.session.current_dirty() {
                 " · Unsaved"
             } else {

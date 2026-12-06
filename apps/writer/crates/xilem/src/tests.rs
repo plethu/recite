@@ -13,16 +13,12 @@ use support::{click, labels, open, project};
 #[test]
 fn examples_preserve_drafts_and_offer_explicit_temporary_close_without_file_actions() {
     let mut writer = Writer::from_session(session::Session::examples().unwrap(), None);
-    click(&mut writer, &["last_tram_linear.recite"]).unwrap();
+    click(&mut writer, &["last_tram_linear"]).unwrap();
     writer.change(|model| {
         model.set_draft("Temporary draft.".into());
         Ok(())
     });
-    click(
-        &mut writer,
-        &["relay_hub.recite", "last_tram_linear.recite"],
-    )
-    .unwrap();
+    click(&mut writer, &["relay_hub", "last_tram_linear"]).unwrap();
     assert_eq!(writer.session.model().draft(), "Temporary draft.");
     let names = labels(&mut writer).unwrap();
     assert!(

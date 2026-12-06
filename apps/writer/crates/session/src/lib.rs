@@ -27,6 +27,7 @@ pub mod prose;
 
 pub mod choices;
 pub mod localisation;
+pub mod names;
 
 pub mod preview;
 

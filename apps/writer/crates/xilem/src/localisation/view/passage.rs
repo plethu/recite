@@ -8,7 +8,6 @@ mod translation;
 mod updates;
 use super::*;
 use crate::{attention::PaneEntry, keyed::column, presentation::print};
-use recite_writer_session::choices::display_name;
 use xilem::{AnyWidgetView, masonry::kurbo::Axis};
 
 pub(super) fn passage(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
@@ -59,7 +58,7 @@ pub(super) fn passage(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>
         .collect();
     Some(
         flex_col((
-            crate::view::tool_head(writer, display_name(&beat.name), actions(writer))
+            crate::view::tool_head(writer, beat.name.to_string(), actions(writer))
                 .prop(PaneEntry(true)),
             running_head(writer),
             updates::updates(writer, beat, width),
@@ -111,7 +110,9 @@ fn actions(writer: &Writer) -> impl WidgetView<Writer> + use<> {
 }
 /// The running head under the title: the source file, then the catalogue's language and file.
 fn running_head(writer: &Writer) -> impl WidgetView<Writer> + use<> {
-    let source = writer.session.model().document().key().to_string();
+    let source =
+        recite_writer_session::names::file_label(writer.session.model().document().key().as_str())
+            .to_owned();
     print::meta(
         writer.ui_scale(),
         if writer.localisation.has_catalogue() {

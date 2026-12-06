@@ -5,7 +5,7 @@ use crate::presentation::pane;
 use crate::presentation::{Page, Sheet, space};
 use crate::presentation::{group::named, manuscript_text, print};
 use recite_writer_model::{PassageKind, ScriptEntry};
-use recite_writer_session::{choices::display_name, reading::Excerpt};
+use recite_writer_session::reading::Excerpt;
 use xilem::{
     AnyWidgetView,
     masonry::properties::LineBreaking,
@@ -59,8 +59,10 @@ pub(super) fn pinned(state: &Writer) -> Option<impl WidgetView<Writer> + use<>> 
                         scale,
                         format!(
                             "Pinned snapshot · {} · {}",
-                            display_name(&pinned.snapshot.block().id),
-                            pinned.snapshot.document(),
+                            pinned.snapshot.block().id,
+                            recite_writer_session::names::file_label(
+                                pinned.snapshot.document().as_str()
+                            ),
                         ),
                     )
                     .prop(LineBreaking::WordWrap)
@@ -130,16 +132,13 @@ pub(crate) fn destination(
             flex_col((
                 print::meta(
                     state.ui_scale(),
-                    format!(
-                        "Destination preview · read only · {}",
-                        display_name(&block.id)
-                    ),
+                    format!("Destination preview · read only · {}", block.id),
                 )
                 .color(state.palette.muted),
                 entries(state, &block.entries, width - 24.),
                 print::action(
                     state.ui_scale(),
-                    format!("Edit {}", display_name(&block.id)),
+                    format!("Edit {}", block.id),
                     state.phase() != Phase::Writing || state.navigation.busy() || state.work.busy(),
                     move |state: &mut Writer| state.inspect(target.clone()),
                 ),
@@ -188,11 +187,11 @@ fn entry_view(state: &Writer, entry: &ScriptEntry, width: f64) -> Box<AnyWidgetV
             let caption = match &passage.kind {
                 PassageKind::Dialogue { speaker } => speaker
                     .as_deref()
-                    .map(display_name)
+                    .map(ToString::to_string)
                     .unwrap_or_else(|| "Dialogue".into()),
                 PassageKind::Choice { destination } => destination
                     .as_deref()
-                    .map(|target| format!("→ {}", display_name(target)))
+                    .map(|target| format!("→ {target}"))
                     .unwrap_or_else(|| "Reply".into()),
             };
             flex_row((
@@ -211,7 +210,7 @@ fn entry_view(state: &Writer, entry: &ScriptEntry, width: f64) -> Box<AnyWidgetV
             .boxed()
         }
         ScriptEntry::Group { heading, .. } => label(scale, heading.clone()).boxed(),
-        ScriptEntry::Jump(target) => label(scale, format!("→ {}", display_name(target))).boxed(),
+        ScriptEntry::Jump(target) => label(scale, format!("→ {target}")).boxed(),
         ScriptEntry::Effect(effect) => {
             paragraph(scale, format!("Effect · {}", effect.reading), width).boxed()
         }

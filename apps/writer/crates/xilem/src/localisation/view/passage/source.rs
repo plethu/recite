@@ -16,7 +16,7 @@ pub(super) fn source(
     let caption = match &row.source.kind {
         PassageKind::Dialogue { speaker } => speaker
             .as_deref()
-            .map(display_name)
+            .map(ToString::to_string)
             .unwrap_or_else(|| "Narration".into()),
         PassageKind::Choice { .. } => format!("Reply {}", row.reply.unwrap_or(1)),
     };
@@ -97,7 +97,7 @@ fn destination(
                             writer.destination_expanded(destination),
                             writer.palette.teal_text,
                             14. * writer.ui_scale(),
-                            label(writer.ui_scale(), display_name(destination))
+                            label(writer.ui_scale(), destination.to_string())
                                 .color(writer.palette.teal_text)
                                 .prop(LineBreaking::WordWrap)
                                 .width(
@@ -111,7 +111,7 @@ fn destination(
                         },
                     )
                     .expanded(writer.destination_expanded(destination))
-                    .accessible_label(route_name(&display_name(destination)))
+                    .accessible_label(route_name(destination))
                     .disabled(writer.project_action_blocked())
                     .background_color(writer.palette.surface),
                 )

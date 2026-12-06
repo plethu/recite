@@ -73,7 +73,7 @@ fn scenes(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
                 segment(
                     scale,
                     &writer.palette,
-                    scene.name().to_owned(),
+                    scene.name.clone(),
                     panel.scene.as_ref() == Some(&scene.id),
                     disabled,
                     move |writer: &mut Writer| writer.run_coverage(Some(id.clone())),

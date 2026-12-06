@@ -102,7 +102,11 @@ fn coverage_lists_what_the_project_fixtures_miss_from_the_first_scene() {
     let panel = &writer.workspaces.coverage;
     assert_eq!(panel.scene.as_deref(), Some("start"));
     assert_eq!(
-        panel.scenes.iter().map(Scene::name).collect::<Vec<_>>(),
+        panel
+            .scenes
+            .iter()
+            .map(|scene| scene.name.as_str())
+            .collect::<Vec<_>>(),
         ["Opening", "cellar"],
         "a scene without a title is named by its id"
     );

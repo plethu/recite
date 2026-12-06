@@ -63,7 +63,7 @@ fn overview_interaction(scale: u16) {
         native::surface,
     );
     let canvas = viewport(&harness);
-    let start = native::named(&harness, "Start");
+    let start = native::named(&harness, "start");
     harness.focus_on(Some(start));
     writer.zoom_map(0.4);
     native::settle(
@@ -95,7 +95,7 @@ fn overview_interaction(scale: u16) {
     assert_eq!(writer.map.scene(writer).unwrap().detail(), Detail::Dialogue);
     assert_eq!(
         harness.focused_widget_id(),
-        Some(native::named(&harness, "Later"))
+        Some(native::named(&harness, "later"))
     );
     let fit = native::named(&harness, "Fit");
     harness.focus_on(Some(fit));
@@ -147,7 +147,7 @@ fn overview_interaction(scale: u16) {
     assert_eq!(writer.map.scene(writer).unwrap().detail(), Detail::Dialogue);
     assert_eq!(
         harness.focused_widget_id(),
-        Some(native::named(&harness, "Later"))
+        Some(native::named(&harness, "later"))
     );
     assert!(fixture.jobs.try_recv().is_err());
     assert_eq!(writer.session.model().document().source(), SOURCE);

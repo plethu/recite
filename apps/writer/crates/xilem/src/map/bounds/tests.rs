@@ -253,7 +253,7 @@ fn panning_across_mount_boundaries_retains_surviving_native_cards() {
         &mut local,
         native::surface,
     );
-    let selected = native::named(&harness, "Beat 10");
+    let selected = native::named(&harness, "beat_10");
     let initially_mounted = writer
         .map
         .scene(writer)
@@ -272,7 +272,7 @@ fn panning_across_mount_boundaries_retains_surviving_native_cards() {
         );
         let scene = writer.map.scene(writer).unwrap();
         assert_eq!(
-            native::named(&harness, "Beat 10"),
+            native::named(&harness, "beat_10"),
             selected,
             "a surviving card must not remount when its vector slot changes"
         );

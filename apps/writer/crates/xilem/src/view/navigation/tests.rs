@@ -225,7 +225,7 @@ fn a_long_scene_scrolls_its_beats_in_a_list_that_keeps_the_selected_beat_in_its_
             .accepts_focus()
     );
     assert!(
-        mounted.is_selected("Beat 30"),
+        mounted.is_selected("beat_30"),
         "{:?}",
         mounted_rows(&mounted)
     );
@@ -263,7 +263,7 @@ fn a_long_scene_scrolls_its_beats_in_a_list_that_keeps_the_selected_beat_in_its_
         (above.center().y - view.y0).abs() < 4. && (below.center().y - view.y1).abs() < 4.,
         "{above:?} {below:?} in {view:?}"
     );
-    assert!(mounted.is_selected("Beat 28"));
+    assert!(mounted.is_selected("beat_28"));
 }
 
 #[test]

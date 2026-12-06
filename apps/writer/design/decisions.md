@@ -243,3 +243,22 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   gallery's relay scene is titled "Relay Hub" and harbour is not, so both cases show.
 - **Accessibility evidence.** No regressions; the picker's radio button takes the title as its name,
   so the comparison lists "relay" as renamed and focus as moving to "Relay Hub".
+
+### 2026-12-02 · Names as written
+
+- **Request.** Stop making names from ids by capitalising them and turning underscores into spaces
+  (#401). Show ids and file names exactly as written, and drop the `.recite` extension.
+- **Direction.** Beats, scenes, reply targets and speakers show their ids. Files show their path
+  without `.recite`; the sidebar adds the folder only when two files share a name. Search in the map
+  and Localise still matches a space typed for an underscore.
+- **Rejected.** Keeping `.recite`, which every source file shares and which cut long names at the
+  minimum window; speaker display names on map cards alone, which would disagree with the script and
+  picker until Writer keeps the schema loaded (#403).
+- **Maintainer feedback.** Before and after frames, with and without `.recite`, were shown side by
+  side; the maintainer chose the recommendation for both.
+- **Accessibility evidence.** Every accessible name follows its visible text. The "text shrank"
+  entries match a smaller label that now shares a name with a larger one, such as the 12px folio
+  foot and the file tab both reading `relay_hub`; no text changed size.
+- **Regression review.** Three gallery steps still named controls by the old made-up names, so the
+  first bless showed no destination slip and no focused beat; they now use ids, and the frames match
+  main's. The close dialog, folio foot, pinned snapshot and examples list also drop `.recite`.

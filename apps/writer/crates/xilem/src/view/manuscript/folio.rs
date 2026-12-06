@@ -22,7 +22,12 @@ pub(in crate::view) fn footer(state: &Writer) -> Option<impl WidgetView<Writer> 
             flex_row((
                 print::id(
                     scale,
-                    format!("{} · {beat}", state.session.model().document().key()),
+                    format!(
+                        "{} · {beat}",
+                        recite_writer_session::names::file_label(
+                            state.session.model().document().key().as_str()
+                        )
+                    ),
                 )
                 .prop(LineBreaking::Clip)
                 .color(state.palette.muted)
@@ -52,20 +57,14 @@ pub(in crate::view) fn footer(state: &Writer) -> Option<impl WidgetView<Writer> 
 pub(in crate::view) fn head(state: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
     let beat = state.reading.selected.as_ref()?;
     let key = state.session.model().document().key().as_str();
-    let scene = recite_writer_session::choices::display_name(key.rsplit('/').next().unwrap_or(key));
+    let scene = recite_writer_session::names::scene_label(key).to_owned();
     let grid = Layout::resolve(state).grid;
     Some(running_head(
         flex_col((
-            print::meta(
-                Page::of(state).folio(),
-                format!(
-                    "{scene} › {}",
-                    recite_writer_session::choices::display_name(beat)
-                ),
-            )
-            .weight(FontWeight::SEMI_BOLD)
-            .color(state.palette.muted)
-            .prop(LineBreaking::Clip),
+            print::meta(Page::of(state).folio(), format!("{scene} › {beat}"))
+                .weight(FontWeight::SEMI_BOLD)
+                .color(state.palette.muted)
+                .prop(LineBreaking::Clip),
             print::hairline(&state.palette),
         ))
         .cross_axis_alignment(CrossAxisAlignment::Stretch)

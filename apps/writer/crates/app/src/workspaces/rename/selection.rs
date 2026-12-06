@@ -5,7 +5,7 @@ use crate::map::Workspace;
 use crate::navigation::Target as Navigation;
 pub use crate::{Phase, Writer, choices::Request, workspaces::Screen};
 use recite_writer_model::AnalysisStamp;
-use recite_writer_session::choices::{PickerOption, display_name};
+use recite_writer_session::choices::PickerOption;
 use recite_writer_session::location::{Location, Screen as LinkedScreen};
 
 pub struct BeatChoice {
@@ -46,7 +46,7 @@ impl Writer {
             .sections()
             .into_iter()
             .map(|value| PickerOption {
-                title: display_name(&value),
+                title: value.clone(),
                 detail: value.clone(),
                 value,
                 annotation: String::new(),

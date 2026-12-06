@@ -185,7 +185,7 @@
       "frames": [
         {
           "name": "script.galley--light--00",
-          "caption": "Station history under the running head",
+          "caption": "station_history under the running head",
           "file": "frames/script.galley--light--00.webp",
           "a11y": "a11y/script.galley--light--00.json",
           "size": "1200x800",
@@ -205,7 +205,7 @@
         },
         {
           "name": "script.galley--light--02",
-          "caption": "Pump House continues to Courier Route",
+          "caption": "pump_house continues to courier_route",
           "file": "frames/script.galley--light--02.webp",
           "a11y": "a11y/script.galley--light--02.json",
           "size": "1200x800",
@@ -226,7 +226,7 @@
       "frames": [
         {
           "name": "script.long-scene--light--00",
-          "caption": "Watch 24 kept in view",
+          "caption": "watch_24 kept in view",
           "file": "frames/script.long-scene--light--00.webp",
           "a11y": "a11y/script.long-scene--light--00.json",
           "size": "1200x800",
@@ -1767,7 +1767,7 @@
       "frames": [
         {
           "name": "script.galley--dark--00",
-          "caption": "Station history under the running head",
+          "caption": "station_history under the running head",
           "file": "frames/script.galley--dark--00.webp",
           "a11y": "a11y/script.galley--dark--00.json",
           "size": "1200x800",
@@ -1787,7 +1787,7 @@
         },
         {
           "name": "script.galley--dark--02",
-          "caption": "Pump House continues to Courier Route",
+          "caption": "pump_house continues to courier_route",
           "file": "frames/script.galley--dark--02.webp",
           "a11y": "a11y/script.galley--dark--02.json",
           "size": "1200x800",
@@ -1808,7 +1808,7 @@
       "frames": [
         {
           "name": "script.long-scene--dark--00",
-          "caption": "Watch 24 kept in view",
+          "caption": "watch_24 kept in view",
           "file": "frames/script.long-scene--dark--00.webp",
           "a11y": "a11y/script.long-scene--dark--00.json",
           "size": "1200x800",
@@ -3286,7 +3286,7 @@
       "frames": [
         {
           "name": "script.galley--mono--00",
-          "caption": "Station history under the running head",
+          "caption": "station_history under the running head",
           "file": "frames/script.galley--mono--00.webp",
           "a11y": "a11y/script.galley--mono--00.json",
           "size": "1200x800",
@@ -3306,7 +3306,7 @@
         },
         {
           "name": "script.galley--mono--02",
-          "caption": "Pump House continues to Courier Route",
+          "caption": "pump_house continues to courier_route",
           "file": "frames/script.galley--mono--02.webp",
           "a11y": "a11y/script.galley--mono--02.json",
           "size": "1200x800",
@@ -4320,7 +4320,7 @@
       "frames": [
         {
           "name": "script.galley--min--00",
-          "caption": "Station history under the running head",
+          "caption": "station_history under the running head",
           "file": "frames/script.galley--min--00.webp",
           "a11y": "a11y/script.galley--min--00.json",
           "size": "900x650",
@@ -4340,7 +4340,7 @@
         },
         {
           "name": "script.galley--min--02",
-          "caption": "Pump House continues to Courier Route",
+          "caption": "pump_house continues to courier_route",
           "file": "frames/script.galley--min--02.webp",
           "a11y": "a11y/script.galley--min--02.json",
           "size": "900x650",
@@ -5071,7 +5071,7 @@
       "frames": [
         {
           "name": "script.galley--ui200--00",
-          "caption": "Station history under the running head",
+          "caption": "station_history under the running head",
           "file": "frames/script.galley--ui200--00.webp",
           "a11y": "a11y/script.galley--ui200--00.json",
           "size": "1200x800",
@@ -5091,7 +5091,7 @@
         },
         {
           "name": "script.galley--ui200--02",
-          "caption": "Pump House continues to Courier Route",
+          "caption": "pump_house continues to courier_route",
           "file": "frames/script.galley--ui200--02.webp",
           "a11y": "a11y/script.galley--ui200--02.json",
           "size": "1200x800",

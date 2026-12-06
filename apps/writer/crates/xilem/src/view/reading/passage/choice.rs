@@ -143,8 +143,8 @@ pub(in crate::view::reading) fn route_choice(
             state.palette.teal_text,
         ),
         Some(target) => (
-            display_name(target),
-            format!("Change {noun}, {}…", display_name(target)),
+            target.to_string(),
+            format!("Change {noun}, {target}…"),
             state.palette.teal_text,
         ),
         None => (
