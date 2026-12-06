@@ -1,0 +1,37 @@
+name: Bug report
+description: Something in Recite did the wrong thing, crashed or said something misleading.
+labels:
+  - kind/bug
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Paste error output as text.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce it
+      description: The smallest script, project or command that shows it. Attach files if that's easier.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `recite --version`, or the commit you built from.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: Operating system, and the editor or engine if it's involved.
+  - type: textarea
+    id: ai-use
+    attributes:
+      label: AI use
+      description: If an AI tool helped write this report, say how. A person must read it before posting.

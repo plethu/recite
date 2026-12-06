@@ -9,4 +9,5 @@ RECITE_ISSUE_CODE='' git_policy_validate_pr_metadata 1 0
 [[ "${RECITE_BRANCH_NAME:-}" == feat/trusted-policy ]]
 [[ "${RECITE_BASE_REF:-}" =~ ^[0-9a-f]{40}$ ]]
 [[ "${RECITE_HEAD_REF:-}" == refs/recite/trusted-pr-head ]]
+[[ "${RECITE_FORK_PR:-}" == "${TRUSTED_POLICY_EXPECTED_FORK:-1}" ]]
 printf 'base-policy\n' >"${TRUSTED_POLICY_MARKER:?}"

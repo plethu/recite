@@ -1,0 +1,53 @@
+name: Contribution gate
+
+# Applies CONTRIBUTING's issue-first rule to outside pull requests from main's
+# own code. It runs on a schedule rather than on pull-request events, so it
+# never needs pull_request_target or the pull request's files.
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  issues:
+    types:
+      - labeled
+      - unlabeled
+  workflow_dispatch:
+    inputs:
+      pull_requests:
+        description: Space-separated pull request numbers; blank reviews every open pull request
+        type: string
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: contribution-gate
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    if: github.event_name != 'issues' || github.event.label.name == 'contribution/welcome'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Review open pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUESTS: ${{ inputs.pull_requests }}
+        run: |
+          read -ra prs <<<"${PULL_REQUESTS:-}"
+          scripts/contribution-gate.sh review "${prs[@]}"
+
+      - name: Close pull requests left without an issue
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/contribution-gate.sh sweep

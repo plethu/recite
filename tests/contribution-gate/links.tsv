@@ -1,0 +1,13 @@
+# expected issue numbers (JSON)<TAB>pull request body (\n is a newline)
+[12]	Closes #12
+[12]	fixes #12.
+[12,7]	Resolves #12\nRefs #7
+[7]	References #7
+[12]	Closes #12 and fixes #12
+[]	notrefs #5
+[]	Refs #1640x
+[]	Refs # 12
+[]	Reference #12
+[]	<!-- Closes #N when the change completes an issue -->
+[3]	<!-- Closes #N -->\nCloses #3
+[]	Fixes a typo in the guide

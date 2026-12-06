@@ -20,7 +20,7 @@ Checks the branch name and commit messages in the relevant change range.
 
 The pull-request workflow supplies GITHUB_HEAD_REF, GITHUB_BASE_REF,
 RECITE_PR_BASE_REF, RECITE_PR_TITLE, RECITE_PR_BODY,
-RECITE_INTEGRATION_LABEL, and RECITE_INTEGRATION_PR. For local runs, the
+RECITE_INTEGRATION_LABEL, RECITE_INTEGRATION_PR and RECITE_FORK_PR. For local runs, the
 current branch is checked against origin/main. Set RECITE_BRANCH_NAME for a
 detached local checkout. Set RECITE_BASE_REF, RECITE_HEAD_REF,
 RECITE_BRANCH_NAME, RECITE_HEAD_BRANCH, RECITE_PR_TITLE, or RECITE_ISSUE_CODE
@@ -28,7 +28,10 @@ to override those inputs for a focused check. Set
 RECITE_INTEGRATION_PR=1 for a coordinator's local milestone integration check;
 in pull-request context, every PR requires title/body metadata with an issue
 reference matching the title code. Integration mode requires a closing reference
-and label, branch, and main base metadata.
+and label, branch, and main base metadata. RECITE_FORK_PR=1 marks a pull request
+from another repository: its branch name and commit subjects are the
+contributor's own, because the squash commit takes the checked PR title, so
+only the title and issue linkage are checked.
 EOF
 }
 
@@ -69,11 +72,35 @@ if [[ -n "$integration_label" && "$integration_label" != "0" && "$integration_la
   exit 2
 fi
 
+fork_pr="${RECITE_FORK_PR:-0}"
+if [[ "$fork_pr" != "0" && "$fork_pr" != "1" ]]; then
+  echo "RECITE_FORK_PR must be 0 or 1: $fork_pr" >&2
+  exit 2
+fi
+
 git_policy_run_fixture_checks "$fixture_root"
 
 pr_context=0
 if git_policy_in_pull_request_context; then
   pr_context=1
+fi
+
+if [[ "$fork_pr" == "1" ]]; then
+  if ((!pr_context)); then
+    echo "RECITE_FORK_PR=1 requires pull-request metadata" >&2
+    exit 2
+  fi
+  if [[ "$integration_pr" == "1" || "$integration_label" == "1" ]]; then
+    echo "milestone integration pull requests must come from this repository" >&2
+    exit 1
+  fi
+  if [[ -z "${RECITE_PR_TITLE:-}" ]]; then
+    echo "pull-request context requires RECITE_PR_TITLE" >&2
+    exit 1
+  fi
+  git_policy_validate_pr_metadata "$pr_context" 0
+  echo "branch name and commit subjects belong to the contributor's fork; squash merge uses the checked title"
+  exit 0
 fi
 
 branch_name="$(git_policy_resolve_branch_name "$repo_root")"

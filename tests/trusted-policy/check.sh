@@ -202,6 +202,18 @@ fi
   exit 1
 }
 
+# The fixture PR comes from a fork; one from this repository reaches the base
+# policy without fork mode.
+jq '.head.repo.full_name = "plethu/recite"' "$test_root/live.json" >"$test_root/same-repo-live.json"
+if ! PATH="$clean_path" GH_FIXTURE_JSON="$test_root/same-repo-live.json" \
+  GITHUB_EVENT_NAME=pull_request_target GITHUB_EVENT_PATH="$test_root/event.json" \
+  GITHUB_REPOSITORY=plethu/recite TRUSTED_POLICY_MARKER="$test_root/same-repo.marker" \
+  TRUSTED_POLICY_EXPECTED_FORK=0 TRUSTED_LINT_POLICY_MARKER="$test_root/same-repo-lint.marker" \
+  bash -c 'cd "$1" && ./scripts/check-trusted-pr-policy.sh' trusted-policy "$repo" >/dev/null 2>&1; then
+  echo 'same-repository pull request was passed to the base policy as a fork' >&2
+  exit 1
+fi
+
 # The production base-owned metadata helper accepts nonclosing linkage for an
 # ordinary PR, while mismatched and malformed issue identities still fail.
 for body in 'Refs #164' 'References #164.' 'Refs #165' 'Refs #1640' 'Refs #164abc' 'References #164_issue' 'Refs # 164'; do
