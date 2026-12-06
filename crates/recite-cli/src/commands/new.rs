@@ -53,9 +53,13 @@ start = "choice_look"
 
 const GITIGNORE: &str = "/build/\n";
 
+const SCENE_FILE: &str = "src/main.recite";
+/// The asset the manifest names, built from the scene so the project validates as created.
+const ASSET: &str = "build/main.recitec";
+
 const FILES: [(&str, &str); 4] = [
     ("recite.project.toml", MANIFEST),
-    ("src/main.recite", SCENE),
+    (SCENE_FILE, SCENE),
     ("tests/start.toml", FIXTURE),
     (".gitignore", GITIGNORE),
 ];
@@ -83,6 +87,13 @@ pub(super) fn run(
     for (relative, contents) in FILES {
         write_new(&root.join(relative), contents)?;
     }
+    super::write_compiled(
+        &[root.join(SCENE_FILE)],
+        None,
+        &root.join(ASSET),
+        stderr,
+        messages,
+    )?;
     let shown = display_path(&root);
     report_success(
         stderr,
