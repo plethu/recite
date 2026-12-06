@@ -51,7 +51,7 @@
       packages = packagesFor system;
     in {
       inherit (packages) recite recite-writer;
-      cli-smoke = packages.pkgs.runCommand "recite-cli-smoke" {} ''
+      cli-smoke = packages.pkgs.runCommand "recite-smoke" {} ''
         ${packages.recite}/bin/recite --help > /dev/null
         ${packages.recite}/bin/recite --version > /dev/null
         touch "$out"

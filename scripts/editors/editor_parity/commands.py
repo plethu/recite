@@ -2,6 +2,8 @@
 
 import re
 import shlex
+import tomllib
+from pathlib import Path
 
 from .cargo_evidence import discovered_test_paths, exact_test_selection
 from .model import Context
@@ -9,6 +11,15 @@ from .paths import require_no_symlink_components, require_repo_file
 
 HOST_RUNNER_PATTERN = re.compile(r"scripts/editors/check-[a-z0-9][a-z0-9-]*-host\.sh")
 SHARED_HOST_CLIENTS = {"vscode": frozenset({"vscode", "vscodium"})}
+
+
+def package_dir(ctx: Context, package: str) -> Path:
+    """The workspace crate directory whose manifest names `package`."""
+    for manifest in sorted((ctx.repo_root / "crates").glob("*/Cargo.toml")):
+        with manifest.open("rb") as file:
+            if tomllib.load(file).get("package", {}).get("name") == package:
+                return manifest.parent
+    return ctx.repo_root / "crates" / package
 
 
 def is_host_runner(command: object) -> bool:
@@ -71,7 +82,7 @@ def validate_command(ctx: Context, capability_id: str, command: str) -> None:
     if not valid_shape:
         return
     package, target, test_filter = parts[4], parts[6], parts[7]
-    test_file = ctx.repo_root / "crates" / package / "tests" / f"{target}.rs"
+    test_file = package_dir(ctx, package) / "tests" / f"{target}.rs"
     require_no_symlink_components(ctx, test_file, f"capability {capability_id} evidence target")
     resolved_test_file = test_file.resolve()
     ctx.require(

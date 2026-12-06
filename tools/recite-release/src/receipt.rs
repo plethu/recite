@@ -77,7 +77,7 @@ pub(super) fn seal(
         .iter()
         .filter_map(|release| release["app_name"].as_str())
         .collect();
-    if names != ["recite-cli", "recite-lsp"].into_iter().collect() || releases.len() != 2 {
+    if names != ["recite", "recite-lsp"].into_iter().collect() || releases.len() != 2 {
         return Err("distribution plan must contain exactly CLI and LSP releases".into());
     }
     if releases

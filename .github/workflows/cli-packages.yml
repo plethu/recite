@@ -62,7 +62,7 @@ jobs:
           lsp=$(find target/candidate-smoke -type f \( -name recite-lsp -o -name recite-lsp.exe \))
           test -s "$(dirname "$cli")/THIRD-PARTY-NOTICES.md"
           test -s "$(dirname "$lsp")/THIRD-PARTY-NOTICES.md"
-          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "recite-cli") | .version')
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "recite") | .version')
           test "$("$cli" --version)" = "recite $version"
           cargo run --locked -p recite-fixturegen -- --profile tiny --output target/candidate-fixture
           just perf setup

@@ -47,7 +47,7 @@ for escaped_file in "$escaped_lf_file" "$escaped_crlf_file" "$escaped_eof_file";
     sed -n '1,160p' "$escaped_output" >&2
     exit 1
   fi
-  if ! cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+  if ! cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite -- \
     validate "$escaped_file" >"$production_output" 2>&1; then
     echo "production parser rejected escaped-brace fixture: $escaped_file" >&2
     sed -n '1,100p' "$production_output" >&2
@@ -76,7 +76,7 @@ if ((escaped_recovery_rc > 1)) \
   exit 1
 fi
 escaped_recovery_production_rc=0
-if cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+if cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite -- \
   validate "$escaped_recovery_file" >"$production_output" 2>&1; then
   escaped_recovery_production_rc=0
 else

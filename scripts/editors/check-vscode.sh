@@ -51,13 +51,13 @@ else
   echo "== build recite CLI for VS Code live checks =="
   (
     cd "$repo_root"
-    cargo build --locked -q -p recite-cli
+    cargo build --locked -q -p recite
   )
   cli_bin="$repo_root/target/debug/recite"
 fi
 if [[ ! -x "$cli_bin" ]]; then
   echo "VS Code live checks require an executable recite CLI: $cli_bin" >&2
-  echo "Build it with: cargo build --locked -q -p recite-cli" >&2
+  echo "Build it with: cargo build --locked -q -p recite" >&2
   exit 2
 fi
 
@@ -117,7 +117,7 @@ echo "== VS Code/VSCodium package and live checks =="
   echo "== verify typed VS Code diagnostic contract export =="
   diff -u crates/recite-ui/resources/vscode-diagnostic-contract.tsv \
     <(cargo run --locked -q -p recite-ui --example export-vscode-diagnostic-contract)
-  cargo test --locked -q -p recite-cli --lib structured::tests::error_vocabulary_projections_are_current
+  cargo test --locked -q -p recite --lib structured::tests::error_vocabulary_projections_are_current
   RECITE_LSP_BIN="$lsp_bin" RECITE_CLI_BIN="$cli_bin" bun run editor:check
   bun run editor:package
 )
