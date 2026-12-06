@@ -10,7 +10,7 @@
   "landing.scene.title": "At the junction",
   "landing.path.title": "From source to game",
   "landing.write.title": "Write",
-  "landing.write.body": "Work in VS Code or VSCodium, Neovim, Zed, or the standalone Recite Writer. The CLI, language server, and workbench use the same project model for diagnostics, stable-ID edits, schema inspection, and preview.",
+  "landing.write.body": "Work in most editors and IDEs through the language server, or in the standalone Recite Writer. The CLI, language server, and workbench use the same project model for diagnostics, stable-ID edits, schema inspection, and preview.",
   "landing.write.link": "The authoring workflow",
   "landing.check.title": "Check",
   "landing.check.body": "Validate source and schema, compile assets, and run scenes against fixtures without opening the game. Traces record the path through a conversation. CI can check that compiled assets still match the files writers edit.",

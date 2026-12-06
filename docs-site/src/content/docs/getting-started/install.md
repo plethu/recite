@@ -65,17 +65,14 @@ recite --version
 recite-lsp --version
 ```
 
-Both print the same version. Then set up your editor with the
-[VS Code](https://github.com/plethu/recite/blob/main/editors/vscode/README.md),
-[Neovim](https://github.com/plethu/recite/blob/main/editors/recite-neovim/README.md) or
-[Zed](https://github.com/plethu/recite/blob/main/editors/zed/README.md) instructions, or carry on
+Both print the same version. Then [set up your editor](/getting-started/editors/), or carry on
 without one.
 
 ## Writer
 
-Writer is a desktop app for writing and previewing scenes, still a preview. Download it from the
-[latest release](https://github.com/plethu/recite/releases/latest): a `.dmg` for macOS, an installer
-`.exe` for Windows, and a `.deb` or Flatpak bundle for Linux. Nix users can install
+Writer is a desktop app for writing and previewing scenes. It's still in preview. Download it from
+the [latest release](https://github.com/plethu/recite/releases/latest): a `.dmg` for macOS, an
+installer `.exe` for Windows, and a `.deb` or Flatpak bundle for Linux. Nix users can install
 `github:plethu/recite#recite-writer`.
 
 The downloads aren't signed yet. On macOS, the first launch is blocked: open **System Settings**,

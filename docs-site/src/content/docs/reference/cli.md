@@ -5,7 +5,7 @@ description: Reference for the shipped recite CLI commands.
 
 The `recite` binary is the headless surface of the toolchain: everything a CI job, a writer, or an
 engine build step needs without an editor or adapter. This page covers common commands; `recite
---help` owns the full command and flag list.
+--help` has the full list of commands and flags.
 
 Path arguments accept one or more `.recite` files or directories containing them. `PROJECT_ROOT` is
 any folder in a project; Recite finds `recite.project.toml` there or above. Validation-style
@@ -113,25 +113,25 @@ with the other header.
 
 ### `recite schema inspect <SCHEMA>`
 
-Projects a standalone schema TOML or generated schema manifest JSON to a versioned, deterministic
-JSON summary on stdout. The input extension selects the authoritative loader: `.toml` uses
-standalone source loading and `.json` uses the generated-manifest loader. Generated manifests are
-read-only; this command does not invoke producers or write files. The JSON retains typed ownership,
-freshness and provenance; machine paths use an explicit encoding rather than lossy text conversion.
+Writes a versioned, deterministic JSON summary of a standalone schema TOML or generated schema
+manifest JSON to stdout. The file extension selects the loader: `.toml` is read as standalone schema
+source, and `.json` as a generated manifest. Generated manifests are read-only; this command does
+not invoke producers or write files. The output keeps typed ownership, freshness and provenance;
+machine paths use an explicit encoding rather than lossy text conversion.
 
 ### `recite schema export --schema <SCHEMA> --output <OUTPUT>`
 
-Engine authoring tools can add paired `--producer-kind <KIND> --producer-id <STABLE-ID>` flags. The
-canonical export then records the engine resource as its producer, with a fingerprint derived from
-that identity and validated schema content. The default export preserves the standalone source
-producer.
-
 Exports standalone schema TOML or a generated manifest JSON as validated, canonical manifest JSON.
 Engine schema producers can use the public `recite_core::schema::export_schema_manifest_json`
-function for typed Rust declarations and the same canonical serializer. The command rejects an
-output path that aliases its input and replaces the output only after validation. `--format
-structured` reports versioned command records with diagnostics or artifact metadata for authoring
-tools; their `command` field is `schema export`.
+function for typed Rust declarations and the same canonical serialiser. The command rejects an
+output path that points to the same file as its input and replaces the output only after validation.
+`--format structured` reports versioned command records with diagnostics or artefact metadata for
+authoring tools; their `command` field is `schema export`.
+
+Engine authoring tools can add paired `--producer-kind <KIND> --producer-id <STABLE-ID>` flags so
+the canonical export records the engine resource as its producer, with a fingerprint derived from
+that identity and the validated schema content. By default, the export keeps the standalone source
+producer.
 
 ### `recite schema check [PROJECT_ROOT]` or `--expected <EXPECTED> --actual <ACTUAL>`
 
@@ -153,15 +153,15 @@ same.
 ### `recite project validate [--fresh] [PROJECT_ROOT]`
 
 Validates `recite.project.toml` and the compiled assets it references. `--fresh` checks only whether
-those assets are fresh relative to current source fingerprints, schema fingerprint, and compiler
+those assets are up to date with the current source fingerprints, schema fingerprint, and compiler
 compatibility version. Wire it into CI to catch stale assets.
 
 ### `recite watch [--baseline <REF|ASSET>] [PROJECT_ROOT]`
 
-Watches project inputs and rebuilds manifest assets on change. This is the authoring loop companion
-to editor diagnostics. With `--baseline`, or `[saves] baseline` in `recite.project.toml`, each
-successful rebuild also prints the `save impact` report against a git revision or compiled asset.
-That report is readable output only.
+Watches project inputs and rebuilds manifest assets on change, working alongside editor diagnostics
+while you write. With `--baseline`, or `[saves] baseline` in `recite.project.toml`, each successful
+rebuild also prints the `save impact` report against a git revision or compiled asset. That report
+is readable output only.
 
 ## Saves
 
@@ -176,10 +176,10 @@ Saves a session at every point a player could save in the baseline and restores 
 candidate, using the runtime's own restore. The candidate is a compiled asset or a project root
 (default `.`), built in memory. `--baseline` names a compiled asset; `--since` builds the project as
 it was at a git revision, such as the last release tag. Without either, a project candidate uses its
-`[saves] baseline`. Assets are paired by asset ID. The report counts save points that restore
-exactly, in unchanged blocks, with edited text, relocated, or fall back, and lists each fallback
-with its source location and reason. `--check` fails while a fallback is outside the blocks named by
-`--allow-fallback`. `--format json` lists every save point.
+`[saves] baseline`. Assets are paired by asset ID. The report counts exact restores, unchanged
+blocks, edited text, relocations, and fallbacks, and lists each fallback with its source location
+and reason. `--check` fails while a fallback is outside the blocks named by `--allow-fallback`.
+`--format json` lists every save point.
 
 ### `recite save inspect [--asset <ASSET>] [--format text|json] <SAVE>`
 
@@ -288,8 +288,8 @@ repeatable `--catalog LOCALE=PATH` preview translations through the runtime loca
 back to `--ui plain`. Use `--ui plain` for screen readers, scripts, pipes, and CI. Plain mode keeps
 the same ordered runtime event stream as the TUI and writes it in the same script layout as `recite
 run`: a label column for speakers and events, the words, and IDs or results on the right, with each
-question asked on its own line. Piped output keeps one uncolored row per event and records every
-answer; on a terminal the words wrap, color follows the settings below, and answers the terminal
+question asked on its own line. Piped output keeps one uncoloured row per event and records every
+answer; on a terminal the words wrap, colour follows the settings below, and answers the terminal
 already echoed are not repeated.
 
 Interactive UI preferences live in `$RECITE_CONFIG`, `$XDG_CONFIG_HOME/recite/config.toml`, or
@@ -306,15 +306,15 @@ contrast = "standard"    # "standard" or "accessible"
 show_unavailable_choices = true
 ```
 
-With `color = "auto"`, play disables color when `NO_COLOR` is present or `CLICOLOR=0`. `color =
-"always"` overrides those environment variables, and `color = "never"` disables color. `contrast =
-"accessible"` selects a higher-contrast TUI palette when color is enabled. Color is never the only
-meaning carrier: selected choices keep a `>` marker, unavailable choices keep textual
+With `color = "auto"`, play disables colour when `NO_COLOR` is present or `CLICOLOR=0`. `color =
+"always"` overrides those environment variables, and `color = "never"` disables colour. `contrast =
+"accessible"` selects a higher-contrast TUI palette when colour is enabled. Colour never carries
+meaning on its own: selected choices keep a `>` marker, unavailable choices keep their
 unavailable/reason text, condition rows keep `yes`/`no` labels, and prompt, effect, transcript, and
-footer labels remain visible without color.
+footer labels remain visible without colour.
 
-Required play actions are reachable through typed input: choices accept ID or index, conditions
-accept typed values, and blocking effects accept Enter or `ack`.
+Every required action in play works with typed input: choices accept ID or index, conditions accept
+typed values, and blocking effects accept Enter or `ack`.
 
 ## A typical CI sequence
 
