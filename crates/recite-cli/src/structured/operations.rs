@@ -111,6 +111,7 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
         | Command::Schema(SchemaCommand::Inspect(_) | SchemaCommand::Check(_))
         | Command::Project(ProjectCommand::Validate(_))
         | Command::Save(_)
+        | Command::New(_)
         | Command::Explain(_)
         | Command::Play(_)
         | Command::Bench(_)

@@ -144,7 +144,7 @@ fn fixture_failures_keep_selection_identity_and_structured_details() {
                 prompt_keys: vec!["line-id".into(), "block".into()],
             },
             json!({"category":"fixture","code":"missing_fixture_choice","operation":"select_fixture_choice","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"missing_fixture_choice","prompt_keys":["line-id","block"]}}),
-            "fixture is missing a [choices] entry for prompt line-id|block; supported keys for this prompt are listed in trace prompt.identity.fixture_keys",
+            "fixture has no answer for this prompt; add a [choices] entry keyed by line-id or block, whose value is the ID of the choice to take",
         ),
         (
             CliError::BlockingEffectNeedsAcknowledgement {

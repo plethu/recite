@@ -328,8 +328,8 @@ impl std::fmt::Display for CliError {
             ),
             Self::MissingFixtureChoice { prompt_keys } => write!(
                 formatter,
-                "fixture is missing a [choices] entry for prompt {}; supported keys for this prompt are listed in trace prompt.identity.fixture_keys",
-                prompt_keys.join("|")
+                "fixture has no answer for this prompt; add a [choices] entry keyed by {}, whose value is the ID of the choice to take",
+                prompt_keys.join(" or ")
             ),
             Self::NoInputs => formatter.write_str("no .recite inputs found"),
             Self::ProjectDefault(error) => error.fmt(formatter),

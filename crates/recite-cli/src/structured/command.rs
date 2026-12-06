@@ -114,6 +114,7 @@ impl Command {
             | Self::Schema(SchemaCommand::Inspect(_) | SchemaCommand::Check(_))
             | Self::Project(ProjectCommand::Validate(_))
             | Self::Save(_)
+            | Self::New(_)
             | Self::Explain(_)
             | Self::Play(_)
             | Self::Bench(_)

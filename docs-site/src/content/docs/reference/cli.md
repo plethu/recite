@@ -18,16 +18,16 @@ Top-level commands act on dialogue source or compiled assets in the build pipeli
 names a thing other than the dialogue itself, so work on it sits under one name. Every command is
 one word; variants are options:
 
-| Group              | Commands                                                                                                    |
-| ------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `id`               | `check`, `assign`, `rename`, `reassign`                                                                     |
-| `prose`            | `check`                                                                                                     |
-| `catalog`          | `status`, `refresh`                                                                                         |
-| `recording`        | `status`, `export`, `import`                                                                                |
-| `schema`           | `inspect`, `export`, `check`                                                                                |
-| `project`          | `validate`                                                                                                  |
-| `save`             | `impact`, `inspect`                                                                                         |
-| Top-level commands | `validate`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `play`, `bench`, `import`, `explain` |
+| Group              | Commands                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `id`               | `check`, `assign`, `rename`, `reassign`                                                                            |
+| `prose`            | `check`                                                                                                            |
+| `catalog`          | `status`, `refresh`                                                                                                |
+| `recording`        | `status`, `export`, `import`                                                                                       |
+| `schema`           | `inspect`, `export`, `check`                                                                                       |
+| `project`          | `validate`                                                                                                         |
+| `save`             | `impact`, `inspect`                                                                                                |
+| Top-level commands | `new`, `validate`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `play`, `bench`, `import`, `explain` |
 
 `recite <group>` lists its commands, and `recite <group> <command> --help` documents one.
 
@@ -40,6 +40,15 @@ default to the block of the scene that uses the asset. Cross-file targets such a
 `src/objects.recite::objects` resolve from the project root whichever path you pass, so `recite
 validate .`, `recite validate src` and `recite validate src/arrival.recite` agree. Explicit
 arguments always win.
+
+## Starting a project
+
+### `recite new [PATH]`
+
+Creates a project in `PATH`, or the current folder: `recite.project.toml` with one scene, a
+`src/main.recite` scene that plays straight away, a runtime fixture in `tests/` that answers its
+choice, and a `.gitignore` for `build/`. It refuses before writing anything if any of those files
+already exists. [First Scene](/getting-started/first-scene/) walks through the result.
 
 ## Authoring checks
 

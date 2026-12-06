@@ -13,6 +13,8 @@ Use the reference for exact syntax and behaviour. For a worked introduction, sta
 - [Rust API](/reference/rust-api/): crate documentation and integration entry points.
 - [Serialization compatibility](/reference/serialization-compatibility/): compiled assets,
   snapshots, and compatibility boundaries.
+- [Support and known limits](/reference/support/): what a 0.x release promises, what is tested
+  where, and what isn't finished.
 - [Benchmarks](/reference/benchmarks/): commands, fixture scales, regression policy, and the
   evidence still needed for a release baseline.
 

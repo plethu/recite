@@ -161,7 +161,7 @@ impl CliError {
             ),
             Self::MissingFixtureChoice { prompt_keys } => messages.format(
                 MsgId::CliErrorMissingFixtureChoice,
-                [("prompt_keys", prompt_keys.join("|"))],
+                [("prompt_keys", prompt_keys.join(" or "))],
             ),
             Self::NoInputs => messages.text(MsgId::CliErrorNoInputs),
             Self::ProjectDefault(error) => error.to_user_message(messages),

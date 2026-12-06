@@ -242,6 +242,15 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
         "project" => localise_group(command, messages, MsgId::CliHelpCommandProject, &path),
         "schema" => localise_group(command, messages, MsgId::CliHelpCommandSchema, &path),
         "save" | "save impact" | "save inspect" => save::localise(command, messages, &path),
+        "new" => {
+            set_about(command, messages.text(MsgId::CliHelpCommandNew));
+            set_arg_help(
+                command,
+                "path",
+                messages.text(MsgId::CliHelpArgNewPath),
+                messages,
+            );
+        }
         "explain" => {
             set_about(command, messages.text(MsgId::CliHelpCommandExplain));
             set_arg_help(

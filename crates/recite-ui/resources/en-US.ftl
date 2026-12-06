@@ -22,6 +22,8 @@ cli-help-arg-project-fresh = Check only that compiled assets are fresh
 cli-help-command-schema-inspect = Inspect standalone TOML or generated schema JSON as deterministic machine-readable JSON
 cli-help-command-schema-export = Export a validated canonical schema manifest for engine tooling
 cli-help-command-explain = Explain a stable diagnostic code
+cli-help-command-new = Create a project with a first scene and a fixture that plays it
+cli-help-arg-new-path = Folder for the project; created if missing. Existing files are never overwritten
 cli-help-command-watch = Watch project inputs and rebuild manifest assets
 cli-help-command-run = Run a compiled asset headlessly with fixture data
 cli-help-command-trace = Emit deterministic JSON for a headless fixture run
@@ -82,6 +84,8 @@ cli-success-files = { $count ->
        *[other] { $count } files
     }, no diagnostics
 cli-success-project = project, no diagnostics
+cli-new-created = created a project in {$path}
+cli-new-next = next: {$command}
 cli-success-compiled = { $count ->
         [one] { $count } file
        *[other] { $count } files
@@ -481,7 +485,7 @@ cli-error-coverage-requirements = failed to parse coverage requirements {$path}:
 cli-error-recording-locale = no catalogue declares Language `{$locale}`; add one to [discovery].catalogs
 cli-error-recording-sidecar = recording sidecar {$sidecar} is invalid: {$detail}
 cli-error-recording-handoff = handoff {$file} is invalid: {$detail}
-cli-error-missing-fixture-choice = fixture is missing a [choices] entry for prompt {$prompt_keys}; supported keys for this prompt are listed in trace prompt.identity.fixture_keys
+cli-error-missing-fixture-choice = fixture has no answer for this prompt; add a [choices] entry keyed by {$prompt_keys}, whose value is the ID of the choice to take
 cli-help-command-save = Players' saved sessions across dialogue patches
 cli-help-command-save-impact = Show where players' saves resume after a dialogue patch, and which fall back
 cli-help-command-save-inspect = Show what a saved session holds without the game, and how it restores against an asset
