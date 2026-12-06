@@ -303,7 +303,7 @@ if ! RECITE_FORK_PR=1 run_policy "[REC-144] docs: fix a typo" 0 0 main main 'Clo
   echo "fork PR with a valid title was rejected for its own branch or commit subject" >&2
   exit 1
 fi
-for title in 'fix typo' '[REC-145] docs: fix a typo'; do
+for title in 'fix typo' '[REC-145] docs: fix a typo' '[REC-144] docs: fix a typo [skip ci]'; do
   if RECITE_FORK_PR=1 run_policy "$title" 0 0 main main 'Closes #144' "$fork_base_sha" >/dev/null 2>&1; then
     echo "fork PR with an invalid or mismatched title was accepted: $title" >&2
     exit 1

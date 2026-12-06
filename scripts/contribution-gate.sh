@@ -119,8 +119,8 @@ review_one() {
   issues_json='[]'
   for number in $(jq -r '.[]' <<<"$linked"); do
     if ! issue_json="$(api "repos/${repository}/issues/${number}" 2>&1)"; then
-      # A number that names no issue simply isn't linkage; anything else is a failure.
-      grep -q 'HTTP 404' <<<"$issue_json" && continue
+      # A number that names no issue, or a deleted one, simply isn't linkage; anything else is a failure.
+      grep -qE 'HTTP (404|410)' <<<"$issue_json" && continue
       printf '%s\n' "$issue_json" >&2
       return 1
     fi

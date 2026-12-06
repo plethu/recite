@@ -13,12 +13,6 @@ git_policy_is_attribution_trailer() {
     <<<"$1"
 }
 
-# A squash commit keeps its source commits' messages, so a directive in any of
-# them would skip the push checks for that commit on main.
-git_policy_has_ci_skip_directive() {
-  grep -Eiq '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^[[:space:]]*skip-checks:[[:space:]]*true' <<<"$1"
-}
-
 git_policy_sentence_count() {
   local body="$1"
   local flattened
