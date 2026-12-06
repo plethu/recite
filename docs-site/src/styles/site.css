@@ -432,7 +432,9 @@
   @scope (.recite-landing) {
     .hero {
       display: grid;
-      grid-template-columns: 1.25fr 0.8fr;
+
+      /* The excerpt column takes its longest line, so the script never wraps beside the title. */
+      grid-template-columns: minmax(0, 1fr) max-content;
       gap: var(--space-step);
       align-items: center;
       padding-block: 0 clamp(2rem, 5vw, 3.5rem);

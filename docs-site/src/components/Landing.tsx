@@ -17,7 +17,7 @@ export function Landing({ playground }: { playground: PlaygroundProps }) {
     <div class="recite-landing site-content" data-pagefind-body>
       <ReleaseNotice />
       <div class="sheet">
-        <LandingHero />
+        <LandingHero source={playground.source} />
         <section aria-labelledby="scene-heading">
           <h2 id="scene-heading">{text("landing.scene.title")}</h2>
           <Playground {...playground} />

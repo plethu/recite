@@ -13,12 +13,12 @@ test("real compiler/runtime load on Run and both branches are playable by keyboa
   expect(wasmRequests).toEqual([]);
   const transcript = page.getByRole("list", { name: "Dialogue transcript" });
   for (const [choice, expected] of [
-    ["Eight silver, given the dip.", "Ten, no extras. Pip, stop helping."],
+    ["Eight, given the dip.", "Ten, no extras. Pip, stop helping."],
     ["Twelve it is. Wrap it up.", "A customer with manners."],
   ] as const) {
     await page.getByRole("button", { name: "Run scene", exact: true }).focus();
     await page.keyboard.press("Enter");
-    await expect(transcript).toContainText("Twelve silver for the compass.");
+    await expect(transcript).toContainText("The compass? Twelve silver.");
     for (let step = 0; step < 2; step += 1) {
       const next = page.getByRole("button", { name: "Continue", exact: true });
       await expect(next).toBeEnabled();
@@ -98,7 +98,7 @@ test("cycles and oversized input recover; Stop cancels a pending WASM load", asy
   await page.unroute("**/*.wasm");
   await page.getByRole("button", { name: "Run scene", exact: true }).click();
   await expect(page.getByRole("list", { name: "Dialogue transcript" })).toContainText(
-    "Twelve silver for the compass.",
+    "The compass? Twelve silver.",
   );
 });
 
@@ -122,7 +122,7 @@ test("effect integers stay exact and memory exhaustion allows a fresh scene", as
   await expect(page.getByRole("button", { name: "Continue", exact: true })).toHaveCount(0);
   await source.fill(original);
   await page.getByRole("button", { name: "Run scene", exact: true }).click();
-  await expect(transcript).toContainText("Twelve silver for the compass.");
+  await expect(transcript).toContainText("The compass? Twelve silver.");
 });
 
 test("slow successful initialization has a separate loading deadline", async ({
@@ -151,6 +151,6 @@ test("slow successful initialization has a separate loading deadline", async ({
   await expect(page.getByRole("button", { name: "Stop execution" })).toBeEnabled();
   release();
   await expect(page.getByRole("list", { name: "Dialogue transcript" })).toContainText(
-    "Twelve silver for the compass.",
+    "The compass? Twelve silver.",
   );
 });

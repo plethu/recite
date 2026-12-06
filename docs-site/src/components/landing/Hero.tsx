@@ -1,9 +1,17 @@
 import { text } from "../../content/messages.ts";
 
-const example =
-  ":: stall default speaker=bram\n\n> @pitch\n  Twelve silver for the compass.\n  Points north most days.\n  Tuesdays, it points at the pier.\n\n> speaker=pip @pip_comment\n  He dropped it off the pier\n  last Tuesday.\n\n? @haggle\n  Eight silver, given the dip.\n  -> haggle";
+/** The playground scene's opening, up to and including its first choice's jump. */
+function opening(source: string): string {
+  const lines = source.split("\n");
+  const choice = lines.findIndex((line) => line.startsWith("?"));
+  const jump = lines.findIndex((line, index) => index > choice && line.trim().startsWith("->"));
+  if (choice < 0 || jump < 0) {
+    throw new Error("The playground scene needs a choice with a jump for the landing excerpt.");
+  }
+  return lines.slice(0, jump + 1).join("\n");
+}
 
-export function LandingHero() {
+export function LandingHero({ source }: { source: string }) {
   return (
     <div class="hero">
       <div>
@@ -21,7 +29,7 @@ export function LandingHero() {
       <figure class="scene-leaf">
         <span class="halftone" aria-hidden="true" />
         <figcaption>shop.recite</figcaption>
-        <pre>{example}</pre>
+        <pre>{opening(source)}</pre>
       </figure>
     </div>
   );

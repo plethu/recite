@@ -68,7 +68,8 @@ test("playground prompts and compiler diagnostics pass axe", async ({ page }) =>
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByRole("button", { name: "Run scene", exact: true }).click();
-  for (let step = 0; step < 3; step += 1) {
+  // The playground scene has two lines before its first choice.
+  for (let step = 0; step < 2; step += 1) {
     await page.getByRole("button", { name: "Continue", exact: true }).click();
   }
   await expect(page.getByRole("status")).toHaveText("Choose a reply.");

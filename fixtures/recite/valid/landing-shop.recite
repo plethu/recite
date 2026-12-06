@@ -1,16 +1,16 @@
 :: stall default speaker=bram
 
 > @pitch
-  Twelve silver for the compass.
+  The compass? Twelve silver.
   Points north most days.
-  Tuesdays, it points at the pier.
+  Tuesdays, the pier.
 
-> speaker=pip @pip_comment
+> speaker=pip @undercut
   He dropped it off the pier
   last Tuesday.
 
 ? @haggle
-  Eight silver, given the dip.
+  Eight, given the dip.
   -> haggle
 
 ? @buy

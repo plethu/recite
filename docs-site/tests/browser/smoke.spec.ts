@@ -9,7 +9,7 @@ test("landing page leads into the manual", async ({ page }) => {
     page.getByRole("heading", { level: 2, name: "How Recite sits beside your game" }),
   ).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Recite source" })).toContainText(
-    "Twelve silver for the compass.",
+    "The compass? Twelve silver.",
   );
   await page.getByRole("link", { name: "Write a first scene" }).click();
   await expect(page).toHaveURL(/\/getting-started\/first-scene\/$/);
@@ -141,5 +141,27 @@ test("showcase is honest about adoption and excludes investigation fixtures and 
     "/adapters/authoring-refresh/",
   ]) {
     expect((await page.request.get(route)).status(), route).toBe(404);
+  }
+});
+
+test("landing excerpt keeps every source line on one row", async ({ page }) => {
+  // A wrapped Recite line restarts at column 0, which reads as broken indentation.
+  for (const width of [320, 375, 900, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const extra = await page.locator(".scene-leaf pre").evaluate((pre: HTMLElement) => {
+      const copy = pre.cloneNode(true) as HTMLElement;
+      Object.assign(copy.style, {
+        position: "absolute",
+        visibility: "hidden",
+        whiteSpace: "pre",
+        width: `${pre.clientWidth}px`,
+      });
+      pre.after(copy);
+      const difference = pre.offsetHeight - copy.offsetHeight;
+      copy.remove();
+      return difference;
+    });
+    expect(extra, `excerpt wraps at ${width}px`).toBeLessThanOrEqual(1);
   }
 });
