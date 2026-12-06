@@ -39,7 +39,7 @@ msgstr ""
 
 #. file: src/customs.recite
 #. block: desk
-#. speaker: agent
+#. choice
 #: src/customs.recite:7:3
 msgctxt "declare_nothing"
 msgid "Just my toolkit."
@@ -47,8 +47,9 @@ msgstr ""
 ```
 
 The POT template carries source text, stable `msgctxt` IDs, and source file, block, and speaker
-comments. Translators fill in `msgstr` in each locale's PO catalogue, keeping the `msgctxt` ID and
-placeholder names intact:
+comments. A reply the player chooses is marked `choice` instead of a speaker, so it isn't read in
+the agent's voice. Translators fill in `msgstr` in each locale's PO catalogue, keeping the `msgctxt`
+ID and placeholder names intact:
 
 ```text title="locales/fr.po"
 msgid ""

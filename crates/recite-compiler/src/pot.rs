@@ -174,7 +174,7 @@ fn extract_statement_entries(
                     PotEntryContext {
                         source_file,
                         block,
-                        speaker,
+                        voice: Voice::Line(speaker),
                         span: &line.source_text.span,
                     },
                 ));
@@ -195,7 +195,7 @@ fn extract_statement_entries(
                     PotEntryContext {
                         source_file,
                         block,
-                        speaker: speaker_context,
+                        voice: Voice::Choice,
                         span: &choice.source_text.span,
                     },
                 ));
@@ -239,8 +239,16 @@ struct PotEntryInput<'a> {
 struct PotEntryContext<'a> {
     source_file: &'a SourceFile,
     block: &'a Block,
-    speaker: Option<&'a SpeakerId>,
+    voice: Voice<'a>,
     span: &'a SourceSpan,
+}
+
+/// Who says an entry's text, for the translator's comment.
+enum Voice<'a> {
+    /// A line, in its own or its block's speaker's voice when it has one.
+    Line(Option<&'a SpeakerId>),
+    /// A choice: the player's words or a menu label, never the surrounding speaker's.
+    Choice,
 }
 
 fn source_entry(input: PotEntryInput<'_>, context: PotEntryContext<'_>) -> PotEntry {
@@ -248,8 +256,10 @@ fn source_entry(input: PotEntryInput<'_>, context: PotEntryContext<'_>) -> PotEn
         format!("file: {}", context.source_file.path),
         format!("block: {}", context.block.id),
     ];
-    if let Some(speaker) = context.speaker {
-        comments.push(format!("speaker: {speaker}"));
+    match context.voice {
+        Voice::Line(Some(speaker)) => comments.push(format!("speaker: {speaker}")),
+        Voice::Line(None) => {}
+        Voice::Choice => comments.push("choice".to_owned()),
     }
 
     PotEntry {

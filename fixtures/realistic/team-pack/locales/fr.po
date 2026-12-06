@@ -21,7 +21,7 @@ msgstr "Encore du brouillard sur le fleuve. Le bac part quand la cloche se tait.
 
 #. file: scenes/dock.recite
 #. block: dock
-#. speaker: pilot
+#. choice
 #: scenes/dock.recite:6:5
 msgctxt "dock_lantern"
 msgid "Hold up the lantern so the pilot can see the gangway."
@@ -29,7 +29,7 @@ msgstr "Lever la lanterne pour que le pilote voie la passerelle."
 
 #. file: scenes/dock.recite
 #. block: dock
-#. speaker: pilot
+#. choice
 #: scenes/dock.recite:9:5
 msgctxt "dock_ledger"
 msgid "Ask the clerk to check the passenger ledger first."
