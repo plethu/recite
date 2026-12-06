@@ -303,43 +303,17 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
         }
         "play" => {
             set_about(command, messages.text(MsgId::CliHelpCommandPlay));
-            set_arg_help(
-                command,
-                "target",
-                messages.text(MsgId::CliHelpArgAssetPlay),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "scene",
-                messages.text(MsgId::CliHelpArgScene),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "block",
-                messages.text(MsgId::CliHelpArgBlockProject),
-                messages,
-            );
-            set_arg_help(command, "ui", messages.text(MsgId::CliHelpArgUi), messages);
-            set_arg_help(
-                command,
-                "keymap",
-                messages.text(MsgId::CliHelpArgKeymap),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "locale",
-                messages.text(MsgId::CliHelpArgDialogueLocale),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "catalog",
-                messages.text(MsgId::CliHelpArgDialogueCatalog),
-                messages,
-            );
+            for (id, message) in [
+                ("target", MsgId::CliHelpArgAssetPlay),
+                ("scene", MsgId::CliHelpArgScene),
+                ("block", MsgId::CliHelpArgBlockProject),
+                ("ui", MsgId::CliHelpArgUi),
+                ("keymap", MsgId::CliHelpArgKeymap),
+                ("locale", MsgId::CliHelpArgDialogueLocale),
+                ("catalog", MsgId::CliHelpArgDialogueCatalog),
+            ] {
+                set_arg_help(command, id, messages.text(message), messages);
+            }
         }
         "bench" => {
             set_about(command, messages.text(MsgId::CliHelpCommandBench));

@@ -31,31 +31,87 @@ fn page(name: &str) -> String {
     .expect("maintained documentation page")
 }
 
+/// First Scene walks a newcomer through `recite new`; every script and output it shows must be what
+/// Recite writes and prints, so the guide and the scaffold cannot drift apart.
 #[test]
-fn first_scene_commands_and_transcript_match_the_documented_source() {
+fn first_scene_walkthrough_matches_what_recite_does() {
     let document = page("getting-started/first-scene.md");
-    let scenes = blocks(&document, "text");
-    assert_eq!(scenes.len(), 2, "scene and full headless transcript");
+    let outputs = blocks(&document, "text");
+    assert_eq!(
+        outputs.len(),
+        5,
+        "new, validate, id assign, run and coverage"
+    );
+    let scripts = blocks(&document, "recite");
+    assert_eq!(
+        scripts.len(),
+        2,
+        "the generated scene and the line added to it"
+    );
     let fixtures = blocks(&document, "toml");
     assert_eq!(fixtures.len(), 1);
+
     let temp = TempDir::new().expect("tempdir");
-    let source = write_file(temp.path(), "dialogue/crossroads.recite", &scenes[0]);
-    run(recite().arg("validate").arg(&source))
+    run(recite().current_dir(temp.path()).args(["new", "my-story"]))
         .assert_success()
-        .assert_stderr("ok  1 file, no diagnostics\n");
-    run(recite().arg("extract").arg(&source))
-        .assert_success()
-        .assert_stdout_contains("msgctxt \"alice_way_001\"");
-    let asset = compile_project_asset(temp.path(), &source, "crossroads.recitec", None);
-    let fixture = write_file(temp.path(), "fixture.toml", &fixtures[0]);
+        .assert_stderr(&outputs[0]);
+    let project = temp.path().join("my-story");
+    let scene_path = project.join("src/main.recite");
+    let scene = std::fs::read_to_string(&scene_path).expect("generated scene");
+    assert_eq!(
+        scene, scripts[0],
+        "First Scene shows the scene recite new writes"
+    );
+    let fixture = std::fs::read_to_string(project.join("tests/start.toml")).expect("fixture");
+    assert!(
+        fixture.ends_with(&fixtures[0]),
+        "First Scene shows the generated fixture"
+    );
+
+    let end = scene.rfind("-> END").expect("closing divert");
+    std::fs::write(
+        &scene_path,
+        format!("{}{}\n{}", &scene[..end], scripts[1], &scene[end..]),
+    )
+    .expect("add the line");
+    run(recite().current_dir(&project).arg("validate"))
+        .assert_failure()
+        .assert_stderr_contains(outputs[1].trim_end());
     run(recite()
-        .arg("run")
-        .arg(asset)
-        .args(["--block", "which_way", "--fixture"])
-        .arg(fixture))
+        .current_dir(&project)
+        .args(["id", "assign", "src/main.recite"]))
     .assert_success()
-    .assert_stderr("")
-    .assert_stdout(&scenes[1]);
+    .assert_stderr(&outputs[2]);
+
+    // The guide shows one generated ID; this run generates another.
+    let edited = std::fs::read_to_string(&scene_path).expect("edited scene");
+    let generated = edited
+        .lines()
+        .find_map(|line| {
+            line.strip_prefix("> @")
+                .filter(|id| !scene.contains(&format!("@{id}")))
+        })
+        .expect("assigned ID");
+    run(recite()
+        .current_dir(&project)
+        .args(["compile", "-o", "build/main.recitec"]))
+    .assert_success();
+    let transcript = run(recite().current_dir(&project).args([
+        "run",
+        "build/main.recitec",
+        "--fixture",
+        "tests/start.toml",
+    ]));
+    transcript.assert_success();
+    assert_eq!(
+        String::from_utf8_lossy(&transcript.stdout).replace(generated, "d7fy42j"),
+        outputs[3]
+    );
+    run(recite()
+        .current_dir(&project)
+        .args(["coverage", "build/main.recitec"]))
+    .assert_success()
+    .assert_stdout(&outputs[4]);
 }
 
 #[test]
