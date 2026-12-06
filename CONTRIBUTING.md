@@ -253,77 +253,78 @@ it by hand once a fix has passed on `main`.
 ## Preparing and publishing releases
 
 Use [SemVer 2.0](https://semver.org/). Before 1.0, bump the minor version for incompatible public
-changes and the patch for compatible fixes. From 1.0, use major/minor/patch for breaking
-changes/additions/fixes. The product tag is `vVERSION`; core crates share the root version, while
-Writer and the FFI crate retain their own version groups. ABI and persisted-format counters change
-only for their respective compatibility rules.
+changes and the patch for compatible fixes. From 1.0, use major for breaking changes, minor for
+additions and patch for fixes. The product tag is `vVERSION`; core crates share the root version,
+while Writer and the FFI crate keep their own version groups. ABI and persisted-format counters
+change only under their own compatibility rules.
 
 Number previews explicitly: `0.2.0-beta.1`, `0.2.0-beta.2`, `0.2.0-rc.1`, `0.2.0-rc.2`, then
-`0.2.0`. Alpha is available for earlier development. Beta invites feedback; RC freezes intended
-scope while addressing release blockers. Changing code or an embedded version requires a new
+`0.2.0`. Alpha is available for earlier development. Beta invites feedback; RC freezes the intended
+scope while release blockers are fixed. Changing code or an embedded version requires a new
 candidate run. Published versions and signed tags are immutable; corrections get a new version. Do
 not use build metadata to distinguish releases.
 
 Beta and RC previews publish only GitHub release artifacts, so they leave no permanent crates.io
 versions. Stable versions, from `0.2.0` on, also publish the selected Rust crates to crates.io.
 
-Writer preserves SemVer in application identity. Debian installers map the prerelease separator to
+Writer keeps SemVer in its application identity. Debian installers map the prerelease separator to
 `~` so beta → RC → stable upgrades follow
 [Debian's version ordering](https://www.debian.org/doc/debian-policy/ch-controlfields.html#version).
 
 Keep the release's accepted scope, compatibility notes, known limits and candidate run in a GitHub
 release issue attached to the relevant milestone. Link unresolved blockers there rather than copying
-task state into Markdown. The issue body becomes release notes. Before stable 1.0, assess the
-[serious v1 acceptance criteria](https://github.com/plethu/recite/issues/368), including remaining
-consumer evidence; green CI alone does not establish readiness.
+task state into Markdown. The issue body becomes the release notes. Before stable 1.0, check the
+[serious v1 acceptance criteria](https://github.com/plethu/recite/issues/368), including the
+remaining consumer evidence; green CI alone is not enough.
 
 1. Create a release branch such as `release/prepare-v0-2-0-beta-1` from current `main`, linked to
-   that release issue. Branches follow the usual kebab-case policy; tags retain exact SemVer.
-   Provision tools with `just release setup`, inspect `just release version VERSION`, then apply
-   with `just release version VERSION --apply`. This helper updates the core product only; the FFI
-   version is deliberately excluded. Writer keeps its own preview version: when a release ships
+   that release issue. Branches follow the usual kebab-case policy; tags keep exact SemVer. Install
+   the release tools with `just release setup`, inspect `just release version VERSION`, then apply
+   it with `just release version VERSION --apply`. This helper updates the core product only; the
+   FFI version is deliberately excluded. Writer keeps its own preview version: when a release ships
    Writer changes, add `--writer` with Writer's next version in the same PR. Review the manifest,
    lockfile, installer and AppStream changes and update `CHANGELOG.md`. Commit with `[REC-N]
    release: prepare VERSION` and use the usual protected PR workflow with `Refs #N`, keeping the
-   release issue open until publication succeeds. No helper commits, tags, pushes or publishes.
-2. After the approved merge, resolve the complete commit ID. Dispatch **Release candidate** from
+   release issue open until publication succeeds. None of the helpers commit, tag, push or publish.
+2. After the approved merge, resolve the full commit SHA. Dispatch **Release candidate** from
    `main`, supplying that exact `commit`, prepared `version` and `api_baseline`: a prior accepted
    revision recorded in the release issue. `just release api BASELINE` also runs locally. It
-   resolves the baseline to a full SHA and checks default-feature core/parser/compiler/runtime,
-   build/config/import/adapter/UI APIs with an explicit additive-only budget. This avoids permissive
-   version inference across beta/RC numbers. Engine adapters, FFI/ABI, persisted formats and feature
-   combinations still require their own consumer evidence. Before the first product release only,
-   use `initial` to record that no published baseline exists; this is not a compatibility pass.
-   Intentional breaking changes require an accepted new baseline and migration notes in the release
-   issue. Candidate artifacts retain this API report and bind it into the receipt. It runs complete
-   correctness, performance/session and distribution verification, exercises archived CLI/LSP
-   binaries, and collects Writer installers. Wait for success and inspect its receipt and artifacts.
-   Branch rehearsals are supported but cannot be published. Candidates expire after 30 days; rerun
-   expired candidates rather than rebuilding inside publication.
-3. Once release publication is authorized, create and verify one annotated signed product tag: `git
+   resolves the baseline to a full SHA and checks the default-feature core, parser, compiler,
+   runtime, build, config, import, adapter and UI APIs with an explicit additive-only budget. This
+   avoids permissive version inference across beta and RC numbers. Engine adapters, FFI/ABI,
+   persisted formats and feature combinations still require their own consumer evidence. Before the
+   first product release only, use `initial` to record that no published baseline exists; this is
+   not a compatibility pass. Intentional breaking changes require an accepted new baseline and
+   migration notes in the release issue. The candidate artifacts keep this API report and bind it
+   into the receipt. The workflow runs complete correctness, performance/session and distribution
+   checks, exercises the archived CLI/LSP binaries, and collects Writer installers. Wait for it to
+   succeed and inspect the receipt and artifacts. Branch rehearsals are supported but cannot be
+   published. Candidates expire after 30 days; if one expires, rerun the candidate workflow rather
+   than rebuilding during publication.
+3. Once release publication is authorised, create and verify one annotated signed product tag: `git
    tag -s vVERSION COMMIT -m 'Recite VERSION'`, `git verify-tag vVERSION`, then `git push origin
    refs/tags/vVERSION`. The signing key must be registered with GitHub so its tag API reports a
    verified signature. Never force-update or recycle a version tag.
-4. Dispatch **Publish verified release** from `main` with the successful candidate run, same
-   version/commit and release issue. The GitHub `release` environment allows only `main` and
-   requires maintainer approval; it holds `CARGO_REGISTRY_TOKEN`, `HOMEBREW_TAP_SSH_KEY` (a write
-   deploy key for `plethu/homebrew-tap`) and `WINGET_TOKEN` (a `public_repo` token for the
+4. Dispatch **Publish verified release** from `main` with the successful candidate run, the same
+   version and commit, and the release issue. The GitHub `release` environment allows only `main`
+   and requires maintainer approval; it holds `CARGO_REGISTRY_TOKEN`, `HOMEBREW_TAP_SSH_KEY` (a
+   write deploy key for `plethu/homebrew-tap`) and `WINGET_TOKEN` (a `public_repo` token for the
    `plethu/winget-pkgs` fork). Publication checks workflow origin, tag identity and all hashes,
-   stages a draft with the verified artifacts, and publishes it without rebuilding anything. Beta/RC
-   versions are GitHub prereleases. A stable version then reaches the package managers: the released
-   Homebrew formulae go to `plethu/homebrew-tap` and the documentation site is deployed from the
-   tag, both only when this is the newest stable release, and `scripts/release/winget.sh` opens one
-   winget-pkgs pull request per package. The first winget submission needs the maintainer to accept
-   Microsoft's CLA on the pull request. Ticking **crates** publishes every publishable workspace
-   crate last, in dependency order, waiting out crates.io's new-crate rate limit; the workflow
-   refuses crates for a prerelease. A failed run can be dispatched again with the same inputs: it
-   reuses its unpublished draft, never touches a release that is already public, skips
-   package-manager updates that already happened and crate versions crates.io already has.
+   stages a draft with the verified artifacts, and publishes it without rebuilding anything. Beta
+   and RC versions are GitHub prereleases. For a stable version, the released Homebrew formulae go
+   to `plethu/homebrew-tap` and the documentation site deploys from the tag (both only when this is
+   the newest stable release), and `scripts/release/winget.sh` opens one winget-pkgs pull request
+   per package. The first winget submission needs the maintainer to accept Microsoft's CLA on the
+   pull request. Ticking **crates** publishes every publishable workspace crate last, in dependency
+   order, waiting out crates.io's new-crate rate limit; the workflow refuses to publish crates for a
+   prerelease. A failed run can be dispatched again with the same inputs: it reuses its unpublished
+   draft, never touches a release that is already public, and skips both package-manager updates
+   that already happened and crate versions crates.io already has.
 5. Verify the published assets and notes, close the release issue and reconcile its milestone. If
    publication fails, read the failed step before dispatching again. Never delete or edit a public
-   release, and never re-upload different bytes under an existing crate version. Stable promotion
-   requires a stable-version preparation PR and fresh candidate, even when its code matches the last
-   RC.
+   release, and never re-upload different bytes under an existing crate version. Promoting an RC to
+   stable still requires a stable-version preparation PR and a fresh candidate, even when the code
+   matches the last RC.
 
 ### Fixes to a published release
 
