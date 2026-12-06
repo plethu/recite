@@ -234,3 +234,12 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   - Added: the run result and "Running fixtures…" in the status line, "Open fixture" on stopped
     slips with a loop hint, "Open project file" for unreadable manifests, list room for slips, and
     the stale and empty scenes at the extremes. The maintainer confirmed the sign-off still holds.
+
+### 2026-12-02 · Scene titles on the coverage sheet
+
+- **Request.** Name scenes by an optional `[[scenes]].title` rather than a name made up from the id
+  (#400), as option 4B of the coverage review.
+- **Direction.** The scene picker shows a scene's title when it has one and its id otherwise. The
+  gallery's relay scene is titled "Relay Hub" and harbour is not, so both cases show.
+- **Accessibility evidence.** No regressions; the picker's radio button takes the title as its name,
+  so the comparison lists "relay" as renamed and focus as moving to "Relay Hub".

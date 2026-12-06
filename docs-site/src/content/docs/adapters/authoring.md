@@ -26,6 +26,8 @@ block = "start"
 participants = ["narrator"]
 ```
 
+A scene may also have a `title`, which tools such as Writer show in place of its id.
+
 Beside the manifest, create `main.recite`:
 
 ```recite
