@@ -86,7 +86,7 @@ if git_policy_in_pull_request_context; then
 fi
 
 if [[ "$fork_pr" == "1" ]]; then
-  if ((!pr_context)); then
+  if ((! pr_context)); then
     echo "RECITE_FORK_PR=1 requires pull-request metadata" >&2
     exit 2
   fi

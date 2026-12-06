@@ -148,8 +148,14 @@ review() {
   fi
   local pr failures=0
   for pr in "${prs[@]}"; do
-    [[ "$pr" =~ ^[1-9][0-9]*$ ]] || { echo "invalid pull request number: $pr" >&2; return 2; }
-    review_one "$pr" || { echo "review failed for #${pr}" >&2; failures=$((failures + 1)); }
+    [[ "$pr" =~ ^[1-9][0-9]*$ ]] || {
+      echo "invalid pull request number: $pr" >&2
+      return 2
+    }
+    review_one "$pr" || {
+      echo "review failed for #${pr}" >&2
+      failures=$((failures + 1))
+    }
   done
   ((failures == 0))
 }
@@ -175,10 +181,16 @@ sweep() {
 }
 
 case "${1:-}" in
-  review) shift; review "$@" ;;
+  review)
+    shift
+    review "$@"
+    ;;
   sweep) sweep ;;
   decide) decide ;;
   links) links ;;
   -h | --help | help) usage ;;
-  *) usage >&2; exit 2 ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
 esac
