@@ -39,7 +39,10 @@ on_crates_io() {
   case "$status" in
     200) return 0 ;;
     404) return 1 ;;
-    *) echo "crates.io answered $status for $1 $2" >&2; exit 1 ;;
+    *)
+      echo "crates.io answered $status for $1 $2" >&2
+      exit 1
+      ;;
   esac
 }
 
@@ -55,7 +58,10 @@ retry_delay() {
 }
 
 publish() {
-  test -n "${CARGO_REGISTRY_TOKEN:-}" || { echo 'CARGO_REGISTRY_TOKEN is required' >&2; exit 2; }
+  test -n "${CARGO_REGISTRY_TOKEN:-}" || {
+    echo 'CARGO_REGISTRY_TOKEN is required' >&2
+    exit 2
+  }
   local name version output delay
   while read -r name version; do
     if on_crates_io "$name" "$version"; then
@@ -88,5 +94,8 @@ case "${1:-}" in
   plan) plan ;;
   publish) publish ;;
   -h | --help | help) usage ;;
-  *) usage >&2; exit 2 ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
 esac
