@@ -218,6 +218,8 @@ def switch_scenes(window, lines, files):
         query = f"{Path(target['file']).stem} {target['block'].removeprefix('block_')}"
         fill(window, "Search query", query)
         key("Return")
+        # The Go-to row carries the same text as the header, so time the switch only once it closes.
+        window.wait(lambda: not window.find("Search query"), "scene picker closed")
         # Writer labels a file by its path without the .recite suffix.
         header = f"{target['file'].removesuffix('.recite')} · {target['block']}"
         _, elapsed = timed(
