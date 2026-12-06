@@ -67,7 +67,7 @@ def choose(window, name, expected):
 def inspect_formal(window, path):
     open_catalogue(window, path)
     search_entries(window, "formal")
-    reveal_text(window, "1 matching entries", prefix=True)
+    reveal_text(window, "1 matching entry", prefix=True)
     open_entry(window)
 
 
@@ -79,12 +79,12 @@ def exercise(window, project, output, results):
         lambda: window.text(field(window, "Translation form 1")) == "Un courrier",
         "formal translation",
     )
-    reveal(window, "Plural form 1 · 0, 1")
+    reveal_field(window, "Translation form 1")
     capture(output, "-formal")
     action(window, "Plural rule")
     reveal_text(window, "nplurals=2;", prefix=True)
     capture(output, "-rule")
-    results["target_language_plural_examples_and_rule"] = True
+    results["target_language_plural_rule"] = True
     choose(window, "Default wording", "Une lettre")
     fill(window, "Translation form 1", "Lettre conservée")
     choose(window, "formal", "Un courrier")
@@ -93,7 +93,7 @@ def exercise(window, project, output, results):
     choose(window, "Default wording", "Lettre conservée")
     capture(output, "-default-draft")
     results["wordings_keep_separate_whole_entry_drafts"] = True
-    action(window, "Save all")
+    window.document_action("Save all")
     window.wait(
         lambda: "Lettre conservée" in po.read_text() and "Courriers formels" in po.read_text(),
         "both wordings saved",

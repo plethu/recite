@@ -7,6 +7,7 @@ import tempfile
 import traceback
 from pathlib import Path
 
+from localisation_interactions import reveal
 from native_window import attach, key, type_text
 from picker_interactions import focused
 from project_interactions import manuscript
@@ -16,6 +17,7 @@ from writer_interactions import SOURCE, capture, capture_settled
 
 def settings(window):
     window.workspace_action("Settings")
+    reveal(window, "Project settings…")
     window.act("Project settings…")
     window.wait(lambda: window.find_text("Project settings"), "project settings workspace")
 

@@ -135,6 +135,31 @@ fn project_submission_guards_empty_fields_busy_work_and_native_path_identity() {
 }
 
 #[test]
+fn opening_over_unsaved_work_says_why_without_a_project_failure() {
+    let mut writer = Writer::from_session(Session::examples().unwrap(), None);
+    recite_writer_app::test_support::set_phase(&mut writer, Phase::ConfirmClose);
+    let mut app = App::with_writer(writer);
+    let (sender, mut jobs) = mpsc::unbounded_channel();
+    app.sender = Some(sender);
+    app.path = "/tmp/another-project".into();
+    app.open_selected();
+    assert!(jobs.try_recv().is_err());
+    assert!(app.welcome_problem.is_none());
+    assert!(
+        app.status
+            .starts_with("Return to Writer and save changes before opening")
+    );
+    app.creating = true;
+    app.name = "Station".into();
+    app.open_selected();
+    assert!(jobs.try_recv().is_err());
+    assert!(
+        app.status
+            .starts_with("Return to Writer and save changes before creating")
+    );
+}
+
+#[test]
 fn queued_project_submission_cannot_inherit_changed_form_inputs() {
     let mut app = App::empty();
     app.path = "/tmp/project".into();

@@ -58,21 +58,38 @@ def wait_for(operation, description, process, timeout=20):
 
 
 def descendants(bus, application):
-    pending = [application]
+    pending = [(None, application)]
     seen = set()
     deadline = time.monotonic() + 10
     while pending:
         if time.monotonic() > deadline:
             raise RuntimeError("Accessibility tree exceeded the traversal deadline")
-        address = tuple(pending.pop())
+        parent, address = pending.pop()
+        address = tuple(address)
         if address in seen:
             continue
         seen.add(address)
         if len(seen) > 5000:
             raise RuntimeError("Accessibility tree exceeds the probe bound")
-        name = property_value(bus, address, ACCESSIBLE, "Name")
+        try:
+            name = property_value(bus, address, ACCESSIBLE, "Name")
+            children = call(bus, address, ACCESSIBLE, "GetChildren")[0]
+        except GLib.Error:
+            # A node retired while the walk was under way is gone from its parent too; one its
+            # parent still lists was advertised without being registered, which is a real defect.
+            if parent is None or retired(bus, parent, address):
+                continue
+            raise
         yield address, name
-        pending.extend(call(bus, address, ACCESSIBLE, "GetChildren")[0])
+        pending.extend((address, child) for child in children)
+
+
+def retired(bus, parent, address):
+    try:
+        children = call(bus, parent, ACCESSIBLE, "GetChildren")[0]
+    except GLib.Error:
+        return True
+    return address not in (tuple(child) for child in children)
 
 
 @contextmanager

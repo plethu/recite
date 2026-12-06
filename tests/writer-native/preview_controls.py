@@ -48,7 +48,10 @@ def focused_in_content(window, node):
 def within_content(window, node):
     if node is None:
         return False
-    scrollbar = window.section_scrollbar("Conversation preview")
+    # The inputs scroll in their own pane when they have one.
+    scrollbar = window.section_scrollbar("Preview inputs") or window.section_scrollbar(
+        "Conversation preview"
+    )
     if scrollbar is None:
         return False
     coordinates = window.api.GLib.Variant("(u)", (int(window.api.Atspi.CoordType.WINDOW),))

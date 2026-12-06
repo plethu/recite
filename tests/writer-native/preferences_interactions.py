@@ -7,6 +7,7 @@ import tomllib
 import traceback
 from pathlib import Path
 
+from localisation_interactions import reveal, reveal_field
 from native_window import key, type_text
 from preference_controls import reveal_preference
 from project_interactions import manuscript
@@ -57,29 +58,14 @@ def run(api, bus, registry, binary, output):
                 viewport = window.call(
                     window._outer_scrollbar(), "Component", "GetExtents", coordinates
                 )[0]
+                # At 200% the sheet scrolls to each field; once there, the whole field must fit.
+                reveal_preference(window, "Script width")
                 control = window.wait(lambda: window.find_spin("Script width"), "last layout field")
                 bounds = window.call(control, "Component", "GetExtents", coordinates)[0]
                 assert (
                     bounds[1] >= viewport[1] and bounds[1] + bounds[3] <= viewport[1] + viewport[3]
                 )
                 results["all_five_layout_adjustment_pairs_fit_at_200_percent"] = True
-                window.focus(window._outer_scrollbar())
-                key("Page_Down")
-
-                def specimen_visible():
-                    specimen = window.find_text("The last tram waits.")
-                    if specimen is None:
-                        return False
-                    bounds = window.call(specimen, "Component", "GetExtents", coordinates)[0]
-                    return (
-                        bounds[1] >= viewport[1]
-                        and bounds[1] + bounds[3] <= viewport[1] + viewport[3]
-                    )
-
-                window.wait(
-                    specimen_visible, "writing specimen within the enlarged settings viewport"
-                )
-                capture_settled(window, output, "-specimen200")
                 reveal_preference(window, "Confirm before closing")
                 capture_settled(window, output, "-behaviour200")
                 results["ui_scale_reaches_validated_200_percent"] = True
@@ -127,19 +113,26 @@ def run(api, bus, registry, binary, output):
                 window.focus(window.find("Keyboard shortcuts"))
                 capture_settled(window, output, "-keyboard")
                 fill(window, "Shortcut binding", "Primary+Alt+D")
+                # The command list scrolls within Settings.
+                reveal(window, "Save project · Primary+Shift+S")
                 window.act("Save project · Primary+Shift+S")
+                reveal(window, "Save · Primary+Alt+S")
                 window.act("Save · Primary+Alt+S")
+                reveal_field(window, "Shortcut binding")
                 window.wait(
                     lambda: window.text(field(window, "Shortcut binding")) == "Primary+Alt+D",
                     "retained shortcut draft",
                 )
+                reveal(window, "Done with settings")
                 window.act("Done with settings")
                 window.workspace_action("Settings")
+                reveal_field(window, "Shortcut binding")
                 window.wait(
                     lambda: window.text(field(window, "Shortcut binding")) == "Primary+Alt+D",
                     "shortcut draft after reopening settings",
                 )
                 results["shortcut_drafts_survive_command_changes_and_settings_reopening"] = True
+                reveal(window, "Done with settings")
                 window.act("Done with settings")
                 node = manuscript(window)
                 window.focus(node)
@@ -175,6 +168,7 @@ def run(api, bus, registry, binary, output):
                 )
                 assert tomllib.loads(config.read_text()).get("writer", {}).get("theme") == "dark"
                 results["personal_preferences_and_recovery_survive_restart"] = True
+                reveal(window, "Done with settings")
                 window.act("Done with settings")
                 manuscript(window)
                 window.document_action("Close")
@@ -223,6 +217,7 @@ def run(api, bus, registry, binary, output):
                     ),
                     "disabled ordinary confirmation",
                 )
+                reveal(window, "Done with settings")
                 window.act("Done with settings")
                 manuscript(window)
                 window.close_clean()

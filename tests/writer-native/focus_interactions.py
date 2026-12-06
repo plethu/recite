@@ -139,14 +139,19 @@ def run(api, bus, registry, binary, output):
                 scrollbar = window.wait(window._outer_scrollbar, "outer focus scrollbar")
                 window.focus(scrollbar)
                 key("End")
-                showing = 1 << int(window.api.Atspi.StateType.SHOWING)
+                coordinates = window.api.GLib.Variant(
+                    "(u)", (int(window.api.Atspi.CoordType.WINDOW),)
+                )
+                viewport = window.call(scrollbar, "Component", "GetExtents", coordinates)[0]
 
+                # The field keeps its accessible node while it holds the edit, so judge by where
+                # it is drawn.
                 def scrolled_away():
                     current = window.find("Manuscript")
-                    return (
-                        current is None
-                        or not window.call(current, "Accessible", "GetState")[0][0] & showing
-                    )
+                    if current is None:
+                        return True
+                    rect = window.call(current, "Component", "GetExtents", coordinates)[0]
+                    return rect[1] + rect[3] <= viewport[1] or rect[1] >= viewport[1] + viewport[3]
 
                 window.wait(scrolled_away, "End scrolls the initial field outside the viewport")
                 key("f", control=True, shift=True)

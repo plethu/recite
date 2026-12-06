@@ -59,16 +59,12 @@ def run(api, bus, registry, binary, output):
                         stderr=subprocess.STDOUT,
                     )
                     window = attach(api, bus, registry, process)
-                    reveal_text(window, "Selected source passage")
-                    window.wait(
-                        lambda: window.find_text("The last tram waits."), "linked source context"
-                    )
-                    reveal(window, "Translate this passage")
+                    # The beat opens with each passage's translation beside its source.
+                    reveal_text(window, "The last tram waits.")
+                    reveal_field(window, "Translation · passage 1 · form 1")
                     capture(output, f"-passage-{scale}")
-                    window.act("Translate this passage")
-                    reveal_field(window, "Translation form 1")
                     assert (
-                        window.text(field(window, "Translation form 1"))
+                        window.text(field(window, "Translation · passage 1 · form 1"))
                         == "Le dernier tram attend."
                     )
                     results[f"cold_passage_context_and_matching_entry_{scale}"] = True
@@ -120,17 +116,17 @@ def run(api, bus, registry, binary, output):
                         stderr=subprocess.STDOUT,
                     )
                     window = attach(api, bus, registry, process)
-                    window.reveal_start("Selected source passage")
+                    reveal_text(window, "À la gare", prefix=True)
                     capture(output, f"-long-source-{scale}")
                     reveal(window, "More source passage")
                     window.wait(
                         lambda: window.find_text("Source part 1 of", prefix=True),
                         "bounded reading part",
                     )
-                    window.reveal_end("Open translation queue")
-                    window.focus(window._outer_scrollbar())
-                    key("End")
-                    time.sleep(0.15)  # Paint the native scroll before capturing lower actions.
+                    if scrollbar := window._outer_scrollbar():
+                        window.focus(scrollbar)
+                        key("End")
+                        time.sleep(0.15)  # Paint the native scroll before capturing lower actions.
                     capture(output, f"-long-source-actions-{scale}")
                     reveal(window, "More source passage")
                     window.act("More source passage")

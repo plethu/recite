@@ -8,7 +8,7 @@ publish.workspace = true
 
 [dependencies]
 accesskit_winit = { version = "=0.32.2", default-features = false }
-masonry_winit = { version = "0.4.0", git = "https://github.com/plethu/xilem", rev = "6fe5f3426b0a3c8ca086df874174c80a12c08b6e" }
+masonry_winit = { version = "0.4.0", git = "https://github.com/plethu/xilem", rev = "6c2a0ac2c5bec1262ed9b2924d5f2d255bbc26fa" }
 # Decodes the identity grain tile; already in the tree through Masonry's SVG renderer.
 png = "0.18"
 recite-core.workspace = true
@@ -22,7 +22,7 @@ rfd = "=0.17.2"
 tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 usvg = { version = "=0.47.0", default-features = false }
-xilem = { version = "0.4.0", git = "https://github.com/plethu/xilem", rev = "6fe5f3426b0a3c8ca086df874174c80a12c08b6e", features = [
+xilem = { version = "0.4.0", git = "https://github.com/plethu/xilem", rev = "6c2a0ac2c5bec1262ed9b2924d5f2d255bbc26fa", features = [
     "softbuffer_fallback",
     "vello_cpu_fallback",
     "vello_cpu_multithreading",
@@ -36,7 +36,7 @@ tempfile = "3"
 image = { version = "0.25", default-features = false, features = ["webp"] }
 webp = { version = "0.3", default-features = false }
 serde_json = "1"
-masonry = { version = "0.4.0", git = "https://github.com/plethu/xilem", rev = "6fe5f3426b0a3c8ca086df874174c80a12c08b6e", features = [
+masonry = { version = "0.4.0", git = "https://github.com/plethu/xilem", rev = "6c2a0ac2c5bec1262ed9b2924d5f2d255bbc26fa", features = [
     "testing"
 ] }
 

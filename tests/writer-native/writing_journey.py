@@ -101,7 +101,13 @@ def exercise(window, document, original, output, scale, results):
     key("p", control=True)
     fill(window, "Search query", "bucket.x")
     window.act("Saved project")
-    window.wait(lambda: selected(window, "bucket.x"), "saved search includes published text")
+    # A result row names its place; the matched text is shown beside it.
+    window.wait(
+        lambda: (
+            selected(window, "src/relay_hub · ") and window.find_text("bucket.x", contains=True)
+        ),
+        "saved search includes published text",
+    )
     key("Escape")
     window.wait(lambda: focused(window, node), "second return to prose")
     rounds = int(os.environ.get("RECITE_WRITING_ROUNDS", "6"))

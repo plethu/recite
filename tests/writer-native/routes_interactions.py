@@ -56,7 +56,7 @@ def run(api, bus, registry, binary, output):
                 query = field(window, "Search query")
                 window.wait(lambda: focused(window, query), "destination picker rendered")
                 capture(output, "-picker")
-                choose(window, "Alternative")
+                choose(window, "alternative")
                 window.wait(
                     lambda: window.find_text("Structural edit updated.", contains=True),
                     "reply route applied",
@@ -66,13 +66,13 @@ def run(api, bus, registry, binary, output):
                 window.act("Undo applied")
                 window.wait(lambda: window.find_text("Applied edit updated."), "route undo")
                 window.document_action("Read beat")
-                window.wait(lambda: window.find_action("→ Accepted"), "original route restored")
+                window.wait(lambda: window.find_action("→ accepted"), "original route restored")
                 window.wait(
                     lambda: window.find_text("A revised reply."), "preceding prose still accepted"
                 )
                 results["reply_route_undo_preserves_preceding_prose_step"] = True
                 window.document_action("Redo applied")
-                window.wait(lambda: window.find_action("→ Alternative"), "route redo")
+                window.wait(lambda: window.find_action("→ alternative"), "route redo")
                 capture(output, "-reply")
                 key("s", control=True)
                 window.wait(
@@ -84,12 +84,12 @@ def run(api, bus, registry, binary, output):
                 )
                 assert "@rthh7ab" in source.read_text()
                 results["route_requires_explicit_save_and_preserves_ids"] = True
-                window.act("Alternative · end")
+                window.act("alternative · end")
                 window.reveal_end("Change continuation, End conversation…")
                 window.act("Change continuation, End conversation…")
-                choose(window, "Accepted")
+                choose(window, "accepted")
                 window.wait(
-                    lambda: window.find_action("Change continuation, Accepted…"),
+                    lambda: window.find_action("Change continuation, accepted…"),
                     "changed continuation",
                 )
                 capture(output, "-continuation")

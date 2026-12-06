@@ -351,6 +351,7 @@ def main():
                         "preview-inputs",
                         "preview-trace",
                         "localisation-details",
+                        "localisation-final",
                         "localisation-navigation",
                     )
                 )

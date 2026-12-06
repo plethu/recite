@@ -69,19 +69,19 @@ def exercise(window, po, output, results, scale):
     second = field(window, SECOND)
     assert window.text(second) == "On y va ?"
     capture(output, f"-{scale}-beat")
-    reveal(window, "→ Later")
-    window.act("→ Later")
+    reveal(window, "→ later")
+    window.act("→ later")
     window.wait(
-        lambda: window.find_text("Destination preview · read only · Later"),
+        lambda: window.find_text("Destination preview · read only · later"),
         "read-only destination context",
     )
     capture(output, f"-{scale}-destination")
     reveal_destination_body(window)
     capture(output, f"-{scale}-destination-body")
-    assert window.expanded("→ Later"), "destination toggle reports EXPANDED"
-    reveal(window, "→ Later")
-    window.act("→ Later")
-    window.wait(lambda: not window.expanded("→ Later"), "destination toggle collapsed")
+    assert window.expanded("→ later"), "destination toggle reports EXPANDED"
+    reveal(window, "→ later")
+    window.act("→ later")
+    window.wait(lambda: not window.expanded("→ later"), "destination toggle collapsed")
     reveal_field(window, FIRST)
     fill(window, FIRST, "Premier brouillon indépendant.")
     fill(window, SECOND, "Deuxième brouillon publié.")
@@ -118,8 +118,8 @@ def exercise(window, po, output, results, scale):
     assert window.text(first) == changed
     results[f"independent_native_history_targeted_save_and_worker_checkout_{scale}"] = True
     if scale == 100:
-        reveal(window, "Later")
-        window.act("Later")
+        reveal(window, "later")
+        window.act("later")
     else:
         window.act("Scenes…")
         fill(window, "Search query", "later")
@@ -127,7 +127,14 @@ def exercise(window, po, output, results, scale):
     window.wait(
         lambda: window.find_text("A passage without a catalogue entry."), "next beat source"
     )
-    window.wait(lambda: window.find_text("No catalogue entry yet"), "explicit missing entry")
+    # The passage says so itself, or the source-update summary counts it.
+    window.wait(
+        lambda: (
+            window.find_text("No catalogue entry yet")
+            or window.find_text("1 passage without a catalogue entry")
+        ),
+        "explicit missing entry",
+    )
     command(window, "Localise")
     window.wait(
         lambda: window.find_text("A passage without a catalogue entry."),

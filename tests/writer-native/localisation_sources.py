@@ -26,13 +26,17 @@ from writer_interactions import SOURCE, capture
 
 def action(window, caption):
     if caption in (
-        "Add language",
+        "Add a language…",
         "Review source updates",
         "Compare catalogue disk changes",
         "Reload catalogue",
         "Close catalogue",
     ):
         catalogue_action(window, caption)
+        return
+    if caption == "Return to writing" and not window.find(caption):
+        # A compact translation entry leaves its way back to the Write tab.
+        window.act("Write")
         return
     if caption == "Return to translation queue" and not window.find(caption):
         show_queue(window)
@@ -78,7 +82,7 @@ def run(api, bus, registry, binary, output, scale=100):
                 window = attach(api, bus, registry, process)
                 original = manuscript(window)
                 command(window, "Localise")
-                action(window, "Add language")
+                action(window, "Add a language…")
                 reveal(window, "Language name or tag")
                 fill(window, "Language name or tag", "fr-CA")
                 action(window, "Search languages")
@@ -111,7 +115,7 @@ def run(api, bus, registry, binary, output, scale=100):
                 results["language_search_creates_explicit_blank_catalogue"] = True
                 search_entries(window, "The last tram waits.")
                 window.wait(
-                    lambda: window.find_text("1 matching entries", prefix=True),
+                    lambda: window.find_text("1 matching entry", prefix=True),
                     "matching source entry",
                 )
                 open_entry(window)
