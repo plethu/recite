@@ -219,7 +219,7 @@ done
 echo "== build Recite binaries and deterministic VSIX =="
 (
   cd "$repo_root"
-  cargo build --locked -q -p recite-lsp -p recite-cli
+  cargo build --locked -q -p recite-lsp -p recite
   bun run --filter recite-vscode package
 )
 lsp_bin="${RECITE_LSP_BIN:-$repo_root/target/debug/recite-lsp}"

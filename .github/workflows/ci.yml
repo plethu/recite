@@ -220,7 +220,7 @@ jobs:
 
       - name: Run Windows publisher contracts
         run: >-
-          cargo test --locked -p recite-cli --all-features --lib
+          cargo test --locked -p recite --all-features --lib
           --test watch_build_publisher --test watch_build_publisher_safety
 
       - name: Run Windows user configuration contracts

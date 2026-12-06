@@ -95,7 +95,7 @@ LD_LIBRARY_PATH="$library_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
 "$cc_bin" -std=c11 -Wall -Wextra -Werror -pedantic -I"$repo_root/include" \
   -I"$repo_root/tests/ffi-header" "$lifetime_probe" -L"$library_dir" \
   -l"$library_name" -Wl,-rpath,"$library_dir" -o "$tmpdir/locale-lifetime"
-cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite -- \
   compile --output "$tmpdir/locale-lifetime.recitec" "$lifetime_source_copy" >/dev/null
 LD_LIBRARY_PATH="$library_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   "$tmpdir/locale-lifetime" "$tmpdir/locale-lifetime.recitec" "$lifetime_source_copy"

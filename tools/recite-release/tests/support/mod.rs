@@ -69,7 +69,7 @@ impl Candidate {
     pub(super) fn artifacts(&self) {
         let mut artifacts = serde_json::Map::new();
         let mut releases = Vec::new();
-        for app in ["recite-cli", "recite-lsp"] {
+        for app in ["recite", "recite-lsp"] {
             let name = format!("{app}.tar.xz");
             self.write(&format!("artifacts/cli/{name}"), b"archive");
             artifacts.insert(name.clone(), json!({"name":name, "kind":"executable-zip", "target_triples":["x86_64-unknown-linux-gnu"]}));

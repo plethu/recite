@@ -132,7 +132,7 @@ printf '%s' "$indented_block_crlf_source" >"$indented_block_crlf_file"
 
 production_output="$scratch/production.txt"
 for production_fixture in "$indented_block_file" "$indented_block_eof_file" "$indented_block_crlf_file"; do
-  if ! cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+  if ! cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite -- \
     validate "$production_fixture" >"$production_output" 2>&1; then
     echo "production parser rejected an indented-block boundary fixture: $production_fixture" >&2
     sed -n '1,100p' "$production_output" >&2
@@ -180,12 +180,12 @@ crlf_file="$scratch/crlf.recite"
 printf '%s' "$crlf_source" >"$crlf_file"
 
 production_output="$scratch/production.txt"
-if ! cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- validate "$boundary_file" >"$production_output" 2>&1; then
+if ! cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite -- validate "$boundary_file" >"$production_output" 2>&1; then
   echo "production parser rejected the blank-line/EOF boundary fixture" >&2
   sed -n '1,100p' "$production_output" >&2
   exit 1
 fi
-if ! cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- validate "$crlf_file" >"$production_output" 2>&1; then
+if ! cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite -- validate "$crlf_file" >"$production_output" 2>&1; then
   echo "production parser rejected the CRLF boundary fixture" >&2
   sed -n '1,100p' "$production_output" >&2
   exit 1

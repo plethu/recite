@@ -122,12 +122,12 @@ in the terminal `watch.stopped` record. No OS signal transport is implied.
 
 ## Command names and error operations
 
-`StructuredCommand` in `recite-cli` is the closed set of commands that speak this protocol. It owns
-two things for each command: the wire `command` string above, and the `ErrorOperation` reported when
-the command itself fails. Both are exhaustive matches, and so is the classification of every CLI
-command as structured or human-only, so the compiler rejects a new command, or a structured `id` or
-`project` command, until its name and operation are chosen. A test checks that every wire name is a
-real command path in the CLI tree.
+`StructuredCommand` in the `recite` CLI crate is the closed set of commands that speak this
+protocol. It owns two things for each command: the wire `command` string above, and the
+`ErrorOperation` reported when the command itself fails. Both are exhaustive matches, and so is the
+classification of every CLI command as structured or human-only, so the compiler rejects a new
+command, or a structured `id` or `project` command, until its name and operation are chosen. A test
+checks that every wire name is a real command path in the CLI tree.
 
 `ErrorOperation` names failure stages (`export_schema`, `validate_project`), not commands, and is
 projected to the editors with `just editor protocol`. A command rename does not rename an operation.

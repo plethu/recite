@@ -43,8 +43,8 @@ so adding one is a breaking change.
 These crates are published or built for Recite's own programs. Their contract is the program or
 protocol they implement, not their Rust items, which carry no stability promise.
 
-- `recite-cli` and `recite-lsp`: the [command line](/reference/cli/) and the language server
-  protocol. Their library targets exist for tests and packagers.
+- `recite` and `recite-lsp`: the [command line](/reference/cli/) and the language server protocol.
+  Their library targets exist for tests and packagers.
 - `recite-ffi`: the C ABI, which has its own version line.
 - `recite-godot`: the [Godot classes and signals](/adapters/godot/).
 - `recite-prose`, `recite-benchmarks` and `recite-fixturegen`: implementation crates, published only

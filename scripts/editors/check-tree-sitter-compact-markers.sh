@@ -47,7 +47,7 @@ for file in "$lf_file" "$crlf_file" "$eof_file"; do
   tree="$scratch/$(basename "$file").tree"
   parse_clean "$file" "$tree"
   if ! CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$repo_root/target}" \
-    cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+    cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite -- \
     validate "$file" >"$production_output" 2>&1; then
     echo "production parser rejected valid compact-marker fixture: $file" >&2
     sed -n '1,100p' "$production_output" >&2
@@ -95,7 +95,7 @@ if ((recovery_rc > 1)) \
   exit 1
 fi
 if CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$repo_root/target}" \
-  cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite-cli -- \
+  cargo run --quiet --locked --manifest-path "$repo_root/Cargo.toml" -p recite -- \
   validate "$recovery_file" >"$production_output" 2>&1; then
   echo "production parser unexpectedly accepted malformed compact-marker recovery" >&2
   sed -n '1,100p' "$production_output" >&2

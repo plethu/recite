@@ -9,8 +9,8 @@ dialogue keeps its original revision. Start another session to hear the new text
 ## Set up a small project
 
 Install the adapter using the [Bevy](/adapters/bevy/), [Godot](/adapters/godot/), or
-[Unity](/adapters/unity/) guide. Build the CLI with `cargo build --locked -p recite-cli` from the
-Recite checkout, then put its `target/debug` directory on your shell's `PATH`.
+[Unity](/adapters/unity/) guide. Build the CLI with `cargo build --locked -p recite` from the Recite
+checkout, then put its `target/debug` directory on your shell's `PATH`.
 
 Create a directory for this exercise inside the engine's asset directory: `assets/dialogue` for a
 default Bevy asset source, `dialogue` in a Godot project, or `Assets/Dialogue` in Unity. Put this

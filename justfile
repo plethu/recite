@@ -25,7 +25,7 @@ default:
 
 # Screenshot the human CLI and play TUI in a terminal emulator, per theme and colour setting.
 screens output="target/terminal-gallery" only="" scale="2":
-    cargo build --locked -p recite-cli
+    cargo build --locked -p recite
     bun tools/terminal-gallery/capture.ts --binary target/debug/recite --out "$1" --only "$2" --scale "$3"
 
 # Install JavaScript workspace dependencies from the committed lockfile.
@@ -103,7 +103,7 @@ play fixture="realistic/v1-pack" *args:
     set -euo pipefail
     target="$1"
     [[ -e "$target" ]] || target="fixtures/$1"
-    cargo run --quiet --locked -p recite-cli -- play "$target" "${@:2}"
+    cargo run --quiet --locked -p recite -- play "$target" "${@:2}"
 
 # Enforce production line coverage per owner; tests, examples and benches are not production.
 coverage:
@@ -112,7 +112,7 @@ coverage:
     mkdir -p target/coverage
     cargo llvm-cov report --json --summary-only --ignore-filename-regex '/(tests|benches|examples)/' --output-path target/coverage/workspace.json
     scripts/quality/check-coverage-floors.py target/coverage/workspace.json --output target/coverage/floors.json \
-        recite-core:90 recite-parser:95 recite-compiler:90 recite-runtime:90 recite-lsp:90 recite-cli:80 \
+        recite-core:90 recite-parser:95 recite-compiler:90 recite-runtime:90 recite-lsp:90 recite:80 \
         recite-config:80 recite-adapter:85 recite-build:80 recite-import:85 recite-ui:90 recite-prose:90 \
         recite-ffi:75 recite-bevy:85
 

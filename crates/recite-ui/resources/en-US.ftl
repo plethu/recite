@@ -52,6 +52,7 @@ cli-help-arg-ui = Interactive UI mode
 cli-help-arg-keymap = TUI keymap. Overrides [ui].keymap in the user config file
 cli-help-arg-dialogue-locale = Dialogue content locale to preview through the runtime locale provider
 cli-help-arg-dialogue-catalog = Dialogue gettext catalog mapping in LOCALE=PATH form. Repeatable
+cli-help-arg-bench-target = Project folder, `synthetic` for the --scale fixtures, or one fixture such as `small` or `realistic:v1-pack`
 cli-help-arg-bench-scale = Synthetic fixture scale; repeat to select multiple scales
 cli-help-arg-bench-group = Benchmark group; repeat to select multiple groups
 cli-help-arg-bench-format = Output format for benchmark reports

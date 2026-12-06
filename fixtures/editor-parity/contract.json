@@ -1666,7 +1666,7 @@
         "status": "partial",
         "commands": [
           "cargo test --locked -p recite-compiler --test authoring_catalog_summary checked_in_locale_fallback_catalogue_resolves_deterministically",
-          "cargo test --locked -p recite-cli --test dialogue_locale dialogue_locale_falls_back_to_language_catalog"
+          "cargo test --locked -p recite --test dialogue_locale dialogue_locale_falls_back_to_language_catalog"
         ],
         "assertions": [
           "CatalogCoverageSummary resolves the checked-in PO catalogue through the fr-FR to fr fallback and retains its fingerprint",
@@ -1713,7 +1713,7 @@
       "expected_evidence": {
         "status": "partial",
         "commands": [
-          "cargo test --locked -p recite-cli --test structured_command structured_compile_and_extract_project_machine_artifacts_or_typed_entries",
+          "cargo test --locked -p recite --test structured_command structured_compile_and_extract_project_machine_artifacts_or_typed_entries",
           "scripts/editors/check-vscode.sh",
           "scripts/editors/check-neovim.sh",
           "scripts/editors/check-zed.sh",
@@ -1812,8 +1812,8 @@
       "expected_evidence": {
         "status": "partial",
         "commands": [
-          "cargo test --locked -p recite-cli --test structured_command structured_run_and_trace_share_deterministic_trace_data_without_run_text",
-          "cargo test --locked -p recite-cli --test dialogue_locale run_trace_and_play_plain_preview_dialogue_locale_catalogs",
+          "cargo test --locked -p recite --test structured_command structured_run_and_trace_share_deterministic_trace_data_without_run_text",
+          "cargo test --locked -p recite --test dialogue_locale run_trace_and_play_plain_preview_dialogue_locale_catalogs",
           "scripts/editors/check-vscode.sh",
           "scripts/editors/check-neovim.sh",
           "scripts/editors/check-vscode-host.sh",

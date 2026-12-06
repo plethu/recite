@@ -1,6 +1,6 @@
 //! Spelling and grammar checking of Recite dialogue prose.
 //!
-//! Internal to Recite: published only for prose checking in `recite-cli` and `recite-lsp`, with no
+//! Internal to Recite: published only for prose checking in the `recite` CLI and `recite-lsp`, with no
 //! API stability promise.
 //!
 //! Ownership is split three ways:

@@ -45,7 +45,7 @@ From the Recite checkout:
 ```sh
 mise exec -- just engines workflow
 cargo test --locked -p recite-import
-cargo test --locked -p recite-cli --test migration
+cargo test --locked -p recite --test migration
 ```
 
 `just engines workflow` creates a fresh copy and verifies source/schema checks, extraction,
