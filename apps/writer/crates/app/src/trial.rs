@@ -110,8 +110,9 @@ impl Writer {
                 .ok_or("Preview worker is unavailable. Reopen Writer to retry.".to_owned())?
                 .send(request.clone())
                 .map_err(|_| "Preview worker stopped. Reopen Writer to retry.".to_owned())?;
+            // The inputs stay open until the preview starts, so a value the worker rejects is
+            // still the field the author typed in, with its undo history.
             self.trial.preparation = Preparation::Running(request);
-            self.trial.settings.open = false;
             Ok(())
         });
         self.trial.status = match result {
@@ -182,6 +183,7 @@ impl Writer {
         let retired = match output.result {
             Ok(prepared) if current => match self.session.accept_preview(prepared) {
                 Ok(previous) => {
+                    self.trial.settings.open = false;
                     self.trial.answer.clear();
                     self.trial.choice_page = 0;
                     self.trial.effect_page = 0;
