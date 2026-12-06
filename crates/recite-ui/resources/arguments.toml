@@ -160,6 +160,10 @@ query = "string"
 query = "string"
 variants = "string"
 
+[arguments."play-enum-condition-open-prompt"]
+query = "string"
+variants = "string"
+
 [arguments."play-choice-prompt"]
 count = "integer"
 
@@ -196,6 +200,9 @@ id = "string"
 reason = "string"
 
 [arguments."tui-enum-condition-variants-hint"]
+variants = "string"
+
+[arguments."tui-enum-condition-open-hint"]
 variants = "string"
 
 [arguments."tui-command-with-value"]

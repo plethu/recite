@@ -128,18 +128,34 @@ impl<'a> ConditionQuery<'a> {
         }
     }
 
-    /// Variants the dialogue's `:case` arms name, in source order. Empty for a boolean query. A
-    /// match with a wildcard arm also accepts variants not listed here.
+    /// Variants the dialogue's `:case` arms name, in source order. Empty for a boolean query.
     pub fn enum_variants(&self) -> impl Iterator<Item = &'a str> + use<'a> {
-        let arms = match self.result {
-            QueryResult::Bool => &[][..],
-            QueryResult::Enum(arms) => arms,
-        };
-        arms.iter().filter_map(|arm| match &arm.pattern {
-            CompiledMatchPattern::Variant(variant) => Some(variant.as_str()),
-            CompiledMatchPattern::Wildcard => None,
-        })
+        named_variants(self.arms())
     }
+
+    /// Whether a `:case _` arm takes any variant [`Self::enum_variants`] does not name. False for
+    /// a boolean query.
+    #[must_use]
+    pub fn accepts_other_variants(&self) -> bool {
+        self.arms()
+            .iter()
+            .any(|arm| arm.pattern == CompiledMatchPattern::Wildcard)
+    }
+
+    fn arms(&self) -> &'a [CompiledMatchArm] {
+        match self.result {
+            QueryResult::Bool => &[],
+            QueryResult::Enum(arms) => arms,
+        }
+    }
+}
+
+/// The variants a match's arms name, which is also what an unhandled answer is told it may use.
+pub(crate) fn named_variants(arms: &[CompiledMatchArm]) -> impl Iterator<Item = &str> {
+    arms.iter().filter_map(|arm| match &arm.pattern {
+        CompiledMatchPattern::Variant(variant) => Some(variant.as_str()),
+        CompiledMatchPattern::Wildcard => None,
+    })
 }
 
 /// Runtime condition result requested from the host context.

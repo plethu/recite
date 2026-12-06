@@ -61,6 +61,7 @@ pub(super) fn enum_condition_prompt(show_help: bool) -> TuiPrompt {
     TuiPrompt::EnumCondition {
         query: "memory_pressure(hazel, music_shop)".to_owned(),
         variants: Vec::new(),
+        accepts_other_variants: false,
         interaction: TuiInteractionState::new(PromptMode::Insert).with_help(show_help),
         input: TextBuffer::default(),
     }

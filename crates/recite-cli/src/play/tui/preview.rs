@@ -21,7 +21,8 @@ use super::state::{
 pub(super) fn condition_prompt(
     expected_type: ConditionExpectedType,
     query: String,
-    variants: &[String],
+    variants: Vec<String>,
+    accepts_other_variants: bool,
     selected_bool_answer: bool,
     keymap: Keymap,
 ) -> TuiPrompt {
@@ -33,7 +34,8 @@ pub(super) fn condition_prompt(
         },
         ConditionExpectedType::Enum => TuiPrompt::EnumCondition {
             query,
-            variants: variants.to_vec(),
+            variants,
+            accepts_other_variants,
             interaction: initial_interaction(keymap),
             input: TextBuffer::default(),
         },
@@ -50,7 +52,8 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> TuiPlayUi<'_, B
         self.state.prompt = condition_prompt(
             request.query().expected_type(),
             query,
-            request.query().enum_variants(),
+            request.query().enum_variants().map(str::to_owned).collect(),
+            request.query().accepts_other_variants(),
             selected,
             self.settings.keymap,
         );

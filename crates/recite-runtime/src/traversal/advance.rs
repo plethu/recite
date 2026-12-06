@@ -3,7 +3,7 @@ use recite_core::compiled::{
     CompiledStatementKind, MatchArmIndex, StatementIndex, StatementRange,
 };
 
-use crate::context::DialogueContext;
+use crate::context::{DialogueContext, named_variants};
 use crate::event::DialogueEvent;
 use crate::session::{PendingPrompt, SessionPhase};
 use crate::{DialogueError, DialogueSession};
@@ -272,12 +272,6 @@ fn select_match_arm(
     wildcard_range.ok_or_else(|| DialogueError::UnhandledConditionEnumVariant {
         function: function.to_owned(),
         variant,
-        handled: arms
-            .iter()
-            .filter_map(|arm| match &arm.pattern {
-                CompiledMatchPattern::Variant(value) => Some(value.clone()),
-                CompiledMatchPattern::Wildcard => None,
-            })
-            .collect(),
+        handled: named_variants(arms).map(str::to_owned).collect(),
     })
 }

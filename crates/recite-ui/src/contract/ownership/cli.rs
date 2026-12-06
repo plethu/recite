@@ -266,6 +266,7 @@ macro_rules! cli_message_ids {
         | MsgId::PlayConditionPrompt
         | MsgId::PlayEnumConditionPrompt
         | MsgId::PlayEnumConditionVariantsPrompt
+        | MsgId::PlayEnumConditionOpenPrompt
         | MsgId::PlayAckPrompt
         | MsgId::PlayChoiceUnavailable
         | MsgId::PlayChoiceUnavailableReason

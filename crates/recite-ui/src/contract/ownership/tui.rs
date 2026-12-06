@@ -14,6 +14,7 @@ macro_rules! tui_message_ids {
         | MsgId::TuiConditionNoShortcutRow
         | MsgId::TuiEnumConditionHint
         | MsgId::TuiEnumConditionVariantsHint
+        | MsgId::TuiEnumConditionOpenHint
         | MsgId::TuiAckEnterHint
         | MsgId::TuiHeaderTitle
         | MsgId::TuiHeaderAsset

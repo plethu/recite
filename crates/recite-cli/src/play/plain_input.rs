@@ -20,15 +20,22 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
         let label = self.kind_label(MsgId::RunLabelCondition);
         match request.query().expected_type() {
             ConditionExpectedType::Enum => loop {
-                let variants = request.query().enum_variants();
+                let variants = request
+                    .query()
+                    .enum_variants()
+                    .collect::<Vec<_>>()
+                    .join("/");
                 let question = if variants.is_empty() {
                     self.messages
                         .format(MsgId::PlayEnumConditionPrompt, [("query", query.clone())])
                 } else {
-                    self.messages.format(
-                        MsgId::PlayEnumConditionVariantsPrompt,
-                        [("query", query.clone()), ("variants", variants.join("/"))],
-                    )
+                    let message = if request.query().accepts_other_variants() {
+                        MsgId::PlayEnumConditionOpenPrompt
+                    } else {
+                        MsgId::PlayEnumConditionVariantsPrompt
+                    };
+                    self.messages
+                        .format(message, [("query", query.clone()), ("variants", variants)])
                 };
                 self.question(&label, &question)?;
                 let value = read_line(self.input, "condition enum answer")?

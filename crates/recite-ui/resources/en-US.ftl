@@ -313,6 +313,7 @@ play-choice-prompt = 1-{$count} or a choice ID
 play-condition-prompt = {$query}  [y/n]
 play-enum-condition-prompt = {$query}  [enum variant]
 play-enum-condition-variants-prompt = {$query}  [{$variants}]
+play-enum-condition-open-prompt = {$query}  [{$variants}/…]
 play-ack-prompt = Enter to acknowledge
 play-choice-unavailable = (unavailable)
 play-choice-unavailable-reason = (unavailable: {$reason})
@@ -353,6 +354,7 @@ tui-condition-yes-shortcut-row = (y)es
 tui-condition-no-shortcut-row = (n)o
 tui-enum-condition-hint = Type an enum variant and press Enter.
 tui-enum-condition-variants-hint = Type one of {$variants} and press Enter.
+tui-enum-condition-open-hint = Type {$variants} or any other variant and press Enter.
 tui-ack-enter-hint = Press Enter to acknowledge
 
 tui-header-title = recite play
