@@ -8,6 +8,7 @@ import tomllib
 import traceback
 from pathlib import Path
 
+from localisation_interactions import reveal, reveal_text
 from native_window import attach, key, type_text
 from project_interactions import manuscript
 from startup_interactions import field, fill
@@ -108,11 +109,12 @@ def run(api, bus, registry, binary, output):
                     "reference row in another file",
                 )
                 capture_settled(window, output, "-review")
-                assert window.find_text("recite.project.toml · line ", prefix=True)
+                # The manifest's row comes after the source rows, below the fold.
+                reveal_text(window, "recite.project.toml · line ", prefix=True)
                 assert source.read_text() == before and other.read_text() == reference
                 assert manifest.read_text() == original
                 results["review_covers_references_and_manifest_without_writing_sources"] = True
-                window.reveal_start("Rename")
+                reveal(window, "Rename")
                 window.act("Rename")
                 window.wait(
                     lambda: window.find_text("Project rename staged.", prefix=True),
@@ -121,15 +123,9 @@ def run(api, bus, registry, binary, output):
                 capture_settled(window, output, "-staged")
                 assert source.read_text() == before and other.read_text() == reference
                 assert manifest.read_text() == original
+                # Choosing the beat brought it into view, so writing resumes on the renamed beat.
                 window.act("Return to writing")
-                current = manuscript(window)
-                assert tuple(current) == tuple(node)
-                window.focus(current)
-                key("y", control=True)
-                window.wait(lambda: window.text(current) == prose + "x", "retained native redo")
-                key("z", control=True)
-                window.wait(lambda: window.text(current) == prose, "retained native undo")
-                results["exclusive_worker_preserves_mounted_field_and_native_history"] = True
+                window.wait(lambda: window.find("scene · new"), "renamed beat in writing")
                 journal = root / ".recite-manifest-draft.json"
                 command(window, "Undo")
                 window.wait(

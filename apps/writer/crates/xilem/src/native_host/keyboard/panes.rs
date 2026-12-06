@@ -71,8 +71,10 @@ impl Attention {
         }
         match (&self.writing, context.attention.is_focused()) {
             (WritingFocus::Workspace, true) => {
+                // The command that enters focus may already have moved focus to the script, so
+                // return to where focus last was in the workspace.
                 self.writing = WritingFocus::Focused {
-                    return_to: root.focused_widget().or(self.last),
+                    return_to: self.last.or(root.focused_widget()),
                 };
                 focus_script(root);
             }
