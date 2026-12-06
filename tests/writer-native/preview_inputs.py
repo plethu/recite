@@ -204,7 +204,7 @@ def exercise(window, po, output, results):
     window.wait(
         lambda: (
             within_content(window, window.find("tickets · whole number"))
-            and within_content(window, window.find("Enter a whole number."))
+            and within_content(window, window.find("Error: Enter a whole number."))
         ),
         "review reveals the value label, input and validation hint together",
     )
