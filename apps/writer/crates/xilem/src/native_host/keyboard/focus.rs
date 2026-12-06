@@ -117,17 +117,18 @@ impl Focus {
                 self.enter_modal(root);
             }
             (Some(closed), None) => {
-                if let Some(Some(target)) = self.modal_return.take()
-                    && !root.focus_on(Some(target))
+                let opener = self.modal_return.take().flatten();
+                if opener.is_some_and(|target| root.focus_on(Some(target))) {
+                    // Back on the control that opened the surface.
+                } else if closed == Modal::PreviewInputs
+                    && super::panes::focus_pane(root, Pane::Preview)
                 {
-                    // The opener went away. The preview's inputs return to the preview they set
-                    // up, as when a Workspace menu item opened them; for any other surface the
-                    // control was rebuilt, as a renamed row is, and its successor takes focus.
-                    if closed != Modal::PreviewInputs
-                        || !super::panes::focus_pane(root, Pane::Preview)
-                    {
-                        root.focus_on(return_focus(root));
-                    }
+                    // The preview's inputs return to the preview they set up when their opener
+                    // has gone: a Workspace menu item closes with its menu as the slip opens, so
+                    // nothing held focus to return to.
+                } else if opener.is_some() {
+                    // The control was rebuilt, as a renamed row is: focus its successor.
+                    root.focus_on(return_focus(root));
                 }
             }
             _ => self.enter_modal(root),
@@ -178,15 +179,21 @@ impl Focus {
     /// head ends and how much room the layer has, measured whenever the preview shows so the slip
     /// opens in place, and its action's offset, which marks itself only while the slip is open.
     fn place_inputs_slip(&mut self, root: &mut RenderRoot, context: &Context) {
-        let (Some((left, top, height)), Some(head)) = (slip_host(root), slip_head(root)) else {
+        // The host is looked for first, so a screen without a preview is walked once.
+        let Some((left, top, height)) = slip_host(root) else {
+            self.inputs_slip = None;
+            return;
+        };
+        let Some(head) = slip_head(root) else {
             self.inputs_slip = None;
             return;
         };
         let open = context.modal == Some(Modal::PreviewInputs);
-        let x = slip_anchor(root)
-            .filter(|_| open)
-            .map(|corner| corner.0.saturating_sub(left))
-            .or(self.inputs_slip.and_then(|known| known.x));
+        // Measured only while open; the app keeps the last place it was told.
+        let x = open
+            .then(|| slip_anchor(root))
+            .flatten()
+            .map(|corner| corner.0.saturating_sub(left));
         let anchor = InputsAnchor {
             x,
             head: head.saturating_sub(top),

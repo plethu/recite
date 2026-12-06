@@ -3,10 +3,14 @@
 use super::*;
 use crate::Writer;
 use crate::app::picker::Search;
+use crate::attention::{Pane, Region};
+use crate::native_host::keyboard::Keyboard;
 use crate::native_host::keyboard::focus::slip_anchor;
 use crate::presentation::tokens::size;
 use crate::workspaces::tests::ToolDriver;
+use xilem::masonry::core::{Widget, WidgetId, WidgetRef};
 use xilem::masonry::theme;
+use xilem::masonry::widgets::{Button, Flex};
 
 /// Opens one overlay over the window.
 type Open = fn(&mut App);
@@ -120,6 +124,78 @@ fn the_configure_slip_keeps_its_fields_clear_of_its_scrollbar_and_says_it_is_ope
         mounted.settle();
         assert!(mounted.is_expanded("Configure preview", false), "{scale}%");
     }
+}
+
+/// The widget a pane's `Region` marks.
+fn region(
+    mounted: &Mounted<App, impl WidgetView<App, Widget = Passthrough>>,
+    pane: Pane,
+) -> WidgetRef<'_, dyn Widget> {
+    let mut pending = vec![mounted.harness.root_widget().as_dyn()];
+    while let Some(widget) = pending.pop() {
+        let marked = widget
+            .downcast::<SizedBox>()
+            .map(|area| area.get_prop::<Region>().0)
+            .or_else(|| {
+                widget
+                    .downcast::<Flex>()
+                    .map(|area| area.get_prop::<Region>().0)
+            });
+        if marked == Some(Some(pane)) && !widget.ctx().is_stashed() {
+            return widget;
+        }
+        pending.extend(widget.children());
+    }
+    panic!("no {pane:?} pane");
+}
+/// Whether `id` lies in `widget`'s subtree.
+fn holds(widget: WidgetRef<'_, dyn Widget>, id: WidgetId) -> bool {
+    widget.id() == id || widget.children().into_iter().any(|child| holds(child, id))
+}
+
+#[test]
+fn preview_inputs_opened_from_the_workspace_menu_return_focus_to_the_preview() {
+    let (_directory, mut mounted) = window(100);
+    let mut host = Keyboard::default();
+    writer_of(&mut mounted).trial.visible = true;
+    writer_of(&mut mounted).toggle_document_menu();
+    mounted.settle();
+    // The menu's own item, not Configure… in the preview's head, which shares its name.
+    let item = {
+        let menu = region(&mounted, Pane::DocumentActions);
+        let mut pending = vec![menu];
+        let mut found = None;
+        while let Some(widget) = pending.pop() {
+            if widget.downcast::<Button>().is_some()
+                && mounted
+                    .harness
+                    .access_node(widget.id())
+                    .is_some_and(|node| node.label().as_deref() == Some("Configure preview"))
+            {
+                found = Some(widget.id());
+            }
+            pending.extend(widget.children());
+        }
+        found.expect("the menu's Configure preview")
+    };
+    mounted.harness.render_root().focus_on(Some(item));
+    mounted.harness.mouse_click_on(item, None);
+    mounted.settle();
+    assert!(writer_of(&mut mounted).configuring_trial());
+    // The host sees the slip open, then close, as it would across two frames.
+    host.synchronize(mounted.harness.render_root());
+    writer_of(&mut mounted).close_trial_inputs();
+    mounted.settle();
+    host.synchronize(mounted.harness.render_root());
+    let focused = mounted
+        .harness
+        .focused_widget_id()
+        .expect("focus after closing");
+    let preview = region(&mounted, Pane::Preview);
+    assert!(
+        holds(preview, focused),
+        "focus returned to {focused:?}, outside the preview"
+    );
 }
 
 #[test]

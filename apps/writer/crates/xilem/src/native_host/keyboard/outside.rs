@@ -24,7 +24,8 @@ impl Outside {
         self.pointer = None;
     }
     /// Whether this button event belongs to a press outside the surface, which then dismisses it.
-    /// While text is being composed the press is left to the field, so nothing uncommitted is lost.
+    /// While text is being composed in the surface the press is held back without dismissing, so
+    /// neither the uncommitted text nor what lies beneath is touched.
     pub(super) fn button(
         &mut self,
         root: &RenderRoot,
@@ -35,7 +36,7 @@ impl Outside {
         if state == ElementState::Released {
             return self.swallowed.take_if(|held| *held == button).is_some();
         }
-        if button != MouseButton::Left || composing {
+        if button != MouseButton::Left {
             return false;
         }
         let Some(context) = root
@@ -58,45 +59,48 @@ impl Outside {
             return false;
         }
         self.swallowed = Some(button);
-        let _ = context.proxy.message(Invocation {
-            action: Action::DismissModal(modal),
-            generation: context.generation,
-        });
+        if !composing {
+            let _ = context.proxy.message(Invocation {
+                action: Action::DismissModal(modal),
+                generation: context.generation,
+            });
+        }
         true
     }
 }
-/// The window rectangles that count as inside: the mounted modal surfaces and the head they hang
-/// under. Empty when no surface is mounted.
+/// The window rectangles that count as inside: the mounted modal surfaces, and the heads they hang
+/// under while they hang below them. A surface lying over its head leaves the head's uncovered
+/// band outside, like the paper around it. Empty when no surface is mounted.
 fn inside(root: &RenderRoot) -> Vec<Rect> {
-    let mut found = Vec::new();
-    let mut surfaces = false;
+    let (mut surfaces, mut heads) = (Vec::new(), Vec::new());
     let mut pending = vec![root.get_layer_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() {
             continue;
         }
-        let mark = widget.downcast::<SizedBox>().map(|area| {
-            (
-                area.get_prop::<ModalSurface>().0,
-                area.get_prop::<SlipHead>().0,
-            )
-        });
-        if let Some((surface, head)) = mark
-            && (surface || head)
-        {
-            surfaces |= surface;
-            found.push(
+        if let Some(area) = widget.downcast::<SizedBox>() {
+            let bounds = || {
                 widget
                     .ctx()
                     .window_transform()
-                    .transform_rect_bbox(widget.ctx().border_box()),
-            );
-            continue;
+                    .transform_rect_bbox(widget.ctx().border_box())
+            };
+            if area.get_prop::<ModalSurface>().0 {
+                surfaces.push(bounds());
+                continue;
+            }
+            if area.get_prop::<SlipHead>().0 {
+                heads.push(bounds());
+                continue;
+            }
         }
         pending.extend(widget.children());
     }
-    if !surfaces {
-        found.clear();
+    if surfaces.is_empty() {
+        return surfaces;
     }
-    found
+    let hanging = |head: &Rect| surfaces.iter().all(|surface| surface.y0 >= head.y1 - 0.5);
+    heads.retain(hanging);
+    surfaces.extend(heads);
+    surfaces
 }

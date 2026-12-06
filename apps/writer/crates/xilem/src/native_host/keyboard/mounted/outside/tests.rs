@@ -104,11 +104,12 @@ fn a_press_outside_the_preview_inputs_slip_puts_it_away_and_goes_no_further() {
         Action::DismissModal(Modal::PreviewInputs)
     );
 
-    // Text being composed in a value keeps the slip open until it is committed.
+    // Text being composed in a value keeps the slip open until it is committed, and the press
+    // still goes no further.
     keyboard.event(&mut root, &WindowEvent::Ime(Ime::Preedit("é".into(), None)));
     assert_eq!(
         press(&mut keyboard, &mut root, beside, MouseButton::Left),
-        (false, false)
+        (true, true)
     );
     assert!(messages.try_recv().is_err());
     keyboard.event(&mut root, &WindowEvent::Ime(Ime::Commit("é".into())));
