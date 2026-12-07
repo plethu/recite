@@ -18,7 +18,7 @@ pub(super) fn header(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + u
         .model()
         .preview_provenance()
         .map(|snapshot| ArcStr::from(snapshot.summary.clone()))
-        // Before a run, its status: the head keeps one caption line in every state, so the
+        // Before a run, its status: the head keeps a caption in every state, so the
         // actions never move as a run starts.
         .or_else(|| super::status(state).map(ArcStr::from));
     sized_box(

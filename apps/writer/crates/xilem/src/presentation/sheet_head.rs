@@ -46,7 +46,8 @@ pub(crate) fn sheet_head<
     (title, caption, actions): (T, Option<ArcStr>, A),
     close: Close<F, L>,
 ) -> impl WidgetView<S, Widget = Flex> + use<S, T, A, F, L> {
-    // The caption is one muted line under the title: what the sheet holds, never instructions.
+    // The caption is muted text under the title, wrapping within its column: what the sheet
+    // holds, never instructions.
     let title: ArcStr = title.into();
     let title = flex_col((
         // Focus enters at the heading of a page with nothing to act on yet, so it shows there.

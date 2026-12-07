@@ -272,8 +272,8 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   line. Every `sheet_head` user was recaptured at the minimum window; only Preview wraps.
 - **Rejected.** A `flex(1)` caption, which the grid sized before settling the column's width; a
   toolkit change to the grid's row sizing, which a test did not show to be the cause.
-- **Follow-up.** The wide, unstacked head overruns the same way when its caption wraps (#453), fixed
-  with this direction's workaround by the 2026-12-07 entry.
+- **Follow-up.** The wide, unstacked head overruns the same way when its caption wraps (#453). The
+  2026-12-07 entry fixes the grid's row sizing and removes this direction's hand-set caption width.
 - **Accessibility evidence.** No regressions. A stacked caption's label now spans its column, so the
   a11y bounds of 14 frames widen with no change to their names, roles or text.
 
@@ -348,13 +348,13 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   rather than stack the head whenever its caption would wrap.
 - **Direction.** Masonry's grid now sizes its columns first and measures each child's height at the
   width of the columns it spans, in layout and when a parent measures the grid (plethu/xilem
-  `c320c7ed`, with a fixed-input test of both paths). Upstream measured every child at the grid's
-  full width, which caused both this and #452, so the stacked head's hand-set caption width is
-  removed. #452's rejection of a grid change rested on a test that did not isolate it; the fork test
-  fails on the old sizing.
-- **Council.** Three members, one round: presentable, no blocking issues. Only
-  `tools.updates--min` changed; the actions re-centre on the taller title block, as at 100%.
+  `c320c7ed` and `2ae3b935`, with a fixed-input test of both paths). Upstream measured every child
+  at the grid's full width, which caused both this and #452, so the stacked head's hand-set caption
+  width is removed. #452's rejection of a grid change rested on a test that did not isolate it; the
+  fork test fails on the old sizing.
+- **Council.** Three members, one round: presentable, no blocking issues. Only `tools.updates--min`
+  changed; the actions re-centre on the taller title block, as at 100%.
 - **Follow-up.** A wrapped caption can end its first line on a "·" separator.
 - **Accessibility evidence.** No regressions. 16 a11y files change bounds only: head captions now
-  hug their text instead of spanning the column, and `tools.updates--min` moves 20 px down below
-  the head. No name, role, focus or target size changes.
+  hug their text instead of spanning the column, and `tools.updates--min` moves 20 px down below the
+  head. No name, role, focus or target size changes.
