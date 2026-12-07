@@ -89,6 +89,7 @@ opt-level = 3
 
 [patch.crates-io]
 # Forked fixes; see RECITE.md on each branch.
-accesskit_atspi_common = { git = "https://github.com/plethu/accesskit", rev = "8b31336b1e006559eecc9cea1e39d4252005d108" }
-accesskit_consumer = { git = "https://github.com/plethu/accesskit", rev = "8b31336b1e006559eecc9cea1e39d4252005d108" }
+accesskit_atspi_common = { git = "https://github.com/plethu/accesskit", rev = "9e90fb7600e526d6bd6e341294c2f575129aff01" }
+accesskit_consumer = { git = "https://github.com/plethu/accesskit", rev = "9e90fb7600e526d6bd6e341294c2f575129aff01" }
+accesskit_unix = { git = "https://github.com/plethu/accesskit", rev = "9e90fb7600e526d6bd6e341294c2f575129aff01" }
 copypasta = { git = "https://github.com/plethu/copypasta", rev = "98fba518cc6f6f97ba2fa87d82fb0390c69c7584" }
