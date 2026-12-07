@@ -541,6 +541,27 @@
       ]
     },
     {
+      "id": "localise.plural--light",
+      "group": "Workspaces",
+      "title": "Translation, a plural entry",
+      "intent": "A Russian plural entry: each form is named for its CLDR category, with the counts it covers and their exceptions.",
+      "variant": "light",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "localise.plural--light--00",
+          "caption": "Plural entry",
+          "file": "frames/localise.plural--light--00.webp",
+          "a11y": "a11y/localise.plural--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "tools.coverage--light",
       "group": "Workspaces",
       "title": "Coverage",
@@ -2247,6 +2268,27 @@
       ]
     },
     {
+      "id": "localise.plural--dark",
+      "group": "Workspaces",
+      "title": "Translation, a plural entry",
+      "intent": "A Russian plural entry: each form is named for its CLDR category, with the counts it covers and their exceptions.",
+      "variant": "dark",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "localise.plural--dark--00",
+          "caption": "Plural entry",
+          "file": "frames/localise.plural--dark--00.webp",
+          "a11y": "a11y/localise.plural--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "tools.coverage--dark",
       "group": "Workspaces",
       "title": "Coverage",
@@ -3817,6 +3859,27 @@
       ]
     },
     {
+      "id": "localise.plural--mono",
+      "group": "Workspaces",
+      "title": "Translation, a plural entry",
+      "intent": "A Russian plural entry: each form is named for its CLDR category, with the counts it covers and their exceptions.",
+      "variant": "mono",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "localise.plural--mono--00",
+          "caption": "Plural entry",
+          "file": "frames/localise.plural--mono--00.webp",
+          "a11y": "a11y/localise.plural--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "tools.coverage--mono",
       "group": "Workspaces",
       "title": "Coverage",
@@ -5017,6 +5080,27 @@
       ]
     },
     {
+      "id": "localise.plural--min",
+      "group": "Workspaces",
+      "title": "Translation, a plural entry",
+      "intent": "A Russian plural entry: each form is named for its CLDR category, with the counts it covers and their exceptions.",
+      "variant": "min",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "localise.plural--min--00",
+          "caption": "Plural entry",
+          "file": "frames/localise.plural--min--00.webp",
+          "a11y": "a11y/localise.plural--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "tools.coverage--min",
       "group": "Workspaces",
       "title": "Coverage",
@@ -5926,6 +6010,27 @@
           "caption": "Entry with nearby source",
           "file": "frames/localise.nearby--ui200--00.webp",
           "a11y": "a11y/localise.nearby--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "localise.plural--ui200",
+      "group": "Workspaces",
+      "title": "Translation, a plural entry",
+      "intent": "A Russian plural entry: each form is named for its CLDR category, with the counts it covers and their exceptions.",
+      "variant": "ui200",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "localise.plural--ui200--00",
+          "caption": "Plural entry",
+          "file": "frames/localise.plural--ui200--00.webp",
+          "a11y": "a11y/localise.plural--ui200--00.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
