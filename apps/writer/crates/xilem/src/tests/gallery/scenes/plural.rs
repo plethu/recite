@@ -22,7 +22,7 @@ fn project() -> tempfile::TempDir {
 
 pub(super) fn plural(record: &mut Recorder, variant: Variant) {
     record.scene(
-        Meta {
+        &Meta {
             id: "localise.plural",
             group: "Workspaces",
             title: "Translation, a plural entry",

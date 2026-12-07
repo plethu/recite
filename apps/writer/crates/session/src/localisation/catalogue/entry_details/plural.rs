@@ -191,7 +191,8 @@ impl Walked {
             }),
         }
         if let Some(cldr) = cldr {
-            let category = cldr.category_for(count as u64);
+            // The walk counts up from zero, so a count is never negative.
+            let category = cldr.category_for(count.unsigned_abs());
             if !self.categories.contains(&category) {
                 self.categories.push(category);
             }
