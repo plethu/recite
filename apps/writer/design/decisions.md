@@ -375,20 +375,20 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   modal surface gives focus to its marked successor, Cancel preparation, before its default.
 - **Patterns.** Visible system status; a stable way out; an action keeps one name throughout.
 - **Rejected.** The action in every placement, which shows Restart twice at 100%; Cancel beside the
-  action in the heading row, where a second press on Restart would cancel the run and "Cancel"
-  reads as dismissing the slip; short faces in the slip that differed from the head's.
+  action in the heading row, where a second press on Restart would cancel the run and "Cancel" reads
+  as dismissing the slip; short faces in the slip that differed from the head's.
 - **Council.** Three members, two rounds; round one found the slip hid Cancel and the status and
-  that focus had nowhere to go. Dissent: a wider gap before the close icon (kept at 8 px), and
-  Enter in a value field to start the run (out of scope).
+  that focus had nowhere to go. Dissent: a wider gap before the close icon (kept at 8 px), and Enter
+  in a value field to start the run (out of scope).
 - **Maintainer feedback.** Signed off as presented; the regression review's fixes were shown again.
-- **Regression review.** Found that a run started from the slip reported no outcome, that the
-  focus successor fired on any focus loss, that the covered head stayed in the accessibility tree,
-  that static help had become a live region, and the Cancel placement and naming above; each is
-  fixed as described.
-- **Known defect.** While a run prepares, the head's own action row runs past the paper edge at
-  200% and at the 900×650 window, where Trace leaves the window (#466). The head did this before;
-  the frames are baselined with it, not as accepted design.
+- **Regression review.** Found that a run started from the slip reported no outcome, that the focus
+  successor fired on any focus loss, that the covered head stayed in the accessibility tree, that
+  static help had become a live region, and the Cancel placement and naming above; each is fixed as
+  described.
+- **Known defect.** While a run prepares, the head's own action row runs past the paper edge at 200%
+  and at the 900×650 window, where Trace leaves the window (#466). The head did this before; the
+  frames are baselined with it, not as accepted design.
 - **Accessibility evidence.** No regressions. The comparison's changes to justify are the covered
-  head's controls leaving the tree while the slip lies over it. Tests cover the action only over
-  the head, the run line's Cancel under the action at 900×650 and 200%, focus moving to the marked
+  head's controls leaving the tree while the slip lies over it. Tests cover the action only over the
+  head, the run line's Cancel under the action at 900×650 and 200%, focus moving to the marked
   successor, and an unmarked control falling back to the default.
