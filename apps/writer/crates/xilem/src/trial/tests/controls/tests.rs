@@ -215,7 +215,7 @@ fn a_slip_over_the_head_carries_preparation_and_its_cancel() {
         "{preparing:?} {close:?}"
     );
     assert!(
-        (preparing.center().y - close.center().y).abs() < 1.,
+        approx::abs_diff_eq!(preparing.center().y, close.center().y, epsilon = 1.),
         "one heading row: {preparing:?} {close:?}"
     );
     mounted.activate_in(slip, "Cancel preparation");
