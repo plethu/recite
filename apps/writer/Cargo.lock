@@ -30,7 +30,7 @@ dependencies = [
 [[package]]
 name = "accesskit_atspi_common"
 version = "0.18.1"
-source = "git+https://github.com/plethu/accesskit?rev=8b31336b1e006559eecc9cea1e39d4252005d108#8b31336b1e006559eecc9cea1e39d4252005d108"
+source = "git+https://github.com/plethu/accesskit?rev=9e90fb7600e526d6bd6e341294c2f575129aff01#9e90fb7600e526d6bd6e341294c2f575129aff01"
 dependencies = [
  "accesskit",
  "accesskit_consumer 0.36.0",
@@ -53,7 +53,7 @@ dependencies = [
 [[package]]
 name = "accesskit_consumer"
 version = "0.36.0"
-source = "git+https://github.com/plethu/accesskit?rev=8b31336b1e006559eecc9cea1e39d4252005d108#8b31336b1e006559eecc9cea1e39d4252005d108"
+source = "git+https://github.com/plethu/accesskit?rev=9e90fb7600e526d6bd6e341294c2f575129aff01#9e90fb7600e526d6bd6e341294c2f575129aff01"
 dependencies = [
  "accesskit",
  "hashbrown 0.16.1",
@@ -86,8 +86,7 @@ dependencies = [
 [[package]]
 name = "accesskit_unix"
 version = "0.21.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b016ca8db0ea0ea2ceff29a9d6240391492d960716aa471967c00e8cc8cb197c"
+source = "git+https://github.com/plethu/accesskit?rev=9e90fb7600e526d6bd6e341294c2f575129aff01#9e90fb7600e526d6bd6e341294c2f575129aff01"
 dependencies = [
  "accesskit",
  "accesskit_atspi_common",
@@ -4165,7 +4164,7 @@ dependencies = [
 [[package]]
 name = "linebender_include_doc_path"
 version = "0.1.0"
-source = "git+https://github.com/plethu/xilem?rev=2ae3b93568764f46c6814f6e573944e170da1078#2ae3b93568764f46c6814f6e573944e170da1078"
+source = "git+https://github.com/plethu/xilem?rev=4275b915e87092545fa0fc04c71b9d5fe8be5a7d#4275b915e87092545fa0fc04c71b9d5fe8be5a7d"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4297,7 +4296,7 @@ dependencies = [
 [[package]]
 name = "masonry"
 version = "0.4.0"
-source = "git+https://github.com/plethu/xilem?rev=2ae3b93568764f46c6814f6e573944e170da1078#2ae3b93568764f46c6814f6e573944e170da1078"
+source = "git+https://github.com/plethu/xilem?rev=4275b915e87092545fa0fc04c71b9d5fe8be5a7d#4275b915e87092545fa0fc04c71b9d5fe8be5a7d"
 dependencies = [
  "accesskit",
  "linebender_include_doc_path",
@@ -4312,7 +4311,7 @@ dependencies = [
 [[package]]
 name = "masonry_core"
 version = "0.4.0"
-source = "git+https://github.com/plethu/xilem?rev=2ae3b93568764f46c6814f6e573944e170da1078#2ae3b93568764f46c6814f6e573944e170da1078"
+source = "git+https://github.com/plethu/xilem?rev=4275b915e87092545fa0fc04c71b9d5fe8be5a7d#4275b915e87092545fa0fc04c71b9d5fe8be5a7d"
 dependencies = [
  "accesskit",
  "anymap3",
@@ -4339,7 +4338,7 @@ dependencies = [
 [[package]]
 name = "masonry_imaging"
 version = "0.4.0"
-source = "git+https://github.com/plethu/xilem?rev=2ae3b93568764f46c6814f6e573944e170da1078#2ae3b93568764f46c6814f6e573944e170da1078"
+source = "git+https://github.com/plethu/xilem?rev=4275b915e87092545fa0fc04c71b9d5fe8be5a7d#4275b915e87092545fa0fc04c71b9d5fe8be5a7d"
 dependencies = [
  "imaging",
  "imaging_vello",
@@ -4355,7 +4354,7 @@ dependencies = [
 [[package]]
 name = "masonry_testing"
 version = "0.4.0"
-source = "git+https://github.com/plethu/xilem?rev=2ae3b93568764f46c6814f6e573944e170da1078#2ae3b93568764f46c6814f6e573944e170da1078"
+source = "git+https://github.com/plethu/xilem?rev=4275b915e87092545fa0fc04c71b9d5fe8be5a7d#4275b915e87092545fa0fc04c71b9d5fe8be5a7d"
 dependencies = [
  "accesskit_consumer 0.35.0",
  "image",
@@ -4368,7 +4367,7 @@ dependencies = [
 [[package]]
 name = "masonry_winit"
 version = "0.4.0"
-source = "git+https://github.com/plethu/xilem?rev=2ae3b93568764f46c6814f6e573944e170da1078#2ae3b93568764f46c6814f6e573944e170da1078"
+source = "git+https://github.com/plethu/xilem?rev=4275b915e87092545fa0fc04c71b9d5fe8be5a7d#4275b915e87092545fa0fc04c71b9d5fe8be5a7d"
 dependencies = [
  "accesskit_winit",
  "copypasta",
@@ -7779,7 +7778,7 @@ dependencies = [
 [[package]]
 name = "tree_arena"
 version = "0.2.0"
-source = "git+https://github.com/plethu/xilem?rev=2ae3b93568764f46c6814f6e573944e170da1078#2ae3b93568764f46c6814f6e573944e170da1078"
+source = "git+https://github.com/plethu/xilem?rev=4275b915e87092545fa0fc04c71b9d5fe8be5a7d#4275b915e87092545fa0fc04c71b9d5fe8be5a7d"
 dependencies = [
  "hashbrown 0.17.1",
 ]
@@ -9408,7 +9407,7 @@ checksum = "163b33ed8786455e2fa5d72f554057ce3f3182425434f756cd39c99839d88e23"
 [[package]]
 name = "xilem"
 version = "0.4.0"
-source = "git+https://github.com/plethu/xilem?rev=2ae3b93568764f46c6814f6e573944e170da1078#2ae3b93568764f46c6814f6e573944e170da1078"
+source = "git+https://github.com/plethu/xilem?rev=4275b915e87092545fa0fc04c71b9d5fe8be5a7d#4275b915e87092545fa0fc04c71b9d5fe8be5a7d"
 dependencies = [
  "masonry",
  "masonry_winit",
@@ -9422,7 +9421,7 @@ dependencies = [
 [[package]]
 name = "xilem_core"
 version = "0.4.0"
-source = "git+https://github.com/plethu/xilem?rev=2ae3b93568764f46c6814f6e573944e170da1078#2ae3b93568764f46c6814f6e573944e170da1078"
+source = "git+https://github.com/plethu/xilem?rev=4275b915e87092545fa0fc04c71b9d5fe8be5a7d#4275b915e87092545fa0fc04c71b9d5fe8be5a7d"
 dependencies = [
  "anymore",
  "hashbrown 0.17.1",
@@ -9432,7 +9431,7 @@ dependencies = [
 [[package]]
 name = "xilem_masonry"
 version = "0.4.0"
-source = "git+https://github.com/plethu/xilem?rev=2ae3b93568764f46c6814f6e573944e170da1078#2ae3b93568764f46c6814f6e573944e170da1078"
+source = "git+https://github.com/plethu/xilem?rev=4275b915e87092545fa0fc04c71b9d5fe8be5a7d#4275b915e87092545fa0fc04c71b9d5fe8be5a7d"
 dependencies = [
  "masonry",
  "smallvec",
