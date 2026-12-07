@@ -11,7 +11,10 @@ use crate::reading::PassageNumber;
 use crate::view::workspace::Layout;
 use recite_core::STABLE_ID_FIELD_PREFIX;
 use recite_writer_model::{Passage, PassageKind, RouteOwner};
+use xilem::masonry::TextAlign;
 use xilem::masonry::kurbo::Axis;
+use xilem::masonry::layout::Dim;
+use xilem::masonry::properties::Dimensions;
 use xilem::masonry::properties::LineBreaking;
 use xilem::view::{FlexSpacer, button};
 mod choice;
@@ -83,11 +86,15 @@ pub(in crate::view) fn margin<S: 'static>(
     flex_row((
         FlexSpacer::Flex(if grid.margin > 0. { 1. } else { 0. }),
         empty.then(|| sized_box(flex_col(())).dims((0.px(), 0.px()))),
+        // A long speaker's name wraps between its words, set against the gutter, rather than
+        // losing the end of the name to the column's edge.
         (!label.is_empty()).then(|| {
             Sheet::Label
                 .label(page, label)
+                .text_alignment(TextAlign::End)
                 .color(state.palette.accent)
-                .prop(LineBreaking::Clip)
+                .prop(LineBreaking::WordWrap)
+                .dims(Dimensions::AUTO.with_width(Dim::FitContent))
         }),
         number.map(|number| {
             Sheet::Number

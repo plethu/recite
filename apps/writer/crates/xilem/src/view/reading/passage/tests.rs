@@ -421,3 +421,55 @@ fn a_speaker_reads_by_its_schema_name_while_the_script_keeps_its_id() {
     let source = mounted.state.session.model().document().source().to_owned();
     assert!(source.contains("speaker=ivo @alarm_line"), "{source}");
 }
+
+#[test]
+fn a_long_speaker_name_wraps_inside_a_resting_margin() {
+    const NAME: &str = "Harbourmaster Ilse Marrow of the Lower Quay";
+    let directory = tempfile::tempdir().unwrap();
+    for (file, contents) in [
+        (
+            "recite.project.toml",
+            "format_version = 1\n[project]\ncontent_set = \"test\"\nversion = \"1\"\nschema = \"schema.json\"\n",
+        ),
+        (
+            "schema.json",
+            &format!(r#"{{"schema_version":1,"speakers":{{"ilse":{{"display_name":"{NAME}"}}}}}}"#),
+        ),
+        (
+            "scene.recite",
+            ":: start default\n> speaker=ilse @first\n  The tide's turned.\n> speaker=ilse @second\n  Bring the boats in.\n-> END\n",
+        ),
+    ] {
+        std::fs::write(directory.path().join(file), contents).unwrap();
+    }
+    let caps = NAME.to_uppercase();
+    for scale in [100, 200] {
+        let mut writer = open(&directory).unwrap();
+        let mut config = writer.config.clone();
+        config.writer.presentation = config
+            .writer
+            .presentation
+            .with_value(WriterPresentationField::UiScale, scale)
+            .unwrap();
+        writer.configure(config);
+        writer.viewport.width = 1200.;
+        let mut mounted = Mounted::new(writer, surface);
+        mounted
+            .state
+            .change(|model| model.select(View::Passage("second".into())));
+        mounted.settle();
+        // The resting line's label holds the whole name on more than one line, inside the
+        // margin, clear of its line's words. The label of the line being written sits beside a
+        // chevron, which needs Flex to shrink it (plethu/xilem#16), so it still clips.
+        let label = text_bounds(&mounted, &caps)[0];
+        let one_line = f64::from(Sheet::Label.size(Page::of(&mounted.state))) * 2.;
+        assert!(label.height() > one_line, "{scale}%: one line: {label:?}");
+        assert!(label.x0 >= 0., "{scale}%: {label:?}");
+        // The line's control hangs its padding into the gutter; its words start inside that.
+        let line = bounds_of(&mounted, "Edit passage 1");
+        let words = line.x0 + crate::presentation::control_inset(mounted.state.ui_scale());
+        assert!(label.x1 <= words, "{scale}%: {label:?} {line:?}");
+        assert!(mounted.contains_text(&caps));
+        let _ = bounds_of(&mounted, &format!("Change speaker, {NAME}…"));
+    }
+}
