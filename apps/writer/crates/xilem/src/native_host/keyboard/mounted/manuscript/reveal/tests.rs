@@ -82,7 +82,11 @@ fn closing_search_reveals_the_whole_already_focused_editor_only_once() {
         viewport.contains_rect(editor),
         "editor {editor:?}, viewport {viewport:?}"
     );
-    assert!((editor.center().y - viewport.center().y).abs() < 1.);
+    assert!(approx::abs_diff_eq!(
+        editor.center().y,
+        viewport.center().y,
+        epsilon = 1.
+    ));
     reset(&mut root);
     focus.synchronize_manuscript(&mut root, Some(&target), attention.edit_request());
     root.redraw();
@@ -155,7 +159,7 @@ fn overlapping_reading_shifts_preserve_the_visible_native_anchor_in_both_directi
         root.redraw();
         let after = bounds(&root).1;
         assert!(
-            (after.y0 - before.y0).abs() < 1.,
+            approx::abs_diff_eq!(after.y0, before.y0, epsilon = 1.),
             "{direction:?}: {before:?} to {after:?}"
         );
     }

@@ -69,8 +69,15 @@ fn a_tall_target_keeps_its_height_and_baseline_but_reaches_into_the_row_spacing(
     let [reply, route, next_reply, next_route] =
         ["Reply 1", "Route 1", "Reply 2", "Route 2"].map(|text| word(&words, text));
     // The words share a baseline: the same face at the same size starts at the same height.
-    assert!((reply.y0 - route.y0).abs() < 0.5, "{reply:?} {route:?}");
-    assert!((next_reply.y0 - next_route.y0).abs() < 0.5);
+    assert!(
+        approx::abs_diff_eq!(reply.y0, route.y0, epsilon = 0.5),
+        "{reply:?} {route:?}"
+    );
+    assert!(approx::abs_diff_eq!(
+        next_reply.y0,
+        next_route.y0,
+        epsilon = 0.5
+    ));
     let [first, second] = [targets[0], targets[1]];
     let pitch = next_reply.y0 - reply.y0;
     // The reach comes out of the pitch, and the two targets meet without overlapping.

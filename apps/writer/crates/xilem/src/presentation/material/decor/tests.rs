@@ -68,7 +68,8 @@ fn a_focus_outline_sits_outside_the_field_and_takes_no_room() {
     // The outline adds nothing to the field's box.
     let outer = harness.get_widget_with_id(outer).ctx().border_box().size();
     let inner = widget.ctx().border_box().size();
-    assert!((outer.width - inner.width).abs() <= 1. && outer.height == inner.height);
+    assert!(approx::abs_diff_eq!(outer.width, inner.width, epsilon = 1.));
+    assert_eq!(outer.height, inner.height);
     let middle = (bounds.y0 + bounds.height() / 2.) as u32;
     let rgba = |color: Color| color.to_rgba8().to_u8_array();
     let before = harness.render();
@@ -154,7 +155,12 @@ fn marks_take_no_room_and_no_pointer() {
     );
     let inner = harness.get_widget_with_id(id).ctx().border_box().size();
     let decorated = harness.get_widget_with_id(outer).ctx().border_box().size();
-    assert!((inner.width - decorated.width).abs() <= 1. && inner.height == decorated.height);
+    assert!(approx::abs_diff_eq!(
+        inner.width,
+        decorated.width,
+        epsilon = 1.
+    ));
+    assert_eq!(inner.height, decorated.height);
     let origin = harness
         .get_widget_with_id(id)
         .ctx()

@@ -23,6 +23,7 @@ tempfile = { version = "3", optional = true }
 tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
 
 [dev-dependencies]
+approx = "0.5.1"
 tempfile = "3"
 tokio = { version = "1", features = ["rt-multi-thread"] }
 

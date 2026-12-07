@@ -1,0 +1,49 @@
+id: hot-path-allocation
+language: Rust
+severity: error
+files:
+  - "crates/recite-runtime/src/traversal/advance.rs"
+  - "crates/recite-runtime/src/traversal/choice.rs"
+  - "crates/recite-runtime/src/traversal/condition.rs"
+  - "crates/recite-runtime/src/traversal/effect.rs"
+  - "crates/recite-runtime/src/traversal/flow.rs"
+ignores:
+  - "**/tests.rs"
+  - "**/tests/**"
+message: This module runs on every traversal step; reuse storage the session already owns.
+note: |
+  Traversal stays cheap per step: these modules drive every `next`, choice,
+  condition check and effect emission, so an allocation here is paid on every
+  line a player sees. Add a module when it starts to run per step. Building the
+  events the host keeps, such as a prompt's choices and their availability, is
+  the step's output; `availability.rs` builds only that and is left out. Catches the
+  common allocating constructors and conversions: `Vec::new`,
+  `Vec::with_capacity`, `String::new`, `vec!`, `format!`, `Box::new`,
+  `collect`, `to_vec`, `to_string` and `to_owned`. Refilling a kept buffer
+  (`clear` then `extend`) is allowed. It can't see a `clone` of a heap type or
+  growth by `push`; the traversal benchmarks and allocation gates measure those.
+  Suppress a one-off, such as an error path or an owned value the caller keeps,
+  with `// ast-grep-ignore: hot-path-allocation — why it doesn't run per step`.
+rule:
+  all:
+    - any:
+        - pattern: Vec::new()
+        - pattern: Vec::with_capacity($N)
+        - pattern: String::new()
+        - pattern: vec![$$$]
+        - pattern: format!($$$)
+        - pattern: Box::new($X)
+        - pattern: $X.collect()
+        - pattern: $X.collect::<$T>()
+        - pattern: $X.to_vec()
+        - pattern: $X.to_string()
+        - pattern: $X.to_owned()
+    # An error path doesn't run per step: what it allocates goes into the error.
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - pattern: Err($$$)
+            - pattern: malformed($$$)
+            - pattern: $ERR.ok_or_else($$$)
+            - pattern: $ERR.map_err($$$)

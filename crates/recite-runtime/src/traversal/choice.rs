@@ -109,7 +109,9 @@ pub(super) fn prompt_choices(
     locale: LocaleLookup<'_>,
 ) -> Result<PromptChoices, DialogueError> {
     let choices = asset.choices(range)?;
+    // ast-grep-ignore: hot-path-allocation -- the prompt's choice events are the host's to keep.
     let mut events = Vec::with_capacity(choices.len());
+    // ast-grep-ignore: hot-path-allocation -- the session keeps the pending prompt to resume it.
     let mut pending = Vec::with_capacity(choices.len());
 
     for choice in choices {

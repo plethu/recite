@@ -1,0 +1,23 @@
+id: partial-cmp-fallback
+language: Rust
+severity: error
+files:
+  - "crates/*/src/**/*.rs"
+  - "crates/*/benches/**/*.rs"
+  - "crates/*/examples/**/*.rs"
+  - "apps/writer/crates/*/src/**/*.rs"
+  - "apps/writer/crates/*/benches/**/*.rs"
+  - "apps/writer/crates/*/examples/**/*.rs"
+  - "editors/zed/src/**/*.rs"
+  - "tools/*/src/**/*.rs"
+message: "Order floats with `total_cmp`; a `partial_cmp` fallback hides NaN and makes the order depend on the input."
+note: |
+  Sorting or taking a maximum with `a.partial_cmp(b).unwrap_or(Equal)`
+  gives an order that changes with where a NaN sits, which breaks replay.
+  `total_cmp` is a total order on every float. Catches `partial_cmp`
+  followed by `unwrap_or`, `unwrap_or_else` or `expect`.
+rule:
+  any:
+    - pattern: $A.partial_cmp($B).unwrap_or($$$)
+    - pattern: $A.partial_cmp($B).unwrap_or_else($$$)
+    - pattern: $A.partial_cmp($B).expect($$$)

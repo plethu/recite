@@ -309,6 +309,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a38750a2a9617d9f1a1428b408fb909f7256a2766c59b0b07993170959731bb"
 
 [[package]]
+name = "approx"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cab112f0a86d568ea0e627cc1d6be74a1e9cd55214684db5561995f6dad897c6"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "archery"
 version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6036,6 +6045,7 @@ version = "0.1.0"
 dependencies = [
  "accesskit_atspi_common",
  "accesskit_winit",
+ "approx",
  "atspi-common",
  "image",
  "masonry",
@@ -6062,6 +6072,7 @@ dependencies = [
 name = "recite-writer-app"
 version = "0.1.0"
 dependencies = [
+ "approx",
  "color",
  "kurbo",
  "recite-compiler",
@@ -6098,6 +6109,7 @@ dependencies = [
 name = "recite-writer-session"
 version = "0.1.0"
 dependencies = [
+ "approx",
  "async-channel",
  "atomic-write-file",
  "criterion",

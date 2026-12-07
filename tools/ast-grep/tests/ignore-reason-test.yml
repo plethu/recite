@@ -1,0 +1,9 @@
+id: ignore-reason
+valid:
+  - "// ast-grep-ignore: rust-numeric-identities — this is the typed key's storage"
+  - "// ast-grep-ignore: hot-path-allocation, manual-dot — built once at take"
+  - "// A note that mentions ast-grep-ignore in passing."
+invalid:
+  - "// ast-grep-ignore"
+  - "// ast-grep-ignore: rust-numeric-identities"
+  - "// ast-grep-ignore: hot-path-allocation, manual-dot"

@@ -74,7 +74,7 @@ rustc_bin="$(command -v rustc || true)"
   echo "trusted-policy fixture found an unpinned Rust toolchain: $($rustc_bin --version)" >&2
   exit 2
 }
-[[ "$($ast_grep_bin --version)" == 'ast-grep 0.44.1' ]] || {
+[[ "$($ast_grep_bin --version)" == 'ast-grep 0.51.3' ]] || {
   echo "trusted-policy fixture found an unpinned ast-grep: $($ast_grep_bin --version)" >&2
   exit 2
 }

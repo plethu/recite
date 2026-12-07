@@ -1,0 +1,11 @@
+id: ignore-reason
+language: Rust
+severity: error
+message: "Give an ast-grep suppression its reason on the same line: `// ast-grep-ignore: rule-id — why`."
+note: |
+  ast-grep has no reason syntax of its own; text after the rule list still
+  suppresses. This matches `ast-grep-ignore` comments that end at the rule
+  list, or that name no rule at all, which would silence every rule.
+rule:
+  kind: line_comment
+  regex: '^//\s*ast-grep-ignore(:\s*[\w-]+(\s*,\s*[\w-]+)*)?\s*$'

@@ -29,7 +29,7 @@ fn a_tile_holds_one_dot_of_its_geometric_area_at_each_device_scale() {
         assert_eq!(tile.pixels, (24. * scale) as u32);
         let area = PI * (RADIUS * scale).powi(2);
         assert!(
-            (ink(&tile) - area).abs() < area * 0.05,
+            approx::abs_diff_eq!(ink(&tile), area, epsilon = area * 0.05),
             "{scale}x: {} vs {area}",
             ink(&tile)
         );

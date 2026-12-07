@@ -14,6 +14,7 @@ pub(super) fn finish_scene(session: &mut DialogueSession) -> Result<DialogueEven
     }
     session.next_statement = range_end_statement(session.current_range)?;
     session.continuation_stack.clear();
+    // ast-grep-ignore: hot-path-allocation -- once per scene: the End event owns its effects.
     let deferred_effects = session.deferred_effects().to_vec();
     session.emit(DialogueEvent::End { deferred_effects })
 }

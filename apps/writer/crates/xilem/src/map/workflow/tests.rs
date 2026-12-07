@@ -87,9 +87,11 @@ fn mounted_map_controls_frame_the_scene_without_mutating_source_or_authoring_his
         1.2
     );
     mounted.activate("Zoom out");
-    assert!(
-        (mounted.state.map.scene(&mounted.state).unwrap().camera.zoom - 1.).abs() < f32::EPSILON
-    );
+    assert!(approx::abs_diff_eq!(
+        mounted.state.map.scene(&mounted.state).unwrap().camera.zoom,
+        1.,
+        epsilon = f32::EPSILON
+    ));
     mounted.activate("Fit");
     let scene = mounted.state.map.scene(&mounted.state).unwrap();
     let (left, top, width, height) = scene.bounds();

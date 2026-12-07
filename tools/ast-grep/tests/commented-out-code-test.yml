@@ -1,0 +1,23 @@
+id: commented-out-code
+valid:
+  - "// caption is set at its column's width (the head less the link and close icons);"
+  - "// The response moves by about the ratio's offset times ω·h."
+  - "/// let pose = rig.pose(); in a doc example"
+  - "//! fn-like words in module docs are fine"
+  - "// Frame's aim lands on the same world rotation whatever the heading."
+  - "// match whose every arm leaves is never passed either."
+  - "// use the canonical owner's index only when its bytes match this URI."
+  - "// for every duplicate to close. A process crash still releases the lock."
+  - "// while keeping single-passage previews at 1 KiB."
+  - "// if the lane loops, the wait holds at its tick"
+  - "// let the host decide"
+invalid:
+  - "// let previous = blend.sample(from, to, 0.0);"
+  - "// assert_eq!(a, b);"
+  - "// fn old_path() {"
+  - "// }"
+  - "// return to;"
+  - "// let mut x = 4;"
+  - "// use crate::time::Tick;"
+  - "// for step in 0..60 {"
+  - "// pub fn old(&self) -> u32 {"

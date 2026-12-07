@@ -1,0 +1,21 @@
+id: hand-rolled-tolerance
+valid:
+  - "assert!(abs_diff_eq!(x, expected, epsilon = 1e-5), \"{x} vs {expected}\");"
+  - "assert!(a.abs_diff_eq(b, 1e-4));"
+  - "assert!(forward.dot(up).abs() < 1e-6, \"not level\");"
+  - "assert!(path[599].abs() < 1e-3);"
+  - "assert!(wrap_angle(unwrapped - yaw).abs() < 1e-4, \"step {step}\");"
+  - "if (x - t).abs() < SOLVE_TOLERANCE { return t; }"
+  - "assert_eq!(a - b, 0);"
+invalid:
+  - "assert!((x - expected).abs() < 1e-5);"
+  - "assert!((x - expected).abs() <= allowed, \"{x}\");"
+  - "debug_assert!((a.length() - 1.0).abs() < 1e-4);"
+  - "assert!((gap_after - gap_before - 0.5).abs() < 1e-4, \"step {step}\");"
+  - "prop_assert!((share - previous).abs() <= per_step + 1e-4, \"jumped\");"
+  - |
+    assert!(
+        (out.position.x - expected).abs() < 1e-4,
+        "{}",
+        out.position.x
+    );
