@@ -438,11 +438,10 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   same category under both the rule and CLDR; otherwise it is "Form N", as for gettext's Welsh rule.
   A form the walk leaves empty tries a few counts up to two million, so a CLDR-aligned French rule
   names its "many" form; agreement past 1000 is checked only there, so gettext's classic French rule
-  keeps "One" and "Other" though CLDR puts millions in "many".
-  The field's name carries the same words, with ranges and the continuation spoken ("Translation,
-  Many: 0, 5 to 20, 25 to 30 and more"). A one-form rule reads as a singular entry. The label no
-  longer repeats the catalogue under every form; compact chrome, which leaves out the sheet head,
-  names it once above the forms.
+  keeps "One" and "Other" though CLDR puts millions in "many". The field's name carries the same
+  words, with ranges and the continuation spoken ("Translation, Many: 0, 5 to 20, 25 to 30 and
+  more"). A one-form rule reads as a singular entry. The label no longer repeats the catalogue under
+  every form; compact chrome, which leaves out the sheet head, names it once above the forms.
 - **Patterns.** Recognition over recall; an accessible name that contains the visible label.
 - **Rejected.** CLDR names without checking the rule against them, which would mislabel a catalogue
   whose rule differs; an ellipsis without a comma, which reads like Writer's truncation.
@@ -454,4 +453,3 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   fields in the entry and passage views drop a "form 1" they never had. The new `localise.plural`
   scene shows a Russian entry in every variant. Spoken names were read from the a11y tree, not
   through Orca or NVDA.
-
