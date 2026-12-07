@@ -40,7 +40,7 @@ fn newer_typing_survives_a_save_and_successful_receipt_is_always_reconciled() {
     model.set_draft("Captured accepted edit.".into());
     model.apply().unwrap();
     let accepted = model.document().source().to_owned();
-    let mut sequence = SaveSequence::accepted(&mut files, &model, Scope::Current);
+    let mut sequence = SaveSequence::accepted(&mut files, &model, &Scope::Current);
     let Progress::Work(work) = sequence.poll(&mut files, &mut model) else {
         panic!()
     };
@@ -79,7 +79,7 @@ fn second_file_conflict_preserves_first_publication_and_retained_edits() {
     model.apply().unwrap();
     let external = ":: external\n-> END\n";
     fs::write(&second, external).unwrap();
-    let mut sequence = SaveSequence::accepted(&mut files, &model, Scope::All);
+    let mut sequence = SaveSequence::accepted(&mut files, &model, &Scope::All);
     assert!(
         matches!(finish(&mut sequence, &mut files, &mut model), Err(FileError::Saving {path, ..}) if path == second)
     );
@@ -106,7 +106,7 @@ fn recovery_failure_after_replacement_advances_baseline_and_can_retry() {
         .with_file_name("first.recite.recite-editor-recovery.json");
     fs::remove_file(&sidecar).unwrap();
     fs::create_dir(&sidecar).unwrap();
-    let mut sequence = SaveSequence::accepted(&mut files, &model, Scope::Current);
+    let mut sequence = SaveSequence::accepted(&mut files, &model, &Scope::Current);
     assert!(finish(&mut sequence, &mut files, &mut model).is_err());
     assert!(!files.saving);
     assert_eq!(

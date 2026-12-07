@@ -162,7 +162,7 @@ impl Writer {
             .and_then(Session::prepare_generation);
         match result {
             Ok(work) => self.submit_tool(Work::Start(Box::new(work))),
-            Err(error) => self.schema_feedback(error),
+            Err(error) => self.schema_feedback(&error),
         }
     }
     pub fn cancel_schema_generation(&mut self) {
@@ -180,11 +180,11 @@ impl Writer {
             .and_then(Session::poll_generation);
         match result {
             Some(Ok(work)) => self.submit_tool(Work::Publish(Box::new(work))),
-            Some(Err(error)) => self.schema_feedback(error),
+            Some(Err(error)) => self.schema_feedback(&error),
             None => (),
         }
     }
-    pub(crate) fn schema_feedback(&mut self, message: String) {
+    pub(crate) fn schema_feedback(&mut self, message: &str) {
         self.status = message
             .lines()
             .next()
@@ -192,7 +192,7 @@ impl Writer {
             .chars()
             .take(240)
             .collect();
-        self.workspaces.schema_feedback = super::text::pages(&message);
+        self.workspaces.schema_feedback = super::text::pages(message);
         self.workspaces.schema_feedback_page = 0;
     }
     pub fn refresh_project_context(&mut self) {

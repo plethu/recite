@@ -218,6 +218,10 @@ impl ShapedText {
 }
 
 /// The inline extent to wrap at for a measurement, or `None` when unbounded.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "Parley lays text out in f32, which holds any widget's length"
+)]
 fn max_advance(
     breaking: LineBreaking,
     inline_axis: bool,
@@ -286,6 +290,10 @@ impl Widget for ShapedText {
     }
     fn layout(&mut self, ctx: &mut LayoutCtx<'_>, props: &PropertiesRef<'_>, size: Size) {
         let breaking = *props.get::<LineBreaking>(ctx.property_cache());
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "Parley lays text out in f32, which holds any widget's width"
+        )]
         let inline_space = size.width as f32;
         let max_advance = (breaking == LineBreaking::WordWrap).then_some(inline_space);
         let (fonts, layouts) = ctx.text_contexts();

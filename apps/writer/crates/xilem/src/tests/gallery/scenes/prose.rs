@@ -32,7 +32,7 @@ fn checked(mut writer: Writer) -> Writer {
 
 pub(in crate::tests::gallery) fn prose(record: &mut Recorder, variant: Variant) {
     record.scene(
-        Meta {
+        &Meta {
             id: "script.prose-findings",
             group: "Script",
             title: "Script, prose findings with their fixes",

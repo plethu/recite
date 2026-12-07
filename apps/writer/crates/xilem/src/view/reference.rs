@@ -2,6 +2,7 @@
 use super::*;
 use crate::WriterLayout;
 use crate::presentation::pane;
+use crate::presentation::tokens::size;
 use crate::presentation::{Page, Sheet, space};
 use crate::presentation::{group::named, manuscript_text, print};
 use recite_writer_model::{PassageKind, ScriptEntry};
@@ -158,7 +159,7 @@ fn entries(state: &Writer, items: &[ScriptEntry], width: f64) -> impl WidgetView
     let rows = excerpt
         .by_ref()
         .map(|row| {
-            let indent = row.depth.min(4) as f64 * 12. * f64::from(state.ui_scale());
+            let indent = size::count(row.depth.min(4)) * 12. * f64::from(state.ui_scale());
             flex_row((
                 sized_box(flex_col(())).width(indent.px()),
                 entry_view(state, row.entry, (width - indent).max(80.)),

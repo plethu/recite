@@ -42,7 +42,7 @@ fn default_editor_retry_keeps_the_repair_artifact_target_and_import_guidance() {
     let source = directory.path().join("recite-source-repair-example.txt");
     std::fs::write(&source, "Recovered draft").unwrap();
     writer.repair.artifact = Some(recite_writer_session::project::SourceRepairArtifact {
-        document: document.clone(),
+        document,
         source: source.clone(),
         recovery: directory.path().join("backup.json"),
     });

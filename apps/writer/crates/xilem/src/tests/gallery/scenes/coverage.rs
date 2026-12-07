@@ -40,7 +40,7 @@ pub(super) fn coverage(record: &mut Recorder, variant: Variant) {
         ),
     ] {
         record.scene(
-            Meta {
+            &Meta {
                 id,
                 group: "Workspaces",
                 title,

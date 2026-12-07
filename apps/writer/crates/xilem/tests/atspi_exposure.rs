@@ -126,6 +126,7 @@ impl ScrollFixture {
         for index in 3..9 {
             let mut button = Node::new(Role::Button);
             button.set_label(format!("Control {index}"));
+            #[expect(clippy::cast_precision_loss, reason = "the row index is below ten")]
             let y = (index - 3) as f64 * 80.;
             button.set_bounds(Rect::new(0., y, 100., y + 40.));
             nodes.push((LocalId(index), button));

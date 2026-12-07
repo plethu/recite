@@ -10,7 +10,7 @@ fn equal_saved_bytes_share_storage_but_different_discovery_bytes_remain_authorit
     let mut context = ProjectContext {
         documents: vec![
             SavedDocument::new(key.clone(), saved.as_ref()),
-            SavedDocument::new(other.clone(), ":: other\n"),
+            SavedDocument::new(other, ":: other\n"),
         ],
         schema: None,
     };

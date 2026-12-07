@@ -2,6 +2,7 @@
 use super::record::Recorder;
 use crate::native_host::keyboard::Keyboard;
 use crate::native_host::keyboard::{focus::slip_anchor, tab::to_tab_stop};
+use crate::presentation::tokens::size;
 use crate::tests::support::native_label;
 use masonry::testing::{TestHarness, TestHarnessParams};
 use std::sync::{Arc, mpsc};
@@ -102,8 +103,8 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Stage<S, V> {
         let (pod, local) = view.build(&mut context, &mut state);
         let mut params = TestHarnessParams::DEFAULT
             .with_size(PhysicalSize::new(
-                (f64::from(frame.width) * frame.scale).round() as u32,
-                (f64::from(frame.height) * frame.scale).round() as u32,
+                size::pixels(f64::from(frame.width) * frame.scale),
+                size::pixels(f64::from(frame.height) * frame.scale),
             ))
             .with_scale(frame.scale);
         params.background_color = initial.canvas;
@@ -142,7 +143,7 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Stage<S, V> {
                 let Some(path) = self.context.get_id_path(source).cloned() else {
                     continue;
                 };
-                self.deliver(path.to_vec(), DynMessage(action));
+                self.deliver(path.clone(), DynMessage(action));
                 changed = true;
             }
             let wait = if changed { Duration::ZERO } else { QUIET };
@@ -160,7 +161,7 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Stage<S, V> {
                 let Some(path) = self.context.get_id_path(source).cloned() else {
                     continue;
                 };
-                self.deliver(path.to_vec(), DynMessage(action));
+                self.deliver(path.clone(), DynMessage(action));
                 changed = true;
             }
             if !changed {
@@ -248,8 +249,8 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Stage<S, V> {
         let ctx = widget.ctx();
         let corner = ctx.window_transform() * ctx.border_box().origin();
         Some((
-            corner.x.max(0.).round() as u32,
-            (corner.y + ctx.border_box().height()).max(0.).round() as u32,
+            size::pixels(corner.x),
+            size::pixels(corner.y + ctx.border_box().height()),
         ))
     }
 
@@ -341,6 +342,6 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Stage<S, V> {
         self.harness.redraw();
         let image = self.harness.render();
         let warnings = std::mem::take(&mut self.warnings);
-        record.frame(caption, image, &self.harness, self.frame, warnings);
+        record.frame(caption, &image, &self.harness, self.frame, &warnings);
     }
 }

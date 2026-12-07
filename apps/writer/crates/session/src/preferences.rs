@@ -33,7 +33,7 @@ impl Preferences {
             path,
         }
     }
-    pub fn update(&mut self, edit: UserConfigEdit) -> Result<(), String> {
+    pub fn update(&mut self, edit: &UserConfigEdit) -> Result<(), String> {
         let outcome = match &self.store {
             Some(Ok(store)) => store
                 .update(edit)

@@ -21,7 +21,7 @@ impl Writer {
             .navigation
             .visit
             .take()
-            .is_some_and(|step| self.navigation.history.accept(step, actual.clone()))
+            .is_some_and(|step| self.navigation.history.accept(&step, actual.clone()))
         {
             self.navigation.history.record(actual);
         }

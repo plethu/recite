@@ -93,7 +93,7 @@ fn inspection(writer: &Writer) -> impl WidgetView<Writer> + use<> {
         width
     };
     // The detail takes the list's height beside it, or a picker's below it.
-    let rows = size::PICKER_ROWS as f64 * size::ROW * scale;
+    let rows = size::count(size::PICKER_ROWS) * size::ROW * scale;
     let room = if wide {
         (writer.viewport.height - size::MASTER_CHROME * scale).max(rows)
     } else {
@@ -127,12 +127,14 @@ fn list(writer: &Writer, width: f64, wide: bool) -> impl WidgetView<Writer> + us
     // Only the rows in view are mounted; a wide sheet gives the column the sheet's height and a
     // stacked one keeps room for the detail below.
     let fitting = if wide {
-        ((writer.viewport.height / f64::from(scale) - size::MASTER_CHROME) / size::ROW).floor()
-            as usize
+        size::fitting(
+            writer.viewport.height / f64::from(scale) - size::MASTER_CHROME,
+            size::ROW,
+        )
     } else {
         size::PICKER_ROWS
     };
-    let lines = count.min(fitting.max(1)) as f64 * size::ROW * f64::from(scale);
+    let lines = size::count(count.min(fitting.max(1))) * size::ROW * f64::from(scale);
     flex_col((
         writer
             .declaration_session()

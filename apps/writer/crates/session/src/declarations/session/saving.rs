@@ -28,7 +28,7 @@ impl Session {
         request: &DeclarationSave,
     ) -> Result<worker::Durability<recovery::DraftSnapshot>, FileError> {
         let source = self.source.as_mut().ok_or(FileError::SchemaOwnership)?;
-        source.baseline = request.source.clone();
+        source.baseline.clone_from(&request.source);
         source.begin_saved_recovery()
     }
     pub fn accept_saved_output(&mut self, request: &mut DeclarationSave) -> Result<(), FileError> {

@@ -73,7 +73,7 @@ fn picker_submission_posts_once_and_does_not_fall_through_to_underlying_writer_c
         enter.enter = true;
         enter.action = Some(Action::SubmitPicker);
         enter.first_press = first_press;
-        assert!(keyboard.dispatch(&context, None, focus::Kind::Other, enter));
+        assert!(keyboard.dispatch(&context, None, &focus::Kind::Other, enter));
     }
     assert_eq!(
         receiver
@@ -94,7 +94,7 @@ fn native_go_to_uses_opening_authority_while_editing_commands_stay_strict() {
     assert!(keyboard.dispatch(
         &context,
         None,
-        focus::Kind::Manuscript,
+        &focus::Kind::Manuscript,
         stroke(Key::Character("p"))
     ));
     assert_eq!(
@@ -118,7 +118,7 @@ fn saved_bindings_take_effect_and_repeat_release_and_native_undo_do_not_post_act
     assert!(keyboard.dispatch(
         &context,
         None,
-        focus::Kind::Other,
+        &focus::Kind::Other,
         stroke(Key::Character("s"))
     ));
     let action = receiver
@@ -130,7 +130,7 @@ fn saved_bindings_take_effect_and_repeat_release_and_native_undo_do_not_post_act
     assert_eq!(action.generation, context.generation);
     let mut repeat = stroke(Key::Character("s"));
     repeat.first_press = false;
-    assert!(keyboard.dispatch(&context, None, focus::Kind::Other, repeat));
+    assert!(keyboard.dispatch(&context, None, &focus::Kind::Other, repeat));
     assert!(receiver.try_recv().is_err());
     context
         .shortcuts
@@ -142,12 +142,12 @@ fn saved_bindings_take_effect_and_repeat_release_and_native_undo_do_not_post_act
     assert!(!keyboard.dispatch(
         &context,
         None,
-        focus::Kind::Other,
+        &focus::Kind::Other,
         stroke(Key::Character("s"))
     ));
     let mut rebound = stroke(Key::Character("s"));
     rebound.input.modifiers.alt = true;
-    assert!(keyboard.dispatch(&context, None, focus::Kind::Other, rebound));
+    assert!(keyboard.dispatch(&context, None, &focus::Kind::Other, rebound));
     assert_eq!(
         receiver
             .try_recv()
@@ -161,7 +161,7 @@ fn saved_bindings_take_effect_and_repeat_release_and_native_undo_do_not_post_act
         assert!(!keyboard.dispatch(
             &context,
             None,
-            focus::Kind::Other,
+            &focus::Kind::Other,
             stroke(Key::Character(character))
         ));
     }
@@ -184,7 +184,7 @@ fn apply_belongs_to_the_active_manuscript_and_composition_bypasses_commands() {
     assert!(!keyboard.dispatch(
         &context,
         focus,
-        focus::Kind::Manuscript,
+        &focus::Kind::Manuscript,
         stroke(Key::Character("s"))
     ));
     assert!(receiver.try_recv().is_err());
@@ -192,7 +192,7 @@ fn apply_belongs_to_the_active_manuscript_and_composition_bypasses_commands() {
     assert!(keyboard.dispatch(
         &context,
         None,
-        focus::Kind::Other,
+        &focus::Kind::Other,
         stroke(Key::Character("s"))
     ));
     receiver.try_recv().unwrap();
@@ -209,9 +209,9 @@ fn apply_belongs_to_the_active_manuscript_and_composition_bypasses_commands() {
                 &context,
                 focus,
                 if manuscript {
-                    focus::Kind::Manuscript
+                    &focus::Kind::Manuscript
                 } else {
-                    focus::Kind::Other
+                    &focus::Kind::Other
                 },
                 enter
             ),
@@ -251,7 +251,7 @@ fn standard_f6_cycles_panes_in_both_directions_and_releases_do_not_repeat() {
             shift,
             ..Modifiers::default()
         };
-        assert!(keyboard.dispatch(&context, None, focus::Kind::Other, input));
+        assert!(keyboard.dispatch(&context, None, &focus::Kind::Other, input));
         assert_eq!(
             messages
                 .try_recv()
@@ -267,7 +267,7 @@ fn standard_f6_cycles_panes_in_both_directions_and_releases_do_not_repeat() {
             ..Modifiers::default()
         };
         release.first_press = false;
-        assert!(keyboard.dispatch(&context, None, focus::Kind::Other, release));
+        assert!(keyboard.dispatch(&context, None, &focus::Kind::Other, release));
         assert!(messages.try_recv().is_err());
     }
 }

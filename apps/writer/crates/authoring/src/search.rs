@@ -86,15 +86,15 @@ impl SearchIndex {
             Arc::new(DocumentIndex::build(document, None)),
         ));
     }
-    pub fn replace_document(&mut self, document: SavedDocument) {
+    pub fn replace_document(&mut self, document: &SavedDocument) {
         if let Some((_, index)) = self
             .documents
             .iter_mut()
             .find(|(key, _)| key == document.key().as_str())
         {
-            *index = Arc::new(DocumentIndex::build(&document, Some(index)));
+            *index = Arc::new(DocumentIndex::build(document, Some(index)));
         } else {
-            self.add_document(&document);
+            self.add_document(document);
         }
     }
     pub fn len(&self) -> usize {

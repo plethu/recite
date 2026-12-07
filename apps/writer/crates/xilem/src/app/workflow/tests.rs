@@ -13,6 +13,7 @@ use crate::{
 use recite_config::WriterCommand;
 use recite_writer_session::commands;
 use recite_writer_session::startup::{LaunchOptions, Startup};
+use std::fmt::Write as _;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -248,14 +249,14 @@ fn mounted_commands_compose_authoring_history_workspaces_and_explicit_save() {
 
 #[test]
 fn mounted_project_text_pages_load_all_matches_and_apply_the_field_only_on_navigation() {
-    let source = (0..130)
-        .map(|index| {
-            format!(
-                ":: beat{index:03}{}\n> @line_{index}\n  Shared needle{index:03}.\n-> END\n",
-                if index == 0 { " default" } else { "" }
-            )
-        })
-        .collect::<String>();
+    let source = (0..130).fold(String::new(), |mut out, index| {
+        let _ = write!(
+            out,
+            ":: beat{index:03}{}\n> @line_{index}\n  Shared needle{index:03}.\n-> END\n",
+            if index == 0 { " default" } else { "" }
+        );
+        out
+    });
     let directory = support::project(&source).unwrap();
     let app = App::with_writer(support::open(&directory).unwrap());
     let mut mounted = Mounted::new(app, surface);

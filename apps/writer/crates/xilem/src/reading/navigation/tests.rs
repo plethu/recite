@@ -8,6 +8,7 @@ use crate::{
     tests::support::{self, mounted::Mounted},
 };
 use recite_writer_model::{View, Workbench};
+use std::fmt::Write as _;
 use std::sync::Arc;
 use tokio::sync::mpsc;
 use xilem::{
@@ -24,7 +25,7 @@ use xilem::{
 fn source() -> String {
     let mut source = ":: start default\n".to_owned();
     for n in 1..=40 {
-        source.push_str(&format!("> @line_{n}\n  Line {n}.\n"));
+        let _ = write!(source, "> @line_{n}\n  Line {n}.\n");
     }
     source.push_str("-> END\n");
     source

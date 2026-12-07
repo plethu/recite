@@ -103,7 +103,7 @@ fn shared_search_results_preserve_order_counts_and_their_saved_snapshot()
         snapshot.get(0).ok_or("first search result")?,
         cloned.get(0).ok_or("cloned search result")?
     ));
-    index.replace_document(SavedDocument::new(
+    index.replace_document(&SavedDocument::new(
         documents[0].key().clone(),
         source.replace("café", "tea").replace("Café", "Tea"),
     ));

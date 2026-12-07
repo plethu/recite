@@ -70,7 +70,7 @@ pub(in crate::app) fn placement(app: &App) -> Option<(f64, f64)> {
     // It rises from a low label to keep half a picker's lines in the window.
     let lowest = app.viewport.height
         - reserve(scale, false)
-        - (size::PICKER_ROWS / 2) as f64 * size::ROW * f64::from(scale);
+        - size::count(size::PICKER_ROWS / 2) * size::ROW * f64::from(scale);
     Some((x, f64::from(y).min(lowest).max(0.)))
 }
 
@@ -79,7 +79,7 @@ pub(in crate::app) fn placement(app: &App) -> Option<(f64, f64)> {
 fn fitting_lines(height: f64, scale: f32, scoped: bool, top: Option<f64>) -> usize {
     let scale_factor = f64::from(scale);
     let room = height - top.unwrap_or(size::PICKER_TOP * scale_factor) - reserve(scale, scoped);
-    ((room / (size::ROW * scale_factor)).floor().max(1.) as usize).min(size::PICKER_ROWS)
+    size::fitting(room, size::ROW * scale_factor).clamp(1, size::PICKER_ROWS)
 }
 
 /// What a picker needs besides its result lines: the slip's padding, query line, gaps and hint
@@ -123,13 +123,12 @@ pub(in crate::app) fn picker(app: &App) -> impl WidgetView<App> + use<> {
     let scoped = picker.is_some_and(|picker| {
         matches!(picker.purpose, Purpose::Search(_)) && picker.mode() != Mode::Commands
     });
-    let lines = count.min(fitting_lines(
+    let lines = size::count(count.min(fitting_lines(
         app.viewport.height,
         scale,
         scoped,
         placed.map(|(_, top)| top),
-    )) as f64
-        * size::ROW
+    ))) * size::ROW
         * f64::from(scale);
     dialog(
         mode.title(),

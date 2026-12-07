@@ -126,7 +126,7 @@ impl ProjectFiles {
         source: &std::sync::Arc<str>,
     ) -> Result<(), FileError> {
         if let Some(document) = self.record_saved_document(path, source)? {
-            std::sync::Arc::make_mut(&mut self.search).replace_document(document);
+            std::sync::Arc::make_mut(&mut self.search).replace_document(&document);
         }
         Ok(())
     }

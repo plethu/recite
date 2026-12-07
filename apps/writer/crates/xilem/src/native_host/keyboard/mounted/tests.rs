@@ -247,7 +247,7 @@ fn composition_and_window_blur_guard_native_commands_and_preserve_the_text_field
     assert!(!keyboard.dispatch(
         &context,
         Some(script),
-        focus::Kind::Manuscript,
+        &focus::Kind::Manuscript,
         stroke(Key::Character("s"))
     ));
     assert!(messages.try_recv().is_err());
@@ -255,7 +255,7 @@ fn composition_and_window_blur_guard_native_commands_and_preserve_the_text_field
     assert!(keyboard.dispatch(
         &context,
         Some(query),
-        focus::Kind::Query,
+        &focus::Kind::Query,
         stroke(Key::Character("s"))
     ));
     assert_eq!(

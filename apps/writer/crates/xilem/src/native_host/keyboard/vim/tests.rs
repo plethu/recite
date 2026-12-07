@@ -105,7 +105,7 @@ fn configured_commands_clear_the_prefix_hint_before_retiring_the_keyboard_scope(
     assert!(keyboard.dispatch(
         &context,
         None,
-        focus::Kind::Other,
+        &focus::Kind::Other,
         Stroke {
             input: Input {
                 key: Key::Character("s"),

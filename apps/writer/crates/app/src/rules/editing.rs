@@ -34,17 +34,14 @@ impl Writer {
             }
         });
     }
-    pub fn remove_condition(&mut self, path: Vec<usize>) {
+    pub fn remove_condition(&mut self, path: &[usize]) {
         self.stage_rules(true, |rules| {
-            rules.condition = rules
-                .condition
-                .take()
-                .and_then(|root| root.remove_at(&path));
+            rules.condition = rules.condition.take().and_then(|root| root.remove_at(path));
         });
     }
-    pub fn group_condition(&mut self, path: Vec<usize>, grouping: Grouping) {
+    pub fn group_condition(&mut self, path: &[usize], grouping: Grouping) {
         self.stage_rules(true, |rules| {
-            if let Some(node) = rules.condition.as_mut().and_then(|root| root.at_mut(&path)) {
+            if let Some(node) = rules.condition.as_mut().and_then(|root| root.at_mut(path)) {
                 let old = node.clone();
                 *node = match grouping {
                     Grouping::All => match old {

@@ -11,7 +11,7 @@ impl Writer {
         let project = match self.session.checkout() {
             Ok(project) => project,
             Err(error) => {
-                self.catalogue_feedback(error.to_string());
+                self.catalogue_feedback(&error.to_string());
                 return;
             }
         };
@@ -28,7 +28,7 @@ impl Writer {
             Err(error) => {
                 let mut project = project;
                 let restored = self.session.restore_checkout(&mut project, None);
-                self.catalogue_feedback(restored.err().map_or(error, |e| e.to_string()));
+                self.catalogue_feedback(&restored.err().map_or(error, |e| e.to_string()));
             }
         }
     }
@@ -61,13 +61,13 @@ impl Writer {
                     .ok_or("Source review was already accepted.")?;
                 completed.retired_refresh = self.localisation.refresh.replace(refresh);
                 self.localisation.destination = Destination::Refresh;
-                self.catalogue_feedback("Source update review ready. Apply rechecks the source and writes only the PO file.".into());
+                self.catalogue_feedback("Source update review ready. Apply rechecks the source and writes only the PO file.");
             }
             Ok(Outcome::Queue { queue, message }) => {
                 self.localisation.queue = std::mem::take(queue);
-                self.catalogue_feedback(std::mem::take(message));
+                self.catalogue_feedback(message);
             }
-            Err(error) => self.catalogue_feedback(error.clone()),
+            Err(error) => self.catalogue_feedback(error),
         }
         if completed.result.is_ok() {
             self.remember_catalogue_location();

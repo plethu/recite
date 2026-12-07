@@ -52,7 +52,7 @@ impl<V: WidgetView<Writer>, F: Fn(&mut Writer, Input) + Send + Sync + 'static>
         let (child, local) = ctx.with_id(ViewId::new(0), |ctx| self.child.build(ctx, state));
         let pod = ctx.with_action_widget(|_| {
             let mut widget = InputWidget::new(child.new_widget, self.kind.clone(), self.vim);
-            widget.focus = self.focus.clone();
+            widget.focus.clone_from(&self.focus);
             if let Some((camera, _)) = self.camera {
                 widget.pan = super::pan::LocalPan::committed(camera);
             }

@@ -62,7 +62,7 @@ fn nested_addition_changes_only_the_selected_group_and_effect_append_keeps_order
         rules.condition,
         Some(RuleExpression::All(vec![
             condition.clone(),
-            RuleExpression::Any(vec![condition.clone(), condition.clone()])
+            RuleExpression::Any(vec![condition.clone(), condition])
         ]))
     );
     let before = rules.condition.clone();

@@ -165,7 +165,7 @@ fn heading(
     problems: &[(String, String)],
 ) -> impl WidgetView<Writer> + use<> {
     let id = beat_id(state, index);
-    let name = id.to_string();
+    let name = id.clone();
     let selected = state.reading.selected.as_deref() == Some(id.as_str());
     let blocked = state.phase() != Phase::Writing || state.navigation.busy() || state.work.busy();
     let problem = problems

@@ -22,7 +22,7 @@ pub(super) fn source(
     };
     let anchor = row.source.id.clone();
     let previous = anchor.clone();
-    let next = anchor.clone();
+    let next = anchor;
     flex_col((
         print::caps(writer.ui_scale(), caption)
             .color(writer.palette.accent)
@@ -97,7 +97,7 @@ fn destination(
                             writer.destination_expanded(destination),
                             writer.palette.teal_text,
                             14. * writer.ui_scale(),
-                            label(writer.ui_scale(), destination.to_string())
+                            label(writer.ui_scale(), destination.clone())
                                 .color(writer.palette.teal_text)
                                 .prop(LineBreaking::WordWrap)
                                 .width(

@@ -20,7 +20,7 @@ pub(super) fn personal(app: &App, width: f64) -> impl WidgetView<App> + use<> {
             width,
             caption,
             checked,
-            move |app: &mut App, value| app.update_preference(edit(value)),
+            move |app: &mut App, value| app.update_preference(&edit(value)),
         )
     };
     flex_col((
@@ -104,7 +104,7 @@ pub(super) fn personal(app: &App, width: f64) -> impl WidgetView<App> + use<> {
                     "Split map and script",
                     presentation.split(),
                     move |app: &mut App, value| {
-                        app.update_preference(UserConfigEdit::WriterPresentation(
+                        app.update_preference(&UserConfigEdit::WriterPresentation(
                             presentation.with_split(value),
                         ))
                     },
@@ -220,7 +220,7 @@ fn choices(
             palette,
             options.map(|(title, chosen, edit)| {
                 segment_named(scale, palette, title, chosen, move |app: &mut App| {
-                    app.update_preference(edit.clone())
+                    app.update_preference(&edit.clone())
                 })
             }),
         ),

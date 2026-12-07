@@ -32,8 +32,9 @@ pub(super) fn write_frame<T: Serialize>(stream: &mut UnixStream, value: &T) -> R
     if bytes.len() > MAX_FRAME {
         return Err("Oversized writer message".into());
     }
+    let length = u32::try_from(bytes.len()).map_err(|_| "Oversized writer message")?;
     let deadline = monotonic_now() + IO_TIMEOUT;
-    write_all_before(stream, &(bytes.len() as u32).to_be_bytes(), deadline)?;
+    write_all_before(stream, &length.to_be_bytes(), deadline)?;
     write_all_before(stream, &bytes, deadline)
 }
 

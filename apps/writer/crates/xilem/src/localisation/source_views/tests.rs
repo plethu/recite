@@ -3,6 +3,7 @@ use crate::presentation::Theme;
 use recite_config::WriterPresentationField;
 use recite_core::po::PoDocument;
 use recite_writer_session::localisation::catalogue::RefreshPreview;
+use std::fmt::Write as _;
 use std::sync::Arc;
 use xilem::{
     ViewCtx,
@@ -80,17 +81,19 @@ fn source_refresh_review_cost_depends_on_shown_rows_not_entries_or_source_length
         let mut before = String::new();
         let mut after = String::new();
         for index in 0..count {
-            before.push_str(&format!(
+            let _ = write!(
+                before,
                 "msgctxt \"line_{index}\"\nmsgid \"Original {index}\"\nmsgstr \"Translated\"\n\n"
-            ));
+            );
             let source = if index == 0 {
                 "x".repeat(length)
             } else {
                 format!("Updated {index}")
             };
-            after.push_str(&format!(
+            let _ = write!(
+                after,
                 "msgctxt \"line_{index}\"\nmsgid \"{source}\"\nmsgstr \"\"\n\n"
-            ));
+            );
         }
         let owner = writer.localisation.slot.owner_mut().unwrap();
         owner.catalogue.document = Arc::new(PoDocument::parse(before).unwrap());
@@ -180,7 +183,7 @@ fn source_updates_are_rows_that_accept_or_keep_and_open_their_diff() {
         }
         diffs += usize::from(node.role() == Role::Label && label == "Previous source");
         if node.role() == Role::Button || label.contains(" · ") {
-            names.insert(label.to_string());
+            names.insert(label.clone());
         }
         pending.extend(node.children());
     }

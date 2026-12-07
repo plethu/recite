@@ -188,7 +188,7 @@ impl RefreshRequest {
                 .map(|document| (document.path.clone(), document.key.to_string()))
                 .collect(),
             documents,
-            manifest: report.manifest().source().source_text().to_owned(),
+            manifest: report.manifest().source().source_text(),
             schema: report.manifest().source().manifest().project.schema.clone(),
             prose: crate::prose::Configuration::capture(&report),
             retired_declarations: None,

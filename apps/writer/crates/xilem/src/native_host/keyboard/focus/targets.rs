@@ -4,17 +4,18 @@ use super::*;
 use crate::app::keyboard::{
     FallbackFocus, ModalSurface, RenamesBeat, ReturnFocus, SlipAnchor, SlipHead, SlipHost,
 };
+use crate::presentation::tokens::size;
 use crate::workspaces::rename::inline::Target;
 use xilem::masonry::widgets::{RadioButton, SizedBox, ZStack};
 
-pub(super) fn find(root: &RenderRoot, kind: Kind) -> Option<WidgetId> {
+pub(super) fn find(root: &RenderRoot, kind: &Kind) -> Option<WidgetId> {
     let mut pending = vec![root.get_layer_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() || widget.ctx().is_disabled() {
             continue;
         }
-        if role(widget) == kind {
-            if kind == Kind::ActiveResult {
+        if role(widget) == *kind {
+            if *kind == Kind::ActiveResult {
                 return Some(widget.id());
             }
             return widget
@@ -121,8 +122,8 @@ pub(super) fn place_picker(root: &RenderRoot, context: &Context, opener: Option<
     let height = widget.ctx().border_box().height();
     let _ = context.proxy.message(Invocation {
         action: Action::PlacePicker {
-            x: corner.x.max(0.).round() as u32,
-            y: (corner.y + height).max(0.).round() as u32,
+            x: size::pixels(corner.x),
+            y: size::pixels(corner.y + height),
         },
         generation: context.generation,
     });
@@ -141,10 +142,7 @@ pub(crate) fn slip_anchor(root: &RenderRoot) -> Option<(u32, u32)> {
         {
             let corner = widget.ctx().window_transform() * widget.ctx().border_box().origin()
                 + (0., widget.ctx().border_box().height());
-            return Some((
-                corner.x.max(0.).round() as u32,
-                corner.y.max(0.).round() as u32,
-            ));
+            return Some((size::pixels(corner.x), size::pixels(corner.y)));
         }
         pending.extend(widget.children());
     }
@@ -163,9 +161,9 @@ pub(super) fn slip_host(root: &RenderRoot) -> Option<(u32, u32, u32)> {
         {
             let origin = widget.ctx().window_transform() * widget.ctx().border_box().origin();
             return Some((
-                origin.x.max(0.).round() as u32,
-                origin.y.max(0.).round() as u32,
-                widget.ctx().border_box().height().max(0.).round() as u32,
+                size::pixels(origin.x),
+                size::pixels(origin.y),
+                size::pixels(widget.ctx().border_box().height()),
             ));
         }
         pending.extend(widget.children());
@@ -184,11 +182,7 @@ pub(super) fn slip_head(root: &RenderRoot) -> Option<u32> {
             .is_some_and(|head| head.get_prop::<SlipHead>().0)
         {
             let corner = widget.ctx().window_transform() * widget.ctx().border_box().origin();
-            return Some(
-                (corner.y + widget.ctx().border_box().height())
-                    .max(0.)
-                    .round() as u32,
-            );
+            return Some(size::pixels(corner.y + widget.ctx().border_box().height()));
         }
         pending.extend(widget.children());
     }

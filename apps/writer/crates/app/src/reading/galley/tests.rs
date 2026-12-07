@@ -1,5 +1,6 @@
 use super::*;
 use crate::test_support::{finish_navigation, open, project};
+use std::fmt::Write as _;
 use tokio::sync::mpsc as async_mpsc;
 
 fn scene(beats: usize) -> String {
@@ -11,9 +12,10 @@ fn scene(beats: usize) -> String {
         } else {
             format!("beat{}", index + 1)
         };
-        source.push_str(&format!(
+        let _ = write!(
+            source,
             ":: beat{index}{default}\n> @b{index:06}\n  Line of beat {index}.\n-> {next}\n\n"
-        ));
+        );
     }
     source
 }

@@ -260,7 +260,7 @@ impl Focus {
             if picker {
                 self.return_to = root.focused_widget().or(self.last);
                 place_picker(root, context, root.focused_widget());
-                root.focus_on(find(root, Kind::Query));
+                root.focus_on(find(root, &Kind::Query));
             } else if !root.focus_on(self.return_to) || self.return_to.is_none() {
                 let admitted = context
                     .editing
@@ -270,9 +270,9 @@ impl Focus {
             }
             self.picker = picker;
         } else if picker && self.picker_instance != context.picker_instance {
-            root.focus_on(find(root, Kind::Query));
+            root.focus_on(find(root, &Kind::Query));
         }
-        self.picker_instance = context.picker_instance.clone();
+        self.picker_instance.clone_from(&context.picker_instance);
         if !picker && context.modal.is_none() {
             self.recover(root, context);
         }
@@ -280,7 +280,7 @@ impl Focus {
             self.last = root.focused_widget().or(self.last);
             self.revealed = None;
         } else if self.revealed != Some(generation) {
-            if let Some(id) = find(root, Kind::ActiveResult) {
+            if let Some(id) = find(root, &Kind::ActiveResult) {
                 root.handle_access_event(accesskit::ActionRequest {
                     action: accesskit::Action::ScrollIntoView,
                     target_tree: accesskit::TreeId::ROOT,

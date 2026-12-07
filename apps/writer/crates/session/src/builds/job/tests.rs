@@ -19,13 +19,13 @@ const SCENE: &str = "[[scenes]]\nid = 'start'\nasset = 'build/start.recitec'\nbl
 #[test]
 fn undeclared_or_retired_outputs_fail_before_publishing() -> TestResult {
     let empty = project("")?;
-    let outcome = run(empty.path().to_owned(), None, &BuildControl::new());
+    let outcome = run(empty.path(), None, &BuildControl::new());
     assert!(matches!(&outcome, Outcome::Failed(Failure::NoTargets)));
     assert!(outcome.message().contains("Declare a scene and output"));
     let dir = project(SCENE)?;
     let outcome = run(
-        dir.path().to_owned(),
-        Some("build/retired.recitec".into()),
+        dir.path(),
+        Some("build/retired.recitec"),
         &BuildControl::new(),
     );
     assert!(
@@ -48,13 +48,13 @@ fn preparation_and_source_failures_preserve_previous_output() -> TestResult {
         dir.path().join("scene.recite"),
         ":: start default\n-> missing\n",
     )?;
-    let outcome = run(dir.path().to_owned(), None, &BuildControl::new());
+    let outcome = run(dir.path(), None, &BuildControl::new());
     assert!(matches!(&outcome, Outcome::Failed(Failure::Diagnostics(_))));
     assert!(!outcome.is_success());
     assert!(outcome.message().contains("missing"));
     assert_eq!(std::fs::read_to_string(&asset)?, "previous output");
     std::fs::remove_file(dir.path().join("recite.project.toml"))?;
-    let outcome = run(dir.path().to_owned(), None, &BuildControl::new());
+    let outcome = run(dir.path(), None, &BuildControl::new());
     assert!(matches!(&outcome, Outcome::Failed(Failure::Preparation(_))));
     assert!(!outcome.message().is_empty());
     assert_eq!(std::fs::read_to_string(asset)?, "previous output");
@@ -69,7 +69,7 @@ fn cancelled_build_retains_previous_output_and_has_an_actionable_status() -> Tes
     std::fs::write(&asset, "previous output")?;
     let control = BuildControl::new();
     control.cancel();
-    let outcome = run(dir.path().to_owned(), None, &control);
+    let outcome = run(dir.path(), None, &control);
     assert!(
         matches!(&outcome, Outcome::Completed { result, .. } if result.status() == BuildTerminalStatus::Cancelled)
     );

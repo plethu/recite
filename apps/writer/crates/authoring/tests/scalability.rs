@@ -38,7 +38,7 @@ fn search_replaces_one_document_and_combines_speaker_with_unicode_words()
     let (count, hits) = index.search("alice café", 1);
     assert_eq!(count, 1);
     assert_eq!(hits[0].document(), "b.recite");
-    index.replace_document(SavedDocument::new(
+    index.replace_document(&SavedDocument::new(
         DocumentKey::new("b.recite")?,
         recite_writer_model::FIXTURE,
     ));

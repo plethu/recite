@@ -1,8 +1,8 @@
 use recite_writer_model::{FIXTURE, View, Workbench};
 use recite_writer_session::{FileError, ProjectSession};
-use std::{fs, path::PathBuf};
+use std::{fs, path::Path};
 
-fn open(path: PathBuf) -> Result<ProjectSession, Box<dyn std::error::Error>> {
+fn open(path: &Path) -> Result<ProjectSession, Box<dyn std::error::Error>> {
     let root = path
         .parent()
         .ok_or("fixture path needs a parent directory")?;
@@ -10,7 +10,7 @@ fn open(path: PathBuf) -> Result<ProjectSession, Box<dyn std::error::Error>> {
     if !manifest.exists() {
         fs::write(manifest, "format_version = 1\n")?;
     }
-    Ok(ProjectSession::open(root, Some(&path))?)
+    Ok(ProjectSession::open(root, Some(path))?)
 }
 
 #[test]
@@ -18,7 +18,7 @@ fn queued_unicode_draft_survives_close_and_save_preserves_stable_identity() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("scene.recite");
     fs::write(&path, FIXTURE).unwrap();
-    let mut session = open(path.clone()).unwrap();
+    let mut session = open(&path).unwrap();
     let selected = session.current().model().view().clone();
     session
         .current_mut()
@@ -29,7 +29,7 @@ fn queued_unicode_draft_survives_close_and_save_preserves_stable_identity() {
         .unwrap();
     assert_eq!(fs::read_to_string(&path).unwrap(), FIXTURE);
     drop(session);
-    let mut restored = open(path.clone()).unwrap();
+    let mut restored = open(&path).unwrap();
     assert_eq!(restored.current().model().draft(), "Café 日本語 مرحبا");
     assert_eq!(restored.current().model().view(), &selected);
     restored.current_mut().save().unwrap();
@@ -53,7 +53,7 @@ fn conflict_refuses_overwrite_and_reload_keeps_an_independent_recovery_copy() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("scene.recite");
     fs::write(&path, FIXTURE).unwrap();
-    let mut session = open(path.clone()).unwrap();
+    let mut session = open(&path).unwrap();
     let selected = session.current().model().view().clone();
     session
         .current_mut()
@@ -89,13 +89,13 @@ fn recovery_lease_prevents_a_second_frontend_from_owning_the_same_file() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("scene.recite");
     fs::write(&path, FIXTURE).unwrap();
-    let session = open(path.clone()).unwrap();
+    let session = open(&path).unwrap();
     assert!(matches!(
         ProjectSession::open(directory.path(), Some(&path)),
         Err(FileError::RecoveryInUse)
     ));
     drop(session);
-    drop(open(path).unwrap());
+    drop(open(&path).unwrap());
 }
 
 #[test]
@@ -103,7 +103,7 @@ fn editor_handoff_preserves_an_unapplied_draft_without_requiring_it_to_validate(
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("scene.recite");
     fs::write(&path, FIXTURE).unwrap();
-    let mut session = open(path.clone()).unwrap();
+    let mut session = open(&path).unwrap();
     session
         .current_mut()
         .edit(|model| {
@@ -115,7 +115,7 @@ fn editor_handoff_preserves_an_unapplied_draft_without_requiring_it_to_validate(
     assert_eq!(fs::read_to_string(&path).unwrap(), FIXTURE);
     assert!(session.current().model().has_draft());
     drop(session);
-    let restored = open(path).unwrap();
+    let restored = open(&path).unwrap();
     assert!(restored.current().model().has_draft());
     assert_eq!(restored.current().model().draft(), "");
 }
@@ -125,7 +125,7 @@ fn malformed_external_source_remains_intact_and_enters_repair_state() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("scene.recite");
     fs::write(&path, FIXTURE).unwrap();
-    let mut session = open(path.clone()).unwrap();
+    let mut session = open(&path).unwrap();
     let malformed = ":: scene default\n->\n";
     fs::write(&path, malformed).unwrap();
     session.reload_current().unwrap();
@@ -147,7 +147,7 @@ fn reload_refuses_excluded_document_and_preserves_the_local_draft() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("scene.recite");
     fs::write(&path, FIXTURE).unwrap();
-    let mut session = open(path).unwrap();
+    let mut session = open(&path).unwrap();
     session
         .current_mut()
         .edit(|model| {

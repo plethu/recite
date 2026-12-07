@@ -1,4 +1,5 @@
 use super::*;
+use crate::map::length;
 
 #[test]
 fn returns_get_distinct_lanes_and_moving_cards_does_not_change_link_meaning()
@@ -57,8 +58,8 @@ fn reply_anchor_stays_on_the_connection_after_rearrangement()
         nodes[destination].x += dx;
         let result = routes(&blocks, &nodes, &links);
         let route = result[0].as_ref().ok_or("route")?;
-        let start = nodes[origin].x + nodes[origin].width / (outgoing + 1) as f32;
-        let end = nodes[destination].x + nodes[destination].width / (incoming + 1) as f32;
+        let start = nodes[origin].x + nodes[origin].width / length(outgoing + 1);
+        let end = nodes[destination].x + nodes[destination].width / length(incoming + 1);
         assert_eq!(
             route.label,
             (

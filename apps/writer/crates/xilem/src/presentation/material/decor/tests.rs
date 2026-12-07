@@ -1,3 +1,8 @@
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "pixel probes sit at positions inside the rendered image"
+)]
 use super::*;
 use crate::presentation::marks::{Dot, DotAt, Ticks};
 use recite_config::WriterConfig;

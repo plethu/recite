@@ -84,7 +84,7 @@ fn gallery_look(state: &mut Specimen, initial: bool) -> Look {
 /// The specimen's controls at rest and under the pointer and keyboard, for the design gallery.
 pub(crate) fn gallery(record: &mut Recorder, variant: Variant) {
     record.scene(
-        Meta {
+        &Meta {
             id: "specimen.controls",
             group: "Specimen",
             title: "Component specimen",

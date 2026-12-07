@@ -1,4 +1,5 @@
 use super::*;
+use std::fmt::Write as _;
 
 #[test]
 fn wording_variants_do_not_become_duplicate_nearby_source_passages() {
@@ -10,7 +11,10 @@ fn wording_variants_do_not_become_duplicate_nearby_source_passages() {
         ("bqyvpqq", "After"),
         ("bqyvpqq&formal", "After"),
     ] {
-        source.push_str(&format!("#. file: scene.recite\n#. block: start\nmsgctxt \"{context}\"\nmsgid \"{text}\"\nmsgstr \"\"\n\n"));
+        let _ = write!(
+            source,
+            "#. file: scene.recite\n#. block: start\nmsgctxt \"{context}\"\nmsgid \"{text}\"\nmsgstr \"\"\n\n"
+        );
     }
     let document = PoDocument::parse(source).unwrap();
     let nearby = Nearby::new(&document);

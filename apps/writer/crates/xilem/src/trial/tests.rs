@@ -35,9 +35,7 @@ fn finish(
     writer: &mut Writer,
     request: Arc<Request>,
 ) -> Result<Option<Retired>, Box<dyn std::error::Error>> {
-    let result = request
-        .prepare(&CancellationToken::new())
-        .map_err(|error| error.to_string());
+    let result = request.prepare(&CancellationToken::new());
     let (receipt, returned) = mpsc::sync_channel(1);
     writer.accept_trial(Output {
         request,

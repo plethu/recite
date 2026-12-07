@@ -2,6 +2,7 @@
 use crate::DocumentVersion;
 use crate::{Document, EditError, projection::offset};
 use recite_core::{SourcePosition, StableIdGenerator, StatementHeader};
+use std::fmt::Write as _;
 mod insertion;
 
 impl Document {
@@ -115,9 +116,10 @@ impl Document {
         let mut next = format!("{}{newline}{newline}:: {id}{entry}{newline}", self.source());
         let insertion = next.len();
         let header = StatementHeader::line();
-        next.push_str(&format!(
+        let _ = write!(
+            next,
             "{header}{newline}  New dialogue.{newline}-> END{newline}"
-        ));
+        );
         let (next, _) = self.freeze_inserted_passage(next, insertion, ids)?;
         self.replace_source(expected, next)?;
         Ok(id)
@@ -204,7 +206,7 @@ impl Document {
                 + 1,
         )
         .map_err(|_| EditError::Position)?;
-        let candidate = Self::in_project(self.key().clone(), next.clone(), self.project_context())?;
+        let candidate = Self::in_project(self.key().clone(), next, self.project_context())?;
         let plan = candidate.kernel().snapshot().plan_insert_missing_id(
             candidate.key(),
             SourcePosition::new(line, 1)?,

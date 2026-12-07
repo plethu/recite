@@ -1,4 +1,5 @@
 use super::*;
+use std::fmt::Write as _;
 
 #[test]
 fn cycles_and_convergence_keep_one_position_per_beat() -> Result<(), Box<dyn std::error::Error>> {
@@ -42,12 +43,13 @@ fn map_geometry_reconstruction_timing() -> Result<(), Box<dyn std::error::Error>
     }
     let mut source = String::from(":: hub default\n");
     for index in 0..1000 {
-        source.push_str(&format!(
+        let _ = write!(
+            source,
             "? @reply_{index}\n  Choose {index}.\n  -> beat_{index}\n"
-        ));
+        );
     }
     for index in 0..1000 {
-        source.push_str(&format!(":: beat_{index}\n-> hub\n"));
+        let _ = write!(source, ":: beat_{index}\n-> hub\n");
     }
     let fanout = recite_writer_model::Document::new(&source)?;
     assert!(fanout.diagnostics().is_empty());

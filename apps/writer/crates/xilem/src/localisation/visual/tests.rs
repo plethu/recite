@@ -2,6 +2,7 @@ use super::*;
 use crate::presentation::ShapedText;
 use crate::presentation::Theme;
 use recite_config::WriterPresentationField;
+use std::fmt::Write as _;
 use std::sync::Arc;
 use xilem::{
     ViewCtx,
@@ -184,9 +185,10 @@ fn catalogue_size_and_long_sources_do_not_increase_mounted_queue_cost() {
             } else {
                 format!("Source {index:06}")
             };
-            po.push_str(&format!(
+            let _ = write!(
+                po,
                 "msgctxt \"line_{index}\"\nmsgid \"{source}\"\nmsgstr \"Translation\"\n\n"
-            ));
+            );
         }
         fs::write(directory.path().join("fr.po"), po).unwrap();
         writer.catalogue_action(work::Action::Reload);

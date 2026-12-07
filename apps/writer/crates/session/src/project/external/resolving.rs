@@ -113,7 +113,7 @@ impl ProjectFiles {
             .ok_or(FileError::Selection)?;
         *saved = SavedDocument::from_shared(model.document().key().clone(), source.clone());
         let mut search = self.search.as_ref().clone();
-        search.replace_document(saved.clone());
+        search.replace_document(saved);
         Ok(Baseline {
             source,
             context: Arc::new(context),

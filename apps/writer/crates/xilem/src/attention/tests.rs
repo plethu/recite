@@ -117,7 +117,8 @@ fn focus_lifetime(scale: u16, workspace: Workspace) -> Result<(), Box<dyn std::e
         &mut context,
         &mut view,
         &mut state,
-        (&mut work, &mut navigation),
+        &mut work,
+        &mut navigation,
         surface,
     )?;
     let typed = writer.session.model().draft().to_owned();
@@ -132,7 +133,8 @@ fn focus_lifetime(scale: u16, workspace: Workspace) -> Result<(), Box<dyn std::e
             &mut context,
             &mut view,
             &mut state,
-            (&mut work, &mut navigation),
+            &mut work,
+            &mut navigation,
             surface,
         )?;
         assert_eq!(writer.attention.is_focused(), focused);
@@ -160,7 +162,8 @@ fn focus_lifetime(scale: u16, workspace: Workspace) -> Result<(), Box<dyn std::e
         &mut context,
         &mut view,
         &mut state,
-        (&mut work, &mut navigation),
+        &mut work,
+        &mut navigation,
         surface,
     )?;
     assert_eq!(writer.session.model().draft(), "First.");

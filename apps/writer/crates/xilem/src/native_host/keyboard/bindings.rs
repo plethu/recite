@@ -63,7 +63,7 @@ pub(super) fn mounted(
     key: &keyboard::Key,
     modifiers: Modifiers,
 ) -> Option<Action> {
-    picker::action(context, kind.clone(), key, modifiers)
+    picker::action(context, kind, key, modifiers)
         .or_else(|| project::submit(context, kind, key, modifiers))
         .or_else(|| document_menu::escape(context, key, modifiers))
         .or_else(|| history::key(context, key, modifiers))

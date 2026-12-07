@@ -1,11 +1,12 @@
 use super::super::*;
 use crate::test_support as support;
+use std::fmt::Write as _;
 
 #[test]
 fn mixed_beat_keeps_conditions_effects_plural_fragments_and_continuations_in_source_order() {
     let mut source = ":: start default\n:if ready()\n".to_owned();
     for index in 0..9 {
-        source.push_str(&format!("  > @line_{index}\n    Source {index}.\n"));
+        let _ = write!(source, "  > @line_{index}\n    Source {index}.\n");
     }
     source.push_str("  !blocking overlay(work)\n  ? @m3ffvrt\n    Leave now?\n    -> later\n:else\n  > bind=(count:int=$count) @plural\n    One letter.\n    | Many letters.\n-> later\n:: later\n-> start\n");
     let directory = support::project(&source).unwrap();

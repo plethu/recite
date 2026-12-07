@@ -3,6 +3,7 @@ use recite_core::DocumentKey;
 use recite_writer_model::{
     Document, EditError, ProjectContext, SearchIndex, Workbench, WorkbenchError,
 };
+use std::fmt::Write as _;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 struct Control {
@@ -133,11 +134,13 @@ fn search_cancellation_never_returns_a_partial_index() -> Result<(), Box<dyn std
 
 #[test]
 fn large_document_search_stops_between_roots() -> Result<(), Box<dyn std::error::Error>> {
-    let source = (0..128)
-        .map(|index| {
-            format!(":: block_{index}\n> @line_{index}\n  Indexed prose {index}.\n-> END\n")
-        })
-        .collect::<String>();
+    let source = (0..128).fold(String::new(), |mut out, index| {
+        let _ = write!(
+            out,
+            ":: block_{index}\n> @line_{index}\n  Indexed prose {index}.\n-> END\n"
+        );
+        out
+    });
     let documents = [SavedDocument::new(
         DocumentKey::new("large.recite")?,
         source,

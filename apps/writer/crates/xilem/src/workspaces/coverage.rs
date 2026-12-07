@@ -263,11 +263,9 @@ fn gap_list(
     let scale = f64::from(writer.ui_scale());
     // Only the rows in view are mounted; the list keeps the sheet's height below the summary and
     // any slips, so the sheet itself does not scroll as well.
-    let chrome = size::MASTER_CHROME + SLIP * slips.saturating_sub(1) as f64 + 8.;
-    let fitting = ((writer.viewport.height / scale - chrome) / PITCH)
-        .floor()
-        .max(4.) as usize;
-    let lines = count.min(fitting) as f64 * PITCH * scale;
+    let chrome = size::MASTER_CHROME + SLIP * size::count(slips.saturating_sub(1)) + 8.;
+    let fitting = size::fitting(writer.viewport.height / scale - chrome, PITCH).max(4);
+    let lines = size::count(count.min(fitting)) * PITCH * scale;
     virtual_scroll(count, move |writer: &mut Writer, position| {
         gap_row(writer, position, width)
     })

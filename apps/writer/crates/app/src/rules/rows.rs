@@ -12,7 +12,11 @@ pub fn project(rules: &ReplyRules) -> Vec<Row> {
     }
     for (index, effect) in rules.effects.iter().enumerate() {
         rows.push(Row::Effect(index, effect.function.clone()));
-        arguments(CallTarget::Effect(index), effect.arguments.len(), &mut rows);
+        arguments(
+            &CallTarget::Effect(index),
+            effect.arguments.len(),
+            &mut rows,
+        );
     }
     rows
 }
@@ -35,7 +39,7 @@ fn expression(node: &RuleExpression, path: Vec<usize>, rows: &mut Vec<Row>) {
         RuleExpression::Call {
             arguments: args, ..
         } => {
-            arguments(CallTarget::Condition(path), args.len(), rows);
+            arguments(&CallTarget::Condition(path), args.len(), rows);
         }
         RuleExpression::All(items) | RuleExpression::Any(items) => {
             for (index, item) in items.iter().enumerate() {
@@ -51,7 +55,7 @@ fn expression(node: &RuleExpression, path: Vec<usize>, rows: &mut Vec<Row>) {
         }
     }
 }
-fn arguments(call: CallTarget, count: usize, rows: &mut Vec<Row>) {
+fn arguments(call: &CallTarget, count: usize, rows: &mut Vec<Row>) {
     rows.extend((0..count).map(|index| {
         Row::Argument(ArgumentTarget {
             call: call.clone(),

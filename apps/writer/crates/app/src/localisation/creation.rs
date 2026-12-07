@@ -26,7 +26,7 @@ impl Writer {
     pub fn create_catalogue(&mut self) {
         match create::language(&self.localisation.creation.selected) {
             Ok(locale) => self.source_catalogue_action(work::SourceAction::Create(locale)),
-            Err(error) => self.catalogue_feedback(error),
+            Err(error) => self.catalogue_feedback(&error),
         }
     }
 }

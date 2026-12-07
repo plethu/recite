@@ -64,14 +64,14 @@ impl Shell {
     pub(crate) fn show_settings(&mut self) {
         self.set_settings_open(true);
     }
-    fn store_preference(&mut self, edit: UserConfigEdit) -> Result<(), String> {
+    fn store_preference(&mut self, edit: &UserConfigEdit) -> Result<(), String> {
         self.preferences.update(edit)?;
         if let Some(writer) = &mut self.writer {
             writer.configure(self.preferences.config.clone());
         }
         Ok(())
     }
-    pub fn update_preference(&mut self, edit: UserConfigEdit) {
+    pub fn update_preference(&mut self, edit: &UserConfigEdit) {
         match self.store_preference(edit) {
             Ok(()) => self.status = "Preferences saved.".into(),
             Err(error) => self.status = format!("Could not save preferences: {error}"),
@@ -89,7 +89,7 @@ impl Shell {
             return;
         }
         match presentation.with_value(field, target) {
-            Ok(next) => self.update_preference(UserConfigEdit::WriterPresentation(next)),
+            Ok(next) => self.update_preference(&UserConfigEdit::WriterPresentation(next)),
             Err(error) => self.status = error.to_string(),
         }
     }
@@ -105,7 +105,7 @@ impl Shell {
             return;
         };
         match presentation.with_value(field, value) {
-            Ok(next) => self.update_preference(UserConfigEdit::WriterPresentation(next)),
+            Ok(next) => self.update_preference(&UserConfigEdit::WriterPresentation(next)),
             Err(error) => self.status = error.to_string(),
         }
     }
@@ -131,7 +131,7 @@ impl Shell {
         self.settings.feedback = None;
     }
     pub fn reset_shortcuts(&mut self) {
-        match self.store_preference(UserConfigEdit::WriterShortcuts(Default::default())) {
+        match self.store_preference(&UserConfigEdit::WriterShortcuts(Default::default())) {
             Ok(()) => {
                 self.settings.drafts.clear();
                 self.settings.feedback = Some("All shortcuts reset to their defaults.".into());
@@ -151,7 +151,7 @@ impl Shell {
         let result = result
             .map_err(|error| error.to_string())
             .and_then(|shortcuts| {
-                self.store_preference(UserConfigEdit::WriterShortcuts(shortcuts))
+                self.store_preference(&UserConfigEdit::WriterShortcuts(shortcuts))
             });
         self.settings.feedback = Some(match result {
             Ok(()) => {

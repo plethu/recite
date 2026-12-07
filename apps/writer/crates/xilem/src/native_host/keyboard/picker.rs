@@ -3,7 +3,7 @@ use super::*;
 
 pub(super) fn action(
     context: &Context,
-    kind: focus::Kind,
+    kind: &focus::Kind,
     key: &keyboard::Key,
     modifiers: Modifiers,
 ) -> Option<Action> {
@@ -17,10 +17,10 @@ pub(super) fn action(
             Some(Action::SubmitPicker)
         }
         keyboard::Key::Named(NamedKey::Escape) => Some(Action::Command(WriterCommand::Close)),
-        keyboard::Key::Named(NamedKey::ArrowDown) if kind == focus::Kind::Query => {
+        keyboard::Key::Named(NamedKey::ArrowDown) if *kind == focus::Kind::Query => {
             Some(Action::Command(WriterCommand::NextMatch))
         }
-        keyboard::Key::Named(NamedKey::ArrowUp) if kind == focus::Kind::Query => {
+        keyboard::Key::Named(NamedKey::ArrowUp) if *kind == focus::Kind::Query => {
             Some(Action::Command(WriterCommand::PreviousMatch))
         }
         _ => None,

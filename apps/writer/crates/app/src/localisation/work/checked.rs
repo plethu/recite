@@ -110,7 +110,7 @@ impl Checked {
                     .into_iter()
                     .flat_map(|mut row| {
                         row.caption = row.caption.chars().take(160).collect();
-                        text::change_pages(row)
+                        text::change_pages(&row)
                     })
                     .collect();
                 return Ok(Completion::Compared(Some(Comparison {
@@ -126,7 +126,7 @@ impl Checked {
                     Action::Inspect(id) => Some(id),
                     _ => None,
                 },
-                passages,
+                passages.as_ref(),
             )
             .map(Completion::Show)
         }));
@@ -235,7 +235,7 @@ impl Writer {
                 completed.retired_comparison = self.localisation.comparison.replace(incoming);
                 self.localisation.destination = Destination::Comparison;
                 self.catalogue_feedback(
-                    "Catalogue comparison ready. Choose which translation version to keep.".into(),
+                    "Catalogue comparison ready. Choose which translation version to keep.",
                 );
             }
             Ok(Completion::Show(presentation)) => {
@@ -246,19 +246,19 @@ impl Writer {
                 } else {
                     Destination::Queue
                 };
-                self.catalogue_feedback(presentation.message.into());
+                self.catalogue_feedback(presentation.message);
             }
             Err(error) => {
                 if self.phase == Phase::Closing {
                     self.phase = Phase::ConfirmClose;
                 }
-                self.catalogue_feedback(error.clone());
+                self.catalogue_feedback(error);
             }
             Ok(Completion::CloseWindow) if self.phase == Phase::Closing => {
                 self.close_sources_with_recovery()
             }
             Ok(Completion::CloseWindow) => {
-                self.catalogue_feedback("Recovery completed. Writer stays open.".into())
+                self.catalogue_feedback("Recovery completed. Writer stays open.")
             }
             Ok(Completion::ClosedCatalogue) => {
                 completed.retired_entry = self
@@ -268,7 +268,7 @@ impl Writer {
                     .or_else(|| completed.retired_entry.take());
                 self.localisation.queue = Queue::default();
                 self.localisation.destination = Destination::Queue;
-                self.catalogue_feedback("Catalogue closed after recovery became durable.".into());
+                self.catalogue_feedback("Catalogue closed after recovery became durable.");
             }
         }
         if completed.result.is_ok() {

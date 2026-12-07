@@ -42,25 +42,30 @@ pub fn routes(blocks: &[ScriptBlock], nodes: &[Node], links: &[SceneLink]) -> Ve
             let to = &nodes[*ids.get(link.destination.as_str())?];
             let outgoing = outgoing[link.origin.as_str()];
             let incoming = incoming[link.destination.as_str()];
-            let x1 = from.x + from.width * (out_slot + 1) as f32 / (outgoing + 1) as f32;
+            let x1 =
+                from.x + from.width * super::length(out_slot + 1) / super::length(outgoing + 1);
             let y1 = from.y + HEIGHT;
             let y2 = to.y;
             let side = link.returning || y2 <= y1 || y2 - y1 > 120.;
             let x2 = if side {
                 to.x + to.width - 16.
             } else {
-                to.x + to.width * (in_slot + 1) as f32 / (incoming + 1) as f32
+                to.x + to.width * super::length(in_slot + 1) / super::length(incoming + 1)
             };
             let rail = if side {
                 // Lanes pack tightly beside the rail column so returns stop just past the cards.
-                let x = right + lane as f32 * 6.;
+                let x = right + super::length(lane) * 6.;
                 lane += 1;
                 x
             } else {
                 x1
             };
-            let lead = 16. + out_slot as f32 * 8.;
-            let approach = if side { 16. } else { 16. + in_slot as f32 * 8. };
+            let lead = 16. + super::length(out_slot) * 8.;
+            let approach = if side {
+                16.
+            } else {
+                16. + super::length(in_slot) * 8.
+            };
             let arrow = !side || side_arrows.insert(link.destination.as_str());
             let path = if side {
                 format!(

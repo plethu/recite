@@ -4,6 +4,7 @@ use super::*;
 use crate::{keyed::keyed, tests::support::mounted::Mounted};
 use recite_core::compiled::decode_compiled_dialogue_messagepack;
 use recite_writer_session::builds::job;
+use std::fmt::Write as _;
 use xilem::{WidgetView, masonry::widgets::Passthrough};
 
 fn surface(writer: &mut Writer) -> impl WidgetView<Writer, Widget = Passthrough> + use<> {
@@ -13,7 +14,10 @@ fn surface(writer: &mut Writer) -> impl WidgetView<Writer, Widget = Passthrough>
 #[test]
 fn build_options_on_the_slip_keep_saved_inputs_separate_from_save_all_and_build() {
     let directory = fixture().unwrap();
-    let manifest = "format_version=1\n[project]\ncontent_set='trial'\nversion='1'\nschema='schema.json'\n".to_owned() + &(0..6).map(|index| format!("[[scenes]]\nid='scene{index}'\nasset='build/scene{index}.recitec'\nblock='start'\nparticipants=['mara']\n")).collect::<String>();
+    let manifest = "format_version=1\n[project]\ncontent_set='trial'\nversion='1'\nschema='schema.json'\n".to_owned() + &(0..6).fold(String::new(), |mut out, index| {
+let _ = write!(out, "[[scenes]]\nid='scene{index}'\nasset='build/scene{index}.recitec'\nblock='start'\nparticipants=['mara']\n");
+out
+});
     fs::write(directory.path().join("recite.project.toml"), manifest).unwrap();
     let original = fs::read_to_string(directory.path().join("scene.recite")).unwrap();
     let mut writer = support::open(&directory).unwrap();
@@ -136,7 +140,7 @@ fn a_failed_build_bar_never_runs_wider_than_the_window_at_200_percent() {
             );
         }
         if node.label().as_deref() == Some("Build result") {
-            bar = Some(node.description().map(|text| text.to_string()));
+            bar = Some(node.description());
         }
         pending.extend(node.children());
     }

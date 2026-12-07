@@ -128,7 +128,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         inputs[0].text().replacen("courier", "zeppelin", 1),
     );
     measure("replace_search_region", &mut rows, || {
-        replaced.replace_document(replacement)
+        replaced.replace_document(&replacement)
     });
     assert_eq!(replaced.search_results("zeppelin", 1).total(), 1);
     drop(replaced);

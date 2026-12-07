@@ -111,7 +111,7 @@ impl SourceIntent {
             writer.trial.settings.locale = locale
                 .as_ref()
                 .map_or_else(String::new, ToString::to_string);
-            writer.trial.settings.variant = variant.clone();
+            writer.trial.settings.variant.clone_from(variant);
         }
     }
 }
@@ -120,7 +120,7 @@ impl Writer {
     pub fn open_translation_source(&mut self, key: &EntryKey, action: SourceAction) {
         match SourceIntent::capture(self, key, action) {
             Ok(intent) => self.navigate(Target::CatalogueSource(intent)),
-            Err(error) => self.catalogue_feedback(error),
+            Err(error) => self.catalogue_feedback(&error),
         }
     }
 }

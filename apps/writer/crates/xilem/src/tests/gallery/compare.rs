@@ -122,7 +122,7 @@ fn pixels(before: &Path, after: &Path, diff: &Path) -> Option<f64> {
             .iter()
             .zip(old.0)
             .any(|(a, b)| a.abs_diff(b) > TOLERANCE);
-        let faded = |channel: u8| (u16::from(channel) / 4 + 160) as u8;
+        let faded = |channel: u8| u8::try_from(u16::from(channel) / 4 + 160).unwrap_or(u8::MAX);
         highlight.put_pixel(
             x,
             y,
@@ -137,7 +137,12 @@ fn pixels(before: &Path, after: &Path, diff: &Path) -> Option<f64> {
     if changed > 0 {
         super::record::save_image(&highlight, diff);
     }
-    Some(changed as f64 / f64::from(after.width() * after.height()))
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "a frame has far fewer than 2^52 pixels"
+    )]
+    let changed = changed as f64;
+    Some(changed / f64::from(after.width() * after.height()))
 }
 
 type Control = (String, String);

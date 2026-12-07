@@ -1,10 +1,11 @@
 //! One frame per state: empty and representative data on every surface.
 use super::*;
 use crate::workspaces::tests::ToolDriver;
+use std::fmt::Write as _;
 
 pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant) {
     record.scene(
-        Meta {
+        &Meta {
             id: "start.welcome",
             group: "Start",
             title: "Welcome, no project",
@@ -13,7 +14,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         |record| stage(App::empty(), variant).shot(record, "Welcome"),
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "start.create",
             group: "Start",
             title: "Welcome, creating a project",
@@ -26,7 +27,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "script.starter",
             group: "Script",
             title: "Script, new starter project",
@@ -39,7 +40,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "script.empty-beat",
             group: "Script",
             title: "Script, beat with nothing written",
@@ -51,7 +52,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "script.blank-scene",
             group: "Script",
             title: "Script, scene with no beats",
@@ -63,7 +64,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "script.sample",
             group: "Script",
             title: "Script, representative scene",
@@ -76,7 +77,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "script.draft",
             group: "Script",
             title: "Script, unapplied draft",
@@ -96,7 +97,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "script.focus",
             group: "Script",
             title: "Script, focus mode",
@@ -113,7 +114,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "script.galley",
             group: "Script",
             title: "Script, galley at a later beat",
@@ -144,7 +145,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "script.long-scene",
             group: "Script",
             title: "Script, a long scene's beat list",
@@ -152,16 +153,18 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
         |record| {
             let directory = sample();
-            let watches = (1..=40)
-                .map(|watch| {
-                    let next = if watch == 40 {
-                        "END".to_string()
-                    } else {
-                        format!("watch_{}", watch + 1)
-                    };
-                    format!(":: watch_{watch}\n> @watch{watch:03}\n  Watch {watch} on the pier.\n-> {next}\n")
-                })
-                .collect::<String>();
+            let watches = (1..=40).fold(String::new(), |mut watches, watch| {
+                let next = if watch == 40 {
+                    "END".to_string()
+                } else {
+                    format!("watch_{}", watch + 1)
+                };
+                let _ = write!(
+                    watches,
+                    ":: watch_{watch}\n> @watch{watch:03}\n  Watch {watch} on the pier.\n-> {next}\n"
+                );
+                watches
+            });
             fs::write(directory.path().join("harbour.recite"), watches).expect("long scene");
             let mut stage = stage(
                 App::with_writer(open(directory.path(), "harbour.recite")),
@@ -178,7 +181,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "script.marks",
             group: "Script",
             title: "Script, margin marks",
@@ -206,7 +209,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "script.small-type",
             group: "Script",
             title: "Script, smallest reading size",
@@ -223,7 +226,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "map.sample",
             group: "Map",
             title: "Map, branching scene",
@@ -240,7 +243,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "map.split",
             group: "Map",
             title: "Split, script beside map",
@@ -257,7 +260,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "source.repair",
             group: "Script",
             title: "Source needing repair",
@@ -329,7 +332,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         ),
     ] {
         record.scene(
-            Meta {
+            &Meta {
                 id,
                 group: "Workspaces",
                 title,
@@ -354,7 +357,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
                     assert_ne!(changed, source, "the sample's line to change");
                     std::fs::write(&path, changed).expect("changed sample source");
                 }
-                visit(&mut stage, location);
+                visit(&mut stage, &location);
                 if matches!(screen, Screen::Rename) {
                     refuse_rename(&mut stage);
                 }
@@ -364,7 +367,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
     }
     super::coverage::coverage(record, variant);
     record.scene(
-        Meta {
+        &Meta {
             id: "localise.none",
             group: "Workspaces",
             title: "Localise, no catalogue yet",
@@ -381,7 +384,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "overlay.settings",
             group: "Overlays",
             title: "Preferences",
@@ -404,7 +407,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         ("overlay.passages", "Passage lookup", Search::Passages),
     ] {
         record.scene(
-            Meta {
+            &Meta {
                 id,
                 group: "Overlays",
                 title,
@@ -422,7 +425,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         );
     }
     record.scene(
-        Meta {
+        &Meta {
             id: "overlay.backdrop-hatch",
             group: "Overlays",
             title: "Command picker over the hatch backdrop",
@@ -438,7 +441,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "overlay.close",
             group: "Overlays",
             title: "Close with unsaved work",

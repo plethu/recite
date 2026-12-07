@@ -41,11 +41,11 @@ pub struct QueueCache {
     pub index: CatalogueQueue,
 }
 impl Catalogue {
-    pub fn queue_index(&self, passages: Option<Arc<[Passage]>>) -> CatalogueQueue {
+    pub fn queue_index(&self, passages: Option<&Arc<[Passage]>>) -> CatalogueQueue {
         let mut cache = self.queue_cache.borrow_mut();
         let reusable = cache.as_ref().filter(|cache| {
             !cache.index.0.is_poisoned()
-                && match (&cache.passages, &passages) {
+                && match (&cache.passages, passages) {
                     (Some(old), Some(new)) => Weak::ptr_eq(old, &Arc::downgrade(new)),
                     (None, None) => true,
                     _ => false,
@@ -56,10 +56,10 @@ impl Catalogue {
         }
         let index = CatalogueQueue(Arc::new(Mutex::new(QueueIndex::new(
             self,
-            passages.as_deref().unwrap_or_default(),
+            passages.map(|passages| &**passages).unwrap_or_default(),
         ))));
         *cache = Some(QueueCache {
-            passages: passages.as_ref().map(Arc::downgrade),
+            passages: passages.map(Arc::downgrade),
             index: index.clone(),
         });
         index

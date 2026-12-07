@@ -6,6 +6,7 @@ use crate::app::picker;
 use crate::session::Session;
 use recite_config::WriterCommand;
 use recite_writer_session::startup::{LaunchOptions, Startup};
+use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -16,7 +17,7 @@ fn rename_beat_choices_keep_native_result_cost_bounded_as_the_scene_grows() {
     for count in [8, 40, 1024, 1040] {
         let mut source = ":: start default\n-> END\n".to_owned();
         for index in 1..count {
-            source.push_str(&format!(":: beat_{index:04}\n-> END\n"));
+            let _ = write!(source, ":: beat_{index:04}\n-> END\n");
         }
         let directory = support::project(&source).unwrap();
         let mut app = App::with_writer(support::open(&directory).unwrap());

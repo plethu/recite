@@ -75,7 +75,7 @@ impl Fields {
         context: &Context,
         current: Option<(WidgetId, EditingTarget)>,
     ) {
-        self.observed = current.clone();
+        self.observed.clone_from(&current);
         let invocation = Invocation {
             action: Action::FieldFocus(current.map(|(_, target)| target)),
             generation: context.generation,

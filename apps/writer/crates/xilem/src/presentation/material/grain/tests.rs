@@ -1,3 +1,8 @@
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the grain peaks are fractions of a channel"
+)]
 use super::*;
 use recite_writer_session::palette::{GRAIN_PEAK, GRAIN_PEAK_DARK};
 

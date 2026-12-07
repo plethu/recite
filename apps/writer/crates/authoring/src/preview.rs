@@ -201,7 +201,7 @@ impl Preview {
         for event in output.events() {
             match event {
                 PreviewEvent::Line(line) => {
-                    page.text = line.text.clone();
+                    page.text.clone_from(&line.text);
                     page.speaker = line.speaker.as_ref().map(|id| id.as_str().to_owned());
                 }
                 PreviewEvent::Prompt(prompt) => {
@@ -217,7 +217,7 @@ impl Preview {
                 }
                 PreviewEvent::End { deferred_effects } => {
                     page.effects.clone_from(deferred_effects);
-                    page.text = "End conversation".to_owned();
+                    "End conversation".clone_into(&mut page.text);
                     page.ended = true;
                 }
                 PreviewEvent::ChoiceSelected { .. }

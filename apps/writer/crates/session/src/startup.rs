@@ -67,7 +67,7 @@ impl LaunchOptions {
                 .iter()
                 .find(|entry| entry.path() == path)
                 .ok_or("The selected document is not in this project")?;
-            location.document = entry.key().as_str().to_owned();
+            entry.key().as_str().clone_into(&mut location.document);
         }
         Ok(Some(location))
     }

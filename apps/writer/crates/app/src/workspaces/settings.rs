@@ -43,7 +43,7 @@ impl Writer {
     pub fn project_settings(&self) -> Option<&Session> {
         self.session.project()?.files().settings.as_ref()
     }
-    pub(super) fn settings_feedback(&mut self, message: String) {
+    pub(super) fn settings_feedback(&mut self, message: &str) {
         self.status = message
             .lines()
             .next()
@@ -51,7 +51,7 @@ impl Writer {
             .chars()
             .take(240)
             .collect();
-        self.workspaces.settings.feedback = text::pages(&message);
+        self.workspaces.settings.feedback = text::pages(message);
         self.workspaces.settings.feedback_page = 0;
     }
     pub fn cancel_project_settings(&mut self) {

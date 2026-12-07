@@ -14,6 +14,11 @@ impl Rgba {
     pub const fn from_argb(a: u8, r: u8, g: u8, b: u8) -> Self {
         Self { r, g, b, a }
     }
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a clamped amount keeps the mix between two channels, within 0 to 255"
+    )]
     pub fn mix(start: Self, end: Self, amount: f32) -> Self {
         let amount = amount.clamp(0., 1.);
         let mix =
@@ -49,6 +54,11 @@ impl Rgba {
         } else {
             1.055 * luminance.powf(1. / 2.4) - 0.055
         };
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "sRGB encoding keeps a luminance from 0 to 1 within that range"
+        )]
         let gray = (value * 255.).round() as u8;
         Self::from_argb(self.a, gray, gray, gray)
     }

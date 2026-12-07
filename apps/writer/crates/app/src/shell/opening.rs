@@ -106,7 +106,7 @@ impl Shell {
             if failed {
                 self.project_failed(super::welcome::ProjectAction::Open, error.clone());
             } else {
-                self.status = error.clone();
+                self.status.clone_from(error);
             }
         }
         let _ = output.retire.send(retired);

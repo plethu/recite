@@ -15,7 +15,7 @@ pub(super) fn condition(
     let target = CallTarget::Condition(path.to_vec());
     let expanded = reply.controls.expanded.as_ref() == Some(&target);
     flex_col((
-        actions(state, format!("Condition: {title}"), target, expanded),
+        actions(state, &format!("Condition: {title}"), target, expanded),
         expanded.then(|| grouping(state, path, node)),
         expanded.then(|| condition_actions(state, path, title, node)),
     ))
@@ -36,13 +36,13 @@ fn grouping(
         text_button(
             state.ui_scale(),
             if group { "Match all" } else { "Group: all" },
-            move |state: &mut Writer| state.group_condition(all.clone(), Grouping::All),
+            move |state: &mut Writer| state.group_condition(&all, Grouping::All),
         )
         .disabled(disabled || matches!(node, RuleExpression::All(_))),
         text_button(
             state.ui_scale(),
             if group { "Match any" } else { "Group: any" },
-            move |state: &mut Writer| state.group_condition(any.clone(), Grouping::Any),
+            move |state: &mut Writer| state.group_condition(&any, Grouping::Any),
         )
         .disabled(disabled || matches!(node, RuleExpression::Any(_))),
         text_button(
@@ -52,7 +52,7 @@ fn grouping(
             } else {
                 "Negate"
             },
-            move |state: &mut Writer| state.group_condition(not.clone(), Grouping::Not),
+            move |state: &mut Writer| state.group_condition(&not, Grouping::Not),
         )
         .disabled(disabled),
     ))
@@ -81,7 +81,7 @@ fn condition_actions(
         text_button(
             state.ui_scale(),
             format!("Remove condition {title}"),
-            move |state: &mut Writer| state.remove_condition(remove.clone()),
+            move |state: &mut Writer| state.remove_condition(&remove),
         )
         .disabled(!state.rules_editable()),
     ))
@@ -99,7 +99,7 @@ pub(super) fn effect(
     flex_col((
         actions(
             state,
-            format!(
+            &format!(
                 "Effect {}: {} · {}",
                 index + 1,
                 effect.function,
@@ -175,7 +175,7 @@ fn delivery_modes(
 }
 fn actions(
     state: &Writer,
-    title: String,
+    title: &str,
     target: CallTarget,
     expanded: bool,
 ) -> impl WidgetView<Writer> + use<> {

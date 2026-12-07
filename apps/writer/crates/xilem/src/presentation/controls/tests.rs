@@ -13,7 +13,7 @@ use xilem::masonry::{
 use xilem::{ViewCtx, WidgetView, view};
 
 /// The families of every text run `content` sets, with the bundled fonts and no system fonts.
-fn families(content: impl WidgetView<(), ()>) -> Vec<String> {
+fn families(content: &impl WidgetView<(), ()>) -> Vec<String> {
     let mut context = ViewCtx::new(
         Arc::new(NoProxy),
         Arc::new(tokio::runtime::Runtime::new().unwrap()),
@@ -61,18 +61,19 @@ fn every_interface_text_path_sets_the_interface_family() {
     for (path, runs) in [
         (
             "prose",
-            families(prose::<(), ()>(1., "Enter words to search.")),
+            families(&prose::<(), ()>(1., "Enter words to search.")),
         ),
         (
             "checkbox",
             families(
-                view::checkbox("Reduced motion", false, |_: &mut (), _| {}).typeset(Type::Body, 1.),
+                &view::checkbox("Reduced motion", false, |_: &mut (), _| {})
+                    .typeset(Type::Body, 1.),
             ),
         ),
         (
             "placeholder",
             families(
-                view::text_input(String::new(), |_: &mut (), _| {})
+                &view::text_input(String::new(), |_: &mut (), _| {})
                     .typeset(Type::Body, 1.)
                     .placeholder("Search translations"),
             ),

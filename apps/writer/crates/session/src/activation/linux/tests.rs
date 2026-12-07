@@ -73,7 +73,7 @@ fn invalid_and_oversized_frames_are_refused() -> Result<(), Box<dyn std::error::
     let owner = owner(claim_at(&dir.path().join("private"), None, None)?);
     let mut oversized = UnixStream::connect(&owner.socket)?;
     oversized.set_read_timeout(Some(IO_TIMEOUT))?;
-    oversized.write_all(&((wire::MAX_FRAME + 1) as u32).to_be_bytes())?;
+    oversized.write_all(&u32::try_from(wire::MAX_FRAME + 1)?.to_be_bytes())?;
     assert!(matches!(
         read_frame::<Receipt>(&mut oversized)?,
         Receipt::Refused(_)

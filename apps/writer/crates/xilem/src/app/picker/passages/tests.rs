@@ -7,13 +7,14 @@ use crate::session::Session;
 use recite_config::WriterCommand;
 use recite_writer_session::location::Location;
 use recite_writer_session::startup::{LaunchOptions, Startup};
+use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 fn long_beat(passages: usize) -> String {
     let mut source = String::from(":: start default\n");
     for n in 1..=passages {
-        source.push_str(&format!("> @line_{n}\n  Courier {n} waits in the café.\n"));
+        let _ = write!(source, "> @line_{n}\n  Courier {n} waits in the café.\n");
     }
     source.push_str("-> END\n");
     source
@@ -75,9 +76,10 @@ fn saved_text_and_current_beat_lookup_open_the_matching_off_page_passage() {
 fn accepted_navigation_selects_the_destination_without_opening_other_documents() {
     let directory = support::project(&long_beat(40)).unwrap();
     for n in 0..9 {
-        let source = (0..20)
-            .map(|beat| format!(":: beat_{beat}\n-> END\n"))
-            .collect::<String>();
+        let source = (0..20).fold(String::new(), |mut source, beat| {
+            let _ = write!(source, ":: beat_{beat}\n-> END\n");
+            source
+        });
         std::fs::write(directory.path().join(format!("other_{n}.recite")), source).unwrap();
     }
     let mut app = App::with_writer(support::open(&directory).unwrap());

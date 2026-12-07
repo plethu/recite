@@ -137,7 +137,7 @@ fn thumb(
 ) -> impl WidgetView<Writer> + use<> {
     let range = state.attention.beats_in_view().unwrap_or_else(|| {
         let start = selected.unwrap_or(0);
-        start..start + LIST_ROWS.ceil() as usize
+        start..start + size::fitting(LIST_ROWS.ceil(), 1.)
     });
     let (length, top) = thumb_place(count, range, height);
     sized_box(
@@ -161,11 +161,11 @@ const THUMB_MIN: f64 = 45.;
 
 /// The thumb's length and offset in a track `height` long, for `range` of `count` rows in view.
 pub(super) fn thumb_place(count: usize, range: std::ops::Range<usize>, height: f64) -> (f64, f64) {
-    let count = count.max(1) as f64;
+    let count = size::count(count.max(1));
     let track = height - 2. * THUMB_PAD;
     let shown = (LIST_ROWS / count).min(1.);
     let length = (track * shown).max(THUMB_MIN.min(track));
-    let scrolled = range.start as f64 / (count - range.len() as f64).max(1.);
+    let scrolled = size::count(range.start) / (count - size::count(range.len())).max(1.);
     let top = THUMB_PAD + (track - length) * scrolled.clamp(0., 1.);
     (length, top)
 }

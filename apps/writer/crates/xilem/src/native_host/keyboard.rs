@@ -166,7 +166,7 @@ impl Keyboard {
         let consumed = self.dispatch(
             &context,
             root.focused_widget(),
-            kind.clone(),
+            &kind,
             Stroke {
                 input: Input {
                     key: key(event.logical_key),
@@ -186,9 +186,13 @@ impl Keyboard {
             self.vim.cancel(&context);
             return consumed;
         }
-        let consumed = self
-            .vim
-            .event(&context, root.focused_widget(), kind, event, self.modifiers);
+        let consumed = self.vim.event(
+            &context,
+            root.focused_widget(),
+            &kind,
+            event,
+            self.modifiers,
+        );
         if !consumed
             && event.state == ElementState::Pressed
             && *event.logical_key == keyboard::Key::Named(NamedKey::Tab)
@@ -207,7 +211,7 @@ impl Keyboard {
         &mut self,
         context: &Context,
         focused: Option<WidgetId>,
-        kind: focus::Kind,
+        kind: &focus::Kind,
         stroke: Stroke<'_>,
     ) -> bool {
         if matches!(self.composition, Composition::Preedit { focus, .. } if focus != focused) {
@@ -217,7 +221,7 @@ impl Keyboard {
             return false;
         }
         let Some(action) =
-            bindings::resolve(context, &kind, stroke.input, stroke.enter, stroke.action)
+            bindings::resolve(context, kind, stroke.input, stroke.enter, stroke.action)
         else {
             return false;
         };

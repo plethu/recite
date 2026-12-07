@@ -24,7 +24,7 @@ fn caption(entry: &recite_core::po::PoEntry, passages: &[Passage]) -> String {
     let beat = passages
         .iter()
         .find(|passage| passage.id == anchor)
-        .map(|passage| passage.section.to_string());
+        .map(|passage| passage.section.clone());
     match (beat, variant.is_empty()) {
         (Some(beat), true) => beat,
         (Some(beat), false) => format!("{beat} · {variant} variant"),
@@ -36,10 +36,10 @@ pub(super) fn describe(
     owner: &Owner,
     query: &Query,
     selected: Option<PoEntryId>,
-    passages: Option<Arc<[Passage]>>,
+    passages: Option<&Arc<[Passage]>>,
 ) -> Result<Presentation, String> {
     let catalogue = &owner.catalogue;
-    let index = catalogue.queue_index(passages.clone());
+    let index = catalogue.queue_index(passages);
     let mut matches = index.matching_entries(
         catalogue,
         &query.text.trim().to_lowercase(),
@@ -56,10 +56,13 @@ pub(super) fn describe(
             Some(Row {
                 id: *id,
                 source: entry.source_text().chars().take(160).collect(),
-                caption: caption(entry, passages.as_deref().unwrap_or_default())
-                    .chars()
-                    .take(160)
-                    .collect(),
+                caption: caption(
+                    entry,
+                    passages.map(|passages| &**passages).unwrap_or_default(),
+                )
+                .chars()
+                .take(160)
+                .collect(),
                 status: TranslationStatus::entry_label(catalogue, *id),
                 translation: catalogue
                     .forms(*id)
@@ -71,8 +74,13 @@ pub(super) fn describe(
             })
         })
         .collect();
-    let entry =
-        selected.and_then(|id| describe_entry(owner, id, passages.as_deref().unwrap_or_default()));
+    let entry = selected.and_then(|id| {
+        describe_entry(
+            owner,
+            id,
+            passages.map(|passages| &**passages).unwrap_or_default(),
+        )
+    });
     Ok(Presentation {
         queue: Queue {
             rows,

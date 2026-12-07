@@ -6,6 +6,7 @@ use crate::{
     keyed::keyed,
     tests::support::{self, NoProxy},
 };
+use std::fmt::Write as _;
 use xilem::masonry::{
     accesskit,
     core::{Ime as RootIme, TextEvent},
@@ -67,9 +68,10 @@ fn query_preedit_does_not_guard_manuscript_and_rejected_termination_releases_an_
 #[test]
 fn preedit_survives_the_real_next_button_and_commit_reaches_the_same_native_field() {
     let source = ":: start default\n".to_owned()
-        + &(1..=40)
-            .map(|n| format!("> @line_{n}\n  Line {n}.\n"))
-            .collect::<String>()
+        + &(1..=40).fold(String::new(), |mut out, n| {
+            let _ = write!(out, "> @line_{n}\n  Line {n}.\n");
+            out
+        })
         + "-> END\n";
     let directory = support::project(&source).unwrap();
     let mut writer = support::open(&directory).unwrap();

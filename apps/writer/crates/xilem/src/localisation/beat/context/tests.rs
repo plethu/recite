@@ -1,5 +1,6 @@
 use super::*;
 use recite_writer_model::View;
+use std::fmt::Write as _;
 
 fn context_fixture(source: &str) -> (tempfile::TempDir, Writer) {
     let directory = support::project(source).unwrap();
@@ -19,10 +20,11 @@ fn context_fixture(source: &str) -> (tempfile::TempDir, Writer) {
 fn incoming_prompt_pages_preserve_the_draft_and_navigate_to_the_chosen_origin() {
     let mut source = ":: start default\n> @ffee6p8\n  Hello.\n-> END\n".to_owned();
     for index in 0..6 {
-        source.push_str(&format!(
+        let _ = write!(
+            source,
             ":: origin_{index}\n? @reply_{}\n  Question {index}?\n  -> start\n",
             index + 10
-        ));
+        );
     }
     let (directory, mut writer) = context_fixture(&source);
     writer.change(|model| {
