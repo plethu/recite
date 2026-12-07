@@ -66,7 +66,11 @@ fn the_map_zooms_with_the_interface_and_pans_and_gestures_keep_their_meaning() {
             (anchor.x as f32, panned.x, zoomed.x),
             (anchor.y as f32, panned.y, zoomed.y),
         ] {
-            assert!(((point - before) / panned.zoom - (point - after) / zoomed.zoom).abs() < 0.001);
+            assert!(approx::abs_diff_eq!(
+                (point - before) / panned.zoom,
+                (point - after) / zoomed.zoom,
+                epsilon = 0.001
+            ));
         }
         let id = writer.map.scene(writer).unwrap().projection.graph.blocks[0]
             .id
@@ -77,17 +81,29 @@ fn the_map_zooms_with_the_interface_and_pans_and_gestures_keep_their_meaning() {
         writer.map_input(Source::Viewport, Input::Move(Point::new(145., 127.)));
         let moved = writer.map.scene(writer).unwrap().node(0);
         let movement = (moved.x - origin.0, moved.y - origin.1);
-        assert!((movement.0 - 45. / zoomed.zoom).abs() < 0.001);
-        assert!((movement.1 - 27. / zoomed.zoom).abs() < 0.001);
+        assert!(approx::abs_diff_eq!(
+            movement.0,
+            45. / zoomed.zoom,
+            epsilon = 0.001
+        ));
+        assert!(approx::abs_diff_eq!(
+            movement.1,
+            27. / zoomed.zoom,
+            epsilon = 0.001
+        ));
         writer.cancel_map_gesture();
         observed.push((initial, zoomed.relative(), movement.0 * zoomed.zoom));
     }
     // The same relative zoom draws the card twice as large at 200%, and a drag moves it as far
     // on screen at either scale.
     let ((small, relative, moved), (large, zoomed, moved_large)) = (observed[0], observed[1]);
-    assert!((large.width() - 2. * small.width()).abs() < 0.01);
-    assert!((relative - zoomed).abs() < 0.001);
-    assert!((moved - moved_large).abs() < 0.001);
+    assert!(approx::abs_diff_eq!(
+        large.width(),
+        2. * small.width(),
+        epsilon = 0.01
+    ));
+    assert!(approx::abs_diff_eq!(relative, zoomed, epsilon = 0.001));
+    assert!(approx::abs_diff_eq!(moved, moved_large, epsilon = 0.001));
 }
 
 #[test]

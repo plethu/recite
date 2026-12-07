@@ -133,6 +133,7 @@ pub(super) fn next_with_locale(
                     .map(|line| dialogue_line(asset_view, line, block.default_speaker, locale))
                     .transpose()?;
                 let prompt_choices = prompt_choices(asset_view, choice_range, context, locale)?;
+                // ast-grep-ignore: hot-path-allocation -- the session keeps the prompt's choice ids.
                 let choice_ids = prompt_choices
                     .events
                     .iter()
@@ -220,6 +221,7 @@ fn represent_prompt(
         .map(|line| dialogue_line(asset, line, block.default_speaker, locale))
         .transpose()?;
     let compiled = asset.choices(*choices)?;
+    // ast-grep-ignore: hot-path-allocation -- a resumed prompt's choice events are the host's to keep.
     let mut events = Vec::with_capacity(prompt.choices.len());
     for pending in &prompt.choices {
         let Some(choice) = compiled.iter().find(|choice| choice.id == pending.id) else {

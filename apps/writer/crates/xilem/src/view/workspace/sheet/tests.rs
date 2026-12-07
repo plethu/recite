@@ -37,7 +37,11 @@ fn at_200_percent_the_sheet_zooms_and_its_text_reflows_inside_the_pane() {
     writer.configure(config);
     let zoomed = Layout::resolve(&writer);
     // The columns are set in ems, so they double; the measure gives way to the pane.
-    assert!((zoomed.grid.margin - 2. * normal.margin).abs() < 1e-9);
+    assert!(approx::abs_diff_eq!(
+        zoomed.grid.margin,
+        2. * normal.margin,
+        epsilon = 1e-9
+    ));
     assert!(zoomed.grid.measure > 0. && zoomed.grid.row() <= zoomed.script_pane);
     // The paper fills the pane, less its desk either side where it rests on the desk.
     let desk = 2. * DESK_SIDE;

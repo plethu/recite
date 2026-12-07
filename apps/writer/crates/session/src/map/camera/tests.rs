@@ -14,8 +14,16 @@ fn fit_contains_world_bounds_and_zoom_preserves_the_viewport_center() {
         (viewport.1 / 2. - camera.y) / camera.zoom,
     );
     camera.zoom_to(1.2, viewport);
-    assert!((center.0 - (viewport.0 / 2. - camera.x) / camera.zoom).abs() < 0.01);
-    assert!((center.1 - (viewport.1 / 2. - camera.y) / camera.zoom).abs() < 0.01);
+    assert!(approx::abs_diff_eq!(
+        center.0,
+        (viewport.0 / 2. - camera.x) / camera.zoom,
+        epsilon = 0.01
+    ));
+    assert!(approx::abs_diff_eq!(
+        center.1,
+        (viewport.1 / 2. - camera.y) / camera.zoom,
+        epsilon = 0.01
+    ));
     assert!(camera.framing == Framing::Free);
     camera.fit(viewport, (0., 0., 100_000., 100_000.));
     assert!(100_000. * camera.zoom <= viewport.0);
@@ -49,8 +57,16 @@ fn continuous_zoom_keeps_the_point_under_the_pointer_stationary() {
     );
     for zoom in [0.73, 0.82, 1.1, 0.61] {
         camera.zoom_at(zoom, anchor);
-        assert!((camera.x + world.0 * camera.zoom - anchor.0).abs() < 0.001);
-        assert!((camera.y + world.1 * camera.zoom - anchor.1).abs() < 0.001);
+        assert!(approx::abs_diff_eq!(
+            camera.x + world.0 * camera.zoom,
+            anchor.0,
+            epsilon = 0.001
+        ));
+        assert!(approx::abs_diff_eq!(
+            camera.y + world.1 * camera.zoom,
+            anchor.1,
+            epsilon = 0.001
+        ));
     }
 }
 

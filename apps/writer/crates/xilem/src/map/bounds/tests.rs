@@ -186,7 +186,7 @@ fn allocated_map_canvas_grows_with_the_window_and_exposes_more_of_the_scene() {
     let expanded = writer.map.scene(writer).unwrap().viewport;
     assert_eq!(expanded.0, initial.0);
     assert!(
-        (expanded.1 - initial.1 - 350.).abs() < 1.,
+        approx::abs_diff_eq!(expanded.1 - initial.1, 350., epsilon = 1.),
         "{initial:?} -> {expanded:?}"
     );
     assert_eq!(

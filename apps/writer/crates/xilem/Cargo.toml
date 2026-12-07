@@ -39,6 +39,7 @@ serde_json = "1"
 masonry = { version = "0.4.0", git = "https://github.com/plethu/xilem", rev = "6c2a0ac2c5bec1262ed9b2924d5f2d255bbc26fa", features = [
     "testing"
 ] }
+approx = "0.5.1"
 
 [lints]
 workspace = true

@@ -1,0 +1,24 @@
+id: hot-path-allocation
+valid:
+  - |
+    fn step(&mut self, xs: &[f32]) {
+        self.buffer.clear();
+        self.buffer.extend(xs.iter().map(|x| x * 2.0));
+    }
+  - "let total: f32 = xs.iter().sum();"
+  - "let pose = target.clone();"
+  - "let found = range.ok_or_else(|| Error::Missing { name: name.to_owned() })?;"
+  - "let value = query.map_err(|error| Error::Failed { reason: error.reason().to_owned() })?;"
+  - "return Err(malformed(format!(\"index {index} is out of range\")));"
+invalid:
+  - "let v: Vec<_> = xs.iter().collect();"
+  - "let v = xs.iter().copied().collect::<Vec<_>>();"
+  - "let v = Vec::new();"
+  - "let v = Vec::with_capacity(4);"
+  - "let v = vec![0.0; 4];"
+  - "let s = format!(\"{x}\");"
+  - "let s = x.to_string();"
+  - "let s = name.to_owned();"
+  - "let v = xs.to_vec();"
+  - "let b = Box::new(link);"
+  - "let s = String::new();"

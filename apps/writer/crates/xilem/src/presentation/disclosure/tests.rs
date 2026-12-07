@@ -79,8 +79,14 @@ fn tops(mounted: &Mounted<State, impl WidgetView<State, Widget = Passthrough>>) 
 fn a_route_toggle_sets_its_words_on_the_row_baseline_open_or_closed() {
     let mut mounted = Mounted::new(State(false), route_row);
     let [reply, route] = tops(&mounted);
-    assert!((reply - route).abs() < 0.5, "closed: {reply} {route}");
+    assert!(
+        approx::abs_diff_eq!(reply, route, epsilon = 0.5),
+        "closed: {reply} {route}"
+    );
     mounted.activate("→ Route");
     let [reply, route] = tops(&mounted);
-    assert!((reply - route).abs() < 0.5, "open: {reply} {route}");
+    assert!(
+        approx::abs_diff_eq!(reply, route, epsilon = 0.5),
+        "open: {reply} {route}"
+    );
 }

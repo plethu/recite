@@ -183,7 +183,11 @@ fn drag_panning_commits_at_mount_boundaries_and_reexposes_only_the_moved_layer()
     );
     assert!(cost.nodes <= 600, "{} nodes", cost.nodes);
     assert_eq!(after.x, before.x);
-    assert!((after.y - (before.y - distance as f32)).abs() < 0.5);
+    assert!(approx::abs_diff_eq!(
+        after.y,
+        (before.y - distance as f32),
+        epsilon = 0.5
+    ));
     assert!(matches!(
         probe.writer().map.scene(probe.writer()).unwrap().gesture,
         Gesture::Idle

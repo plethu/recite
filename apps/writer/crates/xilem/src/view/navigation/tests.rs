@@ -200,7 +200,7 @@ fn a_long_scene_scrolls_its_beats_in_a_list_that_keeps_the_selected_beat_in_its_
     let first = window_bounds(&mounted, beat_row(&mounted, "beat_0").0);
     let cut = window_bounds(&mounted, beat_row(&mounted, "beat_5").0);
     assert!(
-        first.y0 - view.y0 > 8. && (cut.center().y - view.y1).abs() < 4.,
+        first.y0 - view.y0 > 8. && approx::abs_diff_eq!(cut.center().y, view.y1, epsilon = 4.),
         "{first:?} {cut:?} in {view:?}"
     );
 
@@ -245,7 +245,7 @@ fn a_long_scene_scrolls_its_beats_in_a_list_that_keeps_the_selected_beat_in_its_
     select(&mut mounted, &mut jobs, "beat_28");
     let middle = window_bounds(&mounted, beat_row(&mounted, "beat_28").0);
     assert!(
-        (middle.center().y - view.center().y).abs() < 2.,
+        approx::abs_diff_eq!(middle.center().y, view.center().y, epsilon = 2.),
         "{middle:?} in {view:?}"
     );
     let above = window_bounds(&mounted, beat_row(&mounted, "beat_25").0);
@@ -260,7 +260,8 @@ fn a_long_scene_scrolls_its_beats_in_a_list_that_keeps_the_selected_beat_in_its_
     );
     // Each edge cuts its row through the words, not only through the row's padding.
     assert!(
-        (above.center().y - view.y0).abs() < 4. && (below.center().y - view.y1).abs() < 4.,
+        approx::abs_diff_eq!(above.center().y, view.y0, epsilon = 4.)
+            && approx::abs_diff_eq!(below.center().y, view.y1, epsilon = 4.),
         "{above:?} {below:?} in {view:?}"
     );
     assert!(mounted.is_selected("beat_28"));
@@ -273,7 +274,10 @@ fn the_beat_list_thumb_spans_the_track_from_the_first_beat_to_the_last() {
     assert_eq!(top, 2.);
     assert!(length >= 45., "{length}");
     let (_, bottom) = super::outline::thumb_place(40, 33..40, height);
-    assert!((bottom + length - (height - 2.)).abs() < 1e-9, "{bottom}");
+    assert!(
+        approx::abs_diff_eq!(bottom + length, height - 2., epsilon = 1e-9),
+        "{bottom}"
+    );
     // A list that shows every beat fills its track.
     assert_eq!(super::outline::thumb_place(5, 0..5, height).0, height - 4.);
 }

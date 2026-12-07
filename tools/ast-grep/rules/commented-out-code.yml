@@ -1,0 +1,23 @@
+id: commented-out-code
+language: Rust
+severity: error
+files:
+  - "crates/*/src/**/*.rs"
+  - "crates/*/benches/**/*.rs"
+  - "crates/*/examples/**/*.rs"
+  - "apps/writer/crates/*/src/**/*.rs"
+  - "apps/writer/crates/*/benches/**/*.rs"
+  - "apps/writer/crates/*/examples/**/*.rs"
+  - "editors/zed/src/**/*.rs"
+  - "tools/*/src/**/*.rs"
+message: Delete commented-out code; history keeps it.
+note: |
+  Comments say what the code can't. Catches plain `//` lines shaped like
+  Rust: `let x = …;`, `fn name(`, `use path;`, a `pub` item, `impl … {`,
+  `struct` or `enum` declarations, `match`, `if`, `while` or `for … in`
+  opening a block, `return …;`, a call ending in `);`, or a lone `}`. Doc
+  comments are left alone, and so is prose that merely starts with one of
+  those words, such as a wrapped sentence beginning "for every".
+rule:
+  kind: line_comment
+  regex: '^// +(let (mut )?\w+.*=.*;|fn \w+.*[({]|use [\w:{}, *]+;|pub(\(\w+\))? (fn|struct|enum|mod|use|const|type|trait) .*|impl\b.*\{|(struct|enum) \w+.*[{;(]|(match|if|while) .*\{|for \w+ in .*\{|return\b.*;|.*[\w>\]!]\(.*\);|\})\s*$'

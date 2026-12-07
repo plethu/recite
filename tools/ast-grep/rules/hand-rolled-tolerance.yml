@@ -1,0 +1,25 @@
+id: hand-rolled-tolerance
+language: Rust
+severity: error
+files:
+  - "crates/**/*.rs"
+  - "apps/writer/crates/**/*.rs"
+  - "editors/zed/src/**/*.rs"
+  - "tools/**/*.rs"
+message: "Assert closeness with approx's `abs_diff_eq!(a, b, epsilon = e)`, not a hand-written difference."
+note: |
+  One spelling for "within e of", so tolerances read alike and grep alike.
+  Catches `(a - b).abs() < e`
+  (or `<=`) as the condition of `assert!`, `debug_assert!` or
+  `prop_assert!`. Macro arguments are token trees, not expressions, so this
+  matches the macro's text. It leaves near-zero checks such as
+  `x.dot(up).abs() < e` or `wrap_angle(a - b).abs() < e`, and convergence
+  tests in production code.
+rule:
+  kind: macro_invocation
+  all:
+    - has:
+        field: macro
+        regex: ^(debug_|prop_)?assert$
+    # The group must open the condition, not be a call's arguments.
+    - regex: '[\s(,]\((?:[^()]|\([^()]*\))*\s-\s(?:[^()]|\([^()]*\))*\)\.abs\(\)\s*<'

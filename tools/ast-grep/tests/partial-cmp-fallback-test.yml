@@ -1,0 +1,9 @@
+id: partial-cmp-fallback
+valid:
+  - "xs.sort_by(|a, b| a.total_cmp(b));"
+  - "let m = xs.iter().copied().fold(0.0, f32::max);"
+  - "if let Some(order) = a.partial_cmp(&b) { use_it(order); }"
+invalid:
+  - "xs.sort_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Equal));"
+  - "xs.sort_by(|a, b| a.partial_cmp(b).expect(\"no NaN\"));"
+  - "let o = a.partial_cmp(&b).unwrap_or_else(|| Ordering::Less);"

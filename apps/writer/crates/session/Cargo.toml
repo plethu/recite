@@ -30,6 +30,7 @@ tempfile = "3"
 thiserror.workspace = true
 
 [dev-dependencies]
+approx = "0.5.1"
 criterion = { version = "0.8.2", default-features = false }
 recite-writer-model = { workspace = true, features = ["benchmarks"] }
 ropey = "=1.6.1"
