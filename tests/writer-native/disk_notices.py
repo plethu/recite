@@ -118,8 +118,7 @@ def run(api, bus, registry, binary, output):
                     reveal_text(window, "Catalogue ready.", prefix=True)
                     open_entry(window)
                     assert (
-                        window.text(field(window, "Translation"))
-                        == "Une traduction à conserver."
+                        window.text(field(window, "Translation")) == "Une traduction à conserver."
                     )
                     results[
                         f"catalogue_notice_explicit_compare_retains_draft_without_writes_{scale}"

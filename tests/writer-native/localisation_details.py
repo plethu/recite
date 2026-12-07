@@ -63,9 +63,7 @@ def choose(window, name, expected):
     )
     window.act(caption)
     reveal_field(window, ONE)
-    window.wait(
-        lambda: window.text(field(window, ONE)) == expected, "wording fields"
-    )
+    window.wait(lambda: window.text(field(window, ONE)) == expected, "wording fields")
 
 
 def inspect_formal(window, path):

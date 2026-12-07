@@ -81,10 +81,7 @@ def run(api, bus, registry, binary, output):
                     )
                     assert forwarded.returncode == 0
                     reveal_field(window, "Translation")
-                    assert (
-                        window.text(field(window, "Translation"))
-                        == "Le dernier tram attend."
-                    )
+                    assert window.text(field(window, "Translation")) == "Le dernier tram attend."
                     capture(output, f"-entry-{scale}")
                     results[f"forwarded_stable_entry_context_{scale}"] = True
                     forwarded = subprocess.run(

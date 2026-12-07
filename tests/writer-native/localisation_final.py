@@ -128,9 +128,7 @@ def run(api, bus, registry, binary, output):
                     queue_ready(window)
                     search_entries(window, "second")
                     open_entry(window)
-                    assert (
-                        window.text(field(window, "Translation")) == "Un second paragraphe."
-                    )
+                    assert window.text(field(window, "Translation")) == "Un second paragraphe."
                     results[
                         f"discard_all_translations_does_not_restore_po_drafts_or_write_source_{scale}"
                     ] = True

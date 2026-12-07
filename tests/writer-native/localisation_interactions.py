@@ -348,10 +348,7 @@ def run(api, bus, registry, binary, output):
                 manuscript(window)
                 open_catalogue(window, po)
                 open_entry(window)
-                assert (
-                    window.text(field(window, "Translation"))
-                    == "À retrouver après réouverture."
-                )
+                assert window.text(field(window, "Translation")) == "À retrouver après réouverture."
                 assert "Un brouillon conservé." in po.read_text()
                 results["close_recovery_restores_translation_drafts_without_publishing_them"] = True
                 window.document_action("Close")
