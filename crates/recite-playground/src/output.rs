@@ -27,7 +27,7 @@ pub(super) enum BrowserOutput {
 }
 
 impl BrowserOutput {
-    pub(super) fn diagnostics(diagnostics: Vec<Diagnostic>) -> Result<Self, String> {
+    pub(super) fn diagnostics(diagnostics: &[Diagnostic]) -> Result<Self, String> {
         let diagnostics = diagnostics
             .iter()
             .map(Diagnostic::record)
@@ -142,6 +142,6 @@ impl From<DialogueArgument> for BrowserArgument {
     }
 }
 
-pub(super) fn encode(output: BrowserOutput) -> Result<String, String> {
+pub(super) fn encode(output: &BrowserOutput) -> Result<String, String> {
     serde_json::to_string(&output).map_err(|error| error.to_string())
 }

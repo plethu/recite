@@ -214,7 +214,7 @@ fn diagnostic_bridge_is_fallible_without_discarding_legacy_context() {
     );
 
     let legacy_related = RelatedSpan::new(point(2, 1), "first declaration");
-    let incomplete = missing.clone().with_related([legacy_related.clone()]);
+    let incomplete = missing.with_related([legacy_related.clone()]);
     let Err(DiagnosticRecordError::LegacyContext { related, help }) = incomplete.record() else {
         panic!("incomplete legacy context must remain observable");
     };

@@ -1,5 +1,6 @@
 //! Shared schema loading: all consumers pay this cost, not just Writer.
 use recite_core::schema::{ProjectSchema, SchemaLoadReport, SchemaSourceLoadReport};
+use std::fmt::Write as _;
 
 pub(super) struct Input {
     pub text: String,
@@ -27,9 +28,10 @@ pub(super) fn json(count: usize) -> Input {
 pub(super) fn toml(count: usize) -> Input {
     let mut text = "schema_version = 1\n[producer]\nid = \"cost-probe\"\n".to_owned();
     for i in 0..count {
-        text.push_str(&format!(
+        let _ = write!(
+            text,
             "[conditions.gate_{i:06}]\nparams = []\nreturns = \"bool\"\n"
-        ));
+        );
     }
     Input {
         text,

@@ -87,7 +87,7 @@ impl ProjectSettings {
                 StateUpdateError::Storage(error) => ProjectSettingsError::Storage(error),
                 StateUpdateError::Edit(error) => error,
             })?;
-        self.source = replacement.to_owned();
+        replacement.clone_into(&mut self.source);
         Ok(())
     }
 }

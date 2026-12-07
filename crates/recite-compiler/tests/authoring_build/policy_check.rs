@@ -48,7 +48,7 @@ fn terminal_reducer_rejects_contradictory_retained_check_metadata() {
         })
         .unwrap_or_else(|error| panic!("build: {error}"));
     let result = run(
-        request.clone(),
+        &request,
         &BuildControl::new(),
         &mut FakeEngine::new(candidates.clone()),
         &mut FakePublisher::new(),
@@ -70,7 +70,7 @@ fn terminal_reducer_rejects_contradictory_retained_check_metadata() {
         })
         .unwrap_or_else(|error| panic!("publish start: {error}"));
     let result = run(
-        request,
+        &request,
         &BuildControl::new(),
         &mut FakeEngine::new(candidates),
         &mut FakePublisher::new(),
@@ -108,7 +108,7 @@ fn terminal_reducer_accepts_diagnostics_appended_after_check() {
     }
     let request = make_request(13, [BuildInput::saved_source(key("a.recite"), "a")]);
     let result = run(
-        request.clone(),
+        &request,
         &BuildControl::new(),
         &mut DiagnosticBuildFailure,
         &mut FakePublisher::new(),

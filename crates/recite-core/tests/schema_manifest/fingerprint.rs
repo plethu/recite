@@ -213,7 +213,7 @@ fn schema_fingerprint_changes_when_freshness_relevant_fields_change() {
         canonical_schema_fingerprint(&projection_query)
     );
 
-    let mut projector_label = base.clone();
+    let mut projector_label = base;
     projector_label
         .presentation_projectors
         .get_mut("choice_skill_prefix")

@@ -24,7 +24,7 @@ pub(super) fn lower_metadata(
     entries: Vec<Named<RawMetadataDefinition>>,
     schema: &mut ProjectSchema,
     diagnostics: &mut Vec<Diagnostic>,
-    pending_refs: PendingReferences<'_>,
+    pending_refs: &mut PendingReferences<'_>,
 ) {
     let mut seen = BTreeSet::new();
     for entry in entries {

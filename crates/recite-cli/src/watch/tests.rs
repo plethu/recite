@@ -384,7 +384,7 @@ participants = ["hazel"]
         kind: EventKind::Modify(notify::event::ModifyKind::Name(
             notify::event::RenameMode::Both,
         )),
-        paths: vec![source_directory.clone()],
+        paths: vec![source_directory],
         attrs: Default::default(),
     };
     assert!(state.is_relevant_event(&removed));

@@ -25,7 +25,7 @@ fn unrelated_uri_retirement_does_not_keep_a_closed_target_retired() {
 
     scenario.harness.notify(
         "textDocument/didClose",
-        json!({"textDocument": {"uri": target_uri}}),
+        &json!({"textDocument": {"uri": target_uri}}),
     );
     assert_publication(
         &scenario.harness.barrier(&target_uri),
@@ -81,7 +81,7 @@ fn assert_retargeted_alias_keeps_target_retired(mut scenario: RetiredSchemaAlias
     retarget(&scenario.alias, &scenario.target);
     scenario.harness.notify(
         "textDocument/didClose",
-        json!({"textDocument": {"uri": target_uri}}),
+        &json!({"textDocument": {"uri": target_uri}}),
     );
     let closed = scenario.harness.barrier(&target_uri);
     assert_eq!(closed.len(), 2, "close publications: {closed:?}");
@@ -99,7 +99,7 @@ fn assert_retargeted_alias_keeps_target_retired(mut scenario: RetiredSchemaAlias
     );
     scenario.harness.notify(
         "textDocument/didClose",
-        json!({"textDocument": {"uri": alias_uri}}),
+        &json!({"textDocument": {"uri": alias_uri}}),
     );
     let closed_alias = scenario.harness.barrier(&alias_uri);
     assert_eq!(
@@ -112,7 +112,7 @@ fn assert_retargeted_alias_keeps_target_retired(mut scenario: RetiredSchemaAlias
 
     scenario.harness.notify(
         "textDocument/didClose",
-        json!({"textDocument": {"uri": late_alias_uri}}),
+        &json!({"textDocument": {"uri": late_alias_uri}}),
     );
     assert_publication(
         &scenario.harness.barrier(&late_alias_uri),
@@ -203,7 +203,7 @@ fn switch_schema(harness: &mut StdioHarness, root: &Path, schema: &str) {
     let manifest_uri = file_uri(&root.join("recite.project.toml"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({"changes": [{"uri": manifest_uri, "type": 2}]}),
+        &json!({"changes": [{"uri": manifest_uri, "type": 2}]}),
     );
     let _ = harness.barrier(&manifest_uri);
 }

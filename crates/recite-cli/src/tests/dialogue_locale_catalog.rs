@@ -184,21 +184,21 @@ pub(super) fn plural_resolution_exhausts_variant_locale_fallback_before_base_con
         &locale,
         "m3ffvrt",
         "French a many",
-        PluralResolutionOutcome::MissingTranslation,
+        &PluralResolutionOutcome::MissingTranslation,
     );
     assert_plural_variant(
         &provider,
         &locale,
         "qdjf739",
         "French b many",
-        PluralResolutionOutcome::MissingEntry,
+        &PluralResolutionOutcome::MissingEntry,
     );
     assert_plural_variant(
         &provider,
         &locale,
         "z1pshhd",
         "French c many",
-        PluralResolutionOutcome::MissingEntry,
+        &PluralResolutionOutcome::MissingEntry,
     );
 }
 
@@ -238,7 +238,7 @@ fn assert_plural_variant(
     locale: &LocaleId,
     id: &str,
     expected: &str,
-    first_outcome: PluralResolutionOutcome,
+    first_outcome: &PluralResolutionOutcome,
 ) {
     let resolution = provider
         .resolve_plural(
@@ -278,7 +278,7 @@ fn assert_plural_variant(
     assert_eq!(resolution.attempts[0].locale, "fr-CA");
     assert_eq!(resolution.attempts[0].context, format!("{id}&formal"));
     assert_eq!(resolution.attempts[0].selected_arm, Some(1));
-    assert_eq!(resolution.attempts[0].outcome, first_outcome);
+    assert_eq!(resolution.attempts[0].outcome, *first_outcome);
     assert_eq!(resolution.attempts[1].locale, "fr");
     assert_eq!(resolution.attempts[1].context, format!("{id}&formal"));
     assert_eq!(resolution.attempts[1].selected_arm, Some(2));

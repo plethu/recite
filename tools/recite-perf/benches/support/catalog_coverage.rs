@@ -3,6 +3,7 @@ use recite_core::{
     LocaleId,
     po::{PoDocument, PotDocument, PotEntry},
 };
+use std::fmt::Write as _;
 
 pub(crate) struct Input {
     pub(crate) expected: PotDocument,
@@ -17,9 +18,10 @@ pub(crate) fn prepare(count: usize) -> Input {
     for index in 0..count {
         let context = format!("line_{index}");
         let source_text = format!("Choice {index}.");
-        po.push_str(&format!(
+        let _ = write!(
+            po,
             "msgctxt \"{context}\"\nmsgid \"{source_text}\"\nmsgstr \"Traduit {index}.\"\n\n"
-        ));
+        );
         expected.entries.push(PotEntry {
             context,
             source_text,
@@ -43,7 +45,7 @@ pub(crate) fn summarize(input: &Input) -> CatalogCoverageSummary {
     CatalogCoverageSummary::build(
         &input.expected,
         [input.catalog.clone()],
-        input.policy.clone(),
+        &input.policy.clone(),
     )
     .unwrap_or_else(|e| panic!("fixture coverage: {e}"))
 }

@@ -17,7 +17,7 @@ impl CatalogCoverageSummary {
     pub fn build(
         expected: &PotDocument,
         catalogs: impl IntoIterator<Item = CatalogInput>,
-        policy: CatalogResolutionPolicy,
+        policy: &CatalogResolutionPolicy,
     ) -> Result<Self, CatalogSummaryError> {
         let ValidatedInputs {
             expected_keys,
@@ -88,7 +88,7 @@ impl CatalogResolution {
     pub fn build(
         expected: &PotDocument,
         catalogs: impl IntoIterator<Item = CatalogInput>,
-        policy: CatalogResolutionPolicy,
+        policy: &CatalogResolutionPolicy,
     ) -> Result<Self, CatalogSummaryError> {
         Ok(ValidatedInputs::new(expected, catalogs, policy)?.resolution)
     }

@@ -31,7 +31,7 @@ fn text_whitespace_loss_keeps_provenance_and_requires_review() {
             3,
         ),
     ] {
-        let report = import(ImportRequest {
+        let report = import(&ImportRequest {
             family,
             file: "whitespace",
             source,
@@ -85,7 +85,7 @@ fn speaker_ids_survive_yarn_and_record_imports_as_structured_data() {
                 Some(&mapping),
             ),
         ] {
-            let report = import(ImportRequest {
+            let report = import(&ImportRequest {
                 family,
                 file: "input",
                 source: &source,
@@ -117,7 +117,7 @@ fn unsafe_speaker_prefixes_are_reported_instead_of_imported_as_prose() {
         "Élodie*",
     ] {
         let source = format!("title: Start\n---\n{speaker}: Bonjour.\n===\n");
-        let report = import(ImportRequest {
+        let report = import(&ImportRequest {
             family: SourceFamily::Yarn,
             file: "input.yarn",
             source: &source,
@@ -145,7 +145,7 @@ fn end_is_a_real_node_name_in_twee_and_yarn() {
             "title: Start\n---\nHello.\n<<jump END>>\n===\ntitle: END\n---\nStill here.\n===\n",
         ),
     ] {
-        let report = import(ImportRequest {
+        let report = import(&ImportRequest {
             family,
             file: "input",
             source,
@@ -178,7 +178,7 @@ fn story_format_markup_and_repeated_control_flow_do_not_pass_as_plain_text() {
         "[[Next]]\nAfter the choice.",
     ] {
         let source = format!(":: Start\nHello.\n{body}\n");
-        let report = import(ImportRequest {
+        let report = import(&ImportRequest {
             family: SourceFamily::Twee,
             file: "input",
             source: &source,
@@ -201,7 +201,7 @@ fn speaker_import(mapping: &str, records: &str) -> recite_import::ImportReport {
     .schema
     .expect("schema");
     let mapping: FieldMapping = serde_json::from_str(mapping).expect("mapping");
-    import(ImportRequest {
+    import(&ImportRequest {
         family: SourceFamily::Json,
         file: "input.json",
         source: records,
@@ -275,7 +275,7 @@ fn accepted_source_ids_are_preserved_and_other_ids_have_explicit_mappings() {
     let mapping: FieldMapping =
         serde_json::from_str(r#"{"block":"node","text":"text","id":"id"}"#).expect("mapping");
     let source = r#"[{"node":"a","text":"First.","id":"ffee6p8"},{"node":"a","text":"Second.","id":"Legacy Key"}]"#;
-    let report = import(ImportRequest {
+    let report = import(&ImportRequest {
         family: SourceFamily::Json,
         file: "input.json",
         source,

@@ -3,7 +3,7 @@ use recite_config::{UserConfigEdit, UserConfigStore, resolve_config_path};
 use std::os::unix::fs as unix_fs;
 fn update_exit(path: &std::path::Path, confirm: bool) -> Result<(), Box<dyn std::error::Error>> {
     let resolved = resolve_config_path(Platform::Linux, &PlatformRoots::new(), Some(path))?;
-    UserConfigStore::new(resolved).update(UserConfigEdit::WriterConfirmExit(confirm))?;
+    UserConfigStore::new(resolved).update(&UserConfigEdit::WriterConfirmExit(confirm))?;
     Ok(())
 }
 use recite_config::{Platform, PlatformRoots, load_user_config_from};
@@ -43,7 +43,7 @@ fn new_config_is_created_only_by_explicit_write() -> Result<(), Box<dyn std::err
     let path = loaded.path.ok_or("config path")?;
     assert!(!path.exists());
     UserConfigStore::new(resolve_config_path(Platform::Linux, &roots, None)?)
-        .update(UserConfigEdit::WriterConfirmExit(false))?;
+        .update(&UserConfigEdit::WriterConfirmExit(false))?;
     assert!(
         !load_user_config_from(Platform::Linux, &roots, None)?
             .config
@@ -82,7 +82,7 @@ fn concurrent_preference_writer_is_refused() -> Result<(), Box<dyn std::error::E
         Some(&path),
     )?);
     assert!(matches!(
-        store.update(UserConfigEdit::WriterConfirmExit(false)),
+        store.update(&UserConfigEdit::WriterConfirmExit(false)),
         Err(recite_config::ConfigWriteError::Locked { .. })
     ));
     assert_eq!(std::fs::read_to_string(&path)?, "config_version = 1\n");
@@ -124,8 +124,8 @@ fn typed_edits_reload_external_changes_and_keep_field_provenance()
         &path,
         "config_version = 1\n[ui]\nlocale = 'cy' # external edit\n",
     )?;
-    store.update(UserConfigEdit::Keymap(Keymap::Vim))?;
-    let updated = store.update(UserConfigEdit::WriterConfirmExit(true))?;
+    store.update(&UserConfigEdit::Keymap(Keymap::Vim))?;
+    let updated = store.update(&UserConfigEdit::WriterConfirmExit(true))?;
     assert!(std::fs::read_to_string(path)?.contains("locale = 'cy' # external edit"));
     assert_eq!(updated.config.ui.keymap, Keymap::Vim);
     assert!(updated.field_is_explicit(UserConfigField::WriterConfirmExit));
@@ -147,7 +147,7 @@ fn missing_explicit_override_is_not_created_by_update() -> Result<(), Box<dyn st
         Some(&path),
     )?);
     assert!(matches!(
-        store.update(UserConfigEdit::WriterConfirmExit(false)),
+        store.update(&UserConfigEdit::WriterConfirmExit(false)),
         Err(recite_config::ConfigWriteError::Config(
             recite_config::ConfigError::MissingExplicit { .. }
         ))
@@ -179,7 +179,7 @@ fn shared_edits_handle_existing_preferences_and_inline_tables()
         UserConfigEdit::Contrast(TuiContrast::Accessible),
         UserConfigEdit::ShowUnavailableChoices(false),
     ] {
-        store.update(edit)?;
+        store.update(&edit)?;
     }
     let loaded = store.load()?;
     assert_eq!(loaded.config.ui.locale.to_string(), "cy");
@@ -205,12 +205,12 @@ fn writer_workspace_preferences_round_trip_with_provenance()
         &PlatformRoots::new(),
         Some(&path),
     )?);
-    store.update(UserConfigEdit::WriterView(WriterView::Source))?;
-    store.update(UserConfigEdit::WriterPaneSide(WriterPaneSide::Left))?;
-    store.update(UserConfigEdit::WriterTheme(WriterTheme::Dark))?;
-    store.update(UserConfigEdit::WriterReducedMotion(true))?;
-    store.update(UserConfigEdit::WriterZoomToPointer(false))?;
-    store.update(UserConfigEdit::Keymap(recite_config::Keymap::Vim))?;
+    store.update(&UserConfigEdit::WriterView(WriterView::Source))?;
+    store.update(&UserConfigEdit::WriterPaneSide(WriterPaneSide::Left))?;
+    store.update(&UserConfigEdit::WriterTheme(WriterTheme::Dark))?;
+    store.update(&UserConfigEdit::WriterReducedMotion(true))?;
+    store.update(&UserConfigEdit::WriterZoomToPointer(false))?;
+    store.update(&UserConfigEdit::Keymap(recite_config::Keymap::Vim))?;
     let reopened = store.load()?;
     assert_eq!(reopened.config.writer.view, WriterView::Source);
     assert_eq!(reopened.config.writer.pane_side, WriterPaneSide::Left);
@@ -246,7 +246,7 @@ fn pane_side_defaults_to_right_and_rejects_invalid_values() -> Result<(), Box<dy
     )?);
     assert!(
         store
-            .update(UserConfigEdit::WriterPaneSide(WriterPaneSide::Left))
+            .update(&UserConfigEdit::WriterPaneSide(WriterPaneSide::Left))
             .is_err()
     );
     assert_eq!(std::fs::read_to_string(path)?, source);
@@ -277,7 +277,7 @@ fn script_defaults_preserve_explicit_views_and_validate_presentation()
             .with_value(Field::ReadingSize, 24)?
             .with_value(Field::UiScale, 200)?
             .with_split(true);
-        store.update(UserConfigEdit::WriterPresentation(presentation))?;
+        store.update(&UserConfigEdit::WriterPresentation(presentation))?;
         let config = store.load()?.config;
         assert_eq!(config.writer.view, view);
         assert_eq!(config.writer.presentation, presentation);

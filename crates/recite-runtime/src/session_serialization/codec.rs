@@ -33,7 +33,7 @@ pub fn decode_session_messagepack(
     asset: &CompiledDialogue,
     bytes: &[u8],
 ) -> Result<DialogueSession, DialogueSessionSnapshotError> {
-    restore_session(asset, decode_session_snapshot_messagepack(bytes)?)
+    restore_session(asset, &decode_session_snapshot_messagepack(bytes)?)
 }
 
 /// Decodes MessagePack save bytes without an asset, for inspection or for
@@ -51,7 +51,7 @@ pub fn decode_session_snapshot_messagepack(
             reason: error.to_string(),
         }
     })?;
-    let consumed = cursor.position() as usize;
+    let consumed = usize::try_from(cursor.position()).unwrap_or(usize::MAX);
     if consumed != bytes.len() {
         return Err(DialogueSessionSnapshotError::DecodeFailed {
             reason: format!(

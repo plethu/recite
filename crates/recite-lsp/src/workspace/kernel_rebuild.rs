@@ -35,22 +35,22 @@ impl LspWorkspace {
         &mut self,
         saved: SavedProjectIndex,
         documents: OpenDocumentStore,
-        schemas: BTreeMap<String, SchemaIndex>,
+        schemas: &BTreeMap<String, SchemaIndex>,
     ) -> Result<(), AuthoringError> {
-        let retired = self
+        let retired: BTreeMap<_, _> = self
             .partitions
             .iter()
             .map(|(id, partition)| (id.clone(), partition.retired_schema_uris.clone()))
             .collect();
-        self.rebuild_for_documents_with_schemas_and_retired(saved, documents, schemas, retired)
+        self.rebuild_for_documents_with_schemas_and_retired(saved, documents, schemas, &retired)
     }
 
     pub(super) fn rebuild_for_documents_with_schemas_and_retired(
         &mut self,
         saved: SavedProjectIndex,
         documents: OpenDocumentStore,
-        schemas: BTreeMap<String, SchemaIndex>,
-        retired: BTreeMap<String, BTreeSet<String>>,
+        schemas: &BTreeMap<String, SchemaIndex>,
+        retired: &BTreeMap<String, BTreeSet<String>>,
     ) -> Result<(), AuthoringError> {
         // Keep the committed state available until the complete candidate and
         // its final cancellation checkpoint succeed. Failure needs no rollback.
@@ -128,7 +128,7 @@ impl LspWorkspace {
                 &documents,
                 &schema,
                 &id,
-                retired_all.clone(),
+                &retired_all.clone(),
                 retired_targets.clone(),
             );
             let owners: BTreeMap<_, _> = open

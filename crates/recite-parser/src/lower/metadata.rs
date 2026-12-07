@@ -188,8 +188,7 @@ impl Lowerer<'_, '_> {
 
         if kv.key.is_empty() || kv.value.is_empty() {
             self.mark(SourceRecoveryClass::Metadata);
-            self.diagnostics
-                .push(malformed_header(kv.field_span.clone()));
+            self.diagnostics.push(malformed_header(kv.field_span));
             return None;
         }
 

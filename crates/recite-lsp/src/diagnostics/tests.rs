@@ -126,7 +126,7 @@ fn related_spans_resolve_open_project_file_text() {
         Err(error) => panic!("test default UI catalog is invalid: {error}"),
     };
     workspace.open_refreshes(
-        first_uri.clone(),
+        &first_uri,
         1,
         ":: first\n> @jewfq0h\n  😀First.\n".to_owned(),
     );

@@ -2,6 +2,7 @@ use std::{fs, path::PathBuf};
 
 use recite_core::{Diagnostic, SourceSpan};
 use recite_ui::{UiCatalog, UiLocale};
+use std::fmt::Write as _;
 
 pub(crate) fn assert_diagnostic_snapshot(diagnostics: &[Diagnostic], snapshot_name: String) {
     let catalog = UiCatalog::load(&UiLocale::default()).expect("default UI catalog");
@@ -43,24 +44,25 @@ fn render_diagnostics(diagnostics: &[Diagnostic], catalog: &UiCatalog) -> String
         let rendered = catalog
             .render_diagnostic(&record)
             .expect("first-party diagnostic has a renderable presentation");
-        output.push_str(&format!(
+        let _ = write!(
+            output,
             "- code: {}\n  severity: {:?}\n  message: {}\n",
             record.code.as_str(),
             record.severity,
             rendered.primary_text
-        ));
+        );
         push_span_fields(&mut output, "  ", &record.span);
 
         if !rendered.related.is_empty() {
             output.push_str("  related:\n");
             for related in &rendered.related {
-                output.push_str(&format!("  - message: {}\n", related.text));
+                let _ = writeln!(output, "  - message: {}", related.text);
                 push_span_fields(&mut output, "    ", &related.span);
             }
         }
 
         if let Some(help) = &rendered.help {
-            output.push_str(&format!("  help: {help}\n"));
+            let _ = writeln!(output, "  help: {help}");
         }
     }
 
@@ -68,19 +70,21 @@ fn render_diagnostics(diagnostics: &[Diagnostic], catalog: &UiCatalog) -> String
 }
 
 fn push_span_fields(output: &mut String, indent: &str, span: &SourceSpan) {
-    output.push_str(&format!(
+    let _ = write!(
+        output,
         "{indent}file: {}\n{indent}line: {}\n{indent}column: {}\n",
         span.file,
         span.start.line(),
         span.start.column()
-    ));
+    );
 
     if let Some(end) = span.end {
-        output.push_str(&format!(
+        let _ = write!(
+            output,
             "{indent}end_line: {}\n{indent}end_column: {}\n",
             end.line(),
             end.column()
-        ));
+        );
     }
 }
 

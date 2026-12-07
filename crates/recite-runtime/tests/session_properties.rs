@@ -12,6 +12,7 @@ use recite_runtime::{
     snapshot::{decode_session_messagepack, encode_session_messagepack, snapshot_session},
     start_scene,
 };
+use std::fmt::Write as _;
 
 #[path = "session_properties/malformed.rs"]
 mod malformed;
@@ -111,11 +112,12 @@ fn fixture(stages: usize) -> Result<CompiledDialogue, TestCaseError> {
         } else {
             format!("stage_{}", stage + 1)
         };
-        source.push_str(&format!(
+        let _ = write!(
+            source,
             ":: stage_{stage}{default}\n> @prompt_{stage}\n  Next?\n  ? requires=(gate_{stage}()) @{}\n    Continue.\n    -> {target}\n  ? @{}\n    Quit.\n    -> END\n",
             choice_id(stage, false),
             choice_id(stage, true)
-        ));
+        );
     }
     let options = CompileOptions::new(
         CompilerVersion::new("0.0.1").map_err(failure)?,

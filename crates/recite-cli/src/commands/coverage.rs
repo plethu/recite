@@ -17,7 +17,7 @@ use crate::i18n::Messages;
 use crate::runtime_fixture::{dialogue_preview_from_fixture, load_compiled_asset};
 
 pub(super) fn run(
-    args: CoverageArgs,
+    args: &CoverageArgs,
     stdout: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {

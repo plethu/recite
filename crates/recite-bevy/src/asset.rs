@@ -129,6 +129,10 @@ impl AssetCache {
     }
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "Bevy hands a system its parameters by value"
+)]
 pub(crate) fn refresh_assets(
     mut events: MessageReader<AssetEvent<ReciteDialogueAsset>>,
     assets: bevy_ecs::system::Res<Assets<ReciteDialogueAsset>>,
@@ -170,6 +174,10 @@ pub(crate) fn refresh_assets(
     }
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "Bevy hands a system its parameters by value"
+)]
 pub(crate) fn failed_assets(
     mut events: MessageReader<AssetLoadFailedEvent<ReciteDialogueAsset>>,
     cache: bevy_ecs::system::Res<AssetCache>,

@@ -110,7 +110,7 @@ fn waiting_for_choice_rejects_unknown_variant_payload_fields() {
             prompt: payload.prompt.clone(),
         })
         .expect("legacy choice payload"),
-        rmp_serde::to_vec_named(&StatusWire::WaitingForChoice(payload.clone()))
+        rmp_serde::to_vec_named(&StatusWire::WaitingForChoice(payload))
             .expect("new choice payload")
     );
     assert!(
@@ -177,7 +177,7 @@ fn waiting_for_effect_rejects_unknown_variant_payload_fields() {
             effect: payload.effect.clone(),
         })
         .expect("legacy effect payload"),
-        rmp_serde::to_vec_named(&StatusWire::WaitingForEffect(payload.clone()))
+        rmp_serde::to_vec_named(&StatusWire::WaitingForEffect(payload))
             .expect("new effect payload")
     );
     assert!(

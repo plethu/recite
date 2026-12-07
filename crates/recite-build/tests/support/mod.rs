@@ -1,4 +1,5 @@
 use recite_build::ProjectBuildRequest;
+use std::fmt::Write as _;
 use tempfile::TempDir;
 
 pub(super) fn project(
@@ -17,7 +18,10 @@ pub(super) fn project(
     }
     manifest.push_str("[discovery]\nsource_roots = [\"dialogue\"]\n");
     for index in (0..targets).rev() {
-        manifest.push_str(&format!("[[scenes]]\nid = \"scene.{index}\"\nasset = \"compiled/{index}.recitec\"\nblock = \"start\"\nparticipants = [\"hazel\"]\n"));
+        let _ = write!(
+            manifest,
+            "[[scenes]]\nid = \"scene.{index}\"\nasset = \"compiled/{index}.recitec\"\nblock = \"start\"\nparticipants = [\"hazel\"]\n"
+        );
     }
     std::fs::write(directory.path().join("recite.project.toml"), manifest)?;
     let mut source = String::from(":: start default speaker=hazel\n> @ffee6p8\n  Bonjour, café.\n");

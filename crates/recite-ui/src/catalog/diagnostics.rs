@@ -69,7 +69,7 @@ impl UiCatalog {
     /// need to be added to the static Rust enum.
     pub fn format_resource(&self, id: &ResourceId, args: &UiArgs) -> String {
         self.format_resource_checked(id, args)
-            .unwrap_or_else(|error| self.emergency_text(id.as_str(), error))
+            .unwrap_or_else(|error| self.emergency_text(id.as_str(), &error))
     }
 
     /// Resolve a dynamic resource while retaining typed missing/extra/type

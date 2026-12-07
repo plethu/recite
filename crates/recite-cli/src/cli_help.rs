@@ -1,5 +1,6 @@
 mod subcommands;
 use std::ffi::OsString;
+use std::fmt::Write as _;
 use std::io::IsTerminal;
 
 use clap::builder::styling::{AnsiColor, Style, Styles};
@@ -101,12 +102,13 @@ fn group_subcommands(command: &mut clap::Command, messages: &Messages) {
     let columns = columns();
     let header = header_style();
     for (heading, names) in COMMAND_GROUPS {
-        groups.push_str(&format!(
-            "{}{}:{}\n",
+        let _ = writeln!(
+            groups,
+            "{}{}:{}",
             header.render(),
             messages.text(heading),
             header.render_reset()
-        ));
+        );
         for name in names {
             groups.push_str(&grouped_command(name, &about(name), width, columns));
             groups.push('\n');

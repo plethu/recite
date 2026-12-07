@@ -2,12 +2,16 @@ use super::*;
 use recite_compiler::compile::{CompileInput, compile_inputs};
 use recite_core::DiagnosticArgumentValue;
 use recite_core::project::ProjectManifest;
+use std::fmt::Write as _;
 use tempfile::TempDir;
 
 fn manifest(assets: [&str; 3]) -> ProjectManifestSource {
     let mut text = "format_version = 1\n".to_owned();
     for (i, asset) in assets.iter().enumerate() {
-        text.push_str(&format!("[[scenes]]\nid = \"scene.{i}\"\nasset = \"{asset}\"\nblock = \"start\"\nparticipants = [\"hazel\"]\n"));
+        let _ = write!(
+            text,
+            "[[scenes]]\nid = \"scene.{i}\"\nasset = \"{asset}\"\nblock = \"start\"\nparticipants = [\"hazel\"]\n"
+        );
     }
     ProjectManifest::load_str_with_spans("recite.project.toml", &text)
         .source
@@ -101,7 +105,7 @@ fn shared_assets_keep_source_freshness_and_scene_specific_checks() {
         let diagnostics = validate_project_asset_freshness(
             root.path(),
             &manifest,
-            Some(SchemaFingerprint::NoSchema),
+            Some(&SchemaFingerprint::NoSchema),
         )
         .expect("freshness");
         let expected = if current == Some(source) {

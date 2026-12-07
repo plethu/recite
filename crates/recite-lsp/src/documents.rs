@@ -66,16 +66,16 @@ impl OpenDocumentStore {
             return DocumentChangeResult::Malformed;
         };
         let document = parse_document(identity, version, text);
-        self.documents.insert(uri, document.clone());
+        self.documents.insert(uri, document);
         DocumentChangeResult::Accepted(())
     }
 
     pub(crate) fn refresh_identity(
         &mut self,
-        identity: OpenFileIdentity,
+        identity: &OpenFileIdentity,
     ) -> Option<OpenDocumentIdentityRefresh> {
         let existing = self.documents.get(&identity.uri)?;
-        if existing.identity == identity {
+        if existing.identity == *identity {
             return Some(OpenDocumentIdentityRefresh {
                 identity_changed: false,
             });
@@ -86,8 +86,7 @@ impl OpenDocumentStore {
             version: existing.version,
             text: existing.shared_text(),
         };
-        self.documents
-            .insert(identity.uri.clone(), document.clone());
+        self.documents.insert(identity.uri.clone(), document);
         Some(OpenDocumentIdentityRefresh {
             identity_changed: true,
         })

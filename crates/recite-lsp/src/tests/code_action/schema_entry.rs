@@ -188,7 +188,7 @@ pub(super) fn schema_entry_quick_fix_rejects_open_schema_buffers() {
     let mut harness = harness_for_root_with_schema_value(temp.path(), "./schema.toml");
     harness.did_open(source_uri.clone(), 3, ":: start\n:if ready()\n");
     let _ = harness.recv_publish_diagnostics();
-    harness.did_open(schema_uri.clone(), 2, SOURCE);
+    harness.did_open(schema_uri, 2, SOURCE);
     let _ = harness.recv_publish_diagnostics();
     let _ = harness.recv_publish_diagnostics();
     let actions = code_actions(

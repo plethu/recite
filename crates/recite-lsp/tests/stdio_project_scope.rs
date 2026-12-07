@@ -40,7 +40,7 @@ fn stdio_nested_fallback_folder_survives_manifest_refresh() {
     std::fs::create_dir(project.join("other")).expect("other root");
     harness.notify(
         "textDocument/didSave",
-        json!({ "textDocument": { "uri": file_uri(&project.join("recite.project.toml")) } }),
+        &json!({ "textDocument": { "uri": file_uri(&project.join("recite.project.toml")) } }),
     );
 
     let draft = project.join("drafts/draft.recite");
@@ -48,7 +48,7 @@ fn stdio_nested_fallback_folder_survives_manifest_refresh() {
     write_file(&project, "drafts/draft.recite", "oops\n:: draft default\n");
     harness.notify(
         "textDocument/didSave",
-        json!({ "textDocument": { "uri": draft_uri.clone() } }),
+        &json!({ "textDocument": { "uri": draft_uri.clone() } }),
     );
     let messages = harness.barrier(&draft_uri);
     let published = messages
@@ -78,7 +78,7 @@ fn stdio_manifestless_builtin_exclusions_remain_diagnosable_and_unshared() {
     assert!(diagnostics(&diagnostics_after(&mut harness, &target_uri)).is_empty());
     harness.notify(
         "textDocument/didChange",
-        json!({
+        &json!({
             "textDocument": { "uri": target_uri.clone(), "version": 2 },
             "contentChanges": [{ "text": "oops\n" }]
         }),
@@ -144,14 +144,14 @@ fn stdio_symlinked_workspace_root_preserves_hidden_alias_exclusion() {
         .unwrap_or_else(|error| panic!("remove hidden source: {error}"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": hidden_uri.clone(), "type": 3 }] }),
+        &json!({ "changes": [{ "uri": hidden_uri.clone(), "type": 3 }] }),
     );
     assert!(diagnostics(&diagnostics_after(&mut harness, &hidden_uri)).is_empty());
 
     write_file(&real, ".hidden/ignored.recite", SHARED_SOURCE);
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": hidden_uri.clone(), "type": 1 }] }),
+        &json!({ "changes": [{ "uri": hidden_uri.clone(), "type": 1 }] }),
     );
     assert!(diagnostics(&diagnostics_after(&mut harness, &hidden_uri)).is_empty());
     harness.finish();
@@ -168,7 +168,7 @@ fn workspace_folders(paths: &[&Path]) -> Vec<Value> {
 fn open(harness: &mut StdioHarness, uri: &str, text: &str, version: i32) {
     harness.notify(
         "textDocument/didOpen",
-        json!({
+        &json!({
             "textDocument": {
                 "uri": uri,
                 "languageId": "recite",

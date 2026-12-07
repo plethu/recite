@@ -31,7 +31,7 @@ fn consuming_client_pipelines_errors_and_continues_using_the_server() {
     let mut harness = StdioHarness::start(json!({"capabilities": {}}));
     // StdioHarness reads stdout on its own thread throughout this input burst.
     let requests = (0..600)
-        .map(|_| harness.request("recite/unsupported", json!({})))
+        .map(|_| harness.request("recite/unsupported", &json!({})))
         .collect::<Vec<_>>();
     for id in requests {
         assert_eq!(harness.response_message(id)["error"]["code"], -32601);

@@ -1,3 +1,4 @@
+use std::fmt::Write as _;
 use std::sync::Arc;
 
 use recite_core::{DocumentKey, StableId, StatementHeader, schema::load_schema_manifest_str};
@@ -20,9 +21,10 @@ pub(super) fn effects(passages: usize) -> ScriptWorkload {
         let header = StatementHeader::line()
             .field("speaker", "mara")
             .id(&courier_id(id));
-        source.push_str(&format!(
+        let _ = write!(
+            source,
             "! immediate change_disposition(mara, 1)\n{header}\n  Café — the courier returns. Beacon{id} remains unanswered.\n\n"
-        ));
+        );
     }
     source.push_str("-> END\n");
     let schema = load_schema_manifest_str(
@@ -51,6 +53,10 @@ fn courier_id(index: usize) -> StableId {
         .unwrap_or_else(|error| panic!("Writer fixture ID is invalid: {error}"))
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "the benchmark harness hands each setup value to its teardown by value"
+)]
 pub(super) fn validate_script(projected: ProjectedScript) {
     let passages = projected.workload.passages;
     assert_eq!(projected.script.len(), 1);

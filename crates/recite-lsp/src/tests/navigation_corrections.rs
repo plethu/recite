@@ -18,7 +18,7 @@ pub(super) fn rename_rejects_local_and_qualified_block_collisions() {
     let _ = local.recv_publish_diagnostics();
     assert!(
         local
-            .rename(local_uri.clone(), Position::new(1, 5), "renamed")
+            .rename(local_uri, Position::new(1, 5), "renamed")
             .is_none(),
         "a local destination block collision must abort rename",
     );

@@ -89,7 +89,7 @@ fn projects_every_lifecycle_state_with_stable_fields() {
     assert_eq!(publishing_projection.candidates(), candidates);
 
     let result = run(
-        request.clone(),
+        &request,
         &build::BuildControl::new(),
         &mut FakeEngine::new([candidate("dialogue/start.recitec", b"compiled")]),
         &mut FakePublisher::new(),
@@ -117,7 +117,7 @@ fn projects_every_lifecycle_state_with_stable_fields() {
 
     let failed_request = make_request(2, [BuildInput::saved_source(key("failed.recite"), "x")]);
     let failed_result = run(
-        failed_request.clone(),
+        &failed_request,
         &build::BuildControl::new(),
         &mut FakeEngine::new([
             candidate("failed.recitec", b"one"),
@@ -144,7 +144,7 @@ fn projects_every_lifecycle_state_with_stable_fields() {
         .unwrap_or_else(|error| panic!("failed build: {error}"));
     failed
         .transition(BuildTransition::Failed {
-            result: failed_result.clone(),
+            result: failed_result,
         })
         .unwrap_or_else(|error| panic!("failed terminal: {error}"));
     assert_eq!(
@@ -158,7 +158,7 @@ fn projects_every_lifecycle_state_with_stable_fields() {
     let stale_result =
         build::BuildCoordinator::with_fence(build::BuildAuthorityFence::new(stale_result))
             .run(
-                stale_request.clone(),
+                &stale_request,
                 &build::BuildControl::new(),
                 &mut FakeEngine::new([candidate("stale.recitec", b"stale")]),
                 &mut FakePublisher::new(),
@@ -183,7 +183,7 @@ fn projects_every_lifecycle_state_with_stable_fields() {
         .unwrap_or_else(|error| panic!("stale build: {error}"));
     stale
         .transition(BuildTransition::Stale {
-            result: stale_result.clone(),
+            result: stale_result,
         })
         .unwrap_or_else(|error| panic!("stale terminal: {error}"));
     assert_eq!(
@@ -200,7 +200,7 @@ fn projects_every_lifecycle_state_with_stable_fields() {
             [BuildInput::saved_source(key("interrupted.recite"), "x")],
         );
         let result = run(
-            request.clone(),
+            &request.clone(),
             &control,
             &mut FakeEngine::new([]),
             &mut FakePublisher::new(),
@@ -260,7 +260,7 @@ fn projection_repeats_deterministically_and_retains_recovery_truth() {
         recovery: RecoveryNeeded::for_targets(vec![target("a.recitec")]),
     });
     let result = run(
-        request,
+        &request,
         &build::BuildControl::new(),
         &mut engine,
         &mut publisher,
@@ -287,12 +287,7 @@ fn finalizing_post_publish_freshness_updates_shared_state_truthfully() {
     let mut engine = FakeEngine::new([candidate("a.recitec", b"a")]);
     let mut publisher = FakePublisher::new();
     coordinator
-        .run(
-            request.clone(),
-            &BuildControl::new(),
-            &mut engine,
-            &mut publisher,
-        )
+        .run(&request, &BuildControl::new(), &mut engine, &mut publisher)
         .unwrap_or_else(|error| panic!("successful run: {error}"));
     let stale = coordinator
         .finalize_freshness(FreshnessFinalization::Stale {
@@ -322,12 +317,7 @@ fn finalizing_post_publish_freshness_updates_shared_state_truthfully() {
     let mut engine = FakeEngine::new([candidate("b.recitec", b"b")]);
     let mut publisher = FakePublisher::new();
     coordinator
-        .run(
-            request.clone(),
-            &BuildControl::new(),
-            &mut engine,
-            &mut publisher,
-        )
+        .run(&request, &BuildControl::new(), &mut engine, &mut publisher)
         .unwrap_or_else(|error| panic!("second successful run: {error}"));
     let failed = coordinator
         .finalize_freshness(FreshnessFinalization::Indeterminate {
@@ -388,7 +378,7 @@ fn projection_retains_structured_diagnostics_and_freshness() {
         )],
     );
     let result = run(
-        request,
+        &request,
         &BuildControl::new(),
         &mut DiagnosticEngine,
         &mut FakePublisher::new(),
@@ -403,7 +393,7 @@ fn projection_retains_structured_diagnostics_and_freshness() {
 fn projection_preserves_host_telemetry_without_making_it_semantic() {
     let request = make_request(8, [BuildInput::saved_source(key("timed.recite"), "x")]);
     let result = run(
-        request,
+        &request,
         &BuildControl::new(),
         &mut FakeEngine::new([candidate("timed.recitec", b"compiled")]),
         &mut FakePublisher::new(),
@@ -434,7 +424,7 @@ fn projection_preserves_host_telemetry_without_making_it_semantic() {
 #[test]
 fn projection_preserves_terminal_telemetry_for_failure_and_cancellation() {
     let failed = run(
-        make_request(9, [BuildInput::saved_source(key("failed.recite"), "x")]),
+        &make_request(9, [BuildInput::saved_source(key("failed.recite"), "x")]),
         &BuildControl::new(),
         &mut FakeEngine::new([
             candidate("failed.recitec", b"first"),
@@ -453,7 +443,7 @@ fn projection_preserves_terminal_telemetry_for_failure_and_cancellation() {
 
     let control = cancelled_control();
     let cancelled = run(
-        make_request(10, [BuildInput::saved_source(key("cancelled.recite"), "x")]),
+        &make_request(10, [BuildInput::saved_source(key("cancelled.recite"), "x")]),
         &control,
         &mut FakeEngine::new([]),
         &mut FakePublisher::new(),

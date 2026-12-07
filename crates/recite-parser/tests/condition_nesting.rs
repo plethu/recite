@@ -23,7 +23,7 @@ proptest! {
         let source = format!("{}\n:: after\n> @rthh7ab\n  🦀 Still here.\n-> END\n", conditional_source(&expression))
             .replace('\n', ending);
         let parsed = parse(PATH, &source);
-        prop_assert_eq!(parsed.syntax().text().to_string(), source.clone());
+        prop_assert_eq!(parsed.syntax().text().to_string(), source);
         let lowered = parsed.lower_source_file();
         prop_assert_eq!(lowered.source_file.blocks.len(), 2);
         prop_assert_eq!(lowered.source_file.blocks[1].id.as_str(), "after");

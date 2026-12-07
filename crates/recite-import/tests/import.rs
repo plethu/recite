@@ -14,7 +14,7 @@ fn run(
     source: &str,
     mapping: Option<&FieldMapping>,
 ) -> ImportReport {
-    import(ImportRequest {
+    import(&ImportRequest {
         family,
         file,
         source,
@@ -83,7 +83,7 @@ fn same_named_blocks_and_cross_file_targets_compile_with_one_default() {
             recite_path: "south.recite".to_owned(),
         },
     )]);
-    let unmapped = import(ImportRequest {
+    let unmapped = import(&ImportRequest {
         family: SourceFamily::Twee,
         file: "story/north/input.twee",
         source: first_source,
@@ -94,7 +94,7 @@ fn same_named_blocks_and_cross_file_targets_compile_with_one_default() {
     })
     .expect("unmapped import report");
     assert_eq!(unmapped.status, ImportStatus::Invalid);
-    let first = import(ImportRequest {
+    let first = import(&ImportRequest {
         family: SourceFamily::Twee,
         file: "story/north/input.twee",
         source: first_source,
@@ -104,7 +104,7 @@ fn same_named_blocks_and_cross_file_targets_compile_with_one_default() {
         target_sources: Some(&target_sources),
     })
     .expect("first import");
-    let second = import(ImportRequest {
+    let second = import(&ImportRequest {
         family: SourceFamily::Twee,
         file: "story/south/input.twee",
         source: second_source,

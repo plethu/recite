@@ -49,6 +49,10 @@ pub(super) fn choose(driver: &mut SessionDriver, choice: ChoiceId) -> Vec<Dialog
     must(driver.select_choice(choice, &fixture::ready, LocaleResolution::new()))
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "the benchmark harness hands each setup value to its teardown by value"
+)]
 pub(super) fn validate(workload: AdapterSources) {
     assert_eq!(workload.drivers.len(), OPERATIONS);
     assert_eq!(workload.outputs.len(), OPERATIONS);

@@ -71,10 +71,10 @@ pub fn evaluate_plural_form(value: &str, count: i64) -> Result<usize, PluralRule
     let (nplurals, _, expression) =
         parse_header_parts(value).ok_or(PluralRuleError::InvalidHeader)?;
     let arm = expression.evaluate(count)?;
-    if arm < 0 || usize::try_from(arm).map_or(true, |arm| arm >= nplurals) {
-        return Err(PluralRuleError::ArmOutOfRange { arm, nplurals });
-    }
-    Ok(arm as usize)
+    usize::try_from(arm)
+        .ok()
+        .filter(|index| *index < nplurals)
+        .ok_or(PluralRuleError::ArmOutOfRange { arm, nplurals })
 }
 
 /// Validates a gettext `Plural-Forms` header for every non-negative `i64`

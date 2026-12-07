@@ -8,7 +8,7 @@ use support::stdio::{StdioHarness, file_uri};
 
 #[test]
 fn stdio_dynamic_registration_waits_for_initialized_and_is_not_duplicated() {
-    let mut harness = StdioHarness::start_uninitialized(json!({
+    let mut harness = StdioHarness::start_uninitialized(&json!({
         "capabilities": {
             "workspace": {
                 "didChangeWatchedFiles": { "dynamicRegistration": true }
@@ -73,7 +73,7 @@ fn silence_assertions_reject_notifications_already_queued_with_a_response() {
     harness.did_open(&uri, 1, ":: start default\n> @ffee6p8\n  Hello.\n-> END\n");
     let _completion = harness.request_result(
         "textDocument/completion",
-        json!({
+        &json!({
             "textDocument": { "uri": uri },
             "position": { "line": 0, "character": 0 }
         }),
@@ -104,7 +104,7 @@ fn closing_one_untitled_buffer_clears_its_uri_and_retains_its_sibling() {
 
     harness.notify(
         "textDocument/didClose",
-        json!({ "textDocument": { "uri": closed } }),
+        &json!({ "textDocument": { "uri": closed } }),
     );
 
     let messages = harness.barrier(sibling);

@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 
 use recite_compiler::compile::{CompileError, CompileInput, CompileOptions};
 use recite_core::compiled::{SchemaFingerprint, validate_compiled_dialogue};
@@ -26,6 +27,7 @@ pub(super) struct Builder {
     ids: ImportedIds,
 }
 
+#[derive(Clone, Copy)]
 pub(super) enum Target<'a> {
     Block(&'a str),
     End,
@@ -188,7 +190,7 @@ impl Builder {
             );
         }
         let stable = self.ids.assign(&self.report.file, None, &provenance);
-        let target = self.target_id(target);
+        let target = self.target_id(&target);
         self.record(&provenance, "choice", None, stable.as_str());
         let header = StatementHeader::choice().id(&stable);
         self.append(&format!("  {header}\n    {text}\n    -> {target}\n"));
@@ -209,7 +211,7 @@ impl Builder {
                 "Jump outside a block, after a terminal statement, or without a target.",
             );
         }
-        let target = self.target_id(target);
+        let target = self.target_id(&target);
         self.record(&provenance, "jump", None, &target);
         self.append(&format!("-> {target}\n"));
         self.terminal = true;
@@ -217,11 +219,11 @@ impl Builder {
         Ok(())
     }
 
-    fn target_id(&mut self, target: Target<'_>) -> String {
+    fn target_id(&mut self, target: &Target<'_>) -> String {
         match target {
             Target::End => "END".to_owned(),
             Target::Block(name) => {
-                if let Some(target) = self.target_sources.get(name) {
+                if let Some(target) = self.target_sources.get(*name) {
                     let id = block_name(&target.source_id, name);
                     self.external_blocks
                         .entry(target.recite_path.clone())
@@ -315,7 +317,7 @@ impl Builder {
             // project; stubs let this file pass its own native validation.
             let mut source = String::new();
             for id in ids {
-                source.push_str(&format!(":: {id}\n-> END\n"));
+                let _ = write!(source, ":: {id}\n-> END\n");
             }
             external_sources.push((path, source));
         }

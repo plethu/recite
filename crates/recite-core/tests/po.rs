@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 use recite_core::po::{PoCommentKind, PoDiagnosticKind, PoDocument, PoEdit, PoEntryField};
+use std::fmt::Write as _;
 
 #[path = "po/document_operations.rs"]
 mod document_operations;
@@ -223,9 +224,10 @@ fn active_plural_entries_require_header_and_matching_arms() {
 #[test]
 fn active_plural_entries_support_two_three_and_more_locale_arms() {
     for (nplurals, arms) in [(2, 2), (3, 3), (4, 4)] {
-        let translations = (0..arms)
-            .map(|arm| format!("msgstr[{arm}] \"arm {arm}\"\n"))
-            .collect::<String>();
+        let translations = (0..arms).fold(String::new(), |mut out, arm| {
+            let _ = writeln!(out, "msgstr[{arm}] \"arm {arm}\"");
+            out
+        });
         let source = format!(
             "msgid \"\"\nmsgstr \"\"\n\"Plural-Forms: nplurals={nplurals}; plural=(n != 1);\\n\"\n\nmsgctxt \"ffee6p8\"\nmsgid \"one\"\nmsgid_plural \"many\"\n{translations}"
         );

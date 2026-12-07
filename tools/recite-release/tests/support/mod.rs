@@ -160,7 +160,7 @@ pub(super) fn git(root: &Path, args: &[&str]) -> String {
     require(String::from_utf8(output.stdout)).trim().to_owned()
 }
 
-pub(super) fn success(output: Output) {
+pub(super) fn success(output: &Output) {
     assert!(
         output.status.success(),
         "{}",
@@ -168,7 +168,7 @@ pub(super) fn success(output: Output) {
     );
 }
 
-pub(super) fn failure(output: Output, expected: &str) {
+pub(super) fn failure(output: &Output, expected: &str) {
     assert!(!output.status.success());
     assert!(
         String::from_utf8_lossy(&output.stderr).contains(expected),

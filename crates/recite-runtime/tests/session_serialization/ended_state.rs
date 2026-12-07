@@ -19,7 +19,7 @@ fn restores_end_state_without_replaying_scene() {
     assert_snapshot_encoding(&asset, &session);
     let mut restored = restore_session(
         &asset,
-        snapshot_session(&asset, &session).expect("session snapshots"),
+        &snapshot_session(&asset, &session).expect("session snapshots"),
     )
     .expect("restores ended state");
     assert_eq!(

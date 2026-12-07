@@ -228,7 +228,7 @@ pub fn build_discovered(
         })
     };
     let preparation = crate::prepare_discovered(
-        discovery,
+        &discovery,
         BuildGeneration::initial(),
         SnapshotGeneration::initial(),
     )?;

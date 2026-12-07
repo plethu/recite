@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use recite_compiler::authoring::{
     AuthoringKernel, AuthoringRequest, SavedDocument, SnapshotGeneration,
@@ -15,11 +15,11 @@ use super::project_freshness::validate_project_asset_freshness;
 use crate::error::CliError;
 
 pub(crate) fn validate_project(project_root: PathBuf) -> Result<Vec<Diagnostic>, CliError> {
-    validate_project_with_mode(project_root, ProjectValidationMode::Authoring)
+    validate_project_with_mode(&project_root, ProjectValidationMode::Authoring)
 }
 
 pub(crate) fn check_fresh(project_root: PathBuf) -> Result<Vec<Diagnostic>, CliError> {
-    validate_project_with_mode(project_root, ProjectValidationMode::FreshnessOnly)
+    validate_project_with_mode(&project_root, ProjectValidationMode::FreshnessOnly)
 }
 
 #[derive(Clone, Copy)]
@@ -29,7 +29,7 @@ enum ProjectValidationMode {
 }
 
 fn validate_project_with_mode(
-    project_root: PathBuf,
+    project_root: &Path,
     mode: ProjectValidationMode,
 ) -> Result<Vec<Diagnostic>, CliError> {
     let report = match discover_project(&project_root) {
@@ -73,17 +73,18 @@ fn validate_project_with_mode(
         )?);
     }
 
+    let current_schema = match (
+        loaded_schema.schema.as_ref(),
+        loaded_schema.diagnostics.is_empty(),
+    ) {
+        (Some(schema), true) => Some(ProjectSchema::canonical_fingerprint(schema)),
+        (None, true) => Some(SchemaFingerprint::NoSchema),
+        (_, false) => None,
+    };
     diagnostics.extend(validate_project_asset_freshness(
         &project_root,
         manifest_source,
-        match (
-            loaded_schema.schema.as_ref(),
-            loaded_schema.diagnostics.is_empty(),
-        ) {
-            (Some(schema), true) => Some(ProjectSchema::canonical_fingerprint(schema)),
-            (None, true) => Some(SchemaFingerprint::NoSchema),
-            (_, false) => None,
-        },
+        current_schema.as_ref(),
     )?);
 
     Ok(diagnostics)

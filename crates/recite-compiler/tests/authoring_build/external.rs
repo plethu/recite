@@ -40,7 +40,7 @@ fn external_supersession_before_a_permit_allows_only_b_to_publish() {
         let entered = Arc::clone(&entered);
         let release = Arc::clone(&release);
         let control = control_a.clone();
-        let request = request_a.clone();
+        let request = request_a;
         thread::spawn(move || {
             let mut engine = BlockingEngine {
                 entered,
@@ -50,7 +50,7 @@ fn external_supersession_before_a_permit_allows_only_b_to_publish() {
             let mut publisher = FakePublisher::new();
             let mut coordinator = BuildCoordinator::with_fence(fence);
             let result = coordinator
-                .run(request, &control, &mut engine, &mut publisher)
+                .run(&request, &control, &mut engine, &mut publisher)
                 .unwrap_or_else(|error| panic!("blocked A transitions: {error}"));
             (result, publisher)
         })
@@ -61,7 +61,7 @@ fn external_supersession_before_a_permit_allows_only_b_to_publish() {
     let mut publisher_b = FakePublisher::new();
     let result_b = BuildCoordinator::with_fence(fence)
         .run(
-            request_b,
+            &request_b,
             &BuildControl::new(),
             &mut engine_b,
             &mut publisher_b,
@@ -117,7 +117,7 @@ fn external_supersession_during_build_prevents_old_publication() {
             candidates: vec![candidate("dialogue.recitec", b"A")],
         };
         let mut publisher = FakePublisher::new();
-        let result = run(request, &worker_control, &mut engine, &mut publisher);
+        let result = run(&request, &worker_control, &mut engine, &mut publisher);
         (result, publisher)
     });
     entered.wait();
@@ -184,7 +184,7 @@ fn external_cancellation_during_prepare_aborts_without_commit() {
             release: worker_release,
             commit_calls: 0,
         };
-        let result = run(request, &worker_control, &mut engine, &mut publisher);
+        let result = run(&request, &worker_control, &mut engine, &mut publisher);
         (result, publisher)
     });
     entered.wait();
@@ -270,7 +270,7 @@ fn permit_commit_linearizes_before_newer_install_and_newer_bytes_win() {
         let entered = Arc::clone(&entered);
         let release = Arc::clone(&release);
         let shared = Arc::clone(&shared);
-        let request = request_a.clone();
+        let request = request_a;
         thread::spawn(move || {
             let mut engine = FakeEngine::new([candidate("dialogue.recitec", b"A")]);
             let mut publisher = BlockingCommitPublisher {
@@ -281,14 +281,14 @@ fn permit_commit_linearizes_before_newer_install_and_newer_bytes_win() {
                 block: true,
             };
             BuildCoordinator::with_fence(fence)
-                .run(request, &BuildControl::new(), &mut engine, &mut publisher)
+                .run(&request, &BuildControl::new(), &mut engine, &mut publisher)
                 .unwrap_or_else(|error| panic!("A commit transitions: {error}"))
                 .status()
         })
     };
     entered.wait();
     let shared_b = Arc::clone(&shared);
-    let fence_b = fence.clone();
+    let fence_b = fence;
     let b_thread = thread::spawn(move || {
         let mut engine = FakeEngine::new([candidate("dialogue.recitec", b"B")]);
         let mut publisher = BlockingCommitPublisher {
@@ -299,7 +299,12 @@ fn permit_commit_linearizes_before_newer_install_and_newer_bytes_win() {
             block: false,
         };
         BuildCoordinator::with_fence(fence_b)
-            .run(request_b, &BuildControl::new(), &mut engine, &mut publisher)
+            .run(
+                &request_b,
+                &BuildControl::new(),
+                &mut engine,
+                &mut publisher,
+            )
             .unwrap_or_else(|error| panic!("B commit transitions: {error}"))
             .status()
     });

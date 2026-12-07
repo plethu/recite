@@ -287,6 +287,10 @@ fn model_condition(condition: &Cond) -> String {
     }
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "callers compare values they build in place, often of different borrowed shapes"
+)]
 fn same<T: PartialEq + std::fmt::Debug>(what: &str, actual: T, expected: T) -> Result<(), String> {
     if actual == expected {
         Ok(())

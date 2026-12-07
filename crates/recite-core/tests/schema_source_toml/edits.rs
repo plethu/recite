@@ -49,7 +49,7 @@ fn source_fidelity_preserves_newline_policy_and_enum_decorations() {
     assert!(updated.contains("values = [\"calm\", \"tense\"]"));
     assert!(!updated.ends_with('\n'));
 
-    let before = updated.clone();
+    let before = updated;
     let error = source.apply_edit(recite_core::schema::SchemaSourceEdit::SetEnumValues {
         name: "mood".to_owned(),
         values: vec![String::new()],
@@ -92,7 +92,7 @@ values = [
     assert!(updated.contains("\"calm\""));
     assert!(updated.contains("\"bright\""));
 
-    let before = updated.clone();
+    let before = updated;
     let error = source.apply_edit(recite_core::schema::SchemaSourceEdit::SetEnumValues {
         name: "mood".to_owned(),
         values: vec!["calm".to_owned(), "calm".to_owned()],

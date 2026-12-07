@@ -30,7 +30,7 @@ impl LspWorkspace {
     ) -> Result<Self, recite_compiler::authoring::AuthoringError> {
         control.checkpoint()?;
         let saved = SavedProjectIndex::discover(&config);
-        let schema_override_path = config.schema_override_path.clone();
+        let schema_override_path = config.schema_override_path;
         let documents = OpenDocumentStore::default();
         let schema_paths = schema_paths_for_saved(&saved, schema_override_path.as_ref());
         let mut schemas = BTreeMap::new();
@@ -57,7 +57,7 @@ impl LspWorkspace {
             prose: std::sync::Arc::default(),
             save_impact: std::sync::Arc::default(),
         };
-        workspace.rebuild_for_documents_with_schemas(saved, documents, schemas)?;
+        workspace.rebuild_for_documents_with_schemas(saved, documents, &schemas)?;
         Ok(workspace)
     }
 

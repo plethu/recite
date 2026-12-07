@@ -2,6 +2,7 @@
 use recite_adapter::ReciteDialogueCatalog;
 use recite_core::LocaleId;
 use recite_runtime::localisation::{LocaleProvider, TextDomain};
+use std::fmt::Write as _;
 
 pub(super) struct Import {
     pub catalog: ReciteDialogueCatalog,
@@ -18,11 +19,13 @@ pub(super) fn prepare(existing: usize) -> Import {
             .insert(&locale, &format!("line_{i}"), "Hello.", "Bonjour.")
             .unwrap_or_else(|error| panic!("valid catalog: {error}"));
     }
-    let po = (existing..existing + 100)
-        .map(|i| {
-            format!("msgctxt \"line_{i}\"\nmsgid \"New line.\"\nmsgstr \"Nouvelle ligne.\"\n\n")
-        })
-        .collect();
+    let po = (existing..existing + 100).fold(String::new(), |mut out, i| {
+        let _ = write!(
+            out,
+            "msgctxt \"line_{i}\"\nmsgid \"New line.\"\nmsgstr \"Nouvelle ligne.\"\n\n"
+        );
+        out
+    });
     Import {
         catalog,
         locale,
@@ -31,6 +34,10 @@ pub(super) fn prepare(existing: usize) -> Import {
     }
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "the benchmark harness hands each setup value to its teardown by value"
+)]
 pub(super) fn validate(workload: Import) {
     let locale = &workload.locale;
     for i in 0..workload.existing + 100 {

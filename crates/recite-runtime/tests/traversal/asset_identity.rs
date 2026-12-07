@@ -44,12 +44,8 @@ fn next_rejects_changed_executable_tables_with_unchanged_metadata() {
     }
 
     let mut equal_asset_session = session;
-    runtime_next(
-        &original.clone(),
-        &mut equal_asset_session,
-        &EmptyDialogueContext,
-    )
-    .expect("equal prepared content remains valid");
+    runtime_next(&original, &mut equal_asset_session, &EmptyDialogueContext)
+        .expect("equal prepared content remains valid");
 }
 
 #[test]

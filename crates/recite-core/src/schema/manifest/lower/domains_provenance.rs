@@ -42,7 +42,7 @@ pub(super) struct ContextualDomainProvenanceInput<'a> {
 
 pub(super) fn validate_domain_kind_fields(
     diagnostics: &mut Vec<Diagnostic>,
-    fields: DomainKindFields<'_>,
+    fields: &DomainKindFields<'_>,
 ) -> bool {
     let wrong_fields: &[(bool, &str)] = match fields.kind {
         "flat" => &[
@@ -96,7 +96,7 @@ pub(super) fn lower_flat_domain_provenance(
                 lower_origin_map(
                     context,
                     origins,
-                    ProvenanceLocation {
+                    &ProvenanceLocation {
                         owner: &format!("{owner} value"),
                         span: span.clone(),
                         path: &value_origins_path,
@@ -125,9 +125,9 @@ pub(super) fn lower_flat_domain_provenance(
             lower_origin(
                 context,
                 origin,
-                ProvenanceLocation {
+                &ProvenanceLocation {
                     owner,
-                    span: span.clone(),
+                    span,
                     path: &origin_path,
                 },
             )
@@ -186,7 +186,7 @@ pub(super) fn lower_contextual_domain_provenance(
                             lower_origin_map(
                                 context,
                                 value_origins,
-                                ProvenanceLocation {
+                                &ProvenanceLocation {
                                     owner: &format!("{owner} context value"),
                                     span: span.clone(),
                                     path: &value_origins_path,
@@ -233,7 +233,7 @@ pub(super) fn lower_contextual_domain_provenance(
             lower_origin(
                 context,
                 origin,
-                ProvenanceLocation {
+                &ProvenanceLocation {
                     owner,
                     span: span.clone(),
                     path: &origin_path,
@@ -249,9 +249,9 @@ pub(super) fn lower_contextual_domain_provenance(
                     lower_origin_map(
                         context,
                         origins,
-                        ProvenanceLocation {
+                        &ProvenanceLocation {
                             owner: &format!("{owner} context"),
-                            span: span.clone(),
+                            span,
                             path: &context_origins_path,
                         },
                     )
@@ -261,7 +261,7 @@ pub(super) fn lower_contextual_domain_provenance(
                         .diagnostics
                         .push(availability_contracts::CONTEXT_ORIGINS.error(
                             format!("{owner} context_origins must map contexts to origins"),
-                            span.clone(),
+                            span,
                             arguments::Owner {
                                 owner: owner.to_owned(),
                             },

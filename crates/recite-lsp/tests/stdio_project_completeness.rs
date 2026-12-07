@@ -38,7 +38,7 @@ fn non_utf8_discovery_suppresses_cross_file_ids_and_republishes_transitions() {
     }));
     harness.notify(
         "textDocument/didOpen",
-        json!({"textDocument": {"uri": source_uri.clone(), "languageId": "recite", "version": 1, "text": ":: main default\n>\n  Missing line id.\n-> src/omitted.recite::missing\n"}}),
+        &json!({"textDocument": {"uri": source_uri.clone(), "languageId": "recite", "version": 1, "text": ":: main default\n>\n  Missing line id.\n-> src/omitted.recite::missing\n"}}),
     );
     let initial = harness.barrier(&source_uri);
     let initial_source = diagnostics_for(&initial, &source_uri);
@@ -62,7 +62,7 @@ fn non_utf8_discovery_suppresses_cross_file_ids_and_republishes_transitions() {
         .unwrap_or_else(|error| panic!("restore complete source: {error}"));
     harness.notify(
         "textDocument/didSave",
-        json!({"textDocument": {"uri": omitted_uri.clone()}}),
+        &json!({"textDocument": {"uri": omitted_uri}}),
     );
     let complete = harness.barrier(&source_uri);
     assert_publish_batch(
@@ -82,7 +82,7 @@ fn non_utf8_discovery_suppresses_cross_file_ids_and_republishes_transitions() {
         .unwrap_or_else(|error| panic!("make source incomplete: {error}"));
     harness.notify(
         "textDocument/didSave",
-        json!({"textDocument": {"uri": omitted_uri.clone()}}),
+        &json!({"textDocument": {"uri": omitted_uri}}),
     );
     let incomplete = harness.barrier(&source_uri);
     assert_publish_batch(

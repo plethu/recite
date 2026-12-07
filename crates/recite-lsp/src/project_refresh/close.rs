@@ -66,8 +66,8 @@ impl LspWorkspace {
             .rebuild_for_documents_with_schemas_and_retired(
                 saved,
                 documents,
-                self.partition_schemas(),
-                retired,
+                &self.partition_schemas(),
+                &retired,
             )
             .is_err()
         {

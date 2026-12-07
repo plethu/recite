@@ -39,7 +39,7 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
 
     harness.notify(
         "textDocument/didOpen",
-        json!({
+        &json!({
             "textDocument": {
                 "uri": schema_a_alias_uri.clone(),
                 "languageId": "json",
@@ -67,7 +67,7 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
     .unwrap_or_else(|error| panic!("write unchanged schema manifest: {error}"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": manifest_uri.clone(), "type": 2 }] }),
+        &json!({ "changes": [{ "uri": manifest_uri, "type": 2 }] }),
     );
     let refresh_messages = harness.barrier(&schema_a_alias_uri);
     let refreshed_diagnostics = diagnostics_for(&refresh_messages, &schema_a_alias_uri);
@@ -88,7 +88,7 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
     .unwrap_or_else(|error| panic!("write replacement schema manifest: {error}"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": manifest_uri, "type": 2 }] }),
+        &json!({ "changes": [{ "uri": manifest_uri, "type": 2 }] }),
     );
     let switch_messages = harness.barrier(&schema_a_alias_uri);
     assert_eq!(switch_messages.len(), 2);
@@ -117,7 +117,7 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
 
     harness.notify(
         "textDocument/didChange",
-        json!({
+        &json!({
             "textDocument": { "uri": schema_a_alias_uri.clone(), "version": 8 },
             "contentChanges": [{ "text": "dialogue text\n" }]
         }),
@@ -141,7 +141,7 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
     .unwrap_or_else(|error| panic!("remove manifest schema: {error}"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": file_uri(&manifest), "type": 2 }] }),
+        &json!({ "changes": [{ "uri": file_uri(&manifest), "type": 2 }] }),
     );
     let removal_messages = harness.barrier(&schema_a_alias_uri);
     assert_eq!(removal_messages.len(), 1);
@@ -158,7 +158,7 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
 
     harness.notify(
         "textDocument/didClose",
-        json!({ "textDocument": { "uri": schema_a_alias_uri.clone() } }),
+        &json!({ "textDocument": { "uri": schema_a_alias_uri.clone() } }),
     );
     let close_messages = harness.barrier(&schema_a_alias_uri);
     assert_eq!(close_messages.len(), 1);
@@ -174,7 +174,7 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
 
     harness.notify(
         "textDocument/didOpen",
-        json!({
+        &json!({
             "textDocument": {
                 "uri": schema_a_alias_uri.clone(),
                 "languageId": "json",
@@ -196,7 +196,7 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
     .unwrap_or_else(|error| panic!("re-add manifest schema: {error}"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": file_uri(&manifest), "type": 2 }] }),
+        &json!({ "changes": [{ "uri": file_uri(&manifest), "type": 2 }] }),
     );
     let readd_messages = harness.barrier(&schema_a_alias_uri);
     assert_eq!(readd_messages.len(), 1);
@@ -234,7 +234,7 @@ fn removed_parent_manifest_retains_open_schema_alias_as_retired() {
     }));
     harness.notify(
         "textDocument/didOpen",
-        json!({
+        &json!({
             "textDocument": {
                 "uri": schema_alias.clone(),
                 "languageId": "json",
@@ -250,7 +250,7 @@ fn removed_parent_manifest_retains_open_schema_alias_as_retired() {
         .unwrap_or_else(|error| panic!("remove parent manifest: {error}"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": manifest_uri, "type": 3 }] }),
+        &json!({ "changes": [{ "uri": manifest_uri, "type": 3 }] }),
     );
     let removed = harness.barrier(&schema_alias);
     assert_eq!(removed.len(), 1);
@@ -265,7 +265,7 @@ fn removed_parent_manifest_retains_open_schema_alias_as_retired() {
 
     harness.notify(
         "textDocument/didChange",
-        json!({
+        &json!({
             "textDocument": { "uri": schema_alias.clone(), "version": 8 },
             "contentChanges": [{ "text": "dialogue text\n" }]
         }),
@@ -288,7 +288,7 @@ fn removed_parent_manifest_retains_open_schema_alias_as_retired() {
     .unwrap_or_else(|error| panic!("re-add parent manifest: {error}"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": file_uri(&manifest), "type": 2 }] }),
+        &json!({ "changes": [{ "uri": file_uri(&manifest), "type": 2 }] }),
     );
     let readded = harness.barrier(&schema_alias);
     assert_eq!(readded.len(), 1, "re-add messages: {readded:?}");

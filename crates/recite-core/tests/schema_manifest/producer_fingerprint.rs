@@ -58,7 +58,7 @@ fn producer_metadata_does_not_change_semantic_schema_fingerprint() {
     let base = full_manifest_schema();
     let fingerprint = canonical_schema_fingerprint(&base);
 
-    let mut changed = base.clone();
+    let mut changed = base;
     changed.producer_metadata = Some(ProducerMetadata {
         producer: Some(
             recite_core::schema::ProducerIdentity::new("changed", "producer")
@@ -111,7 +111,7 @@ fn diagnostic_provenance_does_not_change_semantic_schema_fingerprint() {
     registry_definition.producer_fingerprints[0].value = "changed".to_owned();
     assert_eq!(fingerprint, canonical_schema_fingerprint(&registry));
 
-    let mut domain = base.clone();
+    let mut domain = base;
     let MetadataDomainDefinition::Contextual(domain_definition) = domain
         .metadata_domains
         .get_mut("tone_by_speaker")

@@ -324,9 +324,9 @@ pub(super) fn normalize(event: DialogueEvent) -> DialogueEvent {
 /// though it carries effects and choice history from the older revision.
 pub(super) fn assert_saves_again(
     patched: &CompiledDialogue,
-    session: DialogueSession,
+    session: &DialogueSession,
 ) -> DialogueSession {
-    let snapshot = snapshot_session(patched, &session).expect("resumed session saves");
+    let snapshot = snapshot_session(patched, session).expect("resumed session saves");
     let (restored, report) = resumed(resume(patched, snapshot.clone()));
     assert_eq!(report.level, ResumeLevel::Exact);
     assert_eq!(
@@ -339,7 +339,7 @@ pub(super) fn assert_saves_again(
 pub(super) fn assert_continues_like_fresh(
     patched: &CompiledDialogue,
     point: SavePoint,
-    session: DialogueSession,
+    session: &DialogueSession,
 ) {
     let mut session = assert_saves_again(patched, session);
     let mut fresh = drive(patched, point);

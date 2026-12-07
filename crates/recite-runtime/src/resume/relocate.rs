@@ -86,7 +86,7 @@ pub fn resume_session(
         } else {
             PromptResume::None
         };
-        let session = restore_session(asset, snapshot)?;
+        let session = restore_session(asset, &snapshot)?;
         return Ok(SessionResume::Resumed {
             session,
             report: ResumeReport {

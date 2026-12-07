@@ -191,7 +191,7 @@ fn cooperative_writers_serialize_and_one_stale_writer_conflicts() {
     let path_one = path.clone();
     let expected_one = expected.clone();
     let first_thread = std::thread::spawn(move || first.write_atomically(path_one, &expected_one));
-    let path_two = path.clone();
+    let path_two = path;
     let second_thread = std::thread::spawn(move || second.write_atomically(path_two, &expected));
     let first_result = first_thread.join().expect("first writer joins");
     let second_result = second_thread.join().expect("second writer joins");

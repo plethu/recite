@@ -171,7 +171,7 @@ fn source_snapshots_share_owned_input_and_survive_document_edits()
         &document.source_snapshot()
     ));
     assert_eq!(document.entries()[0].translation(), Some("Salut"));
-    let mut independent = before.clone();
+    let mut independent = before;
     std::sync::Arc::make_mut(&mut independent).clear();
     assert!(!cloned.source().is_empty());
     Ok(())

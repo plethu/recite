@@ -41,7 +41,7 @@ fn sorted_lookups_preserve_rows_in_authored_order() {
 fn duplicate_line_and_choice_ids_report_the_first_id_in_lookup_order() {
     let asset = asset_with_ids(&["zulu", "alpha"], &["zulu", "alpha"]);
     assert_error(
-        asset,
+        &asset,
         "line and choice ids must be unique, got duplicate `alpha`",
     );
 }
@@ -50,7 +50,7 @@ fn duplicate_line_and_choice_ids_report_the_first_id_in_lookup_order() {
 fn missing_lookup_entries_are_rejected_before_shared_ids() {
     let mut asset = asset_with_ids(&["zulu", "alpha"], &["zulu"]);
     asset.line_lookup.pop();
-    assert_error(asset, "line lookup has 1 entries for 2 table rows");
+    assert_error(&asset, "line lookup has 1 entries for 2 table rows");
 }
 
 #[test]
@@ -58,7 +58,7 @@ fn out_of_range_lookup_entries_are_rejected_before_shared_ids() {
     let mut asset = asset_with_ids(&["zulu"], &["zulu"]);
     asset.choice_lookup[0].index = 1;
     assert_error(
-        asset,
+        &asset,
         "choice lookup index 1 is out of range for table length 1",
     );
 }
@@ -68,7 +68,7 @@ fn lookup_aliases_cannot_cover_a_duplicate_row() {
     let mut asset = asset_with_ids(&["same", "same"], &[]);
     asset.line_lookup[0].id = "alias";
     assert_error(
-        asset,
+        &asset,
         "line lookup entry `alias` points to row `same` at index 0",
     );
 }
@@ -78,7 +78,7 @@ fn block_lookup_errors_take_precedence_over_line_and_choice_collisions() {
     let mut asset = asset_with_ids(&["same"], &["same"]);
     asset.block_lookup[0].index = 1;
     assert_error(
-        asset,
+        &asset,
         "block lookup index 1 is out of range for table length 1",
     );
 }
@@ -127,7 +127,7 @@ fn lookup_entries(ids: &[&'static str]) -> Vec<WireLookupEntry<'static>> {
     entries
 }
 
-fn assert_error(asset: WireAsset<'_>, expected: &str) {
+fn assert_error(asset: &WireAsset<'_>, expected: &str) {
     let bytes = rmp_serde::to_vec(&asset).expect("test wire encodes");
     assert_eq!(
         decode_compiled_dialogue_messagepack(&bytes),

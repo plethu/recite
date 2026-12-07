@@ -19,7 +19,7 @@ fn restores_pending_effect_and_reemits_same_request_once() {
         effect.id.as_str()
     );
 
-    let mut restored = restore_session(&asset, snapshot).expect("restores pending effect");
+    let mut restored = restore_session(&asset, &snapshot).expect("restores pending effect");
     assert_eq!(restored.pending_effect(), Some(&effect));
     let before_reemit = snapshot_session(&asset, &restored).expect("session snapshots");
     assert_snapshot_encoding(&asset, &restored);
@@ -32,9 +32,7 @@ fn restores_pending_effect_and_reemits_same_request_once() {
     assert_eq!(after_reemit.next_statement, before_reemit.next_statement);
     assert_eq!(
         next(&asset, &mut restored),
-        Err(DialogueError::EffectPending {
-            effect: effect.id.clone(),
-        })
+        Err(DialogueError::EffectPending { effect: effect.id })
     );
 }
 
@@ -62,7 +60,7 @@ fn completed_acknowledgement_after_restore_resumes_traversal() {
     assert_snapshot_encoding(&asset, &session);
     let mut restored = restore_session(
         &asset,
-        snapshot_session(&asset, &session).expect("session snapshots"),
+        &snapshot_session(&asset, &session).expect("session snapshots"),
     )
     .expect("restores pending effect");
     acknowledge_effect(&mut restored, effect.id, EffectAck::Completed)
@@ -81,7 +79,7 @@ fn failed_acknowledgement_after_restore_resumes_traversal() {
     assert_snapshot_encoding(&asset, &session);
     let mut restored = restore_session(
         &asset,
-        snapshot_session(&asset, &session).expect("session snapshots"),
+        &snapshot_session(&asset, &session).expect("session snapshots"),
     )
     .expect("restores pending effect");
     acknowledge_effect(
@@ -105,7 +103,7 @@ fn wrong_acknowledgement_after_restore_keeps_pending_effect_blocked() {
     assert_snapshot_encoding(&asset, &session);
     let mut restored = restore_session(
         &asset,
-        snapshot_session(&asset, &session).expect("session snapshots"),
+        &snapshot_session(&asset, &session).expect("session snapshots"),
     )
     .expect("restores pending effect");
 
@@ -120,7 +118,7 @@ fn wrong_acknowledgement_after_restore_keeps_pending_effect_blocked() {
     assert_eq!(restored.pending_effect(), Some(&effect));
     assert_eq!(
         assert_effect(next(&asset, &mut restored), "grant_item"),
-        effect.clone()
+        effect
     );
     assert_eq!(
         next(&asset, &mut restored),

@@ -111,6 +111,10 @@ fn validate_prompt(event: &DialogueEvent) {
     assert!(choice.metadata[0].value_span.is_none());
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "the benchmark harness hands each setup value to its teardown by value"
+)]
 pub(super) fn validate(workload: BoundText) {
     assert_eq!(workload.sessions.len(), OPERATIONS);
     assert_eq!(workload.events.len(), OPERATIONS);

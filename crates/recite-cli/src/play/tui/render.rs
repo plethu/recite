@@ -181,7 +181,7 @@ fn prompt_height(prompt: &TuiPrompt, width: u16, repeat_line: bool, messages: &M
                     .len()
                 })
                 .sum();
-            (prompt_lines + visible + 1).clamp(5, u16::MAX as usize) as u16
+            u16::try_from((prompt_lines + visible + 1).max(5)).unwrap_or(u16::MAX)
         }
         TuiPrompt::Condition { .. } => 5,
         TuiPrompt::EnumCondition { .. } => 4,
@@ -200,7 +200,10 @@ fn available_prompt_height(frame_height: u16, queue_height: u16) -> u16 {
 
 fn deferred_queue_height(state: &TuiState) -> u16 {
     if state.deferred_queue_expanded && !state.deferred_queue.is_empty() {
-        (state.deferred_queue.len() as u16 + 1).clamp(2, 6)
+        u16::try_from(state.deferred_queue.len())
+            .unwrap_or(u16::MAX)
+            .saturating_add(1)
+            .clamp(2, 6)
     } else {
         0
     }

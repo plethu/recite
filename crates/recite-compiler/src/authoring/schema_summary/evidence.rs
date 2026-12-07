@@ -161,7 +161,7 @@ impl SchemaSummaryEvidenceBuilder {
         let freshness = SchemaFreshnessEvidence::from_snapshots(expected, actual)?;
         if freshness.expected_producer() != &self.producer {
             return Err(SchemaSummaryEvidenceError::ProducerIdentityMismatch {
-                expected: self.producer.clone(),
+                expected: self.producer,
                 actual: freshness.expected_producer().clone(),
             });
         }

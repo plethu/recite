@@ -38,7 +38,7 @@ fn assert_diagnostic(
     source: &str,
     code: &str,
     presentation_id: &str,
-    arguments: BTreeMap<String, DiagnosticArgumentValue>,
+    arguments: &BTreeMap<String, DiagnosticArgumentValue>,
 ) {
     let error = PoDocument::parse(source).expect_err("malformed PO should fail");
     let diagnostic = error.diagnostic();
@@ -50,7 +50,7 @@ fn assert_diagnostic(
         .as_ref()
         .expect("PO diagnostic has a primary presentation");
     assert_eq!(presentation.id().as_str(), presentation_id);
-    assert_eq!(presentation.arguments(), &arguments);
+    assert_eq!(presentation.arguments(), arguments);
     assert!(diagnostic.explanation_presentation.is_some());
 }
 
@@ -60,67 +60,67 @@ fn every_finite_po_diagnostic_selector_is_emitted_with_typed_arguments() {
         "unknown\n",
         "RECITE_PARSE034",
         "diagnostic-parse-034-expected-directive",
-        map([]),
+        &map([]),
     );
     assert_diagnostic(
         "x-test \"x\"\n",
         "RECITE_PARSE034",
         "diagnostic-parse-034-missing-field",
-        map([("field", string("msgid"))]),
+        &map([("field", string("msgid"))]),
     );
     assert_diagnostic(
         "msgid \"x\"\n",
         "RECITE_PARSE034",
         "diagnostic-parse-034-missing-field",
-        map([("field", string("msgstr"))]),
+        &map([("field", string("msgstr"))]),
     );
     assert_diagnostic(
         "\"x\"\n",
         "RECITE_PARSE034",
         "diagnostic-parse-034-quoted-without-field",
-        map([]),
+        &map([]),
     );
     assert_diagnostic(
         "msgid \"x\" trailing\n",
         "RECITE_PARSE034",
         "diagnostic-parse-034-unexpected-trailing-text",
-        map([]),
+        &map([]),
     );
     assert_diagnostic(
         "msgid \"x\n",
         "RECITE_PARSE034",
         "diagnostic-parse-034-unterminated-quoted-string",
-        map([]),
+        &map([]),
     );
     assert_diagnostic(
         "msgid \"\\q\"\n",
         "RECITE_PARSE034",
         "diagnostic-parse-034-unsupported-escape",
-        map([("escape", string("\\q"))]),
+        &map([("escape", string("\\q"))]),
     );
     assert_diagnostic(
         "msgid \"x\"\nmsgctxt \"ffee6p8\"\n",
         "RECITE_PARSE034",
         "diagnostic-parse-034-invalid-field-order",
-        map([("value", string("unexpected Context"))]),
+        &map([("value", string("unexpected Context"))]),
     );
     assert_diagnostic(
         "#~ msgid \"x\"\n#~ msgstr \"first\"\n#~ msgstr \"second\"\n",
         "RECITE_PARSE034",
         "diagnostic-parse-034-duplicate-field",
-        map([("field", string("msgstr"))]),
+        &map([("field", string("msgstr"))]),
     );
     assert_diagnostic(
         "msgctxt \"Bad\"\nmsgid \"x\"\nmsgstr \"x\"\n",
         "RECITE_ID034",
         "diagnostic-id-034",
-        map([("context", string("Bad"))]),
+        &map([("context", string("Bad"))]),
     );
     assert_diagnostic(
         "msgctxt \"ffee6p8\"\nmsgid \"{one}\"\nmsgstr \"{other}\"\n",
         "RECITE_VALIDATE042",
         "diagnostic-validate-042",
-        map([(
+        &map([(
             "detail",
             string(
                 "translation placeholders must match msgid: missing {one}; extra {other}; repetition {one} expected x1, got x0, {other} expected x0, got x1",
@@ -131,61 +131,61 @@ fn every_finite_po_diagnostic_selector_is_emitted_with_typed_arguments() {
         "msgid \"x\"\nmsgid_plural \"xs\"\n",
         "RECITE_VALIDATE043",
         "diagnostic-validate-043-contiguous-arms",
-        map([]),
+        &map([]),
     );
     assert_diagnostic(
         "msgid \"x\"\nmsgid_plural \"xs\"\nmsgstr[1] \"xs\"\n",
         "RECITE_VALIDATE043",
         "diagnostic-validate-043-expected-arm",
-        map([("expected", integer(0))]),
+        &map([("expected", integer(0))]),
     );
     assert_diagnostic(
         "msgid \"x\"\nmsgid_plural \"xs\"\nmsgstr[a] \"xs\"\n",
         "RECITE_VALIDATE043",
         "diagnostic-validate-043-invalid-arm",
-        map([("keyword", string("msgstr[a]"))]),
+        &map([("keyword", string("msgstr[a]"))]),
     );
     assert_diagnostic(
         "msgid \"\"\nmsgstr \"\"\n\"Plural-Forms: nplurals=2; plural=(n != 1);\\n\"\n\nmsgctxt \"ffee6p8\"\nmsgid \"x\"\nmsgid_plural \"xs\"\nmsgstr[0] \"x\"\n",
         "RECITE_VALIDATE043",
         "diagnostic-validate-043-count",
-        map([("expected", integer(2)), ("actual", integer(1))]),
+        &map([("expected", integer(2)), ("actual", integer(1))]),
     );
     assert_diagnostic(
         "msgid \"\"\nmsgstr \"\"\n\"Broken header\\n\"\n",
         "RECITE_VALIDATE044",
         "diagnostic-validate-044-missing-colon",
-        map([("line", string("Broken header"))]),
+        &map([("line", string("Broken header"))]),
     );
     assert_diagnostic(
         "msgid \"\"\nmsgstr \"\"\n\"Language: en\\nLanguage: fr\\n\"\n",
         "RECITE_VALIDATE044",
         "diagnostic-validate-044-duplicate-or-empty",
-        map([("key", string("Language"))]),
+        &map([("key", string("Language"))]),
     );
     assert_diagnostic(
         "msgid \"\"\nmsgstr \"\"\n\"Plural-Forms: broken\\n\"\n",
         "RECITE_VALIDATE044",
         "diagnostic-validate-044-invalid-plural-forms",
-        map([]),
+        &map([]),
     );
     assert_diagnostic(
         "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgid \"\"\nmsgstr \"\"\n\"Language: fr\\n\"\n",
         "RECITE_VALIDATE044",
         "diagnostic-validate-044-multiple-headers",
-        map([]),
+        &map([]),
     );
     assert_diagnostic(
         "msgctxt \"ffee6p8\"\nmsgid \"x\"\nmsgid_plural \"xs\"\nmsgstr[0] \"x\"\n",
         "RECITE_VALIDATE044",
         "diagnostic-validate-044-plural-header-required",
-        map([]),
+        &map([]),
     );
     assert_diagnostic(
         "msgctxt \"ffee6p8\"\nmsgid \"x\"\nmsgstr \"x\"\n\nmsgctxt \"ffee6p8\"\nmsgid \"x\"\nmsgstr \"different\"\n",
         "RECITE_ID035",
         "diagnostic-id-035",
-        map([("context", string("ffee6p8")), ("source_text", string("x"))]),
+        &map([("context", string("ffee6p8")), ("source_text", string("x"))]),
     );
 }
 

@@ -14,7 +14,7 @@ fn project_queries_and_edit_plans_stop_without_poisoning_the_snapshot()
     kernel.apply(AuthoringRequest::new(
         kernel.snapshot().generation(),
         [
-            SavedDocument::new(a.clone(), ":: start\n>\n  Hello.\n-> b.recite::target\n"),
+            SavedDocument::new(a, ":: start\n>\n  Hello.\n-> b.recite::target\n"),
             SavedDocument::new(b.clone(), ":: target\n>\n  World.\n-> END\n"),
         ],
         [],

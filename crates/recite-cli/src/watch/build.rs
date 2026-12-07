@@ -106,7 +106,7 @@ where
     state.update_from_discovery(&discovery);
     state.set_preparation_inputs(discovery_input_keys(&discovery));
     let preparation = recite_build::prepare_discovered(
-        discovery,
+        &discovery,
         generation,
         recite_compiler::authoring::SnapshotGeneration::initial(),
     )
@@ -131,7 +131,7 @@ where
     let mut publisher = ProjectBuildPublisher::new(&request)
         .map_err(|source| CliError::WatchPublisher { source })?;
     let result = match state.coordinator.run(
-        request.build_request().clone(),
+        &request.build_request().clone(),
         control,
         &mut engine,
         &mut publisher,
@@ -230,7 +230,7 @@ where
         });
     }
     report_diagnostics(stderr, messages, result.diagnostics().iter())?;
-    Ok(status_without_freshness(result, recovery))
+    Ok(status_without_freshness(&result, recovery))
 }
 
 fn discovery_input_keys(discovery: &recite_config::ProjectDiscoveryReport) -> Vec<String> {
@@ -264,7 +264,7 @@ fn shared_recovery(
 }
 
 pub(super) fn status_without_freshness(
-    result: BuildResult,
+    result: &BuildResult,
     recovery: Vec<ProjectBuildRecovery>,
 ) -> BuildStatus {
     let telemetry = result.telemetry().clone();

@@ -49,7 +49,7 @@ impl Serialize for WireAssetRows<'_> {
     }
 }
 
-fn assert_rejected(asset: WireAssetRows<'_>, expected: &str) {
+fn assert_rejected(asset: &WireAssetRows<'_>, expected: &str) {
     let bytes = rmp_serde::to_vec(&asset).expect("test wire encodes");
     let error = decode_compiled_dialogue_messagepack(&bytes).expect_err("asset is rejected");
     assert!(matches!(
@@ -98,7 +98,7 @@ fn decode_rejects_malformed_current_interpolation_rows() {
         index: 0,
     });
     assert_rejected(
-        WireAssetRows {
+        &WireAssetRows {
             asset,
             line: Some(WireCurrentLine {
                 id: "line",
@@ -120,7 +120,7 @@ fn decode_rejects_malformed_current_interpolation_rows() {
         index: 0,
     });
     assert_rejected(
-        WireAssetRows {
+        &WireAssetRows {
             asset,
             line: Some(WireCurrentLine {
                 id: "line",
@@ -145,7 +145,7 @@ fn decode_rejects_incomplete_plural_source_rows() {
         index: 0,
     });
     assert_rejected_plural(
-        WirePluralAssetRows {
+        &WirePluralAssetRows {
             asset,
             line: WirePluralLine {
                 id: "line",
@@ -269,7 +269,7 @@ impl Serialize for WirePluralAssetRows<'_> {
     }
 }
 
-fn assert_rejected_plural(asset: WirePluralAssetRows<'_>, expected: &str) {
+fn assert_rejected_plural(asset: &WirePluralAssetRows<'_>, expected: &str) {
     let bytes = rmp_serde::to_vec(&asset).expect("test wire encodes");
     let error = decode_compiled_dialogue_messagepack(&bytes).expect_err("asset is rejected");
     assert!(matches!(

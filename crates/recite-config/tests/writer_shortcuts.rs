@@ -67,9 +67,9 @@ fn access_preferences_and_shortcuts_round_trip_and_invalid_files_are_rejected()
     )?);
     let mut bindings = WriterShortcuts::default();
     bindings.rebind(C::Commands, WriterShortcut::try_from("F8".to_owned())?)?;
-    store.update(UserConfigEdit::WriterShortcuts(bindings.clone()))?;
-    store.update(UserConfigEdit::WriterMonochrome(true))?;
-    store.update(UserConfigEdit::WriterShortcutHints(true))?;
+    store.update(&UserConfigEdit::WriterShortcuts(bindings.clone()))?;
+    store.update(&UserConfigEdit::WriterMonochrome(true))?;
+    store.update(&UserConfigEdit::WriterShortcutHints(true))?;
     let loaded = store.load()?;
     assert_eq!(loaded.config.writer.shortcuts, bindings);
     assert!(loaded.config.writer.monochrome && loaded.config.writer.shortcut_hints);

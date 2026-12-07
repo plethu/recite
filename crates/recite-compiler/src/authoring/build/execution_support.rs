@@ -139,10 +139,10 @@ pub(crate) fn finish_publish(
     request: &BuildRequest,
     check: &BuildCheck,
     candidates: Vec<BuildCandidate>,
-    identity: PreparedPublishIdentity,
+    identity: &PreparedPublishIdentity,
     publish: PublishOutcome,
 ) -> Result<BuildResult, BuildRunError> {
-    if let Err(error) = publish.validate_against(&identity) {
+    if let Err(error) = publish.validate_against(identity) {
         let attempted = candidates
             .iter()
             .map(|candidate| candidate.target().clone())

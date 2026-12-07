@@ -170,7 +170,7 @@ fn every_fix_edits_prose_only_and_keeps_structure() {
         .find(|finding| finding.text == "recieved")
         .expect("spelling finding");
     let fix = &spelling.fixes[0];
-    let mut edited = source.clone();
+    let mut edited = source;
     edited.replace_range(fix.range.clone(), &fix.replacement);
     assert!(edited.contains("I received your letter this morning."));
     let rechecked = project_checker()

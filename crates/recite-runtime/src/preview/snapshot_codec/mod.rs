@@ -40,11 +40,12 @@ impl PreviewSnapshot {
                 reason: error.to_string(),
             }
         })?;
-        if cursor.position() as usize != bytes.len() {
+        let consumed = usize::try_from(cursor.position()).unwrap_or(usize::MAX);
+        if consumed != bytes.len() {
             return Err(PreviewError::SnapshotDecodeFailed {
                 reason: format!(
                     "preview snapshot has {} trailing bytes",
-                    bytes.len() - cursor.position() as usize
+                    bytes.len().saturating_sub(consumed)
                 ),
             });
         }

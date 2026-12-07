@@ -45,7 +45,7 @@ pub(crate) struct ManifestLoadOptions {
 }
 
 pub(crate) fn lower_manifest(
-    file: String,
+    file: &str,
     source: &str,
     raw: RawManifest,
     options: ManifestLoadOptions,
@@ -54,7 +54,7 @@ pub(crate) fn lower_manifest(
 }
 
 pub(crate) fn lower_manifest_with_format(
-    file: String,
+    file: &str,
     source: &str,
     raw: RawManifest,
     options: ManifestLoadOptions,
@@ -69,7 +69,7 @@ pub(crate) fn lower_manifest_with_format(
     let mut pending_availability_reason_mappings = Vec::new();
 
     schema.producer_metadata = producer::lower_producer_metadata(
-        &mut LoweringContext::new(&file, source, &mut spans, &mut diagnostics),
+        &mut LoweringContext::new(file, source, &mut spans, &mut diagnostics),
         ProducerMetadataInput {
             producer: raw.producer,
             content_fingerprint: raw.content_fingerprint,
@@ -89,7 +89,7 @@ pub(crate) fn lower_manifest_with_format(
         SchemaVersion::Unsupported(version) => {
             diagnostics.push(manifest_contracts::UNSUPPORTED_VERSION.error(
                 format!("unsupported schema manifest version {version}"),
-                spans.root_key_span(&file, source, "schema_version"),
+                spans.root_key_span(file, source, "schema_version"),
                 arguments::Version {
                     version: version.to_owned(),
                 },
@@ -98,7 +98,7 @@ pub(crate) fn lower_manifest_with_format(
         SchemaVersion::Malformed => {
             diagnostics.push(manifest_contracts::SCHEMA_VERSION_TYPE.error(
                 "schema_version must be an integer",
-                spans.root_key_span(&file, source, "schema_version"),
+                spans.root_key_span(file, source, "schema_version"),
                 (),
             ))
         }
@@ -106,7 +106,7 @@ pub(crate) fn lower_manifest_with_format(
 
     spans.enter_section(source, "types");
     lower_types(
-        &file,
+        file,
         source,
         &mut spans,
         raw.types,
@@ -115,7 +115,7 @@ pub(crate) fn lower_manifest_with_format(
     );
     spans.enter_section(source, "registries");
     lower_registries(
-        &file,
+        file,
         source,
         &mut spans,
         raw.registries,
@@ -125,7 +125,7 @@ pub(crate) fn lower_manifest_with_format(
     );
     spans.enter_section(source, "speakers");
     lower_speakers(
-        &file,
+        file,
         source,
         &mut spans,
         raw.speakers,
@@ -134,20 +134,20 @@ pub(crate) fn lower_manifest_with_format(
     );
     spans.enter_section(source, "conditions");
     lower_conditions(
-        &file,
+        file,
         source,
         &mut spans,
         raw.conditions,
         &mut schema,
         &mut diagnostics,
-        FunctionPendingReferences {
+        &mut FunctionPendingReferences {
             type_refs: &mut pending_type_refs,
             availability_reason_mappings: &mut pending_availability_reason_mappings,
         },
     );
     spans.enter_section(source, "availability_reasons");
     lower_availability_reasons(
-        &file,
+        file,
         source,
         &mut spans,
         raw.availability_reasons,
@@ -157,7 +157,7 @@ pub(crate) fn lower_manifest_with_format(
     );
     spans.enter_section(source, "conditions");
     validate_condition_availability_reason_mappings(
-        &file,
+        file,
         source,
         &mut spans,
         pending_availability_reason_mappings,
@@ -167,7 +167,7 @@ pub(crate) fn lower_manifest_with_format(
     );
     spans.enter_section(source, "effects");
     lower_effects(
-        &file,
+        file,
         source,
         &mut spans,
         raw.effects,
@@ -177,7 +177,7 @@ pub(crate) fn lower_manifest_with_format(
     );
     spans.enter_section(source, "metadata_domains");
     lower_metadata_domains(
-        &mut LoweringContext::new(&file, source, &mut spans, &mut diagnostics),
+        &mut LoweringContext::new(file, source, &mut spans, &mut diagnostics),
         raw.metadata_domains,
         &mut schema,
         &mut pending_domain_refs,
@@ -185,20 +185,20 @@ pub(crate) fn lower_manifest_with_format(
     );
     spans.enter_section(source, "metadata");
     lower_metadata(
-        &file,
+        file,
         source,
         &mut spans,
         raw.metadata,
         &mut schema,
         &mut diagnostics,
-        PendingReferences {
+        &mut PendingReferences {
             type_refs: &mut pending_type_refs,
             domain_refs: &mut pending_domain_refs,
         },
     );
     spans.enter_section(source, "projection_queries");
     lower_projection_queries(
-        &file,
+        file,
         source,
         &mut spans,
         raw.projection_queries,
@@ -208,7 +208,7 @@ pub(crate) fn lower_manifest_with_format(
     );
     spans.enter_section(source, "presentation_projectors");
     lower_presentation_projectors(
-        &file,
+        file,
         source,
         &mut spans,
         raw.presentation_projectors,
@@ -218,7 +218,7 @@ pub(crate) fn lower_manifest_with_format(
     );
     spans.enter_section(source, "markup");
     lower_markup(
-        &file,
+        file,
         source,
         &mut spans,
         raw.markup,

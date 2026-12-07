@@ -1,5 +1,6 @@
 //! Review state is the gettext fuzzy flag, not a second catalogue format.
 use super::{PoDocument, PoEditError, PoEntry, PoEntryId};
+use std::fmt::Write as _;
 
 /// Saved review state of one PO record, shared by Writer and headless checks.
 ///
@@ -68,7 +69,7 @@ pub(super) fn format_fuzzy(source: &str, fuzzy: bool, obsolete: bool, line_endin
     let prefix = if obsolete { "#~ ," } else { "#," };
     let mut replacement = String::new();
     if fuzzy {
-        replacement.push_str(&format!("{prefix} fuzzy{}", line_ending));
+        let _ = write!(replacement, "{prefix} fuzzy{}", line_ending);
         replacement.push_str(source);
     } else {
         for line in source.split_inclusive('\n') {
@@ -93,7 +94,12 @@ pub(super) fn format_fuzzy(source: &str, fuzzy: bool, obsolete: bool, line_endin
             }
             let retained: Vec<_> = flags.into_iter().filter(|f| *f != "fuzzy").collect();
             if !retained.is_empty() {
-                replacement.push_str(&format!("{prefix} {}{}", retained.join(", "), line_ending));
+                let _ = write!(
+                    replacement,
+                    "{prefix} {}{}",
+                    retained.join(", "),
+                    line_ending
+                );
             }
         }
     }

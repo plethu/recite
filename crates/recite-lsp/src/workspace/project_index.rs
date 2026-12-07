@@ -175,7 +175,7 @@ impl SavedProjectIndex {
                             report.manifest().manifest_path().to_owned(),
                             ManifestDiagnostics {
                                 path: report.manifest().manifest_path().to_owned(),
-                                text: report.manifest().source().source_text().to_owned(),
+                                text: report.manifest().source().source_text().clone(),
                                 diagnostics,
                             },
                         );

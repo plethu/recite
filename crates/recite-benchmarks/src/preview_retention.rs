@@ -33,6 +33,10 @@ pub(crate) fn build_report(
     })
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "map_err hands each error over by value"
+)]
 fn preview_error(preview: recite_runtime::preview::PreviewError) -> crate::BenchmarkError {
     error(format!("preview operation failed: {preview}"))
 }

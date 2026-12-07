@@ -57,7 +57,7 @@ fn assert_localized<F>(
     make_error: F,
     id: MsgId,
     replacement: (&str, &str),
-    args: UiArgs,
+    args: &UiArgs,
     expected: &str,
 ) where
     F: Fn() -> CliError,
@@ -73,7 +73,7 @@ fn assert_localized<F>(
     let catalog = UiCatalog::from_resources(locale("en-US"), [(locale("en-US"), resource)])
         .expect("alternate catalog validates");
     let formatted = catalog
-        .format_checked(id, &args)
+        .format_checked(id, args)
         .expect("declared typed arguments accepted");
     assert!(
         expected.contains(&formatted),
@@ -95,7 +95,7 @@ fn first_party_error_wrappers_use_dedicated_catalog_ids_and_arguments() {
             "cli-error-dialogue-catalog-plural-forms-conflict",
             "ALT plural {$path}|{$locale}|{$existing}|{$provided}",
         ),
-        UiArgs::from([
+        &UiArgs::from([
             ("path".to_owned(), UiArg::from("catalog.po")),
             ("locale".to_owned(), UiArg::from("fr")),
             ("existing".to_owned(), UiArg::from("nplurals=2")),
@@ -109,7 +109,7 @@ fn first_party_error_wrappers_use_dedicated_catalog_ids_and_arguments() {
         },
         MsgId::CliErrorDiagnosticRendering,
         ("cli-error-diagnostic-rendering", "ALT rendering {$source}"),
-        UiArgs::from([(
+        &UiArgs::from([(
             "source".to_owned(),
             UiArg::from("catalog resolution failed"),
         )]),
@@ -122,7 +122,7 @@ fn first_party_error_wrappers_use_dedicated_catalog_ids_and_arguments() {
         },
         MsgId::CliErrorAssetMetadata,
         ("cli-error-asset-metadata", "ALT metadata {$path}|{$source}"),
-        UiArgs::from([
+        &UiArgs::from([
             ("path".to_owned(), UiArg::from("dialogue.recitec")),
             ("source".to_owned(), UiArg::from("metadata failed")),
         ]),
@@ -134,7 +134,7 @@ fn first_party_error_wrappers_use_dedicated_catalog_ids_and_arguments() {
         },
         MsgId::CliErrorAssetNotFile,
         ("cli-error-asset-not-file", "ALT not-file {$path}"),
-        UiArgs::from([("path".to_owned(), UiArg::from("dialogue.recitec"))]),
+        &UiArgs::from([("path".to_owned(), UiArg::from("dialogue.recitec"))]),
         "ALT not-file dialogue.recitec",
     );
     assert_localized(
@@ -146,7 +146,7 @@ fn first_party_error_wrappers_use_dedicated_catalog_ids_and_arguments() {
             "cli-error-malformed-compiled-asset",
             "ALT malformed {$reason}",
         ),
-        UiArgs::from([("reason".to_owned(), UiArg::from("truncated payload"))]),
+        &UiArgs::from([("reason".to_owned(), UiArg::from("truncated payload"))]),
         "ALT malformed truncated payload",
     );
     assert_localized(
@@ -159,7 +159,7 @@ fn first_party_error_wrappers_use_dedicated_catalog_ids_and_arguments() {
             "cli-error-diagnostic-code-malformed",
             "ALT malformed-code {$code}|{$suggestion}|{$has_suggestion}",
         ),
-        UiArgs::from([
+        &UiArgs::from([
             ("code".to_owned(), UiArg::from("recite_parse001")),
             ("suggestion".to_owned(), UiArg::from("RECITE_PARSE001")),
             ("has_suggestion".to_owned(), UiArg::from(true)),
@@ -176,7 +176,7 @@ fn first_party_error_wrappers_use_dedicated_catalog_ids_and_arguments() {
             "cli-error-diagnostic-code-unknown",
             "ALT unknown-code {$code}|{$suggestion}|{$has_suggestion}",
         ),
-        UiArgs::from([
+        &UiArgs::from([
             ("code".to_owned(), UiArg::from("RECITE_PARSE999")),
             ("suggestion".to_owned(), UiArg::from("")),
             ("has_suggestion".to_owned(), UiArg::from(false)),
@@ -189,7 +189,7 @@ fn first_party_error_wrappers_use_dedicated_catalog_ids_and_arguments() {
         },
         MsgId::CliErrorUiCatalog,
         ("cli-error-ui-catalog", "ALT catalog {$source}"),
-        UiArgs::from([("source".to_owned(), UiArg::from("resource unavailable"))]),
+        &UiArgs::from([("source".to_owned(), UiArg::from("resource unavailable"))]),
         "ALT catalog resource unavailable",
     );
     assert_localized(
@@ -198,7 +198,7 @@ fn first_party_error_wrappers_use_dedicated_catalog_ids_and_arguments() {
         },
         MsgId::CliErrorWatch,
         ("cli-error-watch", "ALT watch {$message}"),
-        UiArgs::from([(
+        &UiArgs::from([(
             "message".to_owned(),
             UiArg::from("watcher event channel closed"),
         )]),
@@ -295,7 +295,7 @@ fn malformed_catalog_reasons_use_dedicated_catalog_ids_and_arguments() {
             },
             id,
             replacement,
-            args,
+            &args,
             &format!("failed to parse dialogue catalog catalog.po at line 7: {expected_reason}"),
         );
     }

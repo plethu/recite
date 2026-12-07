@@ -52,32 +52,32 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
         }
         Command::Validate(args) => {
             let path = args.paths.first().cloned();
-            validate(args).map_err(|error| {
+            validate(&args).map_err(|error| {
                 CommandFailure::new(error, StructuredCommand::Validate.operation(), path)
             })
         }
         Command::Compile(args) => {
             let path = Some(args.output.clone());
-            compile(args).map_err(|error| {
+            compile(&args).map_err(|error| {
                 CommandFailure::new(error, StructuredCommand::Compile.operation(), path)
             })
         }
         Command::Schema(SchemaCommand::Export(args)) => {
             let path = Some(args.output.clone());
-            export_schema(args).map_err(|error| {
+            export_schema(&args).map_err(|error| {
                 CommandFailure::new(error, StructuredCommand::SchemaExport.operation(), path)
             })
         }
         Command::Extract(args) => {
             let path = args.output.clone().or_else(|| args.paths.first().cloned());
-            extract(args).map_err(|error| {
+            extract(&args).map_err(|error| {
                 CommandFailure::new(error, StructuredCommand::Extract.operation(), path)
             })
         }
         Command::Run(args) => {
             let asset = args.asset.clone();
             let fixture = args.fixture.clone();
-            runtime(args, RuntimeFixtureOptions::default()).map_err(|error| {
+            runtime(&args, RuntimeFixtureOptions::default()).map_err(|error| {
                 let path = runtime_failure_path(&error, &asset, &fixture);
                 CommandFailure::new(error, StructuredCommand::Run.operation(), Some(path))
             })
@@ -86,7 +86,7 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
             let asset = args.runtime.asset.clone();
             let fixture = args.runtime.fixture.clone();
             runtime(
-                args.runtime,
+                &args.runtime,
                 RuntimeFixtureOptions {
                     metrics: args.metrics,
                 },
@@ -149,8 +149,8 @@ fn prose_check(args: &ProseCheckArgs) -> Result<StructuredOutcome, CliError> {
     })
 }
 
-fn export_schema(args: ExportSchemaArgs) -> Result<StructuredOutcome, CliError> {
-    match crate::schema_export::prepare(&args)? {
+fn export_schema(args: &ExportSchemaArgs) -> Result<StructuredOutcome, CliError> {
+    match crate::schema_export::prepare(args)? {
         crate::schema_export::PreparedExport::Ready(json) => {
             crate::schema_export::write(&args.output, &json)?;
             let artifact = artifact_metadata(&args.output)?;
@@ -181,7 +181,7 @@ fn runtime_failure_path(error: &CliError, asset: &Path, fixture: &Path) -> std::
     }
 }
 
-fn validate(args: ValidateArgs) -> Result<StructuredOutcome, CliError> {
+fn validate(args: &ValidateArgs) -> Result<StructuredOutcome, CliError> {
     let sources = SourceSet::read(&args.paths, LooseKeys::AsTyped)?;
     let choice = sources.effective_schema(args.schema.as_deref());
     if choice.path.is_none() && matches!(args.only, Some(crate::args::ValidateOnly::Metadata)) {
@@ -212,7 +212,7 @@ fn validate(args: ValidateArgs) -> Result<StructuredOutcome, CliError> {
     })
 }
 
-fn compile(args: CompileArgs) -> Result<StructuredOutcome, CliError> {
+fn compile(args: &CompileArgs) -> Result<StructuredOutcome, CliError> {
     let sources = SourceSet::read(&args.paths, LooseKeys::OutputRoot(&args.output))?;
     reject_output_input_alias(&args.output, &sources.named_paths())?;
     let inputs = sources.named_inputs();
@@ -243,7 +243,7 @@ fn compile(args: CompileArgs) -> Result<StructuredOutcome, CliError> {
     }))
 }
 
-fn extract(args: ExtractArgs) -> Result<StructuredOutcome, CliError> {
+fn extract(args: &ExtractArgs) -> Result<StructuredOutcome, CliError> {
     let sources = SourceSet::read(&args.paths, LooseKeys::AsTyped)?;
     if let Some(output) = &args.output {
         reject_output_input_alias(output, &sources.named_paths())?;
@@ -316,7 +316,7 @@ fn extract_report(
 }
 
 fn runtime(
-    args: RuntimeArgs,
+    args: &RuntimeArgs,
     options: RuntimeFixtureOptions,
 ) -> Result<StructuredOutcome, CliError> {
     let asset = load_compiled_asset(&args.asset)?;

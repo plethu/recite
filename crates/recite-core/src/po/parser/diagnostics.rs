@@ -49,9 +49,9 @@ pub(super) enum PoHeaderDiagnostic {
 }
 
 impl PoDiagnostic {
-    fn diagnostic(&self, span: SourceSpan) -> Diagnostic {
+    fn diagnostic(self, span: SourceSpan) -> Diagnostic {
         let message = self.message();
-        match self {
+        match &self {
             Self::ExpectedDirective => po_contracts::EXPECTED_DIRECTIVE.error(message, span, ()),
             Self::ExpectedQuotedString => {
                 po_contracts::EXPECTED_QUOTED_STRING.error(message, span, ())

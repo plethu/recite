@@ -3,6 +3,7 @@ use super::errors::{ErrorCategory, ErrorCode, ErrorOperation};
 use crate::args::Cli;
 use clap::CommandFactory;
 use serde::Serialize;
+use std::fmt::Write as _;
 use std::{fs, path::Path};
 use strum::IntoEnumIterator;
 
@@ -49,12 +50,12 @@ fn error_vocabulary_projections_are_current() {
         "-- Generated from CLI error enums; update with `just editor protocol`.\nreturn {\n"
             .to_owned();
     for (name, values) in vocabularies {
-        js.push_str(&format!("export const {name} = new Set([\n"));
-        lua.push_str(&format!("  {name} = {{\n"));
+        let _ = writeln!(js, "export const {name} = new Set([");
+        let _ = writeln!(lua, "  {name} = {{");
         for value in values {
             let quoted = serde_json::to_string(&value).expect("wire name");
-            js.push_str(&format!("  {quoted},\n"));
-            lua.push_str(&format!("    [{quoted}] = true,\n"));
+            let _ = writeln!(js, "  {quoted},");
+            let _ = writeln!(lua, "    [{quoted}] = true,");
         }
         js.push_str("]);\n");
         lua.push_str("  },\n");

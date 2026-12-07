@@ -18,6 +18,10 @@ pub(super) struct QueryFailure {
 }
 
 impl QueryFailure {
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "callers hand over whatever describes the failure, often an error value"
+    )]
     fn internal(message: impl ToString) -> Self {
         Self {
             code: ErrorCode::InternalError as i32,

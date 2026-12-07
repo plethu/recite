@@ -181,7 +181,7 @@ pub(crate) fn schema_workspace_edit(
         },
         edits: vec![OneOf::Left(TextEdit {
             range: full_document_range(&schema.text),
-            new_text: plan.replacement_text().to_owned(),
+            new_text: plan.replacement_text(),
         })],
     }];
     changes.extend(

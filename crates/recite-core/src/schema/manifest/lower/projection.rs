@@ -26,6 +26,7 @@ use crate::schema::{
     SchemaPresentationProjectorDefinition, SchemaProjectionSelector, SchemaTypeRef,
 };
 
+#[derive(Clone, Copy)]
 pub(super) struct ProjectorContext<'a> {
     pub(super) schema: &'a ProjectSchema,
     pub(super) projector: &'a str,
@@ -47,6 +48,7 @@ pub(super) struct LabelContext<'a> {
     pub(super) types: &'a ProjectionTypeTables<'a>,
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct InputSourceContext<'a> {
     pub(super) schema: &'a ProjectSchema,
     pub(super) projector: &'a str,
@@ -55,6 +57,7 @@ pub(super) struct InputSourceContext<'a> {
     pub(super) type_ref: &'a SchemaTypeRef,
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct CandidateMetadataContext<'a> {
     pub(super) schema: &'a ProjectSchema,
     pub(super) projector: &'a str,
@@ -65,6 +68,7 @@ pub(super) struct CandidateMetadataContext<'a> {
     pub(super) type_ref: &'a SchemaTypeRef,
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct AvailabilityReasonContext<'a> {
     pub(super) schema: &'a ProjectSchema,
     pub(super) projector: &'a str,
@@ -82,6 +86,15 @@ pub(super) struct ReferenceTypeContext<'a, T> {
     pub(super) query_types: &'a BTreeMap<String, SchemaTypeRef>,
 }
 
+// Only references, so copyable whatever `T` is; a derive would require `T: Copy`.
+impl<T> Clone for ReferenceTypeContext<'_, T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+impl<T> Copy for ReferenceTypeContext<'_, T> {}
+
+#[derive(Clone, Copy)]
 pub(super) struct QueryArgumentContext<'a> {
     pub(super) projector: &'a str,
     pub(super) query: &'a str,
@@ -91,6 +104,7 @@ pub(super) struct QueryArgumentContext<'a> {
     pub(super) query_types: &'a BTreeMap<String, SchemaTypeRef>,
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct ProjectionBinding<'a> {
     pub(super) projector: &'a str,
     pub(super) output: &'a str,

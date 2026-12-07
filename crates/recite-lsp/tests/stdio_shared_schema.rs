@@ -41,7 +41,7 @@ fn shared_schema_owner_transitions_coalesce_and_reactivate() {
 
     harness.notify(
         "textDocument/didOpen",
-        json!({
+        &json!({
             "textDocument": {
                 "uri": schema_uri.clone(),
                 "languageId": "json",
@@ -56,7 +56,7 @@ fn shared_schema_owner_transitions_coalesce_and_reactivate() {
         .unwrap_or_else(|error| panic!("remove first manifest: {error}"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": first_manifest, "type": 3 }] }),
+        &json!({ "changes": [{ "uri": first_manifest, "type": 3 }] }),
     );
     assert_schema_batch(&harness.barrier(&schema_uri), &schema_uri, Some(3), false);
 
@@ -64,7 +64,7 @@ fn shared_schema_owner_transitions_coalesce_and_reactivate() {
         .unwrap_or_else(|error| panic!("remove second manifest: {error}"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": second_manifest, "type": 3 }] }),
+        &json!({ "changes": [{ "uri": second_manifest, "type": 3 }] }),
     );
     assert_schema_batch(&harness.barrier(&schema_uri), &schema_uri, Some(3), true);
 
@@ -74,7 +74,7 @@ fn shared_schema_owner_transitions_coalesce_and_reactivate() {
     );
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": file_uri(&first.join("recite.project.toml")), "type": 1 }] }),
+        &json!({ "changes": [{ "uri": file_uri(&first.join("recite.project.toml")), "type": 1 }] }),
     );
     assert_schema_batch(&harness.barrier(&schema_uri), &schema_uri, Some(3), false);
     harness.finish();

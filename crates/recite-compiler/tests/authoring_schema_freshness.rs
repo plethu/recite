@@ -119,7 +119,7 @@ fn freshness_evidence_cannot_be_attached_to_another_schema_with_same_producer() 
         .expect("matching snapshot identities")
         .build()
         .expect("bound freshness evidence");
-    let mut unrelated = expected.clone();
+    let mut unrelated = expected;
     if let Some(recite_core::schema::SchemaTypeDefinition::Enum(definition)) =
         unrelated.types.get_mut("mood")
     {

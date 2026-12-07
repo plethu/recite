@@ -71,7 +71,7 @@ pub(super) fn apply_edit(
         }
     }
 
-    let text = super::toml::apply_source_layout_policy(document.to_string(), &source.source_text);
+    let text = super::toml::apply_source_layout_policy(&document.to_string(), &source.source_text);
     let report = load_schema_source_str(source.file.clone(), &text);
     if !report.diagnostics.is_empty() {
         return Err(SchemaSourceEditError::Diagnostics(report.diagnostics));

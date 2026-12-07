@@ -5,6 +5,7 @@ use recite_compiler::authoring::{
 };
 use recite_config::ProjectDiscoveryReport;
 use recite_core::{StableIdGenerator, StatementHeader};
+use std::fmt::Write as _;
 
 pub(super) struct Input {
     pub discovery: Option<ProjectDiscoveryReport>,
@@ -25,10 +26,11 @@ pub(super) fn prepare(files: usize) -> Input {
             if file == 0 { " default" } else { "" }
         );
         for _ in 0..25 {
-            source.push_str(&format!(
+            let _ = write!(
+                source,
                 "{}\n  A courier greets the café 世界.\n",
                 StatementHeader::line().id(&ids.next_id())
-            ));
+            );
         }
         source.push_str("-> END\n");
         std::fs::write(
@@ -58,7 +60,7 @@ pub(super) fn run(mut input: Input) -> Built {
         .take()
         .unwrap_or_else(|| panic!("discovery consumed"));
     let result = recite_build::prepare_discovered(
-        discovery,
+        &discovery,
         BuildGeneration::initial(),
         SnapshotGeneration::initial(),
     )
@@ -82,6 +84,10 @@ pub(super) fn run(mut input: Input) -> Built {
         candidates,
     }
 }
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "the benchmark harness hands each setup value to its teardown by value"
+)]
 pub(super) fn validate(built: Built) {
     assert!(built.request.diagnostics().is_empty());
     assert_eq!(

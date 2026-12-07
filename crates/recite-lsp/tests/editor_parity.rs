@@ -42,7 +42,7 @@ fn initialize_and_project_features_use_shared_stdio_contract() {
 
     let completion = harness.request_result(
         "textDocument/completion",
-        json!({
+        &json!({
             "textDocument": { "uri": uri },
             "position": position_after(CORE_FIXTURE, "-> wo")
         }),
@@ -64,7 +64,7 @@ fn initialize_and_project_features_use_shared_stdio_contract() {
     );
     let definition = harness.request_result(
         "textDocument/definition",
-        json!({
+        &json!({
             "textDocument": { "uri": uri },
             "position": target_position
         }),
@@ -75,14 +75,14 @@ fn initialize_and_project_features_use_shared_stdio_contract() {
 
     let hover = harness.request_result(
         "textDocument/hover",
-        json!({ "textDocument": { "uri": uri }, "position": target_position }),
+        &json!({ "textDocument": { "uri": uri }, "position": target_position }),
     );
     assert_eq!(hover["range"]["start"]["line"], 6);
     assert!(hover["contents"].is_object() || hover["contents"].is_array());
 
     let references = harness.request_result(
         "textDocument/references",
-        json!({
+        &json!({
             "textDocument": { "uri": uri },
             "position": target_position,
             "context": { "includeDeclaration": true }
@@ -94,12 +94,12 @@ fn initialize_and_project_features_use_shared_stdio_contract() {
 
     let prepare_rename = harness.request_result(
         "textDocument/prepareRename",
-        json!({ "textDocument": { "uri": uri }, "position": target_position }),
+        &json!({ "textDocument": { "uri": uri }, "position": target_position }),
     );
     assert_eq!(prepare_rename["placeholder"], "work");
     let rename = harness.request_result(
         "textDocument/rename",
-        json!({
+        &json!({
             "textDocument": { "uri": uri },
             "position": target_position,
             "newName": "finished"

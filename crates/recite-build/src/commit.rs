@@ -9,7 +9,7 @@ use super::targets::reject_symlink_components;
 
 pub(super) fn commit_prepared(
     root: &Path,
-    prepared: ProjectPreparedBuild,
+    prepared: &ProjectPreparedBuild,
     recovery_log: &mut Vec<ProjectBuildRecovery>,
 ) -> PublishOutcome {
     commit_prepared_with(root, prepared, recovery_log, staging::replace)
@@ -17,7 +17,7 @@ pub(super) fn commit_prepared(
 
 fn commit_prepared_with<F>(
     root: &Path,
-    prepared: ProjectPreparedBuild,
+    prepared: &ProjectPreparedBuild,
     recovery_log: &mut Vec<ProjectBuildRecovery>,
     replace: F,
 ) -> PublishOutcome
@@ -49,7 +49,7 @@ where
                 record_uncommitted(&prepared.staged[index + 1..], recovery_log);
                 return PublishOutcome::Indeterminate {
                     attempted: all.clone(),
-                    recovery: RecoveryNeeded::for_targets(all.clone()),
+                    recovery: RecoveryNeeded::for_targets(all),
                 };
             }
             staging::ReplaceOutcome::CommittedWithCleanup(error) => {

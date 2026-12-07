@@ -5,6 +5,7 @@
 //! authority. A missing revision (for example, a shallow clone without tags) is
 //! an error rather than an empty baseline.
 
+use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -139,10 +140,10 @@ fn cat_objects(
     if objects.is_empty() {
         return Ok(());
     }
-    let requests = objects
-        .iter()
-        .map(|object| format!("{object}\n"))
-        .collect::<String>();
+    let requests = objects.iter().fold(String::new(), |mut out, object| {
+        let _ = writeln!(out, "{object}");
+        out
+    });
     git_streaming(
         root,
         &["cat-file", "--batch"],

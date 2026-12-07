@@ -20,7 +20,7 @@ impl TrialCatalogues {
         policy: &CatalogResolutionPolicy,
         expected: &PotDocument,
     ) -> Result<Self, LocaleError> {
-        let resolution = CatalogResolution::build(expected, inputs.clone(), policy.clone())
+        let resolution = CatalogResolution::build(expected, inputs.clone(), &policy.clone())
             .map_err(|e| LocaleError::new(e.to_string()))?;
         inputs.sort_by(|a, b| a.identity().cmp(b.identity()));
         Ok(Self { inputs, resolution })

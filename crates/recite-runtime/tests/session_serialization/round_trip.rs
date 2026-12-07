@@ -59,19 +59,19 @@ fn structured_snapshot_records_locale_and_compact_runtime_location() {
 
     let mut gettext_spelling = snapshot.clone();
     gettext_spelling.locale = Some("en_gb".to_owned());
-    let restored = restore_session(&asset, gettext_spelling).expect("restores gettext spelling");
+    let restored = restore_session(&asset, &gettext_spelling).expect("restores gettext spelling");
     assert_eq!(restored.locale(), Some(&locale));
 
     let mut malformed = snapshot.clone();
     malformed.locale = Some("en_GB.UTF-8".to_owned());
-    let error = restore_session(&asset, malformed).expect_err("rejects a malformed locale");
+    let error = restore_session(&asset, &malformed).expect_err("rejects a malformed locale");
     assert!(matches!(
         error,
         DialogueSessionSnapshotError::Invalid { reason, .. }
             if reason == "invalid locale `en_GB.UTF-8`; expected a BCP-47 language tag"
     ));
 
-    let restored = restore_session(&asset, snapshot).expect("restores snapshot");
+    let restored = restore_session(&asset, &snapshot).expect("restores snapshot");
     assert_eq!(restored.locale(), Some(&locale));
 }
 

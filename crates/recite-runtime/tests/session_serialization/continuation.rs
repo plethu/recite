@@ -29,7 +29,7 @@ fn restores_continuation_stack_inside_conditional_branch() {
     assert_snapshot_encoding(&asset, &session);
     let mut restored = restore_session(
         &asset,
-        snapshot_session(&asset, &session).expect("session snapshots"),
+        &snapshot_session(&asset, &session).expect("session snapshots"),
     )
     .expect("restores branch state");
 
@@ -72,7 +72,7 @@ fn restores_end_state_reached_inside_conditional_branch() {
     assert_snapshot_encoding(&asset, &session);
     let mut restored = restore_session(
         &asset,
-        snapshot_session(&asset, &session).expect("session snapshots"),
+        &snapshot_session(&asset, &session).expect("session snapshots"),
     )
     .expect("restores branch end state");
     assert_eq!(
@@ -115,7 +115,7 @@ fn restores_continuation_stack_inside_match_arm() {
     assert_snapshot_encoding(&asset, &session);
     let mut restored = restore_session(
         &asset,
-        snapshot_session(&asset, &session).expect("session snapshots"),
+        &snapshot_session(&asset, &session).expect("session snapshots"),
     )
     .expect("restores match state");
 
@@ -169,7 +169,7 @@ fn restores_nested_match_and_if_continuations() {
     assert_snapshot_encoding(&asset, &session);
     let mut restored = restore_session(
         &asset,
-        snapshot_session(&asset, &session).expect("session snapshots"),
+        &snapshot_session(&asset, &session).expect("session snapshots"),
     )
     .expect("restores nested state");
 

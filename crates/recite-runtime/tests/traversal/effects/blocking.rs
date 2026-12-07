@@ -104,7 +104,7 @@ fn blocking_effects_pause_until_acknowledged_and_resume_after_completion_or_fail
     );
     assert_eq!(session.pending_effect(), Some(&first_effect));
 
-    acknowledge_effect(&mut session, first_effect.id.clone(), EffectAck::Completed)
+    acknowledge_effect(&mut session, first_effect.id, EffectAck::Completed)
         .expect("completed acknowledgement succeeds");
     assert!(session.pending_effect().is_none());
     assert_line(next(&asset, &mut session), "after_grant", "Granted.");

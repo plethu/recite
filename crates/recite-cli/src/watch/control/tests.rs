@@ -203,7 +203,7 @@ fn active_transport_cancellation_cannot_publish_a_candidate() {
     };
     let mut publisher = CountingPublisher { commits: 0 };
     let result = BuildCoordinator::new()
-        .run(request, &control, &mut engine, &mut publisher)
+        .run(&request, &control, &mut engine, &mut publisher)
         .expect("cancellation is a terminal build result");
     sender.join().expect("control sender");
 

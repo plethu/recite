@@ -14,7 +14,7 @@ use serde::Serialize;
 use serde::ser::SerializeTuple;
 use serde_bytes::Bytes;
 
-pub(crate) fn assert_malformed_asset_contains(asset: WireAsset<'_>, expected: &str) {
+pub(crate) fn assert_malformed_asset_contains(asset: &WireAsset<'_>, expected: &str) {
     let bytes = rmp_serde::to_vec(&asset).expect("test wire encodes");
     let error = decode_compiled_dialogue_messagepack(&bytes).expect_err("asset is rejected");
 

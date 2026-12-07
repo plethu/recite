@@ -36,7 +36,7 @@ impl UiContract {
                 }
                 continue;
             };
-            self.validate_message(message, &specs, &mut seen, &mut observed, &mut issues);
+            self.validate_message(&message, &specs, &mut seen, &mut observed, &mut issues);
         }
         self.validate_inventory(&specs, &observed, &mut issues);
         self.validate_clients(&mut issues);
@@ -65,7 +65,7 @@ impl UiContract {
 
     fn validate_message(
         &self,
-        message: fluent_syntax::ast::Message<&str>,
+        message: &fluent_syntax::ast::Message<&str>,
         specs: &BTreeMap<&str, &ResourceSpec>,
         seen: &mut BTreeSet<String>,
         observed: &mut BTreeSet<String>,

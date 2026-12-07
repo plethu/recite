@@ -76,5 +76,5 @@ fn load_schema_manifest_str_with_options(
         raw_json::preserve_json_number_lexemes(&mut raw, &json);
     }
 
-    lower_manifest(file, source, raw, options)
+    lower_manifest(&file, source, raw, options)
 }

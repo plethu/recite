@@ -81,7 +81,7 @@ pub(super) fn lower_availability_reasons(
         let origin = lower_origin(
             &mut LoweringContext::new(file, source, spans, diagnostics),
             entry.value.origin,
-            ProvenanceLocation {
+            &ProvenanceLocation {
                 owner: &format!("availability reason '{}'", entry.name),
                 span: name_span.clone(),
                 path: &origin_path,
@@ -175,7 +175,7 @@ pub(super) fn validate_condition_availability_reason_mappings(
             format,
         };
         if let Some(args) =
-            lower_mapping_args(&mut lowerer, &reason.params, pending.raw.args, reason_span)
+            lower_mapping_args(&mut lowerer, &reason.params, pending.raw.args, &reason_span)
             && let Some(condition) = schema.conditions.get_mut(&pending.condition)
         {
             condition.availability_reason = Some(ConditionAvailabilityReasonMapping {

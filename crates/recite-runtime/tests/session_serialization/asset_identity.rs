@@ -21,7 +21,7 @@ fn independent_equal_assets_accept_live_sessions_but_forged_sources_do_not() {
     let mut forged = snapshot_session(&first, &session).expect("session snapshots");
     forged.sources[0].path = "forged.recite".into();
     assert!(matches!(
-        restore_session(&first, forged),
+        restore_session(&first, &forged),
         Err(DialogueSessionSnapshotError::Runtime(
             DialogueError::AssetContentMismatch {
                 difference: AssetContentDifference::SourceFingerprints,
@@ -44,7 +44,7 @@ fn identity_checks_preserve_error_precedence_for_uncached_foreign_assets() {
         "dialogue/start.recite",
         ":: start default\n> @ffee6p8\n  Start.\n-> END\n",
     );
-    let session = start_scene(&asset, None).expect("session");
+    let mut session = start_scene(&asset, None).expect("session");
     let mut malformed = asset.clone().into_payload();
     malformed.blocks[0].statements.len = u32::MAX;
     let invalid = recite_core::compiled::CompiledDialogue::new(malformed.clone());
@@ -67,12 +67,12 @@ fn identity_checks_preserve_error_precedence_for_uncached_foreign_assets() {
         next(&invalid_header, &mut session.clone()),
         Err(DialogueError::AssetMismatch { .. })
     ));
-    let mut changed = asset.clone().into_payload();
+    let mut changed = asset.into_payload();
     changed.lines[0].source_text = "Different.".into();
     changed.lines[0].authored_source_text = "Different.".into();
     let changed = recite_core::compiled::CompiledDialogue::new(changed);
     assert!(matches!(
-        next(&changed, &mut session.clone()),
+        next(&changed, &mut session),
         Err(DialogueError::AssetContentMismatch {
             difference: AssetContentDifference::CompiledPayload,
             ..
@@ -107,7 +107,7 @@ fn same_id_different_asset_content_is_rejected() {
     assert!(matches!(
         restore_session(
             &second,
-            snapshot_session(&first, &session).expect("session snapshots")
+            &snapshot_session(&first, &session).expect("session snapshots")
         ),
         Err(DialogueSessionSnapshotError::Runtime(
             DialogueError::AssetContentMismatch { .. }
@@ -138,7 +138,7 @@ fn same_header_different_compiled_payload_is_rejected() {
     assert_eq!(asset.header, modified.header);
     assert_eq!(asset.sources, modified.sources);
     assert!(matches!(
-        restore_session(&modified, snapshot),
+        restore_session(&modified, &snapshot),
         Err(DialogueSessionSnapshotError::Runtime(
             DialogueError::AssetContentMismatch {
                 difference: AssetContentDifference::CompiledPayload,
@@ -169,7 +169,7 @@ fn schema_fingerprint_mismatch_returns_structured_error() {
 
     let error = restore_session(
         &incompatible_asset,
-        snapshot_session(&asset, &session).expect("session snapshots"),
+        &snapshot_session(&asset, &session).expect("session snapshots"),
     )
     .expect_err("schema mismatch is rejected");
     let DialogueSessionSnapshotError::SchemaMismatch {
@@ -218,7 +218,7 @@ fn mismatched_asset_identity_returns_structured_error() {
     assert!(matches!(
         restore_session(
             &second,
-            snapshot_session(&first, &session).expect("session snapshots")
+            &snapshot_session(&first, &session).expect("session snapshots")
         ),
         Err(DialogueSessionSnapshotError::Runtime(
             DialogueError::AssetMismatch { .. }
@@ -242,7 +242,7 @@ fn mismatched_asset_version_returns_structured_error() {
     snapshot.asset_format_version = 99;
 
     assert!(matches!(
-        restore_session(&asset, snapshot),
+        restore_session(&asset, &snapshot),
         Err(DialogueSessionSnapshotError::Runtime(
             DialogueError::AssetMismatch {
                 expected_format_version: 99,
@@ -270,7 +270,7 @@ fn unsupported_session_snapshot_formats_are_rejected() {
         snapshot.snapshot_format_version = snapshot_format_version;
 
         assert_eq!(
-            restore_session(&asset, snapshot),
+            restore_session(&asset, &snapshot),
             Err(DialogueSessionSnapshotError::UnsupportedFormat {
                 snapshot_format_version,
             })
@@ -376,7 +376,7 @@ fn asset_content_mismatches_name_the_first_differing_header_field() {
         (&source_map, AssetContentDifference::SourceMap),
     ] {
         assert_eq!(
-            restore_session(candidate, snapshot()),
+            restore_session(candidate, &snapshot()),
             Err(DialogueSessionSnapshotError::Runtime(
                 DialogueError::AssetContentMismatch {
                     asset_id: asset.header.asset_id.as_str().to_owned(),
@@ -386,7 +386,7 @@ fn asset_content_mismatches_name_the_first_differing_header_field() {
         );
     }
     assert!(matches!(
-        restore_session(&schema, snapshot()),
+        restore_session(&schema, &snapshot()),
         Err(DialogueSessionSnapshotError::SchemaMismatch { .. })
     ));
 }

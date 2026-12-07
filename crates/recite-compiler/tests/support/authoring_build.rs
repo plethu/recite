@@ -204,7 +204,7 @@ impl BuildPublisher for FakePublisher {
 }
 
 pub(crate) fn run<E: BuildEngine, P: BuildPublisher>(
-    request: BuildRequest,
+    request: &BuildRequest,
     control: &BuildControl,
     engine: &mut E,
     publisher: &mut P,

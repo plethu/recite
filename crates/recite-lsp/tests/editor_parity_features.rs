@@ -46,7 +46,7 @@ fn code_actions_project_stable_id_repairs_from_the_shared_kernel() {
     }));
     let actions = harness.request_result(
         "textDocument/codeAction",
-        json!({
+        &json!({
             "textDocument": { "uri": uri },
             "range": { "start": { "line": 2, "character": 0 }, "end": { "line": 2, "character": 1 } },
             "context": { "diagnostics": diagnostic_list, "only": ["quickfix"] }
@@ -121,7 +121,7 @@ fn project_root_discovers_canonical_multi_file_overlays_for_navigation() {
 
     let definition = harness.request_result(
         "textDocument/definition",
-        json!({
+        &json!({
             "textDocument": { "uri": uri },
             "position": position_after(&source_text, "-> pressure.recite::le")
         }),
@@ -150,7 +150,7 @@ fn stale_version_is_refused_after_a_deterministic_stdio_barrier() {
     harness.did_change(&uri, 2, "oops");
     let completion = harness.request_result(
         "textDocument/completion",
-        json!({
+        &json!({
             "textDocument": { "uri": uri },
             "position": position_after(CORE_FIXTURE, "-> wo")
         }),

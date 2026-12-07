@@ -216,7 +216,7 @@ fn parse_entry(name: &str, source: &str, lines: &[SourceLine]) -> Result<PoEntry
         range: builder.start..builder.end,
         start_line: lines[0].number,
         context: builder.context,
-        source_text: source_text.clone(),
+        source_text,
         plural_source_text: builder.plural_source_text,
         translation: builder.translation,
         plural_translations: builder.plural_translations,

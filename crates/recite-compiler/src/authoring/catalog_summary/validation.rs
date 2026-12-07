@@ -21,7 +21,7 @@ impl ValidatedInputs {
     pub(super) fn new(
         expected: &PotDocument,
         catalogs: impl IntoIterator<Item = CatalogInput>,
-        policy: CatalogResolutionPolicy,
+        policy: &CatalogResolutionPolicy,
     ) -> Result<Self, CatalogSummaryError> {
         let expected_keys = expected
             .entries
@@ -42,7 +42,7 @@ impl ValidatedInputs {
         catalogs.sort_by(|left, right| left.identity.cmp(&right.identity));
         validate_catalogs(&catalogs)?;
 
-        let resolution = CatalogResolution::new(&policy)?;
+        let resolution = CatalogResolution::new(policy)?;
         Ok(Self {
             expected_keys,
             catalogs,

@@ -60,11 +60,11 @@ impl Enumeration<'_> {
         }
         readable_entries.sort_by_key(|entry| entry.file_name());
         for entry in readable_entries {
-            self.collect_entry(entry);
+            self.collect_entry(&entry);
         }
     }
 
-    fn collect_entry(&mut self, entry: std::fs::DirEntry) {
+    fn collect_entry(&mut self, entry: &std::fs::DirEntry) {
         let path = entry.path();
         let file_name = match entry.file_name().to_str() {
             Some(name) => name.to_owned(),

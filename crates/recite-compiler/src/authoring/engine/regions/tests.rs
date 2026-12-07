@@ -1,4 +1,5 @@
 use std::cell::Cell;
+use std::fmt::Write as _;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::authoring::{
@@ -48,7 +49,7 @@ fn relocation_shares_spanless_bindings_without_mutating_retained_snapshots() {
         let header = StatementHeader::line()
             .field("bind", format_args!("(name:string=$value_{index})"))
             .id(&ids.next_id());
-        source.push_str(&format!("{header}\n  Hello {{name}}.\n"));
+        let _ = write!(source, "{header}\n  Hello {{name}}.\n");
     }
     let key = DocumentKey::new("a.recite").unwrap();
     let mut kernel = AuthoringKernel::new();
@@ -151,14 +152,14 @@ impl WorkControl for Budget {
 #[test]
 fn interrupted_region_candidates_leave_committed_analysis_unchanged() {
     let mut ids = StableIdGenerator::seeded(0);
-    let source: String = (0..20)
-        .map(|n| {
-            format!(
-                ":: block{n}\n{}\n  Hello.\n",
-                StatementHeader::line().id(&ids.next_id())
-            )
-        })
-        .collect();
+    let source: String = (0..20).fold(String::new(), |mut out, n| {
+        let _ = write!(
+            out,
+            ":: block{n}\n{}\n  Hello.\n",
+            StatementHeader::line().id(&ids.next_id())
+        );
+        out
+    });
     let mut kernel = AuthoringKernel::new();
     kernel.apply(request(&kernel, &source)).unwrap();
     let snapshot = kernel.snapshot().clone();

@@ -7,7 +7,7 @@ use support::stdio::StdioHarness;
 fn native_trace_preserves_protocol_and_excludes_document_content() {
     let directory = tempfile::tempdir().unwrap();
     let mut server = StdioHarness::start_uninitialized_with_env(
-        json!({"capabilities": {}}),
+        &json!({"capabilities": {}}),
         &[("RECITE_LSP_TRACE_DIR", directory.path().as_os_str())],
     );
     server.send_initialized();
@@ -21,7 +21,7 @@ fn native_trace_preserves_protocol_and_excludes_document_content() {
     );
     let id = server.request(
         "textDocument/completion",
-        json!({
+        &json!({
             "textDocument": {"uri": uri}, "position": {"line": 1, "character": 3}
         }),
     );

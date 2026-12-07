@@ -10,22 +10,22 @@ use super::{assert_contract, messages, wire};
 #[test]
 fn watch_coordinator_and_recovery_keep_watch_codes_and_wrapped_human_context() {
     assert_contract(
-        CliError::WatchCoordinator {
+        &CliError::WatchCoordinator {
             source: BuildRunError::MissingAuthority,
             recovery: vec![],
         },
-        json!({"category":"watch","code":"watch_coordinator","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
+        &json!({"category":"watch","code":"watch_coordinator","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
         "coordinator has no publication authority",
     );
     assert_contract(
-        CliError::WatchRecovery {
+        &CliError::WatchRecovery {
             source: Box::new(CliError::Read {
                 path: "schema.json".into(),
                 source: std::io::Error::other("denied"),
             }),
             recovery: vec![],
         },
-        json!({"category":"watch","code":"watch_recovery","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
+        &json!({"category":"watch","code":"watch_recovery","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
         "failed to read schema.json: denied",
     );
 }
@@ -50,24 +50,24 @@ fn serialization_failures_retain_boundary_and_human_source_context() {
             "serialization"
         };
         assert_contract(
-            error,
-            json!({"category":category,"code":code,"operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
+            &error,
+            &json!({"category":category,"code":code,"operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
             &human,
         );
     }
     assert_contract(
-        CliError::Import(recite_import::ImportError::PositionOverflow),
-        json!({"category":"input","code":"import","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
+        &CliError::Import(recite_import::ImportError::PositionOverflow),
+        &json!({"category":"input","code":"import","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
         "source position exceeds the supported range",
     );
     let source = toml::from_str::<toml::Table>("[").unwrap_err();
     let human = format!("failed to parse fixture case.toml: {source}");
     assert_contract(
-        CliError::FixtureToml {
+        &CliError::FixtureToml {
             path: "case.toml".into(),
             source,
         },
-        json!({"category":"fixture","code":"fixture_toml","operation":"load_fixture","path":{"encoding":"utf8","value":"case.toml"}}),
+        &json!({"category":"fixture","code":"fixture_toml","operation":"load_fixture","path":{"encoding":"utf8","value":"case.toml"}}),
         &human,
     );
 }
@@ -107,8 +107,8 @@ fn catalog_path_errors_preserve_catalog_authority_and_locale_context() {
     ];
     for (error, code, human) in cases {
         assert_contract(
-            error,
-            json!({"category":"localisation","code":code,"operation":"load_catalog","path":{"encoding":"utf8","value":"cy.po"}}),
+            &error,
+            &json!({"category":"localisation","code":code,"operation":"load_catalog","path":{"encoding":"utf8","value":"cy.po"}}),
             human,
         );
     }
@@ -140,16 +140,16 @@ fn schema_inspection_errors_do_not_reclassify_from_human_messages() {
     ];
     for (source, human) in cases {
         assert_contract(
-            CliError::SchemaInspection(source),
-            json!({"category":"schema","code":"schema_inspection","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
+            &CliError::SchemaInspection(source),
+            &json!({"category":"schema","code":"schema_inspection","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
             human,
         );
     }
     let source = serde_json::from_str::<Value>("{").unwrap_err();
     let human = format!("failed to encode schema inspection JSON: {source}");
     assert_contract(
-        CliError::SchemaInspection(SchemaInspectionError::Json(source)),
-        json!({"category":"schema","code":"schema_inspection","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
+        &CliError::SchemaInspection(SchemaInspectionError::Json(source)),
+        &json!({"category":"schema","code":"schema_inspection","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
         &human,
     );
 }
@@ -208,8 +208,8 @@ fn configuration_and_discovery_errors_keep_machine_fallbacks_and_human_paths() {
         ),
     ] {
         assert_contract(
-            CliError::ProjectDiscovery { source },
-            json!({"category":"project","code":"project_discovery","operation":"validate","path":{"encoding":"utf8","value":path}}),
+            &CliError::ProjectDiscovery { source },
+            &json!({"category":"project","code":"project_discovery","operation":"validate","path":{"encoding":"utf8","value":path}}),
             human,
         );
     }

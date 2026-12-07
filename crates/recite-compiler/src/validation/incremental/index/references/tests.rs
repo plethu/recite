@@ -5,6 +5,7 @@ use crate::authoring::{
 use crate::validation::incremental::VALIDATED_DOCUMENTS;
 use recite_core::{DocumentKey, StableIdGenerator, StatementHeader};
 use std::cell::Cell;
+use std::fmt::Write as _;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::{collections::BTreeSet, sync::Arc};
 
@@ -36,10 +37,11 @@ fn reference_edits_do_not_repeat_ten_thousand_unchanged_identity_checks() {
     let mut ids = StableIdGenerator::seeded(0);
     let mut source = ":: start default\n".to_owned();
     for _ in 0..10_000 {
-        source.push_str(&format!(
+        let _ = write!(
+            source,
             "{}\n  Hello.\n",
             StatementHeader::line().id(&ids.next_id())
-        ));
+        );
     }
     source.push_str("-> missing\n");
     let mut kernel = AuthoringKernel::new();

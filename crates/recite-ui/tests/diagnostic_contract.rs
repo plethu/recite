@@ -34,8 +34,7 @@ fn diagnostic_contract_matches_registry_and_resources() {
     );
 
     let migrated_presentation_ids = migrated_diagnostic_presentation_contracts()
-        .map(|contract| contract.presentation_id().to_string())
-        .collect::<Vec<_>>();
+        .map(|contract| contract.presentation_id().to_string());
     let legacy_count = contract
         .resources
         .iter()
@@ -71,7 +70,6 @@ fn diagnostic_contract_matches_registry_and_resources() {
         })
         .collect::<Vec<_>>();
     let expected_active_ids = migrated_presentation_ids
-        .into_iter()
         .chain(
             migrated_diagnostic_auxiliary_presentation_contracts()
                 .map(|contract| contract.presentation_id().to_string()),

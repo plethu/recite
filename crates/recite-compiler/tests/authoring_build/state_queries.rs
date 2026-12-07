@@ -45,7 +45,7 @@ fn state_queries_expose_the_active_request_and_only_complete_results() {
     assert_active(lifecycle.state(), &request, &candidates);
 
     let result = run(
-        request.clone(),
+        &request,
         &BuildControl::new(),
         &mut FakeEngine::new(candidates.clone()),
         &mut FakePublisher::new(),
@@ -90,9 +90,7 @@ fn invalid_build_transitions_report_the_phase_and_event_without_changing_state()
     assert_eq!(lifecycle.state(), &BuildState::Idle);
 
     lifecycle
-        .transition(BuildTransition::Start {
-            request: request.clone(),
-        })
+        .transition(BuildTransition::Start { request })
         .expect("start accepted");
     let before = lifecycle.state().clone();
     let error = lifecycle

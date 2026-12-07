@@ -196,11 +196,11 @@ impl StatusLine {
         let word = match (outcome, self.failed) {
             (Outcome::Built, true) => self
                 .ink
-                .teal_strong(pad(messages.text(MsgId::WatchStatusFixed))),
+                .teal_strong(pad(&messages.text(MsgId::WatchStatusFixed))),
             (Outcome::Built, false) => self
                 .ink
-                .teal_strong(pad(messages.text(MsgId::WatchStatusOk))),
-            (Outcome::Failed, _) => self.ink.error(pad(messages.text(MsgId::WatchStatusError))),
+                .teal_strong(pad(&messages.text(MsgId::WatchStatusOk))),
+            (Outcome::Failed, _) => self.ink.error(pad(&messages.text(MsgId::WatchStatusError))),
         };
         self.failed = matches!(outcome, Outcome::Failed);
         let duration = duration
@@ -225,7 +225,7 @@ impl StatusLine {
 }
 
 /// Status words share one column; `error` is the longest English word.
-fn pad(word: String) -> String {
+fn pad(word: &str) -> String {
     format!("{word:<5}")
 }
 

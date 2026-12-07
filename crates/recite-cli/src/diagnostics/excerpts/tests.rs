@@ -1,5 +1,6 @@
 use super::*;
 use recite_core::SourcePosition;
+use std::fmt::Write as _;
 
 fn span(file: &str, line: u32, column: u32) -> SourceSpan {
     SourceSpan::point(file, SourcePosition::new(line, column).unwrap())
@@ -7,9 +8,10 @@ fn span(file: &str, line: u32, column: u32) -> SourceSpan {
 
 #[test]
 fn large_report_reads_each_source_once_and_retains_only_requested_lines() {
-    let source = (1..=20_000)
-        .map(|line| format!("line {line}\n"))
-        .collect::<String>();
+    let source = (1..=20_000).fold(String::new(), |mut out, line| {
+        let _ = writeln!(out, "line {line}");
+        out
+    });
     let spans = (0..500)
         .map(|index| span("large.recite", 19_999 + index % 2, index + 1))
         .collect::<Vec<_>>();

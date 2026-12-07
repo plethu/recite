@@ -15,6 +15,7 @@ use super::{failure, fixture};
 
 proptest! {
     #[test]
+    #[expect(clippy::redundant_clone, reason = "prop_assert_eq! moves its operands")]
     fn structured_reason_values_and_origins_survive_restore_without_losing_rejection_state(
         text in ".{0,32}",
         integer in any::<i64>(),
@@ -53,7 +54,7 @@ proptest! {
                 DialogueChoiceAvailabilityReasonTreeSnapshot::All(children)
             } else { DialogueChoiceAvailabilityReasonTreeSnapshot::Any(children) }));
         let expected = snapshot.clone();
-        session = restore_session(&asset, snapshot).map_err(failure)?;
+        session = restore_session(&asset, &snapshot).map_err(failure)?;
         prop_assert_eq!(snapshot_session(&asset, &session).expect("session snapshots"), expected.clone());
         let bytes = encode_session_messagepack(&asset, &session).map_err(failure)?;
         let mut decoded = decode_session_messagepack(&asset, &bytes).map_err(failure)?;

@@ -3,6 +3,7 @@
 #[path = "support/catalog_resolution.rs"]
 mod catalog_resolution;
 use catalog_resolution::build;
+use std::fmt::Write as _;
 
 use recite_compiler::authoring::{
     CatalogIdentity, CatalogInput, CatalogVariant, TranslationStatus,
@@ -60,8 +61,8 @@ fn checked_in_locale_fallback_catalogue_resolves_deterministically() {
     expected.entries[0].source_text = "Hello.".to_owned();
     let summary = build(
         &expected,
-        [catalog.clone()],
-        recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr-FR"))),
+        [catalog],
+        &recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr-FR"))),
     )
     .expect("checked-in fallback catalogue summary");
 
@@ -75,8 +76,10 @@ fn translated_po(language: &str, hello: &str, plural_arms: &[&str]) -> String {
     let arms = plural_arms
         .iter()
         .enumerate()
-        .map(|(index, value)| format!("msgstr[{index}] \"{value}\"\n"))
-        .collect::<String>();
+        .fold(String::new(), |mut out, (index, value)| {
+            let _ = writeln!(out, "msgstr[{index}] \"{value}\"");
+            out
+        });
     format!(
         "msgid \"\"\nmsgstr \"\"\n\"Language: {language}\\n\"\n\"Plural-Forms: nplurals=2; plural=(n != 1);\\n\"\n\nmsgctxt \"ffee6p8\"\nmsgid \"Hello\"\nmsgstr \"{hello}\"\n\nmsgctxt \"rthh7ab\"\nmsgid \"One letter\"\nmsgid_plural \"Many letters\"\n{arms}"
     )
@@ -92,7 +95,7 @@ fn complete_catalogue_exposes_identity_fingerprint_and_counts() {
     let summary = build(
         &expected(),
         [catalog.clone()],
-        recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr-FR"))),
+        &recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr-FR"))),
     )
     .expect("summary");
 
@@ -142,7 +145,7 @@ fn missing_fuzzy_obsolete_and_incomplete_plural_remain_visible() {
     let summary = build(
         &expected(),
         [input("fr", "fr", source)],
-        recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr"))),
+        &recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr"))),
     )
     .expect("summary");
     let coverage = summary.catalogs()[0].coverage();
@@ -195,7 +198,7 @@ fn variants_contexts_and_explicit_fallback_are_deterministic() {
     let summary = build(
         &expected(),
         [input("de", "de", fallback), input("fr", "fr", variant)],
-        policy,
+        &policy,
     )
     .expect("summary");
     assert_eq!(
@@ -225,7 +228,7 @@ fn variants_contexts_and_explicit_fallback_are_deterministic() {
     let reordered = build(
         &expected(),
         [input("fr", "fr", variant), input("de", "de", fallback)],
-        recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr-CA")))
+        &recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr-CA")))
             .with_default_locale(locale("fr"))
             .with_fallback_locale(locale("de"))
             .with_variants([
@@ -243,7 +246,7 @@ fn source_only_policy_has_no_candidates_and_uses_source_fallback() {
     let summary = build(
         &expected(),
         std::iter::empty(),
-        recite_compiler::authoring::CatalogResolutionPolicy::source_only(),
+        &recite_compiler::authoring::CatalogResolutionPolicy::source_only(),
     )
     .expect("source-only summary");
     assert!(summary.resolution().is_source_only());
@@ -271,7 +274,7 @@ fn split_headerless_catalogues_share_an_explicit_locale() {
     let summary = build(
         &expected(),
         [first.clone(), second.clone()],
-        recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr"))),
+        &recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr"))),
     )
     .expect("split headerless catalogues are valid");
     assert_eq!(summary.catalogs().len(), 2);
@@ -295,7 +298,7 @@ fn split_headerless_catalogues_share_an_explicit_locale() {
     let reordered = build(
         &expected(),
         [second, first],
-        recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr"))),
+        &recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr"))),
     )
     .expect("reordered split catalogues are valid");
     assert_eq!(summary, reordered);
@@ -317,7 +320,7 @@ fn conflicting_catalogue_records_and_candidates_are_rejected() {
                 "msgctxt \"ffee6p8\"\nmsgid \"Hello\"\nmsgstr \"B\"\n",
             ),
         ],
-        recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr"))),
+        &recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr"))),
     );
     assert!(matches!(
         conflicting_catalogues,
@@ -343,7 +346,7 @@ fn conflicting_catalogue_records_and_candidates_are_rejected() {
     let fallback_cycle = build(
         &expected(),
         std::iter::empty(),
-        recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr")))
+        &recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr")))
             .with_fallback_locale(locale("fr")),
     );
     assert!(matches!(
@@ -366,7 +369,7 @@ fn private_use_catalogue_identity_and_welsh_parent_are_supported() {
         let summary = build(
             &expected(),
             catalogues,
-            recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("cy-x-cofi"))),
+            &recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("cy-x-cofi"))),
         )
         .expect("private-use locale summary");
         assert_eq!(

@@ -211,7 +211,7 @@ fn import_refuses_every_bad_row_and_applies_valid_rows_once() {
         (
             HandoffRow {
                 revision: "r1-0000000000000000".to_owned(),
-                ..bad.clone()
+                ..bad
             },
             ImportRefusal::StaleRevision {
                 current: current[1].revision.as_ref().expect("ready").to_string(),

@@ -88,7 +88,7 @@ impl InputDiagnostics {
 pub(crate) fn report_targeted_diagnostics(
     writer: &mut dyn Write,
     messages: &Messages,
-    diagnostics: InputDiagnostics,
+    diagnostics: &InputDiagnostics,
     category: DiagnosticCategory,
 ) -> Result<(), CliError> {
     if !diagnostics.parse_diagnostics.is_empty() {

@@ -126,7 +126,7 @@ fn decode_rejects_non_finite_availability_reason_float_literals() {
             }],
         });
 
-    assert_malformed_asset_contains(asset, "availability reason float literal must be finite");
+    assert_malformed_asset_contains(&asset, "availability reason float literal must be finite");
 }
 
 #[test]
@@ -140,7 +140,7 @@ fn decode_rejects_invalid_compiled_names() {
         ),
         source_map: None,
     });
-    assert_malformed_asset_contains(metadata, "metadata key");
+    assert_malformed_asset_contains(&metadata, "metadata key");
 
     let mut effect = valid_wire_asset();
     effect.effects.push(WireEffect {
@@ -150,7 +150,7 @@ fn decode_rejects_invalid_compiled_names() {
         args: Vec::new(),
         source_map: 0,
     });
-    assert_malformed_asset_contains(effect, "effect function");
+    assert_malformed_asset_contains(&effect, "effect function");
 
     let mut condition = valid_wire_asset();
     condition.choices.push(WireChoice {
@@ -171,7 +171,7 @@ fn decode_rejects_invalid_compiled_names() {
         id: "ask",
         index: 0,
     });
-    assert_malformed_asset_contains(condition, "condition function");
+    assert_malformed_asset_contains(&condition, "condition function");
 
     let mut argument = valid_wire_asset();
     argument.effects.push(WireEffect {
@@ -184,7 +184,7 @@ fn decode_rejects_invalid_compiled_names() {
         )],
         source_map: 0,
     });
-    assert_malformed_asset_contains(argument, "argument identifier");
+    assert_malformed_asset_contains(&argument, "argument identifier");
 }
 
 #[test]
@@ -194,7 +194,7 @@ fn decode_rejects_duplicate_source_paths_and_effect_ids() {
         path: "dialogue/main.recite",
         fingerprint: valid_fingerprint(),
     });
-    assert_malformed_asset_contains(source, "source file path");
+    assert_malformed_asset_contains(&source, "source file path");
 
     let mut effect = valid_wire_asset();
     effect.effects.push(WireEffect {
@@ -211,7 +211,7 @@ fn decode_rejects_duplicate_source_paths_and_effect_ids() {
         args: Vec::new(),
         source_map: 0,
     });
-    assert_malformed_asset_contains(effect, "effect id");
+    assert_malformed_asset_contains(&effect, "effect id");
 }
 
 #[test]
@@ -244,7 +244,7 @@ fn decode_rejects_duplicate_line_and_choice_ids() {
         index: 0,
     });
 
-    assert_malformed_asset_contains(asset, "line and choice ids");
+    assert_malformed_asset_contains(&asset, "line and choice ids");
 }
 
 #[test]
@@ -254,7 +254,7 @@ fn decode_rejects_empty_prompt_choices_and_condition_groups() {
         line: None,
         choices: WireRange(0, 0),
     };
-    assert_malformed_asset_contains(prompt, "prompt choices");
+    assert_malformed_asset_contains(&prompt, "prompt choices");
 
     let mut and_group = valid_wire_asset();
     and_group.choices.push(WireChoice {
@@ -272,7 +272,7 @@ fn decode_rejects_empty_prompt_choices_and_condition_groups() {
         id: "ask",
         index: 0,
     });
-    assert_malformed_asset_contains(and_group, "condition and group");
+    assert_malformed_asset_contains(&and_group, "condition and group");
 
     let mut or_group = valid_wire_asset();
     or_group.choices.push(WireChoice {
@@ -290,5 +290,5 @@ fn decode_rejects_empty_prompt_choices_and_condition_groups() {
         id: "ask",
         index: 0,
     });
-    assert_malformed_asset_contains(or_group, "condition or group");
+    assert_malformed_asset_contains(&or_group, "condition or group");
 }

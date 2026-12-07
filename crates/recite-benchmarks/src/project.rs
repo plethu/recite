@@ -150,7 +150,7 @@ impl BenchmarkProject {
                 path.extension()
                     .is_some_and(|extension| extension == "recite")
             })
-            .map(|path| read_project_file(self.root(), path))
+            .map(|path| read_project_file(self.root(), &path))
             .collect()
     }
 
@@ -159,7 +159,7 @@ impl BenchmarkProject {
             BenchmarkFixture::Synthetic(_) => "synthetic.schema.json",
             BenchmarkFixture::RealisticV1Pack => "realistic.schema.json",
         };
-        read_project_file(self.root(), self.root.join("schema").join(schema_name))
+        read_project_file(self.root(), &self.root.join("schema").join(schema_name))
     }
 
     pub fn runtime_fixture_source(&self) -> BenchmarkResult<String> {
@@ -296,7 +296,7 @@ fn verify_realistic_summary_files(
     Ok(())
 }
 
-fn read_project_file(root: &Path, path: PathBuf) -> BenchmarkResult<ProjectFile> {
+fn read_project_file(root: &Path, path: &Path) -> BenchmarkResult<ProjectFile> {
     let source = fs::read_to_string(&path)?;
     let relative = path.strip_prefix(root).map_err(|strip_error| {
         error(format!(

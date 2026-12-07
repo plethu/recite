@@ -62,13 +62,13 @@ fn input_order_does_not_change_candidates_or_fingerprints() {
         FakeEngine::new([candidate("z.recitec", b"z"), candidate("a.recitec", b"a")]);
     let mut right_publisher = FakePublisher::new();
     let left_result = run(
-        left,
+        &left,
         &recite_compiler::authoring::BuildControl::new(),
         &mut left_engine,
         &mut left_publisher,
     );
     let right_result = run(
-        right,
+        &right,
         &recite_compiler::authoring::BuildControl::new(),
         &mut right_engine,
         &mut right_publisher,
@@ -166,7 +166,7 @@ fn authority_includes_policy_when_payload_bytes_match() {
     let mut publisher = FakePublisher::new();
     let result = recite_compiler::authoring::BuildCoordinator::with_fence(fence)
         .run(
-            permissive,
+            &permissive,
             &recite_compiler::authoring::BuildControl::new(),
             &mut engine,
             &mut publisher,
@@ -206,7 +206,7 @@ fn reducer_enforces_ready_and_terminal_identity_phases() {
         matches!(
             lifecycle.transition(BuildTransition::CheckFailed {
                 result: run(
-                    request.clone(),
+                    &request,
                     &recite_compiler::authoring::BuildControl::new(),
                     &mut FakeEngine::new([]),
                     &mut FakePublisher::new()
@@ -265,14 +265,14 @@ fn reducer_rejects_out_of_order_candidates_at_public_boundary() {
 fn duration_is_nonsemantic_and_results_keep_request_identity() {
     let request = make_request(1, [BuildInput::saved_source(key("a.recite"), "a")]);
     let result_a = run(
-        request.clone(),
+        &request,
         &recite_compiler::authoring::BuildControl::new(),
         &mut FakeEngine::new([candidate("a.recitec", b"a")]),
         &mut FakePublisher::new(),
     )
     .with_telemetry(BuildTelemetry::from_duration(Duration::from_millis(1)));
     let result_b = run(
-        request,
+        &request,
         &recite_compiler::authoring::BuildControl::new(),
         &mut FakeEngine::new([candidate("a.recitec", b"a")]),
         &mut FakePublisher::new(),
@@ -317,7 +317,7 @@ fn freshness_stale_assessment_is_rebuildable() {
     let mut publisher = FakePublisher::new();
     let mut engine = StaleCheck;
     let result = run(
-        request,
+        &request,
         &recite_compiler::authoring::BuildControl::new(),
         &mut engine,
         &mut publisher,

@@ -44,13 +44,13 @@ fn retired_symlink_alias_keeps_target_excluded_until_final_close() {
     }));
     harness.notify(
         "textDocument/didOpen",
-        json!({"textDocument": {"uri": target_uri, "languageId": "json", "version": 7, "text": "{\"schema_version\":\"bad\"}\n"}}),
+        &json!({"textDocument": {"uri": target_uri, "languageId": "json", "version": 7, "text": "{\"schema_version\":\"bad\"}\n"}}),
     );
     let opened_target = harness.barrier(&target_uri);
     assert_publish_batch(&opened_target, &[(&target_uri, Some(7), false)]);
     harness.notify(
         "textDocument/didOpen",
-        json!({"textDocument": {"uri": alias_uri, "languageId": "json", "version": 8, "text": "{\"schema_version\":1}\n"}}),
+        &json!({"textDocument": {"uri": alias_uri, "languageId": "json", "version": 8, "text": "{\"schema_version\":1}\n"}}),
     );
     assert!(harness.barrier(&alias_uri).is_empty());
 
@@ -61,7 +61,7 @@ fn retired_symlink_alias_keeps_target_excluded_until_final_close() {
     .unwrap_or_else(|error| panic!("switch schema target: {error}"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({"changes": [{"uri": manifest_uri, "type": 2}]}),
+        &json!({"changes": [{"uri": manifest_uri, "type": 2}]}),
     );
     let switched = harness.barrier(&target_uri);
     assert_publish_batch(
@@ -75,7 +75,7 @@ fn retired_symlink_alias_keeps_target_excluded_until_final_close() {
 
     harness.notify(
         "textDocument/didClose",
-        json!({"textDocument": {"uri": target_uri}}),
+        &json!({"textDocument": {"uri": target_uri}}),
     );
     let closed_target = harness.barrier(&target_uri);
     assert_publish_batch(
@@ -84,7 +84,7 @@ fn retired_symlink_alias_keeps_target_excluded_until_final_close() {
     );
     harness.notify(
         "textDocument/didOpen",
-        json!({"textDocument": {"uri": lexical_alias_uri, "languageId": "json", "version": 9, "text": "oops\n"}}),
+        &json!({"textDocument": {"uri": lexical_alias_uri, "languageId": "json", "version": 9, "text": "oops\n"}}),
     );
     let opened_lexical_alias = harness.barrier(&lexical_alias_uri);
     assert_publish_batch(
@@ -95,14 +95,14 @@ fn retired_symlink_alias_keeps_target_excluded_until_final_close() {
         .unwrap_or_else(|error| panic!("remove retired schema target: {error}"));
     harness.notify(
         "textDocument/didOpen",
-        json!({"textDocument": {"uri": target_uri, "languageId": "json", "version": 10, "text": "oops\n"}}),
+        &json!({"textDocument": {"uri": target_uri, "languageId": "json", "version": 10, "text": "oops\n"}}),
     );
     let reopened_target = harness.barrier(&target_uri);
     assert_publish_batch(&reopened_target, &[(&target_uri, Some(10), true)]);
 
     harness.notify(
         "textDocument/didClose",
-        json!({"textDocument": {"uri": alias_uri}}),
+        &json!({"textDocument": {"uri": alias_uri}}),
     );
     let closed_alias = harness.barrier(&alias_uri);
     assert_publish_batch(
@@ -111,7 +111,7 @@ fn retired_symlink_alias_keeps_target_excluded_until_final_close() {
     );
     harness.notify(
         "textDocument/didChange",
-        json!({
+        &json!({
             "textDocument": {"uri": lexical_alias_uri, "version": 11},
             "contentChanges": [{"text": "oops\n"}]
         }),
@@ -120,7 +120,7 @@ fn retired_symlink_alias_keeps_target_excluded_until_final_close() {
     assert_publish_batch(&changed_alias, &[(&lexical_alias_uri, Some(11), true)]);
     harness.notify(
         "textDocument/didClose",
-        json!({"textDocument": {"uri": target_uri}}),
+        &json!({"textDocument": {"uri": target_uri}}),
     );
     let closed_target = harness.barrier(&target_uri);
     assert_publish_batch(
@@ -132,7 +132,7 @@ fn retired_symlink_alias_keeps_target_excluded_until_final_close() {
     );
     harness.notify(
         "textDocument/didClose",
-        json!({"textDocument": {"uri": lexical_alias_uri}}),
+        &json!({"textDocument": {"uri": lexical_alias_uri}}),
     );
     assert_publish_batch(
         &harness.barrier(&lexical_alias_uri),
@@ -142,13 +142,13 @@ fn retired_symlink_alias_keeps_target_excluded_until_final_close() {
         .unwrap_or_else(|error| panic!("recreate schema target: {error}"));
     harness.notify(
         "textDocument/didOpen",
-        json!({"textDocument": {"uri": lexical_alias_uri, "languageId": "json", "version": 12, "text": "oops\n"}}),
+        &json!({"textDocument": {"uri": lexical_alias_uri, "languageId": "json", "version": 12, "text": "oops\n"}}),
     );
     let recreated_alias = harness.barrier(&lexical_alias_uri);
     assert_publish_batch(&recreated_alias, &[(&lexical_alias_uri, Some(12), false)]);
     harness.notify(
         "textDocument/didClose",
-        json!({"textDocument": {"uri": lexical_alias_uri}}),
+        &json!({"textDocument": {"uri": lexical_alias_uri}}),
     );
     assert_publish_batch(
         &harness.barrier(&lexical_alias_uri),
@@ -158,13 +158,13 @@ fn retired_symlink_alias_keeps_target_excluded_until_final_close() {
         .unwrap_or_else(|error| panic!("recreate schema target: {error}"));
     harness.notify(
         "textDocument/didOpen",
-        json!({"textDocument": {"uri": target_uri, "languageId": "json", "version": 10, "text": "oops\n"}}),
+        &json!({"textDocument": {"uri": target_uri, "languageId": "json", "version": 10, "text": "oops\n"}}),
     );
     let recreated_target = harness.barrier(&target_uri);
     assert_publish_batch(&recreated_target, &[(&target_uri, Some(10), false)]);
     harness.notify(
         "textDocument/didClose",
-        json!({"textDocument": {"uri": target_uri}}),
+        &json!({"textDocument": {"uri": target_uri}}),
     );
     assert_publish_batch(&harness.barrier(&target_uri), &[(&target_uri, None, true)]);
     harness.finish();
@@ -199,7 +199,7 @@ fn active_schema_alias_owner_is_deterministic_in_both_open_orders() {
     // covered by the retirement lifecycle test below.
     harness.notify(
         "textDocument/didOpen",
-        json!({"textDocument": {"uri": alias_b, "languageId": "json", "version": 8, "text": "{\"schema_version\":1}\n"}}),
+        &json!({"textDocument": {"uri": alias_b, "languageId": "json", "version": 8, "text": "{\"schema_version\":1}\n"}}),
     );
     let opened_b = harness.barrier(&alias_b);
     assert_publish_batch(
@@ -209,7 +209,7 @@ fn active_schema_alias_owner_is_deterministic_in_both_open_orders() {
 
     harness.notify(
         "textDocument/didOpen",
-        json!({"textDocument": {"uri": alias_a, "languageId": "json", "version": 7, "text": "{\"schema_version\":\"a\"}\n"}}),
+        &json!({"textDocument": {"uri": alias_a, "languageId": "json", "version": 7, "text": "{\"schema_version\":\"a\"}\n"}}),
     );
     let opened_a = harness.barrier(&alias_a);
     assert_publish_batch(
@@ -219,7 +219,7 @@ fn active_schema_alias_owner_is_deterministic_in_both_open_orders() {
 
     harness.notify(
         "textDocument/didChange",
-        json!({
+        &json!({
             "textDocument": {"uri": alias_b, "version": 9},
             "contentChanges": [{"text": "{\"schema_version\":1}\n"}]
         }),
@@ -231,7 +231,7 @@ fn active_schema_alias_owner_is_deterministic_in_both_open_orders() {
 
     harness.notify(
         "textDocument/didClose",
-        json!({"textDocument": {"uri": alias_a}}),
+        &json!({"textDocument": {"uri": alias_a}}),
     );
     let closed_a = harness.barrier(&alias_a);
     assert_publish_batch(
@@ -274,7 +274,7 @@ fn retired_schema_aliases_keep_target_retirement_until_final_close() {
     for (uri, version) in [(&schema_a, 7_i64), (&schema_b, 8_i64)] {
         harness.notify(
             "textDocument/didOpen",
-            json!({
+            &json!({
                 "textDocument": {
                     "uri": uri,
                     "languageId": "json",
@@ -305,7 +305,7 @@ fn retired_schema_aliases_keep_target_retirement_until_final_close() {
     .unwrap_or_else(|error| panic!("switch schema target: {error}"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": manifest_uri, "type": 2 }] }),
+        &json!({ "changes": [{ "uri": manifest_uri, "type": 2 }] }),
     );
     let switched = harness.barrier(&schema_a);
     assert_eq!(switched.len(), 3, "schema switch batch: {switched:?}");
@@ -320,7 +320,7 @@ fn retired_schema_aliases_keep_target_retirement_until_final_close() {
 
     harness.notify(
         "textDocument/didClose",
-        json!({ "textDocument": { "uri": schema_a.clone() } }),
+        &json!({ "textDocument": { "uri": schema_a.clone() } }),
     );
     let closed_a = harness.barrier(&schema_a);
     assert_publish_batch(
@@ -330,7 +330,7 @@ fn retired_schema_aliases_keep_target_retirement_until_final_close() {
 
     harness.notify(
         "textDocument/didOpen",
-        json!({
+        &json!({
             "textDocument": {
                 "uri": schema_a.clone(),
                 "languageId": "json",
@@ -344,7 +344,7 @@ fn retired_schema_aliases_keep_target_retirement_until_final_close() {
 
     harness.notify(
         "textDocument/didClose",
-        json!({ "textDocument": { "uri": schema_b.clone() } }),
+        &json!({ "textDocument": { "uri": schema_b.clone() } }),
     );
     let closed_b = harness.barrier(&schema_b);
     assert_publish_batch(
@@ -354,7 +354,7 @@ fn retired_schema_aliases_keep_target_retirement_until_final_close() {
 
     harness.notify(
         "textDocument/didClose",
-        json!({ "textDocument": { "uri": schema_a.clone() } }),
+        &json!({ "textDocument": { "uri": schema_a.clone() } }),
     );
     let closed_final = harness.barrier(&schema_a);
     assert_publish_batch(&closed_final, &[(&schema_a, None, true)]);

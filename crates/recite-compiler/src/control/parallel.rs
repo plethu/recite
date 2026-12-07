@@ -54,6 +54,11 @@ where
         }
     };
     let finished: Vec<Result<Vec<(usize, R)>, Interrupted>> = thread::scope(|scope| {
+        // Collected so every worker starts before the first is joined.
+        #[expect(
+            clippy::needless_collect,
+            reason = "joining lazily would run the workers one at a time"
+        )]
         let handles: Vec<_> = (0..workers).map(|_| scope.spawn(run)).collect();
         handles
             .into_iter()

@@ -131,7 +131,7 @@ pub(super) fn did_open_publishes_schema_less_semantic_diagnostics() {
     );
     let published = harness.recv_publish_diagnostics();
 
-    assert_eq!(published.uri, uri.clone());
+    assert_eq!(published.uri, uri);
     assert_eq!(published.version, Some(1));
     assert_eq!(
         diagnostic_codes(&published.diagnostics),

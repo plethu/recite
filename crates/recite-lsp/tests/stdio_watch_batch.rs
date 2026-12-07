@@ -19,7 +19,7 @@ fn watched_batch_publishes_diagnostics_for_each_closed_source() {
 
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [
+        &json!({ "changes": [
         { "uri": first_uri, "type": 2 },
         { "uri": second_uri, "type": 2 }
     ] }),
@@ -53,7 +53,7 @@ fn watched_batch_keeps_earlier_deletion_clear() {
     std::fs::write(&first, "oops\n:: first\n").unwrap();
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [
+        &json!({ "changes": [
         { "uri": first_uri, "type": 2 }
     ] }),
     );
@@ -63,7 +63,7 @@ fn watched_batch_keeps_earlier_deletion_clear() {
 
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [
+        &json!({ "changes": [
         { "uri": first_uri, "type": 3 },
         { "uri": second_uri, "type": 2 }
     ] }),
@@ -107,7 +107,7 @@ fn watched_batch_keeps_manifest_schema_authority_transition() {
 
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [
+        &json!({ "changes": [
         { "uri": file_uri(&manifest), "type": 2 },
         { "uri": source_uri, "type": 2 }
     ] }),

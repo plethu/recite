@@ -71,7 +71,7 @@ impl<'asset> PreviewSession<'asset> {
         if snapshot.state().status().is_waiting_for_condition() {
             return Err(PreviewError::SnapshotPendingCondition);
         }
-        let mut restored = restore_session(self.asset, snapshot.session().clone())?;
+        let mut restored = restore_session(self.asset, snapshot.session())?;
         restored.clear_prompt_reemit();
         if snapshot.options().locale().map(LocaleId::as_str)
             != restored.locale().map(LocaleId::as_str)
@@ -84,10 +84,10 @@ impl<'asset> PreviewSession<'asset> {
             return Err(PreviewError::SnapshotStateMismatch);
         }
         self.session = restored;
-        self.block = snapshot.initial_block.clone();
-        self.options = snapshot.options.clone();
+        self.block = snapshot.initial_block;
+        self.options = snapshot.options;
         self.next_condition_id = snapshot.next_condition_id;
-        self.state = snapshot.state().clone();
+        self.state = snapshot.state;
         self.pending = None;
         self.restored_effect_reemit = match self.state.status() {
             PreviewStatus::WaitingForEffect { effect }
