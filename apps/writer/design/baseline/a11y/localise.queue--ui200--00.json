@@ -27,7 +27,7 @@
 {"role":"ScrollView","label":"Workspace","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[25.0,227.0,1175.0,740.0],"text":[64.0,79.0]},
 {"role":"Heading","label":"Translation queue","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,251.0,576.0,323.0],"text":[64.0,79.0]},
 {"role":"Label","label":null,"value":"Translation queue","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,251.0,576.0,323.0],"text":[64.0,79.0]},
-{"role":"Label","label":null,"value":"French · fr.po","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,327.0,999.0,367.0],"text":[28.0,40.0]},
+{"role":"Label","label":null,"value":"French · fr.po","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,327.0,222.0,367.0],"text":[28.0,40.0]},
 {"role":"Button","label":"Catalogue files","value":null,"interactive":true,"focusable":true,"focused":true,"disabled":false,"bounds":[57.0,379.0,297.0,445.0],"text":[28.0,40.0]},
 {"role":"Label","label":null,"value":"Catalogue files","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[82.0,392.0,272.0,432.0],"text":[28.0,40.0]},
 {"role":"Button","label":"Translate current beat","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[305.0,379.0,639.0,445.0],"text":[28.0,40.0]},

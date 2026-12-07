@@ -28,7 +28,6 @@ pub(super) fn header(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + u
                     scale,
                     // Narrower than this, the run's actions take a row under the title.
                     stacked: width < HEAD_ROW * f64::from(scale),
-                    width,
                 },
                 &state.palette,
                 ("Preview", caption, (actions(state),)),
