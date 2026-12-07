@@ -61,10 +61,10 @@ def run(api, bus, registry, binary, output):
                     window = attach(api, bus, registry, process)
                     # The beat opens with each passage's translation beside its source.
                     reveal_text(window, "The last tram waits.")
-                    reveal_field(window, "Translation · passage 1 · form 1")
+                    reveal_field(window, "Translation · passage 1")
                     capture(output, f"-passage-{scale}")
                     assert (
-                        window.text(field(window, "Translation · passage 1 · form 1"))
+                        window.text(field(window, "Translation · passage 1"))
                         == "Le dernier tram attend."
                     )
                     results[f"cold_passage_context_and_matching_entry_{scale}"] = True
@@ -80,9 +80,9 @@ def run(api, bus, registry, binary, output):
                         timeout=10,
                     )
                     assert forwarded.returncode == 0
-                    reveal_field(window, "Translation form 1")
+                    reveal_field(window, "Translation")
                     assert (
-                        window.text(field(window, "Translation form 1"))
+                        window.text(field(window, "Translation"))
                         == "Le dernier tram attend."
                     )
                     capture(output, f"-entry-{scale}")

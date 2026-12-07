@@ -21,6 +21,15 @@ pub(super) fn entry(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> 
     Some(
         flex_col((
             navigation(writer, blocked),
+            // Compact chrome leaves out the sheet head, so the catalogue is named once here
+            // rather than under every form.
+            writer.compact_chrome().then(|| {
+                paragraph(
+                    writer.ui_scale(),
+                    writer.localisation.catalogue_caption(),
+                    entry_width(writer),
+                )
+            }),
             grid((
                 source::source(writer, entry, blocked).grid_pos(0, u16::from(!wide(writer))),
                 editor(writer, entry, &draft, blocked).grid_pos(u16::from(wide(writer)), 0),

@@ -921,7 +921,19 @@ writer-disk-version = File on disk
 writer-missing-version = Not present in this version
 writer-wording = Wording
 writer-default-wording = Default wording
-writer-plural-form = Plural form
+writer-plural-form = Form
+# The CLDR plural category a plural form covers, named for translators.
+writer-plural-category = { $category ->
+    [zero] Zero
+    [one] One
+    [two] Two
+    [few] Few
+    [many] Many
+   *[other] Other
+}
+writer-plural-and-more = and more
+# A range of counts as a screen reader speaks it.
+writer-plural-range = {$first} to {$last}
 writer-plural-rule = Plural rule
 writer-entry-editor = Edit translation
 writer-comparison-resolution = Continue editing from

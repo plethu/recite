@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use super::{PoDocument, PoEntry, PoEntryId, PoTranslation};
 
 mod plural;
-pub use plural::{PluralRuleError, evaluate_plural_form, validate_plural_rule};
+pub use plural::{PluralRule, PluralRuleError, evaluate_plural_form, validate_plural_rule};
 mod diagnostics;
 mod fields;
 mod records;

@@ -65,16 +65,52 @@ fn parse_header_parts(value: &str) -> Option<(usize, String, ast::Expr)> {
 }
 
 pub fn evaluate_plural_form(value: &str, count: i64) -> Result<usize, PluralRuleError> {
+    let (nplurals, _, expression) =
+        parse_header_parts(value).ok_or(PluralRuleError::InvalidHeader)?;
+    select_form(nplurals, &expression, count)
+}
+
+fn select_form(
+    nplurals: usize,
+    expression: &ast::Expr,
+    count: i64,
+) -> Result<usize, PluralRuleError> {
     if count < 0 {
         return Err(PluralRuleError::NegativeCount);
     }
-    let (nplurals, _, expression) =
-        parse_header_parts(value).ok_or(PluralRuleError::InvalidHeader)?;
     let arm = expression.evaluate(count)?;
     usize::try_from(arm)
         .ok()
         .filter(|index| *index < nplurals)
         .ok_or(PluralRuleError::ArmOutOfRange { arm, nplurals })
+}
+
+/// A validated gettext `Plural-Forms` rule, parsed once so it can pick the form for many counts,
+/// as when showing which counts each form covers.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PluralRule {
+    forms: usize,
+    expression: ast::Expr,
+}
+
+impl PluralRule {
+    /// Parses and validates `value` as [`validate_plural_rule`] does.
+    pub fn parse(value: &str) -> Result<Self, PluralRuleError> {
+        let (forms, _, expression) =
+            parse_header_parts(value).ok_or(PluralRuleError::InvalidHeader)?;
+        expression.validate(forms)?;
+        Ok(Self { forms, expression })
+    }
+
+    /// The number of forms, `nplurals`.
+    pub fn forms(&self) -> usize {
+        self.forms
+    }
+
+    /// The zero-based form a non-negative `count` takes.
+    pub fn form(&self, count: i64) -> Result<usize, PluralRuleError> {
+        select_form(self.forms, &self.expression, count)
+    }
 }
 
 /// Validates a gettext `Plural-Forms` header for every non-negative `i64`

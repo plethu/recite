@@ -118,7 +118,7 @@ def run(api, bus, registry, binary, output):
                     reveal_text(window, "Catalogue ready.", prefix=True)
                     open_entry(window)
                     assert (
-                        window.text(field(window, "Translation form 1"))
+                        window.text(field(window, "Translation"))
                         == "Une traduction à conserver."
                     )
                     results[

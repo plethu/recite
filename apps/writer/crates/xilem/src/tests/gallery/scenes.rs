@@ -70,6 +70,24 @@ fn sample() -> tempfile::TempDir {
     directory
 }
 
+// One plural line with a Russian catalogue, whose rule shows each form's exceptions.
+const CRATES: &str = ":: harbour default\n> bind=(count:int=$crates) @ffee6p8\n  One crate is still on the pier.\n  | The crates are still on the pier.\n-> END\n";
+const RUSSIAN: &str = "msgid \"\"\nmsgstr \"Language: ru\\nPlural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\\n\"\n\n#. file: harbour.recite\n#. block: harbour\nmsgctxt \"ffee6p8\"\nmsgid \"One crate is still on the pier.\"\nmsgid_plural \"The crates are still on the pier.\"\nmsgstr[0] \"На причале ещё остался ящик.\"\nmsgstr[1] \"На причале ещё остались ящики.\"\nmsgstr[2] \"\"\n";
+
+/// A project whose one scene has a plural line, translated into Russian.
+fn plural() -> tempfile::TempDir {
+    let directory = tempfile::tempdir().expect("plural project folder");
+    let path = directory.path();
+    for (name, contents) in [
+        ("recite.project.toml", "format_version = 1\n"),
+        ("harbour.recite", CRATES),
+        ("ru.po", RUSSIAN),
+    ] {
+        fs::write(path.join(name), contents).expect("plural project file");
+    }
+    directory
+}
+
 /// The project a new writer gets from the welcome screen's create action.
 fn starter() -> tempfile::TempDir {
     let directory = tempfile::tempdir().expect("starter project folder");

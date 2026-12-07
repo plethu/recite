@@ -366,6 +366,39 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         );
     }
     super::nearby::nearby(record, variant);
+    record.scene(
+        Meta {
+            id: "localise.plural",
+            group: "Workspaces",
+            title: "Translation, a plural entry",
+            intent: "A Russian plural entry: each form is named for its CLDR category, with the counts it covers and their exceptions.",
+        },
+        |record| {
+            let directory = plural();
+            let mut stage = stage(
+                App::with_writer(open(directory.path(), "harbour.recite")),
+                variant,
+            );
+            stage.act(|app| {
+                let Some(writer) = &mut app.writer else {
+                    return;
+                };
+                let mut tools = ToolDriver::new(writer);
+                writer.open_localisation();
+                writer.localisation.path = directory.path().join("ru.po").display().to_string();
+                writer.open_catalogue_path();
+                tools.finish(writer);
+                let catalogue = writer.localisation.slot.identity().expect("ru.po").clone();
+                let id = writer.localisation.slot.document().expect("ru.po").entries()[1].id();
+                writer.inspect_translation(&recite_writer_app::localisation::EntryKey {
+                    catalogue,
+                    id,
+                });
+                tools.finish(writer);
+            });
+            stage.shot(record, "Plural entry");
+        },
+    );
     super::coverage::coverage(record, variant);
     record.scene(
         &Meta {

@@ -82,10 +82,9 @@ fn fields(
             .text_size(prose_size(writer))
             .disabled(blocked)
             .prop(TranslationField::new(key.clone()))
-            .prop(TextAreaLabel::new(format!(
-                "Translation · passage {} · form {}",
+            .prop(TextAreaLabel::new(passage_field_name(
                 row.number.ordinal(),
-                arm + 1
+                translation.details.plural.spoken_form(arm),
             )));
             (
                 arm,
@@ -194,4 +193,12 @@ fn field_height(value: &str, font: f32, width: f64) -> f64 {
         .count()
         .max(value.chars().count().div_ceil(columns));
     (size::count(lines) * line + 24.).clamp(line + 24., (line + 24.).max(300.))
+}
+
+/// "Translation · passage 3", followed by the plural form as spoken, such as " · One: 0, 1".
+fn passage_field_name(passage: impl std::fmt::Display, form: Option<String>) -> String {
+    match form {
+        Some(form) => format!("Translation · passage {passage} · {form}"),
+        None => format!("Translation · passage {passage}"),
+    }
 }

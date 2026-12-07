@@ -25,7 +25,7 @@ fn mounted_catalogue_notice_compares_without_applying_drafts_and_retires_with_it
     mounted.activate_prefix("Open translation · ");
     tools.finish(&mut mounted.state);
     mounted.settle();
-    mounted.replace_text("Translation form 1", "Pending translation.");
+    mounted.replace_text("Translation", "Pending translation.");
     let key = mounted
         .state
         .localisation

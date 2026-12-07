@@ -88,6 +88,9 @@ pub(super) const fn clients(id: MsgId) -> &'static [Client] {
         | MsgId::WriterWording
         | MsgId::WriterDefaultWording
         | MsgId::WriterPluralForm
+        | MsgId::WriterPluralCategory
+        | MsgId::WriterPluralAndMore
+        | MsgId::WriterPluralRange
         | MsgId::WriterPluralRule
         | MsgId::WriterEntryEditor
         | MsgId::WriterComparisonResolution

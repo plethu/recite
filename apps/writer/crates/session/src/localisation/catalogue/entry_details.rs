@@ -1,7 +1,11 @@
 //! Wording and plural guidance derive from one PO entry and its current form count.
 use super::{Catalogue, MsgId, wording};
-use recite_core::po::{PoDocument, PoEntryId, evaluate_plural_form, validate_plural_rule};
+use crate::localisation::target::document_language;
+use recite_core::po::{PoDocument, PoEntryId};
 use std::sync::{Arc, Weak};
+
+mod plural;
+pub use plural::PluralGuide;
 
 pub struct Wording {
     pub entry: PoEntryId,
@@ -12,78 +16,6 @@ pub struct EntryDetails {
     pub wordings: Vec<Wording>,
     pub plural: PluralGuide,
 }
-pub enum PluralGuide {
-    Singular,
-    Valid {
-        rule: String,
-        examples: Vec<Vec<i64>>,
-    },
-    Invalid {
-        rule: Option<String>,
-    },
-}
-impl PluralGuide {
-    pub fn valid(&self) -> bool {
-        !matches!(self, Self::Invalid { .. })
-    }
-    pub fn is_plural(&self) -> bool {
-        !matches!(self, Self::Singular)
-    }
-    pub fn rule(&self) -> Option<&str> {
-        match self {
-            Self::Singular => None,
-            Self::Valid { rule, .. } => Some(rule),
-            Self::Invalid { rule } => rule.as_deref(),
-        }
-    }
-    pub fn form_caption(&self, index: usize) -> String {
-        match self {
-            Self::Singular => wording(MsgId::WriterTranslation),
-            Self::Valid { examples, .. } => {
-                let examples = examples
-                    .get(index)
-                    .into_iter()
-                    .flatten()
-                    .map(i64::to_string)
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                let caption = format!("{} {}", wording(MsgId::WriterPluralForm), index + 1);
-                if examples.is_empty() {
-                    caption
-                } else {
-                    format!("{caption} · {examples}")
-                }
-            }
-            Self::Invalid { .. } => format!("{} {}", wording(MsgId::WriterPluralForm), index + 1),
-        }
-    }
-    fn prepare(rule: Option<&str>, forms: usize) -> Self {
-        let Some(rule) = rule.filter(|rule| validate_plural_rule(rule).ok() == Some(forms)) else {
-            return Self::Invalid {
-                rule: rule.map(str::to_owned),
-            };
-        };
-        let mut examples = vec![Vec::new(); forms];
-        // One bounded walk supplies every arm; large rules do not multiply evaluation work.
-        for count in 0..=200 {
-            let Ok(arm) = evaluate_plural_form(rule, count) else {
-                return Self::Invalid {
-                    rule: Some(rule.into()),
-                };
-            };
-            if let Some(values) = examples.get_mut(arm)
-                && values.len() < 5
-            {
-                values.push(count);
-            }
-        }
-        Self::Valid {
-            rule: rule.into(),
-            examples,
-        }
-    }
-}
-
 pub(super) struct Cache {
     document: Weak<PoDocument>,
     entry: PoEntryId,
@@ -143,7 +75,11 @@ impl Catalogue {
         let details = Arc::new(EntryDetails {
             wordings,
             plural: if entry.is_plural() {
-                PluralGuide::prepare(self.plural_rule(), forms)
+                PluralGuide::prepare(
+                    self.plural_rule(),
+                    forms,
+                    document_language(&self.document).ok().flatten().as_ref(),
+                )
             } else {
                 PluralGuide::Singular
             },

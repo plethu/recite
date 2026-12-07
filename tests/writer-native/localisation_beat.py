@@ -13,8 +13,8 @@ from project_tools_interactions import command
 from startup_interactions import field, fill
 from writer_interactions import capture
 
-FIRST = "Translation · passage 1 · form 1"
-SECOND = "Translation · passage 2 · form 1"
+FIRST = "Translation · passage 1"
+SECOND = "Translation · passage 2"
 SOURCE = """:: opening default
 > @ffee6p8
   The last tram waits.

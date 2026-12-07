@@ -28,6 +28,8 @@ serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["raw_value"] }
 tempfile = "3"
 thiserror.workspace = true
+icu_plurals = "2.3"
+icu_locale_core = "2.3"
 
 [dev-dependencies]
 approx = "0.5.1"

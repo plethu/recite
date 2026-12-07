@@ -12,7 +12,7 @@ fn fixture(source: &str) -> Result<(tempfile::TempDir, Catalogue), Box<dyn std::
 }
 
 #[test]
-fn wording_family_and_target_language_plural_examples_preserve_entry_identity() {
+fn wording_family_and_target_language_plural_guidance_preserve_entry_identity() {
     let (_directory, catalogue) = fixture(PO).unwrap();
     let id = catalogue
         .document
@@ -32,13 +32,14 @@ fn wording_family_and_target_language_plural_examples_preserve_entry_identity() 
     );
     assert_eq!(details.wordings[1].entry, id);
     assert_eq!(details.wordings[1].caption, "formal");
-    let PluralGuide::Valid { examples, rule } = &details.plural else {
-        panic!("valid French rule")
-    };
-    assert_eq!(examples, &[vec![0, 1], vec![2, 3, 4, 5, 6]]);
-    assert_eq!(rule, "nplurals=2; plural=(n > 1);");
-    assert!(details.plural.form_caption(0).ends_with("0, 1"));
-    assert!(details.plural.form_caption(1).ends_with("2, 3, 4, 5, 6"));
+    assert_eq!(details.plural.rule(), Some("nplurals=2; plural=(n > 1);"));
+    assert_eq!(details.plural.form_caption(0), "One · 0, 1");
+    assert_eq!(details.plural.form_caption(1), "Other · 2, 3, 4, …");
+    assert_eq!(details.plural.field_name(0), "Translation, One: 0, 1");
+    assert_eq!(
+        details.plural.field_name(1),
+        "Translation, Other: 2, 3, 4 and more"
+    );
 }
 
 #[test]
@@ -104,11 +105,12 @@ fn saved_metadata_replaces_guidance_and_missing_or_huge_rules_fail_without_heade
     catalogue.reload().unwrap();
     let next = catalogue.entry_details(id).unwrap();
     assert!(!Arc::ptr_eq(&original, &next));
-    assert!(next.plural.form_caption(0).ends_with("1"));
-    assert!(next.plural.form_caption(1).ends_with("0, 2, 3, 4, 5"));
-    assert!(!PluralGuide::prepare(None, 2).valid());
-    assert!(!PluralGuide::prepare(Some("nplurals=999999999; plural=0;"), 2).valid());
-    assert!(original.plural.form_caption(0).ends_with("0, 1"));
+    // French CLDR puts 0 with 1, so this rule no longer earns category names.
+    assert_eq!(next.plural.form_caption(0), "Form 1 · 1");
+    assert_eq!(next.plural.form_caption(1), "Form 2 · 0, 2, 3, 4, …");
+    assert!(!PluralGuide::prepare(None, 2, None).valid());
+    assert!(!PluralGuide::prepare(Some("nplurals=999999999; plural=0;"), 2, None).valid());
+    assert_eq!(original.plural.form_caption(0), "One · 0, 1");
     assert!(
         catalogue.entry_details(PoEntryId::new(0)).is_none(),
         "headers cannot be edited as entries"

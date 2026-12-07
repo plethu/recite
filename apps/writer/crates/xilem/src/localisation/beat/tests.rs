@@ -55,11 +55,13 @@ fn fixture() -> (tempfile::TempDir, Writer) {
         .unwrap();
     (directory, writer)
 }
-fn field(anchor: &str, arm: usize) -> String {
-    format!(
-        "Translation · passage {} · form {arm}",
-        if anchor == FIRST { 1 } else { 2 }
-    )
+/// The first passage is plural, in French; the second is singular.
+fn field(anchor: &str) -> &'static str {
+    if anchor == FIRST {
+        "Translation · passage 1 · One: 0, 1"
+    } else {
+        "Translation · passage 2"
+    }
 }
 fn row_key(writer: &Writer, index: usize) -> EntryKey {
     writer.localisation.passage.as_ref().unwrap().rows[index]
@@ -111,10 +113,10 @@ fn bilingual_fields_keep_independent_native_history_plural_arms_and_frozen_draft
             .is_none()
     );
     let mut mounted = Mounted::new(writer, surface);
-    let first_widget = mounted.find(&field(FIRST, 1));
-    let second_widget = mounted.find(&field(SECOND, 1));
-    mounted.replace_text(&field(FIRST, 1), "Premier brouillon.");
-    mounted.replace_text(&field(SECOND, 1), "Deuxième brouillon.");
+    let first_widget = mounted.find(field(FIRST));
+    let second_widget = mounted.find(field(SECOND));
+    mounted.replace_text(field(FIRST), "Premier brouillon.");
+    mounted.replace_text(field(SECOND), "Deuxième brouillon.");
     mounted.state.review_translation(&second, true);
     mounted.state.config.writer.presentation = mounted
         .state
@@ -131,8 +133,8 @@ fn bilingual_fields_keep_independent_native_history_plural_arms_and_frozen_draft
         .checkout(mounted.state.localisation.mounted_entries())
         .unwrap();
     mounted.settle();
-    assert_eq!(mounted.find(&field(FIRST, 1)), first_widget);
-    assert_eq!(mounted.find(&field(SECOND, 1)), second_widget);
+    assert_eq!(mounted.find(field(FIRST)), first_widget);
+    assert_eq!(mounted.find(field(SECOND)), second_widget);
     assert!(
         mounted.contains_text("Premier brouillon.") && mounted.contains_text("Deuxième brouillon.")
     );
@@ -191,8 +193,8 @@ fn bilingual_fields_keep_independent_native_history_plural_arms_and_frozen_draft
             .forms[1],
         "Bonjour à tous."
     );
-    assert_eq!(mounted.find(&field(FIRST, 1)), first_widget);
-    undo(&mut mounted, &field(FIRST, 1));
+    assert_eq!(mounted.find(field(FIRST)), first_widget);
+    undo(&mut mounted, field(FIRST));
     assert_eq!(
         mounted
             .state
