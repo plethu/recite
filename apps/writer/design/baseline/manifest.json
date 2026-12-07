@@ -520,6 +520,27 @@
       ]
     },
     {
+      "id": "localise.nearby--light",
+      "group": "Workspaces",
+      "title": "Translation, with nearby source",
+      "intent": "An entry in the middle of its beat: the lines either side are quoted under a muted label, selectable like any paragraph.",
+      "variant": "light",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "localise.nearby--light--00",
+          "caption": "Entry with nearby source",
+          "file": "frames/localise.nearby--light--00.webp",
+          "a11y": "a11y/localise.nearby--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "tools.coverage--light",
       "group": "Workspaces",
       "title": "Coverage",
@@ -729,9 +750,19 @@
         },
         {
           "name": "overlay.find--light--01",
-          "caption": "Matching a query",
+          "caption": "Matching the words",
           "file": "frames/overlay.find--light--01.webp",
           "a11y": "a11y/overlay.find--light--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.find--light--02",
+          "caption": "Matching the locator",
+          "file": "frames/overlay.find--light--02.webp",
+          "a11y": "a11y/overlay.find--light--02.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -760,9 +791,19 @@
         },
         {
           "name": "overlay.passages--light--01",
-          "caption": "Matching a query",
+          "caption": "Matching the words",
           "file": "frames/overlay.passages--light--01.webp",
           "a11y": "a11y/overlay.passages--light--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.passages--light--02",
+          "caption": "Matching the locator",
+          "file": "frames/overlay.passages--light--02.webp",
+          "a11y": "a11y/overlay.passages--light--02.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -2185,6 +2226,27 @@
       ]
     },
     {
+      "id": "localise.nearby--dark",
+      "group": "Workspaces",
+      "title": "Translation, with nearby source",
+      "intent": "An entry in the middle of its beat: the lines either side are quoted under a muted label, selectable like any paragraph.",
+      "variant": "dark",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "localise.nearby--dark--00",
+          "caption": "Entry with nearby source",
+          "file": "frames/localise.nearby--dark--00.webp",
+          "a11y": "a11y/localise.nearby--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "tools.coverage--dark",
       "group": "Workspaces",
       "title": "Coverage",
@@ -2394,9 +2456,19 @@
         },
         {
           "name": "overlay.find--dark--01",
-          "caption": "Matching a query",
+          "caption": "Matching the words",
           "file": "frames/overlay.find--dark--01.webp",
           "a11y": "a11y/overlay.find--dark--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.find--dark--02",
+          "caption": "Matching the locator",
+          "file": "frames/overlay.find--dark--02.webp",
+          "a11y": "a11y/overlay.find--dark--02.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -2425,9 +2497,19 @@
         },
         {
           "name": "overlay.passages--dark--01",
-          "caption": "Matching a query",
+          "caption": "Matching the words",
           "file": "frames/overlay.passages--dark--01.webp",
           "a11y": "a11y/overlay.passages--dark--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.passages--dark--02",
+          "caption": "Matching the locator",
+          "file": "frames/overlay.passages--dark--02.webp",
+          "a11y": "a11y/overlay.passages--dark--02.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -3714,6 +3796,27 @@
       ]
     },
     {
+      "id": "localise.nearby--mono",
+      "group": "Workspaces",
+      "title": "Translation, with nearby source",
+      "intent": "An entry in the middle of its beat: the lines either side are quoted under a muted label, selectable like any paragraph.",
+      "variant": "mono",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "localise.nearby--mono--00",
+          "caption": "Entry with nearby source",
+          "file": "frames/localise.nearby--mono--00.webp",
+          "a11y": "a11y/localise.nearby--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "tools.coverage--mono",
       "group": "Workspaces",
       "title": "Coverage",
@@ -3881,9 +3984,19 @@
         },
         {
           "name": "overlay.find--mono--01",
-          "caption": "Matching a query",
+          "caption": "Matching the words",
           "file": "frames/overlay.find--mono--01.webp",
           "a11y": "a11y/overlay.find--mono--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.find--mono--02",
+          "caption": "Matching the locator",
+          "file": "frames/overlay.find--mono--02.webp",
+          "a11y": "a11y/overlay.find--mono--02.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -3912,9 +4025,19 @@
         },
         {
           "name": "overlay.passages--mono--01",
-          "caption": "Matching a query",
+          "caption": "Matching the words",
           "file": "frames/overlay.passages--mono--01.webp",
           "a11y": "a11y/overlay.passages--mono--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.passages--mono--02",
+          "caption": "Matching the locator",
+          "file": "frames/overlay.passages--mono--02.webp",
+          "a11y": "a11y/overlay.passages--mono--02.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -4873,6 +4996,27 @@
       ]
     },
     {
+      "id": "localise.nearby--min",
+      "group": "Workspaces",
+      "title": "Translation, with nearby source",
+      "intent": "An entry in the middle of its beat: the lines either side are quoted under a muted label, selectable like any paragraph.",
+      "variant": "min",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "localise.nearby--min--00",
+          "caption": "Entry with nearby source",
+          "file": "frames/localise.nearby--min--00.webp",
+          "a11y": "a11y/localise.nearby--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "tools.coverage--min",
       "group": "Workspaces",
       "title": "Coverage",
@@ -5040,9 +5184,19 @@
         },
         {
           "name": "overlay.find--min--01",
-          "caption": "Matching a query",
+          "caption": "Matching the words",
           "file": "frames/overlay.find--min--01.webp",
           "a11y": "a11y/overlay.find--min--01.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.find--min--02",
+          "caption": "Matching the locator",
+          "file": "frames/overlay.find--min--02.webp",
+          "a11y": "a11y/overlay.find--min--02.json",
           "size": "900x650",
           "scale": 1.0,
           "warnings": [],
@@ -5071,9 +5225,19 @@
         },
         {
           "name": "overlay.passages--min--01",
-          "caption": "Matching a query",
+          "caption": "Matching the words",
           "file": "frames/overlay.passages--min--01.webp",
           "a11y": "a11y/overlay.passages--min--01.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.passages--min--02",
+          "caption": "Matching the locator",
+          "file": "frames/overlay.passages--min--02.webp",
+          "a11y": "a11y/overlay.passages--min--02.json",
           "size": "900x650",
           "scale": 1.0,
           "warnings": [],
@@ -5749,6 +5913,27 @@
       ]
     },
     {
+      "id": "localise.nearby--ui200",
+      "group": "Workspaces",
+      "title": "Translation, with nearby source",
+      "intent": "An entry in the middle of its beat: the lines either side are quoted under a muted label, selectable like any paragraph.",
+      "variant": "ui200",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "localise.nearby--ui200--00",
+          "caption": "Entry with nearby source",
+          "file": "frames/localise.nearby--ui200--00.webp",
+          "a11y": "a11y/localise.nearby--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "tools.coverage--ui200",
       "group": "Workspaces",
       "title": "Coverage",
@@ -5916,9 +6101,19 @@
         },
         {
           "name": "overlay.find--ui200--01",
-          "caption": "Matching a query",
+          "caption": "Matching the words",
           "file": "frames/overlay.find--ui200--01.webp",
           "a11y": "a11y/overlay.find--ui200--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.find--ui200--02",
+          "caption": "Matching the locator",
+          "file": "frames/overlay.find--ui200--02.webp",
+          "a11y": "a11y/overlay.find--ui200--02.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -5947,9 +6142,19 @@
         },
         {
           "name": "overlay.passages--ui200--01",
-          "caption": "Matching a query",
+          "caption": "Matching the words",
           "file": "frames/overlay.passages--ui200--01.webp",
           "a11y": "a11y/overlay.passages--ui200--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.passages--ui200--02",
+          "caption": "Matching the locator",
+          "file": "frames/overlay.passages--ui200--02.webp",
+          "a11y": "a11y/overlay.passages--ui200--02.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],

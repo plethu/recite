@@ -199,9 +199,9 @@
 {"role":"Label","label":null,"value":"The lower gate is stuck open, and the market is still full of people.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[604.0,187.0,865.0,204.0],"text":[14.0,20.0]},
 {"role":"Button","label":"floodgate_waterfall · gatehouse · ivo Everyone's out. Now we either cut the gate loose or turn the water through the workshops.","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[278.0,213.0,918.0,246.0],"text":[14.0,20.0]},
 {"role":"Label","label":null,"value":"floodgate_waterfall · gatehouse · ivo","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[291.0,222.0,592.0,239.0],"text":[14.0,18.0]},
-{"role":"Label","label":null,"value":"Everyone's out. Now we either cut the gate loose or turn the water through the workshops.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[604.0,220.0,903.0,237.0],"text":[14.0,20.0]},
+{"role":"Label","label":null,"value":"… cut the gate loose or turn the water through the workshops.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[604.0,220.0,868.0,237.0],"text":[14.0,20.0]},
 {"role":"Button","label":"floodgate_waterfall · gatehouse Cut the chain. We'll rebuild the gate.","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[278.0,246.0,918.0,279.0],"text":[14.0,20.0]},
 {"role":"Label","label":null,"value":"floodgate_waterfall · gatehouse","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[291.0,255.0,592.0,272.0],"text":[14.0,18.0]},
-{"role":"Label","label":null,"value":"Cut the chain. We'll rebuild the gate.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[604.0,253.0,852.0,270.0],"text":[14.0,20.0]},
+{"role":"Label","label":null,"value":"… rebuild the gate.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[604.0,253.0,732.0,270.0],"text":[14.0,20.0]},
 {"role":"Label","label":null,"value":"3 results · Up/Down choose · Enter opens · Esc returns","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[278.0,291.0,571.0,307.0],"text":[12.0,16.0]}
 ]}

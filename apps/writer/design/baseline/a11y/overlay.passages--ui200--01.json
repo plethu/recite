@@ -169,6 +169,6 @@
 {"role":"ScrollView","label":"Results","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[38.0,319.0,1158.0,385.0],"text":[28.0,42.0]},
 {"role":"Button","label":"1 · @desk_greeting … take a number. If you're here about the smoke, take a bucket.","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[38.0,319.0,1158.0,385.0],"text":[28.0,42.0]},
 {"role":"Label","label":null,"value":"1 · @desk_greeting","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[63.0,335.0,592.0,369.0],"text":[28.0,37.0]},
-{"role":"Label","label":null,"value":"… take a number. If you're here about the smoke, take a bucket.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[604.0,332.0,1131.0,366.0],"text":[28.0,42.0]},
+{"role":"Label","label":null,"value":"… about the smoke, take a bucket.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[604.0,332.0,1064.0,366.0],"text":[28.0,42.0]},
 {"role":"Label","label":null,"value":"1 result · Up/Down choose · Enter opens · Esc returns","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[38.0,397.0,612.0,429.0],"text":[24.0,32.0]}
 ]}
