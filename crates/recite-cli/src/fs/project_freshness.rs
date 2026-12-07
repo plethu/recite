@@ -18,7 +18,7 @@ use std::{collections::BTreeMap, fs, path::Path};
 pub(crate) fn validate_project_asset_freshness(
     project_root: &Path,
     source: &ProjectManifestSource,
-    current_schema: Option<SchemaFingerprint>,
+    current_schema: Option<&SchemaFingerprint>,
 ) -> Result<Vec<Diagnostic>, CliError> {
     let scenes = &source.manifest().scenes;
     let mut by_asset = BTreeMap::new();
@@ -64,7 +64,7 @@ pub(crate) fn validate_project_asset_freshness(
             .iter()
             .map(|(path, text)| (path.as_str(), text.as_deref()))
             .collect();
-        let assessment = ProjectAssetFreshness::new(&asset, &current_map, current_schema.clone())
+        let assessment = ProjectAssetFreshness::new(&asset, &current_map, current_schema.cloned())
             .with_added_sources(added);
         drop(current_map);
         drop(current_sources);

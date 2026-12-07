@@ -37,8 +37,8 @@ fn queue_cache_does_not_retain_an_obsolete_passage_snapshot()
         example.document().passage_snapshot()?
     };
     let old = Arc::downgrade(&passages);
-    let first = catalogue.queue_index(Some(passages.clone()));
-    assert!(first == catalogue.queue_index(Some(passages.clone())));
+    let first = catalogue.queue_index(Some(&passages));
+    assert!(first == catalogue.queue_index(Some(&passages)));
     drop(passages);
     assert!(old.upgrade().is_none());
     let replacement = catalogue.queue_index(None);

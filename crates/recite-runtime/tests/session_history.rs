@@ -103,7 +103,7 @@ fn cloned_sessions_and_snapshots_keep_independent_histories_through_appends_and_
     );
     assert_eq!(saved, saved_copy);
     assert_eq!(encode_session_messagepack(&asset, &original)?, bytes);
-    let restored = restore_session(&asset, saved)?;
+    let restored = restore_session(&asset, &saved)?;
     assert_eq!(encode_session_messagepack(&asset, &restored)?, bytes);
     assert_eq!(restored.selected_choice_history(), []);
     assert_eq!(restored.deferred_effects().len(), 1);

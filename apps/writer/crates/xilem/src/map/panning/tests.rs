@@ -1,4 +1,10 @@
 //! Drag panning cost follows mount boundaries, not pointer events.
+#![expect(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the gesture's steps, distances and crossings are small and positive"
+)]
 use super::*;
 use crate::tests::support::NoProxy;
 use recite_writer_session::map::topology::OVERSCAN;

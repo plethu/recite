@@ -19,7 +19,7 @@ fn manifest() -> Value {
             "constant": { "returns": "int" },
             "pass": { "params": [{ "name": "value", "type": "int" }], "returns": "int" }
         },
-        "presentation_projectors": { "a": projector.clone(), "z": projector }
+        "presentation_projectors": { "a": projector, "z": projector }
     })
 }
 

@@ -59,7 +59,7 @@ pub(super) fn assess_current_freshness(
     let diagnostics = validate_project_asset_freshness(
         current.project_root(),
         current.manifest(),
-        Some(schema_fingerprint),
+        Some(&schema_fingerprint),
     )?;
     let stale = diagnostics
         .iter()

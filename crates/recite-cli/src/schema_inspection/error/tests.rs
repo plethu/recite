@@ -53,10 +53,10 @@ fn messages_with_resource(resource: String) -> Messages {
 }
 
 fn assert_localized(
-    error: SchemaInspectionError,
+    error: &SchemaInspectionError,
     id: MsgId,
     replacement: (&str, &str),
-    args: UiArgs,
+    args: &UiArgs,
     expected: &str,
 ) {
     let default_messages = Messages::load(&UiLocale::default()).expect("default catalog loads");
@@ -70,7 +70,7 @@ fn assert_localized(
     let catalog = UiCatalog::from_resources(locale("en-US"), [(locale("en-US"), resource)])
         .expect("alternate catalog validates");
     let formatted = catalog
-        .format_checked(id, &args)
+        .format_checked(id, args)
         .expect("declared typed arguments accepted");
     assert!(
         expected.contains(&formatted),
@@ -81,7 +81,7 @@ fn assert_localized(
 #[test]
 fn errors_use_dedicated_catalog_ids_and_arguments() {
     assert_localized(
-        SchemaInspectionError::UnsupportedFormat {
+        &SchemaInspectionError::UnsupportedFormat {
             path: PathBuf::from("schema.yaml"),
             format: "yaml".to_owned(),
         },
@@ -90,14 +90,14 @@ fn errors_use_dedicated_catalog_ids_and_arguments() {
             "cli-error-schema-inspection-unsupported-format",
             "ALT unsupported {$path}|{$format}",
         ),
-        UiArgs::from([
+        &UiArgs::from([
             ("path".to_owned(), UiArg::from("schema.yaml")),
             ("format".to_owned(), UiArg::from("yaml")),
         ]),
         "ALT unsupported schema.yaml|yaml",
     );
     assert_localized(
-        SchemaInspectionError::Malformed {
+        &SchemaInspectionError::Malformed {
             path: PathBuf::from("schema.json"),
             format: "generated_json",
         },
@@ -106,14 +106,14 @@ fn errors_use_dedicated_catalog_ids_and_arguments() {
             "cli-error-schema-inspection-malformed",
             "ALT malformed {$path}|{$format}",
         ),
-        UiArgs::from([
+        &UiArgs::from([
             ("path".to_owned(), UiArg::from("schema.json")),
             ("format".to_owned(), UiArg::from("generated_json")),
         ]),
         "ALT malformed schema.json|generated_json",
     );
     assert_localized(
-        SchemaInspectionError::InvalidSummary {
+        &SchemaInspectionError::InvalidSummary {
             reason: "duplicate input".to_owned(),
         },
         MsgId::CliErrorSchemaInspectionInvalidSummary,
@@ -121,16 +121,16 @@ fn errors_use_dedicated_catalog_ids_and_arguments() {
             "cli-error-schema-inspection-invalid-summary",
             "ALT invalid {$reason}",
         ),
-        UiArgs::from([("reason".to_owned(), UiArg::from("duplicate input"))]),
+        &UiArgs::from([("reason".to_owned(), UiArg::from("duplicate input"))]),
         "ALT invalid duplicate input",
     );
     assert_localized(
-        SchemaInspectionError::Json(
+        &SchemaInspectionError::Json(
             serde_json::from_str::<serde_json::Value>("{").expect_err("malformed JSON"),
         ),
         MsgId::CliErrorSchemaInspectionJson,
         ("cli-error-schema-inspection-json", "ALT JSON {$error}"),
-        UiArgs::from([(
+        &UiArgs::from([(
             "error".to_owned(),
             UiArg::from("EOF while parsing an object at line 1 column 1"),
         )]),

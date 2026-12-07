@@ -320,16 +320,16 @@ fn directory_file_count(path: &Path) -> BenchmarkResult<u64> {
 fn runtime_session_report(runtime: &RuntimeProject) -> BenchmarkResult<RuntimeSessionMemoryReport> {
     let driver = runtime.driver();
     let samples = vec![
-        session_sample("start_scene", driver.start_scene()?, &driver)?,
+        session_sample("start_scene", &driver.start_scene()?, &driver)?,
         session_sample(
             "before_first_line",
-            driver.session_before_first_line()?,
+            &driver.session_before_first_line()?,
             &driver,
         )?,
-        session_sample("with_prompt", driver.session_with_prompt()?, &driver)?,
+        session_sample("with_prompt", &driver.session_with_prompt()?, &driver)?,
         session_sample(
             "before_blocking_effect",
-            driver.session_before_blocking_effect()?,
+            &driver.session_before_blocking_effect()?,
             &driver,
         )?,
     ];
@@ -347,12 +347,12 @@ fn runtime_session_report(runtime: &RuntimeProject) -> BenchmarkResult<RuntimeSe
 
 fn session_sample(
     name: &'static str,
-    session: DialogueSession,
+    session: &DialogueSession,
     driver: &crate::runtime::TraversalDriver<'_>,
 ) -> BenchmarkResult<RuntimeSessionSample> {
     Ok(RuntimeSessionSample {
         name,
-        messagepack_bytes: driver.encode_session(&session)?.len(),
+        messagepack_bytes: driver.encode_session(session)?.len(),
     })
 }
 

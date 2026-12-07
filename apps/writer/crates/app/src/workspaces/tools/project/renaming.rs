@@ -76,7 +76,7 @@ pub(super) fn describe(project: &ProjectSession) -> Vec<rename::Change> {
                 .flatten(),
         );
     rows.filter(|row| row.before != row.after)
-        .flat_map(text::change_pages)
+        .flat_map(|row| text::change_pages(&row))
         .collect()
 }
 

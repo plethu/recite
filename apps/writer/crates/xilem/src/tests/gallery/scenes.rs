@@ -111,12 +111,12 @@ pub(super) fn stage(
     Stage::new(app, gallery_page, App::gallery_look, variant.frame)
 }
 
-fn visit<V: WidgetView<App, Widget = Passthrough>>(stage: &mut Stage<App, V>, location: Location) {
+fn visit<V: WidgetView<App, Widget = Passthrough>>(stage: &mut Stage<App, V>, location: &Location) {
     let result = stage
         .state
         .writer
         .as_mut()
-        .map(|writer| writer.follow_location(&location));
+        .map(|writer| writer.follow_location(location));
     if let Some(Err(error)) = result {
         stage.warnings.push(format!("location {location}: {error}"));
     }

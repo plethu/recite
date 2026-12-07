@@ -88,7 +88,7 @@ fn play_project(
         None => scenes.first().ok_or(ProjectDefaultError::NoScenes)?,
     };
     let (asset_id, start) = (chosen.asset.clone(), chosen.block.clone());
-    let asset = crate::assets::build_discovered(discovery, stderr, messages)?
+    let asset = crate::assets::build_discovered(&discovery, stderr, messages)?
         .into_iter()
         .find_map(|(id, asset)| (id == asset_id).then_some(asset))
         .ok_or_else(|| CliError::MalformedCompiledAsset {

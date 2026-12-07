@@ -22,14 +22,14 @@ fn span() -> SourceSpan {
 }
 
 fn assert_recordable(
-    diagnostic: Diagnostic,
+    diagnostic: &Diagnostic,
     presentation_id: &str,
-    arguments: BTreeMap<String, DiagnosticArgumentValue>,
+    arguments: &BTreeMap<String, DiagnosticArgumentValue>,
 ) {
     assert_eq!(diagnostic.severity, DiagnosticSeverity::Error);
     let presentation = diagnostic.presentation.as_ref().expect("presentation");
     assert_eq!(presentation.id().as_str(), presentation_id);
-    assert_eq!(presentation.arguments(), &arguments);
+    assert_eq!(presentation.arguments(), arguments);
     diagnostic.record().expect("structured diagnostic record");
 }
 
@@ -45,7 +45,7 @@ fn manifest_source(asset: &str) -> recite_core::project::ProjectManifestSource {
 fn producer_diagnostic(root: &TempDir, asset: &str) -> Diagnostic {
     let source = manifest_source(asset);
     let mut diagnostics =
-        validate_project_asset_freshness(root.path(), &source, Some(SchemaFingerprint::NoSchema))
+        validate_project_asset_freshness(root.path(), &source, Some(&SchemaFingerprint::NoSchema))
             .expect("asset freshness validation");
     assert_eq!(diagnostics.len(), 1);
     diagnostics.remove(0)
@@ -54,7 +54,7 @@ fn producer_diagnostic(root: &TempDir, asset: &str) -> Diagnostic {
 #[test]
 fn cli_project_missing_asset_uses_exact_typed_contract() {
     assert_recordable(
-        project_contracts::MISSING_COMPILED_ASSET.error(
+        &project_contracts::MISSING_COMPILED_ASSET.error(
             "missing asset",
             span(),
             arguments::SceneIdAsset {
@@ -63,7 +63,7 @@ fn cli_project_missing_asset_uses_exact_typed_contract() {
             },
         ),
         "diagnostic-project-003",
-        BTreeMap::from([
+        &BTreeMap::from([
             (
                 "scene_id".to_owned(),
                 DiagnosticArgumentValue::String("scene.start".to_owned()),
@@ -79,7 +79,7 @@ fn cli_project_missing_asset_uses_exact_typed_contract() {
 #[test]
 fn cli_project_malformed_asset_uses_exact_typed_contract() {
     assert_recordable(
-        project_contracts::MALFORMED_COMPILED_ASSET.error(
+        &project_contracts::MALFORMED_COMPILED_ASSET.error(
             "malformed asset",
             span(),
             arguments::SceneIdAssetDetail {
@@ -89,7 +89,7 @@ fn cli_project_malformed_asset_uses_exact_typed_contract() {
             },
         ),
         "diagnostic-project-007-malformed",
-        BTreeMap::from([
+        &BTreeMap::from([
             (
                 "scene_id".to_owned(),
                 DiagnosticArgumentValue::String("scene.start".to_owned()),
@@ -109,7 +109,7 @@ fn cli_project_malformed_asset_uses_exact_typed_contract() {
 #[test]
 fn cli_freshness_compatibility_uses_exact_typed_contract() {
     assert_recordable(
-        freshness_contracts::STALE_COMPILER.error(
+        &freshness_contracts::STALE_COMPILER.error(
             "stale compiler compatibility",
             span(),
             arguments::AssetVersionExpected {
@@ -119,7 +119,7 @@ fn cli_freshness_compatibility_uses_exact_typed_contract() {
             },
         ),
         "diagnostic-fresh-003",
-        BTreeMap::from([
+        &BTreeMap::from([
             (
                 "asset".to_owned(),
                 DiagnosticArgumentValue::String("dialogue.recitec".to_owned()),
@@ -136,9 +136,9 @@ fn missing_asset_producer_emits_exact_recordable_project003() {
     let diagnostic = producer_diagnostic(&root, "dialogue.recitec");
 
     assert_recordable(
-        diagnostic,
+        &diagnostic,
         "diagnostic-project-003",
-        BTreeMap::from([
+        &BTreeMap::from([
             (
                 "scene_id".to_owned(),
                 DiagnosticArgumentValue::String("scene.start".to_owned()),
@@ -162,9 +162,9 @@ fn malformed_asset_producer_emits_exact_recordable_project007() {
     let diagnostic = producer_diagnostic(&root, "dialogue.recitec");
 
     assert_recordable(
-        diagnostic,
+        &diagnostic,
         "diagnostic-project-007-malformed",
-        BTreeMap::from([
+        &BTreeMap::from([
             (
                 "scene_id".to_owned(),
                 DiagnosticArgumentValue::String("scene.start".to_owned()),
@@ -208,9 +208,9 @@ fn unsupported_format_producer_emits_exact_recordable_project007() {
         project_contracts::UNSUPPORTED_ASSET_VERSION.code()
     );
     assert_recordable(
-        diagnostic,
+        &diagnostic,
         "diagnostic-project-007",
-        BTreeMap::from([
+        &BTreeMap::from([
             (
                 "asset".to_owned(),
                 DiagnosticArgumentValue::String("dialogue.recitec".to_owned()),
@@ -253,9 +253,9 @@ fn stale_compatibility_producer_emits_exact_recordable_fresh003() {
     let diagnostic = producer_diagnostic(&root, "dialogue.recitec");
 
     assert_recordable(
-        diagnostic,
+        &diagnostic,
         "diagnostic-fresh-003",
-        BTreeMap::from([
+        &BTreeMap::from([
             (
                 "asset".to_owned(),
                 DiagnosticArgumentValue::String("dialogue.recitec".to_owned()),

@@ -74,7 +74,9 @@ fn workspace_with_open_documents() -> (LspWorkspace, Arc<UiCatalog>) {
     .unwrap();
     for name in ["a", "z"] {
         workspace.open_refreshes(
-            format!("untitled:{name}").parse().unwrap(),
+            &format!("untitled:{name}")
+                .parse::<lsp_types::Uri>()
+                .unwrap(),
             1,
             format!(":: {name}\n-> END\n"),
         );

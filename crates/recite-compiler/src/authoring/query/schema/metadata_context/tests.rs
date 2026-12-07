@@ -29,8 +29,8 @@ fn indexed_selector_lookup_preserves_nearest_header_and_explicit_override() {
                 ] {
                     for selector in &selectors {
                         assert_eq!(
-                            outcome(resolve_selector(&index, selector, number, target)),
-                            outcome(scanned_selector(&text, selector, number, target)),
+                            outcome(&resolve_selector(&index, selector, number, target)),
+                            outcome(&scanned_selector(&text, selector, number, target)),
                             "{text:?} {selector:?} {number} {target:?}",
                         );
                     }
@@ -40,7 +40,7 @@ fn indexed_selector_lookup_preserves_nearest_header_and_explicit_override() {
     }
 }
 
-fn outcome(value: SelectorResolution<'_>) -> Option<Result<&str, ()>> {
+fn outcome<'a>(value: &SelectorResolution<'a>) -> Option<Result<&'a str, ()>> {
     match value {
         SelectorResolution::Missing => None,
         SelectorResolution::Malformed => Some(Err(())),
@@ -63,6 +63,10 @@ fn scanned_selector<'a>(
             .iter()
             .any(|value| value.key == "speaker")
     {
+        #[expect(
+            clippy::needless_collect,
+            reason = "source lines iterate forwards only"
+        )]
         let prior = source_lines(text)
             .map(|(content, _)| content)
             .take(number.saturating_sub(1) as usize)

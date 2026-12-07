@@ -31,10 +31,10 @@ impl BuildLifecycle {
     }
     pub fn transition(
         &mut self,
-        event: BuildTransition,
+        event: &BuildTransition,
     ) -> Result<&BuildState, BuildTransitionError> {
-        let next = self.next_state(&event)?;
-        if let BuildTransition::Start { request } = &event {
+        let next = self.next_state(event)?;
+        if let BuildTransition::Start { request } = event {
             self.latest_generation = Some(request.generation());
         }
         self.state = next;

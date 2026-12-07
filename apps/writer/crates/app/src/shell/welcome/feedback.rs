@@ -35,7 +35,7 @@ impl Shell {
         }
     }
     pub fn project_failed(&mut self, action: ProjectAction, diagnostic: String) {
-        self.status = diagnostic.clone();
+        self.status.clone_from(&diagnostic);
         self.welcome_problem = Some(Problem {
             action,
             diagnostic,

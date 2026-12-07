@@ -17,7 +17,7 @@ pub(crate) fn reject_output_input_alias(
         };
         if output == input_canonical || same_file::is_same_file(&output, input).unwrap_or(false) {
             return Err(CliError::OutputOverwritesInput {
-                output: output.clone(),
+                output,
                 input: input.clone(),
             });
         }

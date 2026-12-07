@@ -36,7 +36,7 @@ fn malformed_pending_prompt_shapes_fail_before_restoration()
             _ => invalid.ended = true,
         }
         let Err(DialogueSessionSnapshotError::Invalid { reason, .. }) =
-            restore_session(&asset, invalid)
+            restore_session(&asset, &invalid)
         else {
             panic!("malformed prompt must be refused");
         };

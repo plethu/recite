@@ -27,7 +27,7 @@ const GRIP_MIDDLE: f64 = 18.;
 pub(super) fn card(state: &Writer, scene: &Scene, index: usize) -> impl WidgetView<Writer> + use<> {
     let block = &scene.projection.graph.blocks[index];
     let id = block.id.clone();
-    let mut title = block.id.to_string();
+    let mut title = block.id.clone();
     if scene.projection.graph.endings.contains(&block.id) {
         title.push_str(" · end");
     }

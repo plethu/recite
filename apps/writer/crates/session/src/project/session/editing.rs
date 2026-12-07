@@ -21,7 +21,7 @@ impl DocumentSessionMut<'_> {
     pub fn prepare_external_edit(&mut self) -> Result<(), FileError> {
         self.files.save_synchronously(
             self.model,
-            super::super::save::ordered::Scope::AcceptedCurrent,
+            &super::super::save::ordered::Scope::AcceptedCurrent,
         )
     }
     /// Trial state is transient and never queues document recovery writes.

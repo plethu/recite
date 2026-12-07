@@ -4,6 +4,7 @@ use crate::{
     workspaces::tests::ToolDriver,
 };
 use recite_core::po::PoDocument;
+use std::fmt::Write as _;
 use std::fs;
 use xilem::masonry::widgets::Passthrough;
 
@@ -22,7 +23,7 @@ fn plural_pages_keep_every_form_and_save_the_reviewed_entry_without_changing_sou
         "msgid \"\"\nmsgstr \"Language: fr\\nPlural-Forms: {rule}\\n\"\n\n#, fuzzy\nmsgctxt \"ffee6p8\"\nmsgid \"{text}\"\nmsgid_plural \"Multiple tickets.\"\n"
     );
     for index in 0..6 {
-        po.push_str(&format!("msgstr[{index}] \"form {index}\"\n"));
+        let _ = writeln!(po, "msgstr[{index}] \"form {index}\"");
     }
     fs::write(&path, &po).unwrap();
     let mut writer = support::open(&directory).unwrap();

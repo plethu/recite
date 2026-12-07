@@ -47,7 +47,7 @@ pub(super) fn lower_source(
         return (None, diagnostics);
     }
     let report = lower_manifest_with_format(
-        file.to_owned(),
+        file,
         source,
         raw,
         ManifestLoadOptions::default(),

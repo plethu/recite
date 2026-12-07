@@ -49,7 +49,7 @@ impl History {
             target: self.entries.get(to)?.clone(),
         })
     }
-    pub fn accept(&mut self, step: Step, actual: Location) -> bool {
+    pub fn accept(&mut self, step: &Step, actual: Location) -> bool {
         if self.current != step.from
             || self.entries.get(step.from) != Some(&step.origin)
             || self.entries.get(step.to) != Some(&step.target)

@@ -169,7 +169,12 @@ pub fn perform(
         owner,
         query,
         None,
-        project.current().model().document().cached_passages(),
+        project
+            .current()
+            .model()
+            .document()
+            .cached_passages()
+            .as_ref(),
     );
     match presentation {
         Ok(presentation) => Ok(Outcome::Queue {

@@ -32,7 +32,7 @@ fn symlink_schema_keeps_configured_uri_across_startup_overlay_and_close() {
     let configured_uri = file_uri(&configured);
     let target_uri = file_uri(&target);
     assert_ne!(configured_uri, target_uri);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "rootUri": file_uri(temp.path())
     }));
@@ -42,7 +42,7 @@ fn symlink_schema_keeps_configured_uri_across_startup_overlay_and_close() {
 
     harness.notify(
         "textDocument/didOpen",
-        json!({
+        &json!({
             "textDocument": {
                 "uri": target_uri.clone(),
                 "languageId": "json",
@@ -58,7 +58,7 @@ fn symlink_schema_keeps_configured_uri_across_startup_overlay_and_close() {
 
     harness.notify(
         "textDocument/didClose",
-        json!({ "textDocument": { "uri": target_uri.clone() } }),
+        &json!({ "textDocument": { "uri": target_uri.clone() } }),
     );
     let closed = harness.barrier(&target_uri);
     assert_eq!(closed.len(), 2, "closed schema messages: {closed:?}");
@@ -83,13 +83,13 @@ fn closing_retired_schema_alias_clears_exact_uri_when_target_is_saved_dialogue()
     )
     .unwrap();
     let configured_uri = file_uri(&configured);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {}, "rootUri": file_uri(temp.path())
     }));
     assert!(harness.barrier(&configured_uri).is_empty());
     harness.notify(
         "textDocument/didOpen",
-        json!({ "textDocument": {
+        &json!({ "textDocument": {
         "uri": configured_uri, "languageId": "json", "version": 7,
         "text": "{\"schema_version\":\"overlay\"}\n"
     } }),
@@ -100,7 +100,7 @@ fn closing_retired_schema_alias_clears_exact_uri_when_target_is_saved_dialogue()
     std::fs::write(&manifest, "format_version = 1\n").unwrap();
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [
+        &json!({ "changes": [
         { "uri": file_uri(&manifest), "type": 2 }
     ] }),
     );
@@ -110,7 +110,7 @@ fn closing_retired_schema_alias_clears_exact_uri_when_target_is_saved_dialogue()
 
     harness.notify(
         "textDocument/didClose",
-        json!({ "textDocument": { "uri": configured_uri } }),
+        &json!({ "textDocument": { "uri": configured_uri } }),
     );
 
     let closed = harness.barrier(&configured_uri);

@@ -128,7 +128,7 @@ fn status_maps_are_strict_and_unit_statuses_use_strings() -> Result<(), Box<dyn 
         replace(&mut wire, "/state/status", json!(status))?;
         assert!(decode(&wire).is_ok(), "valid unit status {status}");
     }
-    let mut extra = original.clone();
+    let mut extra = original;
     let Value::Map(status) = fixture_field_mut(&mut extra, "/state/status")? else {
         panic!("status map");
     };

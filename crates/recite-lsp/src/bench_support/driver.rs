@@ -104,7 +104,7 @@ impl LspBenchmarkDriver {
     pub fn open_file(&mut self, probe: &LspDocumentProbe) -> usize {
         let Some(refresh) = self
             .workspace
-            .open_refreshes(probe.uri.clone(), 1, read_probe_text_or_panic(probe))
+            .open_refreshes(&probe.uri, 1, read_probe_text_or_panic(probe))
             .into_iter()
             .next()
         else {
@@ -120,7 +120,7 @@ impl LspBenchmarkDriver {
         let mut text = read_probe_text_or_panic(probe);
         text.push_str("\n# benchmark local edit\n");
         match self.workspace.change(
-            probe.uri.clone(),
+            &probe.uri,
             2,
             vec![TextDocumentContentChangeEvent {
                 range: None,
@@ -136,7 +136,7 @@ impl LspBenchmarkDriver {
     #[must_use]
     pub fn diagnostics_refresh(&mut self, probe: &LspDocumentProbe) -> usize {
         self.workspace
-            .open_refreshes(probe.uri.clone(), 2, read_probe_text_or_panic(probe));
+            .open_refreshes(&probe.uri, 2, read_probe_text_or_panic(probe));
         self.diagnostics_publication(probe)
             .map_or(0, |params| params.diagnostics.len())
     }
@@ -214,10 +214,10 @@ impl LspBenchmarkDriver {
     #[must_use]
     pub fn stale_change_is_suppressed(&mut self, probe: &LspDocumentProbe) -> bool {
         self.workspace
-            .open_refreshes(probe.uri.clone(), 2, read_probe_text_or_panic(probe));
+            .open_refreshes(&probe.uri, 2, read_probe_text_or_panic(probe));
         let generation = self.workspace.generation();
         let result = self.workspace.change(
-            probe.uri.clone(),
+            &probe.uri,
             1,
             vec![TextDocumentContentChangeEvent {
                 range: None,

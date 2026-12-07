@@ -58,7 +58,7 @@ pub(super) fn passage(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>
         .collect();
     Some(
         flex_col((
-            crate::view::tool_head(writer, beat.name.to_string(), actions(writer))
+            crate::view::tool_head(writer, beat.name.clone(), actions(writer))
                 .prop(PaneEntry(true)),
             running_head(writer),
             updates::updates(writer, beat, width),

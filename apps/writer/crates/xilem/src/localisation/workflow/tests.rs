@@ -2,6 +2,7 @@ use super::*;
 use crate::navigation::Target;
 use crate::{keyed::keyed, tests::support::mounted::Mounted};
 use recite_writer_session::location::{Location, Screen as LinkedScreen};
+use std::fmt::Write as _;
 use xilem::{WidgetView, masonry::widgets::Passthrough};
 
 fn surface(writer: &mut Writer) -> impl WidgetView<Writer, Widget = Passthrough> + use<> {
@@ -18,8 +19,11 @@ fn mounted_source_context_pages_and_source_links_keep_the_translation_draft() {
     let mut source = ":: start default\n".to_owned();
     let mut po = String::new();
     for (index, text) in texts.iter().enumerate() {
-        source.push_str(&format!("> @line_{index}\n  {text}\n"));
-        po.push_str(&format!("#. file: scene.recite\n#. block: start\nmsgctxt \"line_{index}\"\nmsgid \"{text}\"\nmsgstr \"Original translation {index}.\"\n\n"));
+        let _ = write!(source, "> @line_{index}\n  {text}\n");
+        let _ = write!(
+            po,
+            "#. file: scene.recite\n#. block: start\nmsgctxt \"line_{index}\"\nmsgid \"{text}\"\nmsgstr \"Original translation {index}.\"\n\n"
+        );
     }
     source.push_str("-> END\n");
     let directory = support::project(&source).unwrap();
@@ -140,7 +144,7 @@ fn mounted_unsaved_translation_reentry_and_paged_report_keep_close_recoverable()
         "Report start\n{}\nReport end",
         "A detailed diagnostic remains readable without losing the translation. ".repeat(60)
     );
-    mounted.state.catalogue_feedback(report);
+    mounted.state.catalogue_feedback(&report);
     mounted.settle();
     assert!(mounted.contains_text("Report start"));
     let parts = mounted.state.localisation.report.len();

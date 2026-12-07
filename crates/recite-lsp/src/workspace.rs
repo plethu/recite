@@ -110,7 +110,7 @@ impl LspWorkspace {
         self.rebuild_for_documents_with_schemas(
             self.saved.clone(),
             self.documents.clone(),
-            schemas,
+            &schemas,
         )
         .ok()?;
         let SchemaRefreshOutcome::Refreshes(mut refreshes) = self.schema_refresh_for_uri(uri)
@@ -157,7 +157,7 @@ impl LspWorkspace {
         saved: SavedProjectIndex,
         documents: OpenDocumentStore,
     ) -> Result<(), recite_compiler::authoring::AuthoringError> {
-        let retired = self
+        let retired: BTreeMap<_, _> = self
             .partitions
             .iter()
             .map(|(id, partition)| (id.clone(), partition.retired_schema_uris.clone()))
@@ -165,8 +165,8 @@ impl LspWorkspace {
         self.rebuild_for_documents_with_schemas_and_retired(
             saved,
             documents,
-            self.partition_schemas(),
-            retired,
+            &self.partition_schemas(),
+            &retired,
         )
     }
 

@@ -104,7 +104,7 @@ impl Writer {
             });
         match result {
             Ok(work) => self.submit_tool(Work::Declaration(Box::new(work))),
-            Err(error) => self.schema_feedback(error),
+            Err(error) => self.schema_feedback(&error),
         }
     }
     pub fn bind_declaration_source(&mut self) {
@@ -144,7 +144,7 @@ impl Writer {
             .source
             .record_artifacts(archive.clone(), editable);
         if let Some(archive) = archive {
-            self.schema_feedback(format!(
+            self.schema_feedback(&format!(
                 "Previous declaration draft preserved at {}",
                 archive.display()
             ));
@@ -169,7 +169,7 @@ impl Writer {
                     .source
                     .replace_preview(std::mem::take(preview), validation);
                 if let Err(error) = validation {
-                    self.schema_feedback(format!("Declaration source needs repair:\n{error}"));
+                    self.schema_feedback(&format!("Declaration source needs repair:\n{error}"));
                 }
             }
             Presentation::Registration(pages) => self
@@ -211,7 +211,7 @@ impl Writer {
                     .map(|session| &session.registration)
                 {
                     Some(Err(error)) => {
-                        self.schema_feedback(format!("Producer registration is invalid:\n{error}"))
+                        self.schema_feedback(&format!("Producer registration is invalid:\n{error}"))
                     }
                     _ => self.status =
                         "Producer registration reloaded. Review the command before regenerating."

@@ -145,6 +145,10 @@ impl StableIdGenerator {
     }
 
     #[must_use]
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "each remainder is below the alphabet's length, which is a usize"
+    )]
     pub fn next_id(&mut self) -> StableId {
         let letters = STABLE_ID_LETTERS.len() as u64;
         let mut bits = self.next_u64();

@@ -68,7 +68,7 @@ pub(in crate::project) fn discover_source(
     for (index, relative) in manifest.discovery.source_roots.iter().enumerate() {
         if let Err(reason) = validate_relative_pattern(relative) {
             return Err(ProjectDiscoveryError::InvalidSourceRoot {
-                path: manifest_path.clone(),
+                path: manifest_path,
                 root: relative.clone(),
                 reason,
             });
@@ -78,14 +78,14 @@ pub(in crate::project) fn discover_source(
             Ok(path) => path,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 return Err(ProjectDiscoveryError::InvalidSourceRoot {
-                    path: manifest_path.clone(),
+                    path: manifest_path,
                     root: relative.clone(),
                     reason: format!("root does not exist: {error}"),
                 });
             }
             Err(error) => {
                 return Err(ProjectDiscoveryError::InvalidSourceRoot {
-                    path: manifest_path.clone(),
+                    path: manifest_path,
                     root: relative.clone(),
                     reason: format!("root cannot be resolved: {error}"),
                 });
@@ -93,14 +93,14 @@ pub(in crate::project) fn discover_source(
         };
         if !canonical.starts_with(&project_root) {
             return Err(ProjectDiscoveryError::InvalidSourceRoot {
-                path: manifest_path.clone(),
+                path: manifest_path,
                 root: relative.clone(),
                 reason: "root resolves outside the project".to_owned(),
             });
         }
         if !canonical.is_dir() {
             return Err(ProjectDiscoveryError::InvalidSourceRoot {
-                path: manifest_path.clone(),
+                path: manifest_path,
                 root: relative.clone(),
                 reason: "root is not a directory".to_owned(),
             });
@@ -111,7 +111,7 @@ pub(in crate::project) fn discover_source(
         {
             return Err(ProjectDiscoveryError::DuplicateRoot {
                 path: canonical,
-                manifest: manifest_path.clone(),
+                manifest: manifest_path,
             });
         }
         roots.push(DiscoveredRoot {
@@ -126,7 +126,7 @@ pub(in crate::project) fn discover_source(
     for pattern in &manifest.discovery.excludes {
         if let Err(reason) = validate_relative_pattern(pattern) {
             return Err(ProjectDiscoveryError::InvalidExclude {
-                path: manifest_path.clone(),
+                path: manifest_path,
                 pattern: pattern.clone(),
                 reason,
             });
@@ -190,7 +190,7 @@ pub(in crate::project) fn discover_source(
             .find(|(_, glob)| covers(glob, &start))
         {
             return Err(ProjectDiscoveryError::InvalidExclude {
-                path: manifest_path.clone(),
+                path: manifest_path,
                 pattern: pattern.clone(),
                 reason: format!("covers the {kind} `{start}`, which would then select nothing"),
             });

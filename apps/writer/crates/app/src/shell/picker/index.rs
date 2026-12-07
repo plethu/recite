@@ -4,6 +4,7 @@ pub use crate::reading::Content;
 use recite_core::STABLE_ID_FIELD_PREFIX;
 use recite_writer_model::{Passage, View};
 use recite_writer_session::commands::{self, targets};
+use std::fmt::Write as _;
 #[cfg(test)]
 mod tests;
 
@@ -86,7 +87,7 @@ pub(crate) fn entries(app: &Shell, search: Search) -> Result<Vec<Entry>, String>
 fn visible_passage(writer: &Writer, passage: &Passage) -> Passage {
     let mut visible = passage.clone();
     if writer.session.model().view() == &View::Passage(passage.id.clone()) {
-        visible.text = writer.session.model().draft().to_owned();
+        writer.session.model().draft().clone_into(&mut visible.text);
     }
     visible
 }
@@ -111,7 +112,7 @@ impl Picker {
                         hit.beat()
                     );
                     if !hit.speaker().is_empty() {
-                        title.push_str(&format!(" · {}", hit.speaker()));
+                        let _ = write!(title, " · {}", hit.speaker());
                     }
                     Entry {
                         title,

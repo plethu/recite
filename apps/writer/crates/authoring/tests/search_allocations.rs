@@ -2,6 +2,7 @@
 use recite_compiler::authoring::SavedDocument;
 use recite_core::DocumentKey;
 use recite_writer_model::SearchIndex;
+use std::fmt::Write as _;
 
 #[global_allocator]
 static ALLOC: dhat::Alloc = dhat::Alloc;
@@ -11,7 +12,11 @@ fn giant_block_search_bounds_peak_and_preserves_replaced_snapshots()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut source = String::from(":: giant default\n");
     for n in 0..20_000 {
-        source.push_str(&format!("> speaker=mara @line_{n}\n  The courier waits beside the café. Beacon{} remains unanswered.\n\n", n % 4096));
+        let _ = write!(
+            source,
+            "> speaker=mara @line_{n}\n  The courier waits beside the café. Beacon{} remains unanswered.\n\n",
+            n % 4096
+        );
     }
     source.push_str("-> END\n");
     let key = DocumentKey::new("scene.recite")?;
@@ -35,7 +40,7 @@ fn giant_block_search_bounds_peak_and_preserves_replaced_snapshots()
             )
         );
     }
-    index.replace_document(next);
+    index.replace_document(&next);
     assert_eq!(index.search_results("courier", 0).total(), 19_999);
     assert_eq!(index.search_results("zeppelin", 1).total(), 1);
     assert!(

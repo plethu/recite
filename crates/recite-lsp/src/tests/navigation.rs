@@ -119,7 +119,7 @@ pub(super) fn typed_features_follow_open_overlay_generation() {
         }
     );
     let edit = harness
-        .rename(source_uri.clone(), fresh_position, "renamed")
+        .rename(source_uri, fresh_position, "renamed")
         .expect("compatibility rename projection from typed references");
     let Some(DocumentChanges::Edits(changes)) = edit.document_changes else {
         panic!("expected document changes");
@@ -294,7 +294,7 @@ pub(super) fn rename_refuses_prose_invalid_names_and_incomplete_id_renames() {
     assert!(refusal.message.contains("whole project"), "{refusal:?}");
     assert!(
         harness
-            .rename(source_uri.clone(), Position::new(4, 4), "not valid")
+            .rename(source_uri, Position::new(4, 4), "not valid")
             .is_none()
     );
 

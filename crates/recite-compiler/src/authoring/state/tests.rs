@@ -40,7 +40,7 @@ fn interruption_at_every_analysis_checkpoint_preserves_committed_state() {
     let a = DocumentKey::new("a.recite").expect("key");
     let b = DocumentKey::new("b.recite").expect("key");
     let saved = vec![
-        SavedDocument::new(a.clone(), ":: a\n-> b.recite::b\n"),
+        SavedDocument::new(a, ":: a\n-> b.recite::b\n"),
         SavedDocument::new(b.clone(), ":: b\n-> END\n"),
     ];
     let mut kernel = AuthoringKernel::new();

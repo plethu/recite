@@ -27,8 +27,8 @@ fn partial_publication_maps_committed_artifacts_and_recovery() {
     let outcome = PublishOutcome::Partial {
         committed: vec![committed.clone()],
         failed: failed.clone(),
-        remaining: vec![remaining.clone()],
-        recovery: RecoveryNeeded::for_targets(vec![failed.clone(), committed.clone()]),
+        remaining: vec![remaining],
+        recovery: RecoveryNeeded::for_targets(vec![failed, committed.clone()]),
     };
 
     let publication = serde_json::to_value(publication(&outcome)).expect("publication JSON");
@@ -42,7 +42,7 @@ fn partial_publication_maps_committed_artifacts_and_recovery() {
             "recovery": ["compiled/a.recitec", "compiled/b.recitec"]
         })
     );
-    let candidate = BuildCandidate::new(committed.clone(), b"candidate-bytes".to_vec());
+    let candidate = BuildCandidate::new(committed, b"candidate-bytes".to_vec());
     let artifacts = artifact_metadata_for_publication(temp.path(), Some(&outcome), &[candidate])
         .expect("committed artifact metadata");
     assert_eq!(artifacts.len(), 1);

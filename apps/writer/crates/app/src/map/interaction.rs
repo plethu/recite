@@ -3,6 +3,7 @@ use super::*;
 use crate::workspaces::rename::inline::{Place, Target};
 pub use input::Input;
 use kurbo::Vec2;
+use recite_writer_session::map::narrow;
 use recite_writer_session::map::placement::card_key;
 
 #[derive(Clone)]
@@ -88,8 +89,8 @@ impl Writer {
             Input::Pan(delta) => {
                 self.cancel_map_gesture();
                 if let Some(scene) = self.map_scene_mut() {
-                    scene.camera.x += delta.x as f32;
-                    scene.camera.y += delta.y as f32;
+                    scene.camera.x += narrow(delta.x);
+                    scene.camera.y += narrow(delta.y);
                     scene.camera.framing = Framing::Free;
                 }
             }
@@ -98,7 +99,7 @@ impl Writer {
                 let pointer = self.config.writer.zoom_to_pointer;
                 if let Some(scene) = self.map_scene_mut() {
                     let anchor = if pointer {
-                        (anchor.x as f32, anchor.y as f32)
+                        (narrow(anchor.x), narrow(anchor.y))
                     } else {
                         (scene.viewport.0 / 2., scene.viewport.1 / 2.)
                     };
@@ -140,8 +141,8 @@ impl Writer {
         match &mut scene.gesture {
             Gesture::Panning { start, camera, .. } => {
                 let delta = point - *start;
-                scene.camera.x = camera.x + delta.x as f32;
-                scene.camera.y = camera.y + delta.y as f32;
+                scene.camera.x = camera.x + narrow(delta.x);
+                scene.camera.y = camera.y + narrow(delta.y);
                 scene.camera.framing = Framing::Free;
             }
             Gesture::Moving {
@@ -151,8 +152,8 @@ impl Writer {
                 ..
             } => {
                 let delta = point - *start;
-                current.x = (original.x + delta.x as f32 / scene.camera.zoom).clamp(8., 100_000.);
-                current.y = (original.y + delta.y as f32 / scene.camera.zoom).clamp(12., 100_000.);
+                current.x = (original.x + narrow(delta.x) / scene.camera.zoom).clamp(8., 100_000.);
+                current.y = (original.y + narrow(delta.y) / scene.camera.zoom).clamp(12., 100_000.);
             }
             Gesture::Idle => {}
         }
@@ -191,8 +192,8 @@ impl Writer {
                     return;
                 };
                 let mut node = scene.node(*index).clone();
-                node.x = (node.x + direction.x as f32 * 24.).clamp(8., 100_000.);
-                node.y = (node.y + direction.y as f32 * 24.).clamp(12., 100_000.);
+                node.x = (node.x + narrow(direction.x) * 24.).clamp(8., 100_000.);
+                node.y = (node.y + narrow(direction.y) * 24.).clamp(12., 100_000.);
                 let card = card_key(&scene.projection.graph.blocks[*index]);
                 scene.placement = Some(placement::Change::Move { beat, card, node });
                 self.refresh_map_layout();
@@ -207,7 +208,7 @@ impl Writer {
                 if let Some(next) = navigation::nearest(
                     &scene.projection.graph.nodes,
                     index,
-                    (direction.x as f32, direction.y as f32),
+                    (narrow(direction.x), narrow(direction.y)),
                 ) {
                     let beat = scene.projection.graph.blocks[next].id.clone();
                     self.focus_map_beat(beat);

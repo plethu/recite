@@ -110,7 +110,7 @@ pub fn load_baseline(
 pub fn load_assets(path: &Path) -> Result<CompiledAssets, AssetError> {
     if path.is_dir() {
         let discovery = discover_project(path).map_err(ProjectBuildPreparationError::Discovery)?;
-        build_discovered(discovery, &BuildControl::new())
+        build_discovered(&discovery, &BuildControl::new())
     } else {
         read_compiled_asset(path)
             .map(|dialogue| vec![(dialogue.header.asset_id.as_str().to_owned(), dialogue)])
@@ -185,7 +185,7 @@ pub fn project_at_revision(
     };
     let discovery =
         discover_project(&project_root).map_err(ProjectBuildPreparationError::Discovery)?;
-    match build_discovered(discovery, control) {
+    match build_discovered(&discovery, control) {
         Err(AssetError::Rejected(rejected)) => Err(AssetError::Rejected(RejectedBuild {
             reference: Some(reference.to_owned()),
             _checkout: Some(checkout),
@@ -210,7 +210,7 @@ fn link(target: &str, destination: &Path) -> std::io::Result<()> {
 /// Builds every scene asset of an already discovered project in memory,
 /// without writing output. `control` is checked between build stages.
 pub fn build_discovered(
-    discovery: ProjectDiscoveryReport,
+    discovery: &ProjectDiscoveryReport,
     control: &BuildControl,
 ) -> Result<CompiledAssets, AssetError> {
     let checkpoint = || match control.cancellation() {

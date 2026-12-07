@@ -190,7 +190,7 @@ impl BuildPublisher for ProjectBuildPublisher {
     }
 
     fn commit(&mut self, prepared: Self::Prepared) -> PublishOutcome {
-        super::commit::commit_prepared(&self.root, prepared, &mut self.recovery)
+        super::commit::commit_prepared(&self.root, &prepared, &mut self.recovery)
     }
 }
 

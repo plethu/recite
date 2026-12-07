@@ -22,7 +22,7 @@ fn unavailable_freshness_names_why_comparison_is_absent() {
         ),
     ] {
         assert_eq!(
-            project(SchemaFreshness::Unavailable { reason }),
+            project(&SchemaFreshness::Unavailable { reason }),
             json!({"status":"unavailable","reason":expected,"channels":null}),
         );
     }
@@ -49,7 +49,7 @@ fn content_evidence_projects_missing_mismatch_and_unexpected_digests() {
         ),
         (
             ContentFingerprintFreshness::Mismatch {
-                expected: expected.clone(),
+                expected,
                 actual: actual.clone(),
             },
             json!({"status":"mismatch","expected":expected_json,"actual":actual_json}),
@@ -64,7 +64,7 @@ fn content_evidence_projects_missing_mismatch_and_unexpected_digests() {
         assert_eq!(content_freshness_json(&evidence), projected);
         let mut comparison = fresh();
         comparison.content_fingerprint = evidence;
-        let result = project(SchemaFreshness::Compared(Box::new(comparison)));
+        let result = project(&SchemaFreshness::Compared(Box::new(comparison)));
         assert_eq!(result["status"], status);
         assert_eq!(result["channels"]["content"], projected);
         assert_eq!(result["reason"], Value::Null);
@@ -78,7 +78,7 @@ fn producer_evidence_preserves_typed_inputs_and_both_mismatch_sides() {
     let extra = producer("extra", "unexpected");
     let mismatch = ProducerFingerprintMismatch {
         expected: expected.clone(),
-        actual: actual.clone(),
+        actual,
     };
     let expected_json = producer_json("input", "expected");
     let actual_json = producer_json("input", "actual");
@@ -158,7 +158,7 @@ fn producer_evidence_preserves_typed_inputs_and_both_mismatch_sides() {
             .metadata_domains
             .insert("quests".into(), evidence);
         assert_eq!(
-            project(SchemaFreshness::Compared(Box::new(comparison))),
+            project(&SchemaFreshness::Compared(Box::new(comparison))),
             json!({"status":status,"reason":null,"channels":{
                 "content":{"status":"fresh"},"manifest":projected,
                 "registries":{"speaker_registry":projected},"metadata_domains":{"quests":projected},
@@ -181,7 +181,7 @@ fn aggregate_status_combines_channel_failures_and_prioritizes_invalid_evidence()
         "quests".into(),
         ProducerFreshness::Unexpected { actual: vec![] },
     );
-    let combined = project(SchemaFreshness::Compared(Box::new(comparison.clone())));
+    let combined = project(&SchemaFreshness::Compared(Box::new(comparison.clone())));
     assert_eq!(combined["status"], "mixed");
     assert_eq!(
         combined["channels"]["registries"]["speakers"],
@@ -195,7 +195,7 @@ fn aggregate_status_combines_channel_failures_and_prioritizes_invalid_evidence()
         expected_duplicates: vec![],
         actual_duplicates: vec![("file".into(), "input".into())],
     };
-    let invalid = project(SchemaFreshness::Compared(Box::new(comparison)));
+    let invalid = project(&SchemaFreshness::Compared(Box::new(comparison)));
     assert_eq!(invalid["status"], "invalid");
     assert_eq!(
         invalid["channels"]["manifest"],
@@ -212,8 +212,8 @@ fn fresh() -> SchemaProducerFreshness {
     }
 }
 
-fn project(freshness: SchemaFreshness) -> Value {
-    serde_json::to_value(freshness_json(&freshness)).unwrap()
+fn project(freshness: &SchemaFreshness) -> Value {
+    serde_json::to_value(freshness_json(freshness)).unwrap()
 }
 
 fn digest(value: u8) -> ContentFingerprint {

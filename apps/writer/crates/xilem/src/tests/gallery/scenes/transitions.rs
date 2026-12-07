@@ -8,7 +8,7 @@ pub(in crate::tests::gallery) fn transitions(
     settings: &Settings,
 ) {
     record.scene(
-        Meta {
+        &Meta {
             id: "flow.examples",
             group: "Transitions",
             title: "Welcome to examples",
@@ -25,7 +25,7 @@ pub(in crate::tests::gallery) fn transitions(
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "flow.workspaces",
             group: "Transitions",
             title: "Switching workspaces",
@@ -49,7 +49,7 @@ pub(in crate::tests::gallery) fn transitions(
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "flow.commands",
             group: "Transitions",
             title: "Running a command",
@@ -71,7 +71,7 @@ pub(in crate::tests::gallery) fn transitions(
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "flow.close",
             group: "Transitions",
             title: "Closing with unsaved work",
@@ -92,7 +92,7 @@ pub(in crate::tests::gallery) fn transitions(
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "flow.controls",
             group: "Transitions",
             title: "Control states",
@@ -117,7 +117,7 @@ pub(in crate::tests::gallery) fn transitions(
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "flow.tab-walk",
             group: "Transitions",
             title: "Keyboard traversal",
@@ -134,7 +134,7 @@ pub(in crate::tests::gallery) fn transitions(
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "flow.coverage-tab",
             group: "Transitions",
             title: "Keyboard through coverage",
@@ -154,7 +154,7 @@ pub(in crate::tests::gallery) fn transitions(
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "flow.preview",
             group: "Transitions",
             title: "Previewing a scene",

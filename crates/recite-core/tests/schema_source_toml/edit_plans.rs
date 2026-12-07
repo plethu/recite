@@ -297,7 +297,7 @@ fn declaration_plans_accept_loader_valid_empty_inline_sections() {
     let original = source(
         "schema_version = 1\nconditions = {} # conditions\neffects = {} # effects\navailability_reasons = {} # reasons\n[producer]\nid = \"dialogue\"\n",
     );
-    let mut edited = original.clone();
+    let mut edited = original;
     edited
         .plan_edit(SchemaSourceEdit::AddCondition {
             name: "ready".to_owned(),

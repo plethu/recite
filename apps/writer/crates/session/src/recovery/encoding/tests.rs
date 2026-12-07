@@ -2,7 +2,7 @@ use super::*;
 use crate::recovery::{RecoveryDisk, write_snapshot};
 use std::io;
 
-fn snapshot(baseline: &str, source: &str, view: View, draft: &str) -> Recovery {
+fn snapshot(baseline: &str, source: &str, view: &View, draft: &str) -> Recovery {
     Recovery {
         version: 1,
         baseline: baseline.into(),
@@ -102,7 +102,7 @@ fn checked_source_policy_survives_the_cached_recovery_encoder() {
 fn immutable_sources_share_encoding_and_warm_writes_are_bounded() {
     let source = "escaped \"é💬\\\n".repeat(100_000);
     let mut encoding = Encoding::default();
-    let initial = snapshot(&source, &source, View::Source, "first draft");
+    let initial = snapshot(&source, &source, &View::Source, "first draft");
     check(&mut encoding, &initial);
     let sources = encoding.sources.as_ref().unwrap();
     assert!(!Arc::ptr_eq(&initial.baseline, &sources.applied.source));
@@ -114,7 +114,7 @@ fn immutable_sources_share_encoding_and_warm_writes_are_bounded() {
             ..snapshot(
                 &source,
                 &source,
-                View::Source,
+                &View::Source,
                 &format!("changed draft {index}"),
             )
         };
@@ -134,7 +134,7 @@ fn immutable_sources_share_encoding_and_warm_writes_are_bounded() {
 #[test]
 fn changed_sources_views_and_equal_replacements_keep_wire_identity_and_drop_old_encoding() {
     let mut encoding = Encoding::default();
-    let initial = snapshot("old\nsource", "old\nsource", View::Source, "draft");
+    let initial = snapshot("old\nsource", "old\nsource", &View::Source, "draft");
     check(&mut encoding, &initial);
     let obsolete = Arc::downgrade(&encoding.sources.as_ref().unwrap().baseline.json);
     for view in [
@@ -144,7 +144,7 @@ fn changed_sources_views_and_equal_replacements_keep_wire_identity_and_drop_old_
     ] {
         check(
             &mut encoding,
-            &snapshot("new baseline", "applied 🦊\nsource", view, "draft\"\\\r\n"),
+            &snapshot("new baseline", "applied 🦊\nsource", &view, "draft\"\\\r\n"),
         );
         assert!(obsolete.upgrade().is_none());
         let sources = encoding.sources.as_ref().unwrap();
@@ -171,12 +171,12 @@ fn failed_writes_retry_with_matching_cached_keys_and_clear_releases_encoding() {
         }
     }
     let mut encoding = Encoding::default();
-    let first = snapshot("before", "before", View::Source, "first draft");
+    let first = snapshot("before", "before", &View::Source, "first draft");
     check(&mut encoding, &first);
     let second = snapshot(
         "after",
         "applied",
-        View::Passage("line".into()),
+        &View::Passage("line".into()),
         "second draft",
     );
     assert!(write_snapshot(Failed, &second, &mut encoding).is_err());
@@ -212,7 +212,7 @@ fn recovery_serialization_timing() {
         || "escaped \"é💬\\\n".repeat(100_000),
         |path| std::fs::read_to_string(path).unwrap(),
     );
-    let recovery = snapshot(&source, &source, View::Source, &format!("{source}x"));
+    let recovery = snapshot(&source, &source, &View::Source, &format!("{source}x"));
     let mut encoding = Encoding::default();
     let started = WallTime.start();
     write_snapshot(io::sink(), &recovery, &mut encoding).unwrap();

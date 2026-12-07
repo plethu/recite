@@ -11,13 +11,13 @@ pub fn select(
     model: &mut Workbench,
     location: &Location,
 ) -> Result<Option<recite_writer_model::ReplyRules>, WorkbenchError> {
-    select_with_source_entry(model, location, SourceEntry::Freeform)
+    select_with_source_entry(model, location, &SourceEntry::Freeform)
 }
 
 fn select_with_source_entry(
     model: &mut Workbench,
     location: &Location,
-    source: SourceEntry,
+    source: &SourceEntry,
 ) -> Result<Option<recite_writer_model::ReplyRules>, WorkbenchError> {
     if let (Some(passage), Some(beat)) = (&location.passage, &location.beat)
         && model
@@ -86,7 +86,7 @@ pub fn select_reusing_rules(
     {
         return Err(recite_writer_model::EditError::Destination.into());
     }
-    select_with_source_entry(model, &selection, SourceEntry::PreserveRules).map(|_| ())
+    select_with_source_entry(model, &selection, &SourceEntry::PreserveRules).map(|_| ())
 }
 
 pub fn catalogue_path(

@@ -10,7 +10,7 @@ pub(super) fn lower_and_validate_query_args(
     diagnostics: &mut Vec<Diagnostic>,
     context: QueryArgumentContext<'_>,
     raw_args: Vec<RawProjectionInputRef>,
-    span: SourceSpan,
+    span: &SourceSpan,
 ) -> Vec<ProjectionInputRef> {
     if raw_args.len() != context.params.len() {
         diagnostics.push(

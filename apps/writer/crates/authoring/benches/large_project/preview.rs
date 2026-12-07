@@ -3,6 +3,7 @@ use recite_compiler::authoring::{CatalogInput, CatalogResolutionPolicy};
 use recite_core::{LocaleId, po::PoDocument};
 use recite_writer_model::{Document, Preview, PreviewSetup};
 use serde_json::Value;
+use std::fmt::Write as _;
 
 pub(super) fn catalogue(rows: &mut Vec<Value>) -> Result<(), Box<dyn std::error::Error>> {
     let document = Document::new(concat!(
@@ -12,9 +13,10 @@ pub(super) fn catalogue(rows: &mut Vec<Value>) -> Result<(), Box<dyn std::error:
     assert!(document.diagnostics().is_empty());
     let mut po = String::from("msgid \"\"\nmsgstr \"Language: fr\\n\"\n\n");
     for n in 0..1_000 {
-        po.push_str(&format!(
+        let _ = write!(
+            po,
             "msgctxt \"entry_{n}\"\nmsgid \"Wording {n}.\"\nmsgstr \"Traduit {n}.\"\n\n"
-        ));
+        );
     }
     let locale = LocaleId::new("fr")?;
     let setup = PreviewSetup {
@@ -44,9 +46,10 @@ pub(super) fn catalogue(rows: &mut Vec<Value>) -> Result<(), Box<dyn std::error:
 pub(super) fn bindings(rows: &mut Vec<Value>) -> Result<(), Box<dyn std::error::Error>> {
     let mut source = String::from(":: start default\n");
     for n in 0..1_000 {
-        source.push_str(&format!(
+        let _ = write!(
+            source,
             "> bind=(name:string=$person) @line_{n}\n  Hello {{name}}.\n"
-        ));
+        );
     }
     let document = Document::new(source)?;
     let bindings = super::measure("first_preview_bindings", rows, || {

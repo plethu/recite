@@ -6,7 +6,7 @@ impl Server {
     pub(super) fn notification(&mut self, notification: Notification) -> Result<(), ServerError> {
         match notification.method.as_str() {
             "$/cancelRequest" => {
-                self.cancel(notification.params);
+                self.cancel(&notification.params);
                 return Ok(());
             }
             "exit" => {

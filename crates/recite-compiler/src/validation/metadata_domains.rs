@@ -16,7 +16,7 @@ impl<'a> Validator<'a> {
         entry: &SourceMetadataEntry,
         domain_name: &str,
         values: &[&str],
-        span: SourceSpan,
+        span: &SourceSpan,
         context: &MetadataValidationContext<'a>,
     ) {
         let Some(schema) = self.schema else {

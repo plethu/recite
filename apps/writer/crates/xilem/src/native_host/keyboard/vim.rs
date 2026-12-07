@@ -39,7 +39,7 @@ impl Vim {
         &mut self,
         context: &Context,
         focus: Option<WidgetId>,
-        kind: focus::Kind,
+        kind: &focus::Kind,
         event: Keystroke<'_>,
         modifiers: ModifiersState,
     ) -> bool {
@@ -69,7 +69,8 @@ impl Vim {
                 Chord::Control(value)
             }
             keyboard::Key::Character(value)
-                if (modifiers - ModifiersState::SHIFT).is_empty() && kind == focus::Kind::Other =>
+                if (modifiers - ModifiersState::SHIFT).is_empty()
+                    && *kind == focus::Kind::Other =>
             {
                 Chord::Plain(value)
             }

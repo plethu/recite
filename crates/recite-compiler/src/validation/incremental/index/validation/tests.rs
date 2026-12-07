@@ -1,6 +1,7 @@
 use super::{MAX_CONTEXT_PASSAGES, MAX_VALIDATED_PASSAGES};
 use crate::authoring::{AuthoringKernel, AuthoringRequest, SavedDocument};
 use recite_core::{DocumentKey, StableIdGenerator, StatementHeader};
+use std::fmt::Write as _;
 
 #[test]
 fn independent_large_files_do_not_materialize_one_project_sized_context() {
@@ -11,10 +12,11 @@ fn independent_large_files_do_not_materialize_one_project_sized_context() {
             if file == 0 { " default" } else { "" }
         );
         for _ in 0..1000 {
-            text.push_str(&format!(
+            let _ = write!(
+                text,
                 "{}\n  Hello.\n",
                 StatementHeader::line().id(&ids.next_id())
-            ));
+            );
         }
         SavedDocument::new(
             DocumentKey::new(format!("scene-{file}.recite")).unwrap(),
@@ -48,10 +50,11 @@ fn oversized_shared_provider_is_validated_once_with_bounded_dependent_work() {
     let mut ids = StableIdGenerator::seeded(0);
     let mut provider = String::from(":: provider default\n");
     for _ in 0..PASSAGES {
-        provider.push_str(&format!(
+        let _ = write!(
+            provider,
             "{}\n  Provider prose.\n",
             StatementHeader::line().id(&ids.next_id())
-        ));
+        );
     }
     let users = (0..128).map(|_| ids.next_id()).collect::<Vec<_>>();
     provider.push_str("-> END\n");

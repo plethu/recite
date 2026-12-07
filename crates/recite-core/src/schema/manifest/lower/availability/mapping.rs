@@ -27,7 +27,7 @@ pub(super) fn lower_mapping_args(
     lowerer: &mut MappingLowerer<'_, '_>,
     reason_params: &[ParameterDefinition],
     raw_args: Vec<Named<RawValue>>,
-    mapping_span: SourceSpan,
+    mapping_span: &SourceSpan,
 ) -> Option<BTreeMap<String, AvailabilityReasonArgBinding>> {
     let reason_params_by_name = reason_params
         .iter()

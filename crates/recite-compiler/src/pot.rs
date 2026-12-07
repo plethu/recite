@@ -230,12 +230,14 @@ fn extract_statement_entries(
     }
 }
 
+#[derive(Clone, Copy)]
 struct PotEntryInput<'a> {
     context: &'a str,
     source_text: &'a str,
     plural_source_text: Option<&'a str>,
 }
 
+#[derive(Clone, Copy)]
 struct PotEntryContext<'a> {
     source_file: &'a SourceFile,
     block: &'a Block,
@@ -244,6 +246,7 @@ struct PotEntryContext<'a> {
 }
 
 /// Who says an entry's text, for the translator's comment.
+#[derive(Clone, Copy)]
 enum Voice<'a> {
     /// A line, in its own or its block's speaker's voice when it has one.
     Line(Option<&'a SpeakerId>),

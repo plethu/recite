@@ -35,7 +35,7 @@ fn stdio_workspace_folders_keep_manifest_and_fallback_saved_documents() {
         .unwrap_or_else(|error| panic!("write fallback source: {error}"));
 
     let fallback_uri = file_uri(&fallback);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": workspace_folders(&[&manifest_root, &fallback_root])
     }));
@@ -43,7 +43,7 @@ fn stdio_workspace_folders_keep_manifest_and_fallback_saved_documents() {
         .unwrap_or_else(|error| panic!("write malformed fallback source: {error}"));
     harness.notify(
         "textDocument/didSave",
-        json!({ "textDocument": { "uri": fallback_uri.clone() } }),
+        &json!({ "textDocument": { "uri": fallback_uri.clone() } }),
     );
     let messages = harness.barrier(&fallback_uri);
     let published = published_diagnostics(&messages, &fallback_uri, None);
@@ -94,7 +94,7 @@ fn stdio_malformed_workspace_folder_does_not_block_later_folder() {
         .unwrap_or_else(|error| panic!("write definition source: {error}"));
 
     let malformed_manifest_uri = file_uri(&malformed_root.join("recite.project.toml"));
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": workspace_folders(&[&malformed_root, &valid_root])
     }));
@@ -111,7 +111,7 @@ fn stdio_malformed_workspace_folder_does_not_block_later_folder() {
     let definition_uri = file_uri(&definition);
     harness.notify(
         "textDocument/didOpen",
-        json!({
+        &json!({
             "textDocument": {
                 "uri": valid_uri,
                 "languageId": "recite",
@@ -125,7 +125,7 @@ fn stdio_malformed_workspace_folder_does_not_block_later_folder() {
     assert!(diagnostics["diagnostics"].as_array().unwrap().is_empty());
     let definition_id = harness.request(
         "textDocument/definition",
-        json!({
+        &json!({
             "textDocument": { "uri": valid_uri },
             "position": { "line": 3, "character": 29 }
         }),
@@ -159,14 +159,14 @@ fn stdio_excluded_open_file_is_diagnosable_without_cross_project_diagnostics() {
     .unwrap_or_else(|error| panic!("write project source: {error}"));
     let excluded = temp.path().join("generated.recite");
     let excluded_uri = file_uri(&excluded);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": workspace_folders(&[temp.path()])
     }));
 
     harness.notify(
         "textDocument/didOpen",
-        json!({
+        &json!({
             "textDocument": {
                 "uri": excluded_uri.clone(),
                 "languageId": "recite",
@@ -188,7 +188,7 @@ fn stdio_excluded_open_file_is_diagnosable_without_cross_project_diagnostics() {
 
     harness.notify(
         "textDocument/didChange",
-        json!({
+        &json!({
             "textDocument": { "uri": excluded_uri.clone(), "version": 2 },
             "contentChanges": [{ "text": "oops\n" }]
         }),

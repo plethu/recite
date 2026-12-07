@@ -1,13 +1,15 @@
 use recite_compiler::authoring::SavedDocument;
 use recite_core::DocumentKey;
 use recite_writer_model::{Document, ProjectContext};
+use std::fmt::Write as _;
 
 #[test]
 fn diagnostic_views_preserve_source_order_and_retained_reports_across_edits()
 -> Result<(), Box<dyn std::error::Error>> {
-    let source = (0..10_000)
-        .map(|n| format!(":: block_{n}\n-> missing_{n}\n"))
-        .collect::<String>();
+    let source = (0..10_000).fold(String::new(), |mut out, n| {
+        let _ = write!(out, ":: block_{n}\n-> missing_{n}\n");
+        out
+    });
     let key = DocumentKey::new("a.recite")?;
     let other = SavedDocument::new(DocumentKey::new("b.recite")?, ":: other\n-> absent\n");
     let mut document = Document::in_project(

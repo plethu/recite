@@ -228,6 +228,7 @@ pub(super) fn localise_plural_text(
     Ok((rendered, decoded_source_text.to_owned(), plural))
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct PluralSource<'a> {
     pub(super) authored_singular: &'a str,
     pub(super) authored_plural: &'a str,

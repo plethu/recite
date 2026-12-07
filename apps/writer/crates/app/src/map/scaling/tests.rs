@@ -2,6 +2,7 @@
 use super::*;
 use kurbo::{Point, Size, Vec2};
 use recite_config::WriterPresentationField;
+use recite_writer_session::map::narrow;
 
 #[test]
 fn pane_resize_reveals_the_selected_card_without_resetting_zoom_or_later_pan() {
@@ -63,8 +64,8 @@ fn the_map_zooms_with_the_interface_and_pans_and_gestures_keep_their_meaning() {
         );
         let zoomed = writer.map.scene(writer).unwrap().camera;
         for (point, before, after) in [
-            (anchor.x as f32, panned.x, zoomed.x),
-            (anchor.y as f32, panned.y, zoomed.y),
+            (narrow(anchor.x), panned.x, zoomed.x),
+            (narrow(anchor.y), panned.y, zoomed.y),
         ] {
             assert!(approx::abs_diff_eq!(
                 (point - before) / panned.zoom,

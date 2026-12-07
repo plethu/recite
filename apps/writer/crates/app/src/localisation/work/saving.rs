@@ -76,13 +76,13 @@ impl Writer {
     }
     pub fn save_translation_key(&mut self, key: &EntryKey) {
         if self.translation_entry_active(key) {
-            self.begin_catalogue_save(Some(vec![key.id]), AfterSave::Stay);
+            self.begin_catalogue_save(Some(&[key.id]), AfterSave::Stay);
         }
     }
     pub(crate) fn save_catalogue_then_sources(&mut self, scope: Scope, after: SourceAfterSave) {
         self.begin_catalogue_save(None, AfterSave::Sources { scope, after });
     }
-    fn begin_catalogue_save(&mut self, entries: Option<Vec<PoEntryId>>, after: AfterSave) {
+    fn begin_catalogue_save(&mut self, entries: Option<&[PoEntryId]>, after: AfterSave) {
         if self.phase == Phase::Closed
             || self.session.read_only()
             || self.navigation.busy()
@@ -92,10 +92,10 @@ impl Writer {
             return;
         }
         let Some(owner) = self.localisation.slot.owner_mut() else {
-            self.catalogue_feedback("The catalogue is unavailable for saving. Finish its action, or close with recovery and reopen after an unexpected stop.".into());
+            self.catalogue_feedback("The catalogue is unavailable for saving. Finish its action, or close with recovery and reopen after an unexpected stop.");
             return;
         };
-        match owner.catalogue.begin_save(entries.as_deref()) {
+        match owner.catalogue.begin_save(entries) {
             Ok(request) => {
                 let identity = owner.identity.clone();
                 self.localisation.after_save = after;
@@ -106,7 +106,7 @@ impl Writer {
                     }),
                 });
             }
-            Err(error) => self.catalogue_feedback(error),
+            Err(error) => self.catalogue_feedback(&error),
         }
     }
     pub(crate) fn accept_catalogue_save(
@@ -153,10 +153,10 @@ impl Writer {
         let after = std::mem::take(&mut self.localisation.after_save);
         match result {
             Ok(()) => {
-                self.catalogue_feedback(if self.localisation.dirty() { "Saved translations; newer translation drafts remain open." } else { "Translations saved." }.into());
+                self.catalogue_feedback(if self.localisation.dirty() { "Saved translations; newer translation drafts remain open." } else { "Translations saved." });
                 if let AfterSave::Sources { scope, after } = after { self.resume_source_save(scope, after); }
             }
-            Err(error) => self.catalogue_feedback(format!("Catalogue save or recovery is incomplete: {error}. Keep Writer open and retry Save.")),
+            Err(error) => self.catalogue_feedback(&format!("Catalogue save or recovery is incomplete: {error}. Keep Writer open and retry Save.")),
         }
     }
 }

@@ -281,7 +281,7 @@ pub(super) fn set_condition_selection(prompt: &mut TuiPrompt, value: bool) {
     }
 }
 
-pub(super) fn prompt_label(label: String) -> String {
+pub(super) fn prompt_label(label: &str) -> String {
     format!("{label} ")
 }
 

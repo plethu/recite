@@ -27,7 +27,7 @@ pub(super) fn refresh_search(
         if next != old {
             changed
                 .get_or_insert_with(|| search.as_ref().clone())
-                .replace_document(next.clone());
+                .replace_document(next);
         }
     }
     Ok(changed.map(Arc::new).unwrap_or_else(|| Arc::clone(search)))

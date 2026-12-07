@@ -14,7 +14,7 @@ impl Localisation {
                 .into_owned()
         });
         location.entry = None;
-        location.query = self.query.text.clone();
+        location.query.clone_from(&self.query.text);
         location.attention = self.query.filter == Filter::Attention;
         if !active {
             return;

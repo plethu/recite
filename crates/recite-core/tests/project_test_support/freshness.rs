@@ -32,7 +32,7 @@ pub(crate) fn asset_with(
         .enumerate()
         .map(|(index, id)| BlockLookupEntry {
             id: BlockId::new(*id).unwrap_or_else(|error| panic!("valid block id: {error}")),
-            index: BlockIndex::new(index as u32),
+            index: BlockIndex::new(u32::try_from(index).unwrap_or(u32::MAX)),
         })
         .collect::<Vec<_>>();
     let header = CompiledAssetHeader::messagepack_v0(

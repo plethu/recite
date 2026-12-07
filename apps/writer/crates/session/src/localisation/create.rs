@@ -6,6 +6,7 @@ use super::{
 };
 use recite_compiler::authoring::{CancellationToken, WorkControl};
 use recite_core::po::{PoDiagnosticKind, PoDocument, PoEdit};
+use std::fmt::Write as _;
 use std::{
     fs,
     io::Write,
@@ -159,7 +160,7 @@ fn normalise(mut document: PoDocument, locale: &TargetLocale) -> Result<PoDocume
     );
     if let Some(plural) = plural {
         recite_core::po::validate_plural_rule(plural.value()).map_err(|e| e.to_string())?;
-        header.push_str(&format!("Plural-Forms: {}\n", plural.value()));
+        let _ = writeln!(header, "Plural-Forms: {}", plural.value());
     }
     let mut edits = Vec::new();
     for entry in document.entries() {

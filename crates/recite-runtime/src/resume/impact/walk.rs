@@ -262,7 +262,7 @@ impl Walker<'_> {
         );
         session.current_range = point.range;
         session.next_statement = point.next;
-        session.continuation_stack = self.frames.clone();
+        session.continuation_stack.clone_from(&self.frames);
         session.trace_counter = 1;
         session.previous_prompt_choices = point.prompt_choices;
         session.phase = point.phase;

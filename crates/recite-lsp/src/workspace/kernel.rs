@@ -135,7 +135,7 @@ pub(super) fn effective_open_documents<'a>(
     documents: &'a OpenDocumentStore,
     schema: &SchemaIndex,
     partition: &str,
-    retired: BTreeSet<String>,
+    retired: &BTreeSet<String>,
     retired_targets: BTreeSet<String>,
 ) -> BTreeMap<DocumentKey, &'a OpenDocument> {
     let mut result = BTreeMap::new();

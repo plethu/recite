@@ -40,7 +40,7 @@ impl Destination {
     }
     pub fn caption(&self) -> String {
         self.document.as_ref().map_or_else(
-            || self.beat.to_string(),
+            || self.beat.clone(),
             |document| format!("{} · {}", crate::names::file_label(document), self.beat),
         )
     }

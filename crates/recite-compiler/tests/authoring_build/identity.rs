@@ -56,7 +56,7 @@ fn authority_source_is_identity_even_when_overlay_bytes_match_saved_bytes() {
     };
     let mut check_publisher = FakePublisher::new();
     let check_result = run(
-        overlay_request.clone(),
+        &overlay_request,
         &recite_compiler::authoring::BuildControl::new(),
         &mut check_engine,
         &mut check_publisher,
@@ -76,7 +76,7 @@ fn authority_source_is_identity_even_when_overlay_bytes_match_saved_bytes() {
     let mut publisher = FakePublisher::new();
     let result = recite_compiler::authoring::BuildCoordinator::with_fence(fence)
         .run(
-            overlay_request,
+            &overlay_request,
             &recite_compiler::authoring::BuildControl::new(),
             &mut engine,
             &mut publisher,

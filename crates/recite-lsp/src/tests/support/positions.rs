@@ -48,7 +48,8 @@ fn position_for_byte_index(source: &str, byte_index: usize) -> Position {
             line = line.saturating_add(1);
             character = 0;
         } else {
-            character = character.saturating_add(value.len_utf16() as u32);
+            character =
+                character.saturating_add(u32::try_from(value.len_utf16()).expect("in range"));
         }
     }
     Position::new(line, character)

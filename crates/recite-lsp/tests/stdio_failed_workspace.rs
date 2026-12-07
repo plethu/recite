@@ -23,7 +23,7 @@ fn failed_workspace_folders_isolate_open_source_partitions() {
     let second_manifest_uri = file_uri(&second.join("recite.project.toml"));
     let first_uri = file_uri(&first.join("src/live.recite"));
     let second_uri = file_uri(&second.join("src/live.recite"));
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": workspace_folders(&[&first, &second])
     }));
@@ -35,7 +35,7 @@ fn failed_workspace_folders_isolate_open_source_partitions() {
     let source = "oops\n:: shared default\n";
     harness.notify(
         "textDocument/didOpen",
-        json!({
+        &json!({
             "textDocument": {
                 "uri": first_uri.clone(),
                 "languageId": "recite",
@@ -49,7 +49,7 @@ fn failed_workspace_folders_isolate_open_source_partitions() {
 
     harness.notify(
         "textDocument/didOpen",
-        json!({
+        &json!({
             "textDocument": {
                 "uri": second_uri.clone(),
                 "languageId": "recite",
@@ -73,7 +73,7 @@ fn failed_workspace_folders_isolate_open_source_partitions() {
         .unwrap_or_else(|error| panic!("write recovered source: {error}"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": first_manifest_uri, "type": 2 }] }),
+        &json!({ "changes": [{ "uri": first_manifest_uri, "type": 2 }] }),
     );
     let recovered_messages = harness.barrier(&first_uri);
     assert_published_source_only(&recovered_messages, &first_uri, 1);

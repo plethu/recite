@@ -21,9 +21,9 @@ pub fn run_stdio() -> Result<(), ServerError> {
 ///
 /// This is an explicit embedding/test invocation override. Production startup
 /// uses [`run_stdio`] and resolves the shared user configuration instead.
-pub fn run_stdio_with_locale(locale: UiLocale) -> Result<(), ServerError> {
+pub fn run_stdio_with_locale(locale: &UiLocale) -> Result<(), ServerError> {
     let catalog =
-        UiCatalog::load(&locale).map_err(|error| ServerError::UiCatalog(error.to_string()))?;
+        UiCatalog::load(locale).map_err(|error| ServerError::UiCatalog(error.to_string()))?;
     run_stdio_with_catalog(catalog)
 }
 

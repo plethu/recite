@@ -26,7 +26,7 @@ fn restores_deferred_effects_collected_before_save_and_continues_in_order() {
     assert_snapshot_encoding(&asset, &session);
     let mut restored = restore_session(
         &asset,
-        snapshot_session(&asset, &session).expect("session snapshots"),
+        &snapshot_session(&asset, &session).expect("session snapshots"),
     )
     .expect("restores deferred state");
     let effects = assert_end_effects(
@@ -71,7 +71,7 @@ fn saved_deferred_effects_are_self_contained_but_must_be_deferred() {
         "effect:dialogue/start.recite:9:1",
         DialogueEffectModeSnapshot::Deferred,
     )];
-    let restored = restore_session(&asset, carried).expect("restores carried request");
+    let restored = restore_session(&asset, &carried).expect("restores carried request");
     assert_eq!(
         restored.deferred_effects()[0].id.as_str(),
         "effect:dialogue/start.recite:9:1"
@@ -83,7 +83,7 @@ fn saved_deferred_effects_are_self_contained_but_must_be_deferred() {
         DialogueEffectModeSnapshot::Immediate,
     )];
     assert!(matches!(
-        restore_session(&asset, immediate),
+        restore_session(&asset, &immediate),
         Err(DialogueSessionSnapshotError::Invalid { .. })
     ));
 }

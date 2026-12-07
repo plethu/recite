@@ -58,7 +58,7 @@ fn cancellation_wins_before_dispatch_during_work_and_after_completion()
         result: Ok(json!(["candidate"])),
     });
     for id in 1..=3 {
-        server.cancel(json!({"id": id}));
+        server.cancel(&json!({"id": id}));
         assert_eq!(code(&server, id), -32800);
     }
     assert!(token.checkpoint().is_err());
@@ -67,7 +67,7 @@ fn cancellation_wins_before_dispatch_during_work_and_after_completion()
         result: Ok(json!(["late candidate"])),
     });
     assert_eq!(code(&server, 2), -32800);
-    server.cancel(json!({"id": 99}));
+    server.cancel(&json!({"id": 99}));
     assert_eq!(server.requests.len(), 3);
     server.workers.join()?;
     Ok(())
@@ -78,7 +78,7 @@ fn late_completion_cannot_attach_to_a_reused_protocol_id() -> Result<(), Box<dyn
     let (mut server, _client) = server();
     server.request(completion(1, "untitled:test"))?;
     let old_serial = server.requests[&1.into()].serial;
-    server.cancel(json!({"id": 1}));
+    server.cancel(&json!({"id": 1}));
     server.requests.remove(&1.into()); // Exactly the transport handoff's ownership release.
     server.request(completion(1, "untitled:test"))?;
     server.query_finished(QueryResult {
@@ -129,7 +129,7 @@ fn partition_changes_preserve_unrelated_queries_and_cancellation_overrides_stale
         RequestState::Queued(_)
     ));
     assert_eq!(code(&server, 3), -32803);
-    server.cancel(json!({"id": 1}));
+    server.cancel(&json!({"id": 1}));
     assert_eq!(code(&server, 1), -32800);
     assert!(server.epochs.advance(None).is_some());
     server.invalidate();
@@ -409,7 +409,7 @@ fn diagnostic_batch_backpressure_preserves_cancellation_and_reanalysis()
         "a second batch must wait for the first"
     );
     server.request(completion(1, "untitled:batch-0"))?;
-    server.cancel(json!({"id": 1}));
+    server.cancel(&json!({"id": 1}));
     assert_eq!(code(&server, 1), -32800);
     server.epochs.advance(None).ok_or("epoch overflow")?;
     server.prune_publications();

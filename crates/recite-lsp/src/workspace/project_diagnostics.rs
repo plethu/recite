@@ -21,7 +21,7 @@ impl SavedProjectIndex {
     ) {
         self.add_manifest_diagnostics_value(
             report.manifest().manifest_path().to_owned(),
-            report.manifest().source().source_text().to_owned(),
+            report.manifest().source().source_text(),
             report
                 .diagnostics()
                 .iter()

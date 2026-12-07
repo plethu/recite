@@ -27,7 +27,7 @@ fn stdio_nested_fallback_folder_survives_manifest_refresh() {
     write_file(&project, "dialogue/project.recite", SHARED_SOURCE);
     write_file(&project, "drafts/draft.recite", ":: draft default\n");
     let folders = workspace_folders(&[&project, &drafts]);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": folders
     }));
@@ -40,7 +40,7 @@ fn stdio_nested_fallback_folder_survives_manifest_refresh() {
     std::fs::create_dir(project.join("other")).expect("other root");
     harness.notify(
         "textDocument/didSave",
-        json!({ "textDocument": { "uri": file_uri(&project.join("recite.project.toml")) } }),
+        &json!({ "textDocument": { "uri": file_uri(&project.join("recite.project.toml")) } }),
     );
 
     let draft = project.join("drafts/draft.recite");
@@ -48,7 +48,7 @@ fn stdio_nested_fallback_folder_survives_manifest_refresh() {
     write_file(&project, "drafts/draft.recite", "oops\n:: draft default\n");
     harness.notify(
         "textDocument/didSave",
-        json!({ "textDocument": { "uri": draft_uri.clone() } }),
+        &json!({ "textDocument": { "uri": draft_uri.clone() } }),
     );
     let messages = harness.barrier(&draft_uri);
     let published = messages
@@ -68,7 +68,7 @@ fn stdio_manifestless_builtin_exclusions_remain_diagnosable_and_unshared() {
     write_file(temp.path(), "visible.recite", SHARED_SOURCE);
     write_file(temp.path(), "target/ignored.recite", SHARED_SOURCE);
     write_file(temp.path(), ".hidden/ignored.recite", SHARED_SOURCE);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": workspace_folders(&[temp.path()])
     }));
@@ -78,7 +78,7 @@ fn stdio_manifestless_builtin_exclusions_remain_diagnosable_and_unshared() {
     assert!(diagnostics(&diagnostics_after(&mut harness, &target_uri)).is_empty());
     harness.notify(
         "textDocument/didChange",
-        json!({
+        &json!({
             "textDocument": { "uri": target_uri.clone(), "version": 2 },
             "contentChanges": [{ "text": "oops\n" }]
         }),
@@ -107,7 +107,7 @@ fn stdio_sibling_fallback_builtin_exclusion_does_not_join_manifest_kernel() {
     write_file(&project, "dialogue/kept.recite", SHARED_SOURCE);
     write_file(&sibling, "visible.recite", SHARED_SOURCE);
     write_file(&sibling, "target/ignored.recite", SHARED_SOURCE);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": workspace_folders(&[&project, &sibling])
     }));
@@ -132,7 +132,7 @@ fn stdio_symlinked_workspace_root_preserves_hidden_alias_exclusion() {
     write_file(&real, ".hidden/ignored.recite", SHARED_SOURCE);
     symlink(&real, &link).unwrap_or_else(|error| panic!("workspace root alias: {error}"));
     let hidden_uri = file_uri(&link.join(".hidden/ignored.recite"));
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": workspace_folders(&[&link])
     }));
@@ -144,14 +144,14 @@ fn stdio_symlinked_workspace_root_preserves_hidden_alias_exclusion() {
         .unwrap_or_else(|error| panic!("remove hidden source: {error}"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": hidden_uri.clone(), "type": 3 }] }),
+        &json!({ "changes": [{ "uri": hidden_uri.clone(), "type": 3 }] }),
     );
     assert!(diagnostics(&diagnostics_after(&mut harness, &hidden_uri)).is_empty());
 
     write_file(&real, ".hidden/ignored.recite", SHARED_SOURCE);
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": hidden_uri.clone(), "type": 1 }] }),
+        &json!({ "changes": [{ "uri": hidden_uri.clone(), "type": 1 }] }),
     );
     assert!(diagnostics(&diagnostics_after(&mut harness, &hidden_uri)).is_empty());
     harness.finish();
@@ -168,7 +168,7 @@ fn workspace_folders(paths: &[&Path]) -> Vec<Value> {
 fn open(harness: &mut StdioHarness, uri: &str, text: &str, version: i32) {
     harness.notify(
         "textDocument/didOpen",
-        json!({
+        &json!({
             "textDocument": {
                 "uri": uri,
                 "languageId": "recite",

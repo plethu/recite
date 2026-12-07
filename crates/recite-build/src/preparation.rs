@@ -25,11 +25,11 @@ pub(super) fn prepare(
         Ok(report) => report,
         Err(error) => return classify_discovery_error(error),
     };
-    prepare_discovered_with_previous(discovery, generation, snapshot_generation, previous)
+    prepare_discovered_with_previous(&discovery, generation, snapshot_generation, previous)
 }
 
 pub fn prepare_discovered(
-    discovery: ProjectDiscoveryReport,
+    discovery: &ProjectDiscoveryReport,
     generation: BuildGeneration,
     snapshot_generation: SnapshotGeneration,
 ) -> Result<ProjectBuildPreparation, ProjectBuildPreparationError> {
@@ -37,7 +37,7 @@ pub fn prepare_discovered(
 }
 
 fn prepare_discovered_with_previous(
-    discovery: ProjectDiscoveryReport,
+    discovery: &ProjectDiscoveryReport,
     generation: BuildGeneration,
     snapshot_generation: SnapshotGeneration,
     previous: Option<&ProjectBuildRequest>,
@@ -83,12 +83,12 @@ fn prepare_discovered_with_previous(
         schema.as_ref(),
     ));
     let unchanged = previous.filter(|request| {
-        inputs::unchanged(request, &discovery, schema.as_ref(), schema_key.as_ref())
+        inputs::unchanged(request, discovery, schema.as_ref(), schema_key.as_ref())
     });
     let mut captured = unchanged.map(|previous| previous.build_request().clone());
     if unchanged.is_none() && diagnostics.is_empty() && !discovery.documents().is_empty() {
         let build = inputs::capture(
-            &discovery,
+            discovery,
             schema.as_ref(),
             schema_key.clone(),
             generation,
@@ -122,7 +122,7 @@ fn prepare_discovered_with_previous(
         captured
     } else {
         inputs::capture(
-            &discovery,
+            discovery,
             schema.as_ref(),
             schema_key,
             generation,

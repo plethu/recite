@@ -27,7 +27,7 @@ pub(super) fn find_manifest(path: &Path) -> Result<(PathBuf, PathBuf), ProjectDi
                     start: starting_path.to_owned(),
                 });
             }
-            existing = parent.to_owned();
+            existing = parent.to_path_buf();
         }
         std::fs::canonicalize(existing).map_err(|error| ProjectDiscoveryError::Read {
             path: starting_path.to_owned(),
@@ -66,7 +66,7 @@ pub(super) fn find_manifest(path: &Path) -> Result<(PathBuf, PathBuf), ProjectDi
         if parent == directory {
             break;
         }
-        directory = parent.to_owned();
+        directory = parent.to_path_buf();
     }
     Err(ProjectDiscoveryError::NotFound {
         start: starting_path.to_owned(),

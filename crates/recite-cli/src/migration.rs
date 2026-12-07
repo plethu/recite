@@ -97,7 +97,7 @@ pub(crate) fn run(
             .into());
         }
     }
-    let report = recite_import::import(ImportRequest {
+    let report = recite_import::import(&ImportRequest {
         family: args.from.into(),
         file,
         source: &source,

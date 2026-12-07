@@ -1,6 +1,7 @@
 //! Checked transitions between map presentation and the shared authoring session.
 use super::*;
 use kurbo;
+use recite_writer_session::map::narrow;
 use tokio::sync::mpsc as async_mpsc;
 impl Writer {
     pub fn find_map_beat(&mut self, search: String) {
@@ -193,7 +194,7 @@ impl Writer {
         let scale = self.ui_scale();
         if let Some(scene) = self.map_scene_mut() {
             scene.camera.rescale(scale);
-            let viewport = (size.width as f32, size.height as f32);
+            let viewport = (narrow(size.width), narrow(size.height));
             let resized = scene.viewport != viewport;
             scene.viewport = viewport;
             scene.frame();

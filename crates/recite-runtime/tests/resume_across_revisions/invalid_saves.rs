@@ -25,7 +25,7 @@ fn relocated_saves_must_ask_for_their_compiled_effects_and_prompt() {
         .function = "grant_gold".to_owned();
     rejected(&text, pending.clone());
     assert!(
-        restore_session(&base, pending).is_err(),
+        restore_session(&base, &pending).is_err(),
         "exact restore agrees"
     );
 

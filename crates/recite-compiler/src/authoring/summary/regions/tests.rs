@@ -1,4 +1,5 @@
 use super::super::AuthoringSummary;
+use std::fmt::Write as _;
 use std::sync::Arc;
 
 fn summary(source: &str) -> Arc<AuthoringSummary> {
@@ -8,9 +9,10 @@ fn summary(source: &str) -> Arc<AuthoringSummary> {
 
 #[test]
 fn end_badge_changes_keep_the_previous_summary_and_share_unchanged_block_data() {
-    let source: String = (0..400)
-        .map(|index| format!(":: beat_{index}\n-> END\n"))
-        .collect();
+    let source: String = (0..400).fold(String::new(), |mut out, index| {
+        let _ = write!(out, ":: beat_{index}\n-> END\n");
+        out
+    });
     let previous = summary(&source);
     let mut changed = previous.as_ref().clone();
     let blocks = Arc::make_mut(&mut changed.blocks);

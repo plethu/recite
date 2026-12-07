@@ -44,7 +44,7 @@ impl Shell {
             self.start_open(options, Some(request.reply), Some(request.cancelled))
         })();
         if let Err(error) = result {
-            self.status = error.clone();
+            self.status.clone_from(&error);
             let _ = reply.send(Err(error));
         }
     }

@@ -209,7 +209,7 @@ fn success_only_derives_evidence_from_reloaded_schema() {
 fn bare_current_failure_has_no_usable_retry_action() {
     let schema = generated_schema();
     let producer = producer(&schema);
-    let evidence = SchemaSummaryEvidence::builder(producer.clone())
+    let evidence = SchemaSummaryEvidence::builder(producer)
         .capability(ProducerCapabilityStatus::Supported)
         .current_failure(failure(&schema))
         .build()

@@ -115,7 +115,7 @@ impl SchemaIndex {
             index.configured_uri = configured_uri;
             return index;
         }
-        let mut index = Self::from_text(path.clone(), kind, &text);
+        let mut index = Self::from_text(path, kind, &text);
         index.uri = uri;
         index.configured_uri = configured_uri;
         index.configured_path = Some(declared_path);
@@ -172,8 +172,8 @@ impl SchemaIndex {
         // authority and is restored when the final owner closes.
         overlay.uri = Some(uri);
         overlay.active_version = Some(version);
-        overlay.configured_uri = self.configured_uri.clone();
-        overlay.configured_path = self.configured_path.clone();
+        overlay.configured_uri.clone_from(&self.configured_uri);
+        overlay.configured_path.clone_from(&self.configured_path);
         overlay
     }
 

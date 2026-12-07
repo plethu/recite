@@ -42,7 +42,7 @@ fn malformed_primary_reason_id_preserves_typed_conversion_source() {
         .availability =
         DialogueChoiceAvailabilitySnapshot::unavailable(Some(reason_snapshot("")), None);
 
-    let error = restore_session(&asset, snapshot).expect_err("empty reason ID is invalid");
+    let error = restore_session(&asset, &snapshot).expect_err("empty reason ID is invalid");
     let DialogueSessionSnapshotError::Invalid {
         reason,
         source: Some(source),
@@ -78,7 +78,7 @@ fn malformed_nested_reason_id_preserves_typed_conversion_source() {
         ])),
     );
 
-    let error = restore_session(&asset, snapshot).expect_err("blank reason ID is invalid");
+    let error = restore_session(&asset, &snapshot).expect_err("blank reason ID is invalid");
     let DialogueSessionSnapshotError::Invalid {
         reason,
         source: Some(source),

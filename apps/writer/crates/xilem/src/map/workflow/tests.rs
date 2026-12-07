@@ -1,5 +1,6 @@
 use super::*;
 use crate::{keyed::keyed, tests::support::mounted::Mounted};
+use std::fmt::Write as _;
 use xilem::masonry::{accesskit::Role, core::WindowEvent};
 use xilem::{WidgetView, masonry::widgets::Passthrough};
 
@@ -61,14 +62,14 @@ fn short_enlarged_workspace_keeps_camera_controls_and_discloses_secondary_tools(
 
 #[test]
 fn mounted_map_controls_frame_the_scene_without_mutating_source_or_authoring_history() {
-    let source = (0..205)
-        .map(|index| {
-            format!(
-                ":: beat{index:03}{}\n-> END\n",
-                if index == 0 { " default" } else { "" }
-            )
-        })
-        .collect::<String>();
+    let source = (0..205).fold(String::new(), |mut out, index| {
+        let _ = write!(
+            out,
+            ":: beat{index:03}{}\n-> END\n",
+            if index == 0 { " default" } else { "" }
+        );
+        out
+    });
     let mut fixture = fixture_source(&source).unwrap();
     let file = recite_config::UserStateFile::new(fixture.directory.path().join("layouts.json"));
     fixture.writer.map.store = Some(Ok(file.clone()));

@@ -99,7 +99,7 @@ fn choices(writer: &Writer) -> impl WidgetView<Writer> + use<> {
             text_button(
                 scale,
                 format!("Choose {} · {}", choice.title, choice.value),
-                move |writer: &mut Writer| writer.localisation.creation.selected = value.clone(),
+                move |writer: &mut Writer| writer.localisation.creation.selected.clone_from(&value),
             )
             .disabled(writer.project_action_blocked())
         })

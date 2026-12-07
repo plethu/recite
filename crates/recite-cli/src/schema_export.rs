@@ -88,12 +88,12 @@ pub(crate) fn write(output: &Path, json: &str) -> Result<(), CliError> {
 }
 
 pub(crate) fn run(
-    args: ExportSchemaArgs,
+    args: &ExportSchemaArgs,
     _stdout: &mut dyn Write,
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    match prepare(&args)? {
+    match prepare(args)? {
         PreparedExport::Ready(json) => write(&args.output, &json),
         PreparedExport::Diagnostics(diagnostics) => {
             report_diagnostics(stderr, messages, diagnostics.iter())?;

@@ -171,7 +171,7 @@ fn owner(lock: File, socket: PathBuf) -> Result<Activation, String> {
     let polling = inbox.polling.clone();
     let worker = thread::Builder::new()
         .name("recite-writer-activation".into())
-        .spawn(move || serve(listener, sender, worker_stop, polling))
+        .spawn(move || serve(&listener, &sender, &worker_stop, &polling))
         .map_err(|e| format!("Could not start writer activation: {e}"))?;
     Ok(Activation::Owner(ActivationHost {
         _lock: lock,
@@ -183,15 +183,15 @@ fn owner(lock: File, socket: PathBuf) -> Result<Activation, String> {
 }
 
 fn serve(
-    listener: UnixListener,
-    sender: SyncSender<IncomingRoute>,
-    stop: Arc<AtomicBool>,
-    polling: Arc<AtomicBool>,
+    listener: &UnixListener,
+    sender: &SyncSender<IncomingRoute>,
+    stop: &AtomicBool,
+    polling: &AtomicBool,
 ) {
     while !stop.load(Ordering::Acquire) {
         match listener.accept() {
             Ok((mut stream, _)) => {
-                let _ = handle(&mut stream, &sender, &polling);
+                let _ = handle(&mut stream, sender, polling);
             }
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => thread::sleep(ACCEPT_PAUSE),
             Err(error) => {

@@ -201,14 +201,14 @@ fn active_cancellation_acknowledges_before_one_cancelled_completion() {
             let mut publisher = CountingPublisher { commits: 0 };
             let result = state
                 .coordinator
-                .run(request, control, &mut engine, &mut publisher)
+                .run(&request, control, &mut engine, &mut publisher)
                 .expect("cancellation is a terminal result");
             assert_eq!(
                 result.status(),
                 recite_compiler::authoring::BuildTerminalStatus::Cancelled
             );
             assert_eq!(publisher.commits, 0);
-            Ok(status_without_freshness(result, Vec::new()))
+            Ok(status_without_freshness(&result, Vec::new()))
         },
     )
     .expect("attempt starts");
@@ -332,7 +332,7 @@ fn control_stream_read_error_stops_with_typed_record() {
         .expect("started");
     stop_with_error(
         &mut protocol,
-        crate::error::CliError::Io(error),
+        &crate::error::CliError::Io(error),
         ErrorOperation::Watch,
         None,
     )
@@ -383,13 +383,13 @@ fn active_control_stream_error_emits_completion_before_fatal_stop() {
             let mut publisher = CountingPublisher { commits: 0 };
             let result = state
                 .coordinator
-                .run(request, control, &mut engine, &mut publisher)
+                .run(&request, control, &mut engine, &mut publisher)
                 .expect("build result");
             assert_eq!(
                 result.status(),
                 recite_compiler::authoring::BuildTerminalStatus::Succeeded
             );
-            Ok(status_without_freshness(result, Vec::new()))
+            Ok(status_without_freshness(&result, Vec::new()))
         },
     )
     .expect("attempt starts");
@@ -404,7 +404,7 @@ fn active_control_stream_error_emits_completion_before_fatal_stop() {
         &mut cancel_emitted,
     )
     .expect_err("stream failure is fatal");
-    stop_with_error(&mut protocol, error, ErrorOperation::Watch, None).expect("stopped");
+    stop_with_error(&mut protocol, &error, ErrorOperation::Watch, None).expect("stopped");
 
     let events = String::from_utf8(output)
         .expect("protocol output")

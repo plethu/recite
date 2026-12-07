@@ -55,7 +55,7 @@ fn stub_preserves_eof_style_for_no_final_newline_and_same_document() {
     let target = key("target.recite");
     let no_final_newline = kernel([
         SavedDocument::new(key("main.recite"), ":: source\n-> target.recite::missing\n"),
-        SavedDocument::new(target.clone(), ":: target"),
+        SavedDocument::new(target, ":: target"),
     ]);
     let plan = match no_final_newline
         .snapshot()

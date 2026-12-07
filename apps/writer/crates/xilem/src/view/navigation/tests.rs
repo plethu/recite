@@ -7,6 +7,7 @@ use crate::{
     keyed::keyed,
     tests::support::{self, mounted::Mounted},
 };
+use std::fmt::Write as _;
 use tokio::sync::mpsc::unbounded_channel;
 use xilem::masonry::{
     core::{
@@ -152,19 +153,19 @@ fn a_double_click_on_a_beat_row_renames_it_in_the_sidebar_and_returns_to_the_row
 
 /// A scene of `count` beats, each leading to the next.
 fn long_scene(count: usize) -> String {
-    (0..count)
-        .map(|index| {
-            format!(
-                ":: beat_{index}{}\n> @line_{index}\n  Line {index}.\n-> {}\n",
-                if index == 0 { " default" } else { "" },
-                if index + 1 == count {
-                    "END".to_string()
-                } else {
-                    format!("beat_{}", index + 1)
-                }
-            )
-        })
-        .collect()
+    (0..count).fold(String::new(), |mut out, index| {
+        let _ = write!(
+            out,
+            ":: beat_{index}{}\n> @line_{index}\n  Line {index}.\n-> {}\n",
+            if index == 0 { " default" } else { "" },
+            if index + 1 == count {
+                "END".to_string()
+            } else {
+                format!("beat_{}", index + 1)
+            }
+        );
+        out
+    })
 }
 
 #[test]

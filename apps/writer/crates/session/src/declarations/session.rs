@@ -86,7 +86,7 @@ impl Session {
             saving: false,
             registration,
             activity: Activity::Idle,
-            root: root.to_owned(),
+            root,
             output,
             schema_output: Arc::new(SchemaOutput::Ready(super::producer::Generated {
                 schema: schema.into(),

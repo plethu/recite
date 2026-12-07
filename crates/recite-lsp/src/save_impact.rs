@@ -139,15 +139,15 @@ impl ImpactAnalyzer {
         let baseline = Baseline::parse(spec, root);
         let baselines = self
             .baseline(root, &baseline, control)
-            .map_err(|error| Failure::build(error, format!("save impact against `{spec}`")))?;
+            .map_err(|error| Failure::build(error, &format!("save impact against `{spec}`")))?;
         let discovery =
             discover_project(root).map_err(|error| Failure::Warning(error.to_string()))?;
         // Content with errors has no build to compare; the editor already
         // shows those errors.
-        let candidates = match recite_build::build_discovered(discovery, control) {
+        let candidates = match recite_build::build_discovered(&discovery, control) {
             Ok(candidates) => candidates,
             Err(AssetError::Rejected(_)) => return Ok(()),
-            Err(error) => return Err(Failure::build(error, "save impact".to_owned())),
+            Err(error) => return Err(Failure::build(error, "save impact")),
         };
         let mut groups = Groups::default();
         for (asset, baseline) in baselines.iter() {
@@ -204,7 +204,7 @@ enum Failure {
 }
 
 impl Failure {
-    fn build(error: AssetError, context: String) -> Self {
+    fn build(error: AssetError, context: &str) -> Self {
         match error {
             AssetError::Cancelled => Self::Interrupted,
             error => Self::Warning(format!("{context}: {error}")),

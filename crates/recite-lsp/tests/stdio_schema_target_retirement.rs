@@ -43,7 +43,7 @@ fn mapped_target_close_preserves_other_missing_schema_retirement() {
     let first_uri = file_uri(&first_old);
     let second_uri = file_uri(&second_old);
     let second_alias_uri = format!("{}/sub/../schema-old.json", file_uri(&second));
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": [
             {"uri": file_uri(&first), "name": "first"},
@@ -53,12 +53,12 @@ fn mapped_target_close_preserves_other_missing_schema_retirement() {
 
     harness.notify(
         "textDocument/didOpen",
-        json!({"textDocument": {"uri": first_uri.clone(), "languageId": "json", "version": 1, "text": "{\"schema_version\":\"overlay\"}\n"}}),
+        &json!({"textDocument": {"uri": first_uri.clone(), "languageId": "json", "version": 1, "text": "{\"schema_version\":\"overlay\"}\n"}}),
     );
     let _ = harness.barrier(&first_uri);
     harness.notify(
         "textDocument/didOpen",
-        json!({"textDocument": {"uri": second_uri.clone(), "languageId": "json", "version": 1, "text": "oops\n"}}),
+        &json!({"textDocument": {"uri": second_uri.clone(), "languageId": "json", "version": 1, "text": "oops\n"}}),
     );
     let _ = harness.barrier(&second_uri);
 
@@ -69,7 +69,7 @@ fn mapped_target_close_preserves_other_missing_schema_retirement() {
     .unwrap_or_else(|error| panic!("switch mapped schema: {error}"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({"changes": [{"uri": file_uri(&first_manifest), "type": 2}]}),
+        &json!({"changes": [{"uri": file_uri(&first_manifest), "type": 2}]}),
     );
     let _ = harness.barrier(&first_uri);
 
@@ -80,13 +80,13 @@ fn mapped_target_close_preserves_other_missing_schema_retirement() {
     .unwrap_or_else(|error| panic!("switch missing schema: {error}"));
     harness.notify(
         "workspace/didChangeWatchedFiles",
-        json!({"changes": [{"uri": file_uri(&second_manifest), "type": 2}]}),
+        &json!({"changes": [{"uri": file_uri(&second_manifest), "type": 2}]}),
     );
     let _ = harness.barrier(&second_uri);
 
     harness.notify(
         "textDocument/didClose",
-        json!({"textDocument": {"uri": first_uri.clone()}}),
+        &json!({"textDocument": {"uri": first_uri.clone()}}),
     );
     let first_closed = harness.barrier(&first_uri);
     assert!(
@@ -102,7 +102,7 @@ fn mapped_target_close_preserves_other_missing_schema_retirement() {
     // diagnostics must stay suppressed.
     harness.notify(
         "textDocument/didOpen",
-        json!({"textDocument": {"uri": second_alias_uri.clone(), "languageId": "json", "version": 2, "text": "oops\n"}}),
+        &json!({"textDocument": {"uri": second_alias_uri.clone(), "languageId": "json", "version": 2, "text": "oops\n"}}),
     );
     let opened_alias = harness.barrier(&second_alias_uri);
     assert!(
@@ -114,7 +114,7 @@ fn mapped_target_close_preserves_other_missing_schema_retirement() {
     );
     harness.notify(
         "textDocument/didChange",
-        json!({
+        &json!({
             "textDocument": {"uri": second_alias_uri.clone(), "version": 3},
             "contentChanges": [{"text": "oops\n"}]
         }),
@@ -130,17 +130,17 @@ fn mapped_target_close_preserves_other_missing_schema_retirement() {
 
     harness.notify(
         "textDocument/didClose",
-        json!({"textDocument": {"uri": second_uri.clone()}}),
+        &json!({"textDocument": {"uri": second_uri.clone()}}),
     );
     let _ = harness.barrier(&second_uri);
     harness.notify(
         "textDocument/didClose",
-        json!({"textDocument": {"uri": second_alias_uri.clone()}}),
+        &json!({"textDocument": {"uri": second_alias_uri.clone()}}),
     );
     let _ = harness.barrier(&second_alias_uri);
     harness.notify(
         "textDocument/didOpen",
-        json!({"textDocument": {"uri": second_alias_uri.clone(), "languageId": "json", "version": 4, "text": "oops\n"}}),
+        &json!({"textDocument": {"uri": second_alias_uri.clone(), "languageId": "json", "version": 4, "text": "oops\n"}}),
     );
     let reopened_alias = harness.barrier(&second_alias_uri);
     assert!(

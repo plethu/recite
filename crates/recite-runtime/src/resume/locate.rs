@@ -254,12 +254,18 @@ fn locate(
     // there, in order and with nothing between: a line found there may have
     // followed the saved point before the patch removed what preceded it.
     for (offset, saved) in anchor.trail.iter().enumerate() {
-        let index = base + offset as u32;
-        let matches = index < end
-            && matches!(
+        // The trail comes from a snapshot, so its length is not trusted to fit the asset.
+        let index = u32::try_from(offset)
+            .ok()
+            .and_then(|offset| base.checked_add(offset))
+            .filter(|index| *index < end);
+        let matches = match index {
+            Some(index) => matches!(
                 statement_key(view, StatementIndex::new(index))?,
                 StatementKey::Signature(signature) if signature_matches(&signature, saved)
-            );
+            ),
+            None => false,
+        };
         if !matches {
             return Ok(Err(ResumeFallbackReason::StatementsChanged {
                 landmark: anchor
@@ -270,7 +276,9 @@ fn locate(
             }));
         }
     }
-    Ok(Ok(StatementIndex::new(base + anchor.trail.len() as u32)))
+    // Every trail entry matched below `end`, so the statement after them fits.
+    let after = u32::try_from(anchor.trail.len()).map_or(end, |length| base + length);
+    Ok(Ok(StatementIndex::new(after)))
 }
 
 fn name_enclosing(

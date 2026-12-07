@@ -53,12 +53,13 @@ pub(super) fn header_message(cause: &PoHeaderDiagnostic) -> String {
 
 fn diagnostic_for(span: SourceSpan, cause: PoDiagnostic) -> PoParseError {
     let kind = cause.kind();
-    let diagnostic = cause.diagnostic(span.clone());
+    let line = span.start.line() as usize;
+    let column = span.start.column() as usize;
     PoParseError {
-        diagnostic: Box::new(diagnostic),
+        diagnostic: Box::new(cause.diagnostic(span)),
         kind,
-        line: span.start.line() as usize,
-        column: span.start.column() as usize,
+        line,
+        column,
     }
 }
 

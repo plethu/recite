@@ -251,9 +251,9 @@ impl Writer {
                 location.screen == recite_writer_session::location::Screen::Preview;
             self.trial.settings.open = false;
             self.retire_rules();
-            self.location.document = location.document.clone();
-            self.location.beat = location.beat.clone();
-            self.location.passage = location.passage.clone();
+            self.location.document.clone_from(&location.document);
+            self.location.beat.clone_from(&location.beat);
+            self.location.passage.clone_from(&location.passage);
             self.location.source = location.source;
             self.location.view = location.view;
         } else if let Some(location) = request.target.location() {

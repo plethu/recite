@@ -33,7 +33,7 @@ pub(super) fn lower_conditions(
     entries: Vec<Named<RawConditionDefinition>>,
     schema: &mut ProjectSchema,
     diagnostics: &mut Vec<Diagnostic>,
-    pending_refs: FunctionPendingReferences<'_>,
+    pending_refs: &mut FunctionPendingReferences<'_>,
 ) {
     let mut seen = BTreeSet::new();
     for entry in entries {

@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 
 use recite_compiler::compile::{CompileError, CompileInput, CompileOptions};
 use recite_core::compiled::{SchemaFingerprint, validate_compiled_dialogue};
@@ -26,6 +27,7 @@ pub(super) struct Builder {
     ids: ImportedIds,
 }
 
+#[derive(Clone, Copy)]
 pub(super) enum Target<'a> {
     Block(&'a str),
     End,
@@ -315,7 +317,7 @@ impl Builder {
             // project; stubs let this file pass its own native validation.
             let mut source = String::new();
             for id in ids {
-                source.push_str(&format!(":: {id}\n-> END\n"));
+                let _ = write!(source, ":: {id}\n-> END\n");
             }
             external_sources.push((path, source));
         }

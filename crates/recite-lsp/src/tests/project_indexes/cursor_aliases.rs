@@ -26,8 +26,8 @@ pub(crate) fn cursor_queries_match_the_requested_alias_buffer() {
     let mut workspace = test_workspace(WorkspaceConfig::for_roots(vec![temp.path().to_owned()]));
     let real_text = ":: real default\n-> real\n";
     let alias_text = ":: alias default\n-> target\n:: target\n";
-    workspace.open_refreshes(real.clone(), 10, real_text.to_owned());
-    workspace.open_refreshes(alias.clone(), 1, alias_text.to_owned());
+    workspace.open_refreshes(&real, 10, real_text.to_owned());
+    workspace.open_refreshes(&alias, 1, alias_text.to_owned());
 
     let cursor = Position::new(1, 5);
     assert_queries(&workspace, &alias, cursor, true);
@@ -36,21 +36,21 @@ pub(crate) fn cursor_queries_match_the_requested_alias_buffer() {
     assert_queries(&workspace, &real, Position::new(1, 8), false);
 
     assert!(matches!(
-        workspace.change(real.clone(), 11, vec![full_change(alias_text)]),
+        workspace.change(&real, 11, vec![full_change(alias_text)]),
         WorkspaceChangeResult::Accepted(_)
     ));
     // Distinct URI/version/allocation with identical bytes remains usable.
     assert_queries(&workspace, &real, cursor, true);
     assert_rename_owner(&workspace, &real, &alias, 1);
     assert!(matches!(
-        workspace.change(real.clone(), 12, vec![full_change(real_text)]),
+        workspace.change(&real, 12, vec![full_change(real_text)]),
         WorkspaceChangeResult::Accepted(_)
     ));
     workspace.close(alias.clone());
     assert_queries(&workspace, &real, cursor, true);
     assert_rename_owner(&workspace, &real, &real, 12);
 
-    workspace.open_refreshes(alias.clone(), 2, alias_text.to_owned());
+    workspace.open_refreshes(&alias, 2, alias_text.to_owned());
     workspace.close(real.clone());
     // A saved URI must not interpret its coordinates in an open alias either.
     assert_queries(&workspace, &real, cursor, false);

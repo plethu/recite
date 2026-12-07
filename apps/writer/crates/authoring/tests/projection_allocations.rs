@@ -1,4 +1,5 @@
 use recite_writer_model::Document;
+use std::fmt::Write as _;
 #[global_allocator]
 static ALLOC: dhat::Alloc = dhat::Alloc;
 
@@ -7,9 +8,10 @@ fn giant_projection_capture_and_publication_do_no_source_sized_ui_work()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut source = String::from(":: giant default\n");
     for n in 0..20_000 {
-        source.push_str(&format!(
+        let _ = write!(
+            source,
             "> @line_{n}\n  The courier waits beside the café.\n"
-        ));
+        );
     }
     source.push_str("-> END\n");
     let document = Document::new(source)?;

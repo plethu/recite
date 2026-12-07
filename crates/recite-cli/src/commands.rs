@@ -45,9 +45,9 @@ pub(crate) fn run_command(
 ) -> Result<(), CliError> {
     match command {
         Command::New(args) => new::run(args, stderr, messages),
-        Command::Validate(args) => validate::run(args, stderr, messages),
+        Command::Validate(args) => validate::run(&args, stderr, messages),
         Command::Prose(command) => prose::run(command, stderr, messages),
-        Command::Compile(args) => compile_command(args, stderr, messages),
+        Command::Compile(args) => compile_command(&args, stderr, messages),
         Command::Extract(args) => extract_command(args, stdout, stderr, messages),
         Command::Catalog(command) => catalog::run(command, stdout, stderr, messages),
         Command::Recording(command) => recording::run(command, stdout, stderr, messages),
@@ -55,11 +55,11 @@ pub(crate) fn run_command(
         Command::Schema(command) => schema::run(command, stdout, stderr, messages),
         Command::Project(command) => project::run(command, stderr, messages),
         Command::Save(command) => save::run(command, stdout, stderr, messages),
-        Command::Explain(args) => explain_command(args, stdout, messages),
+        Command::Explain(args) => explain_command(&args, stdout, messages),
         Command::Watch(args) => run_watch_command(args, stderr, messages),
-        Command::Run(args) => runtime_command(args, RuntimeOutput::Run, stdout, messages),
-        Command::Trace(args) => trace_command(args, stdout, messages),
-        Command::Coverage(args) => coverage::run(args, stdout, messages),
+        Command::Run(args) => runtime_command(&args, RuntimeOutput::Run, stdout, messages),
+        Command::Trace(args) => trace_command(&args, stdout, messages),
+        Command::Coverage(args) => coverage::run(&args, stdout, messages),
         Command::Play(args) => run_play_command(args, stdout, stderr),
         Command::Bench(args) => bench_command(args, stdout),
         Command::Import(args) => crate::migration::run(args, stdout, stderr, messages),
@@ -67,7 +67,7 @@ pub(crate) fn run_command(
 }
 
 fn explain_command(
-    args: ExplainArgs,
+    args: &ExplainArgs,
     stdout: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
@@ -127,7 +127,7 @@ fn diagnostic_code_suggestion(input: &str) -> Option<String> {
 }
 
 fn compile_command(
-    args: CompileArgs,
+    args: &CompileArgs,
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
@@ -231,7 +231,7 @@ fn extract_command(
 }
 
 fn runtime_command(
-    args: RuntimeArgs,
+    args: &RuntimeArgs,
     output: RuntimeOutput,
     stdout: &mut dyn Write,
     messages: &Messages,
@@ -246,12 +246,12 @@ fn runtime_command(
 }
 
 fn trace_command(
-    args: TraceArgs,
+    args: &TraceArgs,
     stdout: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
     runtime_command_with_options(
-        args.runtime,
+        &args.runtime,
         RuntimeOutput::Trace,
         RuntimeFixtureOptions {
             metrics: args.metrics,
@@ -262,7 +262,7 @@ fn trace_command(
 }
 
 fn runtime_command_with_options(
-    args: RuntimeArgs,
+    args: &RuntimeArgs,
     output: RuntimeOutput,
     options: RuntimeFixtureOptions,
     stdout: &mut dyn Write,

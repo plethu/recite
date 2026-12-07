@@ -1,6 +1,7 @@
 //! Refresh by exact context identity; never guess translation similarity.
 use super::{PoDocument, PoEntry, PoEntryField, PoParseError, parser};
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 
 #[non_exhaustive]
 #[derive(Debug, thiserror::Error)]
@@ -231,10 +232,10 @@ fn new_entry(document: &PoDocument, entry: &PoEntry) -> Result<String, PoRefresh
             .and_then(|h| super::validate_plural_rule(h.value()).ok())
             .ok_or(PoRefreshError::MissingPluralRule)?;
         for index in 0..count {
-            output.push_str(&format!("msgstr[{index}] \"\"{ending}"));
+            let _ = write!(output, "msgstr[{index}] \"\"{ending}");
         }
     } else {
-        output.push_str(&format!("msgstr \"\"{ending}"));
+        let _ = write!(output, "msgstr \"\"{ending}");
     }
     Ok(output)
 }

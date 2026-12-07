@@ -67,6 +67,10 @@ pub(super) fn drain_debounce(
     }
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "map_err hands each error over by value"
+)]
 pub(super) fn watch_error(error: notify::Error) -> CliError {
     CliError::Watch {
         message: format!("failed to start watcher: {error}"),
@@ -148,7 +152,10 @@ impl WatchState {
         &mut self,
         discovery: &recite_config::ProjectDiscoveryReport,
     ) {
-        self.project_root = discovery.manifest().project_root().to_owned();
+        discovery
+            .manifest()
+            .project_root()
+            .clone_into(&mut self.project_root);
         self.manifest = Some(discovery.manifest().clone());
         self.schema_path = discovery
             .manifest()

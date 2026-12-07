@@ -1,5 +1,6 @@
 use crate::{Result, inventory::files, version};
 use serde::{Deserialize, Serialize};
+use std::fmt::Write as _;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -190,7 +191,7 @@ pub(super) fn assets(
         {
             return Err("invalid public release asset mapping".into());
         }
-        checksums.push_str(&format!("{}  {name}\n", receipt.files[&source]));
+        let _ = writeln!(checksums, "{}  {name}", receipt.files[&source]);
         fs::copy(artifacts.join(source), output.join(name))?;
     }
     fs::write(output.join("SHA256SUMS"), checksums)?;

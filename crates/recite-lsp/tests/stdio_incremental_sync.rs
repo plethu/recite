@@ -19,7 +19,7 @@ fn line_endings_agree_across_edits_queries_and_diagnostics() {
         std::fs::write(&path, &source).unwrap();
         let uri = file_uri(&path);
         let mut server =
-            StdioHarness::start(json!({"capabilities": {}, "rootUri": file_uri(project.path())}));
+            StdioHarness::start(&json!({"capabilities": {}, "rootUri": file_uri(project.path())}));
         server.did_open(&uri, 1, &source);
         let initial_diagnostics = server.diagnostics(&uri);
         assert!(
@@ -31,7 +31,7 @@ fn line_endings_agree_across_edits_queries_and_diagnostics() {
         );
         let definition = server.request_result(
             "textDocument/definition",
-            json!({
+            &json!({
                 "textDocument": {"uri": uri}, "position": {"line": 1, "character": 4}
             }),
         );
@@ -39,7 +39,7 @@ fn line_endings_agree_across_edits_queries_and_diagnostics() {
         assert_eq!(definition["range"]["start"]["line"], 3, "{ending:?}");
         let completion = server.request_result(
             "textDocument/completion",
-            json!({"textDocument": {"uri": uri}, "position": {"line": 1, "character": 3}}),
+            &json!({"textDocument": {"uri": uri}, "position": {"line": 1, "character": 3}}),
         );
         assert!(
             completion
@@ -51,7 +51,7 @@ fn line_endings_agree_across_edits_queries_and_diagnostics() {
         );
         let rename = server.request_result(
             "textDocument/rename",
-            json!({"textDocument": {"uri": uri}, "position": {"line": 3, "character": 4}, "newName": "renamed"}),
+            &json!({"textDocument": {"uri": uri}, "position": {"line": 3, "character": 4}, "newName": "renamed"}),
         );
         assert_eq!(
             rename["documentChanges"][0]["textDocument"]["uri"], uri,
@@ -73,7 +73,7 @@ fn line_endings_agree_across_edits_queries_and_diagnostics() {
         );
         server.notify(
             "textDocument/didChange",
-            json!({
+            &json!({
                 "textDocument": {"uri": uri, "version": 2},
                 "contentChanges": [{"range": {
                     "start": {"line": 1, "character": 3}, "end": {"line": 1, "character": 9}
@@ -115,7 +115,7 @@ fn malformed_wire_changes_preserve_text_and_version() {
         json!({"rangeLength": 1, "text": "replacement"}),
     ];
     for change in malformed {
-        let mut server = StdioHarness::start(json!({"capabilities": {}}));
+        let mut server = StdioHarness::start(&json!({"capabilities": {}}));
         let uri = "file:///workspace/wire-changes.recite";
         server.did_open(uri, 1, ":: start\n-> target\n\n:: target\n-> END\n");
         assert!(
@@ -126,7 +126,7 @@ fn malformed_wire_changes_preserve_text_and_version() {
         );
         server.notify(
             "textDocument/didChange",
-            json!({
+            &json!({
                 "textDocument": {"uri": uri, "version": 2},
                 "contentChanges": [
                     {"text": ":: poisoned\n-> END\n"},
@@ -136,7 +136,7 @@ fn malformed_wire_changes_preserve_text_and_version() {
         );
         let definition = server.request_result(
             "textDocument/definition",
-            json!({
+            &json!({
                 "textDocument": {"uri": uri}, "position": {"line": 1, "character": 4}
             }),
         );
@@ -150,7 +150,7 @@ fn malformed_wire_changes_preserve_text_and_version() {
         // extension fields remain legal; validation must preserve that freedom.
         server.notify(
             "textDocument/didChange",
-            json!({
+            &json!({
                 "textDocument": {"uri": uri, "version": 2},
                 "contentChanges": [{"text": ":: start\n-> missing\n", "extension": true}]
             }),
@@ -164,7 +164,7 @@ fn malformed_wire_changes_preserve_text_and_version() {
 
 #[test]
 fn dependent_changes_survive_coalescing_cancellation_and_reopen() {
-    let mut server = StdioHarness::start(json!({"capabilities": {}}));
+    let mut server = StdioHarness::start(&json!({"capabilities": {}}));
     assert_eq!(
         server.initialize()["capabilities"]["textDocumentSync"]["change"],
         2
@@ -179,19 +179,19 @@ fn dependent_changes_survive_coalescing_cancellation_and_reopen() {
     );
     for version in 2..102 {
         let previous = (version - 2).to_string();
-        server.notify("textDocument/didChange", json!({
+        server.notify("textDocument/didChange", &json!({
             "textDocument": {"uri": uri, "version": version},
             "contentChanges": [{"range": {"start": {"line": 2, "character": 4}, "end": {"line": 2, "character": 4 + previous.len()}}, "text": (version - 1).to_string()}]
         }));
         if version % 10 == 0 {
             let id = server.request(
                 "textDocument/completion",
-                json!({"textDocument": {"uri": uri}, "position": {"line": 1, "character": 3}}),
+                &json!({"textDocument": {"uri": uri}, "position": {"line": 1, "character": 3}}),
             );
-            server.notify("$/cancelRequest", json!({"id": id}));
+            server.notify("$/cancelRequest", &json!({"id": id}));
         }
     }
-    server.notify("textDocument/didChange", json!({"textDocument": {"uri": uri, "version": 102}, "contentChanges": [
+    server.notify("textDocument/didChange", &json!({"textDocument": {"uri": uri, "version": 102}, "contentChanges": [
         {"range": {"start": {"line": 2, "character": 4}, "end": {"line": 2, "character": 7}}, "rangeLength": 3, "text": "done"},
         {"range": {"start": {"line": 1, "character": 3}, "end": {"line": 1, "character": 6}}, "text": "missing"}
     ]}));
@@ -204,10 +204,10 @@ fn dependent_changes_survive_coalescing_cancellation_and_reopen() {
     }
     server.notify(
         "textDocument/didClose",
-        json!({"textDocument": {"uri": uri}}),
+        &json!({"textDocument": {"uri": uri}}),
     );
     server.did_open(uri, 1, ":: start\n-> missing\n");
-    server.notify("textDocument/didChange", json!({"textDocument": {"uri": uri, "version": 2}, "contentChanges": [{"range": {"start": {"line": 1, "character": 3}, "end": {"line": 1, "character": 10}}, "text": "END"}]}));
+    server.notify("textDocument/didChange", &json!({"textDocument": {"uri": uri, "version": 2}, "contentChanges": [{"range": {"start": {"line": 1, "character": 3}, "end": {"line": 1, "character": 10}}, "text": "END"}]}));
     loop {
         let diagnostics = server.diagnostics(uri);
         if diagnostics["version"] == 2 {

@@ -1,6 +1,7 @@
 use super::*;
 use crate::localisation::{catalogue::Draft, status::TranslationStatus};
 use criterion::measurement::{Measurement, WallTime};
+use std::fmt::Write as _;
 
 // Frozen filtering behavior supplies a differential oracle, including caption lookup.
 fn previous_matches(
@@ -48,7 +49,11 @@ fn filtering_preserves_counts_order_attention_and_current_scene_caption_preceden
         "msgid \"\"\nmsgstr \"Language: fr\\nPlural-Forms: nplurals=2; plural=(n != 1);\\n\"\n\n",
     );
     for passage in passages.iter() {
-        source.push_str(&format!("#. file: elsewhere.recite\n#. block: wrong_block\nmsgctxt {:?}\nmsgid {:?}\nmsgstr {:?}\n\n",passage.id,passage.text,passage.text));
+        let _ = write!(
+            source,
+            "#. file: elsewhere.recite\n#. block: wrong_block\nmsgctxt {:?}\nmsgid {:?}\nmsgstr {:?}\n\n",
+            passage.id, passage.text, passage.text
+        );
     }
     source.push_str("#, fuzzy\nmsgctxt \"bqyvpqq&formal\"\nmsgid \"{count} café\"\nmsgid_plural \"{count} cafés\"\nmsgstr[0] \"\"\nmsgstr[1] \"\"\n\n#~ msgctxt \"z0g6c80\"\n#~ msgid \"gone\"\n#~ msgstr \"gone\"\n");
     let dir = tempfile::tempdir()?;
@@ -124,7 +129,10 @@ fn catalogue_current_scene_filter_timing() -> Result<(), Box<dyn std::error::Err
     let passages = document.passage_snapshot()?;
     let mut source = String::new();
     for i in 0..entries {
-        source.push_str(&format!("#. file: chapter.recite\n#. block: chapter_start\nmsgctxt \"line_{i}\"\nmsgid \"Hello {{name}} café {i}\"\nmsgstr \"Bonjour {{name}} scène {i}\"\n\n"));
+        let _ = write!(
+            source,
+            "#. file: chapter.recite\n#. block: chapter_start\nmsgctxt \"line_{i}\"\nmsgid \"Hello {{name}} café {i}\"\nmsgstr \"Bonjour {{name}} scène {i}\"\n\n"
+        );
     }
     let dir = tempfile::tempdir()?;
     let path = dir.path().join("fr.po");

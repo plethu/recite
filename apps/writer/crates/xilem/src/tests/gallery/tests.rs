@@ -76,7 +76,7 @@ fn capture_gallery() {
         }
     }
     let root = record.root().to_owned();
-    let manifest = record.finish(json!({
+    let manifest = record.finish(&json!({
         "scale": settings.scale,
         "motion_ms": settings.motion,
         "only": settings.only,
@@ -102,7 +102,7 @@ fn capture_gallery() {
     );
 }
 
-fn write_capture(root: &std::path::Path, nodes: serde_json::Value, lint: serde_json::Value) {
+fn write_capture(root: &std::path::Path, nodes: &serde_json::Value, lint: &serde_json::Value) {
     fs::create_dir_all(root.join("a11y")).unwrap();
     fs::write(
         root.join("a11y/scene--light--00.json"),
@@ -137,7 +137,7 @@ fn comparison_blocks_lost_focus_shrunk_targets_and_new_findings_but_lists_rename
     let baseline = tempfile::tempdir().unwrap();
     write_capture(
         baseline.path(),
-        json!([
+        &json!([
             control("Save", true, 64.),
             control("Map", true, 48.),
             focused(control("Close", true, 32.)),
@@ -145,12 +145,12 @@ fn comparison_blocks_lost_focus_shrunk_targets_and_new_findings_but_lists_rename
             sized("Button", "Open", true, (120., 40.)),
             sized("MultilineTextInput", "Line", true, (400., 60.))
         ]),
-        json!([]),
+        &json!([]),
     );
     let current = tempfile::tempdir().unwrap();
     write_capture(
         current.path(),
-        json!([
+        &json!([
             control("Save", false, 64.),
             focused(control("Map", true, 18.)),
             control("Exit", true, 32.),
@@ -161,7 +161,7 @@ fn comparison_blocks_lost_focus_shrunk_targets_and_new_findings_but_lists_rename
             // One line shorter: a multiline field's height follows its text.
             sized("MultilineTextInput", "Line", true, (400., 40.))
         ]),
-        json!(["unnamed Button at [0.0, 0.0, 10.0, 10.0]"]),
+        &json!(["unnamed Button at [0.0, 0.0, 10.0, 10.0]"]),
     );
     let manifest: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(current.path().join("manifest.json")).unwrap())
@@ -214,7 +214,7 @@ fn comparison_blocks_text_that_shrinks_and_lists_line_boxes_that_do_for_review()
     let baseline = tempfile::tempdir().unwrap();
     write_capture(
         baseline.path(),
-        json!([
+        &json!([
             // Recorded font sizes.
             node("Button", "Go to Watch", 48., json!([28.8, 36.])),
             node("Button", "Rename", 48., json!([14., 20.])),
@@ -222,12 +222,12 @@ fn comparison_blocks_text_that_shrinks_and_lists_line_boxes_that_do_for_review()
             node("Label", "Relay Desk", 71., json!(null)),
             node("Label", "Two lines of guidance", 40., json!(null)),
         ]),
-        json!([]),
+        &json!([]),
     );
     let current = tempfile::tempdir().unwrap();
     write_capture(
         current.path(),
-        json!([
+        &json!([
             node("Button", "Go to Watch", 48., json!([14.4, 21.])),
             // Within rounding.
             node("Button", "Rename", 48., json!([13.6, 20.])),
@@ -235,7 +235,7 @@ fn comparison_blocks_text_that_shrinks_and_lists_line_boxes_that_do_for_review()
             // The same text in one line where it took two: no shrink.
             node("Label", "Two lines of guidance", 20., json!([14., 20.])),
         ]),
-        json!([]),
+        &json!([]),
     );
     let manifest: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(current.path().join("manifest.json")).unwrap())
@@ -269,7 +269,7 @@ fn saved_frames_decode_to_identical_pixels() {
         let noise = (x * 7919 + y * 104_729) % 251;
         *pixel = image::Rgba([
             noise as u8,
-            (x * 3) as u8,
+            (x * 3).to_le_bytes()[0],
             if y < 30 { 0x68 } else { 0xf3 },
             255,
         ]);

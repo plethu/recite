@@ -1,5 +1,6 @@
 use proptest::prelude::*;
 use recite_core::{SourceLineIndex, SourcePosition, byte_offset_for_position, source_lines};
+use std::fmt::Write as _;
 
 proptest! {
     #[test]
@@ -23,22 +24,23 @@ proptest! {
             let boundaries = content.char_indices().map(|(offset, _)| offset)
                 .chain(std::iter::once(content.len()));
             for (column, offset) in boundaries.enumerate() {
-                let position = SourcePosition::new(line as u32 + 1, column as u32 + 1)
+                let position = SourcePosition::new(u32::try_from(line).expect("in range") + 1, u32::try_from(column).expect("in range") + 1)
                     .map_err(|error| TestCaseError::fail(error.to_string()))?;
                 prop_assert_eq!(index.byte_offset(position), Some(start + offset));
                 prop_assert_eq!(byte_offset_for_position(&source, position), Some(start + offset));
             }
-            let beyond = SourcePosition::new(line as u32 + 1, content.chars().count() as u32 + 2)
+            let beyond = SourcePosition::new(u32::try_from(line).expect("in range") + 1, u32::try_from(content.chars().count()).expect("in range") + 2)
                 .map_err(|error| TestCaseError::fail(error.to_string()))?;
             prop_assert_eq!(index.byte_offset(beyond), None);
             start += content.len() + ending.len();
         }
-        let beyond = SourcePosition::new(logical_lines.len() as u32 + 1, 1)
+        let beyond = SourcePosition::new(u32::try_from(logical_lines.len()).expect("in range") + 1, 1)
             .map_err(|error| TestCaseError::fail(error.to_string()))?;
         prop_assert_eq!(index.byte_offset(beyond), None);
-        prop_assert_eq!(source_lines(&source).map(|(text, terminator)| {
-            format!("{text}{terminator}")
-        }).collect::<String>(), source);
+        prop_assert_eq!(source_lines(&source).fold(String::new(), |mut out, (text, terminator)| {
+let _ = write!(out, "{text}{terminator}");
+out
+}), source);
     }
 }
 
@@ -81,9 +83,10 @@ fn source_line_iteration_preserves_every_terminator_and_final_caret_line() {
         [("a😀", "\r\n"), ("b", "\r"), ("c", "\n"), ("", "")]
     );
     assert_eq!(
-        source_lines(source)
-            .map(|(content, ending)| format!("{content}{ending}"))
-            .collect::<String>(),
+        source_lines(source).fold(String::new(), |mut out, (content, ending)| {
+            let _ = write!(out, "{content}{ending}");
+            out
+        }),
         source
     );
     assert_eq!(source_lines("").collect::<Vec<_>>(), [("", "")]);

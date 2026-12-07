@@ -1,5 +1,6 @@
 use recite_compiler::authoring::{BuildResultFailure, BuildTerminalStatus, PublishOutcome};
 use recite_ui::{UiArg, UiArgs};
+use std::fmt::Write as _;
 
 use super::super::ProjectBuildRecovery;
 use super::failure_reasons::{
@@ -24,20 +25,20 @@ pub(crate) fn format_failure_with_recovery(
             Some(failure) => messages.format(
                 crate::i18n::MsgId::WatchBuildFailedPartialWithFailure,
                 [
-                    ("status", status.clone()),
+                    ("status", status),
                     ("failed", failed.to_string()),
                     ("recovery", format_targets(messages, recovery.targets())),
                     ("failure", failure),
-                    ("records", records.clone()),
+                    ("records", records),
                 ],
             ),
             None => messages.format(
                 crate::i18n::MsgId::WatchBuildFailedPartial,
                 [
-                    ("status", status.clone()),
+                    ("status", status),
                     ("failed", failed.to_string()),
                     ("recovery", format_targets(messages, recovery.targets())),
-                    ("records", records.clone()),
+                    ("records", records),
                 ],
             ),
         },
@@ -45,18 +46,18 @@ pub(crate) fn format_failure_with_recovery(
             Some(failure) => messages.format(
                 crate::i18n::MsgId::WatchBuildFailedIndeterminateWithFailure,
                 [
-                    ("status", status.clone()),
+                    ("status", status),
                     ("recovery", format_targets(messages, recovery.targets())),
                     ("failure", failure),
-                    ("records", records.clone()),
+                    ("records", records),
                 ],
             ),
             None => messages.format(
                 crate::i18n::MsgId::WatchBuildFailedIndeterminate,
                 [
-                    ("status", status.clone()),
+                    ("status", status),
                     ("recovery", format_targets(messages, recovery.targets())),
-                    ("records", records.clone()),
+                    ("records", records),
                 ],
             ),
         },
@@ -64,18 +65,18 @@ pub(crate) fn format_failure_with_recovery(
             Some(failure) => messages.format(
                 crate::i18n::MsgId::WatchBuildFailedRefusedWithFailure,
                 [
-                    ("status", status.clone()),
+                    ("status", status),
                     ("reason", format_refusal(messages, *reason)),
                     ("failure", failure),
-                    ("records", records.clone()),
+                    ("records", records),
                 ],
             ),
             None => messages.format(
                 crate::i18n::MsgId::WatchBuildFailedRefused,
                 [
-                    ("status", status.clone()),
+                    ("status", status),
                     ("reason", format_refusal(messages, *reason)),
-                    ("records", records.clone()),
+                    ("records", records),
                 ],
             ),
         },
@@ -83,18 +84,18 @@ pub(crate) fn format_failure_with_recovery(
             Some(failure) => messages.format(
                 crate::i18n::MsgId::WatchBuildFailedNotAttemptedWithFailure,
                 [
-                    ("status", status.clone()),
+                    ("status", status),
                     ("reason", format_not_attempted(messages, *reason)),
                     ("failure", failure),
-                    ("records", records.clone()),
+                    ("records", records),
                 ],
             ),
             None => messages.format(
                 crate::i18n::MsgId::WatchBuildFailedNotAttempted,
                 [
-                    ("status", status.clone()),
+                    ("status", status),
                     ("reason", format_not_attempted(messages, *reason)),
-                    ("records", records.clone()),
+                    ("records", records),
                 ],
             ),
         },
@@ -102,28 +103,28 @@ pub(crate) fn format_failure_with_recovery(
             Some(failure) => messages.format(
                 crate::i18n::MsgId::WatchBuildFailedPublishedWithFailure,
                 [
-                    ("status", status.clone()),
+                    ("status", status),
                     ("failure", failure),
-                    ("records", records.clone()),
+                    ("records", records),
                 ],
             ),
             None => messages.format(
                 crate::i18n::MsgId::WatchBuildFailedPublished,
-                [("status", status.clone()), ("records", records.clone())],
+                [("status", status), ("records", records)],
             ),
         },
         _ => match failure {
             Some(failure) => messages.format(
                 crate::i18n::MsgId::WatchBuildFailedUnsupportedWithFailure,
                 [
-                    ("status", status.clone()),
+                    ("status", status),
                     ("failure", failure),
-                    ("records", records.clone()),
+                    ("records", records),
                 ],
             ),
             None => messages.format(
                 crate::i18n::MsgId::WatchBuildFailedUnsupported,
-                [("status", status.clone()), ("records", records)],
+                [("status", status), ("records", records)],
             ),
         },
     }
@@ -223,7 +224,7 @@ fn escape_target(target: &str) -> String {
             '\r' => escaped.push_str("\\r"),
             '\t' => escaped.push_str("\\t"),
             character if character.is_control() || matches!(character, '\u{2028}' | '\u{2029}') => {
-                escaped.push_str(&format!("\\u{{{:04x}}}", character as u32));
+                let _ = write!(escaped, "\\u{{{:04x}}}", character as u32);
             }
             character => escaped.push(character),
         }

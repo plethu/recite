@@ -2,11 +2,13 @@ use recite_core::{
     DiagnosticArgumentValue,
     po::{PluralRuleError, PoDiagnosticKind, PoDocument},
 };
+use std::fmt::Write as _;
 
 fn catalogue(rule: &str, arms: usize) -> String {
-    let translations = (0..arms)
-        .map(|arm| format!("msgstr[{arm}] \"arm {arm}\"\n"))
-        .collect::<String>();
+    let translations = (0..arms).fold(String::new(), |mut out, arm| {
+        let _ = writeln!(out, "msgstr[{arm}] \"arm {arm}\"");
+        out
+    });
     format!(
         "msgid \"\"\nmsgstr \"\"\n\"Plural-Forms: {rule}\\n\"\n\nmsgctxt \"ffee6p8\"\nmsgid \"one\"\nmsgid_plural \"many\"\n{translations}"
     )

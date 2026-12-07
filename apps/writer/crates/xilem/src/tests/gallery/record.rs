@@ -73,7 +73,7 @@ impl Recorder {
     }
 
     /// Record one entry; `body` builds its stage and takes one frame or a sequence of frames.
-    pub fn scene(&mut self, meta: Meta<'_>, body: impl FnOnce(&mut Self)) {
+    pub fn scene(&mut self, meta: &Meta<'_>, body: impl FnOnce(&mut Self)) {
         let id = format!("{}--{}", meta.id, self.variant);
         if !self.wanted(meta.id, &id) {
             return;
@@ -109,17 +109,17 @@ impl Recorder {
     pub fn frame(
         &mut self,
         caption: &str,
-        image: RgbaImage,
+        image: &RgbaImage,
         harness: &TestHarness<Passthrough>,
         frame: Frame,
-        warnings: Vec<String>,
+        warnings: &[String],
     ) {
         let Some(entry) = self.current.as_mut() else {
             return;
         };
         let name = format!("{}--{:02}", entry.id, entry.frames.len());
         let file = format!("frames/{name}.webp");
-        save_image(&image, &self.root.join(&file));
+        save_image(image, &self.root.join(&file));
         let (nodes, lint) = accessibility(harness, frame.scale);
         let a11y = format!("a11y/{name}.json");
         // One node per line keeps snapshots small and their diffs readable.
@@ -168,7 +168,7 @@ impl Recorder {
     }
 
     /// Write the manifest and contact sheet; returns the manifest for comparison.
-    pub fn finish(self, settings: Value) -> Value {
+    pub fn finish(self, settings: &Value) -> Value {
         let manifest = json!({
             "format": 1,
             "settings": settings,

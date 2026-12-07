@@ -147,7 +147,7 @@ fn publisher_binds_the_exact_request_and_orders_candidates() {
         .targets()
         .iter()
         .enumerate()
-        .map(|(index, target)| candidate(target, index as u8))
+        .map(|(index, target)| candidate(target, u8::try_from(index).expect("in range")))
         .collect::<Vec<_>>();
     candidates.reverse();
     let prepared = require(
@@ -196,7 +196,7 @@ fn failed_replacement_reports_indeterminate_and_keeps_recovery_marker() {
         .targets()
         .iter()
         .enumerate()
-        .map(|(index, target)| candidate(target, index as u8))
+        .map(|(index, target)| candidate(target, u8::try_from(index).expect("in range")))
         .collect::<Vec<_>>();
     let prepared = require(
         publisher.prepare(request.build_request(), &candidates, &BuildControl::new()),

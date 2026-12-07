@@ -69,7 +69,7 @@ impl UserConfigStore {
     /// result with the ordinary loader, and atomically replaces the file.
     /// Unrelated settings and comments survive, including external edits made
     /// since an earlier `load`. Missing explicit overrides remain errors.
-    pub fn update(&self, edit: UserConfigEdit) -> Result<LoadedUserConfig, ConfigWriteError> {
+    pub fn update(&self, edit: &UserConfigEdit) -> Result<LoadedUserConfig, ConfigWriteError> {
         let path = self.path.as_ref().ok_or(ConfigWriteError::NoPath)?;
         let transaction = UserFileTransaction::begin(path.path())?;
         let (previous, source) = load_source(Some(path))?;

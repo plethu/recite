@@ -49,7 +49,7 @@ fn supported_evidence_allows_invocation_and_bare_failures_do_not_allow_retry() {
         Some("producer returned a failure status".to_owned()),
     )
     .expect("failure evidence");
-    let failed = SchemaSummaryEvidence::builder(producer.clone())
+    let failed = SchemaSummaryEvidence::builder(producer)
         .capability(ProducerCapabilityStatus::Supported)
         .current_failure(failure)
         .build()

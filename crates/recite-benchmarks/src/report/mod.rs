@@ -347,6 +347,10 @@ fn apply_baseline(targets: &mut [BenchTargetReport], baseline: &BenchReport) {
                 continue;
             };
             let delta_ns = operation.summary.median_ns as i128 - *baseline_median_ns as i128;
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "a percentage of nanosecond timings needs no more than f64's precision"
+            )]
             let delta_percent = (*baseline_median_ns != 0)
                 .then_some((delta_ns as f64 / *baseline_median_ns as f64) * 100.0);
             operation.baseline = Some(BaselineDelta {

@@ -97,7 +97,8 @@ pub fn decode_compiled_dialogue_messagepack(
     deserializer.set_max_depth(super::MAX_COMPILED_CONDITION_DEPTH * 4 + 32);
     let wire = MsgDialogue::deserialize(&mut deserializer)
         .map_err(|error| malformed(error.to_string()))?;
-    let consumed = cursor.position() as usize;
+    let consumed = usize::try_from(cursor.position())
+        .map_err(|_| malformed("MessagePack cursor passed the asset's end".to_owned()))?;
     if consumed != bytes.len() {
         return Err(malformed(format!(
             "MessagePack asset has {} trailing bytes",

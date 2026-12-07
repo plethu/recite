@@ -32,7 +32,7 @@ fn declarations() -> (tempfile::TempDir, ProjectFiles, Workbench) {
 fn source_success_then_generated_output_conflict_retains_both_baselines_and_newer_draft() {
     let (dir, mut files, mut model) = declarations();
     let output = dir.path().join("schema.json");
-    let mut sequence = SaveSequence::accepted(&mut files, &model, Scope::Declarations);
+    let mut sequence = SaveSequence::accepted(&mut files, &model, &Scope::Declarations);
     loop {
         let Progress::Work(work) = sequence.poll(&mut files, &mut model) else {
             panic!()
@@ -100,7 +100,7 @@ fn source_success_then_generated_output_conflict_retains_both_baselines_and_newe
 #[test]
 fn successful_output_refresh_keeps_typing_that_arrived_during_publication() {
     let (_dir, mut files, mut model) = declarations();
-    let mut sequence = SaveSequence::accepted(&mut files, &model, Scope::Declarations);
+    let mut sequence = SaveSequence::accepted(&mut files, &model, &Scope::Declarations);
     loop {
         match sequence.poll(&mut files, &mut model) {
             Progress::Work(work) => {

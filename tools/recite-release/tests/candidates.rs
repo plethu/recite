@@ -14,7 +14,7 @@ fn numbered_channels_reject_ambiguous_or_invalid_versions() {
         "0.2.0",
         "1.0.0",
     ] {
-        success(candidate.run(&["version", version]));
+        success(&candidate.run(&["version", version]));
     }
     for version in [
         "v0.2.0",
@@ -34,9 +34,9 @@ fn numbered_channels_reject_ambiguous_or_invalid_versions() {
 #[test]
 fn candidate_requires_clean_exact_source_and_prepared_versions() {
     let candidate = Candidate::new();
-    success(candidate.run(&["candidate", "0.2.0-beta.1", &candidate.commit]));
+    success(&candidate.run(&["candidate", "0.2.0-beta.1", &candidate.commit]));
     failure(
-        candidate.run(&[
+        &candidate.run(&[
             "candidate",
             "0.2.0-beta.1",
             "0000000000000000000000000000000000000000",
@@ -44,12 +44,12 @@ fn candidate_requires_clean_exact_source_and_prepared_versions() {
         "does not match",
     );
     failure(
-        candidate.run(&["candidate", "0.2.0-rc.1", &candidate.commit]),
+        &candidate.run(&["candidate", "0.2.0-rc.1", &candidate.commit]),
         "prepare the product version",
     );
     candidate.write("Cargo.toml", b"[workspace.package]\nversion='0.2.0-rc.1'\n");
     failure(
-        candidate.run(&["candidate", "0.2.0-rc.1", &candidate.commit]),
+        &candidate.run(&["candidate", "0.2.0-rc.1", &candidate.commit]),
         "uncommitted changes",
     );
 }
@@ -57,10 +57,10 @@ fn candidate_requires_clean_exact_source_and_prepared_versions() {
 #[test]
 fn receipt_rejects_changed_missing_extra_and_wrong_identity_artifacts() {
     let candidate = Candidate::new();
-    success(candidate.seal());
-    success(candidate.verify());
+    success(&candidate.seal());
+    success(&candidate.verify());
     failure(
-        candidate.run(&[
+        &candidate.run(&[
             "verify",
             "0.2.0-rc.1",
             &candidate.commit,
@@ -70,7 +70,7 @@ fn receipt_rejects_changed_missing_extra_and_wrong_identity_artifacts() {
         "different version or commit",
     );
     failure(
-        candidate.run(&[
+        &candidate.run(&[
             "verify",
             "0.2.0-beta.1",
             "bad-sha",
@@ -80,14 +80,14 @@ fn receipt_rejects_changed_missing_extra_and_wrong_identity_artifacts() {
         "different version or commit",
     );
     candidate.write("artifacts/cli/recite.tar.xz", b"changed archive");
-    failure(candidate.verify(), "differ from");
+    failure(&candidate.verify(), "differ from");
     candidate.write("artifacts/cli/recite.tar.xz", b"archive");
     candidate.write("artifacts/extra", b"unexpected");
-    failure(candidate.verify(), "differ from");
+    failure(&candidate.verify(), "differ from");
     fs::remove_file(candidate.root().join("artifacts/extra")).unwrap();
     fs::remove_file(candidate.root().join("artifacts/cli/recite.tar.xz")).unwrap();
-    failure(candidate.seal(), "missing planned distribution artifact");
-    failure(candidate.verify(), "differ from");
+    failure(&candidate.seal(), "missing planned distribution artifact");
+    failure(&candidate.verify(), "differ from");
 }
 
 #[test]
@@ -97,7 +97,7 @@ fn incomplete_targets_and_writer_groups_cannot_be_sealed() {
         serde_json::from_slice(&fs::read(candidate.root().join("plan.json")).unwrap()).unwrap();
     plan["artifacts"]["recite.tar.xz"]["target_triples"] = json!([]);
     candidate.write("plan.json", &serde_json::to_vec(&plan).unwrap());
-    failure(candidate.seal(), "every configured distribution target");
+    failure(&candidate.seal(), "every configured distribution target");
     candidate.artifacts();
     fs::remove_dir_all(
         candidate
@@ -105,7 +105,7 @@ fn incomplete_targets_and_writer_groups_cannot_be_sealed() {
             .join("artifacts/writer/recite-writer-macos-arm64-preview"),
     )
     .unwrap();
-    failure(candidate.seal(), "missing Writer candidate artifact group");
+    failure(&candidate.seal(), "missing Writer candidate artifact group");
 }
 
 #[test]
@@ -117,8 +117,8 @@ fn public_assets_preserve_dist_urls_and_disambiguate_host_metadata() {
             b"abi",
         );
     }
-    success(candidate.seal());
-    success(candidate.run(&[
+    success(&candidate.seal());
+    success(&candidate.run(&[
         "assets",
         "0.2.0-beta.1",
         &candidate.commit,
@@ -158,9 +158,9 @@ fn public_assets_preserve_dist_urls_and_disambiguate_host_metadata() {
 #[test]
 fn publication_requires_protected_workflow_origin_and_matching_run() {
     let candidate = Candidate::new();
-    success(candidate.seal());
+    success(&candidate.seal());
     failure(
-        candidate.run(&["provenance", "receipt.json", "12", &candidate.commit]),
+        &candidate.run(&["provenance", "receipt.json", "12", &candidate.commit]),
         "no hosted workflow",
     );
     let mut command = candidate.command(&[
@@ -178,10 +178,10 @@ fn publication_requires_protected_workflow_origin_and_matching_run() {
             "GITHUB_WORKFLOW_REF",
             "plethu/recite/.github/workflows/release.yml@refs/heads/main",
         );
-    success(command.output().unwrap());
-    success(candidate.run(&["provenance", "receipt.json", "12", &candidate.commit]));
+    success(&command.output().unwrap());
+    success(&candidate.run(&["provenance", "receipt.json", "12", &candidate.commit]));
     failure(
-        candidate.run(&["provenance", "receipt.json", "13", &candidate.commit]),
+        &candidate.run(&["provenance", "receipt.json", "13", &candidate.commit]),
         "approved release workflow",
     );
     let mut receipt: Value =
@@ -190,7 +190,7 @@ fn publication_requires_protected_workflow_origin_and_matching_run() {
         json!("plethu/recite/.github/workflows/release.yml@refs/heads/topic");
     candidate.write("receipt.json", &serde_json::to_vec(&receipt).unwrap());
     failure(
-        candidate.run(&["provenance", "receipt.json", "12", &candidate.commit]),
+        &candidate.run(&["provenance", "receipt.json", "12", &candidate.commit]),
         "approved release workflow",
     );
 }
@@ -200,7 +200,7 @@ fn product_tag_must_be_annotated_and_identify_the_verified_commit() {
     let candidate = Candidate::new();
     git(candidate.root(), &["tag", "v0.2.0-beta.1"]);
     failure(
-        candidate.run(&["tag", "0.2.0-beta.1", &candidate.commit]),
+        &candidate.run(&["tag", "0.2.0-beta.1", &candidate.commit]),
         "must be annotated",
     );
     git(candidate.root(), &["tag", "-d", "v0.2.0-beta.1"]);
@@ -216,9 +216,9 @@ fn product_tag_must_be_annotated_and_identify_the_verified_commit() {
             "candidate",
         ],
     );
-    success(candidate.run(&["tag", "0.2.0-beta.1", &candidate.commit]));
+    success(&candidate.run(&["tag", "0.2.0-beta.1", &candidate.commit]));
     failure(
-        candidate.run(&[
+        &candidate.run(&[
             "tag",
             "0.2.0-beta.1",
             "0000000000000000000000000000000000000000",
@@ -243,7 +243,7 @@ fn product_tag_accepts_only_main_or_its_own_maintenance_branch() {
     );
     tag("v0.2.1");
     failure(
-        candidate.run(&["tag", "0.2.1", &candidate.commit]),
+        &candidate.run(&["tag", "0.2.1", &candidate.commit]),
         "neither origin/main nor origin/release/v0-2",
     );
     git(
@@ -255,7 +255,7 @@ fn product_tag_accepts_only_main_or_its_own_maintenance_branch() {
         ],
     );
     failure(
-        candidate.run(&["tag", "0.2.1", &candidate.commit]),
+        &candidate.run(&["tag", "0.2.1", &candidate.commit]),
         "neither origin/main nor origin/release/v0-2",
     );
     git(
@@ -266,5 +266,5 @@ fn product_tag_accepts_only_main_or_its_own_maintenance_branch() {
             main.trim(),
         ],
     );
-    success(candidate.run(&["tag", "0.2.1", &candidate.commit]));
+    success(&candidate.run(&["tag", "0.2.1", &candidate.commit]));
 }

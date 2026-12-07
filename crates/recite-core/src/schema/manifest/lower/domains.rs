@@ -69,7 +69,7 @@ fn lower_domain(
 ) -> Option<MetadataDomainDefinition> {
     if !validate_domain_kind_fields(
         context.diagnostics,
-        DomainKindFields {
+        &DomainKindFields {
             kind: &raw.kind,
             has_values: raw.values.is_some(),
             has_selector: raw.selector.is_some(),

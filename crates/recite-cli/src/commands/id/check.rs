@@ -29,7 +29,7 @@ pub(super) fn run(
         return report_targeted_diagnostics(
             stderr,
             messages,
-            diagnostics,
+            &diagnostics,
             DiagnosticCategory::Identifier,
         );
     };
@@ -43,7 +43,7 @@ pub(super) fn run(
         return report_targeted_diagnostics(
             stderr,
             messages,
-            diagnostics,
+            &diagnostics,
             DiagnosticCategory::Identifier,
         );
     }

@@ -29,7 +29,7 @@ impl Writer {
         self.remember_catalogue_location();
         true
     }
-    pub fn catalogue_feedback(&mut self, message: String) {
+    pub fn catalogue_feedback(&mut self, message: &str) {
         self.status = message
             .lines()
             .next()
@@ -38,7 +38,7 @@ impl Writer {
             .take(240)
             .collect();
         self.localisation.report = if message.contains('\n') || message.chars().count() > 240 {
-            text::pages(&message)
+            text::pages(message)
         } else {
             Vec::new()
         };
@@ -66,7 +66,7 @@ impl Writer {
                 self.localisation.query.clone(),
                 self.session.model().document().cached_passages(),
             )),
-            Err(error) => self.catalogue_feedback(error),
+            Err(error) => self.catalogue_feedback(&error),
         }
     }
     pub fn open_catalogue_path(&mut self) {

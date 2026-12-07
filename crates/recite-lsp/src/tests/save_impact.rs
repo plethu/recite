@@ -202,7 +202,7 @@ pub(super) fn unavailable_baseline_is_logged() {
     let root = temp.path();
     let harness = harness_for_root(root);
     let uri = file_uri(&root.join("main.recite"));
-    harness.did_open(uri.clone(), 1, RELEASED);
+    harness.did_open(uri, 1, RELEASED);
     let warning = loop {
         let notification = harness.recv_notification_within(Duration::from_secs(120));
         if notification.method == LogMessage::METHOD {

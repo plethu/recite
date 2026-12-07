@@ -18,7 +18,7 @@ fn saved_hits_identify_distinct_passages_and_retain_their_snapshot()
         })
         .collect::<Vec<_>>();
     assert_eq!(ids, [Some("ffee6p8"), Some("rthh7ab"), Some("bqyvpqq")]);
-    index.replace_document(SavedDocument::new(
+    index.replace_document(&SavedDocument::new(
         key,
         source.replace("Courier", "Zeppelin"),
     ));

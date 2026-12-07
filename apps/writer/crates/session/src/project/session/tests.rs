@@ -4,7 +4,7 @@ use criterion::measurement::{Measurement, WallTime};
 use recite_writer_model::workload;
 use std::fs;
 
-fn assert_parked(session: DocumentSession<'_>) {
+fn assert_parked(session: &DocumentSession<'_>) {
     assert!(
         session.recovery.parked_at(session.recovery.sequence()),
         "{} retained a recovery worker or undrained snapshot",
@@ -66,7 +66,7 @@ fn retained_navigation_reuses_analysis_and_parks_idle_recovery_workers() {
     for (index, path) in paths.iter().enumerate() {
         project.switch(path).unwrap();
         for session in project.sessions() {
-            assert_parked(session);
+            assert_parked(&session);
         }
         project
             .current_mut()
@@ -79,12 +79,12 @@ fn retained_navigation_reuses_analysis_and_parks_idle_recovery_workers() {
             .sessions()
             .filter(|session| session.path != project.current().path)
         {
-            assert_parked(session);
+            assert_parked(&session);
         }
     }
     project.checkpoint().unwrap();
     for session in project.sessions() {
-        assert_parked(session);
+        assert_parked(&session);
     }
 
     for (index, path) in paths.iter().enumerate() {

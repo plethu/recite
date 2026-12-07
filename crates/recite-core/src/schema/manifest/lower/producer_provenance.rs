@@ -19,7 +19,7 @@ pub(super) struct ProvenanceLocation<'a> {
 pub(super) fn lower_origin(
     context: &mut LoweringContext<'_>,
     raw: Option<RawProducerOrigin>,
-    location: ProvenanceLocation<'_>,
+    location: &ProvenanceLocation<'_>,
 ) -> Option<ProducerOrigin> {
     let raw = raw?;
 
@@ -90,7 +90,7 @@ pub(super) fn lower_origin(
 pub(super) fn lower_origin_map(
     context: &mut LoweringContext<'_>,
     raw: impl IntoIterator<Item = (String, RawProducerOrigin)>,
-    location: ProvenanceLocation<'_>,
+    location: &ProvenanceLocation<'_>,
 ) -> BTreeMap<String, ProducerOrigin> {
     raw.into_iter()
         .filter_map(|(key, origin)| {
@@ -108,7 +108,7 @@ pub(super) fn lower_origin_map(
             lower_origin(
                 context,
                 Some(origin),
-                ProvenanceLocation {
+                &ProvenanceLocation {
                     owner: &format!("{} '{key}'", location.owner),
                     span: location.span.clone(),
                     path: &origin_path,
@@ -150,7 +150,7 @@ pub(super) fn lower_origin_value_map(
     lower_origin_map(
         context,
         origins,
-        ProvenanceLocation {
+        &ProvenanceLocation {
             owner: location.owner,
             span: location.span,
             path: &value_origins_path,
@@ -229,7 +229,7 @@ pub(super) fn lower_producer_fingerprints(
                         arguments::OwnerKindId {
                             owner: owner.to_owned(),
                             kind: fingerprint.kind.clone(),
-                            id: fingerprint.id.clone(),
+                            id: fingerprint.id,
                         },
                     ));
                 return None;

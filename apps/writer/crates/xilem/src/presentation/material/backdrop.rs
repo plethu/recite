@@ -50,7 +50,7 @@ pub(crate) fn screen(texture: Texture, ink: Color) -> ImageBrush {
     let pixels = coverage(texture)
         .iter()
         .flat_map(|&cover| {
-            let cover = (u16::from(cover) * u16::from(alpha) / 255) as u8;
+            let cover = u8::try_from(u16::from(cover) * u16::from(alpha) / 255).unwrap_or(u8::MAX);
             [red, green, blue, cover]
         })
         .collect::<Vec<_>>();

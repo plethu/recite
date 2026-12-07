@@ -38,7 +38,7 @@ pub struct SaveSequence {
 impl SaveSequence {
     /// The frontend has already accepted its current Apply receipt, if required.
     /// Planning errors still produce a sequence so cleanup covers that accepted edit.
-    pub fn accepted(files: &mut ProjectFiles, current: &Workbench, scope: Scope) -> Self {
+    pub fn accepted(files: &mut ProjectFiles, current: &Workbench, scope: &Scope) -> Self {
         let identify_file = matches!(scope, Scope::All | Scope::Document(_));
         let checkpoint = files
             .recovery

@@ -130,13 +130,13 @@ impl UiCatalog {
 
     pub fn format(&self, id: MsgId, args: &UiArgs) -> String {
         self.format_checked(id, args)
-            .unwrap_or_else(|error| self.emergency_text(id.key(), error))
+            .unwrap_or_else(|error| self.emergency_text(id.key(), &error))
     }
 
     /// Render a deterministic, human-readable emergency value when a caller
     /// violates the checked argument contract. Returning a raw message ID
     /// would make a broken catalog look like successful UI output.
-    fn emergency_text(&self, id: &str, error: CatalogError) -> String {
+    fn emergency_text(&self, id: &str, error: &CatalogError) -> String {
         format!("[UI text unavailable: {id} ({error})]")
     }
 

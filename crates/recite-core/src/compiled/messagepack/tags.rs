@@ -156,7 +156,7 @@ impl<'de> Deserialize<'de> for MsgStatementKind {
                 payload,
             )?)),
             V0_STATEMENT_TAG_END => {
-                ensure_nil_value("end statement", payload)?;
+                ensure_nil_value("end statement", &payload)?;
                 CompiledStatementKind::End
             }
             _ => return Err(unknown_tag("statement kind", tag)),
@@ -189,7 +189,7 @@ impl<'de> Deserialize<'de> for MsgMatchPattern {
                 payload,
             )?))),
             V0_MATCH_PATTERN_TAG_WILDCARD => {
-                ensure_nil_value("match wildcard", payload)?;
+                ensure_nil_value("match wildcard", &payload)?;
                 Ok(Self(CompiledMatchPattern::Wildcard))
             }
             _ => Err(unknown_tag("match pattern", tag)),
@@ -208,7 +208,7 @@ impl<'de> Deserialize<'de> for MsgDivertTarget {
                 from_value("block divert", payload)?,
             )))),
             V0_DIVERT_TARGET_TAG_END => {
-                ensure_nil_value("end divert", payload)?;
+                ensure_nil_value("end divert", &payload)?;
                 Ok(Self(CompiledDivertTarget::End))
             }
             _ => Err(unknown_tag("divert target", tag)),
@@ -224,11 +224,11 @@ impl<'de> Deserialize<'de> for MsgChoiceEcho {
         let (tag, payload): (u8, serde_value::Value) = Deserialize::deserialize(deserializer)?;
         match tag {
             V0_CHOICE_ECHO_TAG_NONE => {
-                ensure_nil_value("choice echo none", payload)?;
+                ensure_nil_value("choice echo none", &payload)?;
                 Ok(Self(CompiledChoiceEcho::None))
             }
             V0_CHOICE_ECHO_TAG_SELECTED_TEXT => {
-                ensure_nil_value("choice echo selected text", payload)?;
+                ensure_nil_value("choice echo selected text", &payload)?;
                 Ok(Self(CompiledChoiceEcho::SelectedText))
             }
             V0_CHOICE_ECHO_TAG_EXPLICIT_LINE => Ok(Self(CompiledChoiceEcho::ExplicitLine(
@@ -420,7 +420,7 @@ where
     }
 }
 
-fn ensure_nil_value<E>(field: &'static str, payload: serde_value::Value) -> Result<(), E>
+fn ensure_nil_value<E>(field: &'static str, payload: &serde_value::Value) -> Result<(), E>
 where
     E: de::Error,
 {

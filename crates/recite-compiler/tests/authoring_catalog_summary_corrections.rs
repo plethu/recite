@@ -68,7 +68,7 @@ fn locale_truncation_precedes_default_and_named_variant_is_major() {
             .collect::<Vec<_>>(),
         [Some("formal"), None]
     );
-    let summary = build(&expected(), [input("pt", "pt", variant)], policy).expect("summary");
+    let summary = build(&expected(), [input("pt", "pt", variant)], &policy).expect("summary");
     let candidates = summary.resolution().candidates();
     assert_eq!(
         candidates
@@ -97,7 +97,7 @@ fn locale_identity_is_canonical_and_po_language_must_match() {
     let summary = build(
         &expected(),
         [canonical],
-        recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr-fr"))),
+        &recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr-fr"))),
     )
     .expect("canonical summary");
     assert_eq!(summary.catalogs()[0].locale().as_str(), "fr-FR");
@@ -105,7 +105,7 @@ fn locale_identity_is_canonical_and_po_language_must_match() {
     let mislabeled = build(
         &expected(),
         [input("de", "de", &translated_po("fr"))],
-        recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("de"))),
+        &recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("de"))),
     );
     assert!(matches!(
         mislabeled,
@@ -114,7 +114,7 @@ fn locale_identity_is_canonical_and_po_language_must_match() {
     let malformed_language = build(
         &expected(),
         [input("de", "de", &translated_po("not a locale"))],
-        recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("de"))),
+        &recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("de"))),
     );
     assert!(matches!(
         malformed_language,
@@ -147,7 +147,7 @@ fn same_locale_resolution_searches_later_catalogue_sources() {
                 "msgctxt \"bqyvpqq\"\nmsgid \"Later source\"\nmsgstr \"Plus tard\"\n",
             ),
         ],
-        recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr"))),
+        &recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr"))),
     )
     .expect("later same-locale catalogue resolves");
 
@@ -173,7 +173,7 @@ fn same_locale_catalogues_reject_conflicting_plural_forms() {
     let result = build(
         &expected(),
         [first, second],
-        recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr"))),
+        &recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr"))),
     );
     assert!(matches!(
         result,
@@ -202,7 +202,7 @@ fn stale_fuzzy_and_obsolete_plural_records_remain_in_lossless_inventory() {
     let summary = build(
         &expected(),
         [input("fr", "fr", source)],
-        recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr"))),
+        &recite_compiler::authoring::CatalogResolutionPolicy::new(Some(locale("fr"))),
     )
     .expect("summary");
     let catalog = &summary.catalogs()[0];

@@ -12,6 +12,7 @@ use super::project;
 use super::state::Validator;
 use crate::diagnostics;
 
+#[derive(Clone, Copy)]
 pub(super) struct MetadataValidationContext<'a> {
     pub(super) target: MetadataTarget,
     pub(super) line_speaker: Option<&'a str>,
@@ -83,7 +84,7 @@ impl<'a> Validator<'a> {
                     return;
                 };
                 if let Some(domain) = &definition.domain {
-                    self.validate_metadata_domain_values(entry, domain, &values, span, context);
+                    self.validate_metadata_domain_values(entry, domain, &values, &span, context);
                 }
             }
             SchemaTypeRef::Int => {

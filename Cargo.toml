@@ -155,6 +155,19 @@ expect_used = "warn"
 todo = "warn"
 unimplemented = "warn"
 unwrap_used = "warn"
+# Avoidable copies, by name rather than through the pedantic and nursery groups.
+assigning_clones = "warn"
+format_collect = "warn"
+format_push_string = "warn"
+implicit_clone = "warn"
+needless_collect = "warn"
+needless_pass_by_value = "warn"
+redundant_clone = "warn"
+trivially_copy_pass_by_ref = "warn"
+# Numeric conversions that can lose a value: a checked conversion, or the reason the range holds.
+cast_possible_truncation = "warn"
+cast_precision_loss = "warn"
+cast_sign_loss = "warn"
 
 [workspace.lints.rust]
 unreachable_pub = "warn"

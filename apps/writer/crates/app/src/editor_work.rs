@@ -189,7 +189,7 @@ impl Writer {
             }
             Ok(None) => {
                 self.work.after = after;
-                self.begin_save_sequence(scope);
+                self.begin_save_sequence(&scope);
             }
             Err(error) => {
                 self.work.after = after;
@@ -197,7 +197,7 @@ impl Writer {
             }
         }
     }
-    fn begin_save_sequence(&mut self, scope: Scope) {
+    fn begin_save_sequence(&mut self, scope: &Scope) {
         let Some((files, model)) = self.session.parts_mut() else {
             self.status = FileError::ProjectRequired.to_string();
             return;

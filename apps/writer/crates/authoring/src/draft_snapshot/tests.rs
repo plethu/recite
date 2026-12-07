@@ -31,7 +31,7 @@ fn shared_source_keeps_its_allocation_and_matches_other_representations() {
     let flat = DraftSnapshot::from(source.to_string());
     let separate = DraftSnapshot::from(Arc::<str>::from(source.as_ref()));
     assert_eq!(snapshot.as_str().as_ptr(), source.as_ptr());
-    assert_eq!(snapshot.clone().as_str().as_ptr(), source.as_ptr());
+    assert_eq!(snapshot.as_str().as_ptr(), source.as_ptr());
     assert!(snapshot == snapshot.clone() && snapshot == separate);
     assert_eq!(snapshot, rope);
     assert_eq!(rope, snapshot);

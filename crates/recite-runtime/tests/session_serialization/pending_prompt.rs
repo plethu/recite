@@ -48,7 +48,7 @@ fn restores_pending_prompt_and_selects_choice_using_matching_asset() {
         ["ask_work", "leave"]
     );
 
-    let mut restored = restore_session(&asset, snapshot).expect("restores pending prompt");
+    let mut restored = restore_session(&asset, &snapshot).expect("restores pending prompt");
     assert_line(
         choose(
             &asset,
@@ -114,7 +114,7 @@ fn restores_pending_prompt_choice_availability_reasons() {
         Some("innkeeper_trust_hint")
     );
 
-    let mut restored = restore_session(&asset, snapshot).expect("restores pending prompt");
+    let mut restored = restore_session(&asset, &snapshot).expect("restores pending prompt");
     let restored_snapshot = snapshot_session(&asset, &restored).expect("session snapshots");
     assert_snapshot_encoding(&asset, &restored);
     assert_eq!(
@@ -202,7 +202,7 @@ fn restores_selected_choice_history_after_choice_continuation() {
     assert_snapshot_encoding(&asset, &session);
     let mut restored = restore_session(
         &asset,
-        snapshot_session(&asset, &session).expect("session snapshots"),
+        &snapshot_session(&asset, &session).expect("session snapshots"),
     )
     .expect("restores after choice");
     assert_eq!(
@@ -241,7 +241,7 @@ fn restored_prompt_is_presented_once_with_saved_availability() {
     let original = runtime_next(&asset, &mut session, &untrusting).expect("emits prompt");
     let snapshot = snapshot_session(&asset, &session).expect("session snapshots");
 
-    let mut restored = restore_session(&asset, snapshot.clone()).expect("restores");
+    let mut restored = restore_session(&asset, &snapshot).expect("restores");
     // Conditions are not queried again: a trusting context still sees the
     // saved unavailable choice.
     let trusting = |_: recite_runtime::ConditionQuery<'_>| {
@@ -289,7 +289,7 @@ fn restored_prompt_can_be_presented_again_after_a_failed_presentation() {
         Ok(DialogueEvent::Prompt { .. })
     ));
     let snapshot = snapshot_session(&asset, &session).expect("snapshots");
-    let mut restored = restore_session(&asset, snapshot).expect("restores");
+    let mut restored = restore_session(&asset, &snapshot).expect("restores");
 
     let empty = InterpolationValues::new();
     assert!(matches!(

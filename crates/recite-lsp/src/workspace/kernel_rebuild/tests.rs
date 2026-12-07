@@ -27,7 +27,7 @@ fn interrupted_open_retains_committed_documents_and_snapshot() {
 
     assert!(
         workspace
-            .open_refreshes(uri.clone(), 1, ":: draft\n".to_owned())
+            .open_refreshes(&uri, 1, ":: draft\n".to_owned())
             .is_empty()
     );
 
@@ -44,7 +44,7 @@ fn exhausted_workspace_generation_retains_committed_documents_and_snapshot() {
 
     assert!(
         workspace
-            .open_refreshes(uri.clone(), 1, ":: draft\n".to_owned())
+            .open_refreshes(&uri, 1, ":: draft\n".to_owned())
             .is_empty()
     );
 
@@ -61,7 +61,7 @@ fn exhausted_partition_generation_retains_committed_documents_and_snapshot() {
 
     assert!(
         workspace
-            .open_refreshes(uri.clone(), 1, ":: draft\n".to_owned())
+            .open_refreshes(&uri, 1, ":: draft\n".to_owned())
             .is_empty()
     );
 
@@ -102,7 +102,7 @@ fn failure_after_first_partition_candidate_retains_entire_committed_workspace() 
     let result = workspace.rebuild_for_documents_with_schemas(
         workspace.saved.clone(),
         documents,
-        workspace.partition_schemas(),
+        &workspace.partition_schemas(),
     );
 
     assert!(

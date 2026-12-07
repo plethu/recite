@@ -42,7 +42,7 @@ fn initialize_and_project_features_use_shared_stdio_contract() {
 
     let completion = harness.request_result(
         "textDocument/completion",
-        json!({
+        &json!({
             "textDocument": { "uri": uri },
             "position": position_after(CORE_FIXTURE, "-> wo")
         }),
@@ -64,7 +64,7 @@ fn initialize_and_project_features_use_shared_stdio_contract() {
     );
     let definition = harness.request_result(
         "textDocument/definition",
-        json!({
+        &json!({
             "textDocument": { "uri": uri },
             "position": target_position
         }),
@@ -75,14 +75,14 @@ fn initialize_and_project_features_use_shared_stdio_contract() {
 
     let hover = harness.request_result(
         "textDocument/hover",
-        json!({ "textDocument": { "uri": uri }, "position": target_position }),
+        &json!({ "textDocument": { "uri": uri }, "position": target_position }),
     );
     assert_eq!(hover["range"]["start"]["line"], 6);
     assert!(hover["contents"].is_object() || hover["contents"].is_array());
 
     let references = harness.request_result(
         "textDocument/references",
-        json!({
+        &json!({
             "textDocument": { "uri": uri },
             "position": target_position,
             "context": { "includeDeclaration": true }
@@ -94,12 +94,12 @@ fn initialize_and_project_features_use_shared_stdio_contract() {
 
     let prepare_rename = harness.request_result(
         "textDocument/prepareRename",
-        json!({ "textDocument": { "uri": uri }, "position": target_position }),
+        &json!({ "textDocument": { "uri": uri }, "position": target_position }),
     );
     assert_eq!(prepare_rename["placeholder"], "work");
     let rename = harness.request_result(
         "textDocument/rename",
-        json!({
+        &json!({
             "textDocument": { "uri": uri },
             "position": target_position,
             "newName": "finished"
@@ -239,7 +239,7 @@ fn utf16_crlf_and_non_bmp_ranges_are_projected_over_stdio() {
 }
 
 fn start_harness(root: &Path) -> StdioHarness {
-    StdioHarness::start(json!({
+    StdioHarness::start(&json!({
         "capabilities": {
             "general": { "positionEncodings": ["utf-16"] }
         },
@@ -280,7 +280,8 @@ fn position_for_byte_index(source: &str, byte_index: usize) -> Value {
             line = line.saturating_add(1);
             character = 0;
         } else {
-            character = character.saturating_add(value.len_utf16() as u32);
+            character =
+                character.saturating_add(u32::try_from(value.len_utf16()).unwrap_or(u32::MAX));
         }
     }
     json!({ "line": line, "character": character })
@@ -304,14 +305,18 @@ fn apply_text_edits(source: &str, edits: &Value) -> String {
 }
 
 fn byte_offset_for_position(source: &str, position: &Value) -> usize {
-    let line = position["line"]
-        .as_u64()
-        .unwrap_or_else(|| panic!("position line is not an integer: {position}"))
-        as usize;
-    let character = position["character"]
-        .as_u64()
-        .unwrap_or_else(|| panic!("position character is not an integer: {position}"))
-        as u32;
+    let line = usize::try_from(
+        position["line"]
+            .as_u64()
+            .unwrap_or_else(|| panic!("position line is not an integer: {position}")),
+    )
+    .unwrap_or(usize::MAX);
+    let character = u32::try_from(
+        position["character"]
+            .as_u64()
+            .unwrap_or_else(|| panic!("position character is not an integer: {position}")),
+    )
+    .unwrap_or(u32::MAX);
     let mut offset = 0;
     for (line_index, value) in source.split_inclusive('\n').enumerate() {
         if line_index == line {
@@ -321,7 +326,7 @@ fn byte_offset_for_position(source: &str, position: &Value) -> usize {
                 if utf16 >= character {
                     return offset + byte_index;
                 }
-                utf16 = utf16.saturating_add(scalar.len_utf16() as u32);
+                utf16 = utf16.saturating_add(u32::try_from(scalar.len_utf16()).unwrap_or(u32::MAX));
             }
             return offset + without_newline.len();
         }

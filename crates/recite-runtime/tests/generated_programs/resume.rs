@@ -206,6 +206,7 @@ fn same_history(saved: &[HistoryItem], resumed: &[HistoryItem]) -> bool {
 
 /// Resumes `save`, taken in `baseline`, against `candidate` and checks what
 /// every resume must guarantee.
+#[expect(clippy::redundant_clone, reason = "prop_assert_eq! moves its operands")]
 fn check_resume(
     save: &Save,
     baseline: &Revision,

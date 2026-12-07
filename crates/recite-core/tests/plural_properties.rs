@@ -10,9 +10,9 @@ proptest! {
         offset in 0i64..100,
     ) {
         let rule = format!("nplurals={modulus}; plural=((n % {modulus}) * {factor} + {offset}) % {modulus};");
-        prop_assert_eq!(validate_plural_rule(&rule), Ok(modulus as usize));
+        prop_assert_eq!(validate_plural_rule(&rule), Ok(usize::try_from(modulus).expect("in range")));
         let expected = ((count % modulus) * factor + offset) % modulus;
-        prop_assert_eq!(evaluate_plural_form(&rule, count), Ok(expected as usize));
+        prop_assert_eq!(evaluate_plural_form(&rule, count), Ok(usize::try_from(expected).expect("in range")));
     }
 
     #[test]
@@ -45,7 +45,7 @@ proptest! {
         let rule = format!("nplurals=2; plural=(n == 0 ? !+n : -(-(n / {divisor} % 2)));");
         let expected = if count == 0 { 1 } else { count / divisor % 2 };
         prop_assert_eq!(validate_plural_rule(&rule), Ok(2));
-        prop_assert_eq!(evaluate_plural_form(&rule, count), Ok(expected as usize));
+        prop_assert_eq!(evaluate_plural_form(&rule, count), Ok(usize::try_from(expected).expect("in range")));
     }
 }
 

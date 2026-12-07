@@ -1,6 +1,7 @@
 use super::*;
 use crate::project::tests::project;
 use recite_writer_model::View;
+use std::fmt::Write as _;
 
 #[test]
 fn retained_checked_source_cannot_bypass_validation_in_save_all()
@@ -18,7 +19,7 @@ fn retained_checked_source_cannot_bypass_validation_in_save_all()
     files.switch(&mut model, &active, None, |_| Ok(()))?;
 
     // The asynchronous path sees only the retained model, with no mounted controls.
-    let steps = files.save_plan(&mut model, Scope::All)?;
+    let steps = files.save_plan(&mut model, &Scope::All)?;
     let step = steps.iter().find(|step| matches!(step, Step::Retained { path, drafts: Drafts::Apply } if path == &retained))
         .ok_or("retained draft step")?;
     let (_, request) = files.retained_edit(step)?.ok_or("retained edit")?;
@@ -51,11 +52,11 @@ fn disk_receipt_preserves_newer_accepted_edits_and_field_drafts()
         .source()
         .replace("Would you tell me", "A zeppelin asks");
     model.set_draft(requested.clone());
-    let step = files.save_plan(&mut model, Scope::Current)?.remove(0);
+    let step = files.save_plan(&mut model, &Scope::Current)?.remove(0);
     let mut write = files.prepare_write(step)?;
     files.saving = true;
     assert!(matches!(
-        files.save_plan(&mut model, Scope::All),
+        files.save_plan(&mut model, &Scope::All),
         Err(FileError::SavePending)
     ));
     assert!(matches!(files.reload(&model), Err(FileError::SavePending)));
@@ -110,7 +111,7 @@ fn cleanup_failure_keeps_saved_baseline_and_retry_clears_the_sidecar()
         .with_file_name("scene.recite.recite-editor-recovery.json");
     std::fs::remove_file(&sidecar)?;
     std::fs::create_dir(&sidecar)?;
-    let step = files.save_plan(&mut model, Scope::Current)?.remove(0);
+    let step = files.save_plan(&mut model, &Scope::Current)?.remove(0);
     let mut write = files.prepare_write(step)?;
     write.execute()?;
     assert!(matches!(
@@ -139,9 +140,10 @@ fn giant_save_preparation_shares_source_and_index_and_rejects_repeat_work()
     )?;
     let mut source = String::from(":: giant default\n");
     for n in 0..20_000 {
-        source.push_str(&format!(
+        let _ = write!(
+            source,
             "> @line_{n}\n  The courier waits beside the café.\n"
-        ));
+        );
     }
     source.push_str("-> END\n");
     std::fs::write(dir.path().join("scene.recite"), &source)?;
@@ -161,7 +163,7 @@ fn giant_save_preparation_shares_source_and_index_and_rejects_repeat_work()
     files.saving = true;
     for _ in 0..100 {
         assert!(matches!(
-            files.save_plan(&mut model, Scope::Current),
+            files.save_plan(&mut model, &Scope::Current),
             Err(FileError::SavePending)
         ));
     }
@@ -188,7 +190,7 @@ fn saving_a_retained_document_does_not_apply_the_active_invalid_draft()
     model.select(View::Source)?;
     model.set_draft(":: unfinished\n?".into());
     let step = files
-        .save_plan(&mut model, Scope::Document(retained.clone()))?
+        .save_plan(&mut model, &Scope::Document(retained.clone()))?
         .remove(0);
     let mut write = files.prepare_write(step)?;
     write.execute()?;
@@ -223,7 +225,7 @@ fn captured_apply_receipt_saves_that_source_without_consuming_newer_typing()
     model.set_draft(newer.clone());
     model.accept_edit(&mut prepared)?;
     files.set_saving(true);
-    let step = files.save_plan_accepted(&model, Scope::Current)?.remove(0);
+    let step = files.save_plan_accepted(&model, &Scope::Current)?.remove(0);
     let mut write = files.prepare_write(step)?;
     assert_eq!(write.source.as_ref(), submitted);
     write.execute()?;

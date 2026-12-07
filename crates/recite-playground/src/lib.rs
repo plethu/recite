@@ -56,7 +56,7 @@ impl Playground {
         let report = compile_inputs([CompileInput::new("example.recite", source)], options)
             .map_err(|error| error.to_string())?;
         let Some(asset) = report.asset else {
-            return output::encode(BrowserOutput::diagnostics(report.diagnostics)?);
+            return output::encode(&BrowserOutput::diagnostics(&report.diagnostics)?);
         };
         let session = start_scene(&asset.dialogue, None).map_err(|error| error.to_string())?;
         self.active = Some(ActiveDialogue {
@@ -71,7 +71,7 @@ impl Playground {
         let active = self.active.as_mut().ok_or("Run a scene first.")?;
         let event = next(&active.asset, &mut active.session, &EmptyDialogueContext)
             .map_err(|error| error.to_string())?;
-        output::encode(BrowserOutput::from(event))
+        output::encode(&BrowserOutput::from(event))
     }
 
     /// Select the stable ID from the currently displayed runtime prompt.
@@ -85,7 +85,7 @@ impl Playground {
             &EmptyDialogueContext,
         )
         .map_err(|error| error.to_string())?;
-        output::encode(BrowserOutput::from(event))
+        output::encode(&BrowserOutput::from(event))
     }
 
     /// Simulate completion of the pending blocking request without running an effect.

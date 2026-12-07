@@ -7,7 +7,10 @@ use recite_compiler::authoring::{
     BuildControl, BuildCoordinator, BuildResult, BuildRunError, BuildTerminalStatus,
 };
 use recite_core::Diagnostic;
-use std::{path::PathBuf, sync::mpsc};
+use std::{
+    path::{Path, PathBuf},
+    sync::mpsc,
+};
 
 pub enum Outcome {
     Completed {
@@ -49,7 +52,7 @@ impl Job {
         std::thread::Builder::new()
             .name("recite-build".into())
             .spawn(move || {
-                let _ = send.send(run(root, asset, &worker));
+                let _ = send.send(run(&root, asset.as_deref(), &worker));
             })
             .map_err(|error| error.to_string())?;
         Ok(Self { control, result })
@@ -62,8 +65,8 @@ impl Job {
         }
     }
 }
-fn run(root: PathBuf, asset: Option<String>, control: &BuildControl) -> Outcome {
-    let preparation = match ProjectBuildRequest::prepare(&root) {
+fn run(root: &Path, asset: Option<&str>, control: &BuildControl) -> Outcome {
+    let preparation = match ProjectBuildRequest::prepare(root) {
         Ok(preparation) => preparation,
         Err(error) => return Outcome::Failed(Failure::Preparation(error)),
     };
@@ -73,7 +76,7 @@ fn run(root: PathBuf, asset: Option<String>, control: &BuildControl) -> Outcome 
         None => return Outcome::Failed(Failure::Diagnostics(diagnostics)),
     };
     if let Some(asset) = asset
-        && !request.select_asset(&asset)
+        && !request.select_asset(asset)
     {
         return Outcome::Failed(Failure::AssetRetired);
     }
@@ -91,7 +94,7 @@ fn run(root: PathBuf, asset: Option<String>, control: &BuildControl) -> Outcome 
         Err(error) => return Outcome::Failed(Failure::Publisher(error)),
     };
     let result = match BuildCoordinator::new().run(
-        request.build_request().clone(),
+        request.build_request(),
         control,
         &mut engine,
         &mut publisher,

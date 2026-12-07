@@ -37,7 +37,7 @@ pub(super) fn reading(app: &App, width: f64) -> impl WidgetView<App> + use<> {
                 move |app: &mut App, spin| match spin {
                     Spin::Step { up } => app.adjust_presentation(field, up),
                     // The field keeps the value within the range; the app keeps it on its step.
-                    Spin::To(target) => app.set_presentation(field, target.round() as u16),
+                    Spin::To(target) => app.set_presentation(field, whole(target)),
                 },
             ),
         )
@@ -46,4 +46,14 @@ pub(super) fn reading(app: &App, width: f64) -> impl WidgetView<App> + use<> {
     flex_col(fields)
         .cross_axis_alignment(CrossAxisAlignment::Start)
         .gap(space::SIBLINGS.px())
+}
+
+/// A spun value as the setting's whole number; the field keeps it within the setting's range.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the field keeps a spun value within the setting's range, which fits a u16"
+)]
+fn whole(value: f64) -> u16 {
+    value.round() as u16
 }

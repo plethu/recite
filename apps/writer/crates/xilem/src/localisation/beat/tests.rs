@@ -3,6 +3,7 @@ use crate::reading::{self, Content};
 use incoming::Incoming;
 use recite_core::po::PoEntryId;
 use recite_writer_model::{AnalysisStamp, Workbench};
+use std::fmt::Write as _;
 #[path = "context/tests.rs"]
 mod context;
 #[path = "opening/tests.rs"]
@@ -244,8 +245,11 @@ fn bilingual_page_and_frozen_checkout_cost_stay_bounded_as_the_beat_grows() {
         let mut source = ":: start default\n".to_owned();
         let mut po = String::new();
         for index in 0..count {
-            source.push_str(&format!("> @line_{index}\n  Source {index}.\n"));
-            po.push_str(&format!("msgctxt \"line_{index}\"\nmsgid \"Source {index}.\"\nmsgstr \"Translation {index}.\"\n\n"));
+            let _ = write!(source, "> @line_{index}\n  Source {index}.\n");
+            let _ = write!(
+                po,
+                "msgctxt \"line_{index}\"\nmsgid \"Source {index}.\"\nmsgstr \"Translation {index}.\"\n\n"
+            );
         }
         source.push_str("-> END\n");
         let directory = support::project(&source).unwrap();

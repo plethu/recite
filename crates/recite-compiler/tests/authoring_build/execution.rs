@@ -15,7 +15,7 @@ fn cancellation_at_each_checkpoint_never_calls_commit_and_aborts_staging() {
     before.cancel();
     let mut engine = FakeEngine::new([candidate("a.recitec", b"a")]);
     let mut publisher = FakePublisher::new();
-    let result = run(request.clone(), &before, &mut engine, &mut publisher);
+    let result = run(&request, &before, &mut engine, &mut publisher);
     assert_eq!(result.status(), BuildTerminalStatus::Cancelled);
     assert_eq!(engine.check_calls, 0);
     assert_eq!(publisher.commit_calls, 0);
@@ -25,7 +25,7 @@ fn cancellation_at_each_checkpoint_never_calls_commit_and_aborts_staging() {
     engine.cancellation = EngineCancellation::DuringCheck;
     let mut publisher = FakePublisher::new();
     assert_eq!(
-        run(request.clone(), &during_check, &mut engine, &mut publisher).status(),
+        run(&request, &during_check, &mut engine, &mut publisher).status(),
         BuildTerminalStatus::Cancelled
     );
     let during_build = BuildControl::new();
@@ -33,7 +33,7 @@ fn cancellation_at_each_checkpoint_never_calls_commit_and_aborts_staging() {
     engine.cancellation = EngineCancellation::DuringBuild;
     engine.check_diagnostics = vec![warning("a.recite")];
     let mut publisher = FakePublisher::new();
-    let result = run(request.clone(), &during_build, &mut engine, &mut publisher);
+    let result = run(&request, &during_build, &mut engine, &mut publisher);
     assert_eq!(result.status(), BuildTerminalStatus::Cancelled);
     assert_eq!(result.diagnostics(), &[warning("a.recite")]);
     let between = BuildControl::new();
@@ -41,7 +41,7 @@ fn cancellation_at_each_checkpoint_never_calls_commit_and_aborts_staging() {
     engine.check_diagnostics = vec![warning("a.recite")];
     let mut publisher = FakePublisher::new();
     publisher.cancel_after_prepare = Some(1);
-    let result = run(request, &between, &mut engine, &mut publisher);
+    let result = run(&request, &between, &mut engine, &mut publisher);
     assert_eq!(result.status(), BuildTerminalStatus::Cancelled);
     assert_eq!(result.diagnostics(), &[warning("a.recite")]);
     assert_eq!(publisher.commit_calls, 0);
@@ -72,7 +72,7 @@ fn supersession_dominates_cancellation_and_engine_failure() {
     let control = BuildControl::new();
     let mut engine = FailingEngine;
     let mut publisher = FakePublisher::new();
-    let result = run(request, &control, &mut engine, &mut publisher);
+    let result = run(&request, &control, &mut engine, &mut publisher);
     assert_eq!(result.status(), BuildTerminalStatus::Superseded);
     assert_eq!(result.diagnostics(), &[warning("a.recite")]);
     assert!(result.failure().is_none());
@@ -98,7 +98,7 @@ fn non_diagnostic_engine_failure_retains_check_warnings() {
     }
     let request = make_request(12, [BuildInput::saved_source(key("a.recite"), "a")]);
     let result = run(
-        request,
+        &request,
         &BuildControl::new(),
         &mut EngineFailure,
         &mut FakePublisher::new(),
@@ -120,12 +120,7 @@ fn stale_fence_and_invalid_partial_are_structured_failures() {
     engine.check_diagnostics = vec![warning("a.recite")];
     let mut publisher = FakePublisher::new();
     let stale = recite_compiler::authoring::BuildCoordinator::with_fence(fence)
-        .run(
-            request.clone(),
-            &BuildControl::new(),
-            &mut engine,
-            &mut publisher,
-        )
+        .run(&request, &BuildControl::new(), &mut engine, &mut publisher)
         .unwrap_or_else(|error| panic!("valid stale transition: {error}"));
     assert_eq!(stale.status(), BuildTerminalStatus::Stale);
     assert_eq!(stale.diagnostics(), &[warning("a.recite")]);
@@ -141,7 +136,7 @@ fn stale_fence_and_invalid_partial_are_structured_failures() {
         remaining: vec![target("b.recitec")],
         recovery: RecoveryNeeded::for_targets(vec![target("a.recitec")]),
     });
-    let invalid = run(request, &BuildControl::new(), &mut engine, &mut publisher);
+    let invalid = run(&request, &BuildControl::new(), &mut engine, &mut publisher);
     assert_eq!(invalid.status(), BuildTerminalStatus::Failed);
     assert_eq!(invalid.diagnostics(), &[warning("a.recite")]);
     assert!(matches!(
@@ -170,7 +165,7 @@ fn preparation_failure_preserves_prior_outputs_and_reason() {
         candidate("b.recitec", b"new-b"),
     ]);
     engine.check_diagnostics = vec![warning("a.recite")];
-    let result = run(request, &BuildControl::new(), &mut engine, &mut publisher);
+    let result = run(&request, &BuildControl::new(), &mut engine, &mut publisher);
     assert_eq!(result.status(), BuildTerminalStatus::Failed);
     assert_eq!(result.diagnostics(), &[warning("a.recite")]);
     assert_eq!(publisher.commit_calls, 0);
@@ -199,7 +194,7 @@ fn partial_commit_mutates_only_committed_bytes_and_reports_recovery() {
         remaining: vec![target("c.recitec")],
         recovery: RecoveryNeeded::for_targets(vec![target("a.recitec"), target("b.recitec")]),
     });
-    let result = run(request, &BuildControl::new(), &mut engine, &mut publisher);
+    let result = run(&request, &BuildControl::new(), &mut engine, &mut publisher);
     assert_eq!(result.status(), BuildTerminalStatus::Failed);
     assert_eq!(publisher.published.get("a.recitec"), Some(&b"a".to_vec()));
     assert!(!publisher.published.contains_key("b.recitec"));
@@ -212,7 +207,7 @@ fn failure_detail_and_order_are_deterministic() {
     let mut engine = FakeEngine::new([candidate("z.recitec", b"z"), candidate("a.recitec", b"a")]);
     engine.check_diagnostics = vec![warning("a.recite")];
     let mut publisher = FakePublisher::new();
-    let result = run(request, &BuildControl::new(), &mut engine, &mut publisher);
+    let result = run(&request, &BuildControl::new(), &mut engine, &mut publisher);
     assert_eq!(
         result
             .candidates()
@@ -232,7 +227,7 @@ fn empty_candidates_complete_without_preparing_or_publishing() {
     let request = make_request(3, [BuildInput::saved_source(key("a.recite"), "a")]);
     let mut engine = FakeEngine::new([]);
     let mut publisher = FakePublisher::new();
-    let result = run(request, &BuildControl::new(), &mut engine, &mut publisher);
+    let result = run(&request, &BuildControl::new(), &mut engine, &mut publisher);
     assert_eq!(result.status(), BuildTerminalStatus::Succeeded);
     assert_eq!(
         result.publish(),
@@ -265,7 +260,7 @@ fn check_identity_and_duplicate_targets_are_preserved_as_typed_failures() {
     let other = make_request(1, [BuildInput::saved_source(key("a.recite"), "changed")]);
     let mut engine = MismatchedCheck { other };
     let mut publisher = FakePublisher::new();
-    let result = run(request, &BuildControl::new(), &mut engine, &mut publisher);
+    let result = run(&request, &BuildControl::new(), &mut engine, &mut publisher);
     assert!(matches!(
         result.failure(),
         Some(BuildResultFailure::Check(_))
@@ -278,7 +273,7 @@ fn check_identity_and_duplicate_targets_are_preserved_as_typed_failures() {
         candidate("same.recitec", b"b"),
     ]);
     let mut publisher = FakePublisher::new();
-    let result = run(request, &BuildControl::new(), &mut engine, &mut publisher);
+    let result = run(&request, &BuildControl::new(), &mut engine, &mut publisher);
     let expected = target("same.recitec");
     assert!(
         matches!(result.failure(), Some(BuildResultFailure::DuplicateTarget { target }) if target == &expected)
@@ -295,13 +290,13 @@ fn check_identity_and_duplicate_targets_are_preserved_as_typed_failures() {
         candidate("same.recitec", b"z-bytes"),
     ]);
     let forward_result = run(
-        request.clone(),
+        &request,
         &BuildControl::new(),
         &mut forward,
         &mut FakePublisher::new(),
     );
     let reverse_result = run(
-        request,
+        &request,
         &BuildControl::new(),
         &mut reverse,
         &mut FakePublisher::new(),

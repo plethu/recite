@@ -6,7 +6,7 @@ use tokio::sync::mpsc::unbounded_channel;
 
 pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Variant) {
     record.scene(
-        Meta {
+        &Meta {
             id: "preview.configure",
             group: "Workspaces",
             title: "Configure preview slip",
@@ -18,7 +18,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
                 App::with_writer(open(directory.path(), "relay_hub.recite")),
                 variant,
             );
-            visit(&mut stage, located(Screen::Preview, "relay_hub.recite"));
+            visit(&mut stage, &located(Screen::Preview, "relay_hub.recite"));
             // Over a run, as its intent says, so the transcript is there beneath the slip.
             stage.activate("Start preview");
             stage.activate("Configure preview");
@@ -26,7 +26,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "preview.configure-preparing",
             group: "Workspaces",
             title: "Configure preview slip, preparing a restart",
@@ -38,7 +38,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
                 App::with_writer(open(directory.path(), "relay_hub.recite")),
                 variant,
             );
-            visit(&mut stage, located(Screen::Preview, "relay_hub.recite"));
+            visit(&mut stage, &located(Screen::Preview, "relay_hub.recite"));
             stage.activate("Start preview");
             stage.activate("Configure preview");
             // A worker that never answers holds the restart in preparation for the frame.
@@ -53,7 +53,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "preview.configure-apply",
             group: "Workspaces",
             title: "Configure preview slip, with an unfinished edit",
@@ -73,7 +73,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "preview.review-inputs",
             group: "Workspaces",
             title: "Reviewing a refused value",
@@ -90,7 +90,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
                 App::with_writer(open(directory.path(), "tickets.recite")),
                 variant,
             );
-            visit(&mut stage, located(Screen::Preview, "tickets.recite"));
+            visit(&mut stage, &located(Screen::Preview, "tickets.recite"));
             stage.act(|app| {
                 if let Some(writer) = &mut app.writer {
                     let values = &mut writer.trial.settings.values;
@@ -104,7 +104,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "script.disk-changed",
             group: "Workspaces",
             title: "Disk change banner",
@@ -139,7 +139,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "script.build-result",
             group: "Workspaces",
             title: "Build result slip",
@@ -180,7 +180,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "script.rename",
             group: "Script",
             title: "Inline rename",
@@ -212,7 +212,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "map.rename",
             group: "Map",
             title: "Inline rename on a card",
@@ -232,7 +232,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
         },
     );
     record.scene(
-        Meta {
+        &Meta {
             id: "script.choices",
             group: "Script",
             title: "Insertion, speaker and destination slips",

@@ -2,7 +2,7 @@
 #[cfg(test)]
 mod tests;
 use recite_writer_session::comparison::ComparisonRow;
-pub(crate) fn change_pages(row: ComparisonRow) -> Vec<ComparisonRow> {
+pub(crate) fn change_pages(row: &ComparisonRow) -> Vec<ComparisonRow> {
     let before = row.before.as_deref().map(pages).unwrap_or_default();
     let after = row.after.as_deref().map(pages).unwrap_or_default();
     let count = before.len().max(after.len());

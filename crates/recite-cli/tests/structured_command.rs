@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use std::fmt::Write as _;
 use std::fs;
 use std::path::PathBuf;
 
@@ -482,7 +483,9 @@ fn structured_error_preserves_non_utf8_path_projection() {
         .as_os_str()
         .as_bytes()
         .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect::<String>();
+        .fold(String::new(), |mut out, byte| {
+            let _ = write!(out, "{byte:02x}");
+            out
+        });
     assert_eq!(records[1]["error"]["path"]["value"], expected);
 }

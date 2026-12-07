@@ -131,7 +131,7 @@ impl Writer {
     }
     pub fn open_translation_beat(&mut self, page: usize) {
         if let Err(error) = self.show_current_catalogue_beat(page) {
-            self.catalogue_feedback(error);
+            self.catalogue_feedback(&error);
         }
     }
     pub fn translation_row_mut(&mut self, anchor: &str) -> Option<&mut PassageRow> {

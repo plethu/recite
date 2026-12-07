@@ -113,7 +113,12 @@ impl LspWorkspace {
         let mut documents = self.documents.clone();
         self.refresh_open_identities(&saved, &mut documents);
         if self
-            .rebuild_for_documents_with_schemas_and_retired(saved, documents, schemas, old_retired)
+            .rebuild_for_documents_with_schemas_and_retired(
+                saved,
+                documents,
+                &schemas,
+                &old_retired,
+            )
             .is_err()
         {
             self.retired_schema_uris = old_retired_workspace;

@@ -48,7 +48,7 @@ fn sidecar_round_trips_deterministically_and_refuses_bad_state() -> Result<(), S
             note: None,
             takes: vec![Take {
                 reference: "audio/fr/dock_greeting.wav".to_owned(),
-                revision: revision.clone(),
+                revision,
                 handoff: Some("fr-1".to_owned()),
                 by: Some("Studio A".to_owned()),
                 date: None,
@@ -103,7 +103,7 @@ fn csv_round_trips_awkward_text_and_ignores_extra_columns() -> Result<(), Handof
     assert!(csv.starts_with("id,locale,handoff,block,file,line,"));
     assert!(csv.contains("\"Fog, \"\"again\"\".\""));
     let parsed = HandoffRow::from_csv(&csv)?;
-    assert_eq!(parsed, vec![(2, row.clone())]);
+    assert_eq!(parsed, vec![(2, row)]);
 
     let edited =
         "\u{feff}take,id,Reviewer,locale,revision\nwav/1.wav,dock_greeting,Sam,fr,r1-x\n\n";

@@ -54,7 +54,7 @@ impl Writer {
             AfterSave::Declarations if result.is_ok() => self.refresh_declaration_rows(),
             AfterSave::Declarations => {
                 if let Err(error) = &result {
-                    self.schema_feedback(error.to_string());
+                    self.schema_feedback(&error.to_string());
                 }
             }
             AfterSave::Stay | AfterSave::OpenEditor(_) | AfterSave::Build(_) => {}

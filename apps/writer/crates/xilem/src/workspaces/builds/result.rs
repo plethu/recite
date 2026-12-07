@@ -155,7 +155,7 @@ fn capped(
     let outputs = if targets <= 1 {
         f64::from(Type::Body.metrics().1) * scale
     } else {
-        (targets + 1) as f64 * size::ROW * scale
+        size::count(targets + 1) * size::ROW * scale
     };
     let natural = f64::from(Type::Meta.metrics().1) * scale
         + outputs

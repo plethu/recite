@@ -184,21 +184,21 @@ impl BuildCoordinator {
     /// Run a request under this coordinator's live publication authority.
     pub fn run<E: BuildEngine, P: BuildPublisher>(
         &mut self,
-        request: BuildRequest,
+        request: &BuildRequest,
         control: &BuildControl,
         engine: &mut E,
         publisher: &mut P,
     ) -> Result<BuildResult, BuildRunError> {
         if self.authority.is_none() {
             self.authority = Some(BuildAuthorityFence::new(BuildAuthority::from_request(
-                &request,
+                request,
             )));
         }
         let fence = match self.authority.as_ref() {
             Some(fence) => fence,
             None => return Err(BuildRunError::MissingAuthority),
         };
-        fence.install_if_newer(BuildAuthority::from_request(&request))?;
+        fence.install_if_newer(BuildAuthority::from_request(request))?;
         build_run(
             &mut self.lifecycle,
             request,
@@ -216,7 +216,7 @@ impl BuildCoordinator {
         finalization: FreshnessFinalization,
     ) -> Result<BuildResult, BuildRunError> {
         self.lifecycle
-            .transition(super::lifecycle::BuildTransition::FreshnessFinalized { finalization })?;
+            .transition(&super::lifecycle::BuildTransition::FreshnessFinalized { finalization })?;
         self.lifecycle
             .state()
             .result()

@@ -99,6 +99,10 @@ impl BenchTargetReport {
     }
 }
 
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "a report rounds timings to microseconds, far coarser than f64 loses"
+)]
 fn format_ns_ms(ns: u128) -> String {
     format!("{:.3}", ns as f64 / 1_000_000.0)
 }

@@ -92,7 +92,7 @@ mod unix {
         let mut coordinator = BuildCoordinator::new();
         let result = coordinator
             .run(
-                request.build_request().clone(),
+                request.build_request(),
                 &control,
                 &mut engine,
                 &mut publisher,

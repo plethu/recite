@@ -110,7 +110,7 @@ fn waiting_for_choice_rejects_unknown_variant_payload_fields() {
             prompt: payload.prompt.clone(),
         })
         .expect("legacy choice payload"),
-        rmp_serde::to_vec_named(&StatusWire::WaitingForChoice(payload.clone()))
+        rmp_serde::to_vec_named(&StatusWire::WaitingForChoice(payload))
             .expect("new choice payload")
     );
     assert!(
@@ -177,7 +177,7 @@ fn waiting_for_effect_rejects_unknown_variant_payload_fields() {
             effect: payload.effect.clone(),
         })
         .expect("legacy effect payload"),
-        rmp_serde::to_vec_named(&StatusWire::WaitingForEffect(payload.clone()))
+        rmp_serde::to_vec_named(&StatusWire::WaitingForEffect(payload))
             .expect("new effect payload")
     );
     assert!(
@@ -205,7 +205,7 @@ enum LegacyStatusWire {
 }
 
 fn tagged_status(variant: &str, payload: Vec<u8>) -> Vec<u8> {
-    let mut bytes = vec![0x81, 0xa0 + variant.len() as u8];
+    let mut bytes = vec![0x81, 0xa0 + u8::try_from(variant.len()).expect("in range")];
     bytes.extend_from_slice(variant.as_bytes());
     bytes.extend(payload);
     bytes

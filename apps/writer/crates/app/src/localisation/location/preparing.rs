@@ -41,7 +41,7 @@ impl Plan {
         match &self.target {
             Target::Hidden => Ok(Projection::Hidden),
             Target::Queue => match owner {
-                Some(owner) => presentation::describe(owner, &self.query, None, passages)
+                Some(owner) => presentation::describe(owner, &self.query, None, passages.as_ref())
                     .map(Projection::Queue),
                 None => Ok(Projection::Queue(Presentation {
                     queue: Queue::default(),
@@ -59,7 +59,7 @@ impl Plan {
                     .find(|entry| entry.context() == Some(context.as_str()))
                     .map(|entry| entry.id())
                     .ok_or("The linked translation entry is unavailable.")?;
-                presentation::describe(owner, &self.query, Some(id), passages)
+                presentation::describe(owner, &self.query, Some(id), passages.as_ref())
                     .map(Projection::Entry)
             }
             Target::Passage(selection) => beat::Beat::prepare(owner, model, selection)
@@ -74,7 +74,7 @@ impl Plan {
                     .into_iter()
                     .flat_map(|mut row| {
                         row.caption = row.caption.chars().take(160).collect();
-                        text::change_pages(row)
+                        text::change_pages(&row)
                     })
                     .collect();
                 Ok(Projection::Compare(Some(Comparison {

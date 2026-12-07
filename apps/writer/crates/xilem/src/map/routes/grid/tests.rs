@@ -1,4 +1,5 @@
 use super::*;
+use crate::presentation::tokens::size;
 use std::f64::consts::PI;
 use xilem::masonry::peniko::color::palette::css::BLACK;
 
@@ -26,7 +27,7 @@ fn ink(tile: &Tile) -> f64 {
 fn a_tile_holds_one_dot_of_its_geometric_area_at_each_device_scale() {
     for scale in [1., 2.] {
         let tile = Tile::new(grid(24., 0.), scale);
-        assert_eq!(tile.pixels, (24. * scale) as u32);
+        assert_eq!(tile.pixels, size::pixels(24. * scale));
         let area = PI * (RADIUS * scale).powi(2);
         assert!(
             approx::abs_diff_eq!(ink(&tile), area, epsilon = area * 0.05),

@@ -185,7 +185,7 @@ impl<T: Snapshot> SnapshotStore<T> {
                 self.start(&mut state)?;
             }
             self.sequence = sequence;
-            self.snapshot = snapshot.clone();
+            self.snapshot.clone_from(&snapshot);
             state.next = Some((self.sequence, snapshot));
             self.pending.1.notify_one();
         }

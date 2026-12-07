@@ -29,19 +29,19 @@ pub(crate) struct StdioHarness {
     reason = "the stdio harness owns helpers used by different protocol integration binaries"
 )]
 impl StdioHarness {
-    pub(crate) fn start(params: Value) -> Self {
+    pub(crate) fn start(params: &Value) -> Self {
         let mut harness = Self::start_uninitialized(params);
         harness.assert_no_messages();
         harness.send_initialized();
         harness
     }
 
-    pub(crate) fn start_uninitialized(params: Value) -> Self {
+    pub(crate) fn start_uninitialized(params: &Value) -> Self {
         Self::start_uninitialized_with_env(params, &[])
     }
 
     pub(crate) fn start_uninitialized_with_env(
-        params: Value,
+        params: &Value,
         environment: &[(&str, &std::ffi::OsStr)],
     ) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_recite-lsp"))
@@ -103,7 +103,7 @@ impl StdioHarness {
     }
 
     pub(crate) fn send_initialized(&mut self) {
-        self.notify("initialized", json!({}));
+        self.notify("initialized", &json!({}));
     }
 
     pub(crate) fn assert_no_messages(&self) {
@@ -120,26 +120,26 @@ impl StdioHarness {
         }
     }
 
-    pub(crate) fn request(&mut self, method: &str, params: Value) -> u64 {
+    pub(crate) fn request(&mut self, method: &str, params: &Value) -> u64 {
         let id = self.next_id;
         self.next_id = self.next_id.saturating_add(1);
-        self.send(json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }));
+        self.send(&json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }));
         id
     }
 
-    pub(crate) fn request_result(&mut self, method: &str, params: Value) -> Value {
+    pub(crate) fn request_result(&mut self, method: &str, params: &Value) -> Value {
         let id = self.request(method, params);
         self.expect_response(id)
     }
 
-    pub(crate) fn notify(&mut self, method: &str, params: Value) {
-        self.send(json!({ "jsonrpc": "2.0", "method": method, "params": params }));
+    pub(crate) fn notify(&mut self, method: &str, params: &Value) {
+        self.send(&json!({ "jsonrpc": "2.0", "method": method, "params": params }));
     }
 
     pub(crate) fn did_open(&mut self, uri: &str, version: i32, text: &str) {
         self.notify(
             "textDocument/didOpen",
-            json!({
+            &json!({
                 "textDocument": {
                     "uri": uri,
                     "languageId": "recite",
@@ -153,7 +153,7 @@ impl StdioHarness {
     pub(crate) fn did_change(&mut self, uri: &str, version: i32, text: &str) {
         self.notify(
             "textDocument/didChange",
-            json!({
+            &json!({
                 "textDocument": { "uri": uri, "version": version },
                 "contentChanges": [{ "text": text }]
             }),
@@ -188,7 +188,7 @@ impl StdioHarness {
         }
     }
 
-    fn send(&mut self, message: Value) {
+    fn send(&mut self, message: &Value) {
         let body = serde_json::to_vec(&message)
             .unwrap_or_else(|error| panic!("JSON-RPC message is serializable: {error}"));
         write!(self.stdin, "Content-Length: {}\r\n\r\n", body.len())
@@ -224,7 +224,7 @@ impl StdioHarness {
     pub(crate) fn barrier(&mut self, uri: &str) -> Vec<Value> {
         let request_id = self.request(
             "textDocument/completion",
-            json!({
+            &json!({
                 "textDocument": { "uri": uri },
                 "position": { "line": 0, "character": 0 }
             }),
@@ -267,9 +267,9 @@ impl StdioHarness {
     }
 
     pub(crate) fn finish(mut self) {
-        let shutdown_id = self.request("shutdown", Value::Null);
+        let shutdown_id = self.request("shutdown", &Value::Null);
         let _ = self.expect_response(shutdown_id);
-        self.notify("exit", Value::Null);
+        self.notify("exit", &Value::Null);
         let mut exited = false;
         for _ in 0..400 {
             match self

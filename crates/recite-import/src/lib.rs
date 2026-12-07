@@ -65,7 +65,7 @@ pub enum ImportError {
 
 /// Inspect a bounded input and validate its generated source using the native
 /// parser and compiler validators. Invalid input is represented in the report.
-pub fn import(request: ImportRequest<'_>) -> Result<ImportReport, ImportError> {
+pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> {
     let mut builder = builder::Builder::new(
         request.family,
         request.file,
@@ -73,10 +73,10 @@ pub fn import(request: ImportRequest<'_>) -> Result<ImportReport, ImportError> {
         request.target_sources,
     );
     match request.family {
-        SourceFamily::Json | SourceFamily::Csv => records::read(&request, &mut builder)?,
-        SourceFamily::Twee => text::read(&request, TextFamily::Twee, &mut builder)?,
-        SourceFamily::Ink => text::read(&request, TextFamily::Ink, &mut builder)?,
-        SourceFamily::Yarn => text::read(&request, TextFamily::Yarn, &mut builder)?,
+        SourceFamily::Json | SourceFamily::Csv => records::read(request, &mut builder)?,
+        SourceFamily::Twee => text::read(request, TextFamily::Twee, &mut builder)?,
+        SourceFamily::Ink => text::read(request, TextFamily::Ink, &mut builder)?,
+        SourceFamily::Yarn => text::read(request, TextFamily::Yarn, &mut builder)?,
     }
     builder.finish(request.schema)
 }

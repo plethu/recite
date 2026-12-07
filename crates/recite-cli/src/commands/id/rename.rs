@@ -31,7 +31,7 @@ pub(super) enum NewId<'a> {
 
 pub(super) fn run(
     target: &str,
-    new_id: NewId<'_>,
+    new_id: &NewId<'_>,
     args: &IdProjectArgs,
     stderr: &mut dyn Write,
     messages: &Messages,

@@ -1,4 +1,5 @@
 use super::*;
+use std::fmt::Write as _;
 
 pub(super) fn lower(source: &str) -> LoweredSourceFile {
     parse(TEST_PATH, source).lower_source_file()
@@ -87,34 +88,38 @@ pub(super) fn lowered_summary(lowered: &LoweredSourceFile) -> String {
         summary.push_str("  <none>\n");
     } else {
         for diagnostic in &lowered.diagnostics {
-            summary.push_str(&format!(
-                "  - {} @ {}:{}\n",
+            let _ = writeln!(
+                summary,
+                "  - {} @ {}:{}",
                 diagnostic.code.as_str(),
                 diagnostic.span.start.line(),
                 diagnostic.span.start.column()
-            ));
+            );
         }
     }
 
     summary.push_str("blocks:\n");
     for block in &lowered.source_file.blocks {
-        summary.push_str(&format!(
-            "  - {} default={} statements={}\n",
+        let _ = writeln!(
+            summary,
+            "  - {} default={} statements={}",
             block.id.as_str(),
             block.is_default,
             block.statements.len()
-        ));
+        );
 
         for statement in &block.statements {
-            match statement {
-                Statement::Comment(comment) => summary.push_str(&format!(
-                    "    - comment {:?} @ {}:{}\n",
+            let _ = match statement {
+                Statement::Comment(comment) => writeln!(
+                    summary,
+                    "    - comment {:?} @ {}:{}",
                     comment.text,
                     comment.span.start.line(),
                     comment.span.start.column()
-                )),
-                Statement::Line(line) => summary.push_str(&format!(
-                    "    - line {} speaker={} text={:?} metadata=[{}]\n",
+                ),
+                Statement::Line(line) => writeln!(
+                    summary,
+                    "    - line {} speaker={} text={:?} metadata=[{}]",
                     source_id_summary(&line.source_id),
                     line.speaker
                         .as_ref()
@@ -126,9 +131,9 @@ pub(super) fn lowered_summary(lowered: &LoweredSourceFile) -> String {
                         .map(|entry| entry.key.as_str())
                         .collect::<Vec<_>>()
                         .join(", ")
-                )),
-                other => summary.push_str(&format!("    - {:?}\n", other.kind())),
-            }
+                ),
+                other => writeln!(summary, "    - {:?}", other.kind()),
+            };
         }
     }
 
@@ -139,8 +144,9 @@ pub(super) fn lowered_fixture_summary(lowered: &LoweredSourceFile) -> String {
     let mut summary = format!("source_file: {}\nblocks:\n", lowered.source_file.path);
 
     for block in &lowered.source_file.blocks {
-        summary.push_str(&format!(
-            "- block {} default={} speaker={} metadata=[{}]\n",
+        let _ = writeln!(
+            summary,
+            "- block {} default={} speaker={} metadata=[{}]",
             block.id.as_str(),
             block.is_default,
             block
@@ -149,7 +155,7 @@ pub(super) fn lowered_fixture_summary(lowered: &LoweredSourceFile) -> String {
                 .map(SpeakerId::as_str)
                 .unwrap_or("<none>"),
             metadata_keys(&block.metadata)
-        ));
+        );
         push_statement_summaries(&mut summary, &block.statements, 1);
     }
 
@@ -166,16 +172,18 @@ fn push_statement_summary(summary: &mut String, statement: &Statement, depth: us
     let indent = "  ".repeat(depth);
     match statement {
         Statement::Comment(comment) => {
-            summary.push_str(&format!(
-                "{indent}- comment {:?} @ {}:{}\n",
+            let _ = writeln!(
+                summary,
+                "{indent}- comment {:?} @ {}:{}",
                 comment.text,
                 comment.span.start.line(),
                 comment.span.start.column()
-            ));
+            );
         }
         Statement::Line(line) => {
-            summary.push_str(&format!(
-                "{indent}- line {} speaker={} text={:?} metadata=[{}]\n",
+            let _ = writeln!(
+                summary,
+                "{indent}- line {} speaker={} text={:?} metadata=[{}]",
                 source_id_summary(&line.source_id),
                 line.speaker
                     .as_ref()
@@ -183,12 +191,13 @@ fn push_statement_summary(summary: &mut String, statement: &Statement, depth: us
                     .unwrap_or("<none>"),
                 line.source_text.text,
                 metadata_keys(&line.metadata)
-            ));
+            );
             push_statement_summaries(summary, &line.statements, depth + 1);
         }
         Statement::Choice(choice) => {
-            summary.push_str(&format!(
-                "{indent}- choice {} text={:?} target={} metadata=[{}]\n",
+            let _ = writeln!(
+                summary,
+                "{indent}- choice {} text={:?} target={} metadata=[{}]",
                 source_id_summary(&choice.source_id),
                 choice.source_text.text,
                 choice
@@ -197,45 +206,50 @@ fn push_statement_summary(summary: &mut String, statement: &Statement, depth: us
                     .map(|target| divert_target_summary(&target.target))
                     .unwrap_or_else(|| "<none>".to_owned()),
                 metadata_keys(&choice.metadata)
-            ));
+            );
             push_statement_summaries(summary, &choice.statements, depth + 1);
         }
         Statement::Divert(divert) => {
-            summary.push_str(&format!(
-                "{indent}- divert {}\n",
+            let _ = writeln!(
+                summary,
+                "{indent}- divert {}",
                 divert_target_summary(&divert.target)
-            ));
+            );
         }
         Statement::If(branch) => {
-            summary.push_str(&format!(
-                "{indent}- if {}\n",
+            let _ = writeln!(
+                summary,
+                "{indent}- if {}",
                 condition_summary(&branch.condition)
-            ));
+            );
             if !branch.then_statements.is_empty() {
-                summary.push_str(&format!("{indent}  then:\n"));
+                let _ = writeln!(summary, "{indent}  then:");
                 push_statement_summaries(summary, &branch.then_statements, depth + 2);
             }
             if !branch.else_statements.is_empty() {
-                summary.push_str(&format!("{indent}  else:\n"));
+                let _ = writeln!(summary, "{indent}  else:");
                 push_statement_summaries(summary, &branch.else_statements, depth + 2);
             }
         }
         Statement::Match(branch) => {
-            summary.push_str(&format!(
-                "{indent}- match {}\n",
+            let _ = writeln!(
+                summary,
+                "{indent}- match {}",
                 condition_call_summary(&branch.scrutinee)
-            ));
+            );
             for arm in &branch.arms {
-                summary.push_str(&format!(
-                    "{indent}  case {}:\n",
+                let _ = writeln!(
+                    summary,
+                    "{indent}  case {}:",
                     match_pattern_summary(&arm.pattern)
-                ));
+                );
                 push_statement_summaries(summary, &arm.statements, depth + 2);
             }
         }
         Statement::Effect(effect) => {
-            summary.push_str(&format!(
-                "{indent}- effect {:?} {}({})\n",
+            let _ = writeln!(
+                summary,
+                "{indent}- effect {:?} {}({})",
                 effect.mode,
                 effect.function,
                 effect
@@ -244,7 +258,7 @@ fn push_statement_summary(summary: &mut String, statement: &Statement, depth: us
                     .map(argument_summary)
                     .collect::<Vec<_>>()
                     .join(", ")
-            ));
+            );
         }
     }
 }

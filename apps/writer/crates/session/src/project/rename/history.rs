@@ -117,7 +117,9 @@ impl ProjectFiles {
                 .insert(path.clone(), model.document().source().into());
         }
         journal.manifest = previous_manifest;
-        journal.expected_manifest = self.manifest.text().to_owned();
+        self.manifest
+            .text()
+            .clone_into(&mut journal.expected_manifest);
         if redo {
             self.rename_undo.push(journal);
         } else {

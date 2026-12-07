@@ -68,7 +68,7 @@ fn mutable_models_are_checked_by_encode_and_fingerprint() {
     });
     assert_rejected(argument, "argument identifier");
 
-    let mut reason = valid.clone();
+    let mut reason = valid;
     reason
         .availability_reasons
         .push(CompiledAvailabilityReason {
@@ -202,7 +202,7 @@ fn canonical_encoding_checks_choice_and_legacy_interpolation_rows() {
         "legacy interpolation rows cannot contain interpolation bindings",
     );
 
-    let mut plural_legacy = legacy.clone().into_payload();
+    let mut plural_legacy = legacy.into_payload();
     plural_legacy.lines[0].plural_source_text = Some("Many".to_owned());
     plural_legacy.lines[0].authored_plural_source_text = Some("Many".to_owned());
     assert_rejected(

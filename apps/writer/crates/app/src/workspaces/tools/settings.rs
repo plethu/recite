@@ -39,7 +39,7 @@ impl Writer {
             });
         match result {
             Ok(work) => self.submit_tool(Work::Settings(Box::new(work))),
-            Err(error) => self.settings_feedback(error),
+            Err(error) => self.settings_feedback(&error),
         }
     }
     pub fn import_project_settings(&mut self) {
@@ -64,7 +64,7 @@ impl Writer {
             });
         match result {
             Ok(work) => self.submit_tool(Work::SettingsPublish(Box::new(work))),
-            Err(error) => self.settings_feedback(error),
+            Err(error) => self.settings_feedback(&error),
         }
     }
     pub fn open_settings_draft(&mut self) {
@@ -177,13 +177,13 @@ impl Writer {
                 ContextUpdate::SettingsSaved
             }
             SettingsCommit::PublishedWithWarning(error) => {
-                self.settings_feedback(format!(
+                self.settings_feedback(&format!(
                     "Project settings saved with a storage warning:\n{error}"
                 ));
                 ContextUpdate::SettingsSaved
             }
             SettingsCommit::Unconfirmed(error) => {
-                self.settings_feedback(format!("Saved project settings need confirmation. Inspect the saved manifest and Reload saved settings:\n{error}"));
+                self.settings_feedback(&format!("Saved project settings need confirmation. Inspect the saved manifest and Reload saved settings:\n{error}"));
                 ContextUpdate::SettingsUnconfirmed
             }
         };

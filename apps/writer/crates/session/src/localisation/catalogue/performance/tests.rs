@@ -1,6 +1,7 @@
 use super::super::*;
 use crate::localisation::queue::filter;
 use criterion::measurement::{Measurement, WallTime};
+use std::fmt::Write as _;
 
 #[test]
 #[ignore = "opt-in catalogue-scale timing; not native painting"]
@@ -18,7 +19,10 @@ fn catalogue_scale_timing() -> Result<(), Box<dyn std::error::Error>> {
         .min(entries);
     let mut source = String::new();
     for i in 0..entries {
-        source.push_str(&format!("#. file: scenes/chapter.recite\n#. block: chapter_start\n# translator note\nmsgctxt \"line_{i}\"\nmsgid \"Hello {{name}} — café dialogue passage {i}\"\nmsgstr \"Bonjour {{name}} — scène traduite {i}\"\n\n"));
+        let _ = write!(
+            source,
+            "#. file: scenes/chapter.recite\n#. block: chapter_start\n# translator note\nmsgctxt \"line_{i}\"\nmsgid \"Hello {{name}} — café dialogue passage {i}\"\nmsgstr \"Bonjour {{name}} — scène traduite {i}\"\n\n"
+        );
     }
     let dir = tempfile::tempdir()?;
     let path = dir.path().join("fr.po");

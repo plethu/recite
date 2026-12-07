@@ -2,6 +2,7 @@
 //!
 //! Texels carry the ink colour with antialiased coverage as alpha, so whatever lies beneath
 //! the grid, including the viewport frame, stays visible.
+use crate::presentation::tokens::size;
 use std::sync::Arc;
 use xilem::masonry::{
     imaging::Painter,
@@ -38,7 +39,7 @@ pub(super) struct Tile {
 }
 impl Tile {
     fn new(grid: Grid, scale: f64) -> Self {
-        let pixels = (grid.step * scale).round().max(1.) as u32;
+        let pixels = size::pixels(grid.step * scale).max(1);
         let radius = RADIUS * f64::from(pixels) / grid.step;
         let centre = f64::from(pixels) / 2.;
         let [red, green, blue, alpha] = grid.ink.to_rgba8().to_u8_array();
@@ -46,6 +47,11 @@ impl Tile {
         for y in 0..pixels {
             for x in 0..pixels {
                 let coverage = coverage(f64::from(x), f64::from(y), centre, radius);
+                #[expect(
+                    clippy::cast_possible_truncation,
+                    clippy::cast_sign_loss,
+                    reason = "coverage is a fraction, so the product stays within the channel"
+                )]
                 let alpha = (f64::from(alpha) * coverage).round() as u8;
                 data.extend([red, green, blue, alpha]);
             }
@@ -85,7 +91,7 @@ fn coverage(x: f64, y: f64, centre: f64, radius: f64) -> f64 {
             dx * dx + dy * dy <= radius * radius
         })
         .count();
-    inside as f64 / (samples * samples)
+    size::count(inside) / (samples * samples)
 }
 
 /// Fills `area` with the repeating dots, rebuilding the tile only when its inputs change.

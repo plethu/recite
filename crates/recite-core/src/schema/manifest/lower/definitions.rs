@@ -103,7 +103,7 @@ pub(super) fn lower_registries(
         let origin = lower_origin(
             &mut LoweringContext::new(file, source, spans, diagnostics),
             entry.value.origin,
-            ProvenanceLocation {
+            &ProvenanceLocation {
                 owner: &format!("registry '{}'", entry.name),
                 span: name_span.clone(),
                 path: &origin_path,

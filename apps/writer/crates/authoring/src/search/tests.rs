@@ -1,6 +1,7 @@
 use super::*;
 use recite_compiler::authoring::CancellationToken;
 use recite_core::DocumentKey;
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 fn fixture_paths(root: &Path, paths: &mut Vec<PathBuf>) {
@@ -82,7 +83,7 @@ fn regional_search_matches_whole_file_lowering_across_fixtures_and_incomplete_so
     // retain exactly the same indexing and nested statement order.
     let mut single = String::from(":: giant default\n");
     for n in 0..10_000 {
-        single.push_str(&format!("> @line_{n}\n  Café courier {n}.\n"));
+        let _ = write!(single, "> @line_{n}\n  Café courier {n}.\n");
     }
     single.push_str("-> END\n");
     assert_eq!(recite_parser::source_regions(&single).len(), 1);
@@ -115,7 +116,7 @@ fn replacements_reuse_identical_regions_and_retained_results_remain_valid() {
         let mut index = SearchIndex::build(&[input]);
         let retained = index.search_results("courier", 100);
         let next = SavedDocument::new(key.clone(), changed.clone());
-        index.replace_document(next.clone());
+        index.replace_document(&next);
         let fresh = SearchIndex::build(&[next]);
         for query in [
             "courier",
@@ -137,9 +138,10 @@ fn replacements_reuse_identical_regions_and_retained_results_remain_valid() {
 
 #[test]
 fn one_changed_group_reuses_prefix_and_shifted_suffix_shards() {
-    let original = (0..96)
-        .map(|n| format!(":: block_{n}\n> @line_{n}\n  Courier {n}.\n"))
-        .collect::<String>();
+    let original = (0..96).fold(String::new(), |mut source, n| {
+        let _ = write!(source, ":: block_{n}\n> @line_{n}\n  Courier {n}.\n");
+        source
+    });
     let key = DocumentKey::new("scene.recite").unwrap();
     for middle in [
         ":: inserted\n>\n  Inserted.\n:: block_40",
@@ -150,7 +152,7 @@ fn one_changed_group_reuses_prefix_and_shifted_suffix_shards() {
         let mut index = SearchIndex::build(&[SavedDocument::new(key.clone(), original.clone())]);
         let old = index.documents[0].1.clone();
         let next = SavedDocument::new(key.clone(), original.replace(":: block_40", middle));
-        index.replace_document(next.clone());
+        index.replace_document(&next);
         let shards = &index.documents[0].1.shards;
         assert!(Arc::ptr_eq(&old.shards[0].index, &shards[0].index));
         assert!(Arc::ptr_eq(
@@ -164,9 +166,10 @@ fn one_changed_group_reuses_prefix_and_shifted_suffix_shards() {
 
 #[test]
 fn repeated_boundary_inserts_keep_shards_packed() {
-    let mut source = (0..96)
-        .map(|n| format!(":: block_{n}\n> @line_{n}\n  Courier {n}.\n"))
-        .collect::<String>();
+    let mut source = (0..96).fold(String::new(), |mut source, n| {
+        let _ = write!(source, ":: block_{n}\n> @line_{n}\n  Courier {n}.\n");
+        source
+    });
     let key = DocumentKey::new("scene.recite").unwrap();
     let mut index = SearchIndex::build(&[SavedDocument::new(key.clone(), &source)]);
     for n in 0..200 {
@@ -174,7 +177,7 @@ fn repeated_boundary_inserts_keep_shards_packed() {
             ":: block_40",
             &format!(":: inserted_{n}\n> @new_{n}\n  Inserted courier.\n:: block_40"),
         );
-        index.replace_document(SavedDocument::new(key.clone(), &source));
+        index.replace_document(&SavedDocument::new(key.clone(), &source));
         let shards = &index.documents[0].1.shards;
         assert!(shards.iter().all(|shard| (16..=32).contains(&shard.count)));
         assert_eq!(index.len(), 96 + n + 1);
@@ -184,7 +187,7 @@ fn repeated_boundary_inserts_keep_shards_packed() {
             &format!(":: inserted_{n}\n> @new_{n}\n  Inserted courier.\n"),
             "",
         );
-        index.replace_document(SavedDocument::new(key.clone(), &source));
+        index.replace_document(&SavedDocument::new(key.clone(), &source));
         assert!(
             index.documents[0]
                 .1
@@ -201,9 +204,10 @@ fn repeated_boundary_inserts_keep_shards_packed() {
 #[test]
 fn initial_shards_are_balanced_even_for_large_prime_region_counts() {
     for count in [1, 17, 31, 33, 65, 1025] {
-        let source = (0..count)
-            .map(|n| format!(":: block_{n}\n> @line_{n}\n  Text.\n"))
-            .collect::<String>();
+        let source = (0..count).fold(String::new(), |mut source, n| {
+            let _ = write!(source, ":: block_{n}\n> @line_{n}\n  Text.\n");
+            source
+        });
         let index = SearchIndex::build(&[SavedDocument::new(
             DocumentKey::new("scene.recite").unwrap(),
             source,

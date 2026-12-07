@@ -46,18 +46,18 @@ fn resolution_only_keeps_expected_catalogue_and_policy_error_precedence()
                     entries: vec![entry]
                 },
                 [catalog.clone(), catalog.clone()],
-                policy.clone()
+                &policy
             )
             .err(),
             Some(wanted)
         );
     }
     assert!(matches!(
-        build(&good, [catalog.clone(), catalog], policy.clone()),
+        build(&good, [catalog.clone(), catalog], &policy),
         Err(CatalogSummaryError::DuplicateCatalog { .. })
     ));
     assert!(matches!(
-        build(&good, [], policy),
+        build(&good, [], &policy),
         Err(CatalogSummaryError::FallbackCycle { .. })
     ));
     Ok(())

@@ -81,7 +81,7 @@ impl InputWidget {
                 if event.state.modifiers.ctrl() || event.state.modifiers.meta() {
                     self.commit_wheel_pan(ctx);
                     ctx.submit_action::<NativeAction>(Input::Zoom {
-                        factor: (-delta.y as f32 / 300.).exp(),
+                        factor: (recite_writer_session::map::narrow(-delta.y) / 300.).exp(),
                         anchor: ctx.local_position(event.state.position),
                     });
                 } else {

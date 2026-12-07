@@ -76,7 +76,7 @@ impl Server {
         );
         Ok(())
     }
-    pub(super) fn cancel(&mut self, params: serde_json::Value) {
+    pub(super) fn cancel(&mut self, params: &serde_json::Value) {
         if let Some(id) = params
             .get("id")
             .and_then(|id| serde_json::from_value::<RequestId>(id.clone()).ok())

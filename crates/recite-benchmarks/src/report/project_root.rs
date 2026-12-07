@@ -41,7 +41,7 @@ pub(super) fn build_project_root_reports(
         metadata: TargetMetadata {
             fixture: None,
             project_root: Some(project.display_root.clone()),
-            counts: project.counts.clone(),
+            counts: project.counts,
             notes: vec![
                 "Project-root mode measures manifest, compiled asset decode, and source parse/load surfaces.".to_owned(),
                 "Runtime traversal remains fixture-only until a project runtime fixture contract exists.".to_owned(),

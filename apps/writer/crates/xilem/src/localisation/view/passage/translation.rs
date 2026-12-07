@@ -1,6 +1,7 @@
 //! Every field targets one catalogue lifetime, PO entry and plural arm.
 use super::*;
 use crate::presentation::space;
+use crate::presentation::tokens::size;
 use recite_writer_session::localisation::catalogue::Draft;
 mod review;
 
@@ -187,10 +188,10 @@ fn form_pages(
 
 fn field_height(value: &str, font: f32, width: f64) -> f64 {
     let line = f64::from(font) * 1.4;
-    let columns = (width / (f64::from(font) * 0.55)).max(1.) as usize;
+    let columns = size::fitting(width, f64::from(font) * 0.55).max(1);
     let lines = value
         .lines()
         .count()
         .max(value.chars().count().div_ceil(columns));
-    (lines as f64 * line + 24.).clamp(line + 24., (line + 24.).max(300.))
+    (size::count(lines) * line + 24.).clamp(line + 24., (line + 24.).max(300.))
 }

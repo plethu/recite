@@ -9,6 +9,7 @@ use crate::presentation::grid::Grid;
 use crate::presentation::material;
 use crate::presentation::print;
 use crate::presentation::space;
+use crate::presentation::tokens::size;
 use crate::presentation::{Page, Sheet, Type};
 use crate::reading::{Content, Row};
 use recite_core::DocumentKey;
@@ -115,7 +116,7 @@ fn row(
     row: &Row,
     joined: Option<&str>,
 ) -> impl WidgetView<Writer> + use<> {
-    let inset = row.groups.len().min(3) as f64 * 24.;
+    let inset = size::count(row.groups.len().min(3)) * 24.;
     let width = state.script_width() - inset;
     flex_col((
         (!row.groups.is_empty()).then(|| {

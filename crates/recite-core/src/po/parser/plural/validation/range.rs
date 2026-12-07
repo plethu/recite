@@ -42,13 +42,10 @@ impl ValueRange {
     }
 
     pub(super) fn from_i128(min: i128, max: i128) -> Result<Self, PluralRuleError> {
-        if min < i128::from(i64::MIN) || max > i128::from(i64::MAX) || min > max {
-            return Err(PluralRuleError::ArithmeticOverflow);
+        match (i64::try_from(min), i64::try_from(max)) {
+            (Ok(min), Ok(max)) if min <= max => Ok(Self { min, max }),
+            _ => Err(PluralRuleError::ArithmeticOverflow),
         }
-        Ok(Self {
-            min: min as i64,
-            max: max as i64,
-        })
     }
 
     pub(super) const fn contains(self, value: i64) -> bool {

@@ -11,6 +11,7 @@ use recite_core::{
 use recite_testkit::{
     ASSET_ID, Program, ReferenceProgram, SCHEMA_JSON, SCHEMA_PATH, apply_patch, patch, program,
 };
+use std::fmt::Write as _;
 
 #[path = "generated_programs/rejections.rs"]
 mod rejections;
@@ -60,8 +61,10 @@ fn assert_compiles(program: &Program, schema: &ProjectSchema) -> Result<Vec<u8>,
 fn render(sources: &[(String, String)]) -> String {
     sources
         .iter()
-        .map(|(path, source)| format!("--- {path}\n{source}"))
-        .collect()
+        .fold(String::new(), |mut out, (path, source)| {
+            let _ = write!(out, "--- {path}\n{source}");
+            out
+        })
 }
 
 proptest! {

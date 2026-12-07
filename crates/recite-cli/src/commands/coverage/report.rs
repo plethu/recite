@@ -222,7 +222,7 @@ pub(super) fn json(report: &CoverageReport, unmet: Option<&[UnmetRequirement]>) 
         },
         "complete": report.is_complete(),
         "runs": report.runs().enumerate().map(|(index, (outcome, steps))| {
-            run_json(fixture(&index), steps, outcome)
+            run_json(&fixture(&index), steps, outcome)
         }).collect::<Vec<_>>(),
         "arm_keys": "source_location",
         "counts": {
@@ -274,7 +274,7 @@ fn item_json(item: &CoverageItem, fixture: &dyn Fn(&usize) -> String) -> Value {
     })
 }
 
-fn run_json(fixture: String, steps: usize, outcome: &RunOutcome) -> Value {
+fn run_json(fixture: &str, steps: usize, outcome: &RunOutcome) -> Value {
     let mut run = json!({ "fixture": fixture, "steps": steps });
     match outcome {
         RunOutcome::Completed => run["outcome"] = json!("completed"),

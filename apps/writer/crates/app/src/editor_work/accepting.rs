@@ -11,7 +11,7 @@ impl Writer {
                 if let Err(error) = result {
                     self.finish_save_work(Err(error));
                 } else {
-                    self.begin_save_sequence(scope);
+                    self.begin_save_sequence(&scope);
                 }
             }
             Some(Operation::Saving(mut sequence)) => {

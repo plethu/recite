@@ -108,6 +108,6 @@ pub(crate) fn finish_cancelled(
             ));
         }
     };
-    lifecycle.transition(transition)?;
+    lifecycle.transition(&transition)?;
     Ok(result)
 }

@@ -1,5 +1,11 @@
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the window heights tried are small and positive"
+)]
 use super::*;
 use crate::tests::support::NoProxy;
+use std::fmt::Write as _;
 use xilem::masonry::{core::WindowEvent, kurbo};
 use xilem::{ViewCtx, core::View, masonry::testing::TestHarness};
 
@@ -207,7 +213,8 @@ fn allocated_map_canvas_grows_with_the_window_and_exposes_more_of_the_scene() {
 pub(super) fn linear_scene(count: usize) -> String {
     let mut source = String::new();
     for index in 0..count {
-        source.push_str(&format!(
+        let _ = write!(
+            source,
             ":: beat_{index}{}\n> @line_{index}\n  Dialogue for beat {index}.\n-> {}\n",
             if index == 0 { " default" } else { "" },
             if index + 1 == count {
@@ -215,7 +222,7 @@ pub(super) fn linear_scene(count: usize) -> String {
             } else {
                 format!("beat_{}", index + 1)
             }
-        ));
+        );
     }
     source
 }

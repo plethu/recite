@@ -12,6 +12,11 @@ pub struct Node {
 }
 
 pub fn layout(blocks: &[ScriptBlock], links: &[SceneLink], width: f32) -> Vec<Node> {
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the clamp keeps the column count between 2 and 4"
+    )]
     let columns = ((width - 32.) / 240.).floor().clamp(2., 4.) as usize;
     let ids: std::collections::BTreeMap<_, _> = blocks
         .iter()
@@ -64,10 +69,12 @@ pub fn layout(blocks: &[ScriptBlock], links: &[SceneLink], width: f32) -> Vec<No
             let depth = depth.unwrap_or(0);
             let column = used[depth];
             used[depth] += 1;
-            let slot = (width - 32.) / counts[depth].clamp(1, columns) as f32;
+            let slot = (width - 32.) / super::length(counts[depth].clamp(1, columns));
             Node {
-                x: 8. + (column % columns) as f32 * slot + (slot - (slot - 8.).min(320.)) / 2.,
-                y: 12. + (rows[depth] + column / columns) as f32 * (HEIGHT + 100.),
+                x: 8.
+                    + super::length(column % columns) * slot
+                    + (slot - (slot - 8.).min(320.)) / 2.,
+                y: 12. + super::length(rows[depth] + column / columns) * (HEIGHT + 100.),
                 width: (slot - 8.).min(320.),
             }
         })

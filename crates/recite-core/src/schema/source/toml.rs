@@ -62,7 +62,7 @@ pub fn load_schema_source_str(file: impl Into<String>, source: &str) -> SchemaSo
 
 /// Match the source document's newline and final-newline policy after a
 /// structured edit while retaining untouched CST trivia.
-pub(super) fn apply_source_layout_policy(rendered: String, original: &str) -> String {
+pub(super) fn apply_source_layout_policy(rendered: &str, original: &str) -> String {
     let uses_crlf = original.contains("\r\n");
     let has_final_newline = original.ends_with('\n');
     let mut rendered = rendered.replace("\r\n", "\n");

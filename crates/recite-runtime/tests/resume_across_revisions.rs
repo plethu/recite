@@ -39,7 +39,7 @@ fn identical_rebuild_restores_every_point_exactly() {
         assert_eq!(report.level, ResumeLevel::Exact, "{point:?}");
         assert!(!report.schema_changed && !report.compiler_changed);
         if !matches!(point, SavePoint::Ended) {
-            assert_continues_like_fresh(&rebuilt, point, session);
+            assert_continues_like_fresh(&rebuilt, point, &session);
         }
     }
 }
@@ -59,7 +59,7 @@ fn compiler_update_and_unrelated_file_edit_keep_every_point() {
             assert_eq!(report.level, ResumeLevel::UnchangedBlock, "{point:?}");
             assert_eq!(report.compiler_changed, compiler_changed);
             if !matches!(point, SavePoint::Ended) {
-                assert_continues_like_fresh(patched, point, session);
+                assert_continues_like_fresh(patched, point, &session);
             }
         }
     }
@@ -93,7 +93,7 @@ fn text_edit_resumes_in_place_and_shows_the_new_text() {
         };
         assert_eq!(report.level, expected, "{point:?}");
         if !matches!(point, SavePoint::Ended) {
-            assert_continues_like_fresh(&patched, point, session);
+            assert_continues_like_fresh(&patched, point, &session);
         }
     }
     let (mut session, _) = resumed(resume(&patched, save(&base, SavePoint::AfterChime)));
@@ -127,7 +127,7 @@ fn inserted_lines_relocate_saves_before_and_after_them() {
             };
             assert_eq!(report.level, expected, "{point:?}");
             if !matches!(point, SavePoint::Ended) {
-                assert_continues_like_fresh(patched, point, session);
+                assert_continues_like_fresh(patched, point, &session);
             }
         }
     }
@@ -162,7 +162,7 @@ fn pending_prompt_keeps_saved_choices_or_is_evaluated_again() {
         let (session, report) = resumed(resume(patched, saved.clone()));
         assert_eq!(report.level, ResumeLevel::Relocated);
         assert_eq!(report.prompt, PromptResume::Reevaluated);
-        assert_continues_like_fresh(patched, SavePoint::PendingPrompt, session);
+        assert_continues_like_fresh(patched, SavePoint::PendingPrompt, &session);
     }
     let (mut session, _) = resumed(resume(&added, saved));
     let DialogueEvent::Prompt { choices, .. } = step(&added, &mut session) else {

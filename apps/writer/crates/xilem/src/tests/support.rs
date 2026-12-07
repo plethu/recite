@@ -116,7 +116,8 @@ pub(crate) fn click(writer: &mut Writer, names: &[&str]) -> Result<(), Box<dyn s
         &mut context,
         &mut view,
         &mut state,
-        (&mut requests, &mut navigation_requests),
+        &mut requests,
+        &mut navigation_requests,
         view::writer,
     )?;
     let mut pending = vec![harness.root_widget().as_dyn()];
@@ -172,7 +173,8 @@ pub(crate) fn click(writer: &mut Writer, names: &[&str]) -> Result<(), Box<dyn s
             &mut context,
             &mut view,
             &mut state,
-            (&mut requests, &mut navigation_requests),
+            &mut requests,
+            &mut navigation_requests,
             view::writer,
         )?;
         if *name == "Close" && matches!(writer.phase(), Phase::ConfirmClose | Phase::ConfirmExit) {
@@ -207,16 +209,18 @@ pub(crate) fn native_label<W: masonry::core::Widget>(
     }
     None
 }
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the pump threads each part of the mounted view through, as the native host does"
+)]
 pub(crate) fn flush_native<V: WidgetView<Writer, Widget: Sized>>(
     writer: &mut Writer,
     harness: &mut TestHarness<V::Widget>,
     context: &mut ViewCtx,
     view: &mut V,
     state: &mut V::ViewState,
-    jobs: (
-        &mut async_mpsc::UnboundedReceiver<sequence::Work>,
-        &mut async_mpsc::UnboundedReceiver<NavigationJob>,
-    ),
+    work: &mut async_mpsc::UnboundedReceiver<sequence::Work>,
+    navigation: &mut async_mpsc::UnboundedReceiver<NavigationJob>,
     make: fn(&Writer) -> V,
 ) -> Result<(), Box<dyn std::error::Error>> {
     for _ in 0..20 {
@@ -237,8 +241,8 @@ pub(crate) fn flush_native<V: WidgetView<Writer, Widget: Sized>>(
             *context.environment() = message.finish().0;
             changed = true;
         }
-        finish_work(writer, jobs.0)?;
-        finish_navigation(writer, jobs.1)?;
+        finish_work(writer, work)?;
+        finish_navigation(writer, navigation)?;
         let next = make(writer);
         harness.edit_root_widget(|root| next.rebuild(view, state, context, root, writer));
         *view = next;

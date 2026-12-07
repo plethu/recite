@@ -37,7 +37,7 @@ pub(super) fn run(
         Ok(exit_code) => Ok(exit_code),
         Err(error) => stop_with_error(
             &mut protocol,
-            error,
+            &error,
             StructuredCommand::Watch.operation(),
             None,
         ),
@@ -54,20 +54,20 @@ fn run_inner(
             protocol.started(&args.project_root)?;
             let path = args.project_root;
             let error = CliError::InvalidProjectRoot(path.clone());
-            return stop_with_error(protocol, error, ErrorOperation::ResolvePath, Some(&path));
+            return stop_with_error(protocol, &error, ErrorOperation::ResolvePath, Some(&path));
         }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             protocol.started(&args.project_root)?;
             let path = args.project_root;
             let error = CliError::MissingPath(path.clone());
-            return stop_with_error(protocol, error, ErrorOperation::ResolvePath, Some(&path));
+            return stop_with_error(protocol, &error, ErrorOperation::ResolvePath, Some(&path));
         }
         Err(error) => {
             protocol.started(&args.project_root)?;
             let path = args.project_root;
             return stop_with_error(
                 protocol,
-                CliError::Io(error),
+                &CliError::Io(error),
                 ErrorOperation::ResolvePath,
                 Some(&path),
             );
@@ -84,7 +84,7 @@ fn run_inner(
             protocol.started(&args.project_root)?;
             return stop_with_error(
                 protocol,
-                error,
+                &error,
                 ErrorOperation::DiscoverProject,
                 Some(&path),
             );
@@ -101,7 +101,7 @@ fn run_inner(
         Err(error) => {
             return stop_with_error(
                 protocol,
-                watch_error(error),
+                &watch_error(error),
                 ErrorOperation::StartWatcher,
                 None,
             );
@@ -110,7 +110,7 @@ fn run_inner(
     if let Err(error) = watcher.watch(&project_root, notify::RecursiveMode::Recursive) {
         return stop_with_error(
             protocol,
-            watch_error(error),
+            &watch_error(error),
             ErrorOperation::WatchProject,
             None,
         );
@@ -319,11 +319,11 @@ fn stop_cancelled(protocol: &mut WatchProtocol<'_>) -> Result<std::process::Exit
 
 fn stop_with_error(
     protocol: &mut WatchProtocol<'_>,
-    error: CliError,
+    error: &CliError,
     operation: ErrorOperation,
     path: Option<&std::path::Path>,
 ) -> Result<std::process::ExitCode, CliError> {
-    let mapped = structured_error(&error, operation, path);
+    let mapped = structured_error(error, operation, path);
     protocol.stopped(StopReasonDto::Fatal, Some(mapped))?;
     Ok(std::process::ExitCode::from(1))
 }

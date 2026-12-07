@@ -2,15 +2,20 @@ use super::*;
 use crate::localisation::tests::SOURCE;
 use crate::{test_support as support, workspaces::tests::ToolDriver};
 use recite_writer_session::location::Screen as LinkedScreen;
+use std::fmt::Write as _;
 use std::fs;
 use tokio::sync::mpsc;
 
 #[test]
 fn ordinary_catalogue_history_restores_query_filter_and_entry_after_checked_publication() {
     let directory = support::project(SOURCE).unwrap();
-    let po = (1..=18)
-        .map(|index| format!("msgctxt \"line_{index}\"\nmsgid \"Hello {index}\"\nmsgstr \"\"\n\n"))
-        .collect::<String>();
+    let po = (1..=18).fold(String::new(), |mut out, index| {
+        let _ = write!(
+            out,
+            "msgctxt \"line_{index}\"\nmsgid \"Hello {index}\"\nmsgstr \"\"\n\n"
+        );
+        out
+    });
     fs::write(directory.path().join("fr.po"), po).unwrap();
     let mut writer = support::open(&directory).unwrap();
     let mut tools = ToolDriver::new(&mut writer);
@@ -97,10 +102,13 @@ fn ordinary_catalogue_history_restores_query_filter_and_entry_after_checked_publ
 #[test]
 fn typing_filters_the_queue_and_text_typed_during_a_query_runs_after_it() {
     let directory = support::project(SOURCE).unwrap();
-    let po = (1..=6)
-        .map(|index| format!("msgctxt \"line_{index}\"\nmsgid \"Hello {index}\"\nmsgstr \"\"\n\n"))
-        .collect::<String>()
-        + "msgctxt \"other\"\nmsgid \"Farewell\"\nmsgstr \"\"\n";
+    let po = (1..=6).fold(String::new(), |mut out, index| {
+        let _ = write!(
+            out,
+            "msgctxt \"line_{index}\"\nmsgid \"Hello {index}\"\nmsgstr \"\"\n\n"
+        );
+        out
+    }) + "msgctxt \"other\"\nmsgid \"Farewell\"\nmsgstr \"\"\n";
     fs::write(directory.path().join("fr.po"), po).unwrap();
     let mut writer = support::open(&directory).unwrap();
     let mut tools = ToolDriver::new(&mut writer);

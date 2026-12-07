@@ -91,16 +91,16 @@ impl Writer {
                 error
             };
             if completed.request.kind == ToolKind::Catalogue {
-                self.catalogue_feedback(message);
+                self.catalogue_feedback(&message);
             } else if completed.request.kind == ToolKind::Settings
                 || self
                     .session
                     .project()
                     .is_some_and(|project| project.files().configuration_refresh_required())
             {
-                self.settings_feedback(message);
+                self.settings_feedback(&message);
             } else {
-                self.schema_feedback(message);
+                self.schema_feedback(&message);
             }
         }
         if completed.request.kind == ToolKind::Catalogue {

@@ -112,6 +112,10 @@ pub(crate) fn statement_key(
 /// a unit variant named by the canonical spelling. The session serialization
 /// test `effects_of_every_mode_in_the_resume_anchor_keep_the_owned_encoding`
 /// compares both encodings byte for byte.
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's serialize_with hands the field over by reference"
+)]
 fn effect_mode<S: Serializer>(mode: &EffectMode, serializer: S) -> Result<S::Ok, S::Error> {
     let index = match mode {
         EffectMode::Deferred => 0,
@@ -121,10 +125,18 @@ fn effect_mode<S: Serializer>(mode: &EffectMode, serializer: S) -> Result<S::Ok,
     serializer.serialize_unit_variant("DialogueEffectModeSnapshot", index, mode.as_str())
 }
 
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's serialize_with hands the field over by reference"
+)]
 fn line_id<S: Serializer>(id: &&LineId, serializer: S) -> Result<S::Ok, S::Error> {
     serializer.serialize_str(id.as_str())
 }
 
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's serialize_with hands the field over by reference"
+)]
 fn optional_line_id<S: Serializer>(id: &Option<&LineId>, serializer: S) -> Result<S::Ok, S::Error> {
     id.map(LineId::as_str).serialize(serializer)
 }

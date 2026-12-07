@@ -57,10 +57,12 @@ fn prepared_build(
 fn streamed_publication_preserves_large_binary_artifacts() {
     let temp = TempDir::new().expect("tempdir");
     let (prepared, output, stage) = prepared_build(&temp, "large.recitec", "large.stage");
-    let bytes: Vec<_> = (0..1_048_576).map(|i| (i % 251) as u8).collect();
+    let bytes: Vec<_> = (0..1_048_576)
+        .map(|i| u8::try_from(i % 251).expect("in range"))
+        .collect();
     fs::write(&stage, &bytes).expect("large stage");
     let mut recovery = Vec::new();
-    let outcome = commit_prepared_with(temp.path(), prepared, &mut recovery, staging::replace);
+    let outcome = commit_prepared_with(temp.path(), &prepared, &mut recovery, staging::replace);
     assert!(matches!(outcome, PublishOutcome::Published { .. }));
     assert_eq!(fs::read(output).expect("published bytes"), bytes);
     assert!(!stage.exists());
@@ -73,7 +75,7 @@ fn missing_stage_preserves_the_previous_publication() {
     let (prepared, output, stage) = prepared_build(&temp, "out.recitec", "missing.stage");
     fs::remove_file(&stage).expect("remove stage");
     let mut recovery = Vec::new();
-    let outcome = commit_prepared_with(temp.path(), prepared, &mut recovery, staging::replace);
+    let outcome = commit_prepared_with(temp.path(), &prepared, &mut recovery, staging::replace);
     assert!(matches!(outcome, PublishOutcome::Partial { committed, .. } if committed.is_empty()));
     assert_eq!(fs::read(output).expect("previous bytes"), b"old");
     assert_eq!(recovery.len(), 1);
@@ -88,7 +90,7 @@ fn post_rename_error_is_indeterminate_with_visible_new_bytes() {
     let outcome =
         commit_prepared_with(
             temp.path(),
-            prepared,
+            &prepared,
             &mut recovery,
             |staged| match staging::replace(staged) {
                 staging::ReplaceOutcome::Committed => {
@@ -117,7 +119,7 @@ fn committed_cleanup_error_publishes_and_requires_recovery() {
     let outcome =
         commit_prepared_with(
             temp.path(),
-            prepared,
+            &prepared,
             &mut recovery,
             |staged| match staging::replace(staged) {
                 staging::ReplaceOutcome::Committed => {
@@ -146,7 +148,7 @@ fn commit_rechecks_output_boundary_before_replacement() {
     let target = BuildTarget::new(target_name).expect("target");
     let invoked = Cell::new(false);
     let mut recovery = Vec::new();
-    let outcome = commit_prepared_with(temp.path(), prepared, &mut recovery, |_| {
+    let outcome = commit_prepared_with(temp.path(), &prepared, &mut recovery, |_| {
         invoked.set(true);
         staging::ReplaceOutcome::Committed
     });

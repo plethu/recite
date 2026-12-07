@@ -115,7 +115,7 @@ fn operational_errors_preserve_specific_paths_categories_and_human_context() {
         ),
     ];
     for (error, wire, human) in cases {
-        assert_contract(error, wire, human);
+        assert_contract(&error, &wire, human);
     }
 }
 
@@ -155,7 +155,7 @@ fn fixture_failures_keep_selection_identity_and_structured_details() {
         ),
     ];
     for (error, wire, human) in cases {
-        assert_contract(error, wire, human);
+        assert_contract(&error, &wire, human);
     }
     let ambiguous = CliError::AmbiguousFixtureChoice {
         block: "start".into(),
@@ -234,7 +234,7 @@ fn localisation_and_play_errors_keep_owned_details_and_fallback_operation() {
         ),
     ];
     for (error, expected, human) in cases {
-        assert_contract(error, expected, human);
+        assert_contract(&error, &expected, human);
     }
 }
 
@@ -281,7 +281,7 @@ fn lower_level_failures_have_cli_categories_without_scraping_display_text() {
         ),
     ];
     for (error, expected, human) in cases {
-        assert_contract(error, expected, human);
+        assert_contract(&error, &expected, human);
     }
     for operation in [ErrorOperation::Run, ErrorOperation::Trace] {
         let error = CliError::Core(recite_core::CoreValueError::ZeroSourceLine);
@@ -315,15 +315,15 @@ fn diagnostic_suggestions_are_human_help_and_not_machine_classification() {
             ""
         };
         assert_contract(
-            malformed,
-            json!({"category":"input","code":"diagnostic_code_malformed","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
+            &malformed,
+            &json!({"category":"input","code":"diagnostic_code_malformed","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
             &format!(
                 "malformed diagnostic code `parse1`: expected an uppercase namespaced code such as RECITE_PARSE001{suffix}"
             ),
         );
         assert_contract(
-            unknown,
-            json!({"category":"input","code":"diagnostic_code_unknown","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
+            &unknown,
+            &json!({"category":"input","code":"diagnostic_code_unknown","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
             &format!("unknown diagnostic code `RECITE_PARSE999`{suffix}"),
         );
     }
@@ -342,8 +342,8 @@ fn messages() -> Messages {
     Messages::load(&UiLocale::default()).unwrap()
 }
 
-fn assert_contract(error: CliError, expected: Value, human: &str) {
-    assert_eq!(wire(&error), expected);
+fn assert_contract(error: &CliError, expected: &Value, human: &str) {
+    assert_eq!(wire(error), *expected);
     assert_eq!(error.to_string(), human);
     assert_eq!(error.to_user_message(&messages()), human);
 }

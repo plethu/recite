@@ -12,7 +12,7 @@ use crate::fs::{LooseKeys, SourceSet, load_optional_schema, validate_sources, wa
 use crate::i18n::Messages;
 
 pub(super) fn run(
-    args: ValidateArgs,
+    args: &ValidateArgs,
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
@@ -25,7 +25,7 @@ pub(super) fn run(
     let schema = load_optional_schema(choice.path.as_deref(), stderr, messages)?;
     let inputs = validate_sources(&sources, schema.as_ref())?;
     if let Some(only) = args.only {
-        return report_targeted_diagnostics(stderr, messages, inputs, only.category());
+        return report_targeted_diagnostics(stderr, messages, &inputs, only.category());
     }
     let file_count = inputs.file_count;
     let diagnostics = inputs.into_all();

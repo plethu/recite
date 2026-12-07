@@ -129,7 +129,7 @@ fn legacy_wire_rows_preserve_braced_line_and_choice_text_across_snapshot() {
     assert_eq!(line.text, "Bonjour.");
     assert_eq!(choices[0].text, "Choisir.");
     let snapshot = snapshot_session(&asset, &session).expect("session snapshots");
-    let mut restored = restore_session(&asset, snapshot)
+    let mut restored = restore_session(&asset, &snapshot)
         .unwrap_or_else(|error| panic!("legacy snapshot restores: {error}"));
     choose(
         &asset,

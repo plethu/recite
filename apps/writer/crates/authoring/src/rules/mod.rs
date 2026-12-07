@@ -1,5 +1,6 @@
 //! Reply rule edits preserve source outside the edited expressions and effect slots.
 use crate::DocumentVersion;
+use std::fmt::Write as _;
 mod effect;
 mod expression;
 mod tree;
@@ -141,7 +142,7 @@ impl ReplyRules {
             };
             let mut added = String::new();
             for effect in &self.effects[self.effect_ranges.len()..] {
-                added.push_str(&format!("{indent}{}{newline}", effect.source()?));
+                let _ = write!(added, "{indent}{}{newline}", effect.source()?);
             }
             patches.push((*at..*at, added));
         }

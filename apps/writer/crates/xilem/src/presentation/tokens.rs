@@ -67,6 +67,35 @@ pub(crate) mod size {
     pub const PICKER_TOP: f64 = 72.;
     /// The most result lines a picker shows at once; the rest scroll.
     pub const PICKER_ROWS: usize = 8;
+
+    /// A count of rows, lines, columns or samples as a factor of a length.
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "a view's counts stay far below 2^53, past which f64 stops counting exactly"
+    )]
+    pub const fn count(count: usize) -> f64 {
+        count as f64
+    }
+
+    /// How many whole lengths of `step` fit in `room`, none when it is negative.
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a float `as` an integer saturates, so negative room fits none"
+    )]
+    pub fn fitting(room: f64, step: f64) -> usize {
+        (room / step).floor() as usize
+    }
+
+    /// A position or length in whole device pixels, negative ones at 0.
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a float `as` an integer saturates, so a negative length is 0"
+    )]
+    pub fn pixels(length: f64) -> u32 {
+        length.round() as u32
+    }
     /// The Settings side sheet's width.
     pub const SIDE_SHEET: f64 = 360.;
     /// The close decision slip's width.

@@ -12,14 +12,14 @@ use crate::summary::OpenFileIdentity;
 impl LspWorkspace {
     pub(crate) fn open_refreshes(
         &mut self,
-        uri: Uri,
+        uri: &Uri,
         version: i32,
         text: String,
     ) -> Vec<DiagnosticRefresh> {
-        if self.documents.document(&uri).is_some() {
+        if self.documents.document(uri).is_some() {
             return Vec::new();
         }
-        let previous_authority = self.schema_authority_for_uri(&uri);
+        let previous_authority = self.schema_authority_for_uri(uri);
         let identity = self.open_identity(uri.clone());
         let mut documents = self.documents.clone();
         documents.open(identity, version, text);
@@ -29,15 +29,15 @@ impl LspWorkspace {
         {
             return Vec::new();
         }
-        if let Some(document) = self.documents.document(&uri)
-            && !self.is_schema_document_uri(&uri)
+        if let Some(document) = self.documents.document(uri)
+            && !self.is_schema_document_uri(uri)
         {
             return vec![self.publish_open_document(document)];
         }
-        match self.schema_refresh_for_uri(&uri) {
+        match self.schema_refresh_for_uri(uri) {
             super::SchemaRefreshOutcome::NotSchema => self
                 .documents
-                .document(&uri)
+                .document(uri)
                 .map(|document| vec![self.publish_open_document(document)])
                 .unwrap_or_default(),
             outcome => self.schema_transition(previous_authority, outcome),
@@ -46,11 +46,11 @@ impl LspWorkspace {
 
     pub(crate) fn change(
         &mut self,
-        uri: Uri,
+        uri: &Uri,
         version: i32,
         changes: Vec<TextDocumentContentChangeEvent>,
     ) -> WorkspaceChangeResult {
-        let previous_authority = self.schema_authority_for_uri(&uri);
+        let previous_authority = self.schema_authority_for_uri(uri);
         let identity = self.open_identity(uri.clone());
         let mut documents = self.documents.clone();
         match documents.change(identity, version, changes) {
@@ -61,13 +61,13 @@ impl LspWorkspace {
                 {
                     return WorkspaceChangeResult::Rejected;
                 }
-                if self.is_schema_document_uri(&uri) {
-                    match self.schema_refresh_for_uri(&uri) {
+                if self.is_schema_document_uri(uri) {
+                    match self.schema_refresh_for_uri(uri) {
                         super::SchemaRefreshOutcome::Silent => {
                             return WorkspaceChangeResult::AcceptedRefreshes(Vec::new());
                         }
                         super::SchemaRefreshOutcome::NotSchema => {
-                            let Some(document) = self.documents.document(&uri) else {
+                            let Some(document) = self.documents.document(uri) else {
                                 return WorkspaceChangeResult::Rejected;
                             };
                             return WorkspaceChangeResult::Accepted(
@@ -80,7 +80,7 @@ impl LspWorkspace {
                         }
                     }
                 }
-                let Some(document) = self.documents.document(&uri) else {
+                let Some(document) = self.documents.document(uri) else {
                     return WorkspaceChangeResult::Rejected;
                 };
                 WorkspaceChangeResult::Accepted(self.publish_open_document(document))
@@ -103,7 +103,7 @@ impl LspWorkspace {
         let mut changed = false;
         for uri in uris {
             changed |= documents
-                .refresh_identity(self.open_identity_for(saved, uri))
+                .refresh_identity(&self.open_identity_for(saved, uri))
                 .is_some_and(|refresh| refresh.identity_changed);
         }
         changed

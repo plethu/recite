@@ -10,7 +10,7 @@ pub(super) fn full_change_replaces_and_clears_diagnostics() {
     assert!(!harness.recv_publish_diagnostics().diagnostics.is_empty());
 
     harness.did_change(
-        uri.clone(),
+        uri,
         2,
         vec![full_change(":: tavern default\n> @hg50s57\n  Hello.\n")],
     );
@@ -28,7 +28,7 @@ pub(super) fn stale_versions_do_not_publish_or_overwrite_newer_text() {
     harness.did_open(uri.clone(), 3, ":: tavern default\n> @jkykmx3\n  Hello.\n");
     assert!(harness.recv_publish_diagnostics().diagnostics.is_empty());
 
-    harness.did_change(uri.clone(), 2, vec![full_change("oops\n:: tavern\n")]);
+    harness.did_change(uri, 2, vec![full_change("oops\n:: tavern\n")]);
     harness.assert_no_message();
 
     harness.finish();
@@ -61,7 +61,7 @@ pub(super) fn malformed_changes_are_ignored() {
     );
     harness.did_change(uri.clone(), 3, vec![]);
     harness.did_change(
-        uri.clone(),
+        uri,
         4,
         vec![full_change(":: tavern default\n> @dzhemxw\n  Hello.\n")],
     );

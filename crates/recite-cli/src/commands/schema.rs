@@ -19,7 +19,7 @@ pub(super) fn run(
         SchemaCommand::Inspect(args) => {
             crate::schema_inspection::run(args, stdout, stderr, messages)
         }
-        SchemaCommand::Export(args) => crate::schema_export::run(args, stdout, stderr, messages),
+        SchemaCommand::Export(args) => crate::schema_export::run(&args, stdout, stderr, messages),
         SchemaCommand::Check(args) => {
             crate::schema_freshness::check(args, stdout, stderr, messages)
         }

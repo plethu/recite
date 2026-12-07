@@ -159,6 +159,10 @@ fn sorted_inputs(inputs: &[String]) -> Vec<String> {
 }
 
 // Numeric projection stays at the JSON boundary; coordination retains compiler-owned types.
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's serialize_with hands the field over by reference"
+)]
 pub(super) fn serialize_build_generation<S: serde::Serializer>(
     value: &BuildGeneration,
     serializer: S,

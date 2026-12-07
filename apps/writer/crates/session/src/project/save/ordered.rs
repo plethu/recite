@@ -56,10 +56,10 @@ impl ProjectFiles {
     pub fn save_plan_accepted(
         &self,
         current: &Workbench,
-        scope: Scope,
+        scope: &Scope,
     ) -> Result<Vec<Step>, FileError> {
         self.require_project_edit_ready()?;
-        let path = match &scope {
+        let path = match scope {
             Scope::Declarations => return Ok(vec![Step::Declarations { force: true }]),
             Scope::Document(path) => path.clone(),
             Scope::Current | Scope::AcceptedCurrent | Scope::All => self.current.clone(),
@@ -222,7 +222,7 @@ impl Write {
         super::replace_checked(&self.path, &self.baseline, &self.source)?;
         if self.baseline != self.source {
             Arc::make_mut(&mut self.search).replace_document(
-                recite_compiler::authoring::SavedDocument::from_shared(
+                &recite_compiler::authoring::SavedDocument::from_shared(
                     self.document.clone(),
                     self.source.clone(),
                 ),
@@ -236,7 +236,11 @@ impl Write {
 mod tests;
 
 impl ProjectFiles {
-    pub fn save_plan(&self, current: &mut Workbench, scope: Scope) -> Result<Vec<Step>, FileError> {
+    pub fn save_plan(
+        &self,
+        current: &mut Workbench,
+        scope: &Scope,
+    ) -> Result<Vec<Step>, FileError> {
         self.require_idle_save()?;
         if matches!(scope, Scope::Declarations) {
             return Ok(vec![Step::Declarations { force: true }]);

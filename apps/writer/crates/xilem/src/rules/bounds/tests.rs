@@ -1,5 +1,6 @@
 use super::*;
 use crate::tests::support::NoProxy;
+use std::fmt::Write as _;
 use xilem::masonry::accesskit;
 use xilem::{
     ViewCtx,
@@ -22,9 +23,10 @@ fn navigate_after_render(
 
 #[test]
 fn long_beat_controls_do_not_leak_into_reply_rules_or_source_repair() {
-    let lines = (100..132)
-        .map(|n| format!("> @line_{n}\n  A long beat passage.\n"))
-        .collect::<String>();
+    let lines = (100..132).fold(String::new(), |mut lines, n| {
+        let _ = write!(lines, "> @line_{n}\n  A long beat passage.\n");
+        lines
+    });
     let source = SOURCE.replacen("? requires=", &format!("{lines}? requires="), 1);
     let mut fixture = open_fixture(&source).unwrap();
     let writer = &mut fixture.writer;
@@ -70,7 +72,7 @@ fn long_beat_controls_do_not_leak_into_reply_rules_or_source_repair() {
 fn a_thousand_effects_keep_only_one_page_of_native_controls_mounted() {
     let mut source = SOURCE.trim_end_matches("-> END\n").to_owned();
     for index in 0..1024 {
-        source.push_str(&format!("! immediate play_sfx(sound_{index})\n"));
+        let _ = writeln!(source, "! immediate play_sfx(sound_{index})");
     }
     source.push_str("-> END\n");
     let mut fixture = open_fixture(&source).unwrap();

@@ -65,7 +65,7 @@ impl WorkspaceConfig {
                 .and_then(|schema| resolve_config_path(&schema, schema_base.as_deref()));
         Self {
             lexical_roots,
-            fallback_roots: fallback_roots.clone(),
+            fallback_roots,
             schema_override_path,
             discoveries,
         }
@@ -84,7 +84,6 @@ impl WorkspaceConfig {
             fallback_roots: roots.clone(),
             schema_override_path: None,
             discoveries: roots
-                .clone()
                 .iter()
                 .cloned()
                 .map(|root| WorkspaceDiscovery {

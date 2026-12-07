@@ -5,25 +5,25 @@ impl ProjectFiles {
         &mut self,
         current: &mut recite_writer_model::Workbench,
     ) -> Result<(), FileError> {
-        self.save_synchronously(current, super::ordered::Scope::Current)
+        self.save_synchronously(current, &super::ordered::Scope::Current)
     }
     pub fn save_all(
         &mut self,
         current: &mut recite_writer_model::Workbench,
     ) -> Result<(), FileError> {
-        self.save_synchronously(current, super::ordered::Scope::All)
+        self.save_synchronously(current, &super::ordered::Scope::All)
     }
     pub fn save_document(
         &mut self,
         current: &mut recite_writer_model::Workbench,
         path: &Path,
     ) -> Result<(), FileError> {
-        self.save_synchronously(current, super::ordered::Scope::Document(path.to_owned()))
+        self.save_synchronously(current, &super::ordered::Scope::Document(path.to_owned()))
     }
     pub(in crate::project) fn save_synchronously(
         &mut self,
         current: &mut recite_writer_model::Workbench,
-        scope: super::ordered::Scope,
+        scope: &super::ordered::Scope,
     ) -> Result<(), FileError> {
         self.require_idle_save()?;
         if scope.applies_current(&self.current) {

@@ -123,7 +123,7 @@ impl<B: Backend<Error: Send + Sync + 'static>> TuiPlayUi<'_, B> {
                 }
                 TuiIntent::StartInsert => {
                     set_prompt_mode(&mut ui.state.prompt, PromptMode::Insert);
-                    ui.state.status = prompt_label(ui.messages.text(MsgId::TuiChoiceInputPrefix));
+                    ui.state.status = prompt_label(&ui.messages.text(MsgId::TuiChoiceInputPrefix));
                 }
                 TuiIntent::Cancel => {
                     if ui.settings.keymap == Keymap::Vim && mode == PromptMode::Insert {
@@ -207,7 +207,7 @@ impl<B: Backend<Error: Send + Sync + 'static>> TuiPlayUi<'_, B> {
                 }
                 TuiIntent::StartInsert => {
                     set_prompt_mode(&mut ui.state.prompt, PromptMode::Insert);
-                    ui.state.status = prompt_label(ui.messages.text(MsgId::TuiInputEnumVariant));
+                    ui.state.status = prompt_label(&ui.messages.text(MsgId::TuiInputEnumVariant));
                 }
                 intent => {
                     mutate_prompt_input(&mut ui.state.prompt, intent);

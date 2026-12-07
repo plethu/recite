@@ -18,20 +18,20 @@ use super::{finish_cancelled, make_result, normalize_publish};
 
 pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
     lifecycle: &mut BuildLifecycle,
-    request: BuildRequest,
+    request: &BuildRequest,
     control: &BuildControl,
     fence: &BuildAuthorityFence,
     engine: &mut E,
     publisher: &mut P,
 ) -> Result<BuildResult, BuildRunError> {
     let not_assessed = FreshnessAssessment::not_assessed(request.fingerprints().clone());
-    lifecycle.transition(BuildTransition::Start {
+    lifecycle.transition(&BuildTransition::Start {
         request: request.clone(),
     })?;
     if let Some(reason) = control.cancellation() {
         return finish_cancelled(
             lifecycle,
-            &request,
+            request,
             reason,
             Vec::new(),
             Vec::new(),
@@ -39,11 +39,11 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
             None,
         );
     }
-    let check = engine.check(&request, control);
+    let check = engine.check(request, control);
     if let Some(reason) = control.cancellation() {
         return finish_cancelled(
             lifecycle,
-            &request,
+            request,
             reason,
             Vec::new(),
             check.diagnostics().to_vec(),
@@ -51,12 +51,12 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
             None,
         );
     }
-    if let Err(error) = check.validate_for(&request) {
-        return fail_check(lifecycle, &request, check.freshness().clone(), error);
+    if let Err(error) = check.validate_for(request) {
+        return fail_check(lifecycle, request, check.freshness().clone(), error);
     }
     if !check.is_valid() {
         let result = make_result(
-            &request,
+            request,
             BuildTerminalStatus::Failed,
             check.diagnostics().to_vec(),
             Vec::new(),
@@ -68,30 +68,30 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
                 diagnostics: check.diagnostics().to_vec(),
             }),
         );
-        lifecycle.transition(BuildTransition::CheckFailed {
+        lifecycle.transition(&BuildTransition::CheckFailed {
             result: result.clone(),
         })?;
         return Ok(result);
     }
     let check_diagnostics = check.diagnostics().to_vec();
-    lifecycle.transition(BuildTransition::CheckPassed {
+    lifecycle.transition(&BuildTransition::CheckPassed {
         freshness: check.freshness().clone(),
         diagnostics: check_diagnostics.clone(),
     })?;
-    let mut candidates = match engine.build(&request, control) {
+    let mut candidates = match engine.build(request, control) {
         Ok(candidates) => candidates,
         Err(failure) => {
             if let Some(reason) = control.cancellation() {
                 return finish_cancelled_after_check(
                     lifecycle,
-                    &request,
+                    request,
                     reason,
                     Vec::new(),
                     &check,
                 );
             }
             let detail = failure_detail(&failure);
-            let mut diagnostics = check_diagnostics.clone();
+            let mut diagnostics = check_diagnostics;
             if let BuildFailure::Diagnostics {
                 diagnostics: build_diagnostics,
             } = &failure
@@ -100,7 +100,7 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
             }
             return finish_failed(
                 lifecycle,
-                &request,
+                request,
                 diagnostics,
                 Vec::new(),
                 check.freshness().clone(),
@@ -109,17 +109,17 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
         }
     };
     candidates.sort_by(compare_candidates);
-    lifecycle.transition(BuildTransition::BuildCompleted {
+    lifecycle.transition(&BuildTransition::BuildCompleted {
         candidates: candidates.clone(),
     })?;
     if let Some(reason) = control.cancellation() {
-        return finish_cancelled_after_check(lifecycle, &request, reason, candidates, &check);
+        return finish_cancelled_after_check(lifecycle, request, reason, candidates, &check);
     }
     if let Some(duplicate) = duplicate_target(&candidates) {
         return finish_failed(
             lifecycle,
-            &request,
-            check_diagnostics.clone(),
+            request,
+            check_diagnostics,
             candidates,
             check.freshness().clone(),
             BuildResultFailure::DuplicateTarget { target: duplicate },
@@ -127,7 +127,7 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
     }
     if candidates.is_empty() {
         let result = make_result(
-            &request,
+            request,
             BuildTerminalStatus::Succeeded,
             check.diagnostics().to_vec(),
             candidates,
@@ -137,18 +137,18 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
             },
             None,
         );
-        lifecycle.transition(BuildTransition::NoCandidates {
+        lifecycle.transition(&BuildTransition::NoCandidates {
             result: result.clone(),
         })?;
         return Ok(result);
     }
-    let prepared = match publisher.prepare(&request, &candidates, control) {
+    let prepared = match publisher.prepare(request, &candidates, control) {
         Ok(prepared) => prepared,
         Err(failure) => {
             publisher.abort(None, PublishAbortReason::PreparationFailed);
             if let Some(reason) = control.cancellation() {
                 return finish_cancelled_after_check(
-                    lifecycle, &request, reason, candidates, &check,
+                    lifecycle, request, reason, candidates, &check,
                 );
             }
             let (target, reason) = match failure {
@@ -156,8 +156,8 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
             };
             return finish_failed(
                 lifecycle,
-                &request,
-                check_diagnostics.clone(),
+                request,
+                check_diagnostics,
                 candidates,
                 check.freshness().clone(),
                 BuildResultFailure::Preparation { target, reason },
@@ -166,10 +166,10 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
     };
     if let Some(reason) = control.cancellation() {
         publisher.abort(Some(prepared), abort_reason(reason));
-        return finish_cancelled_after_check(lifecycle, &request, reason, candidates, &check);
+        return finish_cancelled_after_check(lifecycle, request, reason, candidates, &check);
     }
     let identity = prepared.identity();
-    if let Err(error) = lifecycle.transition(BuildTransition::PublishStarted {
+    if let Err(error) = lifecycle.transition(&BuildTransition::PublishStarted {
         prepared: identity.clone(),
     }) {
         publisher.abort(Some(prepared), PublishAbortReason::Invalid);
@@ -177,9 +177,9 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
     }
     if let Some(reason) = control.cancellation() {
         publisher.abort(Some(prepared), abort_reason(reason));
-        return finish_cancelled_after_check(lifecycle, &request, reason, candidates, &check);
+        return finish_cancelled_after_check(lifecycle, request, reason, candidates, &check);
     }
-    let permit = match fence.acquire(&request) {
+    let permit = match fence.acquire(request) {
         Ok(permit) => permit,
         Err(error) => {
             publisher.abort(Some(prepared), PublishAbortReason::Stale);
@@ -187,12 +187,12 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
                 super::authority::BuildAuthorityError::Refused { reason } => reason,
                 error => return Err(error.into()),
             };
-            return finish_stale_after_check(lifecycle, &request, candidates, &check, reason);
+            return finish_stale_after_check(lifecycle, request, candidates, &check, reason);
         }
     };
     if let Some(reason) = control.cancellation() {
         publisher.abort(Some(prepared), abort_reason(reason));
-        return finish_cancelled_after_check(lifecycle, &request, reason, candidates, &check);
+        return finish_cancelled_after_check(lifecycle, request, reason, candidates, &check);
     }
     // The permit holds the fence lock through commit. Cancellation is deliberately
     // ineffective once this boundary is acquired; a host syscall cannot be stopped.
@@ -200,7 +200,7 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
         Ok(outcome) => normalize_publish(outcome),
         Err(BuildAuthorityCommitError::Refused { reason, prepared }) => {
             publisher.abort(Some(prepared), PublishAbortReason::Stale);
-            return finish_stale_after_check(lifecycle, &request, candidates, &check, reason);
+            return finish_stale_after_check(lifecycle, request, candidates, &check, reason);
         }
         Err(BuildAuthorityCommitError::Poisoned { prepared }) => {
             publisher.abort(Some(prepared), PublishAbortReason::Invalid);
@@ -209,5 +209,5 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
             ));
         }
     };
-    finish_publish(lifecycle, &request, &check, candidates, identity, publish)
+    finish_publish(lifecycle, request, &check, candidates, &identity, publish)
 }

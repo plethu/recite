@@ -69,8 +69,12 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> PreviewPlayUi
     }
 
     fn start(&mut self, asset: &CompiledDialogue, block: &str) -> Result<(), CliError> {
-        self.state.asset = asset.header.asset_id.as_str().to_owned();
-        self.state.block = block.to_owned();
+        asset
+            .header
+            .asset_id
+            .as_str()
+            .clone_into(&mut self.state.asset);
+        block.clone_into(&mut self.state.block);
         self.state.status = self.messages.text(MsgId::TuiReady);
         self.render()
     }

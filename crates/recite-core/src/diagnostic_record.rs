@@ -173,7 +173,7 @@ pub(crate) fn deserialize_strict_source_span<'de, D>(
 where
     D: Deserializer<'de>,
 {
-    #[derive(Deserialize)]
+    #[derive(Clone, Copy, Deserialize)]
     #[serde(deny_unknown_fields)]
     struct SourcePositionWire {
         line: u32,

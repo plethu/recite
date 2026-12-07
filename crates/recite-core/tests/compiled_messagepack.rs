@@ -122,19 +122,19 @@ fn encode_rejects_unsupported_headers_and_invalid_dialogues() {
 fn decode_rejects_unknown_wire_tags() {
     let mut asset = valid_wire_asset();
     asset.header.primary_encoding = Tagged::nil(99);
-    assert_malformed_asset_contains(asset, "unknown asset encoding tag 99");
+    assert_malformed_asset_contains(&asset, "unknown asset encoding tag 99");
 
     let mut asset = valid_wire_asset();
     asset.header.inspection_encoding = Tagged::nil(99);
-    assert_malformed_asset_contains(asset, "unknown inspection encoding tag 99");
+    assert_malformed_asset_contains(&asset, "unknown inspection encoding tag 99");
 
     let mut asset = valid_wire_asset();
     asset.header.schema_fingerprint = Tagged::nil(99);
-    assert_malformed_asset_contains(asset, "unknown schema fingerprint tag 99");
+    assert_malformed_asset_contains(&asset, "unknown schema fingerprint tag 99");
 
     let mut asset = valid_wire_asset();
     asset.statements[0].kind = WireStatementKind::Unknown(99);
-    assert_malformed_asset_contains(asset, "unknown statement kind tag 99");
+    assert_malformed_asset_contains(&asset, "unknown statement kind tag 99");
 
     let mut asset = valid_wire_asset();
     asset.statements[0].kind = WireStatementKind::Prompt {
@@ -160,7 +160,7 @@ fn decode_rejects_unknown_wire_tags() {
         id: "ask",
         index: 0,
     });
-    assert_malformed_asset_contains(asset, "unknown divert target tag 99");
+    assert_malformed_asset_contains(&asset, "unknown divert target tag 99");
 
     let mut asset = valid_wire_asset();
     asset.statements[0].kind = WireStatementKind::Prompt {
@@ -182,7 +182,7 @@ fn decode_rejects_unknown_wire_tags() {
         id: "ask",
         index: 0,
     });
-    assert_malformed_asset_contains(asset, "unknown choice echo tag 99");
+    assert_malformed_asset_contains(&asset, "unknown choice echo tag 99");
 
     let mut asset = valid_wire_asset();
     asset.effects.push(WireEffect {
@@ -192,7 +192,7 @@ fn decode_rejects_unknown_wire_tags() {
         args: Vec::new(),
         source_map: 0,
     });
-    assert_malformed_asset_contains(asset, "unknown effect mode tag 99");
+    assert_malformed_asset_contains(&asset, "unknown effect mode tag 99");
 
     let mut asset = valid_wire_asset();
     asset.statements[0].kind = WireStatementKind::Prompt {
@@ -218,7 +218,7 @@ fn decode_rejects_unknown_wire_tags() {
         id: "ask",
         index: 0,
     });
-    assert_malformed_asset_contains(asset, "unknown condition expression tag 99");
+    assert_malformed_asset_contains(&asset, "unknown condition expression tag 99");
 
     let mut asset = valid_wire_asset();
     asset.effects.push(WireEffect {
@@ -228,7 +228,7 @@ fn decode_rejects_unknown_wire_tags() {
         args: vec![Tagged::nil(99)],
         source_map: 0,
     });
-    assert_malformed_asset_contains(asset, "unknown argument tag 99");
+    assert_malformed_asset_contains(&asset, "unknown argument tag 99");
 
     let mut asset = valid_wire_asset();
     asset.metadata.push(WireMetadataEntry {
@@ -236,7 +236,7 @@ fn decode_rejects_unknown_wire_tags() {
         value: Tagged::nil(99),
         source_map: None,
     });
-    assert_malformed_asset_contains(asset, "unknown value tag 99");
+    assert_malformed_asset_contains(&asset, "unknown value tag 99");
 
     let mut asset = valid_wire_asset();
     asset.metadata.push(WireMetadataEntry {
@@ -247,7 +247,7 @@ fn decode_rejects_unknown_wire_tags() {
         ),
         source_map: None,
     });
-    assert_malformed_asset_contains(asset, "unknown scalar value tag 99");
+    assert_malformed_asset_contains(&asset, "unknown scalar value tag 99");
 }
 
 #[test]
@@ -273,7 +273,7 @@ fn decode_rejects_invalid_availability_reason_references_and_duplicates() {
         index: 0,
     });
     assert_malformed_asset_contains(
-        missing_override,
+        &missing_override,
         "choice availability reason override references unknown availability reason `missing_reason`",
     );
 
@@ -286,7 +286,7 @@ fn decode_rejects_invalid_availability_reason_references_and_duplicates() {
             args: Vec::new(),
         });
     assert_malformed_asset_contains(
-        missing_mapping_reason,
+        &missing_mapping_reason,
         "condition availability reason mapping references unknown availability reason `missing_reason`",
     );
 
@@ -304,7 +304,7 @@ fn decode_rejects_invalid_availability_reason_references_and_duplicates() {
             template: "Still need trust.",
         });
     assert_malformed_asset_contains(
-        duplicate_reason,
+        &duplicate_reason,
         "availability reason id `trust_hint` appears more than once",
     );
 
@@ -330,7 +330,7 @@ fn decode_rejects_invalid_availability_reason_references_and_duplicates() {
             args: Vec::new(),
         });
     assert_malformed_asset_contains(
-        duplicate_mapping,
+        &duplicate_mapping,
         "condition availability reason function `trust_gte` appears more than once",
     );
 }

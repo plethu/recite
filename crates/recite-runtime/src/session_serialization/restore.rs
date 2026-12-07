@@ -22,7 +22,7 @@ use super::stack::{restore_frames, validate_range_stack, validate_statement_poin
 /// [`crate::resume::resume_session`] to resume against a patched asset.
 pub fn restore_session(
     asset: &CompiledDialogue,
-    snapshot: DialogueSessionSnapshot,
+    snapshot: &DialogueSessionSnapshot,
 ) -> Result<DialogueSession, DialogueSessionSnapshotError> {
     if snapshot.snapshot_format_version != CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION {
         return Err(DialogueSessionSnapshotError::UnsupportedFormat {
@@ -31,7 +31,7 @@ pub fn restore_session(
     }
 
     let asset_view = AssetView::new(asset)?;
-    let compiled_payload_fingerprint = ensure_snapshot_matches_asset(asset, &snapshot)?;
+    let compiled_payload_fingerprint = ensure_snapshot_matches_asset(asset, snapshot)?;
 
     let current_block = BlockIndex::new(snapshot.current_block);
     let block = snapshot_reference("current block", asset_view.block_at(current_block))?;
@@ -100,7 +100,7 @@ pub fn restore_session(
         locale,
         trace_counter: snapshot.trace_counter,
     };
-    ensure_resume_fields_match(asset, &session, &snapshot)?;
+    ensure_resume_fields_match(asset, &session, snapshot)?;
     Ok(session)
 }
 

@@ -197,8 +197,8 @@ pub(crate) fn origin_detail(
     catalog.format_args(
         MsgId::LspHoverProducedBy,
         &UiArgs::from([
-            ("kind".to_owned(), UiArg::from(origin.kind.to_string())),
-            ("id".to_owned(), UiArg::from(origin.id.to_string())),
+            ("kind".to_owned(), UiArg::from(origin.kind.clone())),
+            ("id".to_owned(), UiArg::from(origin.id.clone())),
             (
                 "label".to_owned(),
                 UiArg::from(
