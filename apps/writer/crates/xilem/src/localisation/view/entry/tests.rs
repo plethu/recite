@@ -51,9 +51,9 @@ fn plural_pages_keep_every_form_and_save_the_reviewed_entry_without_changing_sou
     assert!(writer.localisation.entry.as_ref().unwrap().rule.pages.len() > 1);
     let mut mounted = Mounted::new(writer, surface);
     let mut driver = ToolDriver::new(&mut mounted.state);
-    mounted.replace_text("Translation form 1", "Un billet.");
-    let field = mounted.find("Translation form 1");
-    mounted.type_text("Translation form 1", "x");
+    mounted.replace_text("Translation, Form 1: 0, 6, 12 and more", "Un billet.");
+    let field = mounted.find("Translation, Form 1: 0, 6, 12 and more");
+    mounted.type_text("Translation, Form 1: 0, 6, 12 and more", "x");
     let mut config = mounted.state.config.clone();
     config.writer.presentation = config
         .writer
@@ -63,7 +63,7 @@ fn plural_pages_keep_every_form_and_save_the_reviewed_entry_without_changing_sou
     mounted.state.configure(config);
     mounted.settle();
     assert_eq!(
-        mounted.find("Translation form 1"),
+        mounted.find("Translation, Form 1: 0, 6, 12 and more"),
         field,
         "responsive entry keeps the native editor"
     );
@@ -94,7 +94,7 @@ fn plural_pages_keep_every_form_and_save_the_reviewed_entry_without_changing_sou
         mounted.state.localisation.entry.as_ref().unwrap().form_page,
         1
     );
-    mounted.replace_text("Translation form 5", "Cinq billets.");
+    mounted.replace_text("Translation, Form 5: 4, 10, 16 and more", "Cinq billets.");
     mounted.activate("Previous plural forms");
     assert_eq!(
         mounted.state.localisation.slot.draft(key.id).unwrap().forms[0],

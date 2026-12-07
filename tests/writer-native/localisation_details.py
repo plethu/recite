@@ -21,6 +21,10 @@ from project_interactions import manuscript
 from startup_interactions import field, fill
 from writer_interactions import capture
 
+# The fixture is French with gettext's French rule, so its forms take CLDR's names.
+ONE = "Translation, One: 0, 1"
+OTHER = "Translation, Other: 2, 3, 4 and more"
+
 SOURCE = """:: start default
 > @ffee6p8
   Hello.
@@ -58,10 +62,8 @@ def choose(window, name, expected):
         lambda: window.find(caption) and window.enabled(caption), "wording navigation available"
     )
     window.act(caption)
-    reveal_field(window, "Translation form 1")
-    window.wait(
-        lambda: window.text(field(window, "Translation form 1")) == expected, "wording fields"
-    )
+    reveal_field(window, ONE)
+    window.wait(lambda: window.text(field(window, ONE)) == expected, "wording fields")
 
 
 def inspect_formal(window, path):
@@ -76,20 +78,21 @@ def exercise(window, project, output, results):
     po = project / "fr.po"
     inspect_formal(window, po)
     window.wait(
-        lambda: window.text(field(window, "Translation form 1")) == "Un courrier",
+        lambda: window.text(field(window, ONE)) == "Un courrier",
         "formal translation",
     )
-    reveal_field(window, "Translation form 1")
+    reveal_field(window, ONE)
+    reveal_text(window, "One · 0, 1", prefix=True)
     capture(output, "-formal")
     action(window, "Plural rule")
     reveal_text(window, "nplurals=2;", prefix=True)
     capture(output, "-rule")
-    results["target_language_plural_rule"] = True
+    results["target_language_plural_examples_and_rule"] = True
     choose(window, "Default wording", "Une lettre")
-    fill(window, "Translation form 1", "Lettre conservée")
+    fill(window, ONE, "Lettre conservée")
     choose(window, "formal", "Un courrier")
-    reveal_field(window, "Translation form 2")
-    fill(window, "Translation form 2", "Courriers formels")
+    reveal_field(window, OTHER)
+    fill(window, OTHER, "Courriers formels")
     choose(window, "Default wording", "Lettre conservée")
     capture(output, "-default-draft")
     results["wordings_keep_separate_whole_entry_drafts"] = True
@@ -119,8 +122,9 @@ def exercise(window, project, output, results):
         for node, name in window.nodes()
     ), "invalid rules stay visible without an ineffective disclosure action"
     capture(output, "-invalid-rule")
-    reveal_field(window, "Translation form 1")
-    fill(window, "Translation form 1", "Draft retained for metadata repair")
+    # The rule no longer matches the entry's two forms, so they are numbered.
+    reveal_field(window, "Translation, Form 1")
+    fill(window, "Translation, Form 1", "Draft retained for metadata repair")
     reveal(window, "Save translation")
     assert not window.enabled("Save translation")
     assert invalid.read_text() == malformed

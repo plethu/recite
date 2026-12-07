@@ -366,6 +366,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         );
     }
     super::nearby::nearby(record, variant);
+    super::plural::plural(record, variant);
     super::coverage::coverage(record, variant);
     record.scene(
         &Meta {

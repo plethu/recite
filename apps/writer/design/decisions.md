@@ -425,3 +425,31 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
 - **Accessibility evidence.** No regressions. Picker text grows from 12 to 14 px; rows stay 32 px; a
   passage result's name is unchanged, and a find result's name now reads its locator then its words;
   the match emphasis holds in mono.
+
+### 2026-12-07 · Plural forms say which counts they cover
+
+- **Request.** A plural entry labelled its fields "Translation form 1", "Translation form 2" and so
+  on, so a translator had to work out from the gettext rule which counts each form covers (#449).
+  The maintainer chose CLDR category names where they are true for the catalogue, with counts from
+  the catalogue's own rule.
+- **Direction.** Writer walks the rule over counts 0 to 1000 and shows each form's first three runs:
+  "One · 1, 21, 31, …", "Few · 2–4, 22–24, 32–34, …", "Many · 0, 5–20, 25–30, …". A form takes its
+  CLDR name only when the catalogue's language is known and every count in the walk falls in the
+  same category under both the rule and CLDR; otherwise it is "Form N", as for gettext's Welsh rule.
+  A form the walk leaves empty tries a few counts up to two million, so a CLDR-aligned French rule
+  names its "many" form; agreement past 1000 is checked only there, so gettext's classic French rule
+  keeps "One" and "Other" though CLDR puts millions in "many". The field's name carries the same
+  words, with ranges and the continuation spoken ("Translation, Many: 0, 5 to 20, 25 to 30 and
+  more"). A one-form rule reads as a singular entry. The label no longer repeats the catalogue under
+  every form; compact chrome, which leaves out the sheet head, names it once above the forms.
+- **Patterns.** Recognition over recall; an accessible name that contains the visible label.
+- **Rejected.** CLDR names without checking the rule against them, which would mislabel a catalogue
+  whose rule differs; an ellipsis without a comma, which reads like Writer's truncation.
+- **Council.** Three members, two rounds. The first round's one blocking finding was the en dash in
+  spoken ranges, which screen readers drop at default punctuation levels.
+- **Deferred.** More space above each form label, a heavier category name, and the source passage
+  repeated above every form in stacked layouts.
+- **Accessibility evidence.** No regressions. Plural fields gain counts in their names; singular
+  fields in the entry and passage views drop a "form 1" they never had. The new `localise.plural`
+  scene shows a Russian entry in every variant. Spoken names were read from the a11y tree, not
+  through Orca or NVDA.

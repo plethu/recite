@@ -160,6 +160,24 @@ def search_entries(window, query):
     ), "no separate Search button"
 
 
+def _translation(window):
+    """The first translation field's name: "Translation" for a singular entry, or the first plural
+    form's, such as "Translation, One: 0, 1"."""
+    return next(
+        (
+            name
+            for node, name in window.nodes()
+            if (name == "Translation" or name.startswith("Translation, "))
+            and window.call(node, "Accessible", "GetRole")[0] == 79
+        ),
+        None,
+    )
+
+
+def translation(window):
+    return window.wait(lambda: _translation(window), "translation field")
+
+
 def open_entry(window):
     reveal(window, "Open translation · ", prefix=True)
     window.wait(
@@ -169,8 +187,9 @@ def open_entry(window):
     caption = next(name for _, name in window.nodes() if name.startswith("Open translation · "))
     window.act(caption)
     reveal(window, "Return to translation queue")
-    reveal(window, "Translation form 1")
-    return field(window, "Translation form 1")
+    name = translation(window)
+    reveal_field(window, name)
+    return field(window, name)
 
 
 def details(window):
@@ -184,19 +203,20 @@ def edit(window, value):
     window.wait(
         lambda: (
             ((name := details(window)) and window.find_action(name) and window.enabled(name))
-            or (window.find("Translation form 1") and window.enabled("Translation form 1"))
+            or ((name := _translation(window)) and window.enabled(name))
         ),
         "editable translation destination ready",
     )
-    if not window.find("Translation form 1"):
+    if not _translation(window):
         name = details(window)
         reveal(window, name)
         window.act(name)
         window.wait(lambda: window.expanded(name), "details disclosed")
         reveal(window, "Open translation entry")
         window.act("Open translation entry")
-    reveal(window, "Translation form 1")
-    fill(window, "Translation form 1", value)
+    name = translation(window)
+    reveal_field(window, name)
+    fill(window, name, value)
 
 
 def run(api, bus, registry, binary, output):
@@ -299,7 +319,7 @@ def run(api, bus, registry, binary, output):
                 )
                 assert po.read_text() == disk
                 open_entry(window)
-                assert window.text(field(window, "Translation form 1")) == "Un brouillon conservé."
+                assert window.text(field(window, "Translation")) == "Un brouillon conservé."
                 results[
                     "disk_conflict_requires_inspection_and_keeps_the_chosen_draft_without_writing_po"
                 ] = True
@@ -328,10 +348,7 @@ def run(api, bus, registry, binary, output):
                 manuscript(window)
                 open_catalogue(window, po)
                 open_entry(window)
-                assert (
-                    window.text(field(window, "Translation form 1"))
-                    == "À retrouver après réouverture."
-                )
+                assert window.text(field(window, "Translation")) == "À retrouver après réouverture."
                 assert "Un brouillon conservé." in po.read_text()
                 results["close_recovery_restores_translation_drafts_without_publishing_them"] = True
                 window.document_action("Close")

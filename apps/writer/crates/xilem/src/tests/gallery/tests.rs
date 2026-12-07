@@ -33,6 +33,7 @@ const EXTREMES: &[&str] = &[
     "localise.nearby",
     "overlay.find",
     "overlay.passages",
+    "localise.plural",
     "localise.none",
     "tools.build",
     "tools.rename",

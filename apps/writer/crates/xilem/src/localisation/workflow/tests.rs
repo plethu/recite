@@ -47,10 +47,7 @@ fn mounted_source_context_pages_and_source_links_keep_the_translation_draft() {
     let (sender, mut navigation) = mpsc::unbounded_channel();
     mounted.state.navigation.sender = Some(sender);
     mounted.state.navigation.runtime = Some(runtime.handle().clone());
-    mounted.replace_text(
-        "Translation form 1",
-        "Retained translation while reading source.",
-    );
+    mounted.replace_text("Translation", "Retained translation while reading source.");
     mounted.activate("More translation source");
     mounted.activate("Previous translation source part");
     mounted.activate("More source context");
@@ -126,7 +123,7 @@ fn mounted_unsaved_translation_reentry_and_paged_report_keep_close_recoverable()
     let key = key(&writer);
     let mut mounted = Mounted::new(writer, surface);
     let mut driver = ToolDriver::new(&mut mounted.state);
-    mounted.replace_text("Translation form 1", "Discard only this translation.");
+    mounted.replace_text("Translation", "Discard only this translation.");
     mounted.state.change(|model| {
         model.set_draft("Retain source recovery.".into());
         Ok(())

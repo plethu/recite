@@ -51,11 +51,8 @@ def run(api, bus, registry, binary, output):
                 reveal_text(window, "Return to Writer and save changes", prefix=True)
                 capture(output, "-guarded")
                 action(window, "Return to Writer")
-                reveal_field(window, "Translation form 1")
-                assert (
-                    window.text(field(window, "Translation form 1"))
-                    == "Une traduction à conserver."
-                )
+                reveal_field(window, "Translation")
+                assert window.text(field(window, "Translation")) == "Une traduction à conserver."
                 assert po.read_text() == PO
                 results["unsaved_catalogue_blocks_replacement_and_retains_its_draft"] = True
                 action(window, "Save translation")

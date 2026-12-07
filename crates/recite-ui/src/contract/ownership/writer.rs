@@ -15,3 +15,13 @@ macro_rules! writer_prose_message_ids {
         | MsgId::WriterProseCount
     };
 }
+
+// A plural form's label and spoken name in the native Writer's translation entry.
+macro_rules! writer_plural_message_ids {
+    () => {
+        MsgId::WriterPluralForm
+            | MsgId::WriterPluralCategory
+            | MsgId::WriterPluralAndMore
+            | MsgId::WriterPluralRange
+    };
+}

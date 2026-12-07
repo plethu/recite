@@ -1,5 +1,5 @@
 use proptest::prelude::*;
-use recite_core::po::{PluralRuleError, evaluate_plural_form, validate_plural_rule};
+use recite_core::po::{PluralRule, PluralRuleError, evaluate_plural_form, validate_plural_rule};
 
 proptest! {
     #[test]
@@ -13,6 +13,9 @@ proptest! {
         prop_assert_eq!(validate_plural_rule(&rule), Ok(usize::try_from(modulus).expect("in range")));
         let expected = ((count % modulus) * factor + offset) % modulus;
         prop_assert_eq!(evaluate_plural_form(&rule, count), Ok(usize::try_from(expected).expect("in range")));
+        let parsed = PluralRule::parse(&rule).expect("valid rule");
+        prop_assert_eq!(parsed.forms(), usize::try_from(modulus).expect("in range"));
+        prop_assert_eq!(parsed.form(count), Ok(usize::try_from(expected).expect("in range")));
     }
 
     #[test]
@@ -35,6 +38,10 @@ proptest! {
         let rule = format!("nplurals=2; plural={expression};");
         prop_assert_eq!(validate_plural_rule(&rule), Ok(2));
         prop_assert_eq!(evaluate_plural_form(&rule, count), Ok(usize::from(expected)));
+        prop_assert_eq!(
+            PluralRule::parse(&rule).and_then(|rule| rule.form(count)),
+            Ok(usize::from(expected))
+        );
     }
 
     #[test]
@@ -70,6 +77,11 @@ fn arithmetic_failures_have_stable_typed_errors() {
             Err(PluralRuleError::ArithmeticOverflow),
             "{expression}"
         );
+        assert_eq!(
+            PluralRule::parse(&rule),
+            Err(PluralRuleError::ArithmeticOverflow),
+            "{expression}"
+        );
     }
     for expression in ["1 / 0", "1 % 0"] {
         let rule = format!("nplurals=2; plural={expression};");
@@ -79,6 +91,10 @@ fn arithmetic_failures_have_stable_typed_errors() {
         );
         assert_eq!(
             validate_plural_rule(&rule),
+            Err(PluralRuleError::DivisionByZero)
+        );
+        assert_eq!(
+            PluralRule::parse(&rule),
             Err(PluralRuleError::DivisionByZero)
         );
     }
@@ -98,4 +114,22 @@ fn unreachable_faults_are_skipped_and_subtraction_selects_the_expected_arm() {
         assert_eq!(validate_plural_rule(&rule), Ok(2));
         assert_eq!(evaluate_plural_form(&rule, i64::MAX), Ok(expected));
     }
+}
+
+#[test]
+fn a_parsed_rule_refuses_what_validation_refuses() {
+    for rule in [
+        "plural=n != 1;",
+        "nplurals=0; plural=0;",
+        "nplurals=2; plural=n > ;",
+        "nplurals=2; plural=n + 2;",
+    ] {
+        assert_eq!(
+            PluralRule::parse(rule).map(|rule| rule.forms()),
+            validate_plural_rule(rule),
+            "{rule}"
+        );
+    }
+    let rule = PluralRule::parse("nplurals=2; plural=n != 1;").expect("valid rule");
+    assert_eq!(rule.form(-1), Err(PluralRuleError::NegativeCount));
 }

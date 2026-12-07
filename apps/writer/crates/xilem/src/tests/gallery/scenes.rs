@@ -5,6 +5,7 @@
 mod coverage;
 mod in_place;
 mod nearby;
+mod plural;
 mod prose;
 mod stills;
 mod transitions;

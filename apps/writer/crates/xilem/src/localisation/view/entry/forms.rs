@@ -77,10 +77,7 @@ fn form(
     .text_size(prose_size(writer))
     .disabled(blocked)
     .prop(TranslationField::new(entry.key.clone()))
-    .prop(TextAreaLabel::new(format!(
-        "Translation form {}",
-        index + 1
-    )));
+    .prop(TextAreaLabel::new(entry.details.plural.field_name(index)));
     flex_col((
         (!wide(writer)).then(|| {
             let source = entry
@@ -101,11 +98,7 @@ fn form(
         }),
         paragraph(
             writer.ui_scale(),
-            format!(
-                "{} · {}",
-                entry.details.plural.form_caption(index),
-                writer.localisation.catalogue_caption()
-            ),
+            entry.details.plural.form_caption(index),
             entry_width(writer),
         ),
         sized_box(keyed((entry.key.clone(), index), input))
