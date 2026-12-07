@@ -7,11 +7,16 @@ use crate::presentation::Type;
 use crate::presentation::marks::underscored;
 use crate::presentation::row::{listed, row};
 use crate::presentation::sheet_text::one_line;
+use recite_writer_app::presentation::emphasis::from_match;
 use xilem::masonry::properties::Dimensions;
 
-/// The title's share of a result line against its description's one. A quoting row splits
-/// evenly, so a find result keeps its file, beat and speaker beside the words.
+/// The title's share of a result line against its description's one.
 const TITLE_SHARE: f64 = 2.;
+/// A quoting row splits evenly, so a find result keeps its file, beat and speaker beside the words.
+const QUOTING_TITLE_SHARE: f64 = 1.;
+/// The most characters a quote shows ahead of its match: its half of the row holds about forty,
+/// and fewer at 200%. The row's name still reads the excerpt from its start.
+const QUOTE_LEAD: usize = 12;
 
 pub(super) fn result(
     app: &App,
@@ -82,20 +87,28 @@ pub(super) fn result(
                     palette,
                     selected,
                     f64::from(scale),
-                    // A quote marks its match in the words alone.
+                    // Each half marks the match it holds: a stable id, beat or speaker in the
+                    // title, the words in the quote.
                     search_label(
                         Type::Control.size(scale),
                         entry.title.clone(),
-                        if quotes { String::new() } else { query.clone() },
+                        query.clone(),
                     )
                     .single_line(),
                 )
-                .flex(if quotes { 1. } else { TITLE_SHARE }),
+                .flex(if quotes {
+                    QUOTING_TITLE_SHARE
+                } else {
+                    TITLE_SHARE
+                }),
                 // A quote's words lead in ink, with the match marked where it was found; a
                 // description gives way to the title, set against the row's right edge.
                 (!detail.is_empty()).then(|| {
                     flex_col((
-                        quotes.then(|| quote_search(scale, detail.clone(), query).single_line()),
+                        quotes.then(|| {
+                            let shown = from_match(&detail, &query, QUOTE_LEAD);
+                            quote_search(scale, shown, query).single_line()
+                        }),
                         (!quotes).then(|| one_line(detail, Type::Meta, scale, palette.muted)),
                     ))
                     .cross_axis_alignment(if quotes {

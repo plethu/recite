@@ -4,6 +4,7 @@
 //! a new baseline. Add a scene when a surface or state ships; reviewers cannot judge what is absent.
 mod coverage;
 mod in_place;
+mod nearby;
 mod prose;
 mod stills;
 mod transitions;

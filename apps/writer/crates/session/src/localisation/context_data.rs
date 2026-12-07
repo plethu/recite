@@ -14,6 +14,13 @@ pub fn source(entry: &PoEntry) -> String {
         |plural| format!("{}\n{plural}", entry.source_text()),
     )
 }
+/// A line beside an entry in its beat: who says it, when the catalogue records a speaker, and its
+/// words.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NearbyLine {
+    pub speaker: Option<String>,
+    pub text: String,
+}
 pub struct Nearby<'a> {
     entries: Vec<&'a PoEntry>,
     positions: BTreeMap<&'a str, usize>,
@@ -32,7 +39,17 @@ impl<'a> Nearby<'a> {
             .collect();
         Self { entries, positions }
     }
+    /// The lines either side, as one comparable text each: the speaker on its own line first.
     pub fn for_entry(&self, entry: &PoEntry) -> Vec<String> {
+        self.lines_for(entry)
+            .into_iter()
+            .map(|line| match line.speaker {
+                Some(speaker) => format!("{speaker}\n{}", line.text),
+                None => line.text,
+            })
+            .collect()
+    }
+    pub fn lines_for(&self, entry: &PoEntry) -> Vec<NearbyLine> {
         let base = entry
             .context()
             .unwrap_or_default()
@@ -51,9 +68,9 @@ impl<'a> Nearby<'a> {
                     && metadata(e, "block:") == metadata(entry, "block:")
                     && metadata(entry, "block:").is_some()
             })
-            .map(|e| {
-                metadata(e, "speaker:")
-                    .map_or_else(|| source(e), |speaker| format!("{speaker}\n{}", source(e)))
+            .map(|e| NearbyLine {
+                speaker: metadata(e, "speaker:"),
+                text: source(e),
             })
             .collect()
     }

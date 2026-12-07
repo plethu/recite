@@ -400,9 +400,11 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   asked for the council to find where it makes sense.
 - **Direction.** Rows where the writer scans for or picks a line set the line's words in Quote, in
   ink: passage lookup and find in project share the row evenly between the locator and the words,
-  and the entry's "Nearby source" quotes the neighbouring lines under a muted label. A find result
-  marks its match in the words, bold and underlined, so it never relies on colour. The specimen
-  shows the role.
+  and the entry's "Nearby source" quotes the neighbouring lines, still selectable, under a muted
+  label that names the speaker. Each half marks the match it holds, bold and underlined so it never
+  relies on colour: a stable id, beat or speaker in the locator, the words in the quote, which opens
+  at most twelve characters before its match so the match shows at 200%, while the row's name reads
+  the excerpt from its start. The specimen shows the role.
 - **Kept.** Places where the writer reads, translates or compares stay at the reading size: the
   localisation queue, source column and excerpts, and the reference panel. Disk comparison and trace
   values stay mono as file text and data. Source update rows stay at reading size: Quote would take
@@ -415,6 +417,11 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   field draft in the disk comparison, left in Literata at 16 px.
 - **Maintainer feedback.** Signed off as recommended: the locator first with an even split, and the
   field draft unchanged.
-- **Accessibility evidence.** No regressions. Picker text grows from 12 to 14 px; rows stay 32 px;
-  accessible names are unchanged and still include the passage's words; the match emphasis holds in
-  mono.
+- **Regression review.** Found that clearing the emphasis from the locator left a stable id or
+  speaker match unmarked, that the excerpt's 40-character lead put the match past the ellipsis, and
+  that the quoted nearby source had lost text selection and had no frame; that frame, once added,
+  showed the speaker set as script. Each is fixed as described; `localise.nearby` and a locator-only
+  query in the find and passage stills now show them.
+- **Accessibility evidence.** No regressions. Picker text grows from 12 to 14 px; rows stay 32 px; a
+  passage result's name is unchanged, and a find result's name now reads its locator then its words;
+  the match emphasis holds in mono.

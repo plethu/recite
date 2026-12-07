@@ -102,9 +102,16 @@ fn describe_entry(owner: &Owner, id: PoEntryId, passages: &[Passage]) -> Option<
         },
         source: text::pages(&context_data::source(entry)),
         context: context_data::Nearby::new(&catalogue.document)
-            .for_entry(entry)
-            .iter()
-            .flat_map(|source| text::pages(source))
+            .lines_for(entry)
+            .into_iter()
+            .flat_map(|line| {
+                text::pages(&line.text)
+                    .into_iter()
+                    .map(move |text| context_data::NearbyLine {
+                        speaker: line.speaker.clone(),
+                        text,
+                    })
+            })
             .collect(),
         source_page: 0,
         context_page: 0,

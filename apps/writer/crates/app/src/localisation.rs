@@ -23,6 +23,7 @@ pub use crate::{
 };
 pub use keyboard::TranslationTarget;
 use recite_core::po::PoEntryId;
+use recite_writer_session::localisation::context_data::NearbyLine;
 use recite_writer_session::localisation::status::TranslationStatus;
 use recite_writer_session::{
     comparison::ComparisonRow,
@@ -69,7 +70,8 @@ pub struct EntryKey {
 pub struct Entry {
     pub key: EntryKey,
     pub source: Vec<String>,
-    pub context: Vec<String>,
+    /// The nearby lines, paged; a long line's pages each keep its speaker.
+    pub context: Vec<NearbyLine>,
     pub source_page: usize,
     pub context_page: usize,
     pub form_page: usize,
