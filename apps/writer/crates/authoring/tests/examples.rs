@@ -172,3 +172,15 @@ fn linear_scene_is_exactly_three_lines_without_choices() -> Result<(), Box<dyn s
     assert!(result.effects.is_empty());
     Ok(())
 }
+
+#[test]
+fn a_speaker_is_named_by_its_schema_display_name_or_its_id()
+-> Result<(), Box<dyn std::error::Error>> {
+    let workbench = WRITER_EXAMPLES[0].open()?;
+    let document = workbench.document();
+    assert_eq!(document.speaker_name("ivo"), "Ivo Marsh");
+    assert_eq!(document.speaker_name("lea"), "Léa");
+    // A speaker the schema doesn't declare keeps its id.
+    assert_eq!(document.speaker_name("stranger"), "stranger");
+    Ok(())
+}

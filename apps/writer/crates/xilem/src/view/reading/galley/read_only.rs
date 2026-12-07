@@ -136,7 +136,7 @@ fn passage_row(
     reply: Option<usize>,
     joined: Option<&str>,
 ) -> impl WidgetView<Writer> + use<> {
-    let (label, number) = margin_label(passage, reply);
+    let (label, number) = margin_label(state, passage, reply);
     let size = Sheet::text(reply).size(Page::of(state));
     let destination = match &passage.kind {
         PassageKind::Choice {

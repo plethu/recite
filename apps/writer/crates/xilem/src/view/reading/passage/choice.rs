@@ -34,7 +34,9 @@ pub(super) fn speaker(
     passage: &Passage,
 ) -> impl WidgetView<Writer> + use<> {
     let speaker = match &passage.kind {
-        PassageKind::Dialogue { speaker } => speaker.clone(),
+        PassageKind::Dialogue { speaker } => speaker
+            .as_deref()
+            .map(|id| state.speaker_name(id).to_owned()),
         PassageKind::Choice { .. } => None,
     };
     let wide = grid.margin > 0.;

@@ -26,15 +26,44 @@ pub fn destinations(beats: Vec<String>) -> Vec<PickerOption> {
         .collect()
 }
 
-/// A line's possible speakers, each by its id.
-pub fn speakers(speakers: Vec<String>) -> Vec<PickerOption> {
+/// A line's possible speakers as `(name, id)`: each titled by its name, with the id the script
+/// stores beside it when the two differ, so a writer who knows the id still finds it.
+pub fn speakers(speakers: impl IntoIterator<Item = (String, String)>) -> Vec<PickerOption> {
     speakers
         .into_iter()
-        .map(|value| PickerOption {
-            title: value.clone(),
+        .map(|(name, value)| PickerOption {
+            detail: if name == value {
+                String::new()
+            } else {
+                value.clone()
+            },
+            title: name,
             value,
-            detail: "Speaker".into(),
             annotation: String::new(),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_speaker_shows_its_id_beside_its_name_only_when_they_differ() {
+        let options = speakers([
+            ("Ivo Marsh".to_owned(), "ivo".to_owned()),
+            ("lea".to_owned(), "lea".to_owned()),
+        ]);
+        let shown: Vec<_> = options
+            .iter()
+            .map(|option| {
+                (
+                    option.title.as_str(),
+                    option.detail.as_str(),
+                    option.value.as_str(),
+                )
+            })
+            .collect();
+        assert_eq!(shown, [("Ivo Marsh", "ivo", "ivo"), ("lea", "", "lea")]);
+    }
 }

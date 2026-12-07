@@ -92,10 +92,12 @@ fn visible_passage(writer: &Writer, passage: &Passage) -> Passage {
     visible
 }
 impl Picker {
+    /// `speaker_name` gives a find result's speaker the name every other surface uses.
     pub fn refresh(
         &mut self,
         keymap: recite_config::Keymap,
         search: Option<&recite_writer_model::SearchIndex>,
+        speaker_name: impl Fn(&str) -> String,
     ) {
         self.revision.advance();
         if self.mode() == Mode::ProjectText {
@@ -112,7 +114,7 @@ impl Picker {
                         hit.beat()
                     );
                     if !hit.speaker().is_empty() {
-                        let _ = write!(title, " · {}", hit.speaker());
+                        let _ = write!(title, " · {}", speaker_name(hit.speaker()));
                     }
                     Entry {
                         title,

@@ -281,9 +281,9 @@ fn a_choice_slip_opens_on_the_current_value_and_marks_its_label_expanded() {
             picker.one_kind(),
         )
     };
-    let speaker = "Change speaker, mara…";
-    // Every speaker is a speaker, so the slip does not say so on each line.
-    assert_eq!(open(&mut mounted, speaker), ("mara".into(), true));
+    let speaker = "Change speaker, Mara…";
+    // Speakers are listed by name, each with the id the script stores beside it.
+    assert_eq!(open(&mut mounted, speaker), ("Mara".into(), false));
     assert_eq!(Mode::Speakers.placeholder(), "Find speaker");
     mounted.state.dismiss_picker();
     mounted.settle();

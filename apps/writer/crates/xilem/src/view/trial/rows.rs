@@ -76,7 +76,7 @@ pub(super) fn line<V: WidgetView<Writer>>(
     speaker: Option<&str>,
     text: V,
 ) -> impl WidgetView<Writer> + use<V> {
-    let speaker = speaker.unwrap_or("").to_uppercase();
+    let speaker = speaker.map_or_else(String::new, |id| state.speaker_name(id).to_uppercase());
     let wide = grid.margin > 0.;
     let above = (!wide && !speaker.is_empty()).then(|| {
         Sheet::Label

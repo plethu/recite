@@ -109,7 +109,16 @@ pub(super) fn result(
                             let shown = from_match(&detail, &query, QUOTE_LEAD);
                             quote_search(scale, shown, query).single_line()
                         }),
-                        (!quotes).then(|| one_line(detail, Type::Meta, scale, palette.muted)),
+                        (!quotes).then(|| {
+                            // A speaker's id is what the script stores and the writer types, so it
+                            // keeps the title's size and weight; a description steps down to Meta.
+                            let role = if matches!(entry.item, Item::Speaker(_)) {
+                                Type::Body
+                            } else {
+                                Type::Meta
+                            };
+                            one_line(detail, role, scale, palette.muted)
+                        }),
                     ))
                     .cross_axis_alignment(if quotes {
                         CrossAxisAlignment::Start

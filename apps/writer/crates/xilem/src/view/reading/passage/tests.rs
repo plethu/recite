@@ -212,7 +212,7 @@ fn the_speaker_label_and_destination_are_the_controls_in_their_own_places() {
     // The label's words and the line keep their places, to the pixel.
     assert_eq!((speaking.0.x1, speaking.0.y0), (resting.0.x1, resting.0.y0));
     assert_eq!(speaking.2, resting.2);
-    let control = bounds_of(&mounted, "Change speaker, mara…");
+    let control = bounds_of(&mounted, "Change speaker, Mara…");
     assert!(control.contains(speaking.0.center()), "{control:?}");
     assert!(
         control.width() >= 24. && control.height() >= 24.,
@@ -396,4 +396,28 @@ fn row_bounds<V: WidgetView<Writer, Widget = Passthrough>>(
         pending.extend(widget.children());
     }
     found
+}
+
+#[test]
+fn a_speaker_reads_by_its_schema_name_while_the_script_keeps_its_id() {
+    let mut writer = Writer::from_session(crate::session::Session::examples().unwrap(), None);
+    writer
+        .follow_location(&recite_writer_session::location::Location {
+            document: "floodgate_waterfall.recite".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    writer.viewport.width = 1200.;
+    let mut mounted = Mounted::new(writer, surface);
+    mounted
+        .state
+        .change(|model| model.select(View::Passage("alarm_line".into())));
+    mounted.settle();
+    // The margin and the speaker control both use the schema's display name.
+    assert!(mounted.contains_text("IVO MARSH"));
+    assert!(mounted.contains_text("LÉA"));
+    let _ = bounds_of(&mounted, "Change speaker, Ivo Marsh…");
+    // The script still stores the id.
+    let source = mounted.state.session.model().document().source().to_owned();
+    assert!(source.contains("speaker=ivo @alarm_line"), "{source}");
 }

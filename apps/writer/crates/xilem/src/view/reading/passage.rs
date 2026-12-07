@@ -43,13 +43,17 @@ pub(in crate::view) fn margin_end(state: &Writer) -> f64 {
 /// What a row's margin column holds: a speaker, or a reply's number with "REPLIES" beside the
 /// first. Labels sit right-aligned against the gutter; marks sit at the column's left edge.
 pub(in crate::view) fn margin_label(
+    state: &Writer,
     passage: &Passage,
     reply: Option<usize>,
 ) -> (String, Option<usize>) {
     match &passage.kind {
-        PassageKind::Dialogue { speaker } => {
-            (speaker.as_deref().unwrap_or("").to_uppercase(), None)
-        }
+        PassageKind::Dialogue { speaker } => (
+            speaker
+                .as_deref()
+                .map_or_else(String::new, |id| state.speaker_name(id).to_uppercase()),
+            None,
+        ),
         PassageKind::Choice { .. } => (
             if reply == Some(1) {
                 "REPLIES".into()
@@ -141,7 +145,7 @@ pub(super) fn row(
             0.
         })
     .max(120.);
-    let (label, numbered) = margin_label(passage, reply);
+    let (label, numbered) = margin_label(state, passage, reply);
     let size = Sheet::text(reply).size(page);
     let active = matches!(state.session.model().view(), View::Passage(id) if id == &passage.id);
     let speaking = active && matches!(passage.kind, PassageKind::Dialogue { .. });
