@@ -358,3 +358,32 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
 - **Accessibility evidence.** No regressions. 16 a11y files change bounds only: head captions now
   hug their text instead of spanning the column, and `tools.updates--min` moves 20 px down below the
   head. No name, role, focus or target size changes.
+
+### 2026-12-07 · Restarting from the Configure preview slip (council rounds 1–2)
+
+- **Request.** At 200% the Configure preview slip lies over the preview head, so restarting took two
+  steps: put the slip away, then press Restart (#457). The maintainer chose an action in the slip's
+  heading row, named from the same caption as the head's, shown only while the slip lies over the
+  head.
+- **Direction.** One function draws the start, restart or apply action and Cancel preparation for
+  both the head and the slip, so names, states and emphasis always agree. In the slip they sit on
+  the tonal plate in short faces ("Restart", "Preparing…", "Cancel", "Apply edit") with the full
+  names kept for assistive technology, and while preparation runs the slip's help line carries the
+  head's status as a polite live region. The slip still stays open until the run starts. When the
+  pressed action becomes unavailable, focus moves to Cancel inside the slip: a modal surface now
+  prefers its marked successor over its default.
+- **Patterns.** Visible system status; a stable way out; an action keeps one name throughout.
+- **Rejected.** The action in every placement, which shows Restart twice at 100%; a bare quiet
+  Restart beside the heading, which read as a label.
+- **Council.** Three members, two rounds. Round one found the slip hid Cancel and the status,
+  focus had nowhere to go, and Restart read as a label; all three said presentable in round two.
+  Dissent: a wider gap before the close icon (kept at 8 px), and Enter in a value field to start
+  the run (out of scope).
+- **Maintainer feedback.** Signed off as presented.
+- **Known defect.** At 200% while a run prepares, the head's own action row runs past the paper
+  edge, and the slip leaves its end visible in `preview.configure-preparing--ui200` (#466). The
+  head did this before; the frame is baselined with it, not as accepted design.
+- **Accessibility evidence.** No regressions. The slip is modal to assistive technology, so the
+  covered head is inert. Tests cover the action only over the head, its preparing and cancelling
+  pair on one row at 900×650 and 200%, and focus moving to the modal surface's successor.
+
