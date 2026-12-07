@@ -62,7 +62,7 @@
 {"role":"Group","label":"Conversation preview","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[240.0,90.0,1184.0,776.0],"text":[32.0,39.0]},
 {"role":"Heading","label":"Preview","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[393.0,123.0,511.0,159.0],"text":[32.0,39.0]},
 {"role":"Label","label":null,"value":"Preview","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[393.0,123.0,511.0,159.0],"text":[32.0,39.0]},
-{"role":"Label","label":null,"value":"Source text only","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[393.0,163.0,1057.0,183.0],"text":[14.0,20.0]},
+{"role":"Label","label":null,"value":"Source text only","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[393.0,163.0,494.0,183.0],"text":[14.0,20.0]},
 {"role":"Button","label":"Continue preview","value":null,"interactive":true,"focusable":false,"focused":false,"disabled":true,"bounds":[393.0,195.0,477.0,228.0],"text":[14.0,20.0]},
 {"role":"Label","label":null,"value":"Continue","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[406.0,202.0,464.0,222.0],"text":[14.0,20.0]},
 {"role":"Button","label":"Restart preview","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[485.0,195.0,558.0,228.0],"text":[14.0,20.0]},
