@@ -392,3 +392,29 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   head's controls leaving the tree while the slip lies over it. Tests cover the action only over the
   head, the run line's Cancel under the action at 900×650 and 200%, focus moving to the marked
   successor, and an unmarked control falling back to the default.
+
+### 2026-12-07 · Quoting the script in Writer's rows (council rounds 1–3)
+
+- **Request.** The coverage sheet introduced a Quote role, Literata 500 at 14/20, for the script's
+  own words inside interface rows; #399 asked which other surfaces should use it. The maintainer
+  asked for the council to find where it makes sense.
+- **Direction.** Rows where the writer scans for or picks a line set the line's words in Quote, in
+  ink: passage lookup and find in project share the row evenly between the locator and the words,
+  and the entry's "Nearby source" quotes the neighbouring lines under a muted label. A find result
+  marks its match in the words, bold and underlined, so it never relies on colour. The specimen
+  shows the role.
+- **Kept.** Places where the writer reads, translates or compares stay at the reading size: the
+  localisation queue, source column and excerpts, and the reference panel. Disk comparison and trace
+  values stay mono as file text and data. Source update rows stay at reading size: Quote would take
+  them from 20 to 14 px, which the rules count as text shrinking.
+- **Patterns.** Recognition over recall; one style for one kind of content.
+- **Rejected.** Words leading a result row with the locator trailing in muted Meta, which hid a find
+  result's file and beat at 200%; Quote in the source update rows.
+- **Council.** Three members, three rounds. Round two found the locator truncated at 200%, fixed by
+  the even split. Dissent: one member preferred the words first; members split on the unapplied
+  field draft in the disk comparison, left in Literata at 16 px.
+- **Maintainer feedback.** Signed off as recommended: the locator first with an even split, and the
+  field draft unchanged.
+- **Accessibility evidence.** No regressions. Picker text grows from 12 to 14 px; rows stay 32 px;
+  accessible names are unchanged and still include the passage's words; the match emphasis holds in
+  mono.

@@ -670,7 +670,7 @@
       "id": "overlay.commands--light",
       "group": "Overlays",
       "title": "Command picker",
-      "intent": "Keyboard-first search over the open project, before anything is typed.",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
       "variant": "light",
       "kind": "still",
       "strip": null,
@@ -691,7 +691,7 @@
       "id": "overlay.goto--light",
       "group": "Overlays",
       "title": "Go to beat",
-      "intent": "Keyboard-first search over the open project, before anything is typed.",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
       "variant": "light",
       "kind": "still",
       "strip": null,
@@ -712,16 +712,26 @@
       "id": "overlay.find--light",
       "group": "Overlays",
       "title": "Find in project",
-      "intent": "Keyboard-first search over the open project, before anything is typed.",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
       "variant": "light",
-      "kind": "still",
-      "strip": null,
+      "kind": "sequence",
+      "strip": "strips/overlay.find--light.webp",
       "frames": [
         {
           "name": "overlay.find--light--00",
           "caption": "Find in project",
           "file": "frames/overlay.find--light--00.webp",
           "a11y": "a11y/overlay.find--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.find--light--01",
+          "caption": "Matching a query",
+          "file": "frames/overlay.find--light--01.webp",
+          "a11y": "a11y/overlay.find--light--01.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -733,16 +743,26 @@
       "id": "overlay.passages--light",
       "group": "Overlays",
       "title": "Passage lookup",
-      "intent": "Keyboard-first search over the open project, before anything is typed.",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
       "variant": "light",
-      "kind": "still",
-      "strip": null,
+      "kind": "sequence",
+      "strip": "strips/overlay.passages--light.webp",
       "frames": [
         {
           "name": "overlay.passages--light--00",
           "caption": "Passage lookup",
           "file": "frames/overlay.passages--light--00.webp",
           "a11y": "a11y/overlay.passages--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.passages--light--01",
+          "caption": "Matching a query",
+          "file": "frames/overlay.passages--light--01.webp",
+          "a11y": "a11y/overlay.passages--light--01.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -2315,7 +2335,7 @@
       "id": "overlay.commands--dark",
       "group": "Overlays",
       "title": "Command picker",
-      "intent": "Keyboard-first search over the open project, before anything is typed.",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
       "variant": "dark",
       "kind": "still",
       "strip": null,
@@ -2336,7 +2356,7 @@
       "id": "overlay.goto--dark",
       "group": "Overlays",
       "title": "Go to beat",
-      "intent": "Keyboard-first search over the open project, before anything is typed.",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
       "variant": "dark",
       "kind": "still",
       "strip": null,
@@ -2357,16 +2377,26 @@
       "id": "overlay.find--dark",
       "group": "Overlays",
       "title": "Find in project",
-      "intent": "Keyboard-first search over the open project, before anything is typed.",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
       "variant": "dark",
-      "kind": "still",
-      "strip": null,
+      "kind": "sequence",
+      "strip": "strips/overlay.find--dark.webp",
       "frames": [
         {
           "name": "overlay.find--dark--00",
           "caption": "Find in project",
           "file": "frames/overlay.find--dark--00.webp",
           "a11y": "a11y/overlay.find--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.find--dark--01",
+          "caption": "Matching a query",
+          "file": "frames/overlay.find--dark--01.webp",
+          "a11y": "a11y/overlay.find--dark--01.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -2378,16 +2408,26 @@
       "id": "overlay.passages--dark",
       "group": "Overlays",
       "title": "Passage lookup",
-      "intent": "Keyboard-first search over the open project, before anything is typed.",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
       "variant": "dark",
-      "kind": "still",
-      "strip": null,
+      "kind": "sequence",
+      "strip": "strips/overlay.passages--dark.webp",
       "frames": [
         {
           "name": "overlay.passages--dark--00",
           "caption": "Passage lookup",
           "file": "frames/overlay.passages--dark--00.webp",
           "a11y": "a11y/overlay.passages--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.passages--dark--01",
+          "caption": "Matching a query",
+          "file": "frames/overlay.passages--dark--01.webp",
+          "a11y": "a11y/overlay.passages--dark--01.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -3803,7 +3843,7 @@
       "id": "overlay.commands--mono",
       "group": "Overlays",
       "title": "Command picker",
-      "intent": "Keyboard-first search over the open project, before anything is typed.",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
       "variant": "mono",
       "kind": "still",
       "strip": null,
@@ -3813,6 +3853,68 @@
           "caption": "Command picker",
           "file": "frames/overlay.commands--mono--00.webp",
           "a11y": "a11y/overlay.commands--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "overlay.find--mono",
+      "group": "Overlays",
+      "title": "Find in project",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
+      "variant": "mono",
+      "kind": "sequence",
+      "strip": "strips/overlay.find--mono.webp",
+      "frames": [
+        {
+          "name": "overlay.find--mono--00",
+          "caption": "Find in project",
+          "file": "frames/overlay.find--mono--00.webp",
+          "a11y": "a11y/overlay.find--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.find--mono--01",
+          "caption": "Matching a query",
+          "file": "frames/overlay.find--mono--01.webp",
+          "a11y": "a11y/overlay.find--mono--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "overlay.passages--mono",
+      "group": "Overlays",
+      "title": "Passage lookup",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
+      "variant": "mono",
+      "kind": "sequence",
+      "strip": "strips/overlay.passages--mono.webp",
+      "frames": [
+        {
+          "name": "overlay.passages--mono--00",
+          "caption": "Passage lookup",
+          "file": "frames/overlay.passages--mono--00.webp",
+          "a11y": "a11y/overlay.passages--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.passages--mono--01",
+          "caption": "Matching a query",
+          "file": "frames/overlay.passages--mono--01.webp",
+          "a11y": "a11y/overlay.passages--mono--01.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -4900,7 +5002,7 @@
       "id": "overlay.commands--min",
       "group": "Overlays",
       "title": "Command picker",
-      "intent": "Keyboard-first search over the open project, before anything is typed.",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
       "variant": "min",
       "kind": "still",
       "strip": null,
@@ -4910,6 +5012,68 @@
           "caption": "Command picker",
           "file": "frames/overlay.commands--min--00.webp",
           "a11y": "a11y/overlay.commands--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "overlay.find--min",
+      "group": "Overlays",
+      "title": "Find in project",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
+      "variant": "min",
+      "kind": "sequence",
+      "strip": "strips/overlay.find--min.webp",
+      "frames": [
+        {
+          "name": "overlay.find--min--00",
+          "caption": "Find in project",
+          "file": "frames/overlay.find--min--00.webp",
+          "a11y": "a11y/overlay.find--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.find--min--01",
+          "caption": "Matching a query",
+          "file": "frames/overlay.find--min--01.webp",
+          "a11y": "a11y/overlay.find--min--01.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "overlay.passages--min",
+      "group": "Overlays",
+      "title": "Passage lookup",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
+      "variant": "min",
+      "kind": "sequence",
+      "strip": "strips/overlay.passages--min.webp",
+      "frames": [
+        {
+          "name": "overlay.passages--min--00",
+          "caption": "Passage lookup",
+          "file": "frames/overlay.passages--min--00.webp",
+          "a11y": "a11y/overlay.passages--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.passages--min--01",
+          "caption": "Matching a query",
+          "file": "frames/overlay.passages--min--01.webp",
+          "a11y": "a11y/overlay.passages--min--01.json",
           "size": "900x650",
           "scale": 1.0,
           "warnings": [],
@@ -5714,7 +5878,7 @@
       "id": "overlay.commands--ui200",
       "group": "Overlays",
       "title": "Command picker",
-      "intent": "Keyboard-first search over the open project, before anything is typed.",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
       "variant": "ui200",
       "kind": "still",
       "strip": null,
@@ -5724,6 +5888,68 @@
           "caption": "Command picker",
           "file": "frames/overlay.commands--ui200--00.webp",
           "a11y": "a11y/overlay.commands--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "overlay.find--ui200",
+      "group": "Overlays",
+      "title": "Find in project",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
+      "variant": "ui200",
+      "kind": "sequence",
+      "strip": "strips/overlay.find--ui200.webp",
+      "frames": [
+        {
+          "name": "overlay.find--ui200--00",
+          "caption": "Find in project",
+          "file": "frames/overlay.find--ui200--00.webp",
+          "a11y": "a11y/overlay.find--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.find--ui200--01",
+          "caption": "Matching a query",
+          "file": "frames/overlay.find--ui200--01.webp",
+          "a11y": "a11y/overlay.find--ui200--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "overlay.passages--ui200",
+      "group": "Overlays",
+      "title": "Passage lookup",
+      "intent": "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
+      "variant": "ui200",
+      "kind": "sequence",
+      "strip": "strips/overlay.passages--ui200.webp",
+      "frames": [
+        {
+          "name": "overlay.passages--ui200--00",
+          "caption": "Passage lookup",
+          "file": "frames/overlay.passages--ui200--00.webp",
+          "a11y": "a11y/overlay.passages--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.passages--ui200--01",
+          "caption": "Matching a query",
+          "file": "frames/overlay.passages--ui200--01.webp",
+          "a11y": "a11y/overlay.passages--ui200--01.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
