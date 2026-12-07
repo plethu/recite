@@ -33,10 +33,8 @@ proprietary content or copied private material.
 ## Contracts and Release
 
 Code, tests, fixtures and schemas own behaviour; there is no separate specification. Decision
-records in `docs/` say why a choice was made and when to revisit it. Recite remains pre-release.
-Before recommending 1.0, check the
-[serious v1 acceptance criteria](https://github.com/plethu/recite/issues/368) and name the remaining
-consumer and compatibility evidence gaps.
+records in `docs/` say why a choice was made and when to revisit it. Recite stays before 1.0 while
+the maintainer dogfoods it; when it reaches 1.0 is the maintainer's call.
 
 ## Comments and Documentation
 
