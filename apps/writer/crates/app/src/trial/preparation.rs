@@ -75,6 +75,17 @@ impl Trial {
         }
     }
 
+    /// [`Self::submission_caption`] where the sheet already says preview, as in its head or the
+    /// Configure preview slip: the caption stays the accessible name.
+    pub fn submission_face(&self, retained: bool) -> &'static str {
+        match self.preparation {
+            Preparation::Idle(_) if retained => "Restart",
+            Preparation::Idle(_) => "Start",
+            Preparation::Running(_) => "Preparing…",
+            Preparation::Cancelling => "Cancelling…",
+        }
+    }
+
     pub fn can_cancel(&self) -> bool {
         matches!(self.preparation, Preparation::Running(_))
     }

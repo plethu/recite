@@ -221,3 +221,51 @@ fn preview_is_a_sheet_with_the_run_s_actions_in_its_head_and_speakers_in_the_mar
     assert!(mounted.contains_text("Still here."));
     assert!(mounted.contains_text("MARA"));
 }
+
+#[test]
+fn a_slip_over_the_head_carries_its_start_action_and_keeps_its_inputs_open() {
+    // The host measures the head and the room under it; these are the minimum window at 100%,
+    // where one value fits under the head, and 1200×800 at 200%, where it does not.
+    for (scale, (head, height), over_head) in [(100, (243, 650), false), (200, (275, 530), true)] {
+        let directory = support::project(recite_writer_model::FIXTURE).unwrap();
+        let mut writer = support::open(&directory).unwrap();
+        let mut config = writer.config.clone();
+        config.writer.presentation = config
+            .writer
+            .presentation
+            .with_value(WriterPresentationField::UiScale, scale)
+            .unwrap();
+        writer.configure(config.clone());
+        let mut app = App::with_writer(writer);
+        app.preferences.config = config;
+        let mut mounted = Mounted::new(app, page);
+        mounted
+            .harness
+            .process_window_event(WindowEvent::Resize((1280, 720).into()));
+        mounted.settle();
+        mounted.activate("Workspace");
+        mounted.activate("Configure preview");
+        mounted.state.writer.as_mut().unwrap().trial.settings.anchor =
+            Some(recite_writer_app::trial::InputsAnchor {
+                x: Some(0),
+                head,
+                height,
+            });
+        mounted.settle();
+        let start = mounted.find_in("Configure preview", "Start preview");
+        assert_eq!(start.is_some(), over_head, "{scale}%");
+        if !over_head {
+            continue;
+        }
+        mounted.activate_in("Configure preview", "Start preview");
+        let writer = mounted.state.writer.as_ref().unwrap();
+        assert!(
+            writer.trial.busy() || writer.session.model().preview_page().is_some(),
+            "the slip's action starts the run"
+        );
+        assert!(
+            writer.trial.settings.open,
+            "the inputs stay open until the run starts"
+        );
+    }
+}

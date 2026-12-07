@@ -213,6 +213,35 @@ pub(super) fn first_wedge(root: &RenderRoot) -> Option<WidgetId> {
 }
 /// Whether `focused` lies outside every mounted modal surface while one is mounted, as a field
 /// behind a rename's slip can be left holding focus.
+/// The enabled control inside a mounted modal surface marked to take focus when the one holding
+/// it becomes unavailable, as Cancel preparation does for the Configure preview slip's Start.
+pub(super) fn modal_return_focus(root: &RenderRoot) -> Option<WidgetId> {
+    let mut pending = vec![(root.get_layer_root(0), false)];
+    while let Some((widget, modal)) = pending.pop() {
+        if widget.ctx().is_stashed() || widget.ctx().is_disabled() {
+            continue;
+        }
+        let modal = modal
+            || widget
+                .downcast::<SizedBox>()
+                .is_some_and(|surface| surface.get_prop::<ModalSurface>().0);
+        if modal
+            && widget
+                .downcast::<Button>()
+                .is_some_and(|button| button.get_prop::<ReturnFocus>().0)
+        {
+            return Some(widget.id());
+        }
+        pending.extend(
+            widget
+                .children()
+                .into_iter()
+                .rev()
+                .map(|child| (child, modal)),
+        );
+    }
+    None
+}
 pub(super) fn outside_modal(root: &RenderRoot, focused: WidgetId) -> bool {
     let mut inside = None;
     let mut mounted = false;

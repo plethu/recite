@@ -24,7 +24,7 @@ fn binding_view(count: usize) -> (usize, Writer) {
         Arc::new(support::NoProxy),
         Arc::new(tokio::runtime::Runtime::new().unwrap()),
     );
-    let view = sized_box(editor(&writer, false, writer.script_width()));
+    let view = sized_box(editor(&writer, (false, false), writer.script_width()));
     let (pod, _) = view.build(&mut context, &mut writer);
     let harness = TestHarness::create_with_size(
         masonry::theme::default_property_set(),
@@ -89,7 +89,7 @@ fn fields(writer: &mut Writer) -> Vec<(String, Option<String>)> {
         Arc::new(support::NoProxy),
         Arc::new(tokio::runtime::Runtime::new().unwrap()),
     );
-    let view = sized_box(editor(writer, false, writer.script_width()));
+    let view = sized_box(editor(writer, (false, false), writer.script_width()));
     let (pod, _) = view.build(&mut context, writer);
     let harness = TestHarness::create_with_size(
         masonry::theme::default_property_set(),
@@ -152,12 +152,12 @@ fn the_slip_hangs_under_the_head_only_while_one_value_fits_below_it() {
         })
     };
     // The minimum window at 100% has room under the head; 200% at 1200×800 and 1280×720 do not.
-    assert_eq!(top(anchor(243, 650), 1.), 243.);
-    assert_eq!(top(anchor(275, 530), 2.), space::SIBLINGS);
-    assert_eq!(top(anchor(290, 440), 2.), space::SIBLINGS);
+    assert_eq!(hang(anchor(243, 650), 1.), Some(243.));
+    assert_eq!(hang(anchor(275, 530), 2.), None);
+    assert_eq!(hang(anchor(290, 440), 2.), None);
     // Exactly enough room still hangs; one pixel less lies over the head.
-    assert_eq!(top(anchor(100, 100 + 227 + 4), 1.), 100.);
-    assert_eq!(top(anchor(100, 100 + 227 + 3), 1.), space::SIBLINGS);
+    assert_eq!(hang(anchor(100, 100 + 227 + 4), 1.), Some(100.));
+    assert_eq!(hang(anchor(100, 100 + 227 + 3), 1.), None);
     // Before the host has measured, the slip lies over the head rather than guessing.
-    assert_eq!(top(None, 1.), space::SIBLINGS);
+    assert_eq!(hang(None, 1.), None);
 }

@@ -23,6 +23,12 @@ fn preview_submission_retains_identity_through_preparation_cancellation_and_rest
             .unwrap();
         writer.configure(config);
         writer.configure_trial();
+        // Room under the head for the slip to hang, so the head's own action is the one followed.
+        writer.trial.settings.anchor = Some(recite_writer_app::trial::InputsAnchor {
+            x: Some(0),
+            head: 100,
+            height: 1000,
+        });
         let (sender, mut requests) = async_mpsc::unbounded_channel();
         let mut mounted = Mounted::new(writer, surface);
         mounted.state.trial.sender = Some(sender);
@@ -144,4 +150,75 @@ fn diagnostics_use_natural_height_inside_the_existing_scrolling_body() {
             }
         }
     }
+}
+
+#[test]
+fn a_slip_over_the_head_carries_preparation_and_its_cancel() {
+    let directory = project(SOURCE).unwrap();
+    let mut writer = open(&directory).unwrap();
+    let mut config = writer.config.clone();
+    config.writer.presentation = config
+        .writer
+        .presentation
+        .with_value(WriterPresentationField::UiScale, 200)
+        .unwrap();
+    writer.configure(config);
+    writer.configure_trial();
+    let (sender, mut requests) = async_mpsc::unbounded_channel();
+    let mut mounted = Mounted::new(writer, surface);
+    mounted.state.trial.sender = Some(sender);
+    // Unmeasured, the slip lies over the head and carries its action.
+    let slip = "Configure preview";
+    let submit = mounted.find_in(slip, "Start preview").unwrap();
+    assert!(mounted.find_in(slip, "Cancel preparation").is_none());
+    mounted.activate_in(slip, "Start preview");
+    let request = requests.try_recv().unwrap();
+    assert_eq!(mounted.find_in(slip, "Preparing preview…"), Some(submit));
+    assert!(
+        mounted
+            .harness
+            .get_widget_with_id(submit)
+            .ctx()
+            .is_disabled()
+    );
+    assert!(
+        mounted.contains_text("Preparing preview…"),
+        "the slip carries the head's status while it covers it"
+    );
+    assert!(mounted.state.trial.settings.open, "the inputs stay open");
+    // The longest pair, at 200% in the minimum window: on one row inside the slip, apart.
+    mounted.state.viewport.width = 900.;
+    mounted
+        .harness
+        .process_window_event(WindowEvent::Resize((900, 650).into()));
+    mounted.settle();
+    let bounds = |id| {
+        let widget = mounted.harness.get_widget_with_id(id);
+        widget
+            .ctx()
+            .window_transform()
+            .transform_rect_bbox(widget.ctx().border_box())
+    };
+    let preparing = bounds(submit);
+    let cancel = bounds(mounted.find_in(slip, "Cancel preparation").unwrap());
+    assert!(
+        preparing.x1 <= cancel.x0 && cancel.x1 <= 900. && preparing.y1 <= 650.,
+        "{preparing:?} {cancel:?}"
+    );
+    assert!(
+        (preparing.center().y - cancel.center().y).abs() < 1.,
+        "one row"
+    );
+    mounted.activate_in(slip, "Cancel preparation");
+    assert_eq!(
+        mounted.find_in(slip, "Cancelling preparation…"),
+        Some(submit)
+    );
+    assert!(matches!(
+        finish(&mut mounted.state, request).unwrap(),
+        Some(Retired::Prepared(_))
+    ));
+    mounted.settle();
+    assert_eq!(mounted.find_in(slip, "Start preview"), Some(submit));
+    assert!(mounted.find_in(slip, "Cancel preparation").is_none());
 }
