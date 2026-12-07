@@ -14,7 +14,7 @@ use xilem::{
         core::ArcStr,
         parley::{LineHeight, style::FontWeight},
     },
-    view::{Checkbox, Label, TextInput},
+    view::{Checkbox, Label, Prose, TextInput},
 };
 
 /// The spacing scale: 4, 8, 12, 16, 24, 32 and 48. One and two pixels are borders and rings only.
@@ -216,6 +216,15 @@ pub(crate) trait Typeset {
     fn typeset(self, role: Type, scale: f32) -> Self;
 }
 impl Typeset for Label {
+    fn typeset(self, role: Type, scale: f32) -> Self {
+        let (size, line) = role.metrics();
+        self.font(font(role.families()))
+            .text_size(size * scale)
+            .weight(role.weight())
+            .line_height(LineHeight::Absolute(line * scale))
+    }
+}
+impl<S, A> Typeset for Prose<S, A> {
     fn typeset(self, role: Type, scale: f32) -> Self {
         let (size, line) = role.metrics();
         self.font(font(role.families()))

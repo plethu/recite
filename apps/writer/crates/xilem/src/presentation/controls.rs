@@ -42,9 +42,26 @@ pub(crate) fn paragraph<State: 'static, Action: 'static>(
     text: impl Into<ArcStr>,
     width: f64,
 ) -> impl WidgetView<State, Action> {
+    set_to(prose(scale, text), width)
+}
+/// The script's own words in the Quote role, as selectable as any paragraph.
+pub(crate) fn quoted<State: 'static, Action: 'static>(
+    scale: f32,
+    text: impl Into<ArcStr>,
+    width: f64,
+) -> impl WidgetView<State, Action> {
+    set_to(
+        super::tokens::Typeset::typeset(prose(scale, text), super::tokens::Type::Quote, scale),
+        width,
+    )
+}
+fn set_to<State: 'static, Action: 'static>(
+    prose: Prose<State, Action>,
+    width: f64,
+) -> impl WidgetView<State, Action> {
     // A row resolves the reading width before measuring wrapped text height.
     // A column otherwise supplies its full width to the pinned Flex measurer.
-    view::flex_row((prose(scale, text).width(width.px()),))
+    view::flex_row((prose.width(width.px()),))
 }
 pub(crate) fn text_button<State: 'static>(
     scale: f32,

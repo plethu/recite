@@ -11,10 +11,15 @@ pub(super) fn samples(state: &Specimen) -> impl WidgetView<Specimen> + use<> {
         label(scale, "Manuscript and source").typeset(Type::Section, scale),
         paragraph(
             scale,
-            "Reading: 20 px · Source: 15 px. These text sizes are independent of UI scale.",
+            "Reading: 20 px · Quote: 14 px · Source: 15 px. Reading and source text are independent \
+             of UI scale; a quote in a row follows the UI scale.",
             size::MEASURE,
         ),
         flex_row((manuscript_text(20., state.manuscript.clone()).width(size::MEASURE.px()),)),
+        // A line quoted in a row: coverage gaps, and passage and find results.
+        Type::Quote
+            .label(scale, "The last tram waits for nobody, but tonight it waits for you.")
+            .width(size::MEASURE.px()),
         flex_row((source_text(
             15.,
             ":: harbour default\n> @narrator\n  The last tram waits.\n-> END",

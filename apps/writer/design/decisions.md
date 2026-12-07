@@ -392,3 +392,36 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   head's controls leaving the tree while the slip lies over it. Tests cover the action only over the
   head, the run line's Cancel under the action at 900×650 and 200%, focus moving to the marked
   successor, and an unmarked control falling back to the default.
+
+### 2026-12-07 · Quoting the script in Writer's rows (council rounds 1–3)
+
+- **Request.** The coverage sheet introduced a Quote role, Literata 500 at 14/20, for the script's
+  own words inside interface rows; #399 asked which other surfaces should use it. The maintainer
+  asked for the council to find where it makes sense.
+- **Direction.** Rows where the writer scans for or picks a line set the line's words in Quote, in
+  ink: passage lookup and find in project share the row evenly between the locator and the words,
+  and the entry's "Nearby source" quotes the neighbouring lines, still selectable, under a muted
+  label that names the speaker. Each half marks the match it holds, bold and underlined so it never
+  relies on colour: a stable id, beat or speaker in the locator, the words in the quote, which opens
+  at most twelve characters before its match so the match shows at 200%, while the row's name reads
+  the excerpt from its start. The specimen shows the role.
+- **Kept.** Places where the writer reads, translates or compares stay at the reading size: the
+  localisation queue, source column and excerpts, and the reference panel. Disk comparison and trace
+  values stay mono as file text and data. Source update rows stay at reading size: Quote would take
+  them from 20 to 14 px, which the rules count as text shrinking.
+- **Patterns.** Recognition over recall; one style for one kind of content.
+- **Rejected.** Words leading a result row with the locator trailing in muted Meta, which hid a find
+  result's file and beat at 200%; Quote in the source update rows.
+- **Council.** Three members, three rounds. Round two found the locator truncated at 200%, fixed by
+  the even split. Dissent: one member preferred the words first; members split on the unapplied
+  field draft in the disk comparison, left in Literata at 16 px.
+- **Maintainer feedback.** Signed off as recommended: the locator first with an even split, and the
+  field draft unchanged.
+- **Regression review.** Found that clearing the emphasis from the locator left a stable id or
+  speaker match unmarked, that the excerpt's 40-character lead put the match past the ellipsis, and
+  that the quoted nearby source had lost text selection and had no frame; that frame, once added,
+  showed the speaker set as script. Each is fixed as described; `localise.nearby` and a locator-only
+  query in the find and passage stills now show them.
+- **Accessibility evidence.** No regressions. Picker text grows from 12 to 14 px; rows stay 32 px; a
+  passage result's name is unchanged, and a find result's name now reads its locator then its words;
+  the match emphasis holds in mono.

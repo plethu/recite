@@ -24,12 +24,25 @@ enum Emphasis {
 pub(crate) fn search_label(size: f32, text: String, query: String) -> EmphasizedText {
     search_text(size, text, query, Family::Ui)
 }
+/// Script words quoted in a row, in the Quote role, with the matched words bold.
+pub(crate) fn quote_search(scale: f32, text: String, query: String) -> EmphasizedText {
+    EmphasizedText {
+        weight: super::Type::Quote.weight(),
+        ..search_text(
+            super::Type::Quote.size(scale),
+            text,
+            query,
+            Family::Manuscript,
+        )
+    }
+}
 fn search_text(size: f32, text: String, query: String, family: Family) -> EmphasizedText {
     EmphasizedText {
         text: text.into(),
         emphasis: Emphasis::Search(query.into()),
         size,
         family,
+        weight: FontWeight::NORMAL,
         single: false,
     }
 }
@@ -38,6 +51,8 @@ pub(crate) struct EmphasizedText {
     emphasis: Emphasis,
     size: f32,
     family: Family,
+    /// The face's weight outside the emphasised ranges.
+    weight: FontWeight,
     /// One line ending in an ellipsis; assistive technology still reads the whole text.
     single: bool,
 }
@@ -53,6 +68,7 @@ pub(crate) fn manuscript_comparison(size: f32, text: String, other: String) -> E
         emphasis: Emphasis::ChangedFrom(other.into()),
         size,
         family: Family::Manuscript,
+        weight: FontWeight::NORMAL,
         single: false,
     }
 }
@@ -62,6 +78,7 @@ pub(crate) fn source_comparison(size: f32, text: String, other: String) -> Empha
         emphasis: Emphasis::ChangedFrom(other.into()),
         size,
         family: Family::Source,
+        weight: FontWeight::NORMAL,
         single: false,
     }
 }
@@ -91,6 +108,7 @@ impl<State: 'static> View<State, (), ViewCtx> for EmphasizedText {
         let label = ShapedText::new(self.text.clone())
             .with_style(StyleProperty::FontSize(self.size))
             .with_style(StyleProperty::FontFamily(self.family.name().into()))
+            .with_style(StyleProperty::FontWeight(self.weight))
             .with_ranged_styles(self.styles())
             .with_max_lines(self.single.then_some(NonZeroUsize::MIN));
         (Pod::new_with_props(label, LineBreaking::WordWrap), ())
@@ -115,6 +133,9 @@ impl<State: 'static> View<State, (), ViewCtx> for EmphasizedText {
         }
         if self.size != previous.size {
             ShapedText::insert_style(&mut element, StyleProperty::FontSize(self.size));
+        }
+        if self.weight != previous.weight {
+            ShapedText::insert_style(&mut element, StyleProperty::FontWeight(self.weight));
         }
     }
     fn teardown(&self, _: &mut (), _: &mut ViewCtx, _: Mut<'_, Self::Element>) {}

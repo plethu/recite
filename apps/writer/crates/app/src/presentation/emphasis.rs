@@ -37,5 +37,21 @@ pub fn ranges(text: &str, query: &str) -> Vec<Range<usize>> {
     merged
 }
 
+/// `text` opening near its first match, with at most `lead` characters ahead of it, for a row
+/// that shows only its first words. The cut falls at a word boundary and says so with an
+/// ellipsis; text whose match already sits near the start is shown whole.
+pub fn from_match(text: &str, query: &str, lead: usize) -> String {
+    let Some(matched) = ranges(text, query).first().map(|range| range.start) else {
+        return text.to_owned();
+    };
+    let Some((cut, _)) = text[..matched].char_indices().rev().nth(lead) else {
+        return text.to_owned();
+    };
+    let start = text[cut..matched]
+        .find(char::is_whitespace)
+        .map_or(cut, |space| cut + space);
+    format!("… {}", text[start..].trim_start())
+}
+
 #[cfg(test)]
 mod tests;

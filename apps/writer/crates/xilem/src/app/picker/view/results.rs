@@ -1,14 +1,22 @@
 //! One 32px line per result: the title on the left, its shortcut or description as Meta on the
-//! right, and the active result marked by the row's `selected` state.
+//! right, and the active result marked by the row's `selected` state. A row that quotes the
+//! script, a passage or a project match, sets the words in the Quote role in ink, half the row,
+//! since they are what the writer recognises.
 use super::*;
 use crate::presentation::Type;
 use crate::presentation::marks::underscored;
 use crate::presentation::row::{listed, row};
 use crate::presentation::sheet_text::one_line;
+use recite_writer_app::presentation::emphasis::from_match;
 use xilem::masonry::properties::Dimensions;
 
 /// The title's share of a result line against its description's one.
 const TITLE_SHARE: f64 = 2.;
+/// A quoting row splits evenly, so a find result keeps its file, beat and speaker beside the words.
+const QUOTING_TITLE_SHARE: f64 = 1.;
+/// The most characters a quote shows ahead of its match: its half of the row holds about forty,
+/// and fewer at 200%. The row's name still reads the excerpt from its start.
+const QUOTE_LEAD: usize = 12;
 
 pub(super) fn result(
     app: &App,
@@ -55,7 +63,13 @@ pub(super) fn result(
             _ => entry.detail.clone(),
         }
     };
-    let name = if matches!(entry.item, Item::Passage { .. }) && !detail.is_empty() {
+    let quotes = enabled
+        && (matches!(entry.item, Item::Passage { .. })
+            || app
+                .picker
+                .as_ref()
+                .is_some_and(|picker| picker.mode() == Mode::ProjectText));
+    let name = if quotes && !detail.is_empty() {
         format!("{} {detail}", entry.title)
     } else {
         entry.title.clone()
@@ -73,15 +87,36 @@ pub(super) fn result(
                     palette,
                     selected,
                     f64::from(scale),
-                    search_label(Type::Control.size(scale), entry.title.clone(), query)
-                        .single_line(),
+                    // Each half marks the match it holds: a stable id, beat or speaker in the
+                    // title, the words in the quote.
+                    search_label(
+                        Type::Control.size(scale),
+                        entry.title.clone(),
+                        query.clone(),
+                    )
+                    .single_line(),
                 )
-                .flex(TITLE_SHARE),
-                // Descriptions give way to the title, set against the row's right edge.
+                .flex(if quotes {
+                    QUOTING_TITLE_SHARE
+                } else {
+                    TITLE_SHARE
+                }),
+                // A quote's words lead in ink, with the match marked where it was found; a
+                // description gives way to the title, set against the row's right edge.
                 (!detail.is_empty()).then(|| {
-                    flex_col((one_line(detail, Type::Meta, scale, palette.muted),))
-                        .cross_axis_alignment(CrossAxisAlignment::End)
-                        .flex(1.)
+                    flex_col((
+                        quotes.then(|| {
+                            let shown = from_match(&detail, &query, QUOTE_LEAD);
+                            quote_search(scale, shown, query).single_line()
+                        }),
+                        (!quotes).then(|| one_line(detail, Type::Meta, scale, palette.muted)),
+                    ))
+                    .cross_axis_alignment(if quotes {
+                        CrossAxisAlignment::Start
+                    } else {
+                        CrossAxisAlignment::End
+                    })
+                    .flex(1.)
                 }),
             ))
             .cross_axis_alignment(CrossAxisAlignment::Center)

@@ -53,11 +53,18 @@ pub(super) fn source(
             .gap(space::SIBLINGS.px())
         }),
         entry.context.get(entry.context_page).map(|context| {
-            paragraph(
-                scale,
-                format!("Nearby source: {context}"),
-                entry_width(writer),
-            )
+            // The neighbouring lines are the script's words, so they are quoted under a label that
+            // names who says them.
+            let heading = context.speaker.as_ref().map_or_else(
+                || "Nearby source".to_owned(),
+                |speaker| format!("Nearby source · {speaker}"),
+            );
+            flex_col((
+                label(scale, heading).color(writer.palette.muted),
+                quoted(scale, context.text.clone(), entry_width(writer)),
+            ))
+            .cross_axis_alignment(CrossAxisAlignment::Start)
+            .gap(space::UNIT.px())
         }),
         (entry.context.len() > 1).then(|| {
             flex_col((
