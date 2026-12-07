@@ -228,8 +228,25 @@ pub(crate) fn emphasised_action<
     scale: f32,
     text: T,
     palette: &Palette<Color>,
-    (primary, rest): (bool, ControlStyle),
+    emphasis: (bool, ControlStyle),
     disabled: bool,
+    callback: F,
+) -> impl WidgetView<S> + use<S, T, F> {
+    emphasised_returning(scale, text, palette, emphasis, (disabled, false), callback)
+}
+
+/// [`emphasised_action`] that takes focus back when the control holding it goes while
+/// `returning`, as [`primary_returning`] does.
+pub(crate) fn emphasised_returning<
+    S: 'static,
+    T: Into<Title>,
+    F: Fn(&mut S) + Send + Sync + 'static,
+>(
+    scale: f32,
+    text: T,
+    palette: &Palette<Color>,
+    (primary, rest): (bool, ControlStyle),
+    (disabled, returning): (bool, bool),
     callback: F,
 ) -> impl WidgetView<S> + use<S, T, F> {
     let primary = primary && !disabled;
@@ -257,7 +274,7 @@ pub(crate) fn emphasised_action<
         primary.then_some(palette.on_accent),
         styled(
             if primary { ControlStyle::Primary } else { rest },
-            button.disabled(disabled),
+            button.disabled(disabled).prop(ReturnFocus(returning)),
         ),
     )
 }

@@ -2,7 +2,7 @@
 use super::*;
 use crate::app::keyboard::ModalSurface;
 use crate::presentation::control_style::{ControlStyle, styled};
-use crate::presentation::group::dialog;
+use crate::presentation::group::{self, dialog};
 use crate::presentation::slip::OFFSET;
 use crate::presentation::space;
 use crate::presentation::tokens::size;
@@ -29,7 +29,7 @@ const SCROLLBAR: f64 = theme::SCROLLBAR_WIDTH + 2. * theme::SCROLLBAR_PAD;
 /// Until the host has measured the head it lies over it, and until it has measured Configure… it
 /// sits at the paper's right edge. Its first
 /// control takes focus as it opens, Tab stays inside, and closing returns focus to its opener.
-pub(super) fn slip(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + use<> {
+pub(super) fn slip(state: &Writer, grid: &Grid) -> Box<xilem::AnyWidgetView<Writer>> {
     let scale = state.ui_scale();
     let width = (size::SLIP_WIDTH * f64::from(scale)).min(state.content_width() - OFFSET);
     // Inside the paper's 1px edges, with room for the slip's stock to show.
@@ -38,7 +38,10 @@ pub(super) fn slip(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + use
     let left = anchor
         .and_then(|anchor| anchor.x)
         .map_or(last, |x| f64::from(x).min(last));
-    let top = top(anchor, scale);
+    let hang = hang(anchor, scale);
+    let top = hang.unwrap_or(space::SIBLINGS);
+    // Lying over the head, the slip hides the head's Restart, so it carries the same action.
+    let over_head = hang.is_none();
     let inner = width - 2. - space::KINDS - SCROLLBAR - RING_ROOM;
     let disabled = state.phase() != Phase::Writing || state.session.read_only();
     // The slip hugs its fields up to the room below its top, keeping its stock offset inside the
@@ -60,6 +63,9 @@ pub(super) fn slip(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + use
                             label(scale, "Configure preview")
                                 .typeset(Type::Section, scale)
                                 .flex(1.),
+                            over_head.then(|| {
+                                super::controls::submission(state, super::controls::Host::Slip)
+                            }),
                             print::icon_action(
                                 scale,
                                 "Done with preview inputs",
@@ -76,9 +82,12 @@ pub(super) fn slip(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + use
                             right: space::KINDS.px(),
                             ..Padding::ZERO
                         }),
-                        pane("Preview inputs", editor(state, disabled, inner))
-                            .constrain_horizontal(true)
-                            .flex(1.),
+                        pane(
+                            "Preview inputs",
+                            editor(state, (disabled, over_head), inner),
+                        )
+                        .constrain_horizontal(true)
+                        .flex(1.),
                     ))
                     .cross_axis_alignment(CrossAxisAlignment::Stretch)
                     .gap(space::TEXT.px()),
@@ -94,6 +103,7 @@ pub(super) fn slip(state: &Writer, grid: &Grid) -> impl WidgetView<Writer> + use
             ),
         ),
     )
+    .boxed()
 }
 
 /// The least height the slip needs to show one whole value with its label and hint: its padding,
@@ -112,35 +122,32 @@ fn floor(scale: f32) -> f64 {
         + 2. * RING_ROOM
 }
 
-/// How far down the slip's layer it starts: under the head when the room below holds `floor`,
-/// otherwise just under the paper's top edge, lying over the head. Until the host has measured
-/// the head it lies over it too.
-fn top(anchor: Option<InputsAnchor>, scale: f32) -> f64 {
-    match anchor {
-        Some(anchor)
-            if f64::from(anchor.height.saturating_sub(anchor.head)) >= floor(scale) + OFFSET =>
-        {
-            f64::from(anchor.head)
-        }
-        _ => space::SIBLINGS,
-    }
+/// Where the slip hangs under the head, when the room below holds `floor`. Otherwise it lies
+/// over the head, just under the paper's top edge; until the host has measured the head it lies
+/// over it too.
+fn hang(anchor: Option<InputsAnchor>, scale: f32) -> Option<f64> {
+    anchor
+        .filter(|anchor| {
+            f64::from(anchor.height.saturating_sub(anchor.head)) >= floor(scale) + OFFSET
+        })
+        .map(|anchor| f64::from(anchor.head))
 }
 
-fn editor(state: &Writer, disabled: bool, width: f64) -> impl WidgetView<Writer> + use<> {
+/// The inputs under the slip's heading. `over_head` says the slip covers the head, whose status
+/// line it then carries while preparation is under way.
+fn editor(
+    state: &Writer,
+    (disabled, over_head): (bool, bool),
+    width: f64,
+) -> impl WidgetView<Writer> + use<> {
     let scale = state.ui_scale();
-    // One line: what a change here applies to.
-    let help = paragraph(
-        scale,
-        match state.trial.settings.review {
-            Review::Diagnostic => "Values were valid when checked. Changes apply to the next run.",
-            // The slip may lie over the head's failure panel, so it says why it opened.
-            Review::Value { .. } => {
-                "The preview stopped at the marked value. Changes apply to the next run."
-            }
-            _ => "Changes apply to the next run; this one keeps its inputs.",
-        },
-        width,
-    );
+    // One line: what a change here applies to. Lying over the head, the slip carries how the run it
+    // started is going or how it ended in the same place, which the head would otherwise show
+    // unseen, so the fields below move as little as they can.
+    let run = over_head.then(|| run_line(state, width)).flatten();
+    let help = run
+        .is_none()
+        .then(|| paragraph(scale, help_text(&state.trial.settings.review), width));
     let drafts = styled(
         ControlStyle::Flush,
         checkbox(
@@ -154,6 +161,7 @@ fn editor(state: &Writer, disabled: bool, width: f64) -> impl WidgetView<Writer>
     // Groups sit one group gap apart; a label sits one unit above its field.
     flex_col((
         help,
+        run,
         language::selector(state, disabled, width),
         flex_col((
             label(scale, "Preview wording"),
@@ -198,5 +206,67 @@ fn wording(state: &Writer, disabled: bool, width: f64) -> impl WidgetView<Writer
     .width(width.px())
 }
 
+/// What a change here applies to, and, when the slip opened to review a run's inputs, what was
+/// found.
+fn help_text(review: &Review) -> &'static str {
+    match review {
+        Review::Diagnostic => "Values were valid when checked. Changes apply to the next run.",
+        // The slip may lie over the head's failure panel, so it says why it opened.
+        Review::Value { .. } => {
+            "The preview stopped at the marked value. Changes apply to the next run."
+        }
+        _ => "Changes apply to the next run; this one keeps its inputs.",
+    }
+}
+
+/// The run's state as the head would report it, while the slip covers the head: preparing, with
+/// Cancel preparation beside it, or how it ended, with the head's way on: Review current inputs
+/// after a refused value, Return to unfinished edit when there is one. A polite status, so a run started from the slip reports its outcome where it was started.
+fn run_line(state: &Writer, width: f64) -> Option<impl WidgetView<Writer> + use<>> {
+    let scale = state.ui_scale();
+    let preparing = state.trial.busy() || state.navigation.applying_preview();
+    let message = if preparing {
+        state
+            .trial_status()
+            .unwrap_or(state.trial_submission().name)
+            .to_owned()
+    } else {
+        let feedback = state.trial_feedback()?;
+        match state.trial.settings.review {
+            // Reviewing the run's inputs says what was found, the more specific of the two.
+            Review::Diagnostic | Review::Value { .. } => {
+                help_text(&state.trial.settings.review).to_owned()
+            }
+            _ => feedback.to_owned(),
+        }
+    };
+    let closing = state.phase() != Phase::Writing || state.session.read_only();
+    Some(group::status(
+        message.clone(),
+        flex_col((
+            paragraph(scale, message, width),
+            super::controls::cancel(state, super::controls::Host::Slip),
+            (!preparing && state.trial.failed()).then(|| {
+                text_button(scale, "Review current inputs", Writer::review_trial_inputs)
+                    .disabled(closing)
+            }),
+            (!preparing && state.unfinished_trial_edit().is_some()).then(|| {
+                text_button(
+                    scale,
+                    "Return to unfinished edit",
+                    Writer::return_to_trial_edit,
+                )
+                .disabled(closing)
+            }),
+        ))
+        .cross_axis_alignment(CrossAxisAlignment::Start)
+        .gap(space::SIBLINGS.px()),
+    ))
+}
+
+/// The slip is open and lies over the head, hiding it.
+pub(super) fn covers_head(state: &Writer) -> bool {
+    state.configuring_trial() && hang(state.trial.settings.anchor, state.ui_scale()).is_none()
+}
 #[cfg(test)]
 mod tests;

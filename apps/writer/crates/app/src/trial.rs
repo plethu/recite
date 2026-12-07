@@ -18,7 +18,9 @@ mod inputs;
 pub use inputs::{InputsAnchor, Review, Settings, VALUE_PAGE};
 pub mod preparation;
 mod recovery;
+mod submission;
 pub use preparation::{Outcome, Preparation};
+pub use submission::TrialSubmission;
 
 pub struct Trial {
     pub sender: Option<UnboundedSender<Arc<Request>>>,

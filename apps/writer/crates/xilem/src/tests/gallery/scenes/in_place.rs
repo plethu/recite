@@ -2,6 +2,7 @@
 use super::*;
 use crate::workspaces::rename::inline::{Place, Target};
 use crate::workspaces::tests::{ToolDriver, finish_build};
+use tokio::sync::mpsc::unbounded_channel;
 
 pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Variant) {
     record.scene(
@@ -22,6 +23,53 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
             stage.activate("Start preview");
             stage.activate("Configure preview");
             stage.shot(record, "Configure preview");
+        },
+    );
+    record.scene(
+        Meta {
+            id: "preview.configure-preparing",
+            group: "Workspaces",
+            title: "Configure preview slip, preparing a restart",
+            intent: "Restart pressed from the slip: where the slip lies over the head it carries the head's Preparing… and Cancel, and says how the run is going.",
+        },
+        |record| {
+            let directory = sample();
+            let mut stage = stage(
+                App::with_writer(open(directory.path(), "relay_hub.recite")),
+                variant,
+            );
+            visit(&mut stage, located(Screen::Preview, "relay_hub.recite"));
+            stage.activate("Start preview");
+            stage.activate("Configure preview");
+            // A worker that never answers holds the restart in preparation for the frame.
+            let (sender, _requests) = unbounded_channel();
+            stage.act(|app| {
+                if let Some(writer) = &mut app.writer {
+                    writer.trial.sender = Some(sender);
+                    writer.start_trial();
+                }
+            });
+            stage.shot(record, "Preparing a restart");
+        },
+    );
+    record.scene(
+        Meta {
+            id: "preview.configure-apply",
+            group: "Workspaces",
+            title: "Configure preview slip, with an unfinished edit",
+            intent: "The manuscript has an edit the preview cannot include yet: the slip's action applies it and previews, under the same name as the head's.",
+        },
+        |record| {
+            let directory = sample();
+            let mut stage = stage(
+                App::with_writer(open(directory.path(), "relay_hub.recite")),
+                variant,
+            );
+            // An edit still in the manuscript field when the writer tries the scene.
+            stage.paste("Manuscript", "Unsaved line.");
+            stage.activate("Try scene");
+            stage.activate("Configure preview");
+            stage.shot(record, "Unfinished edit");
         },
     );
     record.scene(

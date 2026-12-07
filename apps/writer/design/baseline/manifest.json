@@ -835,6 +835,48 @@
       ]
     },
     {
+      "id": "preview.configure-preparing--light",
+      "group": "Workspaces",
+      "title": "Configure preview slip, preparing a restart",
+      "intent": "Restart pressed from the slip: where the slip lies over the head it carries the head's Preparing… and Cancel, and says how the run is going.",
+      "variant": "light",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.configure-preparing--light--00",
+          "caption": "Preparing a restart",
+          "file": "frames/preview.configure-preparing--light--00.webp",
+          "a11y": "a11y/preview.configure-preparing--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.configure-apply--light",
+      "group": "Workspaces",
+      "title": "Configure preview slip, with an unfinished edit",
+      "intent": "The manuscript has an edit the preview cannot include yet: the slip's action applies it and previews, under the same name as the head's.",
+      "variant": "light",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.configure-apply--light--00",
+          "caption": "Unfinished edit",
+          "file": "frames/preview.configure-apply--light--00.webp",
+          "a11y": "a11y/preview.configure-apply--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "preview.review-inputs--light",
       "group": "Workspaces",
       "title": "Reviewing a refused value",
@@ -2438,6 +2480,48 @@
       ]
     },
     {
+      "id": "preview.configure-preparing--dark",
+      "group": "Workspaces",
+      "title": "Configure preview slip, preparing a restart",
+      "intent": "Restart pressed from the slip: where the slip lies over the head it carries the head's Preparing… and Cancel, and says how the run is going.",
+      "variant": "dark",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.configure-preparing--dark--00",
+          "caption": "Preparing a restart",
+          "file": "frames/preview.configure-preparing--dark--00.webp",
+          "a11y": "a11y/preview.configure-preparing--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.configure-apply--dark",
+      "group": "Workspaces",
+      "title": "Configure preview slip, with an unfinished edit",
+      "intent": "The manuscript has an edit the preview cannot include yet: the slip's action applies it and previews, under the same name as the head's.",
+      "variant": "dark",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.configure-apply--dark--00",
+          "caption": "Unfinished edit",
+          "file": "frames/preview.configure-apply--dark--00.webp",
+          "a11y": "a11y/preview.configure-apply--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "preview.review-inputs--dark",
       "group": "Workspaces",
       "title": "Reviewing a refused value",
@@ -3779,6 +3863,48 @@
       ]
     },
     {
+      "id": "preview.configure-preparing--mono",
+      "group": "Workspaces",
+      "title": "Configure preview slip, preparing a restart",
+      "intent": "Restart pressed from the slip: where the slip lies over the head it carries the head's Preparing… and Cancel, and says how the run is going.",
+      "variant": "mono",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.configure-preparing--mono--00",
+          "caption": "Preparing a restart",
+          "file": "frames/preview.configure-preparing--mono--00.webp",
+          "a11y": "a11y/preview.configure-preparing--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.configure-apply--mono",
+      "group": "Workspaces",
+      "title": "Configure preview slip, with an unfinished edit",
+      "intent": "The manuscript has an edit the preview cannot include yet: the slip's action applies it and previews, under the same name as the head's.",
+      "variant": "mono",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.configure-apply--mono--00",
+          "caption": "Unfinished edit",
+          "file": "frames/preview.configure-apply--mono--00.webp",
+          "a11y": "a11y/preview.configure-apply--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "preview.review-inputs--mono",
       "group": "Workspaces",
       "title": "Reviewing a refused value",
@@ -4834,6 +4960,48 @@
       ]
     },
     {
+      "id": "preview.configure-preparing--min",
+      "group": "Workspaces",
+      "title": "Configure preview slip, preparing a restart",
+      "intent": "Restart pressed from the slip: where the slip lies over the head it carries the head's Preparing… and Cancel, and says how the run is going.",
+      "variant": "min",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.configure-preparing--min--00",
+          "caption": "Preparing a restart",
+          "file": "frames/preview.configure-preparing--min--00.webp",
+          "a11y": "a11y/preview.configure-preparing--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.configure-apply--min",
+      "group": "Workspaces",
+      "title": "Configure preview slip, with an unfinished edit",
+      "intent": "The manuscript has an edit the preview cannot include yet: the slip's action applies it and previews, under the same name as the head's.",
+      "variant": "min",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.configure-apply--min--00",
+          "caption": "Unfinished edit",
+          "file": "frames/preview.configure-apply--min--00.webp",
+          "a11y": "a11y/preview.configure-apply--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "preview.review-inputs--min",
       "group": "Workspaces",
       "title": "Reviewing a refused value",
@@ -5598,6 +5766,48 @@
           "caption": "Configure preview",
           "file": "frames/preview.configure--ui200--00.webp",
           "a11y": "a11y/preview.configure--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.configure-preparing--ui200",
+      "group": "Workspaces",
+      "title": "Configure preview slip, preparing a restart",
+      "intent": "Restart pressed from the slip: where the slip lies over the head it carries the head's Preparing… and Cancel, and says how the run is going.",
+      "variant": "ui200",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.configure-preparing--ui200--00",
+          "caption": "Preparing a restart",
+          "file": "frames/preview.configure-preparing--ui200--00.webp",
+          "a11y": "a11y/preview.configure-preparing--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.configure-apply--ui200",
+      "group": "Workspaces",
+      "title": "Configure preview slip, with an unfinished edit",
+      "intent": "The manuscript has an edit the preview cannot include yet: the slip's action applies it and previews, under the same name as the head's.",
+      "variant": "ui200",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.configure-apply--ui200--00",
+          "caption": "Unfinished edit",
+          "file": "frames/preview.configure-apply--ui200--00.webp",
+          "a11y": "a11y/preview.configure-apply--ui200--00.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],

@@ -54,6 +54,47 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
         }
         panic!("Missing mounted control {name}");
     }
+    /// The control named `name` inside the dialog named `dialog`, where a control of the same name
+    /// may also sit outside it, as the preview head's under the Configure preview slip.
+    pub fn find_in(&self, dialog: &str, name: &str) -> Option<WidgetId> {
+        let mut pending = vec![self.harness.root_widget().as_dyn()];
+        while let Some(widget) = pending.pop() {
+            if widget.ctx().is_stashed() {
+                continue;
+            }
+            let is_dialog = native_label(&self.harness, widget.id()).as_deref() == Some(dialog)
+                && self
+                    .harness
+                    .access_node(widget.id())
+                    .is_some_and(|node| node.role() == accesskit::Role::Dialog);
+            if is_dialog {
+                let mut inside = widget.children();
+                while let Some(child) = inside.pop() {
+                    if !child.ctx().is_stashed()
+                        && native_label(&self.harness, child.id()).as_deref() == Some(name)
+                    {
+                        return Some(child.id());
+                    }
+                    inside.extend(child.children());
+                }
+                return None;
+            }
+            pending.extend(widget.children());
+        }
+        None
+    }
+    pub fn activate_in(&mut self, dialog: &str, name: &str) {
+        let id = self
+            .find_in(dialog, name)
+            .unwrap_or_else(|| panic!("Missing {name} in {dialog}"));
+        self.harness.process_access_event(accesskit::ActionRequest {
+            action: accesskit::Action::Click,
+            target_tree: accesskit::TreeId::ROOT,
+            target_node: id.to_raw().into(),
+            data: None,
+        });
+        self.settle();
+    }
     pub fn contains_text(&self, text: &str) -> bool {
         let tree = self.harness.access_tree();
         let mut pending = vec![tree.state().root()];

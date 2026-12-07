@@ -32,6 +32,12 @@ fn reviewing_a_failed_restart_targets_current_values_and_preserves_its_diagnosti
     }
     install(&mut writer).unwrap();
     writer.configure_trial();
+    // Room for the slip to hang under the head, so the head's diagnostic stays in reach.
+    writer.trial.settings.anchor = Some(recite_writer_app::trial::InputsAnchor {
+        x: Some(0),
+        head: 100,
+        height: 1000,
+    });
     let mut mounted = Mounted::new(writer, surface);
     let (sender, mut requests) = async_mpsc::unbounded_channel();
     mounted.state.trial.sender = Some(sender);
