@@ -1,5 +1,7 @@
 //! One 32px line per result: the title on the left, its shortcut or description as Meta on the
-//! right, and the active result marked by the row's `selected` state.
+//! right, and the active result marked by the row's `selected` state. A row that quotes the
+//! script, a passage or a project match, sets the words in the Quote role in ink, half the row,
+//! since they are what the writer recognises.
 use super::*;
 use crate::presentation::Type;
 use crate::presentation::marks::underscored;
@@ -7,7 +9,8 @@ use crate::presentation::row::{listed, row};
 use crate::presentation::sheet_text::one_line;
 use xilem::masonry::properties::Dimensions;
 
-/// The title's share of a result line against its description's one.
+/// The title's share of a result line against its description's one. A quoting row splits
+/// evenly, so a find result keeps its file, beat and speaker beside the words.
 const TITLE_SHARE: f64 = 2.;
 
 pub(super) fn result(
@@ -55,7 +58,13 @@ pub(super) fn result(
             _ => entry.detail.clone(),
         }
     };
-    let name = if matches!(entry.item, Item::Passage { .. }) && !detail.is_empty() {
+    let quotes = enabled
+        && (matches!(entry.item, Item::Passage { .. })
+            || app
+                .picker
+                .as_ref()
+                .is_some_and(|picker| picker.mode() == Mode::ProjectText));
+    let name = if quotes && !detail.is_empty() {
         format!("{} {detail}", entry.title)
     } else {
         entry.title.clone()
@@ -73,15 +82,28 @@ pub(super) fn result(
                     palette,
                     selected,
                     f64::from(scale),
-                    search_label(Type::Control.size(scale), entry.title.clone(), query)
-                        .single_line(),
+                    // A quote marks its match in the words alone.
+                    search_label(
+                        Type::Control.size(scale),
+                        entry.title.clone(),
+                        if quotes { String::new() } else { query.clone() },
+                    )
+                    .single_line(),
                 )
-                .flex(TITLE_SHARE),
-                // Descriptions give way to the title, set against the row's right edge.
+                .flex(if quotes { 1. } else { TITLE_SHARE }),
+                // A quote's words lead in ink, with the match marked where it was found; a
+                // description gives way to the title, set against the row's right edge.
                 (!detail.is_empty()).then(|| {
-                    flex_col((one_line(detail, Type::Meta, scale, palette.muted),))
-                        .cross_axis_alignment(CrossAxisAlignment::End)
-                        .flex(1.)
+                    flex_col((
+                        quotes.then(|| quote_search(scale, detail.clone(), query).single_line()),
+                        (!quotes).then(|| one_line(detail, Type::Meta, scale, palette.muted)),
+                    ))
+                    .cross_axis_alignment(if quotes {
+                        CrossAxisAlignment::Start
+                    } else {
+                        CrossAxisAlignment::End
+                    })
+                    .flex(1.)
                 }),
             ))
             .cross_axis_alignment(CrossAxisAlignment::Center)

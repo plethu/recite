@@ -53,11 +53,16 @@ pub(super) fn source(
             .gap(space::SIBLINGS.px())
         }),
         entry.context.get(entry.context_page).map(|context| {
-            paragraph(
-                scale,
-                format!("Nearby source: {context}"),
-                entry_width(writer),
-            )
+            // The neighbouring lines are the script's words, so they are quoted under a label.
+            flex_col((
+                label(scale, "Nearby source").color(writer.palette.muted),
+                Type::Quote
+                    .label(scale, context.clone())
+                    .prop(LineBreaking::WordWrap)
+                    .width(entry_width(writer).px()),
+            ))
+            .cross_axis_alignment(CrossAxisAlignment::Start)
+            .gap(space::UNIT.px())
         }),
         (entry.context.len() > 1).then(|| {
             flex_col((

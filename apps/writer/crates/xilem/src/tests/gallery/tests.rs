@@ -30,6 +30,8 @@ const EXTREMES: &[&str] = &[
     "start.create",
     "source.repair",
     "localise.queue",
+    "overlay.find",
+    "overlay.passages",
     "localise.none",
     "tools.build",
     "tools.rename",

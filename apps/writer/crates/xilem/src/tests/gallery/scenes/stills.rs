@@ -400,18 +400,29 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
             stage.shot(record, "Preferences");
         },
     );
-    for (id, title, search) in [
-        ("overlay.commands", "Command picker", Search::Commands),
-        ("overlay.goto", "Go to beat", Search::GoTo),
-        ("overlay.find", "Find in project", Search::ProjectText),
-        ("overlay.passages", "Passage lookup", Search::Passages),
+    // Search scenes also show results, whose rows quote the script's words.
+    for (id, title, search, query) in [
+        ("overlay.commands", "Command picker", Search::Commands, None),
+        ("overlay.goto", "Go to beat", Search::GoTo, None),
+        (
+            "overlay.find",
+            "Find in project",
+            Search::ProjectText,
+            Some("gate"),
+        ),
+        (
+            "overlay.passages",
+            "Passage lookup",
+            Search::Passages,
+            Some("smoke"),
+        ),
     ] {
         record.scene(
             &Meta {
                 id,
                 group: "Overlays",
                 title,
-                intent: "Keyboard-first search over the open project, before anything is typed.",
+                intent: "Keyboard-first search over the open project, before anything is typed and, for searches, with results.",
             },
             |record| {
                 let directory = sample();
@@ -421,6 +432,10 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
                 );
                 stage.act(|app| app.open_picker(search));
                 stage.shot(record, title);
+                if let Some(query) = query {
+                    stage.act(|app| app.filter_picker(query.into()));
+                    stage.shot(record, "Matching a query");
+                }
             },
         );
     }
