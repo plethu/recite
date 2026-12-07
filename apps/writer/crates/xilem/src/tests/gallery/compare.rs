@@ -139,7 +139,7 @@ fn pixels(before: &Path, after: &Path, diff: &Path) -> Option<f64> {
     }
     #[expect(
         clippy::cast_precision_loss,
-        reason = "a frame has far fewer than 2^52 pixels"
+        reason = "a frame has far fewer than 2^53 pixels"
     )]
     let changed = changed as f64;
     Some(changed / f64::from(after.width() * after.height()))

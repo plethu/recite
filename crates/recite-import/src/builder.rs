@@ -190,7 +190,7 @@ impl Builder {
             );
         }
         let stable = self.ids.assign(&self.report.file, None, &provenance);
-        let target = self.target_id(&target);
+        let target = self.target_id(target);
         self.record(&provenance, "choice", None, stable.as_str());
         let header = StatementHeader::choice().id(&stable);
         self.append(&format!("  {header}\n    {text}\n    -> {target}\n"));
@@ -211,7 +211,7 @@ impl Builder {
                 "Jump outside a block, after a terminal statement, or without a target.",
             );
         }
-        let target = self.target_id(&target);
+        let target = self.target_id(target);
         self.record(&provenance, "jump", None, &target);
         self.append(&format!("-> {target}\n"));
         self.terminal = true;
@@ -219,11 +219,11 @@ impl Builder {
         Ok(())
     }
 
-    fn target_id(&mut self, target: &Target<'_>) -> String {
+    fn target_id(&mut self, target: Target<'_>) -> String {
         match target {
             Target::End => "END".to_owned(),
             Target::Block(name) => {
-                if let Some(target) = self.target_sources.get(*name) {
+                if let Some(target) = self.target_sources.get(name) {
                     let id = block_name(&target.source_id, name);
                     self.external_blocks
                         .entry(target.recite_path.clone())

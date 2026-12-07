@@ -154,7 +154,7 @@ fn coordinator_rejects_foreign_request_before_publication() {
     let mut publisher = CountingPublisher::default();
     let result = require(
         recite_compiler::authoring::BuildCoordinator::new().run(
-            &request_b.build_request().clone(),
+            request_b.build_request(),
             &BuildControl::new(),
             &mut engine,
             &mut publisher,

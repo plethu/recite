@@ -30,7 +30,7 @@ fn projects_every_lifecycle_state_with_stable_fields() {
 
     let mut checking = BuildLifecycle::new();
     checking
-        .transition(BuildTransition::Start {
+        .transition(&BuildTransition::Start {
             request: request.clone(),
         })
         .unwrap_or_else(|error| panic!("start: {error}"));
@@ -62,7 +62,7 @@ fn projects_every_lifecycle_state_with_stable_fields() {
     );
 
     checking
-        .transition(BuildTransition::CheckPassed {
+        .transition(&BuildTransition::CheckPassed {
             freshness: freshness(&request),
             diagnostics: Vec::new(),
         })
@@ -72,7 +72,7 @@ fn projects_every_lifecycle_state_with_stable_fields() {
         build::BuildPhase::Building
     );
     checking
-        .transition(BuildTransition::BuildCompleted {
+        .transition(&BuildTransition::BuildCompleted {
             candidates: candidates.clone(),
         })
         .unwrap_or_else(|error| panic!("build: {error}"));
@@ -82,7 +82,7 @@ fn projects_every_lifecycle_state_with_stable_fields() {
 
     let prepared = PreparedPublishIdentity::for_request(&request, candidates.clone());
     checking
-        .transition(BuildTransition::PublishStarted { prepared })
+        .transition(&BuildTransition::PublishStarted { prepared })
         .unwrap_or_else(|error| panic!("publish start: {error}"));
     let publishing_projection = BuildStatusProjection::from_state(checking.state());
     assert_eq!(publishing_projection.phase(), build::BuildPhase::Publishing);
@@ -96,7 +96,7 @@ fn projects_every_lifecycle_state_with_stable_fields() {
     )
     .with_telemetry(BuildTelemetry::from_duration(Duration::from_millis(23)));
     checking
-        .transition(BuildTransition::PublishCompleted {
+        .transition(&BuildTransition::PublishCompleted {
             result: result.clone(),
         })
         .unwrap_or_else(|error| panic!("publish complete: {error}"));
@@ -127,23 +127,23 @@ fn projects_every_lifecycle_state_with_stable_fields() {
     );
     let mut failed = BuildLifecycle::new();
     failed
-        .transition(BuildTransition::Start {
+        .transition(&BuildTransition::Start {
             request: failed_request.clone(),
         })
         .unwrap_or_else(|error| panic!("failed start: {error}"));
     failed
-        .transition(BuildTransition::CheckPassed {
+        .transition(&BuildTransition::CheckPassed {
             freshness: freshness(&failed_request),
             diagnostics: Vec::new(),
         })
         .unwrap_or_else(|error| panic!("failed check: {error}"));
     failed
-        .transition(BuildTransition::BuildCompleted {
+        .transition(&BuildTransition::BuildCompleted {
             candidates: failed_result.candidates().to_vec(),
         })
         .unwrap_or_else(|error| panic!("failed build: {error}"));
     failed
-        .transition(BuildTransition::Failed {
+        .transition(&BuildTransition::Failed {
             result: failed_result,
         })
         .unwrap_or_else(|error| panic!("failed terminal: {error}"));
@@ -166,23 +166,23 @@ fn projects_every_lifecycle_state_with_stable_fields() {
             .unwrap_or_else(|error| panic!("stale run: {error}"));
     let mut stale = BuildLifecycle::new();
     stale
-        .transition(BuildTransition::Start {
+        .transition(&BuildTransition::Start {
             request: stale_request.clone(),
         })
         .unwrap_or_else(|error| panic!("stale start: {error}"));
     stale
-        .transition(BuildTransition::CheckPassed {
+        .transition(&BuildTransition::CheckPassed {
             freshness: freshness(&stale_request),
             diagnostics: Vec::new(),
         })
         .unwrap_or_else(|error| panic!("stale check: {error}"));
     stale
-        .transition(BuildTransition::BuildCompleted {
+        .transition(&BuildTransition::BuildCompleted {
             candidates: stale_result.candidates().to_vec(),
         })
         .unwrap_or_else(|error| panic!("stale build: {error}"));
     stale
-        .transition(BuildTransition::Stale {
+        .transition(&BuildTransition::Stale {
             result: stale_result,
         })
         .unwrap_or_else(|error| panic!("stale terminal: {error}"));
@@ -200,7 +200,7 @@ fn projects_every_lifecycle_state_with_stable_fields() {
             [BuildInput::saved_source(key("interrupted.recite"), "x")],
         );
         let result = run(
-            &request.clone(),
+            &request,
             &control,
             &mut FakeEngine::new([]),
             &mut FakePublisher::new(),
@@ -220,7 +220,7 @@ fn projects_every_lifecycle_state_with_stable_fields() {
         );
         let mut lifecycle = BuildLifecycle::new();
         lifecycle
-            .transition(BuildTransition::Start { request })
+            .transition(&BuildTransition::Start { request })
             .unwrap_or_else(|error| panic!("interrupted start: {error}"));
         let transition = match status {
             BuildTerminalStatus::Cancelled => BuildTransition::Cancelled { result },
@@ -231,7 +231,7 @@ fn projects_every_lifecycle_state_with_stable_fields() {
             _ => unreachable!("unknown terminal status is not constructible here"),
         };
         lifecycle
-            .transition(transition)
+            .transition(&transition)
             .unwrap_or_else(|error| panic!("interrupted terminal: {error}"));
         assert_eq!(
             BuildStatusProjection::from_state(lifecycle.state()).terminal_status(),

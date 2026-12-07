@@ -317,7 +317,7 @@ pub(crate) fn watched_refresh_publishes_effective_open_payload() {
     let uri = file_uri(&source);
     let mut workspace = test_workspace(WorkspaceConfig::for_roots(vec![temp.path().to_owned()]));
 
-    workspace.open_refreshes(&uri.clone(), 7, "oops\n".to_owned());
+    workspace.open_refreshes(&uri, 7, "oops\n".to_owned());
     write_file(temp.path(), "scene.recite", ":: watched saved\n");
 
     let refreshes = workspace.refresh_watched_uri(&uri);

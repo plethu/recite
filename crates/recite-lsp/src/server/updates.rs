@@ -85,12 +85,12 @@ impl Update {
     pub(super) fn apply(&self, workspace: &mut LspWorkspace) -> Vec<Uri> {
         let refreshes = match self {
             Self::Open(p) => workspace.open_refreshes(
-                &p.text_document.uri.clone(),
+                &p.text_document.uri,
                 p.text_document.version,
                 p.text_document.text.clone(),
             ),
             Self::Change(p) => match workspace.change(
-                &p.text_document.uri.clone(),
+                &p.text_document.uri,
                 p.text_document.version,
                 p.content_changes.clone(),
             ) {

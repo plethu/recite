@@ -26,13 +26,13 @@ struct Rows<'a> {
 const ALL_BEATS: usize = 12;
 /// How many rows a scrolling beat list shows. With the selected beat in the middle, half a row is
 /// cut through its words at either edge while more beats lie beyond it.
-const LIST_ROWS: f64 = 6.;
+const LIST_ROWS: usize = 6;
 /// The list's ends stop half a row inside its edges, as fractions of its height, so at the scene's
 /// first or last beat the far edge still cuts a row through its words.
-const LIST_END: f64 = 0.5 / LIST_ROWS;
+const LIST_END: f64 = 0.5 / size::count(LIST_ROWS);
 /// How far past its view a scrolling beat list keeps rows built, in view lengths: one row each
 /// way, so Tab and Shift+Tab reach the next beat, which then scrolls into view.
-const OVERSCAN: f64 = 1. / LIST_ROWS;
+const OVERSCAN: f64 = 1. / size::count(LIST_ROWS);
 
 /// What every beat row shares, read afresh for each row a scrolling list builds.
 fn shared_rows(state: &Writer) -> Rows<'_> {
@@ -86,7 +86,7 @@ pub(super) fn outline(state: &Writer) -> impl WidgetView<Writer> + use<> {
     let selected = blocks
         .iter()
         .position(|block| Some(block.id().as_str()) == rows.selected);
-    let height = LIST_ROWS * pitch(f64::from(state.ui_scale()));
+    let height = size::count(LIST_ROWS) * pitch(f64::from(state.ui_scale()));
     Either::B(
         zstack((
             virtual_scroll(count, |state: &mut Writer, position| {
@@ -137,7 +137,7 @@ fn thumb(
 ) -> impl WidgetView<Writer> + use<> {
     let range = state.attention.beats_in_view().unwrap_or_else(|| {
         let start = selected.unwrap_or(0);
-        start..start + size::fitting(LIST_ROWS.ceil(), 1.)
+        start..start + LIST_ROWS
     });
     let (length, top) = thumb_place(count, range, height);
     sized_box(
@@ -163,7 +163,7 @@ const THUMB_MIN: f64 = 45.;
 pub(super) fn thumb_place(count: usize, range: std::ops::Range<usize>, height: f64) -> (f64, f64) {
     let count = size::count(count.max(1));
     let track = height - 2. * THUMB_PAD;
-    let shown = (LIST_ROWS / count).min(1.);
+    let shown = (size::count(LIST_ROWS) / count).min(1.);
     let length = (track * shown).max(THUMB_MIN.min(track));
     let scrolled = size::count(range.start) / (count - size::count(range.len())).max(1.);
     let top = THUMB_PAD + (track - length) * scrolled.clamp(0., 1.);

@@ -23,12 +23,12 @@ fn active_post_check_phases_retain_diagnostics_and_freshness() {
     let candidates = vec![candidate("warning.recitec", b"compiled")];
     let mut lifecycle = BuildLifecycle::new();
     lifecycle
-        .transition(BuildTransition::Start {
+        .transition(&BuildTransition::Start {
             request: request.clone(),
         })
         .unwrap_or_else(|error| panic!("start: {error}"));
     lifecycle
-        .transition(BuildTransition::CheckPassed {
+        .transition(&BuildTransition::CheckPassed {
             freshness: freshness.clone(),
             diagnostics: vec![diagnostic.clone()],
         })
@@ -38,7 +38,7 @@ fn active_post_check_phases_retain_diagnostics_and_freshness() {
     assert_eq!(building.freshness(), Some(&freshness));
 
     lifecycle
-        .transition(BuildTransition::BuildCompleted {
+        .transition(&BuildTransition::BuildCompleted {
             candidates: candidates.clone(),
         })
         .unwrap_or_else(|error| panic!("build: {error}"));
@@ -47,7 +47,7 @@ fn active_post_check_phases_retain_diagnostics_and_freshness() {
     assert_eq!(ready.freshness(), Some(&freshness));
 
     lifecycle
-        .transition(BuildTransition::PublishStarted {
+        .transition(&BuildTransition::PublishStarted {
             prepared: PreparedPublishIdentity::for_request(&request, candidates),
         })
         .unwrap_or_else(|error| panic!("publish start: {error}"));

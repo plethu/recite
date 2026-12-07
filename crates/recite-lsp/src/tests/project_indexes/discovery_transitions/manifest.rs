@@ -61,7 +61,7 @@ pub(crate) fn incomplete_discovery_recomputes_cross_file_validation() {
     let source_uri = super::super::super::support::file_uri(&source);
     let initial = workspace
         .open_refreshes(
-            &source_uri.clone(),
+            &source_uri,
             1,
             ":: main default\n>\n  Missing line id.\n-> src/omitted.recite::missing\n".to_owned(),
         )
@@ -89,7 +89,7 @@ pub(crate) fn incomplete_discovery_recomputes_cross_file_validation() {
     workspace.refresh_watched_uri(&super::super::super::support::file_uri(&omitted));
     assert_eq!(workspace.partition_project_complete(&partition), Some(true));
     let complete = match workspace.change(
-        &source_uri.clone(),
+        &source_uri,
         2,
         vec![full_change(
             ":: main default\n>\n  Missing line id.\n-> src/omitted.recite::missing\n",
@@ -168,7 +168,7 @@ pub(crate) fn malformed_manifest_stays_fail_closed_across_file_lifecycle() {
         .expect("initialize params"),
     ));
 
-    workspace.open_refreshes(&source_uri.clone(), 1, ":: overlay\n".to_owned());
+    workspace.open_refreshes(&source_uri, 1, ":: overlay\n".to_owned());
     write_file(temp.path(), "source.recite", ":: changed\n");
     workspace.save(source_uri.clone());
     workspace.refresh_watched_uri(&source_uri);
@@ -274,7 +274,7 @@ pub(crate) fn manifest_refresh_clears_removed_saved_diagnostics_only() {
     }))
     .unwrap_or_else(|error| panic!("initialize params: {error}"));
     let mut workspace = test_workspace(WorkspaceConfig::from_initialize_params(&params));
-    workspace.open_refreshes(&open_uri.clone(), 1, ":: overlay\n".to_owned());
+    workspace.open_refreshes(&open_uri, 1, ":: overlay\n".to_owned());
     write_file(
         temp.path(),
         "recite.project.toml",

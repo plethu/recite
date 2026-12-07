@@ -42,12 +42,8 @@ pub(crate) fn prepare(count: usize) -> Input {
     }
 }
 pub(crate) fn summarize(input: &Input) -> CatalogCoverageSummary {
-    CatalogCoverageSummary::build(
-        &input.expected,
-        [input.catalog.clone()],
-        &input.policy.clone(),
-    )
-    .unwrap_or_else(|e| panic!("fixture coverage: {e}"))
+    CatalogCoverageSummary::build(&input.expected, [input.catalog.clone()], &input.policy)
+        .unwrap_or_else(|e| panic!("fixture coverage: {e}"))
 }
 pub(crate) fn validate((input, summary): (Input, CatalogCoverageSummary)) {
     let count = input.expected.entries.len();

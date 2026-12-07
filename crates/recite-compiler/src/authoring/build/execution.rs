@@ -25,7 +25,7 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
     publisher: &mut P,
 ) -> Result<BuildResult, BuildRunError> {
     let not_assessed = FreshnessAssessment::not_assessed(request.fingerprints().clone());
-    lifecycle.transition(BuildTransition::Start {
+    lifecycle.transition(&BuildTransition::Start {
         request: request.clone(),
     })?;
     if let Some(reason) = control.cancellation() {
@@ -68,13 +68,13 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
                 diagnostics: check.diagnostics().to_vec(),
             }),
         );
-        lifecycle.transition(BuildTransition::CheckFailed {
+        lifecycle.transition(&BuildTransition::CheckFailed {
             result: result.clone(),
         })?;
         return Ok(result);
     }
     let check_diagnostics = check.diagnostics().to_vec();
-    lifecycle.transition(BuildTransition::CheckPassed {
+    lifecycle.transition(&BuildTransition::CheckPassed {
         freshness: check.freshness().clone(),
         diagnostics: check_diagnostics.clone(),
     })?;
@@ -109,7 +109,7 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
         }
     };
     candidates.sort_by(compare_candidates);
-    lifecycle.transition(BuildTransition::BuildCompleted {
+    lifecycle.transition(&BuildTransition::BuildCompleted {
         candidates: candidates.clone(),
     })?;
     if let Some(reason) = control.cancellation() {
@@ -137,7 +137,7 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
             },
             None,
         );
-        lifecycle.transition(BuildTransition::NoCandidates {
+        lifecycle.transition(&BuildTransition::NoCandidates {
             result: result.clone(),
         })?;
         return Ok(result);
@@ -169,7 +169,7 @@ pub(crate) fn build_run<E: BuildEngine, P: BuildPublisher>(
         return finish_cancelled_after_check(lifecycle, request, reason, candidates, &check);
     }
     let identity = prepared.identity();
-    if let Err(error) = lifecycle.transition(BuildTransition::PublishStarted {
+    if let Err(error) = lifecycle.transition(&BuildTransition::PublishStarted {
         prepared: identity.clone(),
     }) {
         publisher.abort(Some(prepared), PublishAbortReason::Invalid);

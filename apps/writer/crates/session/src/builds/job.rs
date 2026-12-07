@@ -94,7 +94,7 @@ fn run(root: &Path, asset: Option<&str>, control: &BuildControl) -> Outcome {
         Err(error) => return Outcome::Failed(Failure::Publisher(error)),
     };
     let result = match BuildCoordinator::new().run(
-        &request.build_request().clone(),
+        request.build_request(),
         control,
         &mut engine,
         &mut publisher,

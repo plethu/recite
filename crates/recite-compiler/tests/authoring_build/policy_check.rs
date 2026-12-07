@@ -10,7 +10,7 @@ fn reducer_rejects_error_diagnostics_before_building() {
     let request = make_request(11, [BuildInput::saved_source(key("a.recite"), "a")]);
     let mut lifecycle = BuildLifecycle::new();
     lifecycle
-        .transition(BuildTransition::Start {
+        .transition(&BuildTransition::Start {
             request: request.clone(),
         })
         .unwrap_or_else(|error| panic!("start: {error}"));
@@ -24,7 +24,7 @@ fn reducer_rejects_error_diagnostics_before_building() {
         ),
     );
     assert!(matches!(
-        lifecycle.transition(BuildTransition::CheckPassed {
+        lifecycle.transition(&BuildTransition::CheckPassed {
             freshness: freshness(&request),
             diagnostics: vec![error],
         }),
@@ -43,7 +43,7 @@ fn terminal_reducer_rejects_contradictory_retained_check_metadata() {
     );
     let mut lifecycle = checked_lifecycle(&request, stale, vec![warning("a.recite")]);
     lifecycle
-        .transition(BuildTransition::BuildCompleted {
+        .transition(&BuildTransition::BuildCompleted {
             candidates: candidates.clone(),
         })
         .unwrap_or_else(|error| panic!("build: {error}"));
@@ -54,18 +54,18 @@ fn terminal_reducer_rejects_contradictory_retained_check_metadata() {
         &mut FakePublisher::new(),
     );
     assert!(matches!(
-        lifecycle.transition(BuildTransition::Failed { result }),
+        lifecycle.transition(&BuildTransition::Failed { result }),
         Err(BuildTransitionError::ResultFreshnessMismatch)
     ));
 
     let mut lifecycle = checked_lifecycle(&request, freshness(&request), vec![warning("a.recite")]);
     lifecycle
-        .transition(BuildTransition::BuildCompleted {
+        .transition(&BuildTransition::BuildCompleted {
             candidates: candidates.clone(),
         })
         .unwrap_or_else(|error| panic!("build: {error}"));
     lifecycle
-        .transition(BuildTransition::PublishStarted {
+        .transition(&BuildTransition::PublishStarted {
             prepared: PreparedPublishIdentity::for_request(&request, candidates.clone()),
         })
         .unwrap_or_else(|error| panic!("publish start: {error}"));
@@ -76,7 +76,7 @@ fn terminal_reducer_rejects_contradictory_retained_check_metadata() {
         &mut FakePublisher::new(),
     );
     assert!(matches!(
-        lifecycle.transition(BuildTransition::PublishCompleted { result }),
+        lifecycle.transition(&BuildTransition::PublishCompleted { result }),
         Err(BuildTransitionError::ResultDiagnosticsMismatch)
     ));
 }
@@ -119,7 +119,7 @@ fn terminal_reducer_accepts_diagnostics_appended_after_check() {
     );
     let mut lifecycle = checked_lifecycle(&request, freshness(&request), vec![warning("a.recite")]);
     lifecycle
-        .transition(BuildTransition::Failed { result })
+        .transition(&BuildTransition::Failed { result })
         .unwrap_or_else(|error| panic!("terminal result: {error}"));
     assert!(matches!(lifecycle.state(), BuildState::Failed { .. }));
 }
@@ -131,12 +131,12 @@ fn checked_lifecycle(
 ) -> BuildLifecycle {
     let mut lifecycle = BuildLifecycle::new();
     lifecycle
-        .transition(BuildTransition::Start {
+        .transition(&BuildTransition::Start {
             request: request.clone(),
         })
         .unwrap_or_else(|error| panic!("start: {error}"));
     lifecycle
-        .transition(BuildTransition::CheckPassed {
+        .transition(&BuildTransition::CheckPassed {
             freshness,
             diagnostics,
         })

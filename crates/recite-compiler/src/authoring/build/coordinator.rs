@@ -216,7 +216,7 @@ impl BuildCoordinator {
         finalization: FreshnessFinalization,
     ) -> Result<BuildResult, BuildRunError> {
         self.lifecycle
-            .transition(super::lifecycle::BuildTransition::FreshnessFinalized { finalization })?;
+            .transition(&super::lifecycle::BuildTransition::FreshnessFinalized { finalization })?;
         self.lifecycle
             .state()
             .result()

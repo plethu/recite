@@ -195,7 +195,7 @@ pub(super) fn lower_projector_queries(
                 query_types: &query_types,
             },
             raw_query.value.args,
-            &function_span.clone(),
+            &function_span,
         );
         query_types.insert(raw_query.name.clone(), function.returns.clone());
         lowered.insert(

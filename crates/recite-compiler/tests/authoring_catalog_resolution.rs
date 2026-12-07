@@ -46,7 +46,7 @@ fn resolution_only_keeps_expected_catalogue_and_policy_error_precedence()
                     entries: vec![entry]
                 },
                 [catalog.clone(), catalog.clone()],
-                &policy.clone()
+                &policy
             )
             .err(),
             Some(wanted)

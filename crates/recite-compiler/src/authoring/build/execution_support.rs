@@ -50,7 +50,7 @@ pub(crate) fn fail_check(
         },
         Some(BuildResultFailure::Check(error)),
     );
-    lifecycle.transition(BuildTransition::CheckFailed {
+    lifecycle.transition(&BuildTransition::CheckFailed {
         result: result.clone(),
     })?;
     Ok(result)
@@ -74,7 +74,7 @@ pub(crate) fn finish_failed(
         },
         Some(failure),
     );
-    lifecycle.transition(BuildTransition::Failed {
+    lifecycle.transition(&BuildTransition::Failed {
         result: result.clone(),
     })?;
     Ok(result)
@@ -96,7 +96,7 @@ pub(crate) fn finish_stale(
         PublishOutcome::Refused { reason },
         None,
     );
-    lifecycle.transition(BuildTransition::Stale {
+    lifecycle.transition(&BuildTransition::Stale {
         result: result.clone(),
     })?;
     Ok(result)
@@ -159,7 +159,7 @@ pub(crate) fn finish_publish(
             },
             Some(BuildResultFailure::InvalidPublication(error)),
         );
-        lifecycle.transition(BuildTransition::Failed {
+        lifecycle.transition(&BuildTransition::Failed {
             result: result.clone(),
         })?;
         return Ok(result);
@@ -205,6 +205,6 @@ pub(crate) fn finish_publish(
             ));
         }
     };
-    lifecycle.transition(event)?;
+    lifecycle.transition(&event)?;
     Ok(result)
 }

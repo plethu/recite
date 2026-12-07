@@ -187,7 +187,7 @@ impl TimingSummary {
         }
         #[expect(
             clippy::cast_precision_loss,
-            reason = "a sample count is far below 2^52"
+            reason = "a sample count is far below 2^53"
         )]
         let mean_ms = total_ms / samples_ms.len() as f64;
 

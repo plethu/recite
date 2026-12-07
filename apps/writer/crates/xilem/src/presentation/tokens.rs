@@ -71,9 +71,9 @@ pub(crate) mod size {
     /// A count of rows, lines, columns or samples as a factor of a length.
     #[expect(
         clippy::cast_precision_loss,
-        reason = "a view's counts stay far below 2^52, past which f64 stops counting exactly"
+        reason = "a view's counts stay far below 2^53, past which f64 stops counting exactly"
     )]
-    pub fn count(count: usize) -> f64 {
+    pub const fn count(count: usize) -> f64 {
         count as f64
     }
 

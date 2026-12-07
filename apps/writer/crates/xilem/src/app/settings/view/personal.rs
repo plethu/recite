@@ -220,7 +220,7 @@ fn choices(
             palette,
             options.map(|(title, chosen, edit)| {
                 segment_named(scale, palette, title, chosen, move |app: &mut App| {
-                    app.update_preference(&edit.clone())
+                    app.update_preference(&edit)
                 })
             }),
         ),

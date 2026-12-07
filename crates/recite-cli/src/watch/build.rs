@@ -131,7 +131,7 @@ where
     let mut publisher = ProjectBuildPublisher::new(&request)
         .map_err(|source| CliError::WatchPublisher { source })?;
     let result = match state.coordinator.run(
-        &request.build_request().clone(),
+        request.build_request(),
         control,
         &mut engine,
         &mut publisher,

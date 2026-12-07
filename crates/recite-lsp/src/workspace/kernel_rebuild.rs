@@ -128,7 +128,7 @@ impl LspWorkspace {
                 &documents,
                 &schema,
                 &id,
-                &retired_all.clone(),
+                &retired_all,
                 retired_targets.clone(),
             );
             let owners: BTreeMap<_, _> = open

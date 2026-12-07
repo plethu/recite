@@ -64,7 +64,7 @@ pub(crate) fn watched_creation_rekeys_open_overlay() {
     let mut workspace = test_workspace(WorkspaceConfig::from_initialize_params(&params));
     let uri = file_uri(&source);
 
-    let refresh = workspace.open_refreshes(&uri.clone(), 9, "oops\n:: open\n".to_owned());
+    let refresh = workspace.open_refreshes(&uri, 9, "oops\n:: open\n".to_owned());
     assert!(!refresh.is_empty());
     assert_eq!(workspace.snapshot().summaries().len(), 1);
     assert_eq!(
@@ -99,7 +99,7 @@ pub(crate) fn duplicate_open_is_ignored_transactionally() {
     let mut workspace = test_workspace(WorkspaceConfig::for_roots(vec![temp.path().to_owned()]));
     let uri = file_uri(&source);
 
-    let refresh = workspace.open_refreshes(&uri.clone(), 5, "oops\n:: original\n".to_owned());
+    let refresh = workspace.open_refreshes(&uri, 5, "oops\n:: original\n".to_owned());
     assert!(!refresh.is_empty());
     let generation = workspace.generation();
     let summary = workspace.snapshot().summaries()[0].clone();

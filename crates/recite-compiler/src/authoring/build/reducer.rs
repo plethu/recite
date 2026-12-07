@@ -29,16 +29,12 @@ impl BuildLifecycle {
     pub const fn state(&self) -> &BuildState {
         &self.state
     }
-    #[expect(
-        clippy::needless_pass_by_value,
-        reason = "a lifecycle takes each event as a value its callers build and hand over"
-    )]
     pub fn transition(
         &mut self,
-        event: BuildTransition,
+        event: &BuildTransition,
     ) -> Result<&BuildState, BuildTransitionError> {
-        let next = self.next_state(&event)?;
-        if let BuildTransition::Start { request } = &event {
+        let next = self.next_state(event)?;
+        if let BuildTransition::Start { request } = event {
             self.latest_generation = Some(request.generation());
         }
         self.state = next;

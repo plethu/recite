@@ -290,7 +290,7 @@ fn check_identity_and_duplicate_targets_are_preserved_as_typed_failures() {
         candidate("same.recitec", b"z-bytes"),
     ]);
     let forward_result = run(
-        &request.clone(),
+        &request,
         &BuildControl::new(),
         &mut forward,
         &mut FakePublisher::new(),
