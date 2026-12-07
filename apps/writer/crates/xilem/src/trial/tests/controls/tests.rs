@@ -208,7 +208,16 @@ fn a_slip_over_the_head_carries_preparation_and_its_cancel() {
         cancel.y0 >= preparing.y1 && cancel.x1 <= 900. && cancel.y1 <= 650.,
         "{preparing:?} {cancel:?}"
     );
-    assert!(preparing.x1 <= 900., "{preparing:?}");
+    // The heading row keeps the action's full face beside the close icon, inside the window.
+    let close = bounds(mounted.find_in(slip, "Done with preview inputs").unwrap());
+    assert!(
+        preparing.x1 <= close.x0 && close.x1 <= 900.,
+        "{preparing:?} {close:?}"
+    );
+    assert!(
+        (preparing.center().y - close.center().y).abs() < 1.,
+        "one heading row: {preparing:?} {close:?}"
+    );
     mounted.activate_in(slip, "Cancel preparation");
     assert_eq!(
         mounted.find_in(slip, "Cancelling preparation…"),

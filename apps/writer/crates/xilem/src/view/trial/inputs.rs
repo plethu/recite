@@ -141,21 +141,13 @@ fn editor(
     width: f64,
 ) -> impl WidgetView<Writer> + use<> {
     let scale = state.ui_scale();
-    // One line: what a change here applies to. Lying over the head, the slip also carries how the
-    // run it started is going or how it ended, which the head would otherwise show unseen.
-    let help = paragraph(
-        scale,
-        match state.trial.settings.review {
-            Review::Diagnostic => "Values were valid when checked. Changes apply to the next run.",
-            // The slip may lie over the head's failure panel, so it says why it opened.
-            Review::Value { .. } => {
-                "The preview stopped at the marked value. Changes apply to the next run."
-            }
-            _ => "Changes apply to the next run; this one keeps its inputs.",
-        },
-        width,
-    );
+    // One line: what a change here applies to. Lying over the head, the slip carries how the run it
+    // started is going or how it ended in the same place, which the head would otherwise show
+    // unseen, so the fields below move as little as they can.
     let run = over_head.then(|| run_line(state, width)).flatten();
+    let help = run
+        .is_none()
+        .then(|| paragraph(scale, help_text(&state.trial.settings.review), width));
     let drafts = styled(
         ControlStyle::Flush,
         checkbox(
@@ -214,6 +206,19 @@ fn wording(state: &Writer, disabled: bool, width: f64) -> impl WidgetView<Writer
     .width(width.px())
 }
 
+/// What a change here applies to, and, when the slip opened to review a run's inputs, what was
+/// found.
+fn help_text(review: &Review) -> &'static str {
+    match review {
+        Review::Diagnostic => "Values were valid when checked. Changes apply to the next run.",
+        // The slip may lie over the head's failure panel, so it says why it opened.
+        Review::Value { .. } => {
+            "The preview stopped at the marked value. Changes apply to the next run."
+        }
+        _ => "Changes apply to the next run; this one keeps its inputs.",
+    }
+}
+
 /// The run's state as the head would report it, while the slip covers the head: preparing, with
 /// Cancel preparation beside it, or how it ended, with the head's way on: Review current inputs
 /// after a refused value, Return to unfinished edit when there is one. A polite status, so a run started from the slip reports its outcome where it was started.
@@ -226,7 +231,14 @@ fn run_line(state: &Writer, width: f64) -> Option<impl WidgetView<Writer> + use<
             .unwrap_or(state.trial_submission().name)
             .to_owned()
     } else {
-        state.trial_feedback()?.to_owned()
+        let feedback = state.trial_feedback()?;
+        match state.trial.settings.review {
+            // Reviewing the run's inputs says what was found, the more specific of the two.
+            Review::Diagnostic | Review::Value { .. } => {
+                help_text(&state.trial.settings.review).to_owned()
+            }
+            _ => feedback.to_owned(),
+        }
     };
     let closing = state.phase() != Phase::Writing || state.session.read_only();
     Some(group::status(
