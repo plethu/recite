@@ -273,9 +273,7 @@ Writer keeps SemVer in its application identity. Debian installers map the prere
 
 Keep the release's accepted scope, compatibility notes, known limits and candidate run in a GitHub
 release issue attached to the relevant milestone. Link unresolved blockers there rather than copying
-task state into Markdown. The issue body becomes the release notes. Before stable 1.0, check the
-[serious v1 acceptance criteria](https://github.com/plethu/recite/issues/368), including the
-remaining consumer evidence; green CI alone is not enough.
+task state into Markdown. The issue body becomes the release notes.
 
 1. Create a release branch such as `release/prepare-v0-2-0-beta-1` from current `main`, linked to
    that release issue. Branches follow the usual kebab-case policy; tags keep exact SemVer. Install
