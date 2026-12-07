@@ -63,7 +63,7 @@ pub(crate) fn sheet_head<
             ),
         ),
         caption.map(|caption| {
-            print::caption(scale, caption)
+            print::caption(scale, bind_separators(&caption))
                 .color(palette.muted)
                 .prop(LineBreaking::WordWrap)
         }),
@@ -116,3 +116,12 @@ pub(crate) fn sheet_head<
     .cross_axis_alignment(CrossAxisAlignment::Stretch)
     .gap(0.px())
 }
+
+/// Keeps each " · " with the part after it: a no-break space after the dot leaves the space before
+/// it as the only break, so a wrapped caption starts a line with "·" rather than ending one on it.
+fn bind_separators(caption: &str) -> String {
+    caption.replace(" · ", " ·\u{a0}")
+}
+
+#[cfg(test)]
+mod tests;
