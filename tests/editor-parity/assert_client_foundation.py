@@ -198,10 +198,12 @@ def main() -> int:
         raise SystemExit(
             "lsp.cancellation evidence status must retain shared-server partial evidence"
         )
-    if cancellation.get("follow_up") != "#206":
-        raise SystemExit("lsp.cancellation must retain current follow-up #206")
+    if "#206" not in cancellation.get("evidence_issues", []):
+        raise SystemExit("lsp.cancellation must retain historical evidence issue #206")
     if set(cancellation.get("client_status", {}).values()) - {"planned", "unsupported"}:
-        raise SystemExit("lsp.cancellation must not claim client support before #206")
+        raise SystemExit(
+            "lsp.cancellation must not claim client support without installed-host evidence"
+        )
 
     print("editor parity VS Code partial-foundation fixture passed")
     return 0

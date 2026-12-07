@@ -6,7 +6,6 @@ from .model import Context
 KEYBOARD_CAPABILITY_ID = "editor.keyboard.workflow"
 KEYBOARD_EVIDENCE_ISSUE = "#202"
 CANCELLATION_CAPABILITY_ID = "lsp.cancellation"
-CANCELLATION_FOLLOW_UP = "#206"
 ZED_HOST_EVIDENCE_ISSUE = "#192"
 ZED_HOST_CAPABILITY_ASSERTIONS = {
     "lsp.utf16.positions": "post-emoji utf-16 completion request",
@@ -214,18 +213,14 @@ def validate_cancellation_contract(ctx: Context, capabilities: dict) -> None:
         == "cargo test --locked -p recite-lsp --test stdio_cancellation cancellation_settles_once_and_preserves_following_requests",
         f"{CANCELLATION_CAPABILITY_ID} must name its stdio cancellation evidence",
     )
-    follow_up = capability.get("follow_up")
-    ctx.require(
-        follow_up == CANCELLATION_FOLLOW_UP,
-        f"{CANCELLATION_CAPABILITY_ID} must remain owned by serious-v1 follow-up {CANCELLATION_FOLLOW_UP}",
-    )
     evidence_issues = capability.get("evidence_issues")
-    ctx.require(
-        isinstance(evidence_issues, list) and "#53" in evidence_issues,
-        f"{CANCELLATION_CAPABILITY_ID} must retain historical evidence issue #53",
-    )
+    for issue in ("#53", "#206"):
+        ctx.require(
+            isinstance(evidence_issues, list) and issue in evidence_issues,
+            f"{CANCELLATION_CAPABILITY_ID} must retain historical evidence issue {issue}",
+        )
     limitation = str(capability.get("known_limitation", "")).lower()
-    for phrase in ("serious-v1", "scheduler", "performance", "not m4 command/watch work"):
+    for phrase in ("session matrix", "language client"):
         ctx.require(
             phrase in limitation,
             f"{CANCELLATION_CAPABILITY_ID} limitation must retain {phrase!r}",
