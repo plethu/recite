@@ -32,7 +32,7 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
     let schema_a_alias_uri = format!("{schema_a_alias_uri}/./schema-a.json");
     assert_ne!(schema_a_uri, schema_a_alias_uri);
     let manifest_uri = file_uri(&manifest);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "rootUri": file_uri(temp.path())
     }));
@@ -228,7 +228,7 @@ fn removed_parent_manifest_retains_open_schema_alias_as_retired() {
 
     let manifest_uri = file_uri(&manifest);
     let schema_alias = format!("{}/./schema.json", file_uri(temp.path()).as_str());
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "rootUri": file_uri(&nested)
     }));

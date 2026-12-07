@@ -297,7 +297,7 @@ fn verify_realistic_summary_files(
 }
 
 fn read_project_file(root: &Path, path: &Path) -> BenchmarkResult<ProjectFile> {
-    let source = fs::read_to_string(&path)?;
+    let source = fs::read_to_string(path)?;
     let relative = path.strip_prefix(root).map_err(|strip_error| {
         error(format!(
             "fixture path is outside project root: {strip_error}"

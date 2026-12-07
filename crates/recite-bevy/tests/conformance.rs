@@ -101,11 +101,13 @@ fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
     assert_eq!(plural.count, expected["count"].as_i64().expect("count"));
     assert_eq!(
         plural.selected_arm,
-        expected["selected_arm"].as_u64().expect("arm") as usize
+        usize::try_from(expected["selected_arm"].as_u64().expect("arm")).expect("in range")
     );
     let resolution = &expected["resolution"];
     assert_eq!(
-        resolution["matched_arm"].as_u64().map(|arm| arm as usize),
+        resolution["matched_arm"]
+            .as_u64()
+            .map(|arm| usize::try_from(arm).expect("in range")),
         Some(plural.selected_arm)
     );
     assert_eq!(
@@ -141,7 +143,9 @@ fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
         assert_eq!(actual.key, expected["key"]);
         assert_eq!(
             actual.selected_arm,
-            expected["selected_arm"].as_u64().map(|arm| arm as usize)
+            expected["selected_arm"]
+                .as_u64()
+                .map(|arm| usize::try_from(arm).expect("in range"))
         );
         assert_eq!(
             actual.outcome,

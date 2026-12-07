@@ -162,7 +162,7 @@ impl RetiredSchemaAliases {
             .unwrap_or_else(|error| panic!("write detached dialogue: {error}"));
         symlink(&active, &alias).unwrap_or_else(|error| panic!("schema symlink: {error}"));
         write_manifest(temp.path(), "retired.json");
-        let mut harness = StdioHarness::start(json!({
+        let mut harness = StdioHarness::start(&json!({
             "capabilities": {},
             "rootUri": file_uri(&discovery_root)
         }));

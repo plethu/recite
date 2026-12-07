@@ -158,7 +158,7 @@ fn byte_offset_for_utf16(line: &str, character: u32) -> usize {
         if utf16 == character {
             return byte_index;
         }
-        utf16 = utf16.saturating_add(value.len_utf16() as u32);
+        utf16 = utf16.saturating_add(u32::try_from(value.len_utf16()).expect("in range"));
         if utf16 > character {
             return byte_index;
         }

@@ -32,7 +32,7 @@ fn symlink_schema_keeps_configured_uri_across_startup_overlay_and_close() {
     let configured_uri = file_uri(&configured);
     let target_uri = file_uri(&target);
     assert_ne!(configured_uri, target_uri);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "rootUri": file_uri(temp.path())
     }));
@@ -83,7 +83,7 @@ fn closing_retired_schema_alias_clears_exact_uri_when_target_is_saved_dialogue()
     )
     .unwrap();
     let configured_uri = file_uri(&configured);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {}, "rootUri": file_uri(temp.path())
     }));
     assert!(harness.barrier(&configured_uri).is_empty());

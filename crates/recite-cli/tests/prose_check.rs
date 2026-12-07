@@ -90,9 +90,9 @@ fn structured_prose_check_returns_records_and_byte_exact_fixes() {
         ]
     );
     for fix in records[1]["data"]["fixes"].as_array().expect("fixes") {
-        let start = fix["start_byte"].as_u64().expect("start") as usize;
-        let end = fix["end_byte"].as_u64().expect("end") as usize;
-        let index = fix["diagnostic"].as_u64().expect("index") as usize;
+        let start = usize::try_from(fix["start_byte"].as_u64().expect("start")).expect("in range");
+        let end = usize::try_from(fix["end_byte"].as_u64().expect("end")).expect("in range");
+        let index = usize::try_from(fix["diagnostic"].as_u64().expect("index")).expect("in range");
         let flagged = diagnostics[index]["presentation"]["arguments"]["text"]["value"]
             .as_str()
             .expect("flagged text");

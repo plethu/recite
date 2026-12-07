@@ -26,7 +26,7 @@ fn stdio_schema_alias_close_uses_configured_authority() {
     assert_ne!(alias_uri, canonical_uri);
     assert!(alias_uri.contains("/./"));
     let schema_path = schema.display().to_string();
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "rootUri": file_uri(temp.path()),
         "initializationOptions": { "schema": schema_path }

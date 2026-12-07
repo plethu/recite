@@ -38,7 +38,7 @@ fn retired_symlink_alias_keeps_target_excluded_until_final_close() {
     let lexical_alias_uri = format!("{}/sub/../schema-old.json", file_uri(temp.path()));
     let replacement_uri = file_uri(&replacement);
     let manifest_uri = file_uri(&manifest);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "rootUri": file_uri(temp.path())
     }));
@@ -190,7 +190,7 @@ fn active_schema_alias_owner_is_deterministic_in_both_open_orders() {
     let canonical = file_uri(&schema);
     let alias_a = format!("{}/./schema.json", file_uri(temp.path()));
     let alias_b = format!("{}/sub/../schema.json", file_uri(temp.path()));
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "rootUri": file_uri(temp.path())
     }));
@@ -266,7 +266,7 @@ fn retired_schema_aliases_keep_target_retirement_until_final_close() {
     let schema_b = format!("{}/sub/../schema-old.json", file_uri(temp.path()));
     let new_schema_uri = file_uri(&new_schema);
     let manifest_uri = file_uri(&manifest);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "rootUri": file_uri(temp.path())
     }));

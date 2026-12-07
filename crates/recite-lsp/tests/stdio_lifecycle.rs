@@ -54,7 +54,7 @@ fn stdio_dynamic_registration_waits_for_initialized_and_is_not_duplicated() {
 
 #[test]
 fn stdio_static_only_client_does_not_receive_dynamic_registration() {
-    let mut harness = StdioHarness::start(json!({ "capabilities": {} }));
+    let mut harness = StdioHarness::start(&json!({ "capabilities": {} }));
 
     let messages = harness.barrier(&test_uri());
     assert!(
@@ -68,7 +68,7 @@ fn stdio_static_only_client_does_not_receive_dynamic_registration() {
 
 #[test]
 fn silence_assertions_reject_notifications_already_queued_with_a_response() {
-    let mut harness = StdioHarness::start(json!({ "capabilities": {} }));
+    let mut harness = StdioHarness::start(&json!({ "capabilities": {} }));
     let uri = test_uri();
     harness.did_open(&uri, 1, ":: start default\n> @ffee6p8\n  Hello.\n-> END\n");
     let _completion = harness.request_result(
@@ -91,7 +91,7 @@ fn silence_assertions_reject_notifications_already_queued_with_a_response() {
 fn closing_one_untitled_buffer_clears_its_uri_and_retains_its_sibling() {
     let closed = "untitled:z";
     let sibling = "untitled:a";
-    let mut harness = StdioHarness::start(json!({ "capabilities": {} }));
+    let mut harness = StdioHarness::start(&json!({ "capabilities": {} }));
     harness.did_open(closed, 1, "oops\n:: closed\n-> END\n");
     assert!(harness.barrier(closed).iter().any(|message| {
         message["params"]["uri"] == closed

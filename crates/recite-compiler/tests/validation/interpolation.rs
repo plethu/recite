@@ -77,7 +77,7 @@ fn unsupported_interpolation_type_aliases_are_rejected_before_compilation() {
         assert_eq!(diagnostic.span.start.column(), 14);
         assert_eq!(
             diagnostic.span.end.map(|position| position.column()),
-            Some(13 + value_type.chars().count() as u32)
+            Some(13 + u32::try_from(value_type.chars().count()).expect("in range"))
         );
     }
 }

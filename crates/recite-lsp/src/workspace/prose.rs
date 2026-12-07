@@ -5,7 +5,7 @@
 //! projects findings into diagnostics and code actions.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use lsp_types::{
@@ -146,7 +146,7 @@ impl LspWorkspace {
             if finding.kind == ProseFindingKind::Spelling
                 && let Some(changes) = settings
                     .dictionary_for_additions()
-                    .and_then(|path| add_word_changes(&path.to_owned(), &finding.text))
+                    .and_then(|path| add_word_changes(path, &finding.text))
             {
                 actions.push(action(
                     self.ui_catalog.format_pairs(
@@ -227,8 +227,8 @@ fn byte_range_to_lsp(index: &SourceLineIndex, range: std::ops::Range<usize>) -> 
 /// The edit targets the file on disk; an editor holding it open with unsaved
 /// changes rejects the stale edit rather than overwriting them.
 fn add_word_changes(path: &Path, word: &str) -> Option<DocumentChanges> {
-    let uri = crate::paths::file_path_to_uri(&path)?;
-    let existing = match std::fs::read_to_string(&path) {
+    let uri = crate::paths::file_path_to_uri(path)?;
+    let existing = match std::fs::read_to_string(path) {
         Ok(text) => Some(text),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
         Err(_) => return None,

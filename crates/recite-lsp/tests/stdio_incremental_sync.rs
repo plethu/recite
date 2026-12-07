@@ -19,7 +19,7 @@ fn line_endings_agree_across_edits_queries_and_diagnostics() {
         std::fs::write(&path, &source).unwrap();
         let uri = file_uri(&path);
         let mut server =
-            StdioHarness::start(json!({"capabilities": {}, "rootUri": file_uri(project.path())}));
+            StdioHarness::start(&json!({"capabilities": {}, "rootUri": file_uri(project.path())}));
         server.did_open(&uri, 1, &source);
         let initial_diagnostics = server.diagnostics(&uri);
         assert!(
@@ -115,7 +115,7 @@ fn malformed_wire_changes_preserve_text_and_version() {
         json!({"rangeLength": 1, "text": "replacement"}),
     ];
     for change in malformed {
-        let mut server = StdioHarness::start(json!({"capabilities": {}}));
+        let mut server = StdioHarness::start(&json!({"capabilities": {}}));
         let uri = "file:///workspace/wire-changes.recite";
         server.did_open(uri, 1, ":: start\n-> target\n\n:: target\n-> END\n");
         assert!(
@@ -164,7 +164,7 @@ fn malformed_wire_changes_preserve_text_and_version() {
 
 #[test]
 fn dependent_changes_survive_coalescing_cancellation_and_reopen() {
-    let mut server = StdioHarness::start(json!({"capabilities": {}}));
+    let mut server = StdioHarness::start(&json!({"capabilities": {}}));
     assert_eq!(
         server.initialize()["capabilities"]["textDocumentSync"]["change"],
         2

@@ -207,7 +207,7 @@ pub(super) fn quick_fix_full_document_range_uses_bounded_candidates() {
     let action = single_quick_fix(
         &mut harness,
         source_uri,
-        range(0, 0, 2, (prose.len() + 2) as u32),
+        range(0, 0, 2, u32::try_from(prose.len() + 2).expect("in range")),
     );
     assert_generated_insert(&single_text_edit(&action).new_text);
     harness.finish();

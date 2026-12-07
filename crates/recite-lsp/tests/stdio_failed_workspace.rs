@@ -23,7 +23,7 @@ fn failed_workspace_folders_isolate_open_source_partitions() {
     let second_manifest_uri = file_uri(&second.join("recite.project.toml"));
     let first_uri = file_uri(&first.join("src/live.recite"));
     let second_uri = file_uri(&second.join("src/live.recite"));
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": workspace_folders(&[&first, &second])
     }));

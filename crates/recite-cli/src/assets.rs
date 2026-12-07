@@ -48,7 +48,7 @@ pub(crate) fn configured_baseline(candidate: &Path) -> Result<Baseline, CliError
 
 /// Builds every scene asset of an already discovered project in memory.
 pub(crate) fn build_discovered(
-    discovery: ProjectDiscoveryReport,
+    discovery: &ProjectDiscoveryReport,
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<Assets, CliError> {

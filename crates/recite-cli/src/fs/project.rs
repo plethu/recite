@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use recite_compiler::authoring::{
     AuthoringKernel, AuthoringRequest, SavedDocument, SnapshotGeneration,
@@ -14,12 +14,12 @@ use recite_core::{
 use super::project_freshness::validate_project_asset_freshness;
 use crate::error::CliError;
 
-pub(crate) fn validate_project(project_root: PathBuf) -> Result<Vec<Diagnostic>, CliError> {
-    validate_project_with_mode(&project_root, ProjectValidationMode::Authoring)
+pub(crate) fn validate_project(project_root: &Path) -> Result<Vec<Diagnostic>, CliError> {
+    validate_project_with_mode(project_root, ProjectValidationMode::Authoring)
 }
 
-pub(crate) fn check_fresh(project_root: PathBuf) -> Result<Vec<Diagnostic>, CliError> {
-    validate_project_with_mode(&project_root, ProjectValidationMode::FreshnessOnly)
+pub(crate) fn check_fresh(project_root: &Path) -> Result<Vec<Diagnostic>, CliError> {
+    validate_project_with_mode(project_root, ProjectValidationMode::FreshnessOnly)
 }
 
 #[derive(Clone, Copy)]
@@ -32,7 +32,7 @@ fn validate_project_with_mode(
     project_root: &Path,
     mode: ProjectValidationMode,
 ) -> Result<Vec<Diagnostic>, CliError> {
-    let report = match discover_project(&project_root) {
+    let report = match discover_project(project_root) {
         Ok(report) => report,
         Err(recite_config::ProjectDiscoveryError::Malformed { diagnostics, .. }) => {
             return Ok(diagnostics);

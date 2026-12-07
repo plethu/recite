@@ -32,7 +32,7 @@ fn non_utf8_discovery_suppresses_cross_file_ids_and_republishes_transitions() {
     let manifest_uri = file_uri(&manifest);
     let source_uri = file_uri(&source);
     let omitted_uri = file_uri(&omitted);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "rootUri": file_uri(temp.path())
     }));

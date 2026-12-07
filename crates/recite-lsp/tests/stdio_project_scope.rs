@@ -27,7 +27,7 @@ fn stdio_nested_fallback_folder_survives_manifest_refresh() {
     write_file(&project, "dialogue/project.recite", SHARED_SOURCE);
     write_file(&project, "drafts/draft.recite", ":: draft default\n");
     let folders = workspace_folders(&[&project, &drafts]);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": folders
     }));
@@ -68,7 +68,7 @@ fn stdio_manifestless_builtin_exclusions_remain_diagnosable_and_unshared() {
     write_file(temp.path(), "visible.recite", SHARED_SOURCE);
     write_file(temp.path(), "target/ignored.recite", SHARED_SOURCE);
     write_file(temp.path(), ".hidden/ignored.recite", SHARED_SOURCE);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": workspace_folders(&[temp.path()])
     }));
@@ -107,7 +107,7 @@ fn stdio_sibling_fallback_builtin_exclusion_does_not_join_manifest_kernel() {
     write_file(&project, "dialogue/kept.recite", SHARED_SOURCE);
     write_file(&sibling, "visible.recite", SHARED_SOURCE);
     write_file(&sibling, "target/ignored.recite", SHARED_SOURCE);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": workspace_folders(&[&project, &sibling])
     }));
@@ -132,7 +132,7 @@ fn stdio_symlinked_workspace_root_preserves_hidden_alias_exclusion() {
     write_file(&real, ".hidden/ignored.recite", SHARED_SOURCE);
     symlink(&real, &link).unwrap_or_else(|error| panic!("workspace root alias: {error}"));
     let hidden_uri = file_uri(&link.join(".hidden/ignored.recite"));
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": workspace_folders(&[&link])
     }));

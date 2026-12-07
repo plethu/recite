@@ -20,6 +20,10 @@ impl GeneratedText {
         }
     }
 
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "the word list is a short constant, so its length and indexes fit"
+    )]
     pub(crate) fn entry(&self, kind: &str, block: u32, index: u32) -> String {
         let mut text = format!("{kind} {block:05} {index:03}");
         let mut rng = FixtureRng::for_entry(self.seed, kind, block, index);

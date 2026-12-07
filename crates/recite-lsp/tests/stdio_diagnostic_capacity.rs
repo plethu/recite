@@ -8,7 +8,7 @@ fn consuming_client_drains_diagnostic_batches_larger_than_control_capacity()
 -> Result<(), Box<dyn std::error::Error>> {
     let project = tempfile::tempdir()?;
     let mut harness =
-        StdioHarness::start(json!({"capabilities": {}, "rootUri": file_uri(project.path())}));
+        StdioHarness::start(&json!({"capabilities": {}, "rootUri": file_uri(project.path())}));
     for index in 0..270 {
         let uri = format!("untitled:capacity-{index:03}");
         harness.did_open(&uri, 1, ":: start default\n-> END\n");
@@ -28,7 +28,7 @@ fn consuming_client_drains_diagnostic_batches_larger_than_control_capacity()
 
 #[test]
 fn consuming_client_pipelines_errors_and_continues_using_the_server() {
-    let mut harness = StdioHarness::start(json!({"capabilities": {}}));
+    let mut harness = StdioHarness::start(&json!({"capabilities": {}}));
     // StdioHarness reads stdout on its own thread throughout this input burst.
     let requests = (0..600)
         .map(|_| harness.request("recite/unsupported", &json!({})))
@@ -43,7 +43,7 @@ fn consuming_client_pipelines_errors_and_continues_using_the_server() {
 
 #[test]
 fn consuming_client_pipelines_more_opens_than_the_update_capacity() {
-    let mut harness = StdioHarness::start(json!({"capabilities": {}}));
+    let mut harness = StdioHarness::start(&json!({"capabilities": {}}));
     // One analysis batch includes hundreds of lifecycle transitions in a debug
     // build. This is a delivery assertion, not a latency threshold.
     harness.set_read_timeout(std::time::Duration::from_secs(60));

@@ -37,7 +37,12 @@ impl UiArg {
             Self::Integer(value)
                 if *value >= -MAX_EXACT_FLUENT_INTEGER && *value <= MAX_EXACT_FLUENT_INTEGER =>
             {
-                FluentValue::Number((*value as f64).into())
+                #[expect(
+                    clippy::cast_precision_loss,
+                    reason = "the guard keeps the integer within f64's exact range"
+                )]
+                let number = *value as f64;
+                FluentValue::Number(number.into())
             }
             Self::Integer(value) => FluentValue::String(value.to_string().into()),
             Self::Float(value) => FluentValue::Number((*value).into()),

@@ -35,7 +35,7 @@ fn stdio_workspace_folders_keep_manifest_and_fallback_saved_documents() {
         .unwrap_or_else(|error| panic!("write fallback source: {error}"));
 
     let fallback_uri = file_uri(&fallback);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": workspace_folders(&[&manifest_root, &fallback_root])
     }));
@@ -94,7 +94,7 @@ fn stdio_malformed_workspace_folder_does_not_block_later_folder() {
         .unwrap_or_else(|error| panic!("write definition source: {error}"));
 
     let malformed_manifest_uri = file_uri(&malformed_root.join("recite.project.toml"));
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": workspace_folders(&[&malformed_root, &valid_root])
     }));
@@ -159,7 +159,7 @@ fn stdio_excluded_open_file_is_diagnosable_without_cross_project_diagnostics() {
     .unwrap_or_else(|error| panic!("write project source: {error}"));
     let excluded = temp.path().join("generated.recite");
     let excluded_uri = file_uri(&excluded);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": workspace_folders(&[temp.path()])
     }));

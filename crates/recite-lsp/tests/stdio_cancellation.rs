@@ -15,7 +15,7 @@ fn cancellation_settles_once_and_preserves_following_requests()
     std::fs::write(&path, &source)?;
     let uri = file_uri(&path);
     let mut harness =
-        StdioHarness::start(json!({"capabilities": {}, "rootUri": file_uri(project.path())}));
+        StdioHarness::start(&json!({"capabilities": {}, "rootUri": file_uri(project.path())}));
     harness.did_open(&uri, 1, &source);
     let mut requests = Vec::new();
     for _ in 0..16 {

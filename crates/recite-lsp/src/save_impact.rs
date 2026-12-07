@@ -144,7 +144,7 @@ impl ImpactAnalyzer {
             discover_project(root).map_err(|error| Failure::Warning(error.to_string()))?;
         // Content with errors has no build to compare; the editor already
         // shows those errors.
-        let candidates = match recite_build::build_discovered(discovery, control) {
+        let candidates = match recite_build::build_discovered(&discovery, control) {
             Ok(candidates) => candidates,
             Err(AssetError::Rejected(_)) => return Ok(()),
             Err(error) => return Err(Failure::build(error, "save impact")),

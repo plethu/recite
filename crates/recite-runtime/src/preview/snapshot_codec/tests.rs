@@ -205,7 +205,7 @@ enum LegacyStatusWire {
 }
 
 fn tagged_status(variant: &str, payload: Vec<u8>) -> Vec<u8> {
-    let mut bytes = vec![0x81, 0xa0 + variant.len() as u8];
+    let mut bytes = vec![0x81, 0xa0 + u8::try_from(variant.len()).expect("in range")];
     bytes.extend_from_slice(variant.as_bytes());
     bytes.extend(payload);
     bytes

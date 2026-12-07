@@ -12,7 +12,7 @@ pub(super) fn lookup_exhausts_variant_locale_fallback_before_base_context() {
     let region = write_catalog(
         temp.path().join("fr-CA.po"),
         catalog(
-            header("fr-CA", None),
+            &header("fr-CA", None),
             [
                 singular_entry(None, "ffee6p8&formal", "Line source", ""),
                 singular_entry(
@@ -35,7 +35,7 @@ pub(super) fn lookup_exhausts_variant_locale_fallback_before_base_context() {
     let language = write_catalog(
         temp.path().join("fr.po"),
         catalog(
-            header("fr", None),
+            &header("fr", None),
             [
                 singular_entry(None, "ffee6p8&formal", "Line source", "French formal line"),
                 singular_entry(
@@ -106,7 +106,7 @@ pub(super) fn plural_resolution_exhausts_variant_locale_fallback_before_base_con
     let region = write_catalog(
         temp.path().join("fr-CA.po"),
         catalog(
-            header("fr-CA", Some("nplurals=2; plural=(n != 1);")),
+            &header("fr-CA", Some("nplurals=2; plural=(n != 1);")),
             [
                 plural_entry(None, "m3ffvrt&formal", "one", "many", &["", ""]),
                 plural_entry(
@@ -143,7 +143,7 @@ pub(super) fn plural_resolution_exhausts_variant_locale_fallback_before_base_con
     let language = write_catalog(
         temp.path().join("fr.po"),
         catalog(
-            header(
+            &header(
                 "fr",
                 Some("nplurals=3; plural=(n == 0 ? 0 : n == 1 ? 1 : 2);"),
             ),
@@ -297,7 +297,7 @@ fn write_catalog(path: PathBuf, contents: String) -> PathBuf {
     path
 }
 
-fn catalog(header: String, entries: impl IntoIterator<Item = String>) -> String {
+fn catalog(header: &str, entries: impl IntoIterator<Item = String>) -> String {
     let entries = entries.into_iter().collect::<Vec<_>>();
     format!("{header}\n{}\n", entries.join("\n\n"))
 }

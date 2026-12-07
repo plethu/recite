@@ -1,7 +1,7 @@
 //! `project validate`, optionally only for compiled-asset freshness.
 
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::Path;
 
 use crate::args::ProjectCommand;
 use crate::diagnostics::{Subject, report_diagnostics, report_success};
@@ -21,14 +21,14 @@ pub(super) fn run(
             } else {
                 validate_project
             };
-            project_check(args.project_root, validate, stderr, messages)
+            project_check(&args.project_root, validate, stderr, messages)
         }
     }
 }
 
 fn project_check(
-    project_root: PathBuf,
-    validate: fn(PathBuf) -> Result<Vec<recite_core::Diagnostic>, CliError>,
+    project_root: &Path,
+    validate: fn(&Path) -> Result<Vec<recite_core::Diagnostic>, CliError>,
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {

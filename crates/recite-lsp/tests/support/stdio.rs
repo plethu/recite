@@ -29,15 +29,15 @@ pub(crate) struct StdioHarness {
     reason = "the stdio harness owns helpers used by different protocol integration binaries"
 )]
 impl StdioHarness {
-    pub(crate) fn start(params: Value) -> Self {
-        let mut harness = Self::start_uninitialized(&params);
+    pub(crate) fn start(params: &Value) -> Self {
+        let mut harness = Self::start_uninitialized(params);
         harness.assert_no_messages();
         harness.send_initialized();
         harness
     }
 
     pub(crate) fn start_uninitialized(params: &Value) -> Self {
-        Self::start_uninitialized_with_env(&params, &[])
+        Self::start_uninitialized_with_env(params, &[])
     }
 
     pub(crate) fn start_uninitialized_with_env(

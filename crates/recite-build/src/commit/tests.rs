@@ -57,7 +57,9 @@ fn prepared_build(
 fn streamed_publication_preserves_large_binary_artifacts() {
     let temp = TempDir::new().expect("tempdir");
     let (prepared, output, stage) = prepared_build(&temp, "large.recitec", "large.stage");
-    let bytes: Vec<_> = (0..1_048_576).map(|i| (i % 251) as u8).collect();
+    let bytes: Vec<_> = (0..1_048_576)
+        .map(|i| u8::try_from(i % 251).expect("in range"))
+        .collect();
     fs::write(&stage, &bytes).expect("large stage");
     let mut recovery = Vec::new();
     let outcome = commit_prepared_with(temp.path(), &prepared, &mut recovery, staging::replace);

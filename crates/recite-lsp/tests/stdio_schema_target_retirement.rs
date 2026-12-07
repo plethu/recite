@@ -43,7 +43,7 @@ fn mapped_target_close_preserves_other_missing_schema_retirement() {
     let first_uri = file_uri(&first_old);
     let second_uri = file_uri(&second_old);
     let second_alias_uri = format!("{}/sub/../schema-old.json", file_uri(&second));
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": [
             {"uri": file_uri(&first), "name": "first"},

@@ -228,7 +228,11 @@ fn full_document_range(text: &str) -> Range {
     let character = content.encode_utf16().count();
     Range {
         start: Position::new(0, 0),
-        end: Position::new(line as u32, character as u32),
+        // LSP positions are u32; a longer document ends at the furthest one it can name.
+        end: Position::new(
+            u32::try_from(line).unwrap_or(u32::MAX),
+            u32::try_from(character).unwrap_or(u32::MAX),
+        ),
     }
 }
 

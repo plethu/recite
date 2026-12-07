@@ -10,7 +10,7 @@ fn watched_batch_publishes_diagnostics_for_each_closed_source() {
     let second = directory.path().join("second.recite");
     let first_uri = file_uri(&first);
     let second_uri = file_uri(&second);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {}, "rootUri": file_uri(directory.path())
     }));
     assert!(harness.barrier(&first_uri).is_empty());
@@ -46,7 +46,7 @@ fn watched_batch_keeps_earlier_deletion_clear() {
     let second = directory.path().join("second.recite");
     let first_uri = file_uri(&first);
     let second_uri = file_uri(&second);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {}, "rootUri": file_uri(directory.path())
     }));
     harness.barrier(&first_uri);
@@ -94,7 +94,7 @@ fn watched_batch_keeps_manifest_schema_authority_transition() {
     let schema_a_uri = file_uri(&schema_a);
     let schema_b_uri = file_uri(&schema_b);
     let source_uri = file_uri(&source);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {}, "rootUri": file_uri(directory.path())
     }));
     assert_batch(&harness.barrier(&source_uri), &[(&schema_a_uri, false)]);

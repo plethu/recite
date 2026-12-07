@@ -30,7 +30,7 @@ fn shared_schema_owner_transitions_coalesce_and_reactivate() {
     let second_manifest_path = second.join("recite.project.toml");
     let first_manifest = file_uri(&first_manifest_path);
     let second_manifest = file_uri(&second_manifest_path);
-    let mut harness = StdioHarness::start(json!({
+    let mut harness = StdioHarness::start(&json!({
         "capabilities": {},
         "workspaceFolders": [
             {"uri": file_uri(&first), "name": "first"},
