@@ -5,8 +5,9 @@ from .host_evidence import validate_host_records
 from .model import Context, has_record
 
 ISSUE_REFERENCE_PATTERN = re.compile(r"#[1-9][0-9]*")
-HISTORICAL_EVIDENCE_ISSUES = frozenset({"#51", "#53", "#98", "#192", "#202"})
-CURRENT_FOLLOW_UP_OWNERS = {"#206": "lsp.cancellation"}
+HISTORICAL_EVIDENCE_ISSUES = frozenset({"#51", "#53", "#98", "#192", "#202", "#206"})
+# Open issues that own a capability's remaining work; none is open now.
+CURRENT_FOLLOW_UP_OWNERS: dict[str, str] = {}
 
 
 def validate_capabilities(

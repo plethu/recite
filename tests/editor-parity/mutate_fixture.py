@@ -183,11 +183,11 @@ def main() -> int:
     elif mutation == "evidence-issues-shape":
         record(contract, "capabilities", "lsp.completion")["evidence_issues"] = {"invalid": "shape"}
     elif mutation == "evidence-issues-open":
-        record(contract, "capabilities", "lsp.completion")["evidence_issues"] = ["#206"]
+        record(contract, "capabilities", "lsp.completion")["evidence_issues"] = ["#999"]
     elif mutation == "follow-up-owner-drift":
-        record(contract, "capabilities", "lsp.completion")["follow_up"] = "#206"
-    elif mutation == "cancellation-follow-up":
-        record(contract, "capabilities", "lsp.cancellation")["follow_up"] = "#53"
+        record(contract, "capabilities", "lsp.completion")["follow_up"] = "#999"
+    elif mutation == "cancellation-evidence-issue":
+        record(contract, "capabilities", "lsp.cancellation")["evidence_issues"] = ["#53"]
     elif mutation == "cancellation-status-inflation":
         record(contract, "capabilities", "lsp.cancellation")["client_status"]["neovim"] = "partial"
     elif mutation == "cancellation-status-bypass":

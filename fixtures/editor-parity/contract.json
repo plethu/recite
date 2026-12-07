@@ -649,7 +649,7 @@
         "request arrives while synchronous refresh is running",
         "client sends cancellation notification"
       ],
-      "known_limitation": "Shared server cancellation is exercised over stdio and deterministic coordinator checkpoints. Installed editor cancellation and non-Linux evidence remain unclaimed. Issue #206 owns this serious-v1 scheduler/performance work, not M4 command/watch work.",
+      "known_limitation": "Server cancellation is exercised over stdio, at deterministic coordinator checkpoints, and by the LSP session matrix on Linux, macOS and Windows, which cancels requests mid-burst. Each installed editor sends cancellation through its own language client, which Recite does not test per editor.",
       "implementation_status": "partial",
       "client_status": {
         "vscode": "planned",
@@ -659,8 +659,8 @@
       },
       "platform_status": {
         "linux": "partial",
-        "macos": "planned",
-        "windows": "planned"
+        "macos": "partial",
+        "windows": "partial"
       },
       "artifact_status": {
         "vscode-vsix": "partial",
@@ -685,9 +685,9 @@
         "artifact": null
       },
       "evidence_issues": [
-        "#53"
-      ],
-      "follow_up": "#206"
+        "#53",
+        "#206"
+      ]
     },
     {
       "id": "command.structured.results",
