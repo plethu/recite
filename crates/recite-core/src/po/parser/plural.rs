@@ -24,10 +24,15 @@ pub enum PluralRuleError {
 }
 
 pub(super) fn validate_header(value: &str) -> Result<(usize, String), PluralRuleError> {
+    parse_validated(value).map(|(nplurals, expression, _)| (nplurals, expression))
+}
+
+/// The one parse-then-validate path, so a parsed rule refuses exactly what validation refuses.
+fn parse_validated(value: &str) -> Result<(usize, String, ast::Expr), PluralRuleError> {
     let (nplurals, expression, parsed) =
         parse_header_parts(value).ok_or(PluralRuleError::InvalidHeader)?;
     parsed.validate(nplurals)?;
-    Ok((nplurals, expression))
+    Ok((nplurals, expression, parsed))
 }
 
 fn parse_header_parts(value: &str) -> Option<(usize, String, ast::Expr)> {
@@ -96,10 +101,7 @@ pub struct PluralRule {
 impl PluralRule {
     /// Parses and validates `value` as [`validate_plural_rule`] does.
     pub fn parse(value: &str) -> Result<Self, PluralRuleError> {
-        let (forms, _, expression) =
-            parse_header_parts(value).ok_or(PluralRuleError::InvalidHeader)?;
-        expression.validate(forms)?;
-        Ok(Self { forms, expression })
+        parse_validated(value).map(|(forms, _, expression)| Self { forms, expression })
     }
 
     /// The number of forms, `nplurals`.

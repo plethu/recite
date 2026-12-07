@@ -87,10 +87,6 @@ pub(super) const fn clients(id: MsgId) -> &'static [Client] {
         | MsgId::WriterMissingVersion
         | MsgId::WriterWording
         | MsgId::WriterDefaultWording
-        | MsgId::WriterPluralForm
-        | MsgId::WriterPluralCategory
-        | MsgId::WriterPluralAndMore
-        | MsgId::WriterPluralRange
         | MsgId::WriterPluralRule
         | MsgId::WriterEntryEditor
         | MsgId::WriterComparisonResolution
@@ -386,6 +382,7 @@ pub(super) const fn clients(id: MsgId) -> &'static [Client] {
         | MsgId::WriterRulesChooseDeclaration
         | MsgId::WriterRulesNoDeclarations => &[Client::NativeGui],
         writer_prose_message_ids!() => &[Client::NativeGui],
+        writer_plural_message_ids!() => &[Client::NativeGui],
         tui_message_ids!() => &[Client::Tui],
         vscode_command_message_ids!() => &[Client::VsCode, Client::VsCodium],
         MsgId::LspClientDisplayName | MsgId::LspClientRestartExhausted => &[

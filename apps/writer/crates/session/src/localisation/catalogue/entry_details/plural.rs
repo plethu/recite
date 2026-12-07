@@ -12,6 +12,10 @@ use recite_core::{LocaleId, po::PluralRule};
 
 /// The highest count walked. Arabic's forms repeat by hundreds, so the walk reaches past them.
 const WALK: i64 = 1000;
+/// Larger counts tried for a form the walk leaves empty, such as the "many" form that CLDR-aligned
+/// French, Spanish and Italian rules give to millions. They fill only empty forms, so a rule that
+/// already agrees with CLDR up to `WALK` keeps its names.
+const LARGE: [i64; 5] = [10_000, 100_000, 1_000_000, 1_000_001, 2_000_000];
 /// Runs of counts shown per form; enough to show the exceptions in Slavic and Arabic rules.
 const RUNS: usize = 3;
 
@@ -65,6 +69,7 @@ impl PluralGuide {
             Self::Singular => wording(MsgId::WriterTranslation),
             Self::Valid { forms, .. } if forms.len() == 1 => wording(MsgId::WriterTranslation),
             Self::Valid { forms, .. } => match forms.get(index) {
+                Some(form) if form.counts.is_empty() => form_title(form, index),
                 Some(form) => format!(
                     "{} · {}",
                     form_title(form, index),
@@ -94,6 +99,7 @@ impl PluralGuide {
             Self::Singular => None,
             Self::Valid { forms, .. } if forms.len() == 1 => None,
             Self::Valid { forms, .. } => Some(match forms.get(index) {
+                Some(form) if form.counts.is_empty() => form_title(form, index),
                 Some(form) => format!(
                     "{}: {}",
                     form_title(form, index),
@@ -141,28 +147,27 @@ fn walk(rule: &PluralRule, language: Option<&LocaleId>) -> Option<Vec<PluralForm
         rule.forms()
     ];
     for count in 0..=WALK {
-        let form = forms.get_mut(rule.form(count).ok()?)?;
-        match form.runs.last_mut() {
-            Some(run) if run.last + 1 == count => run.last = count,
-            _ => form.runs.push(Run {
-                first: count,
-                last: count,
-            }),
-        }
-        if let Some(cldr) = &cldr {
-            let category = cldr.category_for(count as u64);
-            if !form.categories.contains(&category) {
-                form.categories.push(category);
-            }
+        forms
+            .get_mut(rule.form(count).ok()?)?
+            .add(count, cldr.as_ref());
+    }
+    let empty: Vec<bool> = forms.iter().map(|form| form.runs.is_empty()).collect();
+    for count in LARGE {
+        let index = rule.form(count).ok()?;
+        if empty[index] {
+            forms[index].add(count, cldr.as_ref());
         }
     }
     let named = cldr.is_some() && agrees_with_cldr(&forms);
     Some(
         forms
             .into_iter()
-            .map(|form| PluralForm {
+            .zip(empty)
+            .map(|(form, late)| PluralForm {
                 category: named.then(|| form.categories[0]),
-                more: form.runs.len() > RUNS
+                // Counts found only among the large ones are samples of an unbounded set.
+                more: late && !form.runs.is_empty()
+                    || form.runs.len() > RUNS
                     || form.runs.last().is_some_and(|run| run.last == WALK),
                 counts: form.runs.into_iter().take(RUNS).collect(),
             })
@@ -176,6 +181,24 @@ struct Walked {
     categories: Vec<PluralCategory>,
 }
 
+impl Walked {
+    fn add(&mut self, count: i64, cldr: Option<&PluralRules>) {
+        match self.runs.last_mut() {
+            Some(run) if run.last + 1 == count => run.last = count,
+            _ => self.runs.push(Run {
+                first: count,
+                last: count,
+            }),
+        }
+        if let Some(cldr) = cldr {
+            let category = cldr.category_for(count as u64);
+            if !self.categories.contains(&category) {
+                self.categories.push(category);
+            }
+        }
+    }
+}
+
 /// Every form maps to exactly one category, and no two forms share one.
 fn agrees_with_cldr(forms: &[Walked]) -> bool {
     forms.iter().all(|form| form.categories.len() == 1)
@@ -187,7 +210,10 @@ fn agrees_with_cldr(forms: &[Walked]) -> bool {
 }
 
 fn cldr_rules(language: &LocaleId) -> Option<PluralRules> {
-    let locale = Locale::try_from_str(language.as_str()).ok()?;
+    let mut locale = Locale::try_from_str(language.as_str()).ok()?;
+    // CLDR's plural rules vary by language and region, never by script, but ICU's fallback sends
+    // a tag with a script, such as sr-Latn, to the root rules, where every count is "other".
+    locale.id.script = None;
     PluralRules::try_new_cardinal((&locale).into()).ok()
 }
 

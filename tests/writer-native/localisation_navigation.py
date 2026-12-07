@@ -60,8 +60,8 @@ def exercise(window, project, output, results):
     command(window, "Localise")
     search_entries(window, "formal")
     open_entry(window)
-    reveal_field(window, "Translation form 1")
-    assert window.text(field(window, "Translation form 1")) == "Un brouillon distant."
+    reveal_field(window, "Translation")
+    assert window.text(field(window, "Translation")) == "Un brouillon distant."
     action(window, "Preview this passage")
     window.wait(lambda: window.find("Start preview"), "initial preview action")
     action(window, "Configure preview")

@@ -436,6 +436,9 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   "One · 1, 21, 31, …", "Few · 2–4, 22–24, 32–34, …", "Many · 0, 5–20, 25–30, …". A form takes its
   CLDR name only when the catalogue's language is known and every count in the walk falls in the
   same category under both the rule and CLDR; otherwise it is "Form N", as for gettext's Welsh rule.
+  A form the walk leaves empty tries a few counts up to two million, so a CLDR-aligned French rule
+  names its "many" form; agreement past 1000 is checked only there, so gettext's classic French rule
+  keeps "One" and "Other" though CLDR puts millions in "many".
   The field's name carries the same words, with ranges and the continuation spoken ("Translation,
   Many: 0, 5 to 20, 25 to 30 and more"). A one-form rule reads as a singular entry. The label no
   longer repeats the catalogue under every form; compact chrome, which leaves out the sheet head,

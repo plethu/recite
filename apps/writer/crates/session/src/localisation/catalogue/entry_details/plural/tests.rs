@@ -90,3 +90,39 @@ fn the_field_name_reads_the_caption_without_an_ellipsis() {
     assert_eq!(invalid.form_caption(1), "Form 2");
     assert_eq!(invalid.field_name(1), "Translation, Form 2");
 }
+
+#[test]
+fn a_form_found_only_among_millions_keeps_cldr_names_and_an_unreached_form_shows_none() {
+    // The CLDR-aligned French rule gives millions their own form.
+    let french = "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;";
+    assert_eq!(
+        captions(french, Some("fr")),
+        [
+            "One · 0, 1",
+            "Many · 1000000, 2000000, …",
+            "Other · 2, 3, 4, …"
+        ]
+    );
+    // The classic French rule keeps its two names, though CLDR puts millions in "many".
+    assert_eq!(
+        captions("nplurals=2; plural=(n > 1);", Some("fr")),
+        ["One · 0, 1", "Other · 2, 3, 4, …"]
+    );
+    let unreached = "nplurals=3; plural=(n == 0 ? 0 : 1);";
+    assert_eq!(
+        captions(unreached, Some("en")),
+        ["Form 1 · 0", "Form 2 · 1, 2, 3, …", "Form 3"]
+    );
+    let guide = PluralGuide::prepare(Some(unreached), 3, None);
+    assert_eq!(guide.field_name(2), "Translation, Form 3");
+}
+
+#[test]
+fn a_script_subtag_keeps_its_language_s_rules() {
+    let serbian = "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);";
+    assert_eq!(
+        captions(serbian, Some("sr-Latn")),
+        captions(serbian, Some("sr"))
+    );
+    assert!(captions(serbian, Some("sr-Latn"))[0].starts_with("One · "));
+}

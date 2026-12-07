@@ -124,8 +124,9 @@ def exercise(window, project, output, results):
         for node, name in window.nodes()
     ), "invalid rules stay visible without an ineffective disclosure action"
     capture(output, "-invalid-rule")
-    reveal_field(window, ONE)
-    fill(window, ONE, "Draft retained for metadata repair")
+    # The rule no longer matches the entry's two forms, so they are numbered.
+    reveal_field(window, "Translation, Form 1")
+    fill(window, "Translation, Form 1", "Draft retained for metadata repair")
     reveal(window, "Save translation")
     assert not window.enabled("Save translation")
     assert invalid.read_text() == malformed

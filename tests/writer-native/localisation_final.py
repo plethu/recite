@@ -59,7 +59,7 @@ def run(api, bus, registry, binary, output):
                     search_entries(window, "tram")
                     open_entry(window)
                     edit(window, "Saved by the translation shortcut.")
-                    window.focus(field(window, "Translation form 1"))
+                    window.focus(field(window, "Translation"))
                     key("s", control=True)
                     window.wait(
                         lambda: "Saved by the translation shortcut." in po.read_text(),
@@ -83,9 +83,9 @@ def run(api, bus, registry, binary, output):
                     reveal_field(window, "Search translations")
                     assert window.text(field(window, "Search translations")) == "tram"
                     key("Right", alt=True)
-                    reveal_field(window, "Translation form 1")
+                    reveal_field(window, "Translation")
                     assert (
-                        window.text(field(window, "Translation form 1"))
+                        window.text(field(window, "Translation"))
                         == "Saved by the translation shortcut."
                     )
                     capture(output, f"-history-{scale}")
@@ -121,7 +121,7 @@ def run(api, bus, registry, binary, output):
                     search_entries(window, "tram")
                     open_entry(window)
                     assert (
-                        window.text(field(window, "Translation form 1"))
+                        window.text(field(window, "Translation"))
                         == "Saved by the translation shortcut."
                     )
                     show_queue(window)
@@ -129,7 +129,7 @@ def run(api, bus, registry, binary, output):
                     search_entries(window, "second")
                     open_entry(window)
                     assert (
-                        window.text(field(window, "Translation form 1")) == "Un second paragraphe."
+                        window.text(field(window, "Translation")) == "Un second paragraphe."
                     )
                     results[
                         f"discard_all_translations_does_not_restore_po_drafts_or_write_source_{scale}"
