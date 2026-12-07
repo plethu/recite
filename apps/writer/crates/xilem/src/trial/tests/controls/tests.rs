@@ -174,6 +174,8 @@ fn a_slip_over_the_head_carries_preparation_and_its_cancel() {
     mounted.activate_in(slip, "Start preview");
     let request = requests.try_recv().unwrap();
     assert_eq!(mounted.find_in(slip, "Preparing preview…"), Some(submit));
+    // The head under the slip is out of reach, so its own copy is not offered twice.
+    assert!(mounted.contains_text("Preparing preview… You can keep editing."));
     assert!(
         mounted
             .harness
@@ -186,7 +188,8 @@ fn a_slip_over_the_head_carries_preparation_and_its_cancel() {
         "the slip carries the head's status while it covers it"
     );
     assert!(mounted.state.trial.settings.open, "the inputs stay open");
-    // The longest pair, at 200% in the minimum window: on one row inside the slip, apart.
+    // At 200% in the minimum window, the action keeps the heading row and Cancel preparation sits
+    // on the status line under it, inside the window, so a second press cannot cancel.
     mounted.state.viewport.width = 900.;
     mounted
         .harness
@@ -202,13 +205,10 @@ fn a_slip_over_the_head_carries_preparation_and_its_cancel() {
     let preparing = bounds(submit);
     let cancel = bounds(mounted.find_in(slip, "Cancel preparation").unwrap());
     assert!(
-        preparing.x1 <= cancel.x0 && cancel.x1 <= 900. && preparing.y1 <= 650.,
+        cancel.y0 >= preparing.y1 && cancel.x1 <= 900. && cancel.y1 <= 650.,
         "{preparing:?} {cancel:?}"
     );
-    assert!(
-        (preparing.center().y - cancel.center().y).abs() < 1.,
-        "one row"
-    );
+    assert!(preparing.x1 <= 900., "{preparing:?}");
     mounted.activate_in(slip, "Cancel preparation");
     assert_eq!(
         mounted.find_in(slip, "Cancelling preparation…"),

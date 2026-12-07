@@ -2,7 +2,7 @@
 use super::*;
 use crate::app::keyboard::ModalSurface;
 use crate::presentation::control_style::{ControlStyle, styled};
-use crate::presentation::group::dialog;
+use crate::presentation::group::{self, dialog};
 use crate::presentation::slip::OFFSET;
 use crate::presentation::space;
 use crate::presentation::tokens::size;
@@ -141,22 +141,21 @@ fn editor(
     width: f64,
 ) -> impl WidgetView<Writer> + use<> {
     let scale = state.ui_scale();
-    let preparing = over_head && state.trial.busy();
-    // One line: what a change here applies to, or how the run it started is going.
+    // One line: what a change here applies to. Lying over the head, the slip also carries how the
+    // run it started is going or how it ended, which the head would otherwise show unseen.
     let help = paragraph(
         scale,
         match state.trial.settings.review {
-            _ if preparing => super::status(state).unwrap_or_default(),
             Review::Diagnostic => "Values were valid when checked. Changes apply to the next run.",
             // The slip may lie over the head's failure panel, so it says why it opened.
             Review::Value { .. } => {
                 "The preview stopped at the marked value. Changes apply to the next run."
             }
             _ => "Changes apply to the next run; this one keeps its inputs.",
-        }
-        .to_owned(),
+        },
         width,
     );
+    let run = over_head.then(|| run_line(state, width)).flatten();
     let drafts = styled(
         ControlStyle::Flush,
         checkbox(
@@ -169,7 +168,8 @@ fn editor(
     );
     // Groups sit one group gap apart; a label sits one unit above its field.
     flex_col((
-        crate::presentation::group::status("Preview status", help),
+        help,
+        run,
         language::selector(state, disabled, width),
         flex_col((
             label(scale, "Preview wording"),
@@ -214,5 +214,47 @@ fn wording(state: &Writer, disabled: bool, width: f64) -> impl WidgetView<Writer
     .width(width.px())
 }
 
+/// The run's state as the head would report it, while the slip covers the head: preparing, with
+/// Cancel preparation beside it, or how it ended, with the head's way on: Review current inputs
+/// after a refused value, Return to unfinished edit when there is one. A polite status, so a run started from the slip reports its outcome where it was started.
+fn run_line(state: &Writer, width: f64) -> Option<impl WidgetView<Writer> + use<>> {
+    let scale = state.ui_scale();
+    let preparing = state.trial.busy() || state.navigation.applying_preview();
+    let message = if preparing {
+        state
+            .trial_status()
+            .unwrap_or(state.trial_submission().name)
+            .to_owned()
+    } else {
+        state.trial_feedback()?.to_owned()
+    };
+    let closing = state.phase() != Phase::Writing || state.session.read_only();
+    Some(group::status(
+        message.clone(),
+        flex_col((
+            paragraph(scale, message, width),
+            super::controls::cancel(state, super::controls::Host::Slip),
+            (!preparing && state.trial.failed()).then(|| {
+                text_button(scale, "Review current inputs", Writer::review_trial_inputs)
+                    .disabled(closing)
+            }),
+            (!preparing && state.unfinished_trial_edit().is_some()).then(|| {
+                text_button(
+                    scale,
+                    "Return to unfinished edit",
+                    Writer::return_to_trial_edit,
+                )
+                .disabled(closing)
+            }),
+        ))
+        .cross_axis_alignment(CrossAxisAlignment::Start)
+        .gap(space::SIBLINGS.px()),
+    ))
+}
+
+/// The slip is open and lies over the head, hiding it.
+pub(super) fn covers_head(state: &Writer) -> bool {
+    state.configuring_trial() && hang(state.trial.settings.anchor, state.ui_scale()).is_none()
+}
 #[cfg(test)]
 mod tests;

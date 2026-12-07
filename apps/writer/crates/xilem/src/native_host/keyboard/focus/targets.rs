@@ -213,6 +213,13 @@ pub(super) fn first_wedge(root: &RenderRoot) -> Option<WidgetId> {
 }
 /// Whether `focused` lies outside every mounted modal surface while one is mounted, as a field
 /// behind a rename's slip can be left holding focus.
+/// Whether `id` is a control marked to hand focus to a successor when it goes or becomes
+/// unavailable.
+pub(super) fn returns_focus(root: &RenderRoot, id: WidgetId) -> bool {
+    root.get_widget(id)
+        .and_then(|widget| widget.downcast::<Button>())
+        .is_some_and(|button| button.get_prop::<ReturnFocus>().0)
+}
 /// The enabled control inside a mounted modal surface marked to take focus when the one holding
 /// it becomes unavailable, as Cancel preparation does for the Configure preview slip's Start.
 pub(super) fn modal_return_focus(root: &RenderRoot) -> Option<WidgetId> {

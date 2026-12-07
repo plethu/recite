@@ -21,6 +21,18 @@ fn labelled_bounds(
     panic!("no widget labelled {name}");
 }
 
+/// Room under the head for the Configure preview slip to hang, as the host measures it at
+/// 1280×720, so the head stays in reach; tests of the slip lying over the head set their own.
+fn hang_slip(mounted: &mut Mounted<App, impl WidgetView<App, Widget = Passthrough>>) {
+    mounted.state.writer.as_mut().unwrap().trial.settings.anchor =
+        Some(recite_writer_app::trial::InputsAnchor {
+            x: Some(0),
+            head: 100,
+            height: 1000,
+        });
+    mounted.settle();
+}
+
 #[test]
 fn configuring_preview_uses_the_workspace_and_restores_retained_writing_and_reference() {
     for scale in [100, 200] {
@@ -46,6 +58,7 @@ fn configuring_preview_uses_the_workspace_and_restores_retained_writing_and_refe
         mounted.replace_text("Manuscript", "Keep pending writing.");
         mounted.activate("Workspace");
         mounted.activate("Configure preview");
+        hang_slip(&mut mounted);
         let expanded = preview_bounds(&mounted);
         assert!(expanded.height() > 320., "{scale}%: {expanded:?}");
         for width in [900, 1280] {
@@ -86,6 +99,7 @@ fn configuring_preview_uses_the_workspace_and_restores_retained_writing_and_refe
         assert!(!writer.trial.settings.open);
         mounted.activate("Workspace");
         mounted.activate("Configure preview");
+        hang_slip(&mut mounted);
         mounted.activate("Return to writing");
         assert_eq!(mounted.find("Manuscript"), field);
         let writer = mounted.state.writer.as_ref().unwrap();
@@ -110,6 +124,7 @@ fn current_run_stays_under_configuration_and_focus_retains_the_collapsed_referen
     let reference = mounted.find("Unpin reference");
     mounted.activate("Workspace");
     mounted.activate("Configure preview");
+    hang_slip(&mut mounted);
     let bounds = |name| {
         let widget = mounted.harness.get_widget_with_id(mounted.find(name));
         widget

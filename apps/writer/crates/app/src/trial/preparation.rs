@@ -81,8 +81,7 @@ impl Trial {
         match self.preparation {
             Preparation::Idle(_) if retained => "Restart",
             Preparation::Idle(_) => "Start",
-            Preparation::Running(_) => "Preparing…",
-            Preparation::Cancelling => "Cancelling…",
+            _ => self.submission_caption(retained),
         }
     }
 

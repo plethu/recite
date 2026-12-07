@@ -494,4 +494,19 @@ fn a_control_that_becomes_unavailable_inside_a_modal_surface_gives_focus_to_its_
         Some(cancel),
         "focus stays in the slip"
     );
+    // A control without the mark, such as a paging button at its last page, gives focus to the
+    // surface's default instead, never to an action that would restart the run.
+    let field = root.get_widget(surface).unwrap().children()[0].children()[2].id();
+    root.edit_widget(cancel, |mut widget| widget.insert_prop(ReturnFocus(false)));
+    root.edit_widget(start, |mut widget| widget.ctx.set_disabled(false));
+    root.focus_on(Some(cancel));
+    keyboard.synchronize(&mut root);
+    root.edit_widget(cancel, |mut widget| widget.ctx.set_disabled(true));
+    root.redraw();
+    keyboard.synchronize(&mut root);
+    assert_eq!(
+        root.focused_widget(),
+        Some(field),
+        "unmarked controls fall back to the default"
+    );
 }

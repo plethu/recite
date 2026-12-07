@@ -365,25 +365,30 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   steps: put the slip away, then press Restart (#457). The maintainer chose an action in the slip's
   heading row, named from the same caption as the head's, shown only while the slip lies over the
   head.
-- **Direction.** One function draws the start, restart or apply action and Cancel preparation for
-  both the head and the slip, so names, states and emphasis always agree. In the slip they sit on
-  the tonal plate in short faces ("Restart", "Preparing…", "Cancel", "Apply edit") with the full
-  names kept for assistive technology, and while preparation runs the slip's help line carries the
-  head's status as a polite live region. The slip still stays open until the run starts. When the
-  pressed action becomes unavailable, focus moves to Cancel inside the slip: a modal surface now
-  prefers its marked successor over its default.
+- **Direction.** `Writer::trial_submission` in `recite-writer-app` gives the start, restart or apply
+  action one face, name and state for the head and the slip; the slip sets it on the tonal plate.
+  While the slip covers the head, the head is inert and hidden from assistive technology, and the
+  slip carries what the head would show: under its static help, a status line with how the run is
+  going or how it ended, and the head's ways on beside it: Cancel preparation, Review current
+  inputs, Return to unfinished edit. The slip still stays open until the run starts. When a control
+  marked to hand focus on becomes unavailable, as the slip's action while the preview prepares, a
+  modal surface gives focus to its marked successor, Cancel preparation, before its default.
 - **Patterns.** Visible system status; a stable way out; an action keeps one name throughout.
-- **Rejected.** The action in every placement, which shows Restart twice at 100%; a bare quiet
-  Restart beside the heading, which read as a label.
-- **Council.** Three members, two rounds. Round one found the slip hid Cancel and the status,
-  focus had nowhere to go, and Restart read as a label; all three said presentable in round two.
-  Dissent: a wider gap before the close icon (kept at 8 px), and Enter in a value field to start
-  the run (out of scope).
-- **Maintainer feedback.** Signed off as presented.
-- **Known defect.** At 200% while a run prepares, the head's own action row runs past the paper
-  edge, and the slip leaves its end visible in `preview.configure-preparing--ui200` (#466). The
-  head did this before; the frame is baselined with it, not as accepted design.
-- **Accessibility evidence.** No regressions. The slip is modal to assistive technology, so the
-  covered head is inert. Tests cover the action only over the head, its preparing and cancelling
-  pair on one row at 900×650 and 200%, and focus moving to the modal surface's successor.
-
+- **Rejected.** The action in every placement, which shows Restart twice at 100%; Cancel beside the
+  action in the heading row, where a second press on Restart would cancel the run and "Cancel"
+  reads as dismissing the slip; short faces in the slip that differed from the head's.
+- **Council.** Three members, two rounds; round one found the slip hid Cancel and the status and
+  that focus had nowhere to go. Dissent: a wider gap before the close icon (kept at 8 px), and
+  Enter in a value field to start the run (out of scope).
+- **Maintainer feedback.** Signed off as presented; the regression review's fixes were shown again.
+- **Regression review.** Found that a run started from the slip reported no outcome, that the
+  focus successor fired on any focus loss, that the covered head stayed in the accessibility tree,
+  that static help had become a live region, and the Cancel placement and naming above; each is
+  fixed as described.
+- **Known defect.** While a run prepares, the head's own action row runs past the paper edge at
+  200% and at the 900×650 window, where Trace leaves the window (#466). The head did this before;
+  the frames are baselined with it, not as accepted design.
+- **Accessibility evidence.** No regressions. The comparison's changes to justify are the covered
+  head's controls leaving the tree while the slip lies over it. Tests cover the action only over
+  the head, the run line's Cancel under the action at 900×650 and 200%, focus moving to the marked
+  successor, and an unmarked control falling back to the default.

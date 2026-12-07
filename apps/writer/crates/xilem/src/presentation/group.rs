@@ -43,6 +43,14 @@ pub(crate) fn inert<V>(disabled: bool, child: V) -> Named<V> {
         child,
     }
 }
+/// `child` while another surface lies over it: inert and hidden from assistive technology, so only
+/// the surface on top offers its controls, as the preview head under the Configure preview slip.
+pub(crate) fn covered<V>(covered: bool, child: V) -> Named<V> {
+    Named {
+        hidden: covered,
+        ..inert(covered, child)
+    }
+}
 pub(crate) fn list<V>(name: impl Into<ArcStr>, child: V) -> Named<V> {
     Named {
         name: name.into(),

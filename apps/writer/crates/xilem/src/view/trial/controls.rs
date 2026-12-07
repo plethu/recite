@@ -5,9 +5,8 @@ use crate::app::keyboard::ReturnFocus;
 use crate::app::keyboard::SlipAnchor;
 use crate::app::keyboard::SlipHead;
 use crate::presentation::control_style::ControlStyle;
-use crate::presentation::control_style::styled;
+use crate::presentation::group::covered;
 use crate::presentation::sheet_head::{Close, Layout, sheet_head};
-use xilem::core::one_of::Either;
 use xilem::masonry::core::ArcStr;
 
 /// The head width at 100% below which the run's actions, up to six, leave the title's row.
@@ -25,7 +24,7 @@ pub(super) fn header(state: &Writer, grid: &Grid) -> Box<xilem::AnyWidgetView<Wr
         // Before a run, its status: the head keeps a caption in every state, so the
         // actions never move as a run starts.
         .or_else(|| super::status(state).map(ArcStr::from));
-    sized_box(
+    let head = sized_box(
         flex_col((
             sheet_head(
                 Layout {
@@ -59,31 +58,9 @@ pub(super) fn header(state: &Writer, grid: &Grid) -> Box<xilem::AnyWidgetView<Wr
         left: (grid.pad + grid.text()).px(),
         right: grid.pad.px(),
     })
-    .prop(SlipHead(true))
-    .boxed()
-}
-
-/// Whether the run waits only for the writer to go on: no replies, question or effect pending.
-fn can_continue(page: &PreviewPage) -> bool {
-    page.choices.is_empty()
-        && !page.ended
-        && page.condition.is_none()
-        && page.waiting_effect.is_none()
-}
-
-/// Whether the run can go on now, and whether it waits on a reply or answer.
-fn run_state(state: &Writer) -> (bool, bool) {
-    let page = state
-        .session
-        .model()
-        .preview_page()
-        .filter(|_| state.trial.visible);
-    let continuing = page.is_some_and(can_continue)
-        && state.unfinished_trial_edit().is_none()
-        && !state.navigation.applying_preview()
-        && !state.trial.busy();
-    let waiting = page.is_some_and(|page| !page.ended && !can_continue(page));
-    (continuing, waiting)
+    .prop(SlipHead(true));
+    // Under the slip, the head's actions are the slip's to offer.
+    covered(super::inputs::covers_head(state), head).boxed()
 }
 
 /// The run's actions. Continue is the one Primary while the run can go on; otherwise starting
@@ -91,7 +68,7 @@ fn run_state(state: &Writer) -> (bool, bool) {
 fn actions(state: &Writer) -> impl WidgetView<Writer> + use<> {
     let scale = state.ui_scale();
     let closing = state.phase() != Phase::Writing || state.session.read_only();
-    let (continuing, _) = run_state(state);
+    let continuing = state.trial_continues();
     // A read-only project can still try its scenes with other inputs.
     let configure_disabled = state.phase() != Phase::Writing;
     flex_row((
@@ -112,6 +89,7 @@ fn actions(state: &Writer) -> impl WidgetView<Writer> + use<> {
             )
         },
         submission(state, Host::Head),
+        cancel(state, Host::Head),
         // Its slip hangs from under it while open, and it reports that, as Context and Trace
         // beside it report theirs; pressing it again puts the slip away.
         sized_box(print::action_disclosing(
@@ -142,98 +120,43 @@ pub(super) enum Host {
     Slip,
 }
 
-/// Starting, restarting or applying an edit first, and Cancel preparation while that is under
-/// way: one pair in the head and, while the slip lies over the head, in the slip's heading row,
-/// with the same names and states in both so each action keeps one name throughout. The slip sets
-/// them on a tonal plate in short faces, so they read as actions beside its heading and its title
-/// keeps its line at 200%, and when the pressed action becomes unavailable focus moves to Cancel,
-/// then back once preparation ends, without leaving the slip.
-pub(super) fn submission(
-    state: &Writer,
-    host: Host,
-) -> impl xilem::view::FlexSequence<Writer> + use<> {
-    let scale = state.ui_scale();
+/// Starting, restarting or applying an edit first, with the same name and state in the head and,
+/// while the slip lies over the head, the slip's heading row. The slip sets it on the tonal plate
+/// so it reads as an action beside its heading, and marks it to take focus back when Cancel
+/// preparation goes.
+pub(super) fn submission(state: &Writer, host: Host) -> impl WidgetView<Writer> + use<> {
+    let action = state.trial_submission();
     let slip = host == Host::Slip;
-    let closing = state.phase() != Phase::Writing || state.session.read_only();
-    let unfinished = state.unfinished_trial_edit().is_some();
-    let applying = state.navigation.applying_preview();
-    let busy = state.trial.busy();
-    let (continuing, waiting) = run_state(state);
-    let retained = state.session.model().preview_page().is_some();
-    let title = if applying {
-        print::Title::named(
+    print::emphasised_returning(
+        state.ui_scale(),
+        print::Title::named(action.face, action.name),
+        &state.palette,
+        (
+            action.leads,
             if slip {
-                "Applying…"
+                ControlStyle::Tonal
             } else {
-                "Applying edit…"
-            },
-            "Applying edit…",
-        )
-    } else if unfinished {
-        print::Title::named(
-            if slip {
-                "Apply edit"
-            } else {
-                "Apply edit and preview"
-            },
-            "Apply edit and preview",
-        )
-    } else {
-        let name = state.trial.submission_caption(retained);
-        let face = if slip || !state.trial.busy() {
-            state.trial.submission_face(retained)
-        } else {
-            // The head has room for the whole caption while preparation is under way.
-            name
-        };
-        print::Title::named(face, name)
-    };
-    (
-        print::emphasised_returning(
-            scale,
-            title,
-            &state.palette,
-            // Quiet unless it is the run's next step, so Continue and the replies lead.
-            (
-                (!continuing && !waiting) || unfinished,
-                if slip {
-                    ControlStyle::Tonal
-                } else {
-                    ControlStyle::Action
-                },
-            ),
-            (
-                closing
-                    || busy
-                    || state.navigation.busy()
-                    || state.work.busy()
-                    || state.localisation.preview_blocked()
-                    || state.reading.script().is_err()
-                    || state.reading.script().is_ok_and(<[_]>::is_empty),
-                slip,
-            ),
-            move |state: &mut Writer| {
-                if unfinished {
-                    state.apply_trial_edit()
-                } else {
-                    state.start_trial()
-                }
+                ControlStyle::Action
             },
         ),
-        (busy || applying).then(|| {
-            let cancel = text_button(
-                scale,
-                if slip { "Cancel" } else { "Cancel preparation" },
-                Writer::cancel_trial_preparation,
-            )
-            .accessible_label("Cancel preparation")
-            .disabled(closing || (!applying && !state.trial.can_cancel()))
-            .prop(ReturnFocus(slip));
-            if slip {
-                Either::A(styled(ControlStyle::Tonal, cancel))
-            } else {
-                Either::B(cancel)
-            }
-        }),
+        (!action.available, slip),
+        Writer::submit_trial,
     )
+}
+
+/// Cancel preparation while a run prepares or an edit applies. In the slip it sits on the status
+/// line beside the sentence it answers, as Cancel build does, and takes focus when the pressed
+/// action becomes unavailable.
+pub(super) fn cancel(state: &Writer, host: Host) -> Option<impl WidgetView<Writer> + use<>> {
+    let applying = state.navigation.applying_preview();
+    let closing = state.phase() != Phase::Writing || state.session.read_only();
+    (state.trial.busy() || applying).then(|| {
+        text_button(
+            state.ui_scale(),
+            "Cancel preparation",
+            Writer::cancel_trial_preparation,
+        )
+        .disabled(closing || (!applying && !state.trial.can_cancel()))
+        .prop(ReturnFocus(host == Host::Slip))
+    })
 }

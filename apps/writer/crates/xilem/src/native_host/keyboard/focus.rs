@@ -17,7 +17,7 @@ pub(super) use targets::renames;
 pub(crate) use targets::slip_anchor;
 use targets::{
     default_focus, fallback_focus, find, first_wedge, marked, modal_return_focus, outside_modal,
-    place_picker, return_focus, slip_head, slip_host,
+    place_picker, return_focus, returns_focus, slip_head, slip_host,
 };
 
 #[derive(Clone, Default, PartialEq)]
@@ -101,12 +101,14 @@ impl Focus {
                 // Its focused control went away, as a renamed heading's field gives way to its
                 // slip, or its default moved, as a rename that ends and starts again in another
                 // place within one pass: focus the new default, keeping where focus returns. A
-                // control that only became unavailable, as the Configure preview slip's Start
-                // while the preview prepares, gives focus to the surface's marked successor,
-                // Cancel preparation, first.
+                // control marked to hand focus on, as the Configure preview slip's Start while the
+                // preview prepares, gives it to the surface's marked successor, Cancel
+                // preparation, first; any other, such as a paging button at its last page, to the
+                // default.
                 let default = default_focus(root);
                 let lost = root.focused_widget().is_none();
-                let target = if lost {
+                let handed_on = lost && self.last.is_some_and(|last| returns_focus(root, last));
+                let target = if handed_on {
                     modal_return_focus(root).or(default)
                 } else {
                     default

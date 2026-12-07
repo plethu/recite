@@ -2,6 +2,7 @@
 use super::*;
 use crate::workspaces::rename::inline::{Place, Target};
 use crate::workspaces::tests::{ToolDriver, finish_build};
+use tokio::sync::mpsc::unbounded_channel;
 
 pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Variant) {
     record.scene(
@@ -41,7 +42,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
             stage.activate("Start preview");
             stage.activate("Configure preview");
             // A worker that never answers holds the restart in preparation for the frame.
-            let (sender, _requests) = tokio::sync::mpsc::unbounded_channel();
+            let (sender, _requests) = unbounded_channel();
             stage.act(|app| {
                 if let Some(writer) = &mut app.writer {
                     writer.trial.sender = Some(sender);
