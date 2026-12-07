@@ -15,7 +15,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     };
     let asset = recite_fuzz::fixed_asset();
-    if let Ok(mut session) = restore_session(asset, snapshot.clone()) {
+    if let Ok(mut session) = restore_session(asset, &snapshot) {
         recite_fuzz::play(asset, &mut session, 16);
     }
     for options in [ResumeOptions::new(), ResumeOptions::exact_only()] {
