@@ -82,7 +82,6 @@
 {"role":"Button","label":"Done with preview inputs","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[827.0,254.0,859.0,286.0],"text":null},
 {"role":"Image","label":"Done with preview inputs","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[833.0,260.0,853.0,280.0],"text":null},
 {"role":"ScrollView","label":"Preview inputs","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[407.0,298.0,875.0,509.0],"text":[14.0,18.0]},
-{"role":"Status","label":"Preview status","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[415.0,298.0,857.0,315.0],"text":[14.0,18.0]},
 {"role":"Document","label":null,"value":"Changes apply to the next run; this one keeps its inputs.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[415.0,298.0,857.0,315.0],"text":[14.0,18.0]},
 {"role":"CheckBox","label":"Use source language only","value":null,"interactive":true,"focusable":true,"focused":true,"disabled":false,"bounds":[415.0,339.0,603.0,371.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Use source language only","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[440.0,346.0,600.0,363.0],"text":[14.0,18.0]},
