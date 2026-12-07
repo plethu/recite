@@ -231,3 +231,66 @@ fn a_slip_over_the_head_carries_preparation_and_its_cancel() {
     assert_eq!(mounted.find_in(slip, "Start preview"), Some(submit));
     assert!(mounted.find_in(slip, "Cancel preparation").is_none());
 }
+
+#[test]
+fn a_preparing_run_keeps_the_head_s_actions_in_the_window() {
+    for (width, height, scale) in [(1200, 800, 200), (900, 650, 100), (900, 650, 200)] {
+        let directory = project(SOURCE).unwrap();
+        let mut writer = open(&directory).unwrap();
+        let mut config = writer.config.clone();
+        config.writer.presentation = config
+            .writer
+            .presentation
+            .with_value(WriterPresentationField::UiScale, scale)
+            .unwrap();
+        writer.configure(config);
+        let (sender, mut requests) = async_mpsc::unbounded_channel();
+        let mut mounted = Mounted::new(writer, surface);
+        mounted.state.trial.sender = Some(sender);
+        mounted.state.viewport.width = f64::from(width);
+        mounted
+            .harness
+            .process_window_event(WindowEvent::Resize((width, height).into()));
+        mounted.settle();
+        // A finished run gives the head its Context toggle; its restart then holds in preparation,
+        // the head's widest state.
+        mounted.state.start_trial();
+        finish(&mut mounted.state, requests.try_recv().unwrap()).unwrap();
+        mounted.settle();
+        mounted.state.start_trial();
+        mounted.settle();
+        let actions: Vec<_> = [
+            "Continue preview",
+            "Preparing preview…",
+            "Cancel preparation",
+            "Configure preview",
+            "Preview context",
+            "Preview trace",
+        ]
+        .into_iter()
+        .map(|name| {
+            let widget = mounted.harness.get_widget_with_id(mounted.find(name));
+            let bounds = widget
+                .ctx()
+                .window_transform()
+                .transform_rect_bbox(widget.ctx().border_box());
+            (name, bounds)
+        })
+        .collect();
+        let size = format!("{width}×{height} at {scale}%");
+        for (name, bounds) in &actions {
+            assert!(
+                bounds.x0 >= 0. && bounds.x1 <= f64::from(width),
+                "{size}: {name} leaves the window: {bounds:?}"
+            );
+        }
+        for (index, (name, bounds)) in actions.iter().enumerate() {
+            for (other, other_bounds) in &actions[index + 1..] {
+                assert!(
+                    bounds.intersect(*other_bounds).area() < 1.,
+                    "{size}: {name} overlaps {other}: {bounds:?} {other_bounds:?}"
+                );
+            }
+        }
+    }
+}

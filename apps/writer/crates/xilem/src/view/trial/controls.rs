@@ -24,16 +24,14 @@ pub(super) fn header(state: &Writer, grid: &Grid) -> Box<xilem::AnyWidgetView<Wr
         // Before a run, its status: the head keeps a caption in every state, so the
         // actions never move as a run starts.
         .or_else(|| super::status(state).map(ArcStr::from));
+    // Narrower than this, the run's actions take rows under the title.
+    let stacked = width < HEAD_ROW * f64::from(scale);
     let head = sized_box(
         flex_col((
             sheet_head(
-                Layout {
-                    scale,
-                    // Narrower than this, the run's actions take a row under the title.
-                    stacked: width < HEAD_ROW * f64::from(scale),
-                },
+                Layout { scale, stacked },
                 &state.palette,
-                ("Preview", caption, (actions(state),)),
+                ("Preview", caption, (actions(state, stacked),)),
                 Close {
                     name: "Return to writing",
                     disabled: state.phase() != Phase::Writing,
@@ -65,12 +63,28 @@ pub(super) fn header(state: &Writer, grid: &Grid) -> Box<xilem::AnyWidgetView<Wr
 
 /// The run's actions. Continue is the one Primary while the run can go on; otherwise starting
 /// or restarting is, unless the run waits on a reply or answer, when no action outranks those.
-fn actions(state: &Writer) -> impl WidgetView<Writer> + use<> {
+/// Stacked under the title, the run's own actions and the views of it take a row each, so the
+/// longer captions of a preparing run stay on the paper at 200% and in the smallest window.
+fn actions(state: &Writer, stacked: bool) -> Box<xilem::AnyWidgetView<Writer>> {
+    let (run, views) = (run_actions(state), view_actions(state));
+    if stacked {
+        flex_col((run, views))
+            .cross_axis_alignment(CrossAxisAlignment::Start)
+            .gap(space::SIBLINGS.px())
+            .boxed()
+    } else {
+        flex_row((run, views))
+            .cross_axis_alignment(CrossAxisAlignment::Center)
+            .gap(space::SIBLINGS.px())
+            .boxed()
+    }
+}
+
+/// Continuing, starting or restarting, and cancelling a run that prepares.
+fn run_actions(state: &Writer) -> impl WidgetView<Writer> + use<> {
     let scale = state.ui_scale();
     let closing = state.phase() != Phase::Writing || state.session.read_only();
     let continuing = state.trial_continues();
-    // A read-only project can still try its scenes with other inputs.
-    let configure_disabled = state.phase() != Phase::Writing;
     flex_row((
         // Always in the row, unavailable while the run cannot go on, so no action moves as a run
         // starts, waits on a reply or ends. After a step that leaves it unavailable, focus moves
@@ -90,6 +104,18 @@ fn actions(state: &Writer) -> impl WidgetView<Writer> + use<> {
         },
         submission(state, Host::Head),
         cancel(state, Host::Head),
+    ))
+    .cross_axis_alignment(CrossAxisAlignment::Center)
+    .gap(space::SIBLINGS.px())
+}
+
+/// The run's inputs, captured context and trace, each opening beside or under the head.
+fn view_actions(state: &Writer) -> impl WidgetView<Writer> + use<> {
+    let scale = state.ui_scale();
+    let closing = state.phase() != Phase::Writing || state.session.read_only();
+    // A read-only project can still try its scenes with other inputs.
+    let configure_disabled = state.phase() != Phase::Writing;
+    flex_row((
         // Its slip hangs from under it while open, and it reports that, as Context and Trace
         // beside it report theirs; pressing it again puts the slip away.
         sized_box(print::action_disclosing(
