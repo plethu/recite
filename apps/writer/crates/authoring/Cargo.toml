@@ -5,6 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+autotests = false
 
 [[bench]]
 harness = false
@@ -36,3 +37,22 @@ heap-profile = ["benchmarks"]
 
 [lints]
 workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"
+
+# Counts allocations through its own global allocator.
+[[test]]
+name = "preview_allocations"
+path = "tests/preview_allocations.rs"
+
+# Counts allocations through its own global allocator.
+[[test]]
+name = "projection_allocations"
+path = "tests/projection_allocations.rs"
+
+# Counts allocations through its own global allocator.
+[[test]]
+name = "search_allocations"
+path = "tests/search_allocations.rs"
