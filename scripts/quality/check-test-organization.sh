@@ -101,6 +101,7 @@ while IFS= read -r root; do
 done < <(
   git -C "$repo_root" ls-files --cached --others --exclude-standard -- \
     'crates/*/tests/integration.rs' \
+    'apps/*/crates/*/tests/integration.rs' \
     'tools/*/tests/integration.rs'
 )
 
