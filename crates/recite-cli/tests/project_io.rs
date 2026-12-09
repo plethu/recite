@@ -5,7 +5,7 @@ use std::fs;
 use recite_core::compiled::decode_compiled_dialogue_messagepack;
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 #[test]

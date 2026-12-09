@@ -1,4 +1,4 @@
-mod support;
+use crate::support;
 
 use recite_core::LocaleId;
 use recite_core::schema::{ProducerFingerprint, ProducerFreshness, compare_producer_fingerprints};

@@ -1,4 +1,4 @@
-mod support;
+use crate::support;
 
 use recite_adapter::{
     AdapterErrorKind, DriverError, ReciteDialogueCatalog, RestoreOutcome, SessionDriver,

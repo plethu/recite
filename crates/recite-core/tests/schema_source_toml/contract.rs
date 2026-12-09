@@ -1,6 +1,6 @@
 use recite_core::schema::{load_schema_manifest_str, load_schema_source_str};
 
-use crate::assert_recordable_diagnostics;
+use crate::schema_source_toml::assert_recordable_diagnostics;
 
 #[test]
 fn minimal_source_loads() {

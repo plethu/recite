@@ -10,7 +10,7 @@ use recite_benchmarks::project::BenchmarkProject;
 use recite_benchmarks::runtime::RuntimeProject;
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 #[test]

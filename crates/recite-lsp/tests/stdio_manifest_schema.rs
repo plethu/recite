@@ -1,5 +1,4 @@
-#[path = "support/stdio.rs"]
-mod stdio;
+use crate::support::stdio;
 
 use serde_json::json;
 use stdio::{StdioHarness, file_uri};

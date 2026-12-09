@@ -1,8 +1,3 @@
-#![expect(
-    clippy::expect_used,
-    reason = "catalogue discovery integration tests fail fast on filesystem fixture setup; standalone test targets are outside clippy.toml's test allowance"
-)]
-
 use std::fs;
 #[cfg(unix)]
 use std::os::unix::fs::symlink;

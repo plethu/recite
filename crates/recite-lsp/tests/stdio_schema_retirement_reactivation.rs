@@ -1,6 +1,6 @@
 #![cfg(unix)]
 
-mod support;
+use crate::support;
 
 #[cfg(unix)]
 use std::os::unix::fs as unix_fs;

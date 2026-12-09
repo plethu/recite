@@ -10,7 +10,7 @@ use recite_core::compiled::{
     CompiledAssetId, CompilerVersion, SourceMapId, decode_compiled_dialogue_messagepack,
 };
 
-mod support;
+use crate::support;
 use support::project;
 
 #[test]

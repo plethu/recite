@@ -111,7 +111,7 @@ fn manifest_basic_lowering_diagnostics_have_exact_presentations() {
 }"#,
     );
     assert!(report.schema.is_none());
-    crate::assert_recordable_diagnostics(&report);
+    crate::schema_manifest::assert_recordable_diagnostics(&report);
     assert_eq!(
         report
             .diagnostics

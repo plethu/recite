@@ -1,4 +1,4 @@
-mod project_test_support;
+use crate::project_test_support;
 
 use project_test_support::{assert_diagnostic, assert_recordable, string};
 use recite_core::{

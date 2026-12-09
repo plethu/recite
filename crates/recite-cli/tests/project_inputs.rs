@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 /// A copy of the realistic pack, whose scenes link across files with `src/...` targets.

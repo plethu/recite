@@ -1,7 +1,7 @@
 use recite_build::ProjectBuildRequest;
 use recite_compiler::authoring::{BuildGeneration, SnapshotGeneration};
 
-mod support;
+use crate::support;
 
 fn assert_current_matches(request: &ProjectBuildRequest) {
     assert_eq!(

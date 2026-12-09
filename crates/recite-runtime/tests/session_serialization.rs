@@ -36,8 +36,7 @@ mod pending_effect;
 mod pending_prompt;
 #[path = "session_serialization/round_trip.rs"]
 mod round_trip;
-#[path = "support/shared.rs"]
-mod shared_support;
+use crate::shared_support;
 #[path = "session_serialization/support.rs"]
 mod support;
 

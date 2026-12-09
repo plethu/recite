@@ -1,6 +1,6 @@
 use recite_core::schema::load_schema_manifest_str;
 
-use crate::diagnostic_codes;
+use crate::schema_manifest::diagnostic_codes;
 
 #[test]
 fn malformed_manifest_shape_reports_schema_diagnostic() {

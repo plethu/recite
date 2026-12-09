@@ -1,0 +1,96 @@
+#![cfg(test)]
+
+#[path = "assign_ids.rs"]
+mod assign_ids;
+#[path = "bench.rs"]
+mod bench;
+#[path = "broken_pipe.rs"]
+mod broken_pipe;
+#[path = "catalog_review.rs"]
+mod catalog_review;
+#[path = "check_ids_since.rs"]
+mod check_ids_since;
+#[path = "compile_extract.rs"]
+mod compile_extract;
+#[path = "condition_nesting.rs"]
+mod condition_nesting;
+#[path = "coverage.rs"]
+mod coverage;
+#[path = "dialogue_locale.rs"]
+mod dialogue_locale;
+#[path = "dialogue_locale_errors.rs"]
+mod dialogue_locale_errors;
+#[path = "dialogue_locale_markup.rs"]
+mod dialogue_locale_markup;
+#[path = "dialogue_locale_provenance.rs"]
+mod dialogue_locale_provenance;
+#[path = "dialogue_private_locale.rs"]
+mod dialogue_private_locale;
+#[path = "documented_examples.rs"]
+mod documented_examples;
+#[path = "explain.rs"]
+mod explain;
+#[path = "help.rs"]
+mod help;
+#[path = "migration.rs"]
+mod migration;
+#[path = "new_project.rs"]
+mod new_project;
+#[path = "play_project.rs"]
+mod play_project;
+#[path = "preview_driver.rs"]
+mod preview_driver;
+#[path = "preview_errors.rs"]
+mod preview_errors;
+#[path = "project.rs"]
+mod project;
+#[path = "project_authoring.rs"]
+mod project_authoring;
+#[path = "project_inputs.rs"]
+mod project_inputs;
+#[path = "project_io.rs"]
+mod project_io;
+#[path = "prose_check.rs"]
+mod prose_check;
+#[path = "recording_handoff.rs"]
+mod recording_handoff;
+#[path = "rename_ids.rs"]
+mod rename_ids;
+#[path = "run_output.rs"]
+mod run_output;
+#[path = "runtime.rs"]
+mod runtime;
+#[path = "save_commands.rs"]
+mod save_commands;
+#[path = "scale_stress.rs"]
+mod scale_stress;
+#[path = "schema_export.rs"]
+mod schema_export;
+#[path = "schema_inspection.rs"]
+mod schema_inspection;
+#[path = "structured_command.rs"]
+mod structured_command;
+#[path = "structured_validate.rs"]
+mod structured_validate;
+#[path = "structured_watch.rs"]
+mod structured_watch;
+#[path = "support/mod.rs"]
+mod support;
+#[path = "trace_metrics.rs"]
+mod trace_metrics;
+#[path = "user_config.rs"]
+mod user_config;
+#[path = "validate_checks.rs"]
+mod validate_checks;
+#[path = "watch_build_adapter.rs"]
+mod watch_build_adapter;
+#[path = "watch_build_authority.rs"]
+mod watch_build_authority;
+#[path = "watch_build_publisher.rs"]
+mod watch_build_publisher;
+#[path = "watch_build_publisher_safety.rs"]
+mod watch_build_publisher_safety;
+#[path = "watch_schema_containment.rs"]
+mod watch_schema_containment;
+#[path = "watch_stress.rs"]
+mod watch_stress;

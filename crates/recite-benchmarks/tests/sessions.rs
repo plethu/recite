@@ -1,7 +1,7 @@
 #[path = "../benches/support/sessions.rs"]
-mod sessions;
+mod workloads;
 
-use sessions::{SESSION_HISTORY_SIZES, SESSION_SOURCE_COUNTS, SessionWorkload};
+use workloads::{SESSION_HISTORY_SIZES, SESSION_SOURCE_COUNTS, SessionWorkload};
 
 #[test]
 fn session_workloads_preserve_growing_histories_and_deferred_queues_after_restore()

@@ -1,5 +1,4 @@
-#[path = "support/preview.rs"]
-mod support;
+use crate::preview_support as support;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 

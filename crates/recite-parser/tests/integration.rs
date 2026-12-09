@@ -1,0 +1,18 @@
+#![cfg(test)]
+
+#[path = "allocation.rs"]
+mod allocation;
+#[path = "condition_nesting.rs"]
+mod condition_nesting;
+#[path = "header_scanner.rs"]
+mod header_scanner;
+#[path = "interpolation.rs"]
+mod interpolation;
+#[path = "parser.rs"]
+mod parser;
+#[path = "prose_body.rs"]
+mod prose_body;
+#[path = "prose_regions.rs"]
+mod prose_regions;
+#[path = "regions.rs"]
+mod regions;

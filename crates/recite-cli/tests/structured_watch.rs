@@ -10,7 +10,7 @@ use std::time::Duration;
 use serde_json::Value;
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::{compile_project_asset, recite, write_file, write_project_manifest};
 
 struct WatchProcess {

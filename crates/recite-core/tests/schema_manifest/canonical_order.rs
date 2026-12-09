@@ -1,6 +1,6 @@
 use recite_core::schema::{SchemaTypeDefinition, load_schema_manifest_str};
 
-use crate::diagnostic_codes;
+use crate::schema_manifest::diagnostic_codes;
 
 #[test]
 fn map_like_manifest_sections_are_canonicalized_deterministically() {

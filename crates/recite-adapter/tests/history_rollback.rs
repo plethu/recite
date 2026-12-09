@@ -1,4 +1,4 @@
-mod support;
+use crate::support;
 
 use recite_adapter::{DriverError, RestoreOutcome, SessionDriver};
 use recite_core::ChoiceId;

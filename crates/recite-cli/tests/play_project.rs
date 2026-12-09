@@ -2,7 +2,7 @@
 
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 const SOURCE: &str = concat!(

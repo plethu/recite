@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use crate::fixture_support;
 use recite_compiler::compile::{
     CompileInput, CompileOptions, CompileRequest, CompiledAssetOutput, compile_inputs,
 };
@@ -14,9 +15,6 @@ use recite_core::{
     },
     schema::load_schema_manifest_str,
 };
-#[path = "../../../tests/support/fixtures.rs"]
-#[allow(dead_code, reason = "shared snapshot fixtures are selectively reused")]
-mod fixture_support;
 
 #[path = "asset/tag_surface.rs"]
 mod tag_surface;

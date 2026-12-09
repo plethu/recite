@@ -210,7 +210,7 @@ def validate_cancellation_contract(ctx: Context, capabilities: dict) -> None:
     ctx.require(
         isinstance(evidence, dict)
         and evidence.get("command")
-        == "cargo test --locked -p recite-lsp --test stdio_cancellation cancellation_settles_once_and_preserves_following_requests",
+        == "cargo test --locked -p recite-lsp --test integration stdio_cancellation::cancellation_settles_once_and_preserves_following_requests",
         f"{CANCELLATION_CAPABILITY_ID} must name its stdio cancellation evidence",
     )
     evidence_issues = capability.get("evidence_issues")

@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use url::Url;
 
-mod support;
+use crate::support;
 use support::stdio::StdioHarness;
 
 const CORE_FIXTURE: &str = include_str!(concat!(

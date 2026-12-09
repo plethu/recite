@@ -1,6 +1,6 @@
 use recite_core::{DiagnosticArgumentValue, schema::load_schema_manifest_str};
 
-use crate::diagnostic_codes;
+use crate::schema_manifest::diagnostic_codes;
 
 #[test]
 fn manifest_loader_rejects_unknown_top_level_producer_fields() {
@@ -236,7 +236,7 @@ fn manifest_loader_rejects_ambiguous_projection_and_domain_shapes() {
             !report.diagnostics.is_empty(),
             "{name} should report a diagnostic"
         );
-        crate::assert_recordable_diagnostics(&report);
+        crate::schema_manifest::assert_recordable_diagnostics(&report);
     }
 }
 

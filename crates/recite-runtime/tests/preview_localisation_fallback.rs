@@ -1,7 +1,6 @@
 use std::cell::Cell;
 
-#[path = "support/preview.rs"]
-mod preview_support;
+use crate::preview_support;
 
 use preview_support::asset;
 use recite_core::{LocaleId, ScalarValue};

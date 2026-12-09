@@ -15,7 +15,7 @@ use recite_runtime::{
 };
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 #[path = "save_commands/since.rs"]

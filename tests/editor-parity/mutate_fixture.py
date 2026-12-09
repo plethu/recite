@@ -47,15 +47,17 @@ def main() -> int:
     elif mutation == "stale-evidence":
         evidence = record(contract, "capabilities", "lsp.completion")["expected_evidence"]
         evidence.pop("commands", None)
-        evidence["command"] = "cargo test --locked -p recite-lsp --test editor_parity no_such_test"
+        evidence["command"] = (
+            "cargo test --locked -p recite-lsp --test integration editor_parity::no_such_test"
+        )
     elif mutation == "stale-module-evidence":
         evidence = record(contract, "capabilities", "command.structured.results")[
             "expected_evidence"
         ]
         evidence.pop("commands", None)
         evidence["command"] = (
-            "cargo test --locked -p recite-compiler --test authoring_build "
-            "invented::projects_every_lifecycle_state_with_stable_fields"
+            "cargo test --locked -p recite-compiler --test integration "
+            "authoring_build::invented::projects_every_lifecycle_state_with_stable_fields"
         )
     elif mutation == "preserved-mtime-disconnected-module":
         root = fixture_repo / "crates/recite-compiler/tests/authoring_build.rs"

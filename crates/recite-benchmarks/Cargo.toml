@@ -10,6 +10,7 @@ homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
 readme.workspace = true
+autotests = false
 
 [package.metadata.dist]
 dist = false
@@ -61,3 +62,22 @@ tempfile.workspace = true
 
 [lints]
 workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"
+
+# Counts allocations through its own global allocator.
+[[test]]
+name = "runtime_allocations"
+path = "tests/runtime_allocations.rs"
+
+# Counts allocations through its own global allocator.
+[[test]]
+name = "session_allocations"
+path = "tests/session_allocations.rs"
+
+# Counts allocations through its own global allocator.
+[[test]]
+name = "session_snapshot_allocations"
+path = "tests/session_snapshot_allocations.rs"
