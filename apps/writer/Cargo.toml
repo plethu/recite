@@ -49,6 +49,10 @@ debug = "line-tables-only"
 [profile.dev]
 debug = 0
 
+# Harper builds its prose dictionary when first used; unoptimized that takes about five seconds.
+[profile.dev.package.harper-core]
+opt-level = 3
+
 # Vello CPU renders Writer on software adapters; unoptimized SIMD code drops debug builds to about
 # 6 fps, so its rasteriser and softbuffer presentation stay optimized while Writer's own crates
 # remain debuggable.

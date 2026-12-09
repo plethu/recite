@@ -181,3 +181,8 @@ lto = "thin"
 [profile.mutants]
 inherits = "test"
 debug = 0
+
+# Harper builds its dictionary when first used. Unoptimised that takes about five seconds, and
+# nextest pays it in every prose test process.
+[profile.dev.package.harper-core]
+opt-level = 3
