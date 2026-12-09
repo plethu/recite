@@ -64,7 +64,8 @@ _clippy:
 
 # Gates by scope: all (default) is the complete local gate, fast the everyday formatting, lint,
 # test and docs gate, and core its Rust core lane. Engines, editors and Writer own their checks.
-check scope="all":
+# CI runs the core lane's tests and lints as parallel jobs: `just check core tests|lints`.
+check scope="all" part="all":
     #!/usr/bin/env bash
     set -euo pipefail
     case "$1" in
@@ -73,19 +74,26 @@ check scope="all":
             just fmt --check
             just _core
             ;;
-        core) just _core ;;
+        core) just _core "$2" ;;
         *) echo 'Expected all, fast or core' >&2; exit 2 ;;
     esac
 
 # Core semantics and Rust APIs; host and Writer checks run independently in CI.
 [private]
-_core:
-    cargo fmt --all -- --check
-    just test
-    just test --doc
-    just _clippy
-    just fuzz check
-    RUSTDOCFLAGS=-Dwarnings cargo doc --locked --workspace --all-features --no-deps
+_core part="all":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "$1" in all | tests | lints) ;; *) echo 'Expected all, tests or lints' >&2; exit 2 ;; esac
+    if [[ "$1" != lints ]]; then
+        just test
+        just test --doc
+    fi
+    if [[ "$1" != tests ]]; then
+        cargo fmt --all -- --check
+        just _clippy
+        just fuzz check
+        RUSTDOCFLAGS=-Dwarnings cargo doc --locked --workspace --all-features --no-deps
+    fi
 
 # Run workspace tests with nextest; --doc runs the doctests instead.
 test *args:

@@ -19,8 +19,16 @@ permissions:
 
 jobs:
   check:
-    name: ${{ inputs.lane }} contracts
+    name: ${{ inputs.lane }} contracts${{ matrix.part != 'all' && format(' ({0})', matrix.part) || '' }}
     runs-on: ubuntu-24.04
+    # Each lane's halves run in parallel, which roughly halves its wall time: core and Writer split
+    # tests from lints, builds and probes; hosts split the C ABI hosts from the Rust ones.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: >-
+          ${{ fromJSON((inputs.lane == 'core' || inputs.lane == 'writer') && '["tests", "lints"]'
+          || inputs.lane == 'hosts' && '["ffi", "rust"]' || '["all"]') }}
     # Only the Writer lane needs native packages; an empty image runs the other lanes on the host.
     container:
       image: ${{ inputs.lane == 'writer' && 'ghcr.io/plethu/recite-ci:latest@sha256:786d14799a716afbbdf7fb388773d5e70adecd7b7422c07d2261cfa5b64352ae' || '' }}
@@ -53,17 +61,22 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           shared-key: contracts
+          key: ${{ matrix.part }}
           workspaces: ${{ inputs.lane == 'writer' && 'apps/writer -> target' || '. -> target' }}
       - name: Check selected contracts
         env:
           LANE: ${{ inputs.lane }}
+          PART: ${{ matrix.part }}
         run: |
           case "$LANE" in
-            core) just check core ;;
-            hosts) just engines check ;;
+            core) just check core "$PART" ;;
+            hosts) just engines check "$PART" ;;
             editor-native) just editor check ;;
             # Coverage and optimized timing probes run beside this job; see writer-coverage and writer-timing.
-            writer) just writer check; just writer probe target/writer-native/specimen.json specimen ;;
+            writer)
+              just writer check "$PART"
+              if [[ "$PART" == lints ]]; then just writer probe target/writer-native/specimen.json specimen; fi
+              ;;
             *) echo "Unknown contract lane: $LANE" >&2; exit 1 ;;
           esac
 
