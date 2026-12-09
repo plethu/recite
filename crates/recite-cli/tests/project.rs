@@ -4,7 +4,7 @@ use std::fs;
 
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 #[test]

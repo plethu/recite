@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 fn simple_asset(temp: &TempDir) -> PathBuf {

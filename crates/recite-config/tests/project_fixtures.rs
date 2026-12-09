@@ -1,8 +1,3 @@
-#![expect(
-    clippy::expect_used,
-    reason = "fixture discovery integration tests fail fast on filesystem fixture setup; standalone test targets are outside clippy.toml's test allowance"
-)]
-
 use std::fs;
 
 use recite_config::{ProjectDiscoveryError, discover_project};

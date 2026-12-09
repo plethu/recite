@@ -1,5 +1,4 @@
-#[path = "support/catalog_resolution.rs"]
-mod catalog_resolution;
+use crate::catalog_resolution;
 use catalog_resolution::build;
 use recite_compiler::authoring::{CatalogInput, CatalogResolutionPolicy, CatalogSummaryError};
 use recite_core::{

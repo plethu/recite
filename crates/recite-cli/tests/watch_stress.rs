@@ -1,5 +1,5 @@
 #![cfg(test)]
-//! Run with `cargo test -p recite --test watch_stress -- --ignored --nocapture`.
+//! Run with `cargo test -p recite --test integration watch_stress:: -- --ignored --nocapture`.
 //! `RECITE_BENCH_SCALES` selects generated fixture scales; the default is tiny and small.
 
 use std::error::Error;

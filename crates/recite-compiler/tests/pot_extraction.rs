@@ -6,9 +6,7 @@ use recite_core::{
     po::{PotDocument, PotEntry, PotReference},
 };
 
-#[path = "../../../tests/support/fixtures.rs"]
-#[allow(dead_code, reason = "shared snapshot fixtures are selectively reused")]
-mod fixture_support;
+use crate::fixture_support;
 
 #[path = "pot_extraction/shared_pressure.rs"]
 mod shared_pressure;

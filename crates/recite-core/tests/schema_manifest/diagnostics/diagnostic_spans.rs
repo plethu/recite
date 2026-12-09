@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use recite_core::{Diagnostic, DiagnosticArgumentValue, schema::load_schema_manifest_str};
 
-use crate::diagnostic_codes;
+use crate::schema_manifest::diagnostic_codes;
 
 fn string(value: &str) -> DiagnosticArgumentValue {
     DiagnosticArgumentValue::String(value.to_owned())

@@ -78,7 +78,7 @@ fn projection_diagnostics_use_typed_presentations_and_are_recordable() {
   }
 }"#,
     );
-    crate::assert_recordable_diagnostics(&report);
+    crate::schema_manifest::assert_recordable_diagnostics(&report);
 
     let ids = report
         .diagnostics

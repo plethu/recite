@@ -6,7 +6,7 @@ use std::process::Output;
 use serde_json::Value;
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 /// A branched scene that loops back to its start, with host conditions and a blocking effect.

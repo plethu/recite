@@ -1,7 +1,6 @@
 #![cfg(unix)]
 
-#[path = "support/stdio.rs"]
-mod stdio;
+use crate::support::stdio;
 
 use serde_json::json;
 #[cfg(unix)]

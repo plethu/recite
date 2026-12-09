@@ -1,8 +1,3 @@
-#![expect(
-    clippy::expect_used,
-    reason = "resolution integration tests fail fast on temporary config and typed-value fixture setup; standalone test targets are outside clippy.toml's test allowance"
-)]
-
 use std::{fs, path::Path};
 
 use recite_config::{

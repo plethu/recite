@@ -1,7 +1,6 @@
 //! `recite_session_prepare_resume`: restoring saves against patched assets.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use support::*;
 

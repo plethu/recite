@@ -226,8 +226,8 @@ jobs:
 
       - name: Run Windows publisher contracts
         run: >-
-          cargo test --locked -p recite --all-features --lib
-          --test watch_build_publisher --test watch_build_publisher_safety
+          cargo test --locked -p recite --all-features --lib &&
+          cargo test --locked -p recite --all-features --test integration watch_build_publisher
 
       - name: Run Windows user configuration contracts
         run: cargo test --locked -p recite-config

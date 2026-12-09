@@ -5,7 +5,7 @@ use std::fs;
 use recite_core::{GENERATED_STABLE_ID_LEN, SourceId};
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 #[test]

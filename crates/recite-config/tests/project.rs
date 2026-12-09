@@ -1,8 +1,3 @@
-#![expect(
-    clippy::expect_used,
-    reason = "project discovery integration tests fail fast on filesystem fixture setup and report assertions; standalone test targets are outside clippy.toml's test allowance"
-)]
-
 use std::fs;
 #[cfg(unix)]
 use std::os::unix::fs as unix_fs;

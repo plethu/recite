@@ -3,7 +3,7 @@
 use serde_json::Value;
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 #[test]

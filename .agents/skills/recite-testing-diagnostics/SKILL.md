@@ -11,6 +11,8 @@ This skill records Recite's fixture, diagnostic, and test-layout conventions.
 
 - Put externally observable crate behavior in `crates/<crate>/tests/**`. This is the default for
   parser, compiler, runtime, CLI, fixture, snapshot, diagnostic, and public-model behavior.
+  A crate with `tests/integration.rs` builds them as one binary: declare a new file there, and give
+  it its own `[[test]]` target only when it needs process-wide state such as a global allocator.
 - Put private unit tests in module-local `src/**/tests.rs` sidecars only when a test needs private
   internals that should not become public API.
 - Do not put `#[test]` bodies inline in production source files, or use source-side

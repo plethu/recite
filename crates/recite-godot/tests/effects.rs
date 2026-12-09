@@ -1,4 +1,4 @@
-mod support;
+use crate::support;
 
 use recite_godot::ReciteDialogueDriver;
 

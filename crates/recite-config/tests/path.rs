@@ -1,8 +1,3 @@
-#![expect(
-    clippy::expect_used,
-    reason = "path integration tests fail fast on platform-root and temporary-directory fixture setup; standalone test targets are outside clippy.toml's test allowance"
-)]
-
 use std::path::Path;
 
 use recite_config::{

@@ -1,7 +1,7 @@
 use recite_core::schema::load_schema_source_str;
 
 use super::schema_source_diagnostic_support::{assert_presentation_by_id, string};
-use crate::assert_recordable_diagnostics;
+use crate::schema_source_toml::assert_recordable_diagnostics;
 
 #[test]
 fn producer_is_mandatory_and_generated_fields_are_rejected() {

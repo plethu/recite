@@ -1,0 +1,12 @@
+#![cfg(test)]
+
+#[path = "app_roundtrip.rs"]
+mod app_roundtrip;
+#[path = "conformance.rs"]
+mod conformance;
+#[path = "native_asset.rs"]
+mod native_asset;
+#[path = "schema_producer.rs"]
+mod schema_producer;
+#[path = "workflow_project.rs"]
+mod workflow_project;

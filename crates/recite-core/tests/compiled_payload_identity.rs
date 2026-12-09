@@ -6,7 +6,7 @@ use recite_core::compiled::{
     decode_compiled_dialogue_messagepack, encode_compiled_dialogue_messagepack,
 };
 
-mod support;
+use crate::support;
 
 fn decoded_asset() -> CompiledDialogue {
     let bytes = rmp_serde::to_vec(&support::valid_wire_asset()).expect("test wire encodes");

@@ -1,6 +1,6 @@
 #[path = "project_test_support/freshness.rs"]
 mod freshness_support;
-mod project_test_support;
+use crate::project_test_support;
 
 use std::collections::BTreeMap;
 

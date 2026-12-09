@@ -1,7 +1,6 @@
 #[path = "conditions/empty_args.rs"]
 mod empty_args;
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use support::*;
 

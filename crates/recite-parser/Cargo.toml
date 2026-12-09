@@ -10,6 +10,7 @@ license.workspace = true
 homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
+autotests = false
 
 [dependencies]
 recite-core.workspace = true
@@ -22,3 +23,7 @@ recite-ui.workspace = true
 
 [lints]
 workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"

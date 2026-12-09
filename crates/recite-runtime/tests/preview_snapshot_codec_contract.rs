@@ -1,5 +1,4 @@
-#[path = "support/preview.rs"]
-mod preview_support;
+use crate::preview_support;
 
 use std::collections::BTreeMap;
 

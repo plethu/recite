@@ -6,7 +6,7 @@ use std::os::unix::fs as unix_fs;
 
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 fn fixture(root: &std::path::Path, source: &str) -> std::path::PathBuf {

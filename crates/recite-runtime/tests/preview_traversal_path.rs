@@ -1,7 +1,6 @@
 #![cfg(test)]
 
-#[path = "support/preview.rs"]
-mod preview_support;
+use crate::preview_support;
 
 use preview_support::asset;
 use recite_core::compiled::{BlockIndex, BranchArm, CompiledStatementKind};

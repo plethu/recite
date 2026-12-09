@@ -10,6 +10,7 @@ license.workspace = true
 homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
+autotests = false
 
 [package.metadata.release]
 shared-version = false
@@ -47,3 +48,7 @@ unwrap_used = "warn"
 expect_used = "warn"
 todo = "warn"
 unimplemented = "warn"
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"

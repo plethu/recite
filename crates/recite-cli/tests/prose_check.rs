@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 const MANIFEST: &str = "format_version = 1\n\n[prose]\nlanguage = \"en-GB\"\ndictionaries = [\"words.txt\"]\nmetadata_keys = [\"caption\"]\n";

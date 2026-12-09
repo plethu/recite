@@ -18,7 +18,7 @@ toolchain:
 
 # Run the generated-program properties with many cases (default 4096).
 properties cases="4096":
-    PROPTEST_CASES={{ cases }} cargo nextest run --locked --release -p recite-compiler -p recite-runtime -E 'binary(generated_programs) | binary(spec_rejections)' --no-tests fail
+    PROPTEST_CASES={{ cases }} cargo nextest run --locked --release -p recite-compiler -p recite-runtime -E 'binary(integration) & test(/^(generated_programs|spec_rejections)::/)' --no-tests fail
 
 # Fuzz every target for `seconds` each, from a scratch copy of its seed corpus.
 run seconds="60":

@@ -7,7 +7,7 @@ use recite_runtime::{
     resume::{ResumeFallbackReason, ResumeLevel, ResumeOptions},
 };
 
-mod support;
+use crate::support;
 use support::{asset, request};
 
 const BASE: &str = concat!(

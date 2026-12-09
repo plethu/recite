@@ -5,7 +5,7 @@ use std::process::Stdio;
 
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 #[path = "dialogue_locale/shared_pressure.rs"]

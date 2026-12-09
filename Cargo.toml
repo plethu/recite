@@ -84,7 +84,7 @@ extend-exclude = [
     "fixtures/recite/*/prose/",
     "crates/recite-cli/tests/prose_check.rs",
     "crates/recite-lsp/src/tests/prose.rs",
-    "crates/recite-parser/tests/snapshots/prose_regions__*",
+    "crates/recite-parser/tests/snapshots/integration__prose_regions__*",
     "crates/recite-prose/tests/",
 ]
 

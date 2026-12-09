@@ -2,8 +2,7 @@ use serde_json::json;
 use tempfile::Builder;
 use url::Url;
 
-#[path = "support/stdio.rs"]
-mod stdio;
+use crate::support::stdio;
 
 use stdio::{StdioHarness, file_uri};
 
