@@ -64,8 +64,8 @@ printf '#[path = "listed.rs"]\nmod listed;\n' >"$scratch/crates/demo/tests/integ
 touch "$scratch/crates/demo/tests/listed.rs" "$scratch/crates/demo/tests/own_target.rs"
 "$repo_root/scripts/quality/check-test-organization.sh" "$scratch"
 touch "$scratch/crates/demo/tests/forgotten.rs"
-if "$repo_root/scripts/quality/check-test-organization.sh" "$scratch" >"$scratch/result" 2>&1 ||
-  ! grep -Fq 'tests/forgotten.rs: add it as a module' "$scratch/result"; then
+if "$repo_root/scripts/quality/check-test-organization.sh" "$scratch" >"$scratch/result" 2>&1 \
+  || ! grep -Fq 'tests/forgotten.rs: add it as a module' "$scratch/result"; then
   cat "$scratch/result" >&2
   echo "test organization accepted an unregistered integration test file" >&2
   exit 1

@@ -93,8 +93,8 @@ while IFS= read -r root; do
   while IFS= read -r file; do
     name="${file##*/}"
     [[ "$name" == integration.rs ]] && continue
-    if ! grep -Fqx "#[path = \"${name}\"]" "$repo_root/$root" &&
-      ! grep -Fqx "path = \"tests/${name}\"" "$repo_root/$crate/Cargo.toml"; then
+    if ! grep -Fqx "#[path = \"${name}\"]" "$repo_root/$root" \
+      && ! grep -Fqx "path = \"tests/${name}\"" "$repo_root/$crate/Cargo.toml"; then
       fail "${file}: add it as a module of ${root} or as its own [[test]] target"
     fi
   done < <(git -C "$repo_root" ls-files --cached --others --exclude-standard -- "$crate/tests/*.rs" | grep -v '/tests/.*/')
