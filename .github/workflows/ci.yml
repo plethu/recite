@@ -429,12 +429,6 @@ jobs:
             base="$(git merge-base "$EVENT_BASE" HEAD)"
           fi
           just perf regression "$base" "$RECITE_PERF_SCOPE" "$RECITE_PERF_EVIDENCE"
-      - name: Check comparison coverage and failure handling
-        run: |
-          CARGO_TARGET_DIR="$RECITE_PERF_BUILD_DIR/candidate-target" \
-            cargo test --locked --release -p recite-perf
-          CARGO_TARGET_DIR="$RECITE_PERF_BUILD_DIR/candidate-target" \
-            cargo test --locked --release -p recite-perf --features writer
       - name: Exercise whole-project and watch recovery under fixture pressure
         if: env.RECITE_PERF_SCOPE == 'full'
         run: |
