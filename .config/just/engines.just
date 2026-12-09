@@ -2,15 +2,23 @@ set working-directory := '../..'
 set shell := ["bash", "-euo", "pipefail", "-c"]
 set default-list
 
-# Real host conformance and clean package consumers remain correctness checks.
-check:
-    scripts/engines/generate-ffi-header.sh
-    scripts/engines/check-ffi-header.sh
-    just engines unity
-    just engines godot
-    cargo fetch --locked
-    just engines bevy
-    just engines workflow
+# Real host conformance and clean package consumers remain correctness checks. CI runs the C ABI
+# hosts (ffi) and the Rust hosts (rust) as parallel jobs.
+check part="all":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{ part }}" in all | ffi | rust) ;; *) echo 'Expected all, ffi or rust' >&2; exit 2 ;; esac
+    if [[ "{{ part }}" != rust ]]; then
+        scripts/engines/generate-ffi-header.sh
+        scripts/engines/check-ffi-header.sh
+        just engines unity
+    fi
+    if [[ "{{ part }}" != ffi ]]; then
+        just engines godot
+        cargo fetch --locked
+        just engines bevy
+        just engines workflow
+    fi
 
 # Run the copyable CLI project and Bevy companion together.
 workflow:
