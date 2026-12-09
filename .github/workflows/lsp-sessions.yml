@@ -73,7 +73,9 @@ jobs:
         if: inputs.server_control_ref != ''
         run: CARGO_TARGET_DIR="$PWD/target/lsp-session-control-build" cargo build --locked --release --manifest-path .lsp-session-control/Cargo.toml -p recite-lsp
       - name: Check incremental protocol transactions
-        run: cargo test --locked --release -p recite-lsp --test integration -- stdio_incremental_sync:: stdio_trace::
+        run: >-
+          cargo test --locked --release -p recite-lsp --test integration --
+          stdio_incremental_sync:: stdio_trace::
       - name: Prepare session and editor dependencies
         run: |
           uv sync --locked --python "$(mise which python)" --no-python-downloads
