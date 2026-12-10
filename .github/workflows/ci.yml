@@ -495,7 +495,7 @@ jobs:
   maintainability:
     needs: changes
     if: needs.changes.outputs.maintainability == 'true'
-    name: Maintainability
+    name: Quality
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -551,7 +551,7 @@ jobs:
           just --dry-run perf check
           just --dry-run release plan
 
-      - name: Run maintainability checks
+      - name: Run formatting, quality and maintainability checks
         run: just _quality
 
       - name: Retain completed check results
