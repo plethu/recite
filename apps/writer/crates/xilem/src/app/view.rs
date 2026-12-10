@@ -15,8 +15,8 @@ use xilem::{
     masonry::layout::{AsUnit, Dim, UnitPoint},
     style::{Padding, Style},
     view::{
-        CrossAxisAlignment, FlexExt, FlexSpacer, flex_col, flex_row, indexed_stack, sized_box,
-        zstack,
+        CrossAxisAlignment, FlexExt, FlexSpacer, disabled, flex_col, flex_row, indexed_stack,
+        sized_box, zstack,
     },
 };
 pub(super) fn app(app: &mut App) -> impl WidgetView<App> + use<> {
@@ -70,25 +70,28 @@ pub(super) fn app(app: &mut App) -> impl WidgetView<App> + use<> {
                                     }),
                             )),
                             zstack((
-                                named(
-                                    "Writer workspace",
-                                    // While writing, the Writer dims and holds what Settings
-                                    // covers itself, around its toolbar.
-                                    cover(
-                                        (app.settings_open() && !writing).then(|| {
-                                            (app.theme.palette.backdrop, app.theme.screen.clone())
-                                        }),
-                                        indexed_stack((welcome::panel(app), slot))
-                                            .active(usize::from(!app.show_welcome())),
-                                    ),
-                                )
                                 // Behind a picker, Settings or a rename's decision the
                                 // workspace is inert; while writing, Settings leaves that to the
                                 // Writer, as its toolbar holds the sheet's toggle.
-                                .disabled(
+                                disabled(
                                     app.picker.is_some()
                                         || (app.settings_open() && !writing)
                                         || app.writer.as_ref().is_some_and(rename::modal),
+                                    named(
+                                        "Writer workspace",
+                                        // While writing, the Writer dims and holds what Settings
+                                        // covers itself, around its toolbar.
+                                        cover(
+                                            (app.settings_open() && !writing).then(|| {
+                                                (
+                                                    app.theme.palette.backdrop,
+                                                    app.theme.screen.clone(),
+                                                )
+                                            }),
+                                            indexed_stack((welcome::panel(app), slot))
+                                                .active(usize::from(!app.show_welcome())),
+                                        ),
+                                    ),
                                 ),
                                 // Settings is a modal side sheet over the dimmed workspace, which
                                 // still shows each change; the status bar stays clear. The layer

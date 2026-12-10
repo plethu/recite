@@ -1,7 +1,7 @@
 //! Print hierarchy and native action styles for Recite's writing surfaces.
 use super::Type;
 use super::control_style::{ControlStyle, styled};
-use super::group::{Named, heading};
+use super::group::{Heading, heading};
 use crate::app::keyboard::{ModalSurface, ReturnFocus};
 use recite_writer_session::palette::Palette;
 use xilem::accessibility::Accessibility;
@@ -47,13 +47,16 @@ pub(crate) fn title(scale: f32, text: impl Into<ArcStr>) -> Label {
 }
 
 /// A page's or scene's title in the Heading role at level 1.
-pub(crate) fn page_heading(scale: f32, text: impl Into<ArcStr>) -> Named<Label> {
+pub(crate) fn page_heading<S: 'static>(scale: f32, text: impl Into<ArcStr>) -> Heading<S, Label> {
     let text = text.into();
     heading(1, text.clone(), title(scale, text))
 }
 
 /// A section's head in Section type and the Heading role at level 2.
-pub(crate) fn section_heading(scale: f32, text: impl Into<ArcStr>) -> Named<Label> {
+pub(crate) fn section_heading<S: 'static>(
+    scale: f32,
+    text: impl Into<ArcStr>,
+) -> Heading<S, Label> {
     let text = text.into();
     heading(2, text.clone(), Type::Section.label(scale, text))
 }

@@ -3297,7 +3297,7 @@ dependencies = [
  "log",
  "presser",
  "thiserror 2.0.21",
- "windows 0.58.0",
+ "windows 0.61.3",
 ]
 
 [[package]]
@@ -4238,7 +4238,7 @@ dependencies = [
 [[package]]
 name = "linebender_include_doc_path"
 version = "0.1.0"
-source = "git+https://github.com/plethu/xilem?rev=788b327171a241a2f5c96c0a0cc83e2bbfeb360b#788b327171a241a2f5c96c0a0cc83e2bbfeb360b"
+source = "git+https://github.com/plethu/xilem?rev=bb58f30720b694df48b6e5031cbae08e6b2954e3#bb58f30720b694df48b6e5031cbae08e6b2954e3"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4370,7 +4370,7 @@ dependencies = [
 [[package]]
 name = "masonry"
 version = "0.5.0"
-source = "git+https://github.com/plethu/xilem?rev=788b327171a241a2f5c96c0a0cc83e2bbfeb360b#788b327171a241a2f5c96c0a0cc83e2bbfeb360b"
+source = "git+https://github.com/plethu/xilem?rev=bb58f30720b694df48b6e5031cbae08e6b2954e3#bb58f30720b694df48b6e5031cbae08e6b2954e3"
 dependencies = [
  "accesskit",
  "linebender_include_doc_path",
@@ -4385,7 +4385,7 @@ dependencies = [
 [[package]]
 name = "masonry_core"
 version = "0.5.0"
-source = "git+https://github.com/plethu/xilem?rev=788b327171a241a2f5c96c0a0cc83e2bbfeb360b#788b327171a241a2f5c96c0a0cc83e2bbfeb360b"
+source = "git+https://github.com/plethu/xilem?rev=bb58f30720b694df48b6e5031cbae08e6b2954e3#bb58f30720b694df48b6e5031cbae08e6b2954e3"
 dependencies = [
  "accesskit",
  "anymap3",
@@ -4414,7 +4414,7 @@ dependencies = [
 [[package]]
 name = "masonry_testing"
 version = "0.5.0"
-source = "git+https://github.com/plethu/xilem?rev=788b327171a241a2f5c96c0a0cc83e2bbfeb360b#788b327171a241a2f5c96c0a0cc83e2bbfeb360b"
+source = "git+https://github.com/plethu/xilem?rev=bb58f30720b694df48b6e5031cbae08e6b2954e3#bb58f30720b694df48b6e5031cbae08e6b2954e3"
 dependencies = [
  "accesskit_consumer",
  "image",
@@ -4427,7 +4427,7 @@ dependencies = [
 [[package]]
 name = "masonry_winit"
 version = "0.5.0"
-source = "git+https://github.com/plethu/xilem?rev=788b327171a241a2f5c96c0a0cc83e2bbfeb360b#788b327171a241a2f5c96c0a0cc83e2bbfeb360b"
+source = "git+https://github.com/plethu/xilem?rev=bb58f30720b694df48b6e5031cbae08e6b2954e3#bb58f30720b694df48b6e5031cbae08e6b2954e3"
 dependencies = [
  "accesskit_winit",
  "copypasta",
@@ -7931,7 +7931,7 @@ dependencies = [
 [[package]]
 name = "tree_arena"
 version = "0.2.0"
-source = "git+https://github.com/plethu/xilem?rev=788b327171a241a2f5c96c0a0cc83e2bbfeb360b#788b327171a241a2f5c96c0a0cc83e2bbfeb360b"
+source = "git+https://github.com/plethu/xilem?rev=bb58f30720b694df48b6e5031cbae08e6b2954e3#bb58f30720b694df48b6e5031cbae08e6b2954e3"
 dependencies = [
  "hashbrown 0.17.2",
 ]
@@ -8921,7 +8921,7 @@ dependencies = [
  "objc2-metal 0.3.2",
  "objc2-quartz-core 0.3.2",
  "once_cell",
- "ordered-float 4.6.0",
+ "ordered-float 5.5.1",
  "parking_lot",
  "portable-atomic",
  "portable-atomic-util",
@@ -9532,7 +9532,7 @@ checksum = "083a6e8d274c0502e7dc9b37f9bc26fdaf666efc9002c38815ea50d19a179aac"
 [[package]]
 name = "xilem"
 version = "0.5.0"
-source = "git+https://github.com/plethu/xilem?rev=788b327171a241a2f5c96c0a0cc83e2bbfeb360b#788b327171a241a2f5c96c0a0cc83e2bbfeb360b"
+source = "git+https://github.com/plethu/xilem?rev=bb58f30720b694df48b6e5031cbae08e6b2954e3#bb58f30720b694df48b6e5031cbae08e6b2954e3"
 dependencies = [
  "imaging_vello",
  "masonry",
@@ -9547,7 +9547,7 @@ dependencies = [
 [[package]]
 name = "xilem_core"
 version = "0.5.0"
-source = "git+https://github.com/plethu/xilem?rev=788b327171a241a2f5c96c0a0cc83e2bbfeb360b#788b327171a241a2f5c96c0a0cc83e2bbfeb360b"
+source = "git+https://github.com/plethu/xilem?rev=bb58f30720b694df48b6e5031cbae08e6b2954e3#bb58f30720b694df48b6e5031cbae08e6b2954e3"
 dependencies = [
  "anymore",
  "hashbrown 0.17.2",
@@ -9557,7 +9557,7 @@ dependencies = [
 [[package]]
 name = "xilem_masonry"
 version = "0.5.0"
-source = "git+https://github.com/plethu/xilem?rev=788b327171a241a2f5c96c0a0cc83e2bbfeb360b#788b327171a241a2f5c96c0a0cc83e2bbfeb360b"
+source = "git+https://github.com/plethu/xilem?rev=bb58f30720b694df48b6e5031cbae08e6b2954e3#bb58f30720b694df48b6e5031cbae08e6b2954e3"
 dependencies = [
  "masonry",
  "smallvec",

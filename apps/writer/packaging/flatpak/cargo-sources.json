@@ -14,8 +14,8 @@
     {
         "type": "git",
         "url": "https://github.com/plethu/xilem",
-        "commit": "788b327171a241a2f5c96c0a0cc83e2bbfeb360b",
-        "dest": "flatpak-cargo/git/xilem-788b327"
+        "commit": "bb58f30720b694df48b6e5031cbae08e6b2954e3",
+        "dest": "flatpak-cargo/git/xilem-bb58f30"
     },
     {
         "type": "archive",
@@ -5115,7 +5115,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/include_doc_path\" \"cargo/vendor/linebender_include_doc_path\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-bb58f30/include_doc_path\" \"cargo/vendor/linebender_include_doc_path\""
         ]
     },
     {
@@ -5328,7 +5328,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/masonry\" \"cargo/vendor/masonry\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-bb58f30/masonry\" \"cargo/vendor/masonry\""
         ]
     },
     {
@@ -5346,7 +5346,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/masonry_core\" \"cargo/vendor/masonry_core\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-bb58f30/masonry_core\" \"cargo/vendor/masonry_core\""
         ]
     },
     {
@@ -5364,7 +5364,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/masonry_testing\" \"cargo/vendor/masonry_testing\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-bb58f30/masonry_testing\" \"cargo/vendor/masonry_testing\""
         ]
     },
     {
@@ -5382,7 +5382,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/masonry_winit\" \"cargo/vendor/masonry_winit\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-bb58f30/masonry_winit\" \"cargo/vendor/masonry_winit\""
         ]
     },
     {
@@ -9482,7 +9482,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/tree_arena\" \"cargo/vendor/tree_arena\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-bb58f30/tree_arena\" \"cargo/vendor/tree_arena\""
         ]
     },
     {
@@ -11411,7 +11411,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/xilem\" \"cargo/vendor/xilem\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-bb58f30/xilem\" \"cargo/vendor/xilem\""
         ]
     },
     {
@@ -11429,7 +11429,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/xilem_core\" \"cargo/vendor/xilem_core\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-bb58f30/xilem_core\" \"cargo/vendor/xilem_core\""
         ]
     },
     {
@@ -11447,7 +11447,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/xilem_masonry\" \"cargo/vendor/xilem_masonry\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-bb58f30/xilem_masonry\" \"cargo/vendor/xilem_masonry\""
         ]
     },
     {
@@ -11906,7 +11906,7 @@
     },
     {
         "type": "inline",
-        "contents": "[source.vendored-sources]\ndirectory = \"cargo/vendor\"\n\n[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.\"https://github.com/plethu/accesskit\"]\ngit = \"https://github.com/plethu/accesskit\"\nreplace-with = \"vendored-sources\"\nrev = \"609814f843a0b3dbf9df544c058da6c793ebd529\"\n\n[source.\"https://github.com/plethu/copypasta\"]\ngit = \"https://github.com/plethu/copypasta\"\nreplace-with = \"vendored-sources\"\nrev = \"22ef41470f69c178d93b3372aa369d828ad2fa46\"\n\n[source.\"https://github.com/plethu/xilem\"]\ngit = \"https://github.com/plethu/xilem\"\nreplace-with = \"vendored-sources\"\nrev = \"788b327171a241a2f5c96c0a0cc83e2bbfeb360b\"\n",
+        "contents": "[source.vendored-sources]\ndirectory = \"cargo/vendor\"\n\n[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.\"https://github.com/plethu/accesskit\"]\ngit = \"https://github.com/plethu/accesskit\"\nreplace-with = \"vendored-sources\"\nrev = \"609814f843a0b3dbf9df544c058da6c793ebd529\"\n\n[source.\"https://github.com/plethu/copypasta\"]\ngit = \"https://github.com/plethu/copypasta\"\nreplace-with = \"vendored-sources\"\nrev = \"22ef41470f69c178d93b3372aa369d828ad2fa46\"\n\n[source.\"https://github.com/plethu/xilem\"]\ngit = \"https://github.com/plethu/xilem\"\nreplace-with = \"vendored-sources\"\nrev = \"bb58f30720b694df48b6e5031cbae08e6b2954e3\"\n",
         "dest": "cargo",
         "dest-filename": "config"
     }

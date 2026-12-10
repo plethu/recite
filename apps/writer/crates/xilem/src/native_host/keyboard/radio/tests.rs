@@ -1,13 +1,14 @@
 use super::super::tab::to_tab_stop;
 use super::*;
 use crate::presentation::GroupStop;
-use crate::presentation::group::Group;
 use xilem::masonry::properties::{AccessibleLabel, AccessibleRole};
 use xilem::masonry::{
     core::NewWidget,
     testing::TestHarness,
     theme::default_property_set,
-    widgets::{Button, ButtonAccessState, ButtonPress, Flex, RadioButtonSelected, RadioGroup},
+    widgets::{
+        Button, ButtonAccessState, ButtonPress, Flex, RadioButtonSelected, RadioGroup, SizedBox,
+    },
 };
 
 fn choice(checked: bool, text: &str) -> NewWidget<RadioButton> {
@@ -83,14 +84,16 @@ fn a_tab_list_is_one_tab_stop_and_left_and_right_move_and_select() {
     let after = NewWidget::new(Button::with_text("After"));
     let [before_id, write_id, localise_id, after_id] =
         [before.id(), write.id(), localise.id(), after.id()];
-    let list = Group::new(
-        "Mode".into(),
-        Role::TabList,
-        NewWidget::new(Flex::row().with_fixed(write).with_fixed(localise)),
-    );
+    let list = NewWidget::new(SizedBox::new(NewWidget::new(
+        Flex::row().with_fixed(write).with_fixed(localise),
+    )))
+    .with_props((
+        AccessibleRole::new(Role::TabList),
+        AccessibleLabel::new("Mode"),
+    ));
     let root = Flex::column()
         .with_fixed(before)
-        .with_fixed(NewWidget::new(list))
+        .with_fixed(list)
         .with_fixed(after);
     let mut harness =
         TestHarness::create_with_size(default_property_set(), NewWidget::new(root), (400, 200));
