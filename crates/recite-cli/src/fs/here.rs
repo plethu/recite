@@ -69,11 +69,16 @@ fn relative_to(base: &Path, path: &Path) -> PathBuf {
 }
 
 pub(super) fn project_here() -> Result<ProjectDiscoveryReport, CliError> {
+    project_here_or(ProjectDefaultError::NoInputsOutsideProject)
+}
+
+/// The project around the working directory, or `missing` when there is none.
+pub(crate) fn project_here_or(
+    missing: ProjectDefaultError,
+) -> Result<ProjectDiscoveryReport, CliError> {
     let start = std::env::current_dir().map_err(CliError::Io)?;
     discover_project(&start).map_err(|error| match error {
-        recite_config::ProjectDiscoveryError::NotFound { .. } => {
-            ProjectDefaultError::NoInputsOutsideProject.into()
-        }
+        recite_config::ProjectDiscoveryError::NotFound { .. } => missing.into(),
         source => CliError::ProjectDiscovery { source },
     })
 }

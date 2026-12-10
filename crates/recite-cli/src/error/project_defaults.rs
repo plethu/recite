@@ -5,6 +5,10 @@ use crate::i18n::{Messages, MsgId};
 pub(crate) enum ProjectDefaultError {
     /// A command that defaults to the project's sources ran where no project manifest exists.
     NoInputsOutsideProject,
+    /// `compile` got no `--output` outside a project, or with sources or a schema of its own.
+    OutputRequired,
+    /// `compile --format structured` got no `--output`; its record describes one asset.
+    StructuredOutputRequired,
     /// `--only metadata` found neither `--schema` nor a project schema.
     SchemaRequired,
     /// `coverage` got no `--fixture`, and the project selects no fixtures.
@@ -44,6 +48,12 @@ impl std::fmt::Display for ProjectDefaultError {
         match self {
             Self::NoInputsOutsideProject => formatter.write_str(
                 "no paths given and no recite.project.toml found here or above; pass the .recite files or directories to read",
+            ),
+            Self::OutputRequired => formatter.write_str(
+                "pass --output: compiling outside a project, or given sources or --schema, writes one asset where you say",
+            ),
+            Self::StructuredOutputRequired => formatter.write_str(
+                "pass --output with --format structured, which reports one asset; for a project's assets, run recite watch --format structured",
             ),
             Self::SchemaRequired => formatter.write_str(
                 "--only metadata needs a schema: pass --schema, or declare [project].schema in recite.project.toml",
@@ -101,6 +111,10 @@ impl ProjectDefaultError {
     pub(crate) fn to_user_message(&self, messages: &Messages) -> String {
         match self {
             Self::NoInputsOutsideProject => messages.text(MsgId::CliErrorNoInputsOutsideProject),
+            Self::OutputRequired => messages.text(MsgId::CliErrorOutputRequired),
+            Self::StructuredOutputRequired => {
+                messages.text(MsgId::CliErrorStructuredOutputRequired)
+            }
             Self::SchemaRequired => messages.text(MsgId::CliErrorSchemaRequired),
             Self::FixturesRequired => messages.text(MsgId::CliErrorFixturesRequired),
             Self::BlockRequired { asset } => {

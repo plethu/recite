@@ -272,7 +272,7 @@ pub(crate) struct ExplainArgs {
 #[derive(Debug, Args)]
 pub(crate) struct CompileArgs {
     #[arg(short, long)]
-    pub(crate) output: PathBuf,
+    pub(crate) output: Option<PathBuf>,
     #[arg(long)]
     pub(crate) schema: Option<PathBuf>,
     /// Print readable text, or one JSON record per line for editors and CI.

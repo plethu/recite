@@ -14,7 +14,7 @@ fn launch_resource_matches_the_typed_inventory() {
     contract
         .validate(DEFAULT_RESOURCE)
         .expect("complete launch catalog");
-    assert_eq!(MsgId::ALL.len(), 1010);
+    assert_eq!(MsgId::ALL.len(), 1012);
 
     #[derive(Deserialize)]
     struct Inventory {

@@ -57,7 +57,7 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
             })
         }
         Command::Compile(args) => {
-            let path = Some(args.output.clone());
+            let path = args.output.clone().or_else(|| args.paths.first().cloned());
             compile(&args).map_err(|error| {
                 CommandFailure::new(error, StructuredCommand::Compile.operation(), path)
             })
@@ -213,8 +213,11 @@ fn validate(args: &ValidateArgs) -> Result<StructuredOutcome, CliError> {
 }
 
 fn compile(args: &CompileArgs) -> Result<StructuredOutcome, CliError> {
-    let sources = SourceSet::read(&args.paths, LooseKeys::OutputRoot(&args.output))?;
-    reject_output_input_alias(&args.output, &sources.named_paths())?;
+    let Some(output) = &args.output else {
+        return Err(ProjectDefaultError::StructuredOutputRequired.into());
+    };
+    let sources = SourceSet::read(&args.paths, LooseKeys::OutputRoot(output))?;
+    reject_output_input_alias(output, &sources.named_paths())?;
     let inputs = sources.named_inputs();
     let choice = sources.effective_schema(args.schema.as_deref());
     let schema = match schema_or_diagnostics(choice.path.as_deref())? {
@@ -225,7 +228,7 @@ fn compile(args: &CompileArgs) -> Result<StructuredOutcome, CliError> {
             ));
         }
     };
-    let options = compile_options(sources.asset_id(&args.output), schema.as_deref())?;
+    let options = compile_options(sources.asset_id(output), schema.as_deref())?;
     let mut report = CompileRequest::new(inputs, options, schema.as_deref()).messagepack()?;
     sources.relocate(&mut report.diagnostics);
     let diagnostics = diagnostic_records(&report.diagnostics)?;
@@ -235,8 +238,8 @@ fn compile(args: &CompileArgs) -> Result<StructuredOutcome, CliError> {
         ));
     };
 
-    write_artifact(&args.output, &messagepack)?;
-    let artifact = artifact_metadata(&args.output)?;
+    write_artifact(output, &messagepack)?;
+    let artifact = artifact_metadata(output)?;
     Ok(StructuredOutcome::success(SuccessData::Compile {
         diagnostics,
         artifact,

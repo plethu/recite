@@ -842,6 +842,8 @@ resource_ids = [
     "cli-error-no-inputs-outside-project",
     "cli-error-schema-required",
     "cli-error-block-required",
+    "cli-error-output-required",
+    "cli-error-structured-output-required",
     "cli-error-fixtures-required",
     "cli-error-block-unused",
     "cli-error-block-ambiguous",

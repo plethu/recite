@@ -357,6 +357,10 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliErrorNoInputsOutsideProject => Some("cli-error-no-inputs-outside-project"),
         super::MsgId::CliErrorSchemaRequired => Some("cli-error-schema-required"),
         super::MsgId::CliErrorBlockRequired => Some("cli-error-block-required"),
+        super::MsgId::CliErrorOutputRequired => Some("cli-error-output-required"),
+        super::MsgId::CliErrorStructuredOutputRequired => {
+            Some("cli-error-structured-output-required")
+        }
         super::MsgId::CliErrorFixturesRequired => Some("cli-error-fixtures-required"),
         super::MsgId::CliErrorBlockUnused => Some("cli-error-block-unused"),
         super::MsgId::CliErrorBlockAmbiguous => Some("cli-error-block-ambiguous"),

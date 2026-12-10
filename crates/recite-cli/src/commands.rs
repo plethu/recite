@@ -4,10 +4,10 @@ use std::path::{Path, PathBuf};
 use crate::args::{Command, CompileArgs, ExplainArgs, ExtractArgs, RuntimeArgs, TraceArgs};
 use crate::diagnostics::{Subject, report_diagnostics, report_success};
 use crate::dialogue_locale::LoadedDialoguePreview;
-use crate::error::CliError;
+use crate::error::{CliError, ProjectDefaultError};
 use crate::fs::{
-    LooseKeys, SourceSet, compile_options, load_optional_schema, reject_output_input_alias,
-    warn_schema_choice, write_staged,
+    LooseKeys, SourceSet, compile_options, load_optional_schema, project_here_or,
+    reject_output_input_alias, warn_schema_choice, write_staged,
 };
 use crate::i18n::{Messages, MsgId};
 use crate::ink::Ink;
@@ -131,10 +131,13 @@ fn compile_command(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
+    let Some(output) = &args.output else {
+        return compile_project_here(args, stderr, messages);
+    };
     let compiled = write_compiled(
         &args.paths,
         args.schema.as_deref(),
-        &args.output,
+        output,
         stderr,
         messages,
     )?;
@@ -144,11 +147,25 @@ fn compile_command(
             messages,
             Subject::Compiled {
                 files: compiled.files,
-                output: &args.output,
+                output,
             },
         )?;
     }
     Ok(())
+}
+
+/// Rebuilds the scene assets of the project around the working directory, as the manifest
+/// names them. Sources or a schema of the caller's own need `--output` instead.
+fn compile_project_here(
+    args: &CompileArgs,
+    stderr: &mut dyn Write,
+    messages: &Messages,
+) -> Result<(), CliError> {
+    if !args.paths.is_empty() || args.schema.is_some() {
+        return Err(ProjectDefaultError::OutputRequired.into());
+    }
+    let project = project_here_or(ProjectDefaultError::OutputRequired)?;
+    crate::watch::build_project_once(&project, stderr, messages)
 }
 
 struct Compiled {
