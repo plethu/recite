@@ -19,6 +19,9 @@ recite-config.workspace = true
 recite-core.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
+
+# Case-insensitive file systems compare paths by their folded, normalised form.
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 unicase.workspace = true
 unicode-normalization.workspace = true
 

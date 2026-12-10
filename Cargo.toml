@@ -97,12 +97,12 @@ bevy_ecs = { version = "=0.20.1", default-features = false, features = ["std"] }
 bevy_reflect = { version = "=0.20.1", default-features = false, features = ["std"] }
 blake3 = "1.8.5"
 clap = { version = "4.5.51", features = ["derive", "string", "wrap_help"] }
-compact_str = "0.8.1"
+compact_str = "0.10.0"
 criterion = { version = "0.8.2", default-features = false, features = ["plotters"] }
 crossterm = "0.29.0"
-dirs = "6.0.0"
-fluent-bundle = "0.15.3"
-fluent-syntax = "0.11.1"
+dirs = "7.0.0"
+fluent-bundle = "0.16.0"
+fluent-syntax = "0.12.0"
 hex = "0.4.3"
 # Offline Apache-2.0 spelling and grammar engine behind the default `prose` features.
 # Threaded (`concurrent`) so editor workers can share one checker; no thesaurus.
@@ -110,7 +110,7 @@ harper-core = { version = "3.2.0", default-features = false, features = ["concur
 insta = { version = "1.47.2", default-features = false }
 language-tags = "0.3.2"
 memchr = "2.8.0"
-notify = "8.2.0"
+notify = "9.0.0"
 proptest = "1.11.0"
 rand_chacha = { version = "0.10.0", default-features = false }
 ratatui = "0.30.2"
@@ -119,10 +119,8 @@ recite-build = { path = "crates/recite-build", version = "0.2.0" }
 recite-compiler = { path = "crates/recite-compiler", version = "0.2.0" }
 recite-config = { path = "crates/recite-config", version = "0.2.0" }
 recite-core = { path = "crates/recite-core", version = "0.2.0" }
-recite-ffi = { path = "crates/recite-ffi", version = "0.7.0" }
 recite-fixture = { path = "crates/recite-fixture", version = "0.2.0" }
 recite-fixturegen = { path = "crates/recite-fixturegen", version = "0.2.0" }
-recite-godot = { path = "crates/recite-godot", version = "0.2.0" }
 recite-import = { path = "crates/recite-import", version = "0.2.0" }
 recite-lsp = { path = "crates/recite-lsp", version = "0.2.0" }
 recite-parser = { path = "crates/recite-parser", version = "0.2.0" }

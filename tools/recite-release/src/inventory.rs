@@ -28,7 +28,7 @@ fn inventory(root: &Path, directory: &Path, files: &mut BTreeMap<String, String>
                 .to_str()
                 .ok_or("artifact path is not UTF-8")?
                 .replace('\\', "/");
-            files.insert(relative, format!("{:x}", digest.finalize()));
+            files.insert(relative, hex::encode(digest.finalize()));
         } else {
             return Err("candidate artifact is not a regular file or directory".into());
         }

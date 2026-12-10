@@ -317,9 +317,10 @@ impl Harness {
     ) -> lsp_server::ResponseError {
         self.send_rename(uri, position, new_name);
         let response = self.recv_response();
-        response
-            .error
-            .unwrap_or_else(|| panic!("rename succeeded: {:?}", response.result))
+        match response.response_result {
+            Err(error) => error,
+            Ok(result) => panic!("rename succeeded: {result:?}"),
+        }
     }
 
     fn send_rename(&mut self, uri: Uri, position: Position, new_name: &str) {
@@ -392,7 +393,7 @@ impl Harness {
             params: Value::Null,
         }));
         let response = response(&this);
-        assert!(response.error.is_none());
+        assert!(response.response_result.is_ok());
         this.send_notification(Exit::METHOD, ());
 
         match this.server.join() {
@@ -418,9 +419,9 @@ impl Harness {
             params,
         }));
         let response = self.recv_response();
-        let result = match response.result {
-            Some(result) => result,
-            None => panic!("initialize response did not include a result"),
+        let result = match response.response_result {
+            Ok(result) => result,
+            Err(error) => panic!("initialize failed: {error:?}"),
         };
         let result = from_value::<InitializeResult>(result);
         self.send_initialized();
@@ -449,10 +450,10 @@ impl Harness {
 
     fn recv_response_result<T: serde::de::DeserializeOwned>(&self) -> T {
         let response = self.recv_response();
-        if let Some(error) = response.error {
-            panic!("request failed: {error:?}");
+        match response.response_result {
+            Ok(result) => from_value(result),
+            Err(error) => panic!("request failed: {error:?}"),
         }
-        from_value(response.result.unwrap_or(Value::Null))
     }
 
     pub(in crate::tests) fn recv_log_message(&self) -> LogMessageParams {

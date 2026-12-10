@@ -30,7 +30,7 @@ fn code(server: &Server, id: i32) -> i32 {
         .requests
         .get(&RequestId::from(id))
         .and_then(|pending| pending.response(&id.into()))
-        .and_then(|response| response.error)
+        .and_then(|response| response.response_result.err())
         .map(|error| error.code)
         .unwrap_or_else(|| panic!("expected error response"))
 }
@@ -102,7 +102,7 @@ fn late_completion_cannot_attach_to_a_reused_protocol_id() -> Result<(), Box<dyn
     assert_eq!(
         server.requests[&1.into()]
             .response(&1.into())
-            .and_then(|r| r.result),
+            .and_then(|r| r.response_result.ok()),
         Some(json!(["new"]))
     );
     server.workers.join()?;
@@ -169,7 +169,11 @@ fn query_capacity_is_bounded_and_shutdown_stops_all_accepted_requests()
         panic!("busy response");
     };
     assert_eq!(
-        response.error.as_ref().and_then(|e| e.data.as_ref()),
+        response
+            .response_result
+            .as_ref()
+            .err()
+            .and_then(|e| e.data.as_ref()),
         Some(&json!({"reason": "server_busy"}))
     );
     server.request(Request::new(100.into(), "shutdown".to_owned(), ()))?;
@@ -210,7 +214,10 @@ fn blocked_writer_does_not_prevent_cancellation_at_final_handoff()
     let Message::Response(response) = responses.recv_timeout(Duration::from_secs(2))? else {
         panic!("cancel response");
     };
-    assert_eq!(response.error.map(|error| error.code), Some(-32800));
+    assert_eq!(
+        response.response_result.err().map(|error| error.code),
+        Some(-32800)
+    );
     let Message::Response(response) = responses.recv_timeout(Duration::from_secs(2))? else {
         panic!("shutdown response");
     };
@@ -446,7 +453,10 @@ fn pipelined_errors_apply_ingress_backpressure_without_disconnect()
             panic!("expected error response");
         };
         assert_eq!(response.id, id.into());
-        assert_eq!(response.error.map(|error| error.code), Some(-32601));
+        assert_eq!(
+            response.response_result.err().map(|error| error.code),
+            Some(-32601)
+        );
     }
     client
         .sender
@@ -455,7 +465,7 @@ fn pipelined_errors_apply_ingress_backpressure_without_disconnect()
         panic!("expected shutdown response");
     };
     assert_eq!(response.id, 601.into());
-    assert!(response.error.is_none());
+    assert!(response.response_result.is_ok());
     client
         .sender
         .send(Notification::new("exit".to_owned(), ()).into())?;

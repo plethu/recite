@@ -14,7 +14,7 @@ autotests = false
 
 [dependencies]
 recite-core.workspace = true
-rowan = "0.16"
+rowan = "0.17"
 
 [dev-dependencies]
 proptest.workspace = true

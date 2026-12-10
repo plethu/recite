@@ -175,8 +175,7 @@ impl Server {
                 // traverse and allocate its JSON again before writer handoff.
                 Ok(value) => Response {
                     id: id.clone(),
-                    result: Some(value),
-                    error: None,
+                    response_result: Ok(value),
                 },
                 Err(failure) => Response::new_err(id.clone(), failure.code, failure.message),
             });

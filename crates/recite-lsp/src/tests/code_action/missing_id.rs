@@ -280,7 +280,10 @@ pub(super) fn malformed_code_action_params_return_invalid_params() {
 
     let response = harness.raw_request_response(CodeActionRequest::METHOD, json!({"bad": true}));
     assert_eq!(
-        response.error.expect("code action error").code,
+        response
+            .response_result
+            .expect_err("code action error")
+            .code,
         lsp_server::ErrorCode::InvalidParams as i32
     );
 
