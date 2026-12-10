@@ -51,7 +51,7 @@ jobs:
 
       - name: Check pinned Rust parse toolchain
         run: |
-          test "$(mise current rust)" = "1.96.0"
+          test "$(mise current rust)" = "1.100.0"
           command -v rustfmt
 
       - name: Check trusted Git workflow policy

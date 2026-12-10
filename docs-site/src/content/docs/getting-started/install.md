@@ -39,7 +39,7 @@ script a few days before it reaches winget.
 
 ## Cargo, Nix, or from source
 
-With Rust 1.96 or newer, from [rustup](https://rustup.rs/):
+With Rust 1.100 or newer, from [rustup](https://rustup.rs/):
 
 ```bash
 cargo install --locked recite recite-lsp

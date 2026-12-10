@@ -114,7 +114,7 @@ pub(super) fn lower_registries(
             entry.value.value_origins,
             ProvenanceLocation {
                 owner: &format!("registry '{}' value", entry.name),
-                span: name_span.clone(),
+                span: name_span,
                 path: &entry_path,
             },
         );

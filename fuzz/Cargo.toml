@@ -2,7 +2,7 @@
 name = "recite-fuzz"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.96"
+rust-version = "1.100"
 description = "Fuzz targets for Recite's untrusted inputs: compiled assets, session snapshots, source and plural rules."
 license = "MIT OR Apache-2.0"
 publish = false

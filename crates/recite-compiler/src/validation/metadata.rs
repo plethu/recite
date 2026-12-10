@@ -36,10 +36,8 @@ impl<'a> Validator<'a> {
             let value_span = metadata_value_span(source_file, entry);
 
             let Some(definition) = schema.metadata.get(entry.key.as_str()) else {
-                self.diagnostics.push(diagnostics::unknown_metadata_key(
-                    &entry.key,
-                    key_span.clone(),
-                ));
+                self.diagnostics
+                    .push(diagnostics::unknown_metadata_key(&entry.key, key_span));
                 continue;
             };
 

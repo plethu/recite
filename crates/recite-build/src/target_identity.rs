@@ -35,17 +35,18 @@ pub(super) fn physical_identity(path: &Path) -> Result<PhysicalIdentity, String>
 }
 
 pub(super) fn same_physical_path(left: &PhysicalIdentity, right: &PhysicalIdentity) -> bool {
-    if left.canonical == right.canonical {
-        return true;
-    }
-    #[cfg(any(windows, target_os = "macos"))]
-    {
-        left.comparison_key == right.comparison_key
-    }
-    #[cfg(not(any(windows, target_os = "macos")))]
-    {
-        false
-    }
+    left.canonical == right.canonical || same_comparison_key(left, right)
+}
+
+/// Whether two paths match on a case-insensitive file system.
+#[cfg(any(windows, target_os = "macos"))]
+fn same_comparison_key(left: &PhysicalIdentity, right: &PhysicalIdentity) -> bool {
+    left.comparison_key == right.comparison_key
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn same_comparison_key(_: &PhysicalIdentity, _: &PhysicalIdentity) -> bool {
+    false
 }
 
 #[cfg(any(windows, target_os = "macos"))]

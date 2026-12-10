@@ -291,7 +291,7 @@ fn control_snapshot_adapter_encodes_sessions_without_assets_before_resume() {
             fs::write(control.join(owner), "").unwrap();
         }
         let (expected_runtime, expected_errors) = if resumable {
-            (encode.to_owned(), hash.clone())
+            (encode.to_owned(), hash)
         } else {
             (
                 "a(encode_session_messagepack(&session));\n\

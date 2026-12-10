@@ -89,7 +89,7 @@ pub(super) fn run(
                         MsgId::CliRecordingImportRefused,
                         [
                             ("row", UiArg::from(refusal.row)),
-                            ("id", UiArg::from(refusal.id.clone())),
+                            ("id", UiArg::from(refusal.id)),
                             ("reason", UiArg::from(reason)),
                         ],
                     )
