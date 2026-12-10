@@ -11,7 +11,7 @@ autotests = false
 accesskit_winit = { version = "=0.34.3", default-features = false }
 # The GPU renderer Writer's own event loop hands to Masonry, as `xilem::run` does.
 imaging_vello = "0.0.3"
-masonry_winit = { version = "0.5.0", git = "https://github.com/plethu/xilem", rev = "84467410a5e9be411c774f6fde4b9ba7876b5ab9" }
+masonry_winit = { version = "0.5.0", git = "https://github.com/plethu/xilem", rev = "788b327171a241a2f5c96c0a0cc83e2bbfeb360b" }
 # Decodes the identity grain tile; already in the tree through Masonry's SVG renderer.
 png = "0.18"
 recite-core.workspace = true
@@ -25,7 +25,7 @@ rfd = "=0.18.0"
 tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 usvg = { version = "=0.47.0", default-features = false }
-xilem = { version = "0.5.0", git = "https://github.com/plethu/xilem", rev = "84467410a5e9be411c774f6fde4b9ba7876b5ab9", features = [
+xilem = { version = "0.5.0", git = "https://github.com/plethu/xilem", rev = "788b327171a241a2f5c96c0a0cc83e2bbfeb360b", features = [
     "softbuffer_fallback",
     "vello_cpu_multithreading",
 ] }
@@ -39,7 +39,7 @@ tempfile = "3"
 image = { version = "0.25", default-features = false, features = ["webp"] }
 webp = { version = "0.3", default-features = false }
 serde_json = "1"
-masonry = { version = "0.5.0", git = "https://github.com/plethu/xilem", rev = "84467410a5e9be411c774f6fde4b9ba7876b5ab9", features = [
+masonry = { version = "0.5.0", git = "https://github.com/plethu/xilem", rev = "788b327171a241a2f5c96c0a0cc83e2bbfeb360b", features = [
     "testing"
 ] }
 approx = "0.7.0"
