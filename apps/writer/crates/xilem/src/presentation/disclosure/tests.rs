@@ -1,6 +1,7 @@
 use super::*;
 use crate::presentation::label;
 use crate::tests::support::mounted::Mounted;
+use xilem::accessibility::Accessibility;
 use xilem::masonry::{accesskit::Role, widgets::Passthrough};
 use xilem::view::{CrossAxisAlignment, button, flex_row};
 

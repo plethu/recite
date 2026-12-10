@@ -9,7 +9,7 @@ use crate::workspaces::rename::inline::Target;
 use xilem::masonry::widgets::{RadioButton, SizedBox, ZStack};
 
 pub(super) fn find(root: &RenderRoot, kind: &Kind) -> Option<WidgetId> {
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() || widget.ctx().is_disabled() {
             continue;
@@ -28,7 +28,7 @@ pub(super) fn find(root: &RenderRoot, kind: &Kind) -> Option<WidgetId> {
 }
 /// The enabled, mounted control marked to take focus when its modal surface opens.
 pub(super) fn default_focus(root: &RenderRoot) -> Option<WidgetId> {
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() || widget.ctx().is_disabled() {
             continue;
@@ -65,7 +65,7 @@ pub(super) fn marked(root: &RenderRoot, id: WidgetId) -> bool {
 }
 /// The enabled, mounted control marked to take focus when nothing nearer holds it.
 pub(super) fn fallback_focus(root: &RenderRoot) -> Option<WidgetId> {
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() || widget.ctx().is_disabled() {
             continue;
@@ -85,7 +85,7 @@ pub(super) fn fallback_focus(root: &RenderRoot) -> Option<WidgetId> {
 }
 /// The enabled, mounted control marked to take focus back when its predecessor is gone.
 pub(super) fn return_focus(root: &RenderRoot) -> Option<WidgetId> {
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() || widget.ctx().is_disabled() {
             continue;
@@ -131,7 +131,7 @@ pub(super) fn place_picker(root: &RenderRoot, context: &Context, opener: Option<
 /// The bottom-left corner, in window coordinates, of the mounted heading or row an inline
 /// rename's slip hangs from.
 pub(crate) fn slip_anchor(root: &RenderRoot) -> Option<(u32, u32)> {
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() {
             continue;
@@ -150,7 +150,7 @@ pub(crate) fn slip_anchor(root: &RenderRoot) -> Option<(u32, u32)> {
 }
 /// The origin and height, in window coordinates, of the mounted stack a slip floats in.
 pub(super) fn slip_host(root: &RenderRoot) -> Option<(u32, u32, u32)> {
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() {
             continue;
@@ -172,7 +172,7 @@ pub(super) fn slip_host(root: &RenderRoot) -> Option<(u32, u32, u32)> {
 }
 /// The bottom edge, in window coordinates, of the mounted head a slip hangs under.
 pub(super) fn slip_head(root: &RenderRoot) -> Option<u32> {
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() {
             continue;
@@ -190,7 +190,7 @@ pub(super) fn slip_head(root: &RenderRoot) -> Option<u32> {
 }
 /// The first focusable problem wedge in the window, in reading order.
 pub(super) fn first_wedge(root: &RenderRoot) -> Option<WidgetId> {
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() || widget.ctx().is_disabled() {
             continue;
@@ -217,7 +217,7 @@ pub(super) fn returns_focus(root: &RenderRoot, id: WidgetId) -> bool {
 /// The enabled control inside a mounted modal surface marked to take focus when the one holding
 /// it becomes unavailable, as Cancel preparation does for the Configure preview slip's Start.
 pub(super) fn modal_return_focus(root: &RenderRoot) -> Option<WidgetId> {
-    let mut pending = vec![(root.get_layer_root(0), false)];
+    let mut pending = vec![(root.get_subwindow_root(0), false)];
     while let Some((widget, modal)) = pending.pop() {
         if widget.ctx().is_stashed() || widget.ctx().is_disabled() {
             continue;
@@ -246,7 +246,7 @@ pub(super) fn modal_return_focus(root: &RenderRoot) -> Option<WidgetId> {
 pub(super) fn outside_modal(root: &RenderRoot, focused: WidgetId) -> bool {
     let mut inside = None;
     let mut mounted = false;
-    let mut pending = vec![(root.get_layer_root(0), false)];
+    let mut pending = vec![(root.get_subwindow_root(0), false)];
     while let Some((widget, modal)) = pending.pop() {
         if widget.ctx().is_stashed() {
             continue;

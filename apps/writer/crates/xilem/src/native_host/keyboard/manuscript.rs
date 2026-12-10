@@ -27,13 +27,13 @@ impl Fields {
     ) {
         let active = context.writer_active
             && !context.picker_open
-            && root.get_layer_root(0).ctx().is_window_focused();
+            && root.get_subwindow_root(0).ctx().is_window_focused();
         if active
             && let Composition::Preedit {
                 focus: Some(owner), ..
             } = composition
             && let Some(target) = &context.editing
-            && find(root.get_layer_root(0), target) == Some(*owner)
+            && find(root.get_subwindow_root(0), target) == Some(*owner)
             && root.focused_widget() != Some(*owner)
         {
             super::panes::reveal(root, *owner);
@@ -49,7 +49,7 @@ impl Fields {
                 Some(FieldRestoration::Passage(target))
                     if context.editing.as_ref() == Some(target) =>
                 {
-                    if let Some(field) = find(root.get_layer_root(0), target)
+                    if let Some(field) = find(root.get_subwindow_root(0), target)
                         && root.focused_widget() != Some(field)
                     {
                         super::panes::reveal(root, field);
@@ -87,7 +87,7 @@ impl Fields {
 }
 pub(super) fn focused(root: &RenderRoot) -> Option<(WidgetId, EditingTarget)> {
     let focused = root.focused_widget()?;
-    PassageField::focused(root.get_layer_root(0), focused).map(|target| (focused, target))
+    PassageField::focused(root.get_subwindow_root(0), focused).map(|target| (focused, target))
 }
 pub(super) fn find(root: WidgetRef<'_, dyn Widget>, target: &EditingTarget) -> Option<WidgetId> {
     let mut pending = vec![root];

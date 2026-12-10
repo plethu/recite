@@ -7,6 +7,7 @@ use crate::presentation::segments::{segment, segments};
 use crate::presentation::{Page, space};
 use recite_config::{WriterPaneSide, WriterPresentationField};
 use xilem::masonry::layout::Dim;
+use xilem::view::portal;
 use xilem::view::{GridExt, GridTrackSize, grid, indexed_stack};
 pub(crate) mod sheet;
 use crate::presentation::grid::Grid;
@@ -96,9 +97,9 @@ pub(super) fn workspace(
                         // paper's edge, clear of the columns and their pad.
                         pane(
                             "Script",
-                            sheet::columns(&layout.grid, manuscript(state, surface)),
+                            portal(sheet::columns(&layout.grid, manuscript(state, surface)))
+                                .constrain_horizontal(true),
                         )
-                        .constrain_horizontal(true)
                         .width(Dim::Stretch)
                         .prop(ReadingViewport::capture(state)),
                     ),

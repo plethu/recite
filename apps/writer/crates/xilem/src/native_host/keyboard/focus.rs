@@ -84,7 +84,7 @@ impl Focus {
             self.edit_request = request.cloned();
             return;
         };
-        let Some(field) = super::manuscript::find(root.get_layer_root(0), target) else {
+        let Some(field) = super::manuscript::find(root.get_subwindow_root(0), target) else {
             // Retry this explicit request after its field has mounted.
             return;
         };
@@ -265,7 +265,7 @@ impl Focus {
                 let admitted = context
                     .editing
                     .as_ref()
-                    .and_then(|target| super::manuscript::find(root.get_layer_root(0), target));
+                    .and_then(|target| super::manuscript::find(root.get_subwindow_root(0), target));
                 root.focus_on(admitted);
             }
             self.picker = picker;
@@ -314,10 +314,9 @@ impl Focus {
         } else if stale || (focused.is_none() && self.held) {
             let target = return_focus(root)
                 .or_else(|| {
-                    context
-                        .editing
-                        .as_ref()
-                        .and_then(|target| super::manuscript::find(root.get_layer_root(0), target))
+                    context.editing.as_ref().and_then(|target| {
+                        super::manuscript::find(root.get_subwindow_root(0), target)
+                    })
                 })
                 .or_else(|| fallback_focus(root))
                 .or_else(|| default_focus(root));
@@ -343,7 +342,7 @@ impl Focus {
             return kind.clone();
         }
         // Picker selection can change a retained button's role in a new command scope.
-        let mut widget = root.get_layer_root(0);
+        let mut widget = root.get_subwindow_root(0);
         let kind = loop {
             if widget.id() == focused {
                 break role(widget);

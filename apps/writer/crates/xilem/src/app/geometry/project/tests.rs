@@ -41,7 +41,7 @@ fn render(app: &mut App, width: u32) -> (RenderRoot, TreeUpdate) {
 }
 
 fn header_button(root: &RenderRoot, update: &TreeUpdate, name: &str) -> Rect {
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() {
             continue;

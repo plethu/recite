@@ -3,6 +3,7 @@ use crate::presentation::pane;
 use crate::presentation::space;
 use crate::presentation::tokens::size;
 use crate::presentation::{Type, Typeset};
+use xilem::view::portal;
 mod inputs;
 mod samples;
 use super::*;
@@ -18,20 +19,22 @@ use xilem::{
 pub(super) fn specimen(state: &Specimen) -> impl WidgetView<Specimen> + use<> {
     let page = pane(
         "Specimen",
-        sized_box(
-            flex_col((
-                header(state),
-                paragraph(state.scale(), state.message.clone(), size::MEASURE),
-                actions(state),
-                inputs::inputs(state),
-                samples::samples(state),
-            ))
-            .cross_axis_alignment(CrossAxisAlignment::Start)
-            .gap(space::GROUPS.px()),
+        portal(
+            sized_box(
+                flex_col((
+                    header(state),
+                    paragraph(state.scale(), state.message.clone(), size::MEASURE),
+                    actions(state),
+                    inputs::inputs(state),
+                    samples::samples(state),
+                ))
+                .cross_axis_alignment(CrossAxisAlignment::Start)
+                .gap(space::GROUPS.px()),
+            )
+            .padding(space::GROUPS.px()),
         )
-        .padding(space::GROUPS.px()),
-    )
-    .constrain_horizontal(true);
+        .constrain_horizontal(true),
+    );
     // The specimen sits on the same grained desk as Writer, so hover is judged against grain.
     desk(state.theme.grain.clone(), page).background_color(state.theme.palette.canvas)
 }

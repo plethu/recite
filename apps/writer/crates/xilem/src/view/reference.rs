@@ -7,6 +7,7 @@ use crate::presentation::{Page, Sheet, space};
 use crate::presentation::{group::named, manuscript_text, print};
 use recite_writer_model::{PassageKind, ScriptEntry};
 use recite_writer_session::reading::Excerpt;
+use xilem::view::portal;
 use xilem::{
     AnyWidgetView,
     masonry::properties::LineBreaking,
@@ -87,9 +88,9 @@ pub(super) fn pinned(state: &Writer) -> Option<impl WidgetView<Writer> + use<>> 
                 (!pinned.collapsed).then(|| {
                     pane(
                         "Pinned reference",
-                        entries(state, &pinned.snapshot.block().entries, width),
+                        portal(entries(state, &pinned.snapshot.block().entries, width))
+                            .constrain_horizontal(true),
                     )
-                    .constrain_horizontal(true)
                     .flex(1.)
                 }),
             ))

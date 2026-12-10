@@ -7,6 +7,7 @@ use crate::presentation::{
 use crate::presentation::{disclosure_width, route_name, route_toggle};
 use crate::view::reference;
 use recite_writer_model::PassageKind;
+use xilem::accessibility::Accessibility;
 
 pub(super) fn source(
     writer: &Writer,
@@ -111,9 +112,9 @@ fn destination(
                         },
                     )
                     .expanded(writer.destination_expanded(destination))
-                    .accessible_label(route_name(destination))
                     .disabled(writer.project_action_blocked())
-                    .background_color(writer.palette.surface),
+                    .background_color(writer.palette.surface)
+                    .accessible_label(route_name(destination)),
                 )
             }),
             (!terminal).then(|| reference::destination(writer, destination, width)),

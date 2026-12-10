@@ -208,8 +208,8 @@ fn heading(
                 format!("Edit beat {name}, {} of {total}", index + 1),
                 text,
                 move |state: &mut Writer| state.edit_beat(index),
-            )
-            .disabled(blocked),
+                blocked,
+            ),
         ))
     };
     // A draft of the beat's own fields shows as the unsaved dot in the pad beside its heading.

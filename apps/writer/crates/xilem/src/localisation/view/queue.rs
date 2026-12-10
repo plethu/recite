@@ -105,7 +105,7 @@ pub(super) fn queue(writer: &Writer) -> impl WidgetView<Writer> + use<> {
                 .placeholder("Search translations")
                 .typeset(Type::Body, scale)
                 .disabled(!state.has_catalogue())
-                .prop(TextAreaLabel::new("Search translations")),
+                .prop(AccessibleLabel::new("Search translations")),
         ),
         filters(writer, wide),
         flex_col(rows)

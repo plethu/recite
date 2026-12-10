@@ -9,6 +9,7 @@ use crate::presentation::tokens::size;
 use crate::presentation::{Page, Sheet, Type, disclosure, print};
 use recite_writer_app::localisation::refresh::Update;
 use recite_writer_session::typography::FONT_PROSE;
+use xilem::accessibility::Accessibility;
 use xilem::masonry::parley::style::FontWeight;
 use xilem::view::{FlexExt, button};
 
@@ -35,8 +36,8 @@ pub(super) fn refresh(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>
                                 Type::Control.label(scale, "Recheck"),
                                 Writer::review_catalogue_sources,
                             )
-                            .accessible_label("Recheck source updates")
-                            .disabled(blocked || state.dirty()),
+                            .disabled(blocked || state.dirty())
+                            .accessible_label("Recheck source updates"),
                         ),
                         print::primary_action(
                             scale,
@@ -204,8 +205,8 @@ fn row(
                     ),
                     move |writer: &mut Writer| writer.toggle_source_update(index),
                 )
-                .accessible_label(name)
-                .expanded(open),
+                .expanded(open)
+                .accessible_label(name),
             )
             .flex(1.),
             choice,

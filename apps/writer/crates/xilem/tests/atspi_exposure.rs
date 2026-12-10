@@ -4,11 +4,11 @@ use std::{
 };
 
 use accesskit_atspi_common::{
-    Adapter, AdapterCallback, AppContext, Event, InterfaceSet, NodeId, NodeIdOrRoot, ObjectEvent,
-    WindowBounds,
+    Adapter, AdapterCallback, AppContext, Event, FullNodeId, InterfaceSet, NodeIdOrRoot,
+    ObjectEvent, WindowBounds,
 };
 use xilem::masonry::accesskit::{
-    ActionHandler, ActionRequest, Affine, Node, NodeId as LocalId, Rect, Role, Tree, TreeId,
+    ActionHandler, ActionRequest, Affine, Node, NodeId as LocalId, Rect, Role, TreeId, TreeInfo,
     TreeUpdate,
 };
 #[path = "atspi_exposure/pruned.rs"]
@@ -18,8 +18,8 @@ mod siblings;
 
 #[derive(Default)]
 struct Observations {
-    interfaces: BTreeMap<NodeId, InterfaceSet>,
-    edges: BTreeSet<(NodeId, NodeId, bool)>,
+    interfaces: BTreeMap<FullNodeId, InterfaceSet>,
+    edges: BTreeSet<(FullNodeId, FullNodeId, bool)>,
     selections: usize,
     failures: Vec<String>,
 }
@@ -34,7 +34,7 @@ impl Registration {
     }
 }
 impl AdapterCallback for Registration {
-    fn register_interfaces(&self, _: &Adapter, id: NodeId, interfaces: InterfaceSet) {
+    fn register_interfaces(&self, _: &Adapter, id: FullNodeId, interfaces: InterfaceSet) {
         if interfaces == InterfaceSet::empty() {
             return;
         }
@@ -47,7 +47,7 @@ impl AdapterCallback for Registration {
         }
         ledger.interfaces.insert(id, current | interfaces);
     }
-    fn unregister_interfaces(&self, _: &Adapter, id: NodeId, interfaces: InterfaceSet) {
+    fn unregister_interfaces(&self, _: &Adapter, id: FullNodeId, interfaces: InterfaceSet) {
         if interfaces == InterfaceSet::empty() {
             return;
         }
@@ -137,7 +137,7 @@ impl ScrollFixture {
             registration.clone(),
             TreeUpdate {
                 nodes,
-                tree: Some(Tree::new(LocalId(0))),
+                tree: Some(TreeInfo::new(LocalId(0))),
                 tree_id: TreeId::ROOT,
                 focus: LocalId(0),
             },
@@ -161,7 +161,7 @@ impl ScrollFixture {
             focus: LocalId(0),
         });
     }
-    fn exposed(&self) -> Result<BTreeSet<NodeId>, Box<dyn std::error::Error>> {
+    fn exposed(&self) -> Result<BTreeSet<FullNodeId>, Box<dyn std::error::Error>> {
         let mut exposed = BTreeSet::new();
         let mut pending = vec![self.adapter.root_id()];
         while let Some(id) = pending.pop() {

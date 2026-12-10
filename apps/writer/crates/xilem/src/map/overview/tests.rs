@@ -64,7 +64,8 @@ fn overview_interaction(scale: u16) {
     );
     let canvas = viewport(&harness);
     let start = native::named(&harness, "start");
-    harness.focus_on(Some(start));
+    let target = harness.make_dyn_tag_for_widget(start);
+    harness.focus_on(target);
     writer.zoom_map(0.4);
     native::settle(
         writer,
@@ -98,7 +99,8 @@ fn overview_interaction(scale: u16) {
         Some(native::named(&harness, "later"))
     );
     let fit = native::named(&harness, "Fit");
-    harness.focus_on(Some(fit));
+    let target = harness.make_dyn_tag_for_widget(fit);
+    harness.focus_on(target);
     writer.zoom_map(0.4);
     native::settle(
         writer,

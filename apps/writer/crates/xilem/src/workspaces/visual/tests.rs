@@ -16,6 +16,7 @@ fn capture_detail<W: Widget>(
         }
         pending.extend(widget.children());
     };
+    let target = harness.make_dyn_tag_for_widget(target);
     harness.scroll_into_view(target);
     harness
         .render()

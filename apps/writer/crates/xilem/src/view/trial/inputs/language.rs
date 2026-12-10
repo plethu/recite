@@ -49,7 +49,7 @@ pub(super) fn selector(
                     })
                     .typeset(Type::Body, scale)
                     .disabled(disabled)
-                    .prop(properties::TextAreaLabel::new("Find preview language")),
+                    .prop(properties::AccessibleLabel::new("Find preview language")),
                 )
                 .width(width.px()),
             ))

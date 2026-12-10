@@ -8,8 +8,6 @@ mod atspi_states;
 mod cli;
 #[path = "compose_accessibility.rs"]
 mod compose_accessibility;
-#[path = "placeholder_scale.rs"]
-mod placeholder_scale;
 #[path = "portal_scroll.rs"]
 mod portal_scroll;
 #[path = "text_history.rs"]

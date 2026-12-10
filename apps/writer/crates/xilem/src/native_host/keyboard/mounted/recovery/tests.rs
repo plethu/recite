@@ -18,7 +18,7 @@ fn focus_that_loses_its_control_moves_to_the_marked_successor_before_the_fallbac
     // The card's place now holds the chosen segment; the card itself is gone.
     let segment = NewWidget::new(Button::with_text("Map")).with_props(FallbackFocus(true));
     let segment_id = segment.id();
-    let place = root.get_layer_root(0).children()[0].children()[0].children()[1].id();
+    let place = root.get_subwindow_root(0).children()[0].children()[0].children()[1].id();
     root.edit_widget(place, |mut widget| {
         SizedBox::set_child(&mut widget.downcast::<SizedBox>(), segment);
     });
@@ -26,7 +26,7 @@ fn focus_that_loses_its_control_moves_to_the_marked_successor_before_the_fallbac
     keyboard.synchronize(&mut root);
     assert_eq!(root.focused_widget(), Some(result), "the successor first");
     // The successor goes too: the fallback takes focus.
-    let body = root.get_layer_root(0).children()[0].id();
+    let body = root.get_subwindow_root(0).children()[0].id();
     root.edit_widget(body, |mut widget| {
         Flex::remove(&mut widget.downcast::<Flex>(), 2);
     });
@@ -43,7 +43,7 @@ fn a_control_that_becomes_unavailable_inside_a_modal_surface_gives_focus_to_its_
     let card = root.get_widget_with_tag(MAP).unwrap().id();
     // The card's box stands in for the Configure preview slip, the card for its Start, and a
     // second marked button for Cancel preparation; the active result outside stays marked too.
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     let mut surface = None;
     while let Some(widget) = pending.pop() {
         if widget.downcast::<SizedBox>().is_some()

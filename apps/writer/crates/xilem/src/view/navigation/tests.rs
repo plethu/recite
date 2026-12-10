@@ -233,13 +233,14 @@ fn a_long_scene_scrolls_its_beats_in_a_list_that_keeps_the_selected_beat_in_its_
     assert!((7..=10).contains(&mounted_rows(&mounted).len()));
 
     // The row past the view is built, so Tab goes on to the next beat rather than leaving the list.
-    mounted.harness.focus_on(Some(row));
+    let target = mounted.harness.make_dyn_tag_for_widget(row);
+    mounted.harness.focus_on(target);
     mounted.harness.press_tab_key(false);
     assert_eq!(
         mounted.harness.focused_widget_id(),
         Some(beat_row(&mounted, "beat_31").0)
     );
-    mounted.harness.focus_on(None);
+    mounted.harness.clear_focus();
 
     // A chosen beat comes to the middle, so a row past either edge shows in part while more
     // beats lie beyond it.

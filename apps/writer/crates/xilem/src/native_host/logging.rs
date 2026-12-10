@@ -2,9 +2,9 @@
 use tracing_subscriber::EnvFilter;
 
 pub(super) fn init() {
-    // The imaging backend is reported once at startup; software adapters select Vello CPU.
+    // Masonry reports once at startup when it presents through softbuffer, and why.
     let filter = EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| EnvFilter::new("warn,masonry_imaging=info"));
+        .unwrap_or_else(|_| EnvFilter::new("warn,masonry_winit::software_presenter=info"));
     // Respect an embedding host's subscriber if one is already installed.
     let _ = tracing_subscriber::fmt()
         .with_env_filter(filter)

@@ -109,7 +109,7 @@ fn controls(writer: &Writer) -> impl WidgetView<Writer> + use<> {
         )
         .typeset(Type::Body, scale)
         .disabled(blocked)
-        .prop(TextAreaLabel::new("Catalogue path")),
+        .prop(AccessibleLabel::new("Catalogue path")),
         flex_col((
             text_button(scale, "Open catalogue", Writer::open_catalogue_path).disabled(
                 blocked

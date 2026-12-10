@@ -6,6 +6,7 @@ use crate::presentation::slip::slip;
 use crate::presentation::tokens::size;
 use crate::presentation::{Icon, Type, print, space};
 use crate::presentation::{fit_content, group::dialog, quote_search, search_label};
+use xilem::accessibility::Accessibility;
 use xilem::core::{MessageResult, one_of::Either};
 use xilem::{
     WidgetView,
@@ -13,7 +14,7 @@ use xilem::{
         core::{Property, UsesProperty},
         kurbo::Axis,
         layout::{AsUnit, Dim},
-        properties::TextAreaLabel,
+        properties::AccessibleLabel,
         widgets::{Button, TextInput},
     },
     style::Style,
@@ -161,7 +162,6 @@ pub(in crate::app) fn picker(app: &App) -> impl WidgetView<App> + use<> {
                                 line(app, position, width)
                             })
                             // Up and Down in the query choose; the list itself is no Tab stop.
-                            .accessible_label("Results")
                             .focusable(false)
                             .jump_to(Some(anchor))
                             .on_scroll(|app: &mut App, visible| {
@@ -169,6 +169,7 @@ pub(in crate::app) fn picker(app: &App) -> impl WidgetView<App> + use<> {
                                 MessageResult::Nop
                             })
                             .dims((width.px(), lines.px()))
+                            .accessible_label("Results")
                         }),
                         more(scale, picker),
                         print::meta(scale, hint(picker)).color(app.theme.palette.muted),

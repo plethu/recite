@@ -21,7 +21,7 @@ pub(super) fn accepts(masonry: &mut MasonryState, event: &MasonryUserEvent) -> b
     // Recite currently owns one native window and its base layer. Extend this bridge with
     // the host if additional native windows/layers are introduced. Pinned core panics on
     // retired action targets, which can arrive after asynchronous controls disappear.
-    target_exists(root.get_layer_root(0), request.target_node)
+    target_exists(root.get_subwindow_root(0), request.target_node)
 }
 fn target_exists(root: WidgetRef<'_, dyn Widget>, target: NodeId) -> bool {
     let mut pending = vec![root];

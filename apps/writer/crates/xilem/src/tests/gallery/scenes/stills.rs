@@ -135,7 +135,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
             stage.focus("Edit beat station_answer, 7 of 9");
             stage.shot(record, "Next beat heading focused");
             // A continuation sits in the destination column whether or not its beat is mounted.
-            stage.harness.focus_on(None);
+            stage.harness.clear_focus();
             stage.act(|app| {
                 if let Some(writer) = app.writer.as_mut() {
                     writer.edit_beat(3);

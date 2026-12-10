@@ -24,7 +24,7 @@ use xilem::{
     masonry::{
         kurbo::Axis,
         layout::AsUnit,
-        properties::{LineBreaking, TextAreaLabel},
+        properties::{AccessibleLabel, LineBreaking},
     },
     style::Style,
     view::{CrossAxisAlignment, button, flex_col, flex_row, indexed_stack, sized_box, text_input},

@@ -101,8 +101,10 @@ impl History {
 // adjusts the two boundaries before slicing valid UTF-8 replacement text.
 fn common_prefix(before: &[u8], after: &[u8]) -> usize {
     let matched = before
-        .chunks_exact(32)
-        .zip(after.chunks_exact(32))
+        .as_chunks::<32>()
+        .0
+        .iter()
+        .zip(after.as_chunks::<32>().0)
         .take_while(|(a, b)| a == b)
         .count()
         * 32;

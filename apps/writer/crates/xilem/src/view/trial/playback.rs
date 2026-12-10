@@ -163,7 +163,7 @@ fn condition(
                         state.trial.answer = answer
                     })
                     .disabled(disabled)
-                    .prop(properties::TextAreaLabel::new("Condition enum value")),
+                    .prop(properties::AccessibleLabel::new("Condition enum value")),
                 )
                 .width(240.px()),
                 text_button(scale, "Answer condition", |state: &mut Writer| {

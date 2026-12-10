@@ -16,7 +16,7 @@ fn bounds(root: &RenderRoot, id: WidgetId) -> Rect {
 #[test]
 fn native_tab_reveals_complete_inputs_and_focus_observation_does_not_scroll() {
     let (mut root, _signals) = mounted();
-    let pane = root.get_layer_root(0).children()[0].children()[0].children()[2].id();
+    let pane = root.get_subwindow_root(0).children()[0].children()[0].children()[2].id();
     let body = Flex::column()
         .with_fixed(NewWidget::new(TextInput::new("First")).with_tag(FIRST))
         .with_fixed(NewWidget::new(SizedBox::empty().height(500.px())))

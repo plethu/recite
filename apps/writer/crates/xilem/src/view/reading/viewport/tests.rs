@@ -10,7 +10,7 @@ use xilem::{
             keyboard::{Code, Key, KeyState, KeyboardEvent, Modifiers},
         },
         layout::AsUnit,
-        properties::TextAreaLabel,
+        properties::AccessibleLabel,
         testing::TestHarness,
         widgets::{Flex, Passthrough},
     },
@@ -33,7 +33,7 @@ fn make(writer: &mut Writer) -> impl WidgetView<Writer, Widget = Passthrough> + 
                         });
                     },
                 )
-                .prop(TextAreaLabel::new("Retained editor")),))
+                .prop(AccessibleLabel::new("Retained editor")),))
                 .dims((600.px(), 2000.px())),
             )
             .constrain_horizontal(true),

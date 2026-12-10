@@ -24,7 +24,8 @@ fn live_indicator_scale_reflows_mounted_controls_and_preserves_focus_and_actions
     );
     let palette = palette(&WriterConfig::default());
     let mut harness = TestHarness::create_with_size(properties(&palette, 1.), root, (800, 500));
-    harness.focus_on(Some(radio_id));
+    let target = harness.make_dyn_tag_for_widget(radio_id);
+    harness.focus_on(target);
     for (scale, side, gap) in [(1., 18., 4.), (2., 36., 8.), (1., 18., 4.)] {
         harness.set_default_properties(Arc::new(properties(&palette, scale)));
         harness.redraw();
@@ -56,7 +57,8 @@ fn live_indicator_scale_reflows_mounted_controls_and_preserves_focus_and_actions
                 harness.pop_action::<RadioButtonSelected>(),
                 Some((RadioButtonSelected, radio_id))
             );
-            harness.focus_on(Some(radio_id));
+            let target = harness.make_dyn_tag_for_widget(radio_id);
+            harness.focus_on(target);
         }
     }
 }
@@ -89,7 +91,8 @@ fn quiet_controls_keep_native_geometry_focus_and_actions_in_every_state() {
             .color,
         Color::TRANSPARENT
     );
-    harness.mouse_move_to(id);
+    let target = harness.make_dyn_tag_for_widget(id);
+    harness.mouse_move_to(target);
     assert_eq!(
         harness
             .get_widget_with_id(id)
@@ -97,7 +100,8 @@ fn quiet_controls_keep_native_geometry_focus_and_actions_in_every_state() {
             .color,
         Color::TRANSPARENT
     );
-    harness.focus_on(Some(id));
+    let target = harness.make_dyn_tag_for_widget(id);
+    harness.focus_on(target);
     assert_eq!(
         harness
             .get_widget_with_id(id)
@@ -153,8 +157,10 @@ fn primary_controls_keep_their_target_and_show_distinct_focus_and_disabled_state
             *harness.get_widget_with_id(id).get_prop::<Background>(),
             Background::Color(palette.accent)
         );
-        harness.mouse_move_to(id);
-        harness.focus_on(Some(id));
+        let target = harness.make_dyn_tag_for_widget(id);
+        harness.mouse_move_to(target);
+        let target = harness.make_dyn_tag_for_widget(id);
+        harness.focus_on(target);
         // The fill's own border never carries focus: plum on ink is 1.73:1. The focus ring does.
         assert_eq!(
             harness
@@ -199,7 +205,8 @@ fn a_primary_action_and_a_tonal_one_share_one_box() {
             );
             let rest = harness.get_widget_with_id(id).ctx().border_box();
             let origin = content_origin(&harness, id);
-            harness.focus_on(Some(id));
+            let target = harness.make_dyn_tag_for_widget(id);
+            harness.focus_on(target);
             assert_eq!(harness.get_widget_with_id(id).ctx().border_box(), rest);
             (rest, origin)
         });
@@ -320,7 +327,8 @@ fn every_class_takes_ink_on_hover_two_pixel_focus_and_a_sunk_press_inside_one_bo
             assert_eq!((border, width, radius), (Color::TRANSPARENT, 1., 2.));
             assert_eq!(fill, Background::Color(rest_fill));
             let origin = content_origin(&harness, id);
-            harness.mouse_move_to(id);
+            let target = harness.make_dyn_tag_for_widget(id);
+            harness.mouse_move_to(target);
             let hovered = control(&harness);
             assert_eq!(hovered.1, Background::Color(hover_fill));
             assert_eq!((hovered.0, hovered.2), (size, Color::TRANSPARENT));
@@ -333,7 +341,8 @@ fn every_class_takes_ink_on_hover_two_pixel_focus_and_a_sunk_press_inside_one_bo
             harness.mouse_button_release(Some(PointerButton::Primary));
             assert!(harness.pop_action::<ButtonPress>().is_some());
             // Focus is a 2px accent border; hover does not take it away.
-            harness.focus_on(Some(id));
+            let target = harness.make_dyn_tag_for_widget(id);
+            harness.focus_on(target);
             let focused = control(&harness);
             assert_eq!(
                 (focused.0, focused.2, focused.3),
@@ -392,8 +401,10 @@ fn a_chosen_segment_is_floating_paper_with_an_accent_focus_ring_in_one_box() {
             (fill, border),
             (Background::Color(palette.floating), Color::TRANSPARENT)
         );
-        harness.mouse_move_to(id);
-        harness.focus_on(Some(id));
+        let target = harness.make_dyn_tag_for_widget(id);
+        harness.mouse_move_to(target);
+        let target = harness.make_dyn_tag_for_widget(id);
+        harness.focus_on(target);
         // Masonry strokes a radio's 2px focus ring outside it in the border colour; the border
         // itself stays zero wide, so the hidden indicator draws nothing.
         let (focused, _, border, width) = state(&harness);
@@ -445,7 +456,8 @@ fn fields_are_tonal_wells_whose_bottom_rule_follows_the_host_and_whose_focus_rin
         let (_, _, _, _, desk_rule, desk_left) = field(&harness, desk_id);
         assert_eq!(desk_rule.color, palette.desk_well_rule);
         assert_eq!(desk_left - left, LEAD);
-        harness.focus_on(Some(paper_id));
+        let target = harness.make_dyn_tag_for_widget(paper_id);
+        harness.focus_on(target);
         let focused = field(&harness, paper_id);
         assert_eq!(
             (focused.0, focused.2, focused.3),

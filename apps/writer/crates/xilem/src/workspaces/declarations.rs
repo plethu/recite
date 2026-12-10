@@ -9,6 +9,7 @@ use crate::presentation::space;
 use crate::presentation::tokens::{breakpoint, size};
 use crate::presentation::{Type, Typeset, control_inset, print, search_field};
 pub(crate) use recite_writer_app::workspaces::declarations::*;
+use xilem::accessibility::Accessibility;
 mod detail;
 mod outcome;
 mod producer;
@@ -21,7 +22,7 @@ use recite_writer_session::declarations::SchemaOutputStatus;
 use xilem::core::one_of::Either;
 use xilem::{
     WidgetView,
-    masonry::properties::TextAreaLabel,
+    masonry::properties::AccessibleLabel,
     masonry::{kurbo::Axis, layout::AsUnit, properties::Dimensions},
     style::Style,
     view::{CrossAxisAlignment, FlexExt, flex_col, flex_row, text_input, virtual_scroll},
@@ -157,7 +158,7 @@ fn list(writer: &Writer, width: f64, wide: bool) -> impl WidgetView<Writer> + us
             })
             .placeholder("Search by name or kind")
             .typeset(Type::Body, scale)
-            .prop(TextAreaLabel::new("Search declarations")),
+            .prop(AccessibleLabel::new("Search declarations")),
         ),
         print::meta(
             scale,
@@ -177,10 +178,10 @@ fn list(writer: &Writer, width: f64, wide: bool) -> impl WidgetView<Writer> + us
                 declaration_row(writer, position, width)
             })
             // Each row is a Tab stop; the list itself is not.
-            .accessible_label("Declarations")
             .focusable(false)
             .jump_to(Some(panel.chosen_position()))
             .dims((width.px(), lines.px()))
+            .accessible_label("Declarations")
         }),
     ))
     .cross_axis_alignment(CrossAxisAlignment::Stretch)

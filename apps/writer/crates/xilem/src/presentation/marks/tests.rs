@@ -1,5 +1,6 @@
 use super::wedge::{SIDE, Wedge, WedgePress};
 use super::*;
+use crate::tests::support;
 use xilem::masonry::{
     accesskit::{Action, ActionRequest, Role, TreeId},
     core::NewWidget,
@@ -18,7 +19,7 @@ fn the_error_wedge_is_a_24px_named_target_carrying_its_problem_as_the_descriptio
     let mut harness = TestHarness::create_with_size(default_property_set(), wedge, (100, 100));
     let id = harness.root_id();
     harness.redraw();
-    let node = harness.access_node(id).expect("wedge node");
+    let node = support::access_node(&harness, id).expect("wedge node");
     assert_eq!(node.role(), Role::Button);
     assert_eq!(node.label().as_deref(), Some("Problem in Relay Desk"));
     assert_eq!(

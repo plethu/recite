@@ -7,6 +7,7 @@ use crate::app::keyboard::PickerAnchor;
 use crate::presentation::{Type, chooser, label_inset, material};
 use recite_writer_app::Opener;
 use recite_writer_model::RouteOwner;
+use xilem::accessibility::Accessibility;
 use xilem::masonry::layout::Dim;
 use xilem::masonry::parley::style::FontWeight;
 use xilem::masonry::properties::Dimensions;
@@ -89,9 +90,9 @@ pub(super) fn speaker(
                     state.choose_speaker(id.clone())
                 })
                 .expanded(state.choosing(&opener))
-                .accessible_label(name)
                 .disabled(closed(state))
-                .prop(PickerAnchor(true)),
+                .prop(PickerAnchor(true))
+                .accessible_label(name),
             ),
         ),
     ))
@@ -178,10 +179,10 @@ pub(in crate::view::reading) fn route_choice(
             move |state: &mut Writer| state.choose_destination(owner.clone()),
         )
         .expanded(state.choosing(&opener))
-        .accessible_label(name)
         .disabled(closed(state))
         .background_color(state.palette.surface)
-        .prop(PickerAnchor(true)),
+        .prop(PickerAnchor(true))
+        .accessible_label(name),
     ))
     .width(width.px())
 }

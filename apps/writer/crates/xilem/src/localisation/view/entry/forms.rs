@@ -77,7 +77,7 @@ fn form(
     .text_size(prose_size(writer))
     .disabled(blocked)
     .prop(TranslationField::new(entry.key.clone()))
-    .prop(TextAreaLabel::new(entry.details.plural.field_name(index)));
+    .prop(AccessibleLabel::new(entry.details.plural.field_name(index)));
     flex_col((
         (!wide(writer)).then(|| {
             let source = entry

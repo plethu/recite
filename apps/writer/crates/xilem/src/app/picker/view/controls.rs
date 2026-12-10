@@ -58,7 +58,7 @@ pub(super) fn query(
         .typeset(Type::Body, scale)
         .on_enter(|app: &mut App, _| app.submit_picker())
         .on_cancel(|app: &mut App, _| app.dismiss_picker())
-        .prop(TextAreaLabel::new("Search query"))
+        .prop(AccessibleLabel::new("Search query"))
         .prop(QueryField(true)),
     )
 }

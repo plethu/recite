@@ -32,7 +32,8 @@ fn placement_preserves_focus_and_child_identity_with_matching_pointer_and_access
     let mut harness =
         TestHarness::create_with_size(theme::default_property_set(), pod.new_widget, (400, 200));
     let child = harness.root_widget().children()[0].children()[0].id();
-    harness.focus_on(Some(child));
+    let target = harness.make_dyn_tag_for_widget(child);
+    harness.focus_on(target);
     let next = control(Affine::translate((100., 50.)));
     harness.edit_root_widget(|root| next.rebuild(&view, &mut local, &mut ctx, root, &mut value));
     assert_eq!(
@@ -62,7 +63,8 @@ fn placement_preserves_focus_and_child_identity_with_matching_pointer_and_access
         pending.extend(node.children());
     }
     assert!(found);
-    harness.mouse_click_on(child, None);
+    let target = harness.make_dyn_tag_for_widget(child);
+    harness.mouse_click_on(target, None);
     assert!(harness.pop_action::<widgets::ButtonPress>().is_some());
 }
 

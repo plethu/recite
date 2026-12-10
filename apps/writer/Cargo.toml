@@ -5,7 +5,7 @@ members = ["crates/app", "crates/authoring", "crates/session", "crates/xilem"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.96"
+rust-version = "1.100"
 license = "MIT OR Apache-2.0"
 publish = false
 
@@ -63,9 +63,6 @@ opt-level = 3
 [profile.dev.package.masonry_core]
 opt-level = 3
 
-[profile.dev.package.masonry_imaging]
-opt-level = 3
-
 [profile.dev.package.softbuffer]
 opt-level = 3
 
@@ -93,7 +90,7 @@ opt-level = 3
 
 [patch.crates-io]
 # Forked fixes; see PLETHU.md on each fork's main.
-accesskit_atspi_common = { git = "https://github.com/plethu/accesskit", rev = "87b8815a5110472c31bee87453411359e6c5b12c" }
-accesskit_consumer = { git = "https://github.com/plethu/accesskit", rev = "87b8815a5110472c31bee87453411359e6c5b12c" }
-accesskit_unix = { git = "https://github.com/plethu/accesskit", rev = "87b8815a5110472c31bee87453411359e6c5b12c" }
-copypasta = { git = "https://github.com/plethu/copypasta", rev = "22ef41470f69c178d93b3372aa369d828ad2fa46" }
+accesskit = { git = "https://github.com/plethu/accesskit", rev = "609814f843a0b3dbf9df544c058da6c793ebd529" }
+accesskit_atspi_common = { git = "https://github.com/plethu/accesskit", rev = "609814f843a0b3dbf9df544c058da6c793ebd529" }
+accesskit_consumer = { git = "https://github.com/plethu/accesskit", rev = "609814f843a0b3dbf9df544c058da6c793ebd529" }
+accesskit_unix = { git = "https://github.com/plethu/accesskit", rev = "609814f843a0b3dbf9df544c058da6c793ebd529" }

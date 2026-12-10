@@ -32,7 +32,9 @@ fn coverage(dark: bool) -> Option<&'static (u32, u32, Vec<u8>)> {
         (frame.color_type == png::ColorType::Rgba && frame.bit_depth == png::BitDepth::Eight).then(
             || {
                 let alpha = pixels[..frame.buffer_size()]
-                    .chunks_exact(4)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
                     .map(|pixel| pixel[3])
                     .collect();
                 (frame.width, frame.height, alpha)

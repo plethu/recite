@@ -2,6 +2,7 @@ use super::super::tab::to_tab_stop;
 use super::*;
 use crate::presentation::GroupStop;
 use crate::presentation::group::Group;
+use xilem::masonry::properties::{AccessibleLabel, AccessibleRole};
 use xilem::masonry::{
     core::NewWidget,
     testing::TestHarness,
@@ -35,7 +36,8 @@ fn a_radio_group_is_one_tab_stop_and_arrows_choose_within_it() {
     let mut harness =
         TestHarness::create_with_size(default_property_set(), NewWidget::new(root), (400, 200));
     // Tab lands on the checked choice and leaves the group on the next press.
-    harness.focus_on(Some(before_id));
+    let target = harness.make_dyn_tag_for_widget(before_id);
+    harness.focus_on(target);
     harness.press_tab_key(false);
     to_tab_stop(harness.render_root(), false);
     assert_eq!(harness.focused_widget_id(), Some(map_id));
@@ -65,14 +67,13 @@ fn a_radio_group_is_one_tab_stop_and_arrows_choose_within_it() {
 fn tab(selected: bool, text: &str) -> NewWidget<Button> {
     NewWidget::new(
         Button::with_text(text)
-            .with_role(Role::Tab)
-            .with_accessible_label(text)
             .with_access_state(ButtonAccessState {
                 selected: Some(selected),
                 ..ButtonAccessState::default()
             })
             .with_focusable(selected),
     )
+    .with_props((AccessibleRole::new(Role::Tab), AccessibleLabel::new(text)))
 }
 
 #[test]
@@ -94,7 +95,8 @@ fn a_tab_list_is_one_tab_stop_and_left_and_right_move_and_select() {
     let mut harness =
         TestHarness::create_with_size(default_property_set(), NewWidget::new(root), (400, 200));
     // Only the selected tab is a stop.
-    harness.focus_on(Some(before_id));
+    let target = harness.make_dyn_tag_for_widget(before_id);
+    harness.focus_on(target);
     harness.press_tab_key(false);
     to_tab_stop(harness.render_root(), false);
     assert_eq!(harness.focused_widget_id(), Some(write_id));
@@ -103,7 +105,8 @@ fn a_tab_list_is_one_tab_stop_and_left_and_right_move_and_select() {
     assert_eq!(harness.focused_widget_id(), Some(after_id));
     // Right reaches the unselected tab, focuses and activates it, and wraps back.
     let mut arrows = Arrows::default();
-    harness.focus_on(Some(write_id));
+    let target = harness.make_dyn_tag_for_widget(write_id);
+    harness.focus_on(target);
     assert!(arrows.request(
         harness.render_root(),
         &keyboard::Key::Named(NamedKey::ArrowRight)

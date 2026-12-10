@@ -121,7 +121,7 @@ pub(super) fn manuscript(
     {
         return Some(portal);
     }
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     while let Some(widget) = pending.pop() {
         if let Some(portal) = widget.downcast::<Portal<Flex>>().filter(is_manuscript) {
             return Some(portal);

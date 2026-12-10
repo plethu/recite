@@ -129,7 +129,7 @@ fn heading_offset(portal: &WidgetRef<'_, Portal<Flex>>) -> Option<(f64, bool)> {
 /// the height of a head that was already shown and laid out.
 fn show_running_head(root: &mut RenderRoot, portal: WidgetId) -> Option<f64> {
     let scrolled = viewport(root, portal)? > TITLE;
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     let mut heads = Vec::new();
     let mut height = None;
     while let Some(widget) = pending.pop() {
