@@ -36,7 +36,7 @@ fn array_element_spans(value: &str, value_span: &SourceSpan) -> Vec<SourceSpan> 
             continue;
         }
         match character {
-            '"' => quote = !quote,
+            '"' => quote.toggle(),
             ',' if !quote => {
                 push_element_span(inner, start, index, value_span, &mut spans);
                 start = index + 1;

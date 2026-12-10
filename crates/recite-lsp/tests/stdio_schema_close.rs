@@ -21,7 +21,7 @@ fn stdio_schema_alias_close_uses_configured_authority() {
     let canonical_uri = file_uri(&schema);
     let alias_base = Url::from_file_path(temp.path())
         .unwrap_or_else(|()| panic!("temporary directory cannot become a file URI"));
-    let alias_uri = format!("{}/./standalone.toml", alias_base);
+    let alias_uri = format!("{alias_base}/./standalone.toml");
     assert_ne!(alias_uri, canonical_uri);
     assert!(alias_uri.contains("/./"));
     let schema_path = schema.display().to_string();
@@ -51,7 +51,9 @@ fn stdio_schema_alias_close_uses_configured_authority() {
         !invalid["diagnostics"]
             .as_array()
             .unwrap_or_else(|| panic!("diagnostics array is missing"))
-            .is_empty()
+            .as_slice()
+            .is_empty(),
+        "expected some result"
     );
 
     harness.notify(
@@ -67,12 +69,11 @@ fn stdio_schema_alias_close_uses_configured_authority() {
     assert_eq!(canonical_refresh.len(), 1);
     let canonical_refresh = canonical_refresh[0];
     assert!(canonical_refresh["version"].is_null());
-    assert!(
-        canonical_refresh["diagnostics"]
-            .as_array()
-            .unwrap_or_else(|| panic!("diagnostics array is missing"))
-            .is_empty()
-    );
+    let found = canonical_refresh["diagnostics"]
+        .as_array()
+        .unwrap_or_else(|| panic!("diagnostics array is missing"))
+        .as_slice();
+    assert!(found.is_empty(), "{found:?}");
 
     harness.finish();
 }

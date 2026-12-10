@@ -41,7 +41,7 @@ fn help_and_startup_errors_run_without_a_display_or_touching_a_project() {
             .output()
             .unwrap();
         assert_eq!(output.status.code(), Some(2));
-        assert!(!output.stderr.is_empty());
+        assert_ne!(output.stderr, []);
         assert!(
             output.stdout.is_empty(),
             "an editor argument must not invoke Writer help"

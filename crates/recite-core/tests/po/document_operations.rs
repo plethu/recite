@@ -281,7 +281,10 @@ fn malformed_po_reports_structured_kinds_without_flattening() {
     ];
     for (source, expected) in cases {
         let error = PoDocument::parse(source).expect_err("malformed PO is rejected");
-        assert!(std::mem::discriminant(error.kind()) == std::mem::discriminant(&expected));
+        assert_eq!(
+            std::mem::discriminant(error.kind()),
+            std::mem::discriminant(&expected)
+        );
         assert_eq!(error.diagnostic().span.file, "<po>");
     }
 }

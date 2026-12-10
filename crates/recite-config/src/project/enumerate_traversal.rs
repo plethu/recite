@@ -163,13 +163,10 @@ impl Enumeration<'_> {
         {
             return;
         }
-        let key = match project_relative_key(self.project_root, &canonical) {
-            Some(key) => key,
-            None => {
-                self.diagnostics
-                    .push(DiscoveryDiagnostic::NonUtf8Path { path: canonical });
-                return;
-            }
+        let Some(key) = project_relative_key(self.project_root, &canonical) else {
+            self.diagnostics
+                .push(DiscoveryDiagnostic::NonUtf8Path { path: canonical });
+            return;
         };
         if is_excluded_relative(&key, self.excludes) {
             return;

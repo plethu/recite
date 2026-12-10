@@ -112,7 +112,7 @@ fn keep_editing_returns_from_a_close_prompt() {
     let mut writer = test_support::open(&directory).unwrap();
     writer.phase = Phase::ConfirmClose;
     writer.keep_editing();
-    assert!(writer.phase == Phase::Writing);
+    assert_eq!(writer.phase, Phase::Writing);
 }
 
 #[test]

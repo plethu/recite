@@ -194,9 +194,9 @@ fn decode_accepts_legacy_line_and_choice_rows() {
     )
     .expect("legacy row shapes remain decodable");
     assert_eq!(decoded.lines[0].source_text, "Hello {unbound}.");
-    assert!(decoded.lines[0].interpolation_bindings.is_empty());
+    assert_eq!(decoded.lines[0].interpolation_bindings, []);
     assert_eq!(decoded.choices[0].source_text, "Choose {unbound}.");
-    assert!(decoded.choices[0].interpolation_bindings.is_empty());
+    assert_eq!(decoded.choices[0].interpolation_bindings, []);
 }
 
 struct LegacyRows<'a> {

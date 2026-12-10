@@ -282,7 +282,7 @@ fn locale_neutral_pot_plural_templates_do_not_require_locale_metadata() {
         "msgstr[1] \"\"\n",
     );
     let document = PoDocument::parse(source).expect("empty plural POT template parses");
-    assert!(document.headers().is_empty());
+    assert_eq!(document.headers(), []);
     assert_eq!(document.entries()[0].plural_translations().len(), 2);
     let translated = concat!(
         "msgid \"\"\nmsgstr \"\"\n",

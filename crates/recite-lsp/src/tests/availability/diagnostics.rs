@@ -209,7 +209,7 @@ pub(super) fn schema_diagnostics_republish_open_references_after_target_changes(
             "-> dialogue/target.recite::target\n",
         ),
     );
-    assert!(harness.recv_publish_diagnostics().diagnostics.is_empty());
+    assert_eq!(harness.recv_publish_diagnostics().diagnostics, []);
 
     harness.did_open(
         target_uri.clone(),
@@ -221,8 +221,8 @@ pub(super) fn schema_diagnostics_republish_open_references_after_target_changes(
             "-> END\n",
         ),
     );
-    assert!(harness.recv_publish_diagnostics().diagnostics.is_empty());
-    assert!(harness.recv_publish_diagnostics().diagnostics.is_empty());
+    assert_eq!(harness.recv_publish_diagnostics().diagnostics, []);
+    assert_eq!(harness.recv_publish_diagnostics().diagnostics, []);
 
     harness.did_change(
         target_uri,
@@ -235,7 +235,7 @@ pub(super) fn schema_diagnostics_republish_open_references_after_target_changes(
         ))],
     );
 
-    assert!(harness.recv_publish_diagnostics().diagnostics.is_empty());
+    assert_eq!(harness.recv_publish_diagnostics().diagnostics, []);
     let referenced = harness.recv_publish_diagnostics();
 
     assert_eq!(referenced.uri, start_uri);

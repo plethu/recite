@@ -13,7 +13,7 @@ use recite_core::{
 #[test]
 fn diagnostic_explanations_are_valid_and_ordered() {
     let explanations = known_diagnostic_explanations().collect::<Vec<_>>();
-    assert!(!explanations.is_empty());
+    assert!(!explanations.is_empty(), "expected some explanations");
 
     let mut previous = "";
     for explanation in explanations {
@@ -43,9 +43,8 @@ fn diagnostic_explanations_are_valid_and_ordered() {
 #[test]
 fn diagnostic_explanation_lookup_returns_author_guidance() {
     let code = DiagnosticCode::new_static("RECITE_PARSE001");
-    let explanation = match explain_diagnostic_code(&code) {
-        Some(explanation) => explanation,
-        None => panic!("RECITE_PARSE001 should have an explanation"),
+    let Some(explanation) = explain_diagnostic_code(&code) else {
+        panic!("RECITE_PARSE001 should have an explanation")
     };
 
     assert_eq!(explanation.category, DiagnosticCategory::Parse);
@@ -87,15 +86,13 @@ fn diagnostic_explanations_expose_stable_structured_presentation_references() {
 
 #[test]
 fn diagnostic_code_suggestions_accept_close_inputs() {
-    let suggestion = match suggest_diagnostic_code("recite_parse001") {
-        Some(suggestion) => suggestion,
-        None => panic!("lowercase code should suggest RECITE_PARSE001"),
+    let Some(suggestion) = suggest_diagnostic_code("recite_parse001") else {
+        panic!("lowercase code should suggest RECITE_PARSE001")
     };
     assert_eq!(suggestion.code.as_str(), "RECITE_PARSE001");
 
-    let suggestion = match suggest_diagnostic_code("RECITE_PARSE01") {
-        Some(suggestion) => suggestion,
-        None => panic!("near code should suggest RECITE_PARSE001"),
+    let Some(suggestion) = suggest_diagnostic_code("RECITE_PARSE01") else {
+        panic!("near code should suggest RECITE_PARSE001")
     };
     assert_eq!(suggestion.code.as_str(), "RECITE_PARSE001");
 }
@@ -206,9 +203,8 @@ fn assert_explanation_contains(code: &str, expected: &str) {
         Ok(code) => code,
         Err(error) => panic!("{code} should be a valid diagnostic code: {error}"),
     };
-    let explanation = match explain_diagnostic_code(&code) {
-        Some(explanation) => explanation,
-        None => panic!("{} should have an explanation", code.as_str()),
+    let Some(explanation) = explain_diagnostic_code(&code) else {
+        panic!("{} should have an explanation", code.as_str())
     };
     assert!(
         explanation.meaning.contains(expected),

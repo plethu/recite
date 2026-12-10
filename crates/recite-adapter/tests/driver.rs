@@ -280,10 +280,9 @@ fn failed_choice_and_ack_encoding_keep_session_checkpoint() -> Result<(), Box<dy
     );
     assert!(matches!(rejected, Err(DriverError::Output("encode"))));
     assert_eq!(driver.snapshot()?, before);
-    assert!(
-        !driver
-            .select_choice(choice, &EmptyDialogueContext, LocaleResolution::new())?
-            .is_empty()
+    assert_ne!(
+        driver.select_choice(choice, &EmptyDialogueContext, LocaleResolution::new())?,
+        []
     );
 
     let effect_asset =

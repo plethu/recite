@@ -14,7 +14,7 @@ fn state_queries_expose_the_active_request_and_only_complete_results() {
     assert_eq!(lifecycle.state(), &BuildState::Idle);
     assert_eq!(lifecycle.state().request(), None);
     assert_eq!(lifecycle.state().generation(), None);
-    assert!(lifecycle.state().candidates().is_empty());
+    assert_eq!(lifecycle.state().candidates(), []);
     assert_eq!(lifecycle.state().result(), None);
     assert!(!lifecycle.state().is_terminal());
 

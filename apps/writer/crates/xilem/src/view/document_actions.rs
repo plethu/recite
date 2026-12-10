@@ -33,7 +33,7 @@ pub(super) fn recovery_copy(state: &Writer) -> Option<impl WidgetView<Writer> + 
                     } else {
                         "Show recovery copy location"
                     },
-                    |state: &mut Writer| state.recovery_details = !state.recovery_details,
+                    |state: &mut Writer| state.recovery_details.toggle(),
                 ),
                 state.recovery_details.then(|| {
                     sized_box(prose(scale, path.display().to_string()))

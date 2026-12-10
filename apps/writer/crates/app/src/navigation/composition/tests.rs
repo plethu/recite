@@ -12,7 +12,7 @@ fn queued_native_focus_and_close_cannot_retire_the_composing_passage() {
     writer.native_field_focus(Some(target.clone()));
     assert_eq!(writer.session.model().view(), &selected);
     writer.request_close();
-    assert!(writer.phase == crate::Phase::Writing);
+    assert_eq!(writer.phase, crate::Phase::Writing);
     drop(preedit);
     writer.native_field_focus(Some(target.clone()));
     assert_eq!(writer.session.model().view(), &target.view());
@@ -47,6 +47,6 @@ fn preedit_started_during_reload_or_map_preparation_keeps_the_original_passage_o
         }
         drop(preedit);
         writer.request_close();
-        assert!(writer.phase != crate::Phase::Writing);
+        assert_ne!(writer.phase, crate::Phase::Writing);
     }
 }

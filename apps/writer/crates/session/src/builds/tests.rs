@@ -38,7 +38,7 @@ fn listing_rejects_ancestor_discovery_after_the_owned_manifest_disappears()
     fs::create_dir(&child)?;
     let manifest = child.join("recite.project.toml");
     fs::write(&manifest, "format_version=1\n")?;
-    assert!(targets(&child)?.is_empty());
+    assert_eq!(targets(&child)?, []);
     fs::remove_file(manifest)?;
     assert!(
         targets(&child)

@@ -72,13 +72,11 @@ pub(super) enum ReplaceOutcome {
 }
 
 pub(super) fn replace(staged: &StagedOutput) -> ReplaceOutcome {
-    let mut source = match File::open(&staged.temp) {
-        Ok(file) => file,
-        Err(_) => return ReplaceOutcome::Failed,
+    let Ok(mut source) = File::open(&staged.temp) else {
+        return ReplaceOutcome::Failed;
     };
-    let mut replacement = match AtomicWriteFile::options().open(&staged.output) {
-        Ok(file) => file,
-        Err(_) => return ReplaceOutcome::Failed,
+    let Ok(mut replacement) = AtomicWriteFile::options().open(&staged.output) else {
+        return ReplaceOutcome::Failed;
     };
     if io::copy(&mut source, replacement.as_file_mut()).is_err() {
         return ReplaceOutcome::Failed;

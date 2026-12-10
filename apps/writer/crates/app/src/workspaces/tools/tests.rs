@@ -144,7 +144,7 @@ pub fn hidden_generation_retains_newer_typing_undo_and_close_guard_until_analysi
         Ok(())
     });
     writer.request_close();
-    assert!(writer.phase == Phase::Writing);
+    assert_eq!(writer.phase, Phase::Writing);
     finish(&mut writer, &mut jobs);
     assert!(writer.workspaces.screen == Screen::Write);
     assert_eq!(writer.session.model().draft(), "Newer typing.");
@@ -197,15 +197,15 @@ pub fn published_schema_survives_failed_context_refresh_and_can_be_retried() {
             .unwrap()
             .contains("Updated")
     );
-    assert!(
+    assert_eq!(
         writer
             .declaration_session()
             .unwrap()
             .last_valid_schema()
             .speakers["mara"]
             .display_name
-            .as_deref()
-            == Some("Updated")
+            .as_deref(),
+        Some("Updated")
     );
     fs::write(
         directory.path().join("recite.project.toml"),

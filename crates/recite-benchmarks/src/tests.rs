@@ -255,7 +255,7 @@ fn preview_output_state_digest_changes_for_projected_fields()
 
     let mut deferred_preview = project.after_first_choice()?;
     let deferred_output = deferred_preview.step(project.inputs());
-    assert!(!deferred_output.state().deferred_effects().is_empty());
+    assert_ne!(deferred_output.state().deferred_effects(), []);
     assert_ne!(default_digest, state_digest(&deferred_output));
 
     Ok(())

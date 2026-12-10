@@ -56,7 +56,9 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
         !overlay["diagnostics"]
             .as_array()
             .unwrap_or_else(|| panic!("overlay diagnostics array is missing"))
-            .is_empty()
+            .as_slice()
+            .is_empty(),
+        "expected some result"
     );
 
     std::fs::write(
@@ -77,7 +79,9 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
         !refreshed_overlay["diagnostics"]
             .as_array()
             .unwrap_or_else(|| panic!("refreshed diagnostics array is missing"))
-            .is_empty()
+            .as_slice()
+            .is_empty(),
+        "expected some result"
     );
 
     std::fs::write(
@@ -95,12 +99,11 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
     assert_eq!(old_clear.len(), 1);
     let old_clear = old_clear[0];
     assert_eq!(old_clear["version"], 7);
-    assert!(
-        old_clear["diagnostics"]
-            .as_array()
-            .unwrap_or_else(|| panic!("old schema diagnostics array is missing"))
-            .is_empty()
-    );
+    let found = old_clear["diagnostics"]
+        .as_array()
+        .unwrap_or_else(|| panic!("old schema diagnostics array is missing"))
+        .as_slice();
+    assert!(found.is_empty(), "{found:?}");
     let replacement = diagnostics_for(&switch_messages, &schema_b_uri);
     assert_eq!(replacement.len(), 1);
     let replacement = replacement[0];
@@ -126,12 +129,11 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
     let retired_change = diagnostics_for(&retired_change_messages, &schema_a_alias_uri);
     assert_eq!(retired_change.len(), 1);
     assert_eq!(retired_change[0]["version"], 8);
-    assert!(
-        retired_change[0]["diagnostics"]
-            .as_array()
-            .unwrap()
-            .is_empty()
-    );
+    let found = retired_change[0]["diagnostics"]
+        .as_array()
+        .unwrap()
+        .as_slice();
+    assert!(found.is_empty(), "{found:?}");
 
     std::fs::write(
         &manifest,
@@ -147,13 +149,13 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
     let replacement_clear = diagnostics_for(&removal_messages, &schema_b_uri);
     assert_eq!(replacement_clear.len(), 1);
     assert!(replacement_clear[0]["version"].is_null());
-    assert!(
-        replacement_clear[0]["diagnostics"]
-            .as_array()
-            .unwrap()
-            .is_empty()
-    );
-    assert!(diagnostics_for(&removal_messages, &schema_a_alias_uri).is_empty());
+    let found = replacement_clear[0]["diagnostics"]
+        .as_array()
+        .unwrap()
+        .as_slice();
+    assert!(found.is_empty(), "{found:?}");
+    let found = diagnostics_for(&removal_messages, &schema_a_alias_uri);
+    assert!(found.is_empty(), "{found:?}");
 
     harness.notify(
         "textDocument/didClose",
@@ -164,12 +166,11 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
     let closed_alias = diagnostics_for(&close_messages, &schema_a_alias_uri);
     assert_eq!(closed_alias.len(), 1);
     assert!(closed_alias[0]["version"].is_null());
-    assert!(
-        closed_alias[0]["diagnostics"]
-            .as_array()
-            .unwrap_or_else(|| panic!("closed alias diagnostics array is missing"))
-            .is_empty()
-    );
+    let found = closed_alias[0]["diagnostics"]
+        .as_array()
+        .unwrap_or_else(|| panic!("closed alias diagnostics array is missing"))
+        .as_slice();
+    assert!(found.is_empty(), "{found:?}");
 
     harness.notify(
         "textDocument/didOpen",
@@ -202,7 +203,14 @@ fn manifest_schema_change_reloads_and_preserves_open_overlay() {
     let readded = diagnostics_for(&readd_messages, &schema_a_alias_uri);
     assert_eq!(readded.len(), 1, "re-add messages: {readded:?}");
     assert_eq!(readded[0]["version"], 8);
-    assert!(!readded[0]["diagnostics"].as_array().unwrap().is_empty());
+    assert!(
+        !readded[0]["diagnostics"]
+            .as_array()
+            .unwrap()
+            .as_slice()
+            .is_empty(),
+        "expected some diagnostics"
+    );
 
     harness.finish();
 }

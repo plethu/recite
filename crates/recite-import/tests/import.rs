@@ -199,7 +199,7 @@ fn duplicate_fields_ambiguous_mappings_and_malformed_records_are_invalid() {
     ] {
         let report = run(SourceFamily::Json, "bad.json", source, Some(&mapping));
         assert_eq!(report.status, ImportStatus::Invalid, "{source}");
-        assert!(!report.items.is_empty());
+        assert_ne!(report.items, []);
     }
     let bad_mapping = serde_json::from_str(r#"{"block":"same","text":"same"}"#).expect("mapping");
     assert_eq!(
@@ -234,7 +234,7 @@ fn native_validation_rejects_unknown_targets_and_duplicate_authored_ids() {
         let source = serde_json::to_string(&records).expect("invalid source records");
         let report = run(SourceFamily::Json, "bad.json", &source, Some(&mapping));
         assert_eq!(report.status, ImportStatus::Invalid);
-        assert!(!report.native_diagnostics.is_empty());
+        assert_ne!(report.native_diagnostics, []);
         assert!(
             !report.source.is_empty(),
             "invalid source remains inspectable"

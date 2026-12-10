@@ -84,7 +84,7 @@ pub(crate) fn identical_relative_keys_use_their_project_schema() {
     harness.did_open(first_uri.clone(), 1, source);
     let first_diagnostics = harness.recv_publish_diagnostics();
     assert_eq!(first_diagnostics.uri, first_uri);
-    assert!(first_diagnostics.diagnostics.is_empty());
+    assert_eq!(first_diagnostics.diagnostics, []);
 
     harness.did_open(second_uri.clone(), 1, source);
     let second_diagnostics = harness.recv_publish_diagnostics();
@@ -96,6 +96,6 @@ pub(crate) fn identical_relative_keys_use_their_project_schema() {
     );
     let refreshed_first = harness.recv_publish_diagnostics();
     assert_eq!(refreshed_first.uri, first_uri);
-    assert!(refreshed_first.diagnostics.is_empty());
+    assert_eq!(refreshed_first.diagnostics, []);
     harness.finish();
 }

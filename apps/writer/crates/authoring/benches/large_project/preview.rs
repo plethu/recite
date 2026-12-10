@@ -10,7 +10,7 @@ pub(super) fn catalogue(rows: &mut Vec<Value>) -> Result<(), Box<dyn std::error:
         ":: start default\n> @entry_998\n  Wording 998.\n",
         "? @entry_999\n  Wording 999.\n  -> END\n",
     ))?;
-    assert!(document.diagnostics().is_empty());
+    assert_eq!(document.diagnostics(), []);
     let mut po = String::from("msgid \"\"\nmsgstr \"Language: fr\\n\"\n\n");
     for n in 0..1_000 {
         let _ = write!(
@@ -33,12 +33,12 @@ pub(super) fn catalogue(rows: &mut Vec<Value>) -> Result<(), Box<dyn std::error:
     })?;
     let page = preview.advance(None)?;
     assert_eq!(page.text, "Traduit 998.");
-    assert!(page.choices.is_empty());
-    assert!(page.effects.is_empty());
+    assert_eq!(page.choices, []);
+    assert_eq!(page.effects, []);
     let page = preview.advance(None)?;
     assert_eq!(page.choices.len(), 1);
     assert_eq!(page.choices[0].text, "Traduit 999.");
-    assert!(page.effects.is_empty());
+    assert_eq!(page.effects, []);
     Ok(())
 }
 

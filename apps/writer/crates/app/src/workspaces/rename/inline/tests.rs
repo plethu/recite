@@ -153,7 +153,7 @@ fn a_refused_rename_and_review_all_changes_open_the_rename_page() {
     tools.finish(&mut writer);
     writer.review_inline_rename();
     assert!(writer.inline_rename().is_none());
-    assert!(!writer.workspaces.rename.changes.is_empty());
+    assert_ne!(writer.workspaces.rename.changes, []);
 }
 
 #[test]

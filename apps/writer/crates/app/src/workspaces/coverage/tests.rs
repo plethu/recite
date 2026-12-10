@@ -164,7 +164,7 @@ fn coverage_lists_what_the_project_fixtures_miss_from_the_first_scene() {
     support::finish_navigation(&mut writer, &mut jobs).unwrap();
     assert!(writer.workspaces.screen == Screen::Coverage);
     assert_eq!(writer.workspaces.coverage.scene.as_deref(), Some("cellar"));
-    assert!(gaps(&writer).is_empty());
+    assert_eq!(gaps(&writer), []);
     assert_eq!(
         writer.workspaces.coverage.opened, None,
         "another scene forgets the opened row"

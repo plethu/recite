@@ -10,7 +10,7 @@ fn the_first_project_beat_is_a_valid_undoable_entry() -> Result<(), Box<dyn std:
         &mut recite_core::StableIdGenerator::seeded(1),
     )?;
     assert!(document.source().contains(":: new_beat_1 default\n"));
-    assert!(document.diagnostics().is_empty());
+    assert_eq!(document.diagnostics(), []);
     let first = document.source().to_owned();
     document.undo()?;
     assert_eq!(document.source(), original);
@@ -21,7 +21,7 @@ fn the_first_project_beat_is_a_valid_undoable_entry() -> Result<(), Box<dyn std:
         &mut recite_core::StableIdGenerator::seeded(1),
     )?;
     assert!(document.source().contains(":: new_beat_2\n"));
-    assert!(document.diagnostics().is_empty());
+    assert_eq!(document.diagnostics(), []);
     Ok(())
 }
 
@@ -48,7 +48,7 @@ fn a_blank_scene_in_an_existing_project_does_not_add_another_default()
     )?;
     assert!(document.source().contains(":: new_beat_1\n"));
     assert!(!document.source().contains("default"));
-    assert!(document.diagnostics().is_empty());
+    assert_eq!(document.diagnostics(), []);
     Ok(())
 }
 
@@ -75,7 +75,7 @@ fn creation_supplies_a_missing_default_even_when_other_beats_already_exist()
             &mut recite_core::StableIdGenerator::seeded(1),
         )?;
         assert!(document.source().contains(":: new_beat_1 default\n"));
-        assert!(document.diagnostics().is_empty());
+        assert_eq!(document.diagnostics(), []);
         document.add_beat(
             document.revision(),
             &mut recite_core::StableIdGenerator::seeded(1),

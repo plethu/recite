@@ -175,7 +175,7 @@ fn preview_level_errors_name_their_category_and_keep_reasons_borrowed() {
             "duplicate category"
         );
         assert_eq!(fields[1].name, "Reason");
-        assert!(!text(&fields[1]).is_empty());
+        assert_ne!(text(&fields[1]), "");
         if let Some(supplied) = supplied {
             assert!(matches!(fields[1].value, Value::Text(Cow::Borrowed(_))));
             assert_eq!(text(&fields[1]), *supplied);

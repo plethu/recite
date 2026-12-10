@@ -55,7 +55,7 @@ fn structured_snapshot_records_locale_and_compact_runtime_location() {
     assert_eq!(snapshot.current_range.start, 0);
     assert_eq!(snapshot.locale.as_deref(), Some("en-GB"));
     assert!(snapshot.pending_prompt.is_none());
-    assert!(snapshot.deferred_effects.is_empty());
+    assert_eq!(snapshot.deferred_effects, []);
 
     let mut gettext_spelling = snapshot.clone();
     gettext_spelling.locale = Some("en_gb".to_owned());

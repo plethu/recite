@@ -59,9 +59,8 @@ fn deeply_nested_plural_expressions_report_structured_errors() {
         let source = format!(
             "msgid \"\"\nmsgstr \"\"\n\"Plural-Forms: nplurals=2; plural={expression};\\n\"\n"
         );
-        let error = match PoDocument::parse(source) {
-            Ok(_) => panic!("excessive {kind} plural nesting was accepted"),
-            Err(error) => error,
+        let Err(error) = PoDocument::parse(source) else {
+            panic!("excessive {kind} plural nesting was accepted")
         };
         assert!(matches!(
             error.kind(),

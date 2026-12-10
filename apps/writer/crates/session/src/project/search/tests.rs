@@ -13,7 +13,7 @@ fn unchanged_and_schema_only_refresh_reuse_saved_search_with_dirty_overlays()
     let old_hits = (0..old_results.len())
         .map(|index| old_results.get(index).unwrap().clone())
         .collect::<Vec<_>>();
-    assert!(!old_hits.is_empty());
+    assert_ne!(old_hits, []);
     workbench.select(recite_writer_model::View::Source)?;
     workbench.set_draft(format!("{}\n# unsaved zeppelin", workbench.draft()));
     files.refresh(&mut workbench)?;

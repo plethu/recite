@@ -54,7 +54,7 @@ fn messagepack_only_matches_full_output_for_unicode_forms_and_project_order() {
             decode_compiled_dialogue_messagepack(&bytes).unwrap(),
             asset.dialogue
         );
-        assert!(!asset.inspection_json.is_empty());
+        assert_ne!(asset.inspection_json, "");
     }
 
     let inputs = [
@@ -128,7 +128,7 @@ fn messagepack_only_with_schema_preserves_reasons_and_canonical_schema_identity(
         decoded.header.schema_fingerprint,
         schema.canonical_fingerprint()
     );
-    assert!(!decoded.availability_reasons.is_empty());
+    assert_ne!(decoded.availability_reasons, []);
 }
 
 #[test]
@@ -157,7 +157,7 @@ fn messagepack_only_preserves_parse_and_validation_diagnostics_without_output() 
         let payload = CompileRequest::new(inputs, options(None), None)
             .messagepack()
             .unwrap();
-        assert!(!full.diagnostics.is_empty());
+        assert_ne!(full.diagnostics, []);
         assert_eq!(payload.diagnostics, full.diagnostics);
         assert_eq!(model.diagnostics, full.diagnostics);
         assert!(!model.is_ok());
@@ -196,7 +196,7 @@ fn messagepack_only_checks_schema_uses_and_unused_invalid_declarations() {
         let payload = CompileRequest::new(inputs, options(Some(&schema)), Some(&schema))
             .messagepack()
             .unwrap();
-        assert!(!full.diagnostics.is_empty());
+        assert_ne!(full.diagnostics, []);
         assert_eq!(payload.diagnostics, full.diagnostics);
         assert_eq!(model.diagnostics, full.diagnostics);
         assert!(!model.is_ok());

@@ -34,7 +34,7 @@ fn assert_structured_diagnostic(
         .collect::<BTreeMap<_, _>>();
     assert_eq!(presentation.id().as_str(), presentation_id);
     assert_eq!(presentation.arguments(), &expected);
-    assert!(diagnostic.related.is_empty());
+    assert_eq!(diagnostic.related, []);
     assert!(diagnostic.help.is_none());
     assert_eq!(
         diagnostic.record().expect("diagnostic record").presentation,

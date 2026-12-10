@@ -20,7 +20,7 @@ fn string_input_keeps_its_allocation_and_shares_clones() {
     let cloned = snapshot.clone();
     assert_eq!(snapshot.as_str().as_ptr(), pointer);
     assert_eq!(cloned.as_str().as_ptr(), pointer);
-    assert!(snapshot == cloned);
+    assert_eq!(snapshot, cloned);
 }
 
 #[test]
@@ -54,10 +54,10 @@ fn logical_equality_ignores_representation_and_materialization() {
     let lazy = DraftSnapshot::from_rope(source.clone());
     let distinct = DraftSnapshot::from_rope(Rope::from_str(&text));
     let flat = DraftSnapshot::from(text.clone());
-    assert!(lazy == lazy.clone());
-    assert!(lazy == distinct);
-    assert!(lazy == flat);
-    assert!(flat == lazy);
+    assert_eq!(lazy, lazy.clone());
+    assert_eq!(lazy, distinct);
+    assert_eq!(lazy, flat);
+    assert_eq!(flat, lazy);
     assert!(lazy.matches_rope(&source));
     assert!(flat.matches_rope(&source));
     assert!(lazy.matches_rope(&Rope::from_str(&text)));
@@ -87,7 +87,7 @@ fn clones_share_snapshot_without_observing_later_editor_edits() -> Result<(), se
         rope_storage(&recovery)
     ));
     editor.insert(editor.len_chars() / 2, "later edit");
-    assert!(snapshot == recovery);
+    assert_eq!(snapshot, recovery);
     assert!(!snapshot.matches_rope(&editor));
     assert_eq!(
         serde_json::to_vec(&recovery)?,
@@ -113,7 +113,7 @@ fn ordinary_json_strings_stream_exact_bytes_without_materializing() -> Result<()
         assert_lazy(&snapshot);
         let restored: DraftSnapshot = serde_json::from_slice(&encoded)?;
         assert!(matches!(&restored.0, Contents::Text(_)));
-        assert!(restored == snapshot);
+        assert_eq!(restored, snapshot);
         assert_lazy(&snapshot);
     }
     for invalid in ["null", "42", "[]", "{}"] {

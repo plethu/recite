@@ -216,7 +216,7 @@ fn assert_projection_type_diagnostic(
 ) {
     assert_eq!(diagnostic.code.as_str(), "RECITE_SCHEMA004");
     assert_eq!(diagnostic.severity, DiagnosticSeverity::Error);
-    assert!(diagnostic.related.is_empty());
+    assert_eq!(diagnostic.related, []);
     assert!(diagnostic.help.is_none());
     assert_eq!(diagnostic.span.file, "projection-type-contexts.json");
     assert_eq!(diagnostic.span.start.line(), line);

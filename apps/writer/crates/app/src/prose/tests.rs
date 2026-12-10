@@ -65,7 +65,7 @@ fn enabled_projects_list_prose_findings_as_notes_that_never_mark_beats()
     assert_eq!(prose.finding.text, "flickerd");
     assert!(prose.can_add_word);
     // Notes are listed with the document's problems but never mark a beat.
-    assert!(writer.beat_problems().is_empty());
+    assert_eq!(writer.beat_problems(), []);
     // An unchanged source is not checked again.
     writer.check_prose_if_needed();
     assert!(requests.try_recv().is_err());
@@ -99,7 +99,7 @@ fn projects_without_prose_request_nothing() -> Result<(), Box<dyn Error>> {
             .iter()
             .all(|problem| problem.prose.is_none())
     );
-    assert!(writer.beat_problems().is_empty());
+    assert_eq!(writer.beat_problems(), []);
     Ok(())
 }
 

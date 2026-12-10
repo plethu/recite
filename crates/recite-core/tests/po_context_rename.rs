@@ -65,6 +65,6 @@ fn renames_active_variant_obsolete_and_previous_contexts() -> Result<(), Box<dyn
 #[test]
 fn unused_ids_plan_nothing() -> Result<(), Box<dyn std::error::Error>> {
     let document = PoDocument::parse("msgctxt \"kept\"\nmsgid \"A\"\nmsgstr \"B\"\n")?;
-    assert!(document.plan_context_rename("absent", "new_id")?.is_empty());
+    assert_eq!(document.plan_context_rename("absent", "new_id")?, []);
     Ok(())
 }

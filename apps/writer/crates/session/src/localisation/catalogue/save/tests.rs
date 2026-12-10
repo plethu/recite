@@ -87,13 +87,13 @@ fn local_save_patches_shared_queue_forms_without_rebuilding_structural_rows()
         index.matching_entries(&catalogue, "salut", false).unwrap(),
         [id]
     );
-    assert!(
+    assert_eq!(
         index
             .matching_entries(&catalogue, "bonjour", false)
-            .unwrap()
-            .is_empty()
+            .unwrap(),
+        []
     );
-    assert!(!request.retired_forms.is_empty());
+    assert_ne!(request.retired_forms, []);
     assert_eq!(request.retired_forms.as_ptr(), forms);
     assert_eq!(request.retired_forms[0].1, ["bonjour {name}"]);
     catalogue.reload()?;

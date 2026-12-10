@@ -147,15 +147,12 @@ impl BuildPublisher for ProjectBuildPublisher {
                     reason: error,
                 });
             }
-            let file = match staging::stage(output, candidate.bytes(), request) {
-                Ok(file) => file,
-                Err(_) => {
-                    cleanup(&staged, &mut self.recovery);
-                    return Err(PublishFailure::Preparation {
-                        target: candidate.target().clone(),
-                        reason: PublishFailureReason::Storage,
-                    });
-                }
+            let Ok(file) = staging::stage(output, candidate.bytes(), request) else {
+                cleanup(&staged, &mut self.recovery);
+                return Err(PublishFailure::Preparation {
+                    target: candidate.target().clone(),
+                    reason: PublishFailureReason::Storage,
+                });
             };
             if let Err(error) = ensure_output_boundary(&self.root, output) {
                 if let Err(cleanup_error) = staging::remove(&file) {

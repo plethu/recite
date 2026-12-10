@@ -53,7 +53,7 @@ fn trace_path_records_committed_branches_and_block_entries_once() {
     preview.step(PreviewInputs::new());
     answer(&mut preview, ConditionValue::Bool(true));
     // Answering replays the trial from its boundary; only the committed traversal is recorded.
-    assert!(preview.trace().path().is_empty());
+    assert_eq!(preview.trace().path(), []);
     answer(
         &mut preview,
         ConditionValue::EnumVariant("ready".to_owned()),

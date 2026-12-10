@@ -18,7 +18,7 @@ fn structured_watch_reports_fatal_startup_as_typed_stopped_record() {
         .output()
         .expect("watch process");
     assert_eq!(output.status.code(), Some(1));
-    assert!(output.stderr.is_empty());
+    assert!(output.stderr.is_empty(), "{:?}", output.stderr);
     let records = String::from_utf8(output.stdout)
         .expect("utf8 records")
         .lines()
@@ -45,7 +45,7 @@ fn structured_watch_reports_file_root_as_typed_stopped_record() {
         .output()
         .expect("watch process");
     assert_eq!(output.status.code(), Some(1));
-    assert!(output.stderr.is_empty());
+    assert!(output.stderr.is_empty(), "{:?}", output.stderr);
     let records = String::from_utf8(output.stdout)
         .expect("utf8 records")
         .lines()

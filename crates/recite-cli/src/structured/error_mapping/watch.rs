@@ -127,18 +127,15 @@ pub(super) fn publisher<'a>(
 ) -> ErrorParts<'a> {
     use crate::watch::{ProjectBuildPublisherError, TargetMapError};
 
-    let source = match source {
-        ProjectBuildPublisherError::Targets(source) => source,
-        _ => {
-            return (
-                ErrorCategory::Project,
-                ErrorCode::WatchPublisher,
-                ErrorOperation::PreparePublisher,
-                fallback_path,
-                None,
-                Some(ErrorDetails::Watch { kind: "unknown" }),
-            );
-        }
+    let ProjectBuildPublisherError::Targets(source) = source else {
+        return (
+            ErrorCategory::Project,
+            ErrorCode::WatchPublisher,
+            ErrorOperation::PreparePublisher,
+            fallback_path,
+            None,
+            Some(ErrorDetails::Watch { kind: "unknown" }),
+        );
     };
     match source {
         TargetMapError::NoTargets => (

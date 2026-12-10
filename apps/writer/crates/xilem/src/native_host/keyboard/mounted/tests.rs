@@ -267,7 +267,10 @@ fn composition_and_window_blur_guard_native_commands_and_preserve_the_text_field
             .action,
         Action::Command(WriterCommand::Save)
     );
-    keyboard.event(&mut root, &WindowEvent::Ime(Ime::Preedit("".into(), None)));
+    keyboard.event(
+        &mut root,
+        &WindowEvent::Ime(Ime::Preedit(String::new(), None)),
+    );
     keyboard.event(&mut root, &WindowEvent::Ime(Ime::Commit("pré".into())));
     keyboard.event(&mut root, &WindowEvent::Ime(Ime::Disabled));
     keyboard.event(

@@ -330,8 +330,7 @@ impl Writer {
         let runtime = self
             .navigation
             .runtime
-            .as_ref()
-            .cloned()
+            .clone()
             .ok_or("The navigation worker is starting. Retry this action in a moment.")?;
         let result = self
             .navigation

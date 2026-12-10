@@ -215,7 +215,7 @@ pub(super) fn schema_entry_quick_fix_rejects_open_schema_buffers() {
         .iter()
         .find(|change| change.text_document.uri == source_uri)
         .expect("open dialogue precondition");
-    assert!(guard.edits.is_empty());
+    assert_eq!(guard.edits, []);
     assert_eq!(guard.text_document.version, Some(3));
     harness.finish();
 }

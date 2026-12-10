@@ -233,7 +233,7 @@ fn assert_structured_diagnostic(
             .as_str(),
         presentation_id
     );
-    assert!(diagnostic.related.is_empty());
+    assert_eq!(diagnostic.related, []);
     assert!(diagnostic.help.is_none());
     let expected = arguments
         .iter()

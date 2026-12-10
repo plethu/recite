@@ -69,7 +69,7 @@ pub(super) fn format_fuzzy(source: &str, fuzzy: bool, obsolete: bool, line_endin
     let prefix = if obsolete { "#~ ," } else { "#," };
     let mut replacement = String::new();
     if fuzzy {
-        let _ = write!(replacement, "{prefix} fuzzy{}", line_ending);
+        let _ = write!(replacement, "{prefix} fuzzy{line_ending}");
         replacement.push_str(source);
     } else {
         for line in source.split_inclusive('\n') {

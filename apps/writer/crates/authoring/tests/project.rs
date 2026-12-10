@@ -81,7 +81,7 @@ fn changed_project_input_refreshes_cross_file_diagnostics_and_navigation()
         schema: None,
     };
     let mut document = Document::in_project(DocumentKey::new("scene.recite")?, source, context)?;
-    assert!(document.diagnostics().is_empty());
+    assert_eq!(document.diagnostics(), []);
     let revision = document.revision();
     document.refresh_project(ProjectContext {
         documents: vec![SavedDocument::new(other, ":: replacement\n-> END\n")],
@@ -172,7 +172,7 @@ fn schema_refresh_retains_drafts_and_undo_but_invalidates_preview()
         "schema.json",
         include_str!("../../../../../fixtures/schema/valid/generated_manifest.json"),
     );
-    assert!(report.diagnostics.is_empty());
+    assert_eq!(report.diagnostics, []);
     let mut schema = report.schema.ok_or("schema")?;
     schema.metadata.remove("portrait");
     workbench.refresh_project(ProjectContext {

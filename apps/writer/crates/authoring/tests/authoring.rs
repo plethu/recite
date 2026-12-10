@@ -183,7 +183,7 @@ fn invalid_source_survives_and_preview_uses_the_real_choice_path()
         ":: bad\n> @Bad\n  Keep my draft.\n".to_owned(),
     )?;
     assert!(doc.source().contains("Keep my draft."));
-    assert!(!doc.diagnostics().is_empty());
+    assert_ne!(doc.diagnostics(), []);
     assert!(doc.passages().is_err());
     assert!(Preview::new(&doc).is_err());
     assert_ne!(preview.revision(), doc.revision());

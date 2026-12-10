@@ -49,7 +49,7 @@ fn discard_and_close_removes_every_translation_draft_but_retains_source_recovery
     });
     writer.request_close();
     writer.discard_translations_and_close();
-    assert!(writer.phase == Phase::Closing);
+    assert_eq!(writer.phase, Phase::Closing);
     driver.finish(&mut writer);
     assert!(writer.phase == Phase::Closed, "{}", writer.status);
     assert_eq!(
@@ -83,7 +83,7 @@ fn failed_discard_recovery_preflight_keeps_window_and_drafts_open() {
     writer.request_close();
     writer.discard_translations_and_close();
     driver.finish(&mut writer);
-    assert!(writer.phase == Phase::ConfirmClose);
+    assert_eq!(writer.phase, Phase::ConfirmClose);
     assert!(writer.localisation.dirty());
     assert_eq!(
         writer.localisation.slot.draft(key.id).unwrap().forms,

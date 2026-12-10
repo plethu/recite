@@ -142,7 +142,7 @@ fn every_source_fixture_matches_the_batch_validator_after_a_previous_revision() 
         &mut paths,
     );
     paths.sort();
-    assert!(!paths.is_empty());
+    assert!(!paths.is_empty(), "expected some paths");
     let mut kernel = AuthoringKernel::with_schema(ProjectSchema::empty_v1()).expect("valid schema");
     let schema = ProjectSchema::empty_v1();
     for path in paths {
@@ -186,13 +186,13 @@ fn echo_targets_and_related_diagnostic_locations_are_invalidated() {
         None,
         true,
     );
-    assert!(
-        !kernel
+    assert_ne!(
+        kernel
             .snapshot()
             .document(&DocumentKey::new("b.recite").unwrap())
             .unwrap()
-            .diagnostics()
-            .is_empty()
+            .diagnostics(),
+        []
     );
     compare(
         &mut kernel,
@@ -295,13 +295,13 @@ fn context_only_diagnostics_are_never_published() {
             None,
             true,
         );
-        assert!(
+        assert_eq!(
             kernel
                 .snapshot()
                 .document(&DocumentKey::new("b.recite").unwrap())
                 .unwrap()
-                .diagnostics()
-                .is_empty()
+                .diagnostics(),
+            []
         );
     }
 }

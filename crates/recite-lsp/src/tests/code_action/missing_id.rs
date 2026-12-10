@@ -268,9 +268,9 @@ pub(super) fn existing_ids_do_not_receive_missing_id_actions() {
     let _ = harness.recv_publish_diagnostics();
 
     let actions = code_actions(&mut harness, source_uri.clone(), range(1, 0, 1, 1), None);
-    assert!(actions.is_empty());
+    assert_eq!(actions, []);
     let actions = code_actions(&mut harness, source_uri, range(3, 0, 3, 1), None);
-    assert!(actions.is_empty());
+    assert_eq!(actions, []);
 
     harness.finish();
 }

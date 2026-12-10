@@ -272,7 +272,7 @@ fn superseded_close_diagnostics_are_recomputed_before_publication()
             .analyzed
             .recv_timeout(Duration::from_secs(2))?;
         server.analysis_finished(completed)?;
-        assert!(server.dirty_diagnostics.is_empty());
+        assert_eq!(server.dirty_diagnostics, []);
         let publications = server
             .output
             .iter()

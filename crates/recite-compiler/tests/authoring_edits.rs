@@ -262,17 +262,17 @@ fn rename_plan_edits_only_definition_and_resolved_references() {
     assert!(rewritten_main.contains("-> main.recite::renamed\r\n"));
     assert!(rewritten_other.contains("-> main.recite::renamed\r\n"));
     assert!(rewritten_main.contains("@ffee6p8"));
-    assert!(
+    assert_eq!(
         recite_parser::parse("main.recite", rewritten_main)
             .lower_source_file()
-            .diagnostics
-            .is_empty()
+            .diagnostics,
+        []
     );
-    assert!(
+    assert_eq!(
         recite_parser::parse("other.recite", rewritten_other)
             .lower_source_file()
-            .diagnostics
-            .is_empty()
+            .diagnostics,
+        []
     );
 }
 
@@ -317,11 +317,11 @@ fn block_stub_plan_preserves_target_crlf_and_reports_provenance() {
     let Some(rewritten_target) = applied.get(&key("target.recite")) else {
         panic!("rewritten target is missing");
     };
-    assert!(
+    assert_eq!(
         recite_parser::parse("target.recite", rewritten_target)
             .lower_source_file()
-            .diagnostics
-            .is_empty()
+            .diagnostics,
+        []
     );
 }
 

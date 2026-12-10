@@ -78,8 +78,8 @@ pub fn routes(blocks: &[ScriptBlock], nodes: &[Node], links: &[SceneLink]) -> Ve
             } else {
                 format!(
                     "M{x1} {y1} C{x1} {} {x2} {} {x2} {y2}",
-                    (y1 + y2) / 2.,
-                    (y1 + y2) / 2.
+                    f32::midpoint(y1, y2),
+                    f32::midpoint(y1, y2)
                 )
             };
             let left = x1.min(x2) - 5.;
@@ -104,7 +104,7 @@ pub fn routes(blocks: &[ScriptBlock], nodes: &[Node], links: &[SceneLink]) -> Ve
                     (rail, (y1 + lead + y2 - approach) / 2.)
                 } else {
                     // For these symmetric cubic controls, t=0.5 is the endpoint midpoint.
-                    ((x1 + x2) / 2., (y1 + y2) / 2.)
+                    (f32::midpoint(x1, x2), f32::midpoint(y1, y2))
                 },
             })
         })

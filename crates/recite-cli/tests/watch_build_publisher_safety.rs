@@ -88,9 +88,8 @@ fn marker_collision_retries_and_abort_cleans_new_marker() {
         ),
         "first prepare",
     );
-    let first_marker = match markers(temp.path()).into_iter().next() {
-        Some(marker) => marker,
-        None => panic!("first stage marker was not created"),
+    let Some(first_marker) = markers(temp.path()).into_iter().next() else {
+        panic!("first stage marker was not created")
     };
     publisher.abort(Some(first), PublishAbortReason::Cancelled);
     require(fs::write(&first_marker, b"orphan"), "orphan marker");
@@ -108,8 +107,9 @@ fn marker_collision_retries_and_abort_cleans_new_marker() {
     assert!(second_markers.iter().any(|path| path != &first_marker));
     publisher.abort(Some(second), PublishAbortReason::Cancelled);
     require(fs::remove_file(first_marker), "orphan cleanup");
-    assert!(markers(temp.path()).is_empty());
-    assert!(publisher.recovery().is_empty());
+    let found = markers(temp.path());
+    assert!(found.is_empty(), "{found:?}");
+    assert_eq!(publisher.recovery(), []);
 }
 
 #[test]
@@ -117,9 +117,8 @@ fn blocked_output_parent_is_rejected_without_writing() {
     let temp = require(TempDir::new(), "tempdir");
     let request = blocked_request(temp.path());
     write(temp.path(), "compiled/blocked", "not a directory");
-    let error = match ProjectBuildPublisher::new(&request) {
-        Ok(_) => panic!("regular-file intermediate component was accepted"),
-        Err(error) => error,
+    let Err(error) = ProjectBuildPublisher::new(&request) else {
+        panic!("regular-file intermediate component was accepted")
     };
     assert!(matches!(
         error,
@@ -127,7 +126,8 @@ fn blocked_output_parent_is_rejected_without_writing() {
             if reason == TargetPathError::NonDirectoryComponent
     ));
     assert!(!temp.path().join("compiled/blocked/out.recitec").exists());
-    assert!(markers(temp.path()).is_empty());
+    let found = markers(temp.path());
+    assert!(found.is_empty(), "{found:?}");
 }
 
 #[test]
@@ -139,13 +139,12 @@ fn prepare_rejects_regular_file_intermediate_created_after_new() {
     write(temp.path(), "compiled/blocked", "not a directory");
 
     let candidate = BuildCandidate::new(target.clone(), [1]);
-    let failure = match publisher.prepare(
+    let Err(failure) = publisher.prepare(
         request.build_request(),
         std::slice::from_ref(&candidate),
         &BuildControl::new(),
-    ) {
-        Ok(_) => panic!("regular-file intermediate component was accepted during prepare"),
-        Err(failure) => failure,
+    ) else {
+        panic!("regular-file intermediate component was accepted during prepare")
     };
     assert!(matches!(
         failure,
@@ -154,9 +153,10 @@ fn prepare_rejects_regular_file_intermediate_created_after_new() {
             reason: PublishFailureReason::Rejected,
         } if failed == target
     ));
-    assert!(publisher.recovery().is_empty());
+    assert_eq!(publisher.recovery(), []);
     assert!(!temp.path().join("compiled/blocked/out.recitec").exists());
-    assert!(markers(temp.path()).is_empty());
+    let found = markers(temp.path());
+    assert!(found.is_empty(), "{found:?}");
 }
 
 #[test]
@@ -190,9 +190,8 @@ fn target_path_failures_keep_their_exact_typed_category() {
                 "[[scenes]]\nid = \"scene.start\"\nasset = '{asset}'\nblock = \"start\"\nparticipants = [\"hazel\"]\n"
             ),
         );
-        let error = match ProjectBuildPublisher::new(&request) {
-            Ok(_) => panic!("unsafe target was accepted: {asset}"),
-            Err(error) => error,
+        let Err(error) = ProjectBuildPublisher::new(&request) else {
+            panic!("unsafe target was accepted: {asset}")
         };
         assert!(matches!(
             error,

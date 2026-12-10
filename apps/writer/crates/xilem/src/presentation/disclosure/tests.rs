@@ -12,7 +12,7 @@ fn view(state: &mut State) -> impl WidgetView<State, Widget = Passthrough> + use
         (),
         button(
             disclosure(1., state.0, Color::BLACK, label(1., "Relay Hub")),
-            |state: &mut State| state.0 = !state.0,
+            |state: &mut State| state.0.toggle(),
         )
         .expanded(state.0),
     )
@@ -48,7 +48,7 @@ fn route_row(state: &mut State) -> impl WidgetView<State, Widget = Passthrough> 
             label(1., "Reply"),
             button(
                 route_toggle((1., 2.), state.0, Color::BLACK, 14., label(1., "Route")),
-                |state: &mut State| state.0 = !state.0,
+                |state: &mut State| state.0.toggle(),
             )
             .accessible_label("→ Route"),
         ))

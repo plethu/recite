@@ -85,7 +85,8 @@ fn closing_retired_schema_alias_clears_exact_uri_when_target_is_saved_dialogue()
     let mut harness = StdioHarness::start(&json!({
         "capabilities": {}, "rootUri": file_uri(temp.path())
     }));
-    assert!(harness.barrier(&configured_uri).is_empty());
+    let found = harness.barrier(&configured_uri);
+    assert!(found.is_empty(), "{found:?}");
     harness.notify(
         "textDocument/didOpen",
         &json!({ "textDocument": {

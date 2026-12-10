@@ -233,7 +233,7 @@ fn fallback_returns_deferred_effects_and_can_restart_the_block() {
         panic!("restart begins the saved block");
     };
     assert_eq!(line.id.as_str(), "l_intro");
-    assert!(restarted.deferred_effects().is_empty());
+    assert_eq!(restarted.deferred_effects(), []);
 }
 
 #[test]
@@ -379,7 +379,7 @@ fn ended_saves_stay_ended_and_other_assets_are_rejected() {
             fell_back.landmark.is_none(),
             "an ended save has no position"
         );
-        assert!(fell_back.deferred_effects.is_empty());
+        assert_eq!(fell_back.deferred_effects, []);
         assert!(fell_back.pending_effect.is_none());
     }
     let fell_back = fallback(resume(&renamed, save(&base, SavePoint::PendingPrompt)));

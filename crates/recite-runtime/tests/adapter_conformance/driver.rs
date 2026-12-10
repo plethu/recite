@@ -153,7 +153,7 @@ impl ReferenceDriver {
                 asset_slot,
                 asset_id.as_deref(),
                 schema_fixture.as_deref(),
-                schema_fingerprint,
+                schema_fingerprint.as_deref(),
             ),
             Operation::CompileInvalidFixture { fixture } => self.compile_invalid_fixture(fixture),
             Operation::DecodeCompiledBytes { bytes_case } => {
@@ -177,7 +177,7 @@ impl ReferenceDriver {
                 asset_slot,
                 block.as_deref(),
                 locale.as_deref(),
-                interpolation_values,
+                interpolation_values.as_ref(),
             ),
             Operation::ExerciseLocalisationFailure { asset_slot, locale } => {
                 self.exercise_localisation_failure(asset_slot, locale)
@@ -252,7 +252,7 @@ impl ReferenceDriver {
         asset_slot: &str,
         asset_id: Option<&str>,
         schema_fixture: Option<&str>,
-        schema_fingerprint_token: &Option<String>,
+        schema_fingerprint_token: Option<&str>,
     ) -> StepResult {
         let source = match fs::read_to_string(workspace_path(fixture)) {
             Ok(source) => source,
@@ -309,7 +309,7 @@ impl ReferenceDriver {
             None => None,
         };
         let (schema_fingerprint, schema_fingerprint_label) =
-            schema_fingerprint_from_token(schema_fingerprint_token.as_deref(), schema.as_ref());
+            schema_fingerprint_from_token(schema_fingerprint_token, schema.as_ref());
 
         let options = CompileOptions::new(
             compiler_version,
@@ -515,7 +515,7 @@ impl ReferenceDriver {
         asset_slot: &str,
         block: Option<&str>,
         locale: Option<&str>,
-        interpolation_values: &Option<BTreeMap<String, i64>>,
+        interpolation_values: Option<&BTreeMap<String, i64>>,
     ) -> StepResult {
         if self.active_session.is_some() {
             return self.error(
@@ -560,7 +560,6 @@ impl ReferenceDriver {
             session,
         });
         self.interpolation_values = interpolation_values
-            .as_ref()
             .into_iter()
             .flat_map(|values| values.iter())
             .map(|(name, value)| (name.clone(), (*value).into()))

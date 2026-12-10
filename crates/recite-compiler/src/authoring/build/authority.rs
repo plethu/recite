@@ -107,9 +107,8 @@ impl BuildPublishPermit {
         H: BuildPreparedHandle,
         F: FnOnce(H) -> PublishOutcome,
     {
-        let current = match self.fence.authority.lock() {
-            Ok(current) => current,
-            Err(_) => return Err(BuildAuthorityCommitError::Poisoned { prepared }),
+        let Ok(current) = self.fence.authority.lock() else {
+            return Err(BuildAuthorityCommitError::Poisoned { prepared });
         };
         if let Some(reason) = current.refusal_for(&self.request) {
             return Err(BuildAuthorityCommitError::Refused { reason, prepared });

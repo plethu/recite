@@ -71,9 +71,8 @@ fn run(root: &Path, asset: Option<&str>, control: &BuildControl) -> Outcome {
         Err(error) => return Outcome::Failed(Failure::Preparation(error)),
     };
     let diagnostics = preparation.diagnostics().to_vec();
-    let mut request = match preparation.into_request() {
-        Some(request) => request,
-        None => return Outcome::Failed(Failure::Diagnostics(diagnostics)),
+    let Some(mut request) = preparation.into_request() else {
+        return Outcome::Failed(Failure::Diagnostics(diagnostics));
     };
     if let Some(asset) = asset
         && !request.select_asset(asset)

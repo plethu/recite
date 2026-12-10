@@ -85,7 +85,7 @@ fn source_snapshots_keep_immediate_dirty_state_and_independent_recovery()
     editor.insert(0, "# Later revision\n");
     model.set_draft_snapshot(DraftSnapshot::from_rope(editor));
     assert!(captured.draft_snapshot().matches_rope(&captured_rope));
-    assert!(model.draft_snapshot() != captured.draft_snapshot());
+    assert_ne!(model.draft_snapshot(), captured.draft_snapshot());
     let mut restored = Workbench::new(FIXTURE)?;
     restored_snapshot.restore(&mut restored)?;
     assert_eq!(restored.view(), &View::Source);
@@ -132,7 +132,7 @@ fn invalid_source_remains_applicable_and_recoverable() -> Result<(), Box<dyn std
     assert!(model.has_draft());
     model.apply()?;
     assert_eq!(model.document().source(), invalid);
-    assert!(!model.document().diagnostics().is_empty());
+    assert_ne!(model.document().diagnostics(), []);
     assert!(!model.has_draft());
     let recovery = model.recovery();
     let mut restored = Workbench::new(recovery.source())?;

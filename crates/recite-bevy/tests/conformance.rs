@@ -383,7 +383,7 @@ fn compiled_decode_snapshot_format_and_schema_mismatch_cases() -> TestResult<()>
         )?,
         "schema_only_change_resumes_on_restore",
     )?;
-    assert!(!snapshot.is_empty());
+    assert!(!snapshot.is_empty(), "expected some snapshot");
     Ok(())
 }
 
