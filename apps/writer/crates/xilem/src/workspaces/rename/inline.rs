@@ -10,10 +10,11 @@ use crate::presentation::tokens::{size, space};
 use crate::presentation::{Type, Typeset, material, paragraph, print};
 pub(crate) use recite_writer_app::workspaces::rename::inline::{Inline, Place, Stage, Target};
 use xilem::WidgetView;
+use xilem::accessibility::Accessibility;
 use xilem::core::one_of::Either;
 use xilem::masonry::layout::{AsUnit, Dim};
 use xilem::masonry::parley::style::FontWeight;
-use xilem::masonry::properties::{LineBreaking, TextAreaLabel};
+use xilem::masonry::properties::{AccessibleLabel, LineBreaking};
 use xilem::style::{Padding, Style};
 use xilem::view::{CrossAxisAlignment, FlexExt, button, flex_col, flex_row, sized_box, text_input};
 
@@ -72,7 +73,7 @@ pub(crate) fn card_field(
                 .on_enter(|state: &mut Writer, _| state.commit_inline_rename())
                 .typeset(Type::Control, scale)
                 .padding(Padding::from_vh(6.px(), size::CONTROL_PAD.px()))
-                .prop(TextAreaLabel::new("New beat id"))
+                .prop(AccessibleLabel::new("New beat id"))
                 .prop(DefaultFocus(inline.stage == Stage::Editing)),
         ),
     ))
@@ -96,7 +97,7 @@ pub(crate) fn input(
         text_input(inline.name.clone(), Writer::edit_inline_rename)
             .on_enter(|state: &mut Writer, _| state.commit_inline_rename())
             .typeset(role, scale)
-            .prop(TextAreaLabel::new("New beat id"))
+            .prop(AccessibleLabel::new("New beat id"))
             .prop(DefaultFocus(inline.stage == Stage::Editing)),
     )
 }

@@ -10,7 +10,7 @@ fn line_lowering_preserves_ordered_metadata_and_speaker() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let line = line_statement(single_block(&lowered), 0);
 
     assert_eq!(
@@ -99,7 +99,7 @@ fn metadata_values_support_quotes_with_spaces_and_arrays() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let line = line_statement(single_block(&lowered), 0);
     assert_eq!(
         line.metadata

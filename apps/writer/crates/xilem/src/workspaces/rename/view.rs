@@ -3,6 +3,7 @@ use crate::presentation::control_style::{ControlStyle, styled};
 use crate::presentation::space;
 use crate::presentation::tokens::size;
 use crate::presentation::{Type, Typeset};
+use xilem::accessibility::Accessibility;
 mod comparison;
 #[cfg(test)]
 mod tests;
@@ -17,7 +18,10 @@ use comparison::comparison;
 use recite_writer_app::workspaces::rename::Report;
 use xilem::{
     WidgetView,
-    masonry::{layout::AsUnit, properties::TextAreaLabel},
+    masonry::{
+        layout::AsUnit,
+        properties::{AccessibleDescription, AccessibleInvalid, AccessibleLabel},
+    },
     style::Style,
     view::{CrossAxisAlignment, flex_col, flex_row, indexed_stack, text_input},
 };
@@ -82,7 +86,11 @@ fn proposal(writer: &Writer) -> impl WidgetView<Writer> + use<> {
             text_input(panel.name.clone(), Writer::change_rename_name)
                 .typeset(Type::Body, scale)
                 .disabled(blocked || panel.block.is_empty())
-                .prop(TextAreaLabel::new("New beat name").with_error(clash.clone())),
+                .prop(AccessibleLabel::new("New beat name"))
+                .prop(AccessibleDescription {
+                    description: clash.clone().map(Into::into),
+                })
+                .prop(AccessibleInvalid::new(clash.is_some())),
         ),
         // The refusal in the error ink after the error sign, read as an error.
         clash.map(|clash| {
@@ -143,8 +151,8 @@ fn head_actions(writer: &Writer, reviewing: bool) -> impl WidgetView<Writer> + u
     flex_row((
         reviewing.then(|| {
             text_button(scale, "Cancel", Writer::discard_rename_review)
-                .accessible_label("Cancel rename")
                 .disabled(blocked)
+                .accessible_label("Cancel rename")
         }),
         print::primary_described(
             scale,

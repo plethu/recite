@@ -105,7 +105,7 @@ pub fn hidden_build_completion_and_cancel_retirement_keep_close_and_replacement_
             writer.cancel_build();
         }
         writer.request_close();
-        assert!(writer.phase == Phase::Writing);
+        assert_eq!(writer.phase, Phase::Writing);
         assert!(
             !writer
                 .session
@@ -135,7 +135,7 @@ pub fn hidden_build_completion_and_cancel_retirement_keep_close_and_replacement_
                 .can_leave(writer.session.model())
         );
         writer.request_close();
-        assert!(writer.phase == Phase::ConfirmExit);
+        assert_eq!(writer.phase, Phase::ConfirmExit);
     }
     Ok(())
 }

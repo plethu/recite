@@ -28,7 +28,7 @@ fn late() -> (RenderRoot, mpsc::Receiver<RenderRootSignal>, EditingTarget) {
                 .width(600.px())
                 .height(400.px()),
         ));
-    let root_id = root.get_layer_root(0).id();
+    let root_id = root.get_subwindow_root(0).id();
     root.edit_widget(root_id, |mut widget| {
         Passthrough::set_child(&mut widget.downcast(), NewWidget::new(body));
     });

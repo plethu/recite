@@ -24,7 +24,7 @@ fn view(state: &mut State) -> impl WidgetView<State, Widget = Passthrough> + use
             label(1., "Relay Desk"),
             |state: &mut State| {
                 state.presses += 1;
-                state.selected = !state.selected;
+                state.selected.toggle();
             },
         ),
     )
@@ -89,7 +89,7 @@ fn words(
     id: WidgetId,
 ) -> WidgetId {
     let mut widget = mounted.harness.get_widget_with_id(id);
-    while let Some(child) = widget.children().first().cloned() {
+    while let Some(child) = widget.children().first().copied() {
         widget = child;
     }
     widget.id()

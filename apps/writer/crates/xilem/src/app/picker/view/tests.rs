@@ -76,7 +76,7 @@ fn changing_search_scope_keeps_query_and_native_field_but_retires_result_authori
     );
     assert_eq!(mounted.find("Search query"), field);
     assert_eq!(picker.mode(), Mode::ProjectText);
-    assert!(!picker.matches.is_empty());
+    assert!(!picker.matches.is_empty(), "expected some matches");
     mounted.activate("This beat");
     assert_eq!(
         mounted.state.picker.as_ref().unwrap().mode(),
@@ -98,7 +98,11 @@ fn current_beat_search_includes_visible_text_without_publishing_it() {
     app.filter_picker("copper".into());
     assert_eq!(app.picker.as_ref().unwrap().matches.len(), 1);
     app.switch_search(super::super::Search::ProjectText);
-    assert!(app.picker.as_ref().unwrap().matches.is_empty());
+    assert!(
+        app.picker.as_ref().unwrap().matches.is_empty(),
+        "{:?}",
+        app.picker.as_ref().unwrap().matches
+    );
     assert_eq!(app.picker.as_ref().unwrap().query, "copper");
     app.dismiss_picker();
     assert_eq!(

@@ -11,7 +11,8 @@ fn search_emphasis_keeps_unicode_expansions_whole_and_marks_each_term() {
             .collect::<Vec<_>>(),
         ["İ", "café", "🚋", "café"]
     );
-    assert!(ranges(text, "").is_empty());
+    let found = ranges(text, "");
+    assert!(found.is_empty(), "{found:?}");
     let overlapping = ranges("courier", "cour courier");
     assert_eq!(overlapping.len(), 1);
     assert_eq!(overlapping[0], 0..7);

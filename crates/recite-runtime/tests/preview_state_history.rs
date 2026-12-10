@@ -32,7 +32,7 @@ fn earlier_preview_outputs_and_snapshots_survive_appends_restart_and_restore()
     );
     let snapshot = preview.snapshot()?;
     let encoded = snapshot.encode()?;
-    assert!(first.state().selected_choice_history().is_empty());
+    assert_eq!(first.state().selected_choice_history(), []);
     assert_eq!(first.state().deferred_effects().len(), 1);
 
     let selecting = preview.choose(ChoiceId::new("ffee6p8")?, PreviewInputs::new());
@@ -57,12 +57,12 @@ fn earlier_preview_outputs_and_snapshots_survive_appends_restart_and_restore()
     assert_eq!(second.state().deferred_effects().len(), 2);
 
     preview.dispatch(PreviewCommand::Restart, PreviewInputs::new());
-    assert!(preview.state().selected_choice_history().is_empty());
-    assert!(preview.state().deferred_effects().is_empty());
+    assert_eq!(preview.state().selected_choice_history(), []);
+    assert_eq!(preview.state().deferred_effects(), []);
     preview.restore(snapshot.clone())?;
     assert_eq!(preview.state(), first.state());
     assert_eq!(snapshot.encode()?, encoded);
-    assert!(first.state().selected_choice_history().is_empty());
+    assert_eq!(first.state().selected_choice_history(), []);
     assert_eq!(first.state().deferred_effects().len(), 1);
     assert_eq!(second.state().selected_choice_history().len(), 1);
     assert_eq!(second.state().deferred_effects().len(), 2);
@@ -108,7 +108,7 @@ fn deferred_effects_before_suspension_commit_once_and_failed_replay_discards_the
             .any(|event| matches!(event, PreviewEvent::Error(_)))
     );
     assert_eq!(preview.session(), &initial);
-    assert!(preview.state().deferred_effects().is_empty());
+    assert_eq!(preview.state().deferred_effects(), []);
 
     let first = requested(&preview.step(PreviewInputs::new()));
     let second = requested(&preview.answer(

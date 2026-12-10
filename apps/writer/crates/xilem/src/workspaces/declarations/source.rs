@@ -59,7 +59,7 @@ fn binding(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
             .placeholder("Absolute path or path relative to this project")
             .typeset(Type::Body, scale)
             .disabled(blocked)
-            .prop(TextAreaLabel::new("Declaration source path")),
+            .prop(AccessibleLabel::new("Declaration source path")),
             text_button(
                 scale,
                 "Bind standalone source",

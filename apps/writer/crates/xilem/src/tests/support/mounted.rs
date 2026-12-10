@@ -63,9 +63,7 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
                 continue;
             }
             let is_dialog = native_label(&self.harness, widget.id()).as_deref() == Some(dialog)
-                && self
-                    .harness
-                    .access_node(widget.id())
+                && access_node(&self.harness, widget.id())
                     .is_some_and(|node| node.role() == accesskit::Role::Dialog);
             if is_dialog {
                 let mut inside = widget.children();
@@ -131,9 +129,7 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
     /// The selected control whose name satisfies `matches`, such as a list's active row.
     fn selected_matching(&self, matches: impl Fn(&str) -> bool) -> Option<WidgetId> {
         self.in_state(matches, |harness, id| {
-            harness
-                .access_node(id)
-                .is_some_and(|node| node.is_selected() == Some(true))
+            access_node(harness, id).is_some_and(|node| node.is_selected() == Some(true))
         })
     }
     /// The control whose name satisfies `matches` and whose node satisfies `state`.
@@ -161,8 +157,7 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
         self.in_state(
             |caption| caption == name,
             |harness, id| {
-                harness
-                    .access_node(id)
+                access_node(harness, id)
                     .is_some_and(|node| node.data().is_expanded() == Some(expanded))
             },
         )
@@ -178,9 +173,7 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
         self.in_state(
             |caption| caption == name,
             |harness, id| {
-                harness
-                    .access_node(id)
-                    .is_some_and(|node| node.data().toggled() == Some(toggled))
+                access_node(harness, id).is_some_and(|node| node.data().toggled() == Some(toggled))
             },
         )
         .is_some()
@@ -286,7 +279,8 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
             .get_widget_with_id(id)
             .downcast::<TextInput>()
             .map_or(id, |input| input.area_pod().id());
-        self.harness.focus_on(Some(area));
+        let target = self.harness.make_dyn_tag_for_widget(area);
+        self.harness.focus_on(target);
     }
     /// Deliver every queued native action to its view; whether there were any.
     fn deliver_actions(&mut self) -> bool {

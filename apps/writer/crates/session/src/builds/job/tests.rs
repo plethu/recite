@@ -56,7 +56,7 @@ fn preparation_and_source_failures_preserve_previous_output() -> TestResult {
     std::fs::remove_file(dir.path().join("recite.project.toml"))?;
     let outcome = run(dir.path(), None, &BuildControl::new());
     assert!(matches!(&outcome, Outcome::Failed(Failure::Preparation(_))));
-    assert!(!outcome.message().is_empty());
+    assert_ne!(outcome.message(), "");
     assert_eq!(std::fs::read_to_string(asset)?, "previous output");
     Ok(())
 }

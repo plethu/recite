@@ -109,10 +109,7 @@ pub fn recovery(writer: &Writer) -> impl WidgetView<Writer> + use<> {
             } else {
                 "Repair or import a declaration draft"
             },
-            |writer: &mut Writer| {
-                writer.workspaces.declarations.source.repair_open =
-                    !writer.workspaces.declarations.source.repair_open
-            },
+            |writer: &mut Writer| writer.workspaces.declarations.source.repair_open.toggle(),
         ),
     ))
     .cross_axis_alignment(CrossAxisAlignment::Start)

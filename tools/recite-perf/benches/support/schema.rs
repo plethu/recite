@@ -43,7 +43,7 @@ fn validate(input: &Input, schema: &ProjectSchema) {
     assert_eq!(schema.conditions.len(), input.declarations);
     for (i, (name, condition)) in schema.conditions.iter().enumerate() {
         assert_eq!(name, &format!("gate_{i:06}"));
-        assert!(condition.params.is_empty());
+        assert_eq!(condition.params, []);
         assert_eq!(
             condition.returns,
             recite_core::schema::ConditionReturnType::Bool

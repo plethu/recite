@@ -26,7 +26,7 @@ type Records = Result<Vec<(usize, Vec<String>)>, (usize, &'static str)>;
 /// Read records with the line each one starts on. LF and CRLF endings and a UTF-8 byte order mark
 /// are accepted; blank lines are skipped.
 pub(super) fn read_records(input: &str) -> Records {
-    let input = input.strip_prefix('\u{feff}').unwrap_or(input);
+    let input = input.trim_prefix('\u{feff}');
     let mut records = Vec::new();
     let mut fields = Vec::new();
     let mut field = String::new();

@@ -1,14 +1,14 @@
 use accesskit_atspi_common::{
-    Adapter, AdapterCallback, AppContext, Event, InterfaceSet, NodeId, State, WindowBounds,
+    Adapter, AdapterCallback, AppContext, Event, FullNodeId, InterfaceSet, State, WindowBounds,
 };
 use xilem::masonry::accesskit::{
-    ActionHandler, ActionRequest, Node, NodeId as LocalNodeId, Role, Tree, TreeId, TreeUpdate,
+    ActionHandler, ActionRequest, Node, NodeId as LocalNodeId, Role, TreeId, TreeInfo, TreeUpdate,
 };
 
 struct Callback;
 impl AdapterCallback for Callback {
-    fn register_interfaces(&self, _: &Adapter, _: NodeId, _: InterfaceSet) {}
-    fn unregister_interfaces(&self, _: &Adapter, _: NodeId, _: InterfaceSet) {}
+    fn register_interfaces(&self, _: &Adapter, _: FullNodeId, _: InterfaceSet) {}
+    fn unregister_interfaces(&self, _: &Adapter, _: FullNodeId, _: InterfaceSet) {}
     fn emit_event(&self, _: &Adapter, _: Event) {}
 }
 
@@ -36,7 +36,7 @@ fn disabled_native_controls_drop_enabled_and_sensitive_states_without_losing_the
             Callback,
             TreeUpdate {
                 nodes: vec![(LocalNodeId(0), window), (LocalNodeId(1), control.clone())],
-                tree: Some(Tree::new(LocalNodeId(0))),
+                tree: Some(TreeInfo::new(LocalNodeId(0))),
                 tree_id: TreeId::ROOT,
                 focus: LocalNodeId(0),
             },

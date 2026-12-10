@@ -22,7 +22,7 @@ impl Arrows {
             return false;
         };
         let radio = widget.downcast::<RadioButton>().is_some();
-        let tab = widget.accessibility_role() == Role::Tab;
+        let tab = super::role(&widget) == Role::Tab;
         let backward = match key {
             keyboard::Key::Named(NamedKey::ArrowLeft) => true,
             keyboard::Key::Named(NamedKey::ArrowRight) => false,
@@ -46,10 +46,10 @@ impl Arrows {
 
 /// Focus and choose the next enabled choice or tab after `from`, wrapping at either end.
 pub(super) fn step(root: &mut RenderRoot, from: WidgetId, backward: bool) {
-    let layer = root.get_layer_root(0);
+    let layer = root.get_subwindow_root(0);
     let choices = if root
         .get_widget(from)
-        .is_some_and(|widget| widget.accessibility_role() == Role::Tab)
+        .is_some_and(|widget| super::role(&widget) == Role::Tab)
     {
         super::tab::tabs(layer, from)
     } else {

@@ -203,7 +203,8 @@ fn refresh_keeping_leaves_kept_records_and_skips_kept_new_entries() {
     let refreshed = original.refreshed_keeping(&template, &kept).unwrap();
     let hello = refreshed.find("ffee6p8", "Hello").unwrap();
     assert_eq!(hello.translation(), Some("Bonjour"));
-    assert!(hello.flags().is_empty());
+    let found = hello.flags();
+    assert!(found.is_empty(), "{found:?}");
     assert!(refreshed.find("bqyvpqq", "New").is_some());
     assert!(
         refreshed

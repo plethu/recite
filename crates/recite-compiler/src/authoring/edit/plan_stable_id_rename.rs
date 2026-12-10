@@ -61,9 +61,7 @@ pub(super) fn plan_reassign_stable_id(
 }
 
 fn parse_new_id(spelled: &str) -> Result<StableId, AuthoringEditError> {
-    let id = spelled
-        .strip_prefix(recite_core::STABLE_ID_FIELD_PREFIX)
-        .unwrap_or(spelled);
+    let id = spelled.trim_prefix(recite_core::STABLE_ID_FIELD_PREFIX);
     let refuse = |reason| AuthoringEditError::InvalidStableId {
         id: id.to_owned(),
         reason,

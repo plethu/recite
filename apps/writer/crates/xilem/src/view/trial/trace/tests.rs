@@ -174,7 +174,7 @@ fn rendered_values(writer: &mut Writer) -> (usize, Vec<String>) {
     while let Some(node) = pending.pop() {
         nodes += 1;
         if let Some(value) = node.value() {
-            values.push(value.clone());
+            values.push(value);
         }
         pending.extend(node.children());
     }

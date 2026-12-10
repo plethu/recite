@@ -118,7 +118,11 @@ fn field(
             })
             .typeset(Type::Body, scale)
             .disabled(disabled)
-            .prop(properties::TextAreaLabel::new(caption).with_error(error.clone())),
+            .prop(properties::AccessibleLabel::new(caption))
+            .prop(properties::AccessibleDescription {
+                description: error.clone(),
+            })
+            .prop(properties::AccessibleInvalid::new(error.is_some())),
         );
         Either::B(
             flex_col((

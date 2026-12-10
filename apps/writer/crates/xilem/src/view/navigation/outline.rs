@@ -8,8 +8,10 @@ use crate::presentation::marks::{GLYPH, underscored, wedge_glyph};
 use crate::presentation::tokens::size;
 use crate::workspaces::rename::inline::{self as rename, Place, Target};
 use recite_compiler::authoring::BlockDefinitionSummary;
+use xilem::accessibility::Accessibility;
 use xilem::core::MessageResult;
 use xilem::masonry::layout::UnitPoint;
+use xilem::masonry::widgets::ScrollAlign;
 use xilem::style::Padding;
 use xilem::view::{virtual_scroll, zstack};
 
@@ -94,19 +96,19 @@ pub(super) fn outline(state: &Writer) -> impl WidgetView<Writer> + use<> {
                 listed_row(state, &shared_rows(state), position)
             })
             // Each beat is a Tab stop; the list itself is not.
-            .accessible_label(BEATS)
             .focusable(false)
             .overscan(OVERSCAN, OVERSCAN)
             .reveal(selected)
             // The selected beat comes to the middle, so half a row shows past either edge while
             // more beats lie beyond it; at the scene's ends the list stops half a row in.
-            .reveal_in_middle(true)
+            .reveal_align(ScrollAlign::Center)
             .start_end(LIST_END, 1. - LIST_END)
             .on_scroll(|state: &mut Writer, range| {
                 state.attention.show_beats(range);
                 MessageResult::Action(())
             })
-            .dims(((sidebar_width(state) - sidebar::COLUMN).px(), height.px())),
+            .dims(((sidebar_width(state) - sidebar::COLUMN).px(), height.px()))
+            .accessible_label(BEATS),
             thumb(state, count, selected, height),
         ))
         .alignment(UnitPoint::TOP_RIGHT)
@@ -258,14 +260,14 @@ fn beat_row(state: &Writer, rows: &Rows<'_>, beat: &Beat) -> impl WidgetView<Wri
                 .width(rows.width.px()),
                 move |state: &mut Writer| state.inspect(id.clone()),
             )
+            .disabled(rows.closing || blank)
+            .prop(RenamesBeat(Some(target)))
+            .prop(ReturnFocus(returning))
             .accessible_label(if problem {
                 format!("Error: {text}")
             } else {
                 text
-            })
-            .disabled(rows.closing || blank)
-            .prop(RenamesBeat(Some(target)))
-            .prop(ReturnFocus(returning)),
+            }),
         ),
         move |state: &mut Writer| state.rename_beat_in(double.clone()),
     )

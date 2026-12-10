@@ -24,7 +24,7 @@ use xilem::{
     masonry::{
         kurbo::Axis,
         layout::AsUnit,
-        properties::{LineBreaking, TextAreaLabel},
+        properties::{AccessibleLabel, LineBreaking},
     },
     style::Style,
     view::{CrossAxisAlignment, button, flex_col, flex_row, indexed_stack, sized_box, text_input},
@@ -78,7 +78,7 @@ fn empty_state(writer: &Writer) -> impl WidgetView<Writer> + use<> {
                 Writer::new_catalogue,
             ),
             text_button(scale, "Open a catalogue…", |writer: &mut Writer| {
-                writer.localisation.files_open = !writer.localisation.files_open;
+                writer.localisation.files_open.toggle();
             })
             .disabled(blocked),
         ))

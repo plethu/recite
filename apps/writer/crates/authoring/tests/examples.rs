@@ -24,7 +24,7 @@ fn trace(index: usize, choices: &[usize]) -> Result<Trace, Box<dyn std::error::E
         "writer_examples.json",
         include_str!("../../../../../fixtures/schema/valid/writer_examples.json"),
     );
-    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    assert_eq!(report.diagnostics, []);
     let schema = report.schema.ok_or("schema missing")?;
     let compiled = CompileRequest::new(
         [CompileInput::new(example.name, example.source)],
@@ -119,7 +119,7 @@ fn hub_returns_from_nested_topics_and_emits_consequences() -> Result<(), Box<dyn
             .iter()
             .any(|line| line.starts_with("Last week."))
     );
-    assert!(history.effects.is_empty());
+    assert!(history.effects.is_empty(), "{:?}", history.effects);
     Ok(())
 }
 
@@ -130,7 +130,7 @@ fn every_waterfall_route_converges_and_rebranches() -> Result<(), Box<dyn std::e
             for ending in 0..2 {
                 let result = trace(1, &[first, second, ending])?;
                 assert_eq!(result.prompts, 3);
-                assert!(result.effects.is_empty());
+                assert!(result.effects.is_empty(), "{:?}", result.effects);
                 assert!(
                     result
                         .lines
@@ -169,6 +169,6 @@ fn linear_scene_is_exactly_three_lines_without_choices() -> Result<(), Box<dyn s
         ]
     );
     assert_eq!(result.prompts, 0);
-    assert!(result.effects.is_empty());
+    assert!(result.effects.is_empty(), "{:?}", result.effects);
     Ok(())
 }

@@ -56,9 +56,7 @@ impl Lowerer<'_, '_> {
                     continue;
                 }
                 let continuation = trimmed.strip_prefix('|').unwrap_or_default();
-                let content = continuation
-                    .strip_prefix([' ', '\t'])
-                    .unwrap_or(continuation);
+                let content = continuation.trim_prefix([' ', '\t']);
                 let content_column = indent + 2 + continuation.len() - content.len();
                 plural_text = Some(content.to_owned());
                 plural_text_span = Some(span_for_text(

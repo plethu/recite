@@ -50,7 +50,7 @@ fn schema_loading_distinguishes_absent_invalid_and_missing_inputs() -> Result {
         assert_eq!(loaded.key().as_str(), "schema.json");
         let loaded = loaded.into_report();
         assert!(loaded.schema.is_none());
-        assert!(!loaded.diagnostics.is_empty());
+        assert_ne!(loaded.diagnostics, []);
         assert_eq!(
             loaded.diagnostics[0].span.file,
             report
@@ -119,7 +119,7 @@ fn schema_aliases_keep_declared_keys_but_must_resolve_inside_the_project() -> Re
         loaded.path(),
         fs::canonicalize(dir.path().join("actual.json"))?
     );
-    assert!(loaded.into_report().diagnostics.is_empty());
+    assert_eq!(loaded.into_report().diagnostics, []);
     fs::write(dir.path().join("actual.json"), "{ invalid")?;
     let report = discover_project(dir.path())?;
     let invalid = report

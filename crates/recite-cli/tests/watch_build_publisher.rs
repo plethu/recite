@@ -98,7 +98,8 @@ fn clean_prepare_and_commit_replaces_only_on_commit() {
         ),
         bytes
     );
-    assert!(markers(temp.path()).is_empty());
+    let found = markers(temp.path());
+    assert!(found.is_empty(), "{found:?}");
 }
 
 #[test]
@@ -121,7 +122,8 @@ fn cancellation_aborts_staging_without_touching_outputs() {
             .is_err()
     );
     assert!(!temp.path().join("compiled/dialogue.recitec").exists());
-    assert!(markers(temp.path()).is_empty());
+    let found = markers(temp.path());
+    assert!(found.is_empty(), "{found:?}");
 }
 
 #[test]
@@ -164,7 +166,8 @@ fn publisher_binds_the_exact_request_and_orders_candidates() {
         ["compiled/a.recitec", "compiled/z.recitec"]
     );
     publisher.abort(Some(prepared), PublishAbortReason::Cancelled);
-    assert!(markers(temp.path()).is_empty());
+    let found = markers(temp.path());
+    assert!(found.is_empty(), "{found:?}");
     assert!(
         publisher
             .prepare(
@@ -177,7 +180,8 @@ fn publisher_binds_the_exact_request_and_orders_candidates() {
             )
             .is_err()
     );
-    assert!(markers(temp.path()).is_empty());
+    let found = markers(temp.path());
+    assert!(found.is_empty(), "{found:?}");
 }
 
 #[test]
@@ -281,7 +285,8 @@ fn outside_output_symlink_is_rejected_before_staging() {
         "outside symlink",
     );
     assert!(ProjectBuildPublisher::new(&request).is_err());
-    assert!(markers(temp.path()).is_empty());
+    let found = markers(temp.path());
+    assert!(found.is_empty(), "{found:?}");
 }
 
 #[cfg(unix)]

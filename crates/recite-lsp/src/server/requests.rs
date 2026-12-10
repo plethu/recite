@@ -138,9 +138,12 @@ impl Pending {
     }
 }
 pub(super) fn failure(id: RequestId, reason: &str, message: &str) -> Response {
-    let mut response = Response::new_err(id, -32803, message.to_owned());
-    if let Some(error) = &mut response.error {
-        error.data = Some(serde_json::json!({"reason": reason}));
+    Response {
+        id,
+        response_result: Err(lsp_server::ResponseError {
+            code: -32803,
+            message: message.to_owned(),
+            data: Some(serde_json::json!({"reason": reason})),
+        }),
     }
-    response
 }

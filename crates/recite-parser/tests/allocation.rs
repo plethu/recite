@@ -8,7 +8,7 @@ fn singleton_bodies_reserve_one_large_statement_slot_at_boundaries_and_eof() {
         ":: first default\n:if ready()\n  # then\n\n:else\n  # else\n\n:: second\n# last\n\n",
     );
     let lowered = parsed.lower_source_file();
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let blocks = &lowered.source_file.blocks;
     assert_eq!(blocks.len(), 2);
     assert_eq!(blocks[0].statements.capacity(), 1);
@@ -30,7 +30,7 @@ fn wider_bodies_keep_geometric_growth() {
         ":: wide default\n# one\n# two\n# three\n# four\n# five\n",
     )
     .lower_source_file();
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let statements = &lowered.source_file.blocks[0].statements;
     assert_eq!(statements.len(), 5);
     // Compare with the standard growth policy rather than an allocator-specific number.

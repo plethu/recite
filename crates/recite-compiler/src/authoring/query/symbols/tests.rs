@@ -18,7 +18,7 @@ fn cursor_lookup_matches_full_symbol_order_at_every_fixture_position()
     ))?;
     let document = kernel.snapshot().document(&key).ok_or("missing document")?;
     let all = symbol_locations(&key, document, SymbolQueryOptions::default());
-    assert!(!all.is_empty());
+    assert_ne!(all, []);
     for (line, text) in source.lines().enumerate() {
         for column in 0..=text.chars().count() {
             let position =

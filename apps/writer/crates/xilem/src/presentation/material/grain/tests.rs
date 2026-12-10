@@ -23,7 +23,9 @@ fn the_identity_tile_repeats_in_the_given_ink_without_exceeding_its_peak() {
     assert_eq!(&pixels[..3], &[64, 46, 51]);
     assert!(
         pixels
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .zip(alpha)
             .all(|(pixel, &alpha)| pixel[3] == alpha)
     );

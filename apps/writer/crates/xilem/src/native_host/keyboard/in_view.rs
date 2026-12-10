@@ -31,7 +31,7 @@ impl InView {
             .filter(|(known, _)| *known == id)
             .map(|(_, height)| height);
         let Some(field) =
-            editing.and_then(|target| super::manuscript::find(root.get_layer_root(0), target))
+            editing.and_then(|target| super::manuscript::find(root.get_subwindow_root(0), target))
         else {
             return;
         };

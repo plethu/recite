@@ -11,7 +11,7 @@ fn condition_precedence_and_grouping_are_lowered() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let branch = if_statement(single_block(&lowered), 0);
     let ConditionExpression::Or(or_group) = &branch.condition else {
         panic!("expected top-level or condition");
@@ -83,7 +83,7 @@ fn effect_parser_rejects_incomplete_or_trailing_calls() {
         &lowered,
         ["RECITE_PARSE012", "RECITE_PARSE012", "RECITE_PARSE012"],
     );
-    assert!(single_block(&lowered).statements.is_empty());
+    assert_eq!(single_block(&lowered).statements, []);
 }
 
 #[test]
@@ -111,7 +111,7 @@ fn else_only_attaches_to_immediately_preceding_if() {
             .collect::<Vec<_>>(),
         [StatementKind::If, StatementKind::Comment]
     );
-    assert!(if_statement(block, 0).else_statements.is_empty());
+    assert_eq!(if_statement(block, 0).else_statements, []);
 }
 
 #[test]
@@ -131,9 +131,9 @@ fn nested_if_else_and_match_bodies_keep_their_owners() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let outer = if_statement(single_block(&lowered), 0);
-    assert!(outer.else_statements.is_empty());
+    assert_eq!(outer.else_statements, []);
     assert_eq!(outer.then_statements.len(), 1);
 
     let Statement::If(inner) = &outer.then_statements[0] else {
@@ -164,7 +164,7 @@ fn empty_if_and_match_bodies_lower_without_panics() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let block = single_block(&lowered);
     assert_eq!(
         block
@@ -174,8 +174,8 @@ fn empty_if_and_match_bodies_lower_without_panics() {
             .collect::<Vec<_>>(),
         [StatementKind::If, StatementKind::Match, StatementKind::Line]
     );
-    assert!(if_statement(block, 0).then_statements.is_empty());
-    assert!(match_statement(block, 1).arms.is_empty());
+    assert_eq!(if_statement(block, 0).then_statements, []);
+    assert_eq!(match_statement(block, 1).arms, []);
 }
 
 #[test]
@@ -193,7 +193,7 @@ fn case_extra_token_diagnostic_points_at_extra_field() {
     assert_diagnostic_codes(&lowered, ["RECITE_PARSE014"]);
     assert_eq!(lowered.diagnostics[0].span.start.line(), 3);
     assert_eq!(lowered.diagnostics[0].span.start.column(), 15);
-    assert!(match_statement(single_block(&lowered), 0).arms.is_empty());
+    assert_eq!(match_statement(single_block(&lowered), 0).arms, []);
 }
 
 #[test]
@@ -251,7 +251,7 @@ fn conditional_body_is_not_flattened_into_block_statements() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     assert_eq!(lowered.source_file.blocks[0].statements.len(), 2);
 
     let branch = if_statement(single_block(&lowered), 0);

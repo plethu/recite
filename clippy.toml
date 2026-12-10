@@ -52,5 +52,5 @@ disallowed-methods = [
     { path = "uuid::Uuid::now_v1", reason = "clock-based UUID; derive the ID from content or inject it", allow-invalid = true },
     { path = "uuid::Uuid::now_v6", reason = "clock-based UUID; derive the ID from content or inject it", allow-invalid = true },
     { path = "uuid::Uuid::now_v7", reason = "clock-based UUID; derive the ID from content or inject it", allow-invalid = true },
-    { path = "recite_core::StableIdGenerator::from_system", reason = "draws OS entropy; domain code takes an injected StableIdGenerator" },
+    { path = "recite_core::StableIdGenerator::from_system", reason = "draws OS entropy; domain code takes an injected StableIdGenerator", allow-invalid = true },
 ]

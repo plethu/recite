@@ -89,25 +89,11 @@ fn accepted_sibling_overlays_drive_diagnostics_and_unapplied_drafts_do_not() {
     )
     .unwrap();
     project.switch(&first).unwrap();
-    assert!(
-        project
-            .current()
-            .model()
-            .document()
-            .diagnostics()
-            .is_empty()
-    );
+    assert_eq!(project.current().model().document().diagnostics(), []);
     project.switch(&second).unwrap();
     project.current_mut().edit(Workbench::apply).unwrap();
     project.switch(&first).unwrap();
-    assert!(
-        !project
-            .current()
-            .model()
-            .document()
-            .diagnostics()
-            .is_empty()
-    );
+    assert_ne!(project.current().model().document().diagnostics(), []);
     assert_eq!(fs::read_to_string(second).unwrap(), SECOND);
 }
 

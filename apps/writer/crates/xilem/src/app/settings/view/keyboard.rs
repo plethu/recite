@@ -5,7 +5,7 @@ use crate::presentation::row::{listed, row};
 use crate::presentation::space;
 use crate::presentation::{Type, Typeset, search_field};
 use crate::{keyed::keyed, presentation::paragraph};
-use xilem::{masonry::properties::TextAreaLabel, view::text_input};
+use xilem::{masonry::properties::AccessibleLabel, view::text_input};
 
 /// The shortcut being edited, then the commands to choose from, down the sheet.
 pub(super) fn keyboard(app: &App, width: f64) -> impl WidgetView<App> + use<> {
@@ -62,7 +62,7 @@ fn commands(app: &App, width: f64) -> impl WidgetView<App> + use<> {
                 |app: &mut App, value: String| app.search_shortcuts(value),
             )
             .typeset(Type::Body, scale)
-            .prop(TextAreaLabel::new("Search shortcuts")),
+            .prop(AccessibleLabel::new("Search shortcuts")),
         ),
         label(scale, format!("{count} matching commands")),
         flex_col(choices)
@@ -89,7 +89,7 @@ fn editor(app: &App, width: f64) -> impl WidgetView<App> + use<> {
         section_heading(scale, format!("Shortcut for {selected}")),
         label(scale, format!("Saved binding: {}", if stored.is_empty() { "Disabled" } else { stored })),
         sized_box(keyed(app.settings.command, text_input(app.shortcut_draft().to_owned(), |app: &mut App, value: String| app.edit_shortcut(value))
-            .typeset(Type::Body, scale).prop(TextAreaLabel::new("Shortcut binding")))).width(width.px()),
+            .typeset(Type::Body, scale).prop(AccessibleLabel::new("Shortcut binding")))).width(width.px()),
         flex_row((
             text_button(scale, "Save shortcut", |app: &mut App| app.save_shortcut()).disabled(!changed),
             text_button(scale, "Reset shortcuts", |app: &mut App| app.reset_shortcuts()),

@@ -20,7 +20,7 @@ pub(super) fn head_actions(writer: &Writer) -> impl FlexSequence<Writer> + use<>
                 "Catalogue files"
             },
             false,
-            |writer: &mut Writer| writer.localisation.files_open = !writer.localisation.files_open,
+            |writer: &mut Writer| writer.localisation.files_open.toggle(),
         ),
         print::action(
             scale,
@@ -109,7 +109,7 @@ fn controls(writer: &Writer) -> impl WidgetView<Writer> + use<> {
         )
         .typeset(Type::Body, scale)
         .disabled(blocked)
-        .prop(TextAreaLabel::new("Catalogue path")),
+        .prop(AccessibleLabel::new("Catalogue path")),
         flex_col((
             text_button(scale, "Open catalogue", Writer::open_catalogue_path).disabled(
                 blocked

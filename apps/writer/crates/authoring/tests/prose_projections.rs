@@ -155,7 +155,7 @@ fn duplicate_block_names_do_not_confuse_projection_replacement()
         ":: last\n? @bqyvpqq\n  Reply.\n  -> END\n",
     );
     let mut document = Document::new(source)?;
-    assert!(!document.diagnostics().is_empty());
+    assert_ne!(document.diagnostics(), []);
     let previous = document.script_snapshot()?;
     for (id, text) in [
         ("ffee6p8", "First, longer.\nAnd another line."),

@@ -112,7 +112,7 @@ impl Writer {
     }
     /// Open or close the build options on the result slip.
     pub fn toggle_build_options(&mut self) {
-        self.workspaces.build_options = !self.workspaces.build_options;
+        self.workspaces.build_options.toggle();
         if self.workspaces.build_options {
             self.read_build_targets();
         }

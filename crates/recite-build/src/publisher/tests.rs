@@ -113,7 +113,7 @@ mod unix {
                 kind: ProjectBuildRecoveryIoKind::PermissionDenied,
                 raw_os_error: Some(13),
                 message,
-            } => assert!(!message.is_empty()),
+            } => assert_ne!(message, ""),
             other => panic!("unexpected recovery detail: {other:?}"),
         }
         assert!(publisher.publisher.recovery()[0].marker().is_file());

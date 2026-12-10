@@ -8,19 +8,23 @@ use xilem::masonry::{
     TextAlign, TextAlignOptions,
     accesskit::{Node, Role},
     core::{
-        AccessCtx, ArcStr, BrushIndex, ChildrenIds, LayoutCtx, MeasureCtx, NoAction, PaintCtx,
-        PropertiesMut, PropertiesRef, RegisterCtx, StyleProperty, StyleSet, Update, UpdateCtx,
-        UsesProperty, Widget, WidgetMut, render_text, set_accesskit_brush_properties,
+        AccessCtx, ArcStr, BrushIndex, ChildrenIds, LayoutAccessibility, LayoutCtx, MeasureCtx,
+        NoAction, PaintCtx, PropertiesMut, PropertiesRef, RegisterCtx, StyleProperty, StyleSet,
+        Update, UpdateCtx, UsesProperty, Widget, WidgetMut, render_text,
+        set_accesskit_brush_properties,
     },
     imaging::Painter,
     kurbo::{Affine, Axis, Point, Size},
     layout::{AsUnit, LenReq, Length},
-    parley::{FontContext, Layout, LayoutAccessibility, LayoutContext},
+    parley::{FontContext, Layout, LayoutContext},
     properties::{ContentColor, LineBreaking},
     theme::{TEXT_SIZE_NORMAL, default_text_styles},
 };
 
 mod abbreviation;
+mod breaking;
+
+use breaking::{align_within, max_advance};
 #[cfg(test)]
 mod tests;
 
@@ -32,6 +36,8 @@ struct Shaped {
     last_used: u64,
     layout: Layout<BrushIndex>,
     abbreviation: Option<abbreviation::Abbreviation>,
+    /// The alignment and width the layouts were last aligned to.
+    aligned: Option<(TextAlign, f32)>,
 }
 impl Shaped {
     fn display(&self) -> &Layout<BrushIndex> {
@@ -202,6 +208,7 @@ impl ShapedText {
             last_used: self.clock,
             layout,
             abbreviation,
+            aligned: None,
         };
         if self.shaped.len() < CACHE_CAPACITY {
             self.shaped.push(shaped);
@@ -215,31 +222,6 @@ impl ShapedText {
         self.shaped[index] = shaped;
         index
     }
-}
-
-/// The inline extent to wrap at for a measurement, or `None` when unbounded.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "Parley lays text out in f32, which holds any widget's length"
-)]
-fn max_advance(
-    breaking: LineBreaking,
-    inline_axis: bool,
-    request: LenReq,
-    cross: Option<Length>,
-) -> Option<f32> {
-    if breaking != LineBreaking::WordWrap {
-        return None;
-    }
-    let length = match (inline_axis, request) {
-        (true, LenReq::MinContent) => Some(Length::ZERO),
-        (true, LenReq::MaxContent) => None,
-        (true, LenReq::FitContent(space)) => Some(space),
-        // Block extent follows the inline extent; without one, use the inline default.
-        (false, LenReq::MinContent) => cross.or(Some(Length::ZERO)),
-        (false, LenReq::MaxContent | LenReq::FitContent(_)) => cross,
-    };
-    length.map(|length| length.get() as f32)
 }
 
 impl UsesProperty<ContentColor> for ShapedText {}
@@ -299,12 +281,17 @@ impl Widget for ShapedText {
         let (fonts, layouts) = ctx.text_contexts();
         self.active = self.shape(fonts, layouts, max_advance);
         let shaped = &mut self.shaped[self.active];
-        let options = TextAlignOptions::default();
-        shaped.layout.align(Some(inline_space), self.align, options);
-        if let Some(abbreviation) = &mut shaped.abbreviation {
-            abbreviation
-                .layout
-                .align(Some(inline_space), self.align, options);
+        if shaped.aligned != Some((self.align, inline_space)) {
+            shaped.aligned = Some((self.align, inline_space));
+            align_within(&mut shaped.layout, max_advance, inline_space, self.align);
+            if let Some(abbreviation) = &mut shaped.abbreviation {
+                align_within(
+                    &mut abbreviation.layout,
+                    max_advance,
+                    inline_space,
+                    self.align,
+                );
+            }
         }
         let display = shaped.display();
         match (

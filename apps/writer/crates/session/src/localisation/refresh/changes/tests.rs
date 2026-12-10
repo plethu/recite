@@ -13,6 +13,6 @@ fn changes_use_supplied_notes_and_same_beat_source_context() {
     assert_eq!(changes[0].caption, "scene.recite · tram · Mara");
     assert_eq!(changes[0].nearby, vec!["Will you come?"]);
     assert_eq!(changes[0].notes, vec!["Translator says: keep this short"]);
-    assert!(changes[2].nearby.is_empty());
+    assert!(changes[2].nearby.is_empty(), "{:?}", changes[2].nearby);
     assert_eq!(changes[0].translation, "Neuf");
 }

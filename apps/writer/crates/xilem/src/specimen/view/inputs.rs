@@ -4,7 +4,7 @@ use crate::presentation::segments::{segment, segments};
 use crate::presentation::space;
 use crate::presentation::tokens::size;
 use crate::presentation::{Type, Typeset, search_field};
-use xilem::{InsertNewline, masonry::properties::TextAreaLabel, view::text_input};
+use xilem::{InsertNewline, masonry::properties::AccessibleLabel, view::text_input};
 
 pub(super) fn inputs(state: &Specimen) -> impl WidgetView<Specimen> + use<> {
     let scale = state.scale();
@@ -48,7 +48,7 @@ pub(super) fn inputs(state: &Specimen) -> impl WidgetView<Specimen> + use<> {
             })
             .placeholder("Scene title")
             .typeset(Type::Body, scale)
-            .prop(TextAreaLabel::new("Find a destination")),
+            .prop(AccessibleLabel::new("Find a destination")),
         ),)),
         label(scale, format!("Destination: {}", state.destination)),
         flex_col(destinations)
@@ -62,7 +62,7 @@ pub(super) fn inputs(state: &Specimen) -> impl WidgetView<Specimen> + use<> {
             .insert_newline(InsertNewline::OnEnter)
             .font("Literata")
             .text_size(20.)
-            .prop(TextAreaLabel::new("Specimen manuscript")),
+            .prop(AccessibleLabel::new("Specimen manuscript")),
         )
         .dims((size::MEASURE.px(), 180.px())),
         print::text_toggle(
@@ -70,7 +70,7 @@ pub(super) fn inputs(state: &Specimen) -> impl WidgetView<Specimen> + use<> {
             ("Reviewed translation", "Reviewed"),
             palette,
             (state.reviewed, false),
-            |state: &mut Specimen| state.reviewed = !state.reviewed,
+            |state: &mut Specimen| state.reviewed.toggle(),
         ),
     ))
     .cross_axis_alignment(CrossAxisAlignment::Start)

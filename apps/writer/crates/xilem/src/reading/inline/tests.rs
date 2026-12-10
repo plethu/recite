@@ -27,7 +27,7 @@ fn selection(
     let mut pending = vec![tree.state().root()];
     while let Some(node) = pending.pop() {
         if node.locate().0.0 == id.to_raw() {
-            return node.raw_text_selection().cloned();
+            return node.raw_text_selection().copied();
         }
         pending.extend(node.children());
     }

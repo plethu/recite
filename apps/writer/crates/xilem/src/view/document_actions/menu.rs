@@ -8,6 +8,7 @@ use crate::presentation::space;
 use crate::presentation::{Type, Typeset};
 use crate::presentation::{group::named, print};
 use recite_core::STABLE_ID_FIELD_PREFIX;
+use xilem::view::portal;
 use xilem::{
     core::{MessageResult, map_message_result},
     masonry::kurbo::Axis,
@@ -37,9 +38,11 @@ pub(in crate::view) fn panel(state: &Writer) -> impl WidgetView<Writer> + use<> 
                 .gap(space::SIBLINGS.px()),
                 map_message_result(
                     flex_col((
-                        pane("Workspace actions", content(state, width - 26.))
-                            .constrain_horizontal(true)
-                            .flex(1.),
+                        pane(
+                            "Workspace actions",
+                            portal(content(state, width - 26.)).constrain_horizontal(true),
+                        )
+                        .flex(1.),
                         footer(state),
                     ))
                     .cross_axis_alignment(CrossAxisAlignment::Stretch)

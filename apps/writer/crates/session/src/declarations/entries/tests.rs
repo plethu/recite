@@ -82,7 +82,7 @@ fn parameter_signatures_use_author_facing_types_and_nested_list_names() {
         ]
         .map(|(name, kind)| (name.to_owned(), kind.to_owned()))
     );
-    assert!(signature(&[]).is_empty());
+    assert_eq!(signature(&[]), []);
     assert_eq!(kind_label("condition"), "Condition");
     assert_eq!(kind_label("effect"), "Effect request");
     assert_eq!(kind_label("speaker"), "Speaker");

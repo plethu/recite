@@ -146,7 +146,8 @@ fn scene_map_renders_at_personal_scales_and_split_workspace() {
                     .unwrap();
                 if workspace == Workspace::Split {
                     let field = manuscript(&harness).expect("Split retains its manuscript");
-                    harness.scroll_into_view(field);
+                    let target = harness.make_dyn_tag_for_widget(field);
+                    harness.scroll_into_view(target);
                     harness
                         .render()
                         .save(format!("{prefix}-{workspace:?}-manuscript-{scale}.png"))

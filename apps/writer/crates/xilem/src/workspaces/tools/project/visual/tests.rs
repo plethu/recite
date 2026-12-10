@@ -71,7 +71,8 @@ fn reveal<W: Widget>(harness: &mut TestHarness<W>, label: &str) {
                 || label_matches
                 || support::native_label(harness, widget.id()).as_deref() == Some(label))
         {
-            harness.scroll_into_view(widget.id());
+            let target = harness.make_dyn_tag_for_widget(widget.id());
+            harness.scroll_into_view(target);
             return;
         }
         pending.extend(widget.children());

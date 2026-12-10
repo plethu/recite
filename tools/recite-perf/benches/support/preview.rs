@@ -12,7 +12,7 @@ pub(super) fn prepare(passages: usize) -> Document {
         },
     )
     .unwrap_or_else(|error| panic!("preview fixture: {error}"));
-    assert!(document.diagnostics().is_empty());
+    assert_eq!(document.diagnostics(), []);
     document
 }
 pub(super) fn validate((document, mut preview): (Document, Preview)) {
@@ -25,6 +25,6 @@ pub(super) fn validate((document, mut preview): (Document, Preview)) {
         "The courier waits beside the café. Beacon0 remains unanswered."
     );
     assert!(!page.ended);
-    assert!(page.choices.is_empty());
-    assert!(page.effects.is_empty());
+    assert_eq!(page.choices, []);
+    assert_eq!(page.effects, []);
 }

@@ -265,15 +265,15 @@ fn tiny_compiler_phase_probes_are_clean_and_count_expected_items()
 
     let references = compiler::resolve_block_references(&source_files);
     assert_eq!(references.checked_items, 22);
-    assert!(references.diagnostics.is_empty());
+    assert_eq!(references.diagnostics, []);
 
     let ids = compiler::validate_localisable_id_uniqueness(&source_files);
     assert_eq!(ids.checked_items, 120);
-    assert!(ids.diagnostics.is_empty());
+    assert_eq!(ids.diagnostics, []);
 
     let markup = compiler::validate_markup(&source_files, compiler.schema());
     assert_eq!(markup.checked_items, 120);
-    assert!(markup.diagnostics.is_empty());
+    assert_eq!(markup.diagnostics, []);
     Ok(())
 }
 
@@ -286,10 +286,10 @@ fn tiny_compiled_asset_serialization_probes_match_compiler_output()
     let bytes = compiler::serialize_compiled_asset(&compiled)?;
 
     assert_eq!(bytes, compiled.asset().messagepack);
-    assert!(!bytes.is_empty());
+    assert!(!bytes.is_empty(), "expected some bytes");
     let json = compiler::serialize_inspection_json(&compiled)?;
     assert_eq!(json, compiled.asset().inspection_json);
-    assert!(!json.is_empty());
+    assert_ne!(json, "");
     Ok(())
 }
 

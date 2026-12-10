@@ -76,7 +76,7 @@ fn sibling_uses_authoritative_inputs_and_independent_history() -> Result<(), Edi
         2,
         "removed inputs must not survive"
     );
-    assert!(sibling.diagnostics().is_empty());
+    assert_eq!(sibling.diagnostics(), []);
     assert!(
         std::ptr::eq(
             original
@@ -113,7 +113,7 @@ fn sibling_uses_authoritative_inputs_and_independent_history() -> Result<(), Edi
     )?;
     assert_cold_equivalent(&sibling, &Document::in_project(key, source, empty)?);
     assert_eq!(sibling.project_sections().len(), 1);
-    assert!(!sibling.diagnostics().is_empty());
+    assert_ne!(sibling.diagnostics(), []);
     Ok(())
 }
 
@@ -131,7 +131,7 @@ fn sibling_schema_change_and_same_key_match_cold_opening() -> Result<(), Box<dyn
         "schema.json",
         include_str!("../../../../../../fixtures/schema/valid/generated_manifest.json"),
     );
-    assert!(report.diagnostics.is_empty());
+    assert_eq!(report.diagnostics, []);
     let mut schema = report.schema.ok_or("schema")?;
     schema.metadata.remove("portrait");
     let mut changed = context()?;

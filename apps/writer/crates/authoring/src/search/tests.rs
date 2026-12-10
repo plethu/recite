@@ -60,7 +60,7 @@ fn regional_search_matches_whole_file_lowering_across_fixtures_and_incomplete_so
         &mut paths,
     );
     paths.sort();
-    assert!(!paths.is_empty());
+    assert!(!paths.is_empty(), "expected some paths");
     for path in paths {
         let source = std::fs::read_to_string(path).unwrap();
         assert_whole_file_parity(&source);

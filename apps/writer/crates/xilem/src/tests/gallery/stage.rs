@@ -12,7 +12,6 @@ use xilem::core::{
 };
 use xilem::masonry::{
     core::{DefaultProperties, PointerButton, Widget, WidgetId, WidgetRef},
-    dpi::PhysicalSize,
     peniko::{Blob, Color},
     widgets::Passthrough,
 };
@@ -102,10 +101,7 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Stage<S, V> {
         let view = make(&mut state);
         let (pod, local) = view.build(&mut context, &mut state);
         let mut params = TestHarnessParams::DEFAULT
-            .with_size(PhysicalSize::new(
-                size::pixels(f64::from(frame.width) * frame.scale),
-                size::pixels(f64::from(frame.height) * frame.scale),
-            ))
+            .with_size((frame.width, frame.height))
             .with_scale(frame.scale);
         params.background_color = initial.canvas;
         params.panic_on_rewrite_saturation = false;
@@ -143,7 +139,7 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Stage<S, V> {
                 let Some(path) = self.context.get_id_path(source).cloned() else {
                     continue;
                 };
-                self.deliver(path.clone(), DynMessage(action));
+                self.deliver(path, DynMessage(action));
                 changed = true;
             }
             let wait = if changed { Duration::ZERO } else { QUIET };
@@ -161,7 +157,7 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Stage<S, V> {
                 let Some(path) = self.context.get_id_path(source).cloned() else {
                     continue;
                 };
-                self.deliver(path.clone(), DynMessage(action));
+                self.deliver(path, DynMessage(action));
                 changed = true;
             }
             if !changed {
@@ -286,7 +282,8 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Stage<S, V> {
         let Some(id) = self.require(name) else {
             return false;
         };
-        self.harness.mouse_move_to(id);
+        let target = self.harness.make_dyn_tag_for_widget(id);
+        self.harness.mouse_move_to(target);
         self.settle();
         true
     }
@@ -309,7 +306,8 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Stage<S, V> {
         let Some(id) = self.require(name) else {
             return false;
         };
-        self.harness.focus_on(Some(id));
+        let target = self.harness.make_dyn_tag_for_widget(id);
+        self.harness.focus_on(target);
         self.settle();
         true
     }

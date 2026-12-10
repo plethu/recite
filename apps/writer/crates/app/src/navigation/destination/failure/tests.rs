@@ -115,7 +115,10 @@ fn preparation_panic_keeps_both_owners_and_source_draft_with_explicit_project_qu
     prepared.restore(&mut writer).unwrap();
     assert!(prepared.present(&mut writer).is_err());
     assert!(!writer.session.checked_out());
-    assert!(writer.session.recovery_reason() == Some(RecoveryReason::ReopenRequired));
+    assert_eq!(
+        writer.session.recovery_reason(),
+        Some(RecoveryReason::ReopenRequired)
+    );
     assert!(writer.localisation.watch_scope().as_ref() == Some(&original));
     assert_eq!(writer.session.model().draft(), "Recover this source draft.");
 }

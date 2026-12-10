@@ -15,7 +15,7 @@ const VIEWPORT: WidgetTag<Portal<Flex>> = WidgetTag::named("preview-value-viewpo
 #[test]
 fn preview_pane_prefers_setup_and_falls_back_to_return_when_setup_is_disabled() {
     let (mut root, _signals) = mounted();
-    let pane = root.get_layer_root(0).children()[0].children()[0].children()[1].id();
+    let pane = root.get_subwindow_root(0).children()[0].children()[0].children()[1].id();
     let body = Flex::column()
         .with_fixed(NewWidget::new(Button::with_text("Return to writing")).with_tag(RETURN))
         .with_fixed(
@@ -43,7 +43,7 @@ fn preview_pane_prefers_setup_and_falls_back_to_return_when_setup_is_disabled() 
 #[test]
 fn diagnostic_review_prefers_disclosure_and_tab_reaches_current_inputs() {
     let (mut root, _signals) = mounted();
-    let pane = root.get_layer_root(0).children()[0].children()[0].children()[1].id();
+    let pane = root.get_subwindow_root(0).children()[0].children()[0].children()[1].id();
     let content = Flex::column()
         .with_fixed(
             NewWidget::new(Flex::column().with_fixed(
@@ -83,7 +83,7 @@ fn contextual_result_requests_reveal_once_without_overriding_later_focus() {
     let (mut context, _) = context();
     let mut writer = Writer::from_session(Session::examples().unwrap(), None);
     let mut attention = panes::Attention::default();
-    let pane = root.get_layer_root(0).children()[0].children()[0].children()[1].id();
+    let pane = root.get_subwindow_root(0).children()[0].children()[0].children()[1].id();
     root.edit_widget(pane, |mut widget| {
         widget.insert_prop(Region(Some(Pane::External)));
     });
@@ -152,7 +152,7 @@ fn explicit_entry_reveals_field_context_and_prioritises_the_control_in_a_small_v
                 )),
             )
             .with_props(Region(Some(Pane::Preview)));
-            let root_id = root.get_layer_root(0).id();
+            let root_id = root.get_subwindow_root(0).id();
             root.edit_widget(root_id, |mut widget| {
                 Passthrough::set_child(&mut widget.downcast(), body)
             });

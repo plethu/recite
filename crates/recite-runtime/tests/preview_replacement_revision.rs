@@ -22,7 +22,7 @@ fn same_id_revisions_clear_when_the_active_payload_returns() {
     );
 
     let output = preview.assess_asset(&active).expect("assess");
-    assert!(output.events().is_empty());
+    assert_eq!(output.events(), []);
     assert!(preview.state().restart_required().is_none());
 }
 
@@ -47,7 +47,7 @@ fn snapshot_between_same_id_replacements_can_return_to_active_payload() {
     let output = restored
         .assess_asset(&active)
         .expect("assess active payload");
-    assert!(output.events().is_empty());
+    assert_eq!(output.events(), []);
     assert!(restored.state().restart_required().is_none());
 }
 

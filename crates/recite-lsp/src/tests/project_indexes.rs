@@ -276,7 +276,7 @@ pub(super) fn schema_projection_diagnostics_publish_and_clear_after_save() {
     );
     harness.did_save(schema_uri);
     let cleared = harness.recv_publish_diagnostics();
-    assert!(cleared.diagnostics.is_empty());
+    assert_eq!(cleared.diagnostics, []);
 
     harness.finish();
 }

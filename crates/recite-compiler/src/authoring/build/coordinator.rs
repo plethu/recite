@@ -194,9 +194,8 @@ impl BuildCoordinator {
                 request,
             )));
         }
-        let fence = match self.authority.as_ref() {
-            Some(fence) => fence,
-            None => return Err(BuildRunError::MissingAuthority),
+        let Some(fence) = self.authority.as_ref() else {
+            return Err(BuildRunError::MissingAuthority);
         };
         fence.install_if_newer(BuildAuthority::from_request(request))?;
         build_run(

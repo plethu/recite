@@ -231,7 +231,7 @@ fn strip_comments(code: &str) -> String {
             match character {
                 _ if escaped => escaped = false,
                 '\\' if in_string => escaped = true,
-                '"' => in_string = !in_string,
+                '"' => in_string.toggle(),
                 '/' if !in_string && previous == Some('/') => {
                     end = offset - 1;
                     break;

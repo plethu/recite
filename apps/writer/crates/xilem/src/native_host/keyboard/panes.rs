@@ -176,7 +176,7 @@ fn move_focus(root: &mut RenderRoot, direction: PaneMotion) {
 }
 fn targets(root: &RenderRoot) -> Vec<Target> {
     let mut targets = Vec::new();
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() || widget.ctx().is_disabled() {
             continue;

@@ -206,7 +206,7 @@ fn unchanged_request_is_fresh_after_post_publish_assessment() {
             telemetry: recite_compiler::authoring::BuildTelemetry::none(),
         }
     );
-    assert!(stderr.is_empty());
+    assert_eq!(stderr, "");
 }
 #[test]
 fn empty_target_build_honours_cancellation_and_supersession() {

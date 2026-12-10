@@ -12,6 +12,7 @@ use crate::presentation::{fit_content, placed};
 use recite_writer_app::trial::InputsAnchor;
 use recite_writer_session::messages::{MsgId, text};
 use xilem::masonry::theme;
+use xilem::view::portal;
 use xilem::{masonry::properties, view::checkbox};
 
 mod language;
@@ -84,9 +85,9 @@ pub(super) fn slip(state: &Writer, grid: &Grid) -> Box<xilem::AnyWidgetView<Writ
                         }),
                         pane(
                             "Preview inputs",
-                            editor(state, (disabled, over_head), inner),
+                            portal(editor(state, (disabled, over_head), inner))
+                                .constrain_horizontal(true),
                         )
-                        .constrain_horizontal(true)
                         .flex(1.),
                     ))
                     .cross_axis_alignment(CrossAxisAlignment::Stretch)
@@ -201,7 +202,7 @@ fn wording(state: &Writer, disabled: bool, width: f64) -> impl WidgetView<Writer
         .placeholder("Default")
         .typeset(Type::Body, state.ui_scale())
         .disabled(disabled)
-        .prop(properties::TextAreaLabel::new("Preview wording")),
+        .prop(properties::AccessibleLabel::new("Preview wording")),
     )
     .width(width.px())
 }

@@ -10,12 +10,14 @@ fn the_screen_is_one_small_repeating_tile_in_the_inks_own_alpha() {
         let pixels = brush.image.data.data();
         assert!(
             pixels
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .all(|pixel| pixel[..3] == [243, 233, 223])
         );
         // Nothing in the tile is denser than the ink itself.
-        assert!(pixels.chunks_exact(4).all(|pixel| pixel[3] <= 26));
-        assert!(pixels.chunks_exact(4).any(|pixel| pixel[3] == 26));
+        assert!(pixels.as_chunks::<4>().0.iter().all(|pixel| pixel[3] <= 26));
+        assert!(pixels.as_chunks::<4>().0.iter().any(|pixel| pixel[3] == 26));
     }
     // Dots and hatch differ in shape, not in ink.
     assert_ne!(coverage(Texture::Dots), coverage(Texture::Hatch));

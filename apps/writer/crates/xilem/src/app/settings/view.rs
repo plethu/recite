@@ -11,6 +11,7 @@ use crate::presentation::slip::slip;
 use crate::presentation::tokens::size;
 use crate::presentation::{Icon, label, print, prose, space, text_button};
 use recite_writer_app::COMPACT_WINDOW;
+use xilem::view::portal;
 use xilem::{
     WidgetView,
     masonry::layout::{AsUnit, Dim},
@@ -36,9 +37,9 @@ pub(in crate::app) fn settings(app: &App) -> impl WidgetView<App> + use<> {
         "Settings",
         slip(
             &app.theme.palette,
-            sized_box(
-                pane(
-                    "Settings",
+            sized_box(pane(
+                "Settings",
+                portal(
                     flex_col((
                         flex_row((
                             page_heading(scale, "Settings"),
@@ -68,7 +69,7 @@ pub(in crate::app) fn settings(app: &App) -> impl WidgetView<App> + use<> {
                     .padding(space::KINDS.px()),
                 )
                 .constrain_horizontal(true),
-            )
+            ))
             // The slip's 1px edge sits inside the sheet's width.
             .dims(((sheet_width(app) - 2.).px(), Dim::Stretch))
             .prop(ModalSurface(true)),

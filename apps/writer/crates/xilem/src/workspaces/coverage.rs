@@ -15,6 +15,7 @@ use recite_writer_app::workspaces::coverage::{
     Outcome, gap_context, gap_words, gaps_heading, run_note, summary, unreadable_note,
 };
 use recite_writer_model::FixtureCoverage;
+use xilem::accessibility::Accessibility;
 use xilem::{
     WidgetView,
     core::one_of::Either,
@@ -270,10 +271,10 @@ fn gap_list(
         gap_row(writer, position, width)
     })
     // Each row is a Tab stop; the list itself is not.
-    .accessible_label("Not reached")
     .focusable(false)
     .jump_to(writer.workspaces.coverage.opened)
     .dims((width.px(), lines.px()))
+    .accessible_label("Not reached")
 }
 
 /// A gap as one row: what it is, and under it where it is and what no fixture did with it. The

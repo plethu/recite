@@ -6,6 +6,7 @@ use crate::presentation::group::inert;
 use crate::presentation::material::{Texture, cover, screen};
 use crate::presentation::pane;
 use crate::workspaces::rename::inline::floats;
+use xilem::view::portal;
 use xilem::{
     WidgetView,
     masonry::layout::{AsUnit, UnitPoint},
@@ -44,9 +45,12 @@ pub(super) fn frame<V: WidgetView<Writer>>(
                                 super::workspace::sheet::page(
                                     state,
                                     writing,
-                                    pane("Workspace", content)
-                                        .constrain_horizontal(true)
-                                        .constrain_vertical(writing),
+                                    pane(
+                                        "Workspace",
+                                        portal(content)
+                                            .constrain_horizontal(true)
+                                            .constrain_vertical(writing),
+                                    ),
                                 ),
                             )
                             .flex(1.),

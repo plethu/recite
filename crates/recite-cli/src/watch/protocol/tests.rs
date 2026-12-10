@@ -330,13 +330,14 @@ fn control_stream_read_error_stops_with_typed_record() {
     protocol
         .started(std::path::Path::new("."))
         .expect("started");
-    stop_with_error(
+    let exit = stop_with_error(
         &mut protocol,
         &crate::error::CliError::Io(error),
         ErrorOperation::Watch,
         None,
     )
     .expect("stopped");
+    assert_eq!(exit, std::process::ExitCode::from(1));
     let records = String::from_utf8(output)
         .expect("protocol output")
         .lines()
@@ -404,7 +405,9 @@ fn active_control_stream_error_emits_completion_before_fatal_stop() {
         &mut cancel_emitted,
     )
     .expect_err("stream failure is fatal");
-    stop_with_error(&mut protocol, &error, ErrorOperation::Watch, None).expect("stopped");
+    let exit =
+        stop_with_error(&mut protocol, &error, ErrorOperation::Watch, None).expect("stopped");
+    assert_eq!(exit, std::process::ExitCode::from(1));
 
     let events = String::from_utf8(output)
         .expect("protocol output")

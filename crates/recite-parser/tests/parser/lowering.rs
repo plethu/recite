@@ -14,7 +14,7 @@ fn lowering_produces_source_file_shape_and_preserves_ordered_text() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     assert_eq!(lowered.source_file.path, TEST_PATH);
     assert_eq!(lowered.source_file.blocks.len(), 1);
 
@@ -104,7 +104,7 @@ fn lowering_preserves_inline_markup_as_source_text() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let line = line_statement(single_block(&lowered), 0);
     assert_eq!(
         line.source_text.text,
@@ -126,7 +126,7 @@ fn lowering_leaves_malformed_markup_text_for_validation() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let line = line_statement(single_block(&lowered), 0);
     assert_eq!(line.source_text.text, "[slow]Welcome.");
 }
@@ -189,7 +189,7 @@ fn mixed_indent_inside_nested_statement_bodies_reports_spans() {
     let parse = parse(TEST_PATH, source);
     let lowered = parse.lower_source_file();
 
-    assert!(parse.diagnostics().is_empty());
+    assert_eq!(parse.diagnostics(), []);
     assert_diagnostic_codes(
         &lowered,
         [
@@ -241,7 +241,7 @@ fn sibling_indented_statement_headers_terminate_line_prose() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
 
     let first_block = &lowered.source_file.blocks[0];
     assert_eq!(
@@ -320,7 +320,7 @@ fn multiple_nested_statements_do_not_promote_to_block_statements() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let block = single_block(&lowered);
     assert_eq!(block.statements.len(), 2);
 
@@ -359,7 +359,7 @@ fn lowering_parses_top_level_choices_without_losing_syntax() {
     let lowered = parse.lower_source_file();
 
     assert_eq!(parse.syntax().text().to_string(), source);
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
 
     let choice = choice_statement(single_block(&lowered), 0);
     assert_eq!(
@@ -381,7 +381,7 @@ fn lowering_preserves_block_comments_in_source_order() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let statements = &single_block(&lowered).statements;
     assert_eq!(
         statements.iter().map(Statement::kind).collect::<Vec<_>>(),

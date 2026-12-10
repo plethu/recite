@@ -118,12 +118,9 @@ fn malformed_wire_changes_preserve_text_and_version() {
         let mut server = StdioHarness::start(&json!({"capabilities": {}}));
         let uri = "file:///workspace/wire-changes.recite";
         server.did_open(uri, 1, ":: start\n-> target\n\n:: target\n-> END\n");
-        assert!(
-            server.diagnostics(uri)["diagnostics"]
-                .as_array()
-                .unwrap()
-                .is_empty()
-        );
+        let published = server.diagnostics(uri);
+        let found = published["diagnostics"].as_array().unwrap().as_slice();
+        assert!(found.is_empty(), "{found:?}");
         server.notify(
             "textDocument/didChange",
             &json!({
@@ -157,7 +154,14 @@ fn malformed_wire_changes_preserve_text_and_version() {
         );
         let diagnostics = server.diagnostics(uri);
         assert_eq!(diagnostics["version"], 2);
-        assert!(!diagnostics["diagnostics"].as_array().unwrap().is_empty());
+        assert!(
+            !diagnostics["diagnostics"]
+                .as_array()
+                .unwrap()
+                .as_slice()
+                .is_empty(),
+            "expected some result"
+        );
         server.finish();
     }
 }
@@ -171,12 +175,9 @@ fn dependent_changes_survive_coalescing_cancellation_and_reopen() {
     );
     let uri = "file:///workspace/incremental.recite";
     server.did_open(uri, 1, ":: start\n-> END\n# 😀0");
-    assert!(
-        server.diagnostics(uri)["diagnostics"]
-            .as_array()
-            .unwrap()
-            .is_empty()
-    );
+    let published = server.diagnostics(uri);
+    let found = published["diagnostics"].as_array().unwrap().as_slice();
+    assert!(found.is_empty(), "{found:?}");
     for version in 2..102 {
         let previous = (version - 2).to_string();
         server.notify("textDocument/didChange", &json!({
@@ -198,7 +199,14 @@ fn dependent_changes_survive_coalescing_cancellation_and_reopen() {
     loop {
         let diagnostics = server.diagnostics(uri);
         if diagnostics["version"] == 102 {
-            assert!(!diagnostics["diagnostics"].as_array().unwrap().is_empty());
+            assert!(
+                !diagnostics["diagnostics"]
+                    .as_array()
+                    .unwrap()
+                    .as_slice()
+                    .is_empty(),
+                "expected some result"
+            );
             break;
         }
     }
@@ -211,7 +219,8 @@ fn dependent_changes_survive_coalescing_cancellation_and_reopen() {
     loop {
         let diagnostics = server.diagnostics(uri);
         if diagnostics["version"] == 2 {
-            assert!(diagnostics["diagnostics"].as_array().unwrap().is_empty());
+            let found = diagnostics["diagnostics"].as_array().unwrap().as_slice();
+            assert!(found.is_empty(), "{found:?}");
             break;
         }
     }

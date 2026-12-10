@@ -6,6 +6,7 @@ use crate::presentation::disclosure;
 use crate::presentation::pane;
 use crate::presentation::space;
 use xilem::view::button;
+use xilem::view::portal;
 
 pub(super) fn panel(state: &Writer, scene: &Scene) -> impl WidgetView<Writer> + use<> {
     flex_col((
@@ -30,7 +31,7 @@ pub(super) fn panel(state: &Writer, scene: &Scene) -> impl WidgetView<Writer> + 
                 ),
                 |state: &mut Writer| {
                     if let Some(scene) = state.map_scene_mut() {
-                        scene.connections.expanded = !scene.connections.expanded;
+                        scene.connections.expanded.toggle();
                     }
                 },
             )
@@ -39,14 +40,16 @@ pub(super) fn panel(state: &Writer, scene: &Scene) -> impl WidgetView<Writer> + 
         scene.connections.expanded.then(|| {
             pane(
                 "Connections",
-                flex_col((
-                    connection_list(state, scene, Direction::Outgoing),
-                    connection_list(state, scene, Direction::Incoming),
-                ))
-                .cross_axis_alignment(CrossAxisAlignment::Start)
-                .gap(space::TEXT.px()),
+                portal(
+                    flex_col((
+                        connection_list(state, scene, Direction::Outgoing),
+                        connection_list(state, scene, Direction::Incoming),
+                    ))
+                    .cross_axis_alignment(CrossAxisAlignment::Start)
+                    .gap(space::TEXT.px()),
+                )
+                .constrain_horizontal(true),
             )
-            .constrain_horizontal(true)
             .height((120. * f64::from(state.ui_scale())).px())
         }),
     ))

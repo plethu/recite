@@ -33,7 +33,7 @@ pub(super) fn guide(
                     },
                     |writer: &mut Writer| {
                         if let Some(entry) = &mut writer.localisation.entry {
-                            entry.rule.expanded = !entry.rule.expanded;
+                            entry.rule.expanded.toggle();
                         }
                     },
                 )

@@ -56,7 +56,7 @@ pub(super) fn choose(driver: &mut SessionDriver, choice: ChoiceId) -> Vec<Dialog
 pub(super) fn validate(workload: AdapterSources) {
     assert_eq!(workload.drivers.len(), OPERATIONS);
     assert_eq!(workload.outputs.len(), OPERATIONS);
-    assert!(!workload.expected_events.is_empty());
+    assert_ne!(workload.expected_events, []);
     for (driver, output) in workload.drivers.iter().zip(&workload.outputs) {
         assert_eq!(output, &workload.expected_events);
         assert_eq!(must(driver.snapshot()), workload.expected_snapshot);

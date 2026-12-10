@@ -101,10 +101,7 @@ impl DiagnosticExplanation {
 /// collide after sanitisation.
 #[must_use]
 pub fn default_presentation_id_for_code(code: &DiagnosticCode) -> DiagnosticPresentationId {
-    let value = code
-        .as_str()
-        .strip_prefix("RECITE_")
-        .unwrap_or(code.as_str());
+    let value = code.as_str().trim_prefix("RECITE_");
     if let Some(number_start) = value.find(|character: char| character.is_ascii_digit()) {
         let namespace = &value[..number_start];
         let digits = &value[number_start..];

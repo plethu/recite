@@ -12,6 +12,7 @@ use super::material::{Bar, bar};
 use super::{Type, radio_button, space};
 use crate::app::keyboard::{DefaultFocus, FallbackFocus};
 use recite_writer_session::palette::{Palette, TONAL};
+use xilem::accessibility::Accessibility;
 use xilem::{
     WidgetView,
     masonry::{
@@ -240,12 +241,12 @@ pub(crate) fn tab<S: 'static, F: Fn(&mut S) + Send + Sync + 'static>(
                     .color(if disabled { palette.muted } else { palette.ink }),
                 select,
             )
-            .role(Role::Tab)
-            .accessible_label(title)
             .selected(selected)
             .focusable(selected)
             .disabled(disabled)
-            .prop(DefaultFocus(start && selected)),
+            .prop(DefaultFocus(start && selected))
+            .accessibility_role(Role::Tab)
+            .accessible_label(title),
         ),
     )
 }

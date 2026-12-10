@@ -299,13 +299,16 @@ pub(super) fn malformed_completion_and_hover_params_return_invalid_params() {
 
     let completion = harness.raw_request_response(Completion::METHOD, json!({"bad": true}));
     assert_eq!(
-        completion.error.expect("completion error").code,
+        completion
+            .response_result
+            .expect_err("completion error")
+            .code,
         lsp_server::ErrorCode::InvalidParams as i32
     );
 
     let hover = harness.raw_request_response(HoverRequest::METHOD, json!({"bad": true}));
     assert_eq!(
-        hover.error.expect("hover error").code,
+        hover.response_result.expect_err("hover error").code,
         lsp_server::ErrorCode::InvalidParams as i32
     );
 

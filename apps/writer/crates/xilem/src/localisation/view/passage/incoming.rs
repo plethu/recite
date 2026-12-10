@@ -49,7 +49,7 @@ pub(super) fn incoming(
                 ),
                 |writer: &mut Writer| {
                     if let Some(beat) = &mut writer.localisation.passage {
-                        beat.incoming.expanded = !beat.incoming.expanded;
+                        beat.incoming.expanded.toggle();
                     }
                 },
             )

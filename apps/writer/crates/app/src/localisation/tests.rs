@@ -44,7 +44,7 @@ pub fn catalogue_save_retains_newer_typing_and_recovery_and_preserves_po_metadat
     writer.save_translation_drafts();
     assert!(writer.localisation.saving());
     writer.request_close();
-    assert!(writer.phase == Phase::Writing);
+    assert_eq!(writer.phase, Phase::Writing);
     driver.complete_after(&mut writer, |writer| {
         writer.update_translation(&key, 0, "Newer translation.".into())
     });
@@ -53,9 +53,9 @@ pub fn catalogue_save_retains_newer_typing_and_recovery_and_preserves_po_metadat
     let saved = fs::read_to_string(directory.path().join("fr.po")).unwrap();
     assert!(saved.contains("Salut.") && saved.contains("# translator note"));
     writer.request_close();
-    assert!(writer.phase == Phase::ConfirmClose);
+    assert_eq!(writer.phase, Phase::ConfirmClose);
     writer.close_with_recovery();
-    assert!(writer.phase == Phase::Closing);
+    assert_eq!(writer.phase, Phase::Closing);
     driver.finish(&mut writer);
     assert!(writer.phase == Phase::Closed, "{}", writer.status);
     drop(writer);
@@ -85,7 +85,7 @@ pub fn save_all_then_close_publishes_translations_and_source_through_the_normal_
     driver.finish(&mut writer);
     assert!(writer.work.busy());
     support::finish_work(&mut writer, &mut source_jobs).unwrap();
-    assert!(writer.phase == Phase::Closing);
+    assert_eq!(writer.phase, Phase::Closing);
     driver.finish(&mut writer);
     assert!(writer.phase == Phase::Closed, "{}", writer.status);
     assert!(
@@ -111,7 +111,7 @@ pub fn cancelling_close_intent_during_the_recovery_flush_keeps_writer_open() {
         writer.localisation.keep_editing();
         writer.work.keep_editing();
     });
-    assert!(writer.phase == Phase::Writing);
+    assert_eq!(writer.phase, Phase::Writing);
     assert_eq!(form(&writer, &key), "Keep this translation.");
 }
 #[test]
@@ -169,7 +169,7 @@ pub fn newer_translation_typing_during_save_all_and_close_keeps_writer_open() {
         writer.update_translation(&key, 0, "Newer translation.".into());
     });
     support::finish_work(&mut writer, &mut source_jobs).unwrap();
-    assert!(writer.phase == Phase::ConfirmClose);
+    assert_eq!(writer.phase, Phase::ConfirmClose);
     assert_eq!(form(&writer, &key), "Newer translation.");
     assert!(writer.localisation.dirty());
 }
@@ -189,7 +189,7 @@ pub fn keep_editing_cancels_close_continuation_during_translation_save() {
         writer.work.keep_editing();
     });
     support::finish_work(&mut writer, &mut source_jobs).unwrap();
-    assert!(writer.phase == Phase::Writing);
+    assert_eq!(writer.phase, Phase::Writing);
     assert!(!writer.localisation.dirty());
 }
 

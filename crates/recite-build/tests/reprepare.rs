@@ -26,7 +26,7 @@ fn unchanged_inputs_share_capture_and_restore_all_targets() -> Result<(), Box<dy
         )?
         .into_request()
         .ok_or("request")?;
-        assert!(original.diagnostics().is_empty());
+        assert_eq!(original.diagnostics(), []);
         let mut selected = original.clone();
         assert!(selected.select_asset("compiled/0.recitec"));
         let current = selected
@@ -136,10 +136,10 @@ fn overlapping_roots_revalidate_and_preserve_warning_changes()
     let warning_request = ProjectBuildRequest::prepare(directory.path())?
         .into_request()
         .ok_or("warning request")?;
-    assert!(!warning_request.diagnostics().is_empty());
+    assert_ne!(warning_request.diagnostics(), []);
     assert_current_matches(&warning_request);
     std::fs::write(&path, original)?;
     assert_current_matches(&warning_request);
-    assert!(warning_request.reprepare()?.diagnostics().is_empty());
+    assert_eq!(warning_request.reprepare()?.diagnostics(), []);
     Ok(())
 }

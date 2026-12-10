@@ -9,7 +9,7 @@ pub(super) struct Line<'a> {
 pub(super) fn line_at(index: &SourceLineIndex, number: u32) -> Option<Line<'_>> {
     let line = index.line(usize::try_from(number.checked_sub(1)?).ok()?)?;
     Some(Line {
-        text: line.strip_suffix('\r').unwrap_or(line),
+        text: line.trim_suffix('\r'),
         number,
     })
 }

@@ -44,9 +44,9 @@ mise exec -- just writer profile heap 10000 target/writer-heap
 
 `just writer probe target/writer-native/frame-timing.json frame-timing` and `just writer probe
 target/writer-native/large-project.json large-project` reproduce the Writer lane's native timing
-gates on an owned compositor. Writer picks Vello CPU through softbuffer when every adapter is a CPU
-implementation; set `MASONRY_IMAGING_BACKEND` to `vello`, `vello_cpu` or `softbuffer` to compare
-renderers on one host (#283).
+gates on an owned compositor. Writer presents through softbuffer, rasterising with Vello CPU, when
+every adapter is a CPU implementation; set `MASONRY_PRESENTER` to `wgpu` or `softbuffer` to compare
+presenters on one host (#283).
 
 ## Bounded regression checks
 

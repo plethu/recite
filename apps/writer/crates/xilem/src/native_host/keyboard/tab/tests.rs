@@ -1,4 +1,5 @@
 use super::*;
+use xilem::masonry::properties::AccessibleLabel;
 use xilem::masonry::{
     core::NewWidget,
     layout::AsUnit,
@@ -17,11 +18,8 @@ fn panes_are_named_and_tab_reaches_their_controls_without_stopping_on_them() {
         .with_fixed(inside)
         .with_fixed(NewWidget::new(SizedBox::empty().height(600.px())));
     // As `presentation::pane` builds every Writer scroll area.
-    let pane = NewWidget::new(
-        Portal::new(NewWidget::new(content))
-            .accessible_label("Script")
-            .focusable(false),
-    );
+    let pane = NewWidget::new(Portal::new(NewWidget::new(content)).focusable(false))
+        .with_props(AccessibleLabel::new("Script"));
     let pane_id = pane.id();
     let root = Flex::column()
         .with_fixed(before)
@@ -32,7 +30,8 @@ fn panes_are_named_and_tab_reaches_their_controls_without_stopping_on_them() {
     let node = harness.get_widget_with_id(pane_id);
     assert!(!node.ctx().accepts_focus());
     assert_eq!(node.accessibility_role(), Role::ScrollView);
-    harness.focus_on(Some(before_id));
+    let target = harness.make_dyn_tag_for_widget(before_id);
+    harness.focus_on(target);
     harness.press_tab_key(false);
     to_tab_stop(harness.render_root(), false);
     assert_eq!(harness.focused_widget_id(), Some(inside_id));
@@ -44,7 +43,8 @@ fn panes_are_named_and_tab_reaches_their_controls_without_stopping_on_them() {
     harness.press_tab_key(false);
     to_tab_stop(harness.render_root(), false);
     assert_eq!(harness.focused_widget_id(), Some(after_id));
-    harness.focus_on(Some(inside_id));
+    let target = harness.make_dyn_tag_for_widget(inside_id);
+    harness.focus_on(target);
     harness.press_tab_key(true);
     to_tab_stop(harness.render_root(), true);
     assert_eq!(harness.focused_widget_id(), Some(before_id));
@@ -66,7 +66,8 @@ fn tab_cycles_within_a_mounted_modal_surface() {
     let root = Flex::column().with_fixed(behind).with_fixed(surface);
     let mut harness =
         TestHarness::create_with_size(default_property_set(), NewWidget::new(root), (300, 300));
-    harness.focus_on(Some(last_id));
+    let target = harness.make_dyn_tag_for_widget(last_id);
+    harness.focus_on(target);
     // Masonry alone would leave the surface for the document behind it.
     harness.press_tab_key(false);
     to_tab_stop(harness.render_root(), false);

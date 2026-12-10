@@ -82,7 +82,7 @@ fn fields(
             .text_size(prose_size(writer))
             .disabled(blocked)
             .prop(TranslationField::new(key.clone()))
-            .prop(TextAreaLabel::new(passage_field_name(
+            .prop(AccessibleLabel::new(passage_field_name(
                 row.number.ordinal(),
                 translation.details.plural.spoken_form(arm),
             )));

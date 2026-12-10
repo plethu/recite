@@ -1,4 +1,5 @@
 use super::*;
+use crate::tests::support;
 use xilem::masonry::{
     accesskit::{Action, ActionData, ActionRequest, Role, TreeId},
     core::{NewWidget, PointerButton, TextEvent, keyboard::Key, keyboard::NamedKey},
@@ -33,7 +34,7 @@ fn a_number_field_is_one_named_spin_button_stepped_by_keys_pointer_and_assistive
     let mut harness = TestHarness::create_with_size(default_property_set(), field(20.), (200, 60));
     let id = harness.root_id();
     harness.redraw();
-    let node = harness.access_node(id).expect("spin button node");
+    let node = support::access_node(&harness, id).expect("spin button node");
     assert_eq!(node.role(), Role::SpinButton);
     assert_eq!(node.label().as_deref(), Some("Reading text size"));
     assert_eq!(node.value().as_deref(), Some("20 px"));
@@ -42,7 +43,8 @@ fn a_number_field_is_one_named_spin_button_stepped_by_keys_pointer_and_assistive
         node.data().supports_action(Action::Increment)
             && node.data().supports_action(Action::Decrement)
     );
-    harness.focus_on(Some(id));
+    let target = harness.make_dyn_tag_for_widget(id);
+    harness.focus_on(target);
     for (named, expected) in [
         (NamedKey::ArrowUp, Spin::Step { up: true }),
         (NamedKey::ArrowRight, Spin::Step { up: true }),
@@ -95,10 +97,11 @@ fn a_number_field_at_a_bound_offers_and_takes_no_step_past_it() {
     let mut harness = TestHarness::create_with_size(default_property_set(), field(32.), (200, 60));
     let id = harness.root_id();
     harness.redraw();
-    let node = harness.access_node(id).expect("spin button node");
+    let node = support::access_node(&harness, id).expect("spin button node");
     assert!(!node.data().supports_action(Action::Increment));
     assert!(node.data().supports_action(Action::Decrement));
-    harness.focus_on(Some(id));
+    let target = harness.make_dyn_tag_for_widget(id);
+    harness.focus_on(target);
     key(&mut harness, NamedKey::ArrowUp);
     key(&mut harness, NamedKey::End);
     assert_eq!(harness.pop_action::<Spin>(), None);

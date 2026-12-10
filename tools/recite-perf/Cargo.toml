@@ -14,16 +14,14 @@ release = false
 shared-version = false
 
 [features]
-writer = ["dep:recite-writer-model"]
+# Builds the Writer benches, which scripts/perf/check-workflow-performance.sh compares across revisions.
+writer = []
 
 [dependencies]
 clap.workspace = true
 gungraun-summary = "=7.0.0"
 serde_json.workspace = true
 toml_edit.workspace = true
-recite-writer-model = { path = "../../apps/writer/crates/authoring", optional = true, features = [
-    "benchmarks"
-] }
 
 [dev-dependencies]
 gungraun = "=0.20.0"
@@ -37,6 +35,7 @@ recite-lsp = { workspace = true, features = ["bench-support"] }
 recite-runtime.workspace = true
 recite-ui.workspace = true
 lsp-types = "0.97.0"
+recite-writer-model = { path = "../../apps/writer/crates/authoring", features = ["benchmarks"] }
 tempfile.workspace = true
 
 [[bench]]

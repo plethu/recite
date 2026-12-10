@@ -32,7 +32,7 @@ fn compile(source: &str) -> CompiledDialogue {
         ),
     )
     .expect("compile does not hard fail");
-    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    assert_eq!(report.diagnostics, []);
     report.asset.expect("asset").dialogue
 }
 
@@ -254,7 +254,7 @@ fn import_refuses_every_bad_row_and_applies_valid_rows_once() {
         &exists,
     )
     .expect("reimport");
-    assert!(again.added.is_empty());
+    assert_eq!(again.added, []);
     assert_eq!(again.already_present, 1);
     assert_eq!(again.sidecar, plan.sidecar);
 }

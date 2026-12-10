@@ -112,7 +112,8 @@ fn the_configure_slip_keeps_its_fields_clear_of_its_scrollbar_and_says_it_is_ope
             // pointer: Start preview takes a press with the slip open.
             let before = writer_of(&mut mounted).trial.status.clone();
             let start = mounted.find("Start preview");
-            mounted.harness.mouse_click_on(start, None);
+            let target = mounted.harness.make_dyn_tag_for_widget(start);
+            mounted.harness.mouse_click_on(target, None);
             mounted.settle();
             assert_ne!(
                 writer_of(&mut mounted).trial.status,
@@ -167,9 +168,7 @@ fn preview_inputs_opened_from_the_workspace_menu_return_focus_to_the_preview() {
         let mut found = None;
         while let Some(widget) = pending.pop() {
             if widget.downcast::<Button>().is_some()
-                && mounted
-                    .harness
-                    .access_node(widget.id())
+                && support::access_node(&mounted.harness, widget.id())
                     .is_some_and(|node| node.label().as_deref() == Some("Configure preview"))
             {
                 found = Some(widget.id());
@@ -179,7 +178,8 @@ fn preview_inputs_opened_from_the_workspace_menu_return_focus_to_the_preview() {
         found.expect("the menu's Configure preview")
     };
     mounted.harness.render_root().focus_on(Some(item));
-    mounted.harness.mouse_click_on(item, None);
+    let target = mounted.harness.make_dyn_tag_for_widget(item);
+    mounted.harness.mouse_click_on(target, None);
     mounted.settle();
     assert!(writer_of(&mut mounted).configuring_trial());
     // The host sees the slip open, then close, as it would across two frames.

@@ -88,7 +88,7 @@ fn a_preview_keeps_a_transcript_of_shown_lines_and_chosen_replies()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut model = Workbench::new(recite_writer_model::FIXTURE)?;
     model.start_preview()?;
-    assert!(model.preview_transcript().is_empty());
+    assert_eq!(model.preview_transcript(), []);
     let mut expected = Vec::new();
     for _ in 0..10 {
         let page = model.preview_page().ok_or("page")?;
@@ -124,6 +124,6 @@ fn a_preview_keeps_a_transcript_of_shown_lines_and_chosen_replies()
     assert_eq!(expected[0].speaker.as_deref(), Some("alice"));
     // A new preview starts a new transcript.
     model.start_preview()?;
-    assert!(model.preview_transcript().is_empty());
+    assert_eq!(model.preview_transcript(), []);
     Ok(())
 }

@@ -78,8 +78,7 @@ fn field(
                 .line_height(Sheet::LEADING)
                 .placeholder(name.clone())
                 .disabled(state.phase() != Phase::Writing || state.session.read_only())
-                .prop(properties::TextAreaLabel::new(name))
-                .prop(properties::PlaceholderTextSize { size })
+                .prop(properties::AccessibleLabel::new(name))
                 .prop(Manuscript(true))
                 .prop(PassageField(Some(target)))
                 .background_color(state.palette.surface),

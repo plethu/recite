@@ -87,7 +87,7 @@ fn pot_extraction_rejects_invalid_unused_schema_declarations() {
 #[test]
 fn batch_validation_rejects_invalid_schema_even_for_incomplete_projects() {
     let parsed = recite_parser::parse("dialogue.recite", SOURCE).lower_source_file();
-    assert!(parsed.diagnostics.is_empty());
+    assert_eq!(parsed.diagnostics, []);
     for completeness in [
         ProjectCompleteness::Complete,
         ProjectCompleteness::Incomplete,

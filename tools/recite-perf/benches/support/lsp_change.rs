@@ -45,7 +45,7 @@ pub(super) fn validate((input, count): (Input, usize)) {
         .unwrap_or_else(|| panic!("edited publication"));
     assert_eq!(publication.uri, input.document.uri);
     assert_eq!(publication.version, Some(2));
-    assert!(publication.diagnostics.is_empty());
+    assert_eq!(publication.diagnostics, []);
     let probes = input.driver.probes();
     assert!(input.driver.definition(&probes.definition).is_some());
 }

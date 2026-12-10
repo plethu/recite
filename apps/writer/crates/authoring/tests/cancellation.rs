@@ -47,7 +47,7 @@ fn initial_analysis_can_stop_at_each_checkpoint() -> Result<(), Box<dyn std::err
     let source = ":: start default\n-> other.recite::destination\n";
     let complete = Control::new(usize::MAX);
     let document = Document::in_project_with_control(key.clone(), source, context()?, &complete)?;
-    assert!(document.diagnostics().is_empty());
+    assert_eq!(document.diagnostics(), []);
     assert!(
         complete.calls.load(Ordering::Relaxed) > 1,
         "analysis must check beyond entry"

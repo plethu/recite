@@ -106,7 +106,7 @@ fn field(root: &RenderRoot, tag: WidgetTag<TextInput>) -> WidgetId {
 fn document_menu_dismissal_returns_to_its_origin_and_an_action_keeps_destination_focus() {
     use crate::attention::DocumentMenu;
     let (mut root, _signals) = mounted();
-    let panel = root.get_layer_root(0).children()[0].children()[0].children()[1].id();
+    let panel = root.get_subwindow_root(0).children()[0].children()[0].children()[1].id();
     root.edit_widget(panel, |mut widget| {
         widget.insert_prop(Region(Some(Pane::DocumentActions)));
     });
@@ -267,7 +267,10 @@ fn composition_and_window_blur_guard_native_commands_and_preserve_the_text_field
             .action,
         Action::Command(WriterCommand::Save)
     );
-    keyboard.event(&mut root, &WindowEvent::Ime(Ime::Preedit("".into(), None)));
+    keyboard.event(
+        &mut root,
+        &WindowEvent::Ime(Ime::Preedit(String::new(), None)),
+    );
     keyboard.event(&mut root, &WindowEvent::Ime(Ime::Commit("pré".into())));
     keyboard.event(&mut root, &WindowEvent::Ime(Ime::Disabled));
     keyboard.event(
@@ -367,7 +370,7 @@ fn closed_preview_inputs_return_to_the_preview_when_their_opener_is_gone() {
     let result = root.get_widget_with_tag(RESULT).unwrap().id();
     let script = root.get_widget_with_tag(SCRIPT).unwrap().id();
     // The map card's pane stands in for the preview, and the active result for a menu item.
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     let mut pane = None;
     while let Some(widget) = pending.pop() {
         if widget.downcast::<SizedBox>().is_some()
@@ -404,7 +407,7 @@ fn focus_left_behind_a_mounted_modal_surface_returns_to_its_default_control() {
     let mut keyboard = Keyboard::default();
     let card = root.get_widget_with_tag(MAP).unwrap().id();
     // The card's box stands in for a slip: a modal surface whose default control is the card.
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     let mut surface = None;
     while let Some(widget) = pending.pop() {
         if widget.downcast::<SizedBox>().is_some()

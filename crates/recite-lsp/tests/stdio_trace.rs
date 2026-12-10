@@ -13,12 +13,9 @@ fn native_trace_preserves_protocol_and_excludes_document_content() {
     server.send_initialized();
     let uri = "file:///workspace/private.recite";
     server.did_open(uri, 1, ":: private_block\n-> END\n");
-    assert!(
-        server.diagnostics(uri)["diagnostics"]
-            .as_array()
-            .unwrap()
-            .is_empty()
-    );
+    let published = server.diagnostics(uri);
+    let found = published["diagnostics"].as_array().unwrap().as_slice();
+    assert!(found.is_empty(), "{found:?}");
     let id = server.request(
         "textDocument/completion",
         &json!({
@@ -60,6 +57,6 @@ fn invalid_trace_destination_fails_without_writing_protocol_output() {
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(output.stdout.is_empty());
+    assert!(output.stdout.is_empty(), "{:?}", output.stdout);
     assert!(String::from_utf8_lossy(&output.stderr).contains("cannot configure native trace"));
 }

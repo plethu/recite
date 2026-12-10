@@ -33,7 +33,7 @@ pub(super) fn creation(writer: &Writer) -> Option<impl WidgetView<Writer> + use<
             })
             .typeset(Type::Body, scale)
             .disabled(blocked)
-            .prop(TextAreaLabel::new("Language name or tag")),
+            .prop(AccessibleLabel::new("Language name or tag")),
             text_button(
                 scale,
                 "Search languages",

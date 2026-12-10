@@ -3,6 +3,7 @@
 use super::super::control_style::{ControlStyle, styled};
 use super::super::{Icon, Type, icons, space};
 use recite_writer_session::palette::Palette;
+use xilem::accessibility::Accessibility;
 use xilem::peniko::Color;
 use xilem::{
     WidgetView,
@@ -61,9 +62,9 @@ pub(crate) fn text_toggle<S: 'static, N: Into<ArcStr>, F: Fn(&mut S) + Send + Sy
             .gap((space::UNIT * f64::from(scale)).px()),
             callback,
         )
-        .accessible_label(name.into())
         .toggled(pressed)
-        .disabled(disabled),
+        .disabled(disabled)
+        .accessible_label(name.into()),
     )
 }
 
@@ -92,8 +93,8 @@ pub(crate) fn insert_action<S: 'static, F: Fn(&mut S) + Send + Sync + 'static>(
             .gap((space::UNIT * f64::from(scale)).px()),
             callback,
         )
-        .accessible_label(name)
-        .disabled(disabled),
+        .disabled(disabled)
+        .accessible_label(name),
     )
 }
 

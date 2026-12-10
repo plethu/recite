@@ -290,7 +290,8 @@ pub(crate) fn manifest_refresh_clears_removed_saved_diagnostics_only() {
         refresh,
         DiagnosticRefresh::Clear { uri, .. } if uri == &open_uri
     )));
-    assert!(block_names(&workspace).is_empty());
+    let names = block_names(&workspace);
+    assert!(names.is_empty(), "{names:?}");
     let DiagnosticRefresh::Publish(diagnostics) =
         (match workspace.change(&open_uri, 2, vec![full_change("oops\n")]) {
             crate::workspace::WorkspaceChangeResult::Accepted(refresh) => refresh,
@@ -299,5 +300,8 @@ pub(crate) fn manifest_refresh_clears_removed_saved_diagnostics_only() {
     else {
         panic!("excluded open file should publish standalone diagnostics");
     };
-    assert!(!diagnostics.diagnostics.is_empty());
+    assert!(
+        !diagnostics.diagnostics.is_empty(),
+        "expected some diagnostics"
+    );
 }

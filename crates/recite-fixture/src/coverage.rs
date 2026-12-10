@@ -1,4 +1,3 @@
-use std::convert::Infallible;
 use std::ops::ControlFlow;
 
 use recite_compiler::authoring::{
@@ -42,7 +41,6 @@ pub fn observe_coverage(
         Ok(RunEnd::Ended) => RunOutcome::Completed,
         Ok(RunEnd::Stopped(())) => RunOutcome::StoppedAtLimit { limit: step_limit },
         Err(DriveError::Fixture(error)) => RunOutcome::Failed(run_failure(error)),
-        Err(DriveError::Observer(never)) => match never {},
     };
     let mut observations = observer.observations;
     observations.extend(session.trace().path().iter().filter_map(|step| match step {
@@ -82,9 +80,9 @@ struct CoverageObserver {
 
 impl FixtureObserver for CoverageObserver {
     type Stop = ();
-    type Error = Infallible;
+    type Error = !;
 
-    fn event(&mut self, event: &PreviewEvent, _trace: &PreviewTrace) -> Result<(), Infallible> {
+    fn event(&mut self, event: &PreviewEvent, _trace: &PreviewTrace) -> Result<(), !> {
         match event {
             PreviewEvent::Line(line) => self.observations.push(Observation::Line(line.id.clone())),
             PreviewEvent::Prompt(prompt) => {
@@ -106,7 +104,7 @@ impl FixtureObserver for CoverageObserver {
         Ok(())
     }
 
-    fn operation(&mut self, _session: &DialogueSession) -> Result<ControlFlow<()>, Infallible> {
+    fn operation(&mut self, _session: &DialogueSession) -> Result<ControlFlow<()>, !> {
         self.steps += 1;
         Ok(if self.steps >= self.limit {
             ControlFlow::Break(())

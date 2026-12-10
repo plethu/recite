@@ -288,7 +288,7 @@ impl Shell {
         if self.settings_open {
             self.close_settings();
         } else {
-            self.workspace_menu = !self.workspace_menu;
+            self.workspace_menu.toggle();
         }
     }
     /// Leave the project welcome screen for the open document.
@@ -307,7 +307,7 @@ impl Shell {
     }
     /// Switch between the open document and the project welcome screen.
     pub fn toggle_projects(&mut self) {
-        self.show_welcome = !self.show_welcome;
+        self.show_welcome.toggle();
         self.set_settings_open(false);
         self.workspace_menu = false;
     }

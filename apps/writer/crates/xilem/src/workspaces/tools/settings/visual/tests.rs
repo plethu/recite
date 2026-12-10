@@ -35,6 +35,7 @@ fn reveal<W: Widget>(harness: &mut TestHarness<W>, label: &str) {
         }
         pending.extend(widget.children());
     };
+    let target = harness.make_dyn_tag_for_widget(target);
     harness.scroll_into_view(target);
 }
 fn reveal_preview<W: Widget>(harness: &mut TestHarness<W>) {
@@ -49,7 +50,8 @@ fn reveal_preview<W: Widget>(harness: &mut TestHarness<W>) {
         }
         pending.extend(widget.children());
     }
-    harness.scroll_into_view(largest.unwrap().0);
+    let target = harness.make_dyn_tag_for_widget(largest.unwrap().0);
+    harness.scroll_into_view(target);
 }
 #[test]
 fn project_settings_review_and_validation_render_at_personal_scales() {

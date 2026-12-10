@@ -5,7 +5,7 @@ members = ["crates/app", "crates/authoring", "crates/session", "crates/xilem"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.96"
+rust-version = "1.100"
 license = "MIT OR Apache-2.0"
 publish = false
 
@@ -40,6 +40,32 @@ cast_possible_truncation = "warn"
 cast_precision_loss = "warn"
 cast_sign_loss = "warn"
 
+# Older spellings with a clearer standard form, named rather than taken from the pedantic group.
+assert_is_empty = "warn"
+checked_conversions = "warn"
+cloned_instead_of_copied = "warn"
+flat_map_option = "warn"
+iter_filter_is_ok = "warn"
+iter_filter_is_some = "warn"
+manual_assert = "warn"
+manual_assert_eq = "warn"
+manual_bit_width = "warn"
+manual_instant_elapsed = "warn"
+manual_is_power_of_two = "warn"
+manual_is_variant_and = "warn"
+manual_let_else = "warn"
+manual_midpoint = "warn"
+manual_ok_or = "warn"
+manual_string_new = "warn"
+option_as_ref_cloned = "warn"
+uninlined_format_args = "warn"
+with_capacity_zero = "warn"
+
+[workspace.lints.cargo]
+# Dependencies nothing uses, now that Cargo can tell (Rust 1.100).
+unused_dependencies = "deny"
+unused_workspace_dependencies = "deny"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
@@ -61,9 +87,6 @@ opt-level = 3
 
 # Damage tracking and scene recording run on every redraw; unoptimized they add about 1 ms each.
 [profile.dev.package.masonry_core]
-opt-level = 3
-
-[profile.dev.package.masonry_imaging]
 opt-level = 3
 
 [profile.dev.package.softbuffer]
@@ -93,7 +116,7 @@ opt-level = 3
 
 [patch.crates-io]
 # Forked fixes; see PLETHU.md on each fork's main.
-accesskit_atspi_common = { git = "https://github.com/plethu/accesskit", rev = "87b8815a5110472c31bee87453411359e6c5b12c" }
-accesskit_consumer = { git = "https://github.com/plethu/accesskit", rev = "87b8815a5110472c31bee87453411359e6c5b12c" }
-accesskit_unix = { git = "https://github.com/plethu/accesskit", rev = "87b8815a5110472c31bee87453411359e6c5b12c" }
-copypasta = { git = "https://github.com/plethu/copypasta", rev = "22ef41470f69c178d93b3372aa369d828ad2fa46" }
+accesskit = { git = "https://github.com/plethu/accesskit", rev = "609814f843a0b3dbf9df544c058da6c793ebd529" }
+accesskit_atspi_common = { git = "https://github.com/plethu/accesskit", rev = "609814f843a0b3dbf9df544c058da6c793ebd529" }
+accesskit_consumer = { git = "https://github.com/plethu/accesskit", rev = "609814f843a0b3dbf9df544c058da6c793ebd529" }
+accesskit_unix = { git = "https://github.com/plethu/accesskit", rev = "609814f843a0b3dbf9df544c058da6c793ebd529" }

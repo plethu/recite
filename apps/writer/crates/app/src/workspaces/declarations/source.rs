@@ -38,7 +38,7 @@ impl Panel {
         self.artifact = None;
     }
     pub fn toggle_preview(&mut self) {
-        self.preview_open = !self.preview_open;
+        self.preview_open.toggle();
     }
     pub(crate) fn binding_path(&self) -> &str {
         &self.path

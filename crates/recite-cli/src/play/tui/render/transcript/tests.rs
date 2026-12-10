@@ -95,7 +95,7 @@ fn fixed_viewport_does_not_visit_retained_history_prefix() {
             &messages,
             TuiPalette::default(),
         );
-        assert!(empty.lines.is_empty());
+        assert_eq!(empty.lines, []);
         assert_eq!(visits.get(), 0);
     }
 }

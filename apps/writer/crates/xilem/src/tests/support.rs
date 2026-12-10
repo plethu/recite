@@ -131,8 +131,11 @@ pub(crate) fn click(writer: &mut Writer, names: &[&str]) -> Result<(), Box<dyn s
         }
         pending.extend(widget.children());
     }
-    if writer.phase() == Phase::Writing {
-        harness.focus_on(field);
+    if writer.phase() == Phase::Writing
+        && let Some(field) = field
+    {
+        let target = harness.make_dyn_tag_for_widget(field);
+        harness.focus_on(target);
     }
     for name in names {
         let mut pending = vec![harness.root_widget().as_dyn()];
@@ -194,20 +197,25 @@ pub(crate) fn click(writer: &mut Writer, names: &[&str]) -> Result<(), Box<dyn s
     Ok(())
 }
 
-// Read stable public node locations rather than the upstream harness's raw-memory ID adapter.
+/// The accessibility node of the widget `id`.
+///
+/// Tests find controls by their accessible names, so they hold widget ids rather than the tags
+/// the harness's own lookups take; a widget's node has the widget's id.
+pub(crate) fn access_node<W: masonry::core::Widget>(
+    harness: &TestHarness<W>,
+    id: masonry::core::WidgetId,
+) -> Option<accesskit_consumer::NodeRef<'_>> {
+    harness.access_tree().state().node_by_tree_local_id(
+        masonry::accesskit::NodeId(id.to_raw()),
+        masonry::accesskit::TreeId::ROOT,
+    )
+}
+
 pub(crate) fn native_label<W: masonry::core::Widget>(
     harness: &TestHarness<W>,
     id: masonry::core::WidgetId,
 ) -> Option<String> {
-    let tree = harness.access_tree();
-    let mut pending = vec![tree.state().root()];
-    while let Some(node) = pending.pop() {
-        if node.locate().0.0 == id.to_raw() {
-            return node.label();
-        }
-        pending.extend(node.children());
-    }
-    None
+    access_node(harness, id)?.label()
 }
 #[expect(
     clippy::too_many_arguments,

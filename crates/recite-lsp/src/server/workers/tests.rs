@@ -39,10 +39,10 @@ fn update_batch_projects_final_versions_once_in_first_seen_uri_order() {
     assert_eq!(snapshot.diagnostics.len(), 2);
     assert_eq!(snapshot.diagnostics[0].uri, changed);
     assert_eq!(snapshot.diagnostics[0].version, Some(3));
-    assert!(snapshot.diagnostics[0].diagnostics.is_empty());
+    assert_eq!(snapshot.diagnostics[0].diagnostics, []);
     assert_eq!(snapshot.diagnostics[1].uri, sibling);
     assert_eq!(snapshot.diagnostics[1].version, Some(1));
-    assert!(snapshot.diagnostics[1].diagnostics.is_empty());
+    assert_eq!(snapshot.diagnostics[1].diagnostics, []);
 }
 
 #[test]

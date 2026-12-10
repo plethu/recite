@@ -87,7 +87,7 @@ fn preedit_survives_the_real_next_button_and_commit_reaches_the_same_native_fiel
     let (mut context, _) = context();
     context.editing = Some(target.clone());
     context.attention = writer.attention.clone();
-    let outer = root.get_layer_root(0).id();
+    let outer = root.get_subwindow_root(0).id();
     root.edit_widget(outer, |mut widget| {
         widget.insert_prop(KeyboardContext(Some(Arc::new(context))));
         Passthrough::set_child(&mut widget.downcast(), pod.new_widget);
@@ -115,7 +115,7 @@ fn preedit_survives_the_real_next_button_and_commit_reaches_the_same_native_fiel
             .unwrap()
             .0;
     }
-    let field = native_fields::find(root.get_layer_root(0), &target).unwrap();
+    let field = native_fields::find(root.get_subwindow_root(0), &target).unwrap();
     root.focus_on(Some(field));
     root.handle_text_event(TextEvent::WindowFocusChange(true));
     let mut keyboard = Keyboard::default();
@@ -128,7 +128,7 @@ fn preedit_survives_the_real_next_button_and_commit_reaches_the_same_native_fiel
         target_node: button,
         data: None,
     });
-    let child_root = root.get_layer_root(0).children()[0].id();
+    let child_root = root.get_subwindow_root(0).children()[0].id();
     for signal in signals.try_iter() {
         if let RenderRootSignal::Action(action, source) = signal {
             let path = ctx.get_id_path(source).unwrap().clone();
@@ -166,7 +166,7 @@ fn preedit_survives_the_real_next_button_and_commit_reaches_the_same_native_fiel
         &writer.session.model().document().source_snapshot()
     ));
     assert_eq!(
-        native_fields::find(root.get_layer_root(0), &target),
+        native_fields::find(root.get_subwindow_root(0), &target),
         Some(field)
     );
     keyboard.event(&mut root, &WindowEvent::Ime(Ime::Commit("é".into())));

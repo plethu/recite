@@ -105,7 +105,7 @@ fn search(
             .typeset(Type::Body, state.ui_scale())
             .placeholder("Find a beat…")
             .disabled(blocked)
-            .prop(properties::TextAreaLabel::new("Find a beat")),
+            .prop(properties::AccessibleLabel::new("Find a beat")),
     )
 }
 fn zoom(state: &Writer) -> impl WidgetView<Writer> + use<> {

@@ -73,7 +73,7 @@ impl Outside {
 /// band outside, like the paper around it. Empty when no surface is mounted.
 fn inside(root: &RenderRoot) -> Vec<Rect> {
     let (mut surfaces, mut heads) = (Vec::new(), Vec::new());
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() {
             continue;

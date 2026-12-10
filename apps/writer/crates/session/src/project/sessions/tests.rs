@@ -412,7 +412,7 @@ fn retained_project_sessions_preserve_edits_and_release_closed_owners()
         ProjectFiles::open(dir.path())
     })?;
     let mut current = measure(&mut samples, "initial_workbench", || files.workbench())?;
-    assert!(current.document().diagnostics().is_empty());
+    assert_eq!(current.document().diagnostics(), []);
     let opened = resources();
     let cycles = size("RECITE_BENCH_CYCLES", 1)?;
     let mut checkpoints = Vec::new();

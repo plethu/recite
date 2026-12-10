@@ -53,7 +53,7 @@ fn text_whitespace_loss_keeps_provenance_and_requires_review() {
         assert_eq!(item["diagnostic"]["code"], "RECITE_IMPORT003");
         assert_eq!(item["provenance"]["file"], "whitespace");
         assert_eq!(item["provenance"]["location"]["span"]["start"]["line"], row);
-        assert!(report.native_diagnostics.is_empty());
+        assert_eq!(report.native_diagnostics, []);
         assert!(report.source.contains("\n  Hello.\n"));
         if source.contains("#line:") {
             assert!(report.source.contains("@ffee6p8"));
@@ -99,7 +99,7 @@ fn speaker_ids_survive_yarn_and_record_imports_as_structured_data() {
             assert!(report.source.contains(&format!(" speaker={speaker} @")));
             assert!(report.source.contains("\n  Bonjour.\n"));
             assert!(!report.source.contains(&format!("{speaker}: Bonjour.")));
-            assert!(report.native_diagnostics.is_empty());
+            assert_eq!(report.native_diagnostics, []);
         }
     }
 }
@@ -129,7 +129,7 @@ fn unsafe_speaker_prefixes_are_reported_instead_of_imported_as_prose() {
         .expect("report");
         assert_eq!(report.status, ImportStatus::Invalid, "{speaker}");
         assert!(!report.source.contains("Bonjour."));
-        assert!(!report.items.is_empty());
+        assert_ne!(report.items, []);
     }
 }
 
@@ -225,7 +225,7 @@ fn speakers_missing_from_the_schema_are_kept_for_review_once_each() {
     // One unmapped name must not reject the whole import: the source keeps the speakers as
     // written, everything else still passes native validation, and each name is reported once.
     assert_eq!(report.status, ImportStatus::Partial);
-    assert!(report.native_diagnostics.is_empty());
+    assert_eq!(report.native_diagnostics, []);
     assert!(report.source.contains("speaker=operatr"));
     let speakers = report
         .items
