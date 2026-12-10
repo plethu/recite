@@ -111,10 +111,10 @@ the project's asset each time you save and reports problems as they appear.
 
 ## Run it headlessly
 
-A game, or a test, runs the compiled asset. Build it into the path the manifest names:
+A game, or a test, runs the compiled asset. Rebuild it at the path the manifest names:
 
 ```bash
-recite compile -o build/main.recitec
+recite compile
 ```
 
 The fixture in `tests/start.toml` supplies the choice for the scene's prompt. The key names the

@@ -354,6 +354,8 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorNoInputsOutsideProject
         | MsgId::CliErrorSchemaRequired
         | MsgId::CliErrorBlockRequired
+        | MsgId::CliErrorOutputRequired
+        | MsgId::CliErrorStructuredOutputRequired
         | MsgId::CliErrorFixturesRequired
         | MsgId::CliErrorBlockUnused
         | MsgId::CliErrorBlockAmbiguous

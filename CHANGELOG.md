@@ -10,6 +10,10 @@ versions before 1.0.
 
 - `recite new` also compiles the starter scene to `build/main.recitec`, so `recite project
   validate`, `recite run` and `recite coverage` work on a project as soon as it's created.
+- Inside a project, `recite compile` with no `--output` rebuilds each scene's asset that
+  `recite.project.toml` names, as `recite watch` does once, so the stale-asset help's `recite
+  compile` works as written. Outside a project, and for sources or a schema passed to it, `--output`
+  is still required, as it is with `--format structured`.
 
 ## [0.2.0] - 2026-12-06
 

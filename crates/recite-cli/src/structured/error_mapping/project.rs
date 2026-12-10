@@ -70,6 +70,13 @@ pub(super) fn default<'a>(
             ErrorOperation::DiscoverProject,
             fallback_path,
         ),
+        ProjectDefaultError::OutputRequired | ProjectDefaultError::StructuredOutputRequired => {
+            input(
+                ErrorCode::ProjectDiscovery,
+                ErrorOperation::WriteOutput,
+                fallback_path,
+            )
+        }
         ProjectDefaultError::SchemaRequired => input(
             ErrorCode::ProjectSchema,
             ErrorOperation::Validate,
