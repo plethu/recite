@@ -14,8 +14,8 @@
     {
         "type": "git",
         "url": "https://github.com/plethu/xilem",
-        "commit": "84467410a5e9be411c774f6fde4b9ba7876b5ab9",
-        "dest": "flatpak-cargo/git/xilem-8446741"
+        "commit": "788b327171a241a2f5c96c0a0cc83e2bbfeb360b",
+        "dest": "flatpak-cargo/git/xilem-788b327"
     },
     {
         "type": "archive",
@@ -5115,7 +5115,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-8446741/include_doc_path\" \"cargo/vendor/linebender_include_doc_path\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/include_doc_path\" \"cargo/vendor/linebender_include_doc_path\""
         ]
     },
     {
@@ -5328,7 +5328,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-8446741/masonry\" \"cargo/vendor/masonry\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/masonry\" \"cargo/vendor/masonry\""
         ]
     },
     {
@@ -5346,7 +5346,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-8446741/masonry_core\" \"cargo/vendor/masonry_core\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/masonry_core\" \"cargo/vendor/masonry_core\""
         ]
     },
     {
@@ -5364,7 +5364,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-8446741/masonry_testing\" \"cargo/vendor/masonry_testing\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/masonry_testing\" \"cargo/vendor/masonry_testing\""
         ]
     },
     {
@@ -5382,7 +5382,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-8446741/masonry_winit\" \"cargo/vendor/masonry_winit\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/masonry_winit\" \"cargo/vendor/masonry_winit\""
         ]
     },
     {
@@ -9482,7 +9482,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-8446741/tree_arena\" \"cargo/vendor/tree_arena\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/tree_arena\" \"cargo/vendor/tree_arena\""
         ]
     },
     {
@@ -11411,12 +11411,12 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-8446741/xilem\" \"cargo/vendor/xilem\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/xilem\" \"cargo/vendor/xilem\""
         ]
     },
     {
         "type": "inline",
-        "contents": "[package]\nname = \"xilem\"\nversion = \"0.5.0\"\ndescription = \"A next-generation cross-platform Rust UI framework.\"\nkeywords = [\"gui\", \"ui\", \"native\", \"gpu\", \"performance\"]\ncategories = [\"gui\", \"graphics\", \"internationalization\", \"accessibility\"]\nedition = \"2024\"\nrust-version = \"1.100\"\nlicense = \"Apache-2.0\"\nrepository = \"https://github.com/linebender/xilem\"\nexclude = [\"/resources/fonts/roboto_flex/\", \"/resources/data/http_cats_status/\", \"/resources/data/emoji_names/\"]\n\n[package.metadata.docs.rs]\nall-features = true\ndefault-target = \"x86_64-unknown-linux-gnu\"\ntargets = []\ncargo-args = [\"-Zunstable-options\", \"-Zrustdoc-scrape-examples\"]\n\n[package.metadata.android.application]\ndebuggable = true\n\n[[package.metadata.android.uses_permission]]\nname = \"android.permission.INTERNET\"\n\n[features]\ndefault = [\"masonry/default\", \"masonry_winit/default\"]\nsoftbuffer_fallback = [\"masonry_winit/softbuffer_fallback\"]\nvello_cpu_multithreading = [\"masonry_winit/vello_cpu_multithreading\"]\n\n[dependencies]\nwinit = \"0.30.13\"\n\n[dependencies.xilem_core]\nversion = \"0.5.0\"\npath = \"xilem_core\"\n\n[dependencies.xilem_masonry]\nversion = \"0.5.0\"\npath = \"xilem_masonry\"\n\n[dependencies.masonry]\nversion = \"0.5.0\"\npath = \"masonry\"\ndefault-features = false\n\n[dependencies.masonry_winit]\nversion = \"0.5.0\"\npath = \"masonry_winit\"\ndefault-features = false\n\n[dependencies.imaging_vello]\nversion = \"0.0.3\"\n\n[dependencies.tracing]\nversion = \"0.1.44\"\ndefault-features = false\n\n[dependencies.tokio]\nversion = \"1.50.0\"\nfeatures = [\"rt\", \"rt-multi-thread\", \"time\", \"sync\"]\n\n[dev-dependencies]\nusvg = \"0.47.0\"\nanyhow = \"1.0.102\"\n\n[dev-dependencies.reqwest]\nversion = \"0.12.28\"\ndefault-features = false\nfeatures = [\"rustls-tls\"]\n\n[dev-dependencies.image]\nfeatures = [\"jpeg\"]\nversion = \"0.25.10\"\ndefault-features = false\n\n[dev-dependencies.profiling]\nversion = \"1.0.17\"\nfeatures = [\"profile-with-tracing\"]\n\n[target.\"cfg(target_os = \\\"android\\\")\".dev-dependencies.winit]\nfeatures = [\"android-native-activity\"]\nversion = \"0.30.13\"\n\n[lints.rust]\nunsafe_code = \"deny\"\nkeyword_idents_2024 = \"forbid\"\nnon_ascii_idents = \"forbid\"\nnon_local_definitions = \"forbid\"\nunsafe_op_in_unsafe_fn = \"forbid\"\nelided_lifetimes_in_paths = \"warn\"\nmissing_debug_implementations = \"warn\"\nmissing_docs = \"warn\"\ntrivial_numeric_casts = \"warn\"\nunnameable_types = \"warn\"\nunreachable_pub = \"warn\"\nunused_import_braces = \"warn\"\nunused_lifetimes = \"warn\"\nunused_macro_rules = \"warn\"\nunused_qualifications = \"warn\"\n\n[lints.rust.unexpected_cfgs]\nlevel = \"warn\"\ncheck-cfg = [\"cfg(compile_stress_test)\"]\n\n[lints.cargo]\nnon_snake_case_features = \"warn\"\nnon_snake_case_packages = \"warn\"\nmanual_readme = \"warn\"\n\n[lints.clippy]\ntoo_many_arguments = \"allow\"\ncast_possible_truncation = \"allow\"\nallow_attributes_without_reason = \"warn\"\ncast_possible_wrap = \"warn\"\ncollection_is_never_read = \"warn\"\ndefault_trait_access = \"warn\"\ndbg_macro = \"warn\"\ndebug_assert_with_mut_call = \"warn\"\ndoc_markdown = \"warn\"\nfn_to_numeric_cast_any = \"warn\"\ninfinite_loop = \"warn\"\nlarge_stack_arrays = \"warn\"\nmismatching_type_param_order = \"warn\"\nmissing_assert_message = \"warn\"\nmissing_fields_in_debug = \"warn\"\nsame_functions_in_if_condition = \"warn\"\nsemicolon_if_nothing_returned = \"warn\"\nshould_panic_without_expect = \"warn\"\ntodo = \"warn\"\nunseparated_literal_suffix = \"warn\"\nuse_self = \"warn\"\ncargo_common_metadata = \"warn\"\nnegative_feature_names = \"warn\"\nredundant_feature_names = \"warn\"\nwildcard_dependencies = \"warn\"\n\n[[example]]\nname = \"mason\"\ndoc-scrape-examples = true\n\n[[example]]\nname = \"calc\"\n\n[[example]]\nname = \"stopwatch\"\n\n[[example]]\nname = \"to_do_mvc\"\n\n[[example]]\nname = \"emoji_picker\"\ndoc-scrape-examples = false\n\n[[example]]\nname = \"http_cats\"\n\n[[example]]\nname = \"mason_android\"\npath = \"examples/android/mason_android.rs\"\ncrate-type = [\"cdylib\"]\n\n[[example]]\nname = \"calc_android\"\npath = \"examples/android/calc_android.rs\"\ncrate-type = [\"cdylib\"]\n\n[[example]]\nname = \"stopwatch_android\"\npath = \"examples/android/stopwatch_android.rs\"\ncrate-type = [\"cdylib\"]\n\n[[example]]\nname = \"to_do_mvc_android\"\npath = \"examples/android/to_do_mvc_android.rs\"\ncrate-type = [\"cdylib\"]\n\n[[example]]\nname = \"emoji_picker_android\"\npath = \"examples/android/emoji_picker_android.rs\"\ncrate-type = [\"cdylib\"]\ndoc-scrape-examples = false\n\n[[example]]\nname = \"http_cats_android\"\npath = \"examples/android/http_cats_android.rs\"\ncrate-type = [\"cdylib\"]\n\n[[example]]\nname = \"canvas\"\n\n[[test]]\nname = \"long_elem_seq\"\npath = \"stress_tests/long_elem_seq.rs\"\n\n[[test]]\nname = \"property_stack\"\npath = \"stress_tests/property_stack.rs\"\n",
+        "contents": "[package]\nname = \"xilem\"\nversion = \"0.5.0\"\ndescription = \"A next-generation cross-platform Rust UI framework.\"\nkeywords = [\"gui\", \"ui\", \"native\", \"gpu\", \"performance\"]\ncategories = [\"gui\", \"graphics\", \"internationalization\", \"accessibility\"]\nedition = \"2024\"\nrust-version = \"1.100\"\nlicense = \"Apache-2.0\"\nrepository = \"https://github.com/linebender/xilem\"\nexclude = [\"/resources/fonts/roboto_flex/\", \"/resources/data/http_cats_status/\", \"/resources/data/emoji_names/\"]\n\n[package.metadata.docs.rs]\nall-features = true\ndefault-target = \"x86_64-unknown-linux-gnu\"\ntargets = []\ncargo-args = [\"-Zunstable-options\", \"-Zrustdoc-scrape-examples\"]\n\n[package.metadata.android.application]\ndebuggable = true\n\n[[package.metadata.android.uses_permission]]\nname = \"android.permission.INTERNET\"\n\n[features]\ndefault = [\"masonry/default\", \"masonry_winit/default\"]\nsoftbuffer_fallback = [\"masonry_winit/softbuffer_fallback\"]\nvello_cpu_multithreading = [\"masonry_winit/vello_cpu_multithreading\"]\ntesting = [\"xilem_masonry/testing\"]\n\n[dependencies]\nwinit = \"0.30.13\"\n\n[dependencies.xilem_core]\nversion = \"0.5.0\"\npath = \"xilem_core\"\n\n[dependencies.xilem_masonry]\nversion = \"0.5.0\"\npath = \"xilem_masonry\"\n\n[dependencies.masonry]\nversion = \"0.5.0\"\npath = \"masonry\"\ndefault-features = false\n\n[dependencies.masonry_winit]\nversion = \"0.5.0\"\npath = \"masonry_winit\"\ndefault-features = false\n\n[dependencies.imaging_vello]\nversion = \"0.0.3\"\n\n[dependencies.tracing]\nversion = \"0.1.44\"\ndefault-features = false\n\n[dependencies.tokio]\nversion = \"1.50.0\"\nfeatures = [\"rt\", \"rt-multi-thread\", \"time\", \"sync\"]\n\n[dev-dependencies]\nusvg = \"0.47.0\"\nanyhow = \"1.0.102\"\n\n[dev-dependencies.reqwest]\nversion = \"0.12.28\"\ndefault-features = false\nfeatures = [\"rustls-tls\"]\n\n[dev-dependencies.image]\nfeatures = [\"jpeg\"]\nversion = \"0.25.10\"\ndefault-features = false\n\n[dev-dependencies.profiling]\nversion = \"1.0.17\"\nfeatures = [\"profile-with-tracing\"]\n\n[target.\"cfg(target_os = \\\"android\\\")\".dev-dependencies.winit]\nfeatures = [\"android-native-activity\"]\nversion = \"0.30.13\"\n\n[lints.rust]\nunsafe_code = \"deny\"\nkeyword_idents_2024 = \"forbid\"\nnon_ascii_idents = \"forbid\"\nnon_local_definitions = \"forbid\"\nunsafe_op_in_unsafe_fn = \"forbid\"\nelided_lifetimes_in_paths = \"warn\"\nmissing_debug_implementations = \"warn\"\nmissing_docs = \"warn\"\ntrivial_numeric_casts = \"warn\"\nunnameable_types = \"warn\"\nunreachable_pub = \"warn\"\nunused_import_braces = \"warn\"\nunused_lifetimes = \"warn\"\nunused_macro_rules = \"warn\"\nunused_qualifications = \"warn\"\n\n[lints.rust.unexpected_cfgs]\nlevel = \"warn\"\ncheck-cfg = [\"cfg(compile_stress_test)\"]\n\n[lints.cargo]\nnon_snake_case_features = \"warn\"\nnon_snake_case_packages = \"warn\"\nmanual_readme = \"warn\"\n\n[lints.clippy]\ntoo_many_arguments = \"allow\"\ncast_possible_truncation = \"allow\"\nallow_attributes_without_reason = \"warn\"\ncast_possible_wrap = \"warn\"\ncollection_is_never_read = \"warn\"\ndefault_trait_access = \"warn\"\ndbg_macro = \"warn\"\ndebug_assert_with_mut_call = \"warn\"\ndoc_markdown = \"warn\"\nfn_to_numeric_cast_any = \"warn\"\ninfinite_loop = \"warn\"\nlarge_stack_arrays = \"warn\"\nmismatching_type_param_order = \"warn\"\nmissing_assert_message = \"warn\"\nmissing_fields_in_debug = \"warn\"\nsame_functions_in_if_condition = \"warn\"\nsemicolon_if_nothing_returned = \"warn\"\nshould_panic_without_expect = \"warn\"\ntodo = \"warn\"\nunseparated_literal_suffix = \"warn\"\nuse_self = \"warn\"\ncargo_common_metadata = \"warn\"\nnegative_feature_names = \"warn\"\nredundant_feature_names = \"warn\"\nwildcard_dependencies = \"warn\"\n\n[[example]]\nname = \"mason\"\ndoc-scrape-examples = true\n\n[[example]]\nname = \"calc\"\n\n[[example]]\nname = \"stopwatch\"\n\n[[example]]\nname = \"to_do_mvc\"\n\n[[example]]\nname = \"emoji_picker\"\ndoc-scrape-examples = false\n\n[[example]]\nname = \"http_cats\"\n\n[[example]]\nname = \"mason_android\"\npath = \"examples/android/mason_android.rs\"\ncrate-type = [\"cdylib\"]\n\n[[example]]\nname = \"calc_android\"\npath = \"examples/android/calc_android.rs\"\ncrate-type = [\"cdylib\"]\n\n[[example]]\nname = \"stopwatch_android\"\npath = \"examples/android/stopwatch_android.rs\"\ncrate-type = [\"cdylib\"]\n\n[[example]]\nname = \"to_do_mvc_android\"\npath = \"examples/android/to_do_mvc_android.rs\"\ncrate-type = [\"cdylib\"]\n\n[[example]]\nname = \"emoji_picker_android\"\npath = \"examples/android/emoji_picker_android.rs\"\ncrate-type = [\"cdylib\"]\ndoc-scrape-examples = false\n\n[[example]]\nname = \"http_cats_android\"\npath = \"examples/android/http_cats_android.rs\"\ncrate-type = [\"cdylib\"]\n\n[[example]]\nname = \"canvas\"\n\n[[test]]\nname = \"long_elem_seq\"\npath = \"stress_tests/long_elem_seq.rs\"\n\n[[test]]\nname = \"property_stack\"\npath = \"stress_tests/property_stack.rs\"\n",
         "dest": "cargo/vendor/xilem",
         "dest-filename": "Cargo.toml"
     },
@@ -11429,7 +11429,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-8446741/xilem_core\" \"cargo/vendor/xilem_core\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/xilem_core\" \"cargo/vendor/xilem_core\""
         ]
     },
     {
@@ -11447,12 +11447,12 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-8446741/xilem_masonry\" \"cargo/vendor/xilem_masonry\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/xilem-788b327/xilem_masonry\" \"cargo/vendor/xilem_masonry\""
         ]
     },
     {
         "type": "inline",
-        "contents": "[package]\nname = \"xilem_masonry\"\nversion = \"0.5.0\"\ndescription = \"Masonry backend for the Xilem Rust UI framework.\"\nkeywords = [\"gui\", \"ui\", \"native\", \"gpu\", \"performance\"]\ncategories = [\"gui\", \"graphics\", \"internationalization\", \"accessibility\"]\nedition = \"2024\"\nrust-version = \"1.100\"\nlicense = \"Apache-2.0\"\nrepository = \"https://github.com/linebender/xilem\"\n\n[package.metadata.docs.rs]\nall-features = true\ndefault-target = \"x86_64-unknown-linux-gnu\"\ntargets = []\n\n[features]\ndefault = [\"masonry/default\"]\n\n[dependencies]\nsmallvec = \"1.15.1\"\nusvg = \"0.47.0\"\n\n[dependencies.xilem_core]\nversion = \"0.5.0\"\npath = \"xilem_core\"\n\n[dependencies.masonry]\nversion = \"0.5.0\"\npath = \"masonry\"\ndefault-features = false\n\n[dependencies.tracing]\nversion = \"0.1.44\"\ndefault-features = false\n\n[dependencies.tokio]\nversion = \"1.50.0\"\nfeatures = [\"rt\", \"rt-multi-thread\", \"time\", \"sync\"]\n\n[dev-dependencies.masonry]\nfeatures = [\"testing\"]\nversion = \"0.5.0\"\npath = \"masonry\"\ndefault-features = false\n\n[lints.rust]\nunsafe_code = \"deny\"\nkeyword_idents_2024 = \"forbid\"\nnon_ascii_idents = \"forbid\"\nnon_local_definitions = \"forbid\"\nunsafe_op_in_unsafe_fn = \"forbid\"\nelided_lifetimes_in_paths = \"warn\"\nmissing_debug_implementations = \"warn\"\nmissing_docs = \"warn\"\ntrivial_numeric_casts = \"warn\"\nunnameable_types = \"warn\"\nunreachable_pub = \"warn\"\nunused_import_braces = \"warn\"\nunused_lifetimes = \"warn\"\nunused_macro_rules = \"warn\"\nunused_qualifications = \"warn\"\n\n[lints.rust.unexpected_cfgs]\nlevel = \"warn\"\ncheck-cfg = [\"cfg(compile_stress_test)\"]\n\n[lints.cargo]\nnon_snake_case_features = \"warn\"\nnon_snake_case_packages = \"warn\"\nmanual_readme = \"warn\"\n\n[lints.clippy]\ntoo_many_arguments = \"allow\"\ncast_possible_truncation = \"allow\"\nallow_attributes_without_reason = \"warn\"\ncast_possible_wrap = \"warn\"\ncollection_is_never_read = \"warn\"\ndefault_trait_access = \"warn\"\ndbg_macro = \"warn\"\ndebug_assert_with_mut_call = \"warn\"\ndoc_markdown = \"warn\"\nfn_to_numeric_cast_any = \"warn\"\ninfinite_loop = \"warn\"\nlarge_stack_arrays = \"warn\"\nmismatching_type_param_order = \"warn\"\nmissing_assert_message = \"warn\"\nmissing_fields_in_debug = \"warn\"\nsame_functions_in_if_condition = \"warn\"\nsemicolon_if_nothing_returned = \"warn\"\nshould_panic_without_expect = \"warn\"\ntodo = \"warn\"\nunseparated_literal_suffix = \"warn\"\nuse_self = \"warn\"\ncargo_common_metadata = \"warn\"\nnegative_feature_names = \"warn\"\nredundant_feature_names = \"warn\"\nwildcard_dependencies = \"warn\"\n",
+        "contents": "[package]\nname = \"xilem_masonry\"\nversion = \"0.5.0\"\ndescription = \"Masonry backend for the Xilem Rust UI framework.\"\nkeywords = [\"gui\", \"ui\", \"native\", \"gpu\", \"performance\"]\ncategories = [\"gui\", \"graphics\", \"internationalization\", \"accessibility\"]\nedition = \"2024\"\nrust-version = \"1.100\"\nlicense = \"Apache-2.0\"\nrepository = \"https://github.com/linebender/xilem\"\n\n[package.metadata.docs.rs]\nall-features = true\ndefault-target = \"x86_64-unknown-linux-gnu\"\ntargets = []\n\n[features]\ndefault = [\"masonry/default\"]\ntesting = [\"masonry/testing\"]\n\n[dependencies]\nsmallvec = \"1.15.1\"\nusvg = \"0.47.0\"\n\n[dependencies.xilem_core]\nversion = \"0.5.0\"\npath = \"xilem_core\"\n\n[dependencies.masonry]\nversion = \"0.5.0\"\npath = \"masonry\"\ndefault-features = false\n\n[dependencies.tracing]\nversion = \"0.1.44\"\ndefault-features = false\n\n[dependencies.tokio]\nversion = \"1.50.0\"\nfeatures = [\"rt\", \"rt-multi-thread\", \"time\", \"sync\"]\n\n[dev-dependencies.masonry]\nfeatures = [\"testing\"]\nversion = \"0.5.0\"\npath = \"masonry\"\ndefault-features = false\n\n[lints.rust]\nunsafe_code = \"deny\"\nkeyword_idents_2024 = \"forbid\"\nnon_ascii_idents = \"forbid\"\nnon_local_definitions = \"forbid\"\nunsafe_op_in_unsafe_fn = \"forbid\"\nelided_lifetimes_in_paths = \"warn\"\nmissing_debug_implementations = \"warn\"\nmissing_docs = \"warn\"\ntrivial_numeric_casts = \"warn\"\nunnameable_types = \"warn\"\nunreachable_pub = \"warn\"\nunused_import_braces = \"warn\"\nunused_lifetimes = \"warn\"\nunused_macro_rules = \"warn\"\nunused_qualifications = \"warn\"\n\n[lints.rust.unexpected_cfgs]\nlevel = \"warn\"\ncheck-cfg = [\"cfg(compile_stress_test)\"]\n\n[lints.cargo]\nnon_snake_case_features = \"warn\"\nnon_snake_case_packages = \"warn\"\nmanual_readme = \"warn\"\n\n[lints.clippy]\ntoo_many_arguments = \"allow\"\ncast_possible_truncation = \"allow\"\nallow_attributes_without_reason = \"warn\"\ncast_possible_wrap = \"warn\"\ncollection_is_never_read = \"warn\"\ndefault_trait_access = \"warn\"\ndbg_macro = \"warn\"\ndebug_assert_with_mut_call = \"warn\"\ndoc_markdown = \"warn\"\nfn_to_numeric_cast_any = \"warn\"\ninfinite_loop = \"warn\"\nlarge_stack_arrays = \"warn\"\nmismatching_type_param_order = \"warn\"\nmissing_assert_message = \"warn\"\nmissing_fields_in_debug = \"warn\"\nsame_functions_in_if_condition = \"warn\"\nsemicolon_if_nothing_returned = \"warn\"\nshould_panic_without_expect = \"warn\"\ntodo = \"warn\"\nunseparated_literal_suffix = \"warn\"\nuse_self = \"warn\"\ncargo_common_metadata = \"warn\"\nnegative_feature_names = \"warn\"\nredundant_feature_names = \"warn\"\nwildcard_dependencies = \"warn\"\n",
         "dest": "cargo/vendor/xilem_masonry",
         "dest-filename": "Cargo.toml"
     },
@@ -11906,7 +11906,7 @@
     },
     {
         "type": "inline",
-        "contents": "[source.vendored-sources]\ndirectory = \"cargo/vendor\"\n\n[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.\"https://github.com/plethu/accesskit\"]\ngit = \"https://github.com/plethu/accesskit\"\nreplace-with = \"vendored-sources\"\nrev = \"609814f843a0b3dbf9df544c058da6c793ebd529\"\n\n[source.\"https://github.com/plethu/copypasta\"]\ngit = \"https://github.com/plethu/copypasta\"\nreplace-with = \"vendored-sources\"\nrev = \"22ef41470f69c178d93b3372aa369d828ad2fa46\"\n\n[source.\"https://github.com/plethu/xilem\"]\ngit = \"https://github.com/plethu/xilem\"\nreplace-with = \"vendored-sources\"\nrev = \"84467410a5e9be411c774f6fde4b9ba7876b5ab9\"\n",
+        "contents": "[source.vendored-sources]\ndirectory = \"cargo/vendor\"\n\n[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.\"https://github.com/plethu/accesskit\"]\ngit = \"https://github.com/plethu/accesskit\"\nreplace-with = \"vendored-sources\"\nrev = \"609814f843a0b3dbf9df544c058da6c793ebd529\"\n\n[source.\"https://github.com/plethu/copypasta\"]\ngit = \"https://github.com/plethu/copypasta\"\nreplace-with = \"vendored-sources\"\nrev = \"22ef41470f69c178d93b3372aa369d828ad2fa46\"\n\n[source.\"https://github.com/plethu/xilem\"]\ngit = \"https://github.com/plethu/xilem\"\nreplace-with = \"vendored-sources\"\nrev = \"788b327171a241a2f5c96c0a0cc83e2bbfeb360b\"\n",
         "dest": "cargo",
         "dest-filename": "config"
     }
