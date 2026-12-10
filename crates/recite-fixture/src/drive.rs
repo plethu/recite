@@ -68,7 +68,7 @@ impl RuntimeFixture {
 /// Receives a fixture run's events in presentation order, and each runtime operation as it
 /// completes.
 pub trait FixtureObserver {
-    /// Why the observer may end a run early; `Infallible` when it never does.
+    /// Why the observer may end a run early; `!` when it never does.
     type Stop;
     type Error;
 

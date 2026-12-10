@@ -64,7 +64,7 @@ impl Writer {
         if let Some(refusal) = &mut self.navigation.refusal
             && Arc::ptr_eq(request, &refusal.request)
         {
-            refusal.expanded = !refusal.expanded;
+            refusal.expanded.toggle();
         }
     }
 }

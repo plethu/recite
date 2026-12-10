@@ -57,7 +57,7 @@ pub(crate) fn compile_project_asset(
     if let Some(schema) = schema {
         command.arg("--schema").arg(schema);
     }
-    let source = source.strip_prefix(root).unwrap_or(source);
+    let source = source.trim_prefix(root);
     command.current_dir(root).arg(source).assert_success();
     output
 }

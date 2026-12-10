@@ -24,7 +24,7 @@ fn view(state: &mut State) -> impl WidgetView<State, Widget = Passthrough> + use
             label(1., "Relay Desk"),
             |state: &mut State| {
                 state.presses += 1;
-                state.selected = !state.selected;
+                state.selected.toggle();
             },
         ),
     )

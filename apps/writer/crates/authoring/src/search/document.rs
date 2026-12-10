@@ -2,7 +2,7 @@
 use super::region::RegionIndex;
 use recite_compiler::authoring::{Interrupted, SavedDocument, WorkControl};
 use recite_parser::SourceRegion;
-use std::{convert::Infallible, ops::Range, sync::Arc};
+use std::{ops::Range, sync::Arc};
 
 // Amortize repeated vocabulary while bounding an ordinary block edit's rebuild.
 const REGIONS_PER_SHARD: usize = 32;
@@ -17,10 +17,8 @@ pub(super) struct DocumentIndex {
 }
 impl DocumentIndex {
     pub fn build(document: &SavedDocument, previous: Option<&Self>) -> Self {
-        match Self::build_with_checkpoints(document, previous, &mut || Ok::<(), Infallible>(())) {
-            Ok(index) => index,
-            Err(impossible) => match impossible {},
-        }
+        let Ok(index) = Self::build_with_checkpoints(document, previous, &mut || Ok::<(), !>(()));
+        index
     }
     pub fn build_with_control(
         document: &SavedDocument,

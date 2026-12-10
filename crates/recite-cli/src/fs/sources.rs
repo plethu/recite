@@ -353,7 +353,7 @@ fn shown_path(path: &Path) -> String {
         .and_then(|cwd| canonical.strip_prefix(cwd).ok().map(Path::to_owned))
         .filter(|relative| !relative.as_os_str().is_empty())
         .map_or_else(
-            || display_path(path.strip_prefix(".").unwrap_or(path)),
+            || display_path(path.trim_prefix(".")),
             |relative| display_path(&relative),
         )
 }

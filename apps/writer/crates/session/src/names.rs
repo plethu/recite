@@ -2,7 +2,7 @@
 
 /// A file by its whole path.
 pub fn file_label(key: &str) -> &str {
-    key.strip_suffix(".recite").unwrap_or(key)
+    key.trim_suffix(".recite")
 }
 
 /// A scene by its file's own name, without the folders above it.

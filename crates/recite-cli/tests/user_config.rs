@@ -32,8 +32,8 @@ fn play_with_config(asset: &Path, config: &str, config_root: &Path) -> std::proc
 }
 
 fn compile_without_user_config(root: &Path, source: &Path, output: &Path, config_root: &Path) {
-    let source = source.strip_prefix(root).unwrap_or(source);
-    let output = output.strip_prefix(root).unwrap_or(output);
+    let source = source.trim_prefix(root);
+    let output = output.trim_prefix(root);
     let mut command = recite();
     command
         .current_dir(root)

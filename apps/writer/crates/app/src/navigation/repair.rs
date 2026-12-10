@@ -112,7 +112,7 @@ impl Writer {
     }
     /// Show or hide the repair banner's import row.
     pub fn toggle_source_repair_import(&mut self) {
-        self.repair.importing = !self.repair.importing;
+        self.repair.importing.toggle();
     }
     pub fn export_source_repair(&mut self) {
         self.begin_source_repair(Action::Export);

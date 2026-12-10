@@ -113,7 +113,7 @@ impl ProjectFiles {
                 path: path.clone(),
                 source,
             })?;
-            let display = display_path(path.strip_prefix(&root).unwrap_or(&path));
+            let display = display_path(path.trim_prefix(&root));
             let document = PoDocument::parse(source.clone()).map_err(|error| {
                 CliError::Localisation(LocalisationError::CatalogMalformed {
                     catalog: display.clone(),

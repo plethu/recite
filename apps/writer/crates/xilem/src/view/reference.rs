@@ -48,7 +48,7 @@ pub(super) fn pinned(state: &Writer) -> Option<impl WidgetView<Writer> + use<>> 
                         state.phase() != Phase::Writing,
                         |state: &mut Writer| {
                             if let Some(pinned) = &mut state.reading_context.pinned {
-                                pinned.collapsed = !pinned.collapsed;
+                                pinned.collapsed.toggle();
                             }
                         },
                     )

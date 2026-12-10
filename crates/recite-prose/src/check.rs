@@ -215,7 +215,7 @@ fn quoted(message: &str) -> String {
         .chars()
         .map(|character| match character {
             '`' => {
-                open = !open;
+                open.toggle();
                 if open { '\u{201d}' } else { '\u{201c}' }
             }
             other => other,

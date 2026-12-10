@@ -28,7 +28,7 @@ pub(super) fn panel(app: &App, scale: f32, width: f64) -> Option<impl WidgetView
                 },
                 |app: &mut App| {
                     if let Some(problem) = &mut app.welcome_problem {
-                        problem.expanded = !problem.expanded;
+                        problem.expanded.toggle();
                     }
                 },
             ),
