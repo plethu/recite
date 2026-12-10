@@ -134,3 +134,67 @@ fn oversized_shared_provider_is_validated_once_with_bounded_dependent_work() {
         crate::validation::validate_source_files(&remaining).diagnostics
     );
 }
+
+#[test]
+fn opening_one_more_document_beside_many_namesakes_gathers_each_shared_symbol_once() {
+    use super::GATHERED_MEMBERS;
+    // An editor restoring a session opens many small standalone documents that all
+    // define the same default block, so every one collides with every other.
+    const OPEN: usize = 200;
+    let document = |n: usize| {
+        crate::authoring::OpenDocument::new(
+            DocumentKey::new(format!("untitled-{n:03}.recite")).unwrap(),
+            crate::authoring::DocumentVersion::new(1),
+            ":: start default\n-> END\n".to_owned(),
+        )
+    };
+    let mut kernel = AuthoringKernel::new();
+    kernel
+        .apply_with_incomplete_project(AuthoringRequest::new(
+            kernel.snapshot().generation(),
+            [],
+            (0..OPEN).map(document),
+        ))
+        .unwrap();
+    GATHERED_MEMBERS.with(|count| count.set(0));
+    kernel
+        .apply_with_incomplete_project(AuthoringRequest::new(
+            kernel.snapshot().generation(),
+            [],
+            (0..=OPEN).map(document),
+        ))
+        .unwrap();
+    // Each document's definitions are gathered for a handful of shared symbols, not once
+    // for every namesake: 602 for 201 documents when measured, against 40,401 before.
+    let gathered = GATHERED_MEMBERS.with(std::cell::Cell::get);
+    assert!(
+        gathered <= 3 * (OPEN + 1),
+        "{gathered} definitions gathered for {} documents",
+        OPEN + 1
+    );
+
+    // Incremental revalidation agrees with analysing all of them from scratch.
+    let mut fresh = AuthoringKernel::new();
+    fresh
+        .apply_with_incomplete_project(AuthoringRequest::new(
+            fresh.snapshot().generation(),
+            [],
+            (0..=OPEN).map(document),
+        ))
+        .unwrap();
+    assert_eq!(kernel.snapshot().documents().len(), OPEN + 1);
+    assert_eq!(
+        kernel
+            .snapshot()
+            .diagnostics()
+            .iter()
+            .cloned()
+            .collect::<Vec<_>>(),
+        fresh
+            .snapshot()
+            .diagnostics()
+            .iter()
+            .cloned()
+            .collect::<Vec<_>>()
+    );
+}
