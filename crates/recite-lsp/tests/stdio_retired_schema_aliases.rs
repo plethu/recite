@@ -52,7 +52,8 @@ fn retired_symlink_alias_keeps_target_excluded_until_final_close() {
         "textDocument/didOpen",
         &json!({"textDocument": {"uri": alias_uri, "languageId": "json", "version": 8, "text": "{\"schema_version\":1}\n"}}),
     );
-    assert!(harness.barrier(&alias_uri).is_empty());
+    let found = harness.barrier(&alias_uri);
+    assert!(found.is_empty(), "{found:?}");
 
     std::fs::write(
         &manifest,

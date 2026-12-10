@@ -52,7 +52,7 @@ fn source_count_workloads_preserve_adapter_and_preview_parity()
         let workload = SessionWorkload::with_source_count(false, source_count)?;
         let checkpoint = workload.adapter_checkpoint(0)?;
         let mut adapter = workload.restore_adapter(&checkpoint)?;
-        assert!(!workload.adapter_cycle(&mut adapter)?.is_empty());
+        assert_ne!(workload.adapter_cycle(&mut adapter)?, []);
 
         let checkpoint = workload.preview_checkpoint(0)?;
         let mut preview = workload.restore_preview(&checkpoint)?;

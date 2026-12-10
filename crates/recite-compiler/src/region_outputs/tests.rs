@@ -44,7 +44,7 @@ fn ten_thousand_unchanged_records_join_without_clones_or_record_comparisons() {
     assert_eq!(joined[9_999].value, 9_999);
 
     let mut relocated = joined;
-    assert!(region_mut(&mut relocated, 0..0).is_empty());
+    assert_eq!(region_mut(&mut relocated, 0..0), []);
     assert_eq!(
         clones.load(Ordering::Relaxed),
         0,

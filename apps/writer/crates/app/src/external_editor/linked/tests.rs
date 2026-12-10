@@ -68,7 +68,10 @@ fn cold_and_hot_source_links_save_then_launch_without_entering_the_source_editor
             waiting.try_recv().is_err(),
             "the route must wait for the OS launcher"
         );
-        assert!(writer.session.model().view() != &recite_writer_model::View::Source);
+        assert_ne!(
+            writer.session.model().view(),
+            &recite_writer_model::View::Source
+        );
         writer.resume_linked_editor();
         support::finish_work(&mut writer, &mut saves).unwrap();
         let request = launches.try_recv().unwrap();

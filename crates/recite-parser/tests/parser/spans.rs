@@ -11,7 +11,7 @@ fn parser_retains_definition_and_source_id_spans() {
         "    -> local_news\n",
     );
     let lowered = lower(source);
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let block = single_block(&lowered);
     assert_eq!(
         block

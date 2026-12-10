@@ -127,23 +127,20 @@ pub(super) fn lower_origin_value_map(
     let Some(value) = raw else {
         return BTreeMap::new();
     };
-    let origins = match origin_entries(value) {
-        Ok(origins) => origins,
-        Err(_) => {
-            context
-                .diagnostics
-                .push(manifest_contracts::VALUE_ORIGINS.error(
-                    format!(
-                        "{} value_origins must map values to origins",
-                        location.owner
-                    ),
-                    location.span.clone(),
-                    arguments::Owner {
-                        owner: location.owner.to_owned(),
-                    },
-                ));
-            return BTreeMap::new();
-        }
+    let Ok(origins) = origin_entries(value) else {
+        context
+            .diagnostics
+            .push(manifest_contracts::VALUE_ORIGINS.error(
+                format!(
+                    "{} value_origins must map values to origins",
+                    location.owner
+                ),
+                location.span.clone(),
+                arguments::Owner {
+                    owner: location.owner.to_owned(),
+                },
+            ));
+        return BTreeMap::new();
     };
     let mut value_origins_path = location.path.to_vec();
     value_origins_path.push("value_origins".to_owned());

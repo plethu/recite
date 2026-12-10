@@ -29,7 +29,7 @@ fn map(
 
 fn assert_recordable(diagnostic: &recite_core::Diagnostic) {
     assert!(diagnostic.presentation.is_some());
-    assert!(diagnostic.related.is_empty());
+    assert_eq!(diagnostic.related, []);
     assert!(diagnostic.help.is_none());
     diagnostic.record().expect("PO diagnostic is recordable");
 }

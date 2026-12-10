@@ -122,7 +122,8 @@ fn stdio_malformed_workspace_folder_does_not_block_later_folder() {
     );
     let messages = harness.barrier(&valid_uri);
     let diagnostics = published_diagnostics(&messages, &valid_uri, Some(1));
-    assert!(diagnostics["diagnostics"].as_array().unwrap().is_empty());
+    let found = diagnostics["diagnostics"].as_array().unwrap().as_slice();
+    assert!(found.is_empty(), "{found:?}");
     let definition_id = harness.request(
         "textDocument/definition",
         &json!({

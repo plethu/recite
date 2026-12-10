@@ -205,9 +205,7 @@ impl Project {
                 .ok_or_else(target_error)?;
             return Ok(StableIdTarget::line(key, line));
         }
-        let id = spelled
-            .strip_prefix(recite_core::STABLE_ID_FIELD_PREFIX)
-            .unwrap_or(spelled);
+        let id = spelled.trim_prefix(recite_core::STABLE_ID_FIELD_PREFIX);
         StableId::new(id)
             .map(StableIdTarget::Id)
             .map_err(|_| CliError::StableIdEdit(StableIdEditError::Malformed { id: id.to_owned() }))

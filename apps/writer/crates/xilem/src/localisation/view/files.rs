@@ -20,7 +20,7 @@ pub(super) fn head_actions(writer: &Writer) -> impl FlexSequence<Writer> + use<>
                 "Catalogue files"
             },
             false,
-            |writer: &mut Writer| writer.localisation.files_open = !writer.localisation.files_open,
+            |writer: &mut Writer| writer.localisation.files_open.toggle(),
         ),
         print::action(
             scale,

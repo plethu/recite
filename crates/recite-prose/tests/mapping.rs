@@ -67,7 +67,7 @@ fn findings_across_line_breaks_or_markup_are_reported_without_fixes() {
 #[test]
 fn findings_on_placeholders_are_dropped() {
     let source = ":: s default\n> bind=(n:string=$n) @a1\n  Take a {n} home.\n";
-    assert!(check(source, vec!["a {n}", "{n}"]).is_empty());
+    assert_eq!(check(source, vec!["a {n}", "{n}"]), []);
     assert_eq!(check(source, vec!["home"]), [("home".to_owned(), 1)]);
 }
 

@@ -29,7 +29,8 @@ fn literal_unicode_text_and_unrelated_escapes_stay_unchanged() {
     ] {
         assert_eq!(decode_interpolation_text(source), source);
         assert!(extract_placeholder_names(source).unwrap().is_empty());
-        assert!(extract_placeholder_occurrences(source).unwrap().is_empty());
+        let found = extract_placeholder_occurrences(source).unwrap();
+        assert!(found.is_empty(), "{found:?}");
     }
 }
 

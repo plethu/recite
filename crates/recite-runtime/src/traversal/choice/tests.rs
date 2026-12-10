@@ -57,7 +57,7 @@ fn unavailable_pending_choice_is_structured_error_without_mutating_session() {
         },
         Some(vec![choice_id])
     );
-    assert!(session.selected_choice_history().is_empty());
+    assert_eq!(session.selected_choice_history(), []);
 }
 
 #[test]

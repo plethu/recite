@@ -18,7 +18,7 @@ fn failed_post_discard_recovery_fence_prevents_close_until_retry() {
             perform(checkout, action)
         });
     writer.accept_checked_catalogue(&mut completed).unwrap();
-    assert!(writer.phase == Phase::ConfirmClose);
+    assert_eq!(writer.phase, Phase::ConfirmClose);
     assert!(!writer.localisation.dirty());
     assert!(writer.localisation.needs_save());
     fs::remove_dir(&recovery).unwrap();
@@ -92,7 +92,7 @@ fn failed_close_flush_restores_the_owner_and_resolves_the_close_prompt() {
     let mut completed = Checked::new(checkout, Action::FlushForClose, Query::default(), None)
         .not_started("worker unavailable".into());
     writer.accept_checked_catalogue(&mut completed).unwrap();
-    assert!(writer.phase == Phase::ConfirmClose);
+    assert_eq!(writer.phase, Phase::ConfirmClose);
     assert!(!writer.localisation.working());
     assert_eq!(form(&writer, &key), "Keep the owner.");
     assert!(writer.status.contains("worker unavailable"));

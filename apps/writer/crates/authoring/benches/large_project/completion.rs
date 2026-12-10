@@ -30,7 +30,7 @@ pub(super) fn run(
             ("changed_draft_completion", draft.as_str(), changed_position),
         ] {
             let result = measure(operation, rows, || document.complete_draft(text, cursor))?;
-            assert!(!result.candidates().is_empty());
+            assert_ne!(result.candidates(), []);
             for index in [0, result.candidates().len() - 1] {
                 let (range, replacement) = result.replacement(text, index)?;
                 assert!(text[range].starts_with("beat_"));

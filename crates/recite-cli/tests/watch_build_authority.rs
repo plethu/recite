@@ -168,7 +168,7 @@ fn coordinator_rejects_foreign_request_before_publication() {
             recite_compiler::authoring::BuildCheckError::RequestMismatch
         ))
     ));
-    assert!(result.candidates().is_empty());
+    assert_eq!(result.candidates(), []);
     assert_eq!(publisher.prepare_calls, 0);
     assert_eq!(publisher.commit_calls, 0);
 }

@@ -38,7 +38,7 @@ fn declared_globs_select_sorted_unique_toml_files_when_asked() {
 
     let report = discover_project(temp.path()).expect("project discovery");
     let (fixtures, diagnostics) = report.manifest().discover_fixtures();
-    assert!(diagnostics.is_empty(), "{diagnostics:?}");
+    assert_eq!(diagnostics, []);
     assert_eq!(
         fixtures
             .iter()
@@ -55,7 +55,7 @@ fn fixtures_are_opt_in() {
     write(temp.path(), "fixtures/dock.toml", "");
 
     let report = discover_project(temp.path()).expect("project discovery");
-    assert!(report.manifest().discover_fixtures().0.is_empty());
+    assert_eq!(report.manifest().discover_fixtures().0, []);
 }
 
 #[test]

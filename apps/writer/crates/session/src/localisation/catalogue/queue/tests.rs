@@ -57,11 +57,11 @@ fn the_sole_catalogue_owner_can_move_to_a_worker_and_patch_a_retained_queue() {
         queue.matching_entries(&catalogue, "salut", false).unwrap(),
         [PoEntryId::new(0)]
     );
-    assert!(
+    assert_eq!(
         queue
             .matching_entries(&catalogue, "bonjour", false)
-            .unwrap()
-            .is_empty()
+            .unwrap(),
+        []
     );
     assert!(!catalogue.dirty());
 }
@@ -98,10 +98,10 @@ fn poisoned_derived_forms_are_reported_and_rebuilt_from_the_canonical_document()
         saved.matching_entries(&catalogue, "salut", false).unwrap(),
         [PoEntryId::new(0)]
     );
-    assert!(
+    assert_eq!(
         saved
             .matching_entries(&catalogue, "partially patched", false)
-            .unwrap()
-            .is_empty()
+            .unwrap(),
+        []
     );
 }

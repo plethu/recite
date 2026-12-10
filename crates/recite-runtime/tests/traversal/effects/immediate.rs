@@ -63,7 +63,7 @@ fn immediate_effects_emit_in_reached_source_order_and_traversal_continues() {
         "Done.",
     );
     assert_end_effects(next_with_context(&asset, &mut session, &context), []);
-    assert!(session.deferred_effects().is_empty());
+    assert_eq!(session.deferred_effects(), []);
 }
 
 #[test]

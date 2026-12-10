@@ -240,7 +240,7 @@ pub(crate) fn did_close_refreshes_saved_summary_before_falling_back() {
     let uri = file_uri(&source);
 
     harness.did_open(uri.clone(), 1, ":: live default\n> @intro\n  Hello.\n");
-    assert!(harness.recv_publish_diagnostics().diagnostics.is_empty());
+    assert_eq!(harness.recv_publish_diagnostics().diagnostics, []);
 
     harness.did_close(uri);
     let published = harness.recv_publish_diagnostics();
@@ -328,5 +328,8 @@ pub(crate) fn watched_refresh_publishes_effective_open_payload() {
     assert_eq!(diagnostics.uri, uri);
     assert_eq!(diagnostics.version, Some(7));
     assert_eq!(diagnostics.text.as_ref(), "oops\n");
-    assert!(!diagnostics.diagnostics.is_empty());
+    assert!(
+        !diagnostics.diagnostics.is_empty(),
+        "expected some diagnostics"
+    );
 }

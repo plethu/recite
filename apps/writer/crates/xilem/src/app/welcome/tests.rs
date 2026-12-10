@@ -195,7 +195,7 @@ fn project_failure_leads_with_recovery_and_discloses_the_original_diagnostic() {
     mounted.replace_text("Project folder", "/tmp/corrected-project");
     assert_eq!(mounted.find("Project folder"), folder);
     assert!(mounted.state.welcome_problem.is_none());
-    assert!(mounted.state.status.is_empty());
+    assert_eq!(mounted.state.status, "");
 }
 
 #[test]

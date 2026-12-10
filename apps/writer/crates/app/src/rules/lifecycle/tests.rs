@@ -79,9 +79,8 @@ fn structural_authoring_and_reload_retire_rule_presentation_and_its_picker_recei
         let mut fixture = fixture().unwrap();
         let writer = &mut fixture.writer;
         writer.pick_rule_choice(selection::Target::AddCondition(None));
-        let receipt = match writer.pending_choice.take().unwrap() {
-            crate::choices::Request::Rules(request) => request,
-            _ => panic!("expected a rule request"),
+        let crate::choices::Request::Rules(receipt) = writer.pending_choice.take().unwrap() else {
+            panic!("expected a rule request")
         };
         if reload {
             writer.reload();
@@ -119,7 +118,7 @@ fn undo_removing_the_open_reply_retires_controls_and_preserves_redo() {
     assert!(writer.rules.is_none());
     assert_eq!(writer.current_location().screen, Screen::Write);
     assert!(writer.current_location().source);
-    assert!(!writer.status.is_empty());
+    assert_ne!(writer.status, "");
     assert!(
         !writer
             .session

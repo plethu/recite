@@ -28,9 +28,9 @@ fn preview_languages_filter_as_the_query_is_typed_and_source_only_clears_the_cho
     writer.set_preview_language_query("fr-CA".into());
     writer.set_source_language_only(true);
     assert!(writer.previews_source_only());
-    assert!(writer.trial.settings.locale.is_empty());
+    assert_eq!(writer.trial.settings.locale, "");
     assert!(writer.trial.settings.languages.is_empty());
-    assert!(writer.trial.settings.query.is_empty());
+    assert_eq!(writer.trial.settings.query, "");
 }
 
 #[test]
@@ -40,7 +40,7 @@ fn turning_source_only_off_restores_the_last_language_or_opens_the_language_sear
     assert!(writer.previews_source_only());
     writer.set_source_language_only(false);
     assert!(!writer.previews_source_only());
-    assert!(writer.trial.settings.locale.is_empty());
+    assert_eq!(writer.trial.settings.locale, "");
     assert!(writer.trial.settings.choosing_language);
     assert!(writer.attention.pane_request().is_some());
     assert!(matches!(writer.trial.settings.review, Review::Inputs));

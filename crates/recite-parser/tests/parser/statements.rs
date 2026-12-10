@@ -29,7 +29,7 @@ fn lowering_parses_statement_vocabulary_and_conditions() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let block = single_block(&lowered);
     assert!(block.is_default);
     assert_eq!(
@@ -130,7 +130,7 @@ fn choice_requires_and_reason_clauses_are_not_metadata() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let choice = choice_statement(single_block(&lowered), 0);
     assert_eq!(
         choice
@@ -178,7 +178,7 @@ fn bare_reason_without_requires_is_representable_before_validation() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let choice = choice_statement(single_block(&lowered), 0);
     assert!(choice.availability_requirement.is_none());
     assert_eq!(
@@ -201,7 +201,7 @@ fn parameterized_reason_clause_preserves_argument_span_for_validation() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let choice = choice_statement(single_block(&lowered), 0);
     let reason = choice
         .availability_reason_override
@@ -275,7 +275,7 @@ fn effect_arguments_preserve_scalar_types() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let Statement::Effect(effect) = &single_block(&lowered).statements[0] else {
         panic!("expected effect");
     };
@@ -306,7 +306,7 @@ fn choice_extracts_first_divert_as_target_and_preserves_later_statement_order() 
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     let choice = choice_statement(single_block(&lowered), 0);
     let Some(ChoiceTarget {
         target: DivertTarget::Block(reference),

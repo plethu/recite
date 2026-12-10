@@ -113,9 +113,8 @@ fn cold_owner_refuses_forwarding_until_the_ui_polls() -> Result<(), Box<dyn std:
     let dir = tempfile::tempdir()?;
     let private = dir.path().join("private");
     let owner = owner(claim_at(&private, None, None)?);
-    let error = match claim_at(&private, None, Some("recite://writer/write")) {
-        Err(error) => error,
-        Ok(_) => return Err("cold owner accepted a request before UI startup".into()),
+    let Err(error) = claim_at(&private, None, Some("recite://writer/write")) else {
+        return Err("cold owner accepted a request before UI startup".into());
     };
     assert_eq!(error, "The writer is still opening a project.");
     // A refused cold-start request must never be applied later.

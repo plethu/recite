@@ -27,7 +27,7 @@ fn assert_presentation(
         .map(|(name, value)| (name.to_owned(), value))
         .collect::<BTreeMap<_, _>>();
     assert_eq!(presentation.arguments(), &expected);
-    assert!(diagnostic.related.is_empty());
+    assert_eq!(diagnostic.related, []);
     assert!(diagnostic.help.is_none());
     diagnostic.record().expect("diagnostic is recordable");
 }

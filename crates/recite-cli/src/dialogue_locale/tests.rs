@@ -56,9 +56,9 @@ fn assert_markup_presentation(
 ) {
     let source =
         format!("msgctxt \"ffee6p8\"\nmsgid \"{source_text}\"\nmsgstr \"{translation}\"\n");
-    let error = match super::po::parse_po_catalog(std::path::Path::new("catalog.po"), &source) {
-        Ok(_) => panic!("markup mismatch must reject the catalogue"),
-        Err(error) => error,
+    let Err(error) = super::po::parse_po_catalog(std::path::Path::new("catalog.po"), &source)
+    else {
+        panic!("markup mismatch must reject the catalogue")
     };
     let CliError::DialogueCatalogMalformed { reason, .. } = error else {
         panic!("expected malformed dialogue catalog error")

@@ -221,7 +221,7 @@ fn missing_producer_is_explicitly_unavailable_and_malformed_schema_stays_core_ow
         include_str!("../../../fixtures/schema/invalid/malformed_shape.json"),
     );
     assert!(report.schema.is_none());
-    assert!(!report.diagnostics.is_empty());
+    assert_ne!(report.diagnostics, []);
     let diagnostic_codes = report
         .diagnostics
         .iter()

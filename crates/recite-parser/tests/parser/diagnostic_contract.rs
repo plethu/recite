@@ -36,7 +36,7 @@ fn parser_diagnostics_are_structured_and_recordable() {
         let record = diagnostic.record().expect("migrated parser record");
         assert_eq!(record.code, diagnostic.code);
         assert_eq!(record.span, diagnostic.span);
-        assert!(diagnostic.related.is_empty());
+        assert_eq!(diagnostic.related, []);
         assert!(diagnostic.help.is_none());
         assert!(diagnostic.presentation.is_some());
         assert!(diagnostic.explanation_presentation.is_some());
@@ -135,7 +135,7 @@ fn parser_static_and_dynamic_contracts_match_central_registry() {
 
 fn assert_recordable_diagnostic(diagnostic: &recite_core::Diagnostic) {
     assert!(diagnostic.presentation.is_some());
-    assert!(diagnostic.related.is_empty());
+    assert_eq!(diagnostic.related, []);
     assert!(diagnostic.help.is_none());
     diagnostic
         .record()

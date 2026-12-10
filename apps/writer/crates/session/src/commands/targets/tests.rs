@@ -20,7 +20,7 @@ fn repeat_targets_are_unique_and_ranking_retains_source_order_within_each_rank()
         Some("another")
     );
     model.set_draft("unapplied lookup token".into());
-    assert!(matching(project(&model), "token").is_empty());
+    assert_eq!(matching(project(&model), "token"), []);
     Ok(())
 }
 

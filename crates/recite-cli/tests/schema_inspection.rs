@@ -247,20 +247,32 @@ fn supported_malformed_and_unknown_inputs_are_typed_failures() {
     malformed_output.assert_failure().assert_exit_code(1);
     assert!(stderr(&malformed_output).contains("RECITE_SCHEMA001"));
     assert!(stderr(&malformed_output).contains("malformed generated_json schema input"));
-    assert!(malformed_output.stdout.is_empty());
+    assert!(
+        malformed_output.stdout.is_empty(),
+        "{:?}",
+        malformed_output.stdout
+    );
 
     let malformed_toml = write_file(temp.path(), "broken.toml", "schema_version = [");
     let malformed_toml_output = inspect(&malformed_toml);
     malformed_toml_output.assert_failure().assert_exit_code(1);
     assert!(stderr(&malformed_toml_output).contains("RECITE_SCHEMA001"));
     assert!(stderr(&malformed_toml_output).contains("malformed standalone_toml schema input"));
-    assert!(malformed_toml_output.stdout.is_empty());
+    assert!(
+        malformed_toml_output.stdout.is_empty(),
+        "{:?}",
+        malformed_toml_output.stdout
+    );
 
     let unknown = write_file(temp.path(), "schema.yaml", "schema_version: 1\n");
     let unknown_output = inspect(&unknown);
     unknown_output.assert_failure().assert_exit_code(1);
     assert!(stderr(&unknown_output).contains("unsupported schema inspection format `yaml`"));
-    assert!(unknown_output.stdout.is_empty());
+    assert!(
+        unknown_output.stdout.is_empty(),
+        "{:?}",
+        unknown_output.stdout
+    );
 }
 
 #[cfg(unix)]

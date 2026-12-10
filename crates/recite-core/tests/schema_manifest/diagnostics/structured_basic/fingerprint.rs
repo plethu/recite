@@ -74,7 +74,7 @@ fn manifest_content_fingerprint_failures_have_exact_structured_records() {
             diagnostic.code,
             DiagnosticCode::new_static("RECITE_SCHEMA001")
         );
-        assert!(diagnostic.related.is_empty());
+        assert_eq!(diagnostic.related, []);
         assert!(diagnostic.help.is_none());
         assert_eq!(diagnostic.span.file, "fingerprint.json");
         assert_eq!(diagnostic.span.start.line(), 1);

@@ -56,7 +56,7 @@ fn asset(edited: bool) -> Result<ReciteDialogueAsset, Box<dyn std::error::Error>
         schema.canonical_fingerprint(),
     );
     let report = CompileRequest::new(inputs, options, Some(&schema)).asset()?;
-    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    assert_eq!(report.diagnostics, []);
     Ok(ReciteDialogueAsset::from_bytes(
         &report.asset.ok_or("compiled asset")?.messagepack,
     )?)
@@ -180,7 +180,7 @@ fn maintained_workflow_preserves_blocking_snapshot_and_active_revision_on_refres
         &mut cursor,
         ReciteRequest::SelectChoice(ChoiceId::new("wpgvzx4")?),
     ));
-    assert!(!choice.is_empty());
+    assert_ne!(choice, []);
     send(&mut app, &mut cursor, ReciteRequest::End);
     let fresh = batch(send(&mut app, &mut cursor, start(handle, "arrival_return")));
     assert!(fresh.iter().any(|event| matches!(event, DialogueEvent::Line(line) if line.source_text.starts_with("The case turns"))));

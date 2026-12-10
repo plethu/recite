@@ -24,8 +24,7 @@ pub(super) fn asset_decode_diagnostic(
         {
             freshness_contracts::STALE_COMPILER.error(
                 format!(
-                    "compiled asset '{}' uses compiler compatibility version {}, expected {}",
-                    asset_name, compiler_compatibility_version, COMPILER_COMPATIBILITY_VERSION_V0
+                    "compiled asset '{asset_name}' uses compiler compatibility version {compiler_compatibility_version}, expected {COMPILER_COMPATIBILITY_VERSION_V0}"
                 ),
                 asset_span,
                 arguments::AssetVersionExpected {
@@ -38,8 +37,7 @@ pub(super) fn asset_decode_diagnostic(
         CompiledAssetDecodeError::UnsupportedFormat { format_version, .. } => {
             project_contracts::UNSUPPORTED_ASSET_VERSION.error(
                 format!(
-                    "compiled asset '{}' uses unsupported format version {}",
-                    asset_name, format_version
+                    "compiled asset '{asset_name}' uses unsupported format version {format_version}"
                 ),
                 asset_span,
                 arguments::AssetVersion {
@@ -50,8 +48,7 @@ pub(super) fn asset_decode_diagnostic(
         }
         error => project_contracts::MALFORMED_COMPILED_ASSET.error(
             format!(
-                "scene '{}' references malformed compiled asset '{}': {error}",
-                scene_id, asset_name
+                "scene '{scene_id}' references malformed compiled asset '{asset_name}': {error}"
             ),
             asset_span,
             arguments::SceneIdAssetDetail {

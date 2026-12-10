@@ -63,7 +63,7 @@ fn reply_anchor_stays_on_the_connection_after_rearrangement()
         assert_eq!(
             route.label,
             (
-                (start + end) / 2.,
+                f32::midpoint(start, end),
                 (nodes[origin].y + HEIGHT + nodes[destination].y) / 2.
             )
         );

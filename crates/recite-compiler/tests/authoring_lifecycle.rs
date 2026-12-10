@@ -199,7 +199,7 @@ fn generation_mismatch_is_transactional() {
         kernel.snapshot().generation(),
         SnapshotGeneration::initial()
     );
-    assert!(kernel.snapshot().documents().is_empty());
+    assert_eq!(kernel.snapshot().documents(), []);
 }
 
 #[test]
@@ -249,7 +249,7 @@ fn project_completeness_changes_recompute_and_invalidate_every_document() {
             .collect::<Vec<_>>(),
         ["a.recite", "b.recite"]
     );
-    assert!(incomplete_delta.removed().is_empty());
+    assert_eq!(incomplete_delta.removed(), []);
     assert!(
         incomplete_delta
             .changed()

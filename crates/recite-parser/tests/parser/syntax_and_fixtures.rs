@@ -11,7 +11,7 @@ fn syntax_tree_round_trips_source_text() {
     let parse = parse(TEST_PATH, source);
 
     assert_eq!(parse.syntax().text().to_string(), source);
-    assert!(parse.diagnostics().is_empty());
+    assert_eq!(parse.diagnostics(), []);
 }
 
 #[test]
@@ -22,9 +22,9 @@ fn bare_cr_and_mixed_endings_preserve_syntax_and_source_spans() {
     ] {
         let parsed = parse(TEST_PATH, source);
         assert_eq!(parsed.syntax().text().to_string(), source);
-        assert!(parsed.diagnostics().is_empty());
+        assert_eq!(parsed.diagnostics(), []);
         let lowered = parsed.lower_source_file();
-        assert!(lowered.diagnostics.is_empty());
+        assert_eq!(lowered.diagnostics, []);
         assert_eq!(lowered.source_file.blocks.len(), 2);
         assert_eq!(lowered.source_file.blocks[1].span.start.line(), 3);
     }
@@ -120,7 +120,7 @@ fn directive_like_prose_does_not_terminate_line_bodies() {
 
     let lowered = lower(source);
 
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     assert_eq!(
         line_statement(single_block(&lowered), 0).source_text.text,
         ":ifx this is prose, not a directive.\n:casefile is also prose.\n:matchmaking remains prose."
@@ -147,8 +147,8 @@ fn valid_fixture_has_no_parser_or_lowering_diagnostics() {
     let parse = parse(FIXTURE, source.as_str());
     let lowered = parse.lower_source_file();
 
-    assert!(parse.diagnostics().is_empty());
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(parse.diagnostics(), []);
+    assert_eq!(lowered.diagnostics, []);
     assert_diagnostic_snapshot(&lowered.diagnostics, diagnostic_snapshot_name(FIXTURE));
 }
 
@@ -175,7 +175,7 @@ fn shared_language_pressure_fixture_round_trips_and_lowers_without_diagnostics()
 
     assert_eq!(parse.syntax().text().to_string(), source);
     assert!(parse.diagnostics().is_empty(), "{:?}", parse.diagnostics());
-    assert!(lowered.diagnostics.is_empty(), "{:?}", lowered.diagnostics);
+    assert_eq!(lowered.diagnostics, []);
     assert_eq!(lowered.source_file.blocks.len(), 2);
     assert_eq!(lowered.source_file.blocks[0].id.as_str(), "marche.default");
     assert_eq!(

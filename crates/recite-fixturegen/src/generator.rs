@@ -114,7 +114,6 @@ impl FixtureGenerator {
                 &mut speakers,
                 format_args!(
                     r#"    "speaker_{index:02}": {{"display_name": "Synthetic Speaker {index:02}"}},"#,
-                    index = index,
                 ),
             );
         }

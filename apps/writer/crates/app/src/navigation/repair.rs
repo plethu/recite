@@ -65,8 +65,7 @@ impl Writer {
                     project
                         .current()
                         .path()
-                        .strip_prefix(project.root())
-                        .unwrap_or(project.current().path())
+                        .trim_prefix(project.root())
                         .to_owned()
                 });
             }
@@ -84,13 +83,7 @@ impl Writer {
                 && !rules_mounted
                 && session.model().view() == &View::Source
                 && session.model().has_draft())
-            .then(|| {
-                session
-                    .path()
-                    .strip_prefix(project.root())
-                    .unwrap_or(session.path())
-                    .to_owned()
-            })
+            .then(|| session.path().trim_prefix(project.root()).to_owned())
         })
     }
     pub fn source_repair_pending(&self) -> bool {

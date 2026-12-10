@@ -249,7 +249,7 @@ fn source_only_policy_has_no_candidates_and_uses_source_fallback() {
     )
     .expect("source-only summary");
     assert!(summary.resolution().is_source_only());
-    assert!(summary.resolution().candidates().is_empty());
+    assert_eq!(summary.resolution().candidates(), []);
     assert!(
         summary
             .entries()

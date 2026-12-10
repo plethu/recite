@@ -36,7 +36,7 @@ pub fn synopsis(entries: &[ScriptEntry]) -> Synopsis {
     }
     let (mut effects, mut conditions, mut first) = (0, 0, None);
     scan(entries, &mut effects, &mut conditions, &mut first);
-    let (speaker, prose) = first.unwrap_or_else(|| ("".into(), "Continue".into()));
+    let (speaker, prose) = first.unwrap_or_else(|| (String::new(), "Continue".into()));
     let mut annotations = Vec::new();
     if conditions > 0 {
         annotations.push("◇ Conditional".into());

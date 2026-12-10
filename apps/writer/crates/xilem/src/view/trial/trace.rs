@@ -19,7 +19,7 @@ pub(super) fn toggle(writer: &Writer, disabled: bool) -> Option<impl WidgetView<
         // The sheet's own head says preview; the name keeps it for assistive technology.
         ("Trace", "Preview trace"),
         (writer.trial.trace.open, disabled),
-        |writer: &mut Writer| writer.trial.trace.open = !writer.trial.trace.open,
+        |writer: &mut Writer| writer.trial.trace.open.toggle(),
     ))
 }
 

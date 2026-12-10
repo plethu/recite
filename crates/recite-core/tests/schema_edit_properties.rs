@@ -8,7 +8,7 @@ const BASE: &str = "schema_version = 1\n[producer] # owner sentinel\nid = \"dial
 
 fn load(text: &str) -> Result<SchemaSource, TestCaseError> {
     let report = load_schema_source_str("edit.toml", text);
-    prop_assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    prop_assert_eq!(report.diagnostics, []);
     report
         .source
         .ok_or_else(|| TestCaseError::fail("valid generated schema required"))
@@ -158,7 +158,7 @@ fn removing_each_unused_declaration_leaves_a_valid_reparse()
         ));
         assert_eq!(source, after);
         let reloaded = load_schema_source_str("remove.toml", &source.source_text());
-        assert!(reloaded.diagnostics.is_empty());
+        assert_eq!(reloaded.diagnostics, []);
         assert_eq!(reloaded.source, Some(source));
     }
     Ok(())
@@ -218,7 +218,7 @@ fn invalid_names_duplicate_declarations_and_referenced_removal_are_atomic() {
     else {
         panic!("removing a referenced type must fail through schema diagnostics");
     };
-    assert!(!diagnostics.is_empty());
+    assert_ne!(diagnostics, []);
     assert!(
         diagnostics
             .iter()

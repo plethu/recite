@@ -261,7 +261,7 @@ pub(super) fn condition_selection(prompt: &TuiPrompt) -> Option<bool> {
 
 pub(super) fn move_condition_selection(prompt: &mut TuiPrompt) {
     match prompt {
-        TuiPrompt::Condition { selected, .. } => *selected = !*selected,
+        TuiPrompt::Condition { selected, .. } => selected.toggle(),
         TuiPrompt::None
         | TuiPrompt::Choice { .. }
         | TuiPrompt::EnumCondition { .. }

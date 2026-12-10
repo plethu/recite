@@ -28,7 +28,7 @@ fn assert_presentation_map(
     };
     assert_eq!(presentation.id().as_str(), presentation_id);
     assert_eq!(presentation.arguments(), expected);
-    assert!(diagnostic.related.is_empty());
+    assert_eq!(diagnostic.related, []);
     assert!(diagnostic.help.is_none());
     assert!(
         diagnostic.record().is_ok(),

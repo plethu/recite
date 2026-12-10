@@ -70,7 +70,7 @@ pub(super) fn inputs(state: &Specimen) -> impl WidgetView<Specimen> + use<> {
             ("Reviewed translation", "Reviewed"),
             palette,
             (state.reviewed, false),
-            |state: &mut Specimen| state.reviewed = !state.reviewed,
+            |state: &mut Specimen| state.reviewed.toggle(),
         ),
     ))
     .cross_axis_alignment(CrossAxisAlignment::Start)

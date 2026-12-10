@@ -41,7 +41,7 @@ fn warm_traversal_does_not_clone_accumulated_effect_requests()
             preview_cost.bytes_allocated <= 24_000 + projection_bytes,
             "{preview_cost:?}"
         );
-        assert!(!adapter_output.is_empty());
+        assert_ne!(adapter_output, []);
         assert_eq!(
             preview_output.state().selected_choice_history().len(),
             history + 3
@@ -68,7 +68,7 @@ fn warm_traversal_does_not_clone_accumulated_effect_requests()
         eprintln!("source_count={source_count} cost={cost:?}");
         assert!(cost.allocations <= 16, "{cost:?}");
         assert!(cost.bytes_allocated <= 3_500, "{cost:?}");
-        assert!(!output.is_empty());
+        assert_ne!(output, []);
     }
     Ok(())
 }

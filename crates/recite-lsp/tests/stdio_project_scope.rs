@@ -55,7 +55,10 @@ fn stdio_nested_fallback_folder_survives_manifest_refresh() {
         .iter()
         .find(|message| message["params"]["uri"] == draft_uri)
         .unwrap_or_else(|| panic!("draft diagnostics notification is missing: {messages:?}"));
-    assert!(!diagnostics(&published["params"]).is_empty());
+    assert!(
+        !diagnostics(&published["params"]).is_empty(),
+        "expected some result"
+    );
     harness.finish();
 }
 
@@ -75,7 +78,9 @@ fn stdio_manifestless_builtin_exclusions_remain_diagnosable_and_unshared() {
 
     let target_uri = file_uri(&temp.path().join("target/ignored.recite"));
     open(&mut harness, &target_uri, SHARED_SOURCE, 1);
-    assert!(diagnostics(&diagnostics_after(&mut harness, &target_uri)).is_empty());
+    let published = diagnostics_after(&mut harness, &target_uri);
+    let found = diagnostics(&published);
+    assert!(found.is_empty(), "{found:?}");
     harness.notify(
         "textDocument/didChange",
         &json!({
@@ -83,11 +88,16 @@ fn stdio_manifestless_builtin_exclusions_remain_diagnosable_and_unshared() {
             "contentChanges": [{ "text": "oops\n" }]
         }),
     );
-    assert!(!diagnostics(&diagnostics_after(&mut harness, &target_uri)).is_empty());
+    assert!(
+        !diagnostics(&diagnostics_after(&mut harness, &target_uri)).is_empty(),
+        "expected some result"
+    );
 
     let hidden_uri = file_uri(&temp.path().join(".hidden/ignored.recite"));
     open(&mut harness, &hidden_uri, SHARED_SOURCE, 1);
-    assert!(diagnostics(&diagnostics_after(&mut harness, &hidden_uri)).is_empty());
+    let published = diagnostics_after(&mut harness, &hidden_uri);
+    let found = diagnostics(&published);
+    assert!(found.is_empty(), "{found:?}");
     harness.finish();
 }
 
@@ -114,7 +124,9 @@ fn stdio_sibling_fallback_builtin_exclusion_does_not_join_manifest_kernel() {
 
     let ignored_uri = file_uri(&sibling.join("target/ignored.recite"));
     open(&mut harness, &ignored_uri, SHARED_SOURCE, 1);
-    assert!(diagnostics(&diagnostics_after(&mut harness, &ignored_uri)).is_empty());
+    let published = diagnostics_after(&mut harness, &ignored_uri);
+    let found = diagnostics(&published);
+    assert!(found.is_empty(), "{found:?}");
     harness.finish();
 }
 
@@ -138,7 +150,9 @@ fn stdio_symlinked_workspace_root_preserves_hidden_alias_exclusion() {
     }));
 
     open(&mut harness, &hidden_uri, SHARED_SOURCE, 1);
-    assert!(diagnostics(&diagnostics_after(&mut harness, &hidden_uri)).is_empty());
+    let published = diagnostics_after(&mut harness, &hidden_uri);
+    let found = diagnostics(&published);
+    assert!(found.is_empty(), "{found:?}");
 
     std::fs::remove_file(real.join(".hidden/ignored.recite"))
         .unwrap_or_else(|error| panic!("remove hidden source: {error}"));
@@ -146,14 +160,18 @@ fn stdio_symlinked_workspace_root_preserves_hidden_alias_exclusion() {
         "workspace/didChangeWatchedFiles",
         &json!({ "changes": [{ "uri": hidden_uri.clone(), "type": 3 }] }),
     );
-    assert!(diagnostics(&diagnostics_after(&mut harness, &hidden_uri)).is_empty());
+    let published = diagnostics_after(&mut harness, &hidden_uri);
+    let found = diagnostics(&published);
+    assert!(found.is_empty(), "{found:?}");
 
     write_file(&real, ".hidden/ignored.recite", SHARED_SOURCE);
     harness.notify(
         "workspace/didChangeWatchedFiles",
         &json!({ "changes": [{ "uri": hidden_uri.clone(), "type": 1 }] }),
     );
-    assert!(diagnostics(&diagnostics_after(&mut harness, &hidden_uri)).is_empty());
+    let published = diagnostics_after(&mut harness, &hidden_uri);
+    let found = diagnostics(&published);
+    assert!(found.is_empty(), "{found:?}");
     harness.finish();
 }
 

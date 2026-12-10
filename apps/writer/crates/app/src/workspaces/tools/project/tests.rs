@@ -220,9 +220,9 @@ pub fn caught_panic_returns_the_owner_with_editing_excluded_until_recovery() {
         Some(RecoveryReason::ReopenRequired)
     );
     writer.request_close();
-    assert!(writer.phase == Phase::ConfirmClose);
+    assert_eq!(writer.phase, Phase::ConfirmClose);
     writer.close_with_recovery();
-    assert!(writer.phase == Phase::Closed);
+    assert_eq!(writer.phase, Phase::Closed);
 }
 
 #[test]

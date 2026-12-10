@@ -59,7 +59,7 @@ fn duplicate_ids_preserve_render_membership_without_expanding_bfs_bounds()
         .replace(":: beat_299", ":: beat_0")
         .replacen("-> beat_1", "-> beat_0", 1);
     let document = recite_writer_model::Document::new(&source)?;
-    assert!(!document.diagnostics().is_empty());
+    assert_ne!(document.diagnostics(), []);
     let blocks = document.script_snapshot()?;
     let graph = Topology::new(blocks, &Default::default());
     let scope = nearby(&graph, None).ok_or("scope")?;

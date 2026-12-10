@@ -382,7 +382,8 @@ fn scoped_schema_actions_follow_the_identifier_under_the_cursor() {
         titles(None).is_empty(),
         "no producer: nothing on plain dialogue"
     );
-    assert!(titles(Some("Hello")).is_empty());
+    let found = titles(Some("Hello"));
+    assert!(found.is_empty(), "{found:?}");
     let speaker = titles(Some("operator"));
     assert_eq!(speaker.len(), 1, "{speaker:?}");
     assert!(speaker[0].starts_with("Schema capability (speaker operator):"));

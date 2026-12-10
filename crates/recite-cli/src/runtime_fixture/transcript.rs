@@ -139,7 +139,7 @@ impl RunTranscript {
             MsgId::RunLabelDeferred,
         ]
         .map(|id| messages.text(id).width());
-        let speakers = self.entries.iter().flat_map(|entry| match entry {
+        let speakers = self.entries.iter().filter_map(|entry| match entry {
             RunEntry::Line(line) => line.speaker.as_deref().map(str::width),
             RunEntry::Prompt { line, .. } => line
                 .as_ref()

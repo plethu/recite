@@ -10,7 +10,7 @@ fn grouped_bindings_are_lowered_with_declared_types() {
         "-> END\n",
     );
     let lowered = parse("dialogue/interpolation.recite", source).lower_source_file();
-    assert!(lowered.diagnostics.is_empty(), "{:?}", lowered.diagnostics);
+    assert_eq!(lowered.diagnostics, []);
     let Statement::Line(line) = &lowered.source_file.blocks[0].statements[0] else {
         panic!("expected line");
     };
@@ -31,7 +31,7 @@ fn malformed_grouped_binding_is_a_parse_diagnostic() {
         "-> END\n",
     );
     let lowered = parse("dialogue/interpolation.recite", source).lower_source_file();
-    assert!(!lowered.diagnostics.is_empty());
+    assert_ne!(lowered.diagnostics, []);
 }
 
 #[test]
@@ -85,7 +85,7 @@ fn plural_continuation_is_lowered_as_its_own_source_text() {
         "-> END\n",
     );
     let lowered = parse("dialogue/plural.recite", source).lower_source_file();
-    assert!(lowered.diagnostics.is_empty(), "{:?}", lowered.diagnostics);
+    assert_eq!(lowered.diagnostics, []);
     let Statement::Line(line) = &lowered.source_file.blocks[0].statements[0] else {
         panic!("expected line");
     };
@@ -120,7 +120,7 @@ fn pipe_on_a_choice_remains_prose() {
         "  -> END\n",
     );
     let lowered = parse("dialogue/pipe.recite", source).lower_source_file();
-    assert!(lowered.diagnostics.is_empty(), "{:?}", lowered.diagnostics);
+    assert_eq!(lowered.diagnostics, []);
     let Statement::Choice(choice) = &lowered.source_file.blocks[0].statements[0] else {
         panic!("expected choice");
     };

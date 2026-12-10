@@ -15,8 +15,8 @@ proptest! {
         let next = statement.saturating_add(u32::from(valid_next));
         let expected_end = u64::from(start) + u64::from(length);
         let expected_next = u64::from(statement) + 1;
-        let expected = expected_end <= u64::from(u32::MAX)
-            && expected_next <= u64::from(u32::MAX)
+        let expected = u32::try_from(expected_end).is_ok()
+            && u32::try_from(expected_next).is_ok()
             && u64::from(statement) < expected_end
             && u64::from(next) == expected_next;
         let actual = validate_pending_statement_position(

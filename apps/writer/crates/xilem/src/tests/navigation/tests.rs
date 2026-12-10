@@ -40,9 +40,9 @@ fn inactive_draft_guards_window_closing_and_save_close_covers_every_open_file() 
     assert_eq!(writer.session.project().unwrap().current().path(), other);
     assert!(!writer.session.project().unwrap().current().dirty());
     click(&mut writer, &["Workspace", "Close"]).unwrap();
-    assert!(writer.phase() == Phase::ConfirmClose);
+    assert_eq!(writer.phase(), Phase::ConfirmClose);
     click(&mut writer, &["Keep editing"]).unwrap();
-    assert!(writer.phase() == Phase::Writing);
+    assert_eq!(writer.phase(), Phase::Writing);
     click(&mut writer, &["Workspace", "Close", "Save all and close"]).unwrap();
     assert!(!writer.keep_running());
     assert!(!writer.session.dirty());
@@ -71,7 +71,7 @@ fn failed_inactive_save_keeps_the_window_open_and_displays_the_conflicting_file(
     .unwrap();
     click(&mut writer, &["Workspace", "Close", "Save all and close"]).unwrap();
     assert!(writer.keep_running());
-    assert!(writer.phase() == Phase::ConfirmClose);
+    assert_eq!(writer.phase(), Phase::ConfirmClose);
     assert!(writer.status.contains("scene.recite"));
     assert!(writer.status.contains("changed on disk"));
     click(&mut writer, &["Keep editing"]).unwrap();

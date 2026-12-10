@@ -52,14 +52,7 @@ fn retained_navigation_reuses_analysis_and_parks_idle_recovery_workers() {
                 "clean revisit rebuilt compiler analysis"
             );
             assert!(!project.current().dirty());
-            assert!(
-                project
-                    .current()
-                    .model()
-                    .document()
-                    .diagnostics()
-                    .is_empty()
-            );
+            assert_eq!(project.current().model().document().diagnostics(), []);
         }
     }
     let clean_revisit_ms = WallTime.end(started).as_secs_f64() * 1000.;

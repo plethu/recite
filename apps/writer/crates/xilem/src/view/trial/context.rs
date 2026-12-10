@@ -9,7 +9,7 @@ pub(super) fn toggle(state: &Writer) -> Option<impl WidgetView<Writer> + use<>> 
         // The sheet's own head says preview; the name keeps it for assistive technology.
         ("Context", "Preview context"),
         (state.trial.context_details, false),
-        |state: &mut Writer| state.trial.context_details = !state.trial.context_details,
+        |state: &mut Writer| state.trial.context_details.toggle(),
     ))
 }
 
