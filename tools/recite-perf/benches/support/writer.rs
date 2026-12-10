@@ -44,7 +44,7 @@ pub(super) fn effects(passages: usize) -> ScriptWorkload {
         },
     )
     .unwrap_or_else(|error| panic!("Writer fixture failed to open: {error}"));
-    assert!(document.diagnostics().is_empty());
+    assert_eq!(document.diagnostics(), []);
     ScriptWorkload { document, passages }
 }
 
@@ -64,7 +64,12 @@ pub(super) fn validate_script(projected: ProjectedScript) {
     assert_eq!(block.id, "relay");
     assert!(block.is_default);
     assert_eq!(block.entries.len(), passages * 2 + 1);
-    for (id, pair) in block.entries[..passages * 2].chunks_exact(2).enumerate() {
+    for (id, pair) in block.entries[..passages * 2]
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .enumerate()
+    {
         let ScriptEntry::Effect(effect) = &pair[0] else {
             panic!("pair {id} did not start with its effect");
         };

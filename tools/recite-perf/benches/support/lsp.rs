@@ -124,5 +124,5 @@ pub(super) fn validate_references((input, result): (Input, Option<Vec<Location>>
 pub(super) fn validate_publication((input, result): (Input, Option<PublishDiagnosticsParams>)) {
     let result = result.unwrap_or_else(|| panic!("publication"));
     assert_eq!(result.uri, input.document.uri);
-    assert!(result.diagnostics.is_empty());
+    assert_eq!(result.diagnostics, []);
 }
