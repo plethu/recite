@@ -78,7 +78,7 @@ fn empty_state(writer: &Writer) -> impl WidgetView<Writer> + use<> {
                 Writer::new_catalogue,
             ),
             text_button(scale, "Open a catalogue…", |writer: &mut Writer| {
-                writer.localisation.files_open = !writer.localisation.files_open;
+                writer.localisation.files_open.toggle();
             })
             .disabled(blocked),
         ))

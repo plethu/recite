@@ -43,14 +43,7 @@ impl SessionDriver {
         context: &dyn DialogueContext,
         resolution: LocaleResolution<'_>,
     ) -> AdapterResult<RestoreOutcome<Vec<DialogueEvent>>> {
-        collapse(self.restore_with(
-            asset,
-            bytes,
-            options,
-            context,
-            resolution,
-            Ok::<_, std::convert::Infallible>,
-        ))
+        collapse(self.restore_with(asset, bytes, options, context, resolution, Ok::<_, !>))
     }
 
     pub fn restore_with<T, E>(

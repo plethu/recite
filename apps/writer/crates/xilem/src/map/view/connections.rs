@@ -31,7 +31,7 @@ pub(super) fn panel(state: &Writer, scene: &Scene) -> impl WidgetView<Writer> + 
                 ),
                 |state: &mut Writer| {
                     if let Some(scene) = state.map_scene_mut() {
-                        scene.connections.expanded = !scene.connections.expanded;
+                        scene.connections.expanded.toggle();
                     }
                 },
             )

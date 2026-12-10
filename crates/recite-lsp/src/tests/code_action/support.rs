@@ -144,7 +144,7 @@ fn byte_offset_for_position(text: &str, position: Position) -> usize {
     let mut offset = 0;
     for (line_index, line) in text.split_inclusive('\n').enumerate() {
         if line_index == position.line as usize {
-            let line_without_newline = line.strip_suffix('\n').unwrap_or(line);
+            let line_without_newline = line.trim_suffix('\n');
             return offset + byte_offset_for_utf16(line_without_newline, position.character);
         }
         offset += line.len();

@@ -19,7 +19,7 @@ impl Panel {
         self.feedback_page = 0;
     }
     pub fn toggle_preview(&mut self) {
-        self.preview_open = !self.preview_open;
+        self.preview_open.toggle();
     }
     pub(super) fn replace_preview(&mut self, preview: Vec<String>) {
         self.preview = preview;

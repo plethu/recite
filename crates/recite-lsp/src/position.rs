@@ -25,7 +25,7 @@ fn exact_source_position_to_lsp(
 ) -> Option<Position> {
     let line_index = usize::try_from(position.line().checked_sub(1)?).ok()?;
     let raw_line = text.line(line_index)?;
-    let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
+    let line = raw_line.trim_suffix('\r');
     let scalar_column = usize::try_from(position.column().checked_sub(1)?).ok()?;
     if scalar_column > line.chars().count() {
         return None;
@@ -46,7 +46,7 @@ pub(crate) fn indexed_lsp_position_to_source(
     position: Position,
 ) -> Option<SourcePosition> {
     let line = index.line(usize::try_from(position.line).ok()?)?;
-    let line = line.strip_suffix('\r').unwrap_or(line);
+    let line = line.trim_suffix('\r');
     let column = scalar_column_for_utf16(line, position.character)?;
     SourcePosition::new(position.line.saturating_add(1), column).ok()
 }
@@ -151,9 +151,9 @@ impl<'a> DocumentLines<'a> {
             .ok()
             .and_then(|index| match &self.lines {
                 LineStorage::Collected(lines) => lines.get(index).copied(),
-                LineStorage::Indexed(source) => source
-                    .line(index)
-                    .map(|line| line.strip_suffix('\r').unwrap_or(line)),
+                LineStorage::Indexed(source) => {
+                    source.line(index).map(|line| line.trim_suffix('\r'))
+                }
             });
         line.unwrap_or("")
     }

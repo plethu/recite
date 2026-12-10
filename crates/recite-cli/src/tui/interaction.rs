@@ -35,7 +35,7 @@ impl TuiInteractionState {
     }
 
     pub(crate) fn toggle_help(&mut self) {
-        self.show_help = !self.show_help;
+        self.show_help.toggle();
     }
 
     pub(crate) fn close_help(&mut self) {

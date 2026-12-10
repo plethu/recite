@@ -58,7 +58,7 @@ impl SourceLineIndex {
         let scalar = usize::try_from(position.column().checked_sub(1)?).ok()?;
         let line = self.line(index)?;
         // A final logical line has no terminator, so trimming is also safe there.
-        let line = line.strip_suffix('\r').unwrap_or(line);
+        let line = line.trim_suffix('\r');
         scalar_offset(line, scalar).map(|offset| self.starts[index] + offset)
     }
 

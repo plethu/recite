@@ -1,4 +1,3 @@
-use std::convert::Infallible;
 use std::ops::ControlFlow;
 use std::time::Instant;
 
@@ -67,7 +66,6 @@ pub(crate) fn execute_runtime_fixture(
         &mut projection,
     ) {
         Ok(RunEnd::Ended) => {}
-        Ok(RunEnd::Stopped(never)) => match never {},
         Err(DriveError::Fixture(error)) => return Err(error.into()),
         Err(DriveError::Observer(error)) => return Err(error),
     }
@@ -117,7 +115,7 @@ struct Projection<'a> {
 }
 
 impl FixtureObserver for Projection<'_> {
-    type Stop = Infallible;
+    type Stop = !;
     type Error = CliError;
 
     fn event(&mut self, event: &PreviewEvent, trace: &PreviewTrace) -> Result<(), CliError> {
@@ -135,10 +133,7 @@ impl FixtureObserver for Projection<'_> {
         )
     }
 
-    fn operation(
-        &mut self,
-        session: &DialogueSession,
-    ) -> Result<ControlFlow<Infallible>, CliError> {
+    fn operation(&mut self, session: &DialogueSession) -> Result<ControlFlow<!>, CliError> {
         record_session_size(self.metrics.as_mut(), self.asset, session)?;
         Ok(ControlFlow::Continue(()))
     }

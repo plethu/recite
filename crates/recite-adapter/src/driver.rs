@@ -105,7 +105,7 @@ impl SessionDriver {
         context: &dyn DialogueContext,
         resolution: LocaleResolution<'_>,
     ) -> AdapterResult<Vec<DialogueEvent>> {
-        collapse(self.begin_with(context, resolution, Ok::<_, std::convert::Infallible>))
+        collapse(self.begin_with(context, resolution, Ok::<_, !>))
     }
 
     /// Commits the initial traversal only after `encode` succeeds.
@@ -132,12 +132,7 @@ impl SessionDriver {
         context: &dyn DialogueContext,
         resolution: LocaleResolution<'_>,
     ) -> AdapterResult<Vec<DialogueEvent>> {
-        collapse(self.start_with(
-            request,
-            context,
-            resolution,
-            Ok::<_, std::convert::Infallible>,
-        ))
+        collapse(self.start_with(request, context, resolution, Ok::<_, !>))
     }
 
     pub fn start_with<T, E>(
@@ -162,12 +157,7 @@ impl SessionDriver {
         context: &dyn DialogueContext,
         resolution: LocaleResolution<'_>,
     ) -> AdapterResult<Vec<DialogueEvent>> {
-        collapse(self.select_choice_with(
-            choice,
-            context,
-            resolution,
-            Ok::<_, std::convert::Infallible>,
-        ))
+        collapse(self.select_choice_with(choice, context, resolution, Ok::<_, !>))
     }
 
     pub fn select_choice_with<T, E>(
@@ -193,13 +183,7 @@ impl SessionDriver {
         context: &dyn DialogueContext,
         resolution: LocaleResolution<'_>,
     ) -> AdapterResult<Vec<DialogueEvent>> {
-        collapse(self.acknowledge_effect_with(
-            effect,
-            ack,
-            context,
-            resolution,
-            Ok::<_, std::convert::Infallible>,
-        ))
+        collapse(self.acknowledge_effect_with(effect, ack, context, resolution, Ok::<_, !>))
     }
 
     pub fn acknowledge_effect_with<T, E>(
@@ -309,10 +293,9 @@ impl<E: std::error::Error + 'static> std::error::Error for DriverError<E> {
     }
 }
 
-fn collapse<T>(result: Result<T, DriverError<std::convert::Infallible>>) -> AdapterResult<T> {
+fn collapse<T>(result: Result<T, DriverError<!>>) -> AdapterResult<T> {
     match result {
         Ok(value) => Ok(value),
         Err(DriverError::Adapter(error)) => Err(error),
-        Err(DriverError::Output(never)) => match never {},
     }
 }

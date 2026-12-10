@@ -26,7 +26,7 @@ fn assert_equivalent(source: &str) {
                     block.default_speaker.clone(),
                     statement.clone(),
                 ));
-                Ok::<_, std::convert::Infallible>(())
+                Ok::<_, !>(())
             })
             .unwrap();
         let expected = lowered
