@@ -46,6 +46,12 @@ export const errorCodes = new Set([
   "no_inputs",
   "stable_id_baseline",
   "stable_id_edit",
+  "block_unknown",
+  "block_ambiguous",
+  "block_name_taken",
+  "block_name_invalid",
+  "block_unchanged",
+  "block_name_shared",
   "output_overwrites_input",
   "play_eof",
   "play_invalid_input",
@@ -106,4 +112,5 @@ export const operations = new Set([
   "prepare_publisher",
   "resolve_project_root",
   "validate_target",
+  "rename_block",
 ]);

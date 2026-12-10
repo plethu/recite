@@ -11,7 +11,9 @@
 use serde::{Serialize, Serializer};
 
 use super::errors::ErrorOperation;
-use crate::args::{Command, IdCommand, OutputFormat, ProjectCommand, ProseCommand, SchemaCommand};
+use crate::args::{
+    BlockCommand, Command, IdCommand, OutputFormat, ProjectCommand, ProseCommand, SchemaCommand,
+};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[cfg_attr(test, derive(strum::EnumIter))]
@@ -24,6 +26,7 @@ pub(crate) enum StructuredCommand {
     Watch,
     Run,
     Trace,
+    BlockRename,
 }
 
 impl StructuredCommand {
@@ -38,6 +41,7 @@ impl StructuredCommand {
             Self::Watch => "watch",
             Self::Run => "run",
             Self::Trace => "trace",
+            Self::BlockRename => "block rename",
         }
     }
 
@@ -53,6 +57,7 @@ impl StructuredCommand {
             Self::Watch => ErrorOperation::Watch,
             Self::Run => ErrorOperation::Run,
             Self::Trace => ErrorOperation::Trace,
+            Self::BlockRename => ErrorOperation::RenameBlock,
         }
     }
 }
@@ -101,6 +106,11 @@ impl Command {
                 StructuredCommand::Trace,
                 args.runtime.format,
                 &args.runtime.invocation_id,
+            ),
+            Self::Block(BlockCommand::Rename(args)) => (
+                StructuredCommand::BlockRename,
+                args.format,
+                &args.invocation_id,
             ),
             Self::Id(
                 IdCommand::Check(_)

@@ -95,6 +95,12 @@ pub(super) enum SuccessData {
     Runtime {
         trace: TraceDocument,
     },
+    BlockRename {
+        from: String,
+        to: String,
+        /// Every file the rename rewrote.
+        edited: Vec<MachinePathProjection>,
+    },
 }
 
 /// Content failures are still successful protocol operations: diagnostics are
@@ -116,6 +122,9 @@ pub(super) enum ContentDiagnosticData {
         diagnostics: Vec<DiagnosticRecord>,
     },
     Extract {
+        diagnostics: Vec<DiagnosticRecord>,
+    },
+    BlockRename {
         diagnostics: Vec<DiagnosticRecord>,
     },
 }

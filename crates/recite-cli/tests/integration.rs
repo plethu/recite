@@ -4,6 +4,8 @@
 mod assign_ids;
 #[path = "bench.rs"]
 mod bench;
+#[path = "block_rename.rs"]
+mod block_rename;
 #[path = "broken_pipe.rs"]
 mod broken_pipe;
 #[path = "catalog_review.rs"]

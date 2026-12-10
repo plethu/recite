@@ -4,9 +4,10 @@ use recite_compiler::{compile::CompileRequest, pot::PotExtractionReport};
 use recite_core::schema::ProjectSchema;
 
 use crate::args::{
-    Command, CompileArgs, ExportSchemaArgs, ExtractArgs, IdCommand, ProjectCommand, ProseCheckArgs,
-    ProseCommand, RuntimeArgs, SchemaCommand, ValidateArgs,
+    BlockCommand, Command, CompileArgs, ExportSchemaArgs, ExtractArgs, IdCommand, ProjectCommand,
+    ProseCheckArgs, ProseCommand, RenameBlockArgs, RuntimeArgs, SchemaCommand, ValidateArgs,
 };
+use crate::commands::block::{RenameOutcome, rename as rename_block};
 use crate::commands::prose::check_prose;
 use crate::error::{CliError, ProjectDefaultError};
 use crate::fs::{
@@ -25,6 +26,7 @@ use super::data::{
     CatalogEntry, ContentDiagnosticData, ProseFixRecord, StructuredOutcome, SuccessData,
     artifact_metadata, diagnostic_records,
 };
+use crate::schema_inspection::machine_path;
 
 pub(super) struct CommandFailure {
     pub(super) error: Box<CliError>,
@@ -66,6 +68,12 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
             let path = Some(args.output.clone());
             export_schema(&args).map_err(|error| {
                 CommandFailure::new(error, StructuredCommand::SchemaExport.operation(), path)
+            })
+        }
+        Command::Block(BlockCommand::Rename(args)) => {
+            let path = args.paths.first().cloned();
+            block_rename(&args).map_err(|error| {
+                CommandFailure::new(error, StructuredCommand::BlockRename.operation(), path)
             })
         }
         Command::Extract(args) => {
@@ -244,6 +252,29 @@ fn compile(args: &CompileArgs) -> Result<StructuredOutcome, CliError> {
         diagnostics,
         artifact,
     }))
+}
+
+fn block_rename(args: &RenameBlockArgs) -> Result<StructuredOutcome, CliError> {
+    // Structured mode writes only protocol records, so discovery diagnostics go nowhere.
+    let outcome = rename_block(args, &mut std::io::sink(), &crate::default_messages())?;
+    match outcome {
+        RenameOutcome::Renamed(renamed) => {
+            Ok(StructuredOutcome::success(SuccessData::BlockRename {
+                from: renamed.from,
+                to: renamed.to,
+                edited: renamed
+                    .edited
+                    .iter()
+                    .map(|path| machine_path(path))
+                    .collect(),
+            }))
+        }
+        RenameOutcome::Diagnostics(diagnostics) => Ok(StructuredOutcome::content_diagnostics(
+            ContentDiagnosticData::BlockRename {
+                diagnostics: diagnostic_records(&diagnostics)?,
+            },
+        )),
+    }
 }
 
 fn extract(args: &ExtractArgs) -> Result<StructuredOutcome, CliError> {
