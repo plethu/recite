@@ -8,7 +8,9 @@ from pathlib import Path
 from .content_digest import selected_target_digest
 from .model import Context
 
-_CARGO_TIMEOUT_SECONDS = 120
+# Guards against a hung cargo, not slow builds: a cold build of an integration target, as after a
+# toolchain or lockfile change empties the CI cache, has to fit under it.
+_CARGO_TIMEOUT_SECONDS = 900
 _MAX_CARGO_DIAGNOSTIC_LENGTH = 4096
 _CARGO_DIAGNOSTIC_TRUNCATION = "... [truncated]"
 
