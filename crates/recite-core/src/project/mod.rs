@@ -39,7 +39,7 @@ pub struct ProjectSaves {
 ///
 /// Checking never changes validation or compilation. Editors publish findings
 /// only when `enabled` is set; `recite prose check` always reads these settings.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ProjectProse {
     /// Whether editors check prose as it is typed.
     pub enabled: bool,
@@ -56,6 +56,24 @@ pub struct ProjectProse {
     pub ignore_ids: Vec<String>,
     /// Metadata keys whose quoted string values are checked as prose.
     pub metadata_keys: Vec<String>,
+    /// Whether the schema's speaker names and display names count as words.
+    pub speaker_names: bool,
+}
+
+impl Default for ProjectProse {
+    /// What a manifest without a `[prose]` table means.
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            language: None,
+            dictionaries: Vec::new(),
+            ignore_rules: Vec::new(),
+            ignore_speakers: Vec::new(),
+            ignore_ids: Vec::new(),
+            metadata_keys: Vec::new(),
+            speaker_names: true,
+        }
+    }
 }
 
 /// `[recording]`: production settings for recording handoffs.

@@ -129,3 +129,29 @@ fn unsupported_prose_language_is_a_structured_setup_error() {
     output.assert_failure().assert_exit_code(1);
     output.assert_stderr_contains("error[RECITE_PROSE101]: unsupported prose language: tlh");
 }
+
+#[test]
+fn the_schema_s_speaker_names_pass_until_speaker_names_is_off() {
+    let temp = TempDir::new().expect("tempdir");
+    write_file(
+        temp.path(),
+        "schema.json",
+        r#"{"schema_version": 1, "speakers": {"ostler": {"display_name": "Marrowen Thale"}}}"#,
+    );
+    let source = write_recite(
+        temp.path(),
+        "src/inn.recite",
+        ":: start\n\n> speaker=ostler @counting\n  Marrowen Thale counted the coins.\n",
+    );
+    let manifest = "format_version = 1\n\n[project]\nschema = \"schema.json\"\n";
+    write_project_manifest(temp.path(), manifest);
+    run(recite().args(["prose", "check"]).arg(&source)).assert_success();
+
+    write_project_manifest(
+        temp.path(),
+        &format!("{manifest}\n[prose]\nspeaker_names = false\n"),
+    );
+    let flagged = run(recite().args(["prose", "check"]).arg(&source));
+    flagged.assert_failure();
+    flagged.assert_stderr_contains("possible spelling mistake 'Marrowen'");
+}

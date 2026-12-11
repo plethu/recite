@@ -236,3 +236,33 @@ fn spelling_fixes_that_keep_the_typo_letters_come_first_and_code_spans_are_quote
         );
     }
 }
+
+#[test]
+fn the_schema_s_speaker_names_are_words_unless_turned_off() {
+    let report = recite_core::schema::load_schema_manifest_str(
+        "speakers.json",
+        r#"{"schema_version": 1, "speakers": {"quillon_drax": {}, "ostler": {"display_name": "Marrowen Thale"}}}"#,
+    );
+    let schema = report
+        .schema
+        .unwrap_or_else(|| panic!("{:?}", report.diagnostics));
+    let source = ":: start\n\n> speaker=ostler @counting\n  Quillon Drax waited while Marrowen Thale counted the coins.\n";
+    let spelling = |speaker_names: bool| {
+        let prose = recite_core::project::ProjectProse {
+            speaker_names,
+            ..recite_core::project::ProjectProse::default()
+        };
+        let settings =
+            recite_prose::ProseSettings::from_project(&support::workspace(), &prose, Some(&schema))
+                .expect("settings");
+        ProseChecker::new(settings)
+            .expect("checker")
+            .check("names.recite", source)
+            .into_iter()
+            .filter(|finding| finding.kind == ProseFindingKind::Spelling)
+            .map(|finding| finding.text)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(spelling(true), Vec::<String>::new());
+    assert_eq!(spelling(false), ["Quillon", "Drax", "Marrowen", "Thale"]);
+}
