@@ -112,6 +112,11 @@ def lanes_for_path(path, *, base=None, head=None):
         return frozenset({"editor-native", "maintainability"})
     if path == "scripts/quality/maintainability/exceptions.toml":
         return frozenset({"docs", "maintainability"})
+    # The integration packages are assembled in the CLI package lane from every target's build.
+    if path in {"scripts/engines/package-godot-addon.sh", "scripts/engines/unity/build-upm.sh"}:
+        return ENGINE | {"cli-packages"}
+    if path == "scripts/release/package-integrations.sh":
+        return frozenset({"cli-packages", "maintainability"})
     if path.startswith(ENGINE_COMPANION_PREFIXES):
         return ENGINE | ({"docs"} if path.endswith(".md") else set())
     if path == "docs-site/src/content/docs/getting-started/first-scene.md" or path.startswith(

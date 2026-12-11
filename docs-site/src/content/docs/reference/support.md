@@ -28,14 +28,14 @@ Only the newest release series. Fixes ship as patch releases (`0.2.1`, etc.) whe
 
 ## What is tested where
 
-| Component               | Targets built                                                         | Automated testing                                                                             | Status                                  |
-| ----------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------- |
-| **CLI &amp; LSP**       | Linux (x86-64, Arm64), macOS (Intel, Apple Silicon), Windows (x86-64) | Full suite on Linux; archive smoke on all targets; LSP session tests on Linux, macOS, Windows | Early release (`0.2`)                   |
-| **Editor integrations** | VS Code / VSCodium, Neovim, Zed, Helix                                | Tested against real editor builds on Linux                                                    | Checkout install (marketplaces pending) |
-| **Bevy adapter**        | Rust / Bevy 0.20 (0.20.1 or later)                                    | Headless Bevy app conformance tests                                                           | Path dependency / crate                 |
-| **Godot adapter**       | Godot `4.6.3` (Linux x86-64 GDExtension)                              | Headless Godot 4.6.3 host tests on Linux                                                      | Checkout build                          |
-| **Unity adapter**       | Unity `6.7+` (IL2CPP) &amp; `2022.3` (Mono), Linux x86-64             | EditMode, PlayMode, and standalone player tests on Linux                                      | Checkout UPM tarball                    |
-| **Writer**              | macOS, Windows, Linux (`.deb`, Flatpak, Nix)                          | Headless &amp; visual gallery checks                                                          | Preview (own version line)              |
+| Component               | Targets built                                                                                                         | Automated testing                                                                             | Status                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------- |
+| **CLI &amp; LSP**       | Linux (x86-64, Arm64), macOS (Intel, Apple Silicon), Windows (x86-64)                                                 | Full suite on Linux; archive smoke on all targets; LSP session tests on Linux, macOS, Windows | Early release (`0.2`)                   |
+| **Editor integrations** | VS Code / VSCodium, Neovim, Zed, Helix                                                                                | Tested against real editor builds on Linux                                                    | Checkout install (marketplaces pending) |
+| **Bevy adapter**        | Rust / Bevy 0.20 (0.20.1 or later)                                                                                    | Headless Bevy app conformance tests                                                           | Path dependency / crate                 |
+| **Godot adapter**       | Godot `4.6.3`; GDExtension for Linux (x86-64, Arm64), macOS (Intel, Apple Silicon), Windows (x86-64)                  | Headless Godot 4.6.3 host tests on Linux x86-64 only                                          | Release asset (Asset Library pending)   |
+| **Unity adapter**       | Unity `6.7+` (IL2CPP) &amp; `2022.3` (Mono); plugins for Linux x86-64, macOS (Intel, Apple Silicon), Windows (x86-64) | EditMode, PlayMode, and standalone player tests on Linux x86-64 only                          | Release asset (registry pending)        |
+| **Writer**              | macOS, Windows, Linux (`.deb`, Flatpak, Nix)                                                                          | Headless &amp; visual gallery checks                                                          | Preview (own version line)              |
 
 ## Known limits
 

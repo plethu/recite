@@ -5,15 +5,17 @@ description: Where each Recite package is published, how to install it, and what
 
 Prebuilt installers for `recite`, `recite-lsp`, and Writer are published on
 [GitHub Releases](https://github.com/plethu/recite/releases/latest), alongside Homebrew, winget, and
-Nix. Editor extensions and engine adapters currently build from a checkout until their respective
-marketplaces are wired up.
+Nix. From 0.3.0, each release also attaches the VS Code extension, the Godot addon and the Unity
+package, until their marketplaces are wired up; the other editor integrations load from a checkout.
 
-| Surface                                    | Distribution                                                                           | Guide                                              |
-| ------------------------------------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| **CLI &amp; LSP**                          | Shell/PowerShell installers, Homebrew, winget, Cargo, Nix                              | [Install](/getting-started/install/)               |
-| **Writer (preview)**                       | macOS `.dmg`, Windows `.exe`, Linux `.deb` &amp; Flatpak, Nix                          | [Install Writer](/getting-started/install/#writer) |
-| **VS Code / VSCodium, Neovim, Zed, Helix** | Built or loaded from checkout (Open VSX, VS Code Marketplace, and Zed gallery pending) | [Editors](/getting-started/editors/)               |
-| **Bevy, Godot, Unity**                     | Path dependency / GDExtension archive / UPM tarball from checkout                      | [Engine adapters](/adapters/)                      |
+| Surface                | Distribution                                                                                 | Guide                                              |
+| ---------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| **CLI &amp; LSP**      | Shell/PowerShell installers, Homebrew, winget, Cargo, Nix                                    | [Install](/getting-started/install/)               |
+| **Writer (preview)**   | macOS `.dmg`, Windows `.exe`, Linux `.deb` &amp; Flatpak, Nix                                | [Install Writer](/getting-started/install/#writer) |
+| **VS Code / VSCodium** | `.vsix` on GitHub Releases (Open VSX and VS Code Marketplace pending)                        | [Editors](/getting-started/editors/)               |
+| **Neovim, Zed, Helix** | Loaded from checkout (Zed gallery pending)                                                   | [Editors](/getting-started/editors/)               |
+| **Bevy**               | Crate / path dependency                                                                      | [Engine adapters](/adapters/)                      |
+| **Godot, Unity**       | Addon `.zip` and UPM tarball on GitHub Releases (Asset Library and a Unity registry pending) | [Engine adapters](/adapters/)                      |
 
 ## Building Writer packages from source
 

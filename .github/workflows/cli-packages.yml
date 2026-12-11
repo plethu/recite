@@ -17,7 +17,7 @@ env:
 jobs:
   binaries:
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ matrix.timeout-minutes || 30 }}
+    timeout-minutes: ${{ matrix.timeout-minutes || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -28,8 +28,8 @@ jobs:
             target: aarch64-unknown-linux-gnu
           - runner: macos-15-intel
             target: x86_64-apple-darwin
-            # Its release build alone takes 17 to 27 minutes.
-            timeout-minutes: 45
+            # Its release build alone takes 17 to 27 minutes, before the engine libraries.
+            timeout-minutes: 60
           - runner: macos-15
             target: aarch64-apple-darwin
           - runner: windows-2025
@@ -69,6 +69,25 @@ jobs:
           cargo run --locked -p recite-fixturegen -- --profile tiny --output target/candidate-fixture
           just perf setup
           just perf lsp session target/candidate-fixture --binary "$lsp" --edits 40 --interval-ms 20 --output target/candidate-smoke.json
+      # The Godot addon and Unity package carry these; the integrations job assembles them.
+      - name: Build this target's engine libraries
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          cargo build --locked --profile dist --target "$TARGET" -p recite-godot -p recite-ffi
+          libraries="target/engine-libraries/$TARGET"
+          mkdir -p "$libraries"
+          for library in librecite_godot.so librecite_godot.dylib recite_godot.dll \
+            librecite_ffi.so librecite_ffi.dylib recite_ffi.dll; do
+            if [[ -f "target/$TARGET/dist/$library" ]]; then cp "target/$TARGET/dist/$library" "$libraries/"; fi
+          done
+          test "$(find "$libraries" -type f | wc -l)" -eq 2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: candidate-engine-libraries-${{ matrix.target }}
+          path: target/engine-libraries
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: candidate-cli-${{ matrix.target }}
@@ -77,5 +96,32 @@ jobs:
             target/distrib/*.zip
             target/distrib/*.sha256
             target/distrib/*-dist-manifest.json
+          if-no-files-found: error
+          retention-days: 30
+
+  # The VS Code extension, and Godot and Unity packages carrying every target's library.
+  integrations:
+    needs: binaries
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install_args: rust node bun aqua:jqlang/jq aqua:BurntSushi/ripgrep cargo:cargo-about
+      - run: scripts/install-js-dependencies.sh
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: candidate-engine-libraries-*
+          path: target/engine-libraries
+          merge-multiple: true
+      - run: scripts/release/package-integrations.sh target/engine-libraries target/integrations
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: candidate-integrations
+          path: target/integrations/*
           if-no-files-found: error
           retention-days: 30

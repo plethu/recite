@@ -10,6 +10,9 @@ versions before 1.0.
 
 - The documentation playground's WebAssembly is built with fat LTO, one codegen unit and no symbols:
   a third smaller before compression and 5% smaller to download, with unchanged run time.
+- Releases attach the VS Code extension, a Godot addon and a Unity package, so trying an integration
+  no longer means cloning the repository. The Godot addon carries libraries for Linux, macOS and
+  Windows on every distribution target; the Unity package covers the same except Linux on Arm.
 - The documentation playground keeps its compiler loaded between runs, so running an edited scene no
   longer starts the WebAssembly module again.
 - `recite completions SHELL` prints a completion script for bash, zsh, fish, PowerShell or elvish.

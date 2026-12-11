@@ -1,6 +1,8 @@
 # Recite for Godot 4.6
 
-The checked host target is the official Godot 4.6.3 Linux x86_64 standard build. Run
+The checked host target is the official Godot 4.6.3 Linux x86_64 standard build. Each release
+attaches `recite-godot-addon-*.zip`, with libraries for Linux (x86_64, Arm64), macOS (Intel, Apple
+Silicon) and Windows x86_64; only Linux x86_64 is host-tested. To build from source instead, run
 `scripts/engines/package-godot-addon.sh` from the Recite repository to build a release library (or
 set `RECITE_GODOT_PROFILE=debug` for a debug build), then extract `recite-godot-addon.tar.gz` from
 the output directory and copy its `addons/recite` directory into a Godot project. The archive also

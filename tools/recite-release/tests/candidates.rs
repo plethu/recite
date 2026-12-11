@@ -91,7 +91,7 @@ fn receipt_rejects_changed_missing_extra_and_wrong_identity_artifacts() {
 }
 
 #[test]
-fn incomplete_targets_and_writer_groups_cannot_be_sealed() {
+fn incomplete_targets_writer_groups_and_integrations_cannot_be_sealed() {
     let candidate = Candidate::new();
     let mut plan: Value =
         serde_json::from_slice(&fs::read(candidate.root().join("plan.json")).unwrap()).unwrap();
@@ -106,6 +106,26 @@ fn incomplete_targets_and_writer_groups_cannot_be_sealed() {
     )
     .unwrap();
     failure(&candidate.seal(), "missing Writer candidate artifact group");
+    candidate.artifacts();
+    fs::remove_file(
+        candidate
+            .root()
+            .join("artifacts/integrations/recite-godot-addon-0.2.0-beta.1.zip"),
+    )
+    .unwrap();
+    failure(
+        &candidate.seal(),
+        "expected one Godot addon candidate artifact",
+    );
+    candidate.artifacts();
+    candidate.write(
+        "artifacts/integrations/com.recite.dialogue-0.0.9.tgz",
+        b"stale package",
+    );
+    failure(
+        &candidate.seal(),
+        "expected one Unity package candidate artifact",
+    );
 }
 
 #[test]
@@ -127,6 +147,13 @@ fn public_assets_preserve_dist_urls_and_disambiguate_host_metadata() {
         "assets",
     ]));
     assert!(candidate.root().join("assets/recite.tar.xz").is_file());
+    for integration in [
+        "recite-vscode-0.1.0.vsix",
+        "recite-godot-addon-0.2.0-beta.1.zip",
+        "com.recite.dialogue-0.1.0.tgz",
+    ] {
+        assert!(candidate.root().join("assets").join(integration).is_file());
+    }
     assert!(
         candidate
             .root()

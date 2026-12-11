@@ -21,7 +21,9 @@ The extension registers `.recite` files, adds TextMate syntax highlighting, star
 exposes CLI commands (`validate`, `compile`, `extract`, `run`, `trace`, `watch`) in the command
 palette.
 
-Build the `.vsix` package from a repository checkout and install it:
+Download `recite-vscode-*.vsix` from the
+[latest release](https://github.com/plethu/recite/releases/latest), or build it from a repository
+checkout, and install it:
 
 ```sh
 bun run --filter recite-vscode package
