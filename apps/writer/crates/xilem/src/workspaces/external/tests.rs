@@ -39,7 +39,8 @@ fn reveal<W: Widget>(harness: &mut TestHarness<W>, caption: &str) {
                 .downcast::<TextArea<false>>()
                 .is_some_and(|text| text.text() == caption);
         if !widget.ctx().is_stashed() && matches {
-            harness.scroll_into_view(widget.id());
+            let target = harness.make_dyn_tag_for_widget(widget.id());
+            harness.scroll_into_view(target);
             return;
         }
         pending.extend(widget.children());

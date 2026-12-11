@@ -65,8 +65,7 @@ impl Writer {
                     project
                         .current()
                         .path()
-                        .strip_prefix(project.root())
-                        .unwrap_or(project.current().path())
+                        .trim_prefix(project.root())
                         .to_owned()
                 });
             }
@@ -84,13 +83,7 @@ impl Writer {
                 && !rules_mounted
                 && session.model().view() == &View::Source
                 && session.model().has_draft())
-            .then(|| {
-                session
-                    .path()
-                    .strip_prefix(project.root())
-                    .unwrap_or(session.path())
-                    .to_owned()
-            })
+            .then(|| session.path().trim_prefix(project.root()).to_owned())
         })
     }
     pub fn source_repair_pending(&self) -> bool {
@@ -112,7 +105,7 @@ impl Writer {
     }
     /// Show or hide the repair banner's import row.
     pub fn toggle_source_repair_import(&mut self) {
-        self.repair.importing = !self.repair.importing;
+        self.repair.importing.toggle();
     }
     pub fn export_source_repair(&mut self) {
         self.begin_source_repair(Action::Export);

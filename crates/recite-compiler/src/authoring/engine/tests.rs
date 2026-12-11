@@ -116,13 +116,13 @@ fn local_markup_errors_change_without_rebuilding_project_indexes() {
             b,
         ))
         .unwrap();
-    assert!(
-        !kernel
+    assert_ne!(
+        kernel
             .snapshot()
             .document(&key("a.recite"))
             .unwrap()
-            .diagnostics()
-            .is_empty()
+            .diagnostics(),
+        []
     );
     assert_eq!(super::PROJECT_VALIDATION_COUNT.with(Cell::get), 1);
     kernel

@@ -2,6 +2,7 @@
 //! definition list, or a speaker's or registry's prose, wrapped and scrolling when it is long.
 use super::*;
 use crate::presentation::pane;
+use xilem::view::portal;
 
 /// The chosen declaration, or a prompt to choose one.
 /// `height` is the column's: the prose area takes what the name and kind leave of it.
@@ -92,12 +93,14 @@ fn prose(
     let area = height - f64::from(heading) - 2. * space::SIBLINGS;
     (
         (!unbroken).then(|| {
-            pane("Declaration detail", paragraph(scale, text.clone(), width))
-                .constrain_horizontal(true)
-                .dims((
-                    width.px(),
-                    area.max(f64::from(Type::Body.metrics().1 * scale)).px(),
-                ))
+            pane(
+                "Declaration detail",
+                portal(paragraph(scale, text.clone(), width)).constrain_horizontal(true),
+            )
+            .dims((
+                width.px(),
+                area.max(f64::from(Type::Body.metrics().1 * scale)).px(),
+            ))
         }),
         unbroken.then(|| {
             one_line(text.clone(), Type::Body, scale, writer.palette.ink).width(width.px())

@@ -1,6 +1,6 @@
 use recite_core::schema::load_schema_manifest_str;
 
-use crate::diagnostic_codes;
+use crate::schema_manifest::diagnostic_codes;
 
 #[test]
 fn manifest_loader_rejects_metadata_only_symbol_for_parameters() {

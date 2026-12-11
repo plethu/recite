@@ -18,13 +18,15 @@ ok  created a project in my-story
 next: cd my-story && recite play
 ```
 
-`recite new` writes four files, and never overwrites one that already exists:
+`recite new` writes these files, and never overwrites one that already exists:
 
 - `recite.project.toml`, the project manifest. It names one scene (`start`), the compiled asset it
   builds into, and the block it begins at.
 - `src/main.recite`, the scene's script.
 - `tests/start.toml`, a fixture that supplies the choice selection for headless runs.
 - `.gitignore`, which keeps the `build/` folder out of version control.
+- `README.md`, the commands that check and rebuild the project, for whoever owns it next, people and
+  coding agents alike. A folder that already has a README keeps its own.
 
 Commands that work on a project find it from the folder you run them in, or any folder above.
 
@@ -111,10 +113,10 @@ the project's asset each time you save and reports problems as they appear.
 
 ## Run it headlessly
 
-A game, or a test, runs the compiled asset. Build it into the path the manifest names:
+A game, or a test, runs the compiled asset. Rebuild it at the path the manifest names:
 
 ```bash
-recite compile -o build/main.recitec
+recite compile
 ```
 
 The fixture in `tests/start.toml` supplies the choice for the scene's prompt. The key names the
@@ -126,7 +128,7 @@ start = "order_stew"
 ```
 
 ```bash
-recite run build/main.recitec --fixture tests/start.toml
+recite run
 ```
 
 ```text
@@ -139,13 +141,15 @@ INNKEEPER  Grab a stool by the hearth. Bread's included, and I won't charge you 
 end        end of the conversation
 ```
 
-A speaker's name appears when the speaker changes. The same fixture gives the same run every time.
-If a fixture is missing a choice or condition for a prompt, `run` fails and names the key it needs.
+With nothing named, `run` plays the scene's asset with the project's one fixture. Once a project has
+several, name the ones you want: `recite run build/main.recitec --fixture tests/start.toml`. A
+speaker's name appears when the speaker changes. The same fixture gives the same run every time. If
+a fixture is missing a choice or condition for a prompt, `run` fails and names the key it needs.
 `recite trace` prints the run as structured JSON for snapshot tests and CI, and `recite coverage`
 reports which lines and choices the project's fixtures reach:
 
 ```bash
-recite coverage build/main.recitec
+recite coverage
 ```
 
 ```text

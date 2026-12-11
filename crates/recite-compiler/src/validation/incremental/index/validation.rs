@@ -1,7 +1,7 @@
 //! Share borrowed validation contexts while bounding their temporary lookup indexes.
 use super::{
-    Arc, BTreeSet, DocumentKey, Interrupted, ProjectDiagnostics, ProjectIndex, WorkControl,
-    extend_members,
+    Arc, BTreeSet, DocumentKey, Interrupted, ProjectDiagnostics, ProjectFacts, ProjectIndex,
+    Symbol, WorkControl, extend_members,
 };
 use crate::validation::incremental::validate_context;
 
@@ -20,6 +20,9 @@ impl ProjectIndex {
     ) -> Result<(), Interrupted> {
         let mut context = BTreeSet::new();
         let mut targets = BTreeSet::new();
+        // Symbols whose definitions are all in `context` already. Namesakes share
+        // them, so each is gathered once per batch rather than once per document.
+        let mut gathered = BTreeSet::new();
         let mut passages = 0;
         let mut limit = MAX_CONTEXT_PASSAGES;
         for key in affected {
@@ -28,24 +31,18 @@ impl ProjectIndex {
             let Some(target) = self.documents.get(key) else {
                 continue;
             };
-            let mut next = BTreeSet::from([key.clone()]);
-            // Memberships contain only current keys. Once every document is
-            // present, more symbol lookups cannot enlarge this context.
-            if next.len() < self.documents.len() {
-                for symbol in target.exports().chain(target.dependencies()) {
-                    extend_members(&self.definitions, &symbol, &mut next);
-                    if next.len() == self.documents.len() {
-                        break;
-                    }
-                }
-            }
-            let additional = self.passage_count(next.difference(&context));
+            let mut next = self.required_context(key, target, &gathered);
+            let additional = self.passage_count(next.documents.difference(&context));
             if !targets.is_empty() && additional > 0 && passages + additional > limit {
                 self.validate_batch(&context, &targets, diagnostics, control)?;
                 context.clear();
                 targets.clear();
+                gathered.clear();
                 passages = 0;
+                next = self.required_context(key, target, &gathered);
             }
+            let next_symbols = std::mem::take(&mut next.symbols);
+            let next = next.documents;
             if targets.is_empty() {
                 let required = self.passage_count(next.iter());
                 limit = if required > MAX_CONTEXT_PASSAGES {
@@ -56,9 +53,41 @@ impl ProjectIndex {
             }
             passages += self.passage_count(next.difference(&context));
             context.extend(next);
+            gathered.extend(next_symbols);
             targets.insert(key.clone());
         }
         self.validate_batch(&context, &targets, diagnostics, control)
+    }
+
+    /// `key` and the documents defining what it exports or depends on, leaving out
+    /// the definitions of `gathered` symbols, which the batch's context already holds.
+    fn required_context(
+        &self,
+        key: &DocumentKey,
+        target: &ProjectFacts,
+        gathered: &BTreeSet<Symbol>,
+    ) -> RequiredContext {
+        let mut required = RequiredContext {
+            documents: BTreeSet::from([key.clone()]),
+            symbols: Vec::new(),
+        };
+        for symbol in target.exports().chain(target.dependencies()) {
+            // Memberships contain only current keys. Once every document is
+            // present, more symbol lookups cannot enlarge this context.
+            if required.documents.len() == self.documents.len() {
+                break;
+            }
+            if gathered.contains(&symbol) {
+                continue;
+            }
+            if cfg!(test) {
+                let members = self.definitions.get(&symbol).map_or(0, Vec::len);
+                GATHERED_MEMBERS.with(|count| count.set(count.get() + members));
+            }
+            extend_members(&self.definitions, &symbol, &mut required.documents);
+            required.symbols.push(symbol);
+        }
+        required
     }
 
     fn passage_count<'a>(&self, keys: impl Iterator<Item = &'a DocumentKey>) -> usize {
@@ -108,9 +137,17 @@ impl ProjectIndex {
     }
 }
 
+/// What one affected document adds to a batch's validation context.
+struct RequiredContext {
+    documents: BTreeSet<DocumentKey>,
+    /// The symbols whose definitions `documents` now include.
+    symbols: Vec<Symbol>,
+}
+
 thread_local! {
     static MAX_VALIDATED_PASSAGES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static VALIDATED_BATCHES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static GATHERED_MEMBERS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 #[cfg(test)]

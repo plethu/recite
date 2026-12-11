@@ -52,6 +52,10 @@ pub(super) fn default<'a>(
     match error {
         ProjectDefaultError::BlockRequired { .. }
         | ProjectDefaultError::FixturesRequired
+        | ProjectDefaultError::FixtureAmbiguous { .. }
+        | ProjectDefaultError::AssetRequired
+        | ProjectDefaultError::SceneAmbiguous { .. }
+        | ProjectDefaultError::CoverageSceneRequired
         | ProjectDefaultError::BlockUnused { .. }
         | ProjectDefaultError::BlockAmbiguous { .. }
         | ProjectDefaultError::SceneUnknown { .. }
@@ -70,6 +74,13 @@ pub(super) fn default<'a>(
             ErrorOperation::DiscoverProject,
             fallback_path,
         ),
+        ProjectDefaultError::OutputRequired | ProjectDefaultError::StructuredOutputRequired => {
+            input(
+                ErrorCode::ProjectDiscovery,
+                ErrorOperation::WriteOutput,
+                fallback_path,
+            )
+        }
         ProjectDefaultError::SchemaRequired => input(
             ErrorCode::ProjectSchema,
             ErrorOperation::Validate,

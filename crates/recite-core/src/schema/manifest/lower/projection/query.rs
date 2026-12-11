@@ -152,7 +152,7 @@ pub(super) fn lower_projector_queries(
                     query_span,
                     arguments::ProjectorQuery {
                         projector: projector.to_owned(),
-                        query: raw_query.name.clone(),
+                        query: raw_query.name,
                     },
                 ));
             continue;

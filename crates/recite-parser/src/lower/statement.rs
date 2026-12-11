@@ -80,8 +80,7 @@ impl Lowerer<'_, '_> {
         let indent = line.indent_len();
         let trimmed = line.trimmed_content();
         let text = trimmed
-            .strip_prefix(StatementMarker::Comment.text())
-            .unwrap_or(trimmed)
+            .trim_prefix(StatementMarker::Comment.text())
             .trim_start_matches([' ', '\t']);
 
         Comment::new(text, span_for_line(self.path, line.number, indent + 1))

@@ -51,7 +51,7 @@ pub fn panel(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
                 .placeholder("Path to the repaired TOML artifact")
                 .typeset(Type::Body, scale)
                 .disabled(blocked)
-                .prop(TextAreaLabel::new("Repaired declaration draft path")),
+                .prop(AccessibleLabel::new("Repaired declaration draft path")),
                 text_button(
                     scale,
                     "Import repaired declaration draft",

@@ -28,14 +28,18 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
             pod.new_widget,
             (1200, 900),
         );
-        Self {
+        let mut mounted = Self {
             state,
             harness,
             context,
             view,
             local,
             make,
-        }
+        };
+        // An app delivers the actions its first layout raises, such as a resize observer's,
+        // before anyone can type; left queued, they would reach the view with the first input.
+        mounted.settle();
+        mounted
     }
     pub fn find(&self, name: &str) -> WidgetId {
         let mut pending = vec![self.harness.root_widget().as_dyn()];
@@ -63,9 +67,7 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
                 continue;
             }
             let is_dialog = native_label(&self.harness, widget.id()).as_deref() == Some(dialog)
-                && self
-                    .harness
-                    .access_node(widget.id())
+                && access_node(&self.harness, widget.id())
                     .is_some_and(|node| node.role() == accesskit::Role::Dialog);
             if is_dialog {
                 let mut inside = widget.children();
@@ -131,9 +133,7 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
     /// The selected control whose name satisfies `matches`, such as a list's active row.
     fn selected_matching(&self, matches: impl Fn(&str) -> bool) -> Option<WidgetId> {
         self.in_state(matches, |harness, id| {
-            harness
-                .access_node(id)
-                .is_some_and(|node| node.is_selected() == Some(true))
+            access_node(harness, id).is_some_and(|node| node.is_selected() == Some(true))
         })
     }
     /// The control whose name satisfies `matches` and whose node satisfies `state`.
@@ -161,8 +161,7 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
         self.in_state(
             |caption| caption == name,
             |harness, id| {
-                harness
-                    .access_node(id)
+                access_node(harness, id)
                     .is_some_and(|node| node.data().is_expanded() == Some(expanded))
             },
         )
@@ -178,9 +177,7 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
         self.in_state(
             |caption| caption == name,
             |harness, id| {
-                harness
-                    .access_node(id)
-                    .is_some_and(|node| node.data().toggled() == Some(toggled))
+                access_node(harness, id).is_some_and(|node| node.data().toggled() == Some(toggled))
             },
         )
         .is_some()
@@ -286,9 +283,12 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
             .get_widget_with_id(id)
             .downcast::<TextInput>()
             .map_or(id, |input| input.area_pod().id());
-        self.harness.focus_on(Some(area));
+        let target = self.harness.make_dyn_tag_for_widget(area);
+        self.harness.focus_on(target);
     }
-    /// Deliver every queued native action to its view; whether there were any.
+    /// Deliver every queued native action to its view, rebuilding after each one as xilem's
+    /// `MasonryDriver` does, so each action meets the view the previous one produced; whether there
+    /// were any.
     fn deliver_actions(&mut self) -> bool {
         let mut delivered = false;
         while let Some((action, source)) = self.harness.pop_action_erased() {
@@ -311,6 +311,19 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
                 "live mounted control must route to its view"
             );
             *self.context.environment() = message.finish().0;
+            match result {
+                MessageResult::Action(()) => self.rebuild(),
+                MessageResult::RequestRebuild => self.harness.edit_root_widget(|root| {
+                    self.view.rebuild(
+                        &self.view,
+                        &mut self.local,
+                        &mut self.context,
+                        root,
+                        &mut self.state,
+                    );
+                }),
+                MessageResult::Nop | MessageResult::Stale => {}
+            }
             delivered = true;
         }
         delivered
@@ -320,17 +333,7 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
     pub fn settle(&mut self) {
         let mut changed = self.deliver_actions();
         for _ in 0..20 {
-            let next = (self.make)(&mut self.state);
-            self.harness.edit_root_widget(|root| {
-                next.rebuild(
-                    &self.view,
-                    &mut self.local,
-                    &mut self.context,
-                    root,
-                    &mut self.state,
-                )
-            });
-            self.view = next;
+            self.rebuild();
             self.harness.redraw();
             let raised = self.deliver_actions();
             if !changed && !raised {
@@ -339,5 +342,19 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
             changed = raised;
         }
         panic!("Mounted component did not settle");
+    }
+    /// Rebuild the view from the state, as the app's logic would.
+    fn rebuild(&mut self) {
+        let next = (self.make)(&mut self.state);
+        self.harness.edit_root_widget(|root| {
+            next.rebuild(
+                &self.view,
+                &mut self.local,
+                &mut self.context,
+                root,
+                &mut self.state,
+            )
+        });
+        self.view = next;
     }
 }

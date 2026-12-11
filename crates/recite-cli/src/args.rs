@@ -2,8 +2,12 @@ use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand};
 
+mod edits;
 mod localisation;
 mod save;
+pub(crate) use edits::{
+    AssignIdsArgs, BlockCommand, CheckIdsArgs, IdCommand, IdProjectArgs, RenameBlockArgs,
+};
 pub(crate) use localisation::{
     CatalogCommand, CatalogProjectArgs, CatalogStatusArgs, ExportState, HandoffFormat,
     RecordingCommand, RecordingExportArgs, RecordingImportArgs, RecordingStatusArgs, ReportFormat,
@@ -36,6 +40,9 @@ pub(crate) enum Command {
     /// Stable line and choice IDs.
     #[command(subcommand)]
     Id(IdCommand),
+    /// Blocks, the beats a scene is made of.
+    #[command(subcommand)]
+    Block(BlockCommand),
     /// Schema manifests and their producers.
     #[command(subcommand)]
     Schema(SchemaCommand),
@@ -52,6 +59,7 @@ pub(crate) enum Command {
     Coverage(CoverageArgs),
     Play(PlayArgs),
     Bench(BenchArgs),
+    Completions(CompletionsArgs),
     /// Inspect a bounded migration; write only with --output.
     Import(crate::migration::ImportArgs),
 }
@@ -69,15 +77,13 @@ pub(crate) struct ProseCheckArgs {
     /// Caller-owned identifier copied into each structured protocol record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
+    /// Apply spelling fixes that have exactly one suggestion; readable output only.
+    #[arg(long, conflicts_with = "format")]
+    pub(crate) fix: bool,
+    /// With --fix, list the fixes without writing them.
+    #[arg(long, requires = "fix")]
+    pub(crate) dry_run: bool,
     pub(crate) paths: Vec<PathBuf>,
-}
-
-#[derive(Debug, Subcommand)]
-pub(crate) enum IdCommand {
-    Check(CheckIdsArgs),
-    Assign(AssignIdsArgs),
-    Rename(RenameIdArgs),
-    Reassign(ReassignIdArgs),
 }
 
 #[derive(Debug, Subcommand)]
@@ -95,62 +101,6 @@ pub(crate) enum ProjectCommand {
 #[derive(Debug, Args)]
 pub(crate) struct InputArgs {
     pub(crate) paths: Vec<PathBuf>,
-}
-
-#[derive(Debug, Args)]
-pub(crate) struct AssignIdsArgs {
-    #[command(flatten)]
-    pub(crate) inputs: InputArgs,
-    /// List the IDs that would be added without changing any file.
-    #[arg(long, conflicts_with = "check")]
-    pub(crate) dry_run: bool,
-    /// Change nothing; fail when any line or choice has no stable ID.
-    #[arg(long)]
-    pub(crate) check: bool,
-}
-
-#[derive(Debug, Args)]
-pub(crate) struct CheckIdsArgs {
-    #[command(flatten)]
-    pub(crate) inputs: InputArgs,
-    /// Git revision whose stable IDs must still exist, such as the last release tag.
-    #[arg(long, value_name = "REF")]
-    pub(crate) since: Option<String>,
-    /// Stable ID intentionally removed since `--since`; repeat for each ID.
-    #[arg(long = "allow-removed", value_name = "ID", requires = "since")]
-    pub(crate) allow_removed: Vec<String>,
-}
-
-/// The project an ID edit reads: explicit sources, or the nearest manifest's.
-#[derive(Debug, Args)]
-pub(crate) struct IdProjectArgs {
-    /// `.recite` files or directories forming the whole project.
-    #[arg(value_name = "PATHS")]
-    pub(crate) paths: Vec<PathBuf>,
-    /// Dialogue PO catalogue to update besides `[discovery].catalogs`.
-    #[arg(long = "catalog", value_name = "PATH")]
-    pub(crate) catalogs: Vec<PathBuf>,
-}
-
-#[derive(Debug, Args)]
-pub(crate) struct RenameIdArgs {
-    /// Stable ID to change, or `PATH:LINE` of its header.
-    #[arg(value_name = "TARGET")]
-    pub(crate) target: String,
-    /// New stable ID.
-    #[arg(value_name = "NEW_ID")]
-    pub(crate) new_id: String,
-    #[command(flatten)]
-    pub(crate) project: IdProjectArgs,
-}
-
-#[derive(Debug, Args)]
-pub(crate) struct ReassignIdArgs {
-    /// Stable ID to change, or `PATH:LINE` of its header.
-    #[arg(value_name = "TARGET")]
-    pub(crate) target: String,
-    #[command(flatten)]
-    pub(crate) project: IdProjectArgs,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
@@ -265,6 +215,11 @@ pub(crate) struct NewArgs {
 }
 
 #[derive(Debug, Args)]
+pub(crate) struct CompletionsArgs {
+    pub(crate) shell: clap_complete::Shell,
+}
+
+#[derive(Debug, Args)]
 pub(crate) struct ExplainArgs {
     pub(crate) code: String,
 }
@@ -272,7 +227,7 @@ pub(crate) struct ExplainArgs {
 #[derive(Debug, Args)]
 pub(crate) struct CompileArgs {
     #[arg(short, long)]
-    pub(crate) output: PathBuf,
+    pub(crate) output: Option<PathBuf>,
     #[arg(long)]
     pub(crate) schema: Option<PathBuf>,
     /// Print readable text, or one JSON record per line for editors and CI.
@@ -303,11 +258,11 @@ pub(crate) struct ExtractArgs {
 
 #[derive(Debug, Args)]
 pub(crate) struct RuntimeArgs {
-    pub(crate) asset: PathBuf,
+    pub(crate) asset: Option<PathBuf>,
     #[arg(long)]
     pub(crate) block: Option<String>,
     #[arg(long)]
-    pub(crate) fixture: PathBuf,
+    pub(crate) fixture: Option<PathBuf>,
     /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     pub(crate) format: OutputFormat,
@@ -326,7 +281,7 @@ pub(crate) struct TraceArgs {
 
 #[derive(Debug, Args)]
 pub(crate) struct CoverageArgs {
-    pub(crate) asset: PathBuf,
+    pub(crate) asset: Option<PathBuf>,
     #[arg(long)]
     pub(crate) block: Option<String>,
     #[arg(long)]

@@ -5,21 +5,19 @@
 //! whole project namespace and every catalogue participate: an ID can only be
 //! proven unused against all of them.
 
-use std::collections::BTreeMap;
 use std::io::Write;
-use std::path::{Path, PathBuf};
 
 use recite_compiler::authoring::{
-    AuthoringEditError, AuthoringEditOperation, AuthoringKernel, AuthoringRequest, SavedDocument,
-    StableIdRefusal, StableIdTarget,
+    AuthoringEditError, AuthoringEditOperation, AuthoringKernel, AuthoringRequest, StableIdRefusal,
+    StableIdTarget,
 };
-use recite_config::{ProjectDiscoveryError, discover_project};
-use recite_core::{DocumentKey, StableId};
+use recite_core::StableId;
 
 use crate::args::IdProjectArgs;
+use crate::commands::edit_project::EditProject;
 use crate::diagnostics::report_diagnostics;
 use crate::error::{CliError, StableIdEditError};
-use crate::fs::{collect_input_files, display_path, write_staged};
+use crate::fs::write_staged;
 use crate::i18n::{Messages, MsgId};
 use recite_ui::UiArg;
 
@@ -36,7 +34,7 @@ pub(super) fn run(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let project = Project::load(args, stderr, messages)?;
+    let project = EditProject::load(&args.paths, &args.catalogs, stderr, messages)?;
     let mut kernel = AuthoringKernel::new();
     let generation = kernel.snapshot().generation();
     kernel
@@ -103,90 +101,8 @@ pub(super) fn run(
     Ok(())
 }
 
-/// Every source and catalogue the edit reads, keyed relative to their
-/// common directory so keys stay valid and unique.
-struct Project {
-    sources: BTreeMap<DocumentKey, (PathBuf, String)>,
-    catalogs: BTreeMap<DocumentKey, (PathBuf, String)>,
-}
-
-impl Project {
-    fn load(
-        args: &IdProjectArgs,
-        stderr: &mut dyn Write,
-        messages: &Messages,
-    ) -> Result<Self, CliError> {
-        let start = args
-            .paths
-            .first()
-            .cloned()
-            .map_or_else(std::env::current_dir, Ok)
-            .map_err(CliError::Io)?;
-        let report = match discover_project(&start) {
-            Ok(report) => Some(report),
-            Err(ProjectDiscoveryError::NotFound { .. }) if !args.paths.is_empty() => None,
-            Err(source) => return Err(CliError::ProjectDiscovery { source }),
-        };
-        // A partial walk could hide a header or catalogue using the new ID.
-        if let Some(report) = &report
-            && !report.is_complete()
-        {
-            let diagnostics = report
-                .diagnostics()
-                .iter()
-                .map(recite_config::DiscoveryDiagnostic::as_core_diagnostic)
-                .collect::<Vec<_>>();
-            report_diagnostics(stderr, messages, diagnostics.iter())?;
-            return Err(CliError::Diagnostics);
-        }
-
-        let source_paths = if args.paths.is_empty() {
-            report
-                .iter()
-                .flat_map(|report| report.documents())
-                .map(|document| document.path().to_owned())
-                .collect()
-        } else {
-            collect_input_files(&args.paths)?
-        };
-        if source_paths.is_empty() {
-            return Err(CliError::NoInputs);
-        }
-        let mut catalog_paths = report
-            .iter()
-            .flat_map(|report| report.catalogs())
-            .map(|catalog| catalog.path().to_owned())
-            .collect::<Vec<_>>();
-        catalog_paths.extend(args.catalogs.iter().cloned());
-
-        let sources = canonical(source_paths)?;
-        let catalogs = canonical(catalog_paths)?;
-        let root = common_directory(sources.iter().chain(&catalogs));
-        Ok(Self {
-            sources: keyed(&root, sources)?,
-            catalogs: keyed(&root, catalogs)?,
-        })
-    }
-
-    fn saved(&self, documents: &BTreeMap<DocumentKey, (PathBuf, String)>) -> Vec<SavedDocument> {
-        documents
-            .iter()
-            .map(|(key, (_, text))| SavedDocument::new(key.clone(), text.clone()))
-            .collect()
-    }
-
-    fn path(&self, key: &DocumentKey) -> Option<&Path> {
-        self.sources
-            .get(key)
-            .or_else(|| self.catalogs.get(key))
-            .map(|(path, _)| path.as_path())
-    }
-
-    fn display(&self, key: &DocumentKey) -> String {
-        self.path(key)
-            .map_or_else(|| key.as_str().to_owned(), display_path)
-    }
-
+/// Stable-ID targets and refusals, spelled against the project's paths.
+impl EditProject {
     /// `PATH:LINE` selects a header; anything else names a stable ID.
     fn target(&self, spelled: &str) -> Result<StableIdTarget, CliError> {
         let target_error = || {
@@ -205,9 +121,7 @@ impl Project {
                 .ok_or_else(target_error)?;
             return Ok(StableIdTarget::line(key, line));
         }
-        let id = spelled
-            .strip_prefix(recite_core::STABLE_ID_FIELD_PREFIX)
-            .unwrap_or(spelled);
+        let id = spelled.trim_prefix(recite_core::STABLE_ID_FIELD_PREFIX);
         StableId::new(id)
             .map(StableIdTarget::Id)
             .map_err(|_| CliError::StableIdEdit(StableIdEditError::Malformed { id: id.to_owned() }))
@@ -264,49 +178,4 @@ impl Project {
         };
         Ok(CliError::StableIdEdit(refusal))
     }
-}
-
-fn canonical(paths: Vec<PathBuf>) -> Result<Vec<PathBuf>, CliError> {
-    let mut canonical = paths
-        .into_iter()
-        .map(|path| std::fs::canonicalize(&path).map_err(|source| CliError::Read { path, source }))
-        .collect::<Result<Vec<_>, _>>()?;
-    canonical.sort();
-    canonical.dedup();
-    Ok(canonical)
-}
-
-fn common_directory<'a>(paths: impl Iterator<Item = &'a PathBuf>) -> PathBuf {
-    paths
-        .filter_map(|path| path.parent().map(Path::to_owned))
-        .reduce(|left, right| {
-            left.components()
-                .zip(right.components())
-                .take_while(|(left, right)| left == right)
-                .map(|(component, _)| component.as_os_str())
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-fn keyed(
-    root: &Path,
-    paths: Vec<PathBuf>,
-) -> Result<BTreeMap<DocumentKey, (PathBuf, String)>, CliError> {
-    let mut documents = BTreeMap::new();
-    for path in paths {
-        let text = std::fs::read_to_string(&path).map_err(|source| CliError::Read {
-            path: path.clone(),
-            source,
-        })?;
-        let relative = path
-            .strip_prefix(root)
-            .map_or_else(|_| display_path(&path), display_path);
-        let key = DocumentKey::new(relative).map_err(|error| CliError::Read {
-            path: path.clone(),
-            source: std::io::Error::new(std::io::ErrorKind::InvalidInput, error),
-        })?;
-        documents.insert(key, (path, text));
-    }
-    Ok(documents)
 }

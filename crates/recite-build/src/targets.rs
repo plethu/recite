@@ -105,9 +105,7 @@ impl TargetMap {
                 });
             }
             for input in &input_paths {
-                if physical_identity(input)
-                    .ok()
-                    .is_some_and(|input| same_physical_path(&input, &physical))
+                if physical_identity(input).is_ok_and(|input| same_physical_path(&input, &physical))
                 {
                     return Err(TargetMapError::AliasesInput {
                         target,

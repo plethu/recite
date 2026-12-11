@@ -1,8 +1,10 @@
 //! Native view constructors make UI text scale explicit at the rendering boundary.
+use xilem::accessibility::Accessibility;
 use xilem::{
     WidgetView,
     core::MessageResult,
     masonry::core::ArcStr,
+    masonry::widgets::Portal as PortalWidget,
     view::{self, Button, Label, PointerButton, Portal, Prose},
 };
 use xilem::{
@@ -10,15 +12,13 @@ use xilem::{
     style::Style,
 };
 
-/// A named scroll area that is not itself a Tab stop: Tab reaches the controls inside, whose
+/// Names `portal` and takes it out of the Tab order: Tab reaches the controls inside, whose
 /// unhandled page and arrow keys still scroll it, and its scrollbars stay focusable.
-pub(crate) fn pane<State: 'static, Action, V: WidgetView<State, Action>>(
+pub(crate) fn pane<State: 'static, Action: 'static, V: WidgetView<State, Action>>(
     name: &'static str,
-    content: V,
-) -> Portal<V, State, Action> {
-    view::portal(content)
-        .accessible_label(name)
-        .focusable(false)
+    portal: Portal<V, State, Action>,
+) -> impl WidgetView<State, Action, Widget = PortalWidget<V::Widget>> + use<State, Action, V> {
+    portal.focusable(false).accessible_label(name)
 }
 
 /// Body text: Plex Sans 14/20. A size override keeps the same proportional leading.
@@ -31,7 +31,10 @@ pub(crate) fn label(scale: f32, text: impl Into<ArcStr>) -> Label {
         .text_size(size * scale)
         .line_height(LineHeight::FontSizeRelative(line / size))
 }
-pub(crate) fn prose<State, Action>(scale: f32, text: impl Into<ArcStr>) -> Prose<State, Action> {
+pub(crate) fn prose<State: 'static, Action: 'static>(
+    scale: f32,
+    text: impl Into<ArcStr>,
+) -> Prose<State, Action> {
     let body = super::tokens::Type::Body;
     view::prose(text)
         .font(super::print::font(body.families()))

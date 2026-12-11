@@ -5,7 +5,7 @@ use std::process::Command;
 
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 const RELEASED: &str = concat!(

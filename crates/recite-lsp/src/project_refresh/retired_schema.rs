@@ -49,7 +49,6 @@ pub(super) fn update_retired_schema_state(
 fn matches_any_schema(uri: &str, schemas: &BTreeMap<String, SchemaIndex>) -> bool {
     schemas.values().any(|schema| {
         uri.parse::<lsp_types::Uri>()
-            .ok()
-            .is_some_and(|uri| schema.matches_uri(&uri))
+            .is_ok_and(|uri| schema.matches_uri(&uri))
     })
 }

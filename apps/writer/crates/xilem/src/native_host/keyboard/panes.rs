@@ -1,15 +1,15 @@
 //! Native pane geometry and focus history stay outside product commands.
 use super::*;
 use crate::attention::{EntryContext, EntrySkip, Pane, PaneEntry, PaneMotion, PaneRequest, Region};
-use crate::presentation::group::Group;
 use crate::workspaces::Screen;
 mod reveal;
 use reveal::reveal_entry;
 pub(super) use reveal::{reveal, reveal_editor, reveal_focused, reveal_focused_entry};
 use xilem::masonry::{
-    accesskit,
+    accesskit::{self, Role},
     core::{Widget, WidgetRef},
     kurbo::Point,
+    properties::{AccessibleLevel, AccessibleRole},
     widgets::{Button, Flex, Portal, SizedBox, TextArea},
 };
 
@@ -176,7 +176,7 @@ fn move_focus(root: &mut RenderRoot, direction: PaneMotion) {
 }
 fn targets(root: &RenderRoot) -> Vec<Target> {
     let mut targets = Vec::new();
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() || widget.ctx().is_disabled() {
             continue;
@@ -243,9 +243,8 @@ fn page_heading(widget: WidgetRef<'_, dyn Widget>) -> Option<WidgetId> {
         if widget.ctx().is_stashed() {
             continue;
         }
-        if widget
-            .downcast::<Group>()
-            .is_some_and(|group| group.inner().level() == Some(1))
+        if widget.get_prop::<AccessibleRole>().role == Some(Role::Heading)
+            && widget.get_prop::<AccessibleLevel>().level == Some(1)
         {
             return Some(widget.id());
         }

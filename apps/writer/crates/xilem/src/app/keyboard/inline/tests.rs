@@ -152,15 +152,17 @@ fn each_inline_field_keeps_its_native_undo_history_across_an_applied_focus_switc
     mounted.replace_text("Manuscript", "Edited alpha.");
     let first = mounted.find("Manuscript");
     let second = mounted.find("Edit passage 2");
+    let target = mounted.harness.make_dyn_tag_for_widget(second);
     mounted
         .harness
-        .mouse_click_on(second, Some(PointerButton::Primary));
+        .mouse_click_on(target, Some(PointerButton::Primary));
     dispatch_focus(&mut mounted);
     support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut jobs).unwrap();
     mounted.settle();
     assert_eq!(mounted.find("Manuscript"), second);
     mounted.replace_text("Manuscript", "Edited bravo.");
-    mounted.harness.focus_on(Some(first));
+    let target = mounted.harness.make_dyn_tag_for_widget(first);
+    mounted.harness.focus_on(target);
     dispatch_focus(&mut mounted);
     support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut jobs).unwrap();
     mounted.settle();

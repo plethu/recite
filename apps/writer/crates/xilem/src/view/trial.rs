@@ -14,6 +14,7 @@ use recite_writer_session::preview::catalogue_stale;
 use xilem::masonry::layout::UnitPoint;
 use xilem::masonry::properties::LineBreaking;
 use xilem::style::Padding;
+use xilem::view::portal;
 use xilem::view::{GridExt, GridTrackSize, grid as grid_view, zstack};
 mod context;
 mod controls;
@@ -38,9 +39,12 @@ pub(super) fn panel(state: &Writer) -> impl WidgetView<Writer> + use<> {
                 zstack((
                     flex_col((
                         controls::header(state, &grid),
-                        pane("Transcript", columns(&grid, content(state, &grid)))
-                            .constrain_horizontal(true)
-                            .flex(1.),
+                        pane(
+                            "Transcript",
+                            portal(columns(&grid, content(state, &grid)))
+                                .constrain_horizontal(true),
+                        )
+                        .flex(1.),
                     ))
                     .cross_axis_alignment(CrossAxisAlignment::Stretch)
                     .gap(0.px()),

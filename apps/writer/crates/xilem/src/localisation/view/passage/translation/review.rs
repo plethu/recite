@@ -4,6 +4,7 @@ use crate::presentation::{
     control_style::{ControlStyle, styled},
     disclosure, disclosure_width,
 };
+use xilem::accessibility::Accessibility;
 use xilem::style::Padding;
 
 /// The longest plural rule the disclosure sets before it ends in an ellipsis.
@@ -36,8 +37,8 @@ pub(super) fn margin(
                 ),
                 move |writer: &mut Writer| writer.toggle_translation_details(&anchor),
             )
-            .accessible_label(format!("Translation details · {line}"))
-            .expanded(row.details),
+            .expanded(row.details)
+            .accessible_label(format!("Translation details · {line}")),
         ),
         xilem::view::FlexSpacer::Flex(1.),
         draft

@@ -10,6 +10,7 @@ license.workspace = true
 homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
+autotests = false
 
 [dependencies]
 atomic-write-file.workspace = true
@@ -28,3 +29,7 @@ serde_json.workspace = true
 
 [lints]
 workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"

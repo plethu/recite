@@ -9,6 +9,8 @@ use crate::presentation::sheet_text::one_line;
 use crate::presentation::tokens::size;
 use crate::presentation::{Icon, Type, disclosure, group::named, pane, print, space};
 use recite_writer_app::COMPACT_WINDOW;
+use xilem::accessibility::Accessibility as _;
+use xilem::view::portal;
 use xilem::{
     WidgetView,
     core::one_of::Either,
@@ -111,7 +113,7 @@ pub(crate) fn result(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>>
             .border_color(palette.rule)
             .border_width(1.px()),
         )
-        .description(message),
+        .accessible_description(message),
     )
 }
 
@@ -165,9 +167,10 @@ fn capped(
         Either::A(options(writer, busy, empty))
     } else {
         Either::B(
-            sized_box(
-                pane("Build outputs", options(writer, busy, empty)).constrain_horizontal(true),
-            )
+            sized_box(pane(
+                "Build outputs",
+                portal(options(writer, busy, empty)).constrain_horizontal(true),
+            ))
             .height(room.px()),
         )
     }

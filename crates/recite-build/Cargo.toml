@@ -10,6 +10,7 @@ license.workspace = true
 homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
+autotests = false
 
 [dependencies]
 atomic-write-file.workspace = true
@@ -18,8 +19,15 @@ recite-config.workspace = true
 recite-core.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
+
+# Case-insensitive file systems compare paths by their folded, normalised form.
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 unicase.workspace = true
 unicode-normalization.workspace = true
 
 [lints]
 workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"

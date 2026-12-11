@@ -24,8 +24,10 @@ use recite_writer_session::commands::keybindings::{self, Input, Key, Modifiers, 
 use xilem::winit::keyboard;
 use xilem::{
     masonry::{
+        accesskit::Role,
         app::RenderRoot,
-        core::{Widget, WidgetId},
+        core::{Widget, WidgetId, WidgetRef},
+        properties::AccessibleRole,
         widgets::TextInput,
     },
     winit::{
@@ -33,6 +35,15 @@ use xilem::{
         keyboard::{ModifiersState, NamedKey},
     },
 };
+
+/// The role assistive technology is told `widget` has: one set through [`AccessibleRole`], such
+/// as a tab's, or else the widget's own.
+fn role(widget: &WidgetRef<'_, dyn Widget>) -> Role {
+    widget
+        .get_prop::<AccessibleRole>()
+        .role
+        .unwrap_or_else(|| widget.accessibility_role())
+}
 
 #[derive(Default)]
 enum Composition {

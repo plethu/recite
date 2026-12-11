@@ -1,0 +1,37 @@
+id: rust-superseded-std
+language: Rust
+severity: error
+files:
+  - "crates/*/src/**/*.rs"
+  - "crates/*/tests/**/*.rs"
+  - "crates/*/benches/**/*.rs"
+  - "crates/*/examples/**/*.rs"
+  - "apps/writer/crates/*/src/**/*.rs"
+  - "apps/writer/crates/*/tests/**/*.rs"
+  - "editors/zed/src/**/*.rs"
+  - "tools/*/src/**/*.rs"
+  - "tools/*/tests/**/*.rs"
+message: Use the standard form Rust 1.100 provides for this.
+note: |
+  Rust 1.100 has direct forms for spellings Clippy doesn't yet flag:
+  `s.trim_prefix(p)` and `s.trim_suffix(p)` for `s.strip_prefix(p).unwrap_or(s)`
+  (on strings, slices and paths), `flag.toggle()` for `flag = !flag`, and `!` for
+  `Infallible`. A match on a result whose error can't exist leaves that arm out
+  rather than writing `Err(never) => match never {}`.
+
+rule:
+  any:
+    - pattern: $VALUE.strip_prefix($AFFIX).unwrap_or($VALUE)
+    - pattern: $VALUE.strip_suffix($AFFIX).unwrap_or($VALUE)
+    - pattern:
+        context: "fn f() { $FLAG = !$FLAG; }"
+        selector: assignment_expression
+    - kind: type_identifier
+      regex: ^Infallible$
+    - kind: scoped_type_identifier
+      regex: ::Infallible$
+    - kind: scoped_identifier
+      regex: ::Infallible$
+    - pattern:
+        context: "fn f() { match $NEVER {} }"
+        selector: match_expression

@@ -12,7 +12,7 @@ use xilem::masonry::{
     properties::{
         Background, BorderColor, BorderWidth, BoxShadow, CaretColor, CheckmarkColor, CheckmarkSize,
         CheckmarkStrokeWidth, ContentColor, CornerRadius, Padding, PlaceholderColor,
-        PlaceholderTextSize, ScrollThumbColor, SelectionColor,
+        ScrollThumbColor, SelectionColor,
     },
     widgets::{Button, Checkbox, Label, Prose, RadioButton, ScrollBar, TextArea, TextInput},
 };
@@ -37,7 +37,6 @@ pub(super) fn properties(p: &Palette<Color>, scale: f32) -> DefaultProperties {
     indicators::<RadioButton>(&mut properties, scale);
     // Placeholders are hints on a tonal well, where only muted text holds 4.5:1.
     properties.insert::<TextInput, _>(PlaceholderColor::new(p.muted));
-    properties.insert::<TextInput, _>(PlaceholderTextSize { size: 14. * scale });
     properties.insert::<TextInput, _>(CaretColor { color: p.ink });
     properties.insert::<TextInput, _>(SelectionColor { color: p.selection });
     properties.insert::<TextArea<true>, _>(CaretColor { color: p.ink });

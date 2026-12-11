@@ -1,6 +1,6 @@
 use recite_core::schema::{load_schema_manifest_str, load_schema_source_str};
 
-use crate::assert_recordable_diagnostics;
+use crate::schema_source_toml::assert_recordable_diagnostics;
 
 #[test]
 fn minimal_source_loads() {
@@ -15,7 +15,7 @@ kind = "enum"
 values = ["player"]
 "#;
     let report = load_schema_source_str("schema.toml", source_text);
-    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    assert_eq!(report.diagnostics, []);
     let source = report.source.expect("valid source");
     assert_eq!(source.source_text(), source_text);
     assert_eq!(source.schema().types.len(), 1);
@@ -69,7 +69,7 @@ kind = "literal"
 value = "calm"
 "#;
     let report = load_schema_source_str("schema.toml", source);
-    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    assert_eq!(report.diagnostics, []);
     let schema = report.source.expect("valid source").schema().clone();
     let mapping = schema
         .conditions
@@ -178,7 +178,7 @@ fn tagged_availability_objects_are_toml_only() {
     assert_eq!(report.diagnostics.len(), 2, "{report:?}");
     for diagnostic in &report.diagnostics {
         assert!(diagnostic.presentation.is_some());
-        assert!(diagnostic.related.is_empty());
+        assert_eq!(diagnostic.related, []);
         assert!(diagnostic.help.is_none());
         diagnostic
             .record()
@@ -201,7 +201,7 @@ fn standalone_fixture_covers_declarations_and_provenance() {
         "fixtures/schema/valid/standalone.toml",
         include_str!("../../../../fixtures/schema/valid/standalone.toml"),
     );
-    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    assert_eq!(report.diagnostics, []);
     let source = report.source.expect("valid standalone fixture");
     let exported = source.export_json();
     let generated = load_schema_manifest_str("standalone.json", &exported);

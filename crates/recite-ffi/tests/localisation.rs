@@ -4,7 +4,7 @@ mod canonical;
 mod order;
 #[path = "localisation/rollback.rs"]
 mod rollback;
-mod support;
+use crate::support;
 
 use std::cell::{Cell, RefCell};
 use std::ffi::{CStr, CString};

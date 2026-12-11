@@ -8,12 +8,13 @@ use crate::presentation::space;
 use crate::presentation::tokens::breakpoint;
 use crate::presentation::{Type, Typeset};
 use crate::presentation::{identity, label, paragraph, print, text_button};
+use xilem::view::portal;
 use xilem::{
     WidgetView,
     masonry::{
         kurbo::Axis,
         layout::{AsUnit, Dim},
-        properties::{LineBreaking, TextAreaLabel},
+        properties::{AccessibleLabel, LineBreaking},
     },
     style::Style,
     view::{
@@ -81,7 +82,7 @@ pub(in crate::app) fn panel(app: &App) -> impl WidgetView<App> + use<> {
                 FlexSpacer::Flex(surplus / 2.),
                 pane(
                     "Welcome",
-                    resize_observer(
+                    portal(resize_observer(
                         |app: &mut App, size| {
                             if app.welcome_layout.content != Some(size) {
                                 app.welcome_layout.content = Some(size);
@@ -91,9 +92,9 @@ pub(in crate::app) fn panel(app: &App) -> impl WidgetView<App> + use<> {
                             layout,
                             sized_box(fields(app, layout)).padding(space::GROUPS.px()),
                         ),
-                    ),
+                    ))
+                    .constrain_horizontal(true),
                 )
-                .constrain_horizontal(true)
                 .flex(form),
                 resize_observer(
                     |app: &mut App, size| {
@@ -187,7 +188,7 @@ fn folder(app: &App, layout: Layout) -> impl WidgetView<App> + use<> {
                 .placeholder("Type a folder path, or browse")
                 .typeset(Type::Body, scale)
                 .disabled(busy)
-                .prop(TextAreaLabel::new("Project folder"))
+                .prop(AccessibleLabel::new("Project folder"))
                 .prop(ProjectField(true))
                 .width(field_width.px()),
             ),
@@ -221,7 +222,7 @@ fn name(app: &App, layout: Layout) -> impl WidgetView<App> + use<> {
             .placeholder("The name Writer shows for it")
             .typeset(Type::Body, scale)
             .disabled(app.opening.is_some() || app.auxiliary)
-            .prop(TextAreaLabel::new("Project name")).prop(ProjectField(true))
+            .prop(AccessibleLabel::new("Project name")).prop(ProjectField(true))
             .width(field_width.px())),
         // Its guidance sits a step under the field, as one group with it.
         sized_box(paragraph(scale, "Creates recite.project.toml and a first scene with a default beat. Existing project files are preserved.", width))
@@ -245,9 +246,9 @@ fn submission(app: &App, layout: Layout) -> impl WidgetView<App> + use<> {
             (app.welcome_problem.is_none() && !app.status.is_empty()).then(|| {
                 pane(
                     "Status",
-                    paragraph(scale, app.status.clone(), width - space::KINDS),
+                    portal(paragraph(scale, app.status.clone(), width - space::KINDS))
+                        .constrain_horizontal(true),
                 )
-                .constrain_horizontal(true)
                 .height((STATUS_LINES * f64::from(Type::Body.metrics().1 * scale)).px())
             }),
             flex_row((

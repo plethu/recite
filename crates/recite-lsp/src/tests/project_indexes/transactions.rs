@@ -44,7 +44,10 @@ pub(crate) fn manifest_refresh_rekeys_open_overlay() {
         workspace.snapshot().summaries()[0].project_relative_path(),
         Some("scene.recite")
     );
-    assert!(!workspace.snapshot().summaries()[0].diagnostics.is_empty());
+    assert!(
+        !workspace.snapshot().summaries()[0].diagnostics.is_empty(),
+        "expected some diagnostics"
+    );
 }
 
 pub(crate) fn watched_creation_rekeys_open_overlay() {
@@ -89,7 +92,10 @@ pub(crate) fn watched_creation_rekeys_open_overlay() {
         workspace.snapshot().summaries()[0].project_relative_path(),
         Some("src/new.recite")
     );
-    assert!(!workspace.snapshot().summaries()[0].diagnostics.is_empty());
+    assert!(
+        !workspace.snapshot().summaries()[0].diagnostics.is_empty(),
+        "expected some diagnostics"
+    );
 }
 
 pub(crate) fn duplicate_open_is_ignored_transactionally() {

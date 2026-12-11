@@ -16,16 +16,16 @@ diagnostics with stable codes; runtime and filesystem failures exit non-zero.
 Top-level commands operate on dialogue source or compiled assets; grouped commands manage IDs,
 prose, catalogues, recordings, schemas, projects, and saves:
 
-| Group       | Commands                                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------------------ |
-| `id`        | `check`, `assign`, `rename`, `reassign`                                                                            |
-| `prose`     | `check`                                                                                                            |
-| `catalog`   | `status`, `refresh`                                                                                                |
-| `recording` | `status`, `export`, `import`                                                                                       |
-| `schema`    | `inspect`, `export`, `check`                                                                                       |
-| `project`   | `validate`                                                                                                         |
-| `save`      | `impact`, `inspect`                                                                                                |
-| Top-level   | `new`, `validate`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `play`, `bench`, `import`, `explain` |
+| Group       | Commands                                                                                                                          |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `id`        | `check`, `assign`, `rename`, `reassign`                                                                                           |
+| `prose`     | `check`                                                                                                                           |
+| `catalog`   | `status`, `refresh`                                                                                                               |
+| `recording` | `status`, `export`, `import`                                                                                                      |
+| `schema`    | `inspect`, `export`, `check`                                                                                                      |
+| `project`   | `validate`                                                                                                                        |
+| `save`      | `impact`, `inspect`                                                                                                               |
+| Top-level   | `new`, `validate`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `play`, `bench`, `import`, `explain`, `completions` |
 
 Run `recite <group>` to list its commands, or `recite <group> <command> --help` for full flag help.
 
@@ -34,12 +34,12 @@ Run `recite <group>` to list its commands, or `recite <group> <command> --help` 
 Inside a project, commands read the nearest `recite.project.toml` automatically (explicit flags
 always override defaults):
 
-| Commands                                                                     | Default input                                       | Uses `[project].schema` | Default start block         |
-| ---------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------- | --------------------------- |
-| `validate`, `compile`, `extract`                                             | Project source roots (minus `[discovery].excludes`) | Yes                     | —                           |
-| `id check`, `id assign`, `prose check`                                       | Project source roots (minus `[discovery].excludes`) | —                       | —                           |
-| `project validate`, `watch`, `bench`, `schema check`, `catalog`, `recording` | Current directory's project                         | From manifest           | —                           |
-| `run`, `trace`, `coverage`, `play`                                           | Explicit asset (or current project for `play`)      | —                       | Block of the matching scene |
+| Commands                                                                     | Default input                                                                              | Uses `[project].schema` | Default start block         |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------- | --------------------------- |
+| `validate`, `compile`, `extract`                                             | Project source roots (minus `[discovery].excludes`)                                        | Yes                     | —                           |
+| `id check`, `id assign`, `prose check`                                       | Project source roots (minus `[discovery].excludes`)                                        | —                       | —                           |
+| `project validate`, `watch`, `bench`, `schema check`, `catalog`, `recording` | Current directory's project                                                                | From manifest           | —                           |
+| `run`, `trace`, `coverage`, `play`                                           | The scene's asset (every scene's for `coverage`; the project, built in memory, for `play`) | —                       | Block of the matching scene |
 
 Cross-file targets such as `src/objects.recite::objects` always resolve from the project root, so
 `recite validate .`, `recite validate src`, and `recite validate src/arrival.recite` agree.
@@ -49,9 +49,9 @@ Cross-file targets such as `src/objects.recite::objects` always resolve from the
 ### `recite new [PATH]`
 
 Creates a working project in `PATH` (or the current directory): `recite.project.toml`,
-`src/main.recite`, a headless fixture under `tests/`, and a `.gitignore` for `build/`. Refuses
-before writing if any of those files already exist. See
-[First Scene](/getting-started/first-scene/).
+`src/main.recite`, a headless fixture under `tests/`, a `.gitignore` for `build/`, and a `README.md`
+listing the check loop, unless the folder has a README already. Refuses before writing if any of the
+other files already exist. See [First Scene](/getting-started/first-scene/).
 
 ## Authoring checks
 
@@ -61,11 +61,13 @@ Validates dialogue syntax, structure, and targets without writing compiled outpu
 also checks metadata, markup, and declarations. `--only markup` or `--only metadata` filters to one
 category (syntax errors are always reported; `--only metadata` requires a schema).
 
-### `recite prose check [PATHS]...`
+### `recite prose check [--fix [--dry-run]] [PATHS]...`
 
 Checks spelling and grammar in line and choice prose using `[prose]` in the nearest
 `recite.project.toml`, ignoring headers, IDs, and syntax. Findings carry `RECITE_PROSE` codes and
-exit 1 when any are reported (`validate` and `compile` do not run prose checks). See
+exit 1 when any are reported (`validate` and `compile` do not run prose checks). `--fix` corrects
+misspellings that have exactly one suggestion, writing each file at once, then reports what is left;
+`--dry-run` lists those corrections without writing. See
 [checking spelling and grammar](/guides/prose-checking/).
 
 ### `recite id check [--since <REF>] [--allow-removed <ID>]... [PATHS]...`
@@ -93,6 +95,16 @@ on failure. After a release, acknowledge the old ID with `--allow-removed` in `i
 Assigns a freshly generated stable ID with the same safety checks and catalogue updates as `id
 rename`. Useful for resolving a duplicate ID across branches: pass `PATH:LINE` to update only the
 duplicate header while leaving existing catalogue entries on the original.
+
+### `recite block rename <BLOCK|FILE::BLOCK> <NEW_NAME> [PATHS]...`
+
+Renames a block, a beat of a scene, as an editor's rename does: the `::` header and every divert to
+it, but never prose that happens to contain the name. In a project it also renames the block where
+`recite.project.toml` starts a scene and where a runtime fixture's `[choices]` answers it. Name the
+file as `FILE::BLOCK` when more than one defines the block. Refuses a name that's taken, isn't a
+valid block name, or is unchanged, and a shared name the manifest or a fixture mentions, leaving
+every file untouched. Coverage requirement files passed with `--require` aren't part of the project,
+so update a block named there by hand. `--format structured` reports the files it rewrote.
 
 ## Schema
 
@@ -206,23 +218,27 @@ missing audio files. Writes `recording/<locale>.toml` (or `recording/source.toml
 
 ## Running and coverage
 
-### `recite run [--block <BLOCK>] --fixture <FIXTURE> <ASSET>`
+### `recite run [--block <BLOCK>] [--fixture <FIXTURE>] [ASSET]`
 
 Runs a compiled asset headlessly using a TOML fixture supplying condition values, choice IDs, and
 effect acknowledgements. Prints a readable script with `>` marking chosen replies and stable IDs on
 the right; fails with the exact missing key if the fixture omits a required input.
 
-### `recite trace [--metrics] [--block <BLOCK>] --fixture <FIXTURE> <ASSET>`
+Inside a project, the asset defaults to the one its scenes use, and the fixture to the one
+`[discovery].fixtures` selects. Where there are several, `run` lists them and asks for one.
 
-Outputs the headless run as deterministic JSON for snapshot tests and CI. `--metrics` adds timing
-and execution counters (not snapshot-stable).
+### `recite trace [--metrics] [--block <BLOCK>] [--fixture <FIXTURE>] [ASSET]`
 
-### `recite coverage [OPTIONS] [--fixture <FIXTURE>]... <ASSET>`
+Outputs the headless run as deterministic JSON for snapshot tests and CI, with the same defaults as
+`run`. `--metrics` adds timing and execution counters (not snapshot-stable).
+
+### `recite coverage [OPTIONS] [--fixture <FIXTURE>]... [ASSET]`
 
 Runs all given fixtures (or `[discovery].fixtures` globs when `--fixture` is omitted) and reports
 which blocks, lines, choices, and `:if`/`:else`/`:match` arms were reached—plus anything missed by
 those fixtures. Runs that fail, miss an input, or hit `--max-steps` (default 10,000) still produce a
-partial report.
+partial report. Without an asset, it reports every scene in `recite.project.toml`, each from its own
+start block; `--block` and `--format json` then need the project to have one scene, or an asset.
 
 Branch arms have no stable ID and are named by source location (`src/bounty.recite:25:1#else`). Pass
 `--format json` for a fingerprinted `coverage/1` report, or `--require coverage.toml` to fail CI if
@@ -286,3 +302,11 @@ recite coverage build/scenes.recitec --block main --require tests/coverage.toml
 `recite import INPUT --from json|csv|twee|ink|yarn` prints a JSON inspection report and candidate
 source (`--mapping` required for JSON/CSV; `--schema` validates declarations). See
 [inspecting an import](/migration/importer-boundaries/).
+
+## Shell completions
+
+### `recite completions <SHELL>`
+
+Prints a completion script for `bash`, `zsh`, `fish`, `powershell` or `elvish` to standard output,
+covering every command, subcommand and flag with its help text. See
+[Install](/getting-started/install/#shell-completions) for where each shell loads it from.

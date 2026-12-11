@@ -83,7 +83,7 @@ pub(super) fn lower_availability_reasons(
             entry.value.origin,
             &ProvenanceLocation {
                 owner: &format!("availability reason '{}'", entry.name),
-                span: name_span.clone(),
+                span: name_span,
                 path: &origin_path,
             },
         );
@@ -124,7 +124,7 @@ pub(super) fn validate_condition_availability_reason_mappings(
                         "condition '{}' availability_reason mapping is only allowed on bool-returning conditions",
                         pending.condition,
                     ),
-                    condition_span.clone(),
+                    condition_span,
                     arguments::Condition {condition: pending.condition.clone() },
                 ),
             );
@@ -150,7 +150,7 @@ pub(super) fn validate_condition_availability_reason_mappings(
                     "condition '{}' availability_reason references unknown reason '{}'",
                     pending.condition, pending.raw.reason
                 ),
-                reason_span.clone(),
+                reason_span,
                 arguments::ConditionReason {
                     condition: pending.condition.clone(),
                     reason: pending.raw.reason.clone(),

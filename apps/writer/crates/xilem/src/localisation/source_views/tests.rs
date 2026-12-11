@@ -183,7 +183,7 @@ fn source_updates_are_rows_that_accept_or_keep_and_open_their_diff() {
         }
         diffs += usize::from(node.role() == Role::Label && label == "Previous source");
         if node.role() == Role::Button || label.contains(" · ") {
-            names.insert(label.clone());
+            names.insert(label);
         }
         pending.extend(node.children());
     }

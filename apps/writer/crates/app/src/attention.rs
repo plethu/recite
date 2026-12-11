@@ -210,7 +210,7 @@ impl Writer {
         if self.attention.focused {
             return;
         }
-        self.attention.sidebar_hidden = !self.attention.sidebar_hidden;
+        self.attention.sidebar_hidden.toggle();
         self.status = if self.attention.sidebar_hidden {
             "Scene list hidden"
         } else {
@@ -225,7 +225,7 @@ impl Writer {
         }
         self.cancel_map_gesture();
         self.workspaces.screen = crate::workspaces::Screen::Write;
-        self.attention.focused = !self.attention.focused;
+        self.attention.focused.toggle();
         self.status = if self.attention.focused {
             "Writing focus"
         } else {

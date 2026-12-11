@@ -231,3 +231,95 @@ pub fn active_gesture_keeps_mount_membership_and_zoom_cancels_its_old_coordinate
     );
     assert!(fixture.jobs.try_recv().is_err());
 }
+fn scene(writer: &Writer) -> &Scene {
+    writer.map.scene(writer).unwrap()
+}
+#[test]
+pub fn card_inputs_select_hover_open_search_and_drag_a_beat_into_a_saved_place() {
+    let mut fixture = fixture().unwrap();
+    let writer = &mut fixture.writer;
+    let card = || Source::Card("later".into());
+
+    writer.map_input(card(), Input::Hover(true));
+    assert_eq!(scene(writer).hovered.as_deref(), Some("later"));
+    writer.map_input(Source::Card("start".into()), Input::Hover(false));
+    assert_eq!(
+        scene(writer).hovered.as_deref(),
+        Some("later"),
+        "another card's leave"
+    );
+    writer.map_input(card(), Input::Hover(false));
+    assert_eq!(scene(writer).hovered, None);
+
+    writer.map_input(card(), Input::Focus);
+    assert_eq!(scene(writer).selected.as_deref(), Some("later"));
+    writer.map_input(Source::Viewport, Input::Search);
+    assert!(matches!(
+        writer.app_request,
+        Some(crate::shell::Request::Search(crate::shell::Search::GoTo))
+    ));
+
+    let camera = scene(writer).camera;
+    writer.map_input(Source::Viewport, Input::Pan(kurbo::Vec2::new(30., -20.)));
+    assert_eq!(scene(writer).camera.x, camera.x + 30.);
+    assert_eq!(scene(writer).camera.y, camera.y - 20.);
+    writer.config.writer.zoom_to_pointer = false;
+    writer.map_input(
+        Source::Viewport,
+        Input::Zoom {
+            factor: 2.,
+            anchor: Point::new(5., 5.),
+        },
+    );
+    assert_eq!(scene(writer).camera.zoom, camera.zoom * 2.);
+
+    // An unknown grip begins nothing; a known one drags its card and saves the place it ends at.
+    writer.map_input(Source::Grip("absent".into()), Input::Begin(Point::ORIGIN));
+    assert!(matches!(scene(writer).gesture, Gesture::Idle));
+    let old = scene(writer).projection.graph.nodes[0].clone();
+    let grip = || Source::Grip("start".into());
+    writer.map_input(grip(), Input::Begin(Point::ORIGIN));
+    writer.map_input(grip(), Input::Move(Point::new(100., 0.)));
+    writer.map_input(grip(), Input::Finish);
+    assert!(matches!(scene(writer).gesture, Gesture::Idle));
+    support::finish_navigation(writer, &mut fixture.jobs).unwrap();
+    let moved = scene(writer).projection.graph.nodes[0].x;
+    assert_eq!(moved, old.x + 100. / scene(writer).camera.zoom);
+
+    writer.map_input(
+        Source::Grip("absent".into()),
+        Input::Direction(kurbo::Vec2::new(1., 0.)),
+    );
+    assert!(
+        fixture.jobs.try_recv().is_err(),
+        "an unknown grip moves nothing"
+    );
+
+    writer.map_input(card(), Input::Open);
+    assert_eq!(scene(writer).selected.as_deref(), Some("later"));
+
+    // Arrow keys on a card focus its nearest neighbour; the host reports when focus arrives.
+    writer.map_input(card(), Input::Direction(kurbo::Vec2::new(-1., -1.)));
+    let token = scene(writer).focus.as_ref().unwrap().token.clone();
+    writer.map_input(Source::Viewport, Input::Focused(input::FocusToken::new()));
+    assert!(
+        scene(writer).focus.is_some(),
+        "another request's token leaves focus pending"
+    );
+    writer.map_input(Source::Viewport, Input::Focused(token));
+    assert!(scene(writer).focus.is_none());
+
+    // Inputs without a card change nothing a card owns.
+    let selected = scene(writer).selected.clone();
+    for input in [Input::Focus, Input::Rename, Input::Hover(true)] {
+        writer.map_input(Source::Viewport, input);
+    }
+    assert_eq!(scene(writer).selected, selected);
+    assert_eq!(scene(writer).hovered, None);
+
+    // Without a visible map, map input is ignored.
+    writer.map.workspace = Workspace::Script;
+    writer.map_input(Source::Card("start".into()), Input::Focus);
+    writer.map.workspace = Workspace::Map;
+    assert_eq!(scene(writer).selected, selected);
+}

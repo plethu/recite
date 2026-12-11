@@ -32,5 +32,5 @@ fn closing_a_picker_dismisses_it_without_closing_the_live_document() {
     assert!(app.picker.is_some());
     app.run_command(WriterCommand::Close);
     assert!(app.picker.is_none());
-    assert!(app.writer.as_ref().unwrap().phase == Phase::Writing);
+    assert_eq!(app.writer.as_ref().unwrap().phase, Phase::Writing);
 }

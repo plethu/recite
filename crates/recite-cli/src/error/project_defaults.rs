@@ -5,10 +5,22 @@ use crate::i18n::{Messages, MsgId};
 pub(crate) enum ProjectDefaultError {
     /// A command that defaults to the project's sources ran where no project manifest exists.
     NoInputsOutsideProject,
+    /// `compile` got no `--output` outside a project, or with sources or a schema of its own.
+    OutputRequired,
+    /// `compile --format structured` got no `--output`; its record describes one asset.
+    StructuredOutputRequired,
     /// `--only metadata` found neither `--schema` nor a project schema.
     SchemaRequired,
-    /// `coverage` got no `--fixture`, and the project selects no fixtures.
+    /// No `--fixture`, and the project selects no fixtures.
     FixturesRequired,
+    /// No `--fixture` for `run` or `trace`, and the project selects several.
+    FixtureAmbiguous { fixtures: Vec<String> },
+    /// No compiled asset, and there is no project here or it declares no scenes.
+    AssetRequired,
+    /// No compiled asset for `run` or `trace`, and the project's scenes use several.
+    SceneAmbiguous { assets: Vec<String> },
+    /// `coverage` got no asset but `--block` or `--format json`, which need one of several scenes.
+    CoverageSceneRequired,
     /// No `--block` and no single project scene that uses the asset.
     BlockRequired { asset: String },
     /// No `--block`, and the project's scenes all use other assets.
@@ -45,11 +57,33 @@ impl std::fmt::Display for ProjectDefaultError {
             Self::NoInputsOutsideProject => formatter.write_str(
                 "no paths given and no recite.project.toml found here or above; pass the .recite files or directories to read",
             ),
+            Self::OutputRequired => formatter.write_str(
+                "pass --output: compiling outside a project, or given sources or --schema, writes one asset where you say",
+            ),
+            Self::StructuredOutputRequired => formatter.write_str(
+                "pass --output with --format structured, which reports one asset; for a project's assets, run recite watch --format structured",
+            ),
             Self::SchemaRequired => formatter.write_str(
                 "--only metadata needs a schema: pass --schema, or declare [project].schema in recite.project.toml",
             ),
             Self::FixturesRequired => formatter.write_str(
                 "pass --fixture, or select fixtures with [discovery].fixtures in recite.project.toml",
+            ),
+            Self::FixtureAmbiguous { fixtures } => write!(
+                formatter,
+                "pass --fixture: [discovery].fixtures in recite.project.toml selects {}",
+                fixtures.join(", ")
+            ),
+            Self::AssetRequired => formatter.write_str(
+                "pass a compiled asset: there is no recite.project.toml here, or it declares no scenes",
+            ),
+            Self::SceneAmbiguous { assets } => write!(
+                formatter,
+                "pass one scene's compiled asset: recite.project.toml has scenes in {}",
+                assets.join(", ")
+            ),
+            Self::CoverageSceneRequired => formatter.write_str(
+                "pass one scene's compiled asset: --block and --format json report a single scene, and recite.project.toml declares several",
             ),
             Self::BlockRequired { asset } => write!(
                 formatter,
@@ -101,8 +135,22 @@ impl ProjectDefaultError {
     pub(crate) fn to_user_message(&self, messages: &Messages) -> String {
         match self {
             Self::NoInputsOutsideProject => messages.text(MsgId::CliErrorNoInputsOutsideProject),
+            Self::OutputRequired => messages.text(MsgId::CliErrorOutputRequired),
+            Self::StructuredOutputRequired => {
+                messages.text(MsgId::CliErrorStructuredOutputRequired)
+            }
             Self::SchemaRequired => messages.text(MsgId::CliErrorSchemaRequired),
             Self::FixturesRequired => messages.text(MsgId::CliErrorFixturesRequired),
+            Self::FixtureAmbiguous { fixtures } => messages.format(
+                MsgId::CliErrorFixtureAmbiguous,
+                [("fixtures", fixtures.join(", "))],
+            ),
+            Self::AssetRequired => messages.text(MsgId::CliErrorAssetRequired),
+            Self::SceneAmbiguous { assets } => messages.format(
+                MsgId::CliErrorSceneAmbiguous,
+                [("assets", assets.join(", "))],
+            ),
+            Self::CoverageSceneRequired => messages.text(MsgId::CliErrorCoverageSceneRequired),
             Self::BlockRequired { asset } => {
                 messages.format(MsgId::CliErrorBlockRequired, [("asset", asset.clone())])
             }

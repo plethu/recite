@@ -23,12 +23,10 @@ impl Lowerer<'_, '_> {
                     statements.reserve_exact(1);
                 }
                 statements.push(statement);
-                Ok::<(), std::convert::Infallible>(())
+                Ok::<(), !>(())
             });
-            index = match result {
-                Ok(index) => index,
-                Err(impossible) => match impossible {},
-            };
+            let Ok(next) = result;
+            index = next;
             blocks.push(header.into_block(statements));
         }
         blocks

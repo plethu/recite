@@ -175,7 +175,7 @@ fn preview_level_errors_name_their_category_and_keep_reasons_borrowed() {
             "duplicate category"
         );
         assert_eq!(fields[1].name, "Reason");
-        assert!(!text(&fields[1]).is_empty());
+        assert_ne!(text(&fields[1]), "");
         if let Some(supplied) = supplied {
             assert!(matches!(fields[1].value, Value::Text(Cow::Borrowed(_))));
             assert_eq!(text(&fields[1]), *supplied);
@@ -189,4 +189,232 @@ fn preview_level_errors_name_their_category_and_keep_reasons_borrowed() {
         (format[1].name.as_ref(), text(&format[1])),
         ("Format version", "9")
     );
+}
+
+#[test]
+fn runtime_errors_name_their_category_and_the_values_a_writer_needs() {
+    use recite_core::{ChoiceId, EffectId};
+    use recite_runtime::{
+        AssetContentDifference, ConditionEvaluationErrorKind, ConditionExpectedType, DialogueError,
+        preview::PreviewError,
+    };
+    let effect = |id: &str| EffectId::new(id).expect("effect ID");
+    let choice = |id: &str| ChoiceId::new(id).expect("choice ID");
+    let source_map = AssetContentDifference::SourceMap.to_string();
+    let (enum_type, bool_type) = (
+        ConditionExpectedType::Enum.to_string(),
+        ConditionExpectedType::Bool.to_string(),
+    );
+    let cases = [
+        (
+            DialogueError::UnknownBlock {
+                block: "cellar".into(),
+            },
+            vec![("Error", "Unknown beat"), ("Beat", "cellar")],
+        ),
+        (
+            DialogueError::UnsupportedCompiledFormat {
+                format_version: 9,
+                compiler_compatibility_version: 4,
+            },
+            vec![
+                ("Error", "Unsupported compiled format"),
+                ("Format version", "9"),
+                ("Compiler compatibility version", "4"),
+            ],
+        ),
+        (
+            DialogueError::AssetMismatch {
+                expected_asset_id: "inn".into(),
+                actual_asset_id: "dock".into(),
+                expected_format_version: 1,
+                actual_format_version: 2,
+                expected_compiler_compatibility_version: 3,
+                actual_compiler_compatibility_version: 4,
+            },
+            vec![
+                ("Error", "Asset mismatch"),
+                ("Expected asset", "inn"),
+                ("Actual asset", "dock"),
+                ("Expected format version", "1"),
+                ("Actual format version", "2"),
+                ("Expected compiler compatibility", "3"),
+                ("Actual compiler compatibility", "4"),
+            ],
+        ),
+        (
+            DialogueError::AssetContentMismatch {
+                asset_id: "inn".into(),
+                difference: AssetContentDifference::SourceMap,
+            },
+            vec![
+                ("Error", "Asset content mismatch"),
+                ("Asset", "inn"),
+                ("Reason", &source_map),
+            ],
+        ),
+        (
+            DialogueError::MalformedCompiledAsset {
+                reason: "truncated".into(),
+            },
+            vec![
+                ("Error", "Malformed compiled asset"),
+                ("Reason", "truncated"),
+            ],
+        ),
+        (
+            DialogueError::EffectPending {
+                effect: effect("ring"),
+            },
+            vec![("Error", "Effect pending"), ("Effect ID", "ring")],
+        ),
+        (
+            DialogueError::NoEffectPending {
+                effect: effect("ring"),
+            },
+            vec![("Error", "No effect pending"), ("Effect ID", "ring")],
+        ),
+        (
+            DialogueError::WrongEffectAcknowledgement {
+                expected: effect("ring"),
+                actual: effect("knock"),
+            },
+            vec![
+                ("Error", "Wrong effect acknowledgement"),
+                ("Expected effect ID", "ring"),
+                ("Actual effect ID", "knock"),
+            ],
+        ),
+        (
+            DialogueError::PromptPending {
+                choices: vec![choice("stay"), choice("go")],
+            },
+            vec![("Error", "Choice pending"), ("Offered choices", "2")],
+        ),
+        (
+            DialogueError::NoPromptPending {
+                choice: choice("stay"),
+            },
+            vec![("Error", "No choice pending"), ("Choice ID", "stay")],
+        ),
+        (
+            DialogueError::InvalidChoice {
+                choice: choice("fly"),
+                prompt_choices: vec![choice("stay")],
+            },
+            vec![
+                ("Error", "Invalid choice"),
+                ("Choice ID", "fly"),
+                ("Offered choices", "1"),
+            ],
+        ),
+        (
+            DialogueError::ConditionEvaluationFailed {
+                function: "has_key".into(),
+                reason: "no inventory".into(),
+                kind: ConditionEvaluationErrorKind::EvaluationFailed,
+            },
+            vec![
+                ("Error", "Condition evaluation failed"),
+                ("Function", "has_key"),
+                ("Reason", "no inventory"),
+            ],
+        ),
+        (
+            DialogueError::ConditionResultTypeMismatch {
+                function: "mood".into(),
+                expected: ConditionExpectedType::Enum,
+                actual: ConditionExpectedType::Bool,
+            },
+            vec![
+                ("Error", "Condition result type mismatch"),
+                ("Function", "mood"),
+                ("Expected type", &enum_type),
+                ("Actual type", &bool_type),
+            ],
+        ),
+        (
+            DialogueError::UnhandledConditionEnumVariant {
+                function: "mood".into(),
+                variant: "wistful".into(),
+                handled: vec!["calm".into(), "angry".into()],
+            },
+            vec![
+                ("Error", "Unhandled condition variant"),
+                ("Function", "mood"),
+                ("Variant", "wistful"),
+                ("Handled variants", "calm, angry"),
+            ],
+        ),
+        (
+            DialogueError::ConditionDepthLimitExceeded { limit: 64 },
+            vec![("Error", "Condition depth exceeded"), ("Depth limit", "64")],
+        ),
+        (
+            DialogueError::InterpolationValueFailed {
+                name: "coins".into(),
+                reason: "not a number".into(),
+            },
+            vec![
+                ("Error", "Interpolation failed"),
+                ("Value name", "coins"),
+                ("Reason", "not a number"),
+            ],
+        ),
+        (
+            DialogueError::MissingInterpolationValue {
+                name: "coins".into(),
+            },
+            vec![
+                ("Error", "Missing interpolation value"),
+                ("Value name", "coins"),
+            ],
+        ),
+        (
+            DialogueError::InvalidInterpolationSyntax {
+                reason: "unclosed brace".into(),
+            },
+            vec![
+                ("Error", "Invalid interpolation syntax"),
+                ("Reason", "unclosed brace"),
+            ],
+        ),
+        (
+            DialogueError::InvalidPluralCount {
+                name: "coins".into(),
+                reason: "negative".into(),
+            },
+            vec![
+                ("Error", "Invalid plural count"),
+                ("Value name", "coins"),
+                ("Reason", "negative"),
+            ],
+        ),
+        (
+            DialogueError::SessionEnded,
+            vec![
+                ("Error", "Session ended"),
+                ("Reason", "The conversation has already ended"),
+            ],
+        ),
+        (
+            DialogueError::TraversalLimitExceeded { limit: 10_000 },
+            vec![
+                ("Error", "Traversal limit exceeded"),
+                ("Step limit", "10000"),
+            ],
+        ),
+    ];
+    for (runtime, expected) in cases {
+        let error = PreviewError::Runtime(runtime);
+        let fields: Vec<_> = error::fields(&error)
+            .iter()
+            .map(|field| (field.name.to_string(), field.part(0).value))
+            .collect();
+        let expected: Vec<_> = expected
+            .into_iter()
+            .map(|(name, value)| (name.to_owned(), value.to_owned()))
+            .collect();
+        assert_eq!(fields, expected);
+    }
 }

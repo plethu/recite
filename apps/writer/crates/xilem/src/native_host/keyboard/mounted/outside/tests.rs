@@ -49,7 +49,7 @@ fn slip_under_a_head(root: &mut RenderRoot) -> ((f64, f64), (f64, f64)) {
     .with_tag(SLIP)
     .with_props(ModalSurface(true));
     let body = NewWidget::new(Flex::column().with_fixed(head).with_fixed(slip));
-    let root_id = root.get_layer_root(0).id();
+    let root_id = root.get_subwindow_root(0).id();
     root.edit_widget(root_id, |mut widget| {
         Passthrough::set_child(&mut widget.downcast(), body)
     });

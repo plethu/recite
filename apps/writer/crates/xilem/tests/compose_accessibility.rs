@@ -28,8 +28,7 @@ fn harness(rows: usize) -> (TestHarness<Passthrough>, WidgetId, Vec<WidgetId>) {
 #[test]
 fn translating_an_ancestor_updates_only_that_node_and_descendant_bounds_follow() {
     let (mut harness, column, labels) = harness(64);
-    let before = harness
-        .access_node(labels[3])
+    let before = access_node(&harness, labels[3])
         .and_then(|node| node.bounding_box())
         .unwrap();
     // Masonry re-emits the window root on every frame, including idle ones.
@@ -47,8 +46,7 @@ fn translating_an_ancestor_updates_only_that_node_and_descendant_bounds_follow()
     let mut updated = update.nodes.iter().map(|(id, _)| id.0).collect::<Vec<_>>();
     updated.sort_unstable();
     assert_eq!(updated, expected);
-    let after = harness
-        .access_node(labels[3])
+    let after = access_node(&harness, labels[3])
         .and_then(|node| node.bounding_box())
         .unwrap();
     assert_eq!(
@@ -56,4 +54,15 @@ fn translating_an_ancestor_updates_only_that_node_and_descendant_bounds_follow()
         (offset.x, offset.y)
     );
     assert_eq!(after.size(), before.size());
+}
+
+/// The accessibility node of the widget `id`.
+fn access_node<W: masonry::core::Widget>(
+    harness: &masonry::testing::TestHarness<W>,
+    id: masonry::core::WidgetId,
+) -> Option<accesskit_consumer::NodeRef<'_>> {
+    harness.access_tree().state().node_by_tree_local_id(
+        masonry::accesskit::NodeId(id.to_raw()),
+        masonry::accesskit::TreeId::ROOT,
+    )
 }

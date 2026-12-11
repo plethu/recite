@@ -58,7 +58,7 @@ fn exports_canonical_schema_from_toml_and_json() -> Result<(), Box<dyn Error>> {
         .arg(&output))?);
     let first = fs::read_to_string(&output)?;
     let loaded = load_schema_manifest_str("schema.json", &first);
-    assert!(loaded.diagnostics.is_empty());
+    assert_eq!(loaded.diagnostics, []);
     assert!(loaded.schema.is_some());
     let second = temp.path().join("again.json");
     success(&run(recite()
@@ -122,7 +122,7 @@ fn structured_export_reports_artifact_and_preserves_output_on_failure() -> Resul
         .arg("--invocation-id")
         .arg("export-1"))?;
     success(&result);
-    assert!(result.stderr.is_empty());
+    assert!(result.stderr.is_empty(), "{:?}", result.stderr);
     let result_records = records(&result)?;
     assert_eq!(result_records.len(), 2);
     assert_eq!(result_records[0]["event"], "command.started");
@@ -147,7 +147,7 @@ fn structured_export_reports_artifact_and_preserves_output_on_failure() -> Resul
         .arg("--format")
         .arg("structured"))?;
     failure(&result);
-    assert!(result.stderr.is_empty());
+    assert!(result.stderr.is_empty(), "{:?}", result.stderr);
     let result_records = records(&result)?;
     assert_eq!(result_records[1]["status"], "content_diagnostics");
     assert!(

@@ -20,7 +20,7 @@ fn assert_presentation(diagnostic: &Diagnostic, presentation_id: &str, owner: &s
             DiagnosticArgumentValue::String(owner.to_owned()),
         )])
     );
-    assert!(diagnostic.related.is_empty());
+    assert_eq!(diagnostic.related, []);
     assert!(diagnostic.help.is_none());
     diagnostic
         .record()

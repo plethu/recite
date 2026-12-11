@@ -109,9 +109,8 @@ fn preparation_captures_saved_manifest_schema_and_sorted_sources() {
         .collect::<Vec<_>>();
     assert_eq!(source_keys, ["dialogue/a.recite", "dialogue/z.recite"]);
     assert_eq!(request.targets()[0].asset_id(), "compiled/dialogue.recitec");
-    let schema = match request.schema() {
-        Some(schema) => schema,
-        None => panic!("schema was not captured"),
+    let Some(schema) = request.schema() else {
+        panic!("schema was not captured")
     };
     assert_eq!(schema.schema_version, 1);
 }
@@ -180,7 +179,7 @@ fn cancellation_before_build_prevents_candidate_materialisation() {
         engine.build(request.build_request(), &control),
         "cancelled build",
     );
-    assert!(candidates.is_empty());
+    assert_eq!(candidates, []);
 }
 
 #[test]

@@ -1,4 +1,4 @@
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use std::path::Path;
@@ -102,7 +102,9 @@ fn assert_published_source_only(messages: &[Value], uri: &str, version: i64) {
         !diagnostics["diagnostics"]
             .as_array()
             .unwrap_or_else(|| panic!("diagnostics array is missing: {diagnostics}"))
-            .is_empty()
+            .as_slice()
+            .is_empty(),
+        "expected some result"
     );
     assert!(!diagnostics["diagnostics"].as_array().is_some_and(|items| {
         items

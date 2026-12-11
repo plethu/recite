@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 /// A copy of the realistic pack, whose scenes link across files with `src/...` targets.
@@ -161,7 +161,10 @@ fn bare_checks_skip_excluded_sources_and_print_relative_paths() {
     let (_temp, root) = v1_pack();
     let manifest = root.join("recite.project.toml");
     let mut text = fs::read_to_string(&manifest).expect("read manifest");
-    text.push_str("\n[discovery]\nexcludes = [\"src/drafts/**\"]\n");
+    // The pack's speaker `radiocomputer` is the word prose check flags in each file.
+    text.push_str(
+        "\n[discovery]\nexcludes = [\"src/drafts/**\"]\n\n[prose]\nspeaker_names = false\n",
+    );
     fs::write(&manifest, text).expect("write manifest");
     fs::create_dir_all(root.join("src/drafts")).expect("create drafts");
     fs::write(

@@ -89,7 +89,7 @@ pub(super) fn run(mut input: Input) -> Built {
     reason = "the benchmark harness hands each setup value to its teardown by value"
 )]
 pub(super) fn validate(built: Built) {
-    assert!(built.request.diagnostics().is_empty());
+    assert_eq!(built.request.diagnostics(), []);
     assert_eq!(
         built.request.build_request().inputs().len(),
         built.input.files + 1

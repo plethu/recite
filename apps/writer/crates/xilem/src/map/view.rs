@@ -112,7 +112,7 @@ fn scope_control(state: &Writer, scene: &Scene) -> impl WidgetView<Writer> + use
             |state: &mut Writer| {
                 state.cancel_map_gesture();
                 if let Some(scene) = state.map_scene_mut() {
-                    scene.whole = !scene.whole;
+                    scene.whole.toggle();
                     scene.reconcile_selection();
                     scene.camera.fit(scene.viewport, scene.bounds());
                 }

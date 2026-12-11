@@ -61,7 +61,10 @@ fn unwind_returns_and_quarantines_both_real_owners() {
     .execute_with(|_, _, _, _| panic!("injected source operation failure"));
     writer.accept_catalogue_source(&mut completed).unwrap();
     assert!(!writer.session.checked_out() && !writer.localisation.working());
-    assert!(writer.session.recovery_reason() == Some(RecoveryReason::ReopenRequired));
+    assert_eq!(
+        writer.session.recovery_reason(),
+        Some(RecoveryReason::ReopenRequired)
+    );
     assert!(writer.localisation.slot.read_only());
     assert!(writer.localisation.slot.identity() == Some(&key.catalogue));
     writer.request_close();

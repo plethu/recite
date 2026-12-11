@@ -6,7 +6,7 @@ use xilem::{
     core::View,
     masonry::{
         core::{NewWidget, WidgetId},
-        properties::TextAreaLabel,
+        properties::AccessibleLabel,
         testing::TestHarness,
         widgets::{SizedBox, TextInput},
     },
@@ -16,7 +16,11 @@ fn input(harness: &TestHarness<SizedBox>, owner: &str) -> Option<WidgetId> {
     let mut pending = vec![harness.root_widget().as_dyn()];
     while let Some(widget) = pending.pop() {
         if let Some(input) = widget.downcast::<TextInput>()
-            && input.get_prop::<TextAreaLabel>().label.starts_with(owner)
+            && input
+                .get_prop::<AccessibleLabel>()
+                .label
+                .as_deref()
+                .is_some_and(|label| label.starts_with(owner))
         {
             return Some(input.area_pod().id());
         }
@@ -41,7 +45,7 @@ fn rule_fields_and_expanded_actions_render_at_personal_scales() {
             let target = first_argument(writer).unwrap();
             match stage {
                 "condition-actions" => {
-                    writer.rules.as_mut().unwrap().controls.expanded = Some(target.call.clone())
+                    writer.rules.as_mut().unwrap().controls.expanded = Some(target.call)
                 }
                 "effect-actions" => {
                     writer.rules.as_mut().unwrap().controls.expanded = Some(CallTarget::Effect(0))
@@ -78,7 +82,8 @@ fn rule_fields_and_expanded_actions_render_at_personal_scales() {
                 } else {
                     "standing"
                 };
-                harness.scroll_into_view(input(&harness, owner).unwrap());
+                let target = harness.make_dyn_tag_for_widget(input(&harness, owner).unwrap());
+                harness.scroll_into_view(target);
                 harness
                     .render()
                     .save(format!("{prefix}-{stage}-scrolled-{scale}.png"))

@@ -324,7 +324,7 @@ fi
 echo "== real recite-lsp stdio parity =="
 (
   cd "$repo_root"
-  cargo test --locked -p recite-lsp --test editor_parity initialize_and_project_features_use_shared_stdio_contract
+  cargo test --locked -p recite-lsp --test integration editor_parity::initialize_and_project_features_use_shared_stdio_contract
 )
 
 echo "== Zed code-action evidence assertion regression =="

@@ -64,9 +64,8 @@ pub(super) fn locate_session(
             Err(reason) => return Ok(Err(name_enclosing(reason, enclosing)?)),
         };
         enclosing = frame.position.landmark.as_ref().or(enclosing);
-        let child = match select_branch(view, previous(next)?, &frame.branch)? {
-            Some(child) => child,
-            None => return Ok(Err(ResumeFallbackReason::BranchRemoved)),
+        let Some(child) = select_branch(view, previous(next)?, &frame.branch)? else {
+            return Ok(Err(ResumeFallbackReason::BranchRemoved));
         };
         frames.push(StatementFrame {
             range,

@@ -4,7 +4,7 @@ use std::path::Path;
 
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 fn blocks(document: &str, language: &str) -> Vec<String> {

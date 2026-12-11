@@ -54,6 +54,30 @@ start = "order_stew"
 
 const GITIGNORE: &str = "/build/\n";
 
+/// The check loop for whoever owns the project, people and coding agents alike. Every command in
+/// its code block is run against a new project by a test, so it stays accurate.
+const README: &str = "\
+# Dialogue project
+
+Made with `recite new`. The script in `src/` belongs to its writers: Recite's tools assign IDs and
+check the project, and the words are written by people.
+
+Write new lines and choices without an `@id`, then check and rebuild:
+
+```sh
+recite id assign
+recite compile
+recite project validate
+recite run build/main.recitec --fixture tests/start.toml
+```
+
+`recite id assign` gives each new line and choice its `@id` and never changes one that exists, so
+keep every `@id` you see: translations, recordings and saved games are attached to it. `recite
+compile` rebuilds `build/main.recitec`, `recite project validate` checks the sources and that the
+asset is current, and `recite run` plays the scene with the answers in `tests/start.toml`. To play it
+yourself, run `recite play`.
+";
+
 const SCENE_FILE: &str = "src/main.recite";
 /// The asset the manifest names, built from the scene so the project validates as created.
 const ASSET: &str = "build/main.recitec";
@@ -87,6 +111,11 @@ pub(super) fn run(
     }
     for (relative, contents) in FILES {
         write_new(&root.join(relative), contents)?;
+    }
+    // A folder's own README is the owner's; theirs stays and this one isn't written.
+    let readme = root.join("README.md");
+    if !readme.exists() {
+        write_new(&readme, README)?;
     }
     super::write_compiled(
         &[root.join(SCENE_FILE)],

@@ -8,15 +8,14 @@ fn exported_host_schema_is_validated_by_manifest_loader() {
     let schema = ProjectSchema::empty_v1();
     let json = export_schema_manifest_json(&schema).expect("valid host schema");
     let loaded = load_schema_manifest_str("host.json", &json);
-    assert!(loaded.diagnostics.is_empty());
+    assert_eq!(loaded.diagnostics, []);
     assert_eq!(loaded.schema, Some(schema));
 
     let mut invalid = ProjectSchema::empty_v1();
     invalid.schema_version = 0;
-    assert!(
-        !export_schema_manifest_json(&invalid)
-            .expect_err("invalid host schema must be rejected")
-            .is_empty()
+    assert_ne!(
+        export_schema_manifest_json(&invalid).expect_err("invalid host schema must be rejected"),
+        []
     );
 }
 

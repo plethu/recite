@@ -10,7 +10,7 @@ use recite_core::compiled::{
     CompiledAssetId, CompilerVersion, SourceMapId, decode_compiled_dialogue_messagepack,
 };
 
-mod support;
+use crate::support;
 use support::project;
 
 #[test]
@@ -80,10 +80,10 @@ fn empty_and_cancelled_builds_produce_no_candidates_and_foreign_requests_fail()
         let mut engine = ProjectBuildEngine::new(&request);
         let control = BuildControl::new();
         if count == 0 {
-            assert!(engine.build(request.build_request(), &control)?.is_empty());
+            assert_eq!(engine.build(request.build_request(), &control)?, []);
         }
         control.cancel();
-        assert!(engine.build(request.build_request(), &control)?.is_empty());
+        assert_eq!(engine.build(request.build_request(), &control)?, []);
         let foreign = ProjectBuildRequest::prepare_with_generations(
             directory.path(),
             BuildGeneration::new(1),

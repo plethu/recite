@@ -1,8 +1,3 @@
-#![expect(
-    clippy::expect_used,
-    reason = "catalogue discovery integration tests fail fast on filesystem fixture setup; standalone test targets are outside clippy.toml's test allowance"
-)]
-
 use std::fs;
 #[cfg(unix)]
 use std::os::unix::fs::symlink;
@@ -44,8 +39,9 @@ fn catalogues_are_opt_in() {
     write(temp.path(), "locales/fr.po", "");
 
     let report = discover_project(temp.path()).expect("project discovery");
-    assert!(report.catalogs().is_empty());
-    assert!(report.manifest().catalogs().is_empty());
+    assert_eq!(report.catalogs(), []);
+    let catalogs = report.manifest().catalogs();
+    assert!(catalogs.is_empty(), "{catalogs:?}");
 }
 
 #[test]
@@ -76,7 +72,7 @@ fn declared_globs_select_sorted_unique_po_files() {
     // Re-enumeration sees catalogues added after discovery.
     write(temp.path(), "locales/de.po", "");
     let (catalogs, diagnostics) = report.manifest().discover_catalogs();
-    assert!(diagnostics.is_empty());
+    assert_eq!(diagnostics, []);
     assert_eq!(
         catalogs
             .iter()
@@ -113,6 +109,6 @@ fn catalogue_symlinks_must_stay_inside_the_project() {
     .expect("symlink");
 
     let report = discover_project(temp.path()).expect("project discovery");
-    assert!(report.catalogs().is_empty());
+    assert_eq!(report.catalogs(), []);
     assert!(!report.is_complete());
 }

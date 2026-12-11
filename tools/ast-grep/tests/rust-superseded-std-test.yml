@@ -1,0 +1,63 @@
+id: rust-superseded-std
+valid:
+  - |
+    fn line(raw: &str) -> &str {
+        raw.trim_suffix('\r')
+    }
+  - |
+    fn title(header: &str) -> &str {
+        header.strip_prefix("title:").unwrap_or("")
+    }
+  - |
+    fn relative(path: &Path, root: &Path) -> &Path {
+        path.strip_prefix(root).unwrap_or(path.parent().unwrap())
+    }
+  - |
+    fn flip(open: &mut bool) {
+        open.toggle();
+    }
+  - |
+    fn invert(open: bool, closed: &mut bool) {
+        *closed = !open;
+    }
+  - |
+    fn index(result: Result<usize, !>) -> usize {
+        let Ok(index) = result;
+        index
+    }
+  - |
+    fn mode(value: Mode) -> usize {
+        match value {
+            Mode::One => 1,
+        }
+    }
+invalid:
+  - |
+    fn line(raw: &str) -> &str {
+        raw.strip_suffix('\r').unwrap_or(raw)
+    }
+  - |
+    fn relative(path: &Path, root: &Path) -> &Path {
+        path.strip_prefix(root).unwrap_or(path)
+    }
+  - |
+    fn flip(state: &mut State) {
+        state.open = !state.open;
+    }
+  - |
+    fn index(result: Result<usize, Infallible>) -> usize {
+        result.unwrap_or_default()
+    }
+  - |
+    use std::convert::Infallible;
+  - |
+    fn never() -> Result<(), std::convert::Infallible> {
+        Ok(())
+    }
+  - |
+    fn index(result: Result<usize, Stop>) -> usize {
+        match result {
+            Ok(index) => index,
+            Err(never) => match never {},
+        }
+    }

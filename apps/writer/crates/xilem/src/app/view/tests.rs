@@ -111,6 +111,10 @@ fn settings_is_a_modal_sheet_over_an_inert_window() {
                 mounted.harness.press_tab_key(backwards);
                 to_tab_stop(mounted.harness.render_root(), backwards);
                 mounted.settle();
+                // Focus brought into view can scroll a list and mount controls that weren't there
+                // before, so the modal's controls are collected again after each Tab.
+                inside.clear();
+                modal_controls(mounted.harness.root_widget().as_dyn(), false, &mut inside);
                 let focused = mounted.harness.focused_widget_id();
                 assert!(
                     focused.is_some_and(|id| inside.contains(&id)),
@@ -183,6 +187,10 @@ fn tab_and_shift_tab_never_reach_the_tab_row_behind_a_modal() {
                 mounted.harness.press_tab_key(backwards);
                 to_tab_stop(mounted.harness.render_root(), backwards);
                 mounted.settle();
+                // Focus brought into view can scroll a list and mount controls that weren't there
+                // before, so the modal's controls are collected again after each Tab.
+                inside.clear();
+                modal_controls(mounted.harness.root_widget().as_dyn(), false, &mut inside);
                 let focused = mounted.harness.focused_widget_id();
                 assert!(
                     focused.is_some_and(|id| inside.contains(&id)),

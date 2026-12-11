@@ -19,8 +19,16 @@ permissions:
 
 jobs:
   check:
-    name: ${{ inputs.lane }} contracts
+    name: ${{ inputs.lane }} contracts${{ matrix.part != 'all' && format(' ({0})', matrix.part) || '' }}
     runs-on: ubuntu-24.04
+    # Each lane's halves run in parallel, which roughly halves its wall time: core and Writer split
+    # tests from lints, builds and probes; hosts split the C ABI hosts from the Rust ones.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: >-
+          ${{ fromJSON((inputs.lane == 'core' || inputs.lane == 'writer') && '["tests", "lints"]'
+          || inputs.lane == 'hosts' && '["ffi", "rust"]' || '["all"]') }}
     # Only the Writer lane needs native packages; an empty image runs the other lanes on the host.
     container:
       image: ${{ inputs.lane == 'writer' && 'ghcr.io/plethu/recite-ci:latest@sha256:786d14799a716afbbdf7fb388773d5e70adecd7b7422c07d2261cfa5b64352ae' || '' }}
@@ -41,7 +49,7 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           # Versions stay in Mise; each lane provisions only its command dependencies.
           install_args: >-
@@ -53,17 +61,22 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           shared-key: contracts
+          key: ${{ matrix.part }}
           workspaces: ${{ inputs.lane == 'writer' && 'apps/writer -> target' || '. -> target' }}
       - name: Check selected contracts
         env:
           LANE: ${{ inputs.lane }}
+          PART: ${{ matrix.part }}
         run: |
           case "$LANE" in
-            core) just check core ;;
-            hosts) just engines check ;;
+            core) just check core "$PART" ;;
+            hosts) just engines check "$PART" ;;
             editor-native) just editor check ;;
             # Coverage and optimized timing probes run beside this job; see writer-coverage and writer-timing.
-            writer) just writer check; just writer probe target/writer-native/specimen.json specimen ;;
+            writer)
+              just writer check "$PART"
+              if [[ "$PART" == lints ]]; then just writer probe target/writer-native/specimen.json specimen; fi
+              ;;
             *) echo "Unknown contract lane: $LANE" >&2; exit 1 ;;
           esac
 
@@ -81,7 +94,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: rust just cargo:cargo-nextest cargo:cargo-llvm-cov
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
@@ -120,7 +133,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: rust just cargo:cargo-llvm-cov
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
@@ -157,7 +170,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: rust just python
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
@@ -204,7 +217,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: rust just cargo:cargo-nextest cargo:cargo-fuzz
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
@@ -245,7 +258,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: rust just aqua:jqlang/jq cargo:cargo-nextest cargo:cargo-mutants
       - name: Check the complete critical scope

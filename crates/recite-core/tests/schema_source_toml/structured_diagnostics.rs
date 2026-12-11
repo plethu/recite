@@ -36,7 +36,7 @@ fn source_diagnostics_use_typed_presentations_and_are_recordable() {
             .as_str(),
         "diagnostic-schema-001-source-producer-required"
     );
-    assert!(diagnostic.related.is_empty());
+    assert_eq!(diagnostic.related, []);
     assert!(diagnostic.help.is_none());
     diagnostic
         .record()

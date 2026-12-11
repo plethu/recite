@@ -1,12 +1,13 @@
 use crate::workspace::LspWorkspace;
 use lsp_server::{ErrorCode, Request, Response};
 use lsp_types::request::{
-    CodeActionRequest, Completion, GotoDefinition, HoverRequest, PrepareRenameRequest, References,
-    Rename, Request as _,
+    CodeActionRequest, Completion, DocumentSymbolRequest, FoldingRangeRequest, GotoDefinition,
+    HoverRequest, PrepareRenameRequest, References, Rename, Request as _, WorkspaceSymbolRequest,
 };
 use lsp_types::{
-    CodeActionParams, CompletionParams, GotoDefinitionParams, HoverParams, ReferenceParams,
-    RenameParams, TextDocumentPositionParams, Uri,
+    CodeActionParams, CompletionParams, DocumentSymbolParams, FoldingRangeParams,
+    GotoDefinitionParams, HoverParams, ReferenceParams, RenameParams, TextDocumentPositionParams,
+    Uri, WorkspaceSymbolParams,
 };
 use recite_compiler::authoring::CancellationToken;
 
@@ -38,6 +39,9 @@ pub(super) enum Query {
     PrepareRename(TextDocumentPositionParams),
     Rename(RenameParams),
     CodeAction(CodeActionParams),
+    FoldingRange(FoldingRangeParams),
+    DocumentSymbol(DocumentSymbolParams),
+    WorkspaceSymbol(WorkspaceSymbolParams),
 }
 
 impl Query {
@@ -65,6 +69,15 @@ impl Query {
             CodeActionRequest::METHOD => request
                 .extract(CodeActionRequest::METHOD)
                 .map(|(_, p)| Self::CodeAction(p)),
+            FoldingRangeRequest::METHOD => request
+                .extract(FoldingRangeRequest::METHOD)
+                .map(|(_, p)| Self::FoldingRange(p)),
+            DocumentSymbolRequest::METHOD => request
+                .extract(DocumentSymbolRequest::METHOD)
+                .map(|(_, p)| Self::DocumentSymbol(p)),
+            WorkspaceSymbolRequest::METHOD => request
+                .extract(WorkspaceSymbolRequest::METHOD)
+                .map(|(_, p)| Self::WorkspaceSymbol(p)),
             _ => {
                 return Err(Box::new(Response::new_err(
                     id,
@@ -82,8 +95,9 @@ impl Query {
         })
     }
 
-    pub(super) fn uri(&self) -> &Uri {
-        match self {
+    /// The document the query reads, or `None` for one that reads every project.
+    pub(super) fn uri(&self) -> Option<&Uri> {
+        Some(match self {
             Self::Completion(p) => &p.text_document_position.text_document.uri,
             Self::Hover(p) => &p.text_document_position_params.text_document.uri,
             Self::Definition(p) => &p.text_document_position_params.text_document.uri,
@@ -91,7 +105,10 @@ impl Query {
             Self::PrepareRename(p) => &p.text_document.uri,
             Self::Rename(p) => &p.text_document_position.text_document.uri,
             Self::CodeAction(p) => &p.text_document.uri,
-        }
+            Self::FoldingRange(p) => &p.text_document.uri,
+            Self::DocumentSymbol(p) => &p.text_document.uri,
+            Self::WorkspaceSymbol(_) => return None,
+        })
     }
 
     pub(super) fn execute(
@@ -101,11 +118,16 @@ impl Query {
     ) -> Result<serde_json::Value, QueryFailure> {
         control.checkpoint().map_err(QueryFailure::internal)?;
         let result = match self {
-            Self::Completion(p) => serde_json::to_value(workspace.completion_with_control(
-                &p.text_document_position.text_document.uri,
-                p.text_document_position.position,
-                control,
-            )),
+            Self::Completion(p) => serde_json::to_value(
+                workspace.completion_with_control(
+                    &p.text_document_position.text_document.uri,
+                    p.text_document_position.position,
+                    p.context
+                        .as_ref()
+                        .and_then(|context| context.trigger_character.as_deref()),
+                    control,
+                ),
+            ),
             Self::Hover(p) => serde_json::to_value(workspace.hover_with_control(
                 &p.text_document_position_params.text_document.uri,
                 p.text_document_position_params.position,
@@ -144,6 +166,15 @@ impl Query {
             },
             Self::CodeAction(p) => {
                 serde_json::to_value(workspace.code_action_with_control(p, control))
+            }
+            Self::FoldingRange(p) => {
+                serde_json::to_value(workspace.folding_ranges(&p.text_document.uri))
+            }
+            Self::DocumentSymbol(p) => {
+                serde_json::to_value(workspace.document_symbols(&p.text_document.uri))
+            }
+            Self::WorkspaceSymbol(p) => {
+                serde_json::to_value(workspace.workspace_symbols_with_control(&p.query, control))
             }
         };
         control.checkpoint().map_err(QueryFailure::internal)?;

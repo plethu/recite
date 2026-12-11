@@ -1,5 +1,4 @@
-#[path = "support/preview.rs"]
-mod support;
+use crate::preview_support as support;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -80,9 +79,7 @@ fn failures_and_unwinding_restore_histories_boundaries_and_retained_sessions()
                     }
                     retained_trial = Some(trial.session().clone());
                     assert_ne!(trial.session(), &original);
-                    if unwind {
-                        panic!("output handler panicked");
-                    }
+                    assert!(!unwind, "output handler panicked");
                     Err::<(), Box<dyn std::error::Error>>("output rejected".into())
                 })
             }));
@@ -132,9 +129,7 @@ fn unique_history_rolls_back_without_a_retained_session() -> Result<(), Box<dyn 
                     &EmptyDialogueContext,
                     LocaleResolution::new(),
                 )?;
-                if unwind {
-                    panic!("rejected output");
-                }
+                assert!(!unwind, "rejected output");
                 Err::<(), recite_runtime::DialogueError>(
                     recite_runtime::DialogueError::MalformedCompiledAsset {
                         reason: "rejected output".to_owned(),

@@ -162,7 +162,7 @@ pub(super) fn did_open_publishes_schema_less_semantic_diagnostics() {
     );
     let published = harness.recv_publish_diagnostics();
     assert_eq!(published.version, Some(2));
-    assert!(published.diagnostics.is_empty());
+    assert_eq!(published.diagnostics, []);
 
     harness.finish();
 }
@@ -262,6 +262,7 @@ pub(super) fn related_spans_resolve_project_files_and_target_text() {
         &[diagnostic],
         &workspace.ui_catalog,
         &workspace.diagnostic_sources_for_uri(&second_uri),
+        crate::position::PositionEncoding::Utf16,
     )
     .expect("recordable diagnostic");
     let related = published.diagnostics[0]
@@ -312,12 +313,15 @@ pub(super) fn did_close_removes_state_and_clears_diagnostics() {
     let uri = uri("file:///workspace/dialogue/close.recite");
 
     harness.did_open(uri.clone(), 1, "oops\n:: tavern\n");
-    assert!(!harness.recv_publish_diagnostics().diagnostics.is_empty());
+    assert!(
+        !harness.recv_publish_diagnostics().diagnostics.is_empty(),
+        "expected some diagnostics"
+    );
     harness.did_close(uri.clone());
     let published = harness.recv_publish_diagnostics();
     assert_eq!(published.uri, uri);
     assert_eq!(published.version, None);
-    assert!(published.diagnostics.is_empty());
+    assert_eq!(published.diagnostics, []);
 
     harness.finish();
 }

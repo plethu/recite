@@ -1,8 +1,8 @@
 //! Protocol text advances independently of cancellable analysis. Normalize each
 //! accepted transaction before queueing so coalescing never drops a dependency.
 use super::updates::Update;
+use crate::position::{PositionEncoding, byte_offset};
 use lsp_types::{Position, TextDocumentContentChangeEvent, Uri};
-use recite_core::source_lines;
 use std::collections::BTreeMap;
 
 struct Document {
@@ -10,19 +10,29 @@ struct Document {
     text: String,
 }
 
-#[derive(Default)]
-pub(super) struct Documents(BTreeMap<Uri, Document>);
+/// The open documents' text as the client last sent it, edited in the agreed position encoding.
+pub(super) struct Documents {
+    documents: BTreeMap<Uri, Document>,
+    encoding: PositionEncoding,
+}
 
 impl Documents {
+    pub(super) fn new(encoding: PositionEncoding) -> Self {
+        Self {
+            documents: BTreeMap::new(),
+            encoding,
+        }
+    }
+
     /// Rejected transactions change neither text nor version and must not
     /// invalidate outstanding requests. Analysis only receives full snapshots.
     pub(super) fn accept(&mut self, update: &mut Update) -> bool {
         match update {
             Update::Open(p) => {
-                if self.0.contains_key(&p.text_document.uri) {
+                if self.documents.contains_key(&p.text_document.uri) {
                     return false;
                 }
-                self.0.insert(
+                self.documents.insert(
                     p.text_document.uri.clone(),
                     Document {
                         version: p.text_document.version,
@@ -31,13 +41,14 @@ impl Documents {
                 );
             }
             Update::Change(p) => {
-                let Some(document) = self.0.get_mut(&p.text_document.uri) else {
+                let Some(document) = self.documents.get_mut(&p.text_document.uri) else {
                     return false;
                 };
                 if p.text_document.version <= document.version {
                     return false;
                 }
-                let Some(text) = apply_changes(&document.text, &p.content_changes) else {
+                let Some(text) = apply_changes(&document.text, &p.content_changes, self.encoding)
+                else {
                     return false;
                 };
                 document.text.clone_from(&text);
@@ -48,14 +59,18 @@ impl Documents {
                     text,
                 }];
             }
-            Update::Close(p) => return self.0.remove(&p.text_document.uri).is_some(),
+            Update::Close(p) => return self.documents.remove(&p.text_document.uri).is_some(),
             _ => {}
         }
         true
     }
 }
 
-fn apply_changes(original: &str, changes: &[TextDocumentContentChangeEvent]) -> Option<String> {
+fn apply_changes(
+    original: &str,
+    changes: &[TextDocumentContentChangeEvent],
+    encoding: PositionEncoding,
+) -> Option<String> {
     let (first, rest) = changes.split_first()?;
     // Full replacements need not copy the previous document first.
     let mut text = if first.range.is_none() {
@@ -65,21 +80,25 @@ fn apply_changes(original: &str, changes: &[TextDocumentContentChangeEvent]) -> 
         first.text.clone()
     } else {
         let mut text = original.to_owned();
-        apply_change(&mut text, first)?;
+        apply_change(&mut text, first, encoding)?;
         text
     };
     for change in rest {
-        apply_change(&mut text, change)?;
+        apply_change(&mut text, change, encoding)?;
     }
     Some(text)
 }
 
-fn apply_change(text: &mut String, change: &TextDocumentContentChangeEvent) -> Option<()> {
+fn apply_change(
+    text: &mut String,
+    change: &TextDocumentContentChangeEvent,
+    encoding: PositionEncoding,
+) -> Option<()> {
     if let Some(range) = change.range {
         if range.start > range.end {
             return None;
         }
-        let start = byte_offset(text, range.start)?;
+        let start = byte_offset(text, range.start, encoding)?;
         // Resolve the end from the already located start, avoiding a second
         // scan of the unchanged prefix for the usual small ranged edit.
         let relative_end = Position::new(
@@ -90,9 +109,9 @@ fn apply_change(text: &mut String, change: &TextDocumentContentChangeEvent) -> O
                 range.end.character
             },
         );
-        let end = start + byte_offset(&text[start..], relative_end)?;
+        let end = start + byte_offset(&text[start..], relative_end, encoding)?;
         if let Some(length) = change.range_length
-            && usize::try_from(length).ok()? != text[start..end].encode_utf16().count()
+            && length != encoding.len(&text[start..end])
         {
             return None;
         }
@@ -104,29 +123,6 @@ fn apply_change(text: &mut String, change: &TextDocumentContentChangeEvent) -> O
         text.clone_from(&change.text);
     }
     Some(())
-}
-
-/// LSP lines recognize LF, CRLF and CR. Overlong characters clamp to line end;
-/// a position inside a UTF-16 surrogate pair cannot identify a UTF-8 boundary.
-fn byte_offset(text: &str, position: Position) -> Option<usize> {
-    let mut start = 0;
-    let mut lines = source_lines(text);
-    for _ in 0..position.line {
-        let (content, terminator) = lines.next()?;
-        start += content.len() + terminator.len();
-    }
-    let (line, _) = lines.next()?;
-    let mut units = 0;
-    for (offset, ch) in line.char_indices() {
-        if units == position.character {
-            return Some(start + offset);
-        }
-        units += u32::try_from(ch.len_utf16()).ok()?;
-        if units > position.character {
-            return None;
-        }
-    }
-    Some(start + line.len())
 }
 
 #[cfg(test)]

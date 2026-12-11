@@ -11,10 +11,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use lsp_types::{
     CodeAction, CodeActionKind, CodeActionOrCommand, CodeActionParams, CreateFile,
     CreateFileOptions, DocumentChangeOperation, DocumentChanges, OneOf,
-    OptionalVersionedTextDocumentIdentifier, Range, ResourceOp, TextDocumentEdit, TextEdit, Uri,
+    OptionalVersionedTextDocumentIdentifier, ResourceOp, TextDocumentEdit, TextEdit, Uri,
     WorkspaceEdit,
 };
-use recite_compiler::authoring::SourceRange;
 use recite_core::{Diagnostic, DiagnosticSeverity, SourceLineIndex};
 use recite_prose::{
     ProseChecker, ProseCheckerCache, ProseFinding, ProseFindingKind, ProseSettings,
@@ -25,7 +24,7 @@ use recite_ui::MsgId;
 use super::{LspWorkspace, document_key_for_open};
 use crate::documents::OpenDocument;
 use crate::features::code_action::{includes_quick_fix, ranges_intersect};
-use crate::position::{source_range_to_lsp, span_to_range};
+use crate::position::{PositionEncoding, byte_range_to_lsp, span_to_range};
 
 const MAX_CACHED_DOCUMENTS: usize = 256;
 
@@ -71,7 +70,10 @@ impl LspWorkspace {
             diagnostic.severity = DiagnosticSeverity::Warning;
             Some(DocumentProse::Setup(Box::new(diagnostic)))
         };
-        let settings = match ProseSettings::from_project(root, prose) {
+        let schema = self
+            .effective_schema_for_partition(&partition)
+            .and_then(|schema| schema.schema());
+        let settings = match ProseSettings::from_project(root, prose, schema) {
             Ok(settings) => settings,
             Err(error) => return setup(error),
         };
@@ -116,12 +118,13 @@ impl LspWorkspace {
         let index = SourceLineIndex::new(text);
         let mut actions = Vec::new();
         for finding in findings.iter() {
-            let range = span_to_range(text, &finding.diagnostic.span);
+            let range = span_to_range(text, &finding.diagnostic.span, self.encoding);
             if !ranges_intersect(params.range, range) {
                 continue;
             }
             for fix in &finding.fixes {
-                let Some(range) = byte_range_to_lsp(&index, fix.range.clone()) else {
+                let Some(range) = byte_range_to_lsp(&index, fix.range.clone(), self.encoding)
+                else {
                     continue;
                 };
                 let edit = TextDocumentEdit {
@@ -146,7 +149,7 @@ impl LspWorkspace {
             if finding.kind == ProseFindingKind::Spelling
                 && let Some(changes) = settings
                     .dictionary_for_additions()
-                    .and_then(|path| add_word_changes(path, &finding.text))
+                    .and_then(|path| add_word_changes(path, &finding.text, self.encoding))
             {
                 actions.push(action(
                     self.ui_catalog.format_pairs(
@@ -217,16 +220,14 @@ fn action(
     })
 }
 
-fn byte_range_to_lsp(index: &SourceLineIndex, range: std::ops::Range<usize>) -> Option<Range> {
-    let start = index.position_for_byte_offset(range.start)?;
-    let end = index.position_for_byte_offset(range.end)?;
-    source_range_to_lsp(index, SourceRange::new(start, end))
-}
-
 /// Append a word to the project dictionary, creating the file when needed.
 /// The edit targets the file on disk; an editor holding it open with unsaved
 /// changes rejects the stale edit rather than overwriting them.
-fn add_word_changes(path: &Path, word: &str) -> Option<DocumentChanges> {
+fn add_word_changes(
+    path: &Path,
+    word: &str,
+    encoding: PositionEncoding,
+) -> Option<DocumentChanges> {
     let uri = crate::paths::file_path_to_uri(path)?;
     let existing = match std::fs::read_to_string(path) {
         Ok(text) => Some(text),
@@ -235,7 +236,7 @@ fn add_word_changes(path: &Path, word: &str) -> Option<DocumentChanges> {
     };
     let edit = dictionary_addition(existing.as_deref(), word)?;
     let index = SourceLineIndex::new(existing.clone().unwrap_or_default());
-    let range = byte_range_to_lsp(&index, edit.range)?;
+    let range = byte_range_to_lsp(&index, edit.range, encoding)?;
     let text_edit = TextDocumentEdit {
         text_document: OptionalVersionedTextDocumentIdentifier {
             uri: uri.clone(),

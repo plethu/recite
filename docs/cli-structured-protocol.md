@@ -11,10 +11,11 @@ recite schema export --schema SCHEMA --output OUTPUT [--producer-kind KIND --pro
 recite run --format structured [--invocation-id ID] ASSET --block BLOCK --fixture FIXTURE
 recite trace --format structured [--invocation-id ID] ASSET --block BLOCK --fixture FIXTURE
 recite watch --format structured [--invocation-id ID] PROJECT-ROOT
+recite block rename --format structured [--invocation-id ID] BLOCK NEW_NAME [PATHS...]
 ```
 
 The `command` field in every record is the command path as typed: `validate`, `prose check`,
-`compile`, `extract`, `schema export`, `run`, `trace` or `watch`.
+`compile`, `extract`, `schema export`, `run`, `trace`, `watch` or `block rename`.
 
 The default output format remains the existing human CLI surface. `watch` is a streaming lifecycle
 and does not use the finite two-record result contract.
@@ -54,9 +55,13 @@ artifact metadata (when `--output` is supplied) or typed `entries`; an extract w
 diagnostics contains diagnostics only. A successful `schema export` contains diagnostics and
 required `artifact` metadata; invalid schema input returns content diagnostics without an artifact
 and preserves any existing output. `run` and `trace` return the deterministic runtime `trace` model;
-they do not return localised human run lines. The protocol does not add redundant `valid`,
-`compiled`, or `extracted` booleans: `status` and the command-specific data shape identify the
-outcome.
+they do not return localised human run lines. A successful `block rename` contains the old name in
+`from`, the new one in `to`, and the machine paths of every file it rewrote in `edited`; a refusal
+is a `command.error` with operation `rename_block` and code `block_unknown`, `block_ambiguous`,
+`block_name_taken`, `block_name_invalid`, `block_unchanged` or `block_name_shared`, and project
+diagnostics that stop the rename are returned as content diagnostics. The protocol does not add
+redundant `valid`, `compiled`, or `extracted` booleans: `status` and the command-specific data shape
+identify the outcome.
 
 Artifact metadata contains an exact machine path projection and `size_bytes`. It never contains
 artifact bytes. Paths use `utf8` when representable and an exact platform byte or wide-unit encoding

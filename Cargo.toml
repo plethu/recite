@@ -29,7 +29,7 @@ members = [
 [workspace.package]
 version = "0.2.0"
 edition = "2024"
-rust-version = "1.96"
+rust-version = "1.100"
 readme = "README.md"
 repository = "https://github.com/plethu/recite"
 homepage = "https://recite.plethu.co.uk"
@@ -84,25 +84,26 @@ extend-exclude = [
     "fixtures/recite/*/prose/",
     "crates/recite-cli/tests/prose_check.rs",
     "crates/recite-lsp/src/tests/prose.rs",
-    "crates/recite-parser/tests/snapshots/prose_regions__*",
+    "crates/recite-parser/tests/snapshots/integration__prose_regions__*",
     "crates/recite-prose/tests/",
 ]
 
 [workspace.dependencies]
 # Maintained BSD-3-Clause atomic replacement primitive for Unix and Windows.
 atomic-write-file = "0.3.1"
-bevy_app = { version = "=0.20.1", default-features = false, features = ["std"] }
-bevy_asset = { version = "=0.20.1", default-features = false }
-bevy_ecs = { version = "=0.20.1", default-features = false, features = ["std"] }
-bevy_reflect = { version = "=0.20.1", default-features = false, features = ["std"] }
+bevy_app = { version = "0.20.1", default-features = false, features = ["std"] }
+bevy_asset = { version = "0.20.1", default-features = false }
+bevy_ecs = { version = "0.20.1", default-features = false, features = ["std"] }
+bevy_reflect = { version = "0.20.1", default-features = false, features = ["std"] }
 blake3 = "1.8.5"
 clap = { version = "4.5.51", features = ["derive", "string", "wrap_help"] }
-compact_str = "0.8.1"
+clap_complete = "4.6.12"
+compact_str = "0.10.0"
 criterion = { version = "0.8.2", default-features = false, features = ["plotters"] }
 crossterm = "0.29.0"
-dirs = "6.0.0"
-fluent-bundle = "0.15.3"
-fluent-syntax = "0.11.1"
+dirs = "7.0.0"
+fluent-bundle = "0.16.0"
+fluent-syntax = "0.12.0"
 hex = "0.4.3"
 # Offline Apache-2.0 spelling and grammar engine behind the default `prose` features.
 # Threaded (`concurrent`) so editor workers can share one checker; no thesaurus.
@@ -110,7 +111,7 @@ harper-core = { version = "3.2.0", default-features = false, features = ["concur
 insta = { version = "1.47.2", default-features = false }
 language-tags = "0.3.2"
 memchr = "2.8.0"
-notify = "8.2.0"
+notify = "9.0.0"
 proptest = "1.11.0"
 rand_chacha = { version = "0.10.0", default-features = false }
 ratatui = "0.30.2"
@@ -119,10 +120,8 @@ recite-build = { path = "crates/recite-build", version = "0.2.0" }
 recite-compiler = { path = "crates/recite-compiler", version = "0.2.0" }
 recite-config = { path = "crates/recite-config", version = "0.2.0" }
 recite-core = { path = "crates/recite-core", version = "0.2.0" }
-recite-ffi = { path = "crates/recite-ffi", version = "0.7.0" }
 recite-fixture = { path = "crates/recite-fixture", version = "0.2.0" }
 recite-fixturegen = { path = "crates/recite-fixturegen", version = "0.2.0" }
-recite-godot = { path = "crates/recite-godot", version = "0.2.0" }
 recite-import = { path = "crates/recite-import", version = "0.2.0" }
 recite-lsp = { path = "crates/recite-lsp", version = "0.2.0" }
 recite-parser = { path = "crates/recite-parser", version = "0.2.0" }
@@ -169,6 +168,32 @@ cast_possible_truncation = "warn"
 cast_precision_loss = "warn"
 cast_sign_loss = "warn"
 
+# Older spellings with a clearer standard form, named rather than taken from the pedantic group.
+assert_is_empty = "warn"
+checked_conversions = "warn"
+cloned_instead_of_copied = "warn"
+flat_map_option = "warn"
+iter_filter_is_ok = "warn"
+iter_filter_is_some = "warn"
+manual_assert = "warn"
+manual_assert_eq = "warn"
+manual_bit_width = "warn"
+manual_instant_elapsed = "warn"
+manual_is_power_of_two = "warn"
+manual_is_variant_and = "warn"
+manual_let_else = "warn"
+manual_midpoint = "warn"
+manual_ok_or = "warn"
+manual_string_new = "warn"
+option_as_ref_cloned = "warn"
+uninlined_format_args = "warn"
+with_capacity_zero = "warn"
+
+[workspace.lints.cargo]
+# Dependencies nothing uses, now that Cargo can tell (Rust 1.100).
+unused_dependencies = "deny"
+unused_workspace_dependencies = "deny"
+
 [workspace.lints.rust]
 unreachable_pub = "warn"
 unsafe_code = "forbid"
@@ -176,8 +201,25 @@ unsafe_code = "forbid"
 [profile.dist]
 inherits = "release"
 lto = "thin"
+# Symbols are a quarter of each binary and nothing reads them; see docs/binary-size-decisions.md.
+strip = "symbols"
+
+# The documentation playground's WebAssembly. Measured against `release` on a 62 KB scene, this
+# is 33% smaller raw and 5% smaller after Brotli at no cost in run time; `opt-level = "s"` or `"z"`
+# would cut the download by 28-35% but run scenes 1.6-2.7 times slower (#515).
+[profile.playground]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
 
 # Mutation testing repeatedly relinks consumers; retain test checks without debug symbols.
 [profile.mutants]
 inherits = "test"
 debug = 0
+
+# Harper builds its dictionary when first used. Unoptimised that takes about five seconds, and
+# nextest pays it in every prose test process.
+[profile.dev.package.harper-core]
+opt-level = 3

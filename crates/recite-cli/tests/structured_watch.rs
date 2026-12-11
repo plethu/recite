@@ -10,7 +10,7 @@ use std::time::Duration;
 use serde_json::Value;
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::{compile_project_asset, recite, write_file, write_project_manifest};
 
 struct WatchProcess {
@@ -84,7 +84,7 @@ impl WatchProcess {
             .wait_with_output()
             .expect("watch exits");
         assert!(output.status.success(), "watch stderr: {:?}", output.stderr);
-        assert!(output.stderr.is_empty());
+        assert!(output.stderr.is_empty(), "{:?}", output.stderr);
         records
     }
 
@@ -279,12 +279,11 @@ fn structured_watch_reports_invalid_source_without_replacing_asset() {
         serde_json::json!(["dialogue/main.recite", "recite.project.toml"])
     );
     assert_eq!(completed["data"]["diagnostics"][0]["code"], "RECITE_ID001");
-    assert!(
-        completed["data"]["artifacts"]
-            .as_array()
-            .expect("artifacts")
-            .is_empty()
-    );
+    let found = completed["data"]["artifacts"]
+        .as_array()
+        .expect("artifacts")
+        .as_slice();
+    assert!(found.is_empty(), "{found:?}");
     assert_eq!(fs::read(&asset).expect("asset remains"), original);
     process.cancel();
 }

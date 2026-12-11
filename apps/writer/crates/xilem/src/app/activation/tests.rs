@@ -127,7 +127,7 @@ fn rejected_activation_replies_without_changing_the_manuscript_or_editor() {
         }
         app.accept_activation(request);
         assert!(response.try_recv().unwrap().is_err(), "{case}");
-        assert!(!app.status.is_empty());
+        assert_ne!(app.status, "");
         assert_eq!(
             app.writer.as_ref().unwrap().session.model().recovery(),
             before

@@ -42,7 +42,7 @@ impl Pruned {
                     (LocalId(5), run),
                     (LocalId(6), button),
                 ],
-                tree: Some(Tree::new(LocalId(0))),
+                tree: Some(TreeInfo::new(LocalId(0))),
                 tree_id: TreeId::ROOT,
                 focus: focused,
             },

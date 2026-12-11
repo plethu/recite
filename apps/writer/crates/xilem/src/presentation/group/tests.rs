@@ -3,7 +3,7 @@ use crate::{keyed::keyed, tests::support::mounted::Mounted};
 use xilem::{
     masonry::{
         accesskit::{Action, Live, Role},
-        properties::TextAreaLabel,
+        properties::AccessibleLabel,
         widgets::Passthrough,
     },
     view::{flex_col, text_button, text_input},
@@ -22,7 +22,7 @@ fn page(state: &mut State) -> impl WidgetView<State, Widget = Passthrough> + use
                 text_input(state.text.clone(), |state: &mut State, text| {
                     state.text = text
                 })
-                .prop(TextAreaLabel::new("Owned field")),
+                .prop(AccessibleLabel::new("Owned field")),
                 text_button("Owned action", |state: &mut State| state.invoked = true),
             )),
         ),

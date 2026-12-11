@@ -8,6 +8,7 @@ use crate::presentation::marks::underscored;
 use crate::presentation::row::{listed, row};
 use crate::presentation::sheet_text::one_line;
 use recite_writer_app::presentation::emphasis::from_match;
+use xilem::accessibility::Accessibility;
 use xilem::masonry::properties::Dimensions;
 
 /// The title's share of a result line against its description's one.
@@ -138,9 +139,9 @@ pub(super) fn result(
             move |app: &mut App| app.activate_picker(position),
         )
         // A shortcut or kind is not part of the row's name; a passage's words are.
-        .accessible_label(name)
         .disabled(!enabled)
-        .prop(ActiveResult(selected)),
+        .prop(ActiveResult(selected))
+        .accessible_label(name),
     )
 }
 

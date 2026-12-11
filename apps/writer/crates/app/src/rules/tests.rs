@@ -155,9 +155,8 @@ pub fn stale_picker_receipt_cannot_edit_a_different_effect_after_removal() {
     writer.rules.as_mut().unwrap().projection.effects[0].arguments[0].choices =
         vec!["gate_latch".into(), "bell".into()];
     writer.pick_rule_choice(selection::Target::Argument(target));
-    let request = match writer.pending_choice.take().unwrap() {
-        crate::choices::Request::Rules(request) => request,
-        _ => panic!("expected a rule request"),
+    let crate::choices::Request::Rules(request) = writer.pending_choice.take().unwrap() else {
+        panic!("expected a rule request")
     };
     assert!(request.is_current(writer));
     writer.remove_effect(0);

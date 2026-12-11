@@ -1,8 +1,3 @@
-#![expect(
-    clippy::expect_used,
-    reason = "config integration tests fail fast on temporary-file and parsed-fixture setup; standalone test targets are outside clippy.toml's test allowance"
-)]
-
 use std::fs;
 
 use recite_config::{

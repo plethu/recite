@@ -2,6 +2,7 @@
 mod authoring_registry;
 mod availability;
 mod code_action;
+mod completion_triggers;
 #[path = "tests/config_registry/tests.rs"]
 mod config_registry;
 mod diagnostics;
@@ -10,6 +11,7 @@ mod lifecycle;
 mod navigation;
 mod navigation_corrections;
 mod navigation_ranges;
+mod outline;
 mod position;
 mod project_indexes;
 mod prose;

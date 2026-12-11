@@ -97,7 +97,7 @@ fn creating_and_opening_a_project_use_terminal_worker_receipts_and_preserve_exis
             .unwrap(),
     );
     assert!(!app.auxiliary && app.opening.is_none());
-    assert!(!app.status.is_empty());
+    assert_ne!(app.status, "");
     assert_eq!(
         std::fs::read_to_string(path.join("recite.project.toml")).unwrap(),
         original

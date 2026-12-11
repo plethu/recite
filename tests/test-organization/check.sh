@@ -55,4 +55,19 @@ reject production-test 'belongs in tests.rs' <<'RUST'
 #[test]
 fn misplaced_test() {}
 RUST
+cat >"$source_file" <<'RUST'
+pub fn library() {}
+RUST
+mkdir -p "$scratch/crates/demo/tests"
+printf '[package]\nname = "demo"\nautotests = false\n\n[[test]]\nname = "own_target"\npath = "tests/own_target.rs"\n' >"$scratch/crates/demo/Cargo.toml"
+printf '#[path = "listed.rs"]\nmod listed;\n' >"$scratch/crates/demo/tests/integration.rs"
+touch "$scratch/crates/demo/tests/listed.rs" "$scratch/crates/demo/tests/own_target.rs"
+"$repo_root/scripts/quality/check-test-organization.sh" "$scratch"
+touch "$scratch/crates/demo/tests/forgotten.rs"
+if "$repo_root/scripts/quality/check-test-organization.sh" "$scratch" >"$scratch/result" 2>&1 \
+  || ! grep -Fq 'tests/forgotten.rs: add it as a module' "$scratch/result"; then
+  cat "$scratch/result" >&2
+  echo "test organization accepted an unregistered integration test file" >&2
+  exit 1
+fi
 echo 'Test organization boundary fixtures passed.'

@@ -6,7 +6,7 @@ use std::os::unix::fs as unix_fs;
 
 use tempfile::TempDir;
 
-mod support;
+use crate::support;
 use support::*;
 
 fn fixture(root: &std::path::Path, source: &str) -> std::path::PathBuf {
@@ -283,7 +283,9 @@ fn invalid_output_is_inspectable_but_cannot_be_published_even_with_partial_flag(
         !report["native_diagnostics"]
             .as_array()
             .expect("diagnostics")
-            .is_empty()
+            .as_slice()
+            .is_empty(),
+        "expected some result"
     );
     assert!(!destination.exists());
 }

@@ -162,6 +162,7 @@ impl LspBenchmarkDriver {
                 &self
                     .workspace
                     .diagnostic_related_sources(&diagnostics.uri, &diagnostics.diagnostics),
+                self.workspace.encoding,
             )
             .unwrap_or_else(|error| panic!("LSP benchmark diagnostic publication failed: {error}")),
         )
@@ -191,6 +192,19 @@ impl LspBenchmarkDriver {
             true,
             &Default::default(),
         )
+    }
+
+    /// The `textDocument/documentSymbol` result as it goes over the wire.
+    #[must_use]
+    pub fn document_symbols(&self, probe: &LspDocumentProbe) -> serde_json::Value {
+        serde_json::to_value(self.workspace.document_symbols(&probe.uri))
+            .unwrap_or_else(|error| panic!("document symbols serialise: {error}"))
+    }
+
+    #[must_use]
+    pub fn workspace_symbols(&self, query: &str) -> Option<Vec<lsp_types::WorkspaceSymbol>> {
+        self.workspace
+            .workspace_symbols_with_control(query, &Default::default())
     }
 
     #[must_use]

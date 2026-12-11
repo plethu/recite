@@ -4,6 +4,7 @@ use incoming::Incoming;
 use recite_core::po::PoEntryId;
 use recite_writer_model::{AnalysisStamp, Workbench};
 use std::fmt::Write as _;
+use xilem::masonry::accesskit::Role;
 #[path = "context/tests.rs"]
 mod context;
 #[path = "opening/tests.rs"]
@@ -83,7 +84,8 @@ fn undo<S: 'static, V: WidgetView<S, Widget = Passthrough>>(
         .get_widget_with_id(id)
         .downcast::<TextInput>()
         .map_or(id, |input| input.area_pod().id());
-    mounted.harness.focus_on(Some(area));
+    let target = mounted.harness.make_dyn_tag_for_widget(area);
+    mounted.harness.focus_on(target);
     mounted
         .harness
         .process_text_event(TextEvent::Keyboard(KeyboardEvent {
@@ -326,9 +328,13 @@ fn bilingual_page_and_frozen_checkout_cost_stay_bounded_as_the_beat_grows() {
         let (mut nodes, mut fields) = (0, 0);
         while let Some(node) = pending.pop() {
             nodes += 1;
+            // A text input's own node is a generic container assistive technology skips; its
+            // text area is the field, and both carry the field's name.
             fields += usize::from(
-                node.label()
-                    .is_some_and(|label| label.starts_with("Translation · passage ")),
+                node.role() != Role::GenericContainer
+                    && node
+                        .label()
+                        .is_some_and(|label| label.starts_with("Translation · passage ")),
             );
             pending.extend(node.children());
         }

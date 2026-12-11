@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use url::Url;
 
-mod support;
+use crate::support;
 use support::stdio::StdioHarness;
 
 const CORE_FIXTURE: &str = include_str!(concat!(
@@ -241,7 +241,7 @@ fn byte_offset_for_position(source: &str, position: &Value) -> usize {
     let mut offset = 0;
     for (line_index, value) in source.split_inclusive('\n').enumerate() {
         if line_index == line {
-            let without_newline = value.strip_suffix('\n').unwrap_or(value);
+            let without_newline = value.trim_suffix('\n');
             let mut utf16 = 0_u32;
             for (byte_index, scalar) in without_newline.char_indices() {
                 if utf16 >= character {

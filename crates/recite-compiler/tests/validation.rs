@@ -16,8 +16,7 @@ mod asset_constraints;
 mod conditions_schema;
 #[path = "validation/effects_schema.rs"]
 mod effects_schema;
-#[path = "../../../tests/support/fixtures.rs"]
-mod fixture_support;
+use crate::fixture_support;
 #[path = "validation/fixtures.rs"]
 mod fixtures;
 #[path = "validation/ids_blocks_and_references.rs"]

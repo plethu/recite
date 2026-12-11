@@ -21,7 +21,7 @@ fn extraction_covers_project_with_current_overlay_and_context()
     };
     let document = Document::in_project(DocumentKey::new("z.recite")?, source, context)?;
     let report = document.extract_catalogue();
-    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    assert_eq!(report.diagnostics, []);
     let catalogue = report.catalog.ok_or("catalogue")?;
     assert_eq!(catalogue.entries.len(), 2);
     assert!(
@@ -47,7 +47,7 @@ fn extraction_reports_source_errors_instead_of_partial_catalogues()
     let document = Document::new(":: start default\n> @ffee6p8\n  Hello.\n-> missing\n")?;
     let report = document.extract_catalogue();
     assert!(report.catalog.is_none());
-    assert!(!report.diagnostics.is_empty());
+    assert_ne!(report.diagnostics, []);
     Ok(())
 }
 
@@ -70,7 +70,7 @@ fn example_schema_text_is_included() -> Result<(), Box<dyn std::error::Error>> {
         },
     )?;
     let report = document.extract_catalogue();
-    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    assert_eq!(report.diagnostics, []);
     assert!(
         report
             .catalog

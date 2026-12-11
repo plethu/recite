@@ -66,7 +66,7 @@ fn streamed_publication_preserves_large_binary_artifacts() {
     assert!(matches!(outcome, PublishOutcome::Published { .. }));
     assert_eq!(fs::read(output).expect("published bytes"), bytes);
     assert!(!stage.exists());
-    assert!(recovery.is_empty());
+    assert_eq!(recovery, []);
 }
 
 #[test]

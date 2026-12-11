@@ -47,7 +47,7 @@ pub(crate) fn to_tab_stop(root: &mut RenderRoot, backward: bool) {
     let Some(focused) = root.focused_widget() else {
         return;
     };
-    let stops = stops(root.get_layer_root(0));
+    let stops = stops(root.get_subwindow_root(0));
     let Some(index) = stops.iter().position(|(id, _)| *id == focused) else {
         return;
     };
@@ -118,7 +118,7 @@ fn walk(
         || widget
             .downcast::<SizedBox>()
             .is_some_and(|surface| surface.get_prop::<ModalSurface>().0);
-    let role = widget.accessibility_role();
+    let role = super::role(&widget);
     let group = if role == Role::RadioGroup {
         Some(widget.id())
     } else {
@@ -150,7 +150,7 @@ pub(super) fn tabs(root: WidgetRef<'_, dyn Widget>, tab: WidgetId) -> Vec<Widget
         if widget.ctx().is_stashed() {
             return;
         }
-        let role = widget.accessibility_role();
+        let role = super::role(&widget);
         let list = if role == Role::TabList {
             Some(widget.id())
         } else {

@@ -1,6 +1,6 @@
 use recite_core::schema::load_schema_source_str;
 
-use crate::assert_recordable_diagnostics;
+use crate::schema_source_toml::assert_recordable_diagnostics;
 
 use super::schema_source_diagnostic_support::{
     assert_empty_value_field, assert_presentation_by_id, string,

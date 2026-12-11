@@ -40,15 +40,15 @@ fn end_tracks_the_viewport_after_shrink_and_regrowth_in_both_axes() {
                 .children()
                 .into_iter()
                 .find(|widget| {
-                    harness
-                        .access_node(widget.id())
+                    access_node(&harness, widget.id())
                         .is_some_and(|node| node.orientation() == Some(orientation))
                 })
                 .unwrap()
                 .id()
         });
         for id in bars {
-            harness.focus_on(Some(id));
+            let target = harness.make_dyn_tag_for_widget(id);
+            harness.focus_on(target);
             end(&mut harness);
         }
         assert_eq!(
@@ -63,7 +63,8 @@ fn end_tracks_the_viewport_after_shrink_and_regrowth_in_both_axes() {
         );
         resize(&mut harness, 1200.);
         for id in bars {
-            harness.focus_on(Some(id));
+            let target = harness.make_dyn_tag_for_widget(id);
+            harness.focus_on(target);
             end(&mut harness);
         }
         assert_eq!(
@@ -72,4 +73,15 @@ fn end_tracks_the_viewport_after_shrink_and_regrowth_in_both_axes() {
             "End must reach the new content edge after shrinking to {shrunk}"
         );
     }
+}
+
+/// The accessibility node of the widget `id`.
+fn access_node<W: masonry::core::Widget>(
+    harness: &masonry::testing::TestHarness<W>,
+    id: masonry::core::WidgetId,
+) -> Option<accesskit_consumer::NodeRef<'_>> {
+    harness.access_tree().state().node_by_tree_local_id(
+        masonry::accesskit::NodeId(id.to_raw()),
+        masonry::accesskit::TreeId::ROOT,
+    )
 }

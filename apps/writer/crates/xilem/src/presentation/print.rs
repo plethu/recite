@@ -1,9 +1,10 @@
 //! Print hierarchy and native action styles for Recite's writing surfaces.
 use super::Type;
 use super::control_style::{ControlStyle, styled};
-use super::group::{Named, heading};
+use super::group::{Heading, heading};
 use crate::app::keyboard::{ModalSurface, ReturnFocus};
 use recite_writer_session::palette::Palette;
+use xilem::accessibility::Accessibility;
 use xilem::peniko::Color;
 
 mod icon_actions;
@@ -19,6 +20,7 @@ use xilem::{
     masonry::{
         core::ArcStr,
         parley::{FontFamily, FontFamilyName, GenericFamily, style::FontWeight},
+        properties::{AccessibleDescription, AccessibleLabel},
         widgets::Button,
     },
     style::{Padding, Style},
@@ -45,13 +47,16 @@ pub(crate) fn title(scale: f32, text: impl Into<ArcStr>) -> Label {
 }
 
 /// A page's or scene's title in the Heading role at level 1.
-pub(crate) fn page_heading(scale: f32, text: impl Into<ArcStr>) -> Named<Label> {
+pub(crate) fn page_heading<S: 'static>(scale: f32, text: impl Into<ArcStr>) -> Heading<S, Label> {
     let text = text.into();
     heading(1, text.clone(), title(scale, text))
 }
 
 /// A section's head in Section type and the Heading role at level 2.
-pub(crate) fn section_heading(scale: f32, text: impl Into<ArcStr>) -> Named<Label> {
+pub(crate) fn section_heading<S: 'static>(
+    scale: f32,
+    text: impl Into<ArcStr>,
+) -> Heading<S, Label> {
     let text = text.into();
     heading(2, text.clone(), Type::Section.label(scale, text))
 }
@@ -102,8 +107,8 @@ pub(crate) fn action_named<S: 'static>(
     styled(
         ControlStyle::Action,
         view::button(Type::Control.label(scale, text), callback)
-            .accessible_label(name.into())
-            .disabled(disabled),
+            .disabled(disabled)
+            .accessible_label(name.into()),
     )
 }
 
@@ -139,9 +144,9 @@ pub(crate) fn action_disclosing<S: 'static>(
     styled(
         ControlStyle::Action,
         view::button(Type::Control.label(scale, text), callback)
-            .accessible_label(name)
             .expanded(expanded)
-            .disabled(disabled),
+            .disabled(disabled)
+            .accessible_label(name),
     )
 }
 
@@ -200,19 +205,17 @@ pub(crate) fn primary_described<
             }),
         callback,
     );
-    let button = match title.name {
-        Some(name) => button.accessible_label(name),
-        None => button,
-    };
-    let button = match description {
-        Some(description) => button.accessible_description(description),
-        None => button,
-    };
     super::material::focus_ring(
         Some(palette.on_accent),
         styled(
             ControlStyle::Primary,
-            button.disabled(disabled).prop(ReturnFocus(returning)),
+            button
+                .disabled(disabled)
+                .prop(AccessibleLabel { label: title.name })
+                .prop(AccessibleDescription {
+                    description: description.map(Into::into),
+                })
+                .prop(ReturnFocus(returning)),
         ),
     )
 }
@@ -266,15 +269,14 @@ pub(crate) fn emphasised_returning<
             }),
         callback,
     );
-    let button = match title.name {
-        Some(name) => button.accessible_label(name),
-        None => button,
-    };
     super::material::focus_ring(
         primary.then_some(palette.on_accent),
         styled(
             if primary { ControlStyle::Primary } else { rest },
-            button.disabled(disabled).prop(ReturnFocus(returning)),
+            button
+                .disabled(disabled)
+                .prop(AccessibleLabel { label: title.name })
+                .prop(ReturnFocus(returning)),
         ),
     )
 }

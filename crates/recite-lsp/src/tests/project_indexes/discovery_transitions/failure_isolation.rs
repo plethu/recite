@@ -162,7 +162,10 @@ pub(crate) fn malformed_workspace_root_does_not_block_independent_root() {
         let DiagnosticRefresh::Publish(diagnostics) = refresh else {
             panic!("valid workspace should publish authoring diagnostics");
         };
-        assert!(!diagnostics.diagnostics.is_empty());
+        assert!(
+            !diagnostics.diagnostics.is_empty(),
+            "expected some diagnostics"
+        );
     }
 }
 
@@ -258,7 +261,8 @@ fn nested_valid_manifest_overrides_malformed_outer_root() {
         let nested_manifest = nested.join("recite.project.toml");
         write_file(&nested, "recite.project.toml", "format_version = [\n");
         workspace.refresh_watched_uri(&file_uri(&nested_manifest));
-        assert!(block_names(&workspace).is_empty());
+        let names = block_names(&workspace);
+        assert!(names.is_empty(), "{names:?}");
         write_file(
             &nested,
             "recite.project.toml",

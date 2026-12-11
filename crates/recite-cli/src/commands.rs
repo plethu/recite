@@ -4,16 +4,16 @@ use std::path::{Path, PathBuf};
 use crate::args::{Command, CompileArgs, ExplainArgs, ExtractArgs, RuntimeArgs, TraceArgs};
 use crate::diagnostics::{Subject, report_diagnostics, report_success};
 use crate::dialogue_locale::LoadedDialoguePreview;
-use crate::error::CliError;
+use crate::error::{CliError, ProjectDefaultError};
 use crate::fs::{
-    LooseKeys, SourceSet, compile_options, load_optional_schema, reject_output_input_alias,
-    warn_schema_choice, write_staged,
+    LooseKeys, SourceSet, compile_options, load_optional_schema, project_here_or,
+    reject_output_input_alias, warn_schema_choice, write_staged,
 };
 use crate::i18n::{Messages, MsgId};
 use crate::ink::Ink;
 use crate::play::run_play_command;
 use crate::runtime_fixture::{
-    RuntimeFixtureOptions, dialogue_preview_from_fixture, execute_runtime_fixture,
+    RuntimeFixtureOptions, RuntimeInputs, dialogue_preview_from_fixture, execute_runtime_fixture,
     load_compiled_asset,
 };
 use crate::watch::run_watch_command;
@@ -24,8 +24,10 @@ use recite_compiler::{
 use recite_core::{DiagnosticCode, explain_diagnostic_code, suggest_diagnostic_code};
 
 mod bench;
+pub(crate) mod block;
 mod catalog;
 mod coverage;
+mod edit_project;
 mod id;
 mod new;
 mod project;
@@ -52,6 +54,7 @@ pub(crate) fn run_command(
         Command::Catalog(command) => catalog::run(command, stdout, stderr, messages),
         Command::Recording(command) => recording::run(command, stdout, stderr, messages),
         Command::Id(command) => id::run(command, stderr, messages),
+        Command::Block(command) => block::run(command, stderr, messages),
         Command::Schema(command) => schema::run(command, stdout, stderr, messages),
         Command::Project(command) => project::run(command, stderr, messages),
         Command::Save(command) => save::run(command, stdout, stderr, messages),
@@ -62,6 +65,11 @@ pub(crate) fn run_command(
         Command::Coverage(args) => coverage::run(&args, stdout, messages),
         Command::Play(args) => run_play_command(args, stdout, stderr),
         Command::Bench(args) => bench_command(args, stdout),
+        Command::Completions(args) => {
+            let mut command = crate::cli_help::completion_command();
+            clap_complete::generate(args.shell, &mut command, "recite", stdout);
+            Ok(())
+        }
         Command::Import(args) => crate::migration::run(args, stdout, stderr, messages),
     }
 }
@@ -131,10 +139,13 @@ fn compile_command(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
+    let Some(output) = &args.output else {
+        return compile_project_here(args, stderr, messages);
+    };
     let compiled = write_compiled(
         &args.paths,
         args.schema.as_deref(),
-        &args.output,
+        output,
         stderr,
         messages,
     )?;
@@ -144,11 +155,25 @@ fn compile_command(
             messages,
             Subject::Compiled {
                 files: compiled.files,
-                output: &args.output,
+                output,
             },
         )?;
     }
     Ok(())
+}
+
+/// Rebuilds the scene assets of the project around the working directory, as the manifest
+/// names them. Sources or a schema of the caller's own need `--output` instead.
+fn compile_project_here(
+    args: &CompileArgs,
+    stderr: &mut dyn Write,
+    messages: &Messages,
+) -> Result<(), CliError> {
+    if !args.paths.is_empty() || args.schema.is_some() {
+        return Err(ProjectDefaultError::OutputRequired.into());
+    }
+    let project = project_here_or(ProjectDefaultError::OutputRequired)?;
+    crate::watch::build_project_once(&project, stderr, messages)
 }
 
 struct Compiled {
@@ -268,14 +293,15 @@ fn runtime_command_with_options(
     stdout: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let asset = load_compiled_asset(&args.asset)?;
-    let fixture = recite_fixture::load_fixture(&args.fixture)?;
+    let inputs = RuntimeInputs::resolve(args)?;
+    let asset = load_compiled_asset(&inputs.asset)?;
+    let fixture = recite_fixture::load_fixture(&inputs.fixture)?;
     let dialogue_preview = dialogue_preview_from_fixture(&fixture)?
         .map(LoadedDialoguePreview::load)
         .transpose()?;
     let execution = execute_runtime_fixture(
         &asset,
-        &crate::fs::start_block(&args.asset, args.block.as_deref())?,
+        &inputs.block,
         &fixture,
         dialogue_preview
             .as_ref()

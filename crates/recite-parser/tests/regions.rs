@@ -20,13 +20,13 @@ fn assert_equivalent(source: &str) {
         let mut roots = Vec::new();
         let report = region
             .try_visit_statements("scene.recite", |block, statement| {
-                assert!(block.statements.is_empty());
+                assert_eq!(block.statements, []);
                 roots.push((
                     block.id.clone(),
                     block.default_speaker.clone(),
                     statement.clone(),
                 ));
-                Ok::<_, std::convert::Infallible>(())
+                Ok::<_, !>(())
             })
             .unwrap();
         let expected = lowered

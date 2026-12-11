@@ -1,4 +1,4 @@
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use support::stdio::{StdioHarness, file_uri};
@@ -13,7 +13,8 @@ fn watched_batch_publishes_diagnostics_for_each_closed_source() {
     let mut harness = StdioHarness::start(&json!({
         "capabilities": {}, "rootUri": file_uri(directory.path())
     }));
-    assert!(harness.barrier(&first_uri).is_empty());
+    let found = harness.barrier(&first_uri);
+    assert!(found.is_empty(), "{found:?}");
     std::fs::write(&first, "oops\n:: first\n").unwrap();
     std::fs::write(&second, "oops\n:: second\n").unwrap();
 

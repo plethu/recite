@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use recite_config::{ProjectDiscoveryError, discover_project};
 use recite_core::Diagnostic;
 use recite_core::project::ProjectProse;
+use recite_core::schema::ProjectSchema;
 use recite_prose::{ProseChecker, ProseEdit, ProseSettings};
 
 use crate::args::{ProseCheckArgs, ProseCommand};
@@ -18,6 +19,11 @@ use crate::diagnostics::{Subject, report_diagnostics, report_success};
 use crate::error::CliError;
 use crate::fs::{collect_input_files, display_path, paths_or_project_documents};
 use crate::i18n::Messages;
+
+mod fix;
+
+use fix::FixMode;
+pub(crate) use fix::SpellingFix;
 
 pub(super) fn run(
     command: ProseCommand,
@@ -34,7 +40,15 @@ fn check(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let report = check_prose(&args.paths)?;
+    let mut report = check_prose(&args.paths)?;
+    if args.fix {
+        let mode = if args.dry_run {
+            FixMode::DryRun
+        } else {
+            FixMode::Apply
+        };
+        report = fix::apply(report, mode, stderr, messages)?;
+    }
     if report.diagnostics.is_empty() {
         return report_success(stderr, messages, Subject::Files(report.file_count));
     }
@@ -49,6 +63,8 @@ pub(crate) struct ProseReport {
     pub(crate) diagnostics: Vec<Diagnostic>,
     /// `(diagnostic index, file, edit)` for every offered fix.
     pub(crate) fixes: Vec<(usize, String, ProseEdit)>,
+    /// Spelling findings with exactly one suggestion, which `--fix` applies.
+    pub(crate) unambiguous: Vec<SpellingFix>,
 }
 
 pub(crate) fn check_prose(paths: &[PathBuf]) -> Result<ProseReport, CliError> {
@@ -57,6 +73,7 @@ pub(crate) fn check_prose(paths: &[PathBuf]) -> Result<ProseReport, CliError> {
     let mut checkers = BTreeMap::<Option<PathBuf>, Result<ProseChecker, Vec<Diagnostic>>>::new();
     let mut setup = Vec::new();
     let mut findings = Vec::new();
+    let mut unambiguous = Vec::new();
     for file in &files {
         let directory = file.parent().map_or_else(PathBuf::new, Path::to_path_buf);
         if !projects.contains_key(&directory) {
@@ -81,12 +98,10 @@ pub(crate) fn check_prose(paths: &[PathBuf]) -> Result<ProseReport, CliError> {
             source,
         })?;
         let path = display_path(file);
-        findings.extend(
-            checker
-                .check(&path, &source)
-                .into_iter()
-                .map(|finding| (path.clone(), finding)),
-        );
+        for finding in checker.check(&path, &source) {
+            unambiguous.extend(SpellingFix::of(&finding, file, &source));
+            findings.push((path.clone(), finding));
+        }
     }
     let mut diagnostics = setup;
     let mut fixes = Vec::new();
@@ -104,6 +119,7 @@ pub(crate) fn check_prose(paths: &[PathBuf]) -> Result<ProseReport, CliError> {
         file_count: files.len(),
         diagnostics,
         fixes,
+        unambiguous,
     })
 }
 
@@ -111,6 +127,9 @@ struct Project {
     root: PathBuf,
     manifest_path: PathBuf,
     prose: ProjectProse,
+    /// The declared schema, for its speaker names. One that fails to load leaves the names out;
+    /// validation reports why.
+    schema: Option<ProjectSchema>,
 }
 
 fn project_for(directory: &Path) -> Result<Option<Project>, CliError> {
@@ -122,10 +141,16 @@ fn project_for(directory: &Path) -> Result<Option<Project>, CliError> {
     match discover_project(start) {
         Ok(report) => {
             let manifest = report.manifest();
+            let schema = manifest
+                .load_schema()
+                .ok()
+                .flatten()
+                .and_then(|loaded| loaded.into_report().schema);
             Ok(Some(Project {
                 root: manifest.project_root().to_owned(),
                 manifest_path: manifest.manifest_path().to_owned(),
                 prose: manifest.source().manifest().prose.clone(),
+                schema,
             }))
         }
         Err(ProjectDiscoveryError::NotFound { .. }) => Ok(None),
@@ -136,7 +161,7 @@ fn project_for(directory: &Path) -> Result<Option<Project>, CliError> {
 fn checker_for(project: Option<&Project>) -> Result<ProseChecker, Vec<Diagnostic>> {
     let (settings, manifest) = match project {
         Some(project) => (
-            ProseSettings::from_project(&project.root, &project.prose),
+            ProseSettings::from_project(&project.root, &project.prose, project.schema.as_ref()),
             display_path(&project.manifest_path),
         ),
         None => (Ok(ProseSettings::default()), String::new()),

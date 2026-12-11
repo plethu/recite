@@ -4,9 +4,10 @@ use recite_compiler::{compile::CompileRequest, pot::PotExtractionReport};
 use recite_core::schema::ProjectSchema;
 
 use crate::args::{
-    Command, CompileArgs, ExportSchemaArgs, ExtractArgs, IdCommand, ProjectCommand, ProseCheckArgs,
-    ProseCommand, RuntimeArgs, SchemaCommand, ValidateArgs,
+    BlockCommand, Command, CompileArgs, ExportSchemaArgs, ExtractArgs, IdCommand, ProjectCommand,
+    ProseCheckArgs, ProseCommand, RenameBlockArgs, RuntimeArgs, SchemaCommand, ValidateArgs,
 };
+use crate::commands::block::{RenameOutcome, rename as rename_block};
 use crate::commands::prose::check_prose;
 use crate::error::{CliError, ProjectDefaultError};
 use crate::fs::{
@@ -14,7 +15,7 @@ use crate::fs::{
     validate_sources, write_staged,
 };
 use crate::runtime_fixture::{
-    RuntimeFixtureOptions, dialogue_preview_from_fixture, execute_runtime_fixture,
+    RuntimeFixtureOptions, RuntimeInputs, dialogue_preview_from_fixture, execute_runtime_fixture,
     load_compiled_asset, trace_document,
 };
 
@@ -25,6 +26,7 @@ use super::data::{
     CatalogEntry, ContentDiagnosticData, ProseFixRecord, StructuredOutcome, SuccessData,
     artifact_metadata, diagnostic_records,
 };
+use crate::schema_inspection::machine_path;
 
 pub(super) struct CommandFailure {
     pub(super) error: Box<CliError>,
@@ -57,7 +59,7 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
             })
         }
         Command::Compile(args) => {
-            let path = Some(args.output.clone());
+            let path = args.output.clone().or_else(|| args.paths.first().cloned());
             compile(&args).map_err(|error| {
                 CommandFailure::new(error, StructuredCommand::Compile.operation(), path)
             })
@@ -68,34 +70,30 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
                 CommandFailure::new(error, StructuredCommand::SchemaExport.operation(), path)
             })
         }
+        Command::Block(BlockCommand::Rename(args)) => {
+            let path = args.paths.first().cloned();
+            block_rename(&args).map_err(|error| {
+                CommandFailure::new(error, StructuredCommand::BlockRename.operation(), path)
+            })
+        }
         Command::Extract(args) => {
             let path = args.output.clone().or_else(|| args.paths.first().cloned());
             extract(&args).map_err(|error| {
                 CommandFailure::new(error, StructuredCommand::Extract.operation(), path)
             })
         }
-        Command::Run(args) => {
-            let asset = args.asset.clone();
-            let fixture = args.fixture.clone();
-            runtime(&args, RuntimeFixtureOptions::default()).map_err(|error| {
-                let path = runtime_failure_path(&error, &asset, &fixture);
-                CommandFailure::new(error, StructuredCommand::Run.operation(), Some(path))
-            })
-        }
-        Command::Trace(args) => {
-            let asset = args.runtime.asset.clone();
-            let fixture = args.runtime.fixture.clone();
-            runtime(
-                &args.runtime,
-                RuntimeFixtureOptions {
-                    metrics: args.metrics,
-                },
-            )
-            .map_err(|error| {
-                let path = runtime_failure_path(&error, &asset, &fixture);
-                CommandFailure::new(error, StructuredCommand::Trace.operation(), Some(path))
-            })
-        }
+        Command::Run(args) => runtime(
+            &args,
+            StructuredCommand::Run,
+            RuntimeFixtureOptions::default(),
+        ),
+        Command::Trace(args) => runtime(
+            &args.runtime,
+            StructuredCommand::Trace,
+            RuntimeFixtureOptions {
+                metrics: args.metrics,
+            },
+        ),
         // Watch is a streaming lifecycle handled before this finite dispatcher. The rest are
         // human-only; listing them keeps a new command from silently landing here.
         Command::Watch(_)
@@ -115,6 +113,7 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
         | Command::Explain(_)
         | Command::Play(_)
         | Command::Bench(_)
+        | Command::Completions(_)
         | Command::Import(_) => Err(CommandFailure::new(
             CliError::MalformedCompiledAsset {
                 reason: "structured protocol was requested for an unsupported command".to_owned(),
@@ -167,7 +166,8 @@ fn export_schema(args: &ExportSchemaArgs) -> Result<StructuredOutcome, CliError>
     }
 }
 
-fn runtime_failure_path(error: &CliError, asset: &Path, fixture: &Path) -> std::path::PathBuf {
+/// The file a failed run was reading: the fixture for a fixture or locale error, else the asset.
+fn runtime_failure_path(error: &CliError, inputs: &RuntimeInputs) -> std::path::PathBuf {
     match error {
         CliError::Core(_)
         | CliError::DialogueCatalogMissingLocale
@@ -176,8 +176,8 @@ fn runtime_failure_path(error: &CliError, asset: &Path, fixture: &Path) -> std::
         | CliError::FixtureChoiceIndexOutOfRange { .. }
         | CliError::FixtureChoiceNotInPrompt { .. }
         | CliError::AmbiguousFixtureChoice { .. }
-        | CliError::MissingFixtureChoice { .. } => fixture.to_owned(),
-        _ => asset.to_owned(),
+        | CliError::MissingFixtureChoice { .. } => inputs.fixture.clone(),
+        _ => inputs.asset.clone(),
     }
 }
 
@@ -213,8 +213,11 @@ fn validate(args: &ValidateArgs) -> Result<StructuredOutcome, CliError> {
 }
 
 fn compile(args: &CompileArgs) -> Result<StructuredOutcome, CliError> {
-    let sources = SourceSet::read(&args.paths, LooseKeys::OutputRoot(&args.output))?;
-    reject_output_input_alias(&args.output, &sources.named_paths())?;
+    let Some(output) = &args.output else {
+        return Err(ProjectDefaultError::StructuredOutputRequired.into());
+    };
+    let sources = SourceSet::read(&args.paths, LooseKeys::OutputRoot(output))?;
+    reject_output_input_alias(output, &sources.named_paths())?;
     let inputs = sources.named_inputs();
     let choice = sources.effective_schema(args.schema.as_deref());
     let schema = match schema_or_diagnostics(choice.path.as_deref())? {
@@ -225,7 +228,7 @@ fn compile(args: &CompileArgs) -> Result<StructuredOutcome, CliError> {
             ));
         }
     };
-    let options = compile_options(sources.asset_id(&args.output), schema.as_deref())?;
+    let options = compile_options(sources.asset_id(output), schema.as_deref())?;
     let mut report = CompileRequest::new(inputs, options, schema.as_deref()).messagepack()?;
     sources.relocate(&mut report.diagnostics);
     let diagnostics = diagnostic_records(&report.diagnostics)?;
@@ -235,12 +238,35 @@ fn compile(args: &CompileArgs) -> Result<StructuredOutcome, CliError> {
         ));
     };
 
-    write_artifact(&args.output, &messagepack)?;
-    let artifact = artifact_metadata(&args.output)?;
+    write_artifact(output, &messagepack)?;
+    let artifact = artifact_metadata(output)?;
     Ok(StructuredOutcome::success(SuccessData::Compile {
         diagnostics,
         artifact,
     }))
+}
+
+fn block_rename(args: &RenameBlockArgs) -> Result<StructuredOutcome, CliError> {
+    // Structured mode writes only protocol records, so discovery diagnostics go nowhere.
+    let outcome = rename_block(args, &mut std::io::sink(), &crate::default_messages())?;
+    match outcome {
+        RenameOutcome::Renamed(renamed) => {
+            Ok(StructuredOutcome::success(SuccessData::BlockRename {
+                from: renamed.from,
+                to: renamed.to,
+                edited: renamed
+                    .edited
+                    .iter()
+                    .map(|path| machine_path(path))
+                    .collect(),
+            }))
+        }
+        RenameOutcome::Diagnostics(diagnostics) => Ok(StructuredOutcome::content_diagnostics(
+            ContentDiagnosticData::BlockRename {
+                diagnostics: diagnostic_records(&diagnostics)?,
+            },
+        )),
+    }
 }
 
 fn extract(args: &ExtractArgs) -> Result<StructuredOutcome, CliError> {
@@ -315,18 +341,32 @@ fn extract_report(
     }))
 }
 
+/// Runs the given or project-default inputs; a failure to find them names the asset passed.
 fn runtime(
     args: &RuntimeArgs,
+    command: StructuredCommand,
+    options: RuntimeFixtureOptions,
+) -> Result<StructuredOutcome, CommandFailure> {
+    let inputs = RuntimeInputs::resolve(args)
+        .map_err(|error| CommandFailure::new(error, command.operation(), args.asset.clone()))?;
+    run_inputs(&inputs, options).map_err(|error| {
+        let path = runtime_failure_path(&error, &inputs);
+        CommandFailure::new(error, command.operation(), Some(path))
+    })
+}
+
+fn run_inputs(
+    inputs: &RuntimeInputs,
     options: RuntimeFixtureOptions,
 ) -> Result<StructuredOutcome, CliError> {
-    let asset = load_compiled_asset(&args.asset)?;
-    let fixture = recite_fixture::load_fixture(&args.fixture)?;
+    let asset = load_compiled_asset(&inputs.asset)?;
+    let fixture = recite_fixture::load_fixture(&inputs.fixture)?;
     let dialogue_preview = dialogue_preview_from_fixture(&fixture)?
         .map(crate::dialogue_locale::LoadedDialoguePreview::load)
         .transpose()?;
     let execution = execute_runtime_fixture(
         &asset,
-        &crate::fs::start_block(&args.asset, args.block.as_deref())?,
+        &inputs.block,
         &fixture,
         dialogue_preview
             .as_ref()

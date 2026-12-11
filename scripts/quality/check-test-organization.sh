@@ -86,6 +86,25 @@ done < <(
     'tools/*/src/**/*.rs'
 )
 
+# Crates that build their integration tests as one binary set `autotests = false`,
+# so a test file that is neither a module of it nor its own target never runs.
+while IFS= read -r root; do
+  crate="${root%/tests/integration.rs}"
+  while IFS= read -r file; do
+    name="${file##*/}"
+    [[ "$name" == integration.rs ]] && continue
+    if ! grep -Fqx "#[path = \"${name}\"]" "$repo_root/$root" \
+      && ! grep -Fqx "path = \"tests/${name}\"" "$repo_root/$crate/Cargo.toml"; then
+      fail "${file}: add it as a module of ${root} or as its own [[test]] target"
+    fi
+  done < <(git -C "$repo_root" ls-files --cached --others --exclude-standard -- "$crate/tests/*.rs" | grep -v '/tests/.*/')
+done < <(
+  git -C "$repo_root" ls-files --cached --others --exclude-standard -- \
+    'crates/*/tests/integration.rs' \
+    'apps/*/crates/*/tests/integration.rs' \
+    'tools/*/tests/integration.rs'
+)
+
 if ((failures > 0)); then
   echo
   echo "Found ${failures} Recite test organization violation(s)." >&2

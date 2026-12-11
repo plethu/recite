@@ -9,30 +9,16 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpCommandValidate
         | MsgId::CliHelpCommandCompile
         | MsgId::CliHelpCommandExtract
-        | MsgId::CliHelpCommandId
         | MsgId::CliHelpCommandProject
         | MsgId::CliHelpCommandSchema
         | MsgId::CliHelpCommandProse
         | MsgId::CliHelpCommandProseCheck
+        | MsgId::CliHelpArgProseFix
+        | MsgId::CliHelpArgProseDryRun
+        | MsgId::CliProseFixed
+        | MsgId::CliProseWouldFix
         | MsgId::CliHelpArgOnly
-        | MsgId::CliHelpCommandIdCheck
-        | MsgId::CliHelpCommandIdAssign
-        | MsgId::CliHelpArgIdsDryRun
-        | MsgId::CliHelpArgIdsCheck
-        | MsgId::CliIdsAssigned
-        | MsgId::CliIdsPlanned
-        | MsgId::CliIdsMissingCheck
-        | MsgId::CliIdsNoneMissing
-        | MsgId::CliIdsRemoved
-        | MsgId::CliHelpCommandIdRename
-        | MsgId::CliHelpCommandIdReassign
-        | MsgId::CliHelpArgIdTarget
-        | MsgId::CliHelpArgNewId
-        | MsgId::CliHelpArgIdPaths
         | MsgId::CliHelpArgCatalog
-        | MsgId::CliIdsRenamed
-        | MsgId::CliIdsReassignedDuplicate
-        | MsgId::CliIdsNoCatalogs
         | MsgId::CliHelpArgSince
         | MsgId::CliHelpArgAllowRemoved
         | MsgId::CliHelpCommandCatalog
@@ -160,6 +146,8 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpArgBenchOutput
         | MsgId::CliHelpArgBenchBaseline
         | MsgId::CliHelpArgBenchSamples
+        | MsgId::CliHelpCommandCompletions
+        | MsgId::CliHelpArgCompletionsShell
         | MsgId::ExplainCode
         | MsgId::ExplainCategory
         | MsgId::ExplainMeaning
@@ -332,16 +320,6 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorAmbiguousFixtureChoice
         | MsgId::CliErrorFixtureToml
         | MsgId::CliErrorMissingPath
-        | MsgId::CliErrorStableIdBaseline
-        | MsgId::CliErrorStableIdReserved
-        | MsgId::CliErrorStableIdMalformed
-        | MsgId::CliErrorStableIdInUse
-        | MsgId::CliErrorStableIdInCatalog
-        | MsgId::CliErrorStableIdUnknown
-        | MsgId::CliErrorStableIdAmbiguous
-        | MsgId::CliErrorStableIdTarget
-        | MsgId::CliErrorStableIdUnchanged
-        | MsgId::CliErrorStableIdCatalogMalformed
         | MsgId::CliErrorCatalogMalformed
         | MsgId::CliErrorCatalogRefresh
         | MsgId::CliErrorCatalogChanged
@@ -354,7 +332,14 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorNoInputsOutsideProject
         | MsgId::CliErrorSchemaRequired
         | MsgId::CliErrorBlockRequired
+        | MsgId::CliErrorOutputRequired
+        | MsgId::CliErrorStructuredOutputRequired
         | MsgId::CliErrorFixturesRequired
+        | MsgId::CliErrorAssetRequired
+        | MsgId::CliErrorSceneAmbiguous
+        | MsgId::CliErrorFixtureAmbiguous
+        | MsgId::CliErrorCoverageSceneRequired
+        | MsgId::CliHelpArgCoverageAsset
         | MsgId::CliErrorBlockUnused
         | MsgId::CliErrorBlockAmbiguous
         | MsgId::CliErrorSceneUnknown

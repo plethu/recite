@@ -86,9 +86,8 @@ fn invalid_qualified_stub_target_never_falls_back_to_source_document() {
     let source = ":: source\n-> ../target.recite::missing\n";
     let kernel = kernel([SavedDocument::new(key("main.recite"), source)]);
     let snapshot = kernel.snapshot();
-    let site = match snapshot.completion_site(&key("main.recite"), position(2, 23)) {
-        Some(site) => site,
-        None => panic!("invalid qualified reference should still have a typed site"),
+    let Some(site) = snapshot.completion_site(&key("main.recite"), position(2, 23)) else {
+        panic!("invalid qualified reference should still have a typed site")
     };
     assert!(matches!(
         site.block_target_resolution(),

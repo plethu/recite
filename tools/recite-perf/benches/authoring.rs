@@ -81,6 +81,22 @@ fn lsp_references(input: lsp::Input) -> (lsp::Input, Option<Vec<Location>>) {
     let result = input.driver.references(&input.position);
     black_box((input, result))
 }
+#[library_benchmark(teardown=lsp::validate_document_symbols)]
+#[bench::wide(args=(10),setup=lsp::prepare)]
+#[bench::dense(args=(1_000),setup=lsp::prepare)]
+fn lsp_document_symbols(input: lsp::Input) -> (lsp::Input, serde_json::Value) {
+    let result = input.driver.document_symbols(&input.document);
+    black_box((input, result))
+}
+#[library_benchmark(teardown=lsp::validate_workspace_symbols)]
+#[bench::wide(args=(10),setup=lsp::prepare)]
+#[bench::dense(args=(1_000),setup=lsp::prepare)]
+fn lsp_workspace_symbols(
+    input: lsp::Input,
+) -> (lsp::Input, Option<Vec<lsp_types::WorkspaceSymbol>>) {
+    let result = input.driver.workspace_symbols(&input.target);
+    black_box((input, result))
+}
 #[library_benchmark(teardown=lsp::validate_publication)]
 #[bench::wide(args=(10),setup=lsp::prepare)]
 #[bench::dense(args=(1_000),setup=lsp::prepare)]
@@ -144,5 +160,5 @@ fn project_build(input: build::Input) -> build::Built {
     black_box(build::run(input))
 }
 
-library_benchmark_group!(name=authoring_workflows;config=budget::budget(20.0);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build);
+library_benchmark_group!(name=authoring_workflows;config=budget::budget(20.0);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_document_symbols,lsp_workspace_symbols,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build);
 main!(library_benchmark_groups = authoring_workflows);

@@ -35,7 +35,7 @@ fn head_shown(
     mounted: &mut Mounted<Writer, impl WidgetView<Writer, Widget = Passthrough>>,
 ) -> bool {
     let root = mounted.harness.render_root();
-    let mut pending = vec![root.get_layer_root(0)];
+    let mut pending = vec![root.get_subwindow_root(0)];
     while let Some(widget) = pending.pop() {
         if let Some(head) = widget.downcast::<RunningHead>() {
             return head.inner().is_shown();

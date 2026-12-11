@@ -13,7 +13,7 @@ use preview::preview;
 use recite_writer_session::project::settings::SettingsAction;
 use xilem::{
     WidgetView,
-    masonry::{kurbo::Axis, layout::AsUnit, properties::TextAreaLabel},
+    masonry::{kurbo::Axis, layout::AsUnit, properties::AccessibleLabel},
     style::Style,
     view::{CrossAxisAlignment, flex_col, flex_row, sized_box, text_input},
 };
@@ -181,7 +181,7 @@ fn import(writer: &Writer) -> impl WidgetView<Writer> + use<> {
         .typeset(Type::Body, scale)
         .disabled(blocked)
         .width(writer.page_width().px())
-        .prop(TextAreaLabel::new("Settings draft path")),
+        .prop(AccessibleLabel::new("Settings draft path")),
         text_button(
             scale,
             "Import settings draft",

@@ -2,6 +2,7 @@
 mod accessibility;
 pub(crate) mod keyboard;
 mod logging;
+use imaging_vello::VelloRenderer;
 use keyboard::Keyboard;
 use masonry_winit::{
     app::{AppDriver, EventLoop, MasonryState, MasonryUserEvent, NewWindow},
@@ -23,7 +24,12 @@ pub(super) fn run(
 ) -> Result<(), error::EventLoopError> {
     logging::init();
     let mut host = Host {
-        masonry: MasonryState::new(event_loop.create_proxy(), windows, defaults),
+        masonry: MasonryState::new::<VelloRenderer>(
+            event_loop.create_proxy(),
+            event_loop.owned_display_handle(),
+            windows,
+            defaults,
+        ),
         driver,
         keyboard: Keyboard::default(),
     };
@@ -100,7 +106,8 @@ impl<D: AppDriver> ApplicationHandler<MasonryUserEvent> for Host<D> {
         self.synchronize_focus(event_loop);
     }
     fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: StartCause) {
-        self.masonry.handle_new_events(event_loop, cause);
+        self.masonry
+            .handle_new_events(event_loop, cause, &mut self.driver);
     }
     fn exiting(&mut self, event_loop: &ActiveEventLoop) {
         self.masonry.handle_exiting(event_loop);

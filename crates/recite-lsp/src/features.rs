@@ -1,26 +1,23 @@
 use std::collections::BTreeSet;
 
-use lsp_types::{CodeActionParams, CodeActionResponse, CompletionResponse, Hover, Position};
+use lsp_types::{CodeActionParams, CodeActionResponse, Hover, Position};
 use recite_compiler::authoring::AuthoringQuery;
 use recite_compiler::authoring::SchemaSummary;
 use recite_core::{DocumentKey, ast::EffectMode};
 use recite_ui::UiCatalog;
 
+use crate::position::PositionEncoding;
+
 pub(crate) mod code_action;
 mod completion;
 mod hover;
 mod navigation;
+mod outline;
 pub(crate) mod schema_hover;
 
-pub(crate) fn completion(
-    position: Position,
-    key: Option<&DocumentKey>,
-    snapshot: &AuthoringQuery<'_>,
-    schema: Option<&SchemaSummary>,
-    catalog: &UiCatalog,
-) -> Option<CompletionResponse> {
-    completion::completion(position, key, snapshot, schema, catalog)
-}
+pub(crate) use outline::{OutlineSymbol, document_symbols, folding_ranges, workspace_symbols};
+
+pub(crate) use completion::completion;
 
 pub(crate) use code_action::{CodeActionDocument, SchemaCodeActionDocument};
 
@@ -43,8 +40,9 @@ pub(crate) fn hover(
     snapshot: &AuthoringQuery<'_>,
     schema: Option<&SchemaSummary>,
     catalog: &UiCatalog,
+    encoding: PositionEncoding,
 ) -> Option<Hover> {
-    hover::hover(position, key, snapshot, schema, catalog)
+    hover::hover(position, key, snapshot, schema, catalog, encoding)
 }
 
 pub(super) fn effect_detail(modes: &BTreeSet<EffectMode>) -> String {

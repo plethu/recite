@@ -7,7 +7,7 @@ use recite_core::compiled::{
     encode_compiled_dialogue_messagepack, messagepack_u16,
 };
 
-mod support;
+use crate::support;
 use support::*;
 #[path = "compiled_messagepack/encode_validation.rs"]
 mod encode_validation;

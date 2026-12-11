@@ -88,7 +88,7 @@ fn validate_string_value(
     }
 
     diagnostics.push(projection_contracts::LITERAL_UNKNOWN.error(
-        format!("{owner} uses unknown {} value '{}'", type_ref, value),
+        format!("{owner} uses unknown {type_ref} value '{value}'"),
         span,
         arguments::OwnerExpectedValue {
             owner: owner.to_owned(),

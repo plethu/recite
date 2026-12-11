@@ -57,7 +57,8 @@ impl ProseChecker {
     /// and suppressed rules. Building it takes a few hundred milliseconds, so
     /// long-lived clients should keep one per project.
     pub fn new(settings: ProseSettings) -> Result<Self, ProseSetupError> {
-        let words = crate::dictionary::load_words(settings.dictionaries())?;
+        let mut words = crate::dictionary::load_words(settings.dictionaries())?;
+        words.extend(settings.speaker_words().map(ToOwned::to_owned));
         let engine = default_engine(&settings, &words).ok_or(ProseSetupError::Unavailable)?;
         Ok(Self::with_engine(settings, engine))
     }
@@ -215,7 +216,7 @@ fn quoted(message: &str) -> String {
         .chars()
         .map(|character| match character {
             '`' => {
-                open = !open;
+                open.toggle();
                 if open { '\u{201d}' } else { '\u{201c}' }
             }
             other => other,

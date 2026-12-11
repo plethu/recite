@@ -127,6 +127,26 @@ pub(crate) fn run_watch_command(
     }
 }
 
+/// Builds the project described by `discovery` once, as `watch` does on start, and reports the
+/// build on the same status line. Succeeds only when every scene's asset was rebuilt fresh.
+pub(crate) fn build_project_once(
+    discovery: &recite_config::ProjectDiscoveryReport,
+    stderr: &mut dyn Write,
+    messages: &Messages,
+) -> Result<(), CliError> {
+    let mut state = WatchState::new(discovery.manifest().project_root().to_owned());
+    state.manifest = Some(discovery.manifest().clone());
+    let mut status = StatusLine::new(Ink::stderr());
+    let result = build_once(&mut state, stderr, messages);
+    let fresh = matches!(result, Ok(BuildStatus::Fresh { .. }));
+    status.report(stderr, result, messages)?;
+    if fresh {
+        Ok(())
+    } else {
+        Err(CliError::Diagnostics)
+    }
+}
+
 /// After a published build, report where saves from the baseline resume. A
 /// report that cannot be made (a baseline asset no scene builds any more, an
 /// unreadable published asset) is printed and watching continues.

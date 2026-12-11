@@ -34,9 +34,15 @@ fn unsorted_schema_input_completes_every_condition_and_effect_with_details()
         (Position::new(1, 9), ["gate_a", "gate_z"]),
         (Position::new(2, 19), ["action_a", "action_z"]),
     ] {
-        let Some(CompletionResponse::Array(items)) =
-            completion(position, Some(&key), &query, Some(&summary), &catalog)
-        else {
+        let Some(CompletionResponse::Array(items)) = completion(
+            position,
+            None,
+            Some(&key),
+            &query,
+            Some(&summary),
+            &catalog,
+            crate::position::PositionEncoding::Utf16,
+        ) else {
             return Err("completion items".into());
         };
         assert_eq!(

@@ -45,7 +45,7 @@ fn cancellation_at_each_checkpoint_never_calls_commit_and_aborts_staging() {
     assert_eq!(result.status(), BuildTerminalStatus::Cancelled);
     assert_eq!(result.diagnostics(), &[warning("a.recite")]);
     assert_eq!(publisher.commit_calls, 0);
-    assert!(publisher.staged.is_empty());
+    assert_eq!(publisher.staged, []);
     assert_eq!(publisher.abort_calls, 1);
 }
 

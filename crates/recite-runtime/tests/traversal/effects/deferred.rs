@@ -18,7 +18,7 @@ fn collects_deferred_effects_in_source_order_and_returns_them_at_end() {
     let mut session = start_scene(&asset, None).expect("starts");
 
     assert_line(next(&asset, &mut session), "before", "Before.");
-    assert!(session.deferred_effects().is_empty());
+    assert_eq!(session.deferred_effects(), []);
     let middle = next(&asset, &mut session);
     assert!(
         !matches!(middle, Ok(DialogueEvent::Effect(_))),
@@ -67,7 +67,7 @@ fn deferred_effects_are_collected_without_calling_game_context() {
         next_with_context(&asset, &mut session, &context),
         ["advance_thread"],
     );
-    assert!(context.calls().is_empty());
+    assert_eq!(context.calls(), []);
 }
 
 #[test]

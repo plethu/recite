@@ -63,7 +63,9 @@ impl Server {
             .serial
             .checked_next()
             .ok_or(ServerError::SequenceExhausted)?;
-        let fence = self.epochs.fence(self.known_scope(query.uri()));
+        let fence = self
+            .epochs
+            .fence(query.uri().and_then(|uri| self.known_scope(uri)));
         tracing::trace!(phase = "queued", id = %id, serial = self.serial.as_u64());
         self.requests.insert(
             id,
@@ -138,9 +140,12 @@ impl Pending {
     }
 }
 pub(super) fn failure(id: RequestId, reason: &str, message: &str) -> Response {
-    let mut response = Response::new_err(id, -32803, message.to_owned());
-    if let Some(error) = &mut response.error {
-        error.data = Some(serde_json::json!({"reason": reason}));
+    Response {
+        id,
+        response_result: Err(lsp_server::ResponseError {
+            code: -32803,
+            message: message.to_owned(),
+            data: Some(serde_json::json!({"reason": reason})),
+        }),
     }
-    response
 }

@@ -41,6 +41,7 @@ fn malformed_optional_related_presentation_is_omitted_without_catalog_details() 
         &[diagnostic],
         &catalog,
         &[],
+        crate::position::PositionEncoding::Utf16,
     )
     .expect("recordable diagnostic");
     assert!(published.diagnostics[0].related_information.is_none());
@@ -77,6 +78,7 @@ fn unresolved_related_sources_are_omitted_without_rebinding_to_primary() {
         &[structured],
         &catalog,
         &[],
+        crate::position::PositionEncoding::Utf16,
     )
     .expect("recordable diagnostic");
     assert!(published.diagnostics[0].related_information.is_none());
@@ -102,8 +104,16 @@ fn unrecordable_diagnostics_are_reported_instead_of_dropped() {
     let primary_uri = "file:///workspace/dialogue/primary.recite"
         .parse::<Uri>()
         .expect("valid test URI");
-    let error = publish_diagnostics(primary_uri, "primary\n", Some(1), &[legacy], &catalog, &[])
-        .expect_err("legacy-only diagnostics must not be silently dropped");
+    let error = publish_diagnostics(
+        primary_uri,
+        "primary\n",
+        Some(1),
+        &[legacy],
+        &catalog,
+        &[],
+        crate::position::PositionEncoding::Utf16,
+    )
+    .expect_err("legacy-only diagnostics must not be silently dropped");
     assert!(error.to_string().contains("RECITE_ID003"));
 }
 
@@ -156,6 +166,7 @@ fn related_spans_resolve_open_project_file_text() {
         &[diagnostic],
         &workspace.ui_catalog,
         &sources,
+        crate::position::PositionEncoding::Utf16,
     )
     .expect("recordable diagnostic");
     let related = published.diagnostics[0]
@@ -236,6 +247,7 @@ fn localized_primary_related_and_help_use_shared_renderer_at_lsp_boundary() {
         &[diagnostic],
         &catalog,
         &sources,
+        crate::position::PositionEncoding::Utf16,
     )
     .expect("recordable diagnostic");
     let published = &published.diagnostics[0];
@@ -276,6 +288,7 @@ fn primary_renderer_fallback_preserves_compatibility_message() {
         &[diagnostic],
         &catalog,
         &[],
+        crate::position::PositionEncoding::Utf16,
     )
     .expect("compatibility fallback is recordable");
     assert_eq!(published.diagnostics[0].message, "compatibility fallback");
@@ -303,6 +316,7 @@ fn ordering_uses_record_data_when_localized_text_reverses_lexical_order() {
         &[second, first],
         &catalog,
         &[],
+        crate::position::PositionEncoding::Utf16,
     )
     .expect("recordable diagnostics");
     assert_eq!(

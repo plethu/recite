@@ -7,7 +7,7 @@ const SOURCE: &str = ":: a default\n> @ffee6p8\n  First.\n? echo=line(ffee6p8) @
 
 fn facts(source: &str) -> Arc<ProjectFacts> {
     let lowered = recite_parser::parse("a.recite", source).lower_source_file();
-    assert!(lowered.diagnostics.is_empty());
+    assert_eq!(lowered.diagnostics, []);
     Arc::new(ProjectFacts::collect(ValidationInput::all_complete(
         &lowered.source_file,
     )))

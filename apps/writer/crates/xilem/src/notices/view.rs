@@ -8,6 +8,7 @@ use crate::presentation::tokens::size;
 use crate::presentation::{Type, print, space};
 use crate::{Phase, presentation::paragraph};
 use recite_writer_session::project::ExternalDecision;
+use xilem::accessibility::Accessibility;
 use xilem::core::one_of::Either;
 use xilem::{
     WidgetView,
@@ -26,8 +27,8 @@ fn action<F: Fn(&mut Writer) + Send + Sync + 'static>(
     styled(
         ControlStyle::Tonal,
         button(Type::Control.label(scale, text), callback)
-            .accessible_label(name)
-            .disabled(disabled),
+            .disabled(disabled)
+            .accessible_label(name),
     )
 }
 

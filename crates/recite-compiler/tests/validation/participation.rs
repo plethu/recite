@@ -233,10 +233,9 @@ fn incomplete_ast_structure_suppresses_interpolation_diagnostics() {
     let incomplete =
         ValidationParticipation::all_complete().with_incomplete(SourceRecoveryClass::AstStructure);
     let input = [ValidationInput::new(&source, incomplete)];
-    assert!(
-        validate_inputs(&input, None, ProjectCompleteness::Complete)
-            .diagnostics
-            .is_empty()
+    assert_eq!(
+        validate_inputs(&input, None, ProjectCompleteness::Complete).diagnostics,
+        []
     );
 }
 

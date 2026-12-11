@@ -88,11 +88,7 @@ fn filtering_preserves_counts_order_attention_and_current_scene_caption_preceden
             );
         }
     }
-    assert!(
-        index
-            .matching_entries(&catalogue, "wrong block", false)
-            .is_empty()
-    );
+    assert_eq!(index.matching_entries(&catalogue, "wrong block", false), []);
     assert!(
         QueueIndex::new(&catalogue, &[])
             .matching_entries(&catalogue, "wrong block", false)
@@ -101,11 +97,7 @@ fn filtering_preserves_counts_order_attention_and_current_scene_caption_preceden
     let revision = catalogue.revision();
     catalogue.discard(first);
     assert_ne!(revision, catalogue.revision());
-    assert!(
-        index
-            .matching_entries(&catalogue, "nouveau", false)
-            .is_empty()
-    );
+    assert_eq!(index.matching_entries(&catalogue, "nouveau", false), []);
     catalogue.reload()?;
     assert_eq!(
         QueueIndex::new(&catalogue, &passages)
@@ -188,7 +180,7 @@ fn prepared_index_replaces_saved_words_and_follows_partial_save_and_reordered_re
         index.matching_entries(&catalogue, "i\u{307}stanbul", false),
         [first]
     );
-    assert!(index.matching_entries(&catalogue, "", true).is_empty());
+    assert_eq!(index.matching_entries(&catalogue, "", true), []);
     catalogue.update(
         first,
         Draft {
@@ -196,11 +188,7 @@ fn prepared_index_replaces_saved_words_and_follows_partial_save_and_reordered_re
             reviewed: true,
         },
     );
-    assert!(
-        index
-            .matching_entries(&catalogue, "ancien", false)
-            .is_empty()
-    );
+    assert_eq!(index.matching_entries(&catalogue, "ancien", false), []);
     assert_eq!(index.matching_entries(&catalogue, "nouveau", true), [first]);
     catalogue.update(
         second,
@@ -220,11 +208,7 @@ fn prepared_index_replaces_saved_words_and_follows_partial_save_and_reordered_re
         index.matching_entries(&catalogue, "nouveau", false),
         [first]
     );
-    assert!(
-        index
-            .matching_entries(&catalogue, "old second", false)
-            .is_empty()
-    );
+    assert_eq!(index.matching_entries(&catalogue, "old second", false), []);
     catalogue.discard(second);
     assert_eq!(
         index.matching_entries(&catalogue, "old second", false),
@@ -272,10 +256,9 @@ fn duplicate_passage_keys_keep_first_caption_and_scene_replacement_updates_it()
         index.matching_entries(&catalogue, "preferred caption", false),
         [PoEntryId::new(0)]
     );
-    assert!(
-        index
-            .matching_entries(&catalogue, "other caption", false)
-            .is_empty()
+    assert_eq!(
+        index.matching_entries(&catalogue, "other caption", false),
+        []
     );
     first.section = "replacement_caption".into();
     let index = QueueIndex::new(&catalogue, &[first, duplicate]);
@@ -283,10 +266,9 @@ fn duplicate_passage_keys_keep_first_caption_and_scene_replacement_updates_it()
         index.matching_entries(&catalogue, "replacement_caption", false),
         [PoEntryId::new(0)]
     );
-    assert!(
-        index
-            .matching_entries(&catalogue, "preferred caption", false)
-            .is_empty()
+    assert_eq!(
+        index.matching_entries(&catalogue, "preferred caption", false),
+        []
     );
     Ok(())
 }

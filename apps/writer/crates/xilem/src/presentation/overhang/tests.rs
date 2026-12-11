@@ -88,9 +88,10 @@ fn a_tall_target_keeps_its_height_and_baseline_but_reaches_into_the_row_spacing(
     );
     assert!(second.y0 >= first.y1 - 0.5, "{first:?} {second:?}");
     // A press in the reach above the second row's line lands on its target.
-    mounted
-        .harness
-        .mouse_move(Point::new((second.x0 + second.x1) / 2., second.y0 + 2.));
+    mounted.harness.mouse_move(Point::new(
+        f64::midpoint(second.x0, second.x1),
+        second.y0 + 2.,
+    ));
     mounted.harness.mouse_button_press(None);
     mounted.harness.mouse_button_release(None);
     mounted.settle();

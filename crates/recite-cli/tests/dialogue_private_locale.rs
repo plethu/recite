@@ -1,7 +1,7 @@
 #![cfg(test)]
-use tempfile::TempDir;
-mod support;
+use crate::support;
 use support::*;
+use tempfile::TempDir;
 
 #[test]
 fn private_locale_prefers_its_catalogue_and_falls_back_to_welsh() {

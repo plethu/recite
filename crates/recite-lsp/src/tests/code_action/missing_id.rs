@@ -239,19 +239,26 @@ pub(super) fn generated_ids_are_new_to_the_project() {
     harness.finish();
 }
 
-pub(super) fn code_actions_use_utf16_crlf_and_indented_ranges() {
-    let mut harness = Harness::start();
-    let source_uri = uri("file:///workspace/dialogue/code-action-utf16.recite");
-    let source = ":: start default\r\n  > speaker=é\r\n    Hello.\r\n";
-    harness.did_open(source_uri.clone(), 4, source);
-    let _ = harness.recv_publish_diagnostics();
+pub(super) fn code_actions_use_the_negotiated_encoding_crlf_and_indented_ranges() {
+    // `é` is one UTF-16 unit but two UTF-8 bytes, so the ID goes one unit further in UTF-8.
+    for (encodings, inserted_at) in [(&["utf-16"][..], 13), (&["utf-8", "utf-16"][..], 14)] {
+        let mut harness = Harness::start_offering(encodings);
+        let source_uri = uri("file:///workspace/dialogue/code-action-encoding.recite");
+        let source = ":: start default\r\n  > speaker=é\r\n    Hello.\r\n";
+        harness.did_open(source_uri.clone(), 4, source);
+        let _ = harness.recv_publish_diagnostics();
 
-    let edit = single_quick_fix(&mut harness, source_uri, range(1, 2, 1, 3));
-    let text_edit = single_text_edit(&edit);
-    assert_eq!(text_edit.range, range(1, 13, 1, 13));
-    assert_generated_insert(&text_edit.new_text);
+        let edit = single_quick_fix(&mut harness, source_uri, range(1, 2, 1, 3));
+        let text_edit = single_text_edit(&edit);
+        assert_eq!(
+            text_edit.range,
+            range(1, inserted_at, 1, inserted_at),
+            "{encodings:?}"
+        );
+        assert_generated_insert(&text_edit.new_text);
 
-    harness.finish();
+        harness.finish();
+    }
 }
 
 pub(super) fn existing_ids_do_not_receive_missing_id_actions() {
@@ -268,9 +275,9 @@ pub(super) fn existing_ids_do_not_receive_missing_id_actions() {
     let _ = harness.recv_publish_diagnostics();
 
     let actions = code_actions(&mut harness, source_uri.clone(), range(1, 0, 1, 1), None);
-    assert!(actions.is_empty());
+    assert_eq!(actions, []);
     let actions = code_actions(&mut harness, source_uri, range(3, 0, 3, 1), None);
-    assert!(actions.is_empty());
+    assert_eq!(actions, []);
 
     harness.finish();
 }
@@ -280,7 +287,10 @@ pub(super) fn malformed_code_action_params_return_invalid_params() {
 
     let response = harness.raw_request_response(CodeActionRequest::METHOD, json!({"bad": true}));
     assert_eq!(
-        response.error.expect("code action error").code,
+        response
+            .response_result
+            .expect_err("code action error")
+            .code,
         lsp_server::ErrorCode::InvalidParams as i32
     );
 

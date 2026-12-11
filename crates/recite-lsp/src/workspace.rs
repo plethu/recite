@@ -7,6 +7,7 @@ mod kernel_rebuild;
 #[path = "workspace/kernel_standalone.rs"]
 mod kernel_standalone;
 mod lsp_features;
+mod outline;
 mod project_index;
 #[path = "project_refresh.rs"]
 mod project_refresh;
@@ -60,6 +61,8 @@ pub(crate) struct LspWorkspace {
     generation: SnapshotGeneration,
     next_partition_build_id: PartitionBuildId,
     pub(crate) ui_catalog: std::sync::Arc<UiCatalog>,
+    /// How positions count characters, agreed with the client at initialize.
+    pub(crate) encoding: crate::position::PositionEncoding,
     /// Shared across workspace clones so checkers and findings are reused.
     prose: std::sync::Arc<prose::ProseService>,
     /// Save-impact findings by canonical project root, from the save-impact worker.

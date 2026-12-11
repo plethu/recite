@@ -180,7 +180,10 @@ pub(crate) fn excluded_open_files_remain_diagnosable_without_project_membership(
     let DiagnosticRefresh::Publish(diagnostics) = refresh else {
         panic!("opening an excluded file should publish diagnostics");
     };
-    assert!(!diagnostics.diagnostics.is_empty());
+    assert!(
+        !diagnostics.diagnostics.is_empty(),
+        "expected some diagnostics"
+    );
     assert_eq!(
         workspace
             .snapshot()
@@ -261,7 +264,7 @@ pub(crate) fn manifestless_builtin_exclusions_stay_out_of_shared_state() {
         let DiagnosticRefresh::Publish(diagnostics) = refresh else {
             panic!("excluded open should publish diagnostics");
         };
-        assert!(diagnostics.diagnostics.is_empty());
+        assert_eq!(diagnostics.diagnostics, []);
     }
     assert_eq!(block_names(&workspace), ["visible"]);
 }
@@ -299,7 +302,7 @@ pub(crate) fn sibling_fallback_builtin_exclusions_stay_out_of_shared_state() {
     let DiagnosticRefresh::Publish(diagnostics) = refresh else {
         panic!("excluded open should publish diagnostics");
     };
-    assert!(diagnostics.diagnostics.is_empty());
+    assert_eq!(diagnostics.diagnostics, []);
     assert_eq!(block_names(&workspace), ["project", "visible"]);
 }
 

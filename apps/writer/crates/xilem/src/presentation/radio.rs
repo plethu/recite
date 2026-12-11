@@ -7,7 +7,7 @@ use xilem::{
     core::{MessageCtx, MessageResult, Mut, View, ViewMarker},
     masonry::{
         core::{ArcStr, NewWidget, Property, StyleProperty, UsesProperty},
-        properties::ContentColor,
+        properties::{AccessibleLabel, ContentColor},
         widgets::{Label, RadioButton, RadioButtonSelected},
     },
 };
@@ -90,12 +90,14 @@ impl<S: 'static, F: Fn(&mut S) + Send + Sync + 'static> View<S, (), ViewCtx> for
         if let Some(color) = self.label_color {
             label = label.with_props(ContentColor::new(color));
         }
-        let mut radio = RadioButton::from_label(self.checked, label);
-        if let Some(name) = &self.name {
-            radio = radio.with_accessible_label(name.clone());
-        }
+        let radio = RadioButton::from_label(self.checked, label);
         let mut pod = ctx.with_action_widget(|ctx| ctx.create_pod(radio));
-        pod.new_widget = pod.new_widget.with_props(GroupStop(self.checked));
+        pod.new_widget = pod.new_widget.with_props((
+            GroupStop(self.checked),
+            AccessibleLabel {
+                label: self.name.clone(),
+            },
+        ));
         pod.new_widget.options.disabled = self.disabled;
         (pod, ())
     }
@@ -114,7 +116,9 @@ impl<S: 'static, F: Fn(&mut S) + Send + Sync + 'static> View<S, (), ViewCtx> for
             RadioButton::set_text(&mut element, self.text.clone());
         }
         if old.name != self.name {
-            RadioButton::set_accessible_label(&mut element, self.name.clone());
+            element.insert_prop(AccessibleLabel {
+                label: self.name.clone(),
+            });
         }
         if old.checked != self.checked {
             RadioButton::set_checked(&mut element, self.checked);

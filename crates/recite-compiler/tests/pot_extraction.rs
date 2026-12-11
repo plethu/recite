@@ -6,9 +6,7 @@ use recite_core::{
     po::{PotDocument, PotEntry, PotReference},
 };
 
-#[path = "../../../tests/support/fixtures.rs"]
-#[allow(dead_code, reason = "shared snapshot fixtures are selectively reused")]
-mod fixture_support;
+use crate::fixture_support;
 
 #[path = "pot_extraction/shared_pressure.rs"]
 mod shared_pressure;
@@ -53,7 +51,7 @@ fn extracts_plural_source_forms_as_one_gettext_entry() {
     let pot = document.to_pot_string();
     assert!(!pot.contains("Plural-Forms:"));
     let template = PoDocument::parse(pot).expect("locale-neutral POT loads as a template");
-    assert!(template.headers().is_empty());
+    assert_eq!(template.headers(), []);
     assert!(
         template.entries()[0]
             .plural_translations()

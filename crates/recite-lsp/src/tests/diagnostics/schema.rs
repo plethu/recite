@@ -106,11 +106,11 @@ pub(super) fn did_save_schema_reloads_and_republishes_source_diagnostics() {
 
     let schema_clear = harness.recv_publish_diagnostics();
     assert_eq!(schema_clear.uri, schema_uri);
-    assert!(schema_clear.diagnostics.is_empty());
+    assert_eq!(schema_clear.diagnostics, []);
 
     let source_refresh = harness.recv_publish_diagnostics();
     assert_eq!(source_refresh.uri, source_uri);
-    assert!(source_refresh.diagnostics.is_empty());
+    assert_eq!(source_refresh.diagnostics, []);
 
     harness.finish();
 }
@@ -146,11 +146,11 @@ pub(super) fn did_save_schema_reloads_from_non_canonical_schema_uri() {
     harness.did_save(schema_uri);
 
     let schema_clear = harness.recv_publish_diagnostics();
-    assert!(schema_clear.diagnostics.is_empty());
+    assert_eq!(schema_clear.diagnostics, []);
 
     let source_refresh = harness.recv_publish_diagnostics();
     assert_eq!(source_refresh.uri, source_uri);
-    assert!(source_refresh.diagnostics.is_empty());
+    assert_eq!(source_refresh.diagnostics, []);
 
     harness.finish();
 }
@@ -166,14 +166,17 @@ pub(super) fn did_save_keeps_unsaved_schema_overlay() {
     let overlay = harness.recv_publish_diagnostics();
     assert_eq!(overlay.uri, schema_uri);
     assert_eq!(overlay.version, Some(7));
-    assert!(!overlay.diagnostics.is_empty());
+    assert_ne!(overlay.diagnostics, []);
 
     write_file(temp.path(), "schema.toml", schema);
     harness.did_save(schema_uri.clone());
     let after_save = harness.recv_publish_diagnostics();
     assert_eq!(after_save.uri, schema_uri);
     assert_eq!(after_save.version, Some(7));
-    assert!(!after_save.diagnostics.is_empty());
+    assert!(
+        !after_save.diagnostics.is_empty(),
+        "expected some diagnostics"
+    );
 
     harness.finish();
 }
@@ -203,7 +206,10 @@ pub(super) fn watched_schema_refresh_keeps_unsaved_schema_overlay() {
     let after_watch = harness.recv_publish_diagnostics();
     assert_eq!(after_watch.uri, schema_uri);
     assert_eq!(after_watch.version, Some(9));
-    assert!(!after_watch.diagnostics.is_empty());
+    assert!(
+        !after_watch.diagnostics.is_empty(),
+        "expected some diagnostics"
+    );
 
     harness.finish();
 }
@@ -219,7 +225,10 @@ pub(super) fn valid_schema_overlay_clears_diagnostics_with_new_version() {
     let malformed = harness.recv_publish_diagnostics();
     assert_eq!(malformed.uri, schema_uri);
     assert_eq!(malformed.version, Some(4));
-    assert!(!malformed.diagnostics.is_empty());
+    assert!(
+        !malformed.diagnostics.is_empty(),
+        "expected some diagnostics"
+    );
 
     harness.did_change(
         schema_uri.clone(),
@@ -236,7 +245,7 @@ pub(super) fn valid_schema_overlay_clears_diagnostics_with_new_version() {
     let cleared = harness.recv_publish_diagnostics();
     assert_eq!(cleared.uri, schema_uri);
     assert_eq!(cleared.version, Some(5));
-    assert!(cleared.diagnostics.is_empty());
+    assert_eq!(cleared.diagnostics, []);
 
     harness.finish();
 }

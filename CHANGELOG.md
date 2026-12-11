@@ -8,8 +8,44 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- The documentation playground's WebAssembly is built with fat LTO, one codegen unit and no symbols:
+  a third smaller before compression and 5% smaller to download, with unchanged run time.
+- The documentation playground keeps its compiler loaded between runs, so running an edited scene no
+  longer starts the WebAssembly module again.
+- Release builds of `recite` and `recite-lsp` drop their symbols, making them about a quarter
+  smaller (31 MB and 24 MB on Linux x86_64), and release candidates now report each binary's size
+  and fail one that grows past its recorded ceiling.
+- The language server uses UTF-8 positions with editors that offer them, such as Neovim, Helix and
+  Zed, instead of converting every position through UTF-16. Completion now opens when you type `->`
+  or `file.recite::`, and a colon or `>` anywhere else, such as in prose, opens nothing.
+- `recite completions SHELL` prints a completion script for bash, zsh, fish, PowerShell or elvish.
+  The Nix package installs them, and release archives include them in a `completions` folder.
+- The language server outlines each file, listing blocks with their lines and choices beneath, folds
+  blocks, `:if`/`:else`/`:match` branches and long lines and choices, and searches blocks and stable
+  IDs across the project from the editor's symbol search.
+- `recite prose check --fix` corrects misspellings that have exactly one suggestion and reports the
+  findings it leaves; `--dry-run` lists the corrections without writing them.
+- `recite-bevy` accepts any Bevy 0.20 patch release from 0.20.1, rather than exactly 0.20.1, so a
+  game can take Bevy's fixes without waiting for a Recite release.
+- Inside a project, `recite run` and `recite trace` with no asset play the one asset its scenes use,
+  and with no `--fixture` the one fixture `[discovery].fixtures` selects. Where there are several,
+  they list them and ask for one; outside a project both are still required.
+- Prose checking accepts the schema's speaker names and display names as words, so characters no
+  longer need copying into a dictionary. `[prose].speaker_names = false` turns this off.
+- `recite block rename BLOCK NEW_NAME` renames a block, a beat, with its header and every divert to
+  it, as an editor rename does, and where the project's manifest and runtime fixtures name it. It
+  refuses a taken, invalid or unchanged name without writing anything, takes `FILE::BLOCK` when
+  several files define one, and reports the files it rewrote with `--format structured`.
+- Inside a project, `recite coverage` with no asset reports every scene in `recite.project.toml`,
+  each from its own start block. An explicit asset keeps today's single report.
+- `recite new` also writes a short `README.md` with the commands that assign IDs, rebuild, validate
+  and run the project, and says the words are the writers'. A folder's own README is kept.
 - `recite new` also compiles the starter scene to `build/main.recitec`, so `recite project
   validate`, `recite run` and `recite coverage` work on a project as soon as it's created.
+- Inside a project, `recite compile` with no `--output` rebuilds each scene's asset that
+  `recite.project.toml` names, as `recite watch` does once, so the stale-asset help's `recite
+  compile` works as written. Outside a project, and for sources or a schema passed to it, `--output`
+  is still required, as it is with `--format structured`.
 
 ## [0.2.0] - 2026-12-06
 

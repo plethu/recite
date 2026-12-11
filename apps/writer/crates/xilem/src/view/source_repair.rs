@@ -9,7 +9,8 @@ use crate::presentation::print;
 use crate::presentation::space;
 use crate::presentation::{Type, Typeset};
 use recite_writer_model::EditOperation;
-use xilem::masonry::properties::{LineBreaking, TextAreaLabel};
+use xilem::accessibility::Accessibility;
+use xilem::masonry::properties::{AccessibleLabel, LineBreaking};
 use xilem::view::FlexSequence;
 
 /// The repair page: `importing` when a recovered draft waits for its repaired text, otherwise the
@@ -167,8 +168,8 @@ fn repair_banner(state: &Writer, importing: bool) -> impl WidgetView<Writer> + u
     };
     let actions = flex_row((
         text_button(scale, "Reload", Writer::reload)
-            .accessible_label("Reload (keep recovery copy)")
-            .disabled(busy || state.session.project().is_none()),
+            .disabled(busy || state.session.project().is_none())
+            .accessible_label("Reload (keep recovery copy)"),
         importing.then(|| {
             text_button(
                 scale,
@@ -201,7 +202,7 @@ fn import_row(state: &Writer, busy: bool) -> impl WidgetView<Writer> + use<> {
                 .placeholder("Repaired source file")
                 .on_enter(|state: &mut Writer, _| state.import_source_repair())
                 .disabled(busy)
-                .prop(TextAreaLabel::new("Repaired source file")),
+                .prop(AccessibleLabel::new("Repaired source file")),
         )
         .flex(1.),
         text_button(scale, "Browse…", Writer::choose_source_repair).disabled(busy),

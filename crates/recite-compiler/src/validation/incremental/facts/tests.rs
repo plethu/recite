@@ -38,7 +38,7 @@ fn ordered_export_guard_matches_the_owned_projection() {
         Some(ChoiceId::new("ffee6p8").unwrap()),
         ChoiceEcho::SelectedText,
     );
-    passages[0].frozen = !passages[0].frozen;
+    passages[0].frozen.toggle();
     passages.push(PassageFact {
         identity: Identity::Line(None),
         frozen: false,

@@ -79,7 +79,7 @@ fn problems_are_attributed_to_the_beat_whose_source_holds_them()
     let problems = writer.beat_problems();
     assert_eq!(problems.len(), 1, "{problems:?}");
     assert_eq!(problems[0].0, "second");
-    assert!(!problems[0].1.is_empty());
+    assert_ne!(problems[0].1, "");
     Ok(())
 }
 

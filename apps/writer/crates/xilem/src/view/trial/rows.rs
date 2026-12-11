@@ -61,8 +61,8 @@ pub(super) fn reply(
             .cross_axis_alignment(CrossAxisAlignment::FirstBaseline)
             .gap(gap.px()),
             move |state: &mut Writer| state.choose_preview(index),
+            disabled,
         )
-        .disabled(disabled)
         // The first reply takes focus when a step's Continue or chosen reply goes away.
         .prop(ReturnFocus(index == 0)),
     )

@@ -1,5 +1,6 @@
 use super::*;
 use crate::presentation::pane;
+use xilem::view::portal;
 mod outline;
 #[cfg(test)]
 mod tests;
@@ -52,11 +53,13 @@ pub(super) fn navigation(state: &Writer) -> impl WidgetView<Writer> + use<> {
                 }),
             pane(
                 "Scenes",
-                flex_col((documents,))
-                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                    .padding(space::KINDS.px()),
+                portal(
+                    flex_col((documents,))
+                        .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                        .padding(space::KINDS.px()),
+                )
+                .constrain_horizontal(true),
             )
-            .constrain_horizontal(true)
             .flex(1.),
         ))
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
@@ -81,8 +84,8 @@ fn search_entry(state: &Writer) -> impl WidgetView<Writer> + use<> {
             .gap(space::SIBLINGS.px())
             .width((sidebar_width(state) - 2. * space::KINDS - 2. * control_inset(scale)).px()),
             |state: &mut Writer| state.request_search(Search::GoTo),
-        )
-        .disabled(state.project_action_blocked()),
+            state.project_action_blocked(),
+        ),
     )
 }
 /// The search entry's words and name.

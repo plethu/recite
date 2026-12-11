@@ -152,7 +152,7 @@ pub(super) fn close_help(prompt: &mut TuiPrompt) {
 
 pub(super) fn toggle_deferred_queue(state: &mut TuiState) {
     if !state.deferred_queue.is_empty() {
-        state.deferred_queue_expanded = !state.deferred_queue_expanded;
+        state.deferred_queue_expanded.toggle();
     }
 }
 
@@ -261,7 +261,7 @@ pub(super) fn condition_selection(prompt: &TuiPrompt) -> Option<bool> {
 
 pub(super) fn move_condition_selection(prompt: &mut TuiPrompt) {
     match prompt {
-        TuiPrompt::Condition { selected, .. } => *selected = !*selected,
+        TuiPrompt::Condition { selected, .. } => selected.toggle(),
         TuiPrompt::None
         | TuiPrompt::Choice { .. }
         | TuiPrompt::EnumCondition { .. }

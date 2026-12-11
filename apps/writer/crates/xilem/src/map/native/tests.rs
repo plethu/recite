@@ -113,7 +113,8 @@ fn focus_destination(scale: u16) {
         (1280, 720),
     );
     let first = named(&harness, "start");
-    harness.focus_on(Some(first));
+    let target = harness.make_dyn_tag_for_widget(first);
+    harness.focus_on(target);
     settle(
         writer,
         &mut harness,

@@ -33,7 +33,7 @@ pub(in crate::native_host::keyboard) fn reveal_editor(root: &mut RenderRoot, id:
         return;
     };
     let control = focused_control(root, focused);
-    let mut widget = root.get_layer_root(0);
+    let mut widget = root.get_subwindow_root(0);
     let mut viewport = None;
     while widget.id() != control {
         if widget.downcast::<Portal<Flex>>().is_some() {
@@ -82,7 +82,7 @@ pub(in crate::native_host::keyboard) fn reveal_focused_entry(root: &mut RenderRo
     let Some(focused) = root.focused_widget() else {
         return;
     };
-    if let Some(context) = entry_context(root.get_layer_root(0), focused, None) {
+    if let Some(context) = entry_context(root.get_subwindow_root(0), focused, None) {
         root.handle_access_event(accesskit::ActionRequest {
             action: accesskit::Action::ScrollIntoView,
             target_tree: accesskit::TreeId::ROOT,
@@ -126,7 +126,7 @@ pub(in crate::native_host::keyboard) fn reveal_focused(root: &mut RenderRoot) {
     }
 }
 fn focused_control(root: &RenderRoot, focused: WidgetId) -> WidgetId {
-    let mut widget = root.get_layer_root(0);
+    let mut widget = root.get_subwindow_root(0);
     loop {
         if let Some(input) = widget.downcast::<TextInput>() {
             return if input.area_pod().id() == focused {

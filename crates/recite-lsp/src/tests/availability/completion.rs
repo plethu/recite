@@ -243,7 +243,7 @@ pub(super) fn completes_metadata_domain_values_from_schema_context() {
             )
             .expect("empty contextual metadata completion"),
     );
-    assert!(empty.is_empty());
+    assert!(empty.is_empty(), "{empty:?}");
 
     let repeated_selector = completion_labels(
         harness
@@ -253,7 +253,7 @@ pub(super) fn completes_metadata_domain_values_from_schema_context() {
             )
             .expect("repeated selector metadata completion"),
     );
-    assert!(repeated_selector.is_empty());
+    assert!(repeated_selector.is_empty(), "{repeated_selector:?}");
 
     let malformed_selector = completion_labels(
         harness
@@ -263,7 +263,7 @@ pub(super) fn completes_metadata_domain_values_from_schema_context() {
             )
             .expect("malformed selector metadata completion"),
     );
-    assert!(malformed_selector.is_empty());
+    assert!(malformed_selector.is_empty(), "{malformed_selector:?}");
 
     let quoted_speaker = completion_labels(
         harness
@@ -273,7 +273,7 @@ pub(super) fn completes_metadata_domain_values_from_schema_context() {
             )
             .expect("quoted speaker completion"),
     );
-    assert!(quoted_speaker.is_empty());
+    assert!(quoted_speaker.is_empty(), "{quoted_speaker:?}");
 
     let repeated_speaker = completion_labels(
         harness
@@ -283,7 +283,7 @@ pub(super) fn completes_metadata_domain_values_from_schema_context() {
             )
             .expect("repeated speaker completion"),
     );
-    assert!(repeated_speaker.is_empty());
+    assert!(repeated_speaker.is_empty(), "{repeated_speaker:?}");
 
     let block_speaker_context = completion_labels(
         harness

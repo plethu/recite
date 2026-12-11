@@ -9,7 +9,7 @@ use recite_core::{
     },
 };
 
-use crate::diagnostic_codes;
+use crate::schema_manifest::diagnostic_codes;
 
 #[test]
 fn valid_generated_manifest_loads_into_canonical_schema() {

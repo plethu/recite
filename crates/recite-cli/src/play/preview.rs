@@ -107,12 +107,7 @@ pub(super) fn run_preview<U: PreviewPlayUi>(
                         Err(error) => return Err(error),
                     }
                 };
-                let output = session.dispatch(
-                    PreviewCommand::Choose {
-                        choice_id: choice_id.clone(),
-                    },
-                    inputs,
-                );
+                let output = session.dispatch(PreviewCommand::Choose { choice_id }, inputs);
                 enqueue_events(&mut pending, output.events(), &mut announced_choice);
             }
             PreviewEvent::ChoiceAccepted { choice_id, .. } => {

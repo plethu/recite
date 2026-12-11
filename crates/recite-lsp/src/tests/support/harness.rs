@@ -34,10 +34,15 @@ pub(in crate::tests) struct Harness {
 
 impl Harness {
     pub(in crate::tests) fn start() -> Self {
+        Self::start_offering(&["utf-8", "utf-16"])
+    }
+
+    /// A client that lists these position encodings at initialize.
+    pub(in crate::tests) fn start_offering(encodings: &[&str]) -> Self {
         Self::start_with_result(json!({
             "capabilities": {
                 "general": {
-                    "positionEncodings": ["utf-8", "utf-16"]
+                    "positionEncodings": encodings
                 }
             }
         }))
@@ -220,19 +225,13 @@ impl Harness {
     }
 
     pub(in crate::tests) fn hover(&mut self, uri: Uri, position: Position) -> Option<Hover> {
-        let id = self.next_request_id();
-        self.send(Message::Request(Request {
-            id,
-            method: HoverRequest::METHOD.to_owned(),
-            params: to_value(HoverParams {
-                text_document_position_params: TextDocumentPositionParams {
-                    text_document: TextDocumentIdentifier { uri },
-                    position,
-                },
-                work_done_progress_params: WorkDoneProgressParams::default(),
-            }),
-        }));
-        self.recv_response_result()
+        self.request::<HoverRequest>(HoverParams {
+            text_document_position_params: TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier { uri },
+                position,
+            },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+        })
     }
 
     pub(in crate::tests) fn definition(
@@ -317,9 +316,10 @@ impl Harness {
     ) -> lsp_server::ResponseError {
         self.send_rename(uri, position, new_name);
         let response = self.recv_response();
-        response
-            .error
-            .unwrap_or_else(|| panic!("rename succeeded: {:?}", response.result))
+        match response.response_result {
+            Err(error) => error,
+            Ok(result) => panic!("rename succeeded: {result:?}"),
+        }
     }
 
     fn send_rename(&mut self, uri: Uri, position: Position, new_name: &str) {
@@ -338,17 +338,22 @@ impl Harness {
         }));
     }
 
+    /// Sends any request and waits for its result.
+    pub(in crate::tests) fn request<R: LspRequest>(&mut self, params: R::Params) -> R::Result {
+        let id = self.next_request_id();
+        self.send(Message::Request(Request {
+            id,
+            method: R::METHOD.to_owned(),
+            params: to_value(params),
+        }));
+        self.recv_response_result()
+    }
+
     pub(in crate::tests) fn code_action(
         &mut self,
         params: CodeActionParams,
     ) -> Option<CodeActionResponse> {
-        let id = self.next_request_id();
-        self.send(Message::Request(Request {
-            id,
-            method: CodeActionRequest::METHOD.to_owned(),
-            params: to_value(params),
-        }));
-        self.recv_response_result()
+        self.request::<CodeActionRequest>(params)
     }
 
     pub(in crate::tests) fn raw_request_response(
@@ -392,7 +397,7 @@ impl Harness {
             params: Value::Null,
         }));
         let response = response(&this);
-        assert!(response.error.is_none());
+        assert!(response.response_result.is_ok());
         this.send_notification(Exit::METHOD, ());
 
         match this.server.join() {
@@ -418,9 +423,9 @@ impl Harness {
             params,
         }));
         let response = self.recv_response();
-        let result = match response.result {
-            Some(result) => result,
-            None => panic!("initialize response did not include a result"),
+        let result = match response.response_result {
+            Ok(result) => result,
+            Err(error) => panic!("initialize failed: {error:?}"),
         };
         let result = from_value::<InitializeResult>(result);
         self.send_initialized();
@@ -449,10 +454,10 @@ impl Harness {
 
     fn recv_response_result<T: serde::de::DeserializeOwned>(&self) -> T {
         let response = self.recv_response();
-        if let Some(error) = response.error {
-            panic!("request failed: {error:?}");
+        match response.response_result {
+            Ok(result) => from_value(result),
+            Err(error) => panic!("request failed: {error:?}"),
         }
-        from_value(response.result.unwrap_or(Value::Null))
     }
 
     pub(in crate::tests) fn recv_log_message(&self) -> LogMessageParams {

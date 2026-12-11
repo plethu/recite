@@ -252,7 +252,8 @@ fn document_actions_overlay_preserves_the_manuscript_allocation_and_native_field
             .downcast::<TextInput>()
             .map_or(field, |input| input.area_pod().id());
         let dismiss = mounted.find("Dismiss document actions");
-        mounted.harness.focus_on(Some(dismiss));
+        let target = mounted.harness.make_dyn_tag_for_widget(dismiss);
+        mounted.harness.focus_on(target);
         mounted.harness.mouse_move(point);
         mounted
             .harness

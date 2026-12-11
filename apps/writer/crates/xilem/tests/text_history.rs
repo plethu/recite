@@ -25,7 +25,8 @@ fn area(text: &str) -> TestHarness<TextArea<true>> {
         );
         TextArea::insert_style(&mut widget, fontique::GenericFamily::SansSerif);
     });
-    harness.focus_on(Some(harness.root_id()));
+    let target = harness.make_dyn_tag_for_widget(harness.root_id());
+    harness.focus_on(target);
     harness.edit_root_widget(|mut widget| {
         TextArea::select_byte_range(&mut widget, text.len(), text.len())
     });

@@ -49,7 +49,7 @@ pub fn settings_publish_and_refresh_preserve_newer_manuscript_and_accepted_histo
         Ok(())
     });
     writer.request_close();
-    assert!(writer.phase == Phase::Writing);
+    assert_eq!(writer.phase, Phase::Writing);
     super::super::tests::finish(&mut writer, &mut jobs);
     assert!(writer.workspaces.screen == Screen::Write);
     assert_eq!(writer.session.model().draft(), "Newer typing.");

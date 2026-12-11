@@ -121,7 +121,7 @@ fn restoration_acknowledges_the_already_focused_field_once_and_allows_the_next_s
     context.editing = Some(a);
     input::scope(&mut root, context);
     keyboard.synchronize(&mut root);
-    assert!(actions(&signals).is_empty());
+    assert_eq!(actions(&signals), []);
     root.focus_on(Some(field(&root, NAVIGATION)));
     keyboard.synchronize(&mut root);
     assert_eq!(actions(&signals), [Action::FieldFocus(Some(b))]);
@@ -143,7 +143,7 @@ fn blur_clears_the_latest_intent_even_though_masonry_retains_native_focus() {
     assert_eq!(root.focused_widget(), Some(field));
     assert_eq!(actions(&signals), [Action::FieldFocus(None)]);
     keyboard.synchronize(&mut root);
-    assert!(actions(&signals).is_empty());
+    assert_eq!(actions(&signals), []);
 }
 
 #[test]
@@ -232,7 +232,7 @@ fn an_unadmitted_press_owns_its_release_after_focus_moves_to_a_button() {
             },
             false
         ));
-        assert!(actions(&signals).is_empty());
+        assert_eq!(actions(&signals), []);
     }
 }
 
@@ -261,7 +261,7 @@ fn refused_focus_without_an_admitted_passage_clears_only_prose_and_acknowledges_
         let (idle, _) = context();
         input::scope(&mut root, idle);
         keyboard.synchronize(&mut root);
-        assert!(actions(&signals).is_empty());
+        assert_eq!(actions(&signals), []);
         assert!(!native_fields::unadmitted(&root));
     }
 }

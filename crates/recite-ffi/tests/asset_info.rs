@@ -1,5 +1,4 @@
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use recite_core::compiled::{ContentFingerprint, SchemaFingerprint};
 use recite_ffi::{

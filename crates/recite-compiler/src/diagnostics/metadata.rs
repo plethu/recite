@@ -54,10 +54,7 @@ pub(crate) fn wrong_metadata_value_type(
 ) -> Diagnostic {
     metadata_contracts::WRONG_VALUE_TYPE
         .error(
-            format!(
-                "metadata key `{key}` expects {}, but got {actual}",
-                expected,
-            ),
+            format!("metadata key `{key}` expects {expected}, but got {actual}",),
             span,
             arguments::KeyExpectedActual {
                 key: key.to_owned(),
@@ -76,10 +73,7 @@ pub(crate) fn invalid_metadata_value(
 ) -> Diagnostic {
     metadata_contracts::INVALID_VALUE
         .error(
-            format!(
-                "metadata key `{key}` uses unknown {} value `{value}`",
-                expected,
-            ),
+            format!("metadata key `{key}` uses unknown {expected} value `{value}`",),
             span,
             arguments::KeyExpectedValue {
                 key: key.to_owned(),

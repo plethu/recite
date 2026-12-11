@@ -109,7 +109,8 @@ fn focus_lifetime(scale: u16, workspace: Workspace) -> Result<(), Box<dyn std::e
     writer.navigation.sender = Some(sender);
     writer.navigation.runtime = Some(runtime.handle().clone());
     let field = manuscript(&harness);
-    harness.focus_on(Some(field));
+    let target = harness.make_dyn_tag_for_widget(field);
+    harness.focus_on(target);
     harness.keyboard_type_chars("x");
     support::flush_native(
         &mut writer,
@@ -145,7 +146,8 @@ fn focus_lifetime(scale: u16, workspace: Workspace) -> Result<(), Box<dyn std::e
             harness.render().save(format!("{prefix}-{scale}.png"))?;
         }
     }
-    harness.focus_on(Some(field));
+    let target = harness.make_dyn_tag_for_widget(field);
+    harness.focus_on(target);
     harness.process_text_event(TextEvent::Keyboard(KeyboardEvent {
         state: KeyState::Down,
         key: Key::Character("z".into()),

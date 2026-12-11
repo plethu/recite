@@ -30,7 +30,7 @@ fn empty_transparent_and_pruned_siblings_never_hide_a_reachable_scrollbar()
                     (LocalId(5), Node::new(Role::Button)),
                     (LocalId(6), scrollbar),
                 ],
-                tree: Some(Tree::new(LocalId(0))),
+                tree: Some(TreeInfo::new(LocalId(0))),
                 tree_id: TreeId::ROOT,
                 focus: LocalId(6),
             },

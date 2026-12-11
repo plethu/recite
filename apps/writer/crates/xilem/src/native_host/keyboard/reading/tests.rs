@@ -72,7 +72,7 @@ fn mounted(writer: &crate::Writer, active: usize) -> (RenderRoot, WidgetId) {
     (root, portal)
 }
 fn show(root: &mut RenderRoot, child: usize) {
-    let stack = root.get_layer_root(0).id();
+    let stack = root.get_subwindow_root(0).id();
     root.edit_widget(stack, |mut widget| {
         IndexedStack::set_active_child(&mut widget.downcast(), child);
     });

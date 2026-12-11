@@ -5,16 +5,17 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+autotests = false
 
 [dependencies]
 async-channel = "2.5.0"
 isolang = { version = "2.4", features = ["list_languages", "local_names"] }
 language-tags = "0.3.2"
 unic-langid = "0.9"
-notify = "8.2.0"
+notify = "9.0.0"
 recite-build = { path = "../../../../crates/recite-build" }
 recite-ui = { path = "../../../../crates/recite-ui" }
-similar = "=2.7.0"
+similar = "=3.2.1"
 wait-timeout = "0.2.1"
 url = "2.5"
 atomic-write-file = "0.3.1"
@@ -32,10 +33,14 @@ icu_plurals = "2.3"
 icu_locale_core = "2.3"
 
 [dev-dependencies]
-approx = "0.5.1"
+approx = "0.7.0"
 criterion = { version = "0.8.2", default-features = false }
 recite-writer-model = { workspace = true, features = ["benchmarks"] }
 ropey = "=1.6.1"
 
 [lints]
 workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"

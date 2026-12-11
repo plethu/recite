@@ -5,7 +5,7 @@ use crate::presentation::space;
 use crate::presentation::{Type, Typeset};
 use xilem::masonry::core;
 use xilem::masonry::widgets;
-use xilem::{InsertNewline, masonry::properties::TextAreaLabel, view::text_input};
+use xilem::{InsertNewline, masonry::properties::AccessibleLabel, view::text_input};
 
 #[derive(Clone, Copy, Default, PartialEq)]
 pub(crate) struct ArgumentField(pub bool);
@@ -41,7 +41,7 @@ pub(super) fn field(
             .typeset(Type::Body, scale)
             .insert_newline(InsertNewline::OnShiftEnter)
             .disabled(!state.rules_editable())
-            .prop(TextAreaLabel::new(caption))
+            .prop(AccessibleLabel::new(caption))
             .prop(ArgumentField(true)),
         ))
         .width(state.script_width().px()),

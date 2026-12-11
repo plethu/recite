@@ -44,5 +44,5 @@ test *args:
 # Generate native browser bindings for the real compiler/runtime host.
 wasm:
     mise -E site install rust github:wasm-bindgen/wasm-bindgen
-    cd .. && mise -E site exec -- cargo rustc --locked -p recite-playground --target wasm32-unknown-unknown --release -- -C link-arg=--max-memory=67108864
-    cd .. && mise -E site exec -- wasm-bindgen target/wasm32-unknown-unknown/release/recite_playground.wasm --target web --out-dir docs-site/src/client/generated
+    cd .. && mise -E site exec -- cargo rustc --locked -p recite-playground --target wasm32-unknown-unknown --profile playground -- -C link-arg=--max-memory=67108864
+    cd .. && mise -E site exec -- wasm-bindgen target/wasm32-unknown-unknown/playground/recite_playground.wasm --target web --out-dir docs-site/src/client/generated

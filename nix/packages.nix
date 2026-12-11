@@ -66,6 +66,13 @@
     cargoBuildFlags = ["-p" "recite" "-p" "recite-lsp"];
     cargoTestFlags = ["-p" "recite"];
     doCheck = false;
+    nativeBuildInputs = [pkgs.installShellFiles];
+    postInstall = lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
+      installShellCompletion --cmd recite \
+        --bash <("$out/bin/recite" completions bash) \
+        --zsh <("$out/bin/recite" completions zsh) \
+        --fish <("$out/bin/recite" completions fish)
+    '';
     meta = {
       description = "Recite dialogue compiler CLI and language server";
       mainProgram = "recite";

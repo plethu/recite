@@ -58,7 +58,7 @@ fn schema() -> ProjectSchema {
         "schema.json",
         r#"{"schema_version":1,"conditions":{"ready":{"params":[],"returns":"bool"}}}"#,
     );
-    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    assert_eq!(report.diagnostics, []);
     report.schema.expect("valid ready():bool schema")
 }
 
@@ -76,7 +76,7 @@ fn options(schema: Option<&ProjectSchema>) -> CompileOptions {
 
 fn diagnostics(source: &str, schema: Option<&ProjectSchema>) -> Vec<Diagnostic> {
     let lowered = recite_parser::parse(PATH, source).lower_source_file();
-    assert!(lowered.diagnostics.is_empty(), "{:?}", lowered.diagnostics);
+    assert_eq!(lowered.diagnostics, []);
     validate_inputs(
         [ValidationInput::all_complete(&lowered.source_file)],
         schema,
@@ -173,7 +173,7 @@ fn source_boundary_accepts_grouping_and_wide_boolean_groups() {
         for choice in [false, true] {
             for expression in &expressions {
                 let source = source(expression, choice);
-                assert!(diagnostics(&source, schema).is_empty());
+                assert_eq!(diagnostics(&source, schema), []);
                 let compiled = compile(&source, schema);
                 assert!(compiled.is_ok(), "{:?}", compiled.diagnostics);
             }
@@ -192,7 +192,7 @@ fn native_ast_boolean_depth_is_bounded_and_grouping_is_semantically_transparent(
             ] {
                 let mut lowered =
                     recite_parser::parse(PATH, source("ready()", choice)).lower_source_file();
-                assert!(lowered.diagnostics.is_empty());
+                assert_eq!(lowered.diagnostics, []);
                 let root = root_condition(&mut lowered.source_file);
                 let span = root.span().clone();
                 let call = || ConditionExpression::call("ready", Vec::new(), span.clone());
@@ -249,7 +249,7 @@ fn authoring_recomputes_depth_diagnostics_across_condition_edits() {
                 if depth > MAX_COMPILED_CONDITION_DEPTH {
                     assert_depth_diagnostic(&actual);
                 } else {
-                    assert!(actual.is_empty());
+                    assert_eq!(actual, []);
                 }
             }
         }

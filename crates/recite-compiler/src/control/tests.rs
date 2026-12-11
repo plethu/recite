@@ -5,7 +5,7 @@ pub(crate) struct CheckpointBudget(AtomicUsize);
 impl WorkControl for CheckpointBudget {
     fn checkpoint(&self) -> Result<(), Interrupted> {
         self.0
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |remaining| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |remaining| {
                 remaining.checked_sub(1)
             })
             .map(|_| ())

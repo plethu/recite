@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use url::Url;
 
-mod support;
+use crate::support;
 use support::stdio::StdioHarness;
 
 const CORE_FIXTURE: &str = include_str!(concat!(
@@ -34,6 +34,9 @@ fn initialize_and_project_features_use_shared_stdio_contract() {
     assert_eq!(capabilities["referencesProvider"], true);
     assert_eq!(capabilities["renameProvider"]["prepareProvider"], true);
     assert!(capabilities["codeActionProvider"].is_object());
+    assert_eq!(capabilities["foldingRangeProvider"], true);
+    assert_eq!(capabilities["documentSymbolProvider"], true);
+    assert_eq!(capabilities["workspaceSymbolProvider"], true);
 
     harness.did_open(&uri, 1, CORE_FIXTURE);
     let diagnostics = harness.diagnostics(&uri);
@@ -53,6 +56,17 @@ fn initialize_and_project_features_use_shared_stdio_contract() {
     assert!(
         labels.iter().any(|item| item["label"] == "work"),
         "shared completion omitted work: {completion}"
+    );
+
+    let outline = harness.request_result(
+        "textDocument/documentSymbol",
+        &json!({ "textDocument": { "uri": uri } }),
+    );
+    assert!(
+        outline
+            .as_array()
+            .is_some_and(|symbols| symbols.iter().any(|symbol| symbol["name"] == "work")),
+        "the outline omitted block work: {outline}"
     );
 
     let target_position = position_for_byte_index(
@@ -320,7 +334,7 @@ fn byte_offset_for_position(source: &str, position: &Value) -> usize {
     let mut offset = 0;
     for (line_index, value) in source.split_inclusive('\n').enumerate() {
         if line_index == line {
-            let without_newline = value.strip_suffix('\n').unwrap_or(value);
+            let without_newline = value.trim_suffix('\n');
             let mut utf16 = 0_u32;
             for (byte_index, scalar) in without_newline.char_indices() {
                 if utf16 >= character {

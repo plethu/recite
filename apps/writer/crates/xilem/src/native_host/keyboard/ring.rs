@@ -45,7 +45,7 @@ impl RingInView {
 /// show `target`'s ring.
 fn pan_for(root: &RenderRoot, target: WidgetId) -> Option<(WidgetId, f64)> {
     let mut portals = Vec::new();
-    let found = portals_above(root.get_layer_root(0), target, false, &mut portals);
+    let found = portals_above(root.get_subwindow_root(0), target, false, &mut portals);
     let portal = root.get_widget(*portals.last().filter(|_| found)?)?;
     let bounds = |widget: &WidgetRef<'_, dyn Widget>| {
         widget

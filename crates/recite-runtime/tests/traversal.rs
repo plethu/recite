@@ -36,8 +36,7 @@ mod localisation;
 mod malformed_assets;
 #[path = "traversal/matches.rs"]
 mod matches;
-#[path = "support/shared.rs"]
-mod shared_support;
+use crate::shared_support;
 #[path = "traversal/start_and_output.rs"]
 mod start_and_output;
 #[path = "traversal/support.rs"]

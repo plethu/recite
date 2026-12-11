@@ -26,9 +26,7 @@ pub(in crate::view) fn focus_header(state: &Writer) -> impl WidgetView<Writer> +
                 "Exit focus",
                 Type::Control.label(scale, "Exit focus · Esc"),
                 Writer::toggle_focus,
-            )
-            // Behind the Settings sheet too, which focus mode leaves no toggle above.
-            .disabled(
+                // Behind the Settings sheet too, which focus mode leaves no toggle above.
                 state.phase() != Phase::Writing
                     || state.navigation.busy()
                     || state.work.busy()

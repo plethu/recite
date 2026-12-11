@@ -146,7 +146,7 @@ impl Writer {
     /// Disclose or fold the translation details under the passage row at `anchor`.
     pub fn toggle_translation_details(&mut self, anchor: &str) {
         if let Some(row) = self.translation_row_mut(anchor) {
-            row.details = !row.details;
+            row.details.toggle();
         }
     }
 }

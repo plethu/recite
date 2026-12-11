@@ -52,7 +52,7 @@ fn map_geometry_reconstruction_timing() -> Result<(), Box<dyn std::error::Error>
         let _ = write!(source, ":: beat_{index}\n-> hub\n");
     }
     let fanout = recite_writer_model::Document::new(&source)?;
-    assert!(fanout.diagnostics().is_empty());
+    assert_eq!(fanout.diagnostics(), []);
     cases.push(("fanout_1000".into(), fanout));
     for (name, mut document) in cases {
         let saved = Default::default();

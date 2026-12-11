@@ -53,7 +53,7 @@ impl Specimen {
         self.theme.refresh(&self.config);
     }
     fn monochrome(&mut self) {
-        self.config.monochrome = !self.config.monochrome;
+        self.config.monochrome.toggle();
         self.theme.refresh(&self.config);
     }
     fn scale_interface(&mut self) {

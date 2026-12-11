@@ -18,7 +18,7 @@ pub(super) fn resolve_selector<'a>(
     let Some(line) = source.line(line_index) else {
         return SelectorResolution::Missing;
     };
-    let line = line.strip_suffix('\r').unwrap_or(line);
+    let line = line.trim_suffix('\r');
     if matches!(selector, MetadataContextSelector::FieldSpeaker)
         && matches!(target, MetadataTarget::Line)
         && !recite_parser::metadata_assignments(line)
@@ -26,7 +26,7 @@ pub(super) fn resolve_selector<'a>(
             .any(|assignment| assignment.key == SPEAKER_FIELD)
     {
         for prior in (0..line_index).rev().filter_map(|line| source.line(line)) {
-            let prior = prior.strip_suffix('\r').unwrap_or(prior);
+            let prior = prior.trim_suffix('\r');
             if prior.trim_start().starts_with("::") {
                 return selector_symbol(prior, SPEAKER_FIELD);
             }

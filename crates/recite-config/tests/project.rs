@@ -1,8 +1,3 @@
-#![expect(
-    clippy::expect_used,
-    reason = "project discovery integration tests fail fast on filesystem fixture setup and report assertions; standalone test targets are outside clippy.toml's test allowance"
-)]
-
 use std::fs;
 #[cfg(unix)]
 use std::os::unix::fs as unix_fs;
@@ -272,7 +267,7 @@ fn invalid_utf8_source_is_retained_as_partial_coverage() {
     fs::write(temp.path().join("broken.recite"), [0xff, 0xfe]).expect("invalid source");
 
     let report = discover_project(temp.path()).expect("project discovery");
-    assert!(report.documents().is_empty());
+    assert_eq!(report.documents(), []);
     assert!(
         report
             .diagnostics()
@@ -361,7 +356,7 @@ fn symlink_files_must_remain_inside_their_configured_source_root() {
     .expect("source link");
 
     let report = discover_project(temp.path()).expect("project discovery");
-    assert!(report.documents().is_empty());
+    assert_eq!(report.documents(), []);
     assert!(report.diagnostics().iter().any(|diagnostic| matches!(
         diagnostic,
         DiscoveryDiagnostic::FileOutsideProject { path, target }
@@ -390,6 +385,6 @@ fn canonical_symlink_targets_cannot_bypass_excludes() {
     .expect("excluded target link");
 
     let report = discover_project(temp.path()).expect("project discovery");
-    assert!(report.documents().is_empty());
+    assert_eq!(report.documents(), []);
     assert_eq!(report.coverage(), Coverage::Complete);
 }

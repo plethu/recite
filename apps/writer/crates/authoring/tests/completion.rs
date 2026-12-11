@@ -77,7 +77,7 @@ fn indexed_replacements_match_scalar_scanner_and_outlive_documents()
                     SourcePosition::new(4, (4 + token.len()).try_into()?)?,
                 )?
             };
-            assert!(!completions.candidates().is_empty());
+            assert_ne!(completions.candidates(), []);
             let independently_owned = source.clone();
             for (index, candidate) in completions.candidates().iter().enumerate() {
                 let span = candidate.replace_span();

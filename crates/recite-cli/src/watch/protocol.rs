@@ -146,15 +146,15 @@ fn run_inner(
         )? {
             return stop_cancelled(protocol);
         }
-        let event = match receive_event(
+        let Some(event) = receive_event(
             &event_receiver,
             &control_receiver,
             &mut control_open,
             protocol,
             &mut cancel_emitted,
-        )? {
-            Some(event) => event,
-            None => return stop_cancelled(protocol),
+        )?
+        else {
+            return stop_cancelled(protocol);
         };
         let event = match event {
             Ok(event) => event,
