@@ -10,6 +10,9 @@ versions before 1.0.
 
 - The documentation playground keeps its compiler loaded between runs, so running an edited scene no
   longer starts the WebAssembly module again.
+- Release builds of `recite` and `recite-lsp` drop their symbols, making them about a quarter
+  smaller (31 MB and 24 MB on Linux x86_64), and release candidates now report each binary's size
+  and fail one that grows past its recorded ceiling.
 - `recite completions SHELL` prints a completion script for bash, zsh, fish, PowerShell or elvish.
   The Nix package installs them, and release archives include them in a `completions` folder.
 - The language server outlines each file, listing blocks with their lines and choices beneath, folds
