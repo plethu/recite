@@ -15,7 +15,7 @@ use crate::fs::{
     validate_sources, write_staged,
 };
 use crate::runtime_fixture::{
-    RuntimeFixtureOptions, dialogue_preview_from_fixture, execute_runtime_fixture,
+    RuntimeFixtureOptions, RuntimeInputs, dialogue_preview_from_fixture, execute_runtime_fixture,
     load_compiled_asset, trace_document,
 };
 
@@ -82,28 +82,18 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
                 CommandFailure::new(error, StructuredCommand::Extract.operation(), path)
             })
         }
-        Command::Run(args) => {
-            let asset = args.asset.clone();
-            let fixture = args.fixture.clone();
-            runtime(&args, RuntimeFixtureOptions::default()).map_err(|error| {
-                let path = runtime_failure_path(&error, &asset, &fixture);
-                CommandFailure::new(error, StructuredCommand::Run.operation(), Some(path))
-            })
-        }
-        Command::Trace(args) => {
-            let asset = args.runtime.asset.clone();
-            let fixture = args.runtime.fixture.clone();
-            runtime(
-                &args.runtime,
-                RuntimeFixtureOptions {
-                    metrics: args.metrics,
-                },
-            )
-            .map_err(|error| {
-                let path = runtime_failure_path(&error, &asset, &fixture);
-                CommandFailure::new(error, StructuredCommand::Trace.operation(), Some(path))
-            })
-        }
+        Command::Run(args) => runtime(
+            &args,
+            StructuredCommand::Run,
+            RuntimeFixtureOptions::default(),
+        ),
+        Command::Trace(args) => runtime(
+            &args.runtime,
+            StructuredCommand::Trace,
+            RuntimeFixtureOptions {
+                metrics: args.metrics,
+            },
+        ),
         // Watch is a streaming lifecycle handled before this finite dispatcher. The rest are
         // human-only; listing them keeps a new command from silently landing here.
         Command::Watch(_)
@@ -176,7 +166,8 @@ fn export_schema(args: &ExportSchemaArgs) -> Result<StructuredOutcome, CliError>
     }
 }
 
-fn runtime_failure_path(error: &CliError, asset: &Path, fixture: &Path) -> std::path::PathBuf {
+/// The file a failed run was reading: the fixture for a fixture or locale error, else the asset.
+fn runtime_failure_path(error: &CliError, inputs: &RuntimeInputs) -> std::path::PathBuf {
     match error {
         CliError::Core(_)
         | CliError::DialogueCatalogMissingLocale
@@ -185,8 +176,8 @@ fn runtime_failure_path(error: &CliError, asset: &Path, fixture: &Path) -> std::
         | CliError::FixtureChoiceIndexOutOfRange { .. }
         | CliError::FixtureChoiceNotInPrompt { .. }
         | CliError::AmbiguousFixtureChoice { .. }
-        | CliError::MissingFixtureChoice { .. } => fixture.to_owned(),
-        _ => asset.to_owned(),
+        | CliError::MissingFixtureChoice { .. } => inputs.fixture.clone(),
+        _ => inputs.asset.clone(),
     }
 }
 
@@ -350,18 +341,32 @@ fn extract_report(
     }))
 }
 
+/// Runs the given or project-default inputs; a failure to find them names the asset passed.
 fn runtime(
     args: &RuntimeArgs,
+    command: StructuredCommand,
+    options: RuntimeFixtureOptions,
+) -> Result<StructuredOutcome, CommandFailure> {
+    let inputs = RuntimeInputs::resolve(args)
+        .map_err(|error| CommandFailure::new(error, command.operation(), args.asset.clone()))?;
+    run_inputs(&inputs, options).map_err(|error| {
+        let path = runtime_failure_path(&error, &inputs);
+        CommandFailure::new(error, command.operation(), Some(path))
+    })
+}
+
+fn run_inputs(
+    inputs: &RuntimeInputs,
     options: RuntimeFixtureOptions,
 ) -> Result<StructuredOutcome, CliError> {
-    let asset = load_compiled_asset(&args.asset)?;
-    let fixture = recite_fixture::load_fixture(&args.fixture)?;
+    let asset = load_compiled_asset(&inputs.asset)?;
+    let fixture = recite_fixture::load_fixture(&inputs.fixture)?;
     let dialogue_preview = dialogue_preview_from_fixture(&fixture)?
         .map(crate::dialogue_locale::LoadedDialoguePreview::load)
         .transpose()?;
     let execution = execute_runtime_fixture(
         &asset,
-        &crate::fs::start_block(&args.asset, args.block.as_deref())?,
+        &inputs.block,
         &fixture,
         dialogue_preview
             .as_ref()

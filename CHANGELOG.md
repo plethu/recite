@@ -12,6 +12,9 @@ versions before 1.0.
   The Nix package installs them, and release archives include them in a `completions` folder.
 - `recite-bevy` accepts any Bevy 0.20 patch release from 0.20.1, rather than exactly 0.20.1, so a
   game can take Bevy's fixes without waiting for a Recite release.
+- Inside a project, `recite run` and `recite trace` with no asset play the one asset its scenes use,
+  and with no `--fixture` the one fixture `[discovery].fixtures` selects. Where there are several,
+  they list them and ask for one; outside a project both are still required.
 - `recite block rename BLOCK NEW_NAME` renames a block, a beat, with its header and every divert to
   it, as an editor rename does, and where the project's manifest and runtime fixtures name it. It
   refuses a taken, invalid or unchanged name without writing anything, takes `FILE::BLOCK` when

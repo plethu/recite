@@ -6,21 +6,15 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::authoring::{ArmKey, CoverageUnit, coverage_report};
-use recite_config::{ProjectDiscoveryError, discover_project};
 use recite_core::{BlockId, ChoiceId, LineId};
 use serde::Deserialize;
 
 use crate::args::{CoverageArgs, ReportFormat};
 use crate::dialogue_locale::LoadedDialoguePreview;
 use crate::error::{CliError, ProjectDefaultError};
+use crate::fs::Scene;
 use crate::i18n::Messages;
 use crate::runtime_fixture::{dialogue_preview_from_fixture, load_compiled_asset};
-
-/// One compiled asset to report, and the block its fixtures start from.
-struct Scene {
-    asset: PathBuf,
-    block: String,
-}
 
 pub(super) fn run(
     args: &CoverageArgs,
@@ -48,39 +42,18 @@ pub(super) fn run(
     Ok(())
 }
 
-/// The scenes of the project here, each from its own start block, named relative to the working
-/// directory. `--block` and the single JSON report each need one scene.
+/// The scenes of the project here, each from its own start block. `--block` and the single JSON
+/// report each need one scene.
 fn project_scenes(args: &CoverageArgs) -> Result<Vec<Scene>, CliError> {
-    let project = crate::fs::project_here_or(ProjectDefaultError::CoverageAssetRequired)?;
-    let manifest = project.manifest();
-    let here = std::env::current_dir().and_then(std::fs::canonicalize).ok();
-    let mut scenes = manifest
-        .source()
-        .manifest()
-        .scenes
-        .iter()
-        .map(|scene| {
-            let asset = crate::fs::resolve_project_path(manifest.project_root(), &scene.asset);
-            let asset = here
-                .as_deref()
-                .and_then(|here| asset.strip_prefix(here).ok())
-                .map_or_else(|| asset.clone(), Path::to_owned);
-            (asset, scene.block.clone())
-        })
-        .collect::<Vec<_>>();
-    scenes.sort();
-    scenes.dedup();
-    if scenes.is_empty() {
-        return Err(ProjectDefaultError::CoverageAssetRequired.into());
-    }
+    let scenes = crate::fs::project_scenes(ProjectDefaultError::AssetRequired)?;
     if scenes.len() > 1 && (args.block.is_some() || args.format == ReportFormat::Json) {
         return Err(ProjectDefaultError::CoverageSceneRequired.into());
     }
     Ok(scenes
         .into_iter()
-        .map(|(asset, block)| Scene {
-            asset,
-            block: args.block.clone().unwrap_or(block),
+        .map(|scene| Scene {
+            block: args.block.clone().unwrap_or(scene.block),
+            ..scene
         })
         .collect())
 }
@@ -135,40 +108,16 @@ fn report_scene(
     Ok(unmet.is_some_and(|unmet| !unmet.is_empty()))
 }
 
-/// The units a project requires its fixtures to visit. There is deliberately no percentage gate.
-/// The fixtures to run: those passed, else the project's `[discovery].fixtures`, named relative
-/// to the working directory when they are under it.
+/// The fixtures to run: those passed, else the project's `[discovery].fixtures`.
 fn fixture_paths(asset: &Path, explicit: &[PathBuf]) -> Result<Vec<PathBuf>, CliError> {
-    if !explicit.is_empty() {
-        return Ok(explicit.to_vec());
+    if explicit.is_empty() {
+        crate::fs::project_fixtures(asset)
+    } else {
+        Ok(explicit.to_vec())
     }
-    let start = asset
-        .parent()
-        .filter(|parent| !parent.as_os_str().is_empty())
-        .unwrap_or_else(|| Path::new("."));
-    let project = match discover_project(start) {
-        Ok(project) => project,
-        Err(ProjectDiscoveryError::NotFound { .. }) => {
-            return Err(ProjectDefaultError::FixturesRequired.into());
-        }
-        Err(source) => return Err(CliError::ProjectDiscovery { source }),
-    };
-    let (fixtures, _) = project.manifest().discover_fixtures();
-    if fixtures.is_empty() {
-        return Err(ProjectDefaultError::FixturesRequired.into());
-    }
-    let here = std::env::current_dir().and_then(std::fs::canonicalize).ok();
-    Ok(fixtures
-        .iter()
-        .map(|fixture| {
-            here.as_deref()
-                .and_then(|here| fixture.path().strip_prefix(here).ok())
-                .unwrap_or(fixture.path())
-                .to_owned()
-        })
-        .collect())
 }
 
+/// The units a project requires its fixtures to visit. There is deliberately no percentage gate.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Requirements {

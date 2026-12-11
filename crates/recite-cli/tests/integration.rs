@@ -64,6 +64,8 @@ mod recording_handoff;
 mod rename_ids;
 #[path = "run_output.rs"]
 mod run_output;
+#[path = "run_project.rs"]
+mod run_project;
 #[path = "runtime.rs"]
 mod runtime;
 #[path = "save_commands.rs"]

@@ -52,7 +52,9 @@ pub(super) fn default<'a>(
     match error {
         ProjectDefaultError::BlockRequired { .. }
         | ProjectDefaultError::FixturesRequired
-        | ProjectDefaultError::CoverageAssetRequired
+        | ProjectDefaultError::FixtureAmbiguous { .. }
+        | ProjectDefaultError::AssetRequired
+        | ProjectDefaultError::SceneAmbiguous { .. }
         | ProjectDefaultError::CoverageSceneRequired
         | ProjectDefaultError::BlockUnused { .. }
         | ProjectDefaultError::BlockAmbiguous { .. }

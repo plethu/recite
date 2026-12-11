@@ -34,12 +34,12 @@ Run `recite <group>` to list its commands, or `recite <group> <command> --help` 
 Inside a project, commands read the nearest `recite.project.toml` automatically (explicit flags
 always override defaults):
 
-| Commands                                                                     | Default input                                       | Uses `[project].schema` | Default start block         |
-| ---------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------- | --------------------------- |
-| `validate`, `compile`, `extract`                                             | Project source roots (minus `[discovery].excludes`) | Yes                     | —                           |
-| `id check`, `id assign`, `prose check`                                       | Project source roots (minus `[discovery].excludes`) | —                       | —                           |
-| `project validate`, `watch`, `bench`, `schema check`, `catalog`, `recording` | Current directory's project                         | From manifest           | —                           |
-| `run`, `trace`, `coverage`, `play`                                           | Explicit asset (or current project for `play`)      | —                       | Block of the matching scene |
+| Commands                                                                     | Default input                                                                              | Uses `[project].schema` | Default start block         |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------- | --------------------------- |
+| `validate`, `compile`, `extract`                                             | Project source roots (minus `[discovery].excludes`)                                        | Yes                     | —                           |
+| `id check`, `id assign`, `prose check`                                       | Project source roots (minus `[discovery].excludes`)                                        | —                       | —                           |
+| `project validate`, `watch`, `bench`, `schema check`, `catalog`, `recording` | Current directory's project                                                                | From manifest           | —                           |
+| `run`, `trace`, `coverage`, `play`                                           | The scene's asset (every scene's for `coverage`; the project, built in memory, for `play`) | —                       | Block of the matching scene |
 
 Cross-file targets such as `src/objects.recite::objects` always resolve from the project root, so
 `recite validate .`, `recite validate src`, and `recite validate src/arrival.recite` agree.
@@ -216,16 +216,19 @@ missing audio files. Writes `recording/<locale>.toml` (or `recording/source.toml
 
 ## Running and coverage
 
-### `recite run [--block <BLOCK>] --fixture <FIXTURE> <ASSET>`
+### `recite run [--block <BLOCK>] [--fixture <FIXTURE>] [ASSET]`
 
 Runs a compiled asset headlessly using a TOML fixture supplying condition values, choice IDs, and
 effect acknowledgements. Prints a readable script with `>` marking chosen replies and stable IDs on
 the right; fails with the exact missing key if the fixture omits a required input.
 
-### `recite trace [--metrics] [--block <BLOCK>] --fixture <FIXTURE> <ASSET>`
+Inside a project, the asset defaults to the one its scenes use, and the fixture to the one
+`[discovery].fixtures` selects. Where there are several, `run` lists them and asks for one.
 
-Outputs the headless run as deterministic JSON for snapshot tests and CI. `--metrics` adds timing
-and execution counters (not snapshot-stable).
+### `recite trace [--metrics] [--block <BLOCK>] [--fixture <FIXTURE>] [ASSET]`
+
+Outputs the headless run as deterministic JSON for snapshot tests and CI, with the same defaults as
+`run`. `--metrics` adds timing and execution counters (not snapshot-stable).
 
 ### `recite coverage [OPTIONS] [--fixture <FIXTURE>]... [ASSET]`
 
