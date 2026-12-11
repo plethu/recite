@@ -91,10 +91,10 @@ extend-exclude = [
 [workspace.dependencies]
 # Maintained BSD-3-Clause atomic replacement primitive for Unix and Windows.
 atomic-write-file = "0.3.1"
-bevy_app = { version = "=0.20.1", default-features = false, features = ["std"] }
-bevy_asset = { version = "=0.20.1", default-features = false }
-bevy_ecs = { version = "=0.20.1", default-features = false, features = ["std"] }
-bevy_reflect = { version = "=0.20.1", default-features = false, features = ["std"] }
+bevy_app = { version = "0.20.1", default-features = false, features = ["std"] }
+bevy_asset = { version = "0.20.1", default-features = false }
+bevy_ecs = { version = "0.20.1", default-features = false, features = ["std"] }
+bevy_reflect = { version = "0.20.1", default-features = false, features = ["std"] }
 blake3 = "1.8.5"
 clap = { version = "4.5.51", features = ["derive", "string", "wrap_help"] }
 compact_str = "0.10.0"
