@@ -78,6 +78,10 @@ fn utf16_offset_for_scalar_column(line: &str, column: u32) -> u32 {
         })
 }
 
+fn utf16_len(text: &str) -> u32 {
+    u32::try_from(text.encode_utf16().count()).unwrap_or(u32::MAX)
+}
+
 pub(crate) struct DocumentLines<'a> {
     lines: LineStorage<'a>,
 }
@@ -109,6 +113,23 @@ impl<'a> DocumentLines<'a> {
             .map(|position| self.source_position_to_lsp(self.advance_inclusive_end(position)))
             .unwrap_or(start);
         Range { start, end }
+    }
+
+    /// From the first character of one-based line `first` to the end of line `last`, without
+    /// either line's leading indentation when `trim_start` is set.
+    pub(crate) fn lines_range(&self, first: u32, last: u32, trim_start: bool) -> Range {
+        let first = first.saturating_sub(1).min(self.last_line_index());
+        let last = last.saturating_sub(1).min(self.last_line_index());
+        let start_line = self.line(first);
+        let indent = if trim_start {
+            utf16_len(&start_line[..start_line.len() - start_line.trim_start().len()])
+        } else {
+            0
+        };
+        Range {
+            start: Position::new(first, indent),
+            end: Position::new(last, utf16_len(self.line(last))),
+        }
     }
 
     fn source_position_to_lsp(&self, position: SourcePosition) -> Position {

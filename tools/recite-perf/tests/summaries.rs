@@ -66,6 +66,8 @@ fn authoring_requires_each_schema_lsp_and_catalogue_case_with_paired_counters() 
             "lsp_completion",
             "lsp_definition",
             "lsp_references",
+            "lsp_document_symbols",
+            "lsp_workspace_symbols",
             "lsp_publication",
         ]
         .into_iter()
