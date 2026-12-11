@@ -18,6 +18,7 @@ impl LspWorkspace {
     pub(crate) fn document_symbols(&self, uri: &Uri) -> Option<Vec<OutlineSymbol>> {
         Some(features::document_symbols(
             self.documents.document(uri)?.text(),
+            self.encoding,
         ))
     }
 
@@ -34,6 +35,7 @@ impl LspWorkspace {
                 query,
                 &partition.kernel.snapshot().query(control),
                 |key| self.uri_for_document_key(id, key),
+                self.encoding,
             ));
         }
         Some(symbols)

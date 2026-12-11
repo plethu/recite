@@ -1,3 +1,4 @@
+use crate::position::PositionEncoding;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,6 +16,7 @@ pub(crate) struct WorkspaceConfig {
     pub(super) fallback_roots: Vec<PathBuf>,
     pub(super) schema_override_path: Option<PathBuf>,
     pub(super) discoveries: Vec<WorkspaceDiscovery>,
+    pub(super) encoding: PositionEncoding,
 }
 
 #[derive(Clone, Debug)]
@@ -68,6 +70,7 @@ impl WorkspaceConfig {
             fallback_roots,
             schema_override_path,
             discoveries,
+            encoding: PositionEncoding::negotiate(params),
         }
     }
 
@@ -91,6 +94,7 @@ impl WorkspaceConfig {
                     state: WorkspaceDiscoveryState::Manifestless,
                 })
                 .collect(),
+            encoding: PositionEncoding::default(),
         }
     }
 

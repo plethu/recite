@@ -86,7 +86,22 @@ def main() -> int:
     if initialize is None:
         raise AssertionError("no Recite initialize response was captured")
     capabilities = initialize["result"]["capabilities"]
-    assert capabilities["positionEncoding"] == "utf-16"
+    # The server picks UTF-8 when the client offers it, else UTF-16. The fixture's non-BMP marker
+    # is two UTF-16 units or four UTF-8 bytes; the other asserted positions are on ASCII lines.
+    offered = next(
+        (
+            request.get("params", {})
+            .get("capabilities", {})
+            .get("general", {})
+            .get("positionEncodings", [])
+            for request in requests.values()
+            if request.get("method") == "initialize"
+        ),
+        [],
+    )
+    encoding = "utf-8" if "utf-8" in offered else "utf-16"
+    assert capabilities["positionEncoding"] == encoding
+    marker_units = 4 if encoding == "utf-8" else 2
     assert capabilities["textDocumentSync"] == {"change": 2, "openClose": True, "save": {}}
     for capability in (
         "completionProvider",
@@ -133,19 +148,19 @@ def main() -> int:
     assert by_code["RECITE_PARSE011"]["severity"] == 1
     assert by_code["RECITE_PARSE011"]["range"] == {
         "start": {"line": 2, "character": 11},
-        "end": {"line": 2, "character": 13},
+        "end": {"line": 2, "character": 11 + marker_units},
     }
     assert by_code["RECITE_PARSE013"]["severity"] == 1
     assert by_code["RECITE_PARSE013"]["range"] == {
         "start": {"line": 3, "character": 11},
-        "end": {"line": 3, "character": 13},
+        "end": {"line": 3, "character": 11 + marker_units},
     }
     assert any(
         request.get("method") == "textDocument/completion"
         and request.get("params", {}).get("textDocument", {}).get("uri") == fixture_uri
-        and request.get("params", {}).get("position") == {"line": 2, "character": 14}
+        and request.get("params", {}).get("position") == {"line": 2, "character": 12 + marker_units}
         for request in requests.values()
-    ), "Zed did not send a completion request at the post-marker UTF-16 position"
+    ), f"Zed did not send a completion request at the post-marker {encoding} position"
 
     assert any(
         has_label(result, "work") for result in response_results("textDocument/completion")
@@ -282,8 +297,8 @@ def main() -> int:
         },
     ]
     print("lsp_transport=actual_zed_requests_and_recite_responses_asserted")
-    print("lsp_diagnostics=RECITE_PARSE011/013 severity=1 non-BMP UTF-16 ranges asserted")
-    print("lsp_utf16=non_BMP_fixture_didOpen_and_post_marker_request_asserted")
+    print(f"lsp_diagnostics=RECITE_PARSE011/013 severity=1 non-BMP {encoding} ranges asserted")
+    print(f"lsp_{encoding}=non_BMP_fixture_didOpen_and_post_marker_request_asserted")
     print("lsp_features=completion/hover/definition/references/prepareRename asserted")
     print("lsp_code_action=non_empty_canonical_quick_fix_response_and_edit_asserted")
     print("lsp_rename_edit=work_renamed_two_occurrence_workspace_edit_asserted")

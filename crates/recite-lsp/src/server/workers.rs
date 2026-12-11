@@ -237,6 +237,7 @@ fn project_refresh(
             &d.diagnostics,
             &workspace.ui_catalog,
             &workspace.diagnostic_related_sources(&d.uri, &d.diagnostics),
+            workspace.encoding,
         )
         .map_err(|error| AnalysisError::Projection(error.to_string())),
         DiagnosticRefresh::Clear { uri, version, .. } => Ok(clear_diagnostics(uri, version)),

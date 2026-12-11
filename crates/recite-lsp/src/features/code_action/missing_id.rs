@@ -1,38 +1,19 @@
-use lsp_types::Range;
-use recite_compiler::authoring::{AuthoringEditPlan, AuthoringQuery, SourceRange};
+use recite_compiler::authoring::{AuthoringQuery, SourceRange};
 use recite_core::StableIdGenerator;
 
 use super::CodeActionDocument;
 use crate::edit_projection::{EditDocument, project_plan};
-use crate::position::indexed_lsp_position_to_source;
 
 pub(super) fn edit(
     document: &CodeActionDocument<'_>,
     snapshot: &AuthoringQuery<'_>,
     documents: &[EditDocument<'_>],
-    range: Range,
+    range: SourceRange,
 ) -> Option<lsp_types::WorkspaceEdit> {
-    let plan = plan_for_range(snapshot, document, range)?;
+    let plan = snapshot
+        .plan_insert_missing_ids_in_range(document.source.key, range, &mut fresh_ids())
+        .ok()?;
     (plan.edits().len() == 1).then(|| project_plan(&plan, snapshot, documents))?
-}
-
-fn plan_for_range(
-    snapshot: &AuthoringQuery<'_>,
-    document: &CodeActionDocument<'_>,
-    range: Range,
-) -> Option<AuthoringEditPlan> {
-    let start = indexed_lsp_position_to_source(
-        snapshot.document(document.source.key)?.source_index(),
-        range.start,
-    )?;
-    let end = indexed_lsp_position_to_source(
-        snapshot.document(document.source.key)?.source_index(),
-        range.end,
-    )?;
-    let source_range = SourceRange::new(start, end);
-    snapshot
-        .plan_insert_missing_ids_in_range(document.source.key, source_range, &mut fresh_ids())
-        .ok()
 }
 
 pub(super) fn fix_all(

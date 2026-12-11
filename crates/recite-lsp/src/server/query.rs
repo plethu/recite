@@ -118,11 +118,16 @@ impl Query {
     ) -> Result<serde_json::Value, QueryFailure> {
         control.checkpoint().map_err(QueryFailure::internal)?;
         let result = match self {
-            Self::Completion(p) => serde_json::to_value(workspace.completion_with_control(
-                &p.text_document_position.text_document.uri,
-                p.text_document_position.position,
-                control,
-            )),
+            Self::Completion(p) => serde_json::to_value(
+                workspace.completion_with_control(
+                    &p.text_document_position.text_document.uri,
+                    p.text_document_position.position,
+                    p.context
+                        .as_ref()
+                        .and_then(|context| context.trigger_character.as_deref()),
+                    control,
+                ),
+            ),
             Self::Hover(p) => serde_json::to_value(workspace.hover_with_control(
                 &p.text_document_position_params.text_document.uri,
                 p.text_document_position_params.position,

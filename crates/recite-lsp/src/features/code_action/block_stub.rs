@@ -1,21 +1,19 @@
 use lsp_types::{CodeAction, CodeActionKind, CodeActionOrCommand, CodeActionParams};
-use recite_compiler::authoring::{
-    AuthoringEditOperation, AuthoringEditPlan, AuthoringQuery, SourceRange,
-};
+use recite_compiler::authoring::{AuthoringEditOperation, AuthoringQuery, SourceRange};
 use recite_ui::{MsgId, UiCatalog};
 
 use super::CodeActionDocument;
 use crate::edit_projection::{EditDocument, project_plan};
-use crate::position::indexed_lsp_position_to_source;
 
 pub(super) fn actions(
     params: &CodeActionParams,
+    range: SourceRange,
     document: &CodeActionDocument<'_>,
     snapshot: &AuthoringQuery<'_>,
     documents: &[EditDocument<'_>],
     catalog: &UiCatalog,
 ) -> Vec<CodeActionOrCommand> {
-    let Some(plan) = plan_for_range(snapshot, document, params.range) else {
+    let Ok(plan) = snapshot.plan_create_block_stub_in_range(document.source.key, range) else {
         return Vec::new();
     };
     let AuthoringEditOperation::CreateBlockStub { block, .. } = plan.operation() else {
@@ -34,23 +32,4 @@ pub(super) fn actions(
         edit: Some(edit),
         ..CodeAction::default()
     })]
-}
-
-fn plan_for_range(
-    snapshot: &AuthoringQuery<'_>,
-    document: &CodeActionDocument<'_>,
-    range: lsp_types::Range,
-) -> Option<AuthoringEditPlan> {
-    let start = indexed_lsp_position_to_source(
-        snapshot.document(document.source.key)?.source_index(),
-        range.start,
-    )?;
-    let end = indexed_lsp_position_to_source(
-        snapshot.document(document.source.key)?.source_index(),
-        range.end,
-    )?;
-    let source_range = SourceRange::new(start, end);
-    snapshot
-        .plan_create_block_stub_in_range(document.source.key, source_range)
-        .ok()
 }
