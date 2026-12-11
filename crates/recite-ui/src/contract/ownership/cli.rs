@@ -267,6 +267,8 @@ macro_rules! cli_message_ids {
         | MsgId::PlayErrorEnterEnumVariant
         | MsgId::PlayErrorUnhandledEnumVariant
         | MsgId::PlayErrorPressEnterOrAck
+        | MsgId::PlayRestartPrompt
+        | MsgId::PlayErrorRestartAnswer
         | MsgId::PlayErrorEmptyChoice
         | MsgId::PlayErrorChoiceIndexOutOfRange
         | MsgId::PlayErrorChoiceIdInvalid

@@ -9,6 +9,7 @@ use crate::error::CliError;
 use crate::i18n::MsgId;
 
 use super::plain_ui::PlainPlayUi;
+use super::preview::AtEnd;
 use crate::script_layout::Label;
 
 impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
@@ -77,6 +78,34 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
                 return Ok(());
             }
             self.invalid_input(self.messages.text(MsgId::PlayErrorPressEnterOrAck))?;
+        }
+    }
+}
+
+impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
+    /// Asks at END whether to play again, when someone is typing. Enter, `q` or the end of input
+    /// quit.
+    pub(super) fn read_restart(&mut self) -> Result<AtEnd, CliError> {
+        if !self.terminal.offers_restart {
+            return Ok(AtEnd::Quit);
+        }
+        loop {
+            let question = self.messages.text(MsgId::PlayRestartPrompt);
+            self.question(&Label::Unspoken, &question)?;
+            let answer = match read_line(self.input, "restart answer") {
+                Ok(answer) => answer,
+                Err(CliError::PlayEof { .. }) => {
+                    writeln!(self.output)?;
+                    return Ok(AtEnd::Quit);
+                }
+                Err(error) => return Err(error),
+            };
+            self.answered()?;
+            match answer.trim().to_ascii_lowercase().as_str() {
+                "" | "q" => return Ok(AtEnd::Quit),
+                "r" => return Ok(AtEnd::Restart),
+                _ => self.invalid_input(self.messages.text(MsgId::PlayErrorRestartAnswer))?,
+            }
         }
     }
 }
