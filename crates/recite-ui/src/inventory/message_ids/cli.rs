@@ -335,6 +335,9 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
             Some("cli-error-structured-output-required")
         }
         super::MsgId::CliErrorFixturesRequired => Some("cli-error-fixtures-required"),
+        super::MsgId::CliErrorCoverageAssetRequired => Some("cli-error-coverage-asset-required"),
+        super::MsgId::CliErrorCoverageSceneRequired => Some("cli-error-coverage-scene-required"),
+        super::MsgId::CliHelpArgCoverageAsset => Some("cli-help-arg-coverage-asset"),
         super::MsgId::CliErrorBlockUnused => Some("cli-error-block-unused"),
         super::MsgId::CliErrorBlockAmbiguous => Some("cli-error-block-ambiguous"),
         super::MsgId::CliErrorSceneUnknown => Some("cli-error-scene-unknown"),

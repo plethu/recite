@@ -52,6 +52,8 @@ pub(super) fn default<'a>(
     match error {
         ProjectDefaultError::BlockRequired { .. }
         | ProjectDefaultError::FixturesRequired
+        | ProjectDefaultError::CoverageAssetRequired
+        | ProjectDefaultError::CoverageSceneRequired
         | ProjectDefaultError::BlockUnused { .. }
         | ProjectDefaultError::BlockAmbiguous { .. }
         | ProjectDefaultError::SceneUnknown { .. }

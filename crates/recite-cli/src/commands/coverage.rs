@@ -16,15 +16,86 @@ use crate::error::{CliError, ProjectDefaultError};
 use crate::i18n::Messages;
 use crate::runtime_fixture::{dialogue_preview_from_fixture, load_compiled_asset};
 
+/// One compiled asset to report, and the block its fixtures start from.
+struct Scene {
+    asset: PathBuf,
+    block: String,
+}
+
 pub(super) fn run(
     args: &CoverageArgs,
     stdout: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let asset = load_compiled_asset(&args.asset)?;
-    let block = crate::fs::start_block(&args.asset, args.block.as_deref())?;
+    let scenes = match &args.asset {
+        Some(asset) => vec![Scene {
+            asset: asset.clone(),
+            block: crate::fs::start_block(asset, args.block.as_deref())?,
+        }],
+        None => project_scenes(args)?,
+    };
     let required = args.require.as_deref().map(load_requirements).transpose()?;
-    let fixtures = fixture_paths(&args.asset, &args.fixture)?;
+    let mut unmet = false;
+    for (index, scene) in scenes.iter().enumerate() {
+        if index > 0 {
+            writeln!(stdout)?;
+        }
+        unmet |= report_scene(args, scene, required.as_ref(), stdout, messages)?;
+    }
+    if unmet {
+        return Err(CliError::Diagnostics);
+    }
+    Ok(())
+}
+
+/// The scenes of the project here, each from its own start block, named relative to the working
+/// directory. `--block` and the single JSON report each need one scene.
+fn project_scenes(args: &CoverageArgs) -> Result<Vec<Scene>, CliError> {
+    let project = crate::fs::project_here_or(ProjectDefaultError::CoverageAssetRequired)?;
+    let manifest = project.manifest();
+    let here = std::env::current_dir().and_then(std::fs::canonicalize).ok();
+    let mut scenes = manifest
+        .source()
+        .manifest()
+        .scenes
+        .iter()
+        .map(|scene| {
+            let asset = crate::fs::resolve_project_path(manifest.project_root(), &scene.asset);
+            let asset = here
+                .as_deref()
+                .and_then(|here| asset.strip_prefix(here).ok())
+                .map_or_else(|| asset.clone(), Path::to_owned);
+            (asset, scene.block.clone())
+        })
+        .collect::<Vec<_>>();
+    scenes.sort();
+    scenes.dedup();
+    if scenes.is_empty() {
+        return Err(ProjectDefaultError::CoverageAssetRequired.into());
+    }
+    if scenes.len() > 1 && (args.block.is_some() || args.format == ReportFormat::Json) {
+        return Err(ProjectDefaultError::CoverageSceneRequired.into());
+    }
+    Ok(scenes
+        .into_iter()
+        .map(|(asset, block)| Scene {
+            asset,
+            block: args.block.clone().unwrap_or(block),
+        })
+        .collect())
+}
+
+/// Reports one scene's coverage; whether it left a required unit unmet.
+fn report_scene(
+    args: &CoverageArgs,
+    scene: &Scene,
+    required: Option<&Vec<CoverageUnit>>,
+    stdout: &mut dyn Write,
+    messages: &Messages,
+) -> Result<bool, CliError> {
+    let asset = load_compiled_asset(&scene.asset)?;
+    let block = scene.block.clone();
+    let fixtures = fixture_paths(&scene.asset, &args.fixture)?;
     let runs = fixtures
         .iter()
         .map(|path| {
@@ -49,11 +120,11 @@ pub(super) fn run(
             reason: error.to_string(),
         }
     })?;
-    let unmet = required.map(|required| report.unmet(&required));
+    let unmet = required.map(|required| report.unmet(required));
 
     match args.format {
         ReportFormat::Text => {
-            report::write_text(stdout, messages, &args.asset, &report, unmet.as_deref())?;
+            report::write_text(stdout, messages, &scene.asset, &report, unmet.as_deref())?;
         }
         ReportFormat::Json => {
             serde_json::to_writer_pretty(&mut *stdout, &report::json(&report, unmet.as_deref()))
@@ -61,10 +132,7 @@ pub(super) fn run(
             writeln!(stdout)?;
         }
     }
-    if unmet.is_some_and(|unmet| !unmet.is_empty()) {
-        return Err(CliError::Diagnostics);
-    }
-    Ok(())
+    Ok(unmet.is_some_and(|unmet| !unmet.is_empty()))
 }
 
 /// The units a project requires its fixtures to visit. There is deliberately no percentage gate.

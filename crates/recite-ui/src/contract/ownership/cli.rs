@@ -329,6 +329,9 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorOutputRequired
         | MsgId::CliErrorStructuredOutputRequired
         | MsgId::CliErrorFixturesRequired
+        | MsgId::CliErrorCoverageAssetRequired
+        | MsgId::CliErrorCoverageSceneRequired
+        | MsgId::CliHelpArgCoverageAsset
         | MsgId::CliErrorBlockUnused
         | MsgId::CliErrorBlockAmbiguous
         | MsgId::CliErrorSceneUnknown

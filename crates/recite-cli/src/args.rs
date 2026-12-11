@@ -269,7 +269,7 @@ pub(crate) struct TraceArgs {
 
 #[derive(Debug, Args)]
 pub(crate) struct CoverageArgs {
-    pub(crate) asset: PathBuf,
+    pub(crate) asset: Option<PathBuf>,
     #[arg(long)]
     pub(crate) block: Option<String>,
     #[arg(long)]
