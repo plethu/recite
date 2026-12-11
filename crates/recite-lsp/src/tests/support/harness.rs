@@ -339,6 +339,17 @@ impl Harness {
         }));
     }
 
+    /// Sends any request and waits for its result.
+    pub(in crate::tests) fn request<R: LspRequest>(&mut self, params: R::Params) -> R::Result {
+        let id = self.next_request_id();
+        self.send(Message::Request(Request {
+            id,
+            method: R::METHOD.to_owned(),
+            params: to_value(params),
+        }));
+        self.recv_response_result()
+    }
+
     pub(in crate::tests) fn code_action(
         &mut self,
         params: CodeActionParams,

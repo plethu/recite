@@ -134,7 +134,7 @@ fn unique_navigation(
     }
 }
 
-fn location_for_symbol<'a>(
+pub(super) fn location_for_symbol<'a>(
     symbol: &SymbolLocation,
     snapshot: &AuthoringQuery<'_>,
     uri_for_key: &impl Fn(&DocumentKey) -> Option<&'a lsp_types::Uri>,

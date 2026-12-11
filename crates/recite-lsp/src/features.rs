@@ -10,7 +10,10 @@ pub(crate) mod code_action;
 mod completion;
 mod hover;
 mod navigation;
+mod outline;
 pub(crate) mod schema_hover;
+
+pub(crate) use outline::{OutlineSymbol, document_symbols, folding_ranges, workspace_symbols};
 
 pub(crate) fn completion(
     position: Position,

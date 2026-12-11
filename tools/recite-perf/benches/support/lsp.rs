@@ -14,6 +14,10 @@ pub(super) struct Input {
     definition: Location,
     reference: Location,
     names: Vec<String>,
+    /// The opened document's blocks, in source order.
+    blocks: Vec<String>,
+    /// The block the definition and reference name.
+    pub target: String,
     _directory: tempfile::TempDir,
 }
 
@@ -64,6 +68,9 @@ pub(super) fn prepare(per_document: usize) -> Input {
     };
     let definition = location(header);
     let reference = location(jump);
+    let blocks = (0..per_document.div_ceil(5))
+        .map(|beat| format!("beat_{beat}"))
+        .collect();
     let mut names = (0..1_000 / per_document)
         .flat_map(|document| {
             (0..per_document.div_ceil(5))
@@ -81,6 +88,8 @@ pub(super) fn prepare(per_document: usize) -> Input {
         definition,
         reference,
         names,
+        blocks,
+        target,
         _directory: directory,
     }
 }
@@ -125,4 +134,27 @@ pub(super) fn validate_publication((input, result): (Input, Option<PublishDiagno
     let result = result.unwrap_or_else(|| panic!("publication"));
     assert_eq!(result.uri, input.document.uri);
     assert_eq!(result.diagnostics, []);
+}
+pub(super) fn validate_document_symbols((input, result): (Input, serde_json::Value)) {
+    let blocks = result
+        .as_array()
+        .unwrap_or_else(|| panic!("document symbols"))
+        .iter()
+        .map(|symbol| symbol["name"].as_str().unwrap_or_default())
+        .collect::<Vec<_>>();
+    assert_eq!(blocks, input.blocks);
+}
+pub(super) fn validate_workspace_symbols(
+    (input, result): (Input, Option<Vec<lsp_types::WorkspaceSymbol>>),
+) {
+    let found = result.unwrap_or_else(|| panic!("workspace symbols"));
+    let target = found
+        .iter()
+        .filter(|symbol| symbol.name == input.target)
+        .map(|symbol| symbol.location.clone())
+        .collect::<Vec<_>>();
+    assert_eq!(target, [lsp_types::OneOf::Left(input.definition)]);
+    for symbol in &found {
+        assert!(symbol.name.starts_with("beat_"), "{}", symbol.name);
+    }
 }

@@ -34,6 +34,9 @@ fn initialize_and_project_features_use_shared_stdio_contract() {
     assert_eq!(capabilities["referencesProvider"], true);
     assert_eq!(capabilities["renameProvider"]["prepareProvider"], true);
     assert!(capabilities["codeActionProvider"].is_object());
+    assert_eq!(capabilities["foldingRangeProvider"], true);
+    assert_eq!(capabilities["documentSymbolProvider"], true);
+    assert_eq!(capabilities["workspaceSymbolProvider"], true);
 
     harness.did_open(&uri, 1, CORE_FIXTURE);
     let diagnostics = harness.diagnostics(&uri);
@@ -53,6 +56,17 @@ fn initialize_and_project_features_use_shared_stdio_contract() {
     assert!(
         labels.iter().any(|item| item["label"] == "work"),
         "shared completion omitted work: {completion}"
+    );
+
+    let outline = harness.request_result(
+        "textDocument/documentSymbol",
+        &json!({ "textDocument": { "uri": uri } }),
+    );
+    assert!(
+        outline
+            .as_array()
+            .is_some_and(|symbols| symbols.iter().any(|symbol| symbol["name"] == "work")),
+        "the outline omitted block work: {outline}"
     );
 
     let target_position = position_for_byte_index(
