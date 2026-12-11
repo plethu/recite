@@ -6466,14 +6466,14 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://static.crates.io/crates/owned_ttf_parser/owned_ttf_parser-0.25.1.crate",
-        "sha256": "36820e9051aca1014ddc75770aab4d68bc1e9e632f0f5627c4086bc216fb583b",
-        "dest": "cargo/vendor/owned_ttf_parser-0.25.1"
+        "url": "https://static.crates.io/crates/owned_ttf_parser/owned_ttf_parser-0.25.3.crate",
+        "sha256": "9940e65afd456f5d960fb31337ddc19f3ab0d29683527145bde9b68d6a1cf17f",
+        "dest": "cargo/vendor/owned_ttf_parser-0.25.3"
     },
     {
         "type": "inline",
-        "contents": "{\"package\": \"36820e9051aca1014ddc75770aab4d68bc1e9e632f0f5627c4086bc216fb583b\", \"files\": {}}",
-        "dest": "cargo/vendor/owned_ttf_parser-0.25.1",
+        "contents": "{\"package\": \"9940e65afd456f5d960fb31337ddc19f3ab0d29683527145bde9b68d6a1cf17f\", \"files\": {}}",
+        "dest": "cargo/vendor/owned_ttf_parser-0.25.3",
         "dest-filename": ".cargo-checksum.json"
     },
     {
