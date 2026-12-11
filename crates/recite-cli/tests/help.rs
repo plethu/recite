@@ -345,7 +345,7 @@ fn an_option_named_like_a_positional_is_listed_under_options() {
     let arguments = run_help.find("Arguments:").expect("arguments heading");
     let options = run_help.find("Options:").expect("options heading");
     assert!(
-        run_help[arguments..options].contains("<ASSET>"),
+        run_help[arguments..options].contains("[ASSET]"),
         "{run_help}"
     );
 }

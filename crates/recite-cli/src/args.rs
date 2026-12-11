@@ -246,11 +246,11 @@ pub(crate) struct ExtractArgs {
 
 #[derive(Debug, Args)]
 pub(crate) struct RuntimeArgs {
-    pub(crate) asset: PathBuf,
+    pub(crate) asset: Option<PathBuf>,
     #[arg(long)]
     pub(crate) block: Option<String>,
     #[arg(long)]
-    pub(crate) fixture: PathBuf,
+    pub(crate) fixture: Option<PathBuf>,
     /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     pub(crate) format: OutputFormat,

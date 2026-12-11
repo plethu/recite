@@ -128,7 +128,7 @@ start = "order_stew"
 ```
 
 ```bash
-recite run build/main.recitec --fixture tests/start.toml
+recite run
 ```
 
 ```text
@@ -141,13 +141,15 @@ INNKEEPER  Grab a stool by the hearth. Bread's included, and I won't charge you 
 end        end of the conversation
 ```
 
-A speaker's name appears when the speaker changes. The same fixture gives the same run every time.
-If a fixture is missing a choice or condition for a prompt, `run` fails and names the key it needs.
+With nothing named, `run` plays the scene's asset with the project's one fixture. Once a project has
+several, name the ones you want: `recite run build/main.recitec --fixture tests/start.toml`. A
+speaker's name appears when the speaker changes. The same fixture gives the same run every time. If
+a fixture is missing a choice or condition for a prompt, `run` fails and names the key it needs.
 `recite trace` prints the run as structured JSON for snapshot tests and CI, and `recite coverage`
 reports which lines and choices the project's fixtures reach:
 
 ```bash
-recite coverage build/main.recitec
+recite coverage
 ```
 
 ```text

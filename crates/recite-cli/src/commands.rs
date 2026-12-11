@@ -13,7 +13,7 @@ use crate::i18n::{Messages, MsgId};
 use crate::ink::Ink;
 use crate::play::run_play_command;
 use crate::runtime_fixture::{
-    RuntimeFixtureOptions, dialogue_preview_from_fixture, execute_runtime_fixture,
+    RuntimeFixtureOptions, RuntimeInputs, dialogue_preview_from_fixture, execute_runtime_fixture,
     load_compiled_asset,
 };
 use crate::watch::run_watch_command;
@@ -288,14 +288,15 @@ fn runtime_command_with_options(
     stdout: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let asset = load_compiled_asset(&args.asset)?;
-    let fixture = recite_fixture::load_fixture(&args.fixture)?;
+    let inputs = RuntimeInputs::resolve(args)?;
+    let asset = load_compiled_asset(&inputs.asset)?;
+    let fixture = recite_fixture::load_fixture(&inputs.fixture)?;
     let dialogue_preview = dialogue_preview_from_fixture(&fixture)?
         .map(LoadedDialoguePreview::load)
         .transpose()?;
     let execution = execute_runtime_fixture(
         &asset,
-        &crate::fs::start_block(&args.asset, args.block.as_deref())?,
+        &inputs.block,
         &fixture,
         dialogue_preview
             .as_ref()
