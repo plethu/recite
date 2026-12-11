@@ -77,6 +77,12 @@ pub(crate) struct ProseCheckArgs {
     /// Caller-owned identifier copied into each structured protocol record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
+    /// Apply spelling fixes that have exactly one suggestion; readable output only.
+    #[arg(long, conflicts_with = "format")]
+    pub(crate) fix: bool,
+    /// With --fix, list the fixes without writing them.
+    #[arg(long, requires = "fix")]
+    pub(crate) dry_run: bool,
     pub(crate) paths: Vec<PathBuf>,
 }
 
