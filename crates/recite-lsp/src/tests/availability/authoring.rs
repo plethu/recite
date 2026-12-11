@@ -53,26 +53,30 @@ pub(super) fn hover_distinguishes_unavailable_and_hidden_choices() {
     harness.finish();
 }
 
-pub(super) fn hover_uses_utf16_positions_after_non_ascii_prefix() {
-    let mut harness = Harness::start();
-    let source_uri = uri("file:///workspace/dialogue/hover-utf16.recite");
-    let source = concat!(
-        ":: start default\n",
-        "? accent=é requires=(trust_gte(hazel, rhea, 3)) @x9grb2e\n",
-    );
-    harness.did_open(source_uri.clone(), 1, source);
-    let _ = harness.recv_publish_diagnostics();
+pub(super) fn hover_uses_the_negotiated_encoding_after_non_ascii_prefix() {
+    // `requires` starts after `? accent=é `: 11 UTF-16 units, but 12 UTF-8 bytes.
+    for (encodings, start) in [(&["utf-16"][..], 11), (&["utf-8", "utf-16"][..], 12)] {
+        let mut harness = Harness::start_offering(encodings);
+        let source_uri = uri("file:///workspace/dialogue/hover-encoding.recite");
+        let source = concat!(
+            ":: start default\n",
+            "? accent=é requires=(trust_gte(hazel, rhea, 3)) @x9grb2e\n",
+        );
+        harness.did_open(source_uri.clone(), 1, source);
+        let _ = harness.recv_publish_diagnostics();
 
-    let hover = harness
-        .hover(source_uri, position_inside(source, "requires"))
-        .expect("requires hover after non-ascii prefix");
+        let hover = harness
+            .hover(source_uri, Position::new(1, start + 2))
+            .expect("requires hover after non-ascii prefix");
 
-    assert_eq!(
-        hover.range.expect("hover range").start,
-        position_after(source, "accent=é ")
-    );
+        assert_eq!(
+            hover.range.expect("hover range").start,
+            Position::new(1, start),
+            "{encodings:?}"
+        );
 
-    harness.finish();
+        harness.finish();
+    }
 }
 
 pub(super) fn hover_describes_schema_and_project_symbols() {

@@ -65,6 +65,7 @@ struct Publication {
 
 impl Server {
     fn new(connection: Connection, params: InitializeParams, catalog: UiCatalog) -> Self {
+        let encoding = crate::position::PositionEncoding::negotiate(&params);
         Self {
             connection,
             workers: Workers::start(params, catalog),
@@ -72,7 +73,7 @@ impl Server {
             scopes: BTreeMap::new(),
             epochs: Epochs::default(),
             analyzed_epochs: Epochs::default(),
-            documents: Documents::default(),
+            documents: Documents::new(encoding),
             updates: VecDeque::new(),
             revision: UpdateRevision::default(),
             analyzed_revision: None,

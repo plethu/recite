@@ -95,7 +95,11 @@ fn clones_share_immutable_schema_payload_and_disk_changes_replace_it()
         original.source.as_ref().ok_or("source")?,
         unchanged.source.as_ref().ok_or("unchanged source")?
     ));
-    assert!(original.code_action_document().is_none());
+    assert!(
+        original
+            .code_action_document(crate::position::PositionEncoding::Utf16)
+            .is_none()
+    );
     std::fs::write(
         &path,
         "schema_version = 1\n[producer]\nid = \"schema-test\"\n[conditions.changed]\nparams = []\nreturns = \"bool\"\n",
@@ -136,7 +140,9 @@ fn overlay_replacement_and_owned_code_action_edits_preserve_old_payloads()
     let uri = saved.protocol_uri().ok_or("uri")?;
     let overlay = saved.overlay_for_open(uri.clone(), text, 1);
     let before = overlay.clone();
-    let mut editable = overlay.code_action_document().ok_or("editable TOML")?;
+    let mut editable = overlay
+        .code_action_document(crate::position::PositionEncoding::Utf16)
+        .ok_or("editable TOML")?;
     editable
         .source
         .apply_edit(SchemaSourceEdit::SetSpeakerDisplayName {
@@ -179,7 +185,9 @@ fn identical_overlay_bytes_share_payloads_and_update_exact_edit_authority() {
         next.source.as_ref().unwrap()
     ));
     assert!(Arc::ptr_eq(&first.diagnostics, &next.diagnostics));
-    let edit = next.code_action_document().unwrap();
+    let edit = next
+        .code_action_document(crate::position::PositionEncoding::Utf16)
+        .unwrap();
     assert_eq!(edit.uri, alternate);
     assert_eq!(edit.version, 8);
     assert_eq!(first.active_version, Some(4));

@@ -29,12 +29,12 @@ STEP_TO_PAINT_P50_BUDGET_MS = 30.0
 # Beats stepped down and back up with Primary+arrows, spaced so each step is timed on its own.
 STEPS = 8
 STEP_DELAY_MS = 150
-CPU_BACKEND = "imaging_vello_cpu"
 LINE = re.compile(
     r"^\[\s*(\d+)\.(\d+)\]\s+(?:\{[^}]*\}\s+)?(->\s+)?([a-z_0-9]+)@(\d+)\.([a-z_0-9]+)\((.*)\)"
 )
-SELECTION = re.compile(r'Selected Masonry imaging backend backend="([^"]+)".*?device_type=(\w+)')
-PRESENTER = re.compile(r'Selected Masonry imaging backend .*?presenter="([^"]+)"')
+# The xilem fork logs this only when it presents through softbuffer with Vello CPU, such as when
+# every wgpu adapter is a CPU implementation; otherwise it presents through wgpu.
+PRESENTER = re.compile(r'Selected Masonry presenter presenter="([^"]+)" reason=(\w+)')
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 # libwayland stamps CLOCK_REALTIME microseconds modulo 2**32, printed as milliseconds.
 WRAP_MS = 2**32 / 1000
@@ -224,16 +224,10 @@ def run(api, bus, registry, binary, output):
             "unpainted_steps": stepping["unpainted_presses"],
             "step_to_paint_ms": stepping["edit_to_paint_ms"],
         }
-        selection = SELECTION.search(ANSI.sub("", text))
-        results["imaging_backend"] = selection.group(1) if selection else None
-        results["adapter_device_type"] = selection.group(2) if selection else None
         presenter = PRESENTER.search(ANSI.sub("", text))
         results["presenter"] = presenter.group(1) if presenter else "wgpu"
+        results["presenter_reason"] = presenter.group(2) if presenter else None
         failures = []
-        if selection is None:
-            failures.append("Writer did not report its imaging backend")
-        elif selection.group(2) == "Cpu" and selection.group(1) != CPU_BACKEND:
-            failures.append(f"a CPU adapter selected {selection.group(1)}, not {CPU_BACKEND}")
         if results["key_presses"] != len(TEXT) or results["unpainted_presses"]:
             failures.append("every typed key must be followed by a painted frame")
         if results["late_presses"]:

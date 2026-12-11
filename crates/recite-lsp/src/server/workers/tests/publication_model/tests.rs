@@ -18,7 +18,7 @@ proptest! {
     ) {
         let catalog = Arc::new(UiCatalog::load(&UiLocale::default()).unwrap());
         let mut workspace = empty_workspace(Arc::clone(&catalog));
-        let mut documents = Documents::default();
+        let mut documents = Documents::new(crate::position::PositionEncoding::Utf16);
         let mut model = EditorModel::default();
         // Every generated history starts with two distinct live buffers,
         // including a real diagnostic that a subsequent close must clear.

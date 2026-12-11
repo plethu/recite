@@ -6,7 +6,7 @@ use recite_compiler::authoring::CancellationToken;
 impl LspWorkspace {
     #[cfg(feature = "bench-support")]
     pub(crate) fn completion(&self, uri: &Uri, position: Position) -> Option<CompletionResponse> {
-        self.completion_with_control(uri, position, &CancellationToken::new())
+        self.completion_with_control(uri, position, None, &CancellationToken::new())
     }
     pub(crate) fn definition(
         &self,

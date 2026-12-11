@@ -31,6 +31,7 @@ impl LspWorkspace {
         control.checkpoint()?;
         let saved = SavedProjectIndex::discover(&config);
         let schema_override_path = config.schema_override_path;
+        let encoding = config.encoding;
         let documents = OpenDocumentStore::default();
         let schema_paths = schema_paths_for_saved(&saved, schema_override_path.as_ref());
         let mut schemas = BTreeMap::new();
@@ -54,6 +55,7 @@ impl LspWorkspace {
             generation,
             next_partition_build_id: super::PartitionBuildId::default(),
             ui_catalog,
+            encoding,
             prose: std::sync::Arc::default(),
             save_impact: std::sync::Arc::default(),
         };
