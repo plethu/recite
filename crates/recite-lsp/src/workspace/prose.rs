@@ -71,7 +71,10 @@ impl LspWorkspace {
             diagnostic.severity = DiagnosticSeverity::Warning;
             Some(DocumentProse::Setup(Box::new(diagnostic)))
         };
-        let settings = match ProseSettings::from_project(root, prose) {
+        let schema = self
+            .effective_schema_for_partition(&partition)
+            .and_then(|schema| schema.schema());
+        let settings = match ProseSettings::from_project(root, prose, schema) {
             Ok(settings) => settings,
             Err(error) => return setup(error),
         };

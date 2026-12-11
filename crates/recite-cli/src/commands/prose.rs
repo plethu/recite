@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use recite_config::{ProjectDiscoveryError, discover_project};
 use recite_core::Diagnostic;
 use recite_core::project::ProjectProse;
+use recite_core::schema::ProjectSchema;
 use recite_prose::{ProseChecker, ProseEdit, ProseSettings};
 
 use crate::args::{ProseCheckArgs, ProseCommand};
@@ -126,6 +127,9 @@ struct Project {
     root: PathBuf,
     manifest_path: PathBuf,
     prose: ProjectProse,
+    /// The declared schema, for its speaker names. One that fails to load leaves the names out;
+    /// validation reports why.
+    schema: Option<ProjectSchema>,
 }
 
 fn project_for(directory: &Path) -> Result<Option<Project>, CliError> {
@@ -137,10 +141,16 @@ fn project_for(directory: &Path) -> Result<Option<Project>, CliError> {
     match discover_project(start) {
         Ok(report) => {
             let manifest = report.manifest();
+            let schema = manifest
+                .load_schema()
+                .ok()
+                .flatten()
+                .and_then(|loaded| loaded.into_report().schema);
             Ok(Some(Project {
                 root: manifest.project_root().to_owned(),
                 manifest_path: manifest.manifest_path().to_owned(),
                 prose: manifest.source().manifest().prose.clone(),
+                schema,
             }))
         }
         Err(ProjectDiscoveryError::NotFound { .. }) => Ok(None),
@@ -151,7 +161,7 @@ fn project_for(directory: &Path) -> Result<Option<Project>, CliError> {
 fn checker_for(project: Option<&Project>) -> Result<ProseChecker, Vec<Diagnostic>> {
     let (settings, manifest) = match project {
         Some(project) => (
-            ProseSettings::from_project(&project.root, &project.prose),
+            ProseSettings::from_project(&project.root, &project.prose, project.schema.as_ref()),
             display_path(&project.manifest_path),
         ),
         None => (Ok(ProseSettings::default()), String::new()),

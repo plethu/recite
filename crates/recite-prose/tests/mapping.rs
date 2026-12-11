@@ -75,7 +75,8 @@ fn findings_on_placeholders_are_dropped() {
 fn ignored_owners_and_opt_in_metadata_are_respected() {
     let source = ":: s default\n> speaker=gob caption=\"bad\" @a1\n  bad\n? @c1\n  bad\n";
     let settings = |prose: ProjectProse| {
-        ProseSettings::from_project(std::path::Path::new("/project"), &prose).expect("settings")
+        ProseSettings::from_project(std::path::Path::new("/project"), &prose, None)
+            .expect("settings")
     };
     let run = |settings: ProseSettings| {
         ProseChecker::with_engine(settings, Box::new(Scripted(vec!["bad"])))
@@ -117,7 +118,7 @@ fn ignored_owners_and_opt_in_metadata_are_respected() {
 #[test]
 fn settings_validate_language_and_dictionary_paths() {
     let root = std::path::Path::new("/project");
-    let resolve = |prose: ProjectProse| ProseSettings::from_project(root, &prose);
+    let resolve = |prose: ProjectProse| ProseSettings::from_project(root, &prose, None);
     assert_eq!(
         resolve(ProjectProse {
             language: Some("EN-gb".to_owned()),
