@@ -16,16 +16,16 @@ diagnostics with stable codes; runtime and filesystem failures exit non-zero.
 Top-level commands operate on dialogue source or compiled assets; grouped commands manage IDs,
 prose, catalogues, recordings, schemas, projects, and saves:
 
-| Group       | Commands                                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------------------ |
-| `id`        | `check`, `assign`, `rename`, `reassign`                                                                            |
-| `prose`     | `check`                                                                                                            |
-| `catalog`   | `status`, `refresh`                                                                                                |
-| `recording` | `status`, `export`, `import`                                                                                       |
-| `schema`    | `inspect`, `export`, `check`                                                                                       |
-| `project`   | `validate`                                                                                                         |
-| `save`      | `impact`, `inspect`                                                                                                |
-| Top-level   | `new`, `validate`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `play`, `bench`, `import`, `explain` |
+| Group       | Commands                                                                                                                          |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `id`        | `check`, `assign`, `rename`, `reassign`                                                                                           |
+| `prose`     | `check`                                                                                                                           |
+| `catalog`   | `status`, `refresh`                                                                                                               |
+| `recording` | `status`, `export`, `import`                                                                                                      |
+| `schema`    | `inspect`, `export`, `check`                                                                                                      |
+| `project`   | `validate`                                                                                                                        |
+| `save`      | `impact`, `inspect`                                                                                                               |
+| Top-level   | `new`, `validate`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `play`, `bench`, `import`, `explain`, `completions` |
 
 Run `recite <group>` to list its commands, or `recite <group> <command> --help` for full flag help.
 
@@ -297,3 +297,11 @@ recite coverage build/scenes.recitec --block main --require tests/coverage.toml
 `recite import INPUT --from json|csv|twee|ink|yarn` prints a JSON inspection report and candidate
 source (`--mapping` required for JSON/CSV; `--schema` validates declarations). See
 [inspecting an import](/migration/importer-boundaries/).
+
+## Shell completions
+
+### `recite completions <SHELL>`
+
+Prints a completion script for `bash`, `zsh`, `fish`, `powershell` or `elvish` to standard output,
+covering every command, subcommand and flag with its help text. See
+[Install](/getting-started/install/#shell-completions) for where each shell loads it from.

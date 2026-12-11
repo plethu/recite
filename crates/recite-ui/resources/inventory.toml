@@ -519,6 +519,8 @@ resource_ids = [
     "cli-help-arg-bench-output",
     "cli-help-arg-bench-baseline",
     "cli-help-arg-bench-samples",
+    "cli-help-command-completions",
+    "cli-help-arg-completions-shell",
     "explain-code",
     "explain-category",
     "explain-meaning",

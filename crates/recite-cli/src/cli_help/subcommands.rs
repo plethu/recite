@@ -337,46 +337,24 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
         }
         "bench" => {
             set_about(command, messages.text(MsgId::CliHelpCommandBench));
+            for (id, message) in [
+                ("target", MsgId::CliHelpArgBenchTarget),
+                ("scale", MsgId::CliHelpArgBenchScale),
+                ("group", MsgId::CliHelpArgBenchGroup),
+                ("format", MsgId::CliHelpArgBenchFormat),
+                ("output", MsgId::CliHelpArgBenchOutput),
+                ("baseline", MsgId::CliHelpArgBenchBaseline),
+                ("samples", MsgId::CliHelpArgBenchSamples),
+            ] {
+                set_arg_help(command, id, messages.text(message), messages);
+            }
+        }
+        "completions" => {
+            set_about(command, messages.text(MsgId::CliHelpCommandCompletions));
             set_arg_help(
                 command,
-                "target",
-                messages.text(MsgId::CliHelpArgBenchTarget),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "scale",
-                messages.text(MsgId::CliHelpArgBenchScale),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "group",
-                messages.text(MsgId::CliHelpArgBenchGroup),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "format",
-                messages.text(MsgId::CliHelpArgBenchFormat),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "output",
-                messages.text(MsgId::CliHelpArgBenchOutput),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "baseline",
-                messages.text(MsgId::CliHelpArgBenchBaseline),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "samples",
-                messages.text(MsgId::CliHelpArgBenchSamples),
+                "shell",
+                messages.text(MsgId::CliHelpArgCompletionsShell),
                 messages,
             );
         }

@@ -279,7 +279,7 @@ message_ids! {
     CliHelpArgSchema, CliHelpArgSchemaProject, CliHelpArgSchemaInspection, CliHelpArgProjectRoot, CliHelpArgDiagnosticCode, CliHelpArgOutputCompile, CliHelpArgOutputExtract, CliHelpArgOutputSchema, CliHelpArgProducerKind, CliHelpArgProducerId,
     CliHelpArgAssetRun, CliHelpArgAssetPlay, CliHelpArgScene, CliHelpArgBlock, CliHelpArgBlockProject, CliHelpArgFixture, CliHelpArgMetrics, CliHelpArgUi,
     CliHelpArgKeymap, CliHelpArgDialogueLocale, CliHelpArgDialogueCatalog, CliHelpArgBenchTarget, CliHelpArgBenchScale, CliHelpArgBenchGroup,
-    CliHelpArgBenchFormat, CliHelpArgBenchOutput, CliHelpArgBenchBaseline, CliHelpArgBenchSamples, ExplainCode,
+    CliHelpArgBenchFormat, CliHelpArgBenchOutput, CliHelpArgBenchBaseline, CliHelpArgBenchSamples, CliHelpCommandCompletions, CliHelpArgCompletionsShell, ExplainCode,
     ExplainCategory, ExplainMeaning, ExplainCommonCauses, ExplainHowToFix, ExplainListItem,
     CliHelpCommandSchemaCheck, CliHelpArgSchemaFreshRoot, CliHelpGroupAuthoring, CliHelpGroupBuilding, CliHelpGroupLocalisation, CliHelpGroupRunning, CliHelpGroupHelp, CliSuccessOk, CliNoteLabel, CliSuccessFiles, CliSuccessProject, CliSuccessCompiled, CliSuccessExtracted, CliDiagnosticErrors, CliDiagnosticWarnings, CliDiagnosticNotes, CliDiagnosticSummary,
     WatchBuilding, WatchWaitingForChanges, WatchRebuilding, WatchBuildSucceeded, WatchBuildDurationMicroseconds, WatchBuildDurationMilliseconds, WatchBuildFailedWaiting, WatchStatusOk, WatchStatusError, WatchStatusFixed,

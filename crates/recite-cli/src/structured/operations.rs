@@ -123,6 +123,7 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
         | Command::Explain(_)
         | Command::Play(_)
         | Command::Bench(_)
+        | Command::Completions(_)
         | Command::Import(_) => Err(CommandFailure::new(
             CliError::MalformedCompiledAsset {
                 reason: "structured protocol was requested for an unsupported command".to_owned(),

@@ -16,6 +16,8 @@ mod check_ids_since;
 mod compile_extract;
 #[path = "compile_project.rs"]
 mod compile_project;
+#[path = "completions.rs"]
+mod completions;
 #[path = "condition_nesting.rs"]
 mod condition_nesting;
 #[path = "coverage.rs"]

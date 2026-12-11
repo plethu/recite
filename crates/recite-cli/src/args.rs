@@ -59,6 +59,7 @@ pub(crate) enum Command {
     Coverage(CoverageArgs),
     Play(PlayArgs),
     Bench(BenchArgs),
+    Completions(CompletionsArgs),
     /// Inspect a bounded migration; write only with --output.
     Import(crate::migration::ImportArgs),
 }
@@ -205,6 +206,11 @@ pub(crate) struct WatchArgs {
 pub(crate) struct NewArgs {
     #[arg(default_value = ".")]
     pub(crate) path: PathBuf,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct CompletionsArgs {
+    pub(crate) shell: clap_complete::Shell,
 }
 
 #[derive(Debug, Args)]

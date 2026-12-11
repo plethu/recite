@@ -158,6 +158,8 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliHelpArgBenchOutput => Some("cli-help-arg-bench-output"),
         super::MsgId::CliHelpArgBenchBaseline => Some("cli-help-arg-bench-baseline"),
         super::MsgId::CliHelpArgBenchSamples => Some("cli-help-arg-bench-samples"),
+        super::MsgId::CliHelpCommandCompletions => Some("cli-help-command-completions"),
+        super::MsgId::CliHelpArgCompletionsShell => Some("cli-help-arg-completions-shell"),
         super::MsgId::ExplainCode => Some("explain-code"),
         super::MsgId::ExplainCategory => Some("explain-category"),
         super::MsgId::ExplainMeaning => Some("explain-meaning"),

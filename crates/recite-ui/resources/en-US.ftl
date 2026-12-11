@@ -60,6 +60,8 @@ cli-help-arg-bench-format = Output format for benchmark reports
 cli-help-arg-bench-output = Write the benchmark report to this path
 cli-help-arg-bench-baseline = Benchmark JSON report to compare against
 cli-help-arg-bench-samples = Number of samples per benchmark
+cli-help-command-completions = Print a shell completion script for recite
+cli-help-arg-completions-shell = Shell to complete for: bash, zsh, fish, powershell or elvish
 cli-help-arg-help = Print help
 cli-help-arg-version = Print version
 

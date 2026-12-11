@@ -8,6 +8,8 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- `recite completions SHELL` prints a completion script for bash, zsh, fish, PowerShell or elvish.
+  The Nix package installs them, and release archives include them in a `completions` folder.
 - `recite-bevy` accepts any Bevy 0.20 patch release from 0.20.1, rather than exactly 0.20.1, so a
   game can take Bevy's fixes without waiting for a Recite release.
 - `recite block rename BLOCK NEW_NAME` renames a block, a beat, with its header and every divert to
