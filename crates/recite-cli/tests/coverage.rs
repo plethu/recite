@@ -251,3 +251,56 @@ fn without_fixture_flags_the_project_fixture_globs_are_run() {
         .collect::<Vec<_>>();
     assert_eq!(fixtures, ["unlock.toml", "wait.toml"]);
 }
+
+fn starter() -> (TempDir, std::path::PathBuf) {
+    let temp = TempDir::new().expect("tempdir");
+    run(recite().current_dir(temp.path()).args(["new", "story"])).assert_success();
+    let project = temp.path().join("story");
+    (temp, project)
+}
+
+#[test]
+fn inside_a_project_coverage_reports_each_scene_without_an_asset() {
+    let (_temp, project) = starter();
+    let single = run(recite().current_dir(&project).arg("coverage"));
+    single.assert_success();
+    single.assert_stdout_contains("build/main.recitec from 1 fixture, starting at start");
+    single.assert_stdout_contains("lines: 2 of 2 delivered");
+
+    // A second scene starts the same asset elsewhere; both are reported, one after the other.
+    let manifest = project.join("recite.project.toml");
+    let text = std::fs::read_to_string(&manifest).expect("manifest");
+    std::fs::write(
+        &manifest,
+        format!(
+            "{text}\n[[scenes]]\nid = \"supper\"\nasset = \"build/main.recitec\"\nblock = \"serve_stew\"\nparticipants = [\"innkeeper\"]\n"
+        ),
+    )
+    .expect("second scene");
+    let both = run(recite().current_dir(&project).arg("coverage"));
+    both.assert_success();
+    both.assert_stdout_contains("starting at start");
+    both.assert_stdout_contains("starting at serve_stew");
+
+    for args in [["--format", "json"], ["--block", "start"]] {
+        let refused = run(recite().current_dir(&project).arg("coverage").args(args));
+        refused.assert_failure();
+        refused.assert_stderr_contains("pass one scene's compiled asset");
+    }
+    // An explicit asset still reports just that asset.
+    run(recite().current_dir(&project).args([
+        "coverage",
+        "build/main.recitec",
+        "--block",
+        "serve_stew",
+    ]))
+    .assert_success();
+}
+
+#[test]
+fn outside_a_project_coverage_still_needs_an_asset() {
+    let temp = TempDir::new().expect("tempdir");
+    let refused = run(recite().current_dir(temp.path()).arg("coverage"));
+    refused.assert_failure();
+    refused.assert_stderr_contains("pass a compiled asset");
+}

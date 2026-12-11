@@ -13,6 +13,10 @@ pub(crate) enum ProjectDefaultError {
     SchemaRequired,
     /// `coverage` got no `--fixture`, and the project selects no fixtures.
     FixturesRequired,
+    /// `coverage` got no asset, and there is no project here with scenes to report.
+    CoverageAssetRequired,
+    /// `coverage` got no asset but `--block` or `--format json`, which need one of several scenes.
+    CoverageSceneRequired,
     /// No `--block` and no single project scene that uses the asset.
     BlockRequired { asset: String },
     /// No `--block`, and the project's scenes all use other assets.
@@ -60,6 +64,12 @@ impl std::fmt::Display for ProjectDefaultError {
             ),
             Self::FixturesRequired => formatter.write_str(
                 "pass --fixture, or select fixtures with [discovery].fixtures in recite.project.toml",
+            ),
+            Self::CoverageAssetRequired => formatter.write_str(
+                "pass a compiled asset: there is no recite.project.toml here, or it declares no scenes",
+            ),
+            Self::CoverageSceneRequired => formatter.write_str(
+                "pass one scene's compiled asset: --block and --format json report a single scene, and recite.project.toml declares several",
             ),
             Self::BlockRequired { asset } => write!(
                 formatter,
@@ -117,6 +127,8 @@ impl ProjectDefaultError {
             }
             Self::SchemaRequired => messages.text(MsgId::CliErrorSchemaRequired),
             Self::FixturesRequired => messages.text(MsgId::CliErrorFixturesRequired),
+            Self::CoverageAssetRequired => messages.text(MsgId::CliErrorCoverageAssetRequired),
+            Self::CoverageSceneRequired => messages.text(MsgId::CliErrorCoverageSceneRequired),
             Self::BlockRequired { asset } => {
                 messages.format(MsgId::CliErrorBlockRequired, [("asset", asset.clone())])
             }

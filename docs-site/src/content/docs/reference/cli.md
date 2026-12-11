@@ -227,12 +227,13 @@ the right; fails with the exact missing key if the fixture omits a required inpu
 Outputs the headless run as deterministic JSON for snapshot tests and CI. `--metrics` adds timing
 and execution counters (not snapshot-stable).
 
-### `recite coverage [OPTIONS] [--fixture <FIXTURE>]... <ASSET>`
+### `recite coverage [OPTIONS] [--fixture <FIXTURE>]... [ASSET]`
 
 Runs all given fixtures (or `[discovery].fixtures` globs when `--fixture` is omitted) and reports
 which blocks, lines, choices, and `:if`/`:else`/`:match` arms were reached—plus anything missed by
 those fixtures. Runs that fail, miss an input, or hit `--max-steps` (default 10,000) still produce a
-partial report.
+partial report. Without an asset, it reports every scene in `recite.project.toml`, each from its own
+start block; `--block` and `--format json` then need the project to have one scene, or an asset.
 
 Branch arms have no stable ID and are named by source location (`src/bounty.recite:25:1#else`). Pass
 `--format json` for a fingerprinted `coverage/1` report, or `--require coverage.toml` to fail CI if

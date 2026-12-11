@@ -306,6 +306,12 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
         "coverage" => {
             set_about(command, messages.text(MsgId::CliHelpCommandCoverage));
             localise_runtime_args(command, messages, MsgId::CliHelpArgAssetRun);
+            set_positional_arg_help(
+                command,
+                "asset",
+                messages.text(MsgId::CliHelpArgCoverageAsset),
+                messages,
+            );
             for (id, message) in [
                 ("fixture", MsgId::CliHelpArgCoverageFixture),
                 ("require", MsgId::CliHelpArgCoverageRequire),

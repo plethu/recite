@@ -12,6 +12,8 @@ versions before 1.0.
   it, as an editor rename does, and where the project's manifest and runtime fixtures name it. It
   refuses a taken, invalid or unchanged name without writing anything, takes `FILE::BLOCK` when
   several files define one, and reports the files it rewrote with `--format structured`.
+- Inside a project, `recite coverage` with no asset reports every scene in `recite.project.toml`,
+  each from its own start block. An explicit asset keeps today's single report.
 - `recite new` also compiles the starter scene to `build/main.recitec`, so `recite project
   validate`, `recite run` and `recite coverage` work on a project as soon as it's created.
 - Inside a project, `recite compile` with no `--output` rebuilds each scene's asset that
