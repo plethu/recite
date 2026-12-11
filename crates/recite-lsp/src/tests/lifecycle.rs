@@ -39,21 +39,18 @@ pub(super) fn initialize_advertises_incremental_sync_save_and_utf16() {
     harness.finish();
 }
 
-pub(super) fn initialize_defaults_to_utf16_when_client_lists_only_utf8() {
-    let (harness, result) = Harness::start_with_result(json!({
-        "capabilities": {
-            "general": {
-                "positionEncodings": ["utf-8"]
-            }
-        }
-    }));
-
-    assert_eq!(
-        result.capabilities.position_encoding,
-        Some(PositionEncodingKind::UTF16)
-    );
-
-    harness.finish();
+pub(super) fn initialize_chooses_utf8_when_the_client_offers_it() {
+    for (offered, chosen) in [
+        (json!(["utf-8"]), PositionEncodingKind::UTF8),
+        (json!(["utf-16", "utf-8"]), PositionEncodingKind::UTF8),
+        (json!(["utf-32", "utf-16"]), PositionEncodingKind::UTF16),
+    ] {
+        let (harness, result) = Harness::start_with_result(json!({
+            "capabilities": { "general": { "positionEncodings": offered } }
+        }));
+        assert_eq!(result.capabilities.position_encoding, Some(chosen));
+        harness.finish();
+    }
 }
 
 pub(super) fn did_save_without_project_state_is_an_explicit_no_op() {

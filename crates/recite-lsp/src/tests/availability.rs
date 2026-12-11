@@ -68,8 +68,8 @@ pub(super) fn hover_distinguishes_unavailable_and_hidden_choices() {
     authoring::hover_distinguishes_unavailable_and_hidden_choices();
 }
 
-pub(super) fn hover_uses_utf16_positions_after_non_ascii_prefix() {
-    authoring::hover_uses_utf16_positions_after_non_ascii_prefix();
+pub(super) fn hover_uses_the_negotiated_encoding_after_non_ascii_prefix() {
+    authoring::hover_uses_the_negotiated_encoding_after_non_ascii_prefix();
 }
 
 pub(super) fn hover_describes_schema_and_project_symbols() {

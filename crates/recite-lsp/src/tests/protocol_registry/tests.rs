@@ -4,8 +4,8 @@ fn initialize_advertises_incremental_sync_save_and_utf16() {
 }
 
 #[test]
-fn initialize_defaults_to_utf16_when_client_lists_only_utf8() {
-    super::lifecycle::initialize_defaults_to_utf16_when_client_lists_only_utf8();
+fn initialize_chooses_utf8_when_the_client_offers_it() {
+    super::lifecycle::initialize_chooses_utf8_when_the_client_offers_it();
 }
 
 #[test]

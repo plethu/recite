@@ -10,6 +10,9 @@ versions before 1.0.
 
 - The documentation playground keeps its compiler loaded between runs, so running an edited scene no
   longer starts the WebAssembly module again.
+- The language server uses UTF-8 positions with editors that offer them, such as Neovim, Helix and
+  Zed, instead of converting every position through UTF-16. Completion now opens when you type `->`
+  or `file.recite::`, and a colon or `>` anywhere else, such as in prose, opens nothing.
 - `recite completions SHELL` prints a completion script for bash, zsh, fish, PowerShell or elvish.
   The Nix package installs them, and release archives include them in a `completions` folder.
 - The language server outlines each file, listing blocks with their lines and choices beneath, folds

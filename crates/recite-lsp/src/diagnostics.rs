@@ -9,7 +9,7 @@ use recite_core::{
 use recite_ui::{CatalogError, RenderedRelatedDiagnostic, UiCatalog};
 use thiserror::Error;
 
-use crate::position::DocumentLines;
+use crate::position::{DocumentLines, PositionEncoding};
 use std::cell::OnceCell;
 #[cfg(test)]
 mod tests;
@@ -47,15 +47,17 @@ pub(crate) fn publish_diagnostics(
     diagnostics: &[ReciteDiagnostic],
     catalog: &UiCatalog,
     sources: &[DiagnosticSource<'_>],
+    encoding: PositionEncoding,
 ) -> Result<PublishDiagnosticsParams, DiagnosticPublishError> {
     if diagnostics.is_empty() {
         return Ok(PublishDiagnosticsParams::new(uri, Vec::new(), version));
     }
-    let lines = DocumentLines::new(text);
+    let lines = DocumentLines::new(text, encoding);
     let sources = sources
         .iter()
         .map(|source| IndexedSource {
             source,
+            encoding,
             lines: OnceCell::new(),
         })
         .collect::<Vec<_>>();
@@ -98,6 +100,7 @@ struct IndexedDiagnostic {
 
 struct IndexedSource<'a> {
     source: &'a DiagnosticSource<'a>,
+    encoding: PositionEncoding,
     lines: OnceCell<DocumentLines<'a>>,
 }
 
@@ -164,7 +167,7 @@ fn resolve_source<'a>(
                 source.source.uri,
                 source
                     .lines
-                    .get_or_init(|| DocumentLines::new(source.source.text)),
+                    .get_or_init(|| DocumentLines::new(source.source.text, source.encoding)),
             )
         })
 }

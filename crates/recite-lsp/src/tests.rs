@@ -2,6 +2,7 @@
 mod authoring_registry;
 mod availability;
 mod code_action;
+mod completion_triggers;
 #[path = "tests/config_registry/tests.rs"]
 mod config_registry;
 mod diagnostics;

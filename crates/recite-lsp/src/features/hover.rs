@@ -3,7 +3,7 @@ use recite_compiler::authoring::{AuthoringQuery, QueryResult, SchemaSummary};
 use recite_core::DocumentKey;
 use recite_ui::UiCatalog;
 
-use crate::position::indexed_lsp_position_to_source;
+use crate::position::{PositionEncoding, indexed_lsp_position_to_source};
 
 mod position;
 mod schema;
@@ -16,9 +16,10 @@ pub(super) fn hover(
     snapshot: &AuthoringQuery<'_>,
     schema: Option<&SchemaSummary>,
     catalog: &UiCatalog,
+    encoding: PositionEncoding,
 ) -> Option<Hover> {
     let index = snapshot.document(key)?.source_index();
-    let source_position = indexed_lsp_position_to_source(index, position)?;
+    let source_position = indexed_lsp_position_to_source(index, position, encoding)?;
     let query = snapshot.hover(key, source_position);
     let typed_info = match query {
         QueryResult::Ready(info) | QueryResult::Partial { value: info, .. } => Some(info),
@@ -27,7 +28,7 @@ pub(super) fn hover(
     };
 
     if let Some(info) = typed_info {
-        if let Some(value) = typed::typed_hover(key, snapshot, schema, &info, catalog) {
+        if let Some(value) = typed::typed_hover(key, snapshot, schema, &info, catalog, encoding) {
             return Some(value);
         }
         return None;

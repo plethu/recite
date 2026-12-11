@@ -6,7 +6,7 @@ use recite_compiler::authoring::{
 use recite_core::{DocumentKey, SourcePosition};
 
 use crate::edit_projection::{EditDocument, project_plan};
-use crate::position::document_span_to_range;
+use crate::position::{PositionEncoding, document_span_to_range};
 
 pub(crate) type NavigationDocument<'a> = EditDocument<'a>;
 
@@ -15,6 +15,7 @@ pub(crate) fn definition<'a>(
     position: SourcePosition,
     snapshot: &AuthoringQuery<'_>,
     uri_for_key: impl Fn(&DocumentKey) -> Option<&'a lsp_types::Uri>,
+    encoding: PositionEncoding,
 ) -> Option<GotoDefinitionResponse> {
     let result = snapshot.navigate(key, position);
     let (QueryResult::Ready(NavigationResult::Unique(symbol))
@@ -29,6 +30,7 @@ pub(crate) fn definition<'a>(
         &symbol,
         snapshot,
         &uri_for_key,
+        encoding,
     )?))
 }
 
@@ -38,6 +40,7 @@ pub(crate) fn references<'a>(
     include_declaration: bool,
     snapshot: &AuthoringQuery<'_>,
     uri_for_key: impl Fn(&DocumentKey) -> Option<&'a lsp_types::Uri>,
+    encoding: PositionEncoding,
 ) -> Option<Vec<Location>> {
     let QueryResult::Ready(NavigationResult::Unique(_)) = snapshot.navigate(key, position) else {
         return None;
@@ -54,7 +57,7 @@ pub(crate) fn references<'a>(
     let mut references = Vec::new();
     for symbol in locations {
         snapshot.checkpoint().ok()?;
-        let location = location_for_symbol(&symbol, snapshot, &uri_for_key)?;
+        let location = location_for_symbol(&symbol, snapshot, &uri_for_key, encoding)?;
         if symbol.role() == SymbolRole::Definition {
             declarations.push(location);
         } else {
@@ -69,6 +72,7 @@ pub(crate) fn prepare_rename(
     key: &DocumentKey,
     position: SourcePosition,
     snapshot: &AuthoringQuery<'_>,
+    encoding: PositionEncoding,
 ) -> Option<PrepareRenameResponse> {
     let symbol = symbol_at(key, position, snapshot)?;
     unique_navigation(key, position, snapshot)?;
@@ -79,7 +83,7 @@ pub(crate) fn prepare_rename(
         return None;
     }
     let document = snapshot.document(symbol.document())?;
-    let range = document_span_to_range(document, symbol.span());
+    let range = document_span_to_range(document, symbol.span(), encoding);
     Some(PrepareRenameResponse::RangeWithPlaceholder {
         range,
         placeholder: block_name(&symbol)?.to_owned(),
@@ -138,10 +142,15 @@ pub(super) fn location_for_symbol<'a>(
     symbol: &SymbolLocation,
     snapshot: &AuthoringQuery<'_>,
     uri_for_key: &impl Fn(&DocumentKey) -> Option<&'a lsp_types::Uri>,
+    encoding: PositionEncoding,
 ) -> Option<Location> {
     Some(Location {
         uri: uri_for_key(symbol.document())?.clone(),
-        range: document_span_to_range(snapshot.document(symbol.document())?, symbol.span()),
+        range: document_span_to_range(
+            snapshot.document(symbol.document())?,
+            symbol.span(),
+            encoding,
+        ),
     })
 }
 

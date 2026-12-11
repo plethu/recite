@@ -215,12 +215,16 @@ impl SchemaIndex {
             || self.path_matches_uri(uri)
     }
 
-    pub(crate) fn code_action_document(&self) -> Option<crate::features::SchemaCodeActionDocument> {
+    pub(crate) fn code_action_document(
+        &self,
+        encoding: crate::position::PositionEncoding,
+    ) -> Option<crate::features::SchemaCodeActionDocument> {
         let version = self.active_version?;
         let source = self.source.as_deref()?;
         Some(crate::features::SchemaCodeActionDocument {
             uri: self.uri.clone()?,
             text: self.text.as_deref()?.to_owned(),
+            encoding,
             summary: self.summary()?.clone(),
             source: source.clone(),
             version,
