@@ -49,7 +49,7 @@ impl LspWorkspace {
             .ok()?;
         let source = snapshot.document(key)?.source_index();
         Some(PrepareRenameResponse::RangeWithPlaceholder {
-            range: source_range_to_lsp(source, occurrence.id_range())?,
+            range: source_range_to_lsp(source, occurrence.id_range(), self.encoding)?,
             placeholder: occurrence.id().to_string(),
         })
     }
@@ -126,6 +126,7 @@ impl LspWorkspace {
                 text: source.source_text(),
                 layer: source.layer(),
                 version: source.version(),
+                encoding: self.encoding,
             });
         }
         Ok(project_plan(&plan, &query, &documents))

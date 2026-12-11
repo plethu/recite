@@ -117,6 +117,10 @@ if vim.env.RECITE_PARSER_AVAILABLE == "1" then
   )
 end
 
+-- recite-lsp takes UTF-8 when the client offers it (Neovim 0.11 onwards) and UTF-16 otherwise.
+local offered = vim.lsp.protocol.make_client_capabilities().general.positionEncodings or {}
+local expected_encoding = vim.tbl_contains(offered, "utf-8") and "utf-8" or "utf-16"
+
 local clients
 wait_for(function()
   clients = vim.lsp.get_clients({ bufnr = 0, name = "recite-lsp" })
@@ -124,7 +128,10 @@ wait_for(function()
 end, "recite-lsp did not attach through the automatic runtimepath entry")
 local client = clients[1]
 assert_true(client.config.root_dir == project, "recite-lsp received the wrong project root")
-assert_true(client.offset_encoding == "utf-16", "recite-lsp did not negotiate UTF-16 positions")
+assert_true(
+  client.offset_encoding == expected_encoding,
+  "recite-lsp did not negotiate " .. expected_encoding .. " positions"
+)
 assert_true(
   client.config.cmd[1] == vim.env.RECITE_LSP,
   "pre-load options were not applied by the automatic plugin entry"
@@ -289,7 +296,10 @@ assert_true(
   clients[1].config.root_dir == invalid_project,
   "recite-lsp received the wrong project root"
 )
-assert_true(clients[1].offset_encoding == "utf-16", "recite-lsp did not negotiate UTF-16 positions")
+assert_true(
+  clients[1].offset_encoding == expected_encoding,
+  "recite-lsp did not negotiate " .. expected_encoding .. " positions"
+)
 
 wait_for(function()
   return #vim.diagnostic.get(0) > 0
@@ -297,7 +307,7 @@ end, "recite-lsp did not publish diagnostics for malformed source")
 
 local diagnostic = vim.diagnostic.get(0)[1]
 -- vim.diagnostic normalises the protocol range to byte-oriented buffer
--- coordinates, while the server's wire range is UTF-16 (covered by the LSP
+-- coordinates, while the server's wire range uses the negotiated encoding (covered by the LSP
 -- conformance tests).  These fields prove Neovim received a structured,
 -- positioned diagnostic rather than a startup-only warning.
 assert_true(type(diagnostic.lnum) == "number", "diagnostic did not contain a line position")
@@ -331,12 +341,14 @@ assert_true(
 )
 assert_true(
   unicode_diagnostic.col == 15,
-  "Neovim did not project UTF-16 diagnostics to the expected byte column: "
+  "Neovim did not project diagnostics to the expected byte column: "
     .. vim.inspect(unicode_diagnostic)
 )
 assert_true(
-  unicode_diagnostic.user_data.lsp.range.start.character == 13,
-  "the server did not retain the UTF-16 wire range"
+  -- The line's non-BMP character is four UTF-8 bytes and two UTF-16 units.
+  unicode_diagnostic.user_data.lsp.range.start.character
+    == (expected_encoding == "utf-8" and 15 or 13),
+  "the server did not send the range in " .. expected_encoding
 )
 
 clients = vim.lsp.get_clients({ bufnr = 0, name = "recite-lsp" })

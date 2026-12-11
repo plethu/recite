@@ -52,8 +52,8 @@ fn hover_distinguishes_unavailable_and_hidden_choices() {
 }
 
 #[test]
-fn hover_uses_utf16_positions_after_non_ascii_prefix() {
-    super::availability::hover_uses_utf16_positions_after_non_ascii_prefix();
+fn hover_uses_the_negotiated_encoding_after_non_ascii_prefix() {
+    super::availability::hover_uses_the_negotiated_encoding_after_non_ascii_prefix();
 }
 
 #[test]
@@ -209,8 +209,8 @@ fn generated_ids_are_new_to_the_project() {
 }
 
 #[test]
-fn code_actions_use_utf16_crlf_and_indented_ranges() {
-    super::code_action::code_actions_use_utf16_crlf_and_indented_ranges();
+fn code_actions_use_the_negotiated_encoding_crlf_and_indented_ranges() {
+    super::code_action::code_actions_use_the_negotiated_encoding_crlf_and_indented_ranges();
 }
 
 #[test]
@@ -366,4 +366,9 @@ mod schema_capability;
 #[test]
 fn an_open_document_folds_and_outlines_and_symbols_span_the_project() {
     super::outline::an_open_document_folds_and_outlines_and_symbols_span_the_project();
+}
+
+#[test]
+fn colons_and_arrows_complete_targets_but_not_punctuation() {
+    super::completion_triggers::colons_and_arrows_complete_targets_but_not_punctuation();
 }

@@ -61,6 +61,8 @@ pub(crate) struct LspWorkspace {
     generation: SnapshotGeneration,
     next_partition_build_id: PartitionBuildId,
     pub(crate) ui_catalog: std::sync::Arc<UiCatalog>,
+    /// How positions count characters, agreed with the client at initialize.
+    pub(crate) encoding: crate::position::PositionEncoding,
     /// Shared across workspace clones so checkers and findings are reused.
     prose: std::sync::Arc<prose::ProseService>,
     /// Save-impact findings by canonical project root, from the save-impact worker.
