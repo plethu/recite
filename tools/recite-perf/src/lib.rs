@@ -36,6 +36,8 @@ fn expected(scope: Scope) -> BTreeSet<String> {
                 "lsp_completion",
                 "lsp_definition",
                 "lsp_references",
+                "lsp_document_symbols",
+                "lsp_workspace_symbols",
                 "lsp_publication",
             ]
             .into_iter()

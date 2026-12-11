@@ -362,3 +362,8 @@ fn condition_marker_completion_and_hover_follow_parser_boundaries() {
 }
 #[path = "schema_capability/tests.rs"]
 mod schema_capability;
+
+#[test]
+fn an_open_document_folds_and_outlines_and_symbols_span_the_project() {
+    super::outline::an_open_document_folds_and_outlines_and_symbols_span_the_project();
+}

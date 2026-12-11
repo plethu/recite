@@ -63,7 +63,9 @@ impl Server {
             .serial
             .checked_next()
             .ok_or(ServerError::SequenceExhausted)?;
-        let fence = self.epochs.fence(self.known_scope(query.uri()));
+        let fence = self
+            .epochs
+            .fence(query.uri().and_then(|uri| self.known_scope(uri)));
         tracing::trace!(phase = "queued", id = %id, serial = self.serial.as_u64());
         self.requests.insert(
             id,

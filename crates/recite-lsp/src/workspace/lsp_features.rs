@@ -255,7 +255,7 @@ impl LspWorkspace {
         (std::ptr::eq(text, indexed_text) || text == indexed_text).then_some((partition, key))
     }
 
-    fn uri_for_document_key(&self, partition: &str, key: &DocumentKey) -> Option<&Uri> {
+    pub(super) fn uri_for_document_key(&self, partition: &str, key: &DocumentKey) -> Option<&Uri> {
         let document = self.partition(partition)?.kernel.snapshot().document(key)?;
         match document.layer() {
             DocumentLayer::Open => self.partition(partition)?.open_owners.get(key),

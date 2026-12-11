@@ -29,9 +29,11 @@ dictionaries = ["prose-words.txt"]
 | `ignore_speakers` | Speakers whose lines are skipped, for characters with intentional nonstandard speech.          |
 | `ignore_ids`      | Stable IDs whose prose is skipped; `prefix*` matches a group.                                  |
 | `metadata_keys`   | Metadata keys whose quoted values are checked too, such as `caption`.                          |
+| `speaker_names`   | Whether the schema's speaker IDs and display names count as words. Defaults to `true`.         |
 
-Commit the dictionary with the project so every writer and CI share character names, places and
-invented vocabulary.
+The schema already names the speakers, so their names pass without a dictionary entry: a speaker
+`old_tom` with the display name "Tom Ashby" makes "Tom" and "Ashby" words. Commit the dictionary
+with the project so every writer and CI share the other names, places and invented vocabulary.
 
 ## What counts as prose
 

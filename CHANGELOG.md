@@ -8,8 +8,15 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- The documentation playground's WebAssembly is built with fat LTO, one codegen unit and no symbols:
+  a third smaller before compression and 5% smaller to download, with unchanged run time.
+- The documentation playground keeps its compiler loaded between runs, so running an edited scene no
+  longer starts the WebAssembly module again.
 - `recite completions SHELL` prints a completion script for bash, zsh, fish, PowerShell or elvish.
   The Nix package installs them, and release archives include them in a `completions` folder.
+- The language server outlines each file, listing blocks with their lines and choices beneath, folds
+  blocks, `:if`/`:else`/`:match` branches and long lines and choices, and searches blocks and stable
+  IDs across the project from the editor's symbol search.
 - `recite-bevy` accepts any Bevy 0.20 patch release from 0.20.1, rather than exactly 0.20.1, so a
   game can take Bevy's fixes without waiting for a Recite release.
 - Inside a project, `recite run` and `recite trace` with no asset play the one asset its scenes use,
@@ -17,6 +24,8 @@ versions before 1.0.
   they list them and ask for one; outside a project both are still required.
 - At the end of a scene, `recite play` offers `r` to play it again from its start block, in both the
   full-screen and line-based players. Piped input still ends at END.
+- Prose checking accepts the schema's speaker names and display names as words, so characters no
+  longer need copying into a dictionary. `[prose].speaker_names = false` turns this off.
 - `recite block rename BLOCK NEW_NAME` renames a block, a beat, with its header and every divert to
   it, as an editor rename does, and where the project's manifest and runtime fixtures name it. It
   refuses a taken, invalid or unchanged name without writing anything, takes `FILE::BLOCK` when

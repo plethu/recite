@@ -7,6 +7,10 @@ test("real compiler/runtime load on Run and both branches are playable by keyboa
   page.on("request", (request) => {
     if (request.url().endsWith(".wasm")) wasmRequests.push(request.url());
   });
+  let workers = 0;
+  page.on("worker", () => {
+    workers += 1;
+  });
   await page.goto("/");
   const source = page.getByRole("textbox", { name: "Recite source" });
   await expect(source).toContainText(":: stall default speaker=bram");
@@ -34,7 +38,9 @@ test("real compiler/runtime load on Run and both branches are playable by keyboa
     }
     await expect(page.getByRole("status")).toContainText("Scene ended");
   }
-  expect(wasmRequests.length).toBeGreaterThan(0);
+  // Both runs used one worker, which fetched and instantiated the module once.
+  expect(wasmRequests).toHaveLength(1);
+  expect(workers).toBe(1);
 });
 
 test("edited and opened Recite files execute; real diagnostics replace invalid scenes", async ({

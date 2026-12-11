@@ -41,6 +41,8 @@ mod prose;
 pub use prose::{
     ProseLine, ProsePiece, ProsePieceKind, ProseRegion, ProseRegionKind, ProseText, prose_regions,
 };
+mod outline;
+pub use outline::{OutlineItem, OutlineKind, source_outline};
 mod regions;
 pub use regions::{SourceRegion, source_regions};
 mod source;
