@@ -248,3 +248,26 @@ pub fn comparing_a_retained_source_uses_normal_navigation_and_preserves_both_doc
         writer.status
     );
 }
+#[test]
+fn a_watcher_error_warns_and_a_stopped_watcher_drops_its_connection() {
+    let directory = support::project(SOURCE).unwrap();
+    let mut writer = support::open(&directory).unwrap();
+    let _requests = connect(&mut writer);
+    writer.accept_external_notice(Output {
+        window: writer.window,
+        event: Event::Sources(Changes {
+            error: Some("The watcher missed some changes.".into()),
+            ..Changes::default()
+        }),
+    });
+    assert_eq!(
+        writer.notices.warning.as_deref(),
+        Some("The watcher missed some changes.")
+    );
+    writer.accept_external_notice(Output {
+        window: writer.window,
+        event: Event::Stopped("Watching stopped.".into()),
+    });
+    assert_eq!(writer.notices.warning.as_deref(), Some("Watching stopped."));
+    assert!(writer.notices.connection.is_none() && writer.notices.flight.is_none());
+}
