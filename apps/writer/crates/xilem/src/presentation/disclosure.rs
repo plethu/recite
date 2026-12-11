@@ -7,7 +7,7 @@ use xilem::{
     masonry::layout::AsUnit,
     peniko::Color,
     style::Style,
-    view::{CrossAxisAlignment, FlexExt, MainAxisAlignment, flex_row, sized_box},
+    view::{CrossAxisAlignment, FlexExt, FlexParams, MainAxisAlignment, flex_row, sized_box},
 };
 
 /// The chevron's size relative to 20px icon faces, to sit with 14px interface text.
@@ -63,13 +63,15 @@ pub(crate) fn route_toggle<S: 'static, V: WidgetView<S>>(
 
 /// A label that opens a choice, such as the speaker of the line being written: a down chevron
 /// before its words says it is a control. The chevron leads, so right-aligned words keep their
-/// place. It is decoration; the control names itself.
+/// place. It is decoration; the control names itself. Words wider than the row give way, so
+/// wrapping text breaks beside the chevron instead of pushing past the row.
 pub(crate) fn chooser<S: 'static, V: WidgetView<S>>(
     scale: f32,
     color: Color,
     text: V,
 ) -> impl WidgetView<S> + use<S, V> {
-    flex_row((face(scale * MARK, "", Icon::Expanded, color), text))
+    let words = text.flex(FlexParams::new(0., None, None).with_shrink(1.));
+    flex_row((face(scale * MARK, "", Icon::Expanded, color), words))
         .main_axis_alignment(MainAxisAlignment::End)
         // The words' baseline is the row's, so the control still aligns by the label's.
         .cross_axis_alignment(CrossAxisAlignment::FirstBaseline)

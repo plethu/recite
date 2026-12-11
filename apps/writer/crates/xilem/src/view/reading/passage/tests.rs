@@ -423,7 +423,7 @@ fn a_speaker_reads_by_its_schema_name_while_the_script_keeps_its_id() {
 }
 
 #[test]
-fn a_long_speaker_name_wraps_inside_a_resting_margin() {
+fn a_long_speaker_name_wraps_in_the_margin_and_in_its_control() {
     const NAME: &str = "Harbourmaster Ilse Marrow of the Lower Quay";
     let directory = tempfile::tempdir().unwrap();
     for (file, contents) in [
@@ -458,18 +458,28 @@ fn a_long_speaker_name_wraps_inside_a_resting_margin() {
             .state
             .change(|model| model.select(View::Passage("second".into())));
         mounted.settle();
-        // The resting line's label holds the whole name on more than one line, inside the
-        // margin, clear of its line's words. The label of the line being written sits beside a
-        // chevron, which needs Flex to shrink it (plethu/xilem#16), so it still clips.
-        let label = text_bounds(&mounted, &caps)[0];
-        let one_line = f64::from(Sheet::Label.size(Page::of(&mounted.state))) * 2.;
-        assert!(label.height() > one_line, "{scale}%: one line: {label:?}");
-        assert!(label.x0 >= 0., "{scale}%: {label:?}");
+        // Both the resting line's label and the speaker control of the line being written hold
+        // the whole name on more than one line, inside the margin, clear of the lines' words.
         // The line's control hangs its padding into the gutter; its words start inside that.
         let line = bounds_of(&mounted, "Edit passage 1");
         let words = line.x0 + crate::presentation::control_inset(mounted.state.ui_scale());
-        assert!(label.x1 <= words, "{scale}%: {label:?} {line:?}");
-        assert!(mounted.contains_text(&caps));
-        let _ = bounds_of(&mounted, &format!("Change speaker, {NAME}…"));
+        let one_line = f64::from(Sheet::Label.size(Page::of(&mounted.state))) * 2.;
+        let labels = text_bounds(&mounted, &caps);
+        assert_eq!(labels.len(), 2, "{scale}%: {labels:?}");
+        for label in &labels {
+            assert!(label.height() > one_line, "{scale}%: one line: {label:?}");
+            assert!(label.x0 >= 0., "{scale}%: {label:?}");
+            assert!(label.x1 <= words, "{scale}%: {label:?} {line:?}");
+        }
+        // The speaker control grows to hold its wrapped label's lines. A word wider than the
+        // control, such as HARBOURMASTER at 100% beside the chevron, can still hang into the
+        // margin past the control's padding, since a label never breaks inside a word.
+        let control = bounds_of(&mounted, &format!("Change speaker, {NAME}…"));
+        assert!(
+            labels
+                .iter()
+                .any(|label| control.y0 <= label.y0 && label.y1 <= control.y1),
+            "{scale}%: {control:?} {labels:?}"
+        );
     }
 }

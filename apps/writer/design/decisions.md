@@ -453,3 +453,22 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   fields in the entry and passage views drop a "form 1" they never had. The new `localise.plural`
   scene shows a Russian entry in every variant. Spoken names were read from the a11y tree, not
   through Orca or NVDA.
+
+### 2026-12-07 · Speakers by their schema display name
+
+- **Request.** Show a speaker by the schema's `display_name` wherever Writer names one, and by the
+  id otherwise (#403), now that Writer keeps the last valid schema outside the Declarations sheet.
+- **Direction.** One lookup names speakers in the script margin, the speaker control and picker, map
+  cards, the preview galley, Nearby source and find results, so no two places disagree. The script,
+  catalogues and saves keep the id. The picker shows the id beside each name at the same size and
+  weight in the muted ink, and still finds a speaker by it. A long name wraps between its words in
+  the margin, both in a resting label and in the speaker control of the line being written, which
+  grows to hold it. The line's stable id under the label keeps its ellipsis, since it is one token
+  and screen readers hear it in full. The gallery's schema names `ivo` "Ivo Marsh" and `lea` "Léa".
+- **Rejected.** Clipping a long name at the column's edge; a Writer-only widget to wrap the speaker
+  control beside its chevron, dropped for letting `Flex` shrink an item in the fork
+  (plethu/xilem#16).
+- **Maintainer feedback.** Signed off on 7 December, asking for long names to wrap.
+- **Known limit.** A single word wider than the speaker control, such as "HARBOURMASTER" at 100%
+  beside the chevron, hangs into the margin past the control's padding, because a label never breaks
+  inside a word.

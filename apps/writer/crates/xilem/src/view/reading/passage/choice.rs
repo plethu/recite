@@ -11,7 +11,6 @@ use xilem::accessibility::Accessibility;
 use xilem::masonry::layout::Dim;
 use xilem::masonry::parley::style::FontWeight;
 use xilem::masonry::properties::Dimensions;
-use xilem::view::MainAxisAlignment;
 
 /// What the margin shows for a line with no speaker while it is written: a muted caption that no
 /// one reads as a name. The control itself is named "Choose a speaker…".
@@ -63,22 +62,30 @@ pub(super) fn speaker(
     let label = chooser(
         0.75 * Sheet::Label.size(Page::of(state)) / Type::Control.metrics().0,
         color,
-        label.color(color).prop(LineBreaking::Clip),
+        label
+            .text_alignment(TextAlign::End)
+            .color(color)
+            .prop(LineBreaking::WordWrap),
     );
-    // The label centred in the least target, and across the column with its words set against
-    // the gutter like a resting label's. The row aligns the control by the label's baseline.
-    let face = flex_col((label,))
-        .main_axis_alignment(MainAxisAlignment::Center)
-        .cross_axis_alignment(CrossAxisAlignment::End)
-        .dims(
-            Dimensions::AUTO
-                .with_width(if wide {
-                    Dim::from((grid.margin - 2. * inset).px())
-                } else {
-                    Dim::FitContent
-                })
-                .with_height(Page::of(state).target().px()),
-        );
+    // The label centred in at least the least target, growing with a wrapped name, and across
+    // the column with its words set against the gutter like a resting label's. The strut comes
+    // after the label, so the row aligns the control by the label's baseline.
+    let strut = sized_box(flex_row(()))
+        .width(0.px())
+        .height(Page::of(state).target().px());
+    let face = flex_row((
+        flex_col((label,))
+            .cross_axis_alignment(CrossAxisAlignment::End)
+            .flex(1.),
+        strut,
+    ))
+    .cross_axis_alignment(CrossAxisAlignment::Center)
+    .gap(0.px())
+    .dims(Dimensions::AUTO.with_width(if wide {
+        Dim::from((grid.margin - 2. * inset).px())
+    } else {
+        Dim::FitContent
+    }));
     let id = passage.id.clone();
     let opener = Opener::Speaker(id.clone());
     flex_row((
