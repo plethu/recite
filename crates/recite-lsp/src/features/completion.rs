@@ -3,21 +3,27 @@ use recite_compiler::authoring::{
     AuthoringQuery, CompletionCandidate, CompletionCandidateDetail, CompletionCandidateKind,
     CompletionSiteKind, QueryResult, SchemaSummary,
 };
-use recite_core::DocumentKey;
+use recite_core::{DocumentKey, SourceLineIndex, SourcePosition};
 use recite_ui::{MsgId, UiCatalog};
 
-use crate::position::indexed_lsp_position_to_source;
+use crate::position::{PositionEncoding, indexed_lsp_position_to_source};
 
-pub(super) fn completion(
+/// Completion at `position`. `trigger` is the character the client typed to ask, if any.
+pub(crate) fn completion(
     position: Position,
+    trigger: Option<&str>,
     key: Option<&DocumentKey>,
     snapshot: &AuthoringQuery<'_>,
     schema: Option<&SchemaSummary>,
     catalog: &UiCatalog,
+    encoding: PositionEncoding,
 ) -> Option<CompletionResponse> {
     let key = key?;
     let index = snapshot.document(key)?.source_index();
-    let source_position = indexed_lsp_position_to_source(index, position)?;
+    let source_position = indexed_lsp_position_to_source(index, position, encoding)?;
+    if !trigger_starts_a_target(index, source_position, trigger) {
+        return None;
+    }
     let result = snapshot.complete(key, source_position);
     let candidates = match result {
         QueryResult::Ready(candidates)
@@ -47,6 +53,31 @@ pub(super) fn completion(
     items.sort_by(|left, right| left.label.cmp(&right.label));
     items.dedup_by(|left, right| left.label == right.label);
     Some(CompletionResponse::Array(items))
+}
+
+/// `:` and `>` ask for completion only where they end `::` (a `file.recite::block` target) or
+/// `->` (a divert). Anywhere else, in prose or in `:if`, the character is punctuation and opens no
+/// list.
+fn trigger_starts_a_target(
+    index: &SourceLineIndex,
+    cursor: SourcePosition,
+    trigger: Option<&str>,
+) -> bool {
+    let target = match trigger {
+        Some(":") => "::",
+        Some(">") => "->",
+        _ => return true,
+    };
+    let line = usize::try_from(cursor.line().saturating_sub(1))
+        .ok()
+        .and_then(|line| index.line(line))
+        .unwrap_or_default();
+    let column = usize::try_from(cursor.column().saturating_sub(1)).unwrap_or(usize::MAX);
+    let end = line
+        .char_indices()
+        .nth(column)
+        .map_or(line.len(), |(offset, _)| offset);
+    line[..end].ends_with(target)
 }
 
 fn extend_project_block_items(

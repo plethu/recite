@@ -1,15 +1,16 @@
+use crate::position::PositionEncoding;
 use lsp_types::{
     CodeActionKind, CodeActionOptions, CodeActionProviderCapability, CompletionOptions,
     FoldingRangeProviderCapability, HoverProviderCapability, InitializeParams, InitializeResult,
-    OneOf, PositionEncodingKind, RenameOptions, SaveOptions, ServerCapabilities, ServerInfo,
-    TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions,
-    TextDocumentSyncSaveOptions, WorkDoneProgressOptions,
+    OneOf, RenameOptions, SaveOptions, ServerCapabilities, ServerInfo, TextDocumentSyncCapability,
+    TextDocumentSyncKind, TextDocumentSyncOptions, TextDocumentSyncSaveOptions,
+    WorkDoneProgressOptions,
 };
 
 pub(crate) fn initialize_result(params: &InitializeParams) -> InitializeResult {
     InitializeResult {
         capabilities: ServerCapabilities {
-            position_encoding: Some(select_position_encoding(params)),
+            position_encoding: Some(PositionEncoding::negotiate(params).kind()),
             text_document_sync: Some(TextDocumentSyncCapability::Options(
                 TextDocumentSyncOptions {
                     open_close: Some(true),
@@ -23,7 +24,9 @@ pub(crate) fn initialize_result(params: &InitializeParams) -> InitializeResult {
             )),
             completion_provider: Some(CompletionOptions {
                 resolve_provider: Some(false),
-                trigger_characters: Some(vec!["(".to_owned(), "=".to_owned()]),
+                // `:` and `>` complete `file.recite::` and `->` targets; elsewhere the server
+                // answers them with nothing, so prose punctuation opens no list.
+                trigger_characters: Some(["(", "=", ":", ">"].map(ToOwned::to_owned).to_vec()),
                 ..CompletionOptions::default()
             }),
             hover_provider: Some(HoverProviderCapability::Simple(true)),
@@ -52,10 +55,4 @@ pub(crate) fn initialize_result(params: &InitializeParams) -> InitializeResult {
             version: Some(env!("CARGO_PKG_VERSION").to_owned()),
         }),
     }
-}
-
-fn select_position_encoding(_params: &InitializeParams) -> PositionEncodingKind {
-    // UTF-16 is mandatory in LSP 3.17. If the client omits it from the
-    // advertised list, the server may still assume support.
-    PositionEncodingKind::UTF16
 }

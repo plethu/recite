@@ -1,19 +1,19 @@
 use std::collections::BTreeSet;
 
-use lsp_types::{CodeAction, CodeActionKind, CodeActionOrCommand, CodeActionParams, Range};
+use lsp_types::{CodeAction, CodeActionKind, CodeActionOrCommand, CodeActionParams};
+use recite_compiler::authoring::SourceRange;
 use recite_core::{
     ast::EffectMode,
     schema::{ConditionDefinition, ConditionReturnType, EffectDefinition, SchemaSourceEdit},
 };
 use recite_ui::{MsgId, UiCatalog};
 
-use super::{
-    CodeActionDocument, SchemaCodeActionDocument, ranges_intersect, schema_workspace_edit,
-};
+use super::{CodeActionDocument, SchemaCodeActionDocument, schema_workspace_edit};
 use crate::summary::{FunctionReferenceKind, FunctionReferenceSummary};
 
 pub(super) fn actions(
     params: &CodeActionParams,
+    range: SourceRange,
     document: &CodeActionDocument<'_>,
     documents: &[CodeActionDocument<'_>],
     schema: &SchemaCodeActionDocument,
@@ -41,7 +41,7 @@ pub(super) fn actions(
             .summary
             .condition_functions
             .iter()
-            .filter(|function| function_intersects(document.source.text, function, params.range))
+            .filter(|function| function_intersects(function, range))
             .filter_map(|function| condition_action(params, function, documents, schema, catalog)),
     );
     actions.extend(
@@ -49,14 +49,17 @@ pub(super) fn actions(
             .summary
             .effect_functions
             .iter()
-            .filter(|function| function_intersects(document.source.text, function, params.range))
+            .filter(|function| function_intersects(function, range))
             .filter_map(|function| effect_action(params, function, documents, schema, catalog)),
     );
     actions
 }
 
-fn function_intersects(text: &str, function: &FunctionReferenceSummary, range: Range) -> bool {
-    ranges_intersect(range, crate::position::span_to_range(text, &function.span))
+/// Whether the function's source span touches `range`, both ends included.
+fn function_intersects(function: &FunctionReferenceSummary, range: SourceRange) -> bool {
+    let start = function.span.start;
+    let end = function.span.end.unwrap_or(start);
+    start <= range.end() && range.start() <= end
 }
 
 fn condition_action(

@@ -162,6 +162,7 @@ impl LspBenchmarkDriver {
                 &self
                     .workspace
                     .diagnostic_related_sources(&diagnostics.uri, &diagnostics.diagnostics),
+                self.workspace.encoding,
             )
             .unwrap_or_else(|error| panic!("LSP benchmark diagnostic publication failed: {error}")),
         )

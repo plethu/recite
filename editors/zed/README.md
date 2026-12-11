@@ -19,9 +19,9 @@ that target is unavailable.
 Run `scripts/editors/run-editor-host-check.sh zed` to exercise development-extension installation,
 rendering, LSP features, versioned code actions and rename, static tasks, keyboard diagnostics, and
 process cleanup in a private Linux compositor. The run writes a log and result under
-`target/editor-host-evidence/`. The UTF-16 probe checks a request position after a non-BMP marker;
-it does not establish response-range rendering behaviour. macOS and Windows host smoke tests and
-gallery installation remain unverified.
+`target/editor-host-evidence/`. The position probe checks a request position after a non-BMP marker,
+in whichever encoding Zed negotiates; it does not establish response-range rendering behaviour.
+macOS and Windows host smoke tests and gallery installation remain unverified.
 
 See Zed's [extension development guide](https://zed.dev/docs/extensions/developing-extensions) for
 the host-side development-extension workflow.

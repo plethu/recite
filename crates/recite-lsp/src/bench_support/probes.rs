@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use lsp_types::{Position, Uri};
 use recite_compiler::authoring::DocumentSnapshot;
 
-use crate::position::span_to_range;
+use crate::position::{PositionEncoding, span_to_range};
 use crate::summary::FileSummary;
 use crate::workspace::LspWorkspace;
 
@@ -95,7 +95,11 @@ fn block_reference_probe(
     let document = compiler_document(workspace, summary)?;
     let reference = document.summary().block_references().first()?;
     let text = read_summary_text(summary)?;
-    let range = span_to_range(&text, reference.block_id_span().unwrap_or(reference.span()));
+    let range = span_to_range(
+        &text,
+        reference.block_id_span().unwrap_or(reference.span()),
+        PositionEncoding::default(),
+    );
     position_probe(summary, range.end)
 }
 
@@ -106,7 +110,11 @@ fn block_reference_definition_probe(
     let document = compiler_document(workspace, summary)?;
     let reference = document.summary().block_references().first()?;
     let text = read_summary_text(summary)?;
-    let range = span_to_range(&text, reference.block_id_span().unwrap_or(reference.span()));
+    let range = span_to_range(
+        &text,
+        reference.block_id_span().unwrap_or(reference.span()),
+        PositionEncoding::default(),
+    );
     position_probe(summary, range.start)
 }
 
@@ -117,7 +125,12 @@ fn block_definition_probe(
     let document = compiler_document(workspace, summary)?;
     let block = document.summary().blocks().first()?;
     let text = read_summary_text(summary)?;
-    let position = span_to_range(&text, block.id_span().unwrap_or(block.span())).start;
+    let position = span_to_range(
+        &text,
+        block.id_span().unwrap_or(block.span()),
+        PositionEncoding::default(),
+    )
+    .start;
     position_probe(summary, position)
 }
 

@@ -262,6 +262,7 @@ pub(super) fn related_spans_resolve_project_files_and_target_text() {
         &[diagnostic],
         &workspace.ui_catalog,
         &workspace.diagnostic_sources_for_uri(&second_uri),
+        crate::position::PositionEncoding::Utf16,
     )
     .expect("recordable diagnostic");
     let related = published.diagnostics[0]

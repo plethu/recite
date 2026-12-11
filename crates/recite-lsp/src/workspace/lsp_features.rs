@@ -21,6 +21,7 @@ impl LspWorkspace {
         &self,
         uri: &Uri,
         position: Position,
+        trigger: Option<&str>,
         control: &CancellationToken,
     ) -> Option<CompletionResponse> {
         control.checkpoint().ok()?;
@@ -29,12 +30,14 @@ impl LspWorkspace {
         let kernel = self.partition(&partition)?.kernel.snapshot().query(control);
         features::completion(
             position,
+            trigger,
             Some(&key),
             &kernel,
             self.effective_schema_for_partition(&partition)
                 .as_ref()
                 .and_then(|schema| schema.summary()),
             &self.ui_catalog,
+            self.encoding,
         )
     }
 
@@ -56,6 +59,7 @@ impl LspWorkspace {
                 .as_ref()
                 .and_then(|schema| schema.summary()),
             &self.ui_catalog,
+            self.encoding,
         )
     }
 
@@ -72,13 +76,15 @@ impl LspWorkspace {
             .kernel
             .snapshot()
             .document(&key)?;
-        let position = indexed_lsp_position_to_source(source.source_index(), position)?;
+        let position =
+            indexed_lsp_position_to_source(source.source_index(), position, self.encoding)?;
         let partition_state = self.partition(&partition)?;
         features::definition(
             &key,
             position,
             &partition_state.kernel.snapshot().query(control),
             |key| self.uri_for_document_key(&partition, key),
+            self.encoding,
         )
     }
 
@@ -96,7 +102,8 @@ impl LspWorkspace {
             .kernel
             .snapshot()
             .document(&key)?;
-        let position = indexed_lsp_position_to_source(source.source_index(), position)?;
+        let position =
+            indexed_lsp_position_to_source(source.source_index(), position, self.encoding)?;
         let partition_state = self.partition(&partition)?;
         features::references(
             &key,
@@ -104,6 +111,7 @@ impl LspWorkspace {
             include_declaration,
             &partition_state.kernel.snapshot().query(control),
             |key| self.uri_for_document_key(&partition, key),
+            self.encoding,
         )
     }
 
@@ -120,13 +128,15 @@ impl LspWorkspace {
             .kernel
             .snapshot()
             .document(&key)?;
-        let position = indexed_lsp_position_to_source(source.source_index(), position)?;
+        let position =
+            indexed_lsp_position_to_source(source.source_index(), position, self.encoding)?;
         self.prepare_stable_id_rename(&partition, &key, position, control)
             .or_else(|| {
                 features::prepare_rename(
                     &key,
                     position,
                     &self.partition(&partition)?.kernel.snapshot().query(control),
+                    self.encoding,
                 )
             })
     }
@@ -152,7 +162,9 @@ impl LspWorkspace {
         let Some(source) = partition_state.kernel.snapshot().document(&key) else {
             return Ok(None);
         };
-        let Some(position) = indexed_lsp_position_to_source(source.source_index(), position) else {
+        let Some(position) =
+            indexed_lsp_position_to_source(source.source_index(), position, self.encoding)
+        else {
             return Ok(None);
         };
         if let Some(result) = self.stable_id_rename(&partition, &key, position, new_name, control) {
@@ -183,7 +195,7 @@ impl LspWorkspace {
         let schema_summary = schema.as_ref().and_then(|schema| schema.summary());
         let schema_document = schema
             .as_ref()
-            .and_then(|schema| schema.code_action_document());
+            .and_then(|schema| schema.code_action_document(self.encoding));
         let actions = features::code_action(
             params,
             &partition_state.kernel.snapshot().query(control),
@@ -222,6 +234,7 @@ impl LspWorkspace {
                     text: document.source_text(),
                     layer: document.layer(),
                     version: document.version(),
+                    encoding: self.encoding,
                 })
             })
             .collect()
@@ -290,6 +303,7 @@ impl LspWorkspace {
                         text: source.source_text(),
                         layer: source.layer(),
                         version: source.version(),
+                        encoding: self.encoding,
                     },
                     summary,
                 })

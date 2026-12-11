@@ -10,7 +10,7 @@ use recite_parser::{OutlineItem, OutlineKind, source_outline};
 use serde::Serialize;
 
 use super::navigation::location_for_symbol;
-use crate::position::DocumentLines;
+use crate::position::{DocumentLines, PositionEncoding};
 
 /// Every block and branch that spans more than its header, and every line or choice with more
 /// than its header and one line of prose.
@@ -52,8 +52,8 @@ pub(crate) struct OutlineSymbol {
 
 /// Blocks, with their lines and choices beneath. Branches shape folding, not the outline, so
 /// what a branch holds is listed under the block or choice around it.
-pub(crate) fn document_symbols(text: &str) -> Vec<OutlineSymbol> {
-    let lines = DocumentLines::new(text);
+pub(crate) fn document_symbols(text: &str, encoding: PositionEncoding) -> Vec<OutlineSymbol> {
+    let lines = DocumentLines::new(text, encoding);
     let mut symbols = Vec::new();
     for item in &source_outline(text) {
         push_symbols(item, &lines, &mut symbols);
@@ -109,6 +109,7 @@ pub(crate) fn workspace_symbols<'a>(
     query: &str,
     snapshot: &AuthoringQuery<'_>,
     uri_for_key: impl Fn(&DocumentKey) -> Option<&'a Uri>,
+    encoding: PositionEncoding,
 ) -> Vec<lsp_types::WorkspaceSymbol> {
     let (QueryResult::Ready(locations)
     | QueryResult::Partial {
@@ -135,6 +136,7 @@ pub(crate) fn workspace_symbols<'a>(
                     location,
                     snapshot,
                     &uri_for_key,
+                    encoding,
                 )?),
                 data: None,
             })
