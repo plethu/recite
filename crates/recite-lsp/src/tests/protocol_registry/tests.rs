@@ -107,3 +107,8 @@ fn prose_quick_fixes_use_utf16_ranges_and_edit_prose_only() {
 fn add_word_creates_a_missing_dictionary() {
     super::prose::add_word_creates_a_missing_dictionary();
 }
+
+#[test]
+fn the_schema_s_speaker_names_are_not_flagged() {
+    super::prose::the_schema_s_speaker_names_are_not_flagged();
+}

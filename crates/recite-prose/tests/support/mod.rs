@@ -18,8 +18,12 @@ pub(crate) fn fixture(relative: &str) -> String {
 pub(crate) fn settings(configure: impl FnOnce(&mut ProjectProse)) -> ProseSettings {
     let mut prose = ProjectProse::default();
     configure(&mut prose);
-    ProseSettings::from_project(&workspace().join("fixtures/recite/valid/prose"), &prose)
-        .expect("valid prose settings")
+    ProseSettings::from_project(
+        &workspace().join("fixtures/recite/valid/prose"),
+        &prose,
+        None,
+    )
+    .expect("valid prose settings")
 }
 
 pub(crate) fn render(source: &str, findings: &[ProseFinding]) -> String {

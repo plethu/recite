@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
 use recite_core::project::ProjectProse;
+use recite_core::schema::ProjectSchema;
 
 use crate::ProseSetupError;
 
@@ -62,15 +63,18 @@ pub struct ProseSettings {
     ignore_speakers: BTreeSet<String>,
     ignore_ids: Vec<String>,
     metadata_keys: BTreeSet<String>,
+    speaker_words: BTreeSet<String>,
 }
 
 impl ProseSettings {
     /// Resolve the manifest table against the project root. Dictionary paths
     /// must stay inside the project; missing files are treated as empty so an
-    /// editor can create the first one when a word is added.
+    /// editor can create the first one when a word is added. The `schema`'s
+    /// speaker names count as words unless `[prose].speaker_names` is off.
     pub fn from_project(
         project_root: &Path,
         prose: &ProjectProse,
+        schema: Option<&ProjectSchema>,
     ) -> Result<Self, ProseSetupError> {
         let language = match prose.language.as_deref() {
             None => ProseLanguage::default(),
@@ -90,6 +94,10 @@ impl ProseSettings {
             ignore_speakers: prose.ignore_speakers.iter().cloned().collect(),
             ignore_ids: prose.ignore_ids.clone(),
             metadata_keys: prose.metadata_keys.iter().cloned().collect(),
+            speaker_words: schema
+                .filter(|_| prose.speaker_names)
+                .map(speaker_words)
+                .unwrap_or_default(),
         })
     }
 
@@ -108,6 +116,11 @@ impl ProseSettings {
     #[must_use]
     pub fn dictionaries(&self) -> &[PathBuf] {
         &self.dictionaries
+    }
+
+    /// Words from the schema's speaker names and display names, sorted.
+    pub fn speaker_words(&self) -> impl Iterator<Item = &str> {
+        self.speaker_words.iter().map(String::as_str)
     }
 
     /// The dictionary that receives words added from an editor.
@@ -146,6 +159,22 @@ impl ProseSettings {
     pub fn checks_metadata_key(&self, key: &str) -> bool {
         self.metadata_keys.contains(key)
     }
+}
+
+/// The words of every speaker's ID, split at `_` and `-`, and of its display name, split at
+/// whitespace, without surrounding punctuation.
+fn speaker_words(schema: &ProjectSchema) -> BTreeSet<String> {
+    let ids = schema.speakers.keys().flat_map(|id| id.split(['_', '-']));
+    let display_names = schema
+        .speakers
+        .values()
+        .filter_map(|speaker| speaker.display_name.as_deref())
+        .flat_map(str::split_whitespace);
+    ids.chain(display_names)
+        .map(|word| word.trim_matches(|character: char| !character.is_alphanumeric()))
+        .filter(|word| word.chars().any(char::is_alphabetic))
+        .map(ToOwned::to_owned)
+        .collect()
 }
 
 fn project_path(project_root: &Path, relative: &str) -> Result<PathBuf, ProseSetupError> {

@@ -30,9 +30,16 @@ impl Configuration {
         let prose = &manifest.source().manifest().prose;
         prose.enabled.then(|| {
             let root = manifest.project_root();
+            // The schema's speaker names count as words. One that fails to load leaves them out;
+            // validation reports why.
+            let schema = manifest
+                .load_schema()
+                .ok()
+                .flatten()
+                .and_then(|loaded| loaded.into_report().schema);
             Arc::new(Self {
                 root: root.to_owned(),
-                settings: ProseSettings::from_project(root, prose),
+                settings: ProseSettings::from_project(root, prose, schema.as_ref()),
             })
         })
     }
