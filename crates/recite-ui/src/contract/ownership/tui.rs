@@ -47,6 +47,8 @@ macro_rules! tui_message_ids {
         | MsgId::TuiHelpDescriptionHeading
         | MsgId::TuiHelpActionClose
         | MsgId::TuiHelpActionQuit
+        | MsgId::TuiHelpActionRestart
+        | MsgId::TuiHelpDescriptionRestart
         | MsgId::TuiHelpActionMove
         | MsgId::TuiHelpActionSubmit
         | MsgId::TuiHelpActionInput

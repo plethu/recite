@@ -125,6 +125,8 @@ pub(crate) enum PromptMode {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum TuiIntent {
     Quit,
+    /// Play the scene again from the block it started at, offered once it has ended.
+    Restart,
     Submit,
     Cancel,
     MoveNext,
@@ -165,6 +167,7 @@ pub(crate) fn map_key(keymap: Keymap, mode: PromptMode, key: KeyEvent) -> TuiInt
         },
         PromptMode::Finished => match key.code {
             KeyCode::Enter => TuiIntent::Submit,
+            KeyCode::Char('r' | 'R') => TuiIntent::Restart,
             KeyCode::Esc | KeyCode::Char('q') => TuiIntent::Quit,
             KeyCode::Char(':') if keymap == Keymap::Vim => TuiIntent::OpenCommand,
             KeyCode::Char('?') => TuiIntent::ToggleHelp,

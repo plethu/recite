@@ -15,6 +15,8 @@ versions before 1.0.
 - Inside a project, `recite run` and `recite trace` with no asset play the one asset its scenes use,
   and with no `--fixture` the one fixture `[discovery].fixtures` selects. Where there are several,
   they list them and ask for one; outside a project both are still required.
+- At the end of a scene, `recite play` offers `r` to play it again from its start block, in both the
+  full-screen and line-based players. Piped input still ends at END.
 - `recite block rename BLOCK NEW_NAME` renames a block, a beat, with its header and every divert to
   it, as an editor rename does, and where the project's manifest and runtime fixtures name it. It
   refuses a taken, invalid or unchanged name without writing anything, takes `FILE::BLOCK` when

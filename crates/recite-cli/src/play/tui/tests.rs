@@ -158,3 +158,45 @@ fn tui_shared_preview_loop_projects_real_events_and_unavailable_focus() {
     );
     assert_eq!(ui.state.deferred_queue.len(), 1);
 }
+
+#[test]
+fn r_on_the_finished_screen_plays_the_scene_again() {
+    let asset = asset(concat!(
+        ":: start default\n",
+        "> @intro\n",
+        "  Choose.\n",
+        "  ? @stay\n",
+        "    Stay.\n",
+        "    -> END\n",
+        "  ? @leave\n",
+        "    Leave.\n",
+        "    -> END\n",
+    ));
+    let messages = Messages::load(&UiLocale::default()).expect("messages");
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).expect("test terminal");
+    let intents = [
+        crate::tui::TuiIntent::Submit,
+        crate::tui::TuiIntent::Restart,
+        crate::tui::TuiIntent::MoveNext,
+        crate::tui::TuiIntent::Submit,
+        crate::tui::TuiIntent::Submit,
+    ];
+    let mut ui = TuiPlayUi::new(
+        &mut terminal,
+        crate::tui::TuiSettings::default(),
+        messages,
+        intents,
+    );
+    run_preview(&asset, "start", None, &mut ui).expect("play again, then quit");
+
+    // The second play-through replaced the first.
+    let choices = ui
+        .state
+        .transcript
+        .iter()
+        .filter(|entry| entry.kind == TuiTranscriptKind::Choice)
+        .filter_map(|entry| entry.id.as_deref())
+        .collect::<Vec<_>>();
+    assert_eq!(choices, ["leave"]);
+    assert!(matches!(ui.state.prompt, TuiPrompt::Finished { .. }));
+}

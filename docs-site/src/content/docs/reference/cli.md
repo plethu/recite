@@ -255,6 +255,9 @@ Interactive playback for writers. Builds a project folder in memory (or loads a 
 without writing files. Supports `--scene`, `--block`, `--keymap standard|vim`, `--locale`, and
 repeatable `--catalog LOCALE=PATH`.
 
+When the scene reaches END, press `r` to play it again from the block it started at, or Enter or `q`
+to quit. The line-based player asks only when someone is typing; with piped input it ends as before.
+
 | `--ui` mode      | Interactive TTY                                              | Piped / non-TTY                                        |
 | ---------------- | ------------------------------------------------------------ | ------------------------------------------------------ |
 | `auto` (default) | Launches TUI                                                 | Falls back to `plain`                                  |

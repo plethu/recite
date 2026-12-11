@@ -432,3 +432,54 @@ fn plain_play_on_a_terminal_leaves_answers_to_the_echo_and_groups_a_speech() {
     assert!(!output.contains("trusts(player)  true"), "{output}");
     assert!(!output.contains("choose     go"), "{output}");
 }
+
+fn run_typed(asset: &CompiledDialogue, input: &str) -> String {
+    let mut input = input.as_bytes();
+    let mut output = Vec::new();
+    let messages = Messages::load(&crate::i18n::UiLocale::default()).expect("messages");
+    let terminal = PlainTerminal {
+        offers_restart: true,
+        ..PlainTerminal::default()
+    };
+    let mut ui = PlainPlayUi::new(&mut input, &mut output, &messages, asset, terminal);
+    run_preview(asset, "start", None, &mut ui).expect("play succeeds");
+    String::from_utf8(output).expect("utf8")
+}
+
+#[test]
+fn typed_play_restarts_from_the_start_block_with_r() {
+    let asset = asset(concat!(
+        ":: start default\n",
+        "> @d94mpnm\n",
+        "  Welcome.\n",
+        "  ? @h01fyzq\n",
+        "    Stay.\n",
+        "    -> END\n",
+        "  ? @ke33y54\n",
+        "    Leave.\n",
+        "    -> END\n",
+    ));
+    // Take the first branch, restart, take the second, then press Enter to quit.
+    let output = run_typed(&asset, "1\nr\n2\n\n");
+    assert_eq!(output.matches("Welcome.").count(), 2, "{output}");
+    assert!(output.contains("choose     h01fyzq"), "{output}");
+    assert!(output.contains("choose     ke33y54"), "{output}");
+    assert_eq!(
+        output
+            .matches("r to play again, Enter or q to quit")
+            .count(),
+        2,
+        "{output}"
+    );
+
+    // An unknown answer asks again, and the end of input quits.
+    let output = run_typed(&asset, "1\nx\n");
+    assert!(output.contains("type r to play again"), "{output}");
+    assert_eq!(output.matches("Welcome.").count(), 1, "{output}");
+}
+
+#[test]
+fn piped_play_ends_at_end_without_asking() {
+    let output = run_plain(&choice_branch_asset(), "1\nn\n").expect("play succeeds");
+    assert!(!output.contains("play again"), "{output}");
+}
