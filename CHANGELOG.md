@@ -8,6 +8,8 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- `recite-bevy` accepts any Bevy 0.20 patch release from 0.20.1, rather than exactly 0.20.1, so a
+  game can take Bevy's fixes without waiting for a Recite release.
 - `recite block rename BLOCK NEW_NAME` renames a block, a beat, with its header and every divert to
   it, as an editor rename does, and where the project's manifest and runtime fixtures name it. It
   refuses a taken, invalid or unchanged name without writing anything, takes `FILE::BLOCK` when

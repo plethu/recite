@@ -3,9 +3,9 @@ title: Bevy
 description: Load compiled Recite dialogue and drive a session in Bevy 0.20.
 ---
 
-`recite-bevy` integrates compiled `.recitec` assets with Bevy `=0.20.1`. It depends only on Bevy's
-app, ECS, asset, and reflection crates—no renderer, window, audio, or UI—so it works identically in
-a full game and in headless tests.
+`recite-bevy` integrates compiled `.recitec` assets with Bevy 0.20, from 0.20.1. It depends only on
+Bevy's app, ECS, asset, and reflection crates—no renderer, window, audio, or UI—so it works
+identically in a full game and in headless tests.
 
 ## Install
 
@@ -172,6 +172,7 @@ the [edit and refresh walkthrough](/adapters/authoring/).
 
 ## Upgrading
 
-Keep `recite-bevy` and the other Recite crates on the same release and stay on Bevy `=0.20.1`. After
-upgrading, re-export your schema manifest, rebuild `.recitec` assets, run `recite project validate
---fresh`, and check save compatibility with `recite save impact --since`.
+Keep `recite-bevy` and the other Recite crates on the same release. Any Bevy 0.20 patch from 0.20.1
+works; a new Bevy minor version needs a `recite-bevy` release for it. After upgrading, re-export
+your schema manifest, rebuild `.recitec` assets, run `recite project validate --fresh`, and check
+save compatibility with `recite save impact --since`.
