@@ -29,7 +29,7 @@ jobs:
           - runner: macos-15-intel
             target: x86_64-apple-darwin
             # Its release build alone takes 17 to 27 minutes.
-            timeout-minutes: 60
+            timeout-minutes: 45
           - runner: macos-15
             target: aarch64-apple-darwin
           - runner: windows-2025
