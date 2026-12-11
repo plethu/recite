@@ -49,9 +49,9 @@ Cross-file targets such as `src/objects.recite::objects` always resolve from the
 ### `recite new [PATH]`
 
 Creates a working project in `PATH` (or the current directory): `recite.project.toml`,
-`src/main.recite`, a headless fixture under `tests/`, and a `.gitignore` for `build/`. Refuses
-before writing if any of those files already exist. See
-[First Scene](/getting-started/first-scene/).
+`src/main.recite`, a headless fixture under `tests/`, a `.gitignore` for `build/`, and a `README.md`
+listing the check loop, unless the folder has a README already. Refuses before writing if any of the
+other files already exist. See [First Scene](/getting-started/first-scene/).
 
 ## Authoring checks
 

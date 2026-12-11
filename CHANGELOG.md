@@ -14,6 +14,8 @@ versions before 1.0.
   several files define one, and reports the files it rewrote with `--format structured`.
 - Inside a project, `recite coverage` with no asset reports every scene in `recite.project.toml`,
   each from its own start block. An explicit asset keeps today's single report.
+- `recite new` also writes a short `README.md` with the commands that assign IDs, rebuild, validate
+  and run the project, and says the words are the writers'. A folder's own README is kept.
 - `recite new` also compiles the starter scene to `build/main.recitec`, so `recite project
   validate`, `recite run` and `recite coverage` work on a project as soon as it's created.
 - Inside a project, `recite compile` with no `--output` rebuilds each scene's asset that
