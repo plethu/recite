@@ -190,6 +190,7 @@ struct RawProjectProse {
     ignore_ids: Vec<String>,
     #[serde(default)]
     metadata_keys: Vec<String>,
+    speaker_names: Option<bool>,
 }
 
 #[derive(Default, Deserialize)]
@@ -234,6 +235,7 @@ impl RawProjectManifest {
                 ignore_speakers: self.prose.ignore_speakers,
                 ignore_ids: self.prose.ignore_ids,
                 metadata_keys: self.prose.metadata_keys,
+                speaker_names: self.prose.speaker_names.unwrap_or(true),
             },
             saves: super::ProjectSaves {
                 baseline: self.saves.baseline,
