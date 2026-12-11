@@ -34,6 +34,17 @@ fn help_messages() -> Messages {
     Messages::load(&TuiSettings::help_locale()).unwrap_or_else(|_| default_messages())
 }
 
+/// The command tree that shell completions describe: localised like `--help`, but with every
+/// command visible, since completion scripts leave out hidden ones.
+pub(crate) fn completion_command() -> clap::Command {
+    let messages = default_messages();
+    let mut command = Cli::command().about(messages.text(MsgId::CliHelpAbout));
+    for subcommand in command.get_subcommands_mut() {
+        subcommands::localise(subcommand, &messages, "");
+    }
+    command
+}
+
 fn localise_command(command: &mut clap::Command, messages: &Messages) {
     *command = std::mem::take(command)
         .about(messages.text(MsgId::CliHelpAbout))
@@ -72,7 +83,7 @@ const COMMAND_GROUPS: [(MsgId, &[&str]); 5] = [
         MsgId::CliHelpGroupRunning,
         &["run", "trace", "coverage", "play", "bench"],
     ),
-    (MsgId::CliHelpGroupHelp, &["explain", "help"]),
+    (MsgId::CliHelpGroupHelp, &["explain", "completions", "help"]),
 ];
 
 fn group_subcommands(command: &mut clap::Command, messages: &Messages) {

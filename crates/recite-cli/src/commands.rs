@@ -65,6 +65,11 @@ pub(crate) fn run_command(
         Command::Coverage(args) => coverage::run(&args, stdout, messages),
         Command::Play(args) => run_play_command(args, stdout, stderr),
         Command::Bench(args) => bench_command(args, stdout),
+        Command::Completions(args) => {
+            let mut command = crate::cli_help::completion_command();
+            clap_complete::generate(args.shell, &mut command, "recite", stdout);
+            Ok(())
+        }
         Command::Import(args) => crate::migration::run(args, stdout, stderr, messages),
     }
 }

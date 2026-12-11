@@ -71,8 +71,15 @@ notices:
       scripts/release/third-party-notices.sh "target/notices/$package/THIRD-PARTY-NOTICES.md" "crates/${pair#*:}/Cargo.toml" "$package"; \
     done
 
+# Write the shell completion scripts each CLI archive includes, from this checkout's recite.
+completions:
+    mkdir -p target/completions
+    for shell in bash zsh fish powershell elvish; do \
+      cargo run --quiet --locked -p recite -- completions "$shell" > "target/completions/recite.$shell"; \
+    done
+
 # Produce local CLI/LSP artifacts using cargo-dist's archive and checksum machinery.
-build target: notices
+build target: notices completions
     mkdir -p target/distrib
     mise -E release exec -- dist build --artifacts=local --target "$1" --output-format=json > "target/$1-dist-manifest.json"
     mv "target/$1-dist-manifest.json" target/distrib/

@@ -87,6 +87,22 @@ recite-lsp --version
 Both print the same version. Then [set up your editor](/getting-started/editors/), or carry on
 without one.
 
+## Shell completions
+
+The Nix package installs completions for bash, zsh and fish. Release archives carry the scripts in a
+`completions` folder, and Homebrew puts that folder in `$(brew --prefix)/share/recite`. Otherwise,
+generate a script for your shell:
+
+```bash
+mkdir -p ~/.local/share/bash-completion/completions ~/.zfunc ~/.config/fish/completions
+recite completions bash > ~/.local/share/bash-completion/completions/recite
+recite completions zsh > ~/.zfunc/_recite # with fpath=(~/.zfunc $fpath) before compinit
+recite completions fish > ~/.config/fish/completions/recite.fish
+```
+
+In PowerShell, add `recite completions powershell | Out-String | Invoke-Expression` to your profile.
+Run the command again after upgrading so new commands complete too.
+
 ## Writer
 
 Writer is a desktop app for writing and previewing scenes. It's still in preview. Download it from

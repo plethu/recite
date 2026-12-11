@@ -128,6 +128,7 @@ impl Command {
             | Self::Explain(_)
             | Self::Play(_)
             | Self::Bench(_)
+            | Self::Completions(_)
             | Self::Import(_) => return None,
         };
 

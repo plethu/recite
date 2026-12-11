@@ -142,6 +142,8 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpArgBenchOutput
         | MsgId::CliHelpArgBenchBaseline
         | MsgId::CliHelpArgBenchSamples
+        | MsgId::CliHelpCommandCompletions
+        | MsgId::CliHelpArgCompletionsShell
         | MsgId::ExplainCode
         | MsgId::ExplainCategory
         | MsgId::ExplainMeaning
