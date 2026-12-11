@@ -7,7 +7,7 @@ use recite_compiler::authoring::{
 };
 use recite_core::{DocumentKey, SourceLineIndex};
 
-use crate::position::source_range_to_lsp;
+use crate::position::{PositionEncoding, source_range_to_lsp};
 
 /// One exact source document or catalogue available to an LSP projection.
 ///
@@ -20,6 +20,8 @@ pub(crate) struct EditDocument<'a> {
     pub(crate) text: &'a str,
     pub(crate) layer: DocumentLayer,
     pub(crate) version: Option<DocumentVersion>,
+    /// How the client's positions count characters in this document.
+    pub(crate) encoding: PositionEncoding,
 }
 
 /// Projects a validated compiler edit plan into one atomic LSP workspace edit.
@@ -46,6 +48,7 @@ pub(crate) fn project_plan(
             uri: document.uri.clone(),
             version,
             source: snapshot.edit_source(document.key)?.source_index(),
+            encoding: document.encoding,
             edits: Vec::new(),
         });
     }
@@ -70,7 +73,7 @@ pub(crate) fn project_plan(
             .binary_search_by(|change| change.key.cmp(edit.document()))
             .ok()?;
         let change = &mut changes[index];
-        let range = source_range_to_lsp(change.source, edit.range())?;
+        let range = source_range_to_lsp(change.source, edit.range(), change.encoding)?;
         change.edits.push(TextEdit {
             range,
             new_text: edit.replacement().to_owned(),
@@ -154,5 +157,6 @@ struct PendingDocument<'a> {
     uri: Uri,
     version: Option<i32>,
     source: &'a SourceLineIndex,
+    encoding: PositionEncoding,
     edits: Vec<TextEdit>,
 }

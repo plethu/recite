@@ -1,6 +1,7 @@
 use lsp_types::SymbolKind;
 
 use super::{document_symbols, folding_ranges};
+use crate::position::PositionEncoding;
 
 const SCENE: &str = concat!(
     ":: start default\n",
@@ -38,7 +39,8 @@ fn blocks_branches_and_long_lines_and_choices_fold() {
 
 #[test]
 fn the_outline_lists_blocks_with_their_lines_and_choices_through_branches() {
-    let symbols = serde_json::to_value(document_symbols(SCENE)).expect("symbols serialise");
+    let symbols = serde_json::to_value(document_symbols(SCENE, PositionEncoding::Utf16))
+        .expect("symbols serialise");
     let start = &symbols[0];
     assert_eq!(start["name"], "start");
     assert_eq!(

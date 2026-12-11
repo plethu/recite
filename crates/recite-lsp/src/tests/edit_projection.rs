@@ -36,6 +36,7 @@ pub(super) fn projector_refuses_mismatched_precondition_documents() {
             text: source,
             layer: recite_compiler::authoring::DocumentLayer::Saved,
             version: None,
+            encoding: crate::position::PositionEncoding::Utf16,
         },
         EditDocument {
             key: &target_key,
@@ -43,6 +44,7 @@ pub(super) fn projector_refuses_mismatched_precondition_documents() {
             text: mismatched_target,
             layer: recite_compiler::authoring::DocumentLayer::Saved,
             version: None,
+            encoding: crate::position::PositionEncoding::Utf16,
         },
     ];
     assert!(
@@ -70,6 +72,7 @@ pub(super) fn projector_refuses_mismatched_precondition_documents() {
             text: target,
             layer: recite_compiler::authoring::DocumentLayer::Saved,
             version: None,
+            encoding: crate::position::PositionEncoding::Utf16,
         },
     ];
     assert!(

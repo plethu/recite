@@ -88,7 +88,7 @@ fn assert_queries(workspace: &LspWorkspace, uri: &Uri, cursor: Position, expecte
         (
             "completion",
             workspace
-                .completion_with_control(uri, cursor, &control)
+                .completion_with_control(uri, cursor, None, &control)
                 .is_some(),
         ),
         (

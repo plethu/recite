@@ -263,6 +263,39 @@ fn block_completion_and_hover_keep_project_scope_and_source_identity() {
 }
 
 #[test]
+fn a_divert_completes_right_after_its_arrow_as_well_as_after_a_space() {
+    let mut kernel = AuthoringKernel::new();
+    kernel
+        .apply(AuthoringRequest::new(
+            SnapshotGeneration::initial(),
+            // `->cellar` is valid without the space, so the target can start at the arrow.
+            [SavedDocument::new(
+                key("main.recite"),
+                ":: start\n-> \n:: cellar\n",
+            )],
+            [],
+        ))
+        .expect("project accepted");
+    let main = key("main.recite");
+    for column in [3, 4] {
+        // The half-typed divert leaves the document incomplete, so the answer may be partial.
+        let (QueryResult::Ready(candidates)
+        | QueryResult::Partial {
+            value: candidates, ..
+        }) = kernel.snapshot().complete(&main, position(2, column))
+        else {
+            panic!("divert completion at column {column}");
+        };
+        assert!(
+            candidates
+                .iter()
+                .any(|candidate| candidate.name() == "cellar"),
+            "column {column}"
+        );
+    }
+}
+
+#[test]
 fn references_without_declarations_do_not_require_incomplete_definitions() {
     let mut kernel = AuthoringKernel::new();
     kernel

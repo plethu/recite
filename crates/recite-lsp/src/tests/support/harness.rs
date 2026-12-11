@@ -34,10 +34,15 @@ pub(in crate::tests) struct Harness {
 
 impl Harness {
     pub(in crate::tests) fn start() -> Self {
+        Self::start_offering(&["utf-8", "utf-16"])
+    }
+
+    /// A client that lists these position encodings at initialize.
+    pub(in crate::tests) fn start_offering(encodings: &[&str]) -> Self {
         Self::start_with_result(json!({
             "capabilities": {
                 "general": {
-                    "positionEncodings": ["utf-8", "utf-16"]
+                    "positionEncodings": encodings
                 }
             }
         }))
@@ -220,19 +225,13 @@ impl Harness {
     }
 
     pub(in crate::tests) fn hover(&mut self, uri: Uri, position: Position) -> Option<Hover> {
-        let id = self.next_request_id();
-        self.send(Message::Request(Request {
-            id,
-            method: HoverRequest::METHOD.to_owned(),
-            params: to_value(HoverParams {
-                text_document_position_params: TextDocumentPositionParams {
-                    text_document: TextDocumentIdentifier { uri },
-                    position,
-                },
-                work_done_progress_params: WorkDoneProgressParams::default(),
-            }),
-        }));
-        self.recv_response_result()
+        self.request::<HoverRequest>(HoverParams {
+            text_document_position_params: TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier { uri },
+                position,
+            },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+        })
     }
 
     pub(in crate::tests) fn definition(
@@ -354,13 +353,7 @@ impl Harness {
         &mut self,
         params: CodeActionParams,
     ) -> Option<CodeActionResponse> {
-        let id = self.next_request_id();
-        self.send(Message::Request(Request {
-            id,
-            method: CodeActionRequest::METHOD.to_owned(),
-            params: to_value(params),
-        }));
-        self.recv_response_result()
+        self.request::<CodeActionRequest>(params)
     }
 
     pub(in crate::tests) fn raw_request_response(

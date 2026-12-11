@@ -53,7 +53,8 @@ pub(super) fn at(
 
     if trimmed.starts_with("->") {
         let mut start = trim_offset + 2;
-        while line
+        // Only whitespace before the cursor: right after `->` the target starts there.
+        while prefix
             .get(start..)?
             .chars()
             .next()

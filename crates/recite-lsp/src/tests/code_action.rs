@@ -35,8 +35,8 @@ pub(super) fn generated_ids_are_new_to_the_project() {
     missing_id::generated_ids_are_new_to_the_project();
 }
 
-pub(super) fn code_actions_use_utf16_crlf_and_indented_ranges() {
-    missing_id::code_actions_use_utf16_crlf_and_indented_ranges();
+pub(super) fn code_actions_use_the_negotiated_encoding_crlf_and_indented_ranges() {
+    missing_id::code_actions_use_the_negotiated_encoding_crlf_and_indented_ranges();
 }
 
 pub(super) fn existing_ids_do_not_receive_missing_id_actions() {
