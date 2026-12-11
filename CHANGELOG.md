@@ -17,6 +17,8 @@ versions before 1.0.
 - The language server outlines each file, listing blocks with their lines and choices beneath, folds
   blocks, `:if`/`:else`/`:match` branches and long lines and choices, and searches blocks and stable
   IDs across the project from the editor's symbol search.
+- `recite prose check --fix` corrects misspellings that have exactly one suggestion and reports the
+  findings it leaves; `--dry-run` lists the corrections without writing them.
 - `recite-bevy` accepts any Bevy 0.20 patch release from 0.20.1, rather than exactly 0.20.1, so a
   game can take Bevy's fixes without waiting for a Recite release.
 - Inside a project, `recite run` and `recite trace` with no asset play the one asset its scenes use,

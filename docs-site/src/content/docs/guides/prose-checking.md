@@ -100,6 +100,14 @@ first dictionary. Suggestions that keep every letter of a misspelling come first
 one undoable edit; apply or discard a pending draft first. A setup problem, such as an unsupported
 language, appears as one warning.
 
+## Fixing from the command line
+
+`recite prose check --fix` corrects the misspellings that have only one suggestion, such as a
+doubled letter in "necessary" or a missing one in "tomorrow", and lists each change. Everything else
+stays for you to decide: words with several suggestions, and every grammar or style finding, since
+those can be a character's voice. Add `--dry-run` to see the changes without writing them. A fix
+only ever replaces the word itself, never an ID or markup.
+
 ## In CI
 
 ```bash

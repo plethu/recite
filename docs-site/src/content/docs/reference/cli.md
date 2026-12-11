@@ -61,11 +61,13 @@ Validates dialogue syntax, structure, and targets without writing compiled outpu
 also checks metadata, markup, and declarations. `--only markup` or `--only metadata` filters to one
 category (syntax errors are always reported; `--only metadata` requires a schema).
 
-### `recite prose check [PATHS]...`
+### `recite prose check [--fix [--dry-run]] [PATHS]...`
 
 Checks spelling and grammar in line and choice prose using `[prose]` in the nearest
 `recite.project.toml`, ignoring headers, IDs, and syntax. Findings carry `RECITE_PROSE` codes and
-exit 1 when any are reported (`validate` and `compile` do not run prose checks). See
+exit 1 when any are reported (`validate` and `compile` do not run prose checks). `--fix` corrects
+misspellings that have exactly one suggestion, writing each file at once, then reports what is left;
+`--dry-run` lists those corrections without writing. See
 [checking spelling and grammar](/guides/prose-checking/).
 
 ### `recite id check [--since <REF>] [--allow-removed <ID>]... [PATHS]...`

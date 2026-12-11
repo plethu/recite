@@ -129,3 +129,54 @@ fn unsupported_prose_language_is_a_structured_setup_error() {
     output.assert_failure().assert_exit_code(1);
     output.assert_stderr_contains("error[RECITE_PROSE101]: unsupported prose language: tlh");
 }
+
+const TYPOS: &str = ":: start default\n\n> @a1b2c3d\n  It was neccessary to leave tommorow, untill the freind came.\n";
+
+#[test]
+fn fix_applies_only_spellings_with_one_suggestion_and_reports_the_rest() {
+    let temp = TempDir::new().expect("tempdir");
+    write_project_manifest(temp.path(), "");
+    let source = write_recite(temp.path(), "src/inn.recite", TYPOS);
+
+    let planned = run(recite()
+        .args(["prose", "check", "--fix", "--dry-run"])
+        .arg(&source));
+    planned.assert_failure();
+    planned.assert_stderr_contains("would fix");
+    planned.assert_stderr_contains("neccessary → necessary");
+    assert_eq!(std::fs::read_to_string(&source).expect("source"), TYPOS);
+
+    let fixed = run(recite().args(["prose", "check", "--fix"]).arg(&source));
+    // `freind` has several suggestions and `untill` is a grammar finding, so both are left.
+    fixed.assert_failure();
+    fixed.assert_stderr_contains("tommorow → tomorrow");
+    fixed.assert_stderr_contains("'freind'");
+    fixed.assert_stderr_not_contains("'neccessary'");
+    assert_eq!(
+        std::fs::read_to_string(&source).expect("source"),
+        ":: start default\n\n> @a1b2c3d\n  It was necessary to leave tomorrow, untill the freind came.\n"
+    );
+}
+
+#[test]
+fn fix_succeeds_once_nothing_is_left() {
+    let temp = TempDir::new().expect("tempdir");
+    write_project_manifest(temp.path(), "");
+    let source = write_recite(
+        temp.path(),
+        "src/inn.recite",
+        ":: start default\n\n> @a1b2c3d\n  We leave tommorow.\n",
+    );
+    run(recite().args(["prose", "check", "--fix"]).arg(&source)).assert_success();
+    run(recite().args(["prose", "check"]).arg(&source)).assert_success();
+}
+
+#[test]
+fn fix_is_readable_output_only_and_dry_run_needs_it() {
+    for args in [
+        &["prose", "check", "--fix", "--format", "structured"][..],
+        &["prose", "check", "--dry-run"],
+    ] {
+        run(recite().args(args)).assert_failure();
+    }
+}
