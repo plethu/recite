@@ -46,7 +46,9 @@ test("search recovers after a miss and leads to the manual", async ({ page }) =>
   const result = dialog.getByRole("link", { name: "First Scene", exact: true }).first();
   await input.fill("first scene");
   await expect(result).toBeVisible();
-  await input.fill("qzxvbnmplkjhgfdsa987654");
+  // Pagefind falls back to the longest indexed prefix of an unknown word, so a miss must not
+  // begin with any indexed word, even a one-letter key name such as `q`.
+  await input.fill("zzzzqzxvbnmplkjhgfdsa987654");
   await expect(dialog.locator("[data-search-results] a")).toHaveCount(0);
   await input.fill("first scene");
   await expect(result).toBeVisible();
