@@ -37,18 +37,28 @@ function setup(root: HTMLElement) {
   let generation = 0;
   let busy = false;
 
-  const invalidate = () => {
-    generation += 1;
+  // One worker serves every run, so the WASM module is instantiated once per page. It is
+  // discarded only when it can't be trusted or interrupted: Stop, a timeout, an error or trap, or
+  // a request still in flight when the run is abandoned. The generation fences stale results.
+  const discardWorker = () => {
     worker?.terminate();
     worker = undefined;
+  };
+  const settle = () => {
+    generation += 1;
     clearTimeout(timer);
     busy = false;
     run.disabled = false;
     stop.disabled = true;
     controls.replaceChildren();
   };
+  const invalidate = () => {
+    if (busy) discardWorker();
+    settle();
+  };
   const fail = (message: string) => {
-    invalidate();
+    discardWorker();
+    settle();
     status.textContent = message;
   };
   const send = (command: Command) => {
@@ -105,7 +115,7 @@ function setup(root: HTMLElement) {
       return;
     }
     try {
-      worker = new Worker(workerUrl, { type: "module" });
+      worker ??= new Worker(workerUrl, { type: "module" });
       send({ kind: "run", source: source.value, moduleUrl, binaryUrl });
     } catch {
       fail(messages.failed);
@@ -116,7 +126,8 @@ function setup(root: HTMLElement) {
     status.textContent = messages.changed;
   });
   stop.addEventListener("click", () => {
-    invalidate();
+    discardWorker();
+    settle();
     status.textContent = messages.stopped;
   });
   reset.addEventListener("click", () => {
@@ -144,5 +155,8 @@ function setup(root: HTMLElement) {
       if (generation === expected) fail(messages.failed);
     }
   });
-  window.addEventListener("pagehide", invalidate);
+  window.addEventListener("pagehide", () => {
+    discardWorker();
+    settle();
+  });
 }
