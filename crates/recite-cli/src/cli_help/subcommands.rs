@@ -238,6 +238,20 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
             recording::localise(command, messages, &path);
         }
         "id" => localise_group(command, messages, MsgId::CliHelpCommandId, &path),
+        "block" => localise_group(command, messages, MsgId::CliHelpCommandBlock, &path),
+        "block rename" => {
+            set_about(command, messages.text(MsgId::CliHelpCommandBlockRename));
+            let positionals = [
+                ("block", MsgId::CliHelpArgBlockTarget),
+                ("new_name", MsgId::CliHelpArgNewBlockName),
+                ("paths", MsgId::CliHelpArgIdPaths),
+            ];
+            // `mut_arg` moves an argument to the end; keep usage order explicit.
+            for (order, (id, help)) in positionals.into_iter().enumerate() {
+                set_positional_arg_help(command, id, messages.text(help), messages);
+                *command = std::mem::take(command).mut_arg(id, |arg| arg.display_order(order));
+            }
+        }
         "prose" | "prose check" => prose::localise(command, messages, &path),
         "project" => localise_group(command, messages, MsgId::CliHelpCommandProject, &path),
         "schema" => localise_group(command, messages, MsgId::CliHelpCommandSchema, &path),

@@ -24,8 +24,10 @@ use recite_compiler::{
 use recite_core::{DiagnosticCode, explain_diagnostic_code, suggest_diagnostic_code};
 
 mod bench;
+pub(crate) mod block;
 mod catalog;
 mod coverage;
+mod edit_project;
 mod id;
 mod new;
 mod project;
@@ -52,6 +54,7 @@ pub(crate) fn run_command(
         Command::Catalog(command) => catalog::run(command, stdout, stderr, messages),
         Command::Recording(command) => recording::run(command, stdout, stderr, messages),
         Command::Id(command) => id::run(command, stderr, messages),
+        Command::Block(command) => block::run(command, stderr, messages),
         Command::Schema(command) => schema::run(command, stdout, stderr, messages),
         Command::Project(command) => project::run(command, stderr, messages),
         Command::Save(command) => save::run(command, stdout, stderr, messages),

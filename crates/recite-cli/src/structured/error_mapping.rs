@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::error::CliError;
+use crate::error::{BlockRenameError, CliError};
 use crate::schema_inspection::machine_path;
 
 #[path = "error_mapping/tests.rs"]
@@ -213,6 +213,18 @@ pub(crate) fn structured_error(
         CliError::StableIdEdit(_) => input(
             ErrorCode::StableIdEdit,
             ErrorOperation::Validate,
+            fallback_path,
+        ),
+        CliError::BlockRename(refusal) => input(
+            match refusal {
+                BlockRenameError::Unknown { .. } => ErrorCode::BlockUnknown,
+                BlockRenameError::Ambiguous { .. } => ErrorCode::BlockAmbiguous,
+                BlockRenameError::Taken { .. } => ErrorCode::BlockNameTaken,
+                BlockRenameError::Invalid { .. } => ErrorCode::BlockNameInvalid,
+                BlockRenameError::Unchanged { .. } => ErrorCode::BlockUnchanged,
+                BlockRenameError::Shared { .. } => ErrorCode::BlockNameShared,
+            },
+            ErrorOperation::RenameBlock,
             fallback_path,
         ),
         CliError::OutputOverwritesInput {

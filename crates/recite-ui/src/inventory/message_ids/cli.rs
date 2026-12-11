@@ -5,6 +5,9 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
     if let Some(key) = super::save_message_ids::key(id) {
         return Some(key);
     }
+    if let Some(key) = super::edit_message_ids::key(id) {
+        return Some(key);
+    }
     match id {
         super::MsgId::CliHelpArgImportInput => Some("cli-help-arg-import-input"),
         super::MsgId::CliHelpArgImportFrom => Some("cli-help-arg-import-from"),
@@ -23,30 +26,12 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliHelpCommandValidate => Some("cli-help-command-validate"),
         super::MsgId::CliHelpCommandCompile => Some("cli-help-command-compile"),
         super::MsgId::CliHelpCommandExtract => Some("cli-help-command-extract"),
-        super::MsgId::CliHelpCommandId => Some("cli-help-command-id"),
         super::MsgId::CliHelpCommandProject => Some("cli-help-command-project"),
         super::MsgId::CliHelpCommandSchema => Some("cli-help-command-schema"),
         super::MsgId::CliHelpCommandProse => Some("cli-help-command-prose"),
         super::MsgId::CliHelpCommandProseCheck => Some("cli-help-command-prose-check"),
         super::MsgId::CliHelpArgOnly => Some("cli-help-arg-only"),
-        super::MsgId::CliHelpCommandIdCheck => Some("cli-help-command-id-check"),
-        super::MsgId::CliHelpCommandIdAssign => Some("cli-help-command-id-assign"),
-        super::MsgId::CliHelpArgIdsDryRun => Some("cli-help-arg-ids-dry-run"),
-        super::MsgId::CliHelpArgIdsCheck => Some("cli-help-arg-ids-check"),
-        super::MsgId::CliIdsAssigned => Some("cli-ids-assigned"),
-        super::MsgId::CliIdsPlanned => Some("cli-ids-planned"),
-        super::MsgId::CliIdsMissingCheck => Some("cli-ids-missing-check"),
-        super::MsgId::CliIdsNoneMissing => Some("cli-ids-none-missing"),
-        super::MsgId::CliIdsRemoved => Some("cli-ids-removed"),
-        super::MsgId::CliHelpCommandIdRename => Some("cli-help-command-id-rename"),
-        super::MsgId::CliHelpCommandIdReassign => Some("cli-help-command-id-reassign"),
-        super::MsgId::CliHelpArgIdTarget => Some("cli-help-arg-id-target"),
-        super::MsgId::CliHelpArgNewId => Some("cli-help-arg-new-id"),
-        super::MsgId::CliHelpArgIdPaths => Some("cli-help-arg-id-paths"),
         super::MsgId::CliHelpArgCatalog => Some("cli-help-arg-catalog"),
-        super::MsgId::CliIdsRenamed => Some("cli-ids-renamed"),
-        super::MsgId::CliIdsReassignedDuplicate => Some("cli-ids-reassigned-duplicate"),
-        super::MsgId::CliIdsNoCatalogs => Some("cli-ids-no-catalogs"),
         super::MsgId::CliHelpArgSince => Some("cli-help-arg-since"),
         super::MsgId::CliHelpArgAllowRemoved => Some("cli-help-arg-allow-removed"),
         super::MsgId::CliHelpCommandCatalog => Some("cli-help-command-catalog"),
@@ -333,18 +318,6 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliErrorAmbiguousFixtureChoice => Some("cli-error-ambiguous-fixture-choice"),
         super::MsgId::CliErrorFixtureToml => Some("cli-error-fixture-toml"),
         super::MsgId::CliErrorMissingPath => Some("cli-error-missing-path"),
-        super::MsgId::CliErrorStableIdBaseline => Some("cli-error-stable-id-baseline"),
-        super::MsgId::CliErrorStableIdReserved => Some("cli-error-stable-id-reserved"),
-        super::MsgId::CliErrorStableIdMalformed => Some("cli-error-stable-id-malformed"),
-        super::MsgId::CliErrorStableIdInUse => Some("cli-error-stable-id-in-use"),
-        super::MsgId::CliErrorStableIdInCatalog => Some("cli-error-stable-id-in-catalog"),
-        super::MsgId::CliErrorStableIdUnknown => Some("cli-error-stable-id-unknown"),
-        super::MsgId::CliErrorStableIdAmbiguous => Some("cli-error-stable-id-ambiguous"),
-        super::MsgId::CliErrorStableIdTarget => Some("cli-error-stable-id-target"),
-        super::MsgId::CliErrorStableIdUnchanged => Some("cli-error-stable-id-unchanged"),
-        super::MsgId::CliErrorStableIdCatalogMalformed => {
-            Some("cli-error-stable-id-catalog-malformed")
-        }
         super::MsgId::CliErrorCatalogMalformed => Some("cli-error-catalog-malformed"),
         super::MsgId::CliErrorCatalogRefresh => Some("cli-error-catalog-refresh"),
         super::MsgId::CliErrorCatalogChanged => Some("cli-error-catalog-changed"),

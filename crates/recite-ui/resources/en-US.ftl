@@ -481,6 +481,20 @@ cli-error-stable-id-unknown = no line or choice carries stable ID `@{$id}`
 cli-error-stable-id-ambiguous = stable ID `@{$id}` is carried by more than one header; select one as PATH:LINE
 cli-error-stable-id-target = no stable ID header at {$target}
 cli-error-stable-id-unchanged = stable ID `@{$id}` already has that name
+cli-help-command-block = Rename blocks, the beats a scene is made of
+cli-help-command-block-rename = Rename a block and every divert that reaches it, as an editor rename does
+cli-help-arg-block-target = Block to rename, or FILE::BLOCK when several files define one by that name
+cli-help-arg-new-block-name = New block name
+cli-block-renamed = renamed block `{$from}` to `{$to}` in { $count ->
+        [one] { $count } file
+       *[other] { $count } files
+    }
+cli-error-block-rename-unknown = no file defines block `{$block}`
+cli-error-block-rename-ambiguous = block `{$block}` is defined in {$files}; pick one as FILE::{$block}
+cli-error-block-rename-taken = {$file} already has a block named `{$block}`
+cli-error-block-rename-invalid = `{$name}` is not a valid block name
+cli-error-block-rename-unchanged = block `{$block}` already has that name
+cli-error-block-rename-shared = more than one file defines block `{$block}`, and {$files} name it without saying which; rename it there by hand
 cli-error-stable-id-catalog-malformed = catalogue {$catalog} is not valid PO; fix it before renaming IDs
 cli-error-catalog-malformed = catalogue {$catalog} is not valid PO: {$detail}
 cli-error-catalog-refresh = cannot refresh catalogue {$catalog}: {$detail}

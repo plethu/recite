@@ -72,6 +72,8 @@ macro_rules! message_ids {
 
 #[path = "inventory/message_ids/cli.rs"]
 mod cli_message_ids;
+#[path = "inventory/message_ids/edits.rs"]
+mod edit_message_ids;
 #[path = "inventory/message_ids/lsp.rs"]
 mod lsp_message_ids;
 #[path = "inventory/message_ids/neovim.rs"]

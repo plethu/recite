@@ -166,6 +166,7 @@ impl CliError {
             Self::NoInputs => messages.text(MsgId::CliErrorNoInputs),
             Self::ProjectDefault(error) => error.to_user_message(messages),
             Self::StableIdEdit(refusal) => refusal.to_user_message(messages),
+            Self::BlockRename(refusal) => refusal.to_user_message(messages),
             Self::Localisation(error) => error.to_user_message(messages),
             Self::Save(error) => error.to_user_message(messages),
             Self::StableIdBaseline { reference, detail } => messages.format(

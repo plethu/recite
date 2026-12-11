@@ -715,6 +715,32 @@ target = "string"
 [arguments."cli-error-stable-id-unchanged"]
 id = "string"
 
+[arguments."cli-block-renamed"]
+from = "string"
+to = "string"
+count = "integer"
+
+[arguments."cli-error-block-rename-unknown"]
+block = "string"
+
+[arguments."cli-error-block-rename-ambiguous"]
+block = "string"
+files = "string"
+
+[arguments."cli-error-block-rename-taken"]
+block = "string"
+file = "string"
+
+[arguments."cli-error-block-rename-invalid"]
+name = "string"
+
+[arguments."cli-error-block-rename-unchanged"]
+block = "string"
+
+[arguments."cli-error-block-rename-shared"]
+block = "string"
+files = "string"
+
 [arguments."cli-error-stable-id-catalog-malformed"]
 catalog = "string"
 

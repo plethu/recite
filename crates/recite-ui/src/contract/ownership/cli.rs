@@ -9,30 +9,12 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpCommandValidate
         | MsgId::CliHelpCommandCompile
         | MsgId::CliHelpCommandExtract
-        | MsgId::CliHelpCommandId
         | MsgId::CliHelpCommandProject
         | MsgId::CliHelpCommandSchema
         | MsgId::CliHelpCommandProse
         | MsgId::CliHelpCommandProseCheck
         | MsgId::CliHelpArgOnly
-        | MsgId::CliHelpCommandIdCheck
-        | MsgId::CliHelpCommandIdAssign
-        | MsgId::CliHelpArgIdsDryRun
-        | MsgId::CliHelpArgIdsCheck
-        | MsgId::CliIdsAssigned
-        | MsgId::CliIdsPlanned
-        | MsgId::CliIdsMissingCheck
-        | MsgId::CliIdsNoneMissing
-        | MsgId::CliIdsRemoved
-        | MsgId::CliHelpCommandIdRename
-        | MsgId::CliHelpCommandIdReassign
-        | MsgId::CliHelpArgIdTarget
-        | MsgId::CliHelpArgNewId
-        | MsgId::CliHelpArgIdPaths
         | MsgId::CliHelpArgCatalog
-        | MsgId::CliIdsRenamed
-        | MsgId::CliIdsReassignedDuplicate
-        | MsgId::CliIdsNoCatalogs
         | MsgId::CliHelpArgSince
         | MsgId::CliHelpArgAllowRemoved
         | MsgId::CliHelpCommandCatalog
@@ -332,16 +314,6 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorAmbiguousFixtureChoice
         | MsgId::CliErrorFixtureToml
         | MsgId::CliErrorMissingPath
-        | MsgId::CliErrorStableIdBaseline
-        | MsgId::CliErrorStableIdReserved
-        | MsgId::CliErrorStableIdMalformed
-        | MsgId::CliErrorStableIdInUse
-        | MsgId::CliErrorStableIdInCatalog
-        | MsgId::CliErrorStableIdUnknown
-        | MsgId::CliErrorStableIdAmbiguous
-        | MsgId::CliErrorStableIdTarget
-        | MsgId::CliErrorStableIdUnchanged
-        | MsgId::CliErrorStableIdCatalogMalformed
         | MsgId::CliErrorCatalogMalformed
         | MsgId::CliErrorCatalogRefresh
         | MsgId::CliErrorCatalogChanged

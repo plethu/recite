@@ -56,6 +56,12 @@ pub(crate) enum ErrorCode {
     NoInputs,
     StableIdBaseline,
     StableIdEdit,
+    BlockUnknown,
+    BlockAmbiguous,
+    BlockNameTaken,
+    BlockNameInvalid,
+    BlockUnchanged,
+    BlockNameShared,
     OutputOverwritesInput,
     PlayEof,
     PlayInvalidInput,
@@ -122,6 +128,7 @@ pub(crate) enum ErrorOperation {
     ResolveProjectRoot,
     ValidateTarget,
     ExportSchema,
+    RenameBlock,
     Dispatch,
 }
 
