@@ -324,3 +324,47 @@ pub fn deferred_save_all_is_not_downgraded_by_a_later_current_file_save() {
     );
     assert!(!writer.session.dirty());
 }
+
+#[test]
+fn source_repair_asks_for_a_file_names_the_chosen_one_and_reports_one_it_cannot_read() {
+    let mut fixture = fixture().unwrap();
+    let writer = &mut fixture.writer;
+    writer.import_source_repair();
+    assert_eq!(
+        writer.status,
+        "Choose the repaired source file for this document first."
+    );
+    writer.edit_repair_path("repaired.recite".into());
+    assert_eq!(writer.repair_path(), "repaired.recite");
+    writer.import_source_repair();
+    assert_eq!(
+        writer.status,
+        "Open the recovered source draft before importing its repair."
+    );
+    assert!(!writer.navigation.busy());
+
+    writer.change(|model| {
+        model.select(View::Source)?;
+        model.stage_repaired_source(":: first default\n? unfinished".to_owned().into())
+    });
+    writer.host.choose_repaired_source = || Some(PathBuf::from("/nonexistent/chosen.recite"));
+    writer.choose_source_repair();
+    finish_navigation(writer, &mut fixture.jobs).unwrap();
+    assert_eq!(writer.repair_path(), "/nonexistent/chosen.recite");
+    assert_eq!(
+        writer.status,
+        "Choose Import repaired source to validate the selected text."
+    );
+
+    writer.import_source_repair();
+    finish_navigation(writer, &mut fixture.jobs).unwrap();
+    assert!(
+        writer.status.starts_with("File operation failed"),
+        "{}",
+        writer.status
+    );
+    assert!(
+        writer.session.model().has_draft(),
+        "an unreadable file imports nothing"
+    );
+}
