@@ -28,7 +28,7 @@ jobs:
             target: aarch64-unknown-linux-gnu
           - runner: macos-15-intel
             target: x86_64-apple-darwin
-            # Its release build alone takes 17 to 27 minutes, before the engine libraries.
+            # Its release build alone takes 17 to 27 minutes.
             timeout-minutes: 60
           - runner: macos-15
             target: aarch64-apple-darwin
@@ -70,25 +70,6 @@ jobs:
           cargo run --locked -p recite-fixturegen -- --profile tiny --output target/candidate-fixture
           just perf setup
           just perf lsp session target/candidate-fixture --binary "$lsp" --edits 40 --interval-ms 20 --output target/candidate-smoke.json
-      # The Godot addon and Unity package carry these; the integrations job assembles them.
-      - name: Build this target's engine libraries
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          cargo build --locked --profile dist --target "$TARGET" -p recite-godot -p recite-ffi
-          libraries="target/engine-libraries/$TARGET"
-          mkdir -p "$libraries"
-          for library in librecite_godot.so librecite_godot.dylib recite_godot.dll \
-            librecite_ffi.so librecite_ffi.dylib recite_ffi.dll; do
-            if [[ -f "target/$TARGET/dist/$library" ]]; then cp "target/$TARGET/dist/$library" "$libraries/"; fi
-          done
-          test "$(find "$libraries" -type f | wc -l)" -eq 2
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: candidate-engine-libraries-${{ matrix.target }}
-          path: target/engine-libraries
-          if-no-files-found: error
-          retention-days: 30
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: candidate-cli-${{ matrix.target }}
@@ -97,6 +78,20 @@ jobs:
             target/distrib/*.zip
             target/distrib/*.sha256
             target/distrib/*-dist-manifest.json
+          if-no-files-found: error
+          retention-days: 30
+      # The Godot addon and Unity package carry these; the integrations job assembles them. The
+      # Apple silicon leg builds both macOS architectures, so the Intel leg builds none.
+      - name: Build this target's engine libraries
+        if: matrix.target != 'x86_64-apple-darwin'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: scripts/release/build-engine-libraries.sh "$TARGET" target/engine-libraries
+      - if: matrix.target != 'x86_64-apple-darwin'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: candidate-engine-libraries-${{ matrix.target }}
+          path: target/engine-libraries
           if-no-files-found: error
           retention-days: 30
 

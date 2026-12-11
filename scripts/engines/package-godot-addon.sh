@@ -42,8 +42,7 @@ godot_platform() {
   case "$1" in
     x86_64-unknown-linux-gnu) echo "linux x86_64 librecite_godot.so" ;;
     aarch64-unknown-linux-gnu) echo "linux arm64 librecite_godot.so" ;;
-    x86_64-apple-darwin) echo "macos x86_64 librecite_godot.dylib" ;;
-    aarch64-apple-darwin) echo "macos arm64 librecite_godot.dylib" ;;
+    universal-apple-darwin) echo "macos universal librecite_godot.dylib" ;;
     x86_64-pc-windows-msvc) echo "windows x86_64 recite_godot.dll" ;;
     *) return 1 ;;
   esac
@@ -71,8 +70,10 @@ if [[ -n "$libraries" ]]; then
     mkdir -p "$stage/addons/recite/bin/$platform-$arch"
     cp "$directory/$file" "$stage/addons/recite/bin/$platform-$arch/"
     for build in debug release; do
-      printf '%s.%s.%s = "res://addons/recite/bin/%s-%s/%s"\n' \
-        "$platform" "$build" "$arch" "$platform" "$arch" "$file" >>"$extension"
+      # A universal macOS library serves every architecture, so its entry names none.
+      key="$platform.$build"
+      [[ "$arch" == universal ]] || key="$key.$arch"
+      printf '%s = "res://addons/recite/bin/%s-%s/%s"\n' "$key" "$platform" "$arch" "$file" >>"$extension"
     done
     found=$((found + 1))
   done

@@ -17,6 +17,9 @@ mkdir -p "$work/package"
 cp -a "$package_dir/." "$work/package/"
 rm -rf "$work/package/Tests~/Headless/bin" "$work/package/Tests~/Headless/obj"
 cp "$repo_root/LICENSE-MIT" "$repo_root/LICENSE-APACHE" "$work/package/"
+# The native plugins link recite-ffi's dependencies, whose licences the package must carry.
+"$repo_root/scripts/release/third-party-notices.sh" "$work/package/THIRD-PARTY-NOTICES.md" \
+  "$repo_root/crates/recite-ffi/Cargo.toml" recite-ffi
 
 # Writes a plugin's import settings: enabled for the Editor and the standalone player of one OS
 # and CPU only.
@@ -69,8 +72,8 @@ place() {
       folder=x86_64 file=librecite_ffi.so os=Linux cpu=x86_64 standalone=Linux64
       guid=08d0308e5291518db21b4f65c55aa916
       ;;
-    x86_64-apple-darwin) folder=macOS/x86_64 file=librecite_ffi.dylib os=OSX cpu=x86_64 standalone=OSXUniversal ;;
-    aarch64-apple-darwin) folder=macOS/arm64 file=librecite_ffi.dylib os=OSX cpu=ARM64 standalone=OSXUniversal ;;
+    # One universal library, because a universal player can't hold two plugins with one name.
+    universal-apple-darwin) folder=macOS file=librecite_ffi.dylib os=OSX cpu=AnyCPU standalone=OSXUniversal ;;
     x86_64-pc-windows-msvc) folder=Windows/x86_64 file=recite_ffi.dll os=Windows cpu=x86_64 standalone=Win64 ;;
     aarch64-unknown-linux-gnu)
       # Unity has no Linux ARM64 Editor, and this package doesn't configure an ARM64 Linux player.
@@ -127,6 +130,7 @@ tar -C "$work" --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeri
 tar -tzf "$out" >"$work/entries"
 for required in \
   package/package.json \
+  package/THIRD-PARTY-NOTICES.md \
   package/Editor/ReciteCompiledImporter.cs \
   package/Tests/Editor/ReciteImporterTests.cs \
   package/Tests/Runtime/RecitePlayModeTests.cs \

@@ -197,10 +197,12 @@ class ScopeTests(unittest.TestCase):
         ):
             with self.subTest(path=path):
                 self.assertEqual(selected(path), scope.ENGINE | {"package-config"})
-        self.assertEqual(
-            selected("scripts/release/package-integrations.sh"),
-            {"package-config", "maintainability"},
-        )
+        for path in (
+            "scripts/release/package-integrations.sh",
+            "scripts/release/build-engine-libraries.sh",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(selected(path), {"package-config", "maintainability"})
         for path in (
             "addons/recite/README.md",
             "Packages/com.recite.dialogue/README.md",
