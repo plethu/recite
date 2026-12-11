@@ -210,3 +210,32 @@ pub(super) fn add_word_creates_a_missing_dictionary() {
         if matches!(edit.edits.as_slice(), [OneOf::Left(text)] if text.new_text == "recieved\n")));
     harness.finish();
 }
+
+pub(super) fn the_schema_s_speaker_names_are_not_flagged() {
+    let temp = TempDir::new().unwrap_or_else(|error| panic!("tempdir: {error}"));
+    write_file(
+        temp.path(),
+        "recite.project.toml",
+        "format_version = 1\n\n[project]\nschema = \"schema.json\"\n\n[prose]\nenabled = true\n",
+    );
+    write_file(
+        temp.path(),
+        "schema.json",
+        r#"{"schema_version": 1, "speakers": {"ostler": {"display_name": "Marrowen Thale"}}}"#,
+    );
+    let text = ":: start\n\n> speaker=ostler @counting\n  Marrowen Thale recieved the coins.\n";
+    write_file(temp.path(), "dialogue/inn.recite", text);
+    let harness = harness_for_root(temp.path());
+    let uri = file_uri(&temp.path().join("dialogue/inn.recite"));
+    let published = open(&harness, &uri, text);
+    let flagged = published
+        .diagnostics
+        .iter()
+        .filter(|diagnostic| {
+            matches!(&diagnostic.code, Some(NumberOrString::String(code)) if code.starts_with("RECITE_PROSE"))
+        })
+        .map(|diagnostic| text_at(text, diagnostic.range))
+        .collect::<Vec<_>>();
+    assert_eq!(flagged, ["recieved"]);
+    harness.finish();
+}
