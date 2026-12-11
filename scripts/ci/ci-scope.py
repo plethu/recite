@@ -52,6 +52,8 @@ def lanes_for_path(path, *, base=None, head=None):
     if path in {
         "dist-workspace.toml",
         ".github/workflows/cli-packages.yml",
+        "scripts/release/check-binary-sizes.sh",
+        "scripts/release/binary-size-ceilings.txt",
     }:
         return frozenset({"cli-packages", "rust", "release-plan", "maintainability", "docs"})
     if path in {

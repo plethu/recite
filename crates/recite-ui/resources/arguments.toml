@@ -871,6 +871,16 @@ assets = "string"
 [arguments."cli-error-fixture-ambiguous"]
 fixtures = "string"
 
+[arguments."cli-prose-fixed"]
+location = "string"
+from = "string"
+to = "string"
+
+[arguments."cli-prose-would-fix"]
+location = "string"
+from = "string"
+to = "string"
+
 [arguments."cli-error-block-unused"]
 asset = "string"
 used = "string"

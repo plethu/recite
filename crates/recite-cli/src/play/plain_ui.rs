@@ -12,7 +12,7 @@ use crate::i18n::{Messages, MsgId};
 use crate::ink::Ink;
 use crate::script_layout::{Label, Layout, Row, SpeakerRun};
 
-use super::preview::PreviewPlayUi;
+use super::preview::{AtEnd, PreviewPlayUi};
 
 /// How plain play meets its terminal. The default is a pipe: no colour, one row per line, and every
 /// answer recorded in the output.
@@ -22,6 +22,8 @@ pub(super) struct PlainTerminal {
     pub(super) columns: Option<usize>,
     /// The terminal shows what the player types, so result rows would repeat the answer.
     pub(super) echoes_input: bool,
+    /// Someone is typing, so END asks whether to play again; piped input just ends.
+    pub(super) offers_restart: bool,
 }
 
 impl PlainTerminal {
@@ -34,6 +36,7 @@ impl PlainTerminal {
                 .flatten()
                 .map(|(width, _)| usize::from(width)),
             echoes_input: stdout && std::io::stdin().is_terminal(),
+            offers_restart: std::io::stdin().is_terminal(),
         }
     }
 }
@@ -183,7 +186,15 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PreviewPlayUi for PlainPlayUi<'_, R, W
         Self::invalid_input(self, message)
     }
 
-    fn end(&mut self, deferred_effects: &[DialogueEffectRequest]) -> Result<(), CliError> {
-        self.write_end(deferred_effects)
+    fn end(&mut self, deferred_effects: &[DialogueEffectRequest]) -> Result<AtEnd, CliError> {
+        self.write_end(deferred_effects)?;
+        self.read_restart()
+    }
+
+    fn restart(&mut self, asset: &CompiledDialogue, block: &str) -> Result<(), CliError> {
+        writeln!(self.output)?;
+        self.speakers = SpeakerRun::default();
+        self.turn_ended = false;
+        self.write_start(asset, block)
     }
 }

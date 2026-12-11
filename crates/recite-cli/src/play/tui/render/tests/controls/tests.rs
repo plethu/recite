@@ -254,7 +254,7 @@ fn shared_control_filtering_matches_prompt_and_keymap() {
         },
         Keymap::Standard,
     );
-    assert_eq!(finished, ["Enter/Esc/q", "?", "Ctrl-C"]);
+    assert_eq!(finished, ["r", "Enter/Esc/q", "?", "Ctrl-C"]);
 
     let help = control_keys(&condition_prompt(true), Keymap::Standard);
     assert_eq!(help, ["? / Esc", "Ctrl-C", "Up/Down", "y / n", "Enter"]);

@@ -1,0 +1,9 @@
+# Largest accepted size in bytes of each released binary, by target. A target listed here fails its
+# candidate build when a binary grows past its ceiling; other targets report sizes only, until one
+# of their builds has been measured. Ceilings are the measured size plus 10%; raise one only with
+# the measurement that justifies it, in the pull request that needs it.
+#
+# Measured 11 December 2026 on x86_64-unknown-linux-gnu, dist profile with symbols stripped:
+# recite 30,652,008 and recite-lsp 23,784,792 bytes.
+x86_64-unknown-linux-gnu recite 33717208
+x86_64-unknown-linux-gnu recite-lsp 26163271

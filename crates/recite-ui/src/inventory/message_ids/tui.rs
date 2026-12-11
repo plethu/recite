@@ -49,6 +49,8 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::TuiHelpDescriptionHeading => Some("tui-help-description-heading"),
         super::MsgId::TuiHelpActionClose => Some("tui-help-action-close"),
         super::MsgId::TuiHelpActionQuit => Some("tui-help-action-quit"),
+        super::MsgId::TuiHelpActionRestart => Some("tui-help-action-restart"),
+        super::MsgId::TuiHelpDescriptionRestart => Some("tui-help-description-restart"),
         super::MsgId::TuiHelpActionMove => Some("tui-help-action-move"),
         super::MsgId::TuiHelpActionSubmit => Some("tui-help-action-submit"),
         super::MsgId::TuiHelpActionInput => Some("tui-help-action-input"),

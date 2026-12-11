@@ -15,6 +15,9 @@ versions before 1.0.
   Windows on every distribution target; the Unity package covers the same except Linux on Arm.
 - The documentation playground keeps its compiler loaded between runs, so running an edited scene no
   longer starts the WebAssembly module again.
+- Release builds of `recite` and `recite-lsp` drop their symbols, making them about a quarter
+  smaller (31 MB and 24 MB on Linux x86_64), and release candidates now report each binary's size
+  and fail one that grows past its recorded ceiling.
 - The language server uses UTF-8 positions with editors that offer them, such as Neovim, Helix and
   Zed, instead of converting every position through UTF-16. Completion now opens when you type `->`
   or `file.recite::`, and a colon or `>` anywhere else, such as in prose, opens nothing.
@@ -23,11 +26,15 @@ versions before 1.0.
 - The language server outlines each file, listing blocks with their lines and choices beneath, folds
   blocks, `:if`/`:else`/`:match` branches and long lines and choices, and searches blocks and stable
   IDs across the project from the editor's symbol search.
+- `recite prose check --fix` corrects misspellings that have exactly one suggestion and reports the
+  findings it leaves; `--dry-run` lists the corrections without writing them.
 - `recite-bevy` accepts any Bevy 0.20 patch release from 0.20.1, rather than exactly 0.20.1, so a
   game can take Bevy's fixes without waiting for a Recite release.
 - Inside a project, `recite run` and `recite trace` with no asset play the one asset its scenes use,
   and with no `--fixture` the one fixture `[discovery].fixtures` selects. Where there are several,
   they list them and ask for one; outside a project both are still required.
+- At the end of a scene, `recite play` offers `r` to play it again from its start block, in both the
+  full-screen and line-based players. Piped input still ends at END.
 - Prose checking accepts the schema's speaker names and display names as words, so characters no
   longer need copying into a dictionary. `[prose].speaker_names = false` turns this off.
 - `recite block rename BLOCK NEW_NAME` renames a block, a beat, with its header and every divert to

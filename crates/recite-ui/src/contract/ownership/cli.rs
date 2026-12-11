@@ -13,6 +13,10 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpCommandSchema
         | MsgId::CliHelpCommandProse
         | MsgId::CliHelpCommandProseCheck
+        | MsgId::CliHelpArgProseFix
+        | MsgId::CliHelpArgProseDryRun
+        | MsgId::CliProseFixed
+        | MsgId::CliProseWouldFix
         | MsgId::CliHelpArgOnly
         | MsgId::CliHelpArgCatalog
         | MsgId::CliHelpArgSince
@@ -263,6 +267,8 @@ macro_rules! cli_message_ids {
         | MsgId::PlayErrorEnterEnumVariant
         | MsgId::PlayErrorUnhandledEnumVariant
         | MsgId::PlayErrorPressEnterOrAck
+        | MsgId::PlayRestartPrompt
+        | MsgId::PlayErrorRestartAnswer
         | MsgId::PlayErrorEmptyChoice
         | MsgId::PlayErrorChoiceIndexOutOfRange
         | MsgId::PlayErrorChoiceIdInvalid

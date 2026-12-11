@@ -136,10 +136,16 @@ pub(super) fn run_preview<U: PreviewPlayUi>(
             PreviewEvent::EffectAcknowledged { effect_id, .. } => {
                 ui.acknowledged(&effect_id)?;
             }
-            PreviewEvent::End { deferred_effects } => {
-                ui.end(&deferred_effects)?;
-                return Ok(());
-            }
+            PreviewEvent::End { deferred_effects } => match ui.end(&deferred_effects)? {
+                AtEnd::Quit => return Ok(()),
+                AtEnd::Restart => {
+                    let output = session.dispatch(PreviewCommand::Restart, inputs);
+                    pending.clear();
+                    announced_choice = None;
+                    enqueue_events(&mut pending, output.events(), &mut announced_choice);
+                    ui.restart(asset, block)?;
+                }
+            },
             PreviewEvent::DeferredEffectScheduled(effect) => {
                 ui.deferred_effect_scheduled(&effect)?;
             }
@@ -221,6 +227,14 @@ fn preview_error(error: PreviewError) -> CliError {
     }
 }
 
+/// What the player picks once the scene reaches END.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum AtEnd {
+    Quit,
+    /// Play the scene again from its start block.
+    Restart,
+}
+
 pub(super) trait PreviewPlayUi {
     fn messages(&self) -> &Messages;
     fn start(&mut self, asset: &CompiledDialogue, block: &str) -> Result<(), CliError>;
@@ -247,8 +261,11 @@ pub(super) trait PreviewPlayUi {
         Ok(())
     }
     fn invalid_input(&mut self, message: String) -> Result<(), CliError>;
+    /// Shows END and asks whether to play again; a player that can't ask quits.
     fn end(
         &mut self,
         deferred_effects: &[recite_runtime::DialogueEffectRequest],
-    ) -> Result<(), CliError>;
+    ) -> Result<AtEnd, CliError>;
+    /// Starts showing the scene again after a restart.
+    fn restart(&mut self, asset: &CompiledDialogue, block: &str) -> Result<(), CliError>;
 }

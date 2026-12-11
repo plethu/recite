@@ -201,6 +201,8 @@ unsafe_code = "forbid"
 [profile.dist]
 inherits = "release"
 lto = "thin"
+# Symbols are a quarter of each binary and nothing reads them; see docs/binary-size-decisions.md.
+strip = "symbols"
 
 # The documentation playground's WebAssembly. Measured against `release` on a 62 KB scene, this
 # is 33% smaller raw and 5% smaller after Brotli at no cost in run time; `opt-level = "s"` or `"z"`

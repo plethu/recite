@@ -5,6 +5,7 @@ use crate::i18n::MsgId;
 use crate::tui::{GlobalAction, Keymap, PromptMode, TuiIntent, command_quits};
 
 use super::super::choice_selection::ChoiceSelection;
+use super::super::preview::AtEnd;
 use super::TuiPlayUi;
 use super::state::{
     close_help, condition_selection, move_choice_selection, move_condition_selection,
@@ -14,17 +15,20 @@ use super::state::{
 };
 
 impl<B: Backend<Error: Send + Sync + 'static>> TuiPlayUi<'_, B> {
-    pub(super) fn wait_for_exit(&mut self) -> Result<(), CliError> {
+    /// Waits on the finished screen for the player to quit or play again.
+    pub(super) fn wait_at_end(&mut self) -> Result<AtEnd, CliError> {
         loop {
             let mode = prompt_mode(&self.state.prompt);
             let intent = self.read_intent(mode)?;
             match self.handle_global_prompt_intent(mode, intent)? {
-                PromptIntentStatus::Quit => return Ok(()),
+                PromptIntentStatus::Quit => return Ok(AtEnd::Quit),
                 PromptIntentStatus::Consumed => continue,
                 PromptIntentStatus::Continue => {}
             }
-            if intent == TuiIntent::Submit {
-                return Ok(());
+            match intent {
+                TuiIntent::Submit => return Ok(AtEnd::Quit),
+                TuiIntent::Restart => return Ok(AtEnd::Restart),
+                _ => {}
             }
         }
     }

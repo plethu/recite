@@ -66,6 +66,7 @@ jobs:
           test -s "$(dirname "$lsp")/THIRD-PARTY-NOTICES.md"
           version=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "recite") | .version')
           test "$("$cli" --version)" = "recite $version"
+          scripts/release/check-binary-sizes.sh '${{ matrix.target }}' "$cli" "$lsp"
           cargo run --locked -p recite-fixturegen -- --profile tiny --output target/candidate-fixture
           just perf setup
           just perf lsp session target/candidate-fixture --binary "$lsp" --edits 40 --interval-ms 20 --output target/candidate-smoke.json
