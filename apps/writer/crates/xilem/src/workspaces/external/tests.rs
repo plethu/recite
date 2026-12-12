@@ -5,6 +5,8 @@ use super::super::{
 };
 use crate::external_editor::Request;
 use crate::presentation::ShapedText;
+use crate::tests::support::mounted::mount_with;
+use crate::tests::support::writer::{Writing, mount_writer};
 use crate::{presentation::Theme, tests::support, workspaces::tools::tests::finish};
 use recite_writer_session::{
     comparison::ComparisonRow,
@@ -89,19 +91,16 @@ fn comparison_pages_are_bounded_and_render_pending_draft_and_merge_actions_at_bo
                 .chain(inspection.pending.iter().flatten())
                 .all(|page| page.chars().count() <= 1_000)
         );
-        let mut context = ViewCtx::new(
-            Arc::new(support::NoProxy),
-            Arc::new(tokio::runtime::Runtime::new().unwrap()),
-        );
-        let view = crate::view::writer(&writer);
-        let (pod, _) = view.build(&mut context, &mut writer);
-        let mut harness = TestHarness::create_with(
-            Theme::new(&writer.config.writer).initial_properties(),
-            pod.new_widget,
+        let left = writer.navigation_width();
+        let background = writer.palette.canvas;
+        let mut mounted = mount_with(
+            writer,
+            |writer: &mut Writer| crate::view::writer(writer),
             TestHarnessParams::default()
                 .with_size((1280, 800))
-                .with_background(writer.palette.canvas),
+                .with_background(background),
         );
+        let harness = mounted.harness_mut();
         let mut pending = vec![harness.root_widget().as_dyn()];
         let mut compared = 0;
         while let Some(widget) = pending.pop() {
@@ -116,7 +115,7 @@ fn comparison_pages_are_bounded_and_render_pending_draft_and_merge_actions_at_bo
                     .ctx()
                     .window_transform()
                     .transform_rect_bbox(widget.ctx().border_box());
-                assert!(bounds.x0 >= writer.navigation_width(), "{bounds:?}");
+                assert!(bounds.x0 >= left, "{bounds:?}");
                 assert!(bounds.x1 <= 1280., "{bounds:?}");
                 compared += 1;
             }
@@ -134,7 +133,7 @@ fn comparison_pages_are_bounded_and_render_pending_draft_and_merge_actions_at_bo
                 ("source", "Disk version"),
                 ("merge", "Import reviewed merge"),
             ] {
-                reveal(&mut harness, caption);
+                reveal(harness, caption);
                 harness.render().save(format!("{stem}-{name}.png")).unwrap();
             }
         }
@@ -167,7 +166,7 @@ fn a_large_changed_line_does_not_grow_the_mounted_comparison() {
                 .all(|row| row.before.as_ref().unwrap().chars().count() <= 1_001
                     && row.after.as_ref().unwrap().chars().count() <= 1_001)
         );
-        let labels = support::labels(&mut writer).unwrap();
+        let labels = mount_writer(writer).texts();
         costs.push((
             labels.len(),
             labels

@@ -1,5 +1,6 @@
 use super::*;
 use crate::keyed::keyed;
+use crate::tests::support::writer::{Writing, mount_writer};
 use crate::{
     external_editor::tests::Driver as EditorDriver,
     tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
@@ -157,7 +158,8 @@ fn cancelling_a_prepared_source_replacement_keeps_its_archive_and_releases_the_r
         "Retain unfinished ["
     );
     writer.show_declaration_source();
-    let labels = support::labels(&mut writer).unwrap();
+    let mut mounted = mount_writer(writer);
+    let labels = mounted.texts();
     let archive = labels
         .iter()
         .find_map(|label| label.strip_prefix("Previous draft preserved at "))
@@ -167,11 +169,14 @@ fn cancelling_a_prepared_source_replacement_keeps_its_archive_and_releases_the_r
             .unwrap()
             .contains("Retain unfinished [")
     );
-    let mut driver = ToolDriver::new(&mut writer);
-    writer.declaration_action(DeclarationAction::ReloadSource);
-    driver.finish(&mut writer);
+    let mut driver = ToolDriver::new(mounted.state_mut());
+    mounted
+        .state_mut()
+        .declaration_action(DeclarationAction::ReloadSource);
+    driver.finish(mounted.state_mut());
     assert_eq!(
-        writer
+        mounted
+            .state()
             .declaration_session()
             .unwrap()
             .source
@@ -180,5 +185,5 @@ fn cancelling_a_prepared_source_replacement_keeps_its_archive_and_releases_the_r
             .draft,
         replacement
     );
-    assert!(!writer.project_jobs_busy());
+    assert!(!mounted.state().project_jobs_busy());
 }

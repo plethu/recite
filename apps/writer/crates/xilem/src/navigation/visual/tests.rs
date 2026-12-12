@@ -1,11 +1,6 @@
 use super::*;
-use crate::tests::support::NoProxy;
+use crate::tests::support::writer::mount_writer;
 use xilem::masonry::accesskit;
-use xilem::{
-    ViewCtx,
-    core::View,
-    masonry::{core::NewWidget, testing::TestHarness, widgets::SizedBox},
-};
 
 #[test]
 fn pending_navigation_and_reload_keep_manuscript_editable_and_expose_cancel_while_save_is_disabled()
@@ -17,8 +12,9 @@ fn pending_navigation_and_reload_keep_manuscript_editable_and_expose_cancel_whil
 
 fn check_pending_navigation(reload: bool) {
     for scale in [100, 200] {
-        let mut fixture = fixture().unwrap();
-        let writer = &mut fixture.writer;
+        // The rest of the fixture, its project and runtime, stays alive with it.
+        let fixture = fixture().unwrap();
+        let (mut writer, mut jobs) = (fixture.writer, fixture.jobs);
         let mut config = writer.config.clone();
         config.writer.presentation = config
             .writer
@@ -31,21 +27,8 @@ fn check_pending_navigation(reload: bool) {
         } else {
             writer.switch(&fixture.other);
         }
-        let mut ctx = ViewCtx::new(
-            Arc::new(NoProxy),
-            Arc::new(tokio::runtime::Runtime::new().unwrap()),
-        );
-        let view = crate::view::writer(writer);
-        let sender = writer.navigation.sender.clone();
-        let (pod, _) = view.build(&mut ctx, writer);
-        writer.navigation.sender = sender;
-        let defaults = crate::presentation::Theme::new(&writer.config.writer).initial_properties();
-        let mut harness = TestHarness::create_with_size(
-            defaults,
-            NewWidget::new(SizedBox::new(pod.new_widget)),
-            (1280, 700),
-        );
-        let tree = harness.access_tree();
+        let mut mounted = mount_writer(writer);
+        let tree = mounted.harness().access_tree();
         let mut pending = vec![tree.state().root()];
         let (mut cancel, mut editable, mut save_disabled) = (false, false, false);
         while let Some(node) = pending.pop() {
@@ -58,7 +41,8 @@ fn check_pending_navigation(reload: bool) {
         }
         assert!(cancel && editable && save_disabled);
         if let Ok(prefix) = std::env::var("RECITE_CAPTURE_NAVIGATION_WAIT") {
-            harness
+            mounted
+                .harness_mut()
                 .render()
                 .save(if reload {
                     format!("{prefix}-reload-{scale}.png")
@@ -67,8 +51,9 @@ fn check_pending_navigation(reload: bool) {
                 })
                 .unwrap();
         }
+        let writer = mounted.state_mut();
         writer.cancel_navigation();
-        finish_navigation(writer, &mut fixture.jobs).unwrap();
+        finish_navigation(writer, &mut jobs).unwrap();
         assert_eq!(writer.session.model().document().source(), SOURCE);
     }
 }

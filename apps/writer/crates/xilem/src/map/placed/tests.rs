@@ -1,14 +1,10 @@
 use super::*;
-use crate::tests::support::NoProxy;
-use std::{cell::Cell, sync::Arc};
+use std::{cell::Cell, rc::Rc};
 use xilem::masonry::accesskit;
 use xilem::masonry::kurbo::{Point, Vec2};
-use xilem::masonry::theme;
-use xilem::masonry::widgets;
-use xilem::{
-    masonry::testing::TestHarness,
-    view::{button, label},
-};
+use xilem::masonry::testing::TestHarnessParams;
+use xilem::testing::ViewHarness;
+use xilem::view::{button, label};
 type State = (bool, Cell<usize>);
 
 fn control(affine: Affine) -> impl WidgetView<State, Widget = Passthrough> {
@@ -22,24 +18,25 @@ fn control(affine: Affine) -> impl WidgetView<State, Widget = Passthrough> {
 }
 #[test]
 fn placement_preserves_focus_and_child_identity_with_matching_pointer_and_accessibility_bounds() {
-    let mut ctx = ViewCtx::new(
-        Arc::new(NoProxy),
-        Arc::new(tokio::runtime::Runtime::new().unwrap()),
+    let affine = Rc::new(Cell::new(Affine::translate((60., 30.))));
+    let mut mounted = ViewHarness::with_params(
+        (false, Cell::new(0)),
+        {
+            let affine = affine.clone();
+            move |_: &mut State| control(affine.get())
+        },
+        TestHarnessParams::DEFAULT.with_size((400, 200)),
     );
-    let view = control(Affine::translate((60., 30.)));
-    let mut value = (false, Cell::new(0));
-    let (pod, mut local) = view.build(&mut ctx, &mut value);
-    let mut harness =
-        TestHarness::create_with_size(theme::default_property_set(), pod.new_widget, (400, 200));
-    let child = harness.root_widget().children()[0].children()[0].id();
-    let target = harness.make_dyn_tag_for_widget(child);
-    harness.focus_on(target);
-    let next = control(Affine::translate((100., 50.)));
-    harness.edit_root_widget(|root| next.rebuild(&view, &mut local, &mut ctx, root, &mut value));
+    let child = mounted.root_widget().children()[0].children()[0].id();
+    let target = mounted.harness_mut().make_dyn_tag_for_widget(child);
+    mounted.harness_mut().focus_on(target);
+    affine.set(Affine::translate((100., 50.)));
+    mounted.settle();
     assert_eq!(
-        harness.root_widget().children()[0].children()[0].id(),
+        mounted.root_widget().children()[0].children()[0].id(),
         child
     );
+    let harness = mounted.harness();
     assert_eq!(harness.focused_widget_id(), Some(child));
     let button = harness.get_widget_with_id(child);
     let bounds = button
@@ -47,7 +44,6 @@ fn placement_preserves_focus_and_child_identity_with_matching_pointer_and_access
         .window_transform()
         .transform_rect_bbox(button.ctx().border_box());
     assert!(bounds.x0 >= 100.);
-    harness.redraw();
     let tree = harness.access_tree();
     let mut pending = vec![tree.state().root()];
     let mut found = false;
@@ -63,9 +59,13 @@ fn placement_preserves_focus_and_child_identity_with_matching_pointer_and_access
         pending.extend(node.children());
     }
     assert!(found);
-    let target = harness.make_dyn_tag_for_widget(child);
-    harness.mouse_click_on(target, None);
-    assert!(harness.pop_action::<widgets::ButtonPress>().is_some());
+    let target = mounted.harness_mut().make_dyn_tag_for_widget(child);
+    mounted.harness_mut().mouse_click_on(target, None);
+    mounted.settle();
+    assert!(
+        mounted.state().0,
+        "a click where the button is placed presses it"
+    );
 }
 
 fn nested(outer: Affine, inner: Affine) -> impl WidgetView<State, Widget = Passthrough> {
@@ -82,20 +82,33 @@ fn nested(outer: Affine, inner: Affine) -> impl WidgetView<State, Widget = Passt
 }
 #[test]
 fn parent_placement_preserves_an_independent_child_transform() {
-    let mut ctx = ViewCtx::new(
-        Arc::new(NoProxy),
-        Arc::new(tokio::runtime::Runtime::new().unwrap()),
+    let affines = Rc::new(Cell::new((
+        Affine::translate((60., 30.)),
+        Affine::scale(0.5),
+    )));
+    let mut mounted = ViewHarness::with_params(
+        (false, Cell::new(0)),
+        {
+            let affines = affines.clone();
+            move |_: &mut State| {
+                let (outer, inner) = affines.get();
+                nested(outer, inner)
+            }
+        },
+        TestHarnessParams::DEFAULT.with_size((400, 200)),
     );
-    let mut state = (false, Cell::new(0));
-    let view = nested(Affine::translate((60., 30.)), Affine::scale(0.5));
-    let (pod, mut local) = view.build(&mut ctx, &mut state);
-    let mut harness =
-        TestHarness::create_with_size(theme::default_property_set(), pod.new_widget, (400, 200));
-    let child = harness.root_widget().children()[0].children()[0].children()[0].id();
-    let before = harness.get_widget_with_id(child).ctx().window_transform();
-    let next = nested(Affine::translate((100., 50.)), Affine::scale(0.5));
-    harness.edit_root_widget(|root| next.rebuild(&view, &mut local, &mut ctx, root, &mut state));
-    let actual = harness.get_widget_with_id(child).ctx().window_transform();
+    let child = mounted.root_widget().children()[0].children()[0].children()[0].id();
+    let transform = |mounted: &ViewHarness<State, _>| {
+        mounted
+            .harness()
+            .get_widget_with_id(child)
+            .ctx()
+            .window_transform()
+    };
+    let before = transform(&mounted);
+    affines.set((Affine::translate((100., 50.)), Affine::scale(0.5)));
+    mounted.settle();
+    let actual = transform(&mounted);
     assert_eq!(
         (actual * Point::ORIGIN) - (before * Point::ORIGIN),
         Vec2::new(40., 20.)
@@ -104,9 +117,9 @@ fn parent_placement_preserves_an_independent_child_transform() {
         (actual * Point::new(20., 10.)) - (actual * Point::ORIGIN),
         Vec2::new(10., 5.)
     );
-    let last = nested(Affine::translate((100., 50.)), Affine::scale(0.75));
-    harness.edit_root_widget(|root| last.rebuild(&next, &mut local, &mut ctx, root, &mut state));
-    let actual = harness.get_widget_with_id(child).ctx().window_transform();
+    affines.set((Affine::translate((100., 50.)), Affine::scale(0.75)));
+    mounted.settle();
+    let actual = transform(&mounted);
     assert_eq!(
         (actual * Point::new(20., 10.)) - (actual * Point::ORIGIN),
         Vec2::new(15., 7.5)

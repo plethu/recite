@@ -2,24 +2,18 @@
 use super::*;
 use crate::native_host::keyboard::manuscript as native_fields;
 use crate::{
+    app::{App, tests::gallery_page},
     attention::EditingTarget,
-    keyed::keyed,
-    tests::support::{self, NoProxy},
+    tests::support::{self, mounted::mount_with, writer::start_workers},
 };
 use std::fmt::Write as _;
 use xilem::masonry::{
-    accesskit,
+    accesskit::Role,
     core::{Ime as RootIme, TextEvent},
+    testing::TestHarnessParams,
     widgets::TextArea,
 };
-use xilem::{
-    ViewCtx, WidgetView,
-    core::{DynMessage, MessageCtx, MessageResult, View as _, ViewPathTracker},
-};
-
-fn surface(writer: &mut Writer) -> impl WidgetView<Writer, Widget = Passthrough> + use<> {
-    keyed((), crate::view::writer(writer))
-}
+use xilem::testing::{Query, ViewHarness};
 
 #[test]
 fn query_preedit_does_not_guard_manuscript_and_rejected_termination_releases_an_old_lease() {
@@ -65,6 +59,10 @@ fn query_preedit_does_not_guard_manuscript_and_rejected_termination_releases_an_
         );
     }
 }
+fn open_writer(app: &App) -> &Writer {
+    app.writer.as_ref().expect("an open Writer")
+}
+
 #[test]
 fn preedit_survives_the_real_next_button_and_commit_reaches_the_same_native_field() {
     let source = ":: start default\n".to_owned()
@@ -74,127 +72,66 @@ fn preedit_survives_the_real_next_button_and_commit_reaches_the_same_native_fiel
         })
         + "-> END\n";
     let directory = support::project(&source).unwrap();
-    let mut writer = support::open(&directory).unwrap();
+    let writer = support::open(&directory).unwrap();
     let original = writer.session.model().document().source_snapshot();
     let target = EditingTarget::capture(&writer).unwrap();
-    let mut ctx = ViewCtx::new(
-        Arc::new(NoProxy),
-        Arc::new(tokio::runtime::Runtime::new().unwrap()),
+    let mut mounted = mount_with(
+        App::with_writer(writer),
+        gallery_page,
+        TestHarnessParams::DEFAULT.with_size((900, 500)),
     );
-    let mut view = surface(&mut writer);
-    let (pod, mut local) = view.build(&mut ctx, &mut writer);
-    let (mut root, signals) = mounted();
-    let (mut context, _) = context();
-    context.editing = Some(target.clone());
-    context.attention = writer.attention.clone();
-    let outer = root.get_subwindow_root(0).id();
-    root.edit_widget(outer, |mut widget| {
-        widget.insert_prop(KeyboardContext(Some(Arc::new(context))));
-        Passthrough::set_child(&mut widget.downcast(), pod.new_widget);
-    });
-    let update = root.redraw().1.unwrap();
-    let mut button = update
-        .nodes
-        .iter()
-        .find(|(_, node)| node.label() == Some("Next beat entries"))
-        .unwrap()
-        .0;
-    while update
-        .nodes
-        .iter()
-        .find(|(id, _)| *id == button)
-        .unwrap()
-        .1
-        .role()
-        != accesskit::Role::Button
-    {
-        button = update
-            .nodes
-            .iter()
-            .find(|(_, node)| node.children().contains(&button))
-            .unwrap()
-            .0;
-    }
-    let field = native_fields::find(root.get_subwindow_root(0), &target).unwrap();
-    root.focus_on(Some(field));
-    root.handle_text_event(TextEvent::WindowFocusChange(true));
+    start_workers(&mut mounted, open_writer);
+    let next = mounted.get(Query::new().name("Next beat entries").role(Role::Button));
+    let field = native_fields::find(mounted.harness().root_widget().as_dyn(), &target).unwrap();
+    let focus = mounted.harness_mut().make_dyn_tag_for_widget(field);
+    mounted.harness_mut().focus_on(focus);
+    mounted
+        .harness_mut()
+        .process_text_event(TextEvent::WindowFocusChange(true));
     let mut keyboard = Keyboard::default();
-    keyboard.event(&mut root, &WindowEvent::Ime(Ime::Preedit("é".into(), None)));
-    root.handle_text_event(TextEvent::Ime(RootIme::Preedit("é".into(), None)));
-    assert!(writer.attention.is_composing());
-    root.handle_access_event(accesskit::ActionRequest {
-        action: accesskit::Action::Click,
-        target_tree: accesskit::TreeId::ROOT,
-        target_node: button,
-        data: None,
-    });
-    let child_root = root.get_subwindow_root(0).children()[0].id();
-    for signal in signals.try_iter() {
-        if let RenderRootSignal::Action(action, source) = signal {
-            let path = ctx.get_id_path(source).unwrap().clone();
-            let mut message =
-                MessageCtx::new(std::mem::take(ctx.environment()), path, DynMessage(action));
-            let result = root.edit_widget(child_root, |mut widget| {
-                view.message(
-                    &mut local,
-                    &mut message,
-                    widget.downcast::<Passthrough>(),
-                    &mut writer,
-                )
-            });
-            assert!(!matches!(result, MessageResult::Stale));
-            *ctx.environment() = message.finish().0;
-        }
-    }
-    let next = surface(&mut writer);
-    root.edit_widget(child_root, |mut widget| {
-        next.rebuild(
-            &view,
-            &mut local,
-            &mut ctx,
-            widget.downcast::<Passthrough>(),
-            &mut writer,
-        )
-    });
-    view = next;
-    root.redraw();
-    assert_eq!(writer.reading.window.start(), 0);
-    assert!(!writer.navigation.busy());
-    assert!(writer.status.contains("composition"));
+    let mut ime = |mounted: &mut ViewHarness<App, _>, window: Ime, root: RootIme| {
+        keyboard.event(
+            mounted.harness_mut().render_root(),
+            &WindowEvent::Ime(window),
+        );
+        mounted
+            .harness_mut()
+            .process_text_event(TextEvent::Ime(root));
+        mounted.settle();
+    };
+    ime(
+        &mut mounted,
+        Ime::Preedit("é".into(), None),
+        RootIme::Preedit("é".into(), None),
+    );
+    assert!(open_writer(mounted.state()).attention.is_composing());
+    mounted.harness_mut().accessibility_click_on(next);
+    mounted.settle();
+    let state = open_writer(mounted.state());
+    assert_eq!(state.reading.window.start(), 0);
+    assert!(!state.navigation.busy());
+    assert!(state.status.contains("composition"));
     assert!(Arc::ptr_eq(
         &original,
-        &writer.session.model().document().source_snapshot()
+        &state.session.model().document().source_snapshot()
     ));
     assert_eq!(
-        native_fields::find(root.get_subwindow_root(0), &target),
+        native_fields::find(mounted.harness().root_widget().as_dyn(), &target),
         Some(field)
     );
-    keyboard.event(&mut root, &WindowEvent::Ime(Ime::Commit("é".into())));
-    root.handle_text_event(TextEvent::Ime(RootIme::Commit("é".into())));
-    assert!(!writer.attention.is_composing());
-    let text = root
-        .get_widget(field)
-        .unwrap()
+    ime(
+        &mut mounted,
+        Ime::Commit("é".into()),
+        RootIme::Commit("é".into()),
+    );
+    assert!(!open_writer(mounted.state()).attention.is_composing());
+    let text = mounted
+        .harness()
+        .get_widget_with_id(field)
         .downcast::<TextArea<true>>()
         .unwrap()
         .text()
         .to_string();
     assert!(text.contains('é'));
-    for signal in signals.try_iter() {
-        if let RenderRootSignal::Action(action, source) = signal {
-            let path = ctx.get_id_path(source).unwrap().clone();
-            let mut message =
-                MessageCtx::new(std::mem::take(ctx.environment()), path, DynMessage(action));
-            root.edit_widget(child_root, |mut widget| {
-                view.message(
-                    &mut local,
-                    &mut message,
-                    widget.downcast::<Passthrough>(),
-                    &mut writer,
-                )
-            });
-            *ctx.environment() = message.finish().0;
-        }
-    }
-    assert_eq!(writer.session.model().draft(), text);
+    assert_eq!(open_writer(mounted.state()).session.model().draft(), text);
 }

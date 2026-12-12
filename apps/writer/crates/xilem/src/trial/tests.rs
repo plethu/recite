@@ -1,7 +1,8 @@
 #![allow(unused_imports)]
 use super::super::{Phase, Writer};
 use super::*;
-use crate::tests::support::{self, click, labels, open, project};
+use crate::tests::support::writer::{Writing, mount_writer};
+use crate::tests::support::{self, open, project};
 use crate::{
     attention::{Pane, PaneMotion},
     map::Workspace,
@@ -167,35 +168,39 @@ fn successful_restart_returns_the_old_run_to_the_worker_and_failure_preserves_it
 fn native_preview_actions_play_choices_conditions_effects_and_keep_authoring_undo() {
     let source = ":: start default\n> @ffee6p8\n  Hello.\n? @rthh7ab\n  Choose the branch\n  -> branch\n:: branch\n:if trusts(player)\n  > @bqyvpqq\n    Yes.\n:else\n  > @z0g6c80\n    No.\n! blocking overlay(work)\n-> END\n";
     let directory = project(source).unwrap();
-    let mut writer = open(&directory).unwrap();
-    install(&mut writer).unwrap();
-    click(
-        &mut writer,
-        &["Continue preview", "Choose the branch", "Answer true"],
-    )
-    .unwrap();
-    assert_eq!(writer.session.model().preview_page().unwrap().text, "Yes.");
-    click(
-        &mut writer,
-        &["Continue preview", "Acknowledge effect", "Continue preview"],
-    )
-    .unwrap();
-    assert!(writer.session.model().preview_page().unwrap().ended);
-    assert!(!writer.session.dirty(), "playback is transient");
-    writer.change(|model| {
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    install(mounted.state_mut()).unwrap();
+    mounted.click(&["Continue preview", "Choose the branch", "Answer true"]);
+    assert_eq!(
+        mounted.state().session.model().preview_page().unwrap().text,
+        "Yes."
+    );
+    mounted.click(&["Continue preview", "Acknowledge effect", "Continue preview"]);
+    assert!(
+        mounted
+            .state()
+            .session
+            .model()
+            .preview_page()
+            .unwrap()
+            .ended
+    );
+    assert!(!mounted.state().session.dirty(), "playback is transient");
+    mounted.state_mut().change(|model| {
         model.set_draft("Accepted.".into());
         model.apply()
     });
-    assert!(writer.session.model().preview_stale());
+    assert!(mounted.state().session.model().preview_stale());
     assert!(
-        labels(&mut writer)
-            .unwrap()
+        mounted
+            .texts()
             .iter()
             .any(|label| label.contains("older inputs"))
     );
-    click(&mut writer, &["Return to writing", "Undo applied"]).unwrap();
-    assert!(!writer.trial.visible);
-    assert_eq!(writer.session.model().draft(), "Hello.");
+    mounted.click(&["Return to writing", "Undo applied"]);
+    assert!(!mounted.state().trial.visible);
+    assert_eq!(mounted.state().session.model().draft(), "Hello.");
 }
 
 #[test]
@@ -205,17 +210,15 @@ fn enum_condition_and_effect_failure_use_the_existing_runtime_contract() {
     let mut writer = open(&directory).unwrap();
     install(&mut writer).unwrap();
     writer.trial.answer = "calm".into();
-    click(
-        &mut writer,
-        &[
-            "Answer condition",
-            "Continue preview",
-            "Report effect failure",
-        ],
-    )
-    .unwrap();
+    let mut mounted = mount_writer(writer);
+    mounted.click(&[
+        "Answer condition",
+        "Continue preview",
+        "Report effect failure",
+    ]);
     assert!(
-        writer
+        mounted
+            .state()
             .session
             .model()
             .preview_events()
@@ -225,7 +228,7 @@ fn enum_condition_and_effect_failure_use_the_existing_runtime_contract() {
                     if reason == "Simulated preview failure"
             ))
     );
-    assert!(!writer.session.dirty());
+    assert!(!mounted.state().session.dirty());
 }
 
 #[derive(Debug)]
@@ -277,7 +280,9 @@ fn native_worker_waits_for_disposal_receipts_and_exits_when_its_owner_disconnect
     }
     writer.trial.sender = None;
     runtime.block_on(worker).unwrap();
-    let proxy = MessageProxy::new(Arc::new(support::NoProxy), Arc::from([]));
+    // A proxy whose window has gone: its results have no one to receive them.
+    let (gone, _) = mpsc::sync_channel(1);
+    let proxy = MessageProxy::new(Arc::new(Results(gone)), Arc::from([]));
     let (sender, requests) = async_mpsc::unbounded_channel();
     sender
         .send(Arc::new(

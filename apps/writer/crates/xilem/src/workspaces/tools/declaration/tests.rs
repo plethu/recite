@@ -5,6 +5,7 @@ use super::super::*;
 use super::*;
 use crate::Phase;
 use crate::external_editor::Request as EditorRequest;
+use crate::tests::support::writer::{Writing, mount_writer};
 use crate::{tests::support, workspaces::Screen};
 use recite_writer_session::declarations::DeclarationAction;
 use recite_writer_session::declarations::SourceStatus;
@@ -116,13 +117,14 @@ fn checked_artifact_import_and_declaration_save_preserve_the_unapplied_manuscrip
     assert_eq!(writer.session.model().draft(), "Unapplied manuscript.");
     assert!(!writer.declaration_session().unwrap().dirty());
     assert!(artifact.is_file());
-    let labels = support::labels(&mut writer).unwrap();
+    let mut mounted = mount_writer(writer);
     assert!(
-        labels
+        mounted
+            .texts()
             .iter()
             .any(|label| label.contains("Show source draft preview"))
     );
-    assert!(writer.declaration_session().unwrap().current());
+    assert!(mounted.state().declaration_session().unwrap().current());
 }
 
 #[test]

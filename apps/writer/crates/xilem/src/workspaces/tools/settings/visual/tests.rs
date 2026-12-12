@@ -1,5 +1,6 @@
 use super::*;
 use crate::presentation::Theme;
+use crate::tests::support::mounted::mount_with;
 use std::sync::Arc;
 use xilem::masonry::widgets::TextArea;
 use xilem::{
@@ -97,29 +98,27 @@ fn project_settings_review_and_validation_render_at_personal_scales() {
             if matches!(stage, Stage::Imported) {
                 writer.workspaces.settings.toggle_preview();
             }
-            let runtime = Arc::new(tokio::runtime::Runtime::new().unwrap());
-            let mut context = ViewCtx::new(Arc::new(support::NoProxy), runtime);
-            let view = crate::view::writer(&writer);
-            let (pod, _) = view.build(&mut context, &mut writer);
-            let mut harness = TestHarness::create_with(
-                Theme::new(&writer.config.writer).initial_properties(),
-                pod.new_widget,
+            let background = writer.palette.canvas;
+            let mut mounted = mount_with(
+                writer,
+                |writer: &mut Writer| crate::view::writer(writer),
                 TestHarnessParams::default()
                     .with_size((1280, 800))
-                    .with_background(writer.palette.canvas),
+                    .with_background(background),
             );
+            let harness = mounted.harness_mut();
             if let Ok(prefix) = std::env::var("RECITE_CAPTURE_PROJECT_SETTINGS") {
                 let stem = format!("{prefix}-settings-{scale}-{}", stage.name());
                 harness.render().save(format!("{stem}.png")).unwrap();
-                reveal(&mut harness, "Import settings draft");
+                reveal(harness, "Import settings draft");
                 harness.render().save(format!("{stem}-import.png")).unwrap();
                 if matches!(stage, Stage::Imported) {
-                    reveal(&mut harness, "More settings preview");
+                    reveal(harness, "More settings preview");
                     harness
                         .render()
                         .save(format!("{stem}-preview.png"))
                         .unwrap();
-                    reveal_preview(&mut harness);
+                    reveal_preview(harness);
                     harness.render().save(format!("{stem}-body.png")).unwrap();
                 }
             }

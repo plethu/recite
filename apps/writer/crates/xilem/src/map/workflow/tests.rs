@@ -1,15 +1,11 @@
 use super::*;
-use crate::{
-    keyed::keyed,
-    tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+use crate::tests::support::{
+    mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    writer::page,
 };
 use std::fmt::Write as _;
 use xilem::masonry::{accesskit::Role, core::WindowEvent};
 use xilem::{WidgetView, masonry::widgets::Passthrough};
-
-fn surface(writer: &mut Writer) -> impl WidgetView<Writer, Widget = Passthrough> + use<> {
-    keyed((), crate::view::writer(writer))
-}
 
 #[test]
 fn short_enlarged_workspace_keeps_camera_controls_and_discloses_secondary_tools() {
@@ -30,7 +26,7 @@ fn short_enlarged_workspace_keeps_camera_controls_and_discloses_secondary_tools(
         .document()
         .source()
         .to_owned();
-    let mut mounted = mount(fixture.writer, surface);
+    let mut mounted = mount(fixture.writer, page);
     mounted
         .harness_mut()
         .process_window_event(WindowEvent::Resize((960, 461).into()));
@@ -82,7 +78,7 @@ fn mounted_map_controls_frame_the_scene_without_mutating_source_or_authoring_his
     let mut fixture = fixture_source(&source).unwrap();
     let file = recite_config::UserStateFile::new(fixture.directory.path().join("layouts.json"));
     fixture.writer.map.store = Some(Ok(file.clone()));
-    let mut mounted = mount(fixture.writer, surface);
+    let mut mounted = mount(fixture.writer, page);
     let (sender, mut jobs) = async_mpsc::unbounded_channel();
     mounted.state_mut().navigation.sender = Some(sender);
     mounted.state_mut().navigation.runtime = Some(fixture._runtime.handle().clone());
@@ -178,7 +174,7 @@ fn mounted_map_controls_frame_the_scene_without_mutating_source_or_authoring_his
 #[test]
 fn map_search_reveals_a_named_beat_and_keeps_native_typing_focus() {
     let fixture = fixture().unwrap();
-    let mut mounted = mount(fixture.writer, surface);
+    let mut mounted = mount(fixture.writer, page);
     let field = mounted.id("Find a beat");
     mounted.type_text("Find a beat", "Later");
     assert_eq!(mounted.state().map_selected(), Some("later"));

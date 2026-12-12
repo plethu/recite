@@ -1,5 +1,6 @@
 #![allow(unused_imports)]
 use super::*;
+use crate::tests::support::writer::{Writing, mount_writer};
 use crate::{
     attention::{Pane, PaneMotion},
     workspaces::{
@@ -334,7 +335,7 @@ fn rejected_adoption_exposes_the_archive_created_before_cancellation() {
     let archive = writer.recovery_copy.clone().unwrap();
     assert!(archive.is_file());
     writer.recovery_details = true;
-    let labels = support::labels(&mut writer).unwrap();
+    let labels = mount_writer(writer).texts();
     assert!(
         labels
             .iter()

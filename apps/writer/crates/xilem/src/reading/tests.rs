@@ -1,6 +1,7 @@
 #![allow(unused_imports)]
 use super::*;
-use crate::tests::support::{click, labels, open, project};
+use crate::tests::support::writer::{Writing, mount_writer};
+use crate::tests::support::{open, project};
 use recite_core::DocumentKey;
 use recite_writer_model::{Passage, PassageKind, ScriptBlock, ScriptEntry, View, Workbench};
 use std::fmt::Write;
@@ -9,53 +10,53 @@ use std::sync::Arc;
 #[test]
 fn default_beat_metadata_follows_the_selected_authored_beat() {
     let directory = project(":: start default\n-> later\n:: later\n-> END\n").unwrap();
-    let mut writer = open(&directory).unwrap();
-    assert!(writer.reading.is_default);
-    writer.change(|model| model.select(View::Source));
-    click(&mut writer, &["Start · start"]).unwrap();
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    assert!(mounted.state().reading.is_default);
+    mounted
+        .state_mut()
+        .change(|model| model.select(View::Source));
+    mounted.click(&["Start · start"]);
     assert!(
-        writer.reading.is_default,
+        mounted.state().reading.is_default,
         "retained block metadata survives Source"
     );
-    click(&mut writer, &["later · end"]).unwrap();
-    assert!(!writer.reading.is_default);
-    click(&mut writer, &["Start · start"]).unwrap();
-    assert!(writer.reading.is_default);
+    mounted.click(&["later · end"]);
+    assert!(!mounted.state().reading.is_default);
+    mounted.click(&["Start · start"]);
+    assert!(mounted.state().reading.is_default);
 }
 
 #[test]
 fn blank_document_creates_a_beat_and_edits_its_frozen_first_line() {
     let directory = project("# Keep this comment.\n").unwrap();
-    let mut writer = open(&directory).unwrap();
-    assert_eq!(writer.status, "Ready");
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    assert_eq!(mounted.state().status, "Ready");
     assert!(
-        !labels(&mut writer)
-            .unwrap()
+        !mounted
+            .texts()
             .iter()
             .any(|label| label == "Repair source draft")
     );
-    assert!(
-        labels(&mut writer)
-            .unwrap()
-            .iter()
-            .any(|label| label == "No beats yet")
-    );
-    click(&mut writer, &["Add beat", "Edit passage 1"]).unwrap();
-    let first = writer.session.model().view().clone();
+    assert!(mounted.texts().iter().any(|label| label == "No beats yet"));
+    mounted.click(&["Add beat", "Edit passage 1"]);
+    let first = mounted.state().session.model().view().clone();
     assert!(matches!(first, View::Passage(_)));
-    writer.change(|model| {
+    mounted.state_mut().change(|model| {
         model.set_draft("An opening line.".into());
         Ok(())
     });
-    click(&mut writer, &["Workspace", "Apply draft", "Add reply"]).unwrap();
-    let reply = writer.session.model().view().clone();
+    mounted.click(&["Workspace", "Apply draft", "Add reply"]);
+    let reply = mounted.state().session.model().view().clone();
     assert_ne!(first, reply);
-    let source = writer.session.model().document().source();
+    let source = mounted.state().session.model().document().source();
     assert!(source.starts_with("# Keep this comment."));
     assert!(source.contains("An opening line."));
-    click(&mut writer, &["Undo applied"]).unwrap();
+    mounted.click(&["Undo applied"]);
     assert_eq!(
-        writer
+        mounted
+            .state()
             .session
             .model()
             .document()
@@ -64,34 +65,31 @@ fn blank_document_creates_a_beat_and_edits_its_frozen_first_line() {
             .len(),
         1
     );
-    click(&mut writer, &["Edit passage 1"]).unwrap();
-    assert_eq!(writer.session.model().view(), &first);
-    assert_eq!(writer.session.model().draft(), "An opening line.");
+    mounted.click(&["Edit passage 1"]);
+    assert_eq!(mounted.state().session.model().view(), &first);
+    assert_eq!(mounted.state().session.model().draft(), "An opening line.");
 }
 
 #[test]
 fn empty_and_effect_only_beats_have_distinct_reading_states() {
     let directory = project(":: start default\n").unwrap();
-    let mut writer = open(&directory).unwrap();
-    click(&mut writer, &["Start · start"]).unwrap();
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    mounted.click(&["Start · start"]);
     assert!(
-        labels(&mut writer)
-            .unwrap()
+        mounted
+            .texts()
             .iter()
             .any(|label| label.starts_with("No dialogue yet."))
     );
-    click(&mut writer, &["Add line"]).unwrap();
-    assert!(
-        labels(&mut writer)
-            .unwrap()
-            .iter()
-            .any(|label| label == "Manuscript")
-    );
-    drop(writer);
+    mounted.click(&["Add line"]);
+    assert!(mounted.texts().iter().any(|label| label == "Manuscript"));
+    drop(mounted);
     let directory = project(":: start default\n!blocking overlay(work)\n-> END\n").unwrap();
-    let mut writer = open(&directory).unwrap();
-    click(&mut writer, &["Start · start · end"]).unwrap();
-    let labels = labels(&mut writer).unwrap();
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    mounted.click(&["Start · start · end"]);
+    let labels = mounted.texts();
     // An effect reads as its call, its source line beside it as a source label.
     assert!(
         labels
@@ -116,37 +114,34 @@ fn empty_and_effect_only_beats_have_distinct_reading_states() {
 #[test]
 fn structural_actions_preserve_rejected_prose_and_offer_external_repair_for_syntax() {
     let directory = project(recite_writer_model::FIXTURE).unwrap();
-    let mut writer = open(&directory).unwrap();
-    let source = writer.session.model().document().source_snapshot();
-    let selection = writer.session.model().view().clone();
-    writer.change(|model| {
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    let source = mounted.state().session.model().document().source_snapshot();
+    let selection = mounted.state().session.model().view().clone();
+    mounted.state_mut().change(|model| {
         model.set_draft("-> syntax".into());
         Ok(())
     });
-    click(
-        &mut writer,
-        &[
-            "Add line",
-            "Add reply",
-            "Workspace",
-            "Read beat",
-            "Add beat",
-        ],
-    )
-    .unwrap();
-    assert_eq!(writer.session.model().view(), &selection);
-    assert_eq!(writer.session.model().draft(), "-> syntax");
+    mounted.click(&[
+        "Add line",
+        "Add reply",
+        "Workspace",
+        "Read beat",
+        "Add beat",
+    ]);
+    assert_eq!(mounted.state().session.model().view(), &selection);
+    assert_eq!(mounted.state().session.model().draft(), "-> syntax");
     assert!(Arc::ptr_eq(
         &source,
-        &writer.session.model().document().source_snapshot()
+        &mounted.state().session.model().document().source_snapshot()
     ));
-    writer.change(|model| {
+    mounted.state_mut().change(|model| {
         model.set_draft("-> syntax".into());
         Ok(())
     });
-    click(&mut writer, &["Workspace", "Apply draft"]).unwrap();
-    assert!(writer.status.contains("your editor"));
-    assert_eq!(writer.session.model().draft(), "-> syntax");
+    mounted.click(&["Workspace", "Apply draft"]);
+    assert!(mounted.state().status.contains("your editor"));
+    assert_eq!(mounted.state().session.model().draft(), "-> syntax");
 }
 
 #[test]
@@ -156,17 +151,18 @@ fn incomplete_and_ambiguous_headers_remain_visible_without_authorizing_edits() {
         ":: start default\n> @ffee6p8\n  First.\n-> END\n:: start\n> @rthh7ab\n  Second.\n-> END\n",
     ] {
         let directory = project(source).unwrap();
-        let mut writer = open(&directory).unwrap();
-        let selection = writer.session.model().view().clone();
-        let names = labels(&mut writer).unwrap();
+        let writer = open(&directory).unwrap();
+        let mut mounted = mount_writer(writer);
+        let selection = mounted.state().session.model().view().clone();
+        let names = mounted.texts();
         let header = names
             .iter()
             .find(|name| name.to_lowercase().contains("start · start"))
             .unwrap();
-        click(&mut writer, &[header]).unwrap();
-        assert_eq!(writer.session.model().view(), &selection);
-        assert_eq!(writer.session.model().document().source(), source);
-        assert!(writer.status.contains("your editor"));
+        mounted.click(&[header]);
+        assert_eq!(mounted.state().session.model().view(), &selection);
+        assert_eq!(mounted.state().session.model().document().source(), source);
+        assert!(mounted.state().status.contains("your editor"));
     }
 }
 
@@ -178,49 +174,46 @@ fn ten_thousand_line_reading_is_paged_and_reused_while_typing() {
     }
     source.push_str("-> END\n");
     let directory = project(&source).unwrap();
-    let mut writer = open(&directory).unwrap();
-    click(&mut writer, &["Workspace", "Read beat"]).unwrap();
-    let rows = writer.reading.rows.clone();
-    let source = writer.reading.source.clone().unwrap();
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    mounted.click(&["Workspace", "Read beat"]);
+    let rows = mounted.state().reading.rows.clone();
+    let source = mounted.state().reading.source.clone().unwrap();
     assert_eq!(rows.len(), 10_001);
-    let mounted = labels(&mut writer).unwrap();
+    let shown = mounted.texts();
     assert_eq!(
-        mounted
+        shown
             .iter()
             .filter(|name| name.starts_with("Edit passage "))
             .collect::<std::collections::BTreeSet<_>>()
             .len(),
         16
     );
-    click(&mut writer, &["Edit passage 1"]).unwrap();
+    mounted.click(&["Edit passage 1"]);
     for index in 0..20 {
-        writer.change(|model| {
+        mounted.state_mut().change(|model| {
             model.set_draft(format!("Typed {index}"));
             Ok(())
         });
-        assert!(Arc::ptr_eq(&rows, &writer.reading.rows));
+        assert!(Arc::ptr_eq(&rows, &mounted.state().reading.rows));
         assert!(Arc::ptr_eq(
             &source,
-            writer.reading.source.as_ref().unwrap()
+            mounted.state().reading.source.as_ref().unwrap()
         ));
     }
-    click(
-        &mut writer,
-        &[
-            "Workspace",
-            "Discard draft",
-            "Workspace",
-            "Read beat",
-            "Next beat entries",
-        ],
-    )
-    .unwrap();
-    assert!(Arc::ptr_eq(&rows, &writer.reading.rows));
-    let mounted = labels(&mut writer).unwrap();
-    assert!(mounted.iter().any(|name| name == "Edit passage 9"));
-    assert!(!mounted.iter().any(|name| name == "Edit passage 1"));
+    mounted.click(&[
+        "Workspace",
+        "Discard draft",
+        "Workspace",
+        "Read beat",
+        "Next beat entries",
+    ]);
+    assert!(Arc::ptr_eq(&rows, &mounted.state().reading.rows));
+    let shown = mounted.texts();
+    assert!(shown.iter().any(|name| name == "Edit passage 9"));
+    assert!(!shown.iter().any(|name| name == "Edit passage 1"));
     assert_eq!(
-        mounted
+        shown
             .iter()
             .filter(|name| name.starts_with("Edit passage "))
             .collect::<std::collections::BTreeSet<_>>()
@@ -237,18 +230,15 @@ fn paged_conditional_entries_keep_their_context_and_plural_fragments_stay_read_o
     }
     source.push_str(":else\n  > bind=(count:int=$count) @m3ffvrt\n    One letter.\n    | Many letters.\n-> END\n");
     let directory = project(&source).unwrap();
-    let mut writer = open(&directory).unwrap();
-    click(
-        &mut writer,
-        &[
-            "Workspace",
-            "Read beat",
-            "Next beat entries",
-            "Next beat entries",
-        ],
-    )
-    .unwrap();
-    let names = labels(&mut writer).unwrap();
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    mounted.click(&[
+        "Workspace",
+        "Read beat",
+        "Next beat entries",
+        "Next beat entries",
+    ]);
+    let names = mounted.texts();
     assert!(names.iter().any(|name| name == "Within :if ready()"));
     assert!(names.iter().any(|name| name == "Within Otherwise"));
     assert!(
@@ -257,35 +247,37 @@ fn paged_conditional_entries_keep_their_context_and_plural_fragments_stay_read_o
             .any(|name| name.contains("Source fragment (read only) · Many letters."))
     );
     assert!(!names.iter().any(|name| name == "Manuscript"));
-    assert_eq!(writer.session.model().document().source(), source);
-    click(
-        &mut writer,
-        &["Previous beat entries", "Previous beat entries"],
-    )
-    .unwrap();
-    assert_eq!(writer.reading.window.start(), 0);
+    assert_eq!(mounted.state().session.model().document().source(), source);
+    mounted.click(&["Previous beat entries", "Previous beat entries"]);
+    assert_eq!(mounted.state().reading.window.start(), 0);
 }
 
 #[test]
 fn preserved_source_selection_distinguishes_readable_script_and_repair() {
     let directory = project(recite_writer_model::FIXTURE).unwrap();
-    let mut writer = open(&directory).unwrap();
-    writer.change(|model| model.select(View::Source));
-    let names = labels(&mut writer).unwrap();
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    mounted
+        .state_mut()
+        .change(|model| model.select(View::Source));
+    let names = mounted.texts();
     assert!(
         names
             .iter()
             .any(|name| name.starts_with("Choose a beat in the outline"))
     );
     assert!(!names.iter().any(|name| name == "SOURCE NEEDS REPAIR"));
-    drop(writer);
+    drop(mounted);
     let directory = project(":: start default\n->\n").unwrap();
-    let mut writer = open(&directory).unwrap();
-    writer.change(|model| model.select(View::Block("start".into())));
-    assert!(writer.reading.error.is_some());
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    mounted
+        .state_mut()
+        .change(|model| model.select(View::Block("start".into())));
+    assert!(mounted.state().reading.error.is_some());
     assert!(
-        labels(&mut writer)
-            .unwrap()
+        mounted
+            .texts()
             .iter()
             .any(|name| name == "SOURCE NEEDS REPAIR")
     );
@@ -297,12 +289,21 @@ mod inline;
 fn add_line_inserts_after_the_line_being_written_and_lands_in_the_new_line() {
     let directory =
         project(":: start default\n> @a1\n  First.\n\n> @a2\n  Second.\n-> END\n").unwrap();
-    let mut writer = open(&directory).unwrap();
-    click(&mut writer, &["Start · start · end"]).unwrap();
-    writer.change(|model| model.select(View::Passage("a1".into())));
-    click(&mut writer, &["Add line"]).unwrap();
-    let source = writer.session.model().document().source().to_owned();
-    let View::Passage(added) = writer.session.model().view().clone() else {
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    mounted.click(&["Start · start · end"]);
+    mounted
+        .state_mut()
+        .change(|model| model.select(View::Passage("a1".into())));
+    mounted.click(&["Add line"]);
+    let source = mounted
+        .state()
+        .session
+        .model()
+        .document()
+        .source()
+        .to_owned();
+    let View::Passage(added) = mounted.state().session.model().view().clone() else {
         panic!("the new line is selected");
     };
     assert!(!["a1", "a2"].contains(&added.as_str()));

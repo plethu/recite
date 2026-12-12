@@ -1,4 +1,5 @@
 use super::*;
+use crate::tests::support::mounted::mount_with;
 use crate::{presentation::Theme, workspaces::Open};
 use std::sync::Arc;
 use xilem::{
@@ -91,24 +92,20 @@ fn rename_review_and_recovery_states_render_at_personal_scales() {
                 .with_value(recite_config::WriterPresentationField::UiScale, scale)
                 .unwrap();
             stage.prepare(&mut writer, &mut jobs, directory.path());
-            let mut context = ViewCtx::new(
-                Arc::new(support::NoProxy),
-                Arc::new(tokio::runtime::Runtime::new().unwrap()),
-            );
-            let view = crate::view::writer(&writer);
-            let (pod, _) = view.build(&mut context, &mut writer);
-            let mut harness = TestHarness::create_with(
-                Theme::new(&writer.config.writer).initial_properties(),
-                pod.new_widget,
+            let background = writer.palette.canvas;
+            let mut mounted = mount_with(
+                writer,
+                |writer: &mut Writer| crate::view::writer(writer),
                 TestHarnessParams::default()
                     .with_size((1280, 800))
-                    .with_background(writer.palette.canvas),
+                    .with_background(background),
             );
+            let harness = mounted.harness_mut();
             if let Ok(prefix) = std::env::var("RECITE_CAPTURE_RENAME") {
                 let stem = format!("{prefix}-rename-{scale}-{}", stage.name());
                 harness.render().save(format!("{stem}.png")).unwrap();
                 reveal(
-                    &mut harness,
+                    harness,
                     match stage {
                         Stage::Review => "Rename",
                         Stage::Busy => "Cancel project action",
@@ -118,9 +115,9 @@ fn rename_review_and_recovery_states_render_at_personal_scales() {
                 );
                 harness.render().save(format!("{stem}-action.png")).unwrap();
                 if matches!(stage, Stage::Review) {
-                    reveal(&mut harness, "After");
+                    reveal(harness, "After");
                     harness.render().save(format!("{stem}-change.png")).unwrap();
-                    reveal(&mut harness, "-> scene.recite::new\n");
+                    reveal(harness, "-> scene.recite::new\n");
                     harness.render().save(format!("{stem}-value.png")).unwrap();
                 }
             }

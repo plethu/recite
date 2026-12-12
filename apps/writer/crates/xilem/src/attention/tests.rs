@@ -1,28 +1,19 @@
-#![allow(unused_imports)]
-use super::*;
-use crate::WindowKey;
-use crate::{Phase, Writer, map::Workspace};
-use crate::{keyed, presentation, tests::support, view};
-use composition::Composition;
-use recite_core::DocumentKey;
-use recite_writer_model::View;
-use std::sync::Arc;
-use tokio::sync::mpsc as async_mpsc;
-use xilem::{
-    ViewCtx, WidgetView,
-    core::View as _,
-    masonry::{
-        core::{
-            TextEvent, WidgetId,
-            keyboard::{Key, KeyState, KeyboardEvent, Modifiers},
-        },
-        testing::TestHarness,
-        widgets::{Passthrough, TextInput},
+use crate::tests::support::{
+    self,
+    writer::{Writing as _, mount_writer_with},
+};
+use crate::{Writer, map::Workspace, view};
+use xilem::masonry::{
+    core::{
+        TextEvent, WidgetId,
+        keyboard::{Key, KeyState, KeyboardEvent, Modifiers},
     },
+    testing::{TestHarness, TestHarnessParams},
+    widgets::{Passthrough, TextInput},
 };
 
-fn surface(writer: &Writer) -> impl WidgetView<Writer, Widget = Passthrough> + use<> {
-    keyed::keyed((), view::writer(writer))
+fn window() -> TestHarnessParams {
+    TestHarnessParams::DEFAULT.with_size((1280, 720))
 }
 fn manuscript(harness: &TestHarness<Passthrough>) -> WidgetId {
     let mut pending = vec![harness.root_widget().as_dyn()];
@@ -47,28 +38,13 @@ fn focused_examples_keep_the_discard_notice_visible() -> Result<(), Box<dyn std:
             .presentation
             .with_value(recite_config::WriterPresentationField::UiScale, scale)?;
         writer.toggle_focus();
-        let mut context = ViewCtx::new(
-            Arc::new(support::NoProxy),
-            Arc::new(tokio::runtime::Runtime::new()?),
-        );
-        let (pod, _) = surface(&writer).build(&mut context, &mut writer);
-        let mut harness = TestHarness::create_with_size(
-            presentation::Theme::new(&writer.config.writer).initial_properties(),
-            pod.new_widget,
-            (1280, 720),
-        );
-        let tree = harness.access_tree();
-        let mut pending = vec![tree.state().root()];
-        let mut notice = false;
-        while let Some(node) = pending.pop() {
-            notice |= node.label().or_else(|| node.value()).is_some_and(|label| {
-                label == "Temporary example · changes are discarded when this window closes"
-            });
-            pending.extend(node.children());
-        }
-        assert!(notice);
+        let mut mounted = mount_writer_with(writer, window());
+        assert!(mounted.texts().iter().any(
+            |text| text == "Temporary example · changes are discarded when this window closes"
+        ));
         if let Ok(prefix) = std::env::var("RECITE_CAPTURE_FOCUS") {
-            harness
+            mounted
+                .harness_mut()
                 .render()
                 .save(format!("{prefix}-temporary-{scale}.png"))?;
         }
@@ -94,80 +70,46 @@ fn focus_lifetime(scale: u16, workspace: Workspace) -> Result<(), Box<dyn std::e
         .writer
         .presentation
         .with_value(recite_config::WriterPresentationField::UiScale, scale)?;
-    let runtime = Arc::new(tokio::runtime::Runtime::new()?);
-    let mut context = ViewCtx::new(Arc::new(support::NoProxy), runtime.clone());
-    let mut view = surface(&writer);
-    let (pod, mut state) = view.build(&mut context, &mut writer);
-    let mut harness = TestHarness::create_with_size(
-        presentation::Theme::new(&writer.config.writer).initial_properties(),
-        pod.new_widget,
-        (1280, 720),
-    );
-    let (sender, mut work) = async_mpsc::unbounded_channel();
-    writer.work.sender = Some(sender);
-    let (sender, mut navigation) = async_mpsc::unbounded_channel();
-    writer.navigation.sender = Some(sender);
-    writer.navigation.runtime = Some(runtime.handle().clone());
-    let field = manuscript(&harness);
-    let target = harness.make_dyn_tag_for_widget(field);
-    harness.focus_on(target);
-    harness.keyboard_type_chars("x");
-    support::flush_native(
-        &mut writer,
-        &mut harness,
-        &mut context,
-        &mut view,
-        &mut state,
-        &mut work,
-        &mut navigation,
-        surface,
-    )?;
-    let typed = writer.session.model().draft().to_owned();
+    let mut mounted = mount_writer_with(writer, window());
+    let field = manuscript(mounted.harness());
+    let target = mounted.harness_mut().make_dyn_tag_for_widget(field);
+    mounted.harness_mut().focus_on(target);
+    mounted.harness_mut().keyboard_type_chars("x");
+    mounted.finish();
+    let typed = mounted.state().session.model().draft().to_owned();
     assert!(typed.contains('x'));
-    writer.map.workspace = workspace;
+    mounted.state_mut().map.workspace = workspace;
     let underlying = workspace;
     for focused in [true, false, true] {
-        writer.toggle_focus();
-        support::flush_native(
-            &mut writer,
-            &mut harness,
-            &mut context,
-            &mut view,
-            &mut state,
-            &mut work,
-            &mut navigation,
-            surface,
-        )?;
+        mounted.state_mut().toggle_focus();
+        mounted.finish();
+        let writer = mounted.state();
         assert_eq!(writer.attention.is_focused(), focused);
         assert_eq!(writer.map.workspace, underlying);
-        assert_eq!(manuscript(&harness), field);
         assert_eq!(writer.session.model().draft(), typed);
+        assert_eq!(manuscript(mounted.harness()), field);
         if focused && let Ok(prefix) = std::env::var("RECITE_CAPTURE_FOCUS") {
-            harness.render().save(format!("{prefix}-{scale}.png"))?;
+            mounted
+                .harness_mut()
+                .render()
+                .save(format!("{prefix}-{scale}.png"))?;
         }
     }
-    let target = harness.make_dyn_tag_for_widget(field);
-    harness.focus_on(target);
-    harness.process_text_event(TextEvent::Keyboard(KeyboardEvent {
-        state: KeyState::Down,
-        key: Key::Character("z".into()),
-        modifiers: if cfg!(target_os = "macos") {
-            Modifiers::META
-        } else {
-            Modifiers::CONTROL
-        },
-        ..KeyboardEvent::default()
-    }));
-    support::flush_native(
-        &mut writer,
-        &mut harness,
-        &mut context,
-        &mut view,
-        &mut state,
-        &mut work,
-        &mut navigation,
-        surface,
-    )?;
-    assert_eq!(writer.session.model().draft(), "First.");
+    let target = mounted.harness_mut().make_dyn_tag_for_widget(field);
+    mounted.harness_mut().focus_on(target);
+    mounted
+        .harness_mut()
+        .process_text_event(TextEvent::Keyboard(KeyboardEvent {
+            state: KeyState::Down,
+            key: Key::Character("z".into()),
+            modifiers: if cfg!(target_os = "macos") {
+                Modifiers::META
+            } else {
+                Modifiers::CONTROL
+            },
+            ..KeyboardEvent::default()
+        }));
+    mounted.finish();
+    assert_eq!(mounted.state().session.model().draft(), "First.");
     Ok(())
 }

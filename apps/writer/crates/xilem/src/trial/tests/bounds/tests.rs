@@ -1,4 +1,5 @@
 use super::*;
+use crate::tests::support::writer::{Writing, mount_writer};
 
 #[test]
 fn five_hundred_twelve_choices_mount_sixteen_controls_and_keep_runtime_indices() {
@@ -13,16 +14,24 @@ fn five_hundred_twelve_choices_mount_sixteen_controls_and_keep_runtime_indices()
         .unwrap();
     }
     let directory = project(&source).unwrap();
-    let mut writer = open(&directory).unwrap();
-    install(&mut writer).unwrap();
-    writer.session.advance_preview(None).unwrap();
-    assert_eq!(
-        writer.session.model().preview_page().unwrap().choices.len(),
-        512
-    );
-    let mounted = labels(&mut writer).unwrap();
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    install(mounted.state_mut()).unwrap();
+    mounted.state_mut().session.advance_preview(None).unwrap();
     assert_eq!(
         mounted
+            .state()
+            .session
+            .model()
+            .preview_page()
+            .unwrap()
+            .choices
+            .len(),
+        512
+    );
+    let shown = mounted.texts();
+    assert_eq!(
+        shown
             .iter()
             .filter(|label| label.strip_prefix("Choice ").is_some_and(
                 |number| number.len() == 3 && number.bytes().all(|byte| byte.is_ascii_digit())
@@ -31,24 +40,23 @@ fn five_hundred_twelve_choices_mount_sixteen_controls_and_keep_runtime_indices()
             .len(),
         16
     );
-    click(&mut writer, &["Next preview choices"]).unwrap();
+    mounted.click(&["Next preview choices"]);
+    assert!(mounted.texts().iter().any(|label| label == "Choice 016"));
+    mounted.click(&[
+        "Previous preview choices",
+        "Next preview choices",
+        "Choice 016",
+    ]);
     assert!(
-        labels(&mut writer)
+        mounted
+            .state()
+            .session
+            .model()
+            .preview_page()
             .unwrap()
-            .iter()
-            .any(|label| label == "Choice 016")
+            .ended
     );
-    click(
-        &mut writer,
-        &[
-            "Previous preview choices",
-            "Next preview choices",
-            "Choice 016",
-        ],
-    )
-    .unwrap();
-    assert!(writer.session.model().preview_page().unwrap().ended);
-    assert_eq!(writer.trial.choice_page, 0);
+    assert_eq!(mounted.state().trial.choice_page, 0);
 }
 
 #[test]
@@ -64,21 +72,36 @@ fn deferred_effect_pages_keep_every_request_available_without_mounting_the_whole
     }
     source.push_str("-> END\n");
     let directory = project(&source).unwrap();
-    let mut writer = open(&directory).unwrap();
-    install(&mut writer).unwrap();
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    install(mounted.state_mut()).unwrap();
     for _ in 0..34 {
-        writer.session.advance_preview(None).unwrap();
-        if writer.session.model().preview_page().unwrap().ended {
+        mounted.state_mut().session.advance_preview(None).unwrap();
+        if mounted
+            .state()
+            .session
+            .model()
+            .preview_page()
+            .unwrap()
+            .ended
+        {
             break;
         }
     }
     assert_eq!(
-        writer.session.model().preview_page().unwrap().effects.len(),
+        mounted
+            .state()
+            .session
+            .model()
+            .preview_page()
+            .unwrap()
+            .effects
+            .len(),
         33
     );
-    let mounted = labels(&mut writer).unwrap();
+    let shown = mounted.texts();
     assert_eq!(
-        mounted
+        shown
             .iter()
             .filter(|label| label.starts_with("Deferred effect request"))
             .collect::<std::collections::BTreeSet<_>>()
@@ -86,26 +109,22 @@ fn deferred_effect_pages_keep_every_request_available_without_mounting_the_whole
         16
     );
     assert!(
-        mounted
+        shown
             .iter()
             .any(|label| label
                 == "Deferred effect request · effect_0(work, \"quoted\", 7, 1.5, true)")
     );
-    click(
-        &mut writer,
-        &["Next effect requests", "Next effect requests"],
-    )
-    .unwrap();
-    let mounted = labels(&mut writer).unwrap();
+    mounted.click(&["Next effect requests", "Next effect requests"]);
+    let shown = mounted.texts();
     assert_eq!(
-        mounted
+        shown
             .iter()
             .filter(|label| label.starts_with("Deferred effect request"))
             .collect::<std::collections::BTreeSet<_>>()
             .len(),
         1
     );
-    assert!(mounted.iter().any(|label| label.contains("effect_32(")));
-    click(&mut writer, &["Previous effect requests"]).unwrap();
-    assert_eq!(writer.trial.effect_page, 1);
+    assert!(shown.iter().any(|label| label.contains("effect_32(")));
+    mounted.click(&["Previous effect requests"]);
+    assert_eq!(mounted.state().trial.effect_page, 1);
 }

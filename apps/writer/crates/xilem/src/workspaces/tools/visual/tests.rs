@@ -1,6 +1,8 @@
 use super::*;
 use crate::presentation::Theme;
+use crate::tests::support::mounted::mount_with;
 use std::sync::Arc;
+use xilem::masonry::testing::TestHarnessParams;
 use xilem::{
     ViewCtx,
     core::View as _,
@@ -39,15 +41,12 @@ fn producer_command_and_busy_states_render_at_personal_scales() {
             if busy {
                 writer.regenerate_schema();
             }
-            let runtime = Arc::new(tokio::runtime::Runtime::new().unwrap());
-            let mut context = ViewCtx::new(Arc::new(support::NoProxy), runtime);
-            let view = crate::view::writer(&writer);
-            let (pod, _) = view.build(&mut context, &mut writer);
-            let mut harness = TestHarness::create_with_size(
-                Theme::new(&writer.config.writer).initial_properties(),
-                pod.new_widget,
-                (1280, 800),
+            let mut mounted = mount_with(
+                writer,
+                |writer: &mut Writer| crate::view::writer(writer),
+                TestHarnessParams::DEFAULT.with_size((1280, 800)),
             );
+            let harness = mounted.harness_mut();
             if let Ok(prefix) = std::env::var("RECITE_CAPTURE_GENERATION") {
                 harness
                     .render()
@@ -57,7 +56,7 @@ fn producer_command_and_busy_states_render_at_personal_scales() {
                     ))
                     .unwrap();
                 if scale == 200 && !busy {
-                    capture_action(&mut harness, &prefix);
+                    capture_action(harness, &prefix);
                 }
             }
         }

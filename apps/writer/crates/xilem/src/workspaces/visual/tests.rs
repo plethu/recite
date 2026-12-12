@@ -1,6 +1,8 @@
 use super::*;
 use crate::presentation;
+use crate::tests::support::mounted::mount_with;
 use std::sync::Arc;
+use xilem::masonry::testing::TestHarnessParams;
 use xilem::masonry::{accesskit::Role, core::Widget};
 use xilem::{ViewCtx, core::View as _, masonry::testing::TestHarness};
 
@@ -59,20 +61,31 @@ fn thousand_declarations_mount_only_the_rows_in_view_and_project_screens_render_
             writer.navigation.runtime = Some(runtime.handle().clone());
             writer.open_project_workspace(action);
             support::finish_navigation(&mut writer, &mut jobs)?;
-            let mut context = ViewCtx::new(Arc::new(support::NoProxy), runtime);
-            let view = crate::view::writer(&writer);
-            let (pod, _) = view.build(&mut context, &mut writer);
-            let mut harness = TestHarness::create_with_size(
-                presentation::Theme::new(&writer.config.writer).initial_properties(),
-                pod.new_widget,
-                (1280, 800),
+            let mut mounted = mount_with(
+                writer,
+                |writer: &mut Writer| crate::view::writer(writer),
+                TestHarnessParams::DEFAULT.with_size((1280, 800)),
             );
+            let harness = mounted.harness_mut();
             let tree = harness.access_tree();
             let mut pending = vec![tree.state().root()];
             let mut rows = 0;
             let mut nodes = 0;
+            let mut list = None;
             while let Some(node) = pending.pop() {
                 nodes += 1;
+                // The list's rows are bounded by its own view, below; the page around it apart.
+                if node.role() == Role::ScrollView
+                    && node.label().as_deref() == Some("Declarations")
+                {
+                    list = node.bounding_box();
+                    let mut items = node.children().collect::<Vec<_>>();
+                    while let Some(item) = items.pop() {
+                        rows += usize::from(speaker_row(&item));
+                        items.extend(item.children());
+                    }
+                    continue;
+                }
                 // The retained scene rail is composed beside the tool, with its own bounded page.
                 if node.label().as_deref() == Some("Scene navigation") {
                     let mut rail = node.children().collect::<Vec<_>>();
@@ -87,21 +100,24 @@ fn thousand_declarations_mount_only_the_rows_in_view_and_project_screens_render_
                     );
                     continue;
                 }
-                if node.role() == Role::Button
-                    && let Some(label) = node.label()
-                {
-                    rows +=
-                        usize::from(label.starts_with("speaker_") && label.ends_with(" · Speaker"));
-                }
+                rows += usize::from(speaker_row(&node));
                 pending.extend(node.children());
             }
-            // One scrolling list mounts at most the rows in view.
+            // One scrolling list mounts the rows in view and its virtual scroll's overscan, a
+            // view's worth before them and two after, however many declarations there are.
             if matches!(action, Open::Declarations) {
-                assert!(rows <= 16, "{rows} rows");
+                let height = list.expect("the declarations list").height();
+                let row = presentation::tokens::size::ROW * f64::from(scale) / 100.;
+                let in_view = height / row;
+                let mounted = f64::from(u16::try_from(rows).unwrap());
+                assert!(
+                    rows >= 1 && mounted <= 4. * in_view.round(),
+                    "{rows} rows mounted for {in_view} in view"
+                );
             }
             assert!(
                 nodes <= 128,
-                "Project tool pages must keep bounded native controls."
+                "Project tool pages must keep bounded native controls: {nodes}"
             );
             println!(
                 "{} /{scale}%: {nodes} native nodes",
@@ -121,10 +137,18 @@ fn thousand_declarations_mount_only_the_rows_in_view_and_project_screens_render_
                     }
                 ))?;
                 if scale == 200 && matches!(action, Open::Declarations) {
-                    capture_detail(&mut harness, &prefix)?;
+                    capture_detail(harness, &prefix)?;
                 }
             }
         }
     }
     Ok(())
+}
+
+/// A declaration's row in the speakers list.
+fn speaker_row(node: &accesskit_consumer::NodeRef<'_>) -> bool {
+    node.role() == Role::Button
+        && node
+            .label()
+            .is_some_and(|label| label.starts_with("speaker_") && label.ends_with(" · Speaker"))
 }
