@@ -108,8 +108,7 @@ pub(super) fn seal(
         ("recite-writer-macos-arm64-preview", "dmg"),
         ("recite-writer-macos-x86_64-preview", "dmg"),
         ("recite-writer-windows-x86_64-preview", "exe"),
-        ("recite-writer-flatpak-x86_64-preview", "flatpak"),
-        ("recite-writer-flatpak-aarch64-preview", "flatpak"),
+        // The Flatpak returns once Flathub's Rust reaches the workspace's minimum version (#573).
     ] {
         if !files.keys().any(|file| {
             file.starts_with(&format!("writer/{group}/"))
