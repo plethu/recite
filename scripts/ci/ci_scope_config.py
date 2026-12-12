@@ -31,6 +31,9 @@ LANES = frozenset(
     }
 )
 WRITER_DISTRIBUTION = frozenset({"packages", "nix-packages", "flatpak-packages"})
+# Lanes no event selects. Flathub's rust-stable extension is older than the workspace's minimum Rust
+# version, so the Writer Flatpak cannot build until it catches up (#573).
+SUSPENDED = frozenset({"flatpak-packages"})
 DISTRIBUTION = WRITER_DISTRIBUTION | {"cli-packages"}
 RUST = frozenset(
     {
