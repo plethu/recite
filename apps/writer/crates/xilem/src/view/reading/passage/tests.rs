@@ -416,7 +416,11 @@ fn a_speaker_reads_by_its_schema_name_while_the_script_keeps_its_id() {
     // The margin and the speaker control both use the schema's display name.
     assert!(mounted.contains_text("IVO MARSH"));
     assert!(mounted.contains_text("LÉA"));
-    let _ = bounds_of(&mounted, "Change speaker, Ivo Marsh…");
+    // The speaker control centres its one-line label in its least target.
+    let control = bounds_of(&mounted, "Change speaker, Ivo Marsh…");
+    let label = text_bounds(&mounted, "IVO MARSH")[0];
+    let off_centre = (control.center().y - label.center().y).abs();
+    assert!(off_centre <= 1., "{control:?} {label:?}");
     // The script still stores the id.
     let source = mounted.state.session.model().document().source().to_owned();
     assert!(source.contains("speaker=ivo @alarm_line"), "{source}");

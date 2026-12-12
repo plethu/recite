@@ -11,6 +11,7 @@ use xilem::accessibility::Accessibility;
 use xilem::masonry::layout::Dim;
 use xilem::masonry::parley::style::FontWeight;
 use xilem::masonry::properties::Dimensions;
+use xilem::view::MainAxisAlignment;
 
 /// What the margin shows for a line with no speaker while it is written: a muted caption that no
 /// one reads as a name. The control itself is named "Choose a speaker…".
@@ -75,6 +76,7 @@ pub(super) fn speaker(
         .height(Page::of(state).target().px());
     let face = flex_row((
         flex_col((label,))
+            .main_axis_alignment(MainAxisAlignment::Center)
             .cross_axis_alignment(CrossAxisAlignment::End)
             .flex(1.),
         strut,
