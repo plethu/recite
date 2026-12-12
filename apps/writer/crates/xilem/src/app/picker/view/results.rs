@@ -10,6 +10,7 @@ use crate::presentation::sheet_text::one_line;
 use recite_writer_app::presentation::emphasis::from_match;
 use xilem::accessibility::Accessibility;
 use xilem::masonry::properties::Dimensions;
+use xilem::view::FlexParams;
 
 /// The title's share of a result line against its description's one.
 const TITLE_SHARE: f64 = 2.;
@@ -70,10 +71,18 @@ pub(super) fn result(
                 .picker
                 .as_ref()
                 .is_some_and(|picker| picker.mode() == Mode::ProjectText));
+    // A find result's speaker, a quote's words and a speaker's id are part of what the row says,
+    // so its name carries them, each set apart.
+    let title = match &entry.speaker {
+        Some(speaker) => format!("{} · {speaker}", entry.title),
+        None => entry.title.clone(),
+    };
     let name = if quotes && !detail.is_empty() {
-        format!("{} {detail}", entry.title)
+        format!("{title}, {detail}")
+    } else if matches!(entry.item, Item::Speaker(_)) && !entry.detail.is_empty() {
+        format!("{title}, {}", entry.detail)
     } else {
-        entry.title.clone()
+        title
     };
     // The row's padding and border either side, so the line fills the row; one Control line
     // tall, so every result is one 32px row.
@@ -90,12 +99,7 @@ pub(super) fn result(
                     f64::from(scale),
                     // Each half marks the match it holds: a stable id, beat or speaker in the
                     // title, the words in the quote.
-                    search_label(
-                        Type::Control.size(scale),
-                        entry.title.clone(),
-                        query.clone(),
-                    )
-                    .single_line(),
+                    heading(scale, entry, &query),
                 )
                 .flex(if quotes {
                     QUOTING_TITLE_SHARE
@@ -154,4 +158,25 @@ pub(super) fn more(scale: f32, picker: Option<&Picker>) -> Option<impl WidgetVie
                 app.load_picker_matches()
             })
         })
+}
+
+/// A result's title, with the match marked. A find result's location gives way to its speaker,
+/// which is often what matched, so the row shortens the location and keeps the speaker whole.
+fn heading(scale: f32, entry: &Entry, query: &str) -> impl WidgetView<App> + use<> {
+    let size = Type::Control.size(scale);
+    let title = search_label(size, entry.title.clone(), query.to_owned()).single_line();
+    // A location shortened beside a speaker ends where its space does, not after a whole word,
+    // so no gap opens before the speaker.
+    let title = if entry.speaker.is_some() {
+        title.breaking_anywhere()
+    } else {
+        title
+    };
+    flex_row((
+        title.flex(FlexParams::new(0., None, None).with_shrink(1.)),
+        entry.speaker.as_ref().map(|speaker| {
+            search_label(size, format!("· {speaker}"), query.to_owned()).single_line()
+        }),
+    ))
+    .gap(space::UNIT.px())
 }

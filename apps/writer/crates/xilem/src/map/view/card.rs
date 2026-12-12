@@ -8,6 +8,7 @@ use crate::workspaces::rename::inline::{self as rename, Place, Target};
 use recite_writer_app::map::actions::Press;
 use recite_writer_session::map::synopsis::Voice;
 use recite_writer_session::typography::FONT_UI;
+use xilem::accessibility::Accessibility as _;
 use xilem::core::one_of::Either;
 use xilem::masonry::{
     parley::style::FontWeight,
@@ -106,6 +107,7 @@ pub(super) fn card(state: &Writer, scene: &Scene, index: usize) -> impl WidgetVi
         },
     )
     .disabled(disabled)
+    .accessible_label(spoken(state, scene, index, &title))
     .prop(properties::Dimensions::fixed(width.px(), HEIGHT.px()))
     .padding(Padding::all(space::TEXT.px()))
     .background_color(Color::TRANSPARENT)
@@ -267,6 +269,19 @@ fn lines(
             .color(state.palette.muted)
     });
     (lines, annotations)
+}
+
+/// What the card reads as: its title, voice, opening prose and annotations as separate phrases,
+/// so a listener hears where a speaker's name ends and the line begins.
+fn spoken(state: &Writer, scene: &Scene, index: usize, title: &str) -> String {
+    let synopsis = &scene.projection.synopsis[index];
+    let voice = voice(state, &synopsis.voice);
+    [title, voice.as_str(), synopsis.prose.as_str()]
+        .into_iter()
+        .chain(synopsis.annotations.iter().map(String::as_str))
+        .filter(|phrase| !phrase.is_empty())
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// The card's first passage's voice: its speaker's name, or what kind of passage it is.

@@ -475,14 +475,20 @@ fn a_long_speaker_name_wraps_in_the_margin_and_in_its_control() {
             assert!(label.x0 >= 0., "{scale}%: {label:?}");
             assert!(label.x1 <= words, "{scale}%: {label:?} {line:?}");
         }
-        // The speaker control grows to hold its wrapped label's lines. A word wider than the
-        // control, such as HARBOURMASTER at 100% beside the chevron, can still hang into the
-        // margin past the control's padding, since a label never breaks inside a word.
+        // The resting label wraps at the width the control gives its words, so choosing a line
+        // keeps its speaker's lines.
+        assert!(
+            (labels[0].height() - labels[1].height()).abs() <= 1.,
+            "{scale}%: {labels:?}"
+        );
+        // The speaker control holds its wrapped label whole, HARBOURMASTER included: a word
+        // wider than the control breaks rather than hanging past it.
         let control = bounds_of(&mounted, &format!("Change speaker, {NAME}…"));
         assert!(
-            labels
-                .iter()
-                .any(|label| control.y0 <= label.y0 && label.y1 <= control.y1),
+            labels.iter().any(|label| control.y0 <= label.y0
+                && label.y1 <= control.y1
+                && control.x0 <= label.x0
+                && label.x1 <= control.x1),
             "{scale}%: {control:?} {labels:?}"
         );
     }

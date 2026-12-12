@@ -78,6 +78,9 @@ pub enum Item {
 pub struct Entry {
     pub item: Item,
     pub title: String,
+    /// Who says a find result's line, by the name Writer shows, set after the title and kept whole
+    /// when the row must shorten the title.
+    pub speaker: Option<String>,
     pub detail: String,
 }
 pub struct Picker {

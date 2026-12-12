@@ -4,12 +4,12 @@
 //! labels' faces and places, so choosing a passage moves nothing.
 use super::*;
 use crate::app::keyboard::PickerAnchor;
-use crate::presentation::{Type, chooser, label_inset, material};
+use crate::presentation::{Type, chooser, disclosure_width, label_inset, material};
 use recite_writer_app::Opener;
 use recite_writer_model::RouteOwner;
 use xilem::accessibility::Accessibility;
 use xilem::masonry::layout::Dim;
-use xilem::masonry::parley::style::FontWeight;
+use xilem::masonry::parley::style::{FontWeight, OverflowWrap};
 use xilem::masonry::properties::Dimensions;
 use xilem::view::MainAxisAlignment;
 
@@ -24,6 +24,18 @@ fn closed(state: &Writer) -> bool {
         || state.session.read_only()
         || state.navigation.busy()
         || state.work.busy()
+}
+
+/// The chevron's scale: no taller than the label's line, so the label keeps its place in the row.
+fn chevron(state: &Writer) -> f32 {
+    0.75 * Sheet::Label.size(Page::of(state)) / Type::Control.metrics().0
+}
+
+/// How wide a speaker's name may set in the margin column: what the speaker control leaves its
+/// words beside the chevron. Resting labels wrap at the same width, so choosing a line never
+/// re-wraps its speaker.
+pub(in crate::view) fn speaker_measure(state: &Writer, grid: &Grid) -> f64 {
+    grid.margin - 2. * label_inset() - disclosure_width(chevron(state))
 }
 
 /// The margin column of the line being written: its speaker label is the control that opens
@@ -59,12 +71,12 @@ pub(super) fn speaker(
     } else {
         state.palette.muted
     };
-    // The chevron no taller than the label's line, so the label keeps its place in the row.
     let label = chooser(
-        0.75 * Sheet::Label.size(Page::of(state)) / Type::Control.metrics().0,
+        chevron(state),
         color,
         label
             .text_alignment(TextAlign::End)
+            .overflow_wrap(OverflowWrap::Anywhere)
             .color(color)
             .prop(LineBreaking::WordWrap),
     );

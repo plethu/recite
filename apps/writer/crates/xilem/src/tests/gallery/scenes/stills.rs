@@ -78,22 +78,6 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
     );
     record.scene(
         &Meta {
-            id: "script.speaker-names",
-            group: "Script",
-            title: "Script, speakers by their schema names",
-            intent: "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
-        },
-        |record| {
-            let directory = sample();
-            stage(
-                App::with_writer(open(directory.path(), "floodgate_waterfall.recite")),
-                variant,
-            )
-            .shot(record, "Floodgate alarm beat");
-        },
-    );
-    record.scene(
-        &Meta {
             id: "script.draft",
             group: "Script",
             title: "Script, unapplied draft",

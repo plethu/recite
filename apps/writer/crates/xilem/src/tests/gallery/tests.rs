@@ -9,6 +9,7 @@ const EXTREMES: &[&str] = &[
     "start.welcome",
     "script.sample",
     "script.speaker-names",
+    "script.speaker-names-long",
     "script.empty-beat",
     "script.galley",
     "script.draft",
@@ -65,6 +66,7 @@ fn capture_gallery() {
         let full = matches!(variant.id, "light" | "dark");
         record.limit((!full).then_some(EXTREMES));
         scenes::stills(&mut record, variant);
+        scenes::speakers(&mut record, variant);
         scenes::prose(&mut record, variant);
         scenes::in_place(&mut record, variant);
         if full {

@@ -456,20 +456,30 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
 
 ### 2026-12-07 · Speakers by their schema display name
 
-- **Request.** Show a speaker by the schema's `display_name` wherever Writer names one, or by the id
+- **Request.** Show speakers by the schema's `display_name` wherever Writer names them, or by id
   otherwise (#403), now that Writer keeps the last valid schema outside the Declarations sheet.
 - **Direction.** A single lookup resolves speaker names in the script margin, the speaker control
-  and picker, map cards, the preview galley, Nearby source and find results, so no two places
-  disagree. The script, catalogues and saves keep the id. The picker shows the id beside each name
-  at the same size and weight in the muted ink, and still finds a speaker by id. A long name wraps
-  between words in the margin, both in a resting label and in the speaker control for the line being
-  written, which grows to fit it. The line's stable id under the label keeps its ellipsis, since it
-  is a single token and screen readers hear it in full. The gallery's schema names `ivo` "Ivo Marsh"
-  and `lea` "Léa".
-- **Rejected.** Clipping a long name at the column edge; a Writer-only widget to wrap the speaker
-  control beside its chevron, dropped in favour of letting `Flex` shrink an item in the fork
-  (plethu/xilem#16).
-- **Maintainer feedback.** Signed off on 7 December, with a request that long names wrap.
-- **Known limit.** A single word wider than the speaker control, such as "HARBOURMASTER" at 100%
-  beside the chevron, hangs into the margin past the control's padding because a label never breaks
-  inside a word.
+  and picker, map cards, the preview galley, Nearby source, Localise's beat view and find results.
+  The script, catalogues and saves keep the id. The picker shows the id beside each name in the
+  muted ink at the same size and weight, gives each row a screen-reader name such as "Ivo Marsh,
+  ivo", and still finds speakers by id. In the margin, a long name wraps between words in both a
+  resting label and the speaker control for the line being written; the control grows to fit. A
+  resting label wraps to the width the control leaves beside its chevron, so choosing a line never
+  re-wraps its speaker. If a single word is wider than that width, it breaks mid-word rather than
+  running into the script. A find result keeps its speaker whole beside the location, which shortens
+  instead. Map cards and find results separate beat, speaker and line with commas in their
+  accessible names. The line's stable id under the label keeps its ellipsis because it is a single
+  token and screen readers read it in full. The gallery's schema names `ivo` "Ivo Marsh" and `lea`
+  "Léa", and a separate still shows names longer than the margin.
+- **Rejected.** Clipping a long name at the column edge. Keeping every word whole, which let long
+  words run past the margin into the script; the regression review found this happened at the
+  narrowest window with ordinary names such as "BARTHOLOMEW". Setting the speaker above the line
+  when a word doesn't fit, which remains the alternative if breaking words reads badly. A
+  Writer-only widget to wrap the speaker control beside its chevron, dropped in favour of letting
+  `Flex` shrink an item in the fork (plethu/xilem#16).
+- **Maintainer feedback.** Signed off on 7 December with a request that long names wrap. On 12
+  December, the maintainer chose breaking an overlong word over setting the speaker above the line.
+- **Known limit.** Some places outside the script still show speaker ids: Localise's queue and
+  Source updates captions, which come from the catalogue's metadata. Find doesn't match display
+  names, and two speakers with the same display name look the same outside the picker. These are
+  tracked for a later release.

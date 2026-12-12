@@ -14,6 +14,7 @@ use recite_writer_model::{Passage, PassageKind, RouteOwner};
 use xilem::masonry::TextAlign;
 use xilem::masonry::kurbo::Axis;
 use xilem::masonry::layout::Dim;
+use xilem::masonry::parley::style::OverflowWrap;
 use xilem::masonry::properties::Dimensions;
 use xilem::masonry::properties::LineBreaking;
 use xilem::view::{FlexSpacer, button};
@@ -86,15 +87,22 @@ pub(in crate::view) fn margin<S: 'static>(
     flex_row((
         FlexSpacer::Flex(if grid.margin > 0. { 1. } else { 0. }),
         empty.then(|| sized_box(flex_col(())).dims((0.px(), 0.px()))),
-        // A long speaker's name wraps between its words, set against the gutter, rather than
-        // losing the end of the name to the column's edge.
+        // A long speaker's name wraps between its words, set against the gutter, and breaks
+        // inside a word only when that word alone is wider than the column. A speaker wraps at
+        // the width its control will give it.
         (!label.is_empty()).then(|| {
+            let measure = if grid.margin > 0. && number.is_none() {
+                Dim::from(choice::speaker_measure(state, grid).px())
+            } else {
+                Dim::FitContent
+            };
             Sheet::Label
                 .label(page, label)
                 .text_alignment(TextAlign::End)
+                .overflow_wrap(OverflowWrap::Anywhere)
                 .color(state.palette.accent)
                 .prop(LineBreaking::WordWrap)
-                .dims(Dimensions::AUTO.with_width(Dim::FitContent))
+                .dims(Dimensions::AUTO.with_width(measure))
         }),
         number.map(|number| {
             Sheet::Number
