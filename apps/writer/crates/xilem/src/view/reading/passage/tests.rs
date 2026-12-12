@@ -447,7 +447,8 @@ fn a_long_speaker_name_wraps_in_the_margin_and_in_its_control() {
         std::fs::write(directory.path().join(file), contents).unwrap();
     }
     let caps = NAME.to_uppercase();
-    for scale in [100, 200] {
+    // A sheet, and full-bleed paper whose pad is narrower than the control's chevron at 200%.
+    for (width, scale) in [(1200., 100), (1200., 200), (460., 100), (460., 200)] {
         let mut writer = open(&directory).unwrap();
         let mut config = writer.config.clone();
         config.writer.presentation = config
@@ -456,40 +457,47 @@ fn a_long_speaker_name_wraps_in_the_margin_and_in_its_control() {
             .with_value(WriterPresentationField::UiScale, scale)
             .unwrap();
         writer.configure(config);
-        writer.viewport.width = 1200.;
+        writer.viewport.width = width;
+        let properties = crate::presentation::Theme::new(&writer.config.writer).properties;
         let mut mounted = Mounted::new(writer, surface);
+        mounted.harness.set_default_properties(properties);
         mounted
             .state
             .change(|model| model.select(View::Passage("second".into())));
         mounted.settle();
+        let at = format!("{width}px {scale}%");
         // Both the resting line's label and the speaker control of the line being written hold
         // the whole name on more than one line, inside the margin, clear of the lines' words.
-        // The line's control hangs its padding into the gutter; its words start inside that.
         let line = bounds_of(&mounted, "Edit passage 1");
         let words = line.x0 + crate::presentation::control_inset(mounted.state.ui_scale());
         let one_line = f64::from(Sheet::Label.size(Page::of(&mounted.state))) * 2.;
         let labels = text_bounds(&mounted, &caps);
-        assert_eq!(labels.len(), 2, "{scale}%: {labels:?}");
+        assert_eq!(labels.len(), 2, "{at}: {labels:?}");
         for label in &labels {
-            assert!(label.height() > one_line, "{scale}%: one line: {label:?}");
-            assert!(label.x0 >= 0., "{scale}%: {label:?}");
-            assert!(label.x1 <= words, "{scale}%: {label:?} {line:?}");
+            assert!(label.height() > one_line, "{at}: one line: {label:?}");
+            assert!(label.x1 <= words, "{at}: {label:?} {line:?}");
         }
-        // The resting label wraps at the width the control gives its words, so choosing a line
-        // keeps its speaker's lines.
+        // The control's words set where a resting label's do, so choosing a line keeps its
+        // speaker's lines and place.
+        let (resting, chosen) = (labels[0], labels[1]);
         assert!(
-            (labels[0].height() - labels[1].height()).abs() <= 1.,
-            "{scale}%: {labels:?}"
+            (resting.x1 - chosen.x1).abs() <= 1.
+                && (resting.width() - chosen.width()).abs() <= 1.
+                && (resting.height() - chosen.height()).abs() <= 1.,
+            "{at}: {labels:?}"
         );
-        // The speaker control holds its wrapped label whole, HARBOURMASTER included: a word
-        // wider than the control breaks rather than hanging past it.
+        // The control holds its wrapped label whole, HARBOURMASTER included, and its chevron
+        // hangs into the paper's pad without leaving the paper.
         let control = bounds_of(&mounted, &format!("Change speaker, {NAME}…"));
+        let grid = super::grid(&mounted.state);
+        let paper = resting.x1 - grid.margin - grid.pad;
         assert!(
-            labels.iter().any(|label| control.y0 <= label.y0
-                && label.y1 <= control.y1
-                && control.x0 <= label.x0
-                && label.x1 <= control.x1),
-            "{scale}%: {control:?} {labels:?}"
+            control.y0 <= chosen.y0
+                && chosen.y1 <= control.y1
+                && control.x0 < chosen.x0
+                && chosen.x1 <= control.x1
+                && control.x0 >= paper - 1.,
+            "{at}: {control:?} {labels:?} paper at {paper}"
         );
     }
 }

@@ -4,7 +4,7 @@
 //! labels' faces and places, so choosing a passage moves nothing.
 use super::*;
 use crate::app::keyboard::PickerAnchor;
-use crate::presentation::{Type, chooser, disclosure_width, label_inset, material};
+use crate::presentation::{Type, chooser, disclosure_width, hang_before, label_inset, material};
 use recite_writer_app::Opener;
 use recite_writer_model::RouteOwner;
 use xilem::accessibility::Accessibility;
@@ -31,16 +31,26 @@ fn chevron(state: &Writer) -> f32 {
     0.75 * Sheet::Label.size(Page::of(state)) / Type::Control.metrics().0
 }
 
-/// How wide a speaker's name may set in the margin column: what the speaker control leaves its
-/// words beside the chevron. Resting labels wrap at the same width, so choosing a line never
-/// re-wraps its speaker.
+/// How far the speaker control hangs before the margin column: its padding and chevron, or as
+/// much of them as the paper's pad holds. Whole pixels, so the control's words land on the pixel
+/// grid where a resting label's do.
+fn speaker_hang(state: &Writer, grid: &Grid) -> f64 {
+    (label_inset() + disclosure_width(chevron(state)))
+        .round()
+        .min(grid.pad)
+}
+
+/// How wide a speaker's name sets in the margin column, resting or being chosen: the whole
+/// column, less whatever of the control's hang the paper's pad cannot hold. Resting labels and
+/// the control's words share it, so choosing a line never re-wraps its speaker.
 pub(in crate::view) fn speaker_measure(state: &Writer, grid: &Grid) -> f64 {
-    grid.margin - 2. * label_inset() - disclosure_width(chevron(state))
+    grid.margin + speaker_hang(state, grid) - label_inset() - disclosure_width(chevron(state))
 }
 
 /// The margin column of the line being written: its speaker label is the control that opens
-/// the speaker choice. Where the margin is a column, the control is [`label_inset`] wider than
-/// it, and the row's gutter that much narrower.
+/// the speaker choice. Where the margin is a column, the control counts [`label_inset`] wider
+/// than it, and the row's gutter that much narrower; its chevron and leading padding hang into
+/// the paper's pad.
 pub(super) fn speaker(
     state: &Writer,
     grid: &Grid,
@@ -96,27 +106,32 @@ pub(super) fn speaker(
     .cross_axis_alignment(CrossAxisAlignment::Center)
     .gap(0.px())
     .dims(Dimensions::AUTO.with_width(if wide {
-        Dim::from((grid.margin - 2. * inset).px())
+        Dim::from((speaker_measure(state, grid) + disclosure_width(chevron(state))).px())
     } else {
         Dim::FitContent
     }));
+    // Where the margin is a column, the chevron and the control's padding hang before it, so
+    // the words set as a resting label's do.
+    let hang = if wide { speaker_hang(state, grid) } else { 0. };
     let id = passage.id.clone();
     let opener = Opener::Speaker(id.clone());
     flex_row((
         FlexSpacer::Flex(if wide { 1. } else { 0. }),
-        // The control's padding hangs past the column, so its words keep the label's place.
-        material::focus_ring(
-            Some(state.palette.accent),
-            styled(
-                ControlStyle::Label,
-                button(face, move |state: &mut Writer| {
-                    state.choose_speaker(id.clone())
-                })
-                .expanded(state.choosing(&opener))
-                .disabled(closed(state))
-                .prop(PickerAnchor(true))
-                .accessible_label(name),
+        hang_before(
+            material::focus_ring(
+                Some(state.palette.accent),
+                styled(
+                    ControlStyle::Label,
+                    button(face, move |state: &mut Writer| {
+                        state.choose_speaker(id.clone())
+                    })
+                    .expanded(state.choosing(&opener))
+                    .disabled(closed(state))
+                    .prop(PickerAnchor(true))
+                    .accessible_label(name),
+                ),
             ),
+            hang,
         ),
     ))
     .cross_axis_alignment(CrossAxisAlignment::FirstBaseline)

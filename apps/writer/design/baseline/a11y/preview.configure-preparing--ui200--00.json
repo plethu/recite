@@ -34,7 +34,7 @@
 {"role":"Group","label":"Conversation preview","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,230.0,1184.0,760.0],"text":[48.0,59.0]},
 {"role":"ScrollView","label":"Transcript","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[25.0,539.0,1175.0,740.0],"text":[40.0,59.0]},
 {"role":"Label","label":null,"value":"Preparing preview… You can keep editing.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[265.0,551.0,1145.0,583.0],"text":[24.0,32.0]},
-{"role":"Label","label":null,"value":"MARA","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[175.0,627.0,249.0,661.0],"text":[24.0,32.0]},
+{"role":"Label","label":null,"value":"MARA","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,627.0,249.0,661.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"If you're here about the transmitter, take a number. If you're here about the smoke, take a bucket.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[265.0,607.0,1145.0,781.0],"text":[40.0,59.0]},
 {"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,539.0,1175.0,740.0],"text":null},
 {"role":"Dialog","label":"Configure preview","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[220.0,256.0,1166.0,715.0],"text":[48.0,59.0]},

@@ -81,7 +81,7 @@
 {"role":"Image","label":"Return to writing","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[842.0,126.0,862.0,146.0],"text":null},
 {"role":"ScrollView","label":"Transcript","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[208.0,260.0,884.0,626.0],"text":[20.0,30.0]},
 {"role":"Label","label":null,"value":"Preparing preview… You can keep editing.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[312.0,272.0,868.0,288.0],"text":[12.0,15.0]},
-{"role":"Label","label":null,"value":"MARA","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[259.0,322.0,296.0,339.0],"text":[12.0,15.0]},
+{"role":"Label","label":null,"value":"MARA","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[224.0,322.0,296.0,339.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"If you're here about the transmitter, take a number. If you're here about the smoke, take a bucket.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[312.0,312.0,868.0,370.0],"text":[20.0,30.0]},
 {"role":"Dialog","label":"Configure preview","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[321.0,277.0,793.0,532.0],"text":[24.0,29.0]},
 {"role":"Label","label":null,"value":"Configure preview","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[329.0,279.0,737.0,307.0],"text":[24.0,29.0]},

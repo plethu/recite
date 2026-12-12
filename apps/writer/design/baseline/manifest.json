@@ -133,27 +133,6 @@
       ]
     },
     {
-      "id": "script.speaker-names--light",
-      "group": "Script",
-      "title": "Script, speakers by their schema names",
-      "intent": "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
-      "variant": "light",
-      "kind": "still",
-      "strip": null,
-      "frames": [
-        {
-          "name": "script.speaker-names--light--00",
-          "caption": "Floodgate alarm beat",
-          "file": "frames/script.speaker-names--light--00.webp",
-          "a11y": "a11y/script.speaker-names--light--00.json",
-          "size": "1200x800",
-          "scale": 1.0,
-          "warnings": [],
-          "lint": []
-        }
-      ]
-    },
-    {
       "id": "script.draft--light",
       "group": "Script",
       "title": "Script, unapplied draft",
@@ -888,6 +867,58 @@
           "caption": "Close decision",
           "file": "frames/overlay.close--light--00.webp",
           "a11y": "a11y/overlay.close--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.speaker-names--light",
+      "group": "Script",
+      "title": "Script, speakers by their schema names",
+      "intent": "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
+      "variant": "light",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "script.speaker-names--light--00",
+          "caption": "Floodgate alarm beat",
+          "file": "frames/script.speaker-names--light--00.webp",
+          "a11y": "a11y/script.speaker-names--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.speaker-names-long--light",
+      "group": "Script",
+      "title": "Script, long speaker names",
+      "intent": "Names longer than the margin: each wraps between words against the gutter, breaks inside a word only when that word alone is too wide, and keeps its lines when its line is chosen.",
+      "variant": "light",
+      "kind": "sequence",
+      "strip": "strips/script.speaker-names-long--light.webp",
+      "frames": [
+        {
+          "name": "script.speaker-names-long--light--00",
+          "caption": "Long name chosen",
+          "file": "frames/script.speaker-names-long--light--00.webp",
+          "a11y": "a11y/script.speaker-names-long--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.speaker-names-long--light--01",
+          "caption": "Two-word name chosen",
+          "file": "frames/script.speaker-names-long--light--01.webp",
+          "a11y": "a11y/script.speaker-names-long--light--01.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -1881,27 +1912,6 @@
       ]
     },
     {
-      "id": "script.speaker-names--dark",
-      "group": "Script",
-      "title": "Script, speakers by their schema names",
-      "intent": "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
-      "variant": "dark",
-      "kind": "still",
-      "strip": null,
-      "frames": [
-        {
-          "name": "script.speaker-names--dark--00",
-          "caption": "Floodgate alarm beat",
-          "file": "frames/script.speaker-names--dark--00.webp",
-          "a11y": "a11y/script.speaker-names--dark--00.json",
-          "size": "1200x800",
-          "scale": 1.0,
-          "warnings": [],
-          "lint": []
-        }
-      ]
-    },
-    {
       "id": "script.draft--dark",
       "group": "Script",
       "title": "Script, unapplied draft",
@@ -2636,6 +2646,58 @@
           "caption": "Close decision",
           "file": "frames/overlay.close--dark--00.webp",
           "a11y": "a11y/overlay.close--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.speaker-names--dark",
+      "group": "Script",
+      "title": "Script, speakers by their schema names",
+      "intent": "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
+      "variant": "dark",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "script.speaker-names--dark--00",
+          "caption": "Floodgate alarm beat",
+          "file": "frames/script.speaker-names--dark--00.webp",
+          "a11y": "a11y/script.speaker-names--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.speaker-names-long--dark",
+      "group": "Script",
+      "title": "Script, long speaker names",
+      "intent": "Names longer than the margin: each wraps between words against the gutter, breaks inside a word only when that word alone is too wide, and keeps its lines when its line is chosen.",
+      "variant": "dark",
+      "kind": "sequence",
+      "strip": "strips/script.speaker-names-long--dark.webp",
+      "frames": [
+        {
+          "name": "script.speaker-names-long--dark--00",
+          "caption": "Long name chosen",
+          "file": "frames/script.speaker-names-long--dark--00.webp",
+          "a11y": "a11y/script.speaker-names-long--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.speaker-names-long--dark--01",
+          "caption": "Two-word name chosen",
+          "file": "frames/script.speaker-names-long--dark--01.webp",
+          "a11y": "a11y/script.speaker-names-long--dark--01.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -3587,27 +3649,6 @@
       ]
     },
     {
-      "id": "script.speaker-names--mono",
-      "group": "Script",
-      "title": "Script, speakers by their schema names",
-      "intent": "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
-      "variant": "mono",
-      "kind": "still",
-      "strip": null,
-      "frames": [
-        {
-          "name": "script.speaker-names--mono--00",
-          "caption": "Floodgate alarm beat",
-          "file": "frames/script.speaker-names--mono--00.webp",
-          "a11y": "a11y/script.speaker-names--mono--00.json",
-          "size": "1200x800",
-          "scale": 1.0,
-          "warnings": [],
-          "lint": []
-        }
-      ]
-    },
-    {
       "id": "script.draft--mono",
       "group": "Script",
       "title": "Script, unapplied draft",
@@ -4185,6 +4226,58 @@
           "caption": "Close decision",
           "file": "frames/overlay.close--mono--00.webp",
           "a11y": "a11y/overlay.close--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.speaker-names--mono",
+      "group": "Script",
+      "title": "Script, speakers by their schema names",
+      "intent": "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
+      "variant": "mono",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "script.speaker-names--mono--00",
+          "caption": "Floodgate alarm beat",
+          "file": "frames/script.speaker-names--mono--00.webp",
+          "a11y": "a11y/script.speaker-names--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.speaker-names-long--mono",
+      "group": "Script",
+      "title": "Script, long speaker names",
+      "intent": "Names longer than the margin: each wraps between words against the gutter, breaks inside a word only when that word alone is too wide, and keeps its lines when its line is chosen.",
+      "variant": "mono",
+      "kind": "sequence",
+      "strip": "strips/script.speaker-names-long--mono.webp",
+      "frames": [
+        {
+          "name": "script.speaker-names-long--mono--00",
+          "caption": "Long name chosen",
+          "file": "frames/script.speaker-names-long--mono--00.webp",
+          "a11y": "a11y/script.speaker-names-long--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.speaker-names-long--mono--01",
+          "caption": "Two-word name chosen",
+          "file": "frames/script.speaker-names-long--mono--01.webp",
+          "a11y": "a11y/script.speaker-names-long--mono--01.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -4829,27 +4922,6 @@
       ]
     },
     {
-      "id": "script.speaker-names--min",
-      "group": "Script",
-      "title": "Script, speakers by their schema names",
-      "intent": "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
-      "variant": "min",
-      "kind": "still",
-      "strip": null,
-      "frames": [
-        {
-          "name": "script.speaker-names--min--00",
-          "caption": "Floodgate alarm beat",
-          "file": "frames/script.speaker-names--min--00.webp",
-          "a11y": "a11y/script.speaker-names--min--00.json",
-          "size": "900x650",
-          "scale": 1.0,
-          "warnings": [],
-          "lint": []
-        }
-      ]
-    },
-    {
       "id": "script.draft--min",
       "group": "Script",
       "title": "Script, unapplied draft",
@@ -5435,6 +5507,58 @@
       ]
     },
     {
+      "id": "script.speaker-names--min",
+      "group": "Script",
+      "title": "Script, speakers by their schema names",
+      "intent": "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
+      "variant": "min",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "script.speaker-names--min--00",
+          "caption": "Floodgate alarm beat",
+          "file": "frames/script.speaker-names--min--00.webp",
+          "a11y": "a11y/script.speaker-names--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.speaker-names-long--min",
+      "group": "Script",
+      "title": "Script, long speaker names",
+      "intent": "Names longer than the margin: each wraps between words against the gutter, breaks inside a word only when that word alone is too wide, and keeps its lines when its line is chosen.",
+      "variant": "min",
+      "kind": "sequence",
+      "strip": "strips/script.speaker-names-long--min.webp",
+      "frames": [
+        {
+          "name": "script.speaker-names-long--min--00",
+          "caption": "Long name chosen",
+          "file": "frames/script.speaker-names-long--min--00.webp",
+          "a11y": "a11y/script.speaker-names-long--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.speaker-names-long--min--01",
+          "caption": "Two-word name chosen",
+          "file": "frames/script.speaker-names-long--min--01.webp",
+          "a11y": "a11y/script.speaker-names-long--min--01.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "preview.configure--min",
       "group": "Workspaces",
       "title": "Configure preview slip",
@@ -5780,27 +5904,6 @@
           "caption": "Relay hub beat",
           "file": "frames/script.sample--ui200--00.webp",
           "a11y": "a11y/script.sample--ui200--00.json",
-          "size": "1200x800",
-          "scale": 1.0,
-          "warnings": [],
-          "lint": []
-        }
-      ]
-    },
-    {
-      "id": "script.speaker-names--ui200",
-      "group": "Script",
-      "title": "Script, speakers by their schema names",
-      "intent": "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
-      "variant": "ui200",
-      "kind": "still",
-      "strip": null,
-      "frames": [
-        {
-          "name": "script.speaker-names--ui200--00",
-          "caption": "Floodgate alarm beat",
-          "file": "frames/script.speaker-names--ui200--00.webp",
-          "a11y": "a11y/script.speaker-names--ui200--00.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -6386,6 +6489,58 @@
           "caption": "Close decision",
           "file": "frames/overlay.close--ui200--00.webp",
           "a11y": "a11y/overlay.close--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.speaker-names--ui200",
+      "group": "Script",
+      "title": "Script, speakers by their schema names",
+      "intent": "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
+      "variant": "ui200",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "script.speaker-names--ui200--00",
+          "caption": "Floodgate alarm beat",
+          "file": "frames/script.speaker-names--ui200--00.webp",
+          "a11y": "a11y/script.speaker-names--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.speaker-names-long--ui200",
+      "group": "Script",
+      "title": "Script, long speaker names",
+      "intent": "Names longer than the margin: each wraps between words against the gutter, breaks inside a word only when that word alone is too wide, and keeps its lines when its line is chosen.",
+      "variant": "ui200",
+      "kind": "sequence",
+      "strip": "strips/script.speaker-names-long--ui200.webp",
+      "frames": [
+        {
+          "name": "script.speaker-names-long--ui200--00",
+          "caption": "Long name chosen",
+          "file": "frames/script.speaker-names-long--ui200--00.webp",
+          "a11y": "a11y/script.speaker-names-long--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.speaker-names-long--ui200--01",
+          "caption": "Two-word name chosen",
+          "file": "frames/script.speaker-names-long--ui200--01.webp",
+          "a11y": "a11y/script.speaker-names-long--ui200--01.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],

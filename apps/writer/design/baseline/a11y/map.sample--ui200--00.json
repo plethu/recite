@@ -49,7 +49,7 @@
 {"role":"GenericContainer","label":"Scene map","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[16.0,304.0,1184.0,686.0],"text":[16.0,40.0]},
 {"role":"List","label":"Scene beats","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,304.0,336.0,464.0],"text":[16.0,40.0]},
 {"role":"ListItem","label":"alarm","value":null,"interactive":true,"focusable":false,"focused":false,"disabled":false,"bounds":[280.0,336.0,920.0,656.0],"text":[16.0,40.0]},
-{"role":"Button","label":"alarm Ivo Marsh The lower gate is stuck open, and the market is still full of people.","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[280.0,336.0,920.0,656.0],"text":[16.0,40.0]},
+{"role":"Button","label":"alarm, Ivo Marsh, The lower gate is stuck open, and the market is still full of people.","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[280.0,336.0,920.0,656.0],"text":[16.0,40.0]},
 {"role":"Label","label":null,"value":"alarm","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[304.0,360.0,390.0,406.0],"text":[16.0,40.0]},
 {"role":"Label","label":null,"value":"Ivo Marsh","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[304.0,422.0,420.0,460.0],"text":[13.0,34.0]},
 {"role":"Label","label":null,"value":"The lower gate is stuck open, and the market is still full of people.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[304.0,468.0,896.0,548.0],"text":[15.0,46.0]},

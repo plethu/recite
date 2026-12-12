@@ -307,3 +307,59 @@ fn a_choice_slip_opens_on_the_current_value_and_marks_its_label_expanded() {
     mounted.settle();
     assert!(mounted.is_expanded("Change destination, station_history…", false));
 }
+
+#[test]
+fn a_selected_result_is_underscored_just_under_its_words() {
+    use masonry::core::WidgetRef;
+    use masonry::widgets::Label;
+    let mut writer = Writer::from_session(Session::examples().unwrap(), None);
+    writer
+        .follow_location(&recite_writer_session::location::Location {
+            document: "relay_hub.recite".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    let app = App::with_writer(writer);
+    let properties =
+        crate::presentation::Theme::new(&app.writer.as_ref().unwrap().config.writer).properties;
+    let mut mounted = Mounted::new(app, page);
+    mounted.harness.set_default_properties(properties);
+    mounted.state.open_picker(picker::Search::Passages);
+    mounted.state.filter_picker("smoke".into());
+    mounted.settle();
+    // The underscore is drawn at the bottom of the decoration around the title, so that box ends
+    // where the title's words do, not where the row's height does.
+    fn bottom(widget: WidgetRef<'_, dyn masonry::core::Widget>) -> f64 {
+        widget
+            .ctx()
+            .window_transform()
+            .transform_rect_bbox(widget.ctx().border_box())
+            .y1
+    }
+    let mut found = Vec::new();
+    // The innermost decoration inside a result's button, where each row's title sits.
+    let mut pending = vec![(mounted.harness.root_widget().as_dyn(), None)];
+    while let Some((widget, decoration)) = pending.pop() {
+        let decoration = match widget.short_type_name() {
+            "Button" => Some(None),
+            name if name.starts_with("Decor") => decoration.map(|_| Some(bottom(widget))),
+            _ => decoration,
+        };
+        if let Some(Some(decoration)) = decoration
+            && widget.short_type_name() == "ShapedText"
+            && widget.downcast::<Label>().is_none()
+        {
+            found.push((decoration, bottom(widget)));
+        }
+        pending.extend(
+            widget
+                .children()
+                .into_iter()
+                .map(|child| (child, decoration)),
+        );
+    }
+    assert_ne!(found, []);
+    for (decoration, words) in found {
+        assert!((decoration - words).abs() <= 1., "{decoration} {words}");
+    }
+}

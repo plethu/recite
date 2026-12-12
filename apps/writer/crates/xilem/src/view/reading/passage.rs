@@ -17,7 +17,7 @@ use xilem::masonry::layout::Dim;
 use xilem::masonry::parley::style::OverflowWrap;
 use xilem::masonry::properties::Dimensions;
 use xilem::masonry::properties::LineBreaking;
-use xilem::view::{FlexSpacer, button};
+use xilem::view::{FlexSpacer, MainAxisAlignment, button};
 mod choice;
 mod continuation;
 mod metadata;
@@ -85,11 +85,10 @@ pub(in crate::view) fn margin<S: 'static>(
     // An empty margin still sets a baseline, at its top, so it never lowers a speakerless line.
     let empty = label.is_empty() && number.is_none();
     flex_row((
-        FlexSpacer::Flex(if grid.margin > 0. { 1. } else { 0. }),
         empty.then(|| sized_box(flex_col(())).dims((0.px(), 0.px()))),
         // A long speaker's name wraps between its words, set against the gutter, and breaks
-        // inside a word only when that word alone is wider than the column. A speaker wraps at
-        // the width its control will give it.
+        // inside a word only when that word alone is wider than the column. It wraps where the
+        // speaker control's words do.
         (!label.is_empty()).then(|| {
             let measure = if grid.margin > 0. && number.is_none() {
                 Dim::from(choice::speaker_measure(state, grid).px())
@@ -110,6 +109,13 @@ pub(in crate::view) fn margin<S: 'static>(
                 .color(state.palette.muted)
         }),
     ))
+    // Set against the gutter by alignment, not a leading spacer, so the gap between "REPLIES"
+    // and its number never pushes a column-wide label past the column.
+    .main_axis_alignment(if grid.margin > 0. {
+        MainAxisAlignment::End
+    } else {
+        MainAxisAlignment::Start
+    })
     .cross_axis_alignment(CrossAxisAlignment::FirstBaseline)
     // Zoomed with the sheet, so "REPLIES" and its first number stay apart at 200%.
     .gap((space::UNIT * f64::from(page.zoom)).px())

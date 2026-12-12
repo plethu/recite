@@ -9,6 +9,7 @@ use crate::presentation::row::{listed, row};
 use crate::presentation::sheet_text::one_line;
 use recite_writer_app::presentation::emphasis::from_match;
 use xilem::accessibility::Accessibility;
+use xilem::masonry::layout::Dim;
 use xilem::masonry::properties::Dimensions;
 use xilem::view::FlexParams;
 
@@ -179,4 +180,7 @@ fn heading(scale: f32, entry: &Entry, query: &str) -> impl WidgetView<App> + use
         }),
     ))
     .gap(space::UNIT.px())
+    // As tall as its words, as the title alone is: a row fills the height it is offered, which
+    // would set the selected row's underscore lower.
+    .dims(Dimensions::AUTO.with_height(Dim::MaxContent))
 }

@@ -33,7 +33,7 @@
 {"role":"ScrollView","label":"Workspace","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[0.0,214.0,1200.0,760.0],"text":[48.0,59.0]},
 {"role":"Group","label":"Conversation preview","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,230.0,1184.0,760.0],"text":[48.0,59.0]},
 {"role":"ScrollView","label":"Transcript","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[25.0,539.0,1175.0,740.0],"text":[40.0,59.0]},
-{"role":"Label","label":null,"value":"MARA","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[174.0,583.0,248.0,617.0],"text":[24.0,32.0]},
+{"role":"Label","label":null,"value":"MARA","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[56.0,583.0,248.0,617.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"If you're here about the transmitter, take a number. If you're here about the smoke, take a bucket.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,563.0,1144.0,737.0],"text":[40.0,59.0]},
 {"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,539.0,1175.0,740.0],"text":null},
 {"role":"Dialog","label":"Configure preview","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[220.0,256.0,1166.0,674.0],"text":[48.0,59.0]},
