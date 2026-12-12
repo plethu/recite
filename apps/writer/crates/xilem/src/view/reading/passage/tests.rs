@@ -10,6 +10,7 @@ use xilem::masonry::{
     widgets::{Label, Passthrough},
 };
 
+#[path = "tests/speakers/tests.rs"]
 mod speakers;
 
 fn surface(writer: &mut Writer) -> impl WidgetView<Writer, Widget = Passthrough> + use<> {
