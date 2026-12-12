@@ -8,6 +8,8 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- Release downloads no longer include `recite bench`, reducing `recite` by about 10% to 27.6 MB on
+  Linux x86_64. To install `recite` with `bench`, run `cargo install recite --features bench`.
 - The documentation playground's WebAssembly is built with fat LTO, one codegen unit and no symbols:
   a third smaller before compression and 5% smaller to download, with unchanged run time.
 - The documentation playground keeps its compiler loaded between runs, so running an edited scene no

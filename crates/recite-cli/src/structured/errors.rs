@@ -16,6 +16,10 @@ pub(crate) enum ErrorCategory {
     Serialization,
     Project,
     Watch,
+    #[cfg_attr(
+        not(feature = "bench"),
+        allow(dead_code, reason = "the error vocabulary is the same in every build")
+    )]
     Benchmark,
     Unsupported,
     Internal,
@@ -73,6 +77,10 @@ pub(crate) enum ErrorCode {
     Preview,
     BlockingEffectNeedsAcknowledgement,
     Bench,
+    #[cfg_attr(
+        not(feature = "bench"),
+        allow(dead_code, reason = "the error vocabulary is the same in every build")
+    )]
     Benchmark,
     BenchJson,
     TraceJson,

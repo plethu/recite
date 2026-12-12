@@ -2,6 +2,7 @@
 
 #[path = "assign_ids.rs"]
 mod assign_ids;
+#[cfg(feature = "bench")]
 #[path = "bench.rs"]
 mod bench;
 #[path = "block_rename.rs"]
