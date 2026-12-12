@@ -133,6 +133,27 @@
       ]
     },
     {
+      "id": "script.speaker-names--light",
+      "group": "Script",
+      "title": "Script, speakers by their schema names",
+      "intent": "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
+      "variant": "light",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "script.speaker-names--light--00",
+          "caption": "Floodgate alarm beat",
+          "file": "frames/script.speaker-names--light--00.webp",
+          "a11y": "a11y/script.speaker-names--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "script.draft--light",
       "group": "Script",
       "title": "Script, unapplied draft",
@@ -1860,6 +1881,27 @@
       ]
     },
     {
+      "id": "script.speaker-names--dark",
+      "group": "Script",
+      "title": "Script, speakers by their schema names",
+      "intent": "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
+      "variant": "dark",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "script.speaker-names--dark--00",
+          "caption": "Floodgate alarm beat",
+          "file": "frames/script.speaker-names--dark--00.webp",
+          "a11y": "a11y/script.speaker-names--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "script.draft--dark",
       "group": "Script",
       "title": "Script, unapplied draft",
@@ -3545,6 +3587,27 @@
       ]
     },
     {
+      "id": "script.speaker-names--mono",
+      "group": "Script",
+      "title": "Script, speakers by their schema names",
+      "intent": "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
+      "variant": "mono",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "script.speaker-names--mono--00",
+          "caption": "Floodgate alarm beat",
+          "file": "frames/script.speaker-names--mono--00.webp",
+          "a11y": "a11y/script.speaker-names--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "script.draft--mono",
       "group": "Script",
       "title": "Script, unapplied draft",
@@ -4766,6 +4829,27 @@
       ]
     },
     {
+      "id": "script.speaker-names--min",
+      "group": "Script",
+      "title": "Script, speakers by their schema names",
+      "intent": "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
+      "variant": "min",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "script.speaker-names--min--00",
+          "caption": "Floodgate alarm beat",
+          "file": "frames/script.speaker-names--min--00.webp",
+          "a11y": "a11y/script.speaker-names--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "script.draft--min",
       "group": "Script",
       "title": "Script, unapplied draft",
@@ -5696,6 +5780,27 @@
           "caption": "Relay hub beat",
           "file": "frames/script.sample--ui200--00.webp",
           "a11y": "a11y/script.sample--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.speaker-names--ui200",
+      "group": "Script",
+      "title": "Script, speakers by their schema names",
+      "intent": "Speakers whose schema gives display names, one of two words: the margin labels carry the names while the script keeps the ids.",
+      "variant": "ui200",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "script.speaker-names--ui200--00",
+          "caption": "Floodgate alarm beat",
+          "file": "frames/script.speaker-names--ui200--00.webp",
+          "a11y": "a11y/script.speaker-names--ui200--00.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
