@@ -213,7 +213,12 @@ class ConfigInputTests(unittest.TestCase):
                 self.assertIn("package-config", lanes)
                 self.assertFalse(scope.DISTRIBUTION & lanes)
         for event in ("schedule", "workflow_dispatch"):
-            self.assertTrue(all(scope.event_scope(event, {})[lane] for lane in scope.DISTRIBUTION))
+            self.assertTrue(
+                all(
+                    scope.event_scope(event, {})[lane]
+                    for lane in scope.DISTRIBUTION - scope.SUSPENDED
+                )
+            )
 
     def test_quality_plan_is_independent_of_build_dependency_and_performance_work(self):
         def plan(recipe):

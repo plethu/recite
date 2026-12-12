@@ -8,6 +8,9 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- This release does not include a Writer Flatpak bundle. Writer now needs a newer Rust toolchain
+  than Flathub provides, so the bundle will return in a later release once Flathub updates its
+  toolchain.
 - The documentation playground's WebAssembly is optimised for size and built with fat LTO, one
   codegen unit and no symbols. The Brotli-compressed download is 283 KB instead of 413 KB for a
   speed-optimised build. The largest scene the playground accepts runs in about 7 ms instead of 2.5
