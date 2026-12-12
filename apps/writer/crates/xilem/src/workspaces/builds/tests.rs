@@ -150,3 +150,30 @@ fn a_failed_build_bar_never_runs_wider_than_the_window_at_200_percent() {
     // The bar's description carries the whole message the bar abbreviates.
     assert_eq!(bar, Some(Some(message)));
 }
+
+/// A focused control on the result bar keeps focus as the window narrows and its actions take a
+/// second row, or widens and they rejoin the first.
+#[test]
+fn the_result_bar_keeps_focus_as_the_window_narrows_and_widens() {
+    use crate::app::{App, tests::gallery_page};
+    use xilem::masonry::core::WindowEvent;
+    let directory = fixture().unwrap();
+    let mut writer = support::open(&directory).unwrap();
+    writer.build_scenes();
+    finish_build(&mut writer);
+    let mut mounted = mount(App::with_writer(writer), gallery_page);
+    let narrow = |app: &App| app.writer.as_ref().unwrap().compact_chrome();
+    for (control, width, narrowed) in [
+        ("Build options", 800, true),
+        ("Dismiss build result", 1200, false),
+    ] {
+        let id = mounted.id(control);
+        mounted.harness_mut().render_root().focus_on(Some(id));
+        mounted
+            .harness_mut()
+            .process_window_event(WindowEvent::Resize((width, 900).into()));
+        mounted.settle();
+        assert_eq!(narrow(mounted.state()), narrowed);
+        assert_eq!(mounted.harness().focused_widget_id(), Some(id), "{control}");
+    }
+}
