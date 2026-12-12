@@ -10,7 +10,7 @@ use crate::i18n::{Messages, MsgId};
 use crate::runtime_format::format_effect_arguments;
 use crate::tui::{Keymap, PromptMode, TextBuffer, TuiInteractionState};
 
-use super::super::preview::PreviewPlayUi;
+use super::super::preview::{AtEnd, PreviewPlayUi};
 use super::TuiPlayUi;
 use super::choice::resolve_choice;
 use super::state::{
@@ -218,7 +218,7 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> PreviewPlayUi
         self.render()
     }
 
-    fn end(&mut self, deferred_effects: &[DialogueEffectRequest]) -> Result<(), CliError> {
+    fn end(&mut self, deferred_effects: &[DialogueEffectRequest]) -> Result<AtEnd, CliError> {
         self.state.deferred_queue = deferred_effects
             .iter()
             .map(|effect| TuiDeferredEffectRow {
@@ -256,7 +256,15 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> PreviewPlayUi
             self.render()?;
         }
         self.state.status = self.messages.text(MsgId::TuiFinished);
-        self.wait_for_exit()
+        self.wait_at_end()
+    }
+
+    fn restart(&mut self, asset: &CompiledDialogue, block: &str) -> Result<(), CliError> {
+        self.state.transcript.clear();
+        self.state.deferred_queue.clear();
+        self.state.deferred_queue_state = None;
+        self.state.prompt = TuiPrompt::None;
+        self.start(asset, block)
     }
 
     fn invalid_input(&mut self, message: String) -> Result<(), CliError> {

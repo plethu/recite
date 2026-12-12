@@ -198,13 +198,22 @@ pub(super) fn controls_for_prompt(prompt: &TuiPrompt, keymap: Keymap) -> Vec<Tui
             true,
             true,
         )),
-        TuiPrompt::Finished { .. } => controls.push(TuiControl::all(
-            "Enter/Esc/q",
-            MsgId::TuiHelpActionQuit,
-            MsgId::TuiHelpDescriptionFinished,
-            true,
-            true,
-        )),
+        TuiPrompt::Finished { .. } => controls.extend([
+            TuiControl::all(
+                "r",
+                MsgId::TuiHelpActionRestart,
+                MsgId::TuiHelpDescriptionRestart,
+                true,
+                true,
+            ),
+            TuiControl::all(
+                "Enter/Esc/q",
+                MsgId::TuiHelpActionQuit,
+                MsgId::TuiHelpDescriptionFinished,
+                true,
+                true,
+            ),
+        ]),
         TuiPrompt::None => {}
     }
     if !help_mode && !matches!(prompt, TuiPrompt::None) {

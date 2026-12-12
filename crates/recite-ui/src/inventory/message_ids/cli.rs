@@ -206,6 +206,8 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::PlayErrorEnterYOrN => Some("play-error-enter-y-or-n"),
         super::MsgId::PlayErrorEnterEnumVariant => Some("play-error-enter-enum-variant"),
         super::MsgId::PlayErrorUnhandledEnumVariant => Some("play-error-unhandled-enum-variant"),
+        super::MsgId::PlayRestartPrompt => Some("play-restart-prompt"),
+        super::MsgId::PlayErrorRestartAnswer => Some("play-error-restart-answer"),
         super::MsgId::PlayErrorPressEnterOrAck => Some("play-error-press-enter-or-ack"),
         super::MsgId::PlayErrorEmptyChoice => Some("play-error-empty-choice"),
         super::MsgId::PlayErrorChoiceIndexOutOfRange => {
