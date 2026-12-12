@@ -8,8 +8,18 @@ versions before 1.0.
 
 ## [Unreleased]
 
-- The documentation playground's WebAssembly is built with fat LTO, one codegen unit and no symbols:
-  a third smaller before compression and 5% smaller to download, with unchanged run time.
+- Release downloads no longer include `recite bench`, reducing `recite` by about 10% to 27.6 MB on
+  Linux x86_64. To install `recite` with `bench`, run `cargo install recite --features bench`.
+- A Bevy visual example in `examples/bevy/visual-dialogue` draws a dialogue box with the speaker,
+  the line and numbered choices. `ReciteRequest::start(handle)` starts a session at its default
+  block.
+- This release does not include a Writer Flatpak bundle. Writer now needs a newer Rust toolchain
+  than Flathub provides, so the bundle will return in a later release once Flathub updates its
+  toolchain.
+- The documentation playground's WebAssembly is optimised for size and built with fat LTO, one
+  codegen unit and no symbols. The Brotli-compressed download is 283 KB instead of 413 KB for a
+  speed-optimised build. The largest scene the playground accepts runs in about 7 ms instead of 2.5
+  ms; the example runs in under a millisecond.
 - Releases attach the VS Code extension, a Godot addon and a Unity package, so trying an integration
   no longer means cloning the repository. The Godot addon carries libraries for Linux, macOS and
   Windows on every distribution target; the Unity package covers the same except Linux on Arm.

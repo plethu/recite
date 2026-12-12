@@ -87,6 +87,7 @@ impl CliError {
             Self::Bench { message } => {
                 messages.format(MsgId::CliErrorBench, [("message", message.clone())])
             }
+            #[cfg(feature = "bench")]
             Self::Benchmark(error) => {
                 messages.format(MsgId::CliErrorBenchmark, [("message", error.to_string())])
             }

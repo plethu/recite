@@ -116,8 +116,9 @@ class ScopeTests(unittest.TestCase):
             },
             {"lsp-sessions"},
         )
-        self.assertTrue(
-            all(scope.event_scope("schedule", {"inputs": {"lsp_sessions_only": "true"}}).values())
+        self.assertEqual(
+            scope.event_scope("schedule", {"inputs": {"lsp_sessions_only": "true"}}),
+            scope.every_lane(),
         )
         with patch.object(
             scope,
@@ -181,6 +182,7 @@ class ScopeTests(unittest.TestCase):
             "addons/com.recite.dialogue/plugin.cfg",
             "Packages/com.recite.dialogue/Runtime/ReciteDialogueService.cs",
             "examples/godot/basic-dialogue/project.godot",
+            "examples/bevy/visual-dialogue/src/main.rs",
             "tests/godot-host/run_tests.gd",
             "tests/unity-project/Packages/manifest.json",
             "scripts/engines/check-godot-host.sh",
@@ -299,7 +301,9 @@ class ScopeTests(unittest.TestCase):
     def test_full_events_and_initial_push(self):
         for event in ("schedule", "workflow_dispatch", "push"):
             payload = {"before": "0" * 40, "after": "head"} if event == "push" else {}
-            self.assertTrue(all(scope.event_scope(event, payload).values()))
+            selected = {lane for lane, run in scope.event_scope(event, payload).items() if run}
+            self.assertEqual(selected, scope.LANES - scope.SUSPENDED)
+        self.assertEqual(scope.SUSPENDED, {"flatpak-packages"})
         with self.assertRaises(ValueError):
             scope.event_scope("pull_request_target", {})
         with self.assertRaises(KeyError):

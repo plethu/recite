@@ -122,8 +122,10 @@ it from there:
 
 Writer is a desktop app for writing and previewing scenes. It's still in preview. Download it from
 the [latest release](https://github.com/plethu/recite/releases/latest): a `.dmg` for macOS, an
-installer `.exe` for Windows, and a `.deb` or Flatpak bundle for Linux. Nix users can install
-`github:plethu/recite#recite-writer`.
+installer `.exe` for Windows, and a `.deb` for Linux. Nix users can install
+`github:plethu/recite#recite-writer`. The Flatpak bundle is not included in 0.3.0 because Writer
+needs a newer Rust toolchain than Flathub provides. The bundle will return once Flathub updates its
+toolchain.
 
 The downloads aren't signed yet. On macOS, the first launch is blocked: open **System Settings**,
 then **Privacy & Security**, and choose **Open Anyway** for Writer. On Windows, SmartScreen may warn

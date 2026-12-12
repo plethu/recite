@@ -272,17 +272,18 @@ fn lower_level_failures_have_cli_categories_without_scraping_display_text() {
             json!({"category":"runtime","code":"preview","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
             "preview is waiting for a condition answer",
         ),
-        (
-            CliError::Benchmark(recite_benchmarks::BenchmarkError::Message(
-                "unsupported workload".into(),
-            )),
-            json!({"category":"benchmark","code":"benchmark","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
-            "unsupported workload",
-        ),
     ];
     for (error, expected, human) in cases {
         assert_contract(&error, &expected, human);
     }
+    #[cfg(feature = "bench")]
+    assert_contract(
+        &CliError::Benchmark(recite_benchmarks::BenchmarkError::Message(
+            "unsupported workload".into(),
+        )),
+        &json!({"category":"benchmark","code":"benchmark","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
+        "unsupported workload",
+    );
     for operation in [ErrorOperation::Run, ErrorOperation::Trace] {
         let error = CliError::Core(recite_core::CoreValueError::ZeroSourceLine);
         let projected = serde_json::to_value(structured_error(&error, operation, None)).unwrap();
