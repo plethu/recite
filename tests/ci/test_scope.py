@@ -186,13 +186,25 @@ class ScopeTests(unittest.TestCase):
             "tests/godot-host/run_tests.gd",
             "tests/unity-project/Packages/manifest.json",
             "scripts/engines/check-godot-host.sh",
-            "scripts/engines/package-godot-addon.sh",
             "scripts/engines/check-unity-adapter.sh",
             "scripts/engines/check-bevy-package.sh",
-            "scripts/engines/unity/build-upm.sh",
         ):
             with self.subTest(path=path):
                 self.assertEqual(selected(path), scope.ENGINE)
+        # The engine packagers also build the release's integration packages in the CLI package
+        # lane, which an ordinary contribution checks through its package configuration.
+        for path in (
+            "scripts/engines/package-godot-addon.sh",
+            "scripts/engines/unity/build-upm.sh",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(selected(path), scope.ENGINE | {"package-config"})
+        for path in (
+            "scripts/release/package-integrations.sh",
+            "scripts/release/build-engine-libraries.sh",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(selected(path), {"package-config", "maintainability"})
         for path in (
             "addons/recite/README.md",
             "Packages/com.recite.dialogue/README.md",

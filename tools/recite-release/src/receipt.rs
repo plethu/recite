@@ -131,6 +131,26 @@ pub(super) fn seal(
             return Err("public release asset names must be unique".into());
         }
     }
+    // Editor and engine integrations, each one package carrying every distribution target's
+    // native library, published under the name its packager gave it.
+    for (prefix, extension, integration) in [
+        ("integrations/recite-vscode-", ".vsix", "VS Code extension"),
+        ("integrations/recite-godot-addon-", ".zip", "Godot addon"),
+        ("integrations/com.recite.dialogue-", ".tgz", "Unity package"),
+    ] {
+        let mut matching = files
+            .keys()
+            .filter(|file| file.starts_with(prefix) && file.ends_with(extension));
+        let (Some(file), None) = (matching.next(), matching.next()) else {
+            return Err(format!("expected one {integration} candidate artifact").into());
+        };
+        let name = file
+            .strip_prefix("integrations/")
+            .ok_or("missing integrations prefix")?;
+        if assets.insert(name.to_owned(), file.clone()).is_some() {
+            return Err("public release asset names must be unique".into());
+        }
+    }
     let manifest = "cli/dist-manifest.json";
     if !files.contains_key(manifest) {
         return Err("missing combined distribution manifest".into());

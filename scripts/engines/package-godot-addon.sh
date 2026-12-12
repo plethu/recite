@@ -25,7 +25,28 @@ if [[ ! -f "$marker" && (-e "$destination/addons/recite" || -e "$destination/exa
   exit 2
 fi
 
-cargo build --locked -p recite-godot --manifest-path "$repo_root/Cargo.toml" "${cargo_profile[@]}"
+# Prebuilt libraries for several targets, as release candidates build them, replace the host build:
+# RECITE_GODOT_LIBRARIES names a directory with one subdirectory per Rust target triple.
+libraries="${RECITE_GODOT_LIBRARIES:-}"
+if [[ -n "$libraries" ]]; then
+  [[ -d "$libraries" ]] || {
+    echo "RECITE_GODOT_LIBRARIES is not a directory: $libraries" >&2
+    exit 2
+  }
+else
+  cargo build --locked -p recite-godot --manifest-path "$repo_root/Cargo.toml" "${cargo_profile[@]}"
+fi
+
+# Godot's platform, architecture and library filename for a Rust target triple.
+godot_platform() {
+  case "$1" in
+    x86_64-unknown-linux-gnu) echo "linux x86_64 librecite_godot.so" ;;
+    aarch64-unknown-linux-gnu) echo "linux arm64 librecite_godot.so" ;;
+    universal-apple-darwin) echo "macos universal librecite_godot.dylib" ;;
+    x86_64-pc-windows-msvc) echo "windows x86_64 recite_godot.dll" ;;
+    *) return 1 ;;
+  esac
+}
 
 stage="$(mktemp -d "${TMPDIR:-/tmp}/recite-godot-package.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
@@ -34,7 +55,35 @@ cp -R "$repo_root/addons/recite/." "$stage/addons/recite/"
 tar -C "$repo_root/examples/godot/basic-dialogue" \
   --exclude='./.godot' --exclude='*.recitec' -cf - . \
   | tar -C "$stage/examples/basic-dialogue" -xf -
-cp "$cargo_target_dir/$profile/librecite_godot.so" "$stage/addons/recite/bin/"
+if [[ -n "$libraries" ]]; then
+  extension="$stage/addons/recite/recite.gdextension"
+  sed '/^\[libraries\]/,$d' "$repo_root/addons/recite/recite.gdextension" >"$extension"
+  printf '[libraries]\n\n' >>"$extension"
+  found=0
+  for directory in "$libraries"/*/; do
+    triple="$(basename "$directory")"
+    spec="$(godot_platform "$triple")" || {
+      echo "No Godot platform for target $triple" >&2
+      exit 2
+    }
+    read -r platform arch file <<<"$spec"
+    mkdir -p "$stage/addons/recite/bin/$platform-$arch"
+    cp "$directory/$file" "$stage/addons/recite/bin/$platform-$arch/"
+    for build in debug release; do
+      # A universal macOS library serves every architecture, so its entry names none.
+      key="$platform.$build"
+      [[ "$arch" == universal ]] || key="$key.$arch"
+      printf '%s = "res://addons/recite/bin/%s-%s/%s"\n' "$key" "$platform" "$arch" "$file" >>"$extension"
+    done
+    found=$((found + 1))
+  done
+  ((found > 0)) || {
+    echo "No target libraries under $libraries" >&2
+    exit 2
+  }
+else
+  cp "$cargo_target_dir/$profile/librecite_godot.so" "$stage/addons/recite/bin/"
+fi
 cp "$repo_root/LICENSE-MIT" "$repo_root/LICENSE-APACHE" "$stage/addons/recite/"
 # The addon links MPL-2.0 Godot bindings among its dependencies; regenerate their notices when
 # the locked graph or this crate's features change.

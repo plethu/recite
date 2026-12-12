@@ -103,6 +103,21 @@ recite completions fish > ~/.config/fish/completions/recite.fish
 In PowerShell, add `recite completions powershell | Out-String | Invoke-Expression` to your profile.
 Run the command again after upgrading so new commands complete too.
 
+## Editor extension and engine packages
+
+Each release from 0.3.0 also attaches the VS Code extension (`recite-vscode-*.vsix`), the Godot
+addon (`recite-godot-addon-*.zip`) and the Unity package (`com.recite.dialogue-*.tgz`) to its
+[GitHub release](https://github.com/plethu/recite/releases/latest). The Godot addon carries
+libraries for Linux, macOS and Windows; the Unity package covers the same platforms except Linux on
+Arm, which Unity's Editor doesn't run on. Until each is listed where its users look for it, download
+it from there:
+
+| Package           | Where it will be listed                  | Install from the release                                                      |
+| ----------------- | ---------------------------------------- | ----------------------------------------------------------------------------- |
+| VS Code extension | VS Code Marketplace and Open VSX         | `code --install-extension recite-vscode-*.vsix`, or `codium` for VSCodium     |
+| Godot addon       | Godot Asset Library                      | Unzip into your project, then enable Recite in **Project Settings > Plugins** |
+| Unity package     | A Unity package registry, not chosen yet | **Add package from tarball** in the Package Manager                           |
+
 ## Writer
 
 Writer is a desktop app for writing and previewing scenes. It's still in preview. Download it from

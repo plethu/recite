@@ -20,6 +20,9 @@ versions before 1.0.
   codegen unit and no symbols. The Brotli-compressed download is 283 KB instead of 413 KB for a
   speed-optimised build. The largest scene the playground accepts runs in about 7 ms instead of 2.5
   ms; the example runs in under a millisecond.
+- Releases attach the VS Code extension, a Godot addon and a Unity package, so trying an integration
+  no longer means cloning the repository. The Godot addon carries libraries for Linux, macOS and
+  Windows on every distribution target; the Unity package covers the same except Linux on Arm.
 - The documentation playground keeps its compiler loaded between runs, so running an edited scene no
   longer starts the WebAssembly module again.
 - Release builds of `recite` and `recite-lsp` drop their symbols, making them about a quarter
