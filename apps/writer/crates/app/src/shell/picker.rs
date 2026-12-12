@@ -1,12 +1,14 @@
 //! Transient native lookup keeps the mounted manuscript and its input history intact.
 mod choices;
 mod commands;
+mod found;
 mod index;
 mod lifecycle;
 mod previews;
 mod wording;
 use super::*;
 pub use crate::rules::selection;
+pub use found::{Found, FoundSpeaker, Heading};
 use recite_config::WriterCommand;
 use recite_writer_session::commands::targets;
 use recite_writer_session::location::Location;
@@ -78,9 +80,8 @@ pub enum Item {
 pub struct Entry {
     pub item: Item,
     pub title: String,
-    /// Who says a find result's line, by the name Writer shows, set after the title and kept whole
-    /// when the row must shorten the title.
-    pub speaker: Option<String>,
+    /// A find result's place and speaker, which its row sets as its heading.
+    pub found: Option<Found>,
     pub detail: String,
 }
 pub struct Picker {
@@ -128,7 +129,12 @@ impl Picker {
     }
     /// Whether every result of a choice slip is of one kind, which then goes unsaid on each line.
     pub fn one_kind(&self) -> bool {
+        // A speaker's detail is its id, which tells speakers apart rather than naming a kind.
         matches!(self.purpose, Purpose::Editor(_))
+            && !self
+                .entries
+                .iter()
+                .any(|entry| matches!(entry.item, Item::Speaker(_)))
             && self
                 .entries
                 .windows(2)

@@ -5,7 +5,7 @@ use crate::app::keyboard::ModalSurface;
 use crate::presentation::slip::slip;
 use crate::presentation::tokens::size;
 use crate::presentation::{Icon, Type, print, space};
-use crate::presentation::{fit_content, group::dialog, quote_search, search_label};
+use crate::presentation::{fit_content, found_heading, group::dialog, quote_search, search_label};
 use xilem::accessibility::Accessibility;
 use xilem::core::{MessageResult, one_of::Either};
 use xilem::{

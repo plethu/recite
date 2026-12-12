@@ -17,6 +17,7 @@ use xilem::masonry::{
     kurbo::{Affine, Axis, Point, Size},
     layout::{AsUnit, LenReq, Length},
     parley::{FontContext, Layout, LayoutContext},
+    peniko::Brush,
     properties::{ContentColor, LineBreaking},
     theme::{TEXT_SIZE_NORMAL, default_text_styles},
 };
@@ -45,6 +46,16 @@ impl Shaped {
             .as_ref()
             .map_or(&self.layout, |abbreviation| &abbreviation.layout)
     }
+    /// The first and last shown lines' baselines, or `None` without lines.
+    fn baselines(&self) -> Option<(f64, f64)> {
+        let display = self.display();
+        let first = display.get(0)?;
+        let last = display.get(display.len().checked_sub(1)?)?;
+        Some((
+            f64::from(first.metrics().baseline),
+            f64::from(last.metrics().baseline),
+        ))
+    }
 }
 
 pub(crate) struct ShapedText {
@@ -52,6 +63,11 @@ pub(crate) struct ShapedText {
     styles: StyleSet,
     ranged: Vec<(Range<usize>, StyleProperty)>,
     max_lines: Option<NonZeroUsize>,
+    /// The parts an abbreviation shortens in turn, each from its end, keeping the rest whole;
+    /// empty to shorten the text's end.
+    shortened: Vec<Range<usize>>,
+    /// The colours of brushes 1 onward, for ranged styles; brush 0 is the content colour.
+    colours: Vec<Brush>,
     align: TextAlign,
     shaped: Vec<Shaped>,
     active: usize,
@@ -70,6 +86,8 @@ impl ShapedText {
             styles,
             ranged: Vec::new(),
             max_lines: None,
+            shortened: Vec::new(),
+            colours: Vec::new(),
             align: TextAlign::Start,
             shaped: Vec::new(),
             active: 0,
@@ -82,12 +100,29 @@ impl ShapedText {
         self.styles.insert(property.into());
         self
     }
+    /// Colours for brushes 1 onward, which ranged styles may name; set them first.
+    pub(crate) fn with_colours(mut self, colours: Vec<Brush>) -> Self {
+        self.colours = colours;
+        self
+    }
+    /// The parts an abbreviation shortens, in text order: each is cut from its end, and only once
+    /// the parts before it are cut to an ellipsis, while the rest of the text stays whole. A title
+    /// keeps a trailing name whole by shortening the place before it.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the parts are out of order, overlap, or don't lie on character boundaries
+    /// within the text.
+    pub(crate) fn with_shortened(mut self, parts: Vec<Range<usize>>) -> Self {
+        self.replace_shortened(parts);
+        self
+    }
     /// Styles applied to byte ranges after the global styles.
     ///
     /// # Panics
     ///
-    /// Panics if a range is outside the text, splits a UTF-8 character, or names a brush other
-    /// than the single text colour.
+    /// Panics if a range is outside the text, splits a UTF-8 character, or names a brush beyond
+    /// the content colour and [`with_colours`](Self::with_colours).
     pub(crate) fn with_ranged_styles(mut self, styles: Vec<(Range<usize>, StyleProperty)>) -> Self {
         self.replace_ranged(styles);
         self
@@ -115,10 +150,20 @@ impl ShapedText {
             .map_or(self.text.as_ref(), |abbreviation| &abbreviation.text)
     }
 
-    /// Replace the text, clearing its ranged styles.
+    /// Replace the text, clearing its ranged styles and shortened parts.
     pub(crate) fn set_text(this: &mut WidgetMut<'_, Self>, text: impl Into<ArcStr>) {
         this.widget.text = text.into();
         this.widget.ranged.clear();
+        this.widget.shortened.clear();
+        Self::reshape(this);
+    }
+    pub(crate) fn set_colours(this: &mut WidgetMut<'_, Self>, colours: Vec<Brush>) {
+        this.widget.colours = colours;
+        this.ctx.request_paint_only();
+        this.ctx.request_accessibility_update();
+    }
+    pub(crate) fn set_shortened(this: &mut WidgetMut<'_, Self>, parts: Vec<Range<usize>>) {
+        this.widget.replace_shortened(parts);
         Self::reshape(this);
     }
     pub(crate) fn insert_style(this: &mut WidgetMut<'_, Self>, property: impl Into<StyleProperty>) {
@@ -151,16 +196,34 @@ impl ShapedText {
                 "a styled range must lie on character boundaries within the text"
             );
             assert!(
-                !matches!(
-                    property,
-                    StyleProperty::Brush(BrushIndex(1..))
-                        | StyleProperty::UnderlineBrush(Some(BrushIndex(1..)))
-                        | StyleProperty::StrikethroughBrush(Some(BrushIndex(1..)))
-                ),
-                "shaped text draws with a single text colour"
+                match property {
+                    StyleProperty::Brush(brush)
+                    | StyleProperty::UnderlineBrush(Some(brush))
+                    | StyleProperty::StrikethroughBrush(Some(brush)) =>
+                        brush.0 <= self.colours.len(),
+                    _ => true,
+                },
+                "a ranged brush must name the content colour or one of the text's colours"
             );
         }
         self.ranged = styles;
+    }
+    fn replace_shortened(&mut self, parts: Vec<Range<usize>>) {
+        let mut end = 0;
+        for part in &parts {
+            assert!(
+                end <= part.start && self.text.get(part.clone()).is_some(),
+                "shortened parts must be in order, apart, and on character boundaries"
+            );
+            end = part.end;
+        }
+        self.shortened = parts;
+    }
+    /// Brush 0, the content colour, then the ranged styles' colours.
+    fn brushes(&self, content: Brush) -> Vec<Brush> {
+        std::iter::once(content)
+            .chain(self.colours.iter().cloned())
+            .collect()
     }
 
     /// The cache entry for `max_advance`, shaping it if no entry matches exactly.
@@ -189,11 +252,17 @@ impl ShapedText {
         }
         builder.build_into(&mut layout, &self.text);
         layout.break_all_lines(max_advance);
+        let whole = 0..self.text.len();
         let abbreviation = self.max_lines.and_then(|lines| {
             let mut abbreviator = abbreviation::Abbreviator {
                 text: &self.text,
                 styles: &self.styles,
                 ranged: &self.ranged,
+                parts: if self.shortened.is_empty() {
+                    std::slice::from_ref(&whole)
+                } else {
+                    &self.shortened
+                },
                 max_advance,
                 fonts,
                 layouts,
@@ -270,6 +339,23 @@ impl Widget for ShapedText {
             display.height().px()
         }
     }
+    fn measure_baselines(
+        &mut self,
+        ctx: &mut MeasureCtx<'_>,
+        props: &PropertiesRef<'_>,
+        size: Size,
+    ) -> Option<(f64, f64)> {
+        let breaking = *props.get::<LineBreaking>(ctx.property_cache());
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "Parley lays text out in f32, which holds any widget's width"
+        )]
+        let max_advance = (breaking == LineBreaking::WordWrap).then_some(size.width as f32);
+        let (fonts, layouts) = ctx.text_contexts();
+        let index = self.shape(fonts, layouts, max_advance);
+        self.shaped[index].baselines()
+    }
+
     fn layout(&mut self, ctx: &mut LayoutCtx<'_>, props: &PropertiesRef<'_>, size: Size) {
         let breaking = *props.get::<LineBreaking>(ctx.property_cache());
         #[expect(
@@ -293,19 +379,9 @@ impl Widget for ShapedText {
                 );
             }
         }
-        let display = shaped.display();
-        match (
-            display.get(0),
-            display
-                .len()
-                .checked_sub(1)
-                .and_then(|last| display.get(last)),
-        ) {
-            (Some(first), Some(last)) => ctx.set_baselines(
-                f64::from(first.metrics().baseline),
-                f64::from(last.metrics().baseline),
-            ),
-            _ => ctx.clear_baselines(),
+        match shaped.baselines() {
+            Some((first, last)) => ctx.set_baselines(first, last),
+            None => ctx.clear_baselines(),
         }
         if breaking == LineBreaking::Clip || shaped.abbreviation.is_some() {
             let border_box = size.to_rect() + ctx.border_box_insets();
@@ -326,7 +402,7 @@ impl Widget for ShapedText {
                 painter,
                 Affine::IDENTITY,
                 shaped.display(),
-                &[colour.color.into()],
+                &self.brushes(colour.color.into()),
                 true,
             );
         }
@@ -344,7 +420,7 @@ impl Widget for ShapedText {
             return;
         };
         let origin = Point::ORIGIN + ctx.border_box_translation();
-        let colour = props.get::<ContentColor>(ctx.property_cache()).color;
+        let brushes = self.brushes(props.get::<ContentColor>(ctx.property_cache()).color.into());
         // The complete text and its original layout, never the visual abbreviation.
         self.accessibility.build_nodes(
             self.text.as_ref(),
@@ -354,7 +430,7 @@ impl Widget for ShapedText {
             AccessCtx::next_node_id,
             origin.x,
             origin.y,
-            |node, style| set_accesskit_brush_properties(node, style, &[colour.into()]),
+            |node, style| set_accesskit_brush_properties(node, style, &brushes),
         );
     }
     fn children_ids(&self) -> ChildrenIds {

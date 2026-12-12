@@ -8,17 +8,22 @@ use xilem::{
     Pod, ViewCtx,
     core::{MessageCtx, MessageResult, Mut, View, ViewMarker},
     masonry::{
+        core::BrushIndex,
         core::{ArcStr, StyleProperty},
         parley::{FontWeight, style::WordBreak},
-        properties::LineBreaking,
+        properties::{ContentColor, LineBreaking},
     },
+    peniko::Color,
 };
 
 use recite_writer_app::presentation::emphasis as search;
+use recite_writer_app::shell::picker::Heading;
 #[derive(PartialEq)]
 enum Emphasis {
     ChangedFrom(ArcStr),
     Search(ArcStr),
+    /// Ranges the caller already chose.
+    Marks(Vec<Range<usize>>),
 }
 
 pub(crate) fn search_label(size: f32, text: String, query: String) -> EmphasizedText {
@@ -45,6 +50,22 @@ fn search_text(size: f32, text: String, query: String, family: Family) -> Emphas
         weight: FontWeight::NORMAL,
         single: false,
         anywhere: false,
+        colour: None,
+        shortened: Vec::new(),
+        muted: None,
+    }
+}
+/// A find result's heading on one line, in the UI face at `size`: marked where it matched,
+/// shortened from its file and then its beat so the speaker stays whole, with the end of the
+/// line exactly where the speaker ends, and any id it shows in `muted` ink.
+pub(crate) fn found_heading(size: f32, heading: Heading, muted: Color) -> EmphasizedText {
+    EmphasizedText {
+        emphasis: Emphasis::Marks(heading.marks),
+        single: true,
+        anywhere: true,
+        shortened: heading.place.to_vec(),
+        muted: heading.id.map(|id| (id, muted)),
+        ..search_text(size, heading.text, String::new(), Family::Ui)
     }
 }
 pub(crate) struct EmphasizedText {
@@ -59,14 +80,20 @@ pub(crate) struct EmphasizedText {
     /// Lines may break inside a word, so a single line's ellipsis comes where the space ends
     /// rather than after the last whole word.
     anywhere: bool,
+    /// The ink, when not the theme's text colour.
+    colour: Option<Color>,
+    /// The parts a single line shortens in turn; empty to shorten its end.
+    shortened: Vec<Range<usize>>,
+    /// A part set in another ink.
+    muted: Option<(Range<usize>, Color)>,
 }
 impl EmphasizedText {
     pub fn single_line(mut self) -> Self {
         self.single = true;
         self
     }
-    pub fn breaking_anywhere(mut self) -> Self {
-        self.anywhere = true;
+    pub fn colour(mut self, colour: Color) -> Self {
+        self.colour = Some(colour);
         self
     }
     fn word_break(&self) -> StyleProperty {
@@ -86,6 +113,9 @@ pub(crate) fn manuscript_comparison(size: f32, text: String, other: String) -> E
         weight: FontWeight::NORMAL,
         single: false,
         anywhere: false,
+        colour: None,
+        shortened: Vec::new(),
+        muted: None,
     }
 }
 pub(crate) fn source_comparison(size: f32, text: String, other: String) -> EmphasizedText {
@@ -97,6 +127,9 @@ pub(crate) fn source_comparison(size: f32, text: String, other: String) -> Empha
         weight: FontWeight::NORMAL,
         single: false,
         anywhere: false,
+        colour: None,
+        shortened: Vec::new(),
+        muted: None,
     }
 }
 impl EmphasizedText {
@@ -104,16 +137,31 @@ impl EmphasizedText {
         let ranges = match &self.emphasis {
             Emphasis::ChangedFrom(other) => vec![changed_range(&self.text, other)],
             Emphasis::Search(query) => search::ranges(&self.text, query),
+            Emphasis::Marks(marks) => marks.clone(),
         };
-        ranges
+        let muted = self
+            .muted
+            .as_ref()
+            .map(|(range, _)| (range.clone(), StyleProperty::Brush(BrushIndex(1))));
+        muted
             .into_iter()
-            .filter(|range| !range.is_empty())
-            .flat_map(|range| {
-                [
-                    (range.clone(), StyleProperty::FontWeight(FontWeight::BOLD)),
-                    (range, StyleProperty::Underline(true)),
-                ]
-            })
+            .chain(
+                ranges
+                    .into_iter()
+                    .filter(|range| !range.is_empty())
+                    .flat_map(|range| {
+                        [
+                            (range.clone(), StyleProperty::FontWeight(FontWeight::BOLD)),
+                            (range, StyleProperty::Underline(true)),
+                        ]
+                    }),
+            )
+            .collect()
+    }
+    fn colours(&self) -> Vec<xilem::peniko::Brush> {
+        self.muted
+            .iter()
+            .map(|(_, colour)| (*colour).into())
             .collect()
     }
 }
@@ -126,10 +174,18 @@ impl<State: 'static> View<State, (), ViewCtx> for EmphasizedText {
             .with_style(StyleProperty::FontSize(self.size))
             .with_style(StyleProperty::FontFamily(self.family.name().into()))
             .with_style(StyleProperty::FontWeight(self.weight))
+            .with_colours(self.colours())
             .with_ranged_styles(self.styles())
+            .with_shortened(self.shortened.clone())
             .with_style(self.word_break())
             .with_max_lines(self.single.then_some(NonZeroUsize::MIN));
-        (Pod::new_with_props(label, LineBreaking::WordWrap), ())
+        let pod = match self.colour {
+            Some(colour) => {
+                Pod::new_with_props(label, (LineBreaking::WordWrap, ContentColor::new(colour)))
+            }
+            None => Pod::new_with_props(label, LineBreaking::WordWrap),
+        };
+        (pod, ())
     }
     fn rebuild(
         &self,
@@ -139,9 +195,21 @@ impl<State: 'static> View<State, (), ViewCtx> for EmphasizedText {
         mut element: Mut<'_, Self::Element>,
         _: &mut State,
     ) {
-        if self.text != previous.text || self.emphasis != previous.emphasis {
+        if self.text != previous.text
+            || self.emphasis != previous.emphasis
+            || self.shortened != previous.shortened
+            || self.muted != previous.muted
+        {
             ShapedText::set_text(&mut element, self.text.clone());
+            ShapedText::set_colours(&mut element, self.colours());
             ShapedText::set_ranged_styles(&mut element, self.styles());
+            ShapedText::set_shortened(&mut element, self.shortened.clone());
+        }
+        if self.colour != previous.colour {
+            match self.colour {
+                Some(colour) => element.insert_prop(ContentColor::new(colour)),
+                None => element.remove_prop::<ContentColor>(),
+            };
         }
         if self.family != previous.family {
             ShapedText::insert_style(

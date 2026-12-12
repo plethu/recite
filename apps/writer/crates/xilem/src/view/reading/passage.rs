@@ -88,20 +88,29 @@ pub(in crate::view) fn margin<S: 'static>(
         empty.then(|| sized_box(flex_col(())).dims((0.px(), 0.px()))),
         // A long speaker's name wraps between its words, set against the gutter, and breaks
         // inside a word only when that word alone is wider than the column. It wraps where the
-        // speaker control's words do.
+        // speaker control's words do, with the room above and below it has on the control.
         (!label.is_empty()).then(|| {
-            let measure = if grid.margin > 0. && number.is_none() {
+            let speaker = number.is_none();
+            let measure = if grid.margin > 0. && speaker {
                 Dim::from(choice::speaker_measure(state, grid).px())
             } else {
                 Dim::FitContent
             };
-            Sheet::Label
-                .label(page, label)
-                .text_alignment(TextAlign::End)
-                .overflow_wrap(OverflowWrap::Anywhere)
-                .color(state.palette.accent)
-                .prop(LineBreaking::WordWrap)
-                .dims(Dimensions::AUTO.with_width(measure))
+            let inset = if speaker {
+                choice::speaker_inset(state)
+            } else {
+                0.
+            };
+            sized_box(
+                Sheet::Label
+                    .label(page, label)
+                    .text_alignment(TextAlign::End)
+                    .overflow_wrap(OverflowWrap::Anywhere)
+                    .color(state.palette.accent)
+                    .prop(LineBreaking::WordWrap)
+                    .dims(Dimensions::AUTO.with_width(measure)),
+            )
+            .padding(Padding::vertical(inset.px()))
         }),
         number.map(|number| {
             Sheet::Number

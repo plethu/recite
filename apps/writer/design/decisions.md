@@ -480,10 +480,26 @@ These predate the gallery and come from #256 and `assets/identity/README.md`.
   wrap the speaker control beside its chevron, dropped in favour of letting `Flex` shrink an item in
   the fork (plethu/xilem#16). Wrapping resting labels to the width left beside the control's
   chevron, which broke seven-letter words such as "KESSLER" in the narrowest window.
+- **Regression review.** All eight findings were fixed before release. Under a wrapped name, the
+  chosen line's id overlapped the next speaker because the fork's `Flex` measured a baseline-aligned
+  row without its baseline shifts; the fork now measures where its children's baselines fall
+  (plethu/xilem 6be20f3). A wrapped name has the same room above and below it as a one-line name,
+  whether resting or on the control; the gallery shows the control hovered, pressed and with
+  keyboard focus. A find result matched only by the speaker's id shows that id. Find rows shorten
+  the file before the beat, since the beat is what tells them apart. The speaker picker highlights
+  an id-only match and doesn't repeat a name that differs from its id only in case. The English
+  wording for map cards and find rows is back in `recite-writer-app`. The Preview's "Reply" no
+  longer goes through the speaker lookup. When a speaker name is too long for a map card, the card
+  truncates it with an ellipsis while its accessible name keeps the whole name; new map and Localise
+  stills show long names.
 - **Maintainer feedback.** Signed off on 7 December with a request that long names wrap. On 12
   December, the maintainer chose to break an overlong word rather than set the speaker above the
-  line, and declined to ship a version that broke ordinary words.
+  line, and declined to ship a version that broke ordinary words. After the regression review's
+  fixes, the maintainer confirmed the sign-off on the same day.
 - **Known limit.** Some places outside the script still show speaker ids: Localise's queue and the
   Source updates captions, which come from the catalogue's metadata. Find doesn't match display
   names, and two speakers with the same display name look the same outside the picker. These are
   tracked for a later release.
+- **Accessibility evidence.** No regressions in the gallery's accessibility comparison. The speaker
+  option that read "Mara, mara" now reads "Mara" because the id matches the name regardless of case;
+  the visible id stays.

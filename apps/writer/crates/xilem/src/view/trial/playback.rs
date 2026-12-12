@@ -44,7 +44,7 @@ pub(super) fn playback(
                 line(
                     state,
                     grid,
-                    page.speaker.as_deref(),
+                    page.speaker.as_deref().map(|id| state.speaker_name(id)),
                     sheet_text(
                         page.text.clone(),
                         Sheet::Dialogue.size(Page::of(state)),

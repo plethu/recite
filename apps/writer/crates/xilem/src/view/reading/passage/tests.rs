@@ -426,6 +426,31 @@ fn a_speaker_reads_by_its_schema_name_while_the_script_keeps_its_id() {
     assert!(source.contains("speaker=ivo @alarm_line"), "{source}");
 }
 
+/// Where the stable id of the line being written is drawn; only that line shows one.
+fn shown_id<V: WidgetView<Writer, Widget = Passthrough>>(mounted: &Mounted<Writer, V>) -> Rect {
+    let mut found = Vec::new();
+    let mut pending = vec![mounted.harness.root_widget().as_dyn()];
+    while let Some(widget) = pending.pop() {
+        if !widget.ctx().is_stashed()
+            && widget.downcast::<ShapedText>().is_some_and(|text| {
+                text.inner()
+                    .displayed_text()
+                    .starts_with(STABLE_ID_FIELD_PREFIX)
+            })
+        {
+            found.push(
+                widget
+                    .ctx()
+                    .window_transform()
+                    .transform_rect_bbox(widget.ctx().border_box()),
+            );
+        }
+        pending.extend(widget.children());
+    }
+    assert_eq!(found.len(), 1, "{found:?}");
+    found[0]
+}
+
 #[test]
 fn a_long_speaker_name_wraps_in_the_margin_and_in_its_control() {
     const NAME: &str = "Harbourmaster Ilse Marrow of the Lower Quay";
@@ -441,7 +466,7 @@ fn a_long_speaker_name_wraps_in_the_margin_and_in_its_control() {
         ),
         (
             "scene.recite",
-            ":: start default\n> speaker=ilse @first\n  The tide's turned.\n> speaker=ilse @second\n  Bring the boats in.\n-> END\n",
+            ":: start default\n> speaker=ilse @first\n  The tide's turned.\n> speaker=ilse @second\n  Bring the boats in.\n> speaker=ilse @third\n  Before the bell.\n-> END\n",
         ),
     ] {
         std::fs::write(directory.path().join(file), contents).unwrap();
@@ -472,28 +497,34 @@ fn a_long_speaker_name_wraps_in_the_margin_and_in_its_control() {
         let words = line.x0 + crate::presentation::control_inset(mounted.state.ui_scale());
         let one_line = f64::from(Sheet::Label.size(Page::of(&mounted.state))) * 2.;
         let labels = text_bounds(&mounted, &caps);
-        assert_eq!(labels.len(), 2, "{at}: {labels:?}");
+        assert_eq!(labels.len(), 3, "{at}: {labels:?}");
         for label in &labels {
             assert!(label.height() > one_line, "{at}: one line: {label:?}");
             assert!(label.x1 <= words, "{at}: {label:?} {line:?}");
         }
         // The control's words set where a resting label's do, so choosing a line keeps its
         // speaker's lines and place.
-        let (resting, chosen) = (labels[0], labels[1]);
+        let (resting, chosen, next) = (labels[0], labels[1], labels[2]);
+        // The chosen line's id hangs below its wrapped name without reaching the next speaker.
+        let id = shown_id(&mounted);
+        assert!(id.y1 <= next.y0, "{at}: id {id:?} over {next:?}");
         assert!(
             (resting.x1 - chosen.x1).abs() <= 1.
                 && (resting.width() - chosen.width()).abs() <= 1.
                 && (resting.height() - chosen.height()).abs() <= 1.,
             "{at}: {labels:?}"
         );
-        // The control holds its wrapped label whole, HARBOURMASTER included, and its chevron
-        // hangs into the paper's pad without leaving the paper.
+        // The control holds its wrapped label whole, HARBOURMASTER included, with the room a
+        // one-line name has above and below it, so its plate and focus ring stay off the words;
+        // its chevron hangs into the paper's pad without leaving the paper.
         let control = bounds_of(&mounted, &format!("Change speaker, {NAME}…"));
         let grid = super::grid(&mounted.state);
         let paper = resting.x1 - grid.margin - grid.pad;
+        let room = super::choice::speaker_inset(&mounted.state);
+        assert!(room >= 3., "{at}: {room}");
         assert!(
-            control.y0 <= chosen.y0
-                && chosen.y1 <= control.y1
+            control.y0 + room <= chosen.y0
+                && chosen.y1 + room <= control.y1
                 && control.x0 < chosen.x0
                 && chosen.x1 <= control.x1
                 && control.x0 >= paper - 1.,

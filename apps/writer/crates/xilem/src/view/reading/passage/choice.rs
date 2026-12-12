@@ -40,6 +40,18 @@ fn speaker_hang(state: &Writer, grid: &Grid) -> f64 {
         .min(grid.pad)
 }
 
+/// How far a speaker's name sits inside its box above and below, resting or being chosen: as far
+/// as one line of it sits inside the speaker control's least target. A wrapped name keeps that
+/// room on the control's plate and inside its focus ring, and a resting one keeps it too, so
+/// choosing a line moves nothing. Whole pixels, so the words stay on the pixel grid.
+pub(in crate::view) fn speaker_inset(state: &Writer) -> f64 {
+    let page = Page::of(state);
+    // Sheet labels keep body text's proportional leading.
+    let (size, leading) = Type::Body.metrics();
+    let line = f64::from(Sheet::Label.size(page) * leading / size);
+    ((page.target() - line) / 2.).floor().max(0.)
+}
+
 /// How wide a speaker's name sets in the margin column, resting or being chosen: the whole
 /// column, less whatever of the control's hang the paper's pad cannot hold. Resting labels and
 /// the control's words share it, so choosing a line never re-wraps its speaker.
@@ -100,6 +112,7 @@ pub(super) fn speaker(
         flex_col((label,))
             .main_axis_alignment(MainAxisAlignment::Center)
             .cross_axis_alignment(CrossAxisAlignment::End)
+            .padding(Padding::vertical(speaker_inset(state).px()))
             .flex(1.),
         strut,
     ))

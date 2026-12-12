@@ -9,9 +9,8 @@ use crate::presentation::row::{listed, row};
 use crate::presentation::sheet_text::one_line;
 use recite_writer_app::presentation::emphasis::from_match;
 use xilem::accessibility::Accessibility;
-use xilem::masonry::layout::Dim;
 use xilem::masonry::properties::Dimensions;
-use xilem::view::FlexParams;
+use xilem::peniko::Color;
 
 /// The title's share of a result line against its description's one.
 const TITLE_SHARE: f64 = 2.;
@@ -72,19 +71,7 @@ pub(super) fn result(
                 .picker
                 .as_ref()
                 .is_some_and(|picker| picker.mode() == Mode::ProjectText));
-    // A find result's speaker, a quote's words and a speaker's id are part of what the row says,
-    // so its name carries them, each set apart.
-    let title = match &entry.speaker {
-        Some(speaker) => format!("{} · {speaker}", entry.title),
-        None => entry.title.clone(),
-    };
-    let name = if quotes && !detail.is_empty() {
-        format!("{title}, {detail}")
-    } else if matches!(entry.item, Item::Speaker(_)) && !entry.detail.is_empty() {
-        format!("{title}, {}", entry.detail)
-    } else {
-        title
-    };
+    let name = entry.spoken(quotes.then_some(detail.as_str()));
     // The row's padding and border either side, so the line fills the row; one Control line
     // tall, so every result is one 32px row.
     let line = width - 2. * crate::presentation::control_inset(scale);
@@ -98,9 +85,9 @@ pub(super) fn result(
                     palette,
                     selected,
                     f64::from(scale),
-                    // Each half marks the match it holds: a stable id, beat or speaker in the
-                    // title, the words in the quote.
-                    heading(scale, entry, &query),
+                    // Each half marks the match it holds: a stable id, beat or speaker's id in
+                    // the title, the words in the quote.
+                    heading(scale, palette.muted, entry, &query),
                 )
                 .flex(if quotes {
                     QUOTING_TITLE_SHARE
@@ -113,18 +100,18 @@ pub(super) fn result(
                     flex_col((
                         quotes.then(|| {
                             let shown = from_match(&detail, &query, QUOTE_LEAD);
-                            quote_search(scale, shown, query).single_line()
+                            quote_search(scale, shown, query.clone()).single_line()
                         }),
-                        (!quotes).then(|| {
-                            // A speaker's id is what the script stores and the writer types, so it
-                            // keeps the title's size and weight; a description steps down to Meta.
-                            let role = if matches!(entry.item, Item::Speaker(_)) {
-                                Type::Body
-                            } else {
-                                Type::Meta
-                            };
-                            one_line(detail, role, scale, palette.muted)
+                        // A speaker's id is what the script stores and the writer types, so it
+                        // keeps the title's size and weight and is marked where it matched; a
+                        // description steps down to Meta.
+                        (!quotes && matches!(entry.item, Item::Speaker(_))).then(|| {
+                            search_label(Type::Body.size(scale), detail.clone(), query.clone())
+                                .single_line()
+                                .colour(palette.muted)
                         }),
+                        (!quotes && !matches!(entry.item, Item::Speaker(_)))
+                            .then(|| one_line(detail.clone(), Type::Meta, scale, palette.muted)),
                     ))
                     .cross_axis_alignment(if quotes {
                         CrossAxisAlignment::Start
@@ -161,26 +148,17 @@ pub(super) fn more(scale: f32, picker: Option<&Picker>) -> Option<impl WidgetVie
         })
 }
 
-/// A result's title, with the match marked. A find result's location gives way to its speaker,
-/// which is often what matched, so the row shortens the location and keeps the speaker whole.
-fn heading(scale: f32, entry: &Entry, query: &str) -> impl WidgetView<App> + use<> {
+/// A result's title, with the match marked. A find result's heading shortens its file and then
+/// its beat, keeping the speaker whole, since the speaker is often what matched.
+fn heading(
+    scale: f32,
+    muted: Color,
+    entry: &Entry,
+    query: &str,
+) -> Either<impl WidgetView<App> + use<>, impl WidgetView<App> + use<>> {
     let size = Type::Control.size(scale);
-    let title = search_label(size, entry.title.clone(), query.to_owned()).single_line();
-    // A location shortened beside a speaker ends where its space does, not after a whole word,
-    // so no gap opens before the speaker.
-    let title = if entry.speaker.is_some() {
-        title.breaking_anywhere()
-    } else {
-        title
-    };
-    flex_row((
-        title.flex(FlexParams::new(0., None, None).with_shrink(1.)),
-        entry.speaker.as_ref().map(|speaker| {
-            search_label(size, format!("· {speaker}"), query.to_owned()).single_line()
-        }),
-    ))
-    .gap(space::UNIT.px())
-    // As tall as its words, as the title alone is: a row fills the height it is offered, which
-    // would set the selected row's underscore lower.
-    .dims(Dimensions::AUTO.with_height(Dim::MaxContent))
+    match &entry.found {
+        Some(found) => Either::A(found_heading(size, found.heading(query), muted)),
+        None => Either::B(search_label(size, entry.title.clone(), query.to_owned()).single_line()),
+    }
 }

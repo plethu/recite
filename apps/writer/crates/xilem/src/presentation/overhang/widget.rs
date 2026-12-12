@@ -67,6 +67,23 @@ impl Widget for Overhang {
         let length = ctx.redirect_measurement(&mut self.child, axis, cross);
         Length::px((length.get() - self.reach.along(axis)).max(0.))
     }
+    fn measure_baselines(
+        &mut self,
+        ctx: &mut MeasureCtx<'_>,
+        _: &PropertiesRef<'_>,
+        size: Size,
+    ) -> Option<(f64, f64)> {
+        let (wider, taller) = (
+            self.reach.along(Axis::Horizontal),
+            self.reach.along(Axis::Vertical),
+        );
+        Some(ctx.derived_baselines(
+            &mut self.child,
+            Size::new(size.width + wider, size.height + taller),
+            Point::new(-wider * self.reach.before, -taller * self.reach.before),
+        ))
+    }
+
     fn layout(&mut self, ctx: &mut LayoutCtx<'_>, _: &PropertiesRef<'_>, size: Size) {
         let (wider, taller) = (
             self.reach.along(Axis::Horizontal),

@@ -15,7 +15,7 @@ pub(crate) fn entries(app: &Shell, search: Search) -> Result<Vec<Entry>, String>
         Search::Commands => Ok(WriterCommand::ALL
             .iter()
             .map(|command| Entry {
-                speaker: None,
+                found: None,
                 item: Item::Command(*command),
                 title: commands::label(*command, writer.attention.is_focused()),
                 detail: if *command == WriterCommand::Source {
@@ -42,7 +42,7 @@ pub(crate) fn entries(app: &Shell, search: Search) -> Result<Vec<Entry>, String>
             Ok(targets
                 .into_iter()
                 .map(|target| Entry {
-                    speaker: None,
+                    found: None,
                     title: target.label(),
                     detail: if target.beat.is_some() {
                         "Beat"
@@ -64,7 +64,7 @@ pub(crate) fn entries(app: &Shell, search: Search) -> Result<Vec<Entry>, String>
                     return None;
                 };
                 Some(Entry {
-                    speaker: None,
+                    found: None,
                     title: format!(
                         "{} · {STABLE_ID_FIELD_PREFIX}{}",
                         number.ordinal(),
@@ -110,14 +110,18 @@ impl Picker {
             self.entries = (0..results.len())
                 .filter_map(|index| results.get(index))
                 .map(|hit| {
-                    let title = format!(
-                        "{} · {}",
-                        recite_writer_session::names::file_label(hit.document()),
-                        hit.beat()
-                    );
+                    let found = Found {
+                        file: recite_writer_session::names::file_label(hit.document()).to_string(),
+                        beat: hit.beat().to_owned(),
+                        speaker: (!hit.speaker().is_empty()).then(|| FoundSpeaker {
+                            name: speaker_name(hit.speaker()),
+                            id: hit.speaker().to_owned(),
+                            matched: hit.matches_speaker(&self.query),
+                        }),
+                    };
                     Entry {
-                        speaker: (!hit.speaker().is_empty()).then(|| speaker_name(hit.speaker())),
-                        title,
+                        title: format!("{} · {}", found.file, found.beat),
+                        found: Some(found),
                         detail: hit.excerpt(&self.query, 120),
                         item: Item::Location(Location {
                             document: hit.document().to_string(),

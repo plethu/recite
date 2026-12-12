@@ -278,6 +278,43 @@ impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Stage<S, V> {
             });
         self.settle();
     }
+    /// Scroll the shown text `text`, such as a chosen line's id, into view the way assistive
+    /// technology asks.
+    pub fn scroll_into_view(&mut self, text: &str) -> bool {
+        let mut pending: Vec<WidgetRef<'_, dyn Widget>> = vec![self.harness.root_widget().as_dyn()];
+        let mut found = None;
+        while let Some(widget) = pending.pop() {
+            if widget.ctx().is_stashed() {
+                continue;
+            }
+            let shows = widget
+                .downcast::<crate::presentation::ShapedText>()
+                .map(|shown| shown.inner().displayed_text() == text)
+                .or_else(|| {
+                    widget
+                        .downcast::<masonry::widgets::Label>()
+                        .map(|label| label.inner().text().as_ref() == text)
+                });
+            if shows == Some(true) {
+                found = Some(widget.id());
+                break;
+            }
+            pending.extend(widget.children());
+        }
+        let Some(id) = found else {
+            self.warnings.push(format!("no shown text {text:?}"));
+            return false;
+        };
+        self.harness
+            .process_access_event(masonry::accesskit::ActionRequest {
+                action: masonry::accesskit::Action::ScrollIntoView,
+                target_tree: masonry::accesskit::TreeId::ROOT,
+                target_node: id.to_raw().into(),
+                data: None,
+            });
+        self.settle();
+        true
+    }
     pub fn hover(&mut self, name: &str) -> bool {
         let Some(id) = self.require(name) else {
             return false;

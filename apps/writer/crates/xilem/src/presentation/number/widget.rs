@@ -200,6 +200,23 @@ impl Widget for NumberField {
         .px()
     }
 
+    fn measure_baselines(
+        &mut self,
+        ctx: &mut MeasureCtx<'_>,
+        _: &PropertiesRef<'_>,
+        size: Size,
+    ) -> Option<(f64, f64)> {
+        let text = ctx.compute_size(&mut self.text, SizeDef::fit(size), size.into());
+        Some(ctx.derived_baselines(
+            &mut self.text,
+            text,
+            Point::new(
+                (size.width - text.width) / 2.,
+                (size.height - text.height) / 2.,
+            ),
+        ))
+    }
+
     fn layout(&mut self, ctx: &mut LayoutCtx<'_>, _: &PropertiesRef<'_>, size: Size) {
         let text = ctx.compute_size(&mut self.text, SizeDef::fit(size), size.into());
         ctx.run_layout(&mut self.text, text);

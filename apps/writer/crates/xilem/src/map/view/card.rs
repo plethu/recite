@@ -2,11 +2,11 @@
 use super::*;
 use crate::app::keyboard::{RenamesBeat, ReturnFocus, SlipAnchor};
 use crate::presentation::marks::{DOT, Dot, DotAt, GLYPH, Marks, Ticks, marked, wedge_glyph};
+use crate::presentation::sheet_text::one_line;
 use crate::presentation::{Icon, SMALL, Type, excerpt, mark, print};
 use crate::presentation::{group, space};
 use crate::workspaces::rename::inline::{self as rename, Place, Target};
 use recite_writer_app::map::actions::Press;
-use recite_writer_session::map::synopsis::Voice;
 use recite_writer_session::typography::FONT_UI;
 use xilem::accessibility::Accessibility as _;
 use xilem::core::one_of::Either;
@@ -107,7 +107,7 @@ pub(super) fn card(state: &Writer, scene: &Scene, index: usize) -> impl WidgetVi
         },
     )
     .disabled(disabled)
-    .accessible_label(spoken(state, scene, index, &title))
+    .accessible_label(state.card_name(scene, index, &title))
     .prop(properties::Dimensions::fixed(width.px(), HEIGHT.px()))
     .padding(Padding::all(space::TEXT.px()))
     .background_color(Color::TRANSPARENT)
@@ -256,9 +256,15 @@ fn lines(
     let width = f64::from(scene.node(index).width);
     let excerpt = excerpt(synopsis.prose.clone(), zoom);
     let lines = flex_col((
-        label(1., voice(state, &synopsis.voice))
-            .text_size(13_f32.max(11. / zoom))
-            .color(state.palette.muted),
+        // One line, cut with an ellipsis where a long name would leave the card; the card's
+        // name reads it whole.
+        one_line(
+            state.voice_name(&synopsis.voice).to_owned(),
+            Type::Body,
+            13_f32.max(11. / zoom) / Type::Body.size(1.),
+            state.palette.muted,
+        )
+        .width((width - 24.).px()),
         if shorter { excerpt.shorter() } else { excerpt }.width((width - 24.).px()),
     ))
     .cross_axis_alignment(CrossAxisAlignment::Start)
@@ -269,27 +275,4 @@ fn lines(
             .color(state.palette.muted)
     });
     (lines, annotations)
-}
-
-/// What the card reads as: its title, voice, opening prose and annotations as separate phrases,
-/// so a listener hears where a speaker's name ends and the line begins.
-fn spoken(state: &Writer, scene: &Scene, index: usize, title: &str) -> String {
-    let synopsis = &scene.projection.synopsis[index];
-    let voice = voice(state, &synopsis.voice);
-    [title, voice.as_str(), synopsis.prose.as_str()]
-        .into_iter()
-        .chain(synopsis.annotations.iter().map(String::as_str))
-        .filter(|phrase| !phrase.is_empty())
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
-/// The card's first passage's voice: its speaker's name, or what kind of passage it is.
-fn voice(state: &Writer, voice: &Voice) -> String {
-    match voice {
-        Voice::Speaker(id) => state.speaker_name(id).to_owned(),
-        Voice::Unvoiced => "Dialogue".into(),
-        Voice::Reply => "Reply".into(),
-        Voice::Empty => String::new(),
-    }
 }

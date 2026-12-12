@@ -195,10 +195,10 @@
 {"role":"Image","label":"Close search","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[892.0,96.0,912.0,116.0],"text":null},
 {"role":"ScrollView","label":"Results","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[278.0,135.0,918.0,201.0],"text":[14.0,18.0]},
 {"role":"Button","label":"Map","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[278.0,135.0,918.0,168.0],"text":[14.0,18.0]},
-{"role":"Label","label":null,"value":"Map","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[291.0,144.0,319.0,161.0],"text":[14.0,18.0]},
+{"role":"Label","label":null,"value":"Map","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[291.0,144.0,692.0,161.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Ctrl+2","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[871.0,142.0,905.0,158.0],"text":[12.0,15.0]},
 {"role":"Button","label":"Script + Map","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[278.0,168.0,918.0,201.0],"text":[14.0,18.0]},
-{"role":"Label","label":null,"value":"Script + Map","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[291.0,177.0,370.0,194.0],"text":[14.0,18.0]},
+{"role":"Label","label":null,"value":"Script + Map","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[291.0,177.0,692.0,194.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Ctrl+Shift+L","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[840.0,175.0,905.0,191.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"2 results · Up/Down choose · Enter runs · Esc returns","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[278.0,213.0,562.0,229.0],"text":[12.0,15.0]}
 ]}

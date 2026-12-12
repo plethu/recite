@@ -18,7 +18,7 @@ impl Shell {
                 .choices
                 .iter()
                 .map(|(title, detail, choice)| Entry {
-                    speaker: None,
+                    found: None,
                     title: title.clone(),
                     detail: detail.clone(),
                     item: Item::Rule(choice.clone()),
@@ -28,7 +28,7 @@ impl Shell {
                 .choices
                 .iter()
                 .map(|choice| Entry {
-                    speaker: None,
+                    found: None,
                     title: choice.title.clone(),
                     detail: choice.detail.clone(),
                     item: Item::Destination(choice.value.clone()),
@@ -38,7 +38,7 @@ impl Shell {
                 .choices
                 .iter()
                 .map(|choice| Entry {
-                    speaker: None,
+                    found: None,
                     title: choice.title.clone(),
                     detail: choice.detail.clone(),
                     item: Item::Speaker(choice.value.clone()),
@@ -48,7 +48,7 @@ impl Shell {
                 .choices
                 .iter()
                 .map(|choice| Entry {
-                    speaker: None,
+                    found: None,
                     title: choice.title.clone(),
                     detail: choice.detail.clone(),
                     item: Item::RenameBeat(choice.value.clone()),

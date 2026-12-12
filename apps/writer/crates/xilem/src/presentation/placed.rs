@@ -53,6 +53,15 @@ impl Widget for PlacedBox {
             cross,
         )
     }
+    fn measure_baselines(
+        &mut self,
+        ctx: &mut MeasureCtx<'_>,
+        _: &PropertiesRef<'_>,
+        size: Size,
+    ) -> Option<(f64, f64)> {
+        Some(ctx.derived_baselines(&mut self.child, size, Point::ORIGIN))
+    }
+
     fn layout(&mut self, ctx: &mut LayoutCtx<'_>, _: &PropertiesRef<'_>, size: Size) {
         ctx.run_layout(&mut self.child, size);
         ctx.place_child(&mut self.child, Point::ORIGIN);

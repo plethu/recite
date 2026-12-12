@@ -77,6 +77,21 @@ fn snippets_show_late_unicode_matches_with_bounded_output() -> Result<(), Box<dy
 }
 
 #[test]
+fn a_hit_says_whether_its_speaker_matched() -> Result<(), Box<dyn std::error::Error>> {
+    let index = SearchIndex::build(&[SavedDocument::new(
+        DocumentKey::new("scene.recite")?,
+        ":: start\n> speaker=npc_ferry @ffee6p8\n  The tide is out.\n-> END\n",
+    )]);
+    let results = index.search_results("npc_ferry", 10);
+    let hit = results.get(0).ok_or("speaker hit")?;
+    assert!(hit.matches_speaker("NPC_Ferry"));
+    assert!(hit.matches_speaker("tide npc_ferry"));
+    assert!(!hit.matches_speaker("tide"));
+    assert!(!hit.matches_speaker("npc"));
+    Ok(())
+}
+
+#[test]
 fn passage_excerpts_use_substrings_and_keep_original_unicode() {
     let text = format!(
         "{}İstanbul's Courier’s packet arrives. {}",
