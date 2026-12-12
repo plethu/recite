@@ -243,7 +243,7 @@ fn speaker_only_saved_search_keeps_its_matching_context_visible() {
     assert_eq!(picker.entries[0].detail, "The station is quiet.");
 }
 
-/// A project whose speaker `npc_ferry` is named "Ferryman" and `mara` "Mara Vell".
+/// A project whose speaker `npc_ferry` is named "Ferryman" and `mara` "Mara Venn".
 fn named_speakers() -> tempfile::TempDir {
     let directory = tempfile::tempdir().unwrap();
     for (file, contents) in [
@@ -253,7 +253,7 @@ fn named_speakers() -> tempfile::TempDir {
         ),
         (
             "schema.json",
-            r#"{"schema_version":1,"speakers":{"npc_ferry":{"display_name":"Ferryman"},"mara":{"display_name":"Mara Vell"}}}"#,
+            r#"{"schema_version":1,"speakers":{"npc_ferry":{"display_name":"Ferryman"},"mara":{"display_name":"Mara Venn"}}}"#,
         ),
         (
             "scene.recite",
@@ -303,13 +303,13 @@ fn a_result_marks_a_speaker_only_by_the_id_it_matched() {
         .found
         .as_ref()
         .unwrap()
-        .heading("vell tide");
+        .heading("venn tide");
     assert!(heading.marks.is_empty(), "{:?}", heading.marks);
     // Found by an id its name already shows, the name is marked where it shows it.
     app.filter_picker("mara".into());
     let picker = app.picker.as_ref().unwrap();
     let heading = picker.entries[0].found.as_ref().unwrap().heading("mara");
-    assert_eq!(heading.text, "scene · start · Mara Vell");
+    assert_eq!(heading.text, "scene · start · Mara Venn");
     assert_eq!(&heading.text[heading.marks[0].clone()], "Mara");
     assert!(heading.id.is_none());
 }
