@@ -204,11 +204,12 @@ lto = "thin"
 # Symbols are a quarter of each binary and nothing reads them; see docs/binary-size-decisions.md.
 strip = "symbols"
 
-# The documentation playground's WebAssembly. Measured against `release` on a 62 KB scene, this
-# is 33% smaller raw and 5% smaller after Brotli at no cost in run time; `opt-level = "s"` or `"z"`
-# would cut the download by 28-35% but run scenes 1.6-2.7 times slower (#515).
+# The documentation playground's WebAssembly, sized for a first visit's download. `opt-level = "z"`
+# is 283 KB after Brotli against 413 KB at opt-level 3, and runs the largest scene the playground
+# accepts in about 7 ms instead of 2.5 ms (#515).
 [profile.playground]
 inherits = "release"
+opt-level = "z"
 lto = "fat"
 codegen-units = 1
 panic = "abort"
