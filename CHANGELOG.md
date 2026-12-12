@@ -11,8 +11,10 @@ versions before 1.0.
 - A Bevy visual example in `examples/bevy/visual-dialogue` draws a dialogue box with the speaker,
   the line and numbered choices. `ReciteRequest::start(handle)` starts a session at its default
   block.
-- The documentation playground's WebAssembly is built with fat LTO, one codegen unit and no symbols:
-  a third smaller before compression and 5% smaller to download, with unchanged run time.
+- The documentation playground's WebAssembly is optimised for size and built with fat LTO, one
+  codegen unit and no symbols. The Brotli-compressed download is 283 KB instead of 413 KB for a
+  speed-optimised build. The largest scene the playground accepts runs in about 7 ms instead of 2.5
+  ms; the example runs in under a millisecond.
 - The documentation playground keeps its compiler loaded between runs, so running an edited scene no
   longer starts the WebAssembly module again.
 - Release builds of `recite` and `recite-lsp` drop their symbols, making them about a quarter
