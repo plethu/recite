@@ -1,6 +1,9 @@
 use super::*;
 use crate::{
-    tests::support::{self, mounted::Mounted},
+    tests::support::{
+        self,
+        mounted::{Drive, mount},
+    },
     workspaces::tests::ToolDriver,
 };
 use recite_core::po::PoDocument;
@@ -49,21 +52,21 @@ fn plural_pages_keep_every_form_and_save_the_reviewed_entry_without_changing_sou
             .valid()
     );
     assert!(writer.localisation.entry.as_ref().unwrap().rule.pages.len() > 1);
-    let mut mounted = Mounted::new(writer, surface);
-    let mut driver = ToolDriver::new(&mut mounted.state);
+    let mut mounted = mount(writer, surface);
+    let mut driver = ToolDriver::new(mounted.state_mut());
     mounted.replace_text("Translation, Form 1: 0, 6, 12 and more", "Un billet.");
-    let field = mounted.find("Translation, Form 1: 0, 6, 12 and more");
+    let field = mounted.id("Translation, Form 1: 0, 6, 12 and more");
     mounted.type_text("Translation, Form 1: 0, 6, 12 and more", "x");
-    let mut config = mounted.state.config.clone();
+    let mut config = mounted.state().config.clone();
     config.writer.presentation = config
         .writer
         .presentation
         .with_value(recite_config::WriterPresentationField::UiScale, 200)
         .unwrap();
-    mounted.state.configure(config);
+    mounted.state_mut().configure(config);
     mounted.settle();
     assert_eq!(
-        mounted.find("Translation, Form 1: 0, 6, 12 and more"),
+        mounted.id("Translation, Form 1: 0, 6, 12 and more"),
         field,
         "responsive entry keeps the native editor"
     );
@@ -72,7 +75,7 @@ fn plural_pages_keep_every_form_and_save_the_reviewed_entry_without_changing_sou
         keyboard::{Code, Key, KeyState, KeyboardEvent, Modifiers},
     };
     mounted
-        .harness
+        .harness_mut()
         .process_text_event(TextEvent::Keyboard(KeyboardEvent {
             state: KeyState::Down,
             key: Key::Character("z".into()),
@@ -86,24 +89,49 @@ fn plural_pages_keep_every_form_and_save_the_reviewed_entry_without_changing_sou
         }));
     mounted.settle();
     assert_eq!(
-        mounted.state.localisation.slot.draft(key.id).unwrap().forms[0],
+        mounted
+            .state()
+            .localisation
+            .slot
+            .draft(key.id)
+            .unwrap()
+            .forms[0],
         "Un billet."
     );
     mounted.activate("More plural forms");
     assert_eq!(
-        mounted.state.localisation.entry.as_ref().unwrap().form_page,
+        mounted
+            .state()
+            .localisation
+            .entry
+            .as_ref()
+            .unwrap()
+            .form_page,
         1
     );
     mounted.replace_text("Translation, Form 5: 4, 10, 16 and more", "Cinq billets.");
     mounted.activate("Previous plural forms");
     assert_eq!(
-        mounted.state.localisation.slot.draft(key.id).unwrap().forms[0],
+        mounted
+            .state()
+            .localisation
+            .slot
+            .draft(key.id)
+            .unwrap()
+            .forms[0],
         "Un billet."
     );
     mounted.activate("Plural rule");
     mounted.activate("More plural rule");
     assert_eq!(
-        mounted.state.localisation.entry.as_ref().unwrap().rule.page,
+        mounted
+            .state()
+            .localisation
+            .entry
+            .as_ref()
+            .unwrap()
+            .rule
+            .page,
         1
     );
     mounted.activate("Previous plural rule part");
@@ -111,7 +139,7 @@ fn plural_pages_keep_every_form_and_save_the_reviewed_entry_without_changing_sou
     mounted.activate("More translation source");
     assert_eq!(
         mounted
-            .state
+            .state()
             .localisation
             .entry
             .as_ref()
@@ -123,7 +151,7 @@ fn plural_pages_keep_every_form_and_save_the_reviewed_entry_without_changing_sou
     mounted.activate("Reviewed translation");
     assert_eq!(fs::read_to_string(&path).unwrap(), po);
     mounted.activate("Save translation");
-    driver.finish(&mut mounted.state);
+    driver.finish(mounted.state_mut());
     mounted.settle();
     let saved = PoDocument::parse(fs::read_to_string(&path).unwrap()).unwrap();
     let entry = saved
@@ -139,5 +167,5 @@ fn plural_pages_keep_every_form_and_save_the_reviewed_entry_without_changing_sou
         fs::read_to_string(directory.path().join("scene.recite")).unwrap(),
         source
     );
-    assert!(!mounted.state.localisation.saving());
+    assert!(!mounted.state().localisation.saving());
 }

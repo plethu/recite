@@ -7,7 +7,10 @@ use crate::session::Session;
 use crate::{
     keyed::keyed,
     map::Workspace,
-    tests::support::{self, mounted::Mounted},
+    tests::support::{
+        self,
+        mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    },
     workspaces::{Screen, tests::finish_build},
 };
 use recite_config::WriterCommand;
@@ -23,12 +26,9 @@ use xilem::{WidgetView, masonry::widgets::Passthrough};
 fn surface(app: &mut App) -> impl WidgetView<App, Widget = Passthrough> + use<> {
     keyed((), view::app(app))
 }
-fn command<V: WidgetView<App, Widget = Passthrough>>(
-    mounted: &mut Mounted<App, V>,
-    command: WriterCommand,
-) {
+fn command<V: Logic<App>>(mounted: &mut ViewHarness<App, V>, command: WriterCommand) {
     let focused = mounted
-        .state
+        .state()
         .writer
         .as_ref()
         .unwrap()
@@ -37,8 +37,8 @@ fn command<V: WidgetView<App, Widget = Passthrough>>(
     let caption = commands::label(command, focused);
     mounted.activate("Commands");
     mounted.replace_text("Search query", &caption);
-    mounted.activate_selected(&caption);
-    assert!(mounted.state.picker.is_none(), "{caption} must execute");
+    mounted.activate(selected(caption.as_str()));
+    assert!(mounted.state().picker.is_none(), "{caption} must execute");
 }
 
 #[test]
@@ -52,20 +52,24 @@ fn mounted_commands_compose_authoring_history_workspaces_and_explicit_save() {
     )
     .unwrap();
     let app = App::with_writer(support::open(&directory).unwrap());
-    let mut mounted = Mounted::new(app, surface);
+    let mut mounted = mount(app, surface);
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let (sender, mut navigation) = async_mpsc::unbounded_channel();
-    let writer = mounted.state.writer.as_mut().unwrap();
+    let writer = mounted.state_mut().writer.as_mut().unwrap();
     writer.navigation.sender = Some(sender);
     writer.navigation.runtime = Some(runtime.handle().clone());
     let (sender, mut saves) = async_mpsc::unbounded_channel();
     writer.work.sender = Some(sender);
     mounted.replace_text("Manuscript", "Accepted through commands.");
     command(&mut mounted, WriterCommand::Apply);
-    support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut navigation).unwrap();
+    support::finish_navigation(
+        mounted.state_mut().writer.as_mut().unwrap(),
+        &mut navigation,
+    )
+    .unwrap();
     mounted.settle();
     let accepted = mounted
-        .state
+        .state()
         .writer
         .as_ref()
         .unwrap()
@@ -75,11 +79,15 @@ fn mounted_commands_compose_authoring_history_workspaces_and_explicit_save() {
         .source_snapshot();
     assert!(accepted.contains("Accepted through commands."));
     command(&mut mounted, WriterCommand::Undo);
-    support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut navigation).unwrap();
+    support::finish_navigation(
+        mounted.state_mut().writer.as_mut().unwrap(),
+        &mut navigation,
+    )
+    .unwrap();
     mounted.settle();
     assert_eq!(
         mounted
-            .state
+            .state()
             .writer
             .as_ref()
             .unwrap()
@@ -90,11 +98,15 @@ fn mounted_commands_compose_authoring_history_workspaces_and_explicit_save() {
         original
     );
     command(&mut mounted, WriterCommand::Redo);
-    support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut navigation).unwrap();
+    support::finish_navigation(
+        mounted.state_mut().writer.as_mut().unwrap(),
+        &mut navigation,
+    )
+    .unwrap();
     mounted.settle();
     assert_eq!(
         mounted
-            .state
+            .state()
             .writer
             .as_ref()
             .unwrap()
@@ -105,32 +117,52 @@ fn mounted_commands_compose_authoring_history_workspaces_and_explicit_save() {
         accepted.as_ref()
     );
     command(&mut mounted, WriterCommand::Split);
-    support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut navigation).unwrap();
+    support::finish_navigation(
+        mounted.state_mut().writer.as_mut().unwrap(),
+        &mut navigation,
+    )
+    .unwrap();
     mounted.settle();
     assert_eq!(
-        mounted.state.writer.as_ref().unwrap().map.workspace,
+        mounted.state().writer.as_ref().unwrap().map.workspace,
         Workspace::Split
     );
     command(&mut mounted, WriterCommand::Map);
-    support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut navigation).unwrap();
+    support::finish_navigation(
+        mounted.state_mut().writer.as_mut().unwrap(),
+        &mut navigation,
+    )
+    .unwrap();
     mounted.settle();
     assert_eq!(
-        mounted.state.writer.as_ref().unwrap().map.workspace,
+        mounted.state().writer.as_ref().unwrap().map.workspace,
         Workspace::Map
     );
     command(&mut mounted, WriterCommand::Script);
     mounted.settle();
     command(&mut mounted, WriterCommand::AddBeat);
-    support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut navigation).unwrap();
+    support::finish_navigation(
+        mounted.state_mut().writer.as_mut().unwrap(),
+        &mut navigation,
+    )
+    .unwrap();
     mounted.settle();
     command(&mut mounted, WriterCommand::AddLine);
-    support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut navigation).unwrap();
+    support::finish_navigation(
+        mounted.state_mut().writer.as_mut().unwrap(),
+        &mut navigation,
+    )
+    .unwrap();
     mounted.settle();
     command(&mut mounted, WriterCommand::AddReply);
-    support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut navigation).unwrap();
+    support::finish_navigation(
+        mounted.state_mut().writer.as_mut().unwrap(),
+        &mut navigation,
+    )
+    .unwrap();
     mounted.settle();
     let structured = mounted
-        .state
+        .state()
         .writer
         .as_ref()
         .unwrap()
@@ -165,39 +197,52 @@ fn mounted_commands_compose_authoring_history_workspaces_and_explicit_save() {
         original
     );
     command(&mut mounted, WriterCommand::SaveAll);
-    support::finish_work(mounted.state.writer.as_mut().unwrap(), &mut saves).unwrap();
+    support::finish_work(mounted.state_mut().writer.as_mut().unwrap(), &mut saves).unwrap();
     mounted.settle();
     assert_eq!(
         fs::read_to_string(directory.path().join("scene.recite")).unwrap(),
         structured.as_ref()
     );
     command(&mut mounted, WriterCommand::Declarations);
-    support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut navigation).unwrap();
+    support::finish_navigation(
+        mounted.state_mut().writer.as_mut().unwrap(),
+        &mut navigation,
+    )
+    .unwrap();
     mounted.settle();
-    assert!(mounted.state.writer.as_ref().unwrap().workspaces.screen == Screen::Declarations);
-    mounted.state.writer.as_mut().unwrap().return_to_writing();
+    assert!(mounted.state().writer.as_ref().unwrap().workspaces.screen == Screen::Declarations);
+    mounted
+        .state_mut()
+        .writer
+        .as_mut()
+        .unwrap()
+        .return_to_writing();
     mounted.settle();
     // Rename beat in Commands asks which beat, then edits its heading in place; the writing
     // view stays.
     let caption = commands::label(WriterCommand::Rename, false);
     mounted.activate("Commands");
     mounted.replace_text("Search query", &caption);
-    mounted.activate_selected(&caption);
+    mounted.activate(selected(caption.as_str()));
     assert_eq!(
-        mounted.state.picker.as_ref().map(|picker| picker.mode()),
+        mounted.state().picker.as_ref().map(|picker| picker.mode()),
         Some(picker::Mode::RenameBeat)
     );
     // The scene's one beat, `start`, is the picker's first.
-    mounted.state.activate_picker(0);
+    mounted.state_mut().activate_picker(0);
     // Script selects the chosen beat first where it was not selected.
-    support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut navigation).unwrap();
+    support::finish_navigation(
+        mounted.state_mut().writer.as_mut().unwrap(),
+        &mut navigation,
+    )
+    .unwrap();
     mounted.settle();
-    let writer = mounted.state.writer.as_ref().unwrap();
+    let writer = mounted.state().writer.as_ref().unwrap();
     assert!(writer.workspaces.screen == Screen::Write);
     assert!(writer.inline_rename().is_some());
-    mounted.find("New beat id");
+    mounted.id("New beat id");
     mounted
-        .state
+        .state_mut()
         .writer
         .as_mut()
         .unwrap()
@@ -205,17 +250,17 @@ fn mounted_commands_compose_authoring_history_workspaces_and_explicit_save() {
     mounted.settle();
     // Build is a command: it runs from the writing view, which stays, and reports on a slip.
     command(&mut mounted, WriterCommand::Build);
-    let writer = mounted.state.writer.as_mut().unwrap();
+    let writer = mounted.state_mut().writer.as_mut().unwrap();
     assert!(writer.workspaces.screen == Screen::Write);
     finish_build(writer);
     mounted.settle();
     // The build options open on the result slip; the writing view stays.
     mounted.activate("Build options");
     mounted.settle();
-    assert!(mounted.state.writer.as_ref().unwrap().workspaces.screen == Screen::Write);
-    mounted.find("Build saved files");
+    assert!(mounted.state().writer.as_ref().unwrap().workspaces.screen == Screen::Write);
+    mounted.id("Build saved files");
     mounted
-        .state
+        .state_mut()
         .writer
         .as_mut()
         .unwrap()
@@ -223,7 +268,7 @@ fn mounted_commands_compose_authoring_history_workspaces_and_explicit_save() {
     mounted.settle();
     mounted.activate("Workspace");
     mounted.activate("Projects");
-    assert!(mounted.state.show_welcome());
+    assert!(mounted.state().show_welcome());
     mounted.activate("Create a new project");
     mounted.type_text(
         "Project folder",
@@ -231,11 +276,11 @@ fn mounted_commands_compose_authoring_history_workspaces_and_explicit_save() {
     );
     mounted.type_text("Project name", "A new project");
     mounted.activate("Return to Writer");
-    assert!(!mounted.state.show_welcome());
-    assert!(mounted.state.keep_running());
+    assert!(!mounted.state().show_welcome());
+    assert!(mounted.state().keep_running());
     assert_eq!(
         mounted
-            .state
+            .state()
             .writer
             .as_ref()
             .unwrap()
@@ -259,10 +304,10 @@ fn mounted_project_text_pages_load_all_matches_and_apply_the_field_only_on_navig
     });
     let directory = support::project(&source).unwrap();
     let app = App::with_writer(support::open(&directory).unwrap());
-    let mut mounted = Mounted::new(app, surface);
+    let mut mounted = mount(app, surface);
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let (sender, mut navigation) = async_mpsc::unbounded_channel();
-    let writer = mounted.state.writer.as_mut().unwrap();
+    let writer = mounted.state_mut().writer.as_mut().unwrap();
     writer.navigation.sender = Some(sender);
     writer.navigation.runtime = Some(runtime.handle().clone());
     mounted.replace_text("Manuscript", "Typing before lookup.");
@@ -272,7 +317,7 @@ fn mounted_project_text_pages_load_all_matches_and_apply_the_field_only_on_navig
     mounted.activate("Load more matches");
     assert!(
         mounted
-            .state
+            .state()
             .writer
             .as_ref()
             .unwrap()
@@ -280,12 +325,16 @@ fn mounted_project_text_pages_load_all_matches_and_apply_the_field_only_on_navig
             .model()
             .has_draft()
     );
-    assert!(!mounted.state.writer.as_ref().unwrap().navigation.busy());
+    assert!(!mounted.state().writer.as_ref().unwrap().navigation.busy());
     mounted.replace_text("Search query", "needle129");
-    mounted.activate_selected_prefix("scene · ");
-    assert!(mounted.state.picker.is_none());
-    support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut navigation).unwrap();
-    let model = mounted.state.writer.as_ref().unwrap().session.model();
+    mounted.activate(selected(starting_with("scene · ")));
+    assert!(mounted.state().picker.is_none());
+    support::finish_navigation(
+        mounted.state_mut().writer.as_mut().unwrap(),
+        &mut navigation,
+    )
+    .unwrap();
+    let model = mounted.state().writer.as_ref().unwrap().session.model();
     assert_eq!(model.selected_block().unwrap().as_deref(), Some("beat129"));
     assert!(!model.has_draft());
     assert!(model.document().source().contains("Typing before lookup."));

@@ -117,7 +117,7 @@ pub(super) fn stage(
 
 fn visit<V: WidgetView<App, Widget = Passthrough>>(stage: &mut Stage<App, V>, location: &Location) {
     let result = stage
-        .state
+        .state_mut()
         .writer
         .as_mut()
         .map(|writer| writer.follow_location(location));

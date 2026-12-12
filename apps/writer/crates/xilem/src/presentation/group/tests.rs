@@ -1,5 +1,8 @@
 use super::*;
-use crate::{keyed::keyed, tests::support::mounted::Mounted};
+use crate::{
+    keyed::keyed,
+    tests::support::mounted::{Drive, Themed, mount},
+};
 use xilem::{
     masonry::{
         accesskit::{Action, Live, Role},
@@ -13,6 +16,7 @@ struct State {
     text: String,
     invoked: bool,
 }
+impl Themed for State {}
 fn page(state: &mut State) -> impl WidgetView<State, Widget = Passthrough> + use<> {
     keyed(
         (),
@@ -30,7 +34,7 @@ fn page(state: &mut State) -> impl WidgetView<State, Widget = Passthrough> + use
 }
 #[test]
 fn named_groups_expose_their_children_and_preserve_native_controls_when_renamed() {
-    let mut mounted = Mounted::new(
+    let mut mounted = mount(
         State {
             name: "Preview pane",
             text: "Original".into(),
@@ -38,12 +42,12 @@ fn named_groups_expose_their_children_and_preserve_native_controls_when_renamed(
         },
         page,
     );
-    let field = mounted.find("Owned field");
+    let field = mounted.id("Owned field");
     mounted.replace_text("Owned field", "Retained draft");
-    mounted.state.name = "Conversation preview";
+    mounted.state_mut().name = "Conversation preview";
     mounted.settle();
-    assert_eq!(mounted.find("Owned field"), field);
-    let tree = mounted.harness.access_tree();
+    assert_eq!(mounted.id("Owned field"), field);
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     let group = loop {
         let node = pending.pop().expect("named native group");
@@ -58,8 +62,8 @@ fn named_groups_expose_their_children_and_preserve_native_controls_when_renamed(
     );
     assert!(group.children().next().is_some());
     mounted.activate("Owned action");
-    assert!(mounted.state.invoked);
-    assert_eq!(mounted.state.text, "Retained draft");
+    assert!(mounted.state().invoked);
+    assert_eq!(mounted.state().text, "Retained draft");
 }
 
 fn status_page(state: &mut State) -> impl WidgetView<State, Widget = Passthrough> + use<> {
@@ -68,7 +72,7 @@ fn status_page(state: &mut State) -> impl WidgetView<State, Widget = Passthrough
 
 #[test]
 fn changing_status_is_a_polite_native_live_region_without_a_keyboard_stop() {
-    let mut mounted = Mounted::new(
+    let mut mounted = mount(
         State {
             name: "Preview failed.",
             text: String::new(),
@@ -76,9 +80,9 @@ fn changing_status_is_a_polite_native_live_region_without_a_keyboard_stop() {
         },
         status_page,
     );
-    mounted.state.name = "Preparation cancelled.";
+    mounted.state_mut().name = "Preparation cancelled.";
     mounted.settle();
-    let tree = mounted.harness.access_tree();
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     let node = loop {
         let node = pending.pop().expect("native status region");

@@ -11,6 +11,7 @@ pub use sequence::OutputSequence;
 /// One observed result. Each request gets a monotonic sequence number and an
 /// ordered output batch so independent readers see the same runtime order.
 #[derive(Message, Clone, Debug)]
+#[non_exhaustive]
 pub struct ReciteOutput {
     pub sequence: OutputSequence,
     pub value: ReciteOutputValue,

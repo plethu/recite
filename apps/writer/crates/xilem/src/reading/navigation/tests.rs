@@ -5,7 +5,10 @@ use crate::{Phase, Writer, navigation::Target};
 use crate::{
     attention::EditingTarget,
     keyed::keyed,
-    tests::support::{self, mounted::Mounted},
+    tests::support::{
+        self,
+        mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    },
 };
 use recite_writer_model::{View, Workbench};
 use std::fmt::Write as _;
@@ -40,26 +43,26 @@ fn overlapping_shift_keeps_the_native_editor_undo_and_unapplied_source() {
     let mut writer = support::open(&directory).unwrap();
     writer.native_field_focus(Some(EditingTarget::passage(&writer, format!("line_{}", 9))));
     let original = writer.session.model().document().source_snapshot();
-    let mut mounted = Mounted::new(writer, surface);
+    let mut mounted = mount(writer, surface);
     mounted.replace_text("Manuscript", "Pending ninth passage.");
-    let field = mounted.find("Manuscript");
+    let field = mounted.id("Manuscript");
     for direction in [Direction::Next, Direction::Previous, Direction::Next] {
-        mounted.state.shift_reading(direction);
+        mounted.state_mut().shift_reading(direction);
         mounted.settle();
-        assert_eq!(mounted.find("Manuscript"), field);
+        assert_eq!(mounted.id("Manuscript"), field);
         assert_eq!(
-            mounted.state.session.model().draft(),
+            mounted.state().session.model().draft(),
             "Pending ninth passage."
         );
         assert!(Arc::ptr_eq(
             &original,
-            &mounted.state.session.model().document().source_snapshot()
+            &mounted.state().session.model().document().source_snapshot()
         ));
-        assert!(!mounted.state.navigation.busy());
+        assert!(!mounted.state().navigation.busy());
     }
     mounted.type_text("Manuscript", "x");
     mounted
-        .harness
+        .harness_mut()
         .process_text_event(TextEvent::Keyboard(KeyboardEvent {
             state: KeyState::Down,
             key: Key::Character("z".into()),
@@ -73,10 +76,10 @@ fn overlapping_shift_keeps_the_native_editor_undo_and_unapplied_source() {
         }));
     mounted.settle();
     assert_eq!(
-        mounted.state.session.model().draft(),
+        mounted.state().session.model().draft(),
         "Pending ninth passage."
     );
-    assert_eq!(mounted.state.reading.window.range(41), 8..24);
+    assert_eq!(mounted.state().reading.window.range(41), 8..24);
 }
 
 #[test]

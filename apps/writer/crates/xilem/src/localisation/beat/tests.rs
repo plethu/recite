@@ -4,7 +4,6 @@ use incoming::Incoming;
 use recite_core::po::PoEntryId;
 use recite_writer_model::{AnalysisStamp, Workbench};
 use std::fmt::Write as _;
-use xilem::masonry::accesskit::Role;
 #[path = "context/tests.rs"]
 mod context;
 #[path = "opening/tests.rs"]
@@ -16,7 +15,10 @@ use crate::{
     Writer,
     keyed::keyed,
     localisation::{Destination, EntryKey, TranslationField},
-    tests::support::{self, mounted::Mounted},
+    tests::support::{
+        self,
+        mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    },
     workspaces::tests::ToolDriver,
 };
 use recite_writer_session::location::Location;
@@ -74,20 +76,17 @@ fn row_key(writer: &Writer, index: usize) -> EntryKey {
         .key
         .clone()
 }
-fn undo<S: 'static, V: WidgetView<S, Widget = Passthrough>>(
-    mounted: &mut Mounted<S, V>,
-    name: &str,
-) {
-    let id = mounted.find(name);
+fn undo<S: 'static, V: Logic<S>>(mounted: &mut ViewHarness<S, V>, name: &str) {
+    let id = mounted.id(name);
     let area = mounted
-        .harness
+        .harness()
         .get_widget_with_id(id)
         .downcast::<TextInput>()
         .map_or(id, |input| input.area_pod().id());
-    let target = mounted.harness.make_dyn_tag_for_widget(area);
-    mounted.harness.focus_on(target);
+    let target = mounted.harness_mut().make_dyn_tag_for_widget(area);
+    mounted.harness_mut().focus_on(target);
     mounted
-        .harness
+        .harness_mut()
         .process_text_event(TextEvent::Keyboard(KeyboardEvent {
             state: KeyState::Down,
             key: Key::Character("z".into()),
@@ -114,51 +113,50 @@ fn bilingual_fields_keep_independent_native_history_plural_arms_and_frozen_draft
             .translation
             .is_none()
     );
-    let mut mounted = Mounted::new(writer, surface);
-    let first_widget = mounted.find(field(FIRST));
-    let second_widget = mounted.find(field(SECOND));
+    let mut mounted = mount(writer, surface);
+    let first_widget = mounted.id(field(FIRST));
+    let second_widget = mounted.id(field(SECOND));
     mounted.replace_text(field(FIRST), "Premier brouillon.");
     mounted.replace_text(field(SECOND), "Deuxième brouillon.");
-    mounted.state.review_translation(&second, true);
-    mounted.state.config.writer.presentation = mounted
-        .state
+    mounted.state_mut().review_translation(&second, true);
+    mounted.state_mut().config.writer.presentation = mounted
+        .state_mut()
         .config
         .writer
         .presentation
         .with_value(recite_config::WriterPresentationField::UiScale, 200)
         .unwrap();
     mounted.settle();
+    let entries = mounted.state().localisation.mounted_entries();
     let mut checkout = mounted
-        .state
+        .state_mut()
         .localisation
         .slot
-        .checkout(mounted.state.localisation.mounted_entries())
+        .checkout(entries)
         .unwrap();
     mounted.settle();
-    assert_eq!(mounted.find(field(FIRST)), first_widget);
-    assert_eq!(mounted.find(field(SECOND)), second_widget);
-    assert!(
-        mounted.contains_text("Premier brouillon.") && mounted.contains_text("Deuxième brouillon.")
-    );
+    assert_eq!(mounted.id(field(FIRST)), first_widget);
+    assert_eq!(mounted.id(field(SECOND)), second_widget);
+    assert!(mounted.shows_text("Premier brouillon.") && mounted.shows_text("Deuxième brouillon."));
     mounted
-        .state
+        .state_mut()
         .localisation
         .slot
         .restore(&mut checkout)
         .unwrap();
     mounted.settle();
-    let mut driver = ToolDriver::new(&mut mounted.state);
+    let mut driver = ToolDriver::new(mounted.state_mut());
     mounted
-        .state
+        .state_mut()
         .save_focused_translation(&TranslationField::new(second.clone()).0.unwrap());
-    assert!(mounted.state.localisation.saving());
-    driver.finish(&mut mounted.state);
+    assert!(mounted.state().localisation.saving());
+    driver.finish(mounted.state_mut());
     mounted.settle();
     let saved = fs::read_to_string(directory.path().join("fr.po")).unwrap();
     assert!(saved.contains("Deuxième brouillon.") && !saved.contains("Premier brouillon."));
     assert!(
         mounted
-            .state
+            .state()
             .localisation
             .slot
             .owner()
@@ -168,7 +166,7 @@ fn bilingual_fields_keep_independent_native_history_plural_arms_and_frozen_draft
     );
     assert!(
         !mounted
-            .state
+            .state()
             .localisation
             .slot
             .owner()
@@ -178,7 +176,7 @@ fn bilingual_fields_keep_independent_native_history_plural_arms_and_frozen_draft
     );
     assert!(
         mounted
-            .state
+            .state()
             .localisation
             .slot
             .draft(second.id)
@@ -187,7 +185,7 @@ fn bilingual_fields_keep_independent_native_history_plural_arms_and_frozen_draft
     );
     assert_eq!(
         mounted
-            .state
+            .state()
             .localisation
             .slot
             .draft(first.id)
@@ -195,11 +193,11 @@ fn bilingual_fields_keep_independent_native_history_plural_arms_and_frozen_draft
             .forms[1],
         "Bonjour à tous."
     );
-    assert_eq!(mounted.find(field(FIRST)), first_widget);
+    assert_eq!(mounted.id(field(FIRST)), first_widget);
     undo(&mut mounted, field(FIRST));
     assert_eq!(
         mounted
-            .state
+            .state()
             .localisation
             .slot
             .draft(first.id)
@@ -322,20 +320,13 @@ fn bilingual_page_and_frozen_checkout_cost_stay_bounded_as_the_beat_grows() {
                 .is_none()
         );
         writer.localisation.slot.restore(&mut checkout).unwrap();
-        let mounted = Mounted::new(writer, surface);
-        let tree = mounted.harness.access_tree();
+        let mut mounted = mount(writer, surface);
+        let fields = mounted.all(starting_with("Translation · passage ")).len();
+        let tree = mounted.harness().access_tree();
         let mut pending = vec![tree.state().root()];
-        let (mut nodes, mut fields) = (0, 0);
+        let mut nodes = 0;
         while let Some(node) = pending.pop() {
             nodes += 1;
-            // A text input's own node is a generic container assistive technology skips; its
-            // text area is the field, and both carry the field's name.
-            fields += usize::from(
-                node.role() != Role::GenericContainer
-                    && node
-                        .label()
-                        .is_some_and(|label| label.starts_with("Translation · passage ")),
-            );
             pending.extend(node.children());
         }
         assert_eq!(fields, PAGE);
@@ -368,42 +359,42 @@ fn catalogue_replacement_retires_bilingual_rows_before_numeric_ids_can_alias() {
 fn a_translation_row_discloses_its_details_in_place_and_reports_its_reviewed_toggle() {
     let (_directory, writer) = fixture();
     let first = row_key(&writer, 0);
-    let mut mounted = Mounted::new(writer, surface);
-    assert!(!mounted.contains_text("Open translation entry"));
+    let mut mounted = mount(writer, surface);
+    assert!(!mounted.shows_text("Open translation entry"));
     // Each row's controls name its line, so a beat's rows read apart.
     let details = format!("Translation details · {FIRST}");
     assert!(mounted.is_expanded(&details, false));
-    mounted.activate(&details);
+    mounted.activate(details.as_str());
     assert!(mounted.is_expanded(&details, true));
-    mounted.find("Open translation entry");
+    mounted.id("Open translation entry");
     // The plural row discloses its rule and the wordings that share its source.
-    if !mounted.state.localisation.passage.as_ref().unwrap().rows[0]
+    if !mounted.state().localisation.passage.as_ref().unwrap().rows[0]
         .passage()
         .unwrap()
         .details
     {
-        mounted.state.toggle_translation_details(FIRST);
+        mounted.state_mut().toggle_translation_details(FIRST);
         mounted.settle();
     }
-    assert!(mounted.contains_text("Plural rule: "));
-    assert!(mounted.contains_text("n > 1"));
-    assert!(mounted.contains_text("2 wordings share this source passage."));
+    assert!(mounted.shows_text("Plural rule: "));
+    assert!(mounted.shows_text("n > 1"));
+    assert!(mounted.shows_text("2 wordings share this source passage."));
     // An entry without a fuzzy flag is reviewed; the toggle reports both states.
     assert!(support::is_pressed(
-        &mut mounted.state,
+        mounted.state_mut(),
         &format!("Reviewed translation · {FIRST}"),
         true
     ));
-    mounted.state.review_translation(&first, false);
+    mounted.state_mut().review_translation(&first, false);
     assert!(support::is_pressed(
-        &mut mounted.state,
+        mounted.state_mut(),
         &format!("Reviewed translation · {FIRST}"),
         false
     ));
-    mounted.state.toggle_translation_details(FIRST);
+    mounted.state_mut().toggle_translation_details(FIRST);
     mounted.settle();
     assert!(
-        !mounted.state.localisation.passage.as_ref().unwrap().rows[0]
+        !mounted.state().localisation.passage.as_ref().unwrap().rows[0]
             .passage()
             .unwrap()
             .details
@@ -412,8 +403,8 @@ fn a_translation_row_discloses_its_details_in_place_and_reports_its_reviewed_tog
 #[test]
 fn a_source_update_banner_heads_the_beat_while_a_passage_lacks_a_catalogue_entry() {
     let (_directory, writer) = fixture();
-    let mounted = Mounted::new(writer, surface);
-    assert!(mounted.contains_text("SOURCE UPDATES"));
-    assert!(mounted.contains_text("1 passage without a catalogue entry"));
-    mounted.find("Review source updates");
+    let mut mounted = mount(writer, surface);
+    assert!(mounted.shows_text("SOURCE UPDATES"));
+    assert!(mounted.shows_text("1 passage without a catalogue entry"));
+    mounted.id("Review source updates");
 }

@@ -11,6 +11,21 @@ use xilem::masonry::core::ArcStr;
 
 /// The head width at 100% below which the run's actions, up to six, leave the title's row.
 const HEAD_ROW: f64 = 900.;
+/// The head width at 100% below which Cancel preparation leaves the run's row: a preparing run's
+/// actions, the widest that row holds.
+const RUN_ROW: f64 = 402.;
+
+/// How the run's actions sit beside or under the title, by the head's width.
+#[derive(Clone, Copy, PartialEq)]
+enum Rows {
+    /// Beside the title, in one row.
+    Beside,
+    /// Under the title, the run's own actions and the views of it in a row each.
+    Stacked,
+    /// Stacked, and Cancel preparation in a row of its own after both, so no action moves when
+    /// it comes and goes.
+    Apart,
+}
 
 /// Boxed, as the slip is, so the preview sheet's view stays within a debug build's stack.
 pub(super) fn header(state: &Writer, grid: &Grid) -> Box<xilem::AnyWidgetView<Writer>> {
@@ -24,14 +39,22 @@ pub(super) fn header(state: &Writer, grid: &Grid) -> Box<xilem::AnyWidgetView<Wr
         // Before a run, its status: the head keeps a caption in every state, so the
         // actions never move as a run starts.
         .or_else(|| super::status(state).map(ArcStr::from));
-    // Narrower than this, the run's actions take rows under the title.
-    let stacked = width < HEAD_ROW * f64::from(scale);
+    let rows = if width >= HEAD_ROW * f64::from(scale) {
+        Rows::Beside
+    } else if width >= RUN_ROW * f64::from(scale) {
+        Rows::Stacked
+    } else {
+        Rows::Apart
+    };
     let head = sized_box(
         flex_col((
             sheet_head(
-                Layout { scale, stacked },
+                Layout {
+                    scale,
+                    stacked: rows != Rows::Beside,
+                },
                 &state.palette,
-                ("Preview", caption, (actions(state, stacked),)),
+                ("Preview", caption, (actions(state, rows),)),
                 Close {
                     name: "Return to writing",
                     disabled: state.phase() != Phase::Writing,
@@ -65,23 +88,28 @@ pub(super) fn header(state: &Writer, grid: &Grid) -> Box<xilem::AnyWidgetView<Wr
 /// or restarting is, unless the run waits on a reply or answer, when no action outranks those.
 /// Stacked under the title, the run's own actions and the views of it take a row each, so the
 /// longer captions of a preparing run stay on the paper at 200% and in the smallest window.
-fn actions(state: &Writer, stacked: bool) -> Box<xilem::AnyWidgetView<Writer>> {
-    let (run, views) = (run_actions(state), view_actions(state));
-    if stacked {
-        flex_col((run, views))
-            .cross_axis_alignment(CrossAxisAlignment::Start)
-            .gap(space::SIBLINGS.px())
-            .boxed()
-    } else {
+fn actions(state: &Writer, rows: Rows) -> Box<xilem::AnyWidgetView<Writer>> {
+    let apart = rows == Rows::Apart;
+    let (run, views) = (run_actions(state, !apart), view_actions(state));
+    if rows == Rows::Beside {
         flex_row((run, views))
             .cross_axis_alignment(CrossAxisAlignment::Center)
             .gap(space::SIBLINGS.px())
             .boxed()
+    } else {
+        flex_col((
+            run,
+            views,
+            apart.then(|| cancel(state, Host::Head)).flatten(),
+        ))
+        .cross_axis_alignment(CrossAxisAlignment::Start)
+        .gap(space::SIBLINGS.px())
+        .boxed()
     }
 }
 
-/// Continuing, starting or restarting, and cancelling a run that prepares.
-fn run_actions(state: &Writer) -> impl WidgetView<Writer> + use<> {
+/// Continuing, starting or restarting, and, `with_cancel`, cancelling a run that prepares.
+fn run_actions(state: &Writer, with_cancel: bool) -> impl WidgetView<Writer> + use<> {
     let scale = state.ui_scale();
     let closing = state.phase() != Phase::Writing || state.session.read_only();
     let continuing = state.trial_continues();
@@ -103,7 +131,7 @@ fn run_actions(state: &Writer) -> impl WidgetView<Writer> + use<> {
             )
         },
         submission(state, Host::Head),
-        cancel(state, Host::Head),
+        with_cancel.then(|| cancel(state, Host::Head)).flatten(),
     ))
     .cross_axis_alignment(CrossAxisAlignment::Center)
     .gap(space::SIBLINGS.px())

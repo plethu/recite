@@ -1,7 +1,10 @@
 #![allow(unused_imports)]
 use super::super::*;
 use super::*;
-use crate::{keyed::keyed, tests::support::mounted::Mounted};
+use crate::{
+    keyed::keyed,
+    tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+};
 use recite_core::compiled::decode_compiled_dialogue_messagepack;
 use recite_writer_session::builds::job;
 use std::fmt::Write as _;
@@ -30,12 +33,12 @@ out
         model.set_draft("Pending build manuscript.".into());
         Ok(())
     });
-    let mut mounted = Mounted::new(writer, surface);
+    let mut mounted = mount(writer, surface);
     // Every output is a radio on the slip; nothing pages.
     mounted.activate("scene5");
     assert_eq!(
         mounted
-            .state
+            .state()
             .session
             .project()
             .unwrap()
@@ -46,7 +49,7 @@ out
         Some("build/scene5.recitec")
     );
     mounted.activate("Build saved files");
-    finish_build(&mut mounted.state);
+    finish_build(mounted.state_mut());
     assert!(directory.path().join("build/scene5.recitec").is_file());
     let saved = decode_compiled_dialogue_messagepack(
         &fs::read(directory.path().join("build/scene5.recitec")).unwrap(),
@@ -59,20 +62,20 @@ out
         original
     );
     assert_eq!(
-        mounted.state.session.model().draft(),
+        mounted.state().session.model().draft(),
         "Pending build manuscript."
     );
-    mounted.state.toggle_build_options();
+    mounted.state_mut().toggle_build_options();
     mounted.settle();
     mounted.activate("All outputs");
     let (sender, mut saves) = mpsc::unbounded_channel();
-    mounted.state.work.sender = Some(sender);
+    mounted.state_mut().work.sender = Some(sender);
     mounted.activate("Save all and build");
-    support::finish_work(&mut mounted.state, &mut saves).unwrap();
-    finish_build(&mut mounted.state);
+    support::finish_work(mounted.state_mut(), &mut saves).unwrap();
+    finish_build(mounted.state_mut());
     assert!(
         mounted
-            .state
+            .state()
             .session
             .project()
             .unwrap()
@@ -125,8 +128,8 @@ fn a_failed_build_bar_never_runs_wider_than_the_window_at_200_percent() {
             .map(|detail| format!(" · {detail}"))
             .unwrap_or_default()
     );
-    let mounted = Mounted::new(writer, surface);
-    let tree = mounted.harness.access_tree();
+    let mounted = mount(writer, surface);
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     let mut bar = None;
     while let Some(node) = pending.pop() {

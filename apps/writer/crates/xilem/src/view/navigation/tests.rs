@@ -5,7 +5,10 @@ use crate::workspaces::rename::inline::{Place, Stage, Target};
 use crate::workspaces::tests::{ToolDriver, fixture};
 use crate::{
     keyed::keyed,
-    tests::support::{self, mounted::Mounted},
+    tests::support::{
+        self,
+        mounted::{Drive, Logic, ViewHarness, mount},
+    },
 };
 use std::fmt::Write as _;
 use tokio::sync::mpsc::unbounded_channel;
@@ -25,15 +28,12 @@ fn surface(writer: &mut Writer) -> impl WidgetView<Writer, Widget = Passthrough>
 }
 
 /// The sidebar row that renames `beat` in place, and whether focus returns to it.
-fn beat_row(
-    mounted: &Mounted<Writer, impl WidgetView<Writer, Widget = Passthrough>>,
-    beat: &str,
-) -> (WidgetId, bool) {
+fn beat_row(mounted: &ViewHarness<Writer, impl Logic<Writer>>, beat: &str) -> (WidgetId, bool) {
     let target = Target {
         beat: beat.into(),
         place: Place::Outline,
     };
-    let mut pending = vec![mounted.harness.root_widget().as_dyn()];
+    let mut pending = vec![mounted.root_widget()];
     while let Some(widget) = pending.pop() {
         if let Some(button) = widget.downcast::<Button>()
             && button.get_prop::<RenamesBeat>().0.as_ref() == Some(&target)
@@ -46,11 +46,9 @@ fn beat_row(
 }
 
 /// The sidebar beat rows mounted now, by beat.
-fn mounted_rows(
-    mounted: &Mounted<Writer, impl WidgetView<Writer, Widget = Passthrough>>,
-) -> Vec<String> {
+fn mounted_rows(mounted: &ViewHarness<Writer, impl Logic<Writer>>) -> Vec<String> {
     let mut rows = Vec::new();
-    let mut pending = vec![mounted.harness.root_widget().as_dyn()];
+    let mut pending = vec![mounted.root_widget()];
     while let Some(widget) = pending.pop() {
         if widget.ctx().is_stashed() {
             continue;
@@ -67,28 +65,22 @@ fn mounted_rows(
 }
 
 /// Where `id` sits in the window.
-fn window_bounds(
-    mounted: &Mounted<Writer, impl WidgetView<Writer, Widget = Passthrough>>,
-    id: WidgetId,
-) -> Rect {
-    let widget = mounted.harness.get_widget_with_id(id);
+fn window_bounds(mounted: &ViewHarness<Writer, impl Logic<Writer>>, id: WidgetId) -> Rect {
+    let widget = mounted.harness().get_widget_with_id(id);
     widget
         .ctx()
         .window_transform()
         .transform_rect_bbox(widget.ctx().border_box())
 }
 
-fn double_click(
-    mounted: &mut Mounted<Writer, impl WidgetView<Writer, Widget = Passthrough>>,
-    id: WidgetId,
-) {
-    let widget = mounted.harness.get_widget_with_id(id);
+fn double_click(mounted: &mut ViewHarness<Writer, impl Logic<Writer>>, id: WidgetId) {
+    let widget = mounted.harness().get_widget_with_id(id);
     let point = widget
         .ctx()
         .window_transform()
         .transform_rect_bbox(widget.ctx().border_box())
         .center();
-    mounted.harness.mouse_move(point);
+    mounted.harness_mut().mouse_move(point);
     for (count, down) in [(1, true), (1, false), (2, true), (2, false)] {
         let event = PointerButtonEvent {
             pointer: PointerInfo {
@@ -103,13 +95,14 @@ fn double_click(
                 ..PointerState::default()
             },
         };
-        mounted.harness.process_pointer_event(if down {
+        mounted.harness_mut().process_pointer_event(if down {
             PointerEvent::Down(event)
         } else {
             PointerEvent::Up(event)
         });
+        // The app delivers what each event causes before the next one arrives.
+        mounted.settle();
     }
-    mounted.settle();
 }
 
 #[test]
@@ -117,36 +110,39 @@ fn a_double_click_on_a_beat_row_renames_it_in_the_sidebar_and_returns_to_the_row
     let directory = fixture().unwrap();
     let mut writer = support::open(&directory).unwrap();
     writer.viewport.width = 1200.;
-    let mut mounted = Mounted::new(writer, surface);
-    let mut tools = ToolDriver::new(&mut mounted.state);
+    let mut mounted = mount(writer, surface);
+    let mut tools = ToolDriver::new(mounted.state_mut());
     let (row, _) = beat_row(&mounted, "start");
     let start = window_bounds(&mounted, row);
     double_click(&mut mounted, row);
-    let inline = mounted.state.inline_rename().expect("renaming in the row");
+    let inline = mounted
+        .state()
+        .inline_rename()
+        .expect("renaming in the row");
     assert_eq!(
         (inline.beat.as_str(), inline.place, inline.stage),
         ("start", Place::Outline, Stage::Editing)
     );
     // The field and its caption keep to the row's height, so no row below it moves.
-    let field = window_bounds(&mounted, mounted.find("New beat id"));
+    let field = mounted.bounds("New beat id");
     assert!(
         field.y0 >= start.y0 - 1. && field.y1 <= start.y1 + 1.,
         "{field:?} within the row {start:?}"
     );
     // The row's name is the field; the heading stays a heading.
-    mounted.find("New beat id");
-    mounted.find("Rename beat");
+    mounted.id("New beat id");
+    mounted.id("Rename beat");
     mounted.replace_text("New beat id", "opening");
-    mounted.state.commit_inline_rename();
-    tools.finish(&mut mounted.state);
+    mounted.state_mut().commit_inline_rename();
+    tools.finish(mounted.state_mut());
     mounted.settle();
     // The review floats over the window from under the row (see `app::view` tests), so nothing
     // in the sidebar moves for it.
-    assert!(slip_anchor(mounted.harness.render_root()).is_some());
-    assert!(!mounted.contains_text("Review all changes"));
-    mounted.state.cancel_inline_rename();
+    assert!(slip_anchor(mounted.harness_mut().render_root()).is_some());
+    assert!(!mounted.shows_text("Review all changes"));
+    mounted.state_mut().cancel_inline_rename();
     mounted.settle();
-    assert!(mounted.state.inline_rename().is_none());
+    assert!(mounted.state().inline_rename().is_none());
     // The row is back, marked as where focus returns.
     assert!(beat_row(&mounted, "start").1);
 }
@@ -173,23 +169,23 @@ fn a_long_scene_scrolls_its_beats_in_a_list_that_keeps_the_selected_beat_in_its_
     let directory = support::project(&long_scene(40)).unwrap();
     let mut writer = support::open(&directory).unwrap();
     writer.viewport.width = 1200.;
-    let mut mounted = Mounted::new(writer, surface);
+    let mut mounted = mount(writer, surface);
     mounted.settle();
     // Navigation runs here, in place of the worker the view starts.
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let (sender, mut jobs) = unbounded_channel();
-    mounted.state.navigation.sender = Some(sender);
-    mounted.state.navigation.runtime = Some(runtime.handle().clone());
+    mounted.state_mut().navigation.sender = Some(sender);
+    mounted.state_mut().navigation.runtime = Some(runtime.handle().clone());
     // The beats scroll in one named list that is no Tab stop itself; no count stands in for them.
-    let list = mounted.find(super::outline::BEATS);
+    let list = mounted.id(super::outline::BEATS);
     assert!(
         !mounted
-            .harness
+            .harness()
             .get_widget_with_id(list)
             .ctx()
             .accepts_focus()
     );
-    assert!(!mounted.contains_text("more beats"));
+    assert!(!mounted.shows_text("more beats"));
     let view = window_bounds(&mounted, list);
     // Only the rows in view and one past it mount.
     let rows = mounted_rows(&mounted);
@@ -206,9 +202,9 @@ fn a_long_scene_scrolls_its_beats_in_a_list_that_keeps_the_selected_beat_in_its_
     );
 
     // A beat chosen elsewhere, as by Ctrl+Down or Find, scrolls into view, selected and a Tab stop.
-    let select = |mounted: &mut Mounted<Writer, _>, jobs: &mut _, beat: &str| {
-        mounted.state.inspect(beat.into());
-        support::finish_navigation(&mut mounted.state, jobs).unwrap();
+    let select = |mounted: &mut ViewHarness<Writer, _>, jobs: &mut _, beat: &str| {
+        mounted.state_mut().inspect(beat.into());
+        support::finish_navigation(mounted.state_mut(), jobs).unwrap();
         mounted.settle();
     };
     select(&mut mounted, &mut jobs, "beat_30");
@@ -220,7 +216,7 @@ fn a_long_scene_scrolls_its_beats_in_a_list_that_keeps_the_selected_beat_in_its_
     );
     assert!(
         mounted
-            .harness
+            .harness()
             .get_widget_with_id(row)
             .ctx()
             .accepts_focus()
@@ -233,14 +229,14 @@ fn a_long_scene_scrolls_its_beats_in_a_list_that_keeps_the_selected_beat_in_its_
     assert!((7..=10).contains(&mounted_rows(&mounted).len()));
 
     // The row past the view is built, so Tab goes on to the next beat rather than leaving the list.
-    let target = mounted.harness.make_dyn_tag_for_widget(row);
-    mounted.harness.focus_on(target);
-    mounted.harness.press_tab_key(false);
+    let target = mounted.harness_mut().make_dyn_tag_for_widget(row);
+    mounted.harness_mut().focus_on(target);
+    mounted.harness_mut().press_tab_key(false);
     assert_eq!(
-        mounted.harness.focused_widget_id(),
+        mounted.harness().focused_widget_id(),
         Some(beat_row(&mounted, "beat_31").0)
     );
-    mounted.harness.clear_focus();
+    mounted.harness_mut().clear_focus();
 
     // A chosen beat comes to the middle, so a row past either edge shows in part while more
     // beats lie beyond it.

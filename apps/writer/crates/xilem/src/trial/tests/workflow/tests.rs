@@ -1,5 +1,9 @@
 use super::*;
-use crate::{keyed::keyed, tests::support::mounted::Mounted, workspaces::tests::ToolDriver};
+use crate::{
+    keyed::keyed,
+    tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    workspaces::tests::ToolDriver,
+};
 use recite_writer_session::preview::trace::{Projection, Section};
 use std::fs;
 use xilem::{WidgetView, masonry::widgets::Passthrough};
@@ -19,16 +23,16 @@ fn mounted_preview_inputs_and_trace_preserve_the_old_run_until_a_valid_restart()
     fs::write(&po, "msgid \"\"\nmsgstr \"Language: fr\\nPlural-Forms: nplurals=2; plural=(n > 1);\\n\"\n\nmsgctxt \"tickets\"\nmsgid \"{count} ticket\"\nmsgid_plural \"{count} tickets\"\nmsgstr[0] \"{count} billet\"\nmsgstr[1] \"{count} billets\"\n").unwrap();
     let mut writer = open(&directory).unwrap();
     writer.open_localisation();
-    let mut mounted = Mounted::new(writer, surface);
-    let mut tools = ToolDriver::new(&mut mounted.state);
+    let mut mounted = mount(writer, surface);
+    let mut tools = ToolDriver::new(mounted.state_mut());
     mounted.activate("Open a catalogue…");
     mounted.type_text("Catalogue path", po.to_str().unwrap());
     mounted.activate("Open catalogue");
-    tools.finish(&mut mounted.state);
-    mounted.state.return_to_writing();
+    tools.finish(mounted.state_mut());
+    mounted.state_mut().return_to_writing();
     mounted.settle();
     let (sender, mut requests) = async_mpsc::unbounded_channel();
-    mounted.state.trial.sender = Some(sender);
+    mounted.state_mut().trial.sender = Some(sender);
     mounted.activate("Workspace");
     mounted.activate("Configure preview");
     // Source-only is on until it is turned off; the language list filters as the query is typed.
@@ -44,19 +48,19 @@ fn mounted_preview_inputs_and_trace_preserve_the_old_run_until_a_valid_restart()
     mounted.type_text("Preview value: e_tail", "Retained across pages");
     mounted.activate("Previous preview values");
     mounted.activate("Try scene");
-    finish(&mut mounted.state, requests.try_recv().unwrap()).unwrap();
+    finish(mounted.state_mut(), requests.try_recv().unwrap()).unwrap();
     mounted.settle();
     // Preview fills the pane: no workspace is chosen, and Try scene reports itself pressed.
     assert!(mounted.is_toggled("Script", false));
     assert!(mounted.is_toggled("Try scene", true));
     mounted.activate("Answer true");
     assert_eq!(
-        mounted.state.session.model().preview_page().unwrap().text,
+        mounted.state().session.model().preview_page().unwrap().text,
         "2 billets"
     );
     assert!(
         mounted
-            .state
+            .state()
             .session
             .model()
             .preview_provenance()
@@ -66,10 +70,10 @@ fn mounted_preview_inputs_and_trace_preserve_the_old_run_until_a_valid_restart()
     );
     mounted.activate("Preview trace");
     let Projection::List(list) = mounted
-        .state
+        .state()
         .trial
         .trace
-        .project(mounted.state.session.model().preview_trace().unwrap())
+        .project(mounted.state().session.model().preview_trace().unwrap())
     else {
         panic!("trace list")
     };
@@ -78,46 +82,46 @@ fn mounted_preview_inputs_and_trace_preserve_the_old_run_until_a_valid_restart()
         .iter()
         .find(|row| row.summary.contains("Condition requested"))
         .unwrap();
-    mounted.activate(&format!(
+    mounted.activate(format!(
         "Open trace record {} · {}",
         condition.index + 1,
         condition.summary
     ));
     mounted.activate("Read complete trace value · Argument 1 · String");
-    let original_cursor = cursor(mounted.state.trial.trace.place);
+    let original_cursor = cursor(mounted.state().trial.trace.place);
     mounted.activate("More trace value");
     assert!(matches!(
-        mounted.state.trial.trace.place,
+        mounted.state().trial.trace.place,
         Place::Value(ValuePosition { part: 1, .. })
     ));
     mounted.activate("Previous trace value part");
-    assert_eq!(cursor(mounted.state.trial.trace.place), original_cursor);
+    assert_eq!(cursor(mounted.state().trial.trace.place), original_cursor);
     mounted.activate("Configure preview");
     mounted.replace_text("Preview value: a_count", "not a count");
     mounted.activate("Try scene");
     assert!(
-        finish(&mut mounted.state, requests.try_recv().unwrap())
+        finish(mounted.state_mut(), requests.try_recv().unwrap())
             .unwrap()
             .is_none()
     );
-    assert!(mounted.state.trial.status.contains("unchanged"));
-    assert_eq!(cursor(mounted.state.trial.trace.place), original_cursor);
+    assert!(mounted.state().trial.status.contains("unchanged"));
+    assert_eq!(cursor(mounted.state().trial.trace.place), original_cursor);
     assert_eq!(
-        mounted.state.session.model().preview_page().unwrap().text,
+        mounted.state().session.model().preview_page().unwrap().text,
         "2 billets"
     );
     mounted.settle();
     mounted.activate("Review current inputs");
     mounted.replace_text("Preview value: a_count", "1");
-    mounted.state.change(|model| {
+    mounted.state_mut().change(|model| {
         model.set_draft("Unapplied manuscript.".into());
         Ok(())
     });
     mounted.settle();
     mounted.activate("Try scene");
     assert!(requests.try_recv().is_err());
-    assert_eq!(cursor(mounted.state.trial.trace.place), original_cursor);
-    mounted.state.change(|model| {
+    assert_eq!(cursor(mounted.state().trial.trace.place), original_cursor);
+    mounted.state_mut().change(|model| {
         model.discard();
         Ok(())
     });
@@ -128,28 +132,28 @@ fn mounted_preview_inputs_and_trace_preserve_the_old_run_until_a_valid_restart()
     mounted.activate("Return to trace records");
     mounted.activate("Trace: Plural lookups");
     assert!(matches!(
-        mounted.state.trial.trace.section,
+        mounted.state().trial.trace.section,
         Section::Plurals
     ));
     mounted.activate("Trace: Translation lookups");
     mounted.activate("Try scene");
     assert!(matches!(
-        finish(&mut mounted.state, requests.try_recv().unwrap()).unwrap(),
+        finish(mounted.state_mut(), requests.try_recv().unwrap()).unwrap(),
         Some(Retired::Preview(_))
     ));
     assert!(matches!(
-        mounted.state.trial.trace.place,
+        mounted.state().trial.trace.place,
         Place::List { page: 0 }
     ));
     mounted.settle();
     mounted.activate("Answer true");
     assert_eq!(
-        mounted.state.session.model().preview_page().unwrap().text,
+        mounted.state().session.model().preview_page().unwrap().text,
         "1 billet"
     );
     mounted.activate("Continue preview");
     assert_eq!(
-        mounted.state.session.model().preview_page().unwrap().text,
+        mounted.state().session.model().preview_page().unwrap().text,
         "Ada 1.5 true Retained across pages"
     );
     assert_eq!(

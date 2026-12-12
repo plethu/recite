@@ -5,9 +5,10 @@
 )]
 use super::*;
 use crate::presentation::label;
-use crate::tests::support::mounted::Mounted;
+use crate::tests::support::mounted::{Drive, Logic, ViewHarness, mount};
 use recite_config::WriterConfig;
 use xilem::masonry::{core::WidgetId, kurbo::Rect, widgets::Passthrough};
+use xilem::view::{flex_col, text_button};
 
 const WIDTH: f64 = 600.;
 
@@ -26,8 +27,8 @@ fn view(_: &mut ()) -> impl WidgetView<(), Widget = Passthrough> + use<> {
 }
 
 /// The window rectangle of `id`'s border box.
-fn bounds(mounted: &Mounted<(), impl WidgetView<(), Widget = Passthrough>>, id: WidgetId) -> Rect {
-    let widget = mounted.harness.get_widget_with_id(id);
+fn bounds(mounted: &ViewHarness<(), impl Logic<()>>, id: WidgetId) -> Rect {
+    let widget = mounted.harness().get_widget_with_id(id);
     widget
         .ctx()
         .window_transform()
@@ -36,11 +37,11 @@ fn bounds(mounted: &Mounted<(), impl WidgetView<(), Widget = Passthrough>>, id: 
 
 #[test]
 fn a_banner_is_an_errata_slip_as_tall_as_its_words_and_padding() {
-    let mut mounted = Mounted::new((), view);
+    let mut mounted = mount((), view);
     let palette = crate::presentation::palette(&WriterConfig::default());
     // The lead-in names the notice in caps; the message follows it.
-    assert!(mounted.contains_text("CHANGED ON DISK"));
-    let root = mounted.harness.root_widget().as_dyn();
+    assert!(mounted.shows_text("CHANGED ON DISK"));
+    let root = mounted.root_widget();
     let slip = bounds(&mounted, root.children()[0].children()[0].id());
     let mut pending = vec![root];
     let mut message = None;
@@ -55,7 +56,7 @@ fn a_banner_is_an_errata_slip_as_tall_as_its_words_and_padding() {
     // padding above and below them.
     assert_eq!(slip.width(), WIDTH);
     assert!(slip.height() <= words.height() + 2. * space::SIBLINGS + 1.);
-    let image = mounted.harness.render();
+    let image = mounted.harness_mut().render();
     let rgba = |color: Color| color.to_rgba8().to_u8_array();
     let at = |x: f64, y: f64| image.get_pixel(x as u32, y as u32).0;
     // A closed boundary edge, floating paper inside it, and the hard stock at the slip's foot
@@ -64,4 +65,32 @@ fn a_banner_is_an_errata_slip_as_tall_as_its_words_and_padding() {
     assert_eq!(at(slip.x0 + 4., slip.y0 + 10.), rgba(palette.floating));
     assert_eq!(at(slip.x1 - 1., slip.y0 + 10.), rgba(palette.stock));
     assert_eq!(at(slip.x0 + 20., slip.y1 - 1.), rgba(palette.stock));
+}
+
+/// A narrowing window stacks the banner under a focused action, which keeps focus rather than
+/// being rebuilt away from it.
+#[test]
+fn a_focused_action_keeps_focus_as_the_banner_stacks() {
+    fn stacking(stacked: &mut bool) -> impl WidgetView<bool, Widget = Passthrough> + use<> {
+        let palette = crate::presentation::palette(&WriterConfig::default());
+        crate::keyed::keyed(
+            (),
+            flex_col((banner(
+                &palette,
+                (1., "Source needs repair"),
+                (
+                    label(1., "The accepted source has syntax problems"),
+                    text_button("Reload", |_: &mut bool| {}),
+                ),
+                *stacked,
+                WIDTH,
+            ),)),
+        )
+    }
+    let mut mounted = mount(false, stacking);
+    let reload = mounted.id("Reload");
+    mounted.harness_mut().render_root().focus_on(Some(reload));
+    *mounted.state_mut() = true;
+    mounted.settle();
+    assert_eq!(mounted.harness().focused_widget_id(), Some(reload));
 }

@@ -6,7 +6,9 @@ use crate::app::opening::Job;
 use crate::app::picker;
 use crate::app::view;
 use crate::session::Session;
-use crate::tests::support::mounted::Mounted;
+use crate::tests::support::mounted::{
+    Drive, Logic, Query, ViewHarness, field, mount, selected, starting_with,
+};
 use recite_config::WriterCommand;
 use recite_config::WriterPresentationField;
 use recite_writer_app::shell::welcome::{FormScope, ProjectAction};
@@ -33,18 +35,16 @@ fn project_actions_stay_visible_at_both_scales_without_replacing_folder_fields()
             .with_value(WriterPresentationField::UiScale, scale)
             .unwrap();
         app.theme.refresh(&app.shell.preferences.config.writer);
-        let properties = app.theme.properties.clone();
-        let mut mounted = Mounted::new(app, page);
-        mounted.harness.set_default_properties(properties);
-        let folder = mounted.find("Project folder");
+        let mut mounted = mount(app, page);
+        let folder = mounted.id(field("Project folder"));
         for size in [(1280, 720), (900, 650)] {
             mounted
-                .harness
+                .harness_mut()
                 .process_window_event(WindowEvent::Resize(size.into()));
             mounted.settle();
             for creating in [false, true, false] {
-                mounted.state.creating = creating;
-                mounted.state.status = if creating {
+                mounted.state_mut().creating = creating;
+                mounted.state_mut().status = if creating {
                     format!(
                         "Could not open the project: {}",
                         "a long folder name / ".repeat(80)
@@ -53,7 +53,7 @@ fn project_actions_stay_visible_at_both_scales_without_replacing_folder_fields()
                     String::new()
                 };
                 mounted.settle();
-                assert_eq!(mounted.find("Project folder"), folder);
+                assert_eq!(mounted.id(field("Project folder")), folder);
                 for name in [
                     if creating {
                         "Create project"
@@ -62,7 +62,7 @@ fn project_actions_stay_visible_at_both_scales_without_replacing_folder_fields()
                     },
                     "Try temporary examples",
                 ] {
-                    let control = mounted.harness.get_widget_with_id(mounted.find(name));
+                    let control = mounted.widget(name);
                     let bounds = control
                         .ctx()
                         .window_transform()
@@ -79,7 +79,7 @@ fn project_actions_stay_visible_at_both_scales_without_replacing_folder_fields()
                         && !creating
                         && name == "Open selected project"
                     {
-                        let field = mounted.harness.get_widget_with_id(folder);
+                        let field = mounted.harness().get_widget_with_id(folder);
                         let field_bounds = field
                             .ctx()
                             .window_transform()
@@ -92,7 +92,7 @@ fn project_actions_stay_visible_at_both_scales_without_replacing_folder_fields()
                 }
                 if let Ok(prefix) = std::env::var("RECITE_UX_CAPTURE") {
                     mounted
-                        .harness
+                        .harness_mut()
                         .render()
                         .save(format!(
                             "{prefix}-form-{scale}-{}-{}.png",
@@ -185,37 +185,30 @@ fn project_failure_leads_with_recovery_and_discloses_the_original_diagnostic() {
         ProjectAction::Open,
         "Cannot read /tmp/missing-project/recite.project.toml".into(),
     );
-    let mut mounted = Mounted::new(app, page);
-    let folder = mounted.find("Project folder");
-    assert!(mounted.contains_text("Project didn’t open"));
-    assert!(mounted.contains_text("Choose the folder containing recite.project.toml"));
-    assert!(!mounted.contains_text("Cannot read /tmp/missing-project"));
+    let mut mounted = mount(app, page);
+    let folder = mounted.id(field("Project folder"));
+    assert!(mounted.shows_text("Project didn’t open"));
+    assert!(mounted.shows_text("Choose the folder containing recite.project.toml"));
+    assert!(!mounted.shows_text("Cannot read /tmp/missing-project"));
     mounted.activate("Show project error details");
-    assert!(mounted.contains_text("Cannot read /tmp/missing-project"));
+    assert!(mounted.shows_text("Cannot read /tmp/missing-project"));
     mounted.replace_text("Project folder", "/tmp/corrected-project");
-    assert_eq!(mounted.find("Project folder"), folder);
-    assert!(mounted.state.welcome_problem.is_none());
-    assert_eq!(mounted.state.status, "");
+    assert_eq!(mounted.id(field("Project folder")), folder);
+    assert!(mounted.state().welcome_problem.is_none());
+    assert_eq!(mounted.state_mut().status, "");
 }
 
 #[test]
 fn creating_a_project_shows_its_name_field_above_the_actions() {
-    let mut mounted = Mounted::new(App::empty(), page);
+    let mut mounted = mount(App::empty(), page);
     mounted
-        .harness
+        .harness_mut()
         .process_window_event(WindowEvent::Resize((1200, 800).into()));
     mounted.settle();
     mounted.activate("Create a new project");
     mounted.settle();
-    let bounds = |name: &str| {
-        let control = mounted.harness.get_widget_with_id(mounted.find(name));
-        control
-            .ctx()
-            .window_transform()
-            .transform_rect_bbox(control.ctx().border_box())
-    };
-    let field = bounds("Project name");
-    let action = bounds("Create project");
+    let field = mounted.bounds(field("Project name"));
+    let action = mounted.bounds("Create project");
     assert!(
         field.y1 <= action.y0,
         "the name field must not sit under the actions: {field:?} {action:?}"

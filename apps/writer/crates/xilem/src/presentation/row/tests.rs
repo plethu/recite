@@ -6,7 +6,7 @@
 use super::*;
 use crate::presentation::label;
 use crate::presentation::marks::underscored;
-use crate::tests::support::mounted::Mounted;
+use crate::tests::support::mounted::{Drive, Logic, Themed, ViewHarness, mount};
 use xilem::masonry::{core::WidgetId, kurbo::Rect, layout::AsUnit, widgets::Passthrough};
 use xilem::style::Style;
 use xilem::view::{CrossAxisAlignment, flex_col};
@@ -15,6 +15,7 @@ struct State {
     selected: bool,
     presses: usize,
 }
+impl Themed for State {}
 
 fn view(state: &mut State) -> impl WidgetView<State, Widget = Passthrough> + use<> {
     crate::keyed::keyed(
@@ -32,7 +33,7 @@ fn view(state: &mut State) -> impl WidgetView<State, Widget = Passthrough> + use
 
 #[test]
 fn a_row_is_a_named_button_whose_selection_is_a_state_not_part_of_its_name() {
-    let mut mounted = Mounted::new(
+    let mut mounted = mount(
         State {
             selected: true,
             presses: 0,
@@ -41,13 +42,14 @@ fn a_row_is_a_named_button_whose_selection_is_a_state_not_part_of_its_name() {
     );
     assert!(mounted.is_selected("Relay Desk"));
     mounted.activate("Relay Desk");
-    assert_eq!(mounted.state.presses, 1);
+    assert_eq!(mounted.state().presses, 1);
     assert!(!mounted.is_selected("Relay Desk"));
 }
 
 struct Pair {
     first: bool,
 }
+impl Themed for Pair {}
 
 /// Two rows with the same words, one selected, each underscored while selected.
 fn pair(state: &mut Pair) -> impl WidgetView<Pair, Widget = Passthrough> + use<> {
@@ -72,11 +74,8 @@ fn pair(state: &mut Pair) -> impl WidgetView<Pair, Widget = Passthrough> + use<>
 }
 
 /// The window rectangle of `id`'s border box.
-fn bounds(
-    mounted: &Mounted<Pair, impl WidgetView<Pair, Widget = Passthrough>>,
-    id: WidgetId,
-) -> Rect {
-    let widget = mounted.harness.get_widget_with_id(id);
+fn bounds(mounted: &ViewHarness<Pair, impl Logic<Pair>>, id: WidgetId) -> Rect {
+    let widget = mounted.harness().get_widget_with_id(id);
     widget
         .ctx()
         .window_transform()
@@ -84,11 +83,8 @@ fn bounds(
 }
 
 /// The innermost first descendant of `id`: a row's words.
-fn words(
-    mounted: &Mounted<Pair, impl WidgetView<Pair, Widget = Passthrough>>,
-    id: WidgetId,
-) -> WidgetId {
-    let mut widget = mounted.harness.get_widget_with_id(id);
+fn words(mounted: &ViewHarness<Pair, impl Logic<Pair>>, id: WidgetId) -> WidgetId {
+    let mut widget = mounted.harness().get_widget_with_id(id);
     while let Some(child) = widget.children().first().copied() {
         widget = child;
     }
@@ -97,12 +93,12 @@ fn words(
 
 #[test]
 fn selection_underscores_the_words_in_ink_without_moving_the_row_or_its_text() {
-    let mut mounted = Mounted::new(Pair { first: true }, pair);
+    let mut mounted = mount(Pair { first: true }, pair);
     let ink = crate::presentation::palette(&recite_config::WriterConfig::default())
         .ink
         .to_rgba8()
         .to_u8_array();
-    let rows = ["First", "Second"].map(|name| mounted.find(name));
+    let rows = ["First", "Second"].map(|name| mounted.id(name));
     let [selected, other] = rows.map(|id| bounds(&mounted, id));
     let [selected_words, other_words] = rows.map(|id| bounds(&mounted, words(&mounted, id)));
     // The same box and the same text origin, selected or not.
@@ -112,7 +108,7 @@ fn selection_underscores_the_words_in_ink_without_moving_the_row_or_its_text() {
         other_words.origin() - other.origin()
     );
     assert!(mounted.is_selected("First") && !mounted.is_selected("Second"));
-    let image = mounted.harness.render();
+    let image = mounted.harness_mut().render();
     let under = |words: Rect, x: f64| image.get_pixel(x as u32, (words.y1 + 1.) as u32).0;
     // Ink under the selected row's words, inside the row; nothing past them or under the other.
     assert_eq!(under(selected_words, selected_words.x0 + 2.), ink);

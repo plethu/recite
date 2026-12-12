@@ -2,10 +2,14 @@ use super::*;
 use crate::presentation::ShapedText;
 use crate::{
     keyed::keyed,
-    tests::support::{mounted::Mounted, open, project},
+    tests::support::{
+        mounted::{Drive, Logic, Query, ViewHarness, mount},
+        open, project,
+    },
 };
 use recite_config::WriterPresentationField;
 use xilem::masonry::{
+    accesskit::Role,
     kurbo::Rect,
     widgets::{Label, Passthrough},
 };
@@ -32,24 +36,24 @@ fn revealing_a_long_reply_id_never_moves_the_following_reply() {
         .with_value(WriterPresentationField::UiScale, 200)
         .unwrap();
     writer.configure(config);
-    let mut mounted = Mounted::new(writer, surface);
-    let following = mounted.find("Edit passage 3");
+    let mut mounted = mount(writer, surface);
+    let following = mounted.id("Edit passage 3");
     let before = mounted
-        .harness
+        .harness()
         .get_widget_with_id(following)
         .ctx()
         .window_transform()
         .translation()
         .y;
-    mounted.state.change(|model| {
+    mounted.state_mut().change(|model| {
         model.select(View::Passage(long_id.clone()))?;
         model.set_draft("Edited first reply".into());
         Ok(())
     });
     mounted.settle();
-    assert_eq!(mounted.find("Edit passage 3"), following);
+    assert_eq!(mounted.id("Edit passage 3"), following);
     let after = mounted
-        .harness
+        .harness()
         .get_widget_with_id(following)
         .ctx()
         .window_transform()
@@ -71,23 +75,18 @@ fn destinations_share_one_left_aligned_column_in_the_grid() {
         })
         .unwrap();
     writer.viewport.width = 1200.;
-    let mounted = Mounted::new(writer, surface);
-    let left = |name: &str| {
-        let widget = mounted.harness.get_widget_with_id(mounted.find(name));
-        widget
-            .ctx()
-            .window_transform()
-            .transform_rect_bbox(widget.ctx().border_box())
-            .x0
-    };
-    let column = left("→ missing_courier");
+    let mut mounted = mount(writer, surface);
+    let column = mounted
+        .bounds(Query::new().name("→ missing_courier").role(Role::Button))
+        .x0;
     for name in ["→ station_history", "→ insult", "→ goodbye"] {
-        assert_eq!(left(name), column, "{name}");
+        let destination = Query::new().name(name).role(Role::Button);
+        assert_eq!(mounted.bounds(destination).x0, column, "{name}");
     }
     // The reply numbers count the replies; no separate count is spelled out.
-    assert!(!mounted.contains_text("4 replies"));
+    assert!(!mounted.shows_text("4 replies"));
     // The file and beat identity belong to the folio, not a second line under the title.
-    assert!(!mounted.contains_text("relay_hub.recite  ::  relay_desk"));
+    assert!(!mounted.shows_text("relay_hub.recite  ::  relay_desk"));
 }
 
 #[test]
@@ -100,29 +99,27 @@ fn replies_keep_the_column_rhythm_and_never_move_while_one_is_edited() {
         })
         .unwrap();
     writer.viewport.width = 1200.;
-    let properties = crate::presentation::Theme::new(&writer.config.writer).properties;
-    let mut mounted = Mounted::new(writer, surface);
-    mounted.harness.set_default_properties(properties);
+    let mut mounted = mount(writer, surface);
     mounted.settle();
-    let bounds = |name: &str| {
-        let widget = mounted.harness.get_widget_with_id(mounted.find(name));
-        widget
-            .ctx()
-            .window_transform()
-            .transform_rect_bbox(widget.ctx().border_box())
-    };
-    let (second, third) = (bounds("Edit passage 2"), bounds("Edit passage 3"));
+    let (second, third) = (
+        mounted.bounds("Edit passage 2"),
+        mounted.bounds("Edit passage 3"),
+    );
     // The taller of a row's reply and destination ends the row; then the 16px column gap. A
     // reserved source-label line would add about 22px more.
-    let row_end = second.y1.max(bounds("→ missing_courier").y1);
+    let row_end = second.y1.max(
+        mounted
+            .bounds(Query::new().name("→ missing_courier").role(Role::Button))
+            .y1,
+    );
     assert!(
         third.y0 - row_end <= 20.,
         "resting rows reserve nothing below themselves: {second:?} {third:?}"
     );
     // The id hangs into the gap from the margin: neither selecting nor typing moves a row below.
-    let resting = bounds_of(&mounted, "Edit passage 3");
+    let resting = bounds_of(&mut mounted, "Edit passage 3");
     let reply = mounted
-        .state
+        .state()
         .reading
         .rows
         .iter()
@@ -136,24 +133,21 @@ fn replies_keep_the_column_rhythm_and_never_move_while_one_is_edited() {
         })
         .unwrap();
     mounted
-        .state
+        .state_mut()
         .change(|model| model.select(View::Passage(reply.clone())));
     mounted.settle();
-    let selected = bounds_of(&mounted, "Edit passage 3");
+    let selected = bounds_of(&mut mounted, "Edit passage 3");
     assert_eq!(selected, resting);
-    mounted.state.change(|model| {
+    mounted.state_mut().change(|model| {
         model.set_draft("Anything I can do to help with the relay?".into());
         Ok(())
     });
     mounted.settle();
-    assert_eq!(bounds_of(&mounted, "Edit passage 3"), selected);
+    assert_eq!(bounds_of(&mut mounted, "Edit passage 3"), selected);
 }
 
-fn bounds_of<V: WidgetView<Writer, Widget = Passthrough>>(
-    mounted: &Mounted<Writer, V>,
-    name: &str,
-) -> Rect {
-    let widget = mounted.harness.get_widget_with_id(mounted.find(name));
+fn bounds_of<V: Logic<Writer>>(mounted: &mut ViewHarness<Writer, V>, name: &str) -> Rect {
+    let widget = mounted.widget(name);
     widget
         .ctx()
         .window_transform()
@@ -161,12 +155,9 @@ fn bounds_of<V: WidgetView<Writer, Widget = Passthrough>>(
 }
 
 /// The bounds of each label reading `text`, top to bottom.
-fn text_bounds<V: WidgetView<Writer, Widget = Passthrough>>(
-    mounted: &Mounted<Writer, V>,
-    text: &str,
-) -> Vec<Rect> {
+fn text_bounds<V: Logic<Writer>>(mounted: &ViewHarness<Writer, V>, text: &str) -> Vec<Rect> {
     let mut found = Vec::new();
-    let mut pending = vec![mounted.harness.root_widget().as_dyn()];
+    let mut pending = vec![mounted.root_widget()];
     while let Some(widget) = pending.pop() {
         if !widget.ctx().is_stashed()
             && widget
@@ -196,12 +187,10 @@ fn the_speaker_label_and_destination_are_the_controls_in_their_own_places() {
         })
         .unwrap();
     writer.viewport.width = 1200.;
-    let properties = crate::presentation::Theme::new(&writer.config.writer).properties;
-    let mut mounted = Mounted::new(writer, surface);
-    mounted.harness.set_default_properties(properties);
-    let select = |mounted: &mut Mounted<Writer, _>, passage: &str, line: &str| {
+    let mut mounted = mount(writer, surface);
+    let select = |mounted: &mut ViewHarness<Writer, _>, passage: &str, line: &str| {
         mounted
-            .state
+            .state_mut()
             .change(|model| model.select(View::Passage(passage.into())));
         mounted.settle();
         (
@@ -215,20 +204,20 @@ fn the_speaker_label_and_destination_are_the_controls_in_their_own_places() {
     // The label's words and the line keep their places, to the pixel.
     assert_eq!((speaking.0.x1, speaking.0.y0), (resting.0.x1, resting.0.y0));
     assert_eq!(speaking.2, resting.2);
-    let control = bounds_of(&mounted, "Change speaker, Mara…");
+    let control = bounds_of(&mut mounted, "Change speaker, Mara…");
     assert!(control.contains(speaking.0.center()), "{control:?}");
     assert!(
         control.width() >= 24. && control.height() >= 24.,
         "{control:?}"
     );
     // No separate speaker control waits after the beat.
-    assert!(!mounted.contains_text("Speaker…"));
+    assert!(!mounted.shows_text("Speaker…"));
     let replying = select(&mut mounted, "ask_work", "Manuscript");
     assert_eq!(replying.1, resting.1);
-    let control = bounds_of(&mounted, "Change destination, missing_courier…");
+    let control = bounds_of(&mut mounted, "Change destination, missing_courier…");
     assert!(control.contains(replying.1.center()), "{control:?}");
     assert!(control.height() >= 24., "{control:?}");
-    assert!(!mounted.contains_text("Destination…"));
+    assert!(!mounted.shows_text("Destination…"));
 }
 
 #[test]
@@ -237,16 +226,14 @@ fn a_beat_s_continuation_is_the_route_on_its_last_line_s_row() {
     let directory = project(source).unwrap();
     let mut writer = open(&directory).unwrap();
     writer.viewport.width = 1200.;
-    let properties = crate::presentation::Theme::new(&writer.config.writer).properties;
-    let mut mounted = Mounted::new(writer, surface);
-    mounted.harness.set_default_properties(properties);
+    let mut mounted = mount(writer, surface);
     mounted
-        .state
+        .state_mut()
         .change(|model| model.select(View::Passage("ffee6p8".into())));
     mounted.settle();
-    let line = bounds_of(&mounted, "Edit passage 2");
+    let line = bounds_of(&mut mounted, "Edit passage 2");
     // The route names what it changes and where the beat goes now; it is the only control.
-    let route = bounds_of(&mounted, "Change continuation, next…");
+    let route = bounds_of(&mut mounted, "Change continuation, next…");
     assert!(route.x0 >= line.x1 - 1., "{route:?} beside {line:?}");
     assert!(
         route.y0 < line.y1 && route.y1 > line.y0,
@@ -262,7 +249,7 @@ fn only_a_beat_that_ends_the_conversation_shows_the_end_rule() {
     let directory = project(source).unwrap();
     let mut writer = open(&directory).unwrap();
     writer.viewport.width = 1200.;
-    let mut mounted = Mounted::new(writer, surface);
+    let mut mounted = mount(writer, surface);
     mounted.settle();
     assert_eq!(text_bounds(&mounted, "END").len(), 1);
 }
@@ -285,12 +272,10 @@ fn a_written_row_s_id_sits_in_the_margin_clear_of_every_other_row() {
             .with_value(WriterPresentationField::UiScale, scale)
             .unwrap();
         writer.configure(config);
-        let properties = crate::presentation::Theme::new(&writer.config.writer).properties;
-        let mut mounted = Mounted::new(writer, surface);
-        mounted.harness.set_default_properties(properties);
+        let mut mounted = mount(writer, surface);
         mounted.settle();
         let passages = mounted
-            .state
+            .state()
             .reading
             .rows
             .iter()
@@ -301,14 +286,14 @@ fn a_written_row_s_id_sits_in_the_margin_clear_of_every_other_row() {
             .collect::<Vec<_>>();
         for passage in passages {
             mounted
-                .state
+                .state_mut()
                 .change(|model| model.select(View::Passage(passage.clone())));
             mounted.settle();
             let id = format!("{STABLE_ID_FIELD_PREFIX}{passage}");
             let [caption] = shaped_bounds(&mounted, &id)[..] else {
                 panic!("one id for {passage} at {scale}%");
             };
-            let margin = super::grid(&mounted.state).margin;
+            let margin = super::grid(mounted.state()).margin;
             assert!(
                 caption.width() <= margin + 1.,
                 "{id} at {scale}% keeps to the {margin}px margin column: {caption:?}"
@@ -327,12 +312,9 @@ fn a_written_row_s_id_sits_in_the_margin_clear_of_every_other_row() {
 }
 
 /// The bounds of each mounted shaped text whose whole text is `text`.
-fn shaped_bounds<V: WidgetView<Writer, Widget = Passthrough>>(
-    mounted: &Mounted<Writer, V>,
-    text: &str,
-) -> Vec<Rect> {
+fn shaped_bounds<V: Logic<Writer>>(mounted: &ViewHarness<Writer, V>, text: &str) -> Vec<Rect> {
     let mut found = Vec::new();
-    let mut pending = vec![mounted.harness.root_widget().as_dyn()];
+    let mut pending = vec![mounted.root_widget()];
     while let Some(widget) = pending.pop() {
         if !widget.ctx().is_stashed()
             && widget
@@ -354,12 +336,12 @@ fn shaped_bounds<V: WidgetView<Writer, Widget = Passthrough>>(
 /// The bounds and kind of every label and shaped text but `except` and every focusable control in
 /// the manuscript: the rows an id must clear. The running head and foot, which rows pass under as
 /// they scroll, are not rows.
-fn row_bounds<V: WidgetView<Writer, Widget = Passthrough>>(
-    mounted: &Mounted<Writer, V>,
+fn row_bounds<V: Logic<Writer>>(
+    mounted: &ViewHarness<Writer, V>,
     except: &str,
 ) -> Vec<(Rect, String)> {
     let mut found = Vec::new();
-    let mut pending = vec![mounted.harness.root_widget().as_dyn()];
+    let mut pending = vec![mounted.root_widget()];
     let manuscript = loop {
         let widget = pending.pop().expect("a manuscript");
         if widget

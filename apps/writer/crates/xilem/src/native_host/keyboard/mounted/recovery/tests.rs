@@ -35,6 +35,35 @@ fn focus_that_loses_its_control_moves_to_the_marked_successor_before_the_fallbac
     assert_eq!(root.focused_widget(), Some(segment_id));
 }
 
+/// A switched workspace mounts its manuscript only once its layout has reported its width, so
+/// the pass that sees focus go may find nothing to take it; a later pass gives it on.
+#[test]
+fn focus_lost_while_nothing_can_take_it_goes_to_what_mounts_next() {
+    let (mut root, _signals) = mounted();
+    let mut keyboard = Keyboard::default();
+    let card = root.get_widget_with_tag(MAP).unwrap().id();
+    keyboard.synchronize(&mut root);
+    root.focus_on(Some(card));
+    keyboard.synchronize(&mut root);
+    let place = root.get_subwindow_root(0).children()[0].children()[0].children()[1].id();
+    root.edit_widget(place, |mut widget| {
+        SizedBox::set_child(
+            &mut widget.downcast::<SizedBox>(),
+            NewWidget::new(Label::new("Measuring")),
+        );
+    });
+    assert_eq!(root.focused_widget(), None, "the card took focus with it");
+    keyboard.synchronize(&mut root);
+    // The workspace mounts its controls in a later pass.
+    let segment = NewWidget::new(Button::with_text("Map")).with_props(FallbackFocus(true));
+    let segment_id = segment.id();
+    root.edit_widget(place, |mut widget| {
+        SizedBox::set_child(&mut widget.downcast::<SizedBox>(), segment);
+    });
+    keyboard.synchronize(&mut root);
+    assert_eq!(root.focused_widget(), Some(segment_id));
+}
+
 #[test]
 fn a_control_that_becomes_unavailable_inside_a_modal_surface_gives_focus_to_its_successor() {
     const START: WidgetTag<Button> = WidgetTag::named("slip-start");

@@ -243,7 +243,9 @@ impl Widget for InputWidget {
         } else if self.kind.is_card() {
             Role::ListItem
         } else {
-            Role::GenericContainer
+            // A named, described pane, as Writer's other panes are: platform adapters skip a
+            // generic container unless it has focus, so its name and help would go unheard.
+            Role::Group
         }
     }
     fn accessibility(&mut self, _: &mut AccessCtx<'_>, _: &PropertiesRef<'_>, node: &mut Node) {

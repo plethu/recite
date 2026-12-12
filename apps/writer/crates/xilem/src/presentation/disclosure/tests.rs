@@ -1,6 +1,6 @@
 use super::*;
 use crate::presentation::label;
-use crate::tests::support::mounted::Mounted;
+use crate::tests::support::mounted::{Drive, Logic, Themed, ViewHarness, mount};
 use xilem::accessibility::Accessibility;
 use xilem::masonry::{accesskit::Role, widgets::Passthrough};
 use xilem::view::{CrossAxisAlignment, button, flex_row};
@@ -17,9 +17,10 @@ fn view(state: &mut State) -> impl WidgetView<State, Widget = Passthrough> + use
         .expanded(state.0),
     )
 }
+impl Themed for State {}
 
-fn names(mounted: &Mounted<State, impl WidgetView<State, Widget = Passthrough>>) -> Vec<String> {
-    let tree = mounted.harness.access_tree();
+fn names(mounted: &ViewHarness<State, impl Logic<State>>) -> Vec<String> {
+    let tree = mounted.harness().access_tree();
     let mut names = Vec::new();
     let mut pending = vec![tree.state().root()];
     while let Some(node) = pending.pop() {
@@ -33,7 +34,7 @@ fn names(mounted: &Mounted<State, impl WidgetView<State, Widget = Passthrough>>)
 
 #[test]
 fn a_disclosure_reports_expanded_and_keeps_its_name_across_states() {
-    let mut mounted = Mounted::new(State(false), view);
+    let mut mounted = mount(State(false), view);
     assert_eq!(names(&mounted), ["Relay Hub"]);
     assert!(mounted.is_expanded("Relay Hub", false));
     mounted.activate("Relay Hub");
@@ -57,8 +58,8 @@ fn route_row(state: &mut State) -> impl WidgetView<State, Widget = Passthrough> 
 }
 
 /// The top of each label's words, by text.
-fn tops(mounted: &Mounted<State, impl WidgetView<State, Widget = Passthrough>>) -> [f64; 2] {
-    let tree = mounted.harness.access_tree();
+fn tops(mounted: &ViewHarness<State, impl Logic<State>>) -> [f64; 2] {
+    let tree = mounted.harness().access_tree();
     let mut found = Vec::new();
     let mut pending = vec![tree.state().root()];
     while let Some(node) = pending.pop() {
@@ -78,7 +79,7 @@ fn tops(mounted: &Mounted<State, impl WidgetView<State, Widget = Passthrough>>) 
 
 #[test]
 fn a_route_toggle_sets_its_words_on_the_row_baseline_open_or_closed() {
-    let mut mounted = Mounted::new(State(false), route_row);
+    let mut mounted = mount(State(false), route_row);
     let [reply, route] = tops(&mounted);
     assert!(
         approx::abs_diff_eq!(reply, route, epsilon = 0.5),

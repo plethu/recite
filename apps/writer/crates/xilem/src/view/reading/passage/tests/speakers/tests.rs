@@ -11,28 +11,34 @@ fn a_speaker_reads_by_its_schema_name_while_the_script_keeps_its_id() {
         })
         .unwrap();
     writer.viewport.width = 1200.;
-    let mut mounted = Mounted::new(writer, surface);
+    let mut mounted = mount(writer, surface);
     mounted
-        .state
+        .state_mut()
         .change(|model| model.select(View::Passage("alarm_line".into())));
     mounted.settle();
     // The margin and the speaker control both use the schema's display name.
-    assert!(mounted.contains_text("IVO MARSH"));
-    assert!(mounted.contains_text("LÉA"));
+    assert!(mounted.shows_text("IVO MARSH"));
+    assert!(mounted.shows_text("LÉA"));
     // The speaker control centres its one-line label in its least target.
-    let control = bounds_of(&mounted, "Change speaker, Ivo Marsh…");
+    let control = bounds_of(&mut mounted, "Change speaker, Ivo Marsh…");
     let label = text_bounds(&mounted, "IVO MARSH")[0];
     let off_centre = (control.center().y - label.center().y).abs();
     assert!(off_centre <= 1., "{control:?} {label:?}");
     // The script still stores the id.
-    let source = mounted.state.session.model().document().source().to_owned();
+    let source = mounted
+        .state()
+        .session
+        .model()
+        .document()
+        .source()
+        .to_owned();
     assert!(source.contains("speaker=ivo @alarm_line"), "{source}");
 }
 
 /// Where the stable id of the line being written is drawn; only that line shows one.
-fn shown_id<V: WidgetView<Writer, Widget = Passthrough>>(mounted: &Mounted<Writer, V>) -> Rect {
+fn shown_id<V: Logic<Writer>>(mounted: &ViewHarness<Writer, V>) -> Rect {
     let mut found = Vec::new();
-    let mut pending = vec![mounted.harness.root_widget().as_dyn()];
+    let mut pending = vec![mounted.root_widget()];
     while let Some(widget) = pending.pop() {
         if !widget.ctx().is_stashed()
             && widget.downcast::<ShapedText>().is_some_and(|text| {
@@ -86,19 +92,17 @@ fn a_long_speaker_name_wraps_in_the_margin_and_in_its_control() {
             .unwrap();
         writer.configure(config);
         writer.viewport.width = width;
-        let properties = crate::presentation::Theme::new(&writer.config.writer).properties;
-        let mut mounted = Mounted::new(writer, surface);
-        mounted.harness.set_default_properties(properties);
+        let mut mounted = mount(writer, surface);
         mounted
-            .state
+            .state_mut()
             .change(|model| model.select(View::Passage("second".into())));
         mounted.settle();
         let at = format!("{width}px {scale}%");
         // Both the resting line's label and the speaker control of the line being written hold
         // the whole name on more than one line, inside the margin, clear of the lines' words.
-        let line = bounds_of(&mounted, "Edit passage 1");
-        let words = line.x0 + crate::presentation::control_inset(mounted.state.ui_scale());
-        let one_line = f64::from(Sheet::Label.size(Page::of(&mounted.state))) * 2.;
+        let line = bounds_of(&mut mounted, "Edit passage 1");
+        let words = line.x0 + crate::presentation::control_inset(mounted.state().ui_scale());
+        let one_line = f64::from(Sheet::Label.size(Page::of(mounted.state()))) * 2.;
         let labels = text_bounds(&mounted, &caps);
         assert_eq!(labels.len(), 3, "{at}: {labels:?}");
         for label in &labels {
@@ -120,10 +124,10 @@ fn a_long_speaker_name_wraps_in_the_margin_and_in_its_control() {
         // The control holds its wrapped label whole, HARBOURMASTER included, with the room a
         // one-line name has above and below it, so its plate and focus ring stay off the words;
         // its chevron hangs into the paper's pad without leaving the paper.
-        let control = bounds_of(&mounted, &format!("Change speaker, {NAME}…"));
-        let grid = super::grid(&mounted.state);
+        let control = bounds_of(&mut mounted, &format!("Change speaker, {NAME}…"));
+        let grid = super::grid(mounted.state());
         let paper = resting.x1 - grid.margin - grid.pad;
-        let room = super::choice::speaker_inset(&mounted.state);
+        let room = super::choice::speaker_inset(mounted.state());
         assert!(room >= 3., "{at}: {room}");
         assert!(
             control.y0 + room <= chosen.y0

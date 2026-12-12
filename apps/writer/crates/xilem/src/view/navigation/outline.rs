@@ -120,13 +120,10 @@ pub(super) fn outline(state: &Writer) -> impl WidgetView<Writer> + use<> {
     )
 }
 
-/// A beat row's height as laid out at `scale`: its Control line, its padding to a row's height
-/// rounded up to whole pixels each side, and its 1px border, so the list's edges fall where they
-/// cut a row through its words.
+/// A beat row's height at `scale`: a text control's, which the theme pads to one row, so the
+/// list's edges fall where they cut a row through its words.
 fn pitch(scale: f64) -> f64 {
-    let line = f64::from(Type::Control.metrics().1) * scale;
-    let padding = ((size::ROW * scale - line - 2.) / 2.).ceil();
-    line + 2. * padding + 2.
+    size::ROW * scale
 }
 
 /// The scrolling beat list's thumb, drawn as every other scroll region's: where the beats in

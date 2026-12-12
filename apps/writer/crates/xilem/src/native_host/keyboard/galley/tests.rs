@@ -1,5 +1,9 @@
 use super::*;
-use crate::{Writer, keyed::keyed, tests::support::mounted::Mounted};
+use crate::{
+    Writer,
+    keyed::keyed,
+    tests::support::mounted::{Logic, ViewHarness, mount},
+};
 use xilem::{WidgetView, masonry::widgets::Passthrough};
 
 fn surface(writer: &mut Writer) -> impl WidgetView<Writer, Widget = Passthrough> + use<> {
@@ -20,8 +24,8 @@ fn relay_hub(beat: Option<&str>) -> Writer {
     writer
 }
 
-fn viewport(mounted: &mut Mounted<Writer, impl WidgetView<Writer, Widget = Passthrough>>) -> f64 {
-    let root = mounted.harness.render_root();
+fn viewport(mounted: &mut ViewHarness<Writer, impl Logic<Writer>>) -> f64 {
+    let root = mounted.harness_mut().render_root();
     let portal = reading::manuscript(root, None).unwrap().id();
     root.get_widget(portal)
         .unwrap()
@@ -31,10 +35,8 @@ fn viewport(mounted: &mut Mounted<Writer, impl WidgetView<Writer, Widget = Passt
         .y
 }
 
-fn head_shown(
-    mounted: &mut Mounted<Writer, impl WidgetView<Writer, Widget = Passthrough>>,
-) -> bool {
-    let root = mounted.harness.render_root();
+fn head_shown(mounted: &mut ViewHarness<Writer, impl Logic<Writer>>) -> bool {
+    let root = mounted.harness_mut().render_root();
     let mut pending = vec![root.get_subwindow_root(0)];
     while let Some(widget) = pending.pop() {
         if let Some(head) = widget.downcast::<RunningHead>() {
@@ -47,18 +49,18 @@ fn head_shown(
 
 #[test]
 fn a_chosen_later_beat_comes_to_the_top_and_the_running_head_follows_the_scroll() {
-    let mut mounted = Mounted::new(relay_hub(None), surface);
+    let mut mounted = mount(relay_hub(None), surface);
     let mut galley = Galley::default();
-    galley.synchronize(mounted.harness.render_root());
+    galley.synchronize(mounted.harness_mut().render_root());
     assert_eq!(
         viewport(&mut mounted),
         0.,
         "the first beat keeps the scene title"
     );
     assert!(!head_shown(&mut mounted));
-    let mut mounted = Mounted::new(relay_hub(Some("station_history")), surface);
+    let mut mounted = mount(relay_hub(Some("station_history")), surface);
     let mut galley = Galley::default();
-    galley.synchronize(mounted.harness.render_root());
+    galley.synchronize(mounted.harness_mut().render_root());
     let scrolled = viewport(&mut mounted);
     assert!(
         scrolled > TITLE,
@@ -68,7 +70,7 @@ fn a_chosen_later_beat_comes_to_the_top_and_the_running_head_follows_the_scroll(
         head_shown(&mut mounted),
         "the scene title has left the sheet"
     );
-    let root = mounted.harness.render_root();
+    let root = mounted.harness_mut().render_root();
     let portal = reading::manuscript(root, None).unwrap();
     let heading = heading_offset(&portal).unwrap().0 - scrolled;
     assert_eq!(
@@ -88,8 +90,8 @@ fn the_first_beat_keeps_the_scene_title_whole_at_200_percent() {
         .with_value(recite_config::WriterPresentationField::UiScale, 200)
         .unwrap();
     writer.configure(config);
-    let mut mounted = Mounted::new(writer, surface);
+    let mut mounted = mount(writer, surface);
     let mut galley = Galley::default();
-    galley.synchronize(mounted.harness.render_root());
+    galley.synchronize(mounted.harness_mut().render_root());
     assert_eq!(viewport(&mut mounted), 0., "the scene title stays whole");
 }

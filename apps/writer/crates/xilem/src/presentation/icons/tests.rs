@@ -2,7 +2,10 @@ use super::Icon;
 use crate::presentation::{self, print};
 use crate::{
     keyed::keyed,
-    tests::support::{mounted::Mounted, native_label},
+    tests::support::{
+        mounted::{Drive, mount},
+        native_label,
+    },
 };
 use xilem::{
     WidgetView,
@@ -25,16 +28,16 @@ fn icon_faces_keep_the_native_button_name_and_activation() {
             ),
         )
     }
-    let mut mounted = Mounted::new(false, page);
-    let id = mounted.find("Back");
+    let mut mounted = mount(false, page);
+    let id = mounted.id("Back");
     assert!(
         mounted
-            .harness
+            .harness()
             .get_widget_with_id(id)
             .downcast::<Button>()
             .is_some()
     );
-    assert_eq!(native_label(&mounted.harness, id).as_deref(), Some("Back"));
+    assert_eq!(native_label(mounted.harness(), id).as_deref(), Some("Back"));
     mounted.activate("Back");
-    assert!(mounted.state);
+    assert!(*mounted.state());
 }

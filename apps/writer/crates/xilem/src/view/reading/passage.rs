@@ -82,15 +82,14 @@ pub(in crate::view) fn margin<S: 'static>(
     } else {
         grid.measure
     };
-    // An empty margin still sets a baseline, at its top, so it never lowers a speakerless line.
-    let empty = label.is_empty() && number.is_none();
+    let speaker = number.is_none();
     flex_row((
-        empty.then(|| sized_box(flex_col(())).dims((0.px(), 0.px()))),
         // A long speaker's name wraps between its words, set against the gutter, and breaks
         // inside a word only when that word alone is wider than the column. It wraps where the
-        // speaker control's words do, with the room above and below it has on the control.
-        (!label.is_empty()).then(|| {
-            let speaker = number.is_none();
+        // speaker control's words do, with the room above and below it has on the control. A
+        // line without a speaker keeps that box empty, so naming its speaker or choosing the
+        // line moves no row.
+        (speaker || !label.is_empty()).then(|| {
             let measure = if grid.margin > 0. && speaker {
                 Dim::from(choice::speaker_measure(state, grid).px())
             } else {

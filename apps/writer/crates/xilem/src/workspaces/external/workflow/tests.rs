@@ -1,7 +1,10 @@
 use super::*;
 use crate::{
-    Writer, external_editor::tests::Driver as EditorDriver, keyed::keyed,
-    tests::support::mounted::Mounted, workspaces::tests::ToolDriver,
+    Writer,
+    external_editor::tests::Driver as EditorDriver,
+    keyed::keyed,
+    tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    workspaces::tests::ToolDriver,
 };
 use xilem::{WidgetView, masonry::widgets::Passthrough};
 
@@ -24,20 +27,20 @@ fn mounted_merge_pages_preserve_drafts_through_rejected_import_and_save_the_revi
     let path = directory.path().join("scene.recite");
     let external = SOURCE.replace("Original manuscript.", "External manuscript.");
     fs::write(&path, &external).unwrap();
-    let mut mounted = Mounted::new(writer, surface);
-    let mut tools = ToolDriver::new(&mut mounted.state);
-    let mut editor = EditorDriver::new(&mut mounted.state);
-    mounted.state.compare_disk_changes();
-    tools.finish(&mut mounted.state);
+    let mut mounted = mount(writer, surface);
+    let mut tools = ToolDriver::new(mounted.state_mut());
+    let mut editor = EditorDriver::new(mounted.state_mut());
+    mounted.state_mut().compare_disk_changes();
+    tools.finish(mounted.state_mut());
     mounted.settle();
     // The whole field draft shows at once; nothing pages.
-    assert!(mounted.contains_text("Pending start"));
-    assert!(mounted.contains_text("Pending end"));
+    assert!(mounted.shows_text("Pending start"));
+    assert!(mounted.shows_text("Pending end"));
     mounted.activate("Export merge draft");
-    tools.finish(&mut mounted.state);
+    tools.finish(mounted.state_mut());
     mounted.settle();
     let artifact = mounted
-        .state
+        .state()
         .workspaces
         .external
         .inspection()
@@ -49,8 +52,8 @@ fn mounted_merge_pages_preserve_drafts_through_rejected_import_and_save_the_revi
         .clone();
     assert!(fs::read_to_string(&artifact).unwrap().contains(&draft));
     mounted.activate("Open merge draft in editor");
-    editor.complete(&mut mounted.state, &artifact, Ok(()));
-    assert!(mounted.state.status.contains("Import reviewed merge"));
+    editor.complete(mounted.state_mut(), &artifact, Ok(()));
+    assert!(mounted.state().status.contains("Import reviewed merge"));
     fs::write(
         &artifact,
         format!(
@@ -60,32 +63,32 @@ fn mounted_merge_pages_preserve_drafts_through_rejected_import_and_save_the_revi
     )
     .unwrap();
     mounted.activate("Import reviewed merge");
-    tools.finish(&mut mounted.state);
+    tools.finish(mounted.state_mut());
     mounted.settle();
-    assert_eq!(mounted.state.session.model().draft(), draft);
-    assert_eq!(mounted.state.session.model().document().source(), SOURCE);
+    assert_eq!(mounted.state().session.model().draft(), draft);
+    assert_eq!(mounted.state().session.model().document().source(), SOURCE);
     assert_eq!(fs::read_to_string(&path).unwrap(), external);
     assert!(
-        mounted.state.workspaces.external.report.len() > 1,
+        mounted.state().workspaces.external.report.len() > 1,
         "complete validation details must remain available: {}",
-        mounted.state.status
+        mounted.state().status
     );
     let merged = SOURCE.replace("Original manuscript.", "Reviewed merged manuscript.");
     fs::write(&artifact, &merged).unwrap();
     mounted.activate("Import reviewed merge");
-    tools.finish(&mut mounted.state);
+    tools.finish(mounted.state_mut());
     mounted.settle();
-    assert_eq!(mounted.state.session.model().document().source(), merged);
+    assert_eq!(mounted.state().session.model().document().source(), merged);
     assert_eq!(fs::read_to_string(&path).unwrap(), external);
-    assert!(mounted.state.recovery_copy.as_ref().unwrap().is_file());
-    assert!(mounted.contains_text("Reviewed merge adopted"));
-    assert!(!mounted.contains_text("Keep mine"));
-    assert!(!mounted.contains_text("Import reviewed merge"));
+    assert!(mounted.state().recovery_copy.as_ref().unwrap().is_file());
+    assert!(mounted.shows_text("Reviewed merge adopted"));
+    assert!(!mounted.shows_text("Keep mine"));
+    assert!(!mounted.shows_text("Import reviewed merge"));
     mounted.activate("Return to writing");
     let (sender, mut saves) = mpsc::unbounded_channel();
-    mounted.state.work.sender = Some(sender);
+    mounted.state_mut().work.sender = Some(sender);
     mounted.activate("Save");
-    support::finish_work(&mut mounted.state, &mut saves).unwrap();
+    support::finish_work(mounted.state_mut(), &mut saves).unwrap();
     assert_eq!(fs::read_to_string(path).unwrap(), merged);
 }
 
@@ -107,35 +110,35 @@ fn completed_disk_decisions_replace_unresolved_choices_at_both_scales() {
             let path = directory.path().join("scene.recite");
             let disk = SOURCE.replace("Original manuscript.", "External manuscript.");
             fs::write(&path, &disk).unwrap();
-            let mut mounted = Mounted::new(writer, surface);
-            let mut tools = ToolDriver::new(&mut mounted.state);
-            mounted.state.compare_disk_changes();
-            tools.finish(&mut mounted.state);
+            let mut mounted = mount(writer, surface);
+            let mut tools = ToolDriver::new(mounted.state_mut());
+            mounted.state_mut().compare_disk_changes();
+            tools.finish(mounted.state_mut());
             mounted.settle();
             if keep {
-                mounted.state.keep_writer_version();
+                mounted.state_mut().keep_writer_version();
             } else {
-                mounted.state.use_inspected_disk();
+                mounted.state_mut().use_inspected_disk();
             }
-            tools.finish(&mut mounted.state);
+            tools.finish(mounted.state_mut());
             mounted.settle();
-            assert!(mounted.contains_text(heading));
-            assert!(mounted.contains_text("Return to writing"));
-            assert!(mounted.contains_text("Show recovery copy location"));
+            assert!(mounted.shows_text(heading));
+            assert!(mounted.shows_text("Return to writing"));
+            assert!(mounted.shows_text("Show recovery copy location"));
             for retired in [
                 "Compare disk changes",
                 "Keep mine",
                 "Use disk version",
                 "Export merge draft",
             ] {
-                assert!(!mounted.contains_text(retired), "{retired}");
+                assert!(!mounted.shows_text(retired), "{retired}");
             }
             assert_eq!(fs::read_to_string(path).unwrap(), disk);
             mounted.activate("Inspect current disk version");
-            tools.finish(&mut mounted.state);
+            tools.finish(mounted.state_mut());
             mounted.settle();
-            assert!(mounted.contains_text("Compare disk changes"));
-            assert!(!mounted.contains_text(heading));
+            assert!(mounted.shows_text("Compare disk changes"));
+            assert!(!mounted.shows_text(heading));
         }
     }
 }

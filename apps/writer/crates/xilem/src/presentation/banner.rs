@@ -11,11 +11,10 @@ use super::{print, space};
 use recite_writer_session::palette::Palette;
 use xilem::{
     WidgetView,
-    core::one_of::Either,
-    masonry::layout::AsUnit,
+    masonry::{kurbo::Axis, layout::AsUnit},
     peniko::Color,
     style::{Padding, Style},
-    view::{CrossAxisAlignment, FlexExt, flex_col, flex_row, sized_box},
+    view::{CrossAxisAlignment, FlexExt, FlexParams, flex, flex_row, sized_box},
 };
 
 /// The slip's hard stock offset, right and down.
@@ -45,18 +44,19 @@ pub(crate) fn banner<S: 'static, M: WidgetView<S>, A: WidgetView<S>>(
         CrossAxisAlignment::Center
     })
     .gap(space::SIBLINGS.px());
+    // One flex turns between a row and a column, so a focused action survives the banner
+    // stacking or unstacking under it.
     let body = if stacked {
-        Either::A(
-            flex_col((message, actions))
-                .cross_axis_alignment(CrossAxisAlignment::Start)
-                .gap(space::SIBLINGS.px()),
+        flex(
+            Axis::Vertical,
+            (message.flex(FlexParams::default()), actions),
         )
+        .cross_axis_alignment(CrossAxisAlignment::Start)
+        .gap(space::SIBLINGS.px())
     } else {
-        Either::B(
-            flex_row((message.flex(1.), actions))
-                .cross_axis_alignment(CrossAxisAlignment::Center)
-                .gap(space::KINDS.px()),
-        )
+        flex(Axis::Horizontal, (message.flex(1.), actions))
+            .cross_axis_alignment(CrossAxisAlignment::Center)
+            .gap(space::KINDS.px())
     };
     let (vertical, horizontal) = (space::SIBLINGS - EDGE, space::KINDS - EDGE);
     Decorated::new(

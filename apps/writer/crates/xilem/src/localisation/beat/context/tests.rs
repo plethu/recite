@@ -35,52 +35,46 @@ fn incoming_prompt_pages_preserve_the_draft_and_navigate_to_the_chosen_origin() 
     let before = writer.session.model().recovery();
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let (sender, mut jobs) = mpsc::unbounded_channel();
-    let mut mounted = Mounted::new(writer, surface);
-    mounted.state.navigation.sender = Some(sender);
-    mounted.state.navigation.runtime = Some(runtime.handle().clone());
-    assert!(!mounted.contains_text("origin_0 → Question 0?"));
+    let mut mounted = mount(writer, surface);
+    mounted.state_mut().navigation.sender = Some(sender);
+    mounted.state_mut().navigation.runtime = Some(runtime.handle().clone());
+    assert!(!mounted.shows_text("origin_0 → Question 0?"));
     assert!(mounted.is_expanded("Incoming prompts (6)", false));
     mounted.activate("Incoming prompts (6)");
     assert!(mounted.is_expanded("Incoming prompts (6)", true));
     for index in 0..4 {
-        assert!(mounted.contains_text(&format!("origin_{index} → Question {index}?")));
+        assert!(mounted.shows_text(&format!("origin_{index} → Question {index}?")));
     }
-    assert!(!mounted.contains_text("origin_4 → Question 4?"));
+    assert!(!mounted.shows_text("origin_4 → Question 4?"));
     mounted.activate("More incoming prompts");
-    assert!(!mounted.contains_text("origin_0 → Question 0?"));
-    assert!(mounted.contains_text("origin_4 → Question 4?"));
-    assert!(
-        mounted
-            .harness
-            .get_widget_with_id(mounted.find("More incoming prompts"))
-            .ctx()
-            .is_disabled()
-    );
+    assert!(!mounted.shows_text("origin_0 → Question 0?"));
+    assert!(mounted.shows_text("origin_4 → Question 4?"));
+    assert!(mounted.widget("More incoming prompts").ctx().is_disabled());
     mounted.activate("Incoming prompts (6)");
-    assert!(!mounted.contains_text("origin_4 → Question 4?"));
+    assert!(!mounted.shows_text("origin_4 → Question 4?"));
     mounted.activate("Incoming prompts (6)");
-    assert!(mounted.contains_text("origin_4 → Question 4?"));
+    assert!(mounted.shows_text("origin_4 → Question 4?"));
     mounted.activate("Previous incoming prompts");
-    assert!(mounted.contains_text("origin_0 → Question 0?"));
-    assert_eq!(mounted.state.session.model().recovery(), before);
+    assert!(mounted.shows_text("origin_0 → Question 0?"));
+    assert_eq!(mounted.state().session.model().recovery(), before);
     assert_eq!(
         fs::read_to_string(directory.path().join("scene.recite")).unwrap(),
         source
     );
     mounted.activate("More incoming prompts");
     mounted.activate("origin_4 → Question 4?");
-    support::finish_navigation(&mut mounted.state, &mut jobs).unwrap();
+    support::finish_navigation(mounted.state_mut(), &mut jobs).unwrap();
     mounted.settle();
     assert_eq!(
-        mounted.state.localisation.passage.as_ref().unwrap().name,
+        mounted.state().localisation.passage.as_ref().unwrap().name,
         "origin_4",
         "{}",
-        mounted.state.status
+        mounted.state().status
     );
-    assert_eq!(mounted.state.current_location().screen, Screen::Localise);
+    assert_eq!(mounted.state().current_location().screen, Screen::Localise);
     assert!(
         mounted
-            .state
+            .state()
             .session
             .model()
             .document()
@@ -101,28 +95,22 @@ fn long_structural_context_can_be_read_in_both_directions_without_changing_sourc
     );
     let (directory, writer) = context_fixture(&source);
     let before = writer.session.model().recovery();
-    let mut mounted = Mounted::new(writer, surface);
-    assert!(mounted.contains_text("Within :if ready()"));
-    assert!(mounted.contains_text("First context"));
-    assert!(!mounted.contains_text("Last context"));
+    let mut mounted = mount(writer, surface);
+    assert!(mounted.shows_text("Within :if ready()"));
+    assert!(mounted.shows_text("First context"));
+    assert!(!mounted.shows_text("Last context"));
     mounted.activate("More beat context");
-    assert!(!mounted.contains_text("First context"));
-    assert!(mounted.contains_text("Hello."));
+    assert!(!mounted.shows_text("First context"));
+    assert!(mounted.shows_text("Hello."));
     mounted.activate("Previous beat context part");
-    assert!(mounted.contains_text("First context"));
+    assert!(mounted.shows_text("First context"));
     for _ in 0..4 {
         mounted.activate("More beat context");
     }
-    assert!(mounted.contains_text("Last context"));
-    assert!(
-        mounted
-            .harness
-            .get_widget_with_id(mounted.find("More beat context"))
-            .ctx()
-            .is_disabled()
-    );
-    assert!(mounted.contains_text("Otherwise spoken."));
-    assert_eq!(mounted.state.session.model().recovery(), before);
+    assert!(mounted.shows_text("Last context"));
+    assert!(mounted.widget("More beat context").ctx().is_disabled());
+    assert!(mounted.shows_text("Otherwise spoken."));
+    assert_eq!(mounted.state().session.model().recovery(), before);
     assert_eq!(
         fs::read_to_string(directory.path().join("scene.recite")).unwrap(),
         source
