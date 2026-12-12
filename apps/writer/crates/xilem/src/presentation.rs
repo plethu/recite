@@ -9,7 +9,7 @@ pub(crate) use placed::placed;
 mod lowered;
 pub(crate) use lowered::lowered;
 mod overhang;
-pub(crate) use overhang::{hang_below, overhang};
+pub(crate) use overhang::{hang_before, hang_below, overhang};
 mod reveal;
 pub(crate) use reveal::revealed;
 pub(crate) mod banner;

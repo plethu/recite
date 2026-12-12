@@ -7,10 +7,12 @@ mod in_place;
 mod nearby;
 mod plural;
 mod prose;
+mod speakers;
 mod stills;
 mod transitions;
 pub(super) use in_place::in_place;
 pub(super) use prose::prose;
+pub(super) use speakers::speakers;
 pub(super) use stills::stills;
 pub(super) use transitions::transitions;
 

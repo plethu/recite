@@ -1,6 +1,10 @@
 {
   "schema_version": 1,
-  "speakers": { "mara": {}, "lea": {}, "ivo": {} },
+  "speakers": {
+    "mara": { "display_name": "Mara" },
+    "lea": { "display_name": "Léa" },
+    "ivo": { "display_name": "Ivo Marsh" }
+  },
   "registries": { "flag": { "values": ["courier_search"] } },
   "effects": {
     "set_flag": {

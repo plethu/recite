@@ -237,6 +237,7 @@ fn speaker_only_saved_search_keeps_its_matching_context_visible() {
     app.filter_picker("mara".into());
     let picker = app.picker.as_ref().unwrap();
     assert_eq!(picker.total, 1);
-    assert!(picker.entries[0].title.contains("mara"));
+    // The speaker the search matched stays beside the location, kept whole.
+    assert_eq!(picker.entries[0].speaker.as_deref(), Some("mara"));
     assert_eq!(picker.entries[0].detail, "The station is quiet.");
 }

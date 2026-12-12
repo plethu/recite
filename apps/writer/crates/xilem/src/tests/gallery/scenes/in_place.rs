@@ -244,7 +244,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
                 App::with_writer(open(directory.path(), "relay_hub.recite")),
                 variant,
             );
-            let speaker = "Change speaker, mara…";
+            let speaker = "Change speaker, Mara…";
             let corner = stage.corner(speaker);
             stage.activate(speaker);
             stage.act(|app| {

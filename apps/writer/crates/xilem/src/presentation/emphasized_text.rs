@@ -9,7 +9,7 @@ use xilem::{
     core::{MessageCtx, MessageResult, Mut, View, ViewMarker},
     masonry::{
         core::{ArcStr, StyleProperty},
-        parley::FontWeight,
+        parley::{FontWeight, style::WordBreak},
         properties::LineBreaking,
     },
 };
@@ -44,6 +44,7 @@ fn search_text(size: f32, text: String, query: String, family: Family) -> Emphas
         family,
         weight: FontWeight::NORMAL,
         single: false,
+        anywhere: false,
     }
 }
 pub(crate) struct EmphasizedText {
@@ -55,11 +56,25 @@ pub(crate) struct EmphasizedText {
     weight: FontWeight,
     /// One line ending in an ellipsis; assistive technology still reads the whole text.
     single: bool,
+    /// Lines may break inside a word, so a single line's ellipsis comes where the space ends
+    /// rather than after the last whole word.
+    anywhere: bool,
 }
 impl EmphasizedText {
     pub fn single_line(mut self) -> Self {
         self.single = true;
         self
+    }
+    pub fn breaking_anywhere(mut self) -> Self {
+        self.anywhere = true;
+        self
+    }
+    fn word_break(&self) -> StyleProperty {
+        StyleProperty::WordBreak(if self.anywhere {
+            WordBreak::BreakAll
+        } else {
+            WordBreak::Normal
+        })
     }
 }
 pub(crate) fn manuscript_comparison(size: f32, text: String, other: String) -> EmphasizedText {
@@ -70,6 +85,7 @@ pub(crate) fn manuscript_comparison(size: f32, text: String, other: String) -> E
         family: Family::Manuscript,
         weight: FontWeight::NORMAL,
         single: false,
+        anywhere: false,
     }
 }
 pub(crate) fn source_comparison(size: f32, text: String, other: String) -> EmphasizedText {
@@ -80,6 +96,7 @@ pub(crate) fn source_comparison(size: f32, text: String, other: String) -> Empha
         family: Family::Source,
         weight: FontWeight::NORMAL,
         single: false,
+        anywhere: false,
     }
 }
 impl EmphasizedText {
@@ -110,6 +127,7 @@ impl<State: 'static> View<State, (), ViewCtx> for EmphasizedText {
             .with_style(StyleProperty::FontFamily(self.family.name().into()))
             .with_style(StyleProperty::FontWeight(self.weight))
             .with_ranged_styles(self.styles())
+            .with_style(self.word_break())
             .with_max_lines(self.single.then_some(NonZeroUsize::MIN));
         (Pod::new_with_props(label, LineBreaking::WordWrap), ())
     }
@@ -136,6 +154,9 @@ impl<State: 'static> View<State, (), ViewCtx> for EmphasizedText {
         }
         if self.weight != previous.weight {
             ShapedText::insert_style(&mut element, StyleProperty::FontWeight(self.weight));
+        }
+        if self.anywhere != previous.anywhere {
+            ShapedText::insert_style(&mut element, self.word_break());
         }
     }
     fn teardown(&self, _: &mut (), _: &mut ViewCtx, _: Mut<'_, Self::Element>) {}

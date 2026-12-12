@@ -4,12 +4,12 @@
 //! labels' faces and places, so choosing a passage moves nothing.
 use super::*;
 use crate::app::keyboard::PickerAnchor;
-use crate::presentation::{Type, chooser, label_inset, material};
+use crate::presentation::{Type, chooser, disclosure_width, hang_before, label_inset, material};
 use recite_writer_app::Opener;
 use recite_writer_model::RouteOwner;
 use xilem::accessibility::Accessibility;
 use xilem::masonry::layout::Dim;
-use xilem::masonry::parley::style::FontWeight;
+use xilem::masonry::parley::style::{FontWeight, OverflowWrap};
 use xilem::masonry::properties::Dimensions;
 use xilem::view::MainAxisAlignment;
 
@@ -26,16 +26,40 @@ fn closed(state: &Writer) -> bool {
         || state.work.busy()
 }
 
+/// The chevron's scale: no taller than the label's line, so the label keeps its place in the row.
+fn chevron(state: &Writer) -> f32 {
+    0.75 * Sheet::Label.size(Page::of(state)) / Type::Control.metrics().0
+}
+
+/// How far the speaker control hangs before the margin column: its padding and chevron, or as
+/// much of them as the paper's pad holds. Whole pixels, so the control's words land on the pixel
+/// grid where a resting label's do.
+fn speaker_hang(state: &Writer, grid: &Grid) -> f64 {
+    (label_inset() + disclosure_width(chevron(state)))
+        .round()
+        .min(grid.pad)
+}
+
+/// How wide a speaker's name sets in the margin column, resting or being chosen: the whole
+/// column, less whatever of the control's hang the paper's pad cannot hold. Resting labels and
+/// the control's words share it, so choosing a line never re-wraps its speaker.
+pub(in crate::view) fn speaker_measure(state: &Writer, grid: &Grid) -> f64 {
+    grid.margin + speaker_hang(state, grid) - label_inset() - disclosure_width(chevron(state))
+}
+
 /// The margin column of the line being written: its speaker label is the control that opens
-/// the speaker choice. Where the margin is a column, the control is [`label_inset`] wider than
-/// it, and the row's gutter that much narrower.
+/// the speaker choice. Where the margin is a column, the control counts [`label_inset`] wider
+/// than it, and the row's gutter that much narrower; its chevron and leading padding hang into
+/// the paper's pad.
 pub(super) fn speaker(
     state: &Writer,
     grid: &Grid,
     passage: &Passage,
 ) -> impl WidgetView<Writer> + use<> {
     let speaker = match &passage.kind {
-        PassageKind::Dialogue { speaker } => speaker.clone(),
+        PassageKind::Dialogue { speaker } => speaker
+            .as_deref()
+            .map(|id| state.speaker_name(id).to_owned()),
         PassageKind::Choice { .. } => None,
     };
     let wide = grid.margin > 0.;
@@ -57,43 +81,57 @@ pub(super) fn speaker(
     } else {
         state.palette.muted
     };
-    // The chevron no taller than the label's line, so the label keeps its place in the row.
     let label = chooser(
-        0.75 * Sheet::Label.size(Page::of(state)) / Type::Control.metrics().0,
+        chevron(state),
         color,
-        label.color(color).prop(LineBreaking::Clip),
+        label
+            .text_alignment(TextAlign::End)
+            .overflow_wrap(OverflowWrap::Anywhere)
+            .color(color)
+            .prop(LineBreaking::WordWrap),
     );
-    // The label centred in the least target, and across the column with its words set against
-    // the gutter like a resting label's. The row aligns the control by the label's baseline.
-    let face = flex_col((label,))
-        .main_axis_alignment(MainAxisAlignment::Center)
-        .cross_axis_alignment(CrossAxisAlignment::End)
-        .dims(
-            Dimensions::AUTO
-                .with_width(if wide {
-                    Dim::from((grid.margin - 2. * inset).px())
-                } else {
-                    Dim::FitContent
-                })
-                .with_height(Page::of(state).target().px()),
-        );
+    // The label centred in at least the least target, growing with a wrapped name, and across
+    // the column with its words set against the gutter like a resting label's. The strut comes
+    // after the label, so the row aligns the control by the label's baseline.
+    let strut = sized_box(flex_row(()))
+        .width(0.px())
+        .height(Page::of(state).target().px());
+    let face = flex_row((
+        flex_col((label,))
+            .main_axis_alignment(MainAxisAlignment::Center)
+            .cross_axis_alignment(CrossAxisAlignment::End)
+            .flex(1.),
+        strut,
+    ))
+    .cross_axis_alignment(CrossAxisAlignment::Center)
+    .gap(0.px())
+    .dims(Dimensions::AUTO.with_width(if wide {
+        Dim::from((speaker_measure(state, grid) + disclosure_width(chevron(state))).px())
+    } else {
+        Dim::FitContent
+    }));
+    // Where the margin is a column, the chevron and the control's padding hang before it, so
+    // the words set as a resting label's do.
+    let hang = if wide { speaker_hang(state, grid) } else { 0. };
     let id = passage.id.clone();
     let opener = Opener::Speaker(id.clone());
     flex_row((
         FlexSpacer::Flex(if wide { 1. } else { 0. }),
-        // The control's padding hangs past the column, so its words keep the label's place.
-        material::focus_ring(
-            Some(state.palette.accent),
-            styled(
-                ControlStyle::Label,
-                button(face, move |state: &mut Writer| {
-                    state.choose_speaker(id.clone())
-                })
-                .expanded(state.choosing(&opener))
-                .disabled(closed(state))
-                .prop(PickerAnchor(true))
-                .accessible_label(name),
+        hang_before(
+            material::focus_ring(
+                Some(state.palette.accent),
+                styled(
+                    ControlStyle::Label,
+                    button(face, move |state: &mut Writer| {
+                        state.choose_speaker(id.clone())
+                    })
+                    .expanded(state.choosing(&opener))
+                    .disabled(closed(state))
+                    .prop(PickerAnchor(true))
+                    .accessible_label(name),
+                ),
             ),
+            hang,
         ),
     ))
     .cross_axis_alignment(CrossAxisAlignment::FirstBaseline)
