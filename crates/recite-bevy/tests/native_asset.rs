@@ -76,12 +76,7 @@ fn asset_server_loads_compiled_bytes_and_rejects_bad_refresh_with_retained_revis
     );
     app.world_mut()
         .resource_mut::<Messages<ReciteRequest>>()
-        .write(ReciteRequest::Start {
-            asset: handle,
-            block_id: None,
-            locale: None,
-            variant: None,
-        });
+        .write(ReciteRequest::start(handle));
     app.update();
     assert_eq!(
         app.world().resource::<ReciteOwner>().active_revision(),

@@ -8,6 +8,9 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- A Bevy visual example in `examples/bevy/visual-dialogue` draws a dialogue box with the speaker,
+  the line and numbered choices. `ReciteRequest::start(handle)` starts a session at its default
+  block.
 - This release does not include a Writer Flatpak bundle. Writer now needs a newer Rust toolchain
   than Flathub provides, so the bundle will return in a later release once Flathub updates its
   toolchain.

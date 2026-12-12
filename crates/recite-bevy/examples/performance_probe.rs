@@ -85,16 +85,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             app.update();
             let mut cursor = MessageCursor::<ReciteOutput>::default();
             for _ in 0..count {
-                let first = send(
-                    &mut app,
-                    &mut cursor,
-                    ReciteRequest::Start {
-                        asset: handle.clone(),
-                        block_id: None,
-                        locale: None,
-                        variant: None,
-                    },
-                )?;
+                let first = send(&mut app, &mut cursor, ReciteRequest::start(handle.clone()))?;
                 assert!(matches!(first.value, ReciteOutputValue::Dialogue(_)));
                 let work = send(
                     &mut app,
@@ -148,16 +139,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 .add(ReciteDialogueAsset::from_bytes(&bytes)?);
             app.update();
             let mut cursor = MessageCursor::<ReciteOutput>::default();
-            send(
-                &mut app,
-                &mut cursor,
-                ReciteRequest::Start {
-                    asset: handle.clone(),
-                    block_id: None,
-                    locale: None,
-                    variant: None,
-                },
-            )?;
+            send(&mut app, &mut cursor, ReciteRequest::start(handle.clone()))?;
             let old = app
                 .world()
                 .resource::<ReciteOwner>()
@@ -177,16 +159,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 Some(&old)
             );
             send(&mut app, &mut cursor, ReciteRequest::End)?;
-            send(
-                &mut app,
-                &mut cursor,
-                ReciteRequest::Start {
-                    asset: handle,
-                    block_id: None,
-                    locale: None,
-                    variant: None,
-                },
-            )?;
+            send(&mut app, &mut cursor, ReciteRequest::start(handle))?;
             assert_eq!(
                 app.world().resource::<ReciteOwner>().active_revision(),
                 Some(&new)
