@@ -6,6 +6,7 @@
 /docs/archive/
 /.flatpak-builder/
 /crates/recite-benchmarks/target/
+/examples/bevy/visual-dialogue/target/
 **/*.rs.bk
 
 node_modules/

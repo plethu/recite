@@ -29,6 +29,9 @@ prose, catalogues, recordings, schemas, projects, and saves:
 
 Run `recite <group>` to list its commands, or `recite <group> <command> --help` for full flag help.
 
+Release downloads do not include `bench`, which measures a project's compile and runtime cost. To
+install `recite` with `bench`, run `cargo install recite --features bench`.
+
 ### Project manifest defaults
 
 Inside a project, commands read the nearest `recite.project.toml` automatically (explicit flags

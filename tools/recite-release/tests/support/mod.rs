@@ -87,6 +87,13 @@ impl Candidate {
                 b"installer",
             );
         }
+        for integration in [
+            "recite-vscode-0.1.0.vsix",
+            "recite-godot-addon-0.2.0-beta.1.zip",
+            "com.recite.dialogue-0.1.0.tgz",
+        ] {
+            self.write(&format!("artifacts/integrations/{integration}"), b"package");
+        }
         let plan =
             json!({"announcement_tag":"v0.2.0-beta.1", "releases":releases, "artifacts":artifacts});
         self.write("plan.json", &require(serde_json::to_vec(&plan)));

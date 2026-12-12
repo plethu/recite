@@ -146,7 +146,12 @@ pub(crate) enum CliError {
     Bench {
         message: String,
     },
+    #[cfg(feature = "bench")]
     Benchmark(recite_benchmarks::BenchmarkError),
+    #[cfg_attr(
+        not(feature = "bench"),
+        allow(dead_code, reason = "only `recite bench` reads or writes its JSON")
+    )]
     BenchJson(serde_json::Error),
     TraceJson(serde_json::Error),
     SchemaInspection(error::SchemaInspectionError),

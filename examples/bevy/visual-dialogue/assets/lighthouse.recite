@@ -1,0 +1,23 @@
+:: start default
+> speaker=keeper @lamp_lit
+  The lamp's lit, but the fog's thicker than I've seen it.
+> speaker=pilot @boat_out
+  There's a boat still out past the reef.
+> speaker=keeper @what_now
+  Then we've a choice to make.
+  ? @ring_bell
+    Ring the fog bell.
+    -> bell
+  ? @row_out
+    Take the skiff out to them.
+    -> skiff
+
+:: bell
+> speaker=pilot @bell_heard
+  They've heard it. Their lantern's turning towards us.
+-> END
+
+:: skiff
+> speaker=keeper @skiff_launch
+  Hold the light steady. I'll bring them in.
+-> END

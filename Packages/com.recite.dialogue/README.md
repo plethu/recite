@@ -3,9 +3,10 @@
 This Unity Package Manager package declares Unity 2022.3 as its minimum for best-effort
 compatibility. **Unity 6.7+ is the primary development and runtime modernisation target**, with a
 deliberately small Linux x86_64 host test matrix. Mono remains a best-effort backend for the pinned
-2022.3 lane. The current bundle contains a Linux x86_64 native plugin for the Editor and standalone
-player. Other platforms need a matching `recite-ffi` build and PluginImporter configuration. The
-base package has no Entities dependency; a DOTS facade is not included.
+2022.3 lane. Release bundles carry native plugins for Linux x86_64, macOS (Intel and Apple Silicon)
+and Windows x86_64, each enabled for its Editor and standalone player; host tests run on Linux
+x86_64 only. A bundle built locally contains the Linux x86_64 plugin alone. The base package has no
+Entities dependency; a DOTS facade is not included.
 
 | Host lane                       | Scripting back ends and purpose                                                                            | Evidence status                                                                                 |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |

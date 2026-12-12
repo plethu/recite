@@ -91,6 +91,17 @@ exceptions = [
     { crate = "libfuzzer-sys", allow = [
         "NCSA",
     ] },
+    # Bevy's renderer, linked only by the Bevy visual example, which is never distributed, uses
+    # encase under MIT-0: MIT without the attribution condition (#522).
+    { crate = "encase", allow = [
+        "MIT-0",
+    ] },
+    { crate = "encase_derive", allow = [
+        "MIT-0",
+    ] },
+    { crate = "encase_derive_impl", allow = [
+        "MIT-0",
+    ] },
 ]
 
 [sources]

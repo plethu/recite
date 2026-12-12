@@ -291,6 +291,7 @@ pub(crate) fn structured_error(
             }),
         ),
         CliError::Bench { .. } => unsupported(ErrorCode::Bench, fallback_operation, fallback_path),
+        #[cfg(feature = "bench")]
         CliError::Benchmark(_) => generic(
             ErrorCategory::Benchmark,
             ErrorCode::Benchmark,
