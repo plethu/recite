@@ -189,6 +189,16 @@ fn bare_checks_skip_excluded_sources_and_print_relative_paths() {
     );
 }
 
+#[cfg(not(feature = "bench"))]
+#[test]
+fn bench_without_the_feature_says_how_to_get_it() {
+    let temp = TempDir::new().expect("tempdir");
+    let output = run(recite().current_dir(temp.path()).arg("bench"));
+    assert!(!output.status.success());
+    output.assert_stderr_contains("--features bench");
+}
+
+#[cfg(feature = "bench")]
 #[test]
 fn bench_names_the_project_as_reached_from_here() {
     let (_temp, root) = v1_pack();
@@ -219,6 +229,7 @@ fn no_paths_outside_a_project_explains_what_to_pass() {
         &["prose", "check"],
         &["project", "validate"],
         &["watch"],
+        #[cfg(feature = "bench")]
         &["bench"],
     ] {
         let output = run(recite().current_dir(temp.path()).args(args));

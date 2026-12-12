@@ -195,6 +195,7 @@ impl std::fmt::Display for CliError {
                 "blocking effect `{effect}` requires [effects].auto_ack_blocking = true in the fixture"
             ),
             Self::Bench { message } => formatter.write_str(message),
+            #[cfg(feature = "bench")]
             Self::Benchmark(error) => write!(formatter, "{error}"),
             Self::BenchJson(error) => write!(formatter, "failed to read or write benchmark JSON: {error}"),
             Self::TraceJson(error) => write!(formatter, "failed to encode trace JSON: {error}"),

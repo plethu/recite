@@ -8,6 +8,8 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- Release downloads no longer include `recite bench`, reducing `recite` by about 10% to 27.6 MB on
+  Linux x86_64. To install `recite` with `bench`, run `cargo install recite --features bench`.
 - A Bevy visual example in `examples/bevy/visual-dialogue` draws a dialogue box with the speaker,
   the line and numbered choices. `ReciteRequest::start(handle)` starts a session at its default
   block.

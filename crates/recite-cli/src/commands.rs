@@ -23,6 +23,7 @@ use recite_compiler::{
 };
 use recite_core::{DiagnosticCode, explain_diagnostic_code, suggest_diagnostic_code};
 
+#[cfg(feature = "bench")]
 mod bench;
 pub(crate) mod block;
 mod catalog;
@@ -37,7 +38,16 @@ mod recording;
 pub(crate) mod save;
 mod schema;
 mod validate;
+#[cfg(feature = "bench")]
 use bench::bench_command;
+
+/// What `recite bench` says in a build without the `bench` feature, such as a release binary.
+#[cfg(not(feature = "bench"))]
+fn bench_command(_: crate::args::BenchArgs, _: &mut dyn Write) -> Result<(), CliError> {
+    Err(CliError::Bench {
+        message: "this recite was built without `recite bench`; install it with `cargo install recite --features bench`".to_owned(),
+    })
+}
 
 pub(crate) fn run_command(
     command: Command,

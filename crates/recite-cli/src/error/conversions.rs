@@ -38,6 +38,7 @@ impl From<recite_runtime::snapshot::DialogueSessionSnapshotError> for CliError {
     }
 }
 
+#[cfg(feature = "bench")]
 impl From<recite_benchmarks::BenchmarkError> for CliError {
     fn from(error: recite_benchmarks::BenchmarkError) -> Self {
         Self::Benchmark(error)

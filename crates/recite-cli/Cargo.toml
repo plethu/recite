@@ -28,6 +28,9 @@ path = "src/main.rs"
 default = ["prose"]
 # Built-in offline spelling and grammar checking for `recite prose check`.
 prose = ["recite-prose/harper"]
+# `recite bench` and the benchmark harness it links, a tenth of the release binary. Release builds
+# leave it out; `cargo install recite --features bench` adds it (docs/binary-size-decisions.md).
+bench = ["dep:recite-benchmarks"]
 
 [dependencies]
 clap.workspace = true
@@ -37,8 +40,7 @@ hex.workspace = true
 notify.workspace = true
 ratatui.workspace = true
 recite-adapter.workspace = true
-# `recite bench` ships the benchmark harness and its `bench-support` hooks in the CLI build.
-recite-benchmarks = { path = "../recite-benchmarks", version = "0.2.0" }
+recite-benchmarks = { path = "../recite-benchmarks", version = "0.2.0", optional = true }
 recite-build.workspace = true
 recite-compiler.workspace = true
 recite-config.workspace = true
@@ -62,6 +64,8 @@ unic-langid.workspace = true
 unicode-width.workspace = true
 
 [dev-dependencies]
+# The stress tests build their projects with the benchmark harness, with or without `bench`.
+recite-benchmarks = { path = "../recite-benchmarks" }
 strum = { version = "=0.28.0", features = ["derive"] }
 wait-timeout = "0.2.1"
 
