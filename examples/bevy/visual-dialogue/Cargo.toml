@@ -11,8 +11,8 @@ publish = false
 [workspace]
 
 [dependencies]
-# Bevy's `ui` collection without gamepads, the clipboard and scenes, which a dialogue box doesn't use
-# and whose system libraries CI would otherwise need.
+# Bevy's `ui` collection without gamepads, the clipboard, scenes or native Wayland, so it builds
+# without their system libraries. Wayland desktops run it through XWayland.
 bevy = { version = "0.20.1", default-features = false, features = [
     "default_app",
     "default_font",
@@ -21,7 +21,6 @@ bevy = { version = "0.20.1", default-features = false, features = [
     "ui_api",
     "ui_bevy_render",
     "bevy_winit",
-    "wayland",
     "x11",
 ] }
 recite-bevy = { path = "../../../crates/recite-bevy" }
