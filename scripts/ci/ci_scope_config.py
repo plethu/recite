@@ -68,6 +68,7 @@ ENGINE_COMPANION_PREFIXES = (
     "addons/",
     "Packages/com.recite.dialogue/",
     "examples/godot/",
+    "examples/bevy/",
     "tests/godot-host/",
     "tests/unity-project/",
     "scripts/engines/unity/",

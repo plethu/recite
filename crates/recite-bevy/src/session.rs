@@ -40,6 +40,17 @@ pub enum ReciteRequest {
 }
 
 impl ReciteRequest {
+    /// Starts `asset` at its default block, with no locale or variant override.
+    #[must_use]
+    pub fn start(asset: Handle<ReciteDialogueAsset>) -> Self {
+        Self::Start {
+            asset,
+            block_id: None,
+            locale: None,
+            variant: None,
+        }
+    }
+
     fn handle_id(&self) -> Option<AssetId<ReciteDialogueAsset>> {
         match self {
             Self::Start { asset, .. } | Self::Restore { asset, .. } => Some(asset.id()),
