@@ -360,6 +360,9 @@ fn a_selected_result_is_underscored_just_under_its_words() {
     }
     assert_ne!(found, []);
     for (decoration, words) in found {
-        assert!((decoration - words).abs() <= 1., "{decoration} {words}");
+        assert!(
+            approx::abs_diff_eq!(decoration, words, epsilon = 1.),
+            "{decoration} {words}"
+        );
     }
 }
