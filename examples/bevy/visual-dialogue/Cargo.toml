@@ -1,0 +1,30 @@
+[package]
+name = "recite-bevy-visual-dialogue"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+description = "A minimal Bevy UI dialogue box driven by recite-bevy."
+publish = false
+
+# Its own workspace, so the main workspace's builds and checks don't compile Bevy's renderer.
+[workspace]
+
+[dependencies]
+# Bevy's `ui` collection without gamepads, the clipboard and scenes, which a dialogue box doesn't use
+# and whose system libraries CI would otherwise need.
+bevy = { version = "0.20.1", default-features = false, features = [
+    "default_app",
+    "default_font",
+    "multi_threaded",
+    "std",
+    "ui_api",
+    "ui_bevy_render",
+    "bevy_winit",
+    "wayland",
+    "x11",
+] }
+recite-bevy = { path = "../../../crates/recite-bevy" }
+recite-compiler = { path = "../../../crates/recite-compiler" }
+recite-core = { path = "../../../crates/recite-core" }
+recite-runtime = { path = "../../../crates/recite-runtime" }

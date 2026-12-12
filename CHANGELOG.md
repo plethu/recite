@@ -8,6 +8,9 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- A Bevy visual example in `examples/bevy/visual-dialogue` draws a dialogue box with the speaker,
+  the line and numbered choices. `ReciteRequest::start(handle)` starts a session at its default
+  block.
 - The documentation playground's WebAssembly is built with fat LTO, one codegen unit and no symbols:
   a third smaller before compression and 5% smaller to download, with unchanged run time.
 - The documentation playground keeps its compiler loaded between runs, so running an edited scene no

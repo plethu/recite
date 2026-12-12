@@ -27,10 +27,13 @@ workflow:
     python3 scripts/check-team-workflow.py --recite target/debug/recite
     cargo test --locked -p recite-bevy --test integration workflow_project::
 
-# Run Bevy App tests and a clean consumer of local packages.
+# Run Bevy App tests, a clean consumer of local packages, and lint the visual example, which is
+# its own workspace so other builds don't compile Bevy's renderer.
 bevy:
     cargo nextest run --locked -p recite-bevy
     scripts/engines/check-bevy-package.sh
+    cargo fmt --manifest-path examples/bevy/visual-dialogue/Cargo.toml -- --check
+    cargo clippy --locked --manifest-path examples/bevy/visual-dialogue/Cargo.toml --all-targets -- -D warnings
 
 # Exercise the Godot addon in its pinned native host.
 godot:

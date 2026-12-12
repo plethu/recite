@@ -181,6 +181,7 @@ class ScopeTests(unittest.TestCase):
             "addons/com.recite.dialogue/plugin.cfg",
             "Packages/com.recite.dialogue/Runtime/ReciteDialogueService.cs",
             "examples/godot/basic-dialogue/project.godot",
+            "examples/bevy/visual-dialogue/src/main.rs",
             "tests/godot-host/run_tests.gd",
             "tests/unity-project/Packages/manifest.json",
             "scripts/engines/check-godot-host.sh",

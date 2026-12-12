@@ -23,6 +23,14 @@ To try the full working example from a checkout:
 cargo run -p recite-bevy --example headless_dialogue
 ```
 
+To see dialogue on screen, run the visual example, which shows a `bevy_ui` dialogue box with the
+speaker, the line and numbered choices (it is a separate Cargo workspace, so its first build
+compiles Bevy's renderer):
+
+```sh
+cargo run --manifest-path examples/bevy/visual-dialogue/Cargo.toml
+```
+
 ## Plugin and frame order
 
 Add `RecitePlugin` after `AssetPlugin` (`DefaultPlugins` already includes `AssetPlugin`; a headless
@@ -62,10 +70,11 @@ frames with no queued requests, no traversal runs.
 
 ## Run a session
 
-Register pure condition handlers in `ReciteConditions`, load a `.recitec` through
-`AssetServer::load::<ReciteDialogueAsset>(path)` (waiting for `ReciteAssetImport::Accepted` in
-`ReciteAssetStatus`, or construct one directly with `ReciteDialogueAsset::from_bytes` in tests),
-then drive the session by sending `ReciteRequest` messages and reading `ReciteOutput`:
+Register pure condition handlers in `ReciteConditions` and load a `.recitec` through
+`AssetServer::load::<ReciteDialogueAsset>(path)`, or add one built with
+`ReciteDialogueAsset::from_bytes` to `Assets`. Either way, wait for `ReciteAssetImport::Accepted` in
+`ReciteAssetStatus` (which arrives a frame after the asset) before starting a session. Then drive
+the session by sending `ReciteRequest` messages and reading `ReciteOutput`:
 
 ```rust
 use bevy_ecs::prelude::*;
@@ -119,15 +128,15 @@ fn handle_outputs(
 
 ### Core resources and messages
 
-| Type                  | Role                                                                                                                  |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `ReciteOwner`         | Singleton resource owning the active dialogue session.                                                                |
-| `ReciteRequest`       | `Start`, `SelectChoice(ChoiceId)`, `AcknowledgeEffect`, `Snapshot`, `Restore`, `End`.                                 |
-| `ReciteOutput`        | Ordered response with monotonic sequence (`Dialogue`, `Snapshot`, `Resumed`, `ResumeFallback`, `Error`).              |
-| `ReciteConditions`    | Pure read-only condition callbacks (`(&World, &ConditionQuery) -> Result<ConditionValue, ConditionEvaluationError>`). |
-| `ReciteCatalog`       | Optional gettext PO catalogues (`ReciteCatalog.0.import_po(locale, path, text)`), borrowed on every step.             |
-| `ReciteInterpolation` | Caller-owned placeholder values (kept separate from serialised saves).                                                |
-| `ReciteAssetStatus`   | Emits `ReciteAssetImport::Accepted` or `Rejected` with content fingerprints and retained revisions.                   |
+| Type                  | Role                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `ReciteOwner`         | Singleton resource owning the active dialogue session.                                                                    |
+| `ReciteRequest`       | `Start` (or `ReciteRequest::start(handle)`), `SelectChoice(ChoiceId)`, `AcknowledgeEffect`, `Snapshot`, `Restore`, `End`. |
+| `ReciteOutput`        | Ordered response with monotonic sequence (`Dialogue`, `Snapshot`, `Resumed`, `ResumeFallback`, `Error`).                  |
+| `ReciteConditions`    | Pure read-only condition callbacks (`(&World, &ConditionQuery) -> Result<ConditionValue, ConditionEvaluationError>`).     |
+| `ReciteCatalog`       | Optional gettext PO catalogues (`ReciteCatalog.0.import_po(locale, path, text)`), borrowed on every step.                 |
+| `ReciteInterpolation` | Caller-owned placeholder values (kept separate from serialised saves).                                                    |
+| `ReciteAssetStatus`   | Emits `ReciteAssetImport::Accepted` or `Rejected` with content fingerprints and retained revisions.                       |
 
 ### Saving and restoring
 
