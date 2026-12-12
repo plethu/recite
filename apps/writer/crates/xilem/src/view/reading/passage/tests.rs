@@ -10,6 +10,9 @@ use xilem::masonry::{
     widgets::{Label, Passthrough},
 };
 
+#[path = "tests/speakers/tests.rs"]
+mod speakers;
+
 fn surface(writer: &mut Writer) -> impl WidgetView<Writer, Widget = Passthrough> + use<> {
     keyed((), crate::view::writer(writer))
 }
@@ -212,7 +215,7 @@ fn the_speaker_label_and_destination_are_the_controls_in_their_own_places() {
     // The label's words and the line keep their places, to the pixel.
     assert_eq!((speaking.0.x1, speaking.0.y0), (resting.0.x1, resting.0.y0));
     assert_eq!(speaking.2, resting.2);
-    let control = bounds_of(&mounted, "Change speaker, mara…");
+    let control = bounds_of(&mounted, "Change speaker, Mara…");
     assert!(control.contains(speaking.0.center()), "{control:?}");
     assert!(
         control.width() >= 24. && control.height() >= 24.,

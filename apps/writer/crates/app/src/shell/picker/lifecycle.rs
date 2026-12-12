@@ -73,8 +73,14 @@ impl Shell {
             .as_ref()
             .and_then(|writer| writer.session.project())
             .map(|project| project.files().search_index());
+        let writer = self.writer.as_ref();
         if let Some(picker) = &mut self.picker {
-            picker.refresh(self.preferences.config.ui.keymap, search.as_deref());
+            picker.refresh(self.preferences.config.ui.keymap, search.as_deref(), |id| {
+                writer.map_or_else(
+                    || id.to_owned(),
+                    |writer| writer.speaker_name(id).to_owned(),
+                )
+            });
         }
     }
     pub fn activate_picker(&mut self, index: usize) {

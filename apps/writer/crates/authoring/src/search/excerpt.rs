@@ -13,6 +13,13 @@ impl SearchHit {
             limit,
         )
     }
+    /// Whether a word of `query` is a word of the speaker's id, so the hit was found by who says
+    /// it, as the index matches words.
+    #[must_use]
+    pub fn matches_speaker(&self, query: &str) -> bool {
+        let terms = words(query).collect::<BTreeSet<_>>();
+        words(self.speaker()).any(|word| terms.contains(&word))
+    }
 }
 
 /// Match-centred passage lookup text, using case-insensitive whitespace-delimited substrings.

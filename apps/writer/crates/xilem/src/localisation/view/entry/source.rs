@@ -55,9 +55,9 @@ pub(super) fn source(
         entry.context.get(entry.context_page).map(|context| {
             // The neighbouring lines are the script's words, so they are quoted under a label that
             // names who says them.
-            let heading = context.speaker.as_ref().map_or_else(
+            let heading = context.speaker.as_deref().map_or_else(
                 || "Nearby source".to_owned(),
-                |speaker| format!("Nearby source · {speaker}"),
+                |id| format!("Nearby source · {}", writer.speaker_name(id)),
             );
             flex_col((
                 label(scale, heading).color(writer.palette.muted),

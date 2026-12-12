@@ -8,6 +8,7 @@ mod placement;
 pub mod preparation;
 mod publication;
 pub mod scene;
+mod wording;
 pub use crate::{Writer, navigation::Target};
 use kurbo::{BezPath, Point};
 pub use preparation::{Preparation, Prepared, Purpose};

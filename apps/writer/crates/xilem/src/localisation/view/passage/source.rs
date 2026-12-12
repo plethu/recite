@@ -15,10 +15,10 @@ pub(super) fn source(
     width: f64,
 ) -> impl WidgetView<Writer> + use<> {
     let caption = match &row.source.kind {
-        PassageKind::Dialogue { speaker } => speaker
-            .as_deref()
-            .map(ToString::to_string)
-            .unwrap_or_else(|| "Narration".into()),
+        PassageKind::Dialogue { speaker } => speaker.as_deref().map_or_else(
+            || "Narration".into(),
+            |id| writer.speaker_name(id).to_owned(),
+        ),
         PassageKind::Choice { .. } => format!("Reply {}", row.reply.unwrap_or(1)),
     };
     let anchor = row.source.id.clone();

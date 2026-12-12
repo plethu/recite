@@ -68,15 +68,15 @@ pub(super) fn reply(
     )
 }
 
-/// A shown line on the galley's grid: its speaker in the margin column in the Label role, or
-/// above the text where the paper has no margin column.
+/// A shown line on the galley's grid: who says it, a speaker's name or the reply tier's label, in
+/// the margin column in the Label role, or above the text where the paper has no margin column.
 pub(super) fn line<V: WidgetView<Writer>>(
     state: &Writer,
     grid: &Grid,
     speaker: Option<&str>,
     text: V,
 ) -> impl WidgetView<Writer> + use<V> {
-    let speaker = speaker.unwrap_or("").to_uppercase();
+    let speaker = speaker.map_or_else(String::new, str::to_uppercase);
     let wide = grid.margin > 0.;
     let above = (!wide && !speaker.is_empty()).then(|| {
         Sheet::Label
@@ -114,7 +114,7 @@ pub(super) fn transcript(state: &Writer, grid: &Grid) -> impl WidgetView<Writer>
                     line(
                         state,
                         grid,
-                        turn.speaker.as_deref(),
+                        turn.speaker.as_deref().map(|id| state.speaker_name(id)),
                         sheet_text(turn.text.clone(), Sheet::Dialogue.size(page), muted)
                             .width(measure.px()),
                     )

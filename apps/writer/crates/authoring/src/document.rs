@@ -393,6 +393,7 @@ impl Document {
 }
 
 mod localisation;
+mod speakers;
 
 #[cfg(test)]
 mod tests;

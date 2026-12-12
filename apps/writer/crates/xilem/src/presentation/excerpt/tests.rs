@@ -3,7 +3,7 @@ use std::num::NonZeroUsize;
 use xilem::masonry::{core::StyleProperty, kurbo::Affine};
 use xilem::masonry::{
     core::{NewWidget, Widget, WidgetId, WindowEvent},
-    parley::LineHeight,
+    parley::{LineHeight, style::WordBreak},
     properties::LineBreaking,
     properties::types::CrossAxisAlignment,
     testing::TestHarness,
@@ -12,15 +12,16 @@ use xilem::masonry::{
 };
 
 fn harness(text: &str, width: u32, limit: Option<NonZeroUsize>) -> (TestHarness<Flex>, WidgetId) {
+    mount(ShapedText::new(text).with_max_lines(limit), width)
+}
+fn mount(text: ShapedText, width: u32) -> (TestHarness<Flex>, WidgetId) {
     // The harness registers Roboto as a Latin-only fallback and disables system
     // fonts. Name it explicitly so unsupported scripts still get glyph runs;
     // these are text-retention tests, not evidence of Arabic/CJK font shaping.
     let label = NewWidget::new(
-        ShapedText::new(text)
-            .with_style(StyleProperty::FontFamily("Roboto".into()))
+        text.with_style(StyleProperty::FontFamily("Roboto".into()))
             .with_style(StyleProperty::FontSize(15.))
-            .with_style(StyleProperty::LineHeight(LineHeight::Absolute(22.)))
-            .with_max_lines(limit),
+            .with_style(StyleProperty::LineHeight(LineHeight::Absolute(22.))),
     )
     .with_props(LineBreaking::WordWrap);
     let id = label.id();
@@ -176,4 +177,43 @@ fn ordinary_labels_and_unchanged_transforms_do_not_shape_abbreviations() {
         before,
         "camera transforms must reuse shaped text"
     );
+}
+#[test]
+fn shortened_parts_give_way_in_turn_and_keep_the_rest_whole() {
+    let text = "floodgate_waterfall · flooded_workshops · Ivo Marsh";
+    let file = 0..19;
+    let beat = 23..40;
+    assert_eq!(&text[file.clone()], "floodgate_waterfall");
+    assert_eq!(&text[beat.clone()], "flooded_workshops");
+    let shown = |width| {
+        let (harness, id) = mount(
+            ShapedText::new(text)
+                .with_style(StyleProperty::WordBreak(WordBreak::BreakAll))
+                .with_shortened(vec![file.clone(), beat.clone()])
+                .with_max_lines(NonZeroUsize::new(1)),
+            width,
+        );
+        assert_original(&harness, id, text);
+        let label = harness
+            .get_widget_with_id(id)
+            .downcast::<ShapedText>()
+            .unwrap();
+        label.get_debug_text().unwrap()
+    };
+    assert_eq!(shown(1000), text);
+    // The file gives way first, ending where the space does.
+    let file_shortened = shown(330);
+    assert!(
+        file_shortened.ends_with("… · flooded_workshops · Ivo Marsh")
+            && file_shortened.starts_with("flood"),
+        "{file_shortened}"
+    );
+    // Once the file is only its ellipsis, the beat gives way.
+    let beat_shortened = shown(190);
+    assert!(
+        beat_shortened.starts_with("… · flood") && beat_shortened.ends_with("… · Ivo Marsh"),
+        "{beat_shortened}"
+    );
+    // With no room even for both ellipses, the speaker still isn't cut.
+    assert_eq!(shown(40), "… · … · Ivo Marsh");
 }

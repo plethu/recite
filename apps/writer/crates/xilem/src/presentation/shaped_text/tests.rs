@@ -39,7 +39,7 @@ fn a_range_cannot_split_a_character() {
 }
 
 #[test]
-#[should_panic(expected = "single text colour")]
+#[should_panic(expected = "one of the text's colours")]
 fn a_range_cannot_name_another_brush() {
     let _ = ShapedText::new("word")
         .with_ranged_styles(vec![(0..4, StyleProperty::Brush(BrushIndex(1)))]);

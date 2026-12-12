@@ -10,6 +10,7 @@ use crate::presentation::sheet_text::one_line;
 use recite_writer_app::presentation::emphasis::from_match;
 use xilem::accessibility::Accessibility;
 use xilem::masonry::properties::Dimensions;
+use xilem::peniko::Color;
 
 /// The title's share of a result line against its description's one.
 const TITLE_SHARE: f64 = 2.;
@@ -70,11 +71,7 @@ pub(super) fn result(
                 .picker
                 .as_ref()
                 .is_some_and(|picker| picker.mode() == Mode::ProjectText));
-    let name = if quotes && !detail.is_empty() {
-        format!("{} {detail}", entry.title)
-    } else {
-        entry.title.clone()
-    };
+    let name = entry.spoken(quotes.then_some(detail.as_str()));
     // The row's padding and border either side, so the line fills the row; one Control line
     // tall, so every result is one 32px row.
     let line = width - 2. * crate::presentation::control_inset(scale);
@@ -88,14 +85,9 @@ pub(super) fn result(
                     palette,
                     selected,
                     f64::from(scale),
-                    // Each half marks the match it holds: a stable id, beat or speaker in the
-                    // title, the words in the quote.
-                    search_label(
-                        Type::Control.size(scale),
-                        entry.title.clone(),
-                        query.clone(),
-                    )
-                    .single_line(),
+                    // Each half marks the match it holds: a stable id, beat or speaker's id in
+                    // the title, the words in the quote.
+                    heading(scale, palette.muted, entry, &query),
                 )
                 .flex(if quotes {
                     QUOTING_TITLE_SHARE
@@ -108,9 +100,18 @@ pub(super) fn result(
                     flex_col((
                         quotes.then(|| {
                             let shown = from_match(&detail, &query, QUOTE_LEAD);
-                            quote_search(scale, shown, query).single_line()
+                            quote_search(scale, shown, query.clone()).single_line()
                         }),
-                        (!quotes).then(|| one_line(detail, Type::Meta, scale, palette.muted)),
+                        // A speaker's id is what the script stores and the writer types, so it
+                        // keeps the title's size and weight and is marked where it matched; a
+                        // description steps down to Meta.
+                        (!quotes && matches!(entry.item, Item::Speaker(_))).then(|| {
+                            search_label(Type::Body.size(scale), detail.clone(), query.clone())
+                                .single_line()
+                                .colour(palette.muted)
+                        }),
+                        (!quotes && !matches!(entry.item, Item::Speaker(_)))
+                            .then(|| one_line(detail.clone(), Type::Meta, scale, palette.muted)),
                     ))
                     .cross_axis_alignment(if quotes {
                         CrossAxisAlignment::Start
@@ -145,4 +146,19 @@ pub(super) fn more(scale: f32, picker: Option<&Picker>) -> Option<impl WidgetVie
                 app.load_picker_matches()
             })
         })
+}
+
+/// A result's title, with the match marked. A find result's heading shortens its file and then
+/// its beat, keeping the speaker whole, since the speaker is often what matched.
+fn heading(
+    scale: f32,
+    muted: Color,
+    entry: &Entry,
+    query: &str,
+) -> Either<impl WidgetView<App> + use<>, impl WidgetView<App> + use<>> {
+    let size = Type::Control.size(scale);
+    match &entry.found {
+        Some(found) => Either::A(found_heading(size, found.heading(query), muted)),
+        None => Either::B(search_label(size, entry.title.clone(), query.to_owned()).single_line()),
+    }
 }

@@ -1,5 +1,6 @@
 use super::*;
-use crate::tests::support::{NoProxy, mounted::Mounted};
+use crate::presentation::ShapedText;
+use crate::tests::support::{NoProxy, mounted::Mounted, native_label};
 use xilem::masonry::accesskit::{Role, Toggled};
 use xilem::masonry::core;
 use xilem::masonry::widgets;
@@ -155,5 +156,96 @@ fn scene_map_renders_at_personal_scales_and_split_workspace() {
                 }
             }
         }
+    }
+}
+
+#[test]
+fn a_card_cuts_a_speaker_name_too_long_for_it_and_its_name_keeps_it_whole() {
+    const NAME: &str = "Harbourmaster Ilse Marrow of the Lower Quay, Keeper of the Breakwater Lights and Warden of the Tide Bell";
+    for scale in [100, 200] {
+        let directory = tempfile::tempdir().unwrap();
+        for (file, contents) in [
+            (
+                "recite.project.toml",
+                "format_version = 1\n[project]\ncontent_set = \"test\"\nversion = \"1\"\nschema = \"schema.json\"\n",
+            ),
+            (
+                "schema.json",
+                &format!(
+                    r#"{{"schema_version":1,"speakers":{{"ilse":{{"display_name":"{NAME}"}}}}}}"#
+                ),
+            ),
+            (
+                "scene.recite",
+                ":: start default\n> speaker=ilse @first\n  The tide's turned.\n-> END\n",
+            ),
+        ] {
+            std::fs::write(directory.path().join(file), contents).unwrap();
+        }
+        // The fixture keeps its runtime alive for the navigation the map's beat follows.
+        let fixture = fixture_project(directory).unwrap();
+        let mut writer = fixture.writer;
+        writer.viewport.width = 1440.;
+        let mut config = writer.config.clone();
+        config.writer.presentation = config
+            .writer
+            .presentation
+            .with_value(recite_config::WriterPresentationField::UiScale, scale)
+            .unwrap();
+        writer.configure(config);
+        let mut ctx = ViewCtx::new(
+            Arc::new(NoProxy),
+            Arc::new(tokio::runtime::Runtime::new().unwrap()),
+        );
+        let mut view = native::surface(&writer);
+        let (pod, mut local) = view.build(&mut ctx, &mut writer);
+        let mut harness = TestHarness::create_with_size(
+            crate::presentation::Theme::new(&writer.config.writer).initial_properties(),
+            pod.new_widget,
+            (1440, 1000),
+        );
+        native::settle(
+            &mut writer,
+            &mut harness,
+            &mut ctx,
+            &mut view,
+            &mut local,
+            native::surface,
+        );
+        let card = harness.get_widget_with_id(native::named(&harness, "start"));
+        let bounds = |widget: &core::WidgetRef<'_, dyn core::Widget>| {
+            widget
+                .ctx()
+                .window_transform()
+                .transform_rect_bbox(widget.ctx().border_box())
+        };
+        let card_bounds = bounds(&card);
+        // The card's name, which assistive technology reads, holds the whole name.
+        assert!(
+            native_label(&harness, card.id()).is_some_and(|label| label.contains(NAME)),
+            "{scale}%"
+        );
+        let mut voices = Vec::new();
+        let mut pending = vec![card];
+        while let Some(widget) = pending.pop() {
+            if let Some(text) = widget.downcast::<ShapedText>()
+                && text.inner().displayed_text().starts_with("Harbourmaster")
+            {
+                voices.push((text.inner().displayed_text().to_owned(), bounds(&widget)));
+            }
+            pending.extend(widget.children());
+        }
+        let [(shown, voice)] = voices.as_slice() else {
+            panic!("{scale}%: {voices:?}");
+        };
+        // The voice line ends in an ellipsis inside the card rather than running past it.
+        assert!(
+            shown.ends_with('…') && shown.len() < NAME.len(),
+            "{scale}%: {shown}"
+        );
+        assert!(
+            card_bounds.x0 <= voice.x0 && voice.x1 <= card_bounds.x1,
+            "{scale}%: {voice:?} leaves {card_bounds:?}"
+        );
     }
 }

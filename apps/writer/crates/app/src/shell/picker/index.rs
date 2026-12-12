@@ -4,7 +4,6 @@ pub use crate::reading::Content;
 use recite_core::STABLE_ID_FIELD_PREFIX;
 use recite_writer_model::{Passage, View};
 use recite_writer_session::commands::{self, targets};
-use std::fmt::Write as _;
 #[cfg(test)]
 mod tests;
 
@@ -16,6 +15,7 @@ pub(crate) fn entries(app: &Shell, search: Search) -> Result<Vec<Entry>, String>
         Search::Commands => Ok(WriterCommand::ALL
             .iter()
             .map(|command| Entry {
+                found: None,
                 item: Item::Command(*command),
                 title: commands::label(*command, writer.attention.is_focused()),
                 detail: if *command == WriterCommand::Source {
@@ -42,6 +42,7 @@ pub(crate) fn entries(app: &Shell, search: Search) -> Result<Vec<Entry>, String>
             Ok(targets
                 .into_iter()
                 .map(|target| Entry {
+                    found: None,
                     title: target.label(),
                     detail: if target.beat.is_some() {
                         "Beat"
@@ -63,6 +64,7 @@ pub(crate) fn entries(app: &Shell, search: Search) -> Result<Vec<Entry>, String>
                     return None;
                 };
                 Some(Entry {
+                    found: None,
                     title: format!(
                         "{} · {STABLE_ID_FIELD_PREFIX}{}",
                         number.ordinal(),
@@ -92,10 +94,12 @@ fn visible_passage(writer: &Writer, passage: &Passage) -> Passage {
     visible
 }
 impl Picker {
+    /// `speaker_name` gives a find result's speaker the name every other surface uses.
     pub fn refresh(
         &mut self,
         keymap: recite_config::Keymap,
         search: Option<&recite_writer_model::SearchIndex>,
+        speaker_name: impl Fn(&str) -> String,
     ) {
         self.revision.advance();
         if self.mode() == Mode::ProjectText {
@@ -106,16 +110,18 @@ impl Picker {
             self.entries = (0..results.len())
                 .filter_map(|index| results.get(index))
                 .map(|hit| {
-                    let mut title = format!(
-                        "{} · {}",
-                        recite_writer_session::names::file_label(hit.document()),
-                        hit.beat()
-                    );
-                    if !hit.speaker().is_empty() {
-                        let _ = write!(title, " · {}", hit.speaker());
-                    }
+                    let found = Found {
+                        file: recite_writer_session::names::file_label(hit.document()).to_string(),
+                        beat: hit.beat().to_owned(),
+                        speaker: (!hit.speaker().is_empty()).then(|| FoundSpeaker {
+                            name: speaker_name(hit.speaker()),
+                            id: hit.speaker().to_owned(),
+                            matched: hit.matches_speaker(&self.query),
+                        }),
+                    };
                     Entry {
-                        title,
+                        title: format!("{} · {}", found.file, found.beat),
+                        found: Some(found),
                         detail: hit.excerpt(&self.query, 120),
                         item: Item::Location(Location {
                             document: hit.document().to_string(),
