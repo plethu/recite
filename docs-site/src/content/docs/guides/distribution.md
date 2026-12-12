@@ -11,7 +11,7 @@ marketplaces are wired up.
 | Surface                                    | Distribution                                                                           | Guide                                              |
 | ------------------------------------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | **CLI &amp; LSP**                          | Shell/PowerShell installers, Homebrew, winget, Cargo, Nix                              | [Install](/getting-started/install/)               |
-| **Writer (preview)**                       | macOS `.dmg`, Windows `.exe`, Linux `.deb` &amp; Flatpak, Nix                          | [Install Writer](/getting-started/install/#writer) |
+| **Writer (preview)**                       | macOS `.dmg`, Windows `.exe`, Linux `.deb`, Nix                                        | [Install Writer](/getting-started/install/#writer) |
 | **VS Code / VSCodium, Neovim, Zed, Helix** | Built or loaded from checkout (Open VSX, VS Code Marketplace, and Zed gallery pending) | [Editors](/getting-started/editors/)               |
 | **Bevy, Godot, Unity**                     | Path dependency / GDExtension archive / UPM tarball from checkout                      | [Engine adapters](/adapters/)                      |
 
