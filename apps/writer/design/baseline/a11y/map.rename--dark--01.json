@@ -80,7 +80,7 @@
 {"role":"Image","label":"Zoom in","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[1023.0,97.0,1043.0,117.0],"text":null},
 {"role":"Button","label":"Fit","value":null,"interactive":true,"focusable":false,"focused":false,"disabled":true,"bounds":[1053.0,91.0,1096.0,124.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Fit","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[1066.0,98.0,1083.0,118.0],"text":[14.0,18.0]},
-{"role":"GenericContainer","label":"Scene map","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[240.0,132.0,1184.0,735.0],"text":[16.0,20.0]},
+{"role":"Group","label":"Scene map","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[240.0,132.0,1184.0,735.0],"text":[16.0,20.0]},
 {"role":"List","label":"Scene beats","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[240.0,132.0,560.0,292.0],"text":[16.0,20.0]},
 {"role":"ListItem","label":"relay_desk","value":null,"interactive":true,"focusable":false,"focused":false,"disabled":true,"bounds":[552.0,164.0,872.0,324.0],"text":[16.0,20.0]},
 {"role":"Button","label":"relay_desk, Mara, If you're here about the transmitter, take a number. If you're here about the smoke, take a bucket.","value":null,"interactive":true,"focusable":false,"focused":false,"disabled":true,"bounds":[552.0,164.0,872.0,324.0],"text":[16.0,20.0]},
