@@ -94,8 +94,10 @@ impl Plan {
                     );
                 }
                 let template = extraction::template(model, Some(project.files()), control)?;
-                let mut refresh =
-                    refresh::Refresh::new(RefreshPreview::prepare(catalogue, template)?);
+                let mut refresh = refresh::Refresh::new(
+                    RefreshPreview::prepare(catalogue, template)?,
+                    model.document().speaker_names(),
+                );
                 if let Some(row) = page.checked_sub(1).filter(|row| *row < refresh.rows.len()) {
                     refresh.open.insert(row);
                 }

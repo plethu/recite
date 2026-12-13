@@ -1,5 +1,6 @@
 use super::super::ProjectSession;
 use super::*;
+use crate::project::tests::query;
 use std::fs;
 
 #[path = "cost/tests.rs"]
@@ -61,7 +62,7 @@ fn reload_prepares_one_disk_snapshot_and_swaps_only_after_archiving_the_complete
         project
             .files()
             .search_index()
-            .search("Fresh disk prose", 10)
+            .search(&query("Fresh disk prose"), 10)
             .0,
         1
     );

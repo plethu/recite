@@ -1,6 +1,6 @@
 use recite_compiler::authoring::{
     AuthoringError, AuthoringKernel, AuthoringRequest, CancellationToken, DocumentVersion,
-    OpenDocument, SavedDocument, WorkControl,
+    OpenDocument, WorkControl,
 };
 use recite_core::{CoreValueError, Diagnostic, DocumentKey, schema::ProjectSchema};
 
@@ -19,6 +19,9 @@ pub use identity::AnalysisStamp;
 mod diagnostics;
 pub use diagnostics::DiagnosticSnapshot;
 mod blocks;
+mod project;
+use project::Project;
+pub use project::ProjectContext;
 mod validation;
 
 #[derive(Debug, thiserror::Error)]
@@ -55,20 +58,13 @@ pub enum EditError {
     Destination,
 }
 
-/// Immutable saved inputs used beneath the current document's unsaved overlay.
-#[derive(Clone, Default)]
-pub struct ProjectContext {
-    pub documents: Vec<SavedDocument>,
-    pub schema: Option<ProjectSchema>,
-}
-
 /// One source document with revision-checked edits and compiler diagnostics.
 pub struct Document {
     source: std::sync::Arc<str>,
     key: DocumentKey,
     version: DocumentVersion,
     kernel: Arc<AuthoringKernel>,
-    context: Arc<ProjectContext>,
+    project: Arc<Project>,
     history: crate::history::History,
     pub(crate) projections: crate::projection_cache::ProjectionCache,
 }
@@ -107,7 +103,7 @@ impl Document {
             key,
             version: DocumentVersion::new(0),
             kernel: Arc::new(kernel),
-            context: Arc::new(context),
+            project: Arc::new(Project::from(context)),
             history: crate::history::History::default(),
             projections: crate::projection_cache::ProjectionCache::default(),
         };
@@ -126,7 +122,7 @@ impl Document {
         context: ProjectContext,
         control: &dyn WorkControl,
     ) -> Result<Self, EditError> {
-        if key == self.key || context.schema != self.context.schema {
+        if key == self.key || context.schema.as_ref() != self.project.schema() {
             return Self::in_project_with_control(key, source, context, control);
         }
         control.checkpoint().map_err(AuthoringError::from)?;
@@ -150,7 +146,7 @@ impl Document {
             key,
             version,
             kernel: Arc::new(kernel),
-            context: Arc::new(context),
+            project: Arc::new(Project::from(context)),
             history: crate::history::History::default(),
             projections: crate::projection_cache::ProjectionCache::default(),
         })
@@ -167,20 +163,20 @@ impl Document {
         control: &dyn WorkControl,
     ) -> Result<(), EditError> {
         control.checkpoint().map_err(AuthoringError::from)?;
-        let same_schema = self.context.schema == context.schema;
-        let same_inputs = self.context.documents.len() == context.documents.len()
+        let same_schema = self.project.schema() == context.schema.as_ref();
+        let same_inputs = self.project.documents().len() == context.documents.len()
             && self
-                .context
-                .documents
+                .project
+                .documents()
                 .iter()
                 .zip(&context.documents)
                 .all(|(old, new)| old.key() == new.key() && (old.key() == &self.key || old == new));
         // The open source shadows its saved slot. Saving it or switching tabs
         // alone must not invalidate the preview or rebuild project analysis.
         if same_schema && same_inputs {
-            let context = Arc::new(context);
+            let project = Arc::new(Project::from(context));
             control.checkpoint().map_err(AuthoringError::from)?;
-            self.context = context;
+            self.project = project;
             return Ok(());
         }
         let version = self
@@ -214,11 +210,11 @@ impl Document {
             )?
         };
         let kernel = Arc::new(kernel);
-        let context = Arc::new(context);
+        let project = Arc::new(Project::from(context));
         control.checkpoint().map_err(AuthoringError::from)?;
         self.kernel = kernel;
         self.projections.invalidate_project();
-        self.context = context;
+        self.project = project;
         self.version = version;
         Ok(())
     }
@@ -341,14 +337,14 @@ impl Document {
     }
 
     pub(crate) fn project_context(&self) -> ProjectContext {
-        self.context.as_ref().clone()
+        self.project.context()
     }
 
     pub(crate) fn kernel(&self) -> &AuthoringKernel {
         &self.kernel
     }
     pub(crate) fn schema(&self) -> Option<&ProjectSchema> {
-        self.context.schema.as_ref()
+        self.project.schema()
     }
     pub fn key(&self) -> &DocumentKey {
         &self.key
@@ -372,7 +368,7 @@ impl Document {
         let kernel = self.kernel.updated(
             AuthoringRequest::new(
                 self.kernel.snapshot().generation(),
-                self.context.documents.clone(),
+                self.project.documents().to_vec(),
                 [OpenDocument::from_shared(
                     self.key.clone(),
                     version,

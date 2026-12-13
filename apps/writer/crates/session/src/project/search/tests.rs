@@ -1,4 +1,5 @@
 use super::refresh_search;
+use crate::project::tests::query;
 use recite_compiler::authoring::{CancellationToken, SavedDocument};
 use recite_writer_model::SearchIndex;
 use std::{fs, sync::Arc};
@@ -9,7 +10,7 @@ fn unchanged_and_schema_only_refresh_reuse_saved_search_with_dirty_overlays()
     let (dir, mut files) = super::super::tests::project()?;
     let mut workbench = files.workbench()?;
     let before = files.search_index();
-    let old_results = before.search_results("tell", 10);
+    let old_results = before.search_results(&query("tell"), 10);
     let old_hits = (0..old_results.len())
         .map(|index| old_results.get(index).unwrap().clone())
         .collect::<Vec<_>>();
@@ -26,15 +27,15 @@ fn unchanged_and_schema_only_refresh_reuse_saved_search_with_dirty_overlays()
     files.refresh(&mut workbench)?;
     assert!(Arc::ptr_eq(&before, &files.search_index()));
     assert!(workbench.draft().contains("unsaved zeppelin"));
-    assert_eq!(files.search_index().search("zeppelin", 10).0, 0);
+    assert_eq!(files.search_index().search(&query("zeppelin"), 10).0, 0);
     fs::write(
         &files.current,
         files.saved.replace("Would you tell me", "A saved zeppelin"),
     )?;
     files.refresh(&mut workbench)?;
     assert!(!Arc::ptr_eq(&before, &files.search_index()));
-    assert_eq!(files.search_index().search("zeppelin", 10).0, 1);
-    assert_eq!(before.search("zeppelin", 10).0, 0);
+    assert_eq!(files.search_index().search(&query("zeppelin"), 10).0, 1);
+    assert_eq!(before.search(&query("zeppelin"), 10).0, 0);
     assert_eq!(
         (0..old_results.len())
             .map(|index| old_results.get(index).unwrap().clone())
@@ -56,12 +57,12 @@ fn search_input_identity_includes_document_order_and_membership()
     documents.push(extra);
     let expanded = files.refreshed_search(&documents);
     assert!(!Arc::ptr_eq(&files.search, &expanded));
-    assert_eq!(expanded.search("extra", 10).0, 1);
+    assert_eq!(expanded.search(&query("extra"), 10).0, 1);
     documents.reverse();
     let reordered = files.refreshed_search(&documents);
     assert_eq!(
         reordered
-            .search_results("tell", 10)
+            .search_results(&query("tell"), 10)
             .get(0)
             .ok_or("hit")?
             .document(),
@@ -79,7 +80,7 @@ fn sparse_refresh_retains_unchanged_shards_and_saved_result_snapshots()
     let documents = recite_writer_model::workload::project(10_000, 500)?;
     std::sync::Arc::make_mut(&mut files.context).documents = documents.clone();
     files.search = Arc::new(recite_writer_model::SearchIndex::build(&documents));
-    let before = files.search.search_results("courier", 10_000);
+    let before = files.search.search_results(&query("courier"), 10_000);
     let mut changed = documents.clone();
     for index in [4, 18] {
         changed[index] = recite_compiler::authoring::SavedDocument::new(
@@ -88,17 +89,17 @@ fn sparse_refresh_retains_unchanged_shards_and_saved_result_snapshots()
         );
     }
     let refreshed = files.refreshed_search(&changed);
-    let after = refreshed.search_results("mara", 10_000);
+    let after = refreshed.search_results(&query("mara"), 10_000);
     let expected = recite_writer_model::SearchIndex::build(&changed);
     assert_eq!(
-        refreshed.search("mara", 10_000),
-        expected.search("mara", 10_000)
+        refreshed.search(&query("mara"), 10_000),
+        expected.search(&query("mara"), 10_000)
     );
     assert_eq!(
-        refreshed.search("zeppelin", 10_000),
-        expected.search("zeppelin", 10_000)
+        refreshed.search(&query("zeppelin"), 10_000),
+        expected.search(&query("zeppelin"), 10_000)
     );
-    assert_eq!(refreshed.search("courier", 10_000).0, 9_000);
+    assert_eq!(refreshed.search(&query("courier"), 10_000).0, 9_000);
     assert_eq!(before.total(), 10_000);
     for index in 0..10_000 {
         let old = before.get(index).ok_or("old hit")?;

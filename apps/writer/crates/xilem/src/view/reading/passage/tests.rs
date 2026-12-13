@@ -4,7 +4,7 @@ use crate::{
     keyed::keyed,
     tests::support::{
         mounted::{Drive, Logic, Query, ViewHarness, mount},
-        open, project,
+        open, project, schema_project,
     },
 };
 use recite_config::WriterPresentationField;

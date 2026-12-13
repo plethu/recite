@@ -17,7 +17,8 @@ use xilem::masonry::layout::Dim;
 use xilem::masonry::parley::style::OverflowWrap;
 use xilem::masonry::properties::Dimensions;
 use xilem::masonry::properties::LineBreaking;
-use xilem::view::{FlexSpacer, MainAxisAlignment, button};
+use xilem::masonry::widgets;
+use xilem::view::{FlexSpacer, Label, MainAxisAlignment, button};
 mod choice;
 mod continuation;
 mod metadata;
@@ -69,6 +70,15 @@ pub(in crate::view) fn margin_label(
     }
 }
 
+/// A speaker's name, wrapping between its words and inside a word only when that word alone is
+/// wider than the room it has.
+pub(in crate::view) fn wrapping<S: 'static>(
+    name: Label,
+) -> impl WidgetView<S, Widget = widgets::Label> + use<S> {
+    name.overflow_wrap(OverflowWrap::Anywhere)
+        .prop(LineBreaking::WordWrap)
+}
+
 /// The margin column's content for a row: right-aligned and baseline-aligned to the first line.
 pub(in crate::view) fn margin<S: 'static>(
     state: &Writer,
@@ -101,13 +111,13 @@ pub(in crate::view) fn margin<S: 'static>(
                 0.
             };
             sized_box(
-                Sheet::Label
-                    .label(page, label)
-                    .text_alignment(TextAlign::End)
-                    .overflow_wrap(OverflowWrap::Anywhere)
-                    .color(state.palette.accent)
-                    .prop(LineBreaking::WordWrap)
-                    .dims(Dimensions::AUTO.with_width(measure)),
+                wrapping(
+                    Sheet::Label
+                        .label(page, label)
+                        .text_alignment(TextAlign::End),
+                )
+                .color(state.palette.accent)
+                .dims(Dimensions::AUTO.with_width(measure)),
             )
             .padding(Padding::vertical(inset.px()))
         }),

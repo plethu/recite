@@ -1,4 +1,5 @@
 use super::*;
+use crate::project::tests::query;
 use criterion::measurement::{Measurement, WallTime};
 use recite_writer_model::Document;
 use serde_json::{Value, json};
@@ -90,7 +91,7 @@ fn failed_scene_save_cleanup_blocks_leaving_until_retry() -> Result<(), Box<dyn 
             .project_sections()
             .contains(&("b.recite".into(), vec!["changed".into()]))
     );
-    assert_eq!(files.search_index().search("Changed", 10).0, 1);
+    assert_eq!(files.search_index().search(&query("Changed"), 10).0, 1);
     Ok(())
 }
 

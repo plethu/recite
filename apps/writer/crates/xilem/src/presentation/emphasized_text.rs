@@ -41,6 +41,13 @@ pub(crate) fn quote_search(scale: f32, text: String, query: String) -> Emphasize
         )
     }
 }
+/// A find result's quote, as [`quote_search`] sets it, marked where the query's words fall whole.
+pub(crate) fn found_quote(scale: f32, text: String, marks: Vec<Range<usize>>) -> EmphasizedText {
+    EmphasizedText {
+        emphasis: Emphasis::Marks(marks),
+        ..quote_search(scale, text, String::new())
+    }
+}
 fn search_text(size: f32, text: String, query: String, family: Family) -> EmphasizedText {
     EmphasizedText {
         text: text.into(),

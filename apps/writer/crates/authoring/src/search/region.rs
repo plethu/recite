@@ -1,10 +1,7 @@
-use super::{HitOrigin, SearchHit, words};
+use super::{HitOrigin, SearchHit, SearchQuery, words};
 use recite_compiler::authoring::SavedDocument;
 use recite_core::ast::Statement;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    sync::Arc,
-};
+use std::{collections::BTreeMap, sync::Arc};
 #[derive(Default)]
 pub(super) struct RegionIndex {
     pub(super) hits: Vec<SearchHit>,
@@ -80,44 +77,82 @@ impl RegionIndex {
             self.hits.push(hit);
         });
     }
-    /// All query words must match. Results preserve document/source order.
+    /// All query words must match: a word naming speakers matches their lines too. Results
+    /// preserve source order.
     pub(super) fn search<'a>(
         &'a self,
-        terms: &BTreeSet<String>,
-        postings: &mut Vec<&'a [usize]>,
+        query: &'a SearchQuery,
+        postings: &mut Postings<'a>,
         limit: usize,
         mut push: impl FnMut(usize),
     ) -> usize {
-        postings.clear();
-        for word in terms {
-            let Some(items) = self.words.get(word) else {
-                return 0;
-            };
-            postings.push(items);
-        }
-        postings.sort_by_key(|items| items.len());
-        let Some(shortest) = postings.first().copied() else {
-            return 0;
-        };
-        if postings.len() == 1 {
-            for &id in shortest.iter().take(limit) {
-                push(id);
+        postings.plain.clear();
+        postings.naming.clear();
+        for word in query.words() {
+            let own = self.words.get(&word.word).map(Vec::as_slice);
+            if word.speakers.is_empty() {
+                let Some(own) = own else {
+                    return 0;
+                };
+                postings.plain.push(own);
+            } else {
+                postings.naming.push((own, &word.speakers));
             }
-            return shortest.len();
         }
-        let mut total = 0;
-        for &id in shortest {
-            if postings[1..]
+        postings.plain.sort_by_key(|items| items.len());
+        let candidate = |hit: &usize| {
+            postings
+                .plain
                 .iter()
-                .all(|items| items.binary_search(&id).is_ok())
-            {
-                total += 1;
-                if total <= limit {
-                    push(id);
-                }
+                .skip(1)
+                .all(|items| items.binary_search(hit).is_ok())
+                && postings.naming.iter().all(|(own, speakers)| {
+                    own.is_some_and(|own| own.binary_search(hit).is_ok())
+                        || speakers
+                            .iter()
+                            .any(|speaker| speaker == self.hits[*hit].speaker())
+                })
+        };
+        let mut total = 0;
+        let mut found = |hit| {
+            total += 1;
+            if total <= limit {
+                push(hit);
             }
+        };
+        match postings.plain.first() {
+            Some(shortest) if postings.plain.len() == 1 && postings.naming.is_empty() => {
+                for &hit in shortest.iter().take(limit) {
+                    push(hit);
+                }
+                return shortest.len();
+            }
+            Some(shortest) => shortest
+                .iter()
+                .copied()
+                .filter(candidate)
+                .for_each(&mut found),
+            // Every word names a speaker, so no one posting holds all the matches.
+            None if !postings.naming.is_empty() => {
+                (0..self.hits.len()).filter(candidate).for_each(&mut found);
+            }
+            None => {}
         }
         total
+    }
+}
+
+/// One query's postings in a region, reused across regions.
+pub(super) struct Postings<'a> {
+    plain: Vec<&'a [usize]>,
+    naming: Vec<(Option<&'a [usize]>, &'a [String])>,
+}
+impl Postings<'_> {
+    pub(super) fn with_capacity(words: usize) -> Self {
+        Self {
+            plain: Vec::with_capacity(words),
+            naming: Vec::with_capacity(words),
+        }
     }
 }
 

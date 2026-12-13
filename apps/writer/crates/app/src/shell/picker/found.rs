@@ -2,6 +2,7 @@
 //! shortens from the place, and what its row says to assistive technology.
 use super::*;
 use crate::presentation::emphasis;
+use recite_writer_model::{SearchHit, SearchQuery, SpeakerNames};
 #[cfg(test)]
 mod tests;
 
@@ -10,20 +11,39 @@ pub struct Found {
     pub file: String,
     pub beat: String,
     pub speaker: Option<FoundSpeaker>,
+    /// Where the query's words fall, whole, in the result's quote.
+    pub quote: Vec<Range<usize>>,
 }
 pub struct FoundSpeaker {
     /// The name Writer shows.
     pub name: String,
     /// The id the script stores.
     pub id: String,
-    /// Whether the query matched the id, which the index searches instead of the name.
-    pub matched: bool,
+    /// Where the query's words fall in the name, where the query matched what the name shows.
+    pub marks: Vec<Range<usize>>,
+    /// Whether the heading sets the id after the name: the query matched the id alone, and the
+    /// name doesn't show it.
+    pub shows_id: bool,
 }
 impl FoundSpeaker {
-    /// Whether the heading sets the id after the name: the query found the line by it, and the
-    /// name doesn't already show it.
-    pub fn shows_id(&self) -> bool {
-        self.matched && !self.name.to_lowercase().contains(&self.id.to_lowercase())
+    pub fn new(hit: &SearchHit, query: &SearchQuery, speakers: &SpeakerNames) -> Option<Self> {
+        let id = hit.speaker();
+        if id.is_empty() {
+            return None;
+        }
+        let matched = query.speaker_match(hit);
+        let name = speakers.name(id);
+        let name_shows_id = name != speakers.display_name(id) || !speakers.shows_id(id);
+        Some(Self {
+            marks: if matched.name || (matched.id && name_shows_id) {
+                query.marks(name)
+            } else {
+                Vec::new()
+            },
+            shows_id: matched.id && !matched.name && !name_shows_id,
+            name: name.to_owned(),
+            id: id.to_owned(),
+        })
     }
 }
 /// A find result's heading as one line of text, with the parts its row sets apart.
@@ -31,15 +51,14 @@ pub struct Heading {
     pub text: String,
     /// The file then the beat, which the row shortens in that order to keep the speaker whole.
     pub place: [Range<usize>; 2],
-    /// The speaker's id, set after the name in muted ink.
+    /// The speaker's id and its brackets, set after the name in muted ink.
     pub id: Option<Range<usize>>,
     /// Where the heading marks the query.
     pub marks: Vec<Range<usize>>,
 }
 impl Found {
-    /// The heading for `query`: "file · beat · Name id". The place and id are marked where the
-    /// query appears; the name only where it shows a matched id, since the index never searched
-    /// names.
+    /// The heading for `query`: "file · beat · Name (id)", the place marked where the query
+    /// appears in it and the speaker where the query matched it.
     pub fn heading(&self, query: &str) -> Heading {
         let mut text = self.file.clone();
         let file = 0..text.len();
@@ -52,22 +71,20 @@ impl Found {
             text.push_str(" · ");
             let name = text.len();
             text.push_str(&speaker.name);
-            if speaker.shows_id() {
-                text.push(' ');
+            marks.extend(
+                speaker
+                    .marks
+                    .iter()
+                    .map(|range| name + range.start..name + range.end),
+            );
+            if speaker.shows_id {
+                let bracket = text.len() + 1;
+                text.push_str(" (");
                 let start = text.len();
                 text.push_str(&speaker.id);
-                marks.extend(
-                    emphasis::ranges(&speaker.id, query)
-                        .into_iter()
-                        .map(|range| start + range.start..start + range.end),
-                );
-                id = Some(start..text.len());
-            } else if speaker.matched {
-                marks.extend(
-                    emphasis::ranges(&speaker.name, &speaker.id)
-                        .into_iter()
-                        .map(|range| name + range.start..name + range.end),
-                );
+                marks.push(start..text.len());
+                text.push(')');
+                id = Some(bracket..text.len());
             }
         }
         Heading {
@@ -84,7 +101,7 @@ impl Found {
         if let Some(speaker) = &self.speaker {
             spoken.push_str(" · ");
             spoken.push_str(&speaker.name);
-            if speaker.shows_id() {
+            if speaker.shows_id {
                 spoken.push_str(", ");
                 spoken.push_str(&speaker.id);
             }
@@ -93,8 +110,8 @@ impl Found {
     }
 }
 impl Entry {
-    /// What the row says to assistive technology: its heading, then the `quote` it shows, or a
-    /// speaker's id where it differs from the name by more than case, each a separate phrase.
+    /// What the row says to assistive technology: its heading, then the `quote` it shows or the
+    /// speaker id it sets beside the name, each a separate phrase.
     pub fn spoken(&self, quote: Option<&str>) -> String {
         let heading = self
             .found
@@ -102,12 +119,7 @@ impl Entry {
             .map_or_else(|| self.title.clone(), Found::spoken);
         let after = match (&self.item, quote) {
             (_, Some(quote)) if !quote.is_empty() => Some(quote),
-            (Item::Speaker(_), _)
-                if !self.detail.is_empty()
-                    && self.detail.to_lowercase() != heading.to_lowercase() =>
-            {
-                Some(self.detail.as_str())
-            }
+            (Item::Speaker(_), _) if !self.detail.is_empty() => Some(self.detail.as_str()),
             _ => None,
         };
         match after {

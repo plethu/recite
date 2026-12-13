@@ -1,4 +1,5 @@
 use crate::messages::{MsgId, text};
+use recite_writer_model::SpeakerNames;
 
 /// What the declarations sheet shows for one declaration.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,11 +26,12 @@ pub fn entries(schema: &recite_core::schema::ProjectSchema) -> Vec<(String, Stri
             Detail::Parameters(signature(&effect.params)),
         ));
     }
-    for (name, speaker) in &schema.speakers {
+    let speakers = SpeakerNames::new(Some(schema));
+    for name in schema.speakers.keys() {
         rows.push((
             name.clone(),
             text(MsgId::WriterDeclarationSpeaker),
-            Detail::Text(speaker.display_name.clone().unwrap_or_else(|| name.clone())),
+            Detail::Text(speakers.display_name(name).to_owned()),
         ));
     }
     for (name, registry) in &schema.registries {

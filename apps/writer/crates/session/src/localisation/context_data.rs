@@ -39,16 +39,6 @@ impl<'a> Nearby<'a> {
             .collect();
         Self { entries, positions }
     }
-    /// The lines either side, as one comparable text each: the speaker on its own line first.
-    pub fn for_entry(&self, entry: &PoEntry) -> Vec<String> {
-        self.lines_for(entry)
-            .into_iter()
-            .map(|line| match line.speaker {
-                Some(speaker) => format!("{speaker}\n{}", line.text),
-                None => line.text,
-            })
-            .collect()
-    }
     pub fn lines_for(&self, entry: &PoEntry) -> Vec<NearbyLine> {
         let base = entry
             .context()

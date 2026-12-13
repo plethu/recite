@@ -3,6 +3,11 @@ use std::fs;
 #[cfg(unix)]
 use std::os::unix::fs as unix_fs;
 
+/// A find query that names no speakers.
+pub(super) fn query(text: &str) -> recite_writer_model::SearchQuery {
+    recite_writer_model::SearchQuery::new(text, &recite_writer_model::SpeakerNames::default())
+}
+
 pub(super) fn project() -> Result<(tempfile::TempDir, ProjectFiles), Box<dyn std::error::Error>> {
     let dir = tempfile::tempdir()?;
     fs::write(
@@ -159,8 +164,8 @@ fn saved_search_updates_without_rediscovering_scenes() -> Result<(), Box<dyn std
         .saved
         .replace("Would you tell me", "A unique zeppelin");
     files.save(&changed)?;
-    assert_eq!(before.search("zeppelin", 10).0, 0);
-    assert_eq!(files.search_index().search("zeppelin", 10).0, 1);
+    assert_eq!(before.search(&query("zeppelin"), 10).0, 0);
+    assert_eq!(files.search_index().search(&query("zeppelin"), 10).0, 1);
     let other = dir.path().join("second.recite");
     fs::write(&other, ":: second\n-> END\n")?;
     let mut workbench = files.workbench()?;
@@ -172,7 +177,7 @@ fn saved_search_updates_without_rediscovering_scenes() -> Result<(), Box<dyn std
     );
     files.refresh(&mut workbench)?;
     files.switch(&mut workbench, &other, None, |_| Ok(()))?;
-    assert_eq!(files.search_index().search("zeppelin", 10).0, 1);
+    assert_eq!(files.search_index().search(&query("zeppelin"), 10).0, 1);
     Ok(())
 }
 

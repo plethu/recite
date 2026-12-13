@@ -301,23 +301,11 @@ fn a_slip_over_the_head_carries_its_start_action_and_keeps_its_inputs_open() {
 
 #[test]
 fn a_speaker_named_reply_leaves_the_reply_tier_s_label_alone() {
-    let directory = tempfile::tempdir().unwrap();
-    for (file, contents) in [
-        (
-            "recite.project.toml",
-            "format_version = 1\n[project]\ncontent_set = \"test\"\nversion = \"1\"\nschema = \"schema.json\"\n",
-        ),
-        (
-            "schema.json",
-            r#"{"schema_version":1,"speakers":{"Reply":{"display_name":"Harbourmaster"}}}"#,
-        ),
-        (
-            "scene.recite",
-            ":: start default\n> speaker=Reply @ffee6p8\n  Hello there.\n? @bqyvpqq\n  Hello yourself.\n  -> END\n",
-        ),
-    ] {
-        std::fs::write(directory.path().join(file), contents).unwrap();
-    }
+    let directory = support::schema_project(
+        r#"{"schema_version":1,"speakers":{"Reply":{"display_name":"Harbourmaster"}}}"#,
+        ":: start default\n> speaker=Reply @ffee6p8\n  Hello there.\n? @bqyvpqq\n  Hello yourself.\n  -> END\n",
+    )
+    .unwrap();
     let mut writer = support::open(&directory).unwrap();
     writer.change(|model| model.start_preview());
     writer.trial.visible = true;

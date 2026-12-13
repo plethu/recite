@@ -1,13 +1,29 @@
-//! What Writer calls each speaker, from the project's schema.
-use crate::Document;
+//! The project's speakers as Writer names and offers them.
+use crate::{Document, EditError, PassageKind, SpeakerNames};
 
 impl Document {
-    /// What Writer calls speaker `id`: the schema's display name for it, or the id itself when the
-    /// schema gives none. The schema is the last valid one the project loaded.
-    pub fn speaker_name<'a>(&'a self, id: &'a str) -> &'a str {
-        self.schema()
-            .and_then(|schema| schema.speakers.get(id))
-            .and_then(|speaker| speaker.display_name.as_deref())
-            .unwrap_or(id)
+    /// Names from the last valid schema the project loaded.
+    pub fn speaker_names(&self) -> &SpeakerNames {
+        self.project.speakers()
+    }
+    /// The speakers a line may take: the declared ones in name order, then any this scene uses
+    /// that are not declared, in scene order.
+    pub fn speakers(&self) -> Result<Vec<String>, EditError> {
+        let mut speakers: Vec<String> = self
+            .speaker_names()
+            .ordered()
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        for passage in self.passage_snapshot()?.iter() {
+            if let PassageKind::Dialogue {
+                speaker: Some(speaker),
+            } = &passage.kind
+                && !speakers.contains(speaker)
+            {
+                speakers.push(speaker.clone());
+            }
+        }
+        Ok(speakers)
     }
 }

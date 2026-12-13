@@ -19,7 +19,7 @@ mod effect;
 mod galley;
 pub(crate) use galley::SelectedBeat;
 mod passage;
-pub(super) use passage::{margin, margin_end};
+pub(super) use passage::{margin, margin_end, wrapping};
 mod refusal;
 pub(super) mod viewport;
 use xilem::{AnyWidgetView, masonry::kurbo::Axis, style::Padding};

@@ -145,6 +145,7 @@ pub fn perform(
             let owner = checkout.owner.as_ref().ok_or("Open a catalogue first.")?;
             return Ok(Outcome::Review(Some(refresh::Refresh::new(
                 RefreshPreview::prepare(&owner.catalogue, template)?,
+                project.current().model().document().speaker_names(),
             ))));
         }
         Action::Apply(preview, kept) => {

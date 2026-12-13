@@ -1,6 +1,6 @@
 use masonry::testing::TestHarness;
 pub(crate) use recite_writer_app::test_support::{
-    finish_navigation, finish_work, open, project, save,
+    finish_navigation, finish_work, open, project, save, schema_project,
 };
 pub(crate) mod mounted;
 pub(crate) mod worker;

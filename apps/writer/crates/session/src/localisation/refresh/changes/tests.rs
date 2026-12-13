@@ -10,8 +10,17 @@ fn changes_use_supplied_notes_and_same_beat_source_context() {
     let next = old.refreshed(&template).expect("refresh");
     let changes = collect(&old, &next, &template);
     assert_eq!(changes.len(), 3);
-    assert_eq!(changes[0].caption, "scene.recite · tram · Mara");
-    assert_eq!(changes[0].nearby, vec!["Will you come?"]);
+    assert_eq!(
+        (changes[0].beat.as_str(), changes[0].speaker.as_deref()),
+        ("tram", Some("Mara"))
+    );
+    assert_eq!(
+        changes[0].nearby,
+        [NearbyLine {
+            speaker: None,
+            text: "Will you come?".into()
+        }]
+    );
     assert_eq!(changes[0].notes, vec!["Translator says: keep this short"]);
     assert!(changes[2].nearby.is_empty(), "{:?}", changes[2].nearby);
     assert_eq!(changes[0].translation, "Neuf");

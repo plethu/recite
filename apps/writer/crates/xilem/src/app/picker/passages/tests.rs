@@ -233,26 +233,22 @@ fn speaker_only_saved_search_keeps_its_matching_context_visible() {
     assert_eq!(picker.entries[0].detail, "The station is quiet.");
 }
 
+/// A one-scene project of `scene` whose schema declares `speakers`.
+/// A one-scene project whose schema declares `speakers`, a JSON object's members.
+fn speakers_project(speakers: &str, scene: &str) -> tempfile::TempDir {
+    support::schema_project(
+        &format!(r#"{{"schema_version":1,"speakers":{{{speakers}}}}}"#),
+        scene,
+    )
+    .unwrap()
+}
+
 /// A project whose speaker `npc_ferry` is named "Ferryman" and `mara` "Mara Venn".
 fn named_speakers() -> tempfile::TempDir {
-    let directory = tempfile::tempdir().unwrap();
-    for (file, contents) in [
-        (
-            "recite.project.toml",
-            "format_version = 1\n[project]\ncontent_set = \"test\"\nversion = \"1\"\nschema = \"schema.json\"\n",
-        ),
-        (
-            "schema.json",
-            r#"{"schema_version":1,"speakers":{"npc_ferry":{"display_name":"Ferryman"},"mara":{"display_name":"Mara Venn"}}}"#,
-        ),
-        (
-            "scene.recite",
-            ":: start default\n> speaker=npc_ferry @ffee6p8\n  The tide is out.\n> speaker=mara @bqyvpqq\n  The tide turns.\n-> END\n",
-        ),
-    ] {
-        std::fs::write(directory.path().join(file), contents).unwrap();
-    }
-    directory
+    speakers_project(
+        r#""npc_ferry":{"display_name":"Ferryman"},"mara":{"display_name":"Mara Venn"}"#,
+        ":: start default\n> speaker=npc_ferry @ffee6p8\n  The tide is out.\n> speaker=mara @bqyvpqq\n  The tide turns.\n-> END\n",
+    )
 }
 
 #[test]
@@ -265,11 +261,16 @@ fn a_result_found_by_a_speaker_s_id_shows_the_id_its_name_hides() {
     assert_eq!(picker.total, 1);
     let entry = &picker.entries[0];
     let heading = entry.found.as_ref().unwrap().heading("npc_ferry");
-    assert_eq!(heading.text, "scene · start · Ferryman npc_ferry");
-    // The id is muted and marked; the name, which the index never searched, isn't.
-    let id = heading.id.clone().unwrap();
-    assert_eq!(&heading.text[id.clone()], "npc_ferry");
-    assert_eq!(heading.marks, vec![id]);
+    assert_eq!(heading.text, "scene · start · Ferryman (npc_ferry)");
+    // The id is muted with its brackets and marked alone; the name, which the query didn't
+    // match, isn't marked.
+    assert_eq!(&heading.text[heading.id.clone().unwrap()], "(npc_ferry)");
+    let marked: Vec<_> = heading
+        .marks
+        .iter()
+        .map(|mark| &heading.text[mark.clone()])
+        .collect();
+    assert_eq!(marked, ["npc_ferry"]);
     assert_eq!(
         entry.spoken(Some("The tide is out.")),
         "scene · start · Ferryman, npc_ferry, The tide is out."
@@ -277,24 +278,25 @@ fn a_result_found_by_a_speaker_s_id_shows_the_id_its_name_hides() {
 }
 
 #[test]
-fn a_result_marks_a_speaker_only_by_the_id_it_matched() {
+fn a_result_marks_a_speaker_only_where_the_query_matched_it() {
     let directory = named_speakers();
     let mut app = App::with_writer(support::open(&directory).unwrap());
     app.open_picker(Search::ProjectText);
-    // Found by its words, a line's speaker is shown by name alone and left unmarked, even where
-    // the query also appears in the name.
+    // Found by its words, a line's speaker is shown by name alone and left unmarked.
     app.filter_picker("tide".into());
     let picker = app.picker.as_ref().unwrap();
     assert_eq!(picker.total, 2);
     let heading = picker.entries[0].found.as_ref().unwrap().heading("tide");
     assert_eq!(heading.text, "scene · start · Ferryman");
     assert!(heading.marks.is_empty() && heading.id.is_none());
-    let heading = picker.entries[1]
-        .found
-        .as_ref()
-        .unwrap()
-        .heading("venn tide");
-    assert!(heading.marks.is_empty(), "{:?}", heading.marks);
+    // Found by a word of its display name, the name is marked there and the id stays hidden.
+    app.filter_picker("venn".into());
+    let picker = app.picker.as_ref().unwrap();
+    assert_eq!(picker.total, 1);
+    let heading = picker.entries[0].found.as_ref().unwrap().heading("venn");
+    assert_eq!(heading.text, "scene · start · Mara Venn");
+    assert_eq!(&heading.text[heading.marks[0].clone()], "Venn");
+    assert!(heading.id.is_none());
     // Found by an id its name already shows, the name is marked where it shows it.
     app.filter_picker("mara".into());
     let picker = app.picker.as_ref().unwrap();
@@ -305,24 +307,56 @@ fn a_result_marks_a_speaker_only_by_the_id_it_matched() {
 }
 
 #[test]
+fn a_result_found_by_a_shared_name_s_id_marks_it_in_the_name() {
+    let directory = speakers_project(
+        r#""guard_a":{"display_name":"Guard"},"guard_b":{"display_name":"Guard"}"#,
+        ":: start default\n> speaker=guard_a @ffee6p8\n  Halt.\n> speaker=guard_b @bqyvpqq\n  Who goes there?\n-> END\n",
+    );
+    let mut app = App::with_writer(support::open(&directory).unwrap());
+    app.open_picker(Search::ProjectText);
+    app.filter_picker("guard_a".into());
+    let picker = app.picker.as_ref().unwrap();
+    assert_eq!(picker.total, 1);
+    let entry = &picker.entries[0];
+    let heading = entry.found.as_ref().unwrap().heading("guard_a");
+    assert_eq!(heading.text, "scene · start · Guard (guard_a)");
+    assert_eq!(&heading.text[heading.marks[0].clone()], "guard_a");
+    assert!(heading.id.is_none());
+    assert_eq!(
+        entry.spoken(Some("Halt.")),
+        "scene · start · Guard (guard_a), Halt."
+    );
+}
+
+#[test]
+fn a_result_s_quote_marks_the_query_s_words_whole() {
+    let directory = speakers_project(
+        r#""lea":{"display_name":"Léa"}"#,
+        ":: start default\n> speaker=lea @ffee6p8\n  Leave the carts by the leaning wall.\n-> END\n",
+    );
+    let mut app = App::with_writer(support::open(&directory).unwrap());
+    app.open_picker(Search::ProjectText);
+    let quoted = |app: &mut App, query: &str| {
+        app.filter_picker(query.into());
+        let entry = &app.picker.as_ref().unwrap().entries[0];
+        let found = entry.found.as_ref().unwrap();
+        found
+            .quote
+            .iter()
+            .map(|mark| entry.detail[mark.clone()].to_owned())
+            .collect::<Vec<_>>()
+    };
+    // Found by who says it, so nothing in the line is marked, though its words start with it.
+    assert_eq!(quoted(&mut app, "lea"), [""; 0]);
+    assert_eq!(quoted(&mut app, "carts wall"), ["carts", "wall"]);
+}
+
+#[test]
 fn a_single_speaker_keeps_its_id_beside_its_name() {
-    let directory = tempfile::tempdir().unwrap();
-    for (file, contents) in [
-        (
-            "recite.project.toml",
-            "format_version = 1\n[project]\ncontent_set = \"test\"\nversion = \"1\"\nschema = \"schema.json\"\n",
-        ),
-        (
-            "schema.json",
-            r#"{"schema_version":1,"speakers":{"npc_ferry":{"display_name":"Ferryman"}}}"#,
-        ),
-        (
-            "scene.recite",
-            ":: start default\n> speaker=npc_ferry @ffee6p8\n  The tide is out.\n-> END\n",
-        ),
-    ] {
-        std::fs::write(directory.path().join(file), contents).unwrap();
-    }
+    let directory = speakers_project(
+        r#""npc_ferry":{"display_name":"Ferryman"}"#,
+        ":: start default\n> speaker=npc_ferry @ffee6p8\n  The tide is out.\n-> END\n",
+    );
     let mut writer = support::open(&directory).unwrap();
     writer.choose_speaker("ffee6p8".into());
     let mut app = App::with_writer(writer);

@@ -1,5 +1,10 @@
 #![cfg(test)]
 
+/// A find query that names no speakers.
+pub(crate) fn query(text: &str) -> recite_writer_model::SearchQuery {
+    recite_writer_model::SearchQuery::new(text, &recite_writer_model::SpeakerNames::default())
+}
+
 #[path = "authoring.rs"]
 mod authoring;
 #[path = "block_selection.rs"]

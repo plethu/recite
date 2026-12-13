@@ -50,7 +50,12 @@ mod projection_cache;
 pub use projection_cache::{PreparedProjection, ProjectionRequest};
 
 mod search;
-pub use search::{SearchHit, SearchIndex, SearchResults, passage_excerpt};
+pub use search::{
+    SearchHit, SearchIndex, SearchQuery, SearchResults, SpeakerMatch, passage_excerpt,
+};
+
+mod speakers;
+pub use speakers::SpeakerNames;
 
 #[cfg(feature = "benchmarks")]
 pub mod workload;

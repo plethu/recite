@@ -36,3 +36,26 @@ fn a_row_opens_near_its_match_at_a_word_boundary() {
         "{opened}"
     );
 }
+
+#[test]
+fn a_row_opens_near_its_first_mark_and_keeps_every_mark_on_its_word() {
+    let text = "… take a number. If you're here about the smoke, take a bucket.";
+    let marks = |words: &[&str]| -> Vec<Range<usize>> {
+        words
+            .iter()
+            .map(|word| {
+                let start = text.find(word).unwrap();
+                start..start + word.len()
+            })
+            .collect()
+    };
+    let (shown, kept) = from_marks(text, &marks(&["smoke", "bucket"]), 12);
+    assert_eq!(shown, "… about the smoke, take a bucket.");
+    assert_eq!(
+        kept.iter()
+            .map(|mark| &shown[mark.clone()])
+            .collect::<Vec<_>>(),
+        ["smoke", "bucket"]
+    );
+    assert_eq!(from_marks(text, &[], 12), (text.to_owned(), Vec::new()));
+}

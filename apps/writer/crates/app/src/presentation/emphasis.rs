@@ -41,9 +41,27 @@ pub fn ranges(text: &str, query: &str) -> Vec<Range<usize>> {
 /// that shows only its first words. The cut falls at a word boundary and says so with an
 /// ellipsis; text whose match already sits near the start is shown whole.
 pub fn from_match(text: &str, query: &str, lead: usize) -> String {
-    let Some(matched) = ranges(text, query).first().map(|range| range.start) else {
-        return text.to_owned();
+    ranges(text, query)
+        .first()
+        .map_or_else(|| text.to_owned(), |range| lead_in(text, range.start, lead))
+}
+
+/// As [`from_match`], opening near the first of `marks`, which keep their place in the words.
+pub fn from_marks(text: &str, marks: &[Range<usize>], lead: usize) -> (String, Vec<Range<usize>>) {
+    let Some(first) = marks.first() else {
+        return (text.to_owned(), Vec::new());
     };
+    let shown = lead_in(text, first.start, lead);
+    // The text shown always ends with the text from the cut on.
+    let shift = |offset: usize| offset + shown.len() - text.len();
+    let marks = marks
+        .iter()
+        .map(|mark| shift(mark.start)..shift(mark.end))
+        .collect();
+    (shown, marks)
+}
+
+fn lead_in(text: &str, matched: usize, lead: usize) -> String {
     let Some((cut, _)) = text[..matched].char_indices().rev().nth(lead) else {
         return text.to_owned();
     };

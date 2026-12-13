@@ -9,7 +9,7 @@ use recite_writer_app::Opener;
 use recite_writer_model::RouteOwner;
 use xilem::accessibility::Accessibility;
 use xilem::masonry::layout::Dim;
-use xilem::masonry::parley::style::{FontWeight, OverflowWrap};
+use xilem::masonry::parley::style::FontWeight;
 use xilem::masonry::properties::Dimensions;
 use xilem::view::MainAxisAlignment;
 
@@ -96,11 +96,7 @@ pub(super) fn speaker(
     let label = chooser(
         chevron(state),
         color,
-        label
-            .text_alignment(TextAlign::End)
-            .overflow_wrap(OverflowWrap::Anywhere)
-            .color(color)
-            .prop(LineBreaking::WordWrap),
+        super::wrapping(label.text_alignment(TextAlign::End)).color(color),
     );
     // The label centred in at least the least target, growing with a wrapped name, and across
     // the column with its words set against the gutter like a resting label's. The strut comes

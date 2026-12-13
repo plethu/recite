@@ -1,5 +1,5 @@
 //! Immutable accepted inputs for background trial preparation.
-use super::{Document, ProjectContext};
+use super::{Document, Project};
 use crate::DocumentVersion;
 use crate::projection_cache::preview_bindings;
 use crate::{Preview, PreviewError, PreviewPage, PreviewSetup, Workbench};
@@ -13,7 +13,7 @@ pub struct PreviewRequest {
     key: DocumentKey,
     revision: DocumentVersion,
     pub(crate) kernel: Arc<AuthoringKernel>,
-    pub(crate) context: Arc<ProjectContext>,
+    pub(crate) project: Arc<Project>,
     block: Option<String>,
 }
 
@@ -30,7 +30,7 @@ impl PreviewRequest {
             key: document.key.clone(),
             revision: document.version,
             kernel: Arc::clone(&document.kernel),
-            context: Arc::clone(&document.context),
+            project: Arc::clone(&document.project),
             block,
         }
     }

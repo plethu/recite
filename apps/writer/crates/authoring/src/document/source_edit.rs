@@ -177,7 +177,7 @@ impl SourceEditRequest {
             let kernel = self.base.kernel.updated(
                 AuthoringRequest::new(
                     self.base.kernel.snapshot().generation(),
-                    self.base.context.documents.clone(),
+                    self.base.project.documents().to_vec(),
                     [OpenDocument::from_shared(
                         self.base.key.clone(),
                         version,

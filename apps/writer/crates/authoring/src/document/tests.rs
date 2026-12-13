@@ -1,4 +1,5 @@
 use super::*;
+use recite_compiler::authoring::SavedDocument;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 struct Control {

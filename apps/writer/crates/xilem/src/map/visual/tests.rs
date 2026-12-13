@@ -146,25 +146,11 @@ fn scene_map_renders_at_personal_scales_and_split_workspace() {
 fn a_card_cuts_a_speaker_name_too_long_for_it_and_its_name_keeps_it_whole() {
     const NAME: &str = "Harbourmaster Ilse Marrow of the Lower Quay, Keeper of the Breakwater Lights and Warden of the Tide Bell";
     for scale in [100, 200] {
-        let directory = tempfile::tempdir().unwrap();
-        for (file, contents) in [
-            (
-                "recite.project.toml",
-                "format_version = 1\n[project]\ncontent_set = \"test\"\nversion = \"1\"\nschema = \"schema.json\"\n",
-            ),
-            (
-                "schema.json",
-                &format!(
-                    r#"{{"schema_version":1,"speakers":{{"ilse":{{"display_name":"{NAME}"}}}}}}"#
-                ),
-            ),
-            (
-                "scene.recite",
-                ":: start default\n> speaker=ilse @first\n  The tide's turned.\n-> END\n",
-            ),
-        ] {
-            std::fs::write(directory.path().join(file), contents).unwrap();
-        }
+        let directory = support::schema_project(
+            &format!(r#"{{"schema_version":1,"speakers":{{"ilse":{{"display_name":"{NAME}"}}}}}}"#),
+            ":: start default\n> speaker=ilse @first\n  The tide's turned.\n-> END\n",
+        )
+        .unwrap();
         // The fixture keeps its runtime alive for the navigation the map's beat follows.
         let fixture = fixture_project(directory).unwrap();
         let mut writer = fixture.writer;

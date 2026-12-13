@@ -1,5 +1,5 @@
 //! A completion query owns immutable analysis, never a document's history or projections.
-use super::{Document, EditError, ProjectContext};
+use super::{Document, EditError, Project, ProjectContext};
 use crate::SourceCompletions;
 use recite_compiler::authoring::{
     AuthoringError, AuthoringKernel, AuthoringRequest, DocumentVersion, OpenDocument, QueryResult,
@@ -14,7 +14,7 @@ pub struct CompletionSnapshot {
     pub(super) key: DocumentKey,
     pub(super) version: DocumentVersion,
     pub(super) kernel: Arc<AuthoringKernel>,
-    pub(super) context: Arc<ProjectContext>,
+    pub(super) project: Arc<Project>,
 }
 impl Document {
     pub fn completion_snapshot(&self) -> CompletionSnapshot {
@@ -23,7 +23,7 @@ impl Document {
             key: self.key.clone(),
             version: self.version,
             kernel: Arc::clone(&self.kernel),
-            context: Arc::clone(&self.context),
+            project: Arc::clone(&self.project),
         }
     }
 }
@@ -53,7 +53,7 @@ impl Document {
             return Err(EditError::Stale);
         }
         std::mem::swap(&mut self.kernel, &mut candidate.kernel);
-        std::mem::swap(&mut self.context, &mut candidate.context);
+        std::mem::swap(&mut self.project, &mut candidate.project);
         std::mem::swap(&mut self.projections, &mut candidate.projections);
         std::mem::swap(&mut self.version, &mut candidate.version);
         Ok(())
@@ -63,8 +63,8 @@ impl CompletionSnapshot {
     pub(crate) fn rules_revision(&self, candidate: &Document) -> Option<DocumentVersion> {
         (self.key == candidate.key
             && Arc::ptr_eq(&self.source, &candidate.source)
-            && self.context.schema == candidate.context.schema)
-            .then_some(candidate.version)
+            && self.project.schema() == candidate.project.schema())
+        .then_some(candidate.version)
     }
     /// Open a sibling from captured analysis without borrowing a live UI document.
     pub fn open_sibling_with_control(
@@ -84,7 +84,7 @@ impl CompletionSnapshot {
             key: self.key.clone(),
             version: self.version,
             kernel: self.kernel.clone(),
-            context: self.context.clone(),
+            project: self.project.clone(),
             history: crate::history::History::default(),
             projections: crate::projection_cache::ProjectionCache::default(),
         }
@@ -96,7 +96,7 @@ impl CompletionSnapshot {
             && self.key == document.key
             && Arc::ptr_eq(&self.source, &document.source)
             && Arc::ptr_eq(&self.kernel, &document.kernel)
-            && Arc::ptr_eq(&self.context, &document.context)
+            && Arc::ptr_eq(&self.project, &document.project)
     }
 
     pub fn same_analysis(&self, other: &Self) -> bool {
@@ -104,7 +104,7 @@ impl CompletionSnapshot {
             && self.key == other.key
             && Arc::ptr_eq(&self.source, &other.source)
             && Arc::ptr_eq(&self.kernel, &other.kernel)
-            && Arc::ptr_eq(&self.context, &other.context)
+            && Arc::ptr_eq(&self.project, &other.project)
     }
 
     pub fn complete(
@@ -133,7 +133,7 @@ impl CompletionSnapshot {
             updated = self.kernel.updated(
                 AuthoringRequest::new(
                     self.kernel.snapshot().generation(),
-                    self.context.documents.clone(),
+                    self.project.documents().to_vec(),
                     [OpenDocument::from_shared(self.key.clone(), version, source)],
                 ),
                 control,
@@ -143,7 +143,7 @@ impl CompletionSnapshot {
             fallback = Document::in_project_with_control(
                 self.key.clone(),
                 draft,
-                self.context.as_ref().clone(),
+                self.project.context(),
                 control,
             )?;
             fallback.kernel.snapshot()

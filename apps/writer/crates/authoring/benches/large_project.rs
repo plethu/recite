@@ -8,7 +8,9 @@ mod preview;
 #[path = "large_project/rules.rs"]
 mod rules;
 use criterion::measurement::{Measurement, WallTime};
-use recite_writer_model::{Document, ProjectContext, SearchIndex, View, Workbench, workload};
+use recite_writer_model::{
+    Document, ProjectContext, SearchIndex, SearchQuery, SpeakerNames, View, Workbench, workload,
+};
 use serde_json::{Value, json};
 use std::env::consts;
 use std::hint::black_box;
@@ -97,14 +99,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
     })?;
     assert_eq!(index.len(), passages);
+    // A display name with a word its id lacks, so a query for that word goes through the speakers.
+    let speakers = SpeakerNames::new(
+        recite_core::schema::load_schema_manifest_str(
+            "schema.json",
+            r#"{"schema_version":1,"speakers":{"mara":{"display_name":"Mara Venn"}}}"#,
+        )
+        .schema
+        .as_ref(),
+    );
     for _ in 0..5 {
         for (name, query, limit) in [
             ("common_search", "courier", 100),
             ("common_multiword_search", "courier mara", 100),
             ("expanded_search", "courier", 10_000),
+            ("display_name_search", "venn", 100),
+            ("display_name_multiword_search", "courier venn", 100),
         ] {
+            let query = SearchQuery::new(query, &speakers);
             let hits = measure(name, &mut rows, || {
-                index.search_results(black_box(query), limit)
+                index.search_results(black_box(&query), limit)
             });
             assert_eq!(hits.total(), passages);
             assert_eq!(hits.len(), passages.min(limit));
@@ -115,7 +129,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     for _ in 0..5 {
         let (count, _) = measure("search", &mut rows, || {
-            index.search(black_box("mara beacon17"), 50)
+            index.search(black_box(&SearchQuery::new("mara beacon17", &speakers)), 50)
         });
         assert!(count > 0 || passages <= 17);
         measure("clone_saved_inputs", &mut rows, || {
@@ -130,7 +144,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     measure("replace_search_region", &mut rows, || {
         replaced.replace_document(&replacement)
     });
-    assert_eq!(replaced.search_results("zeppelin", 1).total(), 1);
+    assert_eq!(
+        replaced
+            .search_results(&SearchQuery::new("zeppelin", &speakers), 1)
+            .total(),
+        1
+    );
     drop(replaced);
     let preview_source = workload::source(500, 0, 5);
     let preview_document = Document::new(&preview_source)?;
@@ -353,7 +372,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Some(128)
                 }
                 Some("edit" | "undo" | "redo" | "multiline_edit" | "id_edit") => Some(4_000_000),
-                Some("common_search" | "common_multiword_search") => Some(20_000),
+                Some(
+                    "common_search"
+                    | "common_multiword_search"
+                    | "display_name_search"
+                    | "display_name_multiword_search",
+                ) => Some(20_000),
                 Some("expanded_search") => Some(750_000),
                 Some("source_widget_snapshot" | "source_widget_equal_length_snapshot") => {
                     dhat::assert!(row["allocations"].as_u64().is_some_and(|count| count <= 2));

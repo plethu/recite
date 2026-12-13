@@ -1,11 +1,15 @@
 //! A single large block must not retain a complete transient AST while indexing.
 use recite_compiler::authoring::SavedDocument;
 use recite_core::DocumentKey;
-use recite_writer_model::SearchIndex;
+use recite_writer_model::{SearchIndex, SearchQuery, SpeakerNames};
 use std::fmt::Write as _;
 
 #[global_allocator]
 static ALLOC: dhat::Alloc = dhat::Alloc;
+
+fn query(text: &str) -> SearchQuery {
+    SearchQuery::new(text, &SpeakerNames::default())
+}
 
 #[test]
 fn giant_block_search_bounds_peak_and_preserves_replaced_snapshots()
@@ -28,7 +32,7 @@ fn giant_block_search_bounds_peak_and_preserves_replaced_snapshots()
     dhat::assert!(built.total_bytes < 40_000_000);
     dhat::assert!(built.curr_bytes < 6_000_000);
     dhat::assert!(built.max_bytes < 12_000_000);
-    let retained = index.search_results("courier mara", 20_000);
+    let retained = index.search_results(&query("courier mara"), 20_000);
     assert_eq!(retained.total(), 20_000);
     assert_eq!(retained.len(), 20_000);
     for n in [0, 19_999] {
@@ -41,8 +45,8 @@ fn giant_block_search_bounds_peak_and_preserves_replaced_snapshots()
         );
     }
     index.replace_document(&next);
-    assert_eq!(index.search_results("courier", 0).total(), 19_999);
-    assert_eq!(index.search_results("zeppelin", 1).total(), 1);
+    assert_eq!(index.search_results(&query("courier"), 0).total(), 19_999);
+    assert_eq!(index.search_results(&query("zeppelin"), 1).total(), 1);
     assert!(
         retained
             .get(0)

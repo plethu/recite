@@ -98,13 +98,13 @@ pub(crate) fn compile_snapshot(
         CompilerVersion::new("0.1.0")?,
         CompiledAssetId::new("workbench/preview.recitec")?,
         SourceMapId::new("workbench/preview.map")?,
-        request.context.schema.as_ref().map_or(
+        request.project.schema().map_or(
             SchemaFingerprint::NoSchema,
             ProjectSchema::canonical_fingerprint,
         ),
     );
     let report =
-        CompileRequest::new(inputs, options, request.context.schema.as_ref()).catalogued_model()?;
+        CompileRequest::new(inputs, options, request.project.schema()).catalogued_model()?;
     let output = report.output.ok_or(PreviewError::InvalidSource)?;
     validate_compiled_dialogue(&output.dialogue)
         .map_err(|error| CompileError::Serialization(error.to_string()))?;

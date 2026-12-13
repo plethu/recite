@@ -133,4 +133,91 @@ pub(in crate::tests::gallery) fn speakers(record: &mut Recorder, variant: Varian
             stage.shot(record, "Quay in French");
         },
     );
+    record.scene(
+        &Meta {
+            id: "overlay.find-speaker-names",
+            group: "Overlays",
+            title: "Find, by a speaker's name or id",
+            intent: "Find matches what Writer shows: a word of a speaker's display name finds their lines with the name marked, and an id the name doesn't show is set after it, marked.",
+        },
+        |record| {
+            let directory = sample();
+            let mut stage = stage(
+                App::with_writer(open(directory.path(), "floodgate_waterfall.recite")),
+                variant,
+            );
+            stage.act(|app| app.open_picker(Search::ProjectText));
+            stage.act(|app| app.filter_picker("marsh".into()));
+            stage.shot(record, "A word of the name");
+            stage.act(|app| app.filter_picker("lea".into()));
+            stage.shot(record, "An id the name doesn't show");
+        },
+    );
+    record.scene(
+        &Meta {
+            id: "script.speaker-slip-names",
+            group: "Script",
+            title: "Speaker slip, shared names and long ids",
+            intent: "The slip lists declared speakers by display name in name order, then speakers the scene uses that the schema doesn't declare, each with its id beside it: two speakers sharing a name are told apart by their ids, and a long id keeps its width up to half the row before it is shortened.",
+        },
+        |record| {
+            let directory = shared_names();
+            let mut stage = stage(App::with_writer(open(directory.path(), "post.recite")), variant);
+            stage.act(|app| {
+                if let Some(writer) = app.writer.as_mut() {
+                    writer.change(|model| {
+                        model.select(recite_writer_model::View::Passage("first".into()))
+                    });
+                }
+            });
+            let control = "Change speaker, Guard (guard_a)…";
+            let corner = stage.corner(control);
+            stage.activate(control);
+            stage.act(|app| {
+                if let Some(picker) = &mut app.picker {
+                    picker.placement = corner;
+                }
+            });
+            stage.shot(record, "Speaker slip");
+        },
+    );
+    record.scene(
+        &Meta {
+            id: "preview.speaker-names-long",
+            group: "Preview",
+            title: "Preview, long speaker names",
+            intent: "A run whose speakers have long schema names: each name wraps between words within the margin column, and inside a word only when that word alone is too wide.",
+        },
+        |record| {
+            let directory = named(QUAY);
+            let mut stage = stage(App::with_writer(open(directory.path(), "quay.recite")), variant);
+            command(&mut stage, WriterCommand::Preview);
+            stage.activate("Continue preview");
+            stage.shot(record, "Quay previewed");
+        },
+    );
+}
+
+/// A post whose two guards share a display name, beside a relief whose id is longer than the
+/// speaker slip's id column and an abbot the schema doesn't declare.
+fn shared_names() -> tempfile::TempDir {
+    let directory = tempfile::tempdir().expect("shared names project folder");
+    let files = [
+        (
+            "recite.project.toml",
+            "format_version = 1\n[project]\ncontent_set = \"post\"\nversion = \"1\"\nschema = \"schema.json\"\n",
+        ),
+        (
+            "schema.json",
+            r#"{"schema_version":1,"speakers":{"guard_a":{"display_name":"Guard"},"guard_b":{"display_name":"Guard"},"npc_harbourmaster_second_shift_relief":{"display_name":"Ilse Marrow"},"warden":{}}}"#,
+        ),
+        (
+            "post.recite",
+            ":: post default\n> speaker=guard_a @first\n  Halt.\n> speaker=guard_b @second\n  Who goes there?\n> speaker=abbot @third\n  Only an old man.\n-> END\n",
+        ),
+    ];
+    for (name, contents) in files {
+        fs::write(directory.path().join(name), contents).expect("shared names project file");
+    }
+    directory
 }

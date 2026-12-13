@@ -79,9 +79,9 @@ pub(super) fn line<V: WidgetView<Writer>>(
     let speaker = speaker.map_or_else(String::new, str::to_uppercase);
     let wide = grid.margin > 0.;
     let above = (!wide && !speaker.is_empty()).then(|| {
-        Sheet::Label
-            .label(Page::of(state), speaker.clone())
+        super::super::reading::wrapping(Sheet::Label.label(Page::of(state), speaker.clone()))
             .color(state.palette.accent)
+            .width(grid.measure.px())
     });
     flex_col((
         above,
@@ -141,3 +141,6 @@ pub(super) fn transcript(state: &Writer, grid: &Grid) -> impl WidgetView<Writer>
         .cross_axis_alignment(CrossAxisAlignment::Start)
         .gap(space::TEXT.px())
 }
+
+#[cfg(test)]
+mod tests;

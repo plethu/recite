@@ -7,9 +7,10 @@ use crate::presentation::Type;
 use crate::presentation::marks::underscored;
 use crate::presentation::row::{listed, row};
 use crate::presentation::sheet_text::one_line;
-use recite_writer_app::presentation::emphasis::from_match;
+use recite_writer_app::presentation::emphasis::{from_marks, from_match};
 use xilem::accessibility::Accessibility;
 use xilem::masonry::properties::Dimensions;
+use xilem::masonry::widgets::{FlexBasis, FlexParams};
 use xilem::peniko::Color;
 
 /// The title's share of a result line against its description's one.
@@ -76,6 +77,19 @@ pub(super) fn result(
     // tall, so every result is one 32px row.
     let line = width - 2. * crate::presentation::control_inset(scale);
     let height = f64::from(Type::Control.metrics().1 * scale);
+    let speaker = !quotes && matches!(entry.item, Item::Speaker(_));
+    // A speaker's id keeps its own width, shortened only past half the row, and the name takes
+    // the rest.
+    let (title_share, detail_share) = if speaker {
+        (
+            FlexParams::new(1., FlexBasis::Length((line / 2.).px()), None),
+            FlexParams::new(0., None, None).with_shrink(1.),
+        )
+    } else if quotes {
+        (QUOTING_TITLE_SHARE.into(), 1.0.into())
+    } else {
+        (TITLE_SHARE.into(), 1.0.into())
+    };
     listed(
         selected,
         row(
@@ -89,28 +103,35 @@ pub(super) fn result(
                     // the title, the words in the quote.
                     heading(scale, palette.muted, entry, &query),
                 )
-                .flex(if quotes {
-                    QUOTING_TITLE_SHARE
-                } else {
-                    TITLE_SHARE
-                }),
+                .flex(title_share),
                 // A quote's words lead in ink, with the match marked where it was found; a
                 // description gives way to the title, set against the row's right edge.
                 (!detail.is_empty()).then(|| {
                     flex_col((
                         quotes.then(|| {
-                            let shown = from_match(&detail, &query, QUOTE_LEAD);
-                            quote_search(scale, shown, query.clone()).single_line()
+                            match &entry.found {
+                                Some(found) => {
+                                    let (shown, marks) =
+                                        from_marks(&detail, &found.quote, QUOTE_LEAD);
+                                    found_quote(scale, shown, marks)
+                                }
+                                None => quote_search(
+                                    scale,
+                                    from_match(&detail, &query, QUOTE_LEAD),
+                                    query.clone(),
+                                ),
+                            }
+                            .single_line()
                         }),
                         // A speaker's id is what the script stores and the writer types, so it
                         // keeps the title's size and weight and is marked where it matched; a
                         // description steps down to Meta.
-                        (!quotes && matches!(entry.item, Item::Speaker(_))).then(|| {
+                        speaker.then(|| {
                             search_label(Type::Body.size(scale), detail.clone(), query.clone())
                                 .single_line()
                                 .colour(palette.muted)
                         }),
-                        (!quotes && !matches!(entry.item, Item::Speaker(_)))
+                        (!quotes && !speaker)
                             .then(|| one_line(detail.clone(), Type::Meta, scale, palette.muted)),
                     ))
                     .cross_axis_alignment(if quotes {
@@ -118,7 +139,7 @@ pub(super) fn result(
                     } else {
                         CrossAxisAlignment::End
                     })
-                    .flex(1.)
+                    .flex(detail_share)
                 }),
             ))
             .cross_axis_alignment(CrossAxisAlignment::Center)

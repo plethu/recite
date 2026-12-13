@@ -1,4 +1,5 @@
 use super::*;
+use recite_writer_model::SpeakerNames;
 use recite_writer_session::localisation::{
     catalogue::RefreshPreview,
     refresh::changes::{Change, Kind},
@@ -30,8 +31,12 @@ pub struct Update {
     pub context: String,
 }
 impl Refresh {
-    pub fn new(preview: RefreshPreview) -> Self {
-        let rows = preview.changes.iter().map(update).collect();
+    pub fn new(preview: RefreshPreview, speakers: &SpeakerNames) -> Self {
+        let rows = preview
+            .changes
+            .iter()
+            .map(|change| update(change, speakers))
+            .collect();
         Self {
             preview: Arc::new(preview),
             rows,
@@ -55,13 +60,26 @@ fn bounded(text: &str) -> String {
     }
     shown
 }
-fn update(change: &Change) -> Update {
+/// The non-empty `parts`, in order, as one caption.
+fn phrases<'a>(parts: impl IntoIterator<Item = &'a str>) -> String {
+    parts
+        .into_iter()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(" · ")
+}
+fn update(change: &Change, speakers: &SpeakerNames) -> Update {
     let kind = match change.kind {
         Kind::Added => "New",
         Kind::Changed => "Changed",
         Kind::Removed => "Removed",
     };
-    let caption: String = change.caption.chars().take(160).collect();
+    let speaker = change.speaker.as_deref().map_or("", |id| speakers.name(id));
+    let beat = phrases([change.beat.as_str(), speaker]);
+    let caption: String = phrases([change.file.as_str(), beat.as_str()])
+        .chars()
+        .take(160)
+        .collect();
     let mut details = Vec::new();
     if !change.translation.is_empty() {
         details.push(format!("Retained translation\n{}", change.translation));
@@ -70,7 +88,14 @@ fn update(change: &Change) -> Update {
         details.push(format!("Translator notes\n{}", change.notes.join("\n")));
     }
     if !change.nearby.is_empty() {
-        details.push(format!("Nearby source\n{}", change.nearby.join("\n")));
+        let lines = change.nearby.iter().map(|line| match &line.speaker {
+            Some(id) => format!("{}\n{}", speakers.name(id), line.text),
+            None => line.text.clone(),
+        });
+        details.push(format!(
+            "Nearby source\n{}",
+            lines.collect::<Vec<_>>().join("\n")
+        ));
     }
     let excerpt = change
         .new
@@ -85,7 +110,7 @@ fn update(change: &Change) -> Update {
         file: change.file.clone(),
         excerpt,
         kind,
-        beat: change.beat.clone(),
+        beat,
         source: ComparisonRow {
             caption: format!("{kind} · {caption}"),
             before: change.old.as_deref().map(bounded),
@@ -129,3 +154,6 @@ impl Writer {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

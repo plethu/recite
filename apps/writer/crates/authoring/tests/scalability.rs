@@ -1,3 +1,4 @@
+use crate::query;
 use recite_compiler::authoring::SavedDocument;
 use recite_core::DocumentKey;
 use recite_writer_model::{Document, SearchIndex};
@@ -35,16 +36,16 @@ fn search_replaces_one_document_and_combines_speaker_with_unicode_words()
         recite_writer_model::FIXTURE.replace("Would you tell me", "Café courier"),
     );
     let mut index = SearchIndex::build(&[a, b]);
-    let (count, hits) = index.search("alice café", 1);
+    let (count, hits) = index.search(&query("alice café"), 1);
     assert_eq!(count, 1);
     assert_eq!(hits[0].document(), "b.recite");
     index.replace_document(&SavedDocument::new(
         DocumentKey::new("b.recite")?,
         recite_writer_model::FIXTURE,
     ));
-    assert_eq!(index.search("café", 10).0, 0);
-    assert_eq!(index.search("alice would", 1).0, 2);
-    assert_eq!(index.search("alice would", 1).1.len(), 1);
+    assert_eq!(index.search(&query("café"), 10).0, 0);
+    assert_eq!(index.search(&query("alice would"), 1).0, 2);
+    assert_eq!(index.search(&query("alice would"), 1).1.len(), 1);
     Ok(())
 }
 

@@ -8,7 +8,10 @@ use region::RegionIndex;
 pub use results::SearchResults;
 mod document;
 use document::DocumentIndex;
-use std::sync::Arc;
+mod query;
+pub use query::{SearchQuery, SpeakerMatch};
+use region::Postings;
+use std::{ops::Range, sync::Arc};
 
 /// Prose belongs to this saved snapshot; its context is shared with neighbouring hits.
 #[derive(Clone, Debug, PartialEq)]
@@ -39,10 +42,26 @@ impl SearchHit {
         &self.origin.speaker
     }
 }
+/// Where each run of letters, digits and underscores in `text` is.
+fn word_spans(text: &str) -> impl Iterator<Item = Range<usize>> + '_ {
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    let mut characters = text.char_indices().peekable();
+    std::iter::from_fn(move || {
+        let (start, _) = characters.find(|(_, c)| is_word(*c))?;
+        let end = loop {
+            match characters.peek() {
+                Some(&(_, c)) if is_word(c) => {
+                    characters.next();
+                }
+                Some(&(end, _)) => break end,
+                None => break text.len(),
+            }
+        };
+        Some(start..end)
+    })
+}
 fn words(text: &str) -> impl Iterator<Item = String> + '_ {
-    text.split(|c: char| !c.is_alphanumeric() && c != '_')
-        .filter(|word| !word.is_empty())
-        .map(str::to_lowercase)
+    word_spans(text).map(|span| text[span].to_lowercase())
 }
 /// Per-document immutable shards let saves replace only the changed index.
 #[derive(Clone, Default)]
@@ -107,11 +126,11 @@ impl SearchIndex {
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
-    pub fn search(&self, query: &str, limit: usize) -> (usize, Vec<SearchHit>) {
+    pub fn search(&self, query: &SearchQuery, limit: usize) -> (usize, Vec<SearchHit>) {
         self.search_with(query, limit, |document, id| document.hits[id].clone())
     }
     /// Immutable result handles retain their saved index shards, including across saves.
-    pub fn search_results(&self, query: &str, limit: usize) -> SearchResults {
+    pub fn search_results(&self, query: &SearchQuery, limit: usize) -> SearchResults {
         let (total, hits) = self.search_with(query, limit, |document, id| results::SearchMatch {
             document: document.clone(),
             index: id,
@@ -120,20 +139,19 @@ impl SearchIndex {
     }
     fn search_with<T>(
         &self,
-        query: &str,
+        query: &SearchQuery,
         limit: usize,
         mut hit: impl FnMut(&Arc<RegionIndex>, usize) -> T,
     ) -> (usize, Vec<T>) {
-        let terms = words(query).collect::<std::collections::BTreeSet<_>>();
         // Reuse one query workspace across all immutable shards.
-        let mut postings = Vec::with_capacity(terms.len());
+        let mut postings = Postings::with_capacity(query.words().len());
         let mut count = 0;
         let mut hits = Vec::new();
         for (_, document) in &self.documents {
             for shard in &document.shards {
                 let region = &shard.index;
                 let remaining = limit.saturating_sub(hits.len());
-                count += region.search(&terms, &mut postings, remaining, |id| {
+                count += region.search(query, &mut postings, remaining, |id| {
                     hits.push(hit(region, id))
                 });
             }

@@ -6,7 +6,7 @@ impl SourceEditRequest {
         self,
         candidate: Document,
     ) -> Result<PreparedSourceEdit, EditError> {
-        if self.base.key != candidate.key || !Arc::ptr_eq(&self.base.context, &candidate.context) {
+        if self.base.key != candidate.key || !Arc::ptr_eq(&self.base.project, &candidate.project) {
             return Err(EditError::Stale);
         }
         let changed = candidate.source != self.base.source;

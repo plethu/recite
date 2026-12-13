@@ -1,24 +1,14 @@
 //! Bounded excerpts preserve the matcher's word or substring policy without retaining source.
-use super::{SearchHit, words};
-use std::collections::BTreeSet;
+use super::{SearchHit, SearchQuery, word_spans};
 
 impl SearchHit {
     /// A bounded Unicode excerpt containing the first matching prose word.
     /// Matches in document, beat or speaker context fall back to the opening text.
-    pub fn excerpt(&self, query: &str, limit: usize) -> String {
-        let terms = words(query).collect::<BTreeSet<_>>();
-        excerpt_at(
-            &self.text,
-            first_match(&self.text, &terms).unwrap_or(0),
-            limit,
-        )
-    }
-    /// Whether a word of `query` is a word of the speaker's id, so the hit was found by who says
-    /// it, as the index matches words.
-    #[must_use]
-    pub fn matches_speaker(&self, query: &str) -> bool {
-        let terms = words(query).collect::<BTreeSet<_>>();
-        words(self.speaker()).any(|word| terms.contains(&word))
+    pub fn excerpt(&self, query: &SearchQuery, limit: usize) -> String {
+        let first = word_spans(&self.text)
+            .find(|span| query.has(&self.text[span.clone()].to_lowercase()))
+            .map_or(0, |span| span.start);
+        excerpt_at(&self.text, first, limit)
     }
 }
 
@@ -76,19 +66,6 @@ fn first_substring(text: &str, terms: &[&str]) -> Option<usize> {
             });
         }
         offset += chunk.len();
-    }
-    None
-}
-
-fn first_match(text: &str, terms: &BTreeSet<String>) -> Option<usize> {
-    let mut offset = 0;
-    for segment in text.split_inclusive(|c: char| !c.is_alphanumeric() && c != '_') {
-        let start = offset;
-        offset += segment.len();
-        let word = segment.trim_end_matches(|c: char| !c.is_alphanumeric() && c != '_');
-        if !word.is_empty() && terms.contains(&word.to_lowercase()) {
-            return Some(start);
-        }
     }
     None
 }

@@ -1,5 +1,5 @@
 //! Analysis identity without retaining a project graph for a queued UI action.
-use super::{Document, ProjectContext};
+use super::{Document, Project};
 use recite_compiler::authoring::{AuthoringKernel, DocumentVersion};
 use recite_core::DocumentKey;
 use std::sync::{Arc, Weak};
@@ -14,7 +14,7 @@ pub struct AnalysisStamp {
     version: DocumentVersion,
     source: Weak<str>,
     kernel: Weak<AuthoringKernel>,
-    context: Weak<ProjectContext>,
+    project: Weak<Project>,
 }
 impl Document {
     pub fn analysis_stamp(&self) -> AnalysisStamp {
@@ -23,7 +23,7 @@ impl Document {
             version: self.version,
             source: Arc::downgrade(&self.source),
             kernel: Arc::downgrade(&self.kernel),
-            context: Arc::downgrade(&self.context),
+            project: Arc::downgrade(&self.project),
         }
     }
 }
@@ -33,7 +33,7 @@ impl AnalysisStamp {
             && self.version == document.version
             && Weak::ptr_eq(&self.source, &Arc::downgrade(&document.source))
             && Weak::ptr_eq(&self.kernel, &Arc::downgrade(&document.kernel))
-            && Weak::ptr_eq(&self.context, &Arc::downgrade(&document.context))
+            && Weak::ptr_eq(&self.project, &Arc::downgrade(&document.project))
     }
 }
 impl PartialEq for AnalysisStamp {
@@ -42,7 +42,7 @@ impl PartialEq for AnalysisStamp {
             && self.version == other.version
             && Weak::ptr_eq(&self.source, &other.source)
             && Weak::ptr_eq(&self.kernel, &other.kernel)
-            && Weak::ptr_eq(&self.context, &other.context)
+            && Weak::ptr_eq(&self.project, &other.project)
     }
 }
 impl Eq for AnalysisStamp {}
