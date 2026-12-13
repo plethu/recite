@@ -64,9 +64,10 @@ fn large_scene_mounts_only_visible_neighbourhood_and_camera_changes_reuse_the_gr
         // double-click into an in-place rename, with the stack that lays the list's scroll thumb
         // over it and the thumb's two boxes, and the column that keeps the scene search above the
         // scrolled scene list, and each mounted card the container that paints its printer's
-        // marks. Chrome costs are fixed; the mounted-card bound below scales.
+        // marks, and the card past the viewport's edge mounted for assistive technology to step to.
+        // Chrome costs are fixed; the mounted-card bound below scales.
         assert!(
-            nodes <= 266,
+            nodes <= 279,
             "bounded Map mounted {nodes} accessibility nodes: {roles:?}; {names:?}"
         );
         assert!(scene.mounted_indices().count() <= 4);
@@ -130,7 +131,8 @@ fn large_scene_mounts_only_visible_neighbourhood_and_camera_changes_reuse_the_gr
                 .unwrap()
                 .mounted_indices()
                 .count()
-                <= 4
+                // Four rows in view and a beat either side of them.
+                <= 6
         );
         mounted.state_mut().zoom_map(1.2);
         mounted
@@ -144,8 +146,8 @@ fn large_scene_mounts_only_visible_neighbourhood_and_camera_changes_reuse_the_gr
                 Source::Viewport,
                 Input::Move(Point::new(0., -f64::from(step) * 3_200.)),
             );
-            // Four rows can intersect the 160px overscan at 1.2x, plus the
-            // selected card retained independently of its visibility.
+            // Four rows can intersect the 160px overscan at 1.2x, plus the selected card
+            // retained independently of its visibility, and a beat either side of each.
             assert!(
                 mounted
                     .state()
@@ -154,7 +156,7 @@ fn large_scene_mounts_only_visible_neighbourhood_and_camera_changes_reuse_the_gr
                     .unwrap()
                     .mounted_indices()
                     .count()
-                    <= 5
+                    <= 9
             );
         }
         mounted.state_mut().cancel_map_gesture();
@@ -273,9 +275,11 @@ fn panning_across_mount_boundaries_retains_surviving_native_cards() {
             selected,
             "a surviving card must not remount when its vector slot changes"
         );
-        // A one-row toolbar leaves this 1280×1000 window room for a seventh card.
+        // A one-row toolbar leaves this 1280×1000 window room for seven cards; the beats either
+        // side of them and of the selected card, once it is out of view, mount for assistive
+        // technology to step to.
         assert!(
-            scene.mounted_indices().count() <= 7,
+            scene.mounted_indices().count() <= 11,
             "mount work stays bounded by this fixed viewport"
         );
         assert!(Arc::ptr_eq(&graph, &scene.projection.graph));

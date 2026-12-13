@@ -22,6 +22,9 @@ pub enum Input {
     OverviewClick(Point),
     Cancel,
     Pan(Vec2),
+    /// Bring a card into view without selecting it, as assistive technology asks of one past the
+    /// viewport's edge.
+    Reveal,
     Zoom {
         factor: f32,
         anchor: Point,

@@ -153,7 +153,7 @@ fn drag_panning_commits_at_mount_boundaries_and_reexposes_only_the_moved_layer()
         cost.rebuilds, cost.nodes, cost.peak_nodes, cost.peak_local_nodes
     );
     // Begin, release and one commit per overscan crossing; local frames carry only the
-    // window root and the translated content. Measured: 8 rebuilds and 584 nodes.
+    // window root and the translated content. Measured: 8 rebuilds and 597 nodes.
     let distance = STEP * STEPS as f64;
     let crossings = (distance / f64::from(OVERSCAN)).ceil();
     assert!(
