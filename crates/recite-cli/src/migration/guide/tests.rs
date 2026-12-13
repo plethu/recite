@@ -130,7 +130,10 @@ fn declining_after_choosing_columns_can_keep_them_for_the_command() {
         serde_json::from_str(&fs::read_to_string(&saved).expect("saved")).expect("a mapping");
     assert_eq!(mapping, FieldMapping::new("node", "text"));
     assert!(
-        output.contains(&format!("--mapping {}", saved.display())),
+        output.contains(&format!(
+            "--mapping {}",
+            crate::shell::word(&display_path(&saved))
+        )),
         "{output}"
     );
     assert!(!root.path().join("lines").exists());
