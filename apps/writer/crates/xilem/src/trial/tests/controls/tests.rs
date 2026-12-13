@@ -345,9 +345,11 @@ fn configure_preview_s_slip_keeps_its_width_where_the_paper_s_edge_stops_it() {
     let stopped = hung_at(&mut mounted, Some(10_000));
     let paper = mounted.bounds(Query::new().name("Transcript").role(Role::ScrollView));
     assert!(
-        (stopped.width() - free.width()).abs() < 0.5
-            && stopped.x1 <= paper.x1
-            && paper.x1 - stopped.x1 < 2. * OFFSET,
-        "free {free:?}, stopped {stopped:?}, paper {paper:?}"
+        approx::abs_diff_eq!(stopped.width(), free.width(), epsilon = 0.5),
+        "free {free:?}, stopped {stopped:?}"
+    );
+    assert!(
+        stopped.x1 <= paper.x1 && paper.x1 - stopped.x1 < 2. * OFFSET,
+        "stopped {stopped:?}, paper {paper:?}"
     );
 }
