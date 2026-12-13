@@ -74,7 +74,7 @@ any regression.
 ## Baseline
 
 `baseline/` holds the last design the maintainer signed off: `manifest.json`, `frames/` and `a11y/`,
-captured at 1x. `decisions.md` records why it looks the way it does. Replace the baseline only
-through `just writer gallery --bless` after explicit maintainer sign-off, in the same commit as the
-design change and its `decisions.md` entry. The design council workflow that produces those
-sign-offs is `.agents/skills/recite-writer-design-council/SKILL.md`.
+captured at 1x. `decisions.md` holds the standing design rules. Replace the baseline only through
+`just writer gallery --bless` after explicit maintainer sign-off, in the same commit as the design
+change. The design council workflow that produces those sign-offs is
+`.agents/skills/recite-writer-design-council/SKILL.md`.

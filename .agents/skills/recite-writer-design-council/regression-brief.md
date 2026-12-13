@@ -9,7 +9,7 @@ and UX regressions against the previous design, with accessibility regressions a
 are not re-litigating the new direction; you are protecting what worked. Do not edit files.
 
 **Read first:** `.agents/skills/recite-writer-design-council/SKILL.md` ("Non-negotiables"),
-`apps/writer/design/decisions.md` (including the new log entry explaining the intent), and
+`apps/writer/design/decisions.md`, the PR body explaining the intent, and
 `apps/writer/design/README.md`.
 
 **Evidence:**

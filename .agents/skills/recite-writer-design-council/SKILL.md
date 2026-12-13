@@ -70,7 +70,7 @@ way:
 ### 1. Prepare
 
 1. Work on a design branch. Read `decisions.md`, the identity README and, if one exists, the last
-   council entry.
+   council's PR.
 2. Capture the starting point: `mise exec -- just writer gallery <before>` at 1x, and again at 2x
    (`mise exec -- just writer gallery <before-2x> '' 2`) for council viewing, since grain and dot
    screens need the resolution. Keep `<before>`: until a baseline is committed it is the comparison
@@ -139,10 +139,10 @@ implement, iterate and present again.
 
 When the maintainer explicitly signs off:
 
-1. Re-capture at 1x, run `mise exec -- just writer gallery --bless <out>`, and add a `decisions.md`
-   log entry: date, request, direction, patterns relied on, rejected options, dissent, maintainer
-   feedback, and accessibility evidence.
-2. Commit the design change, `design/baseline/` and `decisions.md` together, following
+1. Re-capture at 1x and run `mise exec -- just writer gallery --bless <out>`. If the sign-off
+   changes or adds a standing rule, edit it in `decisions.md`. The request, direction, rejected
+   options, dissent, maintainer feedback and accessibility evidence go in the PR body.
+2. Commit the design change, `design/baseline/` and any `decisions.md` edit together, following
    CONTRIBUTING's commit rules, and push to the working branch. Pull requests, reviews and merges
    need the maintainer's authorization as usual.
 
@@ -155,8 +155,7 @@ When the maintainer explicitly signs off:
    keep the signed-off design's intent while restoring lost function. Accessibility findings are
    fixed, not negotiated.
 3. If fixes change anything visible, re-capture, compare, show the maintainer the affected frames
-   and ask whether the sign-off still holds. Then bless the baseline again and commit the fixes and
-   the updated `decisions.md` entry.
+   and ask whether the sign-off still holds. Then bless the baseline again and commit the fixes.
 
 ## Closing
 
