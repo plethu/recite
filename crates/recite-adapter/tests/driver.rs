@@ -10,20 +10,18 @@ use recite_runtime::{
     DialogueEvent, DialogueSessionOptions, EmptyDialogueContext, LocaleResolution,
 };
 
-use support::{asset, request};
+use support::asset;
 
 #[test]
 fn missing_catalogue_entry_delivers_authored_source_text() -> Result<(), Box<dyn std::error::Error>>
 {
     let asset = asset(":: start default\n> @ffee6p8\n  Authored source.\n-> END\n")?;
     let catalogue = ReciteDialogueCatalog::new();
+    let mut request = StartRequest::new(&asset);
+    request.options = DialogueSessionOptions::new().with_locale(LocaleId::new("fr-CA")?);
     let mut driver = SessionDriver::new();
     let events = driver.start(
-        StartRequest {
-            asset: &asset,
-            block_id: None,
-            options: DialogueSessionOptions::new().with_locale(LocaleId::new("fr-CA")?),
-        },
+        request,
         &EmptyDialogueContext,
         LocaleResolution::new().with_provider(&catalogue),
     )?;
@@ -36,7 +34,7 @@ fn prepared_begin_is_single_use_and_failed_encoding_rolls_back()
 -> Result<(), Box<dyn std::error::Error>> {
     let asset = asset(":: start default\n> @ffee6p8\n  Hello.\n-> END\n")?;
     let mut driver = SessionDriver::new();
-    driver.prepare(request(&asset))?;
+    driver.prepare(StartRequest::new(&asset))?;
     assert!(driver.is_prepared());
     let failure = driver.begin_with(&EmptyDialogueContext, LocaleResolution::new(), |_| {
         Err::<(), _>("encoding failed")
@@ -64,7 +62,7 @@ fn failed_start_leaves_owner_free_and_second_start_preserves_original()
     let asset = asset(":: start default\n> @ffee6p8\n  Hello.\n-> END\n")?;
     let mut driver = SessionDriver::new();
     let result = driver.start_with(
-        request(&asset),
+        StartRequest::new(&asset),
         &EmptyDialogueContext,
         LocaleResolution::new(),
         |_| Err::<(), _>("encoder"),
@@ -72,7 +70,7 @@ fn failed_start_leaves_owner_free_and_second_start_preserves_original()
     assert!(matches!(result, Err(DriverError::Output("encoder"))));
     assert!(!driver.has_active_session());
     let initial = driver.start(
-        request(&asset),
+        StartRequest::new(&asset),
         &EmptyDialogueContext,
         LocaleResolution::new(),
     )?;
@@ -80,7 +78,7 @@ fn failed_start_leaves_owner_free_and_second_start_preserves_original()
     assert_eq!(
         driver
             .start(
-                request(&asset),
+                StartRequest::new(&asset),
                 &EmptyDialogueContext,
                 LocaleResolution::new()
             )
@@ -99,7 +97,7 @@ fn restore_presents_prompt_and_reemits_blocking_effect() -> Result<(), Box<dyn s
         asset(":: start default\n> @ffee6p8\n  Pick.\n  ? @rthh7ab\n    Go.\n    -> END\n")?;
     let mut first = SessionDriver::new();
     let events = first.start(
-        request(&prompt_asset),
+        StartRequest::new(&prompt_asset),
         &EmptyDialogueContext,
         LocaleResolution::new(),
     )?;
@@ -121,7 +119,7 @@ fn restore_presents_prompt_and_reemits_blocking_effect() -> Result<(), Box<dyn s
         asset(":: start default\n! blocking play_sound(chime)\n> @bqyvpqq\n  After.\n-> END\n")?;
     let mut effect_driver = SessionDriver::new();
     let first_events = effect_driver.start(
-        request(&effect_asset),
+        StartRequest::new(&effect_asset),
         &EmptyDialogueContext,
         LocaleResolution::new(),
     )?;
@@ -150,7 +148,7 @@ fn prior_prompt_choice_is_stale_only_after_committed_transition_and_restore()
     let mut driver = SessionDriver::new();
     assert!(matches!(
         &driver.start(
-            request(&asset),
+            StartRequest::new(&asset),
             &EmptyDialogueContext,
             LocaleResolution::new()
         )?[..],
@@ -234,7 +232,7 @@ fn prior_prompt_choice_is_stale_only_after_committed_transition_and_restore()
     driver.end_session()?;
     assert!(matches!(
         &driver.start(
-            request(&asset),
+            StartRequest::new(&asset),
             &EmptyDialogueContext,
             LocaleResolution::new()
         )?[..],
@@ -266,7 +264,7 @@ fn failed_choice_and_ack_encoding_keep_session_checkpoint() -> Result<(), Box<dy
         asset(":: start default\n> @ffee6p8\n  Pick.\n  ? @rthh7ab\n    Go.\n    -> END\n")?;
     let mut driver = SessionDriver::new();
     driver.start(
-        request(&prompt_asset),
+        StartRequest::new(&prompt_asset),
         &EmptyDialogueContext,
         LocaleResolution::new(),
     )?;
@@ -289,7 +287,7 @@ fn failed_choice_and_ack_encoding_keep_session_checkpoint() -> Result<(), Box<dy
         asset(":: start default\n! blocking play_sound(chime)\n> @bqyvpqq\n  After.\n-> END\n")?;
     let mut effect_driver = SessionDriver::new();
     let events = effect_driver.start(
-        request(&effect_asset),
+        StartRequest::new(&effect_asset),
         &EmptyDialogueContext,
         LocaleResolution::new(),
     )?;

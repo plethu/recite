@@ -6,11 +6,24 @@ use super::{ContextualMetadataProvenance, FlatMetadataProvenance, SchemaTypeRef}
 
 /// A declared metadata key.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct MetadataDefinition {
     pub targets: BTreeSet<MetadataTarget>,
     pub type_ref: SchemaTypeRef,
     pub repeatable: bool,
     pub domain: Option<String>,
+}
+
+impl MetadataDefinition {
+    #[must_use]
+    pub fn new(targets: BTreeSet<MetadataTarget>, type_ref: SchemaTypeRef) -> Self {
+        Self {
+            targets,
+            type_ref,
+            repeatable: false,
+            domain: None,
+        }
+    }
 }
 
 /// A named metadata value domain.
@@ -22,6 +35,7 @@ pub enum MetadataDomainDefinition {
 
 /// A deterministic flat set of valid metadata symbol values.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct FlatMetadataDomain {
     pub values: BTreeSet<String>,
     pub provenance: FlatMetadataProvenance,
@@ -29,11 +43,26 @@ pub struct FlatMetadataDomain {
 
 /// A deterministic context-indexed set of valid metadata symbol values.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct ContextualMetadataDomain {
     pub selector: MetadataContextSelector,
     pub values_by_context: BTreeMap<String, BTreeSet<String>>,
     pub missing_context: MissingMetadataContextPolicy,
     pub provenance: ContextualMetadataProvenance,
+}
+
+impl ContextualMetadataDomain {
+    /// A domain with no values whose unresolved context is a diagnostic, as a declaration without
+    /// `missing_context` has.
+    #[must_use]
+    pub fn new(selector: MetadataContextSelector) -> Self {
+        Self {
+            selector,
+            values_by_context: BTreeMap::new(),
+            missing_context: MissingMetadataContextPolicy::Diagnostic,
+            provenance: ContextualMetadataProvenance::default(),
+        }
+    }
 }
 
 /// The v1 metadata context selector slice.

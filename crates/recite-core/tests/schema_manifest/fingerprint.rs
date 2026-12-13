@@ -246,15 +246,14 @@ fn schema_with_order(order: Order) -> ProjectSchema {
         [
             (
                 "thread_stage",
-                SchemaTypeDefinition::Enum(EnumTypeDefinition {
-                    values: set(order, ["fresh", "tired", "fine"]),
-                }),
+                SchemaTypeDefinition::Enum(EnumTypeDefinition::new(set(
+                    order,
+                    ["fresh", "tired", "fine"],
+                ))),
             ),
             (
                 "mood",
-                SchemaTypeDefinition::Enum(EnumTypeDefinition {
-                    values: set(order, ["calm", "tense"]),
-                }),
+                SchemaTypeDefinition::Enum(EnumTypeDefinition::new(set(order, ["calm", "tense"]))),
             ),
         ],
     );
@@ -262,26 +261,14 @@ fn schema_with_order(order: Order) -> ProjectSchema {
         &mut schema.registries,
         order,
         [
-            (
-                "sound",
-                RegistryDefinition {
-                    values: set(order, ["door", "rain"]),
-                    origin: Some(ProducerOrigin {
-                        kind: "asset_path".to_owned(),
-                        id: "data/sounds.toml".to_owned(),
-                        label: None,
-                        ..Default::default()
-                    }),
-                    ..Default::default()
-                },
-            ),
+            ("sound", {
+                let mut registry = RegistryDefinition::new(set(order, ["door", "rain"]));
+                registry.origin = Some(ProducerOrigin::new("asset_path", "data/sounds.toml"));
+                registry
+            }),
             (
                 "thread",
-                RegistryDefinition {
-                    values: set(order, ["opening", "ending"]),
-                    origin: None,
-                    ..Default::default()
-                },
+                RegistryDefinition::new(set(order, ["opening", "ending"])),
             ),
         ],
     );
@@ -289,61 +276,52 @@ fn schema_with_order(order: Order) -> ProjectSchema {
         &mut schema.speakers,
         order,
         [
-            ("hazel", SpeakerDefinition { display_name: None }),
-            (
-                "rhea",
-                SpeakerDefinition {
-                    display_name: Some("Rhea".to_owned()),
-                },
-            ),
+            ("hazel", SpeakerDefinition::default()),
+            ("rhea", SpeakerDefinition::named("Rhea")),
         ],
     );
     insert_entries_str(
         &mut schema.conditions,
         order,
         [
-            (
-                "thread_stage",
-                ConditionDefinition {
-                    params: vec![param(
-                        "thread_id",
-                        SchemaTypeRef::Registry("thread".to_owned()),
-                    )],
-                    returns: ConditionReturnType::Enum("thread_stage".to_owned()),
-                    availability_reason: None,
-                },
-            ),
-            (
-                "trust_gte",
-                ConditionDefinition {
-                    params: vec![
-                        param("speaker", SchemaTypeRef::Speaker),
-                        param("threshold", SchemaTypeRef::Int),
-                    ],
-                    returns: ConditionReturnType::Bool,
-                    availability_reason: Some(ConditionAvailabilityReasonMapping {
-                        reason: AvailabilityReasonId::new("trust_too_low")
-                            .expect("valid reason id"),
-                        args: map(
-                            order,
-                            [
-                                (
-                                    "subject",
-                                    AvailabilityReasonArgBinding::ConditionParam(
-                                        "speaker".to_owned(),
-                                    ),
+            ("thread_stage", {
+                let mut condition = ConditionDefinition::default();
+                condition.params = vec![param(
+                    "thread_id",
+                    SchemaTypeRef::Registry("thread".to_owned()),
+                )];
+                condition.returns = ConditionReturnType::Enum("thread_stage".to_owned());
+                condition
+            }),
+            ("trust_gte", {
+                let mut condition = ConditionDefinition::default();
+                condition.params = vec![
+                    param("speaker", SchemaTypeRef::Speaker),
+                    param("threshold", SchemaTypeRef::Int),
+                ];
+                condition.availability_reason = Some({
+                    let mut mapping = ConditionAvailabilityReasonMapping::new(
+                        AvailabilityReasonId::new("trust_too_low").expect("valid reason id"),
+                    );
+                    mapping.args = map(
+                        order,
+                        [
+                            (
+                                "subject",
+                                AvailabilityReasonArgBinding::ConditionParam("speaker".to_owned()),
+                            ),
+                            (
+                                "threshold",
+                                AvailabilityReasonArgBinding::ConditionParam(
+                                    "threshold".to_owned(),
                                 ),
-                                (
-                                    "threshold",
-                                    AvailabilityReasonArgBinding::ConditionParam(
-                                        "threshold".to_owned(),
-                                    ),
-                                ),
-                            ],
-                        ),
-                    }),
-                },
-            ),
+                            ),
+                        ],
+                    );
+                    mapping
+                });
+                condition
+            }),
         ],
     );
     insert_entries(
@@ -352,27 +330,20 @@ fn schema_with_order(order: Order) -> ProjectSchema {
         [
             (
                 AvailabilityReasonId::new("trust_too_low").expect("valid reason id"),
-                AvailabilityReasonDefinition {
-                    template: "{subject} needs {threshold} trust.".to_owned(),
-                    params: vec![
+                {
+                    let mut reason =
+                        AvailabilityReasonDefinition::new("{subject} needs {threshold} trust.");
+                    reason.params = vec![
                         param("subject", SchemaTypeRef::Speaker),
                         param("threshold", SchemaTypeRef::Int),
-                    ],
-                    origin: Some(ProducerOrigin {
-                        kind: "script_member".to_owned(),
-                        id: "schema/reasons.rs".to_owned(),
-                        label: None,
-                        ..Default::default()
-                    }),
+                    ];
+                    reason.origin = Some(ProducerOrigin::new("script_member", "schema/reasons.rs"));
+                    reason
                 },
             ),
             (
                 AvailabilityReasonId::new("need_key").expect("valid reason id"),
-                AvailabilityReasonDefinition {
-                    template: "Needs a key.".to_owned(),
-                    params: Vec::new(),
-                    origin: None,
-                },
+                AvailabilityReasonDefinition::new("Needs a key."),
             ),
         ],
     );
@@ -380,20 +351,19 @@ fn schema_with_order(order: Order) -> ProjectSchema {
         &mut schema.effects,
         order,
         [
-            (
-                "play_sfx",
-                EffectDefinition {
-                    modes: effect_modes(order, [EffectMode::Deferred, EffectMode::Immediate]),
-                    params: vec![param("sound", SchemaTypeRef::Registry("sound".to_owned()))],
-                },
-            ),
-            (
-                "mark_mood",
-                EffectDefinition {
-                    modes: effect_modes(order, [EffectMode::Deferred]),
-                    params: vec![param("mood", SchemaTypeRef::Enum("mood".to_owned()))],
-                },
-            ),
+            ("play_sfx", {
+                let mut effect = EffectDefinition::new(effect_modes(
+                    order,
+                    [EffectMode::Deferred, EffectMode::Immediate],
+                ));
+                effect.params = vec![param("sound", SchemaTypeRef::Registry("sound".to_owned()))];
+                effect
+            }),
+            ("mark_mood", {
+                let mut effect = EffectDefinition::new(effect_modes(order, [EffectMode::Deferred]));
+                effect.params = vec![param("mood", SchemaTypeRef::Enum("mood".to_owned()))];
+                effect
+            }),
         ],
     );
     insert_entries_str(
@@ -402,26 +372,28 @@ fn schema_with_order(order: Order) -> ProjectSchema {
         [
             (
                 "portrait_all",
-                MetadataDomainDefinition::Flat(FlatMetadataDomain {
-                    values: set(order, ["flat", "neutral"]),
-                    ..Default::default()
+                MetadataDomainDefinition::Flat({
+                    let mut domain = FlatMetadataDomain::default();
+                    domain.values = set(order, ["flat", "neutral"]);
+                    domain
                 }),
             ),
             (
                 "portrait_by_speaker",
-                MetadataDomainDefinition::Contextual(ContextualMetadataDomain {
-                    selector: MetadataContextSelector::FieldSpeaker,
-                    values_by_context: map(
+                MetadataDomainDefinition::Contextual({
+                    let mut by_speaker =
+                        ContextualMetadataDomain::new(MetadataContextSelector::FieldSpeaker);
+                    by_speaker.values_by_context = map(
                         order,
                         [
                             ("hazel", set(order, ["flat", "neutral"])),
                             ("rhea", set(order, ["flat"])),
                         ],
-                    ),
-                    missing_context: MissingMetadataContextPolicy::Fallback {
+                    );
+                    by_speaker.missing_context = MissingMetadataContextPolicy::Fallback {
                         domain: "portrait_all".to_owned(),
-                    },
-                    provenance: Default::default(),
+                    };
+                    by_speaker
                 }),
             ),
         ],
@@ -430,141 +402,130 @@ fn schema_with_order(order: Order) -> ProjectSchema {
         &mut schema.metadata,
         order,
         [
-            (
-                "sfx",
-                MetadataDefinition {
-                    targets: targets(order, [MetadataTarget::Line, MetadataTarget::Choice]),
-                    type_ref: SchemaTypeRef::Registry("sound".to_owned()),
-                    repeatable: true,
-                    domain: None,
-                },
-            ),
-            (
-                "portrait",
-                MetadataDefinition {
-                    targets: targets(order, [MetadataTarget::Block, MetadataTarget::Line]),
-                    type_ref: SchemaTypeRef::Symbol,
-                    repeatable: false,
-                    domain: Some("portrait_by_speaker".to_owned()),
-                },
-            ),
+            ("sfx", {
+                let mut metadata = MetadataDefinition::new(
+                    targets(order, [MetadataTarget::Line, MetadataTarget::Choice]),
+                    SchemaTypeRef::Registry("sound".to_owned()),
+                );
+                metadata.repeatable = true;
+                metadata
+            }),
+            ("portrait", {
+                let mut metadata = MetadataDefinition::new(
+                    targets(order, [MetadataTarget::Block, MetadataTarget::Line]),
+                    SchemaTypeRef::Symbol,
+                );
+                metadata.domain = Some("portrait_by_speaker".to_owned());
+                metadata
+            }),
         ],
     );
     insert_entries_str(
         &mut schema.projection_queries,
         order,
-        [(
-            "actor_skill",
-            ProjectionQueryFunctionDefinition {
-                params: vec![param("skill", SchemaTypeRef::String)],
-                returns: SchemaTypeRef::Int,
-                max_calls_per_event: Some(1),
-            },
-        )],
+        [("actor_skill", {
+            let mut function = ProjectionQueryFunctionDefinition::new(SchemaTypeRef::Int);
+            function.params = vec![param("skill", SchemaTypeRef::String)];
+            function.max_calls_per_event = Some(1);
+            function
+        })],
     );
     insert_entries_str(
         &mut schema.presentation_projectors,
         order,
-        [(
-            "choice_skill_prefix",
-            SchemaPresentationProjectorDefinition {
-                candidates: SchemaProjectionSelector::MetadataKey {
+        [("choice_skill_prefix", {
+            let mut projector =
+                SchemaPresentationProjectorDefinition::new(SchemaProjectionSelector::MetadataKey {
                     target: MetadataTarget::Choice,
                     key: "sfx".to_owned(),
-                },
-                inputs: vec![ProjectionInput {
-                    name: "skill".to_owned(),
-                    source: SchemaProjectionInputSource::Literal(SchemaLiteralValue::String(
+                });
+            projector.inputs = vec![{
+                let mut input = ProjectionInput::new(
+                    "skill",
+                    SchemaProjectionInputSource::Literal(SchemaLiteralValue::String(
                         "speech".to_owned(),
                     )),
-                    type_ref: SchemaTypeRef::String,
-                    required: true,
-                }],
-                queries: map(
-                    order,
-                    [(
-                        "current",
-                        ProjectionQueryDefinition {
-                            function: "actor_skill".to_owned(),
-                            args: vec![ProjectionInputRef::Input {
-                                name: "skill".to_owned(),
-                            }],
-                        },
-                    )],
-                ),
-                outputs: map(
-                    order,
-                    [(
+                    SchemaTypeRef::String,
+                );
+                input.required = true;
+                input
+            }];
+            projector.queries = map(
+                order,
+                [("current", {
+                    let mut query = ProjectionQueryDefinition::new("actor_skill");
+                    query.args = vec![ProjectionInputRef::Input {
+                        name: "skill".to_owned(),
+                    }];
+                    query
+                })],
+            );
+            projector.outputs = map(
+                order,
+                [("prefix", {
+                    let mut output = PresentationAffordanceOutputDefinition::new(
+                        ProjectionOutputTarget::Candidate,
+                        "badge",
                         "prefix",
-                        PresentationAffordanceOutputDefinition {
-                            target: ProjectionOutputTarget::Candidate,
-                            kind: "badge".to_owned(),
-                            slot: "prefix".to_owned(),
-                            label: Some(PresentationLabelDefinition {
-                                template_id: "skill_check_prefix".to_owned(),
-                                source_text: "[{skill} {current}]".to_owned(),
-                                args: map(
-                                    order,
-                                    [
-                                        (
-                                            "skill",
-                                            PresentationLabelArgDefinition {
-                                                source: ProjectionInputRef::Input {
-                                                    name: "skill".to_owned(),
-                                                },
-                                                type_ref: SchemaTypeRef::String,
-                                            },
-                                        ),
-                                        (
-                                            "current",
-                                            PresentationLabelArgDefinition {
-                                                source: ProjectionInputRef::QueryResult {
-                                                    name: "current".to_owned(),
-                                                },
-                                                type_ref: SchemaTypeRef::Int,
-                                            },
-                                        ),
-                                    ],
+                    );
+                    output.label = Some({
+                        let mut label = PresentationLabelDefinition::new(
+                            "skill_check_prefix",
+                            "[{skill} {current}]",
+                        );
+                        label.args = map(
+                            order,
+                            [
+                                (
+                                    "skill",
+                                    PresentationLabelArgDefinition::new(
+                                        ProjectionInputRef::Input {
+                                            name: "skill".to_owned(),
+                                        },
+                                        SchemaTypeRef::String,
+                                    ),
                                 ),
-                            }),
-                            fields: map(
-                                order,
-                                [(
+                                (
                                     "current",
-                                    PresentationAffordanceFieldDefinition {
-                                        source: PresentationAffordanceFieldSource::QueryResult {
+                                    PresentationLabelArgDefinition::new(
+                                        ProjectionInputRef::QueryResult {
                                             name: "current".to_owned(),
                                         },
-                                        type_ref: SchemaTypeRef::Int,
-                                    },
-                                )],
+                                        SchemaTypeRef::Int,
+                                    ),
+                                ),
+                            ],
+                        );
+                        label
+                    });
+                    output.fields = map(
+                        order,
+                        [(
+                            "current",
+                            PresentationAffordanceFieldDefinition::new(
+                                PresentationAffordanceFieldSource::QueryResult {
+                                    name: "current".to_owned(),
+                                },
+                                SchemaTypeRef::Int,
                             ),
-                        },
-                    )],
-                ),
-            },
-        )],
+                        )],
+                    );
+                    output
+                })],
+            );
+            projector
+        })],
     );
     insert_entries_str(
         &mut schema.markup,
         order,
         [
-            (
-                "slow",
-                MarkupDefinition {
-                    requires_closing: true,
-                    translatable: true,
-                    allows_nesting: true,
-                },
-            ),
-            (
-                "shake",
-                MarkupDefinition {
-                    requires_closing: true,
-                    translatable: false,
-                    allows_nesting: false,
-                },
-            ),
+            ("slow", MarkupDefinition::new(true, true)),
+            ("shake", {
+                let mut markup = MarkupDefinition::new(true, false);
+                markup.allows_nesting = false;
+                markup
+            }),
         ],
     );
 
@@ -640,8 +601,5 @@ fn targets<const N: usize>(order: Order, values: [MetadataTarget; N]) -> BTreeSe
 }
 
 fn param(name: &str, type_ref: SchemaTypeRef) -> ParameterDefinition {
-    ParameterDefinition {
-        name: name.to_owned(),
-        type_ref,
-    }
+    ParameterDefinition::new(name.to_owned(), type_ref)
 }

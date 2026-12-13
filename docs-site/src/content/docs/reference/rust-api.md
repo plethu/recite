@@ -68,9 +68,10 @@ below are the intended public library surface for 1.0:
 
 Public error, event, request, and output enums in these crates are `#[non_exhaustive]`, so match
 them with a wildcard arm. An enum stays exhaustive only where its Rustdoc explains why—for example
-`DialogueEvent`, where every host must handle every variant. The structs for `recite.project.toml`
-and user configuration are `#[non_exhaustive]` too: read their fields, and build one by loading it
-or from its `Default` where it has one.
+`DialogueEvent`, where every host must handle every variant. The structs for `recite.project.toml`,
+user configuration, schema declarations, and compile, import, and start requests are
+`#[non_exhaustive]` too. Build one by loading it, from its constructor, or from its `Default`, then
+set the fields you need.
 
 ## Program and internal crates
 

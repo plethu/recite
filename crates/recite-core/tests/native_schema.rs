@@ -42,14 +42,11 @@ fn loaded_schema_fixtures_pass_native_validation_without_semantic_changes() {
 #[test]
 fn native_validation_rejects_unused_invalid_declarations() {
     let mut schema = ProjectSchema::empty_v1();
-    schema.conditions.insert(
-        "unused".into(),
-        ConditionDefinition {
-            params: Vec::new(),
-            returns: ConditionReturnType::Enum("missing".into()),
-            availability_reason: None,
-        },
-    );
+    schema.conditions.insert("unused".into(), {
+        let mut condition = ConditionDefinition::default();
+        condition.returns = ConditionReturnType::Enum("missing".into());
+        condition
+    });
     let diagnostics =
         validate_project_schema(&schema).expect_err("unknown enum is invalid even when unused");
     assert!(

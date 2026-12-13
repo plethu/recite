@@ -29,6 +29,7 @@ pub struct TargetSource {
 }
 
 /// Inputs shared by library and CLI callers.
+#[non_exhaustive]
 pub struct ImportRequest<'a> {
     pub family: SourceFamily,
     /// Stable source identity used in provenance and generated IDs.
@@ -43,6 +44,23 @@ pub struct ImportRequest<'a> {
     /// Target block name to defining source and final project-relative Recite
     /// path. The defining import must use the same source identity in `file`.
     pub target_sources: Option<&'a BTreeMap<String, TargetSource>>,
+}
+
+impl<'a> ImportRequest<'a> {
+    /// A request that marks the first generated block as the default, with no mapping, schema or
+    /// target sources.
+    #[must_use]
+    pub fn new(family: SourceFamily, file: &'a str, source: &'a str) -> Self {
+        Self {
+            family,
+            file,
+            source,
+            mapping: None,
+            schema: None,
+            default_block: true,
+            target_sources: None,
+        }
+    }
 }
 
 /// Internal/native contract failures, distinct from reported bad input.

@@ -1,6 +1,6 @@
 use crate::support;
 
-use recite_adapter::{DriverError, RestoreOutcome, SessionDriver};
+use recite_adapter::{DriverError, RestoreOutcome, SessionDriver, StartRequest};
 use recite_core::ChoiceId;
 use recite_runtime::resume::ResumeOptions;
 use recite_runtime::{
@@ -8,7 +8,7 @@ use recite_runtime::{
     snapshot::{decode_session_messagepack, encode_session_messagepack},
 };
 
-use support::{asset, request};
+use support::asset;
 
 #[test]
 fn history_appends_roll_back_on_encoding_failure_and_retry_preserves_effect_order()
@@ -22,7 +22,7 @@ fn history_appends_roll_back_on_encoding_failure_and_retry_preserves_effect_orde
     let choice = ChoiceId::new("ffee6p8")?;
     let mut driver = SessionDriver::new();
     driver.start(
-        request(&asset),
+        StartRequest::new(&asset),
         &EmptyDialogueContext,
         LocaleResolution::new(),
     )?;

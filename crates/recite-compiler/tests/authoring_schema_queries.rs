@@ -29,22 +29,13 @@ fn projection_enumeration_is_explicit_and_typed() {
     let mut schema = ProjectSchema::empty_v1();
     schema.projection_queries.insert(
         "is_ready".to_owned(),
-        ProjectionQueryFunctionDefinition {
-            params: Vec::new(),
-            returns: SchemaTypeRef::Bool,
-            max_calls_per_event: None,
-        },
+        ProjectionQueryFunctionDefinition::new(SchemaTypeRef::Bool),
     );
     schema.presentation_projectors.insert(
         "hud".to_owned(),
-        SchemaPresentationProjectorDefinition {
-            candidates: SchemaProjectionSelector::RuntimeEvent {
-                kind: "dialogue".to_owned(),
-            },
-            inputs: Vec::new(),
-            queries: Default::default(),
-            outputs: Default::default(),
-        },
+        SchemaPresentationProjectorDefinition::new(SchemaProjectionSelector::RuntimeEvent {
+            kind: "dialogue".to_owned(),
+        }),
     );
     let kernel = AuthoringKernel::with_schema(schema).expect("valid schema");
     let QueryResult::Ready(candidates) = kernel.snapshot().projection_candidates("hud") else {
@@ -64,42 +55,37 @@ fn projection_enumeration_is_explicit_and_typed() {
 fn contextual_metadata_uses_canonical_inherited_and_key_context() {
     let mut schema = ProjectSchema::empty_v1();
     for (name, domain) in [("tone", "tone_by_subject"), ("voice", "voice_by_speaker")] {
-        schema.metadata.insert(
-            name.to_owned(),
-            MetadataDefinition {
-                targets: BTreeSet::from([MetadataTarget::Line]),
-                type_ref: SchemaTypeRef::Symbol,
-                repeatable: false,
-                domain: Some(domain.to_owned()),
-            },
-        );
+        schema.metadata.insert(name.to_owned(), {
+            let mut metadata = MetadataDefinition::new(
+                BTreeSet::from([MetadataTarget::Line]),
+                SchemaTypeRef::Symbol,
+            );
+            metadata.domain = Some(domain.to_owned());
+            metadata
+        });
     }
     schema.metadata_domains.insert(
         "tone_by_subject".to_owned(),
-        MetadataDomainDefinition::Contextual(ContextualMetadataDomain {
-            selector: MetadataContextSelector::MetadataKey("subject".to_owned()),
-            values_by_context: BTreeSet::from([(
-                "warm".to_owned(),
-                BTreeSet::from(["market".to_owned()]),
-            )])
-            .into_iter()
-            .collect(),
-            missing_context: MissingMetadataContextPolicy::Diagnostic,
-            provenance: Default::default(),
+        MetadataDomainDefinition::Contextual({
+            let mut domain = ContextualMetadataDomain::new(MetadataContextSelector::MetadataKey(
+                "subject".to_owned(),
+            ));
+            domain.values_by_context =
+                BTreeSet::from([("warm".to_owned(), BTreeSet::from(["market".to_owned()]))])
+                    .into_iter()
+                    .collect();
+            domain
         }),
     );
     schema.metadata_domains.insert(
         "voice_by_speaker".to_owned(),
-        MetadataDomainDefinition::Contextual(ContextualMetadataDomain {
-            selector: MetadataContextSelector::FieldSpeaker,
-            values_by_context: BTreeSet::from([(
-                "hazel".to_owned(),
-                BTreeSet::from(["soft".to_owned()]),
-            )])
-            .into_iter()
-            .collect(),
-            missing_context: MissingMetadataContextPolicy::Diagnostic,
-            provenance: Default::default(),
+        MetadataDomainDefinition::Contextual({
+            let mut domain = ContextualMetadataDomain::new(MetadataContextSelector::FieldSpeaker);
+            domain.values_by_context =
+                BTreeSet::from([("hazel".to_owned(), BTreeSet::from(["soft".to_owned()]))])
+                    .into_iter()
+                    .collect();
+            domain
         }),
     );
     for ending in ["\n", "\r\n", "\r"] {
@@ -143,27 +129,26 @@ fn contextual_metadata_uses_canonical_inherited_and_key_context() {
 #[test]
 fn contextual_metadata_rejects_duplicate_and_wrong_target_context() {
     let mut schema = ProjectSchema::empty_v1();
-    schema.metadata.insert(
-        "tone".to_owned(),
-        MetadataDefinition {
-            targets: BTreeSet::from([MetadataTarget::Line]),
-            type_ref: SchemaTypeRef::Symbol,
-            repeatable: false,
-            domain: Some("tone_by_subject".to_owned()),
-        },
-    );
+    schema.metadata.insert("tone".to_owned(), {
+        let mut metadata = MetadataDefinition::new(
+            BTreeSet::from([MetadataTarget::Line]),
+            SchemaTypeRef::Symbol,
+        );
+        metadata.domain = Some("tone_by_subject".to_owned());
+        metadata
+    });
     schema.metadata_domains.insert(
         "tone_by_subject".to_owned(),
-        MetadataDomainDefinition::Contextual(ContextualMetadataDomain {
-            selector: MetadataContextSelector::MetadataKey("subject".to_owned()),
-            values_by_context: BTreeSet::from([(
-                "warm".to_owned(),
-                BTreeSet::from(["market".to_owned()]),
-            )])
-            .into_iter()
-            .collect(),
-            missing_context: MissingMetadataContextPolicy::Empty,
-            provenance: Default::default(),
+        MetadataDomainDefinition::Contextual({
+            let mut domain = ContextualMetadataDomain::new(MetadataContextSelector::MetadataKey(
+                "subject".to_owned(),
+            ));
+            domain.values_by_context =
+                BTreeSet::from([("warm".to_owned(), BTreeSet::from(["market".to_owned()]))])
+                    .into_iter()
+                    .collect();
+            domain.missing_context = MissingMetadataContextPolicy::Empty;
+            domain
         }),
     );
     let mut kernel = AuthoringKernel::with_schema(schema).expect("valid schema");

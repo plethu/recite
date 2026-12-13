@@ -64,10 +64,7 @@ fn parameter_signatures_use_author_facing_types_and_nested_list_names() {
             SchemaTypeRef::Array(Box::new(SchemaTypeRef::Registry("item".into()))),
         ),
     ]
-    .map(|(name, type_ref)| ParameterDefinition {
-        name: name.into(),
-        type_ref,
-    });
+    .map(|(name, type_ref)| ParameterDefinition::new(name, type_ref));
     assert_eq!(
         signature(&params),
         [

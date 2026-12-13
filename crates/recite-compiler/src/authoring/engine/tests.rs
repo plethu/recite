@@ -230,18 +230,13 @@ fn shared_destination_does_not_revalidate_unrelated_callers() {
 
 #[test]
 fn incremental_edits_share_the_accepted_schema_and_preserve_published_snapshots() {
-    use recite_core::schema::{ConditionDefinition, ConditionReturnType, ProjectSchema};
+    use recite_core::schema::{ConditionDefinition, ProjectSchema};
     use std::sync::Arc;
 
     let mut schema = ProjectSchema::empty_v1();
-    schema.conditions.insert(
-        "ready".to_owned(),
-        ConditionDefinition {
-            params: Vec::new(),
-            returns: ConditionReturnType::Bool,
-            availability_reason: None,
-        },
-    );
+    schema
+        .conditions
+        .insert("ready".to_owned(), ConditionDefinition::default());
     let mut kernel = AuthoringKernel::with_schema(schema).expect("valid schema accepted once");
     let accepted_schema = Arc::clone(kernel.snapshot().schema.as_ref().expect("accepted schema"));
     let source = ":: a default\n:if ready()\n  > @ffee6p8\n    Hello.\n-> END\n";

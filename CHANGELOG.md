@@ -15,6 +15,10 @@ versions before 1.0.
   configuration structs are `#[non_exhaustive]`, so a later release can add a setting without
   breaking code that reads them. Outside those crates, build one by loading it, or from its
   `Default` where it has one.
+- The `recite_core::schema` declaration structs, `CompileOptions`, `recite_import::ImportRequest`
+  and `recite_adapter::StartRequest` are `#[non_exhaustive]` too. Each has a constructor that takes
+  the fields the schema format or request requires, or a `Default` where nothing is required; set
+  any other field on the result. `SpeakerDefinition::named` builds a speaker with a display name.
 - `UiLocale` and `UiLocaleError` move from `recite-ui` to `recite-config`, which owns the
   `ui.locale` setting. `recite_ui::UiCatalog::load` takes the resolved language, and
   `UiCatalog::load_default` loads the default.

@@ -50,6 +50,7 @@ pub fn producer_content_fingerprint(
 
 /// Stable host-side provenance for a generated schema definition or value.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct ProducerOrigin {
     pub kind: String,
     pub id: String,
@@ -57,14 +58,43 @@ pub struct ProducerOrigin {
     pub extensions: BTreeMap<String, ProducerMetadataValue>,
 }
 
+impl ProducerOrigin {
+    #[must_use]
+    pub fn new(kind: impl Into<String>, id: impl Into<String>) -> Self {
+        Self {
+            kind: kind.into(),
+            id: id.into(),
+            ..Self::default()
+        }
+    }
+}
+
 /// Repeatable fingerprint for the producer input set represented by a schema
 /// manifest or one of its domains.
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[non_exhaustive]
 pub struct ProducerFingerprint {
     pub id: String,
     pub kind: String,
     pub algorithm: String,
     pub value: String,
+}
+
+impl ProducerFingerprint {
+    #[must_use]
+    pub fn new(
+        id: impl Into<String>,
+        kind: impl Into<String>,
+        algorithm: impl Into<String>,
+        value: impl Into<String>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            kind: kind.into(),
+            algorithm: algorithm.into(),
+            value: value.into(),
+        }
+    }
 }
 
 /// Difference between expected and current producer content fingerprints.
@@ -188,7 +218,8 @@ fn fingerprint_map(items: &[ProducerFingerprint]) -> FingerprintMap {
 
 /// Non-semantic producer metadata retained for diagnostics and stale-output
 /// checks.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct ProducerMetadata {
     pub producer: Option<ProducerIdentity>,
     pub content_fingerprint: Option<ContentFingerprint>,
@@ -199,6 +230,7 @@ pub struct ProducerMetadata {
 
 /// Provenance and producer fingerprints attached to a flat metadata domain.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct FlatMetadataProvenance {
     pub origin: Option<ProducerOrigin>,
     pub value_origins: BTreeMap<String, ProducerOrigin>,
@@ -208,6 +240,7 @@ pub struct FlatMetadataProvenance {
 /// Provenance and producer fingerprints attached to a contextual metadata
 /// domain and its context/value snapshots.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct ContextualMetadataProvenance {
     pub origin: Option<ProducerOrigin>,
     pub context_origins: BTreeMap<String, ProducerOrigin>,

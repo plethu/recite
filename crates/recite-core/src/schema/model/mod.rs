@@ -46,6 +46,7 @@ pub fn canonical_schema_fingerprint(schema: &ProjectSchema) -> SchemaFingerprint
 
 /// Canonical, deterministic schema model consumed by compiler and tooling.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct ProjectSchema {
     pub schema_version: u32,
     pub types: BTreeMap<String, SchemaTypeDefinition>,
@@ -101,8 +102,16 @@ pub enum SchemaTypeDefinition {
 
 /// A closed set of stable string variants.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct EnumTypeDefinition {
     pub values: BTreeSet<String>,
+}
+
+impl EnumTypeDefinition {
+    #[must_use]
+    pub fn new(values: BTreeSet<String>) -> Self {
+        Self { values }
+    }
 }
 
 /// A type reference used by parameters, metadata, and constraints.
@@ -121,6 +130,7 @@ pub enum SchemaTypeRef {
 
 /// A generated snapshot of stable project content IDs.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct RegistryDefinition {
     pub values: BTreeSet<String>,
     pub origin: Option<ProducerOrigin>,
@@ -128,23 +138,68 @@ pub struct RegistryDefinition {
     pub producer_fingerprints: Vec<ProducerFingerprint>,
 }
 
+impl RegistryDefinition {
+    #[must_use]
+    pub fn new(values: BTreeSet<String>) -> Self {
+        Self {
+            values,
+            ..Self::default()
+        }
+    }
+}
+
 /// A declared speaker ID.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct SpeakerDefinition {
     pub display_name: Option<String>,
 }
 
+impl SpeakerDefinition {
+    /// A speaker shown to players as `display_name` rather than by its ID.
+    #[must_use]
+    pub fn named(display_name: impl Into<String>) -> Self {
+        Self {
+            display_name: Some(display_name.into()),
+        }
+    }
+}
+
 /// A named typed parameter.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct ParameterDefinition {
     pub name: String,
     pub type_ref: SchemaTypeRef,
 }
 
+impl ParameterDefinition {
+    #[must_use]
+    pub fn new(name: impl Into<String>, type_ref: SchemaTypeRef) -> Self {
+        Self {
+            name: name.into(),
+            type_ref,
+        }
+    }
+}
+
 /// A declared inline markup tag.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct MarkupDefinition {
     pub requires_closing: bool,
     pub translatable: bool,
     pub allows_nesting: bool,
+}
+
+impl MarkupDefinition {
+    /// A tag that allows nesting, as a declaration without `allows_nesting` does.
+    #[must_use]
+    pub fn new(requires_closing: bool, translatable: bool) -> Self {
+        Self {
+            requires_closing,
+            translatable,
+            allows_nesting: true,
+        }
+    }
 }

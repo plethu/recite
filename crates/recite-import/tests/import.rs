@@ -14,16 +14,9 @@ fn run(
     source: &str,
     mapping: Option<&FieldMapping>,
 ) -> ImportReport {
-    import(&ImportRequest {
-        family,
-        file,
-        source,
-        mapping,
-        schema: None,
-        default_block: true,
-        target_sources: None,
-    })
-    .expect("import contract")
+    let mut request = ImportRequest::new(family, file, source);
+    request.mapping = mapping;
+    import(&request).expect("import contract")
 }
 
 #[test]
@@ -83,37 +76,19 @@ fn same_named_blocks_and_cross_file_targets_compile_with_one_default() {
             recite_path: "south.recite".to_owned(),
         },
     )]);
-    let unmapped = import(&ImportRequest {
-        family: SourceFamily::Twee,
-        file: "story/north/input.twee",
-        source: first_source,
-        mapping: None,
-        schema: None,
-        default_block: true,
-        target_sources: None,
-    })
+    let unmapped = import(&ImportRequest::new(
+        SourceFamily::Twee,
+        "story/north/input.twee",
+        first_source,
+    ))
     .expect("unmapped import report");
     assert_eq!(unmapped.status, ImportStatus::Invalid);
-    let first = import(&ImportRequest {
-        family: SourceFamily::Twee,
-        file: "story/north/input.twee",
-        source: first_source,
-        mapping: None,
-        schema: None,
-        default_block: true,
-        target_sources: Some(&target_sources),
-    })
-    .expect("first import");
-    let second = import(&ImportRequest {
-        family: SourceFamily::Twee,
-        file: "story/south/input.twee",
-        source: second_source,
-        mapping: None,
-        schema: None,
-        default_block: false,
-        target_sources: None,
-    })
-    .expect("second import");
+    let mut north = ImportRequest::new(SourceFamily::Twee, "story/north/input.twee", first_source);
+    north.target_sources = Some(&target_sources);
+    let first = import(&north).expect("first import");
+    let mut south = ImportRequest::new(SourceFamily::Twee, "story/south/input.twee", second_source);
+    south.default_block = false;
+    let second = import(&south).expect("second import");
     assert_eq!(first.status, ImportStatus::Complete);
     assert_eq!(second.status, ImportStatus::Complete);
     assert_eq!(first.source.matches(" default\n").count(), 1);

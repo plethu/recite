@@ -225,12 +225,7 @@ fn digest_json(value: &str) -> Value {
 }
 
 fn producer(id: &str, value: &str) -> ProducerFingerprint {
-    ProducerFingerprint {
-        kind: "file".into(),
-        id: id.into(),
-        algorithm: "sha256".into(),
-        value: value.into(),
-    }
+    ProducerFingerprint::new(id, "file", "sha256", value)
 }
 
 fn producer_json(id: &str, value: &str) -> Value {

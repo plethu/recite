@@ -7,38 +7,14 @@ use super::*;
 fn markup_schema() -> ProjectSchema {
     let mut schema = ProjectSchema::empty_v1();
     schema.markup = BTreeMap::from([
-        (
-            "em".to_owned(),
-            MarkupDefinition {
-                requires_closing: true,
-                translatable: true,
-                allows_nesting: true,
-            },
-        ),
-        (
-            "pause".to_owned(),
-            MarkupDefinition {
-                requires_closing: false,
-                translatable: false,
-                allows_nesting: true,
-            },
-        ),
-        (
-            "shake".to_owned(),
-            MarkupDefinition {
-                requires_closing: true,
-                translatable: true,
-                allows_nesting: false,
-            },
-        ),
-        (
-            "slow".to_owned(),
-            MarkupDefinition {
-                requires_closing: true,
-                translatable: true,
-                allows_nesting: true,
-            },
-        ),
+        ("em".to_owned(), MarkupDefinition::new(true, true)),
+        ("pause".to_owned(), MarkupDefinition::new(false, false)),
+        ("shake".to_owned(), {
+            let mut markup = MarkupDefinition::new(true, true);
+            markup.allows_nesting = false;
+            markup
+        }),
+        ("slow".to_owned(), MarkupDefinition::new(true, true)),
     ]);
     schema
 }

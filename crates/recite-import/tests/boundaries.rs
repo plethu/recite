@@ -31,16 +31,7 @@ fn text_whitespace_loss_keeps_provenance_and_requires_review() {
             3,
         ),
     ] {
-        let report = import(&ImportRequest {
-            family,
-            file: "whitespace",
-            source,
-            mapping: None,
-            schema: None,
-            default_block: true,
-            target_sources: None,
-        })
-        .expect("report");
+        let report = import(&ImportRequest::new(family, "whitespace", source)).expect("report");
         assert_eq!(
             report.status,
             ImportStatus::Partial,
@@ -85,16 +76,9 @@ fn speaker_ids_survive_yarn_and_record_imports_as_structured_data() {
                 Some(&mapping),
             ),
         ] {
-            let report = import(&ImportRequest {
-                family,
-                file: "input",
-                source: &source,
-                mapping,
-                schema: None,
-                default_block: true,
-                target_sources: None,
-            })
-            .expect("report");
+            let mut request = ImportRequest::new(family, "input", &source);
+            request.mapping = mapping;
+            let report = import(&request).expect("report");
             assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
             assert!(report.source.contains(&format!(" speaker={speaker} @")));
             assert!(report.source.contains("\n  Bonjour.\n"));
@@ -117,15 +101,11 @@ fn unsafe_speaker_prefixes_are_reported_instead_of_imported_as_prose() {
         "Élodie*",
     ] {
         let source = format!("title: Start\n---\n{speaker}: Bonjour.\n===\n");
-        let report = import(&ImportRequest {
-            family: SourceFamily::Yarn,
-            file: "input.yarn",
-            source: &source,
-            mapping: None,
-            schema: None,
-            default_block: true,
-            target_sources: None,
-        })
+        let report = import(&ImportRequest::new(
+            SourceFamily::Yarn,
+            "input.yarn",
+            &source,
+        ))
         .expect("report");
         assert_eq!(report.status, ImportStatus::Invalid, "{speaker}");
         assert!(!report.source.contains("Bonjour."));
@@ -145,16 +125,7 @@ fn end_is_a_real_node_name_in_twee_and_yarn() {
             "title: Start\n---\nHello.\n<<jump END>>\n===\ntitle: END\n---\nStill here.\n===\n",
         ),
     ] {
-        let report = import(&ImportRequest {
-            family,
-            file: "input",
-            source,
-            mapping: None,
-            schema: None,
-            default_block: true,
-            target_sources: None,
-        })
-        .expect("report");
+        let report = import(&ImportRequest::new(family, "input", source)).expect("report");
         assert_eq!(report.status, ImportStatus::Complete);
         let end = report
             .mappings
@@ -178,16 +149,8 @@ fn story_format_markup_and_repeated_control_flow_do_not_pass_as_plain_text() {
         "[[Next]]\nAfter the choice.",
     ] {
         let source = format!(":: Start\nHello.\n{body}\n");
-        let report = import(&ImportRequest {
-            family: SourceFamily::Twee,
-            file: "input",
-            source: &source,
-            mapping: None,
-            schema: None,
-            default_block: true,
-            target_sources: None,
-        })
-        .expect("report");
+        let report =
+            import(&ImportRequest::new(SourceFamily::Twee, "input", &source)).expect("report");
         assert_eq!(report.status, ImportStatus::Invalid, "{body}");
         assert!(!report.source.contains("Hello."));
     }
@@ -201,16 +164,10 @@ fn speaker_import(mapping: &str, records: &str) -> recite_import::ImportReport {
     .schema
     .expect("schema");
     let mapping: FieldMapping = serde_json::from_str(mapping).expect("mapping");
-    import(&ImportRequest {
-        family: SourceFamily::Json,
-        file: "input.json",
-        source: records,
-        mapping: Some(&mapping),
-        schema: Some(&schema),
-        default_block: true,
-        target_sources: None,
-    })
-    .expect("report")
+    let mut request = ImportRequest::new(SourceFamily::Json, "input.json", records);
+    request.mapping = Some(&mapping);
+    request.schema = Some(&schema);
+    import(&request).expect("report")
 }
 
 #[test]
@@ -275,16 +232,9 @@ fn accepted_source_ids_are_preserved_and_other_ids_have_explicit_mappings() {
     let mapping: FieldMapping =
         serde_json::from_str(r#"{"block":"node","text":"text","id":"id"}"#).expect("mapping");
     let source = r#"[{"node":"a","text":"First.","id":"ffee6p8"},{"node":"a","text":"Second.","id":"Legacy Key"}]"#;
-    let report = import(&ImportRequest {
-        family: SourceFamily::Json,
-        file: "input.json",
-        source,
-        mapping: Some(&mapping),
-        schema: None,
-        default_block: true,
-        target_sources: None,
-    })
-    .expect("report");
+    let mut request = ImportRequest::new(SourceFamily::Json, "input.json", source);
+    request.mapping = Some(&mapping);
+    let report = import(&request).expect("report");
     assert_eq!(report.status, ImportStatus::Complete);
     assert!(report.source.contains("> @ffee6p8"));
     let generated = report

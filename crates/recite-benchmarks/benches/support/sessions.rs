@@ -3,7 +3,7 @@
 use recite_adapter::{LoadedDialogue, SessionDriver, StartRequest};
 use recite_core::ChoiceId;
 use recite_runtime::{
-    ConditionValue, DialogueEvent, DialogueSessionOptions, LocaleResolution,
+    ConditionValue, DialogueEvent, LocaleResolution,
     preview::{
         ConditionAnswer, PreviewEvent, PreviewInputs, PreviewOptions, PreviewOutput,
         PreviewSession, PreviewSnapshot,
@@ -44,11 +44,7 @@ impl SessionWorkload {
     pub(super) fn adapter_checkpoint(&self, history: usize) -> SessionResult<Vec<u8>> {
         let mut driver = SessionDriver::new();
         driver.start(
-            StartRequest {
-                asset: &self.asset,
-                block_id: None,
-                options: DialogueSessionOptions::new(),
-            },
+            StartRequest::new(&self.asset),
             &ready,
             LocaleResolution::new(),
         )?;

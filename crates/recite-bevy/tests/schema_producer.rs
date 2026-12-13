@@ -23,9 +23,10 @@ fn typed_builder_and_macro_share_canonical_export() {
     let mut schema = ReciteSchema::new();
     schema.schema_mut().types.insert(
         "stage".to_owned(),
-        SchemaTypeDefinition::Enum(EnumTypeDefinition {
-            values: BTreeSet::from(["opening".to_owned(), "ending".to_owned()]),
-        }),
+        SchemaTypeDefinition::Enum(EnumTypeDefinition::new(BTreeSet::from([
+            "opening".to_owned(),
+            "ending".to_owned(),
+        ]))),
     );
     schema
         .condition("trust_gte")

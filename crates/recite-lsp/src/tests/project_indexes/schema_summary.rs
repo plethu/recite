@@ -1,7 +1,6 @@
 use recite_core::schema::{
-    ContextualMetadataDomain, ContextualMetadataProvenance, MetadataContextSelector,
-    MetadataDomainDefinition, MissingMetadataContextPolicy, ProducerOrigin, ProjectSchema,
-    RegistryDefinition,
+    ContextualMetadataDomain, MetadataContextSelector, MetadataDomainDefinition,
+    MissingMetadataContextPolicy, ProducerOrigin, ProjectSchema, RegistryDefinition,
 };
 #[cfg(unix)]
 use std::os::unix::fs as unix_fs;
@@ -15,34 +14,22 @@ use super::super::support::{file_uri, test_workspace, write_file};
 
 pub(super) fn metadata_domain_schema_summary_preserves_available_provenance() {
     let mut schema = ProjectSchema::empty_v1();
-    let origin = ProducerOrigin {
-        kind: "asset_path".to_owned(),
-        id: "data/portraits.toml".to_owned(),
-        ..Default::default()
-    };
-    schema.registries.insert(
-        "portrait".to_owned(),
-        RegistryDefinition {
-            values: ["smile".to_owned()].into_iter().collect(),
-            origin: Some(origin.clone()),
-            ..Default::default()
-        },
-    );
+    let origin = ProducerOrigin::new("asset_path", "data/portraits.toml");
+    let mut portrait = RegistryDefinition::new(["smile".to_owned()].into());
+    portrait.origin = Some(origin.clone());
+    schema.registries.insert("portrait".to_owned(), portrait);
     schema.metadata_domains.insert(
         "portrait_by_speaker".to_owned(),
-        MetadataDomainDefinition::Contextual(ContextualMetadataDomain {
-            selector: MetadataContextSelector::FieldSpeaker,
-            values_by_context: [(
+        MetadataDomainDefinition::Contextual({
+            let mut domain = ContextualMetadataDomain::new(MetadataContextSelector::FieldSpeaker);
+            domain.values_by_context = [(
                 "hazel".to_owned(),
                 ["smile".to_owned()].into_iter().collect(),
             )]
             .into_iter()
-            .collect(),
-            missing_context: MissingMetadataContextPolicy::Diagnostic,
-            provenance: ContextualMetadataProvenance {
-                origin: Some(origin.clone()),
-                ..Default::default()
-            },
+            .collect();
+            domain.provenance.origin = Some(origin.clone());
+            domain
         }),
     );
 

@@ -2,12 +2,12 @@ use crate::support;
 
 use std::fmt::Write;
 
-use recite_adapter::{AdapterErrorKind, SessionDriver};
+use recite_adapter::{AdapterErrorKind, SessionDriver, StartRequest};
 use recite_core::{ChoiceId, StableIdGenerator, StatementHeader};
 use recite_runtime::resume::ResumeOptions;
 use recite_runtime::{DialogueEvent, EffectAck, EmptyDialogueContext, LocaleResolution};
 
-use support::{asset, request};
+use support::asset;
 
 const LINE_LOOP: &str = ":: looping\n> @ffee6p8\n  Again.\n-> looping\n";
 
@@ -22,7 +22,7 @@ fn line_and_immediate_effect_loops_fail_without_committing()
         let mut driver = SessionDriver::new();
         let error = driver
             .start(
-                request(&asset),
+                StartRequest::new(&asset),
                 &EmptyDialogueContext,
                 LocaleResolution::new(),
             )
@@ -30,7 +30,7 @@ fn line_and_immediate_effect_loops_fail_without_committing()
         assert_eq!(error.kind(), AdapterErrorKind::DialogueFault);
         assert!(!driver.has_active_session(), "failed start frees its owner");
 
-        driver.prepare(request(&asset))?;
+        driver.prepare(StartRequest::new(&asset))?;
         let checkpoint = driver.snapshot()?;
         let mut restored = SessionDriver::new();
         restored.prepare_restore(&asset, &checkpoint, &ResumeOptions::new())?;
@@ -54,7 +54,7 @@ fn choice_and_acknowledgement_loops_keep_the_pending_boundary()
     ))?;
     let mut driver = SessionDriver::new();
     driver.start(
-        request(&choice_asset),
+        StartRequest::new(&choice_asset),
         &EmptyDialogueContext,
         LocaleResolution::new(),
     )?;
@@ -74,7 +74,7 @@ fn choice_and_acknowledgement_loops_keep_the_pending_boundary()
     ))?;
     let mut driver = SessionDriver::new();
     let events = driver.start(
-        request(&effect_asset),
+        StartRequest::new(&effect_asset),
         &EmptyDialogueContext,
         LocaleResolution::new(),
     )?;
@@ -116,7 +116,7 @@ fn terminal_event_at_the_batch_limit_succeeds_and_one_more_fails()
         let asset = asset(&format!("{source}{terminal}"))?;
         let mut driver = SessionDriver::new();
         let events = driver.start(
-            request(&asset),
+            StartRequest::new(&asset),
             &EmptyDialogueContext,
             LocaleResolution::new(),
         )?;
@@ -128,7 +128,7 @@ fn terminal_event_at_the_batch_limit_succeeds_and_one_more_fails()
     let mut driver = SessionDriver::new();
     let error = driver
         .start(
-            request(&asset),
+            StartRequest::new(&asset),
             &EmptyDialogueContext,
             LocaleResolution::new(),
         )

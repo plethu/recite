@@ -12,10 +12,7 @@ use recite_ffi::{
     recite_session_free, recite_session_prepare_restore, recite_session_register_condition,
     recite_session_snapshot,
 };
-use recite_runtime::{
-    ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueSessionOptions,
-    LocaleResolution,
-};
+use recite_runtime::{ConditionEvaluationError, ConditionQuery, ConditionValue, LocaleResolution};
 
 pub(super) const HISTORY_SIZES: [usize; 4] = [0, 32, 256, 2_048];
 
@@ -48,15 +45,7 @@ impl HostFixture {
         };
         let loaded = must(LoadedDialogue::from_bytes(&compiled.messagepack));
         let mut driver = SessionDriver::new();
-        must(driver.start(
-            StartRequest {
-                asset: &loaded,
-                block_id: None,
-                options: DialogueSessionOptions::new(),
-            },
-            &ready,
-            LocaleResolution::new(),
-        ));
+        must(driver.start(StartRequest::new(&loaded), &ready, LocaleResolution::new()));
         let choice = must(ChoiceId::new("ffee6p8"));
         for _ in 0..history {
             must(driver.select_choice(choice.clone(), &ready, LocaleResolution::new()));

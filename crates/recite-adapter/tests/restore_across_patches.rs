@@ -1,14 +1,16 @@
 #![cfg(test)]
 //! The shared driver restores saves against patched assets.
 
-use recite_adapter::{AdapterErrorKind, PreparedRestore, RestoreOutcome, SessionDriver};
+use recite_adapter::{
+    AdapterErrorKind, PreparedRestore, RestoreOutcome, SessionDriver, StartRequest,
+};
 use recite_runtime::{
     DialogueEvent, EmptyDialogueContext, LocaleResolution,
     resume::{ResumeFallbackReason, ResumeLevel, ResumeOptions},
 };
 
 use crate::support;
-use support::{asset, request};
+use support::asset;
 
 const BASE: &str = concat!(
     ":: start default\n",
@@ -25,7 +27,7 @@ const BASE: &str = concat!(
 fn saved_at_start() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let base = asset(BASE)?;
     let mut driver = SessionDriver::new();
-    driver.prepare(request(&base))?;
+    driver.prepare(StartRequest::new(&base))?;
     Ok(driver.snapshot()?)
 }
 
@@ -89,7 +91,7 @@ fn refused_or_unlocatable_saves_fall_back_without_a_session()
 fn ended_saves_restore_no_session_in_any_revision() -> Result<(), Box<dyn std::error::Error>> {
     let base = asset(BASE)?;
     let mut driver = SessionDriver::new();
-    driver.prepare(request(&base))?;
+    driver.prepare(StartRequest::new(&base))?;
     let events = driver.begin(&EmptyDialogueContext, LocaleResolution::new())?;
     assert!(matches!(events.last(), Some(DialogueEvent::End { .. })));
     let ended = driver.snapshot()?;

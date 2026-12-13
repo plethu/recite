@@ -51,10 +51,9 @@ fn native_producer_fingerprint_uses_identity_and_canonical_content() {
     assert_eq!(metadata.producer_fingerprints[0].kind, "unity");
     assert_eq!(metadata.producer_fingerprints[0].id, "registration-guid");
     let mut changed = first.schema().clone();
-    changed.speakers.insert(
-        "new_speaker".to_owned(),
-        SpeakerDefinition { display_name: None },
-    );
+    changed
+        .speakers
+        .insert("new_speaker".to_owned(), SpeakerDefinition::default());
     let changed = export(
         &changed,
         ProducerIdentity::new("unity", "registration-guid").expect("identity"),
