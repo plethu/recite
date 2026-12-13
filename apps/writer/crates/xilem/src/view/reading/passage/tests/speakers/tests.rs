@@ -63,23 +63,11 @@ fn shown_id<V: Logic<Writer>>(mounted: &ViewHarness<Writer, V>) -> Rect {
 #[test]
 fn a_long_speaker_name_wraps_in_the_margin_and_in_its_control() {
     const NAME: &str = "Harbourmaster Ilse Marrow of the Lower Quay";
-    let directory = tempfile::tempdir().unwrap();
-    for (file, contents) in [
-        (
-            "recite.project.toml",
-            "format_version = 1\n[project]\ncontent_set = \"test\"\nversion = \"1\"\nschema = \"schema.json\"\n",
-        ),
-        (
-            "schema.json",
-            &format!(r#"{{"schema_version":1,"speakers":{{"ilse":{{"display_name":"{NAME}"}}}}}}"#),
-        ),
-        (
-            "scene.recite",
-            ":: start default\n> speaker=ilse @first\n  The tide's turned.\n> speaker=ilse @second\n  Bring the boats in.\n> speaker=ilse @third\n  Before the bell.\n-> END\n",
-        ),
-    ] {
-        std::fs::write(directory.path().join(file), contents).unwrap();
-    }
+    let directory = schema_project(
+        &format!(r#"{{"schema_version":1,"speakers":{{"ilse":{{"display_name":"{NAME}"}}}}}}"#),
+        ":: start default\n> speaker=ilse @first\n  The tide's turned.\n> speaker=ilse @second\n  Bring the boats in.\n> speaker=ilse @third\n  Before the bell.\n-> END\n",
+    )
+    .unwrap();
     let caps = NAME.to_uppercase();
     // A sheet, and full-bleed paper whose pad is narrower than the control's chevron at 200%.
     for (width, scale) in [(1200., 100), (1200., 200), (460., 100), (460., 200)] {

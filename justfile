@@ -167,7 +167,7 @@ _verify:
     just perf check
     scripts/check-git-policy.sh
     bash tests/git-policy/check-integration.sh
-    bash tests/trusted-policy/check.sh
+    mise -E maintainability exec -- bash tests/trusted-policy/check.sh
     bash tests/contribution-gate/check.sh
     bash tests/release/check-winget.sh
     bash tests/editor-parity/check.sh

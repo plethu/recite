@@ -2,6 +2,7 @@ use super::*;
 use crate::tests::support::mounted::mount_with;
 use recite_config::WriterPresentationField;
 use recite_core::po::PoDocument;
+use recite_writer_model::SpeakerNames;
 use recite_writer_session::localisation::catalogue::RefreshPreview;
 use std::fmt::Write as _;
 use std::sync::Arc;
@@ -88,7 +89,7 @@ fn source_refresh_review_cost_depends_on_shown_rows_not_entries_or_source_length
         owner.catalogue.document = Arc::new(PoDocument::parse(before).unwrap());
         let preview = RefreshPreview::prepare(&owner.catalogue, after).unwrap();
         assert_eq!(preview.changes.len(), count);
-        let refresh = refresh::Refresh::new(preview);
+        let refresh = refresh::Refresh::new(preview, &SpeakerNames::default());
         assert!(refresh.rows.iter().all(|row| {
             let bounded = |value: &Option<String>| {
                 value
@@ -133,7 +134,7 @@ fn source_updates_are_rows_that_accept_or_keep_and_open_their_diff() {
     let owner = writer.localisation.slot.owner_mut().unwrap();
     owner.catalogue.document = Arc::new(PoDocument::parse(before).unwrap());
     let preview = RefreshPreview::prepare(&owner.catalogue, after.into()).unwrap();
-    writer.localisation.refresh = Some(refresh::Refresh::new(preview));
+    writer.localisation.refresh = Some(refresh::Refresh::new(preview, &SpeakerNames::default()));
     writer.localisation.destination = Destination::Refresh;
     writer.keep_source_update(0, true);
     writer.toggle_source_update(1);

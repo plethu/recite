@@ -24,6 +24,11 @@ fn wording_variants_do_not_become_duplicate_nearby_source_passages() {
             .iter()
             .find(|entry| entry.context() == Some(context))
             .unwrap();
-        assert_eq!(nearby.for_entry(entry), ["Before", "After"]);
+        let texts: Vec<_> = nearby
+            .lines_for(entry)
+            .into_iter()
+            .map(|line| line.text)
+            .collect();
+        assert_eq!(texts, ["Before", "After"]);
     }
 }

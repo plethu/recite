@@ -68,20 +68,18 @@ impl Shell {
         self.refresh_picker();
     }
     fn refresh_picker(&mut self) {
-        let search = self
-            .writer
-            .as_ref()
-            .and_then(|writer| writer.session.project())
+        let (Some(writer), Some(picker)) = (&self.writer, &mut self.picker) else {
+            return;
+        };
+        let search = writer
+            .session
+            .project()
             .map(|project| project.files().search_index());
-        let writer = self.writer.as_ref();
-        if let Some(picker) = &mut self.picker {
-            picker.refresh(self.preferences.config.ui.keymap, search.as_deref(), |id| {
-                writer.map_or_else(
-                    || id.to_owned(),
-                    |writer| writer.speaker_name(id).to_owned(),
-                )
-            });
-        }
+        picker.refresh(
+            self.preferences.config.ui.keymap,
+            search.as_deref(),
+            writer.session.model().document().speaker_names(),
+        );
     }
     pub fn activate_picker(&mut self, index: usize) {
         let item = self

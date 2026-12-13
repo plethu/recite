@@ -88,3 +88,28 @@ fn parameter_signatures_use_author_facing_types_and_nested_list_names() {
     assert_eq!(kind_label("speaker"), "Speaker");
     assert_eq!(kind_label("registry"), "Registry");
 }
+
+// The row already names the speaker by id, so a shared display name stays bare.
+#[test]
+fn a_speaker_s_detail_is_its_display_name_even_when_shared() -> Result<(), String> {
+    let report = recite_core::schema::load_schema_manifest_str(
+        "schema.json",
+        r#"{"schema_version":1,"speakers":{"guard_a":{"display_name":"Guard"},"guard_b":{"display_name":"Guard"},"warden":{}}}"#,
+    );
+    let schema = report
+        .schema
+        .ok_or_else(|| format!("{:?}", report.diagnostics))?;
+    let details: Vec<_> = entries(&schema)
+        .into_iter()
+        .map(|(name, _, detail)| (name, detail))
+        .collect();
+    assert_eq!(
+        details,
+        [
+            ("guard_a".into(), Detail::Text("Guard".into())),
+            ("guard_b".into(), Detail::Text("Guard".into())),
+            ("warden".into(), Detail::Text("warden".into())),
+        ]
+    );
+    Ok(())
+}

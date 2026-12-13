@@ -9,13 +9,26 @@ use recite_writer_session::project::save::sequence;
 use std::fs;
 use tokio::sync::mpsc as async_mpsc;
 
+const MANIFEST: &str = "format_version = 1\n[project]\ncontent_set = \"test\"\nversion = \"1\"\n";
+
 pub fn project(source: &str) -> Result<tempfile::TempDir, Box<dyn std::error::Error>> {
     let directory = tempfile::tempdir()?;
+    fs::write(directory.path().join("recite.project.toml"), MANIFEST)?;
+    fs::write(directory.path().join("scene.recite"), source)?;
+    Ok(directory)
+}
+
+/// A one-scene project whose manifest names `schema` as its `schema.json`.
+pub fn schema_project(
+    schema: &str,
+    source: &str,
+) -> Result<tempfile::TempDir, Box<dyn std::error::Error>> {
+    let directory = project(source)?;
     fs::write(
         directory.path().join("recite.project.toml"),
-        "format_version = 1\n[project]\ncontent_set = \"test\"\nversion = \"1\"\n",
+        format!("{MANIFEST}schema = \"schema.json\"\n"),
     )?;
-    fs::write(directory.path().join("scene.recite"), source)?;
+    fs::write(directory.path().join("schema.json"), schema)?;
     Ok(directory)
 }
 

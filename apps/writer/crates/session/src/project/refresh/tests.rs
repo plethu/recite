@@ -1,5 +1,6 @@
 use super::*;
 use crate::project::ProjectSession;
+use crate::project::tests::query;
 use std::{fs, path::Path};
 
 const SOURCE: &str = ":: start default\n> @ffee6p8\n  Saved prose.\n-> END\n";
@@ -59,7 +60,7 @@ fn refresh_accepts_newer_typing_preserves_undo_and_keeps_disk_baselines() {
         project
             .files()
             .search_index()
-            .search("External prose", 10)
+            .search(&query("External prose"), 10)
             .0,
         1
     );

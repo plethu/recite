@@ -1,5 +1,5 @@
 //! Source-order change descriptions. Proximity is not runtime traversal.
-use crate::localisation::context_data::{Nearby, metadata, source};
+use crate::localisation::context_data::{Nearby, NearbyLine, metadata, source};
 use crate::localisation::{messages::MsgId, navigation::Destination};
 use recite_core::po::{PoCommentKind, PoDocument, PoEntry};
 use std::collections::BTreeMap;
@@ -26,11 +26,11 @@ pub struct Change {
     pub old: Option<String>,
     pub new: Option<String>,
     pub translation: String,
-    pub caption: String,
-    /// The source file the entry comes from, and its beat and speaker, from its metadata.
+    /// Where the entry's line is and who says it, from its metadata.
     pub file: String,
     pub beat: String,
-    pub nearby: Vec<String>,
+    pub speaker: Option<String>,
+    pub nearby: Vec<NearbyLine>,
     pub notes: Vec<String>,
     pub destination: Option<Destination>,
 }
@@ -92,7 +92,7 @@ fn describe(
     new: Option<&PoEntry>,
     context: &Nearby<'_>,
 ) -> Change {
-    let nearby = context.for_entry(entry);
+    let nearby = context.lines_for(entry);
     Change {
         kind,
         context: entry.context().unwrap_or_default().to_owned(),
@@ -110,21 +110,9 @@ fn describe(
                 str::to_owned,
             )
         }),
-        caption: [
-            metadata(entry, "file:"),
-            metadata(entry, "block:"),
-            metadata(entry, "speaker:"),
-        ]
-        .into_iter()
-        .flatten()
-        .collect::<Vec<_>>()
-        .join(" · "),
         file: metadata(entry, "file:").unwrap_or_default(),
-        beat: [metadata(entry, "block:"), metadata(entry, "speaker:")]
-            .into_iter()
-            .flatten()
-            .collect::<Vec<_>>()
-            .join(" · "),
+        beat: metadata(entry, "block:").unwrap_or_default(),
+        speaker: metadata(entry, "speaker:"),
         nearby,
         notes: old
             .into_iter()

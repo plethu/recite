@@ -31,9 +31,9 @@ impl SpeakerRequest {
     }
 }
 impl Writer {
-    /// What every surface calls speaker `id`: its schema display name, or the id.
+    /// What every surface calls speaker `id`.
     pub fn speaker_name<'a>(&'a self, id: &'a str) -> &'a str {
-        self.session.model().document().speaker_name(id)
+        self.session.model().document().speaker_names().name(id)
     }
     /// Offer the speakers for line `passage`, on a slip anchored on its speaker label.
     pub fn choose_speaker(&mut self, passage: String) {
@@ -59,11 +59,7 @@ impl Writer {
             origin: self.session.model().navigation_stamp(),
             passage,
             current,
-            choices: choices::speakers(
-                speakers
-                    .into_iter()
-                    .map(|id| (self.speaker_name(&id).to_owned(), id)),
-            ),
+            choices: choices::speakers(speakers, self.session.model().document().speaker_names()),
         }));
     }
 }

@@ -999,6 +999,79 @@
       ]
     },
     {
+      "id": "overlay.find-speaker-names--light",
+      "group": "Overlays",
+      "title": "Find, by a speaker's name or id",
+      "intent": "Find matches what Writer shows: a word of a speaker's display name finds their lines with the name marked, and an id the name doesn't show is set after it, marked.",
+      "variant": "light",
+      "kind": "sequence",
+      "strip": "strips/overlay.find-speaker-names--light.webp",
+      "frames": [
+        {
+          "name": "overlay.find-speaker-names--light--00",
+          "caption": "A word of the name",
+          "file": "frames/overlay.find-speaker-names--light--00.webp",
+          "a11y": "a11y/overlay.find-speaker-names--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.find-speaker-names--light--01",
+          "caption": "An id the name doesn't show",
+          "file": "frames/overlay.find-speaker-names--light--01.webp",
+          "a11y": "a11y/overlay.find-speaker-names--light--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.speaker-slip-names--light",
+      "group": "Script",
+      "title": "Speaker slip, shared names and long ids",
+      "intent": "The slip lists declared speakers by display name in name order, then speakers the scene uses that the schema doesn't declare, each with its id beside it: two speakers sharing a name are told apart by their ids, and a long id keeps its width up to half the row before it is shortened.",
+      "variant": "light",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "script.speaker-slip-names--light--00",
+          "caption": "Speaker slip",
+          "file": "frames/script.speaker-slip-names--light--00.webp",
+          "a11y": "a11y/script.speaker-slip-names--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.speaker-names-long--light",
+      "group": "Preview",
+      "title": "Preview, long speaker names",
+      "intent": "A run whose speakers have long schema names: each name wraps between words within the margin column, and inside a word only when that word alone is too wide.",
+      "variant": "light",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.speaker-names-long--light--00",
+          "caption": "Quay previewed",
+          "file": "frames/preview.speaker-names-long--light--00.webp",
+          "a11y": "a11y/preview.speaker-names-long--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "script.prose-findings--light",
       "group": "Script",
       "title": "Script, prose findings with their fixes",
@@ -2850,6 +2923,79 @@
       ]
     },
     {
+      "id": "overlay.find-speaker-names--dark",
+      "group": "Overlays",
+      "title": "Find, by a speaker's name or id",
+      "intent": "Find matches what Writer shows: a word of a speaker's display name finds their lines with the name marked, and an id the name doesn't show is set after it, marked.",
+      "variant": "dark",
+      "kind": "sequence",
+      "strip": "strips/overlay.find-speaker-names--dark.webp",
+      "frames": [
+        {
+          "name": "overlay.find-speaker-names--dark--00",
+          "caption": "A word of the name",
+          "file": "frames/overlay.find-speaker-names--dark--00.webp",
+          "a11y": "a11y/overlay.find-speaker-names--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.find-speaker-names--dark--01",
+          "caption": "An id the name doesn't show",
+          "file": "frames/overlay.find-speaker-names--dark--01.webp",
+          "a11y": "a11y/overlay.find-speaker-names--dark--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.speaker-slip-names--dark",
+      "group": "Script",
+      "title": "Speaker slip, shared names and long ids",
+      "intent": "The slip lists declared speakers by display name in name order, then speakers the scene uses that the schema doesn't declare, each with its id beside it: two speakers sharing a name are told apart by their ids, and a long id keeps its width up to half the row before it is shortened.",
+      "variant": "dark",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "script.speaker-slip-names--dark--00",
+          "caption": "Speaker slip",
+          "file": "frames/script.speaker-slip-names--dark--00.webp",
+          "a11y": "a11y/script.speaker-slip-names--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.speaker-names-long--dark",
+      "group": "Preview",
+      "title": "Preview, long speaker names",
+      "intent": "A run whose speakers have long schema names: each name wraps between words within the margin column, and inside a word only when that word alone is too wide.",
+      "variant": "dark",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.speaker-names-long--dark--00",
+          "caption": "Quay previewed",
+          "file": "frames/preview.speaker-names-long--dark--00.webp",
+          "a11y": "a11y/preview.speaker-names-long--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "script.prose-findings--dark",
       "group": "Script",
       "title": "Script, prose findings with their fixes",
@@ -4502,6 +4648,79 @@
       ]
     },
     {
+      "id": "overlay.find-speaker-names--mono",
+      "group": "Overlays",
+      "title": "Find, by a speaker's name or id",
+      "intent": "Find matches what Writer shows: a word of a speaker's display name finds their lines with the name marked, and an id the name doesn't show is set after it, marked.",
+      "variant": "mono",
+      "kind": "sequence",
+      "strip": "strips/overlay.find-speaker-names--mono.webp",
+      "frames": [
+        {
+          "name": "overlay.find-speaker-names--mono--00",
+          "caption": "A word of the name",
+          "file": "frames/overlay.find-speaker-names--mono--00.webp",
+          "a11y": "a11y/overlay.find-speaker-names--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.find-speaker-names--mono--01",
+          "caption": "An id the name doesn't show",
+          "file": "frames/overlay.find-speaker-names--mono--01.webp",
+          "a11y": "a11y/overlay.find-speaker-names--mono--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.speaker-slip-names--mono",
+      "group": "Script",
+      "title": "Speaker slip, shared names and long ids",
+      "intent": "The slip lists declared speakers by display name in name order, then speakers the scene uses that the schema doesn't declare, each with its id beside it: two speakers sharing a name are told apart by their ids, and a long id keeps its width up to half the row before it is shortened.",
+      "variant": "mono",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "script.speaker-slip-names--mono--00",
+          "caption": "Speaker slip",
+          "file": "frames/script.speaker-slip-names--mono--00.webp",
+          "a11y": "a11y/script.speaker-slip-names--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.speaker-names-long--mono",
+      "group": "Preview",
+      "title": "Preview, long speaker names",
+      "intent": "A run whose speakers have long schema names: each name wraps between words within the margin column, and inside a word only when that word alone is too wide.",
+      "variant": "mono",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.speaker-names-long--mono--00",
+          "caption": "Quay previewed",
+          "file": "frames/preview.speaker-names-long--mono--00.webp",
+          "a11y": "a11y/preview.speaker-names-long--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "preview.configure--mono",
       "group": "Workspaces",
       "title": "Configure preview slip",
@@ -5847,6 +6066,79 @@
       ]
     },
     {
+      "id": "overlay.find-speaker-names--min",
+      "group": "Overlays",
+      "title": "Find, by a speaker's name or id",
+      "intent": "Find matches what Writer shows: a word of a speaker's display name finds their lines with the name marked, and an id the name doesn't show is set after it, marked.",
+      "variant": "min",
+      "kind": "sequence",
+      "strip": "strips/overlay.find-speaker-names--min.webp",
+      "frames": [
+        {
+          "name": "overlay.find-speaker-names--min--00",
+          "caption": "A word of the name",
+          "file": "frames/overlay.find-speaker-names--min--00.webp",
+          "a11y": "a11y/overlay.find-speaker-names--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.find-speaker-names--min--01",
+          "caption": "An id the name doesn't show",
+          "file": "frames/overlay.find-speaker-names--min--01.webp",
+          "a11y": "a11y/overlay.find-speaker-names--min--01.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.speaker-slip-names--min",
+      "group": "Script",
+      "title": "Speaker slip, shared names and long ids",
+      "intent": "The slip lists declared speakers by display name in name order, then speakers the scene uses that the schema doesn't declare, each with its id beside it: two speakers sharing a name are told apart by their ids, and a long id keeps its width up to half the row before it is shortened.",
+      "variant": "min",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "script.speaker-slip-names--min--00",
+          "caption": "Speaker slip",
+          "file": "frames/script.speaker-slip-names--min--00.webp",
+          "a11y": "a11y/script.speaker-slip-names--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.speaker-names-long--min",
+      "group": "Preview",
+      "title": "Preview, long speaker names",
+      "intent": "A run whose speakers have long schema names: each name wraps between words within the margin column, and inside a word only when that word alone is too wide.",
+      "variant": "min",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.speaker-names-long--min--00",
+          "caption": "Quay previewed",
+          "file": "frames/preview.speaker-names-long--min--00.webp",
+          "a11y": "a11y/preview.speaker-names-long--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "preview.configure--min",
       "group": "Workspaces",
       "title": "Configure preview slip",
@@ -6901,6 +7193,79 @@
           "caption": "Quay in French",
           "file": "frames/localise.speaker-names-long--ui200--00.webp",
           "a11y": "a11y/localise.speaker-names-long--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "overlay.find-speaker-names--ui200",
+      "group": "Overlays",
+      "title": "Find, by a speaker's name or id",
+      "intent": "Find matches what Writer shows: a word of a speaker's display name finds their lines with the name marked, and an id the name doesn't show is set after it, marked.",
+      "variant": "ui200",
+      "kind": "sequence",
+      "strip": "strips/overlay.find-speaker-names--ui200.webp",
+      "frames": [
+        {
+          "name": "overlay.find-speaker-names--ui200--00",
+          "caption": "A word of the name",
+          "file": "frames/overlay.find-speaker-names--ui200--00.webp",
+          "a11y": "a11y/overlay.find-speaker-names--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "overlay.find-speaker-names--ui200--01",
+          "caption": "An id the name doesn't show",
+          "file": "frames/overlay.find-speaker-names--ui200--01.webp",
+          "a11y": "a11y/overlay.find-speaker-names--ui200--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.speaker-slip-names--ui200",
+      "group": "Script",
+      "title": "Speaker slip, shared names and long ids",
+      "intent": "The slip lists declared speakers by display name in name order, then speakers the scene uses that the schema doesn't declare, each with its id beside it: two speakers sharing a name are told apart by their ids, and a long id keeps its width up to half the row before it is shortened.",
+      "variant": "ui200",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "script.speaker-slip-names--ui200--00",
+          "caption": "Speaker slip",
+          "file": "frames/script.speaker-slip-names--ui200--00.webp",
+          "a11y": "a11y/script.speaker-slip-names--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.speaker-names-long--ui200",
+      "group": "Preview",
+      "title": "Preview, long speaker names",
+      "intent": "A run whose speakers have long schema names: each name wraps between words within the margin column, and inside a word only when that word alone is too wide.",
+      "variant": "ui200",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "preview.speaker-names-long--ui200--00",
+          "caption": "Quay previewed",
+          "file": "frames/preview.speaker-names-long--ui200--00.webp",
+          "a11y": "a11y/preview.speaker-names-long--ui200--00.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],

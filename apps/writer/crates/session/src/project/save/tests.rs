@@ -1,3 +1,4 @@
+use crate::project::tests::query;
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -107,8 +108,8 @@ fn source_apply_and_save_phases() -> Result<(), Box<dyn std::error::Error>> {
             assert!(!files.dirty(&changed));
             let expected = recite_writer_model::SearchIndex::build(&files.context.documents);
             assert_eq!(
-                files.search.search("zeppelin", 100),
-                expected.search("zeppelin", 100)
+                files.search.search(&query("zeppelin"), 100),
+                expected.search(&query("zeppelin"), 100)
             );
             samples.push(
                 json!({"round":round,"phases":phases,"source_bytes":source.len(),"samples":rows}),

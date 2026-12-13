@@ -355,3 +355,53 @@ fn speakers_are_the_declared_ones_then_any_the_scene_uses() -> Result<(), Box<dy
     assert_eq!(document.speakers()?, ["mara", "ivo"]);
     Ok(())
 }
+
+fn speaker_context(speakers: &str) -> Result<recite_writer_model::ProjectContext, String> {
+    let report = recite_core::schema::load_schema_manifest_str(
+        "schema.json",
+        &format!(r#"{{"schema_version":1,"speakers":{{{speakers}}}}}"#),
+    );
+    Ok(recite_writer_model::ProjectContext {
+        documents: Vec::new(),
+        schema: Some(report.schema.ok_or("schema")?),
+    })
+}
+
+#[test]
+fn declared_speakers_come_in_name_order_before_undeclared_ones()
+-> Result<(), Box<dyn std::error::Error>> {
+    use recite_core::DocumentKey;
+    use recite_writer_model::Document;
+    let document = Document::in_project(
+        DocumentKey::new("current.recite")?,
+        ":: start default\n> speaker=mara @a1\n  First.\n\n> speaker=bell @a2\n  Second.\n-> END\n",
+        speaker_context(r#""zed":{"display_name":"Anna"},"bell":{}"#)?,
+    )?;
+    assert_eq!(document.speakers()?, ["zed", "bell", "mara"]);
+    Ok(())
+}
+
+#[test]
+fn speaker_names_follow_the_schema_a_document_was_given() -> Result<(), Box<dyn std::error::Error>>
+{
+    use recite_compiler::authoring::CancellationToken;
+    use recite_core::DocumentKey;
+    use recite_writer_model::Document;
+    let source = ":: start default\n> speaker=zed @a1\n  First.\n-> END\n";
+    let mut document = Document::in_project(
+        DocumentKey::new("current.recite")?,
+        source,
+        speaker_context(r#""zed":{"display_name":"Anna"}"#)?,
+    )?;
+    assert_eq!(document.speaker_names().name("zed"), "Anna");
+    document.refresh_project(speaker_context(r#""zed":{"display_name":"Zed Marrow"}"#)?)?;
+    assert_eq!(document.speaker_names().name("zed"), "Zed Marrow");
+    let sibling = document.open_sibling_with_control(
+        DocumentKey::new("sibling.recite")?,
+        source,
+        speaker_context(r#""zed":{"display_name":"Anna"}"#)?,
+        &CancellationToken::new(),
+    )?;
+    assert_eq!(sibling.speaker_names().name("zed"), "Anna");
+    Ok(())
+}

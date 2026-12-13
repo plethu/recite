@@ -24,19 +24,13 @@ fn choose<V: Logic<App>>(mounted: &mut ViewHarness<App, V>, caption: &str, value
 
 #[test]
 fn mounted_rules_picker_grouping_effect_order_and_history_preserve_authored_bytes() {
-    let directory = project(SOURCE).unwrap();
-    std::fs::write(
-        directory.path().join("recite.project.toml"),
-        "format_version=1\n[project]\nschema='schema.json'\n",
-    )
-    .unwrap();
-    std::fs::write(directory.path().join("schema.json"), r#"{
+    let directory = support::schema_project(r#"{
         "schema_version":1,
         "registries":{"sfx":{"values":["gate_latch","bell"]},"place":{"values":["floodgate"]}},
         "conditions":{"standing":{"params":[{"name":"level","type":"int"}]},"ready":{}},
         "effects":{"play_sfx":{"modes":["immediate","deferred"],"params":[{"name":"sound","type":"registry:sfx"}]},
             "mark_map":{"modes":["blocking"],"params":[{"name":"place","type":"registry:place"}]}}
-    }"#).unwrap();
+    }"#, SOURCE).unwrap();
     let mut writer = open(&directory).unwrap();
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let (sender, mut jobs) = async_mpsc::unbounded_channel::<navigation::worker::Job>();

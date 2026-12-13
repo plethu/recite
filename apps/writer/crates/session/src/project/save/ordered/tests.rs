@@ -1,5 +1,6 @@
 use super::*;
 use crate::project::tests::project;
+use crate::project::tests::query;
 use recite_writer_model::View;
 use std::fmt::Write as _;
 
@@ -82,7 +83,7 @@ fn disk_receipt_preserves_newer_accepted_edits_and_field_drafts()
     assert_eq!(model.draft(), unaccepted);
     assert!(model.has_draft());
     assert!(files.dirty(model.document().source()));
-    assert_eq!(files.search.search("zeppelin", 100).0, 1);
+    assert_eq!(files.search.search(&query("zeppelin"), 100).0, 1);
     files.saving = false;
     drop(files);
     let mut reopened = crate::project::ProjectFiles::open(dir.path())?;
@@ -167,7 +168,7 @@ fn giant_save_preparation_shares_source_and_index_and_rejects_repeat_work()
             Err(FileError::SavePending)
         ));
     }
-    assert_eq!(index.search_results("courier", 100).total(), 20_000);
+    assert_eq!(index.search_results(&query("courier"), 100).total(), 20_000);
     assert_eq!(model.document().source(), source);
     Ok(())
 }

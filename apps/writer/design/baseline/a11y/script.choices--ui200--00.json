@@ -168,13 +168,12 @@
 {"role":"Image","label":"Close search","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[955.0,277.0,995.0,317.0],"text":null},
 {"role":"ScrollView","label":"Results","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[46.0,343.0,1006.0,541.0],"text":[28.0,37.0]},
 {"role":"Button","label":"Ivo Marsh, ivo","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[46.0,343.0,1006.0,409.0],"text":[28.0,37.0]},
-{"role":"Label","label":null,"value":"Ivo Marsh","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[71.0,359.0,670.0,393.0],"text":[28.0,37.0]},
+{"role":"Label","label":null,"value":"Ivo Marsh","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[71.0,359.0,933.0,393.0],"text":[28.0,37.0]},
 {"role":"Label","label":null,"value":"ivo","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[945.0,356.0,981.0,390.0],"text":[28.0,37.0]},
 {"role":"Button","label":"Léa, lea","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[46.0,409.0,1006.0,475.0],"text":[28.0,37.0]},
-{"role":"Label","label":null,"value":"Léa","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[71.0,425.0,670.0,459.0],"text":[28.0,37.0]},
+{"role":"Label","label":null,"value":"Léa","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[71.0,425.0,931.0,459.0],"text":[28.0,37.0]},
 {"role":"Label","label":null,"value":"lea","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[943.0,422.0,981.0,456.0],"text":[28.0,37.0]},
 {"role":"Button","label":"Mara","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[46.0,475.0,1006.0,541.0],"text":[28.0,37.0]},
-{"role":"Label","label":null,"value":"Mara","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[71.0,491.0,670.0,525.0],"text":[28.0,37.0]},
-{"role":"Label","label":null,"value":"mara","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[917.0,488.0,981.0,522.0],"text":[28.0,37.0]},
+{"role":"Label","label":null,"value":"Mara","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[71.0,491.0,981.0,525.0],"text":[28.0,37.0]},
 {"role":"Label","label":null,"value":"3 results · Up/Down choose · Enter picks · Esc returns","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[46.0,553.0,622.0,585.0],"text":[24.0,32.0]}
 ]}

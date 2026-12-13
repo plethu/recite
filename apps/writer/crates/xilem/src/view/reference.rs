@@ -189,18 +189,17 @@ fn entry_view(state: &Writer, entry: &ScriptEntry, width: f64) -> Box<AnyWidgetV
             let caption = match &passage.kind {
                 PassageKind::Dialogue { speaker } => speaker
                     .as_deref()
-                    .map(ToString::to_string)
-                    .unwrap_or_else(|| "Dialogue".into()),
+                    .map_or("Dialogue", |id| state.speaker_name(id))
+                    .to_owned(),
                 PassageKind::Choice { destination } => destination
                     .as_deref()
                     .map(|target| format!("→ {target}"))
                     .unwrap_or_else(|| "Reply".into()),
             };
             flex_row((
-                print::meta(scale, caption)
-                    .prop(LineBreaking::WordWrap)
-                    .width(caption_width.px())
-                    .color(state.palette.muted),
+                super::reading::wrapping(print::meta(scale, caption))
+                    .color(state.palette.muted)
+                    .width(caption_width.px()),
                 manuscript_text(
                     0.75 * Sheet::Dialogue.size(Page::of(state)),
                     passage.text.clone(),
@@ -221,3 +220,6 @@ fn entry_view(state: &Writer, entry: &ScriptEntry, width: f64) -> Box<AnyWidgetV
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

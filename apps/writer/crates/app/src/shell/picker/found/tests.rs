@@ -1,18 +1,16 @@
 use super::*;
 
-fn speaker(name: &str, id: &str) -> Entry {
+fn speaker(name: &str, detail: &str) -> Entry {
     Entry {
-        item: Item::Speaker(id.into()),
+        item: Item::Speaker(name.into()),
         title: name.into(),
         found: None,
-        detail: if name == id { String::new() } else { id.into() },
+        detail: detail.into(),
     }
 }
 
 #[test]
-fn a_speaker_row_says_its_id_unless_its_name_already_does() {
+fn a_speaker_row_says_the_id_it_shows() {
     assert_eq!(speaker("Ivo Marsh", "ivo").spoken(None), "Ivo Marsh, ivo");
-    // A name that differs from its id only in case is heard once.
-    assert_eq!(speaker("Mara", "mara").spoken(None), "Mara");
-    assert_eq!(speaker("lea", "lea").spoken(None), "lea");
+    assert_eq!(speaker("Mara", "").spoken(None), "Mara");
 }

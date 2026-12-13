@@ -2,7 +2,7 @@
 use super::*;
 pub use crate::reading::Content;
 use recite_core::STABLE_ID_FIELD_PREFIX;
-use recite_writer_model::{Passage, View};
+use recite_writer_model::{Passage, SearchQuery, SpeakerNames, View};
 use recite_writer_session::commands::{self, targets};
 #[cfg(test)]
 mod tests;
@@ -94,35 +94,33 @@ fn visible_passage(writer: &Writer, passage: &Passage) -> Passage {
     visible
 }
 impl Picker {
-    /// `speaker_name` gives a find result's speaker the name every other surface uses.
     pub fn refresh(
         &mut self,
         keymap: recite_config::Keymap,
         search: Option<&recite_writer_model::SearchIndex>,
-        speaker_name: impl Fn(&str) -> String,
+        speakers: &SpeakerNames,
     ) {
         self.revision.advance();
         if self.mode() == Mode::ProjectText {
+            let query = SearchQuery::new(&self.query, speakers);
             let results = search
-                .map(|index| index.search_results(&self.query, self.limit))
+                .map(|index| index.search_results(&query, self.limit))
                 .unwrap_or_default();
             self.total = results.total();
             self.entries = (0..results.len())
                 .filter_map(|index| results.get(index))
                 .map(|hit| {
+                    let detail = hit.excerpt(&query, 120);
                     let found = Found {
                         file: recite_writer_session::names::file_label(hit.document()).to_string(),
                         beat: hit.beat().to_owned(),
-                        speaker: (!hit.speaker().is_empty()).then(|| FoundSpeaker {
-                            name: speaker_name(hit.speaker()),
-                            id: hit.speaker().to_owned(),
-                            matched: hit.matches_speaker(&self.query),
-                        }),
+                        speaker: FoundSpeaker::new(hit, &query, speakers),
+                        quote: query.marks(&detail),
                     };
                     Entry {
                         title: format!("{} · {}", found.file, found.beat),
                         found: Some(found),
-                        detail: hit.excerpt(&self.query, 120),
+                        detail,
                         item: Item::Location(Location {
                             document: hit.document().to_string(),
                             beat: Some(hit.beat().to_string()),

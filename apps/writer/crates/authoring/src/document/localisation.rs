@@ -9,8 +9,8 @@ impl Document {
     /// Extract a locale-neutral catalogue without changing source or stable IDs.
     pub fn extract_catalogue(&self) -> PotExtractionReport {
         let mut inputs: Vec<_> = self
-            .context
-            .documents
+            .project
+            .documents()
             .iter()
             .filter(|saved| saved.key() != self.key())
             .map(|saved| CompileInput::new(saved.key().as_str(), saved.text()))

@@ -1,3 +1,4 @@
+use crate::query;
 use recite_compiler::authoring::SavedDocument;
 use recite_core::DocumentKey;
 use recite_writer_model::{Document, RecoveredDraft, SearchIndex, View, Workbench};
@@ -12,16 +13,16 @@ fn repeated_words_across_fields_and_query_do_not_duplicate_search_hits()
         .map(|key| Ok(SavedDocument::new(DocumentKey::new(key)?, source)))
         .collect::<Result<Vec<_>, recite_core::DocumentKeyError>>()?;
     let index = SearchIndex::build(&documents);
-    let (count, hits) = index.search("COURIER café courier CAFÉ", 3);
+    let (count, hits) = index.search(&query("COURIER café courier CAFÉ"), 3);
     assert_eq!(count, 4);
     assert_eq!(hits.len(), 3);
     assert_eq!(hits[0].document(), "courier.recite");
     assert_eq!(hits[0].text.as_ref(), "Courier café courier.");
     assert_eq!(hits[1].text.as_ref(), "Café courier.");
     assert_eq!(hits[2].document(), "other.recite");
-    assert_eq!(index.search("courier", 0), (4, vec![]));
-    assert_eq!(index.search("courier missing", 10), (0, vec![]));
-    assert_eq!(index.search("...", 10), (0, vec![]));
+    assert_eq!(index.search(&query("courier"), 0), (4, vec![]));
+    assert_eq!(index.search(&query("courier missing"), 10), (0, vec![]));
+    assert_eq!(index.search(&query("..."), 10), (0, vec![]));
     Ok(())
 }
 
@@ -61,17 +62,17 @@ fn search_lowercasing_preserves_unicode_and_source_order() -> Result<(), Box<dyn
     );
     let document = SavedDocument::new(DocumentKey::new("Mixed_Case.recite")?, source);
     let index = SearchIndex::build(&[document]);
-    let (count, hits) = index.search("MIXED_CASE CAFÉ", 2);
+    let (count, hits) = index.search(&query("MIXED_CASE CAFÉ"), 2);
     assert_eq!(count, 2);
     assert_eq!(
         hits[0].text.as_ref(),
         "Straße CAFÉ Beacon17 and courier courier."
     );
     assert_eq!(hits[1].text.as_ref(), "Couriers wait beside the café.");
-    assert_eq!(index.search("straße beacon17 COURIER", 10).0, 1);
-    assert_eq!(index.search("İSTANBUL café", 10).0, 1);
-    assert_eq!(index.search("istanbul", 10).0, 0);
-    assert_eq!(index.search("STRASSE", 10).0, 0);
+    assert_eq!(index.search(&query("straße beacon17 COURIER"), 10).0, 1);
+    assert_eq!(index.search(&query("İSTANBUL café"), 10).0, 1);
+    assert_eq!(index.search(&query("istanbul"), 10).0, 0);
+    assert_eq!(index.search(&query("STRASSE"), 10).0, 0);
     Ok(())
 }
 
@@ -84,10 +85,10 @@ fn shared_search_results_preserve_order_counts_and_their_saved_snapshot()
         .map(|key| Ok(SavedDocument::new(DocumentKey::new(key)?, source)))
         .collect::<Result<Vec<_>, recite_core::DocumentKeyError>>()?;
     let mut index = SearchIndex::build(&documents);
-    for query in ["CAFÉ café", "café mara", "café missing", "..."] {
+    for text in ["CAFÉ café", "café mara", "café missing", "..."] {
         for limit in [0, 1, 3, 100] {
-            let owned = index.search(query, limit);
-            let shared = index.search_results(query, limit);
+            let owned = index.search(&query(text), limit);
+            let shared = index.search_results(&query(text), limit);
             assert_eq!(shared.total(), owned.0);
             assert_eq!(shared.len(), owned.1.len());
             for (position, hit) in owned.1.iter().enumerate() {
@@ -96,7 +97,7 @@ fn shared_search_results_preserve_order_counts_and_their_saved_snapshot()
             assert!(shared.get(shared.len()).is_none());
         }
     }
-    let snapshot = index.search_results("café", 3);
+    let snapshot = index.search_results(&query("café"), 3);
     let cloned = snapshot.clone();
     assert!(snapshot == cloned);
     assert!(std::ptr::eq(
@@ -107,7 +108,7 @@ fn shared_search_results_preserve_order_counts_and_their_saved_snapshot()
         documents[0].key().clone(),
         source.replace("café", "tea").replace("Café", "Tea"),
     ));
-    assert_eq!(index.search_results("café", 100).total(), 2);
+    assert_eq!(index.search_results(&query("café"), 100).total(), 2);
     drop(index);
     assert_eq!(snapshot.total(), 4);
     assert_eq!(
@@ -160,7 +161,7 @@ fn search_hits_share_immutable_context_without_retaining_source()
 -> Result<(), Box<dyn std::error::Error>> {
     let source = ":: start default speaker=Mara\n>\n  First courier.\n>\n  Second courier.\n";
     let index = SearchIndex::build(&[SavedDocument::new(DocumentKey::new("a.recite")?, source)]);
-    let hits = index.search_results("courier mara", 2);
+    let hits = index.search_results(&query("courier mara"), 2);
     let first = hits.get(0).ok_or("first")?;
     let second = hits.get(1).ok_or("second")?;
     assert_eq!(first.text.as_ref(), "First courier.");

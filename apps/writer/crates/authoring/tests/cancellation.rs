@@ -1,3 +1,4 @@
+use crate::query;
 use recite_compiler::authoring::{AuthoringError, Interrupted, SavedDocument, WorkControl};
 use recite_core::DocumentKey;
 use recite_writer_model::{
@@ -116,8 +117,8 @@ fn search_cancellation_never_returns_a_partial_index() -> Result<(), Box<dyn std
     let complete = Control::new(usize::MAX);
     let controlled = SearchIndex::build_with_control(&documents, &complete)?;
     assert_eq!(
-        controlled.search("would", 10),
-        SearchIndex::build(&documents).search("would", 10)
+        controlled.search(&query("would"), 10),
+        SearchIndex::build(&documents).search(&query("would"), 10)
     );
     for stop_at in 0..complete.calls.load(Ordering::Relaxed) {
         assert!(matches!(
@@ -145,7 +146,12 @@ fn large_document_search_stops_between_roots() -> Result<(), Box<dyn std::error:
         DocumentKey::new("large.recite")?,
         source,
     )];
-    assert_eq!(SearchIndex::build(&documents).search("Indexed", 1).0, 128);
+    assert_eq!(
+        SearchIndex::build(&documents)
+            .search(&query("Indexed"), 1)
+            .0,
+        128
+    );
     for stop_at in [7, 32, 250] {
         let control = Control::new(stop_at);
         assert!(matches!(

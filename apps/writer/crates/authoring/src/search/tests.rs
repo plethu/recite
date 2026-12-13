@@ -1,9 +1,13 @@
 use super::*;
+use crate::SpeakerNames;
 use recite_compiler::authoring::CancellationToken;
 use recite_core::DocumentKey;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
+fn query(text: &str) -> SearchQuery {
+    SearchQuery::new(text, &SpeakerNames::default())
+}
 fn fixture_paths(root: &Path, paths: &mut Vec<PathBuf>) {
     for entry in std::fs::read_dir(root).unwrap() {
         let path = entry.unwrap().path();
@@ -114,11 +118,11 @@ fn replacements_reuse_identical_regions_and_retained_results_remain_valid() {
     ] {
         let input = SavedDocument::new(key.clone(), original);
         let mut index = SearchIndex::build(&[input]);
-        let retained = index.search_results("courier", 100);
+        let retained = index.search_results(&query("courier"), 100);
         let next = SavedDocument::new(key.clone(), changed.clone());
         index.replace_document(&next);
         let fresh = SearchIndex::build(&[next]);
-        for query in [
+        for text in [
             "courier",
             "courier first",
             "middle",
@@ -127,7 +131,10 @@ fn replacements_reuse_identical_regions_and_retained_results_remain_valid() {
             "last",
         ] {
             for limit in [0, 1, 100] {
-                assert_eq!(index.search(query, limit), fresh.search(query, limit));
+                assert_eq!(
+                    index.search(&query(text), limit),
+                    fresh.search(&query(text), limit)
+                );
             }
         }
         assert_eq!(retained.total(), 3);
@@ -160,7 +167,10 @@ fn one_changed_group_reuses_prefix_and_shifted_suffix_shards() {
             &shards.last().unwrap().index
         ));
         let fresh = SearchIndex::build(&[next]);
-        assert_eq!(index.search("courier", 1000), fresh.search("courier", 1000));
+        assert_eq!(
+            index.search(&query("courier"), 1000),
+            fresh.search(&query("courier"), 1000)
+        );
     }
 }
 
@@ -198,7 +208,10 @@ fn repeated_boundary_inserts_keep_shards_packed() {
         assert_eq!(index.len(), 96 + n);
     }
     let fresh = SearchIndex::build(&[SavedDocument::new(key, &source)]);
-    assert_eq!(index.search("courier", 1000), fresh.search("courier", 1000));
+    assert_eq!(
+        index.search(&query("courier"), 1000),
+        fresh.search(&query("courier"), 1000)
+    );
 }
 
 #[test]

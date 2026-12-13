@@ -35,10 +35,10 @@ grep -Fq 'name: Trusted Git workflow policy' "$workflow" || fail_static 'unique 
 grep -Fq 'contents: read' "$workflow" || fail_static 'read-only contents permission'
 grep -Fq 'pull-requests: read' "$workflow" || fail_static 'read-only pull-request permission'
 grep -Fq 'ref: main' "$workflow" || fail_static 'base checkout ref'
-grep -Fq 'jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518' "$workflow" || fail_static 'pinned base toolchain action'
+grep -Fq 'jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca' "$workflow" || fail_static 'pinned base toolchain action'
 grep -Fq 'MISE_ENV: maintainability' "$workflow" || fail_static 'maintainability tool environment'
 grep -Fq 'mise current rust' "$workflow" || fail_static 'pinned Rust toolchain check'
-grep -Fq '1.96.0' "$workflow" || fail_static 'pinned Rust toolchain version'
+grep -Fq '1.100.0' "$workflow" || fail_static 'pinned Rust toolchain version'
 grep -Fq 'command -v rustfmt' "$workflow" || fail_static 'rustfmt component check'
 grep -Fq "refs/pull/\${pr_number}/head" "$wrapper" || fail_static 'PR object fetch'
 grep -Fq 'refs/recite/trusted-pr-head' "$wrapper" || fail_static 'non-checkout PR ref'
@@ -70,7 +70,7 @@ rustc_bin="$(command -v rustc || true)"
   echo 'trusted-policy fixture requires the pinned Rustfmt toolchain' >&2
   exit 2
 }
-[[ "$($rustc_bin --version)" == rustc\ 1.96.0\ \(* ]] || {
+[[ "$($rustc_bin --version)" == rustc\ 1.100.0\ \(* ]] || {
   echo "trusted-policy fixture found an unpinned Rust toolchain: $($rustc_bin --version)" >&2
   exit 2
 }
