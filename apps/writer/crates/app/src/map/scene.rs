@@ -20,18 +20,40 @@ impl Scene {
         }
     }
     pub fn visible_indices(&self) -> impl Iterator<Item = usize> + '_ {
-        self.node_indices().filter(|index| {
-            self.selected.as_deref() == Some(&self.projection.graph.blocks[*index].id)
-                || topology::visible(
-                    (
-                        self.node(*index).x,
-                        self.node(*index).y,
-                        self.node(*index).width,
-                        layout::HEIGHT,
-                    ),
-                    self.camera,
-                    self.viewport,
-                )
+        self.node_indices().filter(|index| self.shows(*index))
+    }
+    /// Whether node `index` is selected or within the camera's view and overscan.
+    fn shows(&self, index: usize) -> bool {
+        self.selected.as_deref() == Some(&self.projection.graph.blocks[index].id)
+            || topology::visible(
+                (
+                    self.node(index).x,
+                    self.node(index).y,
+                    self.node(index).width,
+                    layout::HEIGHT,
+                ),
+                self.camera,
+                self.viewport,
+            )
+    }
+    /// The visible cards and each one's neighbours in beat order. A screen reader steps only
+    /// to mounted cards, in this order, and asks to see the one it reaches, so the next beat
+    /// past the viewport's edge has to be mounted.
+    pub fn reachable_indices(&self) -> impl Iterator<Item = usize> + '_ {
+        let mut nodes = self
+            .node_indices()
+            .map(|index| (index, self.shows(index)))
+            .peekable();
+        let mut previous = false;
+        std::iter::from_fn(move || {
+            loop {
+                let (index, shown) = nodes.next()?;
+                let beside = previous || nodes.peek().is_some_and(|(_, next)| *next);
+                previous = shown;
+                if shown || beside {
+                    return Some(index);
+                }
+            }
         })
     }
     pub fn mounted_indices(&self) -> impl Iterator<Item = usize> + '_ {
@@ -41,7 +63,7 @@ impl Scene {
             .flatten()
             .copied()
             .chain(
-                self.visible_indices()
+                self.reachable_indices()
                     .take(if self.gesture.mounted().is_none() {
                         usize::MAX
                     } else {
@@ -92,10 +114,17 @@ impl Scene {
         self.reveal_selected();
     }
     pub(super) fn reveal_selected(&mut self) {
+        if let Some(id) = self.selected.clone() {
+            self.reveal(&id);
+        }
+    }
+    /// Pans the least that shows all of beat `id`'s card.
+    pub(super) fn reveal(&mut self, id: &str) {
         if let Some(node) = self
-            .selected
-            .as_ref()
-            .and_then(|id| self.projection.graph.ids.get(id))
+            .projection
+            .graph
+            .ids
+            .get(id)
             .and_then(|index| self.projection.graph.nodes.get(*index))
         {
             navigation::reveal(&mut self.camera, node, self.viewport);

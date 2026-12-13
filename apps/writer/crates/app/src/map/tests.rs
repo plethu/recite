@@ -231,6 +231,31 @@ pub fn active_gesture_keeps_mount_membership_and_zoom_cancels_its_old_coordinate
     );
     assert!(fixture.jobs.try_recv().is_err());
 }
+#[test]
+pub fn the_beats_beside_a_visible_card_mount_however_far_past_the_viewport_they_lie() {
+    let mut fixture = fixture().unwrap();
+    let writer = &mut fixture.writer;
+    let scene = writer.map_scene_mut().unwrap();
+    // A small, close view of the first beat, so the next lies far past the overscan.
+    let first = scene.node(0).clone();
+    scene.selected = Some(scene.projection.graph.blocks[0].id.clone());
+    scene.viewport = (100., 100.);
+    scene.camera.zoom = 4.;
+    scene.camera.x = -first.x * scene.camera.zoom;
+    scene.camera.y = -first.y * scene.camera.zoom;
+    let scene = &*scene;
+    assert_eq!(scene.visible_indices().collect::<Vec<_>>(), [0]);
+    assert_eq!(scene.mounted_indices().collect::<Vec<_>>(), [0, 1]);
+    // And the beat before one in view.
+    let scene = writer.map_scene_mut().unwrap();
+    let last = scene.node(1).clone();
+    scene.selected = Some(scene.projection.graph.blocks[1].id.clone());
+    scene.camera.x = -last.x * scene.camera.zoom;
+    scene.camera.y = -last.y * scene.camera.zoom;
+    let scene = &*scene;
+    assert_eq!(scene.visible_indices().collect::<Vec<_>>(), [1]);
+    assert_eq!(scene.mounted_indices().collect::<Vec<_>>(), [0, 1]);
+}
 fn scene(writer: &Writer) -> &Scene {
     writer.map.scene(writer).unwrap()
 }

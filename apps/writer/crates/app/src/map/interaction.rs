@@ -94,6 +94,14 @@ impl Writer {
                     scene.camera.framing = Framing::Free;
                 }
             }
+            Input::Reveal => {
+                self.cancel_map_gesture();
+                if let Source::Card(id) | Source::Grip(id) = source
+                    && let Some(scene) = self.map_scene_mut()
+                {
+                    scene.reveal(&id);
+                }
+            }
             Input::Zoom { factor, anchor } => {
                 self.cancel_map_gesture();
                 let pointer = self.config.writer.zoom_to_pointer;
@@ -128,7 +136,7 @@ impl Writer {
                     beat,
                     original: node.clone(),
                     current: node,
-                    mounted: scene.visible_indices().collect(),
+                    mounted: scene.reachable_indices().collect(),
                 }
             }
             _ => Gesture::Idle,

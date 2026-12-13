@@ -3,11 +3,12 @@ use crate::tests::support::writer::mount_writer_with;
 use xilem::masonry::core;
 use xilem::masonry::testing::TestHarnessParams;
 use xilem::masonry::{
-    accesskit::Role,
+    accesskit::{Action, ActionRequest, Role, TreeId},
     core::{
         TextEvent, WidgetId,
         keyboard::{Key, KeyState, KeyboardEvent, NamedKey},
     },
+    kurbo::Vec2,
     testing::TestHarness,
     widgets::Passthrough,
 };
@@ -217,4 +218,97 @@ fn only_a_successful_primary_double_click_renames_the_clicked_card_in_place() {
         assert_eq!(field, renames, "the card's title becomes the field");
         assert!(fixture.jobs.try_recv().is_err());
     }
+}
+
+#[test]
+fn assistive_technology_reaches_a_card_past_the_viewport_s_edge_and_brings_it_into_view() {
+    let fixture = fixture().unwrap();
+    let mut writer = fixture.writer;
+    let mut config = writer.config.clone();
+    config.writer.presentation = config
+        .writer
+        .presentation
+        .with_value(recite_config::WriterPresentationField::UiScale, 200)
+        .unwrap();
+    writer.configure(config);
+    writer.zoom_map(1.2);
+    let mut mounted = mount_writer_with(writer, TestHarnessParams::DEFAULT.with_size((1280, 720)));
+    mounted.settle();
+    let selected = mounted.state().map_selected().map(str::to_owned);
+    // The map viewport, and each mounted card with the button a screen reader lands on inside
+    // it and whether the card offers to be scrolled into view.
+    let cards = |harness: &TestHarness<Passthrough>| {
+        let tree = harness.access_tree();
+        let mut pending = vec![tree.state().root()];
+        let (mut viewport, mut cards) = (None, Vec::new());
+        while let Some(node) = pending.pop() {
+            match (node.role(), node.bounding_box()) {
+                (Role::Group, Some(bounds)) if node.label().as_deref() == Some("Scene map") => {
+                    viewport = Some(bounds);
+                }
+                (Role::ListItem, Some(bounds)) => {
+                    let mut inside = node.children().collect::<Vec<_>>();
+                    let mut button = None;
+                    while let Some(child) = inside.pop() {
+                        if child.role() == Role::Button {
+                            button = Some(child.locate().0.0);
+                            break;
+                        }
+                        inside.extend(child.children());
+                    }
+                    cards.push((
+                        node.label().unwrap_or_default(),
+                        button.expect("the card's button"),
+                        bounds,
+                        node.supports_action(
+                            Action::ScrollIntoView,
+                            &accesskit_consumer::common_filter,
+                        ),
+                    ));
+                }
+                _ => {}
+            }
+            pending.extend(node.children());
+        }
+        (viewport.expect("the map viewport"), cards)
+    };
+    // Pan until a mounted card lies wholly past the viewport's edge.
+    let (title, node) = (0..40)
+        .find_map(|_| {
+            mounted
+                .state_mut()
+                .map_input(Source::Viewport, Input::Pan(Vec2::new(-120., 0.)));
+            mounted.settle();
+            let (viewport, cards) = cards(mounted.harness());
+            cards
+                .into_iter()
+                .find(|(_, _, bounds, _)| bounds.intersect(viewport).is_empty())
+                .map(|(title, button, _, scrolls)| {
+                    assert!(scrolls, "{title} doesn't offer to scroll into view");
+                    (title, button)
+                })
+        })
+        .expect("a mounted card wholly past the viewport's edge");
+    mounted.harness_mut().process_access_event(ActionRequest {
+        action: Action::ScrollIntoView,
+        target_tree: TreeId::ROOT,
+        target_node: node.into(),
+        data: None,
+    });
+    mounted.settle();
+    let (viewport, cards) = cards(mounted.harness());
+    let bounds = cards
+        .into_iter()
+        .find(|(label, ..)| *label == title)
+        .map(|(_, _, bounds, _)| bounds)
+        .expect("the card stays mounted");
+    assert!(
+        bounds.x0 >= viewport.x0
+            && bounds.y0 >= viewport.y0
+            && bounds.x1 <= viewport.x1
+            && bounds.y1 <= viewport.y1,
+        "{title}: {bounds:?} in {viewport:?}"
+    );
+    // Bringing a card into view reads it; only choosing it selects it.
+    assert_eq!(mounted.state().map_selected().map(str::to_owned), selected);
 }

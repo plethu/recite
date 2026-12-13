@@ -1,5 +1,5 @@
 //! Text size against the baseline: a control's or a label's text never shrinks at the same frame.
-use super::Report;
+use super::{Report, pairs};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -65,7 +65,7 @@ pub(super) fn shrinks(name: &str, (before, after): (&Value, &Value), report: &mu
         let Some(current) = after.get(&(role.clone(), words.clone())) else {
             continue;
         };
-        for (old, new) in nodes.iter().zip(current) {
+        for (old, new) in pairs(&nodes, current) {
             if let Some((change, certain)) = shrank(old, new, role == "Label") {
                 let finding = format!("{name}: {role} {words:?} text shrank from {change}");
                 if certain {

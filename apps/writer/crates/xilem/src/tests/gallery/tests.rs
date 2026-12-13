@@ -262,6 +262,44 @@ fn comparison_blocks_text_that_shrinks_and_lists_line_boxes_that_do_for_review()
 }
 
 #[test]
+fn comparison_pairs_repeated_text_by_place_when_a_frame_gains_one() {
+    let label = |top: f64, size: f64| {
+        json!({ "role": "Label", "label": null, "value": "pump_house", "interactive": false,
+                "focusable": false, "disabled": false,
+                "bounds": [0., top, 200., top + 30.], "text": [size, 30.] })
+    };
+    let compared = |before: serde_json::Value, after: serde_json::Value| {
+        let baseline = tempfile::tempdir().unwrap();
+        write_capture(baseline.path(), &before, &json!([]));
+        let current = tempfile::tempdir().unwrap();
+        write_capture(current.path(), &after, &json!([]));
+        let manifest: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(current.path().join("manifest.json")).unwrap(),
+        )
+        .unwrap();
+        compare(current.path(), &manifest, baseline.path())
+            .unwrap()
+            .regressions
+    };
+    // A smaller card with the same text mounts ahead of the heading in reading order.
+    assert_eq!(
+        compared(
+            json!([label(1500., 22.)]),
+            json!([label(1000., 16.), label(1500., 22.)])
+        ),
+        Vec::<String>::new()
+    );
+    // The heading itself shrinking still blocks.
+    assert_eq!(
+        compared(
+            json!([label(1500., 22.)]),
+            json!([label(1000., 22.), label(1500., 16.)])
+        ),
+        ["scene--light--00: Label \"pump_house\" text shrank from 22px to 16px"]
+    );
+}
+
+#[test]
 fn variant_ids_are_unique_and_extremes_are_core_scenes() {
     let mut ids: Vec<_> = Variant::ALL.iter().map(|variant| variant.id).collect();
     ids.sort_unstable();

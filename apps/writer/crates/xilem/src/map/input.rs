@@ -150,6 +150,15 @@ impl Widget for InputWidget {
         _: &mut PropertiesMut<'_>,
         event: &AccessEvent,
     ) {
+        // Masonry would pan the card's ancestors by its layout offset, but the map places cards
+        // by transform, so Writer reveals the beat from its own geometry.
+        if (self.kind.is_card() || matches!(self.kind, Kind::Grip(_)))
+            && event.action == Action::ScrollIntoView
+        {
+            ctx.submit_action::<NativeAction>(Input::Reveal);
+            ctx.set_handled();
+            return;
+        }
         if ctx.target() == ctx.widget_id() && event.action == Action::Click {
             if self.kind.is_card() {
                 ctx.submit_action::<NativeAction>(Input::Focus);
@@ -264,11 +273,13 @@ impl Widget for InputWidget {
                     "Drag to move this beat, or use arrow keys. Escape cancels a drag.",
                 );
                 node.add_action(Action::Click);
+                node.add_action(Action::ScrollIntoView);
             }
             Kind::Card { title, selected } => {
                 node.set_label(title.as_str());
                 node.set_selected(*selected);
                 node.add_action(Action::Click);
+                node.add_action(Action::ScrollIntoView);
             }
         }
     }
