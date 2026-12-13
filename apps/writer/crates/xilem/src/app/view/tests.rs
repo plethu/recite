@@ -1,7 +1,10 @@
 use super::*;
 use crate::app::keyboard::ModalSurface;
 use crate::native_host::keyboard::{focus::slip_anchor, tab::to_tab_stop};
-use crate::tests::support::{self, mounted::Mounted};
+use crate::tests::support::{
+    self,
+    mounted::{Drive, Logic, Query, ViewHarness, mount},
+};
 use crate::workspaces::tests::ToolDriver;
 use xilem::masonry::{
     accesskit::Role,
@@ -34,10 +37,10 @@ fn modal_controls(widget: WidgetRef<'_, dyn Widget>, modal: bool, found: &mut Ve
 }
 
 /// The dialog over the window and the enabled controls outside it, by name.
-fn live_behind_dialog<V: WidgetView<App, Widget = Passthrough>>(
-    mounted: &Mounted<App, V>,
+fn live_behind_dialog<V: Logic<App>>(
+    mounted: &ViewHarness<App, V>,
 ) -> (Option<String>, Vec<String>) {
-    let tree = mounted.harness.access_tree();
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     let (mut dialog, mut live) = (None, Vec::new());
     while let Some(node) = pending.pop() {
@@ -58,7 +61,7 @@ fn live_behind_dialog<V: WidgetView<App, Widget = Passthrough>>(
 }
 
 /// The fixture's Writer at `scale`% in a 1200×800 window, with Settings open over it.
-fn settings_over_writer(scale: u16) -> Mounted<App, impl WidgetView<App, Widget = Passthrough>> {
+fn settings_over_writer(scale: u16) -> ViewHarness<App, impl Logic<App>> {
     let directory = support::project(recite_writer_model::FIXTURE).unwrap();
     let mut writer = support::open(&directory).unwrap();
     let mut config = writer.config.clone();
@@ -71,18 +74,20 @@ fn settings_over_writer(scale: u16) -> Mounted<App, impl WidgetView<App, Widget 
     let mut app = App::with_writer(writer);
     app.preferences.config = config;
     app.settings_from_menu();
-    let mut mounted = Mounted::new(app, page);
+    let mut mounted = mount(app, page);
     mounted
-        .harness
+        .harness_mut()
         .process_window_event(WindowEvent::Resize((1200, 800).into()));
     mounted.settle();
     mounted
 }
 
 /// Whether Settings is closed, with the document menu its toggle shares still closed.
-fn settings_closed<V: WidgetView<App, Widget = Passthrough>>(mounted: &Mounted<App, V>) -> bool {
-    let writer = mounted.state.writer.as_ref().unwrap();
-    !mounted.state.settings_open() && !writer.settings_sheet() && !writer.document_menu().is_open()
+fn settings_closed<V: Logic<App>>(mounted: &ViewHarness<App, V>) -> bool {
+    let writer = mounted.state().writer.as_ref().unwrap();
+    !mounted.state().settings_open()
+        && !writer.settings_sheet()
+        && !writer.document_menu().is_open()
 }
 
 #[test]
@@ -99,8 +104,8 @@ fn settings_is_a_modal_sheet_over_an_inert_window() {
         assert!(mounted.is_expanded("Workspace", true));
         // Tab and Shift+Tab cycle through the sheet and its toggle, and reach the toggle.
         let mut inside = Vec::new();
-        modal_controls(mounted.harness.root_widget().as_dyn(), false, &mut inside);
-        let workspace = mounted.find("Workspace");
+        modal_controls(mounted.root_widget(), false, &mut inside);
+        let workspace = mounted.id(Query::new().name("Workspace").role(Role::Button));
         assert!(
             inside.contains(&workspace),
             "at {scale}% Workspace is a stop"
@@ -108,14 +113,14 @@ fn settings_is_a_modal_sheet_over_an_inert_window() {
         for backwards in [false, true] {
             let mut reached = false;
             for _ in 0..2 * inside.len() + 2 {
-                mounted.harness.press_tab_key(backwards);
-                to_tab_stop(mounted.harness.render_root(), backwards);
+                mounted.harness_mut().press_tab_key(backwards);
+                to_tab_stop(mounted.harness_mut().render_root(), backwards);
                 mounted.settle();
                 // Focus brought into view can scroll a list and mount controls that weren't there
                 // before, so the modal's controls are collected again after each Tab.
                 inside.clear();
-                modal_controls(mounted.harness.root_widget().as_dyn(), false, &mut inside);
-                let focused = mounted.harness.focused_widget_id();
+                modal_controls(mounted.root_widget(), false, &mut inside);
+                let focused = mounted.harness().focused_widget_id();
                 assert!(
                     focused.is_some_and(|id| inside.contains(&id)),
                     "at {scale}% Tab (backwards: {backwards}) left the sheet for {focused:?}"
@@ -142,13 +147,11 @@ fn workspace_closes_the_settings_sheet_it_toggles() {
         assert!(mounted.is_expanded("Workspace", false));
         // The sheet's layer leaves the toolbar its pointer: a press on Workspace reaches it.
         let mut mounted = settings_over_writer(scale);
-        let workspace = mounted
-            .harness
-            .get_widget_with_id(mounted.find("Workspace"));
+        let workspace = mounted.widget(Query::new().name("Workspace").role(Role::Button));
         let centre = workspace.ctx().window_transform() * workspace.ctx().border_box().center();
-        mounted.harness.mouse_move(centre);
-        mounted.harness.mouse_button_press(None);
-        mounted.harness.mouse_button_release(None);
+        mounted.harness_mut().mouse_move(centre);
+        mounted.harness_mut().mouse_button_press(None);
+        mounted.harness_mut().mouse_button_release(None);
         mounted.settle();
         assert!(
             settings_closed(&mounted),
@@ -176,22 +179,22 @@ fn tab_and_shift_tab_never_reach_the_tab_row_behind_a_modal() {
         let directory = support::project(recite_writer_model::FIXTURE).unwrap();
         let mut app = App::with_writer(support::open(&directory).unwrap());
         open(&mut app);
-        let mut mounted = Mounted::new(app, page);
+        let mut mounted = mount(app, page);
         mounted.settle();
         let mut inside = Vec::new();
-        modal_controls(mounted.harness.root_widget().as_dyn(), false, &mut inside);
+        modal_controls(mounted.root_widget(), false, &mut inside);
         assert!(!inside.is_empty(), "the {modal} is mounted");
         for backwards in [false, true] {
             // Twice round the surface's stops, whichever way Tab goes.
             for _ in 0..2 * inside.len() + 2 {
-                mounted.harness.press_tab_key(backwards);
-                to_tab_stop(mounted.harness.render_root(), backwards);
+                mounted.harness_mut().press_tab_key(backwards);
+                to_tab_stop(mounted.harness_mut().render_root(), backwards);
                 mounted.settle();
                 // Focus brought into view can scroll a list and mount controls that weren't there
                 // before, so the modal's controls are collected again after each Tab.
                 inside.clear();
-                modal_controls(mounted.harness.root_widget().as_dyn(), false, &mut inside);
-                let focused = mounted.harness.focused_widget_id();
+                modal_controls(mounted.root_widget(), false, &mut inside);
+                let focused = mounted.harness().focused_widget_id();
                 assert!(
                     focused.is_some_and(|id| inside.contains(&id)),
                     "Tab (backwards: {backwards}) left the {modal} for {focused:?}"
@@ -212,8 +215,8 @@ fn the_status_bar_is_inert_behind_the_close_decision() {
             Ok(())
         });
     }
-    let problems = |mounted: &Mounted<App, _>| {
-        let tree = mounted.harness.access_tree();
+    let problems = |mounted: &ViewHarness<App, _>| {
+        let tree = mounted.harness().access_tree();
         let mut pending = vec![tree.state().root()];
         let mut found = Vec::new();
         while let Some(node) = pending.pop() {
@@ -228,14 +231,14 @@ fn the_status_bar_is_inert_behind_the_close_decision() {
         }
         found
     };
-    let mut mounted = Mounted::new(app, page);
+    let mut mounted = mount(app, page);
     mounted.settle();
     assert_eq!(
         problems(&mounted),
         vec![false],
         "the count is live while writing"
     );
-    mounted.state.request_close();
+    mounted.state_mut().request_close();
     mounted.settle();
     assert_eq!(
         problems(&mounted),
@@ -248,9 +251,9 @@ fn the_status_bar_is_inert_behind_the_close_decision() {
 fn a_reviewed_rename_hangs_its_slip_under_the_heading_and_moves_nothing() {
     let directory = support::project(recite_writer_model::FIXTURE).unwrap();
     let app = App::with_writer(support::open(&directory).unwrap());
-    let mut mounted = Mounted::new(app, page);
+    let mut mounted = mount(app, page);
     mounted.settle();
-    let writer = mounted.state.writer.as_mut().unwrap();
+    let writer = mounted.state_mut().writer.as_mut().unwrap();
     let mut tools = ToolDriver::new(writer);
     writer.rename_beat();
     writer.edit_inline_rename("renamed".into());
@@ -258,25 +261,29 @@ fn a_reviewed_rename_hangs_its_slip_under_the_heading_and_moves_nothing() {
     tools.finish(writer);
     mounted.settle();
     // The native host measures the heading and hangs the slip from it.
-    let heading = slip_anchor(mounted.harness.render_root()).expect("the heading is the anchor");
-    let writer = mounted.state.writer.as_mut().unwrap();
+    let heading =
+        slip_anchor(mounted.harness_mut().render_root()).expect("the heading is the anchor");
+    let writer = mounted.state_mut().writer.as_mut().unwrap();
     writer.place_inline_rename(heading.0, heading.1);
     mounted.settle();
-    assert_eq!(slip_anchor(mounted.harness.render_root()), Some(heading));
-    let rename = mounted.find("Rename");
-    let widget = mounted.harness.get_widget_with_id(rename);
+    assert_eq!(
+        slip_anchor(mounted.harness_mut().render_root()),
+        Some(heading)
+    );
+    let rename = mounted.id("Rename");
+    let widget = mounted.harness().get_widget_with_id(rename);
     let top = (widget.ctx().window_transform() * widget.ctx().border_box().origin()).y;
     assert!(
         top > f64::from(heading.1),
         "the slip hangs below the heading"
     );
     for action in ["Review all changes", "Cancel rename"] {
-        mounted.find(action);
+        mounted.id(action);
     }
     mounted.activate("Cancel rename");
     assert!(
         mounted
-            .state
+            .state()
             .writer
             .as_ref()
             .unwrap()
@@ -289,9 +296,9 @@ fn a_reviewed_rename_hangs_its_slip_under_the_heading_and_moves_nothing() {
 fn a_reviewed_rename_is_a_named_dialog_over_an_inert_window_that_tab_never_leaves() {
     let directory = support::project(recite_writer_model::FIXTURE).unwrap();
     let app = App::with_writer(support::open(&directory).unwrap());
-    let mut mounted = Mounted::new(app, page);
+    let mut mounted = mount(app, page);
     mounted.settle();
-    let writer = mounted.state.writer.as_mut().unwrap();
+    let writer = mounted.state_mut().writer.as_mut().unwrap();
     let beat = writer.reading.selected.clone().expect("a selected beat");
     let mut tools = ToolDriver::new(writer);
     writer.rename_beat();
@@ -299,8 +306,9 @@ fn a_reviewed_rename_is_a_named_dialog_over_an_inert_window_that_tab_never_leave
     writer.commit_inline_rename();
     tools.finish(writer);
     mounted.settle();
-    let heading = slip_anchor(mounted.harness.render_root()).expect("the heading is the anchor");
-    let writer = mounted.state.writer.as_mut().unwrap();
+    let heading =
+        slip_anchor(mounted.harness_mut().render_root()).expect("the heading is the anchor");
+    let writer = mounted.state_mut().writer.as_mut().unwrap();
     writer.place_inline_rename(heading.0, heading.1);
     mounted.settle();
     // The slip is a dialog named for the beat, and the window's controls behind it, the mode
@@ -312,14 +320,14 @@ fn a_reviewed_rename_is_a_named_dialog_over_an_inert_window_that_tab_never_leave
         "only the status bar's own controls stay live: {live_behind:?}"
     );
     let mut inside = Vec::new();
-    modal_controls(mounted.harness.root_widget().as_dyn(), false, &mut inside);
+    modal_controls(mounted.root_widget(), false, &mut inside);
     assert!(!inside.is_empty(), "the slip is mounted");
     for backwards in [false, true] {
         for _ in 0..2 * inside.len() + 2 {
-            mounted.harness.press_tab_key(backwards);
-            to_tab_stop(mounted.harness.render_root(), backwards);
+            mounted.harness_mut().press_tab_key(backwards);
+            to_tab_stop(mounted.harness_mut().render_root(), backwards);
             mounted.settle();
-            let focused = mounted.harness.focused_widget_id();
+            let focused = mounted.harness().focused_widget_id();
             assert!(
                 focused.is_some_and(|id| inside.contains(&id)),
                 "Tab (backwards: {backwards}) left the rename slip for {focused:?}"

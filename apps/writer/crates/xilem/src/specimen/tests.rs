@@ -4,8 +4,14 @@ use crate::tests::gallery::{
     record::{Meta, Recorder},
     stage::{Look, Stage},
 };
-use crate::tests::support::mounted::Mounted;
+use crate::tests::support::mounted::{Drive, Themed, mount};
 use xilem::{WidgetView, masonry::widgets::Passthrough};
+
+impl Themed for Specimen {
+    fn presentation(&self) -> WriterConfig {
+        self.config.clone()
+    }
+}
 
 fn surface(state: &mut Specimen) -> impl WidgetView<Specimen, Widget = Passthrough> + use<> {
     crate::keyed::keyed((), view::specimen(state))
@@ -13,10 +19,10 @@ fn surface(state: &mut Specimen) -> impl WidgetView<Specimen, Widget = Passthrou
 
 #[test]
 fn specimen_controls_preserve_live_fields_across_appearance_and_scale_changes() {
-    let mut mounted = Mounted::new(Specimen::default(), surface);
-    let manuscript = mounted.find("Specimen manuscript");
+    let mut mounted = mount(Specimen::default(), surface);
+    let manuscript = mounted.id("Specimen manuscript");
     mounted.type_text("Specimen manuscript", " 🦊");
-    let text = mounted.state.manuscript.clone();
+    let text = mounted.state().manuscript.clone();
     assert!(text.contains("🦊"));
     for caption in [
         "Dark appearance",
@@ -27,14 +33,14 @@ fn specimen_controls_preserve_live_fields_across_appearance_and_scale_changes() 
         "100% UI scale",
     ] {
         mounted.activate(caption);
-        assert_eq!(mounted.state.manuscript, text);
-        assert_eq!(mounted.find("Specimen manuscript"), manuscript);
+        assert_eq!(mounted.state().manuscript, text);
+        assert_eq!(mounted.id("Specimen manuscript"), manuscript);
     }
-    assert!(mounted.state.config.monochrome);
-    assert!(mounted.state.config.reduced_motion);
+    assert!(mounted.state().config.monochrome);
+    assert!(mounted.state().config.reduced_motion);
     assert_eq!(
         mounted
-            .state
+            .state()
             .config
             .presentation
             .value(WriterPresentationField::UiScale),
@@ -46,38 +52,37 @@ fn specimen_controls_preserve_live_fields_across_appearance_and_scale_changes() 
         ("Script", Workspace::Script),
     ] {
         mounted.activate(caption);
-        assert_eq!(mounted.state.workspace, workspace);
+        assert_eq!(mounted.state().workspace, workspace);
     }
     mounted.activate("Reviewed translation");
-    assert!(mounted.state.reviewed);
+    assert!(mounted.state().reviewed);
     for (caption, expected) in [
         ("Try scene", "Primary action activated."),
         ("Add beat", "Secondary action activated."),
         ("Arrange automatically", "Quiet action activated."),
     ] {
         mounted.activate(caption);
-        assert_eq!(mounted.state.message, expected);
+        assert_eq!(mounted.state().message, expected);
     }
     mounted.activate("Save changes");
-    assert_eq!(mounted.state.message, "Quiet action activated.");
+    assert_eq!(mounted.state().message, "Quiet action activated.");
     mounted.type_text("Find a destination", "Station");
-    assert_eq!(mounted.state.query, "Station");
+    assert_eq!(mounted.state().query, "Station");
     mounted.activate("Station History");
-    assert_eq!(mounted.state.destination, "Station History");
+    assert_eq!(mounted.state().destination, "Station History");
     assert_eq!(
-        mounted.state.message,
+        mounted.state().message,
         "Destination selected: Station History."
     );
     mounted.activate("Close specimen");
-    assert!(!mounted.state.keep_running());
+    assert!(!mounted.state().keep_running());
 }
 
-fn gallery_look(state: &mut Specimen, initial: bool) -> Look {
+fn gallery_look(state: &mut Specimen) -> Look {
     state.theme.refresh(&state.config);
     Look {
         properties: state.theme.properties.clone(),
         canvas: state.theme.palette.canvas,
-        initial: initial.then(|| state.theme.initial_properties()),
     }
 }
 

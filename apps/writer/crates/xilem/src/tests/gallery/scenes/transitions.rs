@@ -126,7 +126,7 @@ pub(in crate::tests::gallery) fn transitions(
         |record| {
             let directory = sample();
             let mut stage = stage(App::with_writer(open(directory.path(), "relay_hub.recite")), variant);
-            stage.harness.clear_focus();
+            stage.harness_mut().clear_focus();
             for index in 1..=8 {
                 stage.tab(false);
                 stage.shot(record, &format!("Tab {index}"));

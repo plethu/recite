@@ -1,360 +1,237 @@
-//! A real view/message/rebuild loop for component behavior without a desktop event loop.
-use super::*;
+//! Writer's views mounted in xilem's `ViewHarness` as the app shows them, with its theme and
+//! fonts, and the input and lookups Writer's tests share.
+use crate::presentation::Theme;
 use masonry::{
-    accesskit,
-    core::{TextEvent, Widget, WidgetId, WidgetRef},
-    widgets::{Button, Passthrough, TextInput},
+    accesskit::{self, Action, Role, Toggled},
+    core::{
+        TextEvent, Widget, WidgetId, WidgetRef,
+        keyboard::{Code, Key, KeyState, KeyboardEvent, Modifiers},
+    },
+    kurbo::Rect,
+    peniko::Blob,
+    testing::TestHarnessParams,
 };
-use xilem::core::MessageResult;
+use recite_config::WriterConfig;
+use recite_writer_session::typography::BUNDLED_FONTS;
+use std::sync::Arc;
+use xilem::WidgetView;
+pub(crate) use xilem::testing::{Query, ViewHarness};
 
-pub(crate) struct Mounted<S: 'static, V: WidgetView<S, Widget = Passthrough>> {
-    pub state: S,
-    pub harness: TestHarness<Passthrough>,
-    context: ViewCtx,
-    view: V,
-    local: V::ViewState,
-    make: fn(&mut S) -> V,
+/// The function a mounted view is built from: Writer's page or one of its parts.
+pub(crate) trait Logic<S: 'static>: FnMut(&mut S) -> Self::View {
+    type View: WidgetView<S>;
 }
-impl<S: 'static, V: WidgetView<S, Widget = Passthrough>> Mounted<S, V> {
-    pub fn new(mut state: S, make: fn(&mut S) -> V) -> Self {
-        let mut context = ViewCtx::new(
-            Arc::new(NoProxy),
-            Arc::new(tokio::runtime::Runtime::new().unwrap()),
-        );
-        let view = make(&mut state);
-        let (pod, local) = view.build(&mut context, &mut state);
-        let harness = TestHarness::create_with_size(
-            masonry::theme::default_property_set(),
-            pod.new_widget,
-            (1200, 900),
-        );
-        let mut mounted = Self {
-            state,
-            harness,
-            context,
-            view,
-            local,
-            make,
-        };
-        // An app delivers the actions its first layout raises, such as a resize observer's,
-        // before anyone can type; left queued, they would reach the view with the first input.
-        mounted.settle();
-        mounted
+impl<S: 'static, F: FnMut(&mut S) -> V, V: WidgetView<S>> Logic<S> for F {
+    type View = V;
+}
+
+/// A mounted state's presentation settings, which theme its window as the app's window follows
+/// its preferences: Writer's own, or the defaults for the state of a part tested alone.
+pub(crate) trait Themed {
+    fn presentation(&self) -> WriterConfig {
+        WriterConfig::default()
     }
-    pub fn find(&self, name: &str) -> WidgetId {
-        let mut pending = vec![self.harness.root_widget().as_dyn()];
-        while let Some(widget) = pending.pop() {
-            if widget.ctx().is_stashed() {
-                continue;
-            }
-            if self.context.get_id_path(widget.id()).is_some()
-                && (native_label(&self.harness, widget.id()).as_deref() == Some(name)
-                    || (widget.downcast::<Button>().is_some()
-                        && self.contains_caption(widget, name)))
-            {
-                return widget.id();
-            }
-            pending.extend(widget.children());
-        }
-        panic!("Missing mounted control {name}");
+}
+impl Themed for crate::Writer {
+    fn presentation(&self) -> WriterConfig {
+        self.config.writer.clone()
     }
+}
+impl Themed for crate::app::App {
+    fn presentation(&self) -> WriterConfig {
+        self.preferences.config.writer.clone()
+    }
+}
+impl Themed for () {}
+impl Themed for bool {}
+impl Themed for i32 {}
+impl Themed for usize {}
+
+/// The view `logic` builds from `state`, mounted in a window of Writer's default size with the
+/// theme `state`'s settings choose and the bundled fonts, so that it lays out as on screen.
+pub(crate) fn mount<S: Themed + 'static, L: Logic<S>>(state: S, logic: L) -> ViewHarness<S, L> {
+    let theme = Theme::new(&state.presentation());
+    let params = TestHarnessParams::DEFAULT.with_size((1200, 900));
+    let mut mounted = ViewHarness::with_params(state, logic, params);
+    let harness = mounted.harness_mut();
+    harness.set_default_properties(theme.properties);
+    for (_, bytes) in BUNDLED_FONTS {
+        harness
+            .render_root()
+            .register_fonts(Blob::new(Arc::new(bytes.to_vec())));
+    }
+    // An app delivers the actions its first layout raises, such as a resize observer's, before
+    // anyone can type; left queued, they would reach the view with the first input.
+    mounted.settle();
+    mounted
+}
+
+/// Only nodes whose name starts with `prefix`, such as a row whose name ends with its count.
+pub(crate) fn starting_with(prefix: &str) -> Query<'_> {
+    Query::new().name_matching(move |name| name.starts_with(prefix))
+}
+
+/// Only the text field named `name`, not a caption of the same name.
+pub(crate) fn field(name: &str) -> Query<'_> {
+    Query::new()
+        .name(name)
+        .matching(|node| node.is_text_input())
+}
+
+/// Only the selected node `query` matches, such as a list's active row.
+pub(crate) fn selected<'a>(query: impl Into<Query<'a>>) -> Query<'a> {
+    query
+        .into()
+        .matching(|node| node.is_selected() == Some(true))
+}
+
+/// What Writer's tests do to a mounted view, each as assistive technology or a person would, and
+/// each settled before it returns.
+pub(crate) trait Drive {
+    /// The id of the widget that built the one shown node `query` matches.
+    fn id<'q>(&mut self, query: impl Into<Query<'q>>) -> WidgetId;
+    /// The widget that built the one shown node `query` matches.
+    fn widget<'q>(&mut self, query: impl Into<Query<'q>>) -> WidgetRef<'_, dyn Widget>;
+    /// Where the widget that built the one shown node `query` matches sits in the window.
+    fn bounds<'q>(&mut self, query: impl Into<Query<'q>>) -> Rect;
+    /// Activate the one shown control `query` matches: a node that can be clicked, not a caption
+    /// or pane of the same name.
+    fn activate<'q>(&mut self, query: impl Into<Query<'q>>);
     /// The control named `name` inside the dialog named `dialog`, where a control of the same name
-    /// may also sit outside it, as the preview head's under the Configure preview slip.
-    pub fn find_in(&self, dialog: &str, name: &str) -> Option<WidgetId> {
-        let mut pending = vec![self.harness.root_widget().as_dyn()];
-        while let Some(widget) = pending.pop() {
-            if widget.ctx().is_stashed() {
-                continue;
-            }
-            let is_dialog = native_label(&self.harness, widget.id()).as_deref() == Some(dialog)
-                && access_node(&self.harness, widget.id())
-                    .is_some_and(|node| node.role() == accesskit::Role::Dialog);
-            if is_dialog {
-                let mut inside = widget.children();
-                while let Some(child) = inside.pop() {
-                    if !child.ctx().is_stashed()
-                        && native_label(&self.harness, child.id()).as_deref() == Some(name)
-                    {
-                        return Some(child.id());
-                    }
-                    inside.extend(child.children());
-                }
-                return None;
-            }
-            pending.extend(widget.children());
-        }
-        None
-    }
-    pub fn activate_in(&mut self, dialog: &str, name: &str) {
-        let id = self
-            .find_in(dialog, name)
-            .unwrap_or_else(|| panic!("Missing {name} in {dialog}"));
-        self.harness.process_access_event(accesskit::ActionRequest {
-            action: accesskit::Action::Click,
-            target_tree: accesskit::TreeId::ROOT,
-            target_node: id.to_raw().into(),
-            data: None,
-        });
-        self.settle();
-    }
-    pub fn contains_text(&self, text: &str) -> bool {
-        let tree = self.harness.access_tree();
-        let mut pending = vec![tree.state().root()];
-        while let Some(node) = pending.pop() {
-            if node.label().is_some_and(|caption| caption.contains(text))
-                || node.value().is_some_and(|caption| caption.contains(text))
-            {
-                return true;
-            }
-            pending.extend(node.children());
-        }
-        false
-    }
-    fn contains_caption(&self, widget: WidgetRef<'_, dyn Widget>, name: &str) -> bool {
-        let mut children = widget.children();
-        while let Some(child) = children.pop() {
-            if native_label(&self.harness, child.id()).as_deref() == Some(name) {
-                return true;
-            }
-            children.extend(child.children());
-        }
-        false
-    }
-    pub fn activate(&mut self, name: &str) {
-        let id = self.find(name);
-        self.harness.process_access_event(accesskit::ActionRequest {
-            action: accesskit::Action::Click,
-            target_tree: accesskit::TreeId::ROOT,
-            target_node: id.to_raw().into(),
-            data: None,
-        });
-        self.settle();
-    }
-    /// The selected control whose name satisfies `matches`, such as a list's active row.
-    fn selected_matching(&self, matches: impl Fn(&str) -> bool) -> Option<WidgetId> {
-        self.in_state(matches, |harness, id| {
-            access_node(harness, id).is_some_and(|node| node.is_selected() == Some(true))
-        })
-    }
-    /// The control whose name satisfies `matches` and whose node satisfies `state`.
-    fn in_state(
-        &self,
-        matches: impl Fn(&str) -> bool,
-        state: impl Fn(&TestHarness<Passthrough>, WidgetId) -> bool,
-    ) -> Option<WidgetId> {
-        let mut pending = vec![self.harness.root_widget().as_dyn()];
-        while let Some(widget) = pending.pop() {
-            if widget.ctx().is_stashed() {
-                continue;
-            }
-            if native_label(&self.harness, widget.id()).is_some_and(|name| matches(&name))
-                && state(&self.harness, widget.id())
-            {
-                return Some(widget.id());
-            }
-            pending.extend(widget.children());
-        }
-        None
-    }
+    /// may also sit outside it, as the preview head's does under the Configure preview slip.
+    fn find_in(&mut self, dialog: &str, name: &str) -> Option<WidgetId>;
+    /// Activate the control named `name` inside the dialog named `dialog`.
+    fn activate_in(&mut self, dialog: &str, name: &str);
+    /// Whether a shown node's name, or the text it shows or holds, includes `text`.
+    fn shows_text(&mut self, text: &str) -> bool;
     /// Whether the disclosure named `name` reports itself `expanded`, or collapsed.
-    pub fn is_expanded(&self, name: &str, expanded: bool) -> bool {
-        self.in_state(
-            |caption| caption == name,
-            |harness, id| {
-                access_node(harness, id)
-                    .is_some_and(|node| node.data().is_expanded() == Some(expanded))
-            },
+    fn is_expanded(&mut self, name: &str, expanded: bool) -> bool;
+    /// Whether the control named `name` reports itself toggled (checked or pressed) as `on`.
+    fn is_toggled(&mut self, name: &str, on: bool) -> bool;
+    /// Whether the control named `name` is the selected one in its list.
+    fn is_selected(&mut self, name: &str) -> bool;
+    /// Step the control named `name`, such as a spin button, once up or down, as it offers.
+    fn step(&mut self, name: &str, up: bool);
+    /// Paste `text` into the text field named `name`.
+    fn type_text(&mut self, name: &str, text: &str);
+    /// Select everything in the text field named `name` and paste `text` over it.
+    fn replace_text(&mut self, name: &str, text: &str);
+}
+
+impl<S: 'static, L: Logic<S>> Drive for ViewHarness<S, L> {
+    #[track_caller]
+    fn id<'q>(&mut self, query: impl Into<Query<'q>>) -> WidgetId {
+        self.widget(query).id()
+    }
+    #[track_caller]
+    fn widget<'q>(&mut self, query: impl Into<Query<'q>>) -> WidgetRef<'_, dyn Widget> {
+        let tag = self.get(query);
+        self.harness().get_widget(tag)
+    }
+    #[track_caller]
+    fn bounds<'q>(&mut self, query: impl Into<Query<'q>>) -> Rect {
+        let widget = self.widget(query);
+        let ctx = widget.ctx();
+        ctx.window_transform().transform_rect_bbox(ctx.border_box())
+    }
+    #[track_caller]
+    fn activate<'q>(&mut self, query: impl Into<Query<'q>>) {
+        let tag = self.get(
+            query
+                .into()
+                .matching(|node| node.data().supports_action(Action::Click)),
+        );
+        self.harness_mut().accessibility_click_on(tag);
+        self.settle();
+    }
+    #[track_caller]
+    fn find_in(&mut self, dialog: &str, name: &str) -> Option<WidgetId> {
+        let dialog = self.get(Query::new().name(dialog).role(Role::Dialog));
+        let found = self.try_get(Query::new().name(name).within(dialog))?;
+        Some(self.harness().get_widget(found).id())
+    }
+    #[track_caller]
+    fn activate_in(&mut self, dialog: &str, name: &str) {
+        let dialog = self.get(Query::new().name(dialog).role(Role::Dialog));
+        self.activate(Query::new().name(name).within(dialog));
+    }
+    fn shows_text(&mut self, text: &str) -> bool {
+        let named = Query::new().name_matching(|name| name.contains(text));
+        let holding = Query::new().value_matching(|value| value.contains(text));
+        !self.all(named).is_empty() || !self.all(holding).is_empty()
+    }
+    #[track_caller]
+    fn is_expanded(&mut self, name: &str, expanded: bool) -> bool {
+        self.try_get(
+            Query::new()
+                .name(name)
+                .matching(|node| node.data().is_expanded() == Some(expanded)),
         )
         .is_some()
     }
-    /// Whether some control named `name` reports itself toggled (checked or pressed) as `on`.
-    pub fn is_toggled(&self, name: &str, on: bool) -> bool {
-        let toggled = if on {
-            accesskit::Toggled::True
+    #[track_caller]
+    fn is_toggled(&mut self, name: &str, on: bool) -> bool {
+        let toggled = if on { Toggled::True } else { Toggled::False };
+        self.try_get(
+            Query::new()
+                .name(name)
+                .matching(|node| node.toggled() == Some(toggled)),
+        )
+        .is_some()
+    }
+    #[track_caller]
+    fn is_selected(&mut self, name: &str) -> bool {
+        self.try_get(selected(name)).is_some()
+    }
+    #[track_caller]
+    fn step(&mut self, name: &str, up: bool) {
+        let action = if up {
+            Action::Increment
         } else {
-            accesskit::Toggled::False
+            Action::Decrement
         };
-        self.in_state(
-            |caption| caption == name,
-            |harness, id| {
-                access_node(harness, id).is_some_and(|node| node.data().toggled() == Some(toggled))
-            },
-        )
-        .is_some()
-    }
-    /// Whether some control named `name` is the selected one in its list.
-    pub fn is_selected(&self, name: &str) -> bool {
-        self.selected_matching(|caption| caption == name).is_some()
-    }
-    /// Activate the selected control named `name`.
-    pub fn activate_selected(&mut self, name: &str) {
-        let id = self
-            .selected_matching(|caption| caption == name)
-            .unwrap_or_else(|| {
-                let tree = self.harness.access_tree();
-                let mut pending = vec![tree.state().root()];
-                let mut selected = Vec::new();
-                while let Some(node) = pending.pop() {
-                    if node.is_selected() == Some(true) {
-                        selected.push(node.label());
-                    }
-                    pending.extend(node.children());
-                }
-                panic!("Missing selected control {name}; selected: {selected:?}")
+        let id = self.id(Query::new()
+            .name(name)
+            .matching(|node| node.data().supports_action(action)));
+        self.harness_mut()
+            .process_access_event(accesskit::ActionRequest {
+                action,
+                target_tree: accesskit::TreeId::ROOT,
+                target_node: id.into(),
+                data: None,
             });
-        self.click(id);
-    }
-    /// Activate the selected control whose name starts with `prefix`.
-    pub fn activate_selected_prefix(&mut self, prefix: &str) {
-        let id = self
-            .selected_matching(|caption| caption.starts_with(prefix))
-            .unwrap_or_else(|| panic!("Missing selected control {prefix}…"));
-        self.click(id);
-    }
-    fn click(&mut self, id: WidgetId) {
-        self.harness.process_access_event(accesskit::ActionRequest {
-            action: accesskit::Action::Click,
-            target_tree: accesskit::TreeId::ROOT,
-            target_node: id.to_raw().into(),
-            data: None,
-        });
         self.settle();
     }
-    /// Step a named spin button once, as assistive technology would.
-    pub fn step(&mut self, name: &str, up: bool) {
-        let id = self.find(name);
-        self.harness.process_access_event(accesskit::ActionRequest {
-            action: if up {
-                accesskit::Action::Increment
+    #[track_caller]
+    fn type_text(&mut self, name: &str, text: &str) {
+        focus_field(self, name);
+        self.harness_mut()
+            .process_text_event(TextEvent::ClipboardPaste(text.into()));
+        self.settle();
+    }
+    #[track_caller]
+    fn replace_text(&mut self, name: &str, text: &str) {
+        focus_field(self, name);
+        let harness = self.harness_mut();
+        harness.process_text_event(TextEvent::Keyboard(KeyboardEvent {
+            state: KeyState::Down,
+            key: Key::Character("a".into()),
+            code: Code::KeyA,
+            modifiers: if cfg!(target_os = "macos") {
+                Modifiers::META
             } else {
-                accesskit::Action::Decrement
+                Modifiers::CONTROL
             },
-            target_tree: accesskit::TreeId::ROOT,
-            target_node: id.to_raw().into(),
-            data: None,
-        });
+            ..KeyboardEvent::default()
+        }));
+        harness.process_text_event(TextEvent::ClipboardPaste(text.into()));
         self.settle();
     }
-    pub fn activate_prefix(&mut self, prefix: &str) {
-        let mut pending = vec![self.harness.root_widget().as_dyn()];
-        let caption = loop {
-            let widget = pending.pop().expect("mounted action caption");
-            if widget.ctx().is_stashed() {
-                continue;
-            }
-            if let Some(caption) = native_label(&self.harness, widget.id())
-                .filter(|caption| caption.starts_with(prefix))
-            {
-                break caption;
-            }
-            pending.extend(widget.children());
-        };
-        self.activate(&caption);
-    }
-    pub fn type_text(&mut self, name: &str, text: &str) {
-        self.focus_field(name);
-        self.harness
-            .process_text_event(TextEvent::ClipboardPaste(text.into()));
-        self.settle();
-    }
-    pub fn replace_text(&mut self, name: &str, text: &str) {
-        use masonry::core::keyboard::{Code, Key, KeyState, KeyboardEvent, Modifiers};
-        self.focus_field(name);
-        self.harness
-            .process_text_event(TextEvent::Keyboard(KeyboardEvent {
-                state: KeyState::Down,
-                key: Key::Character("a".into()),
-                code: Code::KeyA,
-                modifiers: if cfg!(target_os = "macos") {
-                    Modifiers::META
-                } else {
-                    Modifiers::CONTROL
-                },
-                ..KeyboardEvent::default()
-            }));
-        self.harness
-            .process_text_event(TextEvent::ClipboardPaste(text.into()));
-        self.settle();
-    }
-    fn focus_field(&mut self, name: &str) {
-        let id = self.find(name);
-        let area = self
-            .harness
-            .get_widget_with_id(id)
-            .downcast::<TextInput>()
-            .map_or(id, |input| input.area_pod().id());
-        let target = self.harness.make_dyn_tag_for_widget(area);
-        self.harness.focus_on(target);
-    }
-    /// Deliver every queued native action to its view, rebuilding after each one as xilem's
-    /// `MasonryDriver` does, so each action meets the view the previous one produced; whether there
-    /// were any.
-    fn deliver_actions(&mut self) -> bool {
-        let mut delivered = false;
-        while let Some((action, source)) = self.harness.pop_action_erased() {
-            let path = self
-                .context
-                .get_id_path(source)
-                .expect("live native action")
-                .clone();
-            let mut message = MessageCtx::new(
-                std::mem::take(self.context.environment()),
-                path,
-                DynMessage(action),
-            );
-            let result = self.harness.edit_root_widget(|root| {
-                self.view
-                    .message(&mut self.local, &mut message, root, &mut self.state)
-            });
-            assert!(
-                !matches!(result, MessageResult::Stale),
-                "live mounted control must route to its view"
-            );
-            *self.context.environment() = message.finish().0;
-            match result {
-                MessageResult::Action(()) => self.rebuild(),
-                MessageResult::RequestRebuild => self.harness.edit_root_widget(|root| {
-                    self.view.rebuild(
-                        &self.view,
-                        &mut self.local,
-                        &mut self.context,
-                        root,
-                        &mut self.state,
-                    );
-                }),
-                MessageResult::Nop | MessageResult::Stale => {}
-            }
-            delivered = true;
-        }
-        delivered
-    }
-    /// Run actions and rebuilds until a redraw raises no further action, such as a virtual list
-    /// asking for the lines it has scrolled to.
-    pub fn settle(&mut self) {
-        let mut changed = self.deliver_actions();
-        for _ in 0..20 {
-            self.rebuild();
-            self.harness.redraw();
-            let raised = self.deliver_actions();
-            if !changed && !raised {
-                return;
-            }
-            changed = raised;
-        }
-        panic!("Mounted component did not settle");
-    }
-    /// Rebuild the view from the state, as the app's logic would.
-    fn rebuild(&mut self) {
-        let next = (self.make)(&mut self.state);
-        self.harness.edit_root_widget(|root| {
-            next.rebuild(
-                &self.view,
-                &mut self.local,
-                &mut self.context,
-                root,
-                &mut self.state,
-            )
-        });
-        self.view = next;
-    }
+}
+
+/// Focus the text field named `name`, not a caption of the same name.
+#[track_caller]
+fn focus_field<S: 'static, L: Logic<S>>(mounted: &mut ViewHarness<S, L>, name: &str) {
+    let field = mounted.get(field(name));
+    mounted.harness_mut().focus_on(field);
 }

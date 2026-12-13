@@ -1,7 +1,10 @@
 use crate::{
     Writer,
     keyed::keyed,
-    tests::support::{self, mounted::Mounted},
+    tests::support::{
+        self,
+        mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    },
     view,
 };
 use masonry::{
@@ -20,10 +23,10 @@ fn page(writer: &mut Writer) -> impl WidgetView<Writer, Widget = Passthrough> + 
 }
 
 fn selection(
-    mounted: &Mounted<Writer, impl WidgetView<Writer, Widget = Passthrough>>,
+    mounted: &ViewHarness<Writer, impl Logic<Writer>>,
     id: WidgetId,
 ) -> Option<TextSelection> {
-    let tree = mounted.harness.access_tree();
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     while let Some(node) = pending.pop() {
         if node.locate().0.0 == id.to_raw() {
@@ -92,18 +95,20 @@ fn preceding_siblings_can_change_without_replacing_the_active_native_field_or_un
         ":: start default\n> @bqyvpqq\n  Before.\n",
     );
     let directory = support::project(original).unwrap();
-    let mut mounted = Mounted::new(support::open(&directory).unwrap(), page);
+    let mut mounted = mount(support::open(&directory).unwrap(), page);
     mounted.replace_text("Manuscript", "Edited.");
-    let field = mounted.find("Manuscript");
+    let field = mounted.id("Manuscript");
     let area = field;
-    mounted.harness.edit_widget_with_id(area, |mut widget| {
-        TextArea::<true>::select_byte_range(&mut widget.downcast(), 1, 5)
-    });
+    mounted
+        .harness_mut()
+        .edit_widget_with_id(area, |mut widget| {
+            TextArea::<true>::select_byte_range(&mut widget.downcast(), 1, 5)
+        });
     mounted.settle();
     let selected = selection(&mounted, area);
     assert!(selected.is_some());
     for source in [&inserted, original] {
-        mounted.state.change(|model| {
+        mounted.state_mut().change(|model| {
             let draft = model.draft().to_owned();
             let mut replacement = Workbench::open(model.document().key().as_str(), source)?;
             replacement.select(View::Passage("ffee6p8".into()))?;
@@ -112,15 +117,15 @@ fn preceding_siblings_can_change_without_replacing_the_active_native_field_or_un
             Ok(())
         });
         mounted.settle();
-        assert_eq!(mounted.find("Manuscript"), field);
+        assert_eq!(mounted.id("Manuscript"), field);
         assert_eq!(
-            mounted.harness.focused_widget().map(|widget| widget.id()),
+            mounted.harness().focused_widget().map(|widget| widget.id()),
             Some(area)
         );
         assert_eq!(selection(&mounted, area), selected);
     }
     mounted
-        .harness
+        .harness_mut()
         .process_text_event(TextEvent::Keyboard(KeyboardEvent {
             state: KeyState::Down,
             key: Key::Character("z".into()),
@@ -133,6 +138,6 @@ fn preceding_siblings_can_change_without_replacing_the_active_native_field_or_un
             ..KeyboardEvent::default()
         }));
     mounted.settle();
-    assert_eq!(mounted.state.session.model().draft(), "Original.");
-    assert_eq!(mounted.find("Manuscript"), field);
+    assert_eq!(mounted.state().session.model().draft(), "Original.");
+    assert_eq!(mounted.id("Manuscript"), field);
 }

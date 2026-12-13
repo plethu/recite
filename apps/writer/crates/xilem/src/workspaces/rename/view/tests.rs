@@ -1,5 +1,8 @@
 use super::*;
-use crate::tests::support::{mounted::Mounted, open, project};
+use crate::tests::support::{
+    mounted::{Drive, mount},
+    open, project,
+};
 use xilem::masonry::{accesskit::Role, widgets::Passthrough};
 
 fn surface(writer: &mut Writer) -> impl WidgetView<Writer, Widget = Passthrough> + use<> {
@@ -14,8 +17,8 @@ fn a_clash_is_an_error_under_its_invalid_field_and_describes_review() {
     writer.workspaces.screen = crate::workspaces::Screen::Rename;
     writer.change_rename_block("old".into());
     writer.change_rename_name("start".into());
-    let mounted = Mounted::new(writer, surface);
-    let tree = mounted.harness.access_tree();
+    let mut mounted = mount(writer, surface);
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     let (mut field, mut error, mut review) = (None, None, None);
     while let Some(node) = pending.pop() {
@@ -48,5 +51,5 @@ fn a_clash_is_an_error_under_its_invalid_field_and_describes_review() {
             Some("Choose an id no other beat in this file has".to_owned())
         ))
     );
-    assert!(mounted.contains_text("Choose an id no other beat in this file has"));
+    assert!(mounted.shows_text("Choose an id no other beat in this file has"));
 }

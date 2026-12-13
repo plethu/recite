@@ -3,7 +3,10 @@ use super::super::*;
 use super::*;
 use crate::{
     keyed::keyed,
-    tests::support::{self, mounted::Mounted},
+    tests::support::{
+        self,
+        mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    },
     workspaces::{Open, opening, tests::fixture},
 };
 use std::fs;
@@ -39,35 +42,35 @@ fn mounted_declaration_list_filters_one_scrolling_list_and_keeps_complete_detail
         Ok(())
     });
     let total = writer.workspaces.declarations.rows.len();
-    let mut mounted = Mounted::new(writer, surface);
-    assert!(mounted.contains_text(&format!("{total} declarations")));
+    let mut mounted = mount(writer, surface);
+    assert!(mounted.shows_text(&format!("{total} declarations")));
     // The whole display name wraps in one named, scrolling detail area: no detail pages.
     assert!(detail_area(&mounted));
-    assert!(mounted.contains_text("Actor starts"));
-    assert!(mounted.contains_text("Actor ends"));
-    assert!(!mounted.contains_text("More declaration detail"));
+    assert!(mounted.shows_text("Actor starts"));
+    assert!(mounted.shows_text("Actor ends"));
+    assert!(!mounted.shows_text("More declaration detail"));
     // One list, every row mounted while it fits, and no pagers.
     // The list mounts the rows in view once it has laid out.
     mounted.settle();
     mounted.activate("actor06 · Speaker");
     assert!(mounted.is_selected("actor06 · Speaker"));
-    assert!(!mounted.contains_text("Next declarations"));
-    assert!(!mounted.contains_text("Previous declarations"));
+    assert!(!mounted.shows_text("Next declarations"));
+    assert!(!mounted.shows_text("Previous declarations"));
     mounted.type_text("Search declarations", "actor06");
     assert!(mounted.is_selected("actor06 · Speaker"));
-    assert!(mounted.contains_text(&format!("1 of {total} declarations")));
-    assert!(!mounted.contains_text("actor00 · Speaker"));
+    assert!(mounted.shows_text(&format!("1 of {total} declarations")));
+    assert!(!mounted.shows_text("actor00 · Speaker"));
     mounted.replace_text("Search declarations", "mara");
-    assert!(mounted.contains_text("Mara"));
+    assert!(mounted.shows_text("Mara"));
     mounted.replace_text("Search declarations", "not present");
-    assert!(mounted.contains_text("No declarations match this search."));
-    assert!(!mounted.contains_text("Mara"));
+    assert!(mounted.shows_text("No declarations match this search."));
+    assert!(!mounted.shows_text("Mara"));
     mounted.replace_text("Search declarations", "actor06");
     mounted.activate("Declaration source");
     mounted.activate("Inspect declarations");
     assert!(mounted.is_selected("actor06 · Speaker"));
     assert_eq!(
-        mounted.state.session.model().draft(),
+        mounted.state().session.model().draft(),
         "Unapplied manuscript remains."
     );
     assert_eq!(
@@ -90,13 +93,13 @@ fn chosen_effect_lists_its_parameters_as_names_then_types() {
         .execute()
         .unwrap();
     writer.accept_project_workspace(&mut prepared).unwrap();
-    let mut mounted = Mounted::new(writer, surface);
+    let mut mounted = mount(writer, surface);
     // The list mounts the rows in view once it has laid out.
     mounted.settle();
     mounted.activate("change_disposition · Effect request");
-    assert!(mounted.contains_text("Parameters"));
+    assert!(mounted.shows_text("Parameters"));
     // Labels in reading order: a depth-first walk in child order.
-    let tree = mounted.harness.access_tree();
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     let mut texts = Vec::new();
     while let Some(node) = pending.pop() {
@@ -115,8 +118,8 @@ fn chosen_effect_lists_its_parameters_as_names_then_types() {
     });
     assert!(order.windows(2).all(|pair| pair[0] < pair[1]), "{texts:?}");
     mounted.activate("mara · Speaker");
-    assert!(!mounted.contains_text("Parameters"));
-    assert!(mounted.contains_text("Mara"));
+    assert!(!mounted.shows_text("Parameters"));
+    assert!(mounted.shows_text("Mara"));
 }
 
 #[test]
@@ -136,18 +139,18 @@ fn an_unbroken_display_name_sits_on_one_line_named_in_full() {
         .execute()
         .unwrap();
     writer.accept_project_workspace(&mut prepared).unwrap();
-    let mut mounted = Mounted::new(writer, surface);
+    let mut mounted = mount(writer, surface);
     // The list mounts the rows in view once it has laid out.
     mounted.settle();
     mounted.activate("mara · Speaker");
     // Nothing to wrap or scroll: the ellipsised line still reads the whole token aloud.
-    assert!(mounted.contains_text(&token));
+    assert!(mounted.shows_text(&token));
     assert!(!detail_area(&mounted));
 }
 
 /// Whether the chosen declaration's prose sits in its named, scrolling detail area.
-fn detail_area(mounted: &Mounted<Writer, impl WidgetView<Writer, Widget = Passthrough>>) -> bool {
-    let tree = mounted.harness.access_tree();
+fn detail_area(mounted: &ViewHarness<Writer, impl Logic<Writer>>) -> bool {
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     while let Some(node) = pending.pop() {
         if node.label().as_deref() == Some("Declaration detail") {

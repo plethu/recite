@@ -58,6 +58,9 @@ pub(super) struct Focus {
     inputs_moved: bool,
     /// Whether a control held focus after the last pass.
     held: bool,
+    /// Focus went missing and nothing could take it yet, as while a switched workspace has still
+    /// to mount its manuscript.
+    awaiting: bool,
     /// The control this host last moved focus to, while it still holds it.
     placed: Option<WidgetId>,
 }
@@ -324,11 +327,15 @@ impl Focus {
                 self.placed = target;
                 root.focus_on(target);
             }
+            self.awaiting = target.is_none();
+        } else {
+            self.awaiting = false;
         }
     }
-    /// Note whether focus is held once every part of the host has had its pass.
+    /// Note whether focus is held once every part of the host has had its pass. Focus that went
+    /// missing with nothing to take it counts as held, so a later pass gives it on.
     pub fn settle(&mut self, root: &RenderRoot) {
-        self.held = root.focused_widget().is_some();
+        self.held = root.focused_widget().is_some() || self.awaiting;
     }
     pub fn kind(&mut self, root: &RenderRoot, generation: CommandGeneration) -> Kind {
         let Some(focused) = root.focused_widget() else {

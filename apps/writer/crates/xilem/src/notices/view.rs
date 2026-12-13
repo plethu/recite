@@ -9,12 +9,11 @@ use crate::presentation::{Type, print, space};
 use crate::{Phase, presentation::paragraph};
 use recite_writer_session::project::ExternalDecision;
 use xilem::accessibility::Accessibility;
-use xilem::core::one_of::Either;
 use xilem::{
     WidgetView,
-    masonry::{layout::AsUnit, parley::style::FontWeight},
+    masonry::{kurbo::Axis, layout::AsUnit, parley::style::FontWeight},
     style::Style,
-    view::{CrossAxisAlignment, button, flex_col, flex_row},
+    view::{CrossAxisAlignment, button, flex, flex_col, flex_row},
 };
 
 /// A banner action: its visible word, and the full name assistive technology reads.
@@ -142,13 +141,13 @@ fn actions(writer: &Writer, disabled: bool, narrow: bool) -> impl WidgetView<Wri
             },
         ),
     );
+    // One flex turns between a row and a column, so a focused action survives the window
+    // narrowing under it.
     if narrow {
-        Either::A(
-            flex_col(actions)
-                .cross_axis_alignment(CrossAxisAlignment::Start)
-                .gap(space::SIBLINGS.px()),
-        )
+        flex(Axis::Vertical, actions)
+            .cross_axis_alignment(CrossAxisAlignment::Start)
+            .gap(space::SIBLINGS.px())
     } else {
-        Either::B(flex_row(actions).gap(space::SIBLINGS.px()))
+        flex(Axis::Horizontal, actions).gap(space::SIBLINGS.px())
     }
 }

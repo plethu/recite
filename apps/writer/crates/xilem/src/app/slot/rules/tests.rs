@@ -2,7 +2,7 @@ use super::*;
 use crate::{
     app::view,
     navigation::{self, Target},
-    tests::support::mounted::Mounted,
+    tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
 };
 use recite_writer_session::location::{Location, Screen};
 use tokio::sync::mpsc as async_mpsc;
@@ -14,16 +14,12 @@ fn surface(app: &mut App) -> impl WidgetView<App, Widget = Passthrough> + use<> 
     crate::keyed::keyed((), view::app(app))
 }
 
-fn choose<V: WidgetView<App, Widget = Passthrough>>(
-    mounted: &mut Mounted<App, V>,
-    caption: &str,
-    value: &str,
-) {
+fn choose<V: Logic<App>>(mounted: &mut ViewHarness<App, V>, caption: &str, value: &str) {
     mounted.activate(caption);
-    assert!(mounted.state.picker.is_some());
+    assert!(mounted.state().picker.is_some());
     mounted.replace_text("Search query", value);
-    mounted.activate_selected(value);
-    assert!(mounted.state.picker.is_none());
+    mounted.activate(selected(value));
+    assert!(mounted.state().picker.is_none());
 }
 
 #[test]
@@ -52,13 +48,25 @@ fn mounted_rules_picker_grouping_effect_order_and_history_preserve_authored_byte
         ..Location::default()
     }));
     support::finish_navigation(&mut writer, &mut jobs).unwrap();
-    let mut mounted = Mounted::new(App::with_writer(writer), surface);
-    mounted.state.writer.as_mut().unwrap().navigation.sender = Some(sender);
-    mounted.state.writer.as_mut().unwrap().navigation.runtime = Some(runtime.handle().clone());
+    let mut mounted = mount(App::with_writer(writer), surface);
+    mounted
+        .state_mut()
+        .writer
+        .as_mut()
+        .unwrap()
+        .navigation
+        .sender = Some(sender);
+    mounted
+        .state_mut()
+        .writer
+        .as_mut()
+        .unwrap()
+        .navigation
+        .runtime = Some(runtime.handle().clone());
     choose(&mut mounted, "Choose value…", "bell");
     assert!(
         mounted
-            .state
+            .state()
             .writer
             .as_ref()
             .unwrap()
@@ -81,7 +89,7 @@ fn mounted_rules_picker_grouping_effect_order_and_history_preserve_authored_byte
     mounted.activate("Match any");
     mounted.activate("Condition: Any of these · Show actions");
     mounted.activate("Negate");
-    let writer = mounted.state.writer.as_ref().unwrap();
+    let writer = mounted.state().writer.as_ref().unwrap();
     assert!(writer.session.model().has_draft());
     assert_eq!(writer.session.model().document().source(), SOURCE);
     assert_eq!(
@@ -89,11 +97,11 @@ fn mounted_rules_picker_grouping_effect_order_and_history_preserve_authored_byte
         SOURCE
     );
     mounted.activate("Apply reply");
-    support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut jobs).unwrap();
+    support::finish_navigation(mounted.state_mut().writer.as_mut().unwrap(), &mut jobs).unwrap();
     mounted.settle();
     assert!(
         !mounted
-            .state
+            .state()
             .writer
             .as_ref()
             .unwrap()
@@ -101,9 +109,9 @@ fn mounted_rules_picker_grouping_effect_order_and_history_preserve_authored_byte
             .model()
             .has_draft(),
         "{}\n{}",
-        mounted.state.writer.as_ref().unwrap().status,
+        mounted.state().writer.as_ref().unwrap().status,
         mounted
-            .state
+            .state()
             .writer
             .as_ref()
             .unwrap()
@@ -112,7 +120,7 @@ fn mounted_rules_picker_grouping_effect_order_and_history_preserve_authored_byte
             .draft()
     );
     let accepted = mounted
-        .state
+        .state()
         .writer
         .as_ref()
         .unwrap()
@@ -141,11 +149,11 @@ fn mounted_rules_picker_grouping_effect_order_and_history_preserve_authored_byte
         accepted.find("play_sfx(bell)").unwrap() < accepted.find("mark_map(floodgate)").unwrap()
     );
     choose(&mut mounted, "Commands", "Undo");
-    support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut jobs).unwrap();
+    support::finish_navigation(mounted.state_mut().writer.as_mut().unwrap(), &mut jobs).unwrap();
     mounted.settle();
     assert_eq!(
         mounted
-            .state
+            .state()
             .writer
             .as_ref()
             .unwrap()
@@ -156,11 +164,11 @@ fn mounted_rules_picker_grouping_effect_order_and_history_preserve_authored_byte
         SOURCE
     );
     choose(&mut mounted, "Commands", "Redo");
-    support::finish_navigation(mounted.state.writer.as_mut().unwrap(), &mut jobs).unwrap();
+    support::finish_navigation(mounted.state_mut().writer.as_mut().unwrap(), &mut jobs).unwrap();
     mounted.settle();
     assert_eq!(
         mounted
-            .state
+            .state()
             .writer
             .as_ref()
             .unwrap()

@@ -2,7 +2,10 @@ use super::*;
 use crate::app::view as app_view;
 use crate::{
     keyed::keyed,
-    tests::support::{self, mounted::Mounted},
+    tests::support::{
+        self,
+        mounted::{Drive, mount},
+    },
 };
 use xilem::masonry::{accesskit::Role, widgets::Passthrough};
 
@@ -14,18 +17,18 @@ fn surface(app: &mut App) -> impl WidgetView<App, Widget = Passthrough> + use<> 
 fn search_keeps_the_document_visible_and_disables_background_actions() {
     let directory = support::project(recite_writer_model::FIXTURE).unwrap();
     let app = App::with_writer(support::open(&directory).unwrap());
-    let mut mounted = Mounted::new(app, surface);
+    let mut mounted = mount(app, surface);
     mounted.replace_text("Manuscript", "A writer keeps their place.");
-    let original = mounted.find("Manuscript");
-    mounted.state.open_picker(super::super::Search::GoTo);
+    let original = mounted.id("Manuscript");
+    mounted.state_mut().open_picker(super::super::Search::GoTo);
     mounted.settle();
-    let field = mounted.harness.get_widget_with_id(original);
+    let field = mounted.harness().get_widget_with_id(original);
     assert!(
         !field.ctx().is_stashed(),
         "the source remains visible behind search"
     );
     assert!(field.ctx().is_disabled());
-    let tree = mounted.harness.access_tree();
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     let mut dialog = false;
     while let Some(node) = pending.pop() {
@@ -34,10 +37,10 @@ fn search_keeps_the_document_visible_and_disables_background_actions() {
     }
     assert!(dialog, "native accessibility identifies the active dialog");
     mounted.activate("Save");
-    assert!(mounted.state.picker.is_some());
+    assert!(mounted.state().picker.is_some());
     assert_eq!(
         mounted
-            .state
+            .state()
             .writer
             .as_ref()
             .unwrap()
@@ -46,12 +49,12 @@ fn search_keeps_the_document_visible_and_disables_background_actions() {
             .draft(),
         "A writer keeps their place."
     );
-    mounted.state.dismiss_picker();
+    mounted.state_mut().dismiss_picker();
     mounted.settle();
-    assert_eq!(mounted.find("Manuscript"), original);
+    assert_eq!(mounted.id("Manuscript"), original);
     assert!(
         !mounted
-            .harness
+            .harness()
             .get_widget_with_id(original)
             .ctx()
             .is_disabled()
@@ -63,27 +66,27 @@ fn changing_search_scope_keeps_query_and_native_field_but_retires_result_authori
     let directory = support::project(recite_writer_model::FIXTURE).unwrap();
     let mut app = App::with_writer(support::open(&directory).unwrap());
     app.open_picker(super::super::Search::GoTo);
-    let mut mounted = Mounted::new(app, surface);
+    let mut mounted = mount(app, surface);
     mounted.replace_text("Search query", "tell");
-    let field = mounted.find("Search query");
-    let instance = mounted.state.picker.as_ref().unwrap().instance.clone();
+    let field = mounted.id("Search query");
+    let instance = mounted.state().picker.as_ref().unwrap().instance.clone();
     mounted.activate("Saved project");
-    let picker = mounted.state.picker.as_ref().unwrap();
+    assert_eq!(mounted.id("Search query"), field);
+    let picker = mounted.state().picker.as_ref().unwrap();
     assert_eq!(picker.query, "tell");
     assert!(
         picker.instance != instance,
         "queued actions from the previous scope cannot select new results"
     );
-    assert_eq!(mounted.find("Search query"), field);
     assert_eq!(picker.mode(), Mode::ProjectText);
     assert!(!picker.matches.is_empty(), "expected some matches");
     mounted.activate("This beat");
     assert_eq!(
-        mounted.state.picker.as_ref().unwrap().mode(),
+        mounted.state().picker.as_ref().unwrap().mode(),
         Mode::Passages
     );
-    assert_eq!(mounted.state.picker.as_ref().unwrap().query, "tell");
-    assert_eq!(mounted.find("Search query"), field);
+    assert_eq!(mounted.state().picker.as_ref().unwrap().query, "tell");
+    assert_eq!(mounted.id("Search query"), field);
 }
 
 #[test]
@@ -128,20 +131,21 @@ fn a_combobox_slip_hangs_from_its_label_and_stays_in_the_window() {
     assert!(placement(&app).is_none(), "below the tab row until placed");
     app.picker.as_mut().unwrap().placement = Some((300, 200));
     assert_eq!(placement(&app), Some((300., 200.)));
-    let mut mounted = Mounted::new(app, surface);
+    let mut mounted = mount(app, surface);
     mounted.settle();
-    let query = mounted.find("Search query");
+    let query = mounted.id("Search query");
     let origin = mounted
-        .harness
+        .harness()
         .get_widget_with_id(query)
         .ctx()
         .window_transform()
         .translation();
     assert!(origin.x >= 300. && origin.y >= 200., "{origin:?}");
     // From a label near the window's far corner, it moves left and up to stay whole.
-    mounted.state.picker.as_mut().unwrap().placement = Some((5_000, 5_000));
-    let (x, y) = placement(&mounted.state).unwrap();
+    mounted.state_mut().picker.as_mut().unwrap().placement = Some((5_000, 5_000));
+    let (x, y) = placement(mounted.state()).unwrap();
     assert!(
-        x + size::SLIP_WIDTH <= mounted.state.viewport.width && y < mounted.state.viewport.height
+        x + size::SLIP_WIDTH <= mounted.state().viewport.width
+            && y < mounted.state().viewport.height
     );
 }

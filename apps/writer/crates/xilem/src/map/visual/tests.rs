@@ -1,6 +1,10 @@
 use super::*;
 use crate::presentation::ShapedText;
-use crate::tests::support::{NoProxy, mounted::Mounted, native_label};
+use crate::tests::support::{
+    NoProxy,
+    mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    native_label,
+};
 use xilem::masonry::accesskit::{Role, Toggled};
 use xilem::masonry::core;
 use xilem::masonry::widgets;
@@ -30,21 +34,15 @@ fn compact_split_keeps_the_manuscript_visible_and_retains_the_requested_workspac
         .with_value(recite_config::WriterPresentationField::UiScale, 200)
         .unwrap();
     writer.configure(config);
-    let mounted = Mounted::new(fixture.writer, |writer| native::surface(writer));
-    assert!(manuscript(&mounted.harness).is_some());
-    assert!(!mounted.contains_text("Scene map"));
+    let mut mounted = mount(fixture.writer, |writer| native::surface(writer));
+    assert!(manuscript(mounted.harness()).is_some());
+    assert!(!mounted.shows_text("Scene map"));
     // No in-sheet hint: the status line explains, and Script shows as the honoured mode.
-    assert!(!mounted.contains_text("Script shown · widen the window for Split"));
+    assert!(!mounted.shows_text("Script shown · widen the window for Split"));
     // The Split segment keeps its name and is disabled; the status line says why.
-    assert!(mounted.contains_text("Split needs a wider window"));
-    assert!(
-        mounted
-            .harness
-            .get_widget_with_id(mounted.find("Split"))
-            .ctx()
-            .is_disabled()
-    );
-    let tree = mounted.harness.access_tree();
+    assert!(mounted.shows_text("Split needs a wider window"));
+    assert!(mounted.widget("Split").ctx().is_disabled());
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     let mut checked = Vec::new();
     while let Some(node) = pending.pop() {
@@ -55,7 +53,7 @@ fn compact_split_keeps_the_manuscript_visible_and_retains_the_requested_workspac
     }
     assert!(checked.iter().any(|label| label == "Script"), "{checked:?}");
     assert!(!checked.iter().any(|label| label == "Split"), "{checked:?}");
-    assert_eq!(mounted.state.map.workspace, Workspace::Split);
+    assert_eq!(mounted.state().map.workspace, Workspace::Split);
 }
 
 #[test]

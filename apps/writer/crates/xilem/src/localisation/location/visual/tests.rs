@@ -68,7 +68,10 @@ fn source_passage_mounts_one_complete_text_page_at_personal_scales() {
             let (mut nodes, mut next) = (0, 0);
             while let Some(node) = pending.pop() {
                 nodes += 1;
-                next += usize::from(node.label().as_deref() == Some("More source passage"));
+                next += usize::from(
+                    node.label()
+                        .is_some_and(|name| name.starts_with("More source passage · ")),
+                );
                 pending.extend(node.children());
             }
             assert_eq!(next, 1);

@@ -8,6 +8,9 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- `recite_bevy::ReciteOutput` is marked `#[non_exhaustive]`, so a later release can add a field to
+  it without breaking games that read it. Code outside `recite-bevy` can read its fields but can no
+  longer build one with a struct literal or destructure one exhaustively.
 - Release downloads no longer include `recite bench`, reducing `recite` by about 10% to 27.6 MB on
   Linux x86_64. To install `recite` with `bench`, run `cargo install recite --features bench`.
 - A Bevy visual example in `examples/bevy/visual-dialogue` draws a dialogue box with the speaker,

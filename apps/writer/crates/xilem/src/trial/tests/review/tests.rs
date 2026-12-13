@@ -1,5 +1,8 @@
 use super::*;
-use crate::{keyed::keyed, tests::support::mounted::Mounted};
+use crate::{
+    keyed::keyed,
+    tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+};
 use recite_core::ast::InterpolationType;
 use std::fs;
 use xilem::{WidgetView, masonry::widgets::Passthrough};
@@ -38,11 +41,11 @@ fn reviewing_a_failed_restart_targets_current_values_and_preserves_its_diagnosti
         head: 100,
         height: 1000,
     });
-    let mut mounted = Mounted::new(writer, surface);
+    let mut mounted = mount(writer, surface);
     let (sender, mut requests) = async_mpsc::unbounded_channel();
-    mounted.state.trial.sender = Some(sender);
+    mounted.state_mut().trial.sender = Some(sender);
     mounted
-        .state
+        .state_mut()
         .trial
         .settings
         .values
@@ -50,32 +53,32 @@ fn reviewing_a_failed_restart_targets_current_values_and_preserves_its_diagnosti
     mounted.settle();
     mounted.activate("Restart preview");
     assert!(
-        finish(&mut mounted.state, requests.try_recv().unwrap())
+        finish(mounted.state_mut(), requests.try_recv().unwrap())
             .unwrap()
             .is_none()
     );
     mounted.settle();
-    let failure = mounted.state.trial.failure().unwrap().to_owned();
+    let failure = mounted.state().trial.failure().unwrap().to_owned();
     assert!(failure.starts_with("input5:"));
     assert_eq!(
-        mounted.state.session.model().preview_page().unwrap().text,
+        mounted.state().session.model().preview_page().unwrap().text,
         "1 1 1 1 1 1"
     );
     mounted.activate("Review current inputs");
-    assert_eq!(mounted.state.trial.settings.binding_page, 1);
+    assert_eq!(mounted.state().trial.settings.binding_page, 1);
     assert!(
-        matches!(&mounted.state.trial.settings.review, Review::Value { value, kind: InterpolationType::Integer } if value == "input5")
+        matches!(&mounted.state().trial.settings.review, Review::Value { value, kind: InterpolationType::Integer } if value == "input5")
     );
-    assert!(mounted.contains_text("Preview value: input5"));
-    assert!(!mounted.contains_text("Preview value: input0"));
-    mounted.state.trial.settings.values.remove("input5");
+    assert!(mounted.shows_text("Preview value: input5"));
+    assert!(!mounted.shows_text("Preview value: input0"));
+    mounted.state_mut().trial.settings.values.remove("input5");
     mounted.activate("Review current inputs");
     assert!(
-        mounted.contains_text("Enter a whole number."),
+        mounted.shows_text("Enter a whole number."),
         "explicit review exposes a missing numeric value too"
     );
     mounted
-        .state
+        .state_mut()
         .trial
         .settings
         .values
@@ -83,42 +86,50 @@ fn reviewing_a_failed_restart_targets_current_values_and_preserves_its_diagnosti
     mounted.activate("Restart preview");
     let request = requests.try_recv().unwrap();
     mounted
-        .state
+        .state_mut()
         .trial
         .settings
         .values
         .insert("input5".into(), "2".into());
-    assert!(finish(&mut mounted.state, request).unwrap().is_none());
+    assert!(finish(mounted.state_mut(), request).unwrap().is_none());
     mounted.settle();
     mounted.activate("Review current inputs");
     assert!(
-        matches!(mounted.state.trial.settings.review, Review::Diagnostic),
+        matches!(mounted.state().trial.settings.review, Review::Diagnostic),
         "corrected values must not be blamed for the failed captured attempt"
     );
     mounted.replace_text("Preview value: input5", "invalid again");
-    assert!(mounted.contains_text("Values were valid when checked."));
+    assert!(mounted.shows_text("Values were valid when checked."));
     mounted.replace_text("Preview value: input5", "2");
     mounted.activate("Continue preview");
-    assert!(mounted.state.session.model().preview_page().unwrap().ended);
+    assert!(
+        mounted
+            .state()
+            .session
+            .model()
+            .preview_page()
+            .unwrap()
+            .ended
+    );
     assert_eq!(
-        mounted.state.trial.failure(),
+        mounted.state().trial.failure(),
         Some(failure.as_str()),
         "playback status cannot erase the failed attempt's diagnostic"
     );
     mounted.activate("Hide preview error");
     assert!(matches!(
-        mounted.state.trial.settings.review,
+        mounted.state().trial.settings.review,
         Review::Inputs
     ));
     mounted.activate("Restart preview");
     assert!(matches!(
-        finish(&mut mounted.state, requests.try_recv().unwrap()).unwrap(),
+        finish(mounted.state_mut(), requests.try_recv().unwrap()).unwrap(),
         Some(Retired::Preview(_))
     ));
-    assert!(!mounted.state.trial.failed());
-    assert!(mounted.state.trial.feedback(true).is_none());
+    assert!(!mounted.state().trial.failed());
+    assert!(mounted.state().trial.feedback(true).is_none());
     assert_eq!(
-        mounted.state.session.model().preview_page().unwrap().text,
+        mounted.state().session.model().preview_page().unwrap().text,
         "1 1 1 1 1 2"
     );
 }

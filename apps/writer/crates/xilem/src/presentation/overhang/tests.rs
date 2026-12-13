@@ -1,6 +1,6 @@
 use super::*;
 use crate::presentation::label;
-use crate::tests::support::mounted::Mounted;
+use crate::tests::support::mounted::{Logic, ViewHarness, mount};
 use xilem::masonry::accesskit::{Rect, Role};
 use xilem::masonry::kurbo::Point;
 use xilem::masonry::layout::AsUnit;
@@ -36,10 +36,8 @@ fn view(_: &mut usize) -> impl WidgetView<usize, Widget = Passthrough> + use<> {
 }
 
 /// The words' boxes by text, and the buttons' targets from the top.
-fn bounds(
-    mounted: &Mounted<usize, impl WidgetView<usize, Widget = Passthrough>>,
-) -> (Vec<(String, Rect)>, Vec<Rect>) {
-    let tree = mounted.harness.access_tree();
+fn bounds(mounted: &ViewHarness<usize, impl Logic<usize>>) -> (Vec<(String, Rect)>, Vec<Rect>) {
+    let tree = mounted.harness().access_tree();
     let (mut words, mut targets) = (Vec::new(), Vec::new());
     let mut pending = vec![tree.state().root()];
     while let Some(node) = pending.pop() {
@@ -64,7 +62,7 @@ fn word(words: &[(String, Rect)], text: &str) -> Rect {
 
 #[test]
 fn a_tall_target_keeps_its_height_and_baseline_but_reaches_into_the_row_spacing() {
-    let mut mounted = Mounted::new(0, view);
+    let mut mounted = mount(0, view);
     let (words, targets) = bounds(&mounted);
     let [reply, route, next_reply, next_route] =
         ["Reply 1", "Route 1", "Reply 2", "Route 2"].map(|text| word(&words, text));
@@ -88,12 +86,12 @@ fn a_tall_target_keeps_its_height_and_baseline_but_reaches_into_the_row_spacing(
     );
     assert!(second.y0 >= first.y1 - 0.5, "{first:?} {second:?}");
     // A press in the reach above the second row's line lands on its target.
-    mounted.harness.mouse_move(Point::new(
+    mounted.harness_mut().mouse_move(Point::new(
         f64::midpoint(second.x0, second.x1),
         second.y0 + 2.,
     ));
-    mounted.harness.mouse_button_press(None);
-    mounted.harness.mouse_button_release(None);
+    mounted.harness_mut().mouse_button_press(None);
+    mounted.harness_mut().mouse_button_release(None);
     mounted.settle();
-    assert_eq!(mounted.state, 2);
+    assert_eq!(*mounted.state(), 2);
 }

@@ -1,5 +1,8 @@
 use super::*;
-use crate::{keyed::keyed, tests::support::mounted::Mounted};
+use crate::{
+    keyed::keyed,
+    tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+};
 use recite_config::WriterPresentationField;
 use xilem::{
     WidgetView,
@@ -30,53 +33,47 @@ fn preview_submission_retains_identity_through_preparation_cancellation_and_rest
             height: 1000,
         });
         let (sender, mut requests) = async_mpsc::unbounded_channel();
-        let mut mounted = Mounted::new(writer, surface);
-        mounted.state.trial.sender = Some(sender);
-        let submit = mounted.find("Start preview");
-        assert!(mounted.contains_text("Preview wording"));
+        let mut mounted = mount(writer, surface);
+        mounted.state_mut().trial.sender = Some(sender);
+        let submit = mounted.id("Start preview");
+        assert!(mounted.shows_text("Preview wording"));
         mounted.activate("Start preview");
         let request = requests.try_recv().unwrap();
-        assert_eq!(mounted.find("Preparing preview…"), submit);
+        assert_eq!(mounted.id("Preparing preview…"), submit);
         assert!(
             mounted
-                .harness
+                .harness()
                 .get_widget_with_id(submit)
                 .ctx()
                 .is_disabled()
         );
         mounted.activate("Cancel preparation");
-        assert_eq!(mounted.find("Cancelling preparation…"), submit);
-        assert!(
-            mounted
-                .harness
-                .get_widget_with_id(mounted.find("Cancel preparation"))
-                .ctx()
-                .is_disabled()
-        );
+        assert_eq!(mounted.id("Cancelling preparation…"), submit);
+        assert!(mounted.widget("Cancel preparation").ctx().is_disabled());
         assert!(matches!(
-            finish(&mut mounted.state, request).unwrap(),
+            finish(mounted.state_mut(), request).unwrap(),
             Some(Retired::Prepared(_))
         ));
         mounted.settle();
-        assert_eq!(mounted.find("Start preview"), submit);
+        assert_eq!(mounted.id("Start preview"), submit);
         mounted.activate("Start preview");
         assert!(
-            finish(&mut mounted.state, requests.try_recv().unwrap())
+            finish(mounted.state_mut(), requests.try_recv().unwrap())
                 .unwrap()
                 .is_none()
         );
         mounted.settle();
-        assert_eq!(mounted.find("Restart preview"), submit);
-        assert!(mounted.contains_text("Hello."));
+        assert_eq!(mounted.id("Restart preview"), submit);
+        assert!(mounted.shows_text("Hello."));
         for width in [1280, 900] {
-            mounted.state.viewport.width = f64::from(width);
+            mounted.state_mut().viewport.width = f64::from(width);
             mounted
-                .harness
+                .harness_mut()
                 .process_window_event(WindowEvent::Resize((width, 650).into()));
             for configuring in [true, false] {
-                mounted.state.trial.settings.open = configuring;
+                mounted.state_mut().trial.settings.open = configuring;
                 mounted.settle();
-                let widget = mounted.harness.get_widget_with_id(submit);
+                let widget = mounted.harness().get_widget_with_id(submit);
                 let bounds = widget
                     .ctx()
                     .window_transform()
@@ -92,11 +89,11 @@ fn preview_submission_retains_identity_through_preparation_cancellation_and_rest
         }
         mounted.activate("Restart preview");
         assert!(matches!(
-            finish(&mut mounted.state, requests.try_recv().unwrap()).unwrap(),
+            finish(mounted.state_mut(), requests.try_recv().unwrap()).unwrap(),
             Some(Retired::Preview(_))
         ));
         mounted.settle();
-        assert_eq!(mounted.find("Restart preview"), submit);
+        assert_eq!(mounted.id("Restart preview"), submit);
     }
 }
 
@@ -119,8 +116,8 @@ fn diagnostics_use_natural_height_inside_the_existing_scrolling_body() {
                 "A short diagnostic.".into()
             }));
             writer.review_trial_inputs();
-            let mounted = Mounted::new(writer, surface);
-            let tree = mounted.harness.access_tree();
+            let mut mounted = mount(writer, surface);
+            let tree = mounted.harness().access_tree();
             let mut pending = vec![tree.state().root()];
             let diagnostic = loop {
                 let node = pending.pop().expect("diagnostic group");
@@ -141,7 +138,7 @@ fn diagnostics_use_natural_height_inside_the_existing_scrolling_body() {
             assert!(viewport > 0. && viewport <= 900.);
             if long {
                 assert!(height > viewport, "long reports use the outer scroll area");
-                assert!(mounted.contains_text("End of full diagnostic."));
+                assert!(mounted.shows_text("End of full diagnostic."));
             } else {
                 assert!(
                     height < 120. * factor,
@@ -165,8 +162,8 @@ fn a_slip_over_the_head_carries_preparation_and_its_cancel() {
     writer.configure(config);
     writer.configure_trial();
     let (sender, mut requests) = async_mpsc::unbounded_channel();
-    let mut mounted = Mounted::new(writer, surface);
-    mounted.state.trial.sender = Some(sender);
+    let mut mounted = mount(writer, surface);
+    mounted.state_mut().trial.sender = Some(sender);
     // Unmeasured, the slip lies over the head and carries its action.
     let slip = "Configure preview";
     let submit = mounted.find_in(slip, "Start preview").unwrap();
@@ -175,41 +172,43 @@ fn a_slip_over_the_head_carries_preparation_and_its_cancel() {
     let request = requests.try_recv().unwrap();
     assert_eq!(mounted.find_in(slip, "Preparing preview…"), Some(submit));
     // The head under the slip is out of reach, so its own copy is not offered twice.
-    assert!(mounted.contains_text("Preparing preview… You can keep editing."));
+    assert!(mounted.shows_text("Preparing preview… You can keep editing."));
     assert!(
         mounted
-            .harness
+            .harness()
             .get_widget_with_id(submit)
             .ctx()
             .is_disabled()
     );
     assert!(
-        mounted.contains_text("Preparing preview…"),
+        mounted.shows_text("Preparing preview…"),
         "the slip carries the head's status while it covers it"
     );
-    assert!(mounted.state.trial.settings.open, "the inputs stay open");
+    assert!(mounted.state().trial.settings.open, "the inputs stay open");
     // At 200% in the minimum window, the action keeps the heading row and Cancel preparation sits
     // on the status line under it, inside the window, so a second press cannot cancel.
-    mounted.state.viewport.width = 900.;
+    mounted.state_mut().viewport.width = 900.;
     mounted
-        .harness
+        .harness_mut()
         .process_window_event(WindowEvent::Resize((900, 650).into()));
     mounted.settle();
+    let cancel = mounted.find_in(slip, "Cancel preparation").unwrap();
+    let close = mounted.find_in(slip, "Done with preview inputs").unwrap();
     let bounds = |id| {
-        let widget = mounted.harness.get_widget_with_id(id);
+        let widget = mounted.harness().get_widget_with_id(id);
         widget
             .ctx()
             .window_transform()
             .transform_rect_bbox(widget.ctx().border_box())
     };
     let preparing = bounds(submit);
-    let cancel = bounds(mounted.find_in(slip, "Cancel preparation").unwrap());
+    let cancel = bounds(cancel);
     assert!(
         cancel.y0 >= preparing.y1 && cancel.x1 <= 900. && cancel.y1 <= 650.,
         "{preparing:?} {cancel:?}"
     );
     // The heading row keeps the action's full face beside the close icon, inside the window.
-    let close = bounds(mounted.find_in(slip, "Done with preview inputs").unwrap());
+    let close = bounds(close);
     assert!(
         preparing.x1 <= close.x0 && close.x1 <= 900.,
         "{preparing:?} {close:?}"
@@ -224,7 +223,7 @@ fn a_slip_over_the_head_carries_preparation_and_its_cancel() {
         Some(submit)
     );
     assert!(matches!(
-        finish(&mut mounted.state, request).unwrap(),
+        finish(mounted.state_mut(), request).unwrap(),
         Some(Retired::Prepared(_))
     ));
     mounted.settle();
@@ -245,19 +244,19 @@ fn a_preparing_run_keeps_the_head_s_actions_in_the_window() {
             .unwrap();
         writer.configure(config);
         let (sender, mut requests) = async_mpsc::unbounded_channel();
-        let mut mounted = Mounted::new(writer, surface);
-        mounted.state.trial.sender = Some(sender);
-        mounted.state.viewport.width = f64::from(width);
+        let mut mounted = mount(writer, surface);
+        mounted.state_mut().trial.sender = Some(sender);
+        mounted.state_mut().viewport.width = f64::from(width);
         mounted
-            .harness
+            .harness_mut()
             .process_window_event(WindowEvent::Resize((width, height).into()));
         mounted.settle();
         // A finished run gives the head its Context toggle; its restart then holds in preparation,
         // the head's widest state.
-        mounted.state.start_trial();
-        finish(&mut mounted.state, requests.try_recv().unwrap()).unwrap();
+        mounted.state_mut().start_trial();
+        finish(mounted.state_mut(), requests.try_recv().unwrap()).unwrap();
         mounted.settle();
-        mounted.state.start_trial();
+        mounted.state_mut().start_trial();
         mounted.settle();
         let actions: Vec<_> = [
             "Continue preview",
@@ -269,7 +268,7 @@ fn a_preparing_run_keeps_the_head_s_actions_in_the_window() {
         ]
         .into_iter()
         .map(|name| {
-            let widget = mounted.harness.get_widget_with_id(mounted.find(name));
+            let widget = mounted.widget(name);
             let bounds = widget
                 .ctx()
                 .window_transform()

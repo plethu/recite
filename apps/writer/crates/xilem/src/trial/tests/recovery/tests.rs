@@ -1,5 +1,11 @@
 use super::*;
-use crate::{attention::EditingTarget, keyed::keyed, tests::support::mounted::Mounted};
+use crate::{
+    attention::EditingTarget,
+    keyed::keyed,
+    tests::support::mounted::{
+        Drive, Logic, Query, ViewHarness, field, mount, selected, starting_with,
+    },
+};
 use std::fs;
 use xilem::{WidgetView, masonry::widgets::Passthrough};
 
@@ -17,47 +23,47 @@ fn mounted_preview_recovery_applies_the_current_field_without_saving_or_replacin
     let (sender, mut navigation) = async_mpsc::unbounded_channel();
     let navigation_sender = sender;
     let (sender, mut requests) = async_mpsc::unbounded_channel();
-    let mut mounted = Mounted::new(writer, surface);
-    mounted.state.navigation.sender = Some(navigation_sender);
-    mounted.state.navigation.runtime = Some(runtime.handle().clone());
-    mounted.state.trial.sender = Some(sender);
-    let field = mounted.find("Manuscript");
+    let mut mounted = mount(writer, surface);
+    mounted.state_mut().navigation.sender = Some(navigation_sender);
+    mounted.state_mut().navigation.runtime = Some(runtime.handle().clone());
+    mounted.state_mut().trial.sender = Some(sender);
+    let field = mounted.id("Manuscript");
     mounted.replace_text("Manuscript", "Current unfinished text.");
     mounted.activate("Try scene");
-    assert!(mounted.contains_text("Return to unfinished edit"));
-    assert!(!mounted.contains_text("Review current inputs"));
-    assert!(!mounted.contains_text("no problems"));
+    assert!(mounted.shows_text("Return to unfinished edit"));
+    assert!(!mounted.shows_text("Review current inputs"));
+    assert!(!mounted.shows_text("no problems"));
     assert_eq!(
-        mounted.state.session.model().preview_page().unwrap().text,
+        mounted.state().session.model().preview_page().unwrap().text,
         "Hello."
     );
     mounted.activate("Return to unfinished edit");
-    assert_eq!(mounted.find("Manuscript"), field);
-    assert!(mounted.state.attention.edit_request().is_some());
+    assert_eq!(mounted.id("Manuscript"), field);
+    assert!(mounted.state().attention.edit_request().is_some());
     mounted.activate("Try scene");
     mounted.activate("Apply edit and preview");
-    assert!(mounted.state.navigation.applying_preview());
+    assert!(mounted.state().navigation.applying_preview());
     assert!(requests.try_recv().is_err());
-    support::finish_navigation(&mut mounted.state, &mut navigation).unwrap();
+    support::finish_navigation(mounted.state_mut(), &mut navigation).unwrap();
     assert!(matches!(
-        finish(&mut mounted.state, requests.try_recv().unwrap()).unwrap(),
+        finish(mounted.state_mut(), requests.try_recv().unwrap()).unwrap(),
         Some(Retired::Preview(_))
     ));
     assert_eq!(
-        mounted.state.session.model().preview_page().unwrap().text,
+        mounted.state().session.model().preview_page().unwrap().text,
         "Current unfinished text."
     );
-    assert!(mounted.state.session.dirty());
+    assert!(mounted.state().session.dirty());
     assert_eq!(
         fs::read_to_string(directory.path().join("scene.recite")).unwrap(),
         SOURCE
     );
     mounted.settle();
     mounted.activate("Return to writing");
-    assert_eq!(mounted.find("Manuscript"), field);
+    assert_eq!(mounted.id("Manuscript"), field);
     assert!(
         mounted
-            .state
+            .state()
             .session
             .model()
             .document()
@@ -241,15 +247,15 @@ fn next_run_settings_open_on_a_slip_without_replacing_the_current_request() {
     let mut writer = open(&directory).unwrap();
     install(&mut writer).unwrap();
     writer.configure_trial();
-    let mut mounted = Mounted::new(writer, surface);
-    let answer = mounted.find("Answer true");
-    mounted.find("Preview wording");
+    let mut mounted = mount(writer, surface);
+    let answer = mounted.id("Answer true");
+    mounted.id(field("Preview wording"));
     // The next run's settings open on their own slip; the current request stays mounted.
     mounted.activate("Done with preview inputs");
-    assert!(!mounted.state.configuring_trial());
+    assert!(!mounted.state().configuring_trial());
     mounted.activate("Configure preview");
-    assert_ne!(mounted.find("Preview wording"), answer);
-    assert_eq!(mounted.find("Answer true"), answer);
+    assert_ne!(mounted.id(field("Preview wording")), answer);
+    assert_eq!(mounted.id("Answer true"), answer);
 }
 
 #[test]

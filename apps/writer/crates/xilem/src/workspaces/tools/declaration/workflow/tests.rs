@@ -1,7 +1,8 @@
 use super::*;
 use crate::keyed::keyed;
 use crate::{
-    external_editor::tests::Driver as EditorDriver, tests::support::mounted::Mounted,
+    external_editor::tests::Driver as EditorDriver,
+    tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
     workspaces::tools::tests::Driver as ToolDriver,
 };
 use recite_writer_session::startup::EditorCommand;
@@ -22,22 +23,22 @@ fn mounted_declaration_repair_uses_its_artifact_through_editor_retry_import_and_
     });
     let source = directory.path().join("schema.toml");
     let original = fs::read_to_string(&source).unwrap();
-    let mut mounted = Mounted::new(writer, surface);
-    let mut jobs = ToolDriver::new(&mut mounted.state);
+    let mut mounted = mount(writer, surface);
+    let mut jobs = ToolDriver::new(mounted.state_mut());
     mounted.type_text("Declaration source path", source.to_str().unwrap());
     mounted.activate("Bind standalone source");
-    jobs.finish(&mut mounted.state);
+    jobs.finish(mounted.state_mut());
     mounted.settle();
-    let mut editor = EditorDriver::new(&mut mounted.state);
-    mounted.state.editor = Some(EditorCommand {
+    let mut editor = EditorDriver::new(mounted.state_mut());
+    mounted.state_mut().editor = Some(EditorCommand {
         program: "missing editor".into(),
         args: vec!["literal argument".into()],
     });
     mounted.activate("Open saved declaration source in editor");
-    editor.complete(&mut mounted.state, &source, Ok(()));
-    assert!(mounted.state.status.contains("Reload declaration source"));
+    editor.complete(mounted.state_mut(), &source, Ok(()));
+    assert!(mounted.state().status.contains("Reload declaration source"));
     mounted
-        .state
+        .state_mut()
         .declaration_session_mut()
         .unwrap()
         .source
@@ -45,14 +46,14 @@ fn mounted_declaration_repair_uses_its_artifact_through_editor_retry_import_and_
         .unwrap()
         .set_draft("Recovered unfinished [".into())
         .unwrap();
-    mounted.state.refresh_declaration_rows();
-    jobs.finish(&mut mounted.state);
+    mounted.state_mut().refresh_declaration_rows();
+    jobs.finish(mounted.state_mut());
     mounted.settle();
     mounted.activate("Export declaration draft");
-    jobs.finish(&mut mounted.state);
+    jobs.finish(mounted.state_mut());
     mounted.settle();
     let artifact = mounted
-        .state
+        .state()
         .workspaces
         .declarations
         .source
@@ -65,28 +66,28 @@ fn mounted_declaration_repair_uses_its_artifact_through_editor_retry_import_and_
     );
     mounted.activate("Open exported declaration draft in editor");
     editor.complete(
-        &mut mounted.state,
+        mounted.state_mut(),
         &artifact,
         Err("missing configured editor".into()),
     );
-    assert!(mounted.state.status.contains("configured editor"));
-    mounted.state.open_system_editor();
-    editor.complete(&mut mounted.state, &artifact, Ok(()));
+    assert!(mounted.state().status.contains("configured editor"));
+    mounted.state_mut().open_system_editor();
+    editor.complete(mounted.state_mut(), &artifact, Ok(()));
     assert!(
         mounted
-            .state
+            .state()
             .status
             .contains("Import repaired declaration draft")
     );
     fs::write(&artifact, original.replace("Mara", "Repaired")).unwrap();
     mounted.settle();
     mounted.activate("Import repaired declaration draft");
-    jobs.finish(&mut mounted.state);
+    jobs.finish(mounted.state_mut());
     mounted.settle();
     assert_eq!(fs::read_to_string(&source).unwrap(), original);
     assert!(
         mounted
-            .state
+            .state()
             .workspaces
             .declarations
             .source
@@ -94,10 +95,10 @@ fn mounted_declaration_repair_uses_its_artifact_through_editor_retry_import_and_
             .is_none()
     );
     let (sender, mut saves) = mpsc::unbounded_channel();
-    mounted.state.work.sender = Some(sender);
+    mounted.state_mut().work.sender = Some(sender);
     mounted.activate("Save and generate declarations");
-    support::finish_work(&mut mounted.state, &mut saves).unwrap();
-    jobs.finish(&mut mounted.state);
+    support::finish_work(mounted.state_mut(), &mut saves).unwrap();
+    jobs.finish(mounted.state_mut());
     assert!(fs::read_to_string(&source).unwrap().contains("Repaired"));
     assert!(
         fs::read_to_string(directory.path().join("schema.json"))
@@ -110,10 +111,10 @@ fn mounted_declaration_repair_uses_its_artifact_through_editor_retry_import_and_
             .contains("Hello.")
     );
     assert_eq!(
-        mounted.state.session.model().draft(),
+        mounted.state().session.model().draft(),
         "Unapplied manuscript."
     );
-    assert!(!mounted.state.project_jobs_busy());
+    assert!(!mounted.state().project_jobs_busy());
 }
 
 #[test]

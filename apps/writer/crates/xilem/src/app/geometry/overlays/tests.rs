@@ -15,27 +15,18 @@ use xilem::masonry::widgets::{Button, Flex};
 /// Opens one overlay over the window.
 type Open = fn(&mut App);
 
-fn writer_of(
-    mounted: &mut Mounted<App, impl WidgetView<App, Widget = Passthrough>>,
-) -> &mut Writer {
-    mounted.state.writer.as_mut().unwrap()
+fn writer_of(mounted: &mut ViewHarness<App, impl Logic<App>>) -> &mut Writer {
+    mounted.state_mut().writer.as_mut().unwrap()
 }
 
-fn dialogs(
-    mounted: &Mounted<App, impl WidgetView<App, Widget = Passthrough>>,
-) -> Vec<(String, Rect)> {
+fn dialogs(mounted: &ViewHarness<App, impl Logic<App>>) -> Vec<(String, Rect)> {
     nodes(mounted, Role::Dialog)
 }
 
 /// The fixture project in a 1200×800 window at `scale` percent, with the folder it lives in.
 /// Boxed, since the harness is large enough that copies of it in a debug test frame overflow
 /// the default test stack.
-fn window(
-    scale: u16,
-) -> (
-    tempfile::TempDir,
-    Box<Mounted<App, impl WidgetView<App, Widget = Passthrough>>>,
-) {
+fn window(scale: u16) -> (tempfile::TempDir, Box<ViewHarness<App, impl Logic<App>>>) {
     let directory = support::project(recite_writer_model::FIXTURE).unwrap();
     let mut writer = support::open(&directory).unwrap();
     let mut config = writer.config.clone();
@@ -48,22 +39,17 @@ fn window(
     let mut app = App::with_writer(writer);
     app.preferences.config = config;
     app.theme.refresh(&app.shell.preferences.config.writer);
-    let properties = app.theme.properties.clone();
-    let mut mounted = Box::new(Mounted::new(app, page));
-    mounted.harness.set_default_properties(properties);
+    let mut mounted = Box::new(mount(app, page));
     mounted
-        .harness
+        .harness_mut()
         .process_window_event(WindowEvent::Resize((1200, 800).into()));
     mounted.settle();
     (directory, mounted)
 }
 
 /// The bounds of every accessibility node with `role`, by label.
-fn nodes(
-    mounted: &Mounted<App, impl WidgetView<App, Widget = Passthrough>>,
-    role: Role,
-) -> Vec<(String, Rect)> {
-    let tree = mounted.harness.access_tree();
+fn nodes(mounted: &ViewHarness<App, impl Logic<App>>, role: Role) -> Vec<(String, Rect)> {
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     let mut found = Vec::new();
     while let Some(node) = pending.pop() {
@@ -89,7 +75,9 @@ fn the_configure_slip_keeps_its_fields_clear_of_its_scrollbar_and_says_it_is_ope
         assert!(mounted.is_expanded("Configure preview", false), "{scale}%");
         writer_of(&mut mounted).configure_trial();
         mounted.settle();
-        assert!(mounted.is_expanded("Configure preview", true), "{scale}%");
+        // The slip covers the head, so a listener hears the open slip, not the button under it.
+        let slip = Query::new().name("Configure preview").role(Role::Dialog);
+        assert!(mounted.try_get(slip).is_some(), "{scale}%");
         let pane = nodes(&mounted, Role::ScrollView)
             .into_iter()
             .find(|(name, _)| name == "Preview inputs")
@@ -111,9 +99,9 @@ fn the_configure_slip_keeps_its_fields_clear_of_its_scrollbar_and_says_it_is_ope
             // The slip hangs under the head, and its placement leaves the head's actions to the
             // pointer: Start preview takes a press with the slip open.
             let before = writer_of(&mut mounted).trial.status.clone();
-            let start = mounted.find("Start preview");
-            let target = mounted.harness.make_dyn_tag_for_widget(start);
-            mounted.harness.mouse_click_on(target, None);
+            let start = mounted.id("Start preview");
+            let target = mounted.harness_mut().make_dyn_tag_for_widget(start);
+            mounted.harness_mut().mouse_click_on(target, None);
             mounted.settle();
             assert_ne!(
                 writer_of(&mut mounted).trial.status,
@@ -128,11 +116,8 @@ fn the_configure_slip_keeps_its_fields_clear_of_its_scrollbar_and_says_it_is_ope
 }
 
 /// The widget a pane's `Region` marks.
-fn region(
-    mounted: &Mounted<App, impl WidgetView<App, Widget = Passthrough>>,
-    pane: Pane,
-) -> WidgetRef<'_, dyn Widget> {
-    let mut pending = vec![mounted.harness.root_widget().as_dyn()];
+fn region(mounted: &ViewHarness<App, impl Logic<App>>, pane: Pane) -> WidgetRef<'_, dyn Widget> {
+    let mut pending = vec![mounted.root_widget()];
     while let Some(widget) = pending.pop() {
         let marked = widget
             .downcast::<SizedBox>()
@@ -168,7 +153,7 @@ fn preview_inputs_opened_from_the_workspace_menu_return_focus_to_the_preview() {
         let mut found = None;
         while let Some(widget) = pending.pop() {
             if widget.downcast::<Button>().is_some()
-                && support::access_node(&mounted.harness, widget.id())
+                && support::access_node(mounted.harness(), widget.id())
                     .is_some_and(|node| node.label().as_deref() == Some("Configure preview"))
             {
                 found = Some(widget.id());
@@ -177,18 +162,18 @@ fn preview_inputs_opened_from_the_workspace_menu_return_focus_to_the_preview() {
         }
         found.expect("the menu's Configure preview")
     };
-    mounted.harness.render_root().focus_on(Some(item));
-    let target = mounted.harness.make_dyn_tag_for_widget(item);
-    mounted.harness.mouse_click_on(target, None);
+    mounted.harness_mut().render_root().focus_on(Some(item));
+    let target = mounted.harness_mut().make_dyn_tag_for_widget(item);
+    mounted.harness_mut().mouse_click_on(target, None);
     mounted.settle();
     assert!(writer_of(&mut mounted).configuring_trial());
     // The host sees the slip open, then close, as it would across two frames.
-    host.synchronize(mounted.harness.render_root());
+    host.synchronize(mounted.harness_mut().render_root());
     writer_of(&mut mounted).close_trial_inputs();
     mounted.settle();
-    host.synchronize(mounted.harness.render_root());
+    host.synchronize(mounted.harness_mut().render_root());
     let focused = mounted
-        .harness
+        .harness()
         .focused_widget_id()
         .expect("focus after closing");
     let preview = region(&mounted, Pane::Preview);
@@ -229,12 +214,12 @@ fn no_overlay_runs_past_a_1200_by_800_window_at_200_percent() {
     ];
     for (overlay, open) in overlays {
         let (_directory, mut mounted) = window(200);
-        open(&mut mounted.state);
+        open(mounted.state_mut());
         mounted.settle();
         if overlay == "rename slip" {
             // The native host measures the heading and hangs the slip from it.
             let heading =
-                slip_anchor(mounted.harness.render_root()).expect("a heading to hang from");
+                slip_anchor(mounted.harness_mut().render_root()).expect("a heading to hang from");
             writer_of(&mut mounted).place_inline_rename(heading.0, heading.1);
             mounted.settle();
         }

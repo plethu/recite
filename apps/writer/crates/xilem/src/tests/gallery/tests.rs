@@ -294,7 +294,7 @@ fn an_open_writer_takes_the_variant_like_a_project_opened_with_those_preferences
     for variant in Variant::ALL {
         let app = crate::app::App::with_writer(scenes::examples("relay_hub.recite"));
         let stage = scenes::stage(app, variant);
-        let writer = stage.state.writer.as_ref().unwrap();
+        let writer = stage.state().writer.as_ref().unwrap();
         let mut config = recite_config::WriterConfig::default();
         variant.configure(&mut config);
         assert_eq!(

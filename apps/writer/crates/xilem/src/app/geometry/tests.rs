@@ -3,7 +3,10 @@ use super::*;
 use crate::{
     keyed::keyed,
     map::Workspace,
-    tests::support::{self, mounted::Mounted},
+    tests::support::{
+        self,
+        mounted::{Drive, Logic, Query, ViewHarness, field, mount, selected, starting_with},
+    },
 };
 use recite_config::WriterPresentationField;
 use tokio::sync::mpsc;
@@ -27,12 +30,12 @@ fn page(app: &mut App) -> impl WidgetView<App, Widget = Passthrough> + use<> {
     keyed((), view::app(app))
 }
 
-fn painted_menu(mounted: &Mounted<App, impl WidgetView<App, Widget = Passthrough>>) -> Rect {
-    let mut pending = vec![mounted.harness.root_widget().as_dyn()];
+fn painted_menu(mounted: &ViewHarness<App, impl Logic<App>>) -> Rect {
+    let mut pending = vec![mounted.root_widget()];
     while let Some(widget) = pending.pop() {
         if widget.downcast::<SizedBox>().is_some()
             && widget.children().iter().any(|child| {
-                support::native_label(&mounted.harness, child.id()).as_deref()
+                support::native_label(mounted.harness(), child.id()).as_deref()
                     == Some("Document actions menu")
             })
         {
@@ -46,11 +49,8 @@ fn painted_menu(mounted: &Mounted<App, impl WidgetView<App, Widget = Passthrough
     panic!("painted document action panel");
 }
 
-fn compact_mode_border(
-    mounted: &Mounted<App, impl WidgetView<App, Widget = Passthrough>>,
-    scale: u16,
-) {
-    let tree = mounted.harness.access_tree();
+fn compact_mode_border(mounted: &ViewHarness<App, impl Logic<App>>, scale: u16) {
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     while let Some(node) = pending.pop() {
         if node.role() == Role::RadioGroup {
@@ -96,11 +96,9 @@ fn allocated_window_bounds_control_reflow_and_keep_the_manuscript_across_panes()
         let mut app = App::with_writer(writer);
         app.preferences.config = config;
         app.theme.refresh(&app.shell.preferences.config.writer);
-        let properties = app.theme.properties.clone();
-        let mut mounted = Mounted::new(app, page);
-        mounted.harness.set_default_properties(properties);
+        let mut mounted = mount(app, page);
         mounted.settle();
-        let field = mounted.find("Manuscript");
+        let field = mounted.id("Manuscript");
         for size in [
             (900, 650),
             (960, 503),
@@ -109,26 +107,26 @@ fn allocated_window_bounds_control_reflow_and_keep_the_manuscript_across_panes()
             (900, 650),
         ] {
             mounted
-                .harness
+                .harness_mut()
                 .process_window_event(WindowEvent::Resize(size.into()));
             mounted.settle();
-            assert_eq!(mounted.state.viewport.width, f64::from(size.0));
+            assert_eq!(mounted.state().viewport.width, f64::from(size.0));
             assert_eq!(
-                mounted.state.writer.as_ref().unwrap().viewport.width,
+                mounted.state().writer.as_ref().unwrap().viewport.width,
                 f64::from(size.0)
             );
             for workspace in [Workspace::Map, Workspace::Split, Workspace::Script] {
-                mounted.state.writer.as_mut().unwrap().map.workspace = workspace;
+                mounted.state_mut().writer.as_mut().unwrap().map.workspace = workspace;
                 mounted.settle();
                 compact_mode_border(&mounted, scale);
                 if size.0 == 2040 && workspace == Workspace::Split {
                     assert!(
-                        mounted.contains_text("Scene map"),
+                        mounted.shows_text("Scene map"),
                         "enlarged Split must retain its graph"
                     );
                 }
                 for title in ["Commands", "Workspace", "Save", "Copy link"] {
-                    let control = mounted.harness.get_widget_with_id(mounted.find(title));
+                    let control = mounted.widget(Query::new().name(title).role(Role::Button));
                     let bounds = control
                         .ctx()
                         .window_transform()
@@ -142,13 +140,13 @@ fn allocated_window_bounds_control_reflow_and_keep_the_manuscript_across_panes()
                 }
                 assert!(
                     mounted
-                        .harness
+                        .harness()
                         .get_widget_with_id(field)
                         .downcast::<TextArea<true>>()
                         .is_some()
                 );
                 if workspace == Workspace::Script {
-                    let control = mounted.harness.get_widget_with_id(field);
+                    let control = mounted.harness().get_widget_with_id(field);
                     let bounds = control
                         .ctx()
                         .window_transform()
@@ -159,7 +157,7 @@ fn allocated_window_bounds_control_reflow_and_keep_the_manuscript_across_panes()
                     );
                 }
             }
-            assert_eq!(mounted.find("Manuscript"), field);
+            assert_eq!(mounted.id("Manuscript"), field);
         }
     }
 }
@@ -178,46 +176,52 @@ fn document_actions_overlay_preserves_the_manuscript_allocation_and_native_field
         writer.configure(config.clone());
         let mut app = App::with_writer(writer);
         app.preferences.config = config;
-        let mut mounted = Mounted::new(app, page);
+        let mut mounted = mount(app, page);
         mounted
-            .harness
+            .harness_mut()
             .process_window_event(WindowEvent::Resize((1280, 720).into()));
         mounted.settle();
         let draft = "Keep this native draft.\n".repeat(12);
         mounted.replace_text("Manuscript", &draft);
-        let field = mounted.find("Manuscript");
-        let before = mounted.harness.get_widget_with_id(field).ctx().border_box();
+        let field = mounted.id("Manuscript");
+        let before = mounted
+            .harness()
+            .get_widget_with_id(field)
+            .ctx()
+            .border_box();
         let transform = mounted
-            .harness
+            .harness()
             .get_widget_with_id(field)
             .ctx()
             .window_transform();
         mounted.activate("Workspace");
         assert!(
             mounted
-                .state
+                .state()
                 .writer
                 .as_ref()
                 .unwrap()
                 .document_menu()
                 .is_open()
         );
-        assert_eq!(mounted.find("Manuscript"), field);
+        assert_eq!(mounted.id("Manuscript"), field);
         assert_eq!(
-            mounted.harness.get_widget_with_id(field).ctx().border_box(),
+            mounted
+                .harness()
+                .get_widget_with_id(field)
+                .ctx()
+                .border_box(),
             before
         );
         assert_eq!(
             mounted
-                .harness
+                .harness()
                 .get_widget_with_id(field)
                 .ctx()
                 .window_transform(),
             transform
         );
-        let control = mounted
-            .harness
-            .get_widget_with_id(mounted.find("Dismiss document actions"));
+        let control = mounted.widget("Dismiss document actions");
         let bounds = control
             .ctx()
             .window_transform()
@@ -235,7 +239,7 @@ fn document_actions_overlay_preserves_the_manuscript_allocation_and_native_field
                 && panel.width() < 1280.,
             "{scale}% painted panel: {panel:?}"
         );
-        let field_widget = mounted.harness.get_widget_with_id(field);
+        let field_widget = mounted.harness().get_widget_with_id(field);
         let bounds = field_widget
             .ctx()
             .window_transform()
@@ -251,27 +255,27 @@ fn document_actions_overlay_preserves_the_manuscript_allocation_and_native_field
         let area = field_widget
             .downcast::<TextInput>()
             .map_or(field, |input| input.area_pod().id());
-        let dismiss = mounted.find("Dismiss document actions");
-        let target = mounted.harness.make_dyn_tag_for_widget(dismiss);
-        mounted.harness.focus_on(target);
-        mounted.harness.mouse_move(point);
+        let dismiss = mounted.id("Dismiss document actions");
+        let target = mounted.harness_mut().make_dyn_tag_for_widget(dismiss);
+        mounted.harness_mut().focus_on(target);
+        mounted.harness_mut().mouse_move(point);
         mounted
-            .harness
+            .harness_mut()
             .mouse_button_press(Some(PointerButton::Primary));
         mounted
-            .harness
+            .harness_mut()
             .mouse_button_release(Some(PointerButton::Primary));
         mounted.settle();
         assert_eq!(
-            mounted.harness.focused_widget_id(),
+            mounted.harness().focused_widget_id(),
             Some(area),
             "outside pointer reaches the native manuscript"
         );
         mounted.activate("Dismiss document actions");
-        assert_eq!(mounted.find("Manuscript"), field);
+        assert_eq!(mounted.id("Manuscript"), field);
         assert_eq!(
             mounted
-                .state
+                .state()
                 .writer
                 .as_ref()
                 .unwrap()
@@ -282,12 +286,12 @@ fn document_actions_overlay_preserves_the_manuscript_allocation_and_native_field
         );
         for width in [900, 1280] {
             mounted
-                .harness
+                .harness_mut()
                 .process_window_event(WindowEvent::Resize((width, 720).into()));
             mounted.settle();
             mounted.activate("Workspace");
             for label in ["Save file", "Save all", "Focus writing", "Close"] {
-                let control = mounted.harness.get_widget_with_id(mounted.find(label));
+                let control = mounted.widget(label);
                 let bounds = control
                     .ctx()
                     .window_transform()
@@ -320,15 +324,18 @@ fn pinned_reference_keeps_the_window_and_its_actions_within_allocated_bounds() {
         writer.configure(config.clone());
         let mut app = App::with_writer(writer);
         app.preferences.config = config;
-        let mut mounted = Mounted::new(app, page);
+        let mut mounted = mount(app, page);
         mounted
-            .harness
+            .harness_mut()
             .process_window_event(WindowEvent::Resize((1280, 720).into()));
         mounted.settle();
-        assert_eq!(mounted.state.viewport.width, 1280.);
-        assert_eq!(mounted.state.writer.as_ref().unwrap().viewport.width, 1280.);
+        assert_eq!(mounted.state().viewport.width, 1280.);
+        assert_eq!(
+            mounted.state().writer.as_ref().unwrap().viewport.width,
+            1280.
+        );
         for label in ["Hide reference", "Unpin reference", "Try scene"] {
-            let control = mounted.harness.get_widget_with_id(mounted.find(label));
+            let control = mounted.widget(label);
             let bounds = control
                 .ctx()
                 .window_transform()
@@ -339,12 +346,12 @@ fn pinned_reference_keeps_the_window_and_its_actions_within_allocated_bounds() {
             );
         }
         assert!(
-            mounted.contains_text("Would you tell me, please, which way I ought to go from here?")
+            mounted.shows_text("Would you tell me, please, which way I ought to go from here?")
         );
         mounted.activate("Unpin reference");
         assert!(
             mounted
-                .state
+                .state()
                 .writer
                 .as_ref()
                 .unwrap()

@@ -1,7 +1,10 @@
 use super::*;
 use crate::{
     keyed::keyed,
-    tests::support::{self, mounted::Mounted},
+    tests::support::{
+        self,
+        mounted::{Drive, mount},
+    },
 };
 use xilem::{
     masonry::{
@@ -63,25 +66,27 @@ fn page_reset_retains_the_native_editor_and_undo_while_other_rebuilds_keep_scrol
     let directory = support::project(recite_writer_model::FIXTURE).unwrap();
     let writer = support::open(&directory).unwrap();
     let original = writer.session.model().draft().to_owned();
-    let mut mounted = Mounted::new(writer, make);
+    let mut mounted = mount(writer, make);
     mounted.type_text("Retained editor", "x");
-    let field = mounted.find("Retained editor");
-    let portal = viewport(&mounted.harness);
-    mounted.harness.edit_widget_with_id(portal, |mut widget| {
-        Portal::set_viewport_pos(&mut widget.downcast::<Portal<Flex>>(), Point::new(0., 700.));
-    });
-    assert!(position(&mounted.harness, portal).y > 600.);
+    let field = mounted.id("Retained editor");
+    let portal = viewport(mounted.harness());
+    mounted
+        .harness_mut()
+        .edit_widget_with_id(portal, |mut widget| {
+            Portal::set_viewport_pos(&mut widget.downcast::<Portal<Flex>>(), Point::new(0., 700.));
+        });
+    assert!(position(mounted.harness(), portal).y > 600.);
     mounted.settle();
     assert!(
-        position(&mounted.harness, portal).y > 600.,
+        position(mounted.harness(), portal).y > 600.,
         "ordinary rebuild retains browsing position"
     );
-    mounted.state.reading.window.reveal(32);
+    mounted.state_mut().reading.window.reveal(32);
     mounted.settle();
-    assert_eq!(position(&mounted.harness, portal), Point::ORIGIN);
-    assert_eq!(mounted.find("Retained editor"), field);
+    assert_eq!(position(mounted.harness(), portal), Point::ORIGIN);
+    assert_eq!(mounted.id("Retained editor"), field);
     mounted
-        .harness
+        .harness_mut()
         .process_text_event(TextEvent::Keyboard(KeyboardEvent {
             state: KeyState::Down,
             key: Key::Character("z".into()),
@@ -94,5 +99,5 @@ fn page_reset_retains_the_native_editor_and_undo_while_other_rebuilds_keep_scrol
             ..KeyboardEvent::default()
         }));
     mounted.settle();
-    assert_eq!(mounted.state.session.model().draft(), original);
+    assert_eq!(mounted.state().session.model().draft(), original);
 }

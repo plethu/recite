@@ -4,7 +4,10 @@ use crate::Phase;
 use crate::Writer;
 use crate::app::picker;
 use crate::session::Session;
-use crate::tests::support::{self, NoProxy, mounted::Mounted};
+use crate::tests::support::{
+    self, NoProxy,
+    mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+};
 use recite_config::WriterCommand;
 use recite_writer_session::startup::{LaunchOptions, Startup};
 use std::path::PathBuf;
@@ -268,14 +271,14 @@ fn a_choice_slip_opens_on_the_current_value_and_marks_its_label_expanded() {
         })
         .unwrap();
     writer.change(|model| model.select(recite_writer_model::View::Passage("desk_greeting".into())));
-    let mut mounted = Mounted::new(App::with_writer(writer), page);
-    let open = |mounted: &mut Mounted<App, _>, name: &str| {
+    let mut mounted = mount(App::with_writer(writer), page);
+    let open = |mounted: &mut ViewHarness<App, _>, name: &str| {
         assert!(mounted.is_expanded(name, false), "{name}");
         mounted.activate(name);
-        mounted.state.open_editor_choices();
+        mounted.state_mut().open_editor_choices();
         mounted.settle();
         assert!(mounted.is_expanded(name, true), "{name}");
-        let picker = mounted.state.picker.as_ref().unwrap();
+        let picker = mounted.state().picker.as_ref().unwrap();
         (
             picker.entries[picker.matches[picker.active]].title.clone(),
             picker.one_kind(),
@@ -285,13 +288,13 @@ fn a_choice_slip_opens_on_the_current_value_and_marks_its_label_expanded() {
     // Speakers are listed by name, each with the id the script stores beside it.
     assert_eq!(open(&mut mounted, speaker), ("Mara".into(), false));
     // A row's name says both, so a listener hears the id the script stores.
-    mounted.find("Ivo Marsh, ivo");
+    mounted.id("Ivo Marsh, ivo");
     assert_eq!(Mode::Speakers.placeholder(), "Find speaker");
-    mounted.state.dismiss_picker();
+    mounted.state_mut().dismiss_picker();
     mounted.settle();
     assert!(mounted.is_expanded(speaker, false));
     mounted
-        .state
+        .state_mut()
         .writer
         .as_mut()
         .unwrap()
@@ -302,8 +305,8 @@ fn a_choice_slip_opens_on_the_current_value_and_marks_its_label_expanded() {
         open(&mut mounted, "Change destination, station_history…"),
         ("station_history".into(), false)
     );
-    let index = mounted.state.picker.as_ref().unwrap().active;
-    mounted.state.activate_picker(index);
+    let index = mounted.state().picker.as_ref().unwrap().active;
+    mounted.state_mut().activate_picker(index);
     mounted.settle();
     assert!(mounted.is_expanded("Change destination, station_history…", false));
 }
@@ -320,12 +323,9 @@ fn a_selected_result_is_underscored_just_under_its_words() {
         })
         .unwrap();
     let app = App::with_writer(writer);
-    let properties =
-        crate::presentation::Theme::new(&app.writer.as_ref().unwrap().config.writer).properties;
-    let mut mounted = Mounted::new(app, page);
-    mounted.harness.set_default_properties(properties);
-    mounted.state.open_picker(picker::Search::Passages);
-    mounted.state.filter_picker("smoke".into());
+    let mut mounted = mount(app, page);
+    mounted.state_mut().open_picker(picker::Search::Passages);
+    mounted.state_mut().filter_picker("smoke".into());
     mounted.settle();
     // The underscore is drawn at the bottom of the decoration around the title, so that box ends
     // where the title's words do, not where the row's height does.
@@ -338,7 +338,7 @@ fn a_selected_result_is_underscored_just_under_its_words() {
     }
     let mut found = Vec::new();
     // The innermost decoration inside a result's button, where each row's title sits.
-    let mut pending = vec![(mounted.harness.root_widget().as_dyn(), None)];
+    let mut pending = vec![(mounted.root_widget(), None)];
     while let Some((widget, decoration)) = pending.pop() {
         let decoration = match widget.short_type_name() {
             "Button" => Some(None),

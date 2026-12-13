@@ -1,9 +1,10 @@
 use super::*;
 use crate::tests::support::NoProxy;
-use crate::tests::support::mounted::Mounted;
+use crate::tests::support::mounted::{Drive, Query, mount};
 use recite_config::WriterCommand;
 use recite_config::{Keymap, WriterPaneSide, WriterTheme};
 use std::sync::Arc;
+use xilem::masonry::accesskit::Role;
 use xilem::masonry::core;
 use xilem::masonry::widgets;
 use xilem::{ViewCtx, core::View, masonry::testing::TestHarness};
@@ -14,7 +15,7 @@ fn surface(app: &mut App) -> impl WidgetView<App, Widget = widgets::Passthrough>
 
 #[test]
 fn personal_preferences_apply_through_mounted_controls_and_retain_shortcut_drafts() {
-    let mut mounted = Mounted::new(App::empty(), surface);
+    let mut mounted = mount(App::empty(), surface);
     for caption in [
         "Dark theme",
         "Monochrome colours",
@@ -26,7 +27,7 @@ fn personal_preferences_apply_through_mounted_controls_and_retain_shortcut_draft
         "Script pane on the right",
     ] {
         mounted.activate(caption);
-        assert_eq!(mounted.state.status, "Preferences saved.", "{caption}");
+        assert_eq!(mounted.state().status, "Preferences saved.", "{caption}");
     }
     for (field, up) in [
         ("Reading text size", true),
@@ -35,35 +36,35 @@ fn personal_preferences_apply_through_mounted_controls_and_retain_shortcut_draft
         ("UI scale", false),
     ] {
         mounted.step(field, up);
-        assert_eq!(mounted.state.status, "Preferences saved.", "{field} {up}");
+        assert_eq!(mounted.state().status, "Preferences saved.", "{field} {up}");
     }
     assert_eq!(
-        mounted.state.preferences.config.writer.theme,
+        mounted.state().preferences.config.writer.theme,
         WriterTheme::Dark
     );
-    assert_eq!(mounted.state.preferences.config.ui.keymap, Keymap::Vim);
+    assert_eq!(mounted.state().preferences.config.ui.keymap, Keymap::Vim);
     assert_eq!(
-        mounted.state.preferences.config.writer.pane_side,
+        mounted.state().preferences.config.writer.pane_side,
         WriterPaneSide::Right
     );
-    assert!(mounted.state.preferences.config.writer.monochrome);
-    assert!(mounted.state.preferences.config.writer.reduced_motion);
+    assert!(mounted.state().preferences.config.writer.monochrome);
+    assert!(mounted.state().preferences.config.writer.reduced_motion);
     mounted.activate("Light theme");
     mounted.activate("Standard keymap");
     mounted.activate("Script pane on the left");
     mounted.activate("Keyboard shortcuts");
     mounted.replace_text("Shortcut binding", "Primary+Alt+S");
-    assert_eq!(mounted.state.shortcut_draft(), "Primary+Alt+S");
-    assert_eq!(mounted.state.shortcut_draft(), "Primary+Alt+S");
-    let binding = mounted.find("Shortcut binding");
+    assert_eq!(mounted.state().shortcut_draft(), "Primary+Alt+S");
+    assert_eq!(mounted.state().shortcut_draft(), "Primary+Alt+S");
+    let binding = mounted.id("Shortcut binding");
     mounted.replace_text("Search shortcuts", "source");
-    assert_eq!(mounted.find("Shortcut binding"), binding);
-    assert_eq!(mounted.state.shortcut_draft(), "Primary+Alt+S");
+    assert_eq!(mounted.id("Shortcut binding"), binding);
+    assert_eq!(mounted.state().shortcut_draft(), "Primary+Alt+S");
     mounted.replace_text("Search shortcuts", "");
     mounted.activate("Save shortcut");
     assert_eq!(
         mounted
-            .state
+            .state()
             .preferences
             .config
             .writer
@@ -73,7 +74,7 @@ fn personal_preferences_apply_through_mounted_controls_and_retain_shortcut_draft
     );
     assert!(
         mounted
-            .state
+            .state()
             .settings
             .feedback
             .as_ref()
@@ -83,7 +84,7 @@ fn personal_preferences_apply_through_mounted_controls_and_retain_shortcut_draft
     mounted.activate("Reset shortcuts");
     assert_eq!(
         mounted
-            .state
+            .state()
             .preferences
             .config
             .writer
@@ -91,9 +92,12 @@ fn personal_preferences_apply_through_mounted_controls_and_retain_shortcut_draft
             .binding(WriterCommand::Save),
         "Primary+S"
     );
-    assert!(mounted.state.settings.drafts.is_empty());
+    assert!(mounted.state().settings.drafts.is_empty());
     mounted.activate("Personal preferences");
-    assert_eq!(mounted.state.preferences.config.ui.keymap, Keymap::Standard);
+    assert_eq!(
+        mounted.state().preferences.config.ui.keymap,
+        Keymap::Standard
+    );
 }
 
 #[test]
@@ -129,19 +133,22 @@ fn personal_controls_expose_their_native_checkbox_names() {
 fn compact_reading_controls_keep_their_identity_and_fit_the_window_at_200_percent() {
     use recite_config::WriterPresentationField;
     use xilem::masonry::core::WindowEvent;
-    let mut mounted = Mounted::new(App::empty(), surface);
+    let mut mounted = mount(App::empty(), surface);
     mounted
-        .harness
+        .harness_mut()
         .process_window_event(WindowEvent::Resize((1280, 720).into()));
     mounted.settle();
-    let scale = mounted.find("UI scale");
+    let scale = mounted.id(Query::new().name("UI scale").role(Role::SpinButton));
     for _ in 0..10 {
         mounted.step("UI scale", true);
-        assert_eq!(mounted.find("UI scale"), scale);
+        assert_eq!(
+            mounted.id(Query::new().name("UI scale").role(Role::SpinButton)),
+            scale
+        );
     }
     assert_eq!(
         mounted
-            .state
+            .state()
             .preferences
             .config
             .writer
@@ -156,11 +163,7 @@ fn compact_reading_controls_keep_their_identity_and_fit_the_window_at_200_percen
         "Navigation width",
         "Script width",
     ] {
-        let field = mounted.harness.get_widget_with_id(mounted.find(name));
-        let field = field
-            .ctx()
-            .window_transform()
-            .transform_rect_bbox(field.ctx().border_box());
+        let field = mounted.bounds(Query::new().name(name).role(Role::SpinButton));
         assert!(field.x1 <= 1280. && field.y1 <= 720., "{name}: {field:?}");
         // Each stepper face keeps at least a 24px logical target after doubling the UI scale.
         assert!(

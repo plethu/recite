@@ -32,12 +32,11 @@ impl App {
         self.theme.screen = screen(Texture::Hatch, self.theme.palette.screen);
     }
     /// The look the native window would use for the current preferences.
-    pub(crate) fn gallery_look(&mut self, initial: bool) -> Look {
+    pub(crate) fn gallery_look(&mut self) -> Look {
         self.theme.refresh(&self.shell.preferences.config.writer);
         Look {
             properties: self.theme.properties.clone(),
             canvas: self.theme.palette.canvas,
-            initial: initial.then(|| self.theme.initial_properties()),
         }
     }
 }

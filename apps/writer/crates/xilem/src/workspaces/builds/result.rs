@@ -1,7 +1,7 @@
 //! A build's result as a bar seated on the status line that also reports it, across the window:
 //! the outcome on one line, Build options as a quiet disclosure (or a failure's way to its report
-//! page), the build as the bar's one Primary, and a dismiss icon; in a narrow window the actions
-//! take a second row. The options open inside the bar: what a build reads, the outputs to build
+//! page), the build as the bar's one Primary, and a dismiss icon; in a narrow window the options
+//! and the build take a second row. The options open inside the bar: what a build reads, the outputs to build
 //! and Save all and build. It does not take focus; the writer keeps writing.
 use super::*;
 use crate::presentation::control_style::{ControlStyle, styled};
@@ -14,9 +14,17 @@ use xilem::view::portal;
 use xilem::{
     WidgetView,
     core::one_of::Either,
-    masonry::{layout::AsUnit, parley::style::FontWeight, properties::LineBreaking},
+    masonry::{
+        kurbo::Axis,
+        layout::{AsUnit, UnitPoint},
+        parley::style::FontWeight,
+        properties::LineBreaking,
+    },
     style::{Padding, Style},
-    view::{CrossAxisAlignment, FlexExt, FlexSpacer, button, flex_col, flex_row, sized_box},
+    view::{
+        CrossAxisAlignment, FlexExt, FlexParams, MainAxisAlignment, ZStackExt, button, flex,
+        flex_col, flex_row, sized_box, zstack,
+    },
 };
 
 pub(crate) fn result(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
@@ -34,17 +42,25 @@ pub(crate) fn result(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>>
         || result.headline.clone(),
         |detail| format!("{} · {detail}", result.headline),
     );
+    // A strut as tall as the square Dismiss centres the outcome on it where Dismiss stands beside
+    // the outcome alone.
+    let strut = sized_box(flex_row(()))
+        .width(0.px())
+        .height(print::icon_action_width(scale).px());
     let outcome = flex_row((
-        one_line(result.headline.clone(), Type::Control, scale, palette.ink)
-            .weight(FontWeight::SEMI_BOLD),
+        flex_row((
+            strut,
+            one_line(result.headline.clone(), Type::Control, scale, palette.ink)
+                .weight(FontWeight::SEMI_BOLD),
+        ))
+        .gap(0.px()),
         result
             .detail
             .clone()
             .map(|detail| one_line(detail, Type::Meta, scale, palette.muted).flex(1.)),
     ))
     .cross_axis_alignment(CrossAxisAlignment::Center)
-    .gap(space::SIBLINGS.px())
-    .flex(1.);
+    .gap(space::SIBLINGS.px());
     // Where the window is narrow for the UI scale, the actions take a second row.
     let narrow = writer.viewport.width < COMPACT_WINDOW * f64::from(scale);
     let way = if result.succeeded {
@@ -84,22 +100,51 @@ pub(crate) fn result(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>>
         false,
         Writer::dismiss_build_result,
     );
-    let rows = if narrow {
-        Either::A(flex_col((
-            flex_row((outcome, dismiss))
-                .cross_axis_alignment(CrossAxisAlignment::Center)
-                .gap(space::SIBLINGS.px()),
-            flex_row((FlexSpacer::Flex(1.), way, build))
-                .cross_axis_alignment(CrossAxisAlignment::Center)
-                .gap(space::SIBLINGS.px()),
-        )))
-    } else {
-        Either::B(
-            flex_row((outcome, way, build, dismiss))
-                .cross_axis_alignment(CrossAxisAlignment::Center)
-                .gap(space::SIBLINGS.px()),
-        )
+    // The outcome and the actions share one flex that turns between a row and a column, and
+    // Dismiss lies over the bar's corner in room kept for it, so a focused action survives the
+    // window narrowing under it and focus moves through the bar in one order at any width.
+    // Narrow, the actions keep to the bar's end on their own row, under Dismiss.
+    let room = Padding {
+        right: (print::icon_action_width(scale) + space::SIBLINGS).px(),
+        ..Padding::all(0.px())
     };
+    let none = Padding::all(0.px());
+    let actions = flex_row((way, build))
+        .main_axis_alignment(MainAxisAlignment::End)
+        .cross_axis_alignment(CrossAxisAlignment::Center)
+        .gap(space::SIBLINGS.px());
+    let lines = flex(
+        if narrow {
+            Axis::Vertical
+        } else {
+            Axis::Horizontal
+        },
+        (
+            outcome
+                .padding(if narrow { room } else { none })
+                .flex(if narrow {
+                    FlexParams::default()
+                } else {
+                    1.0.into()
+                }),
+            actions,
+        ),
+    )
+    .cross_axis_alignment(if narrow {
+        CrossAxisAlignment::Stretch
+    } else {
+        CrossAxisAlignment::Center
+    })
+    .gap(space::SIBLINGS.px())
+    .padding(if narrow { none } else { room });
+    let rows = zstack((
+        lines,
+        dismiss.alignment(if narrow {
+            UnitPoint::TOP_RIGHT
+        } else {
+            UnitPoint::RIGHT
+        }),
+    ));
     Some(
         named(
             "Build result",

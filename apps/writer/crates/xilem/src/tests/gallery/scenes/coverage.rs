@@ -93,7 +93,7 @@ pub(super) fn coverage(record: &mut Recorder, variant: Variant) {
                         navigated(&mut stage);
                     }
                 }
-                if stage.state.writer.as_ref().is_none_or(|writer| {
+                if stage.state().writer.as_ref().is_none_or(|writer| {
                     writer.workspaces.screen != crate::workspaces::Screen::Coverage
                 }) {
                     stage
@@ -110,7 +110,7 @@ pub(super) fn coverage(record: &mut Recorder, variant: Variant) {
 pub(super) fn navigated<V: WidgetView<App, Widget = Passthrough>>(stage: &mut Stage<App, V>) {
     for _ in 0..200 {
         if stage
-            .state
+            .state()
             .writer
             .as_ref()
             .is_none_or(|writer| !writer.navigation.busy())

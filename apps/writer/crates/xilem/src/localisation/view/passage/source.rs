@@ -51,7 +51,8 @@ pub(super) fn source(
                             }
                         },
                     )
-                    .disabled(row.source_page == 0),
+                    .disabled(row.source_page == 0)
+                    .accessible_label(format!("Previous source part · {}", row.source.id)),
                     text_button(
                         writer.ui_scale(),
                         "More source passage",
@@ -62,7 +63,8 @@ pub(super) fn source(
                             }
                         },
                     )
-                    .disabled(row.source_page + 1 >= row.pages.len()),
+                    .disabled(row.source_page + 1 >= row.pages.len())
+                    .accessible_label(format!("More source passage · {}", row.source.id)),
                 ))
                 .gap(space::SIBLINGS.px()),
             ))
