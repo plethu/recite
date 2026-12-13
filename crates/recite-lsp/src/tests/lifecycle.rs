@@ -5,8 +5,7 @@ use lsp_types::{
     TextDocumentSyncSaveOptions,
 };
 use recite_config::{
-    ConfigError, Platform, PlatformRoots, PlayConfig, UiConfig, UiLocale, UserConfig,
-    load_user_config_from,
+    ConfigError, Platform, PlatformRoots, UiLocale, UserConfig, load_user_config_from,
 };
 use recite_ui::DEFAULT_RESOURCE;
 use serde_json::json;
@@ -82,15 +81,8 @@ pub(super) fn exit_before_shutdown_terminates_with_error() {
 }
 
 pub(super) fn valid_ui_config_changes_presentation_only() {
-    let loaded = UserConfig {
-        ui: UiConfig {
-            locale: UiLocale::parse("fr-FR").expect("locale"),
-            ..UiConfig::default()
-        },
-        play: PlayConfig::default(),
-        config_version: recite_config::CONFIG_VERSION,
-        ..UserConfig::default()
-    };
+    let mut loaded = UserConfig::default();
+    loaded.ui.locale = UiLocale::parse("fr-FR").expect("locale");
     let localized = DEFAULT_RESOURCE.replace(
         "diagnostic-parse-001 = expected a Recite statement header or indented prose",
         "diagnostic-parse-001 = diagnostic localisé",

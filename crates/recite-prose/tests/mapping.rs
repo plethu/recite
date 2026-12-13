@@ -71,6 +71,12 @@ fn findings_on_placeholders_are_dropped() {
     assert_eq!(check(source, vec!["home"]), [("home".to_owned(), 1)]);
 }
 
+fn prose(edit: impl FnOnce(&mut ProjectProse)) -> ProjectProse {
+    let mut settings = ProjectProse::default();
+    edit(&mut settings);
+    settings
+}
+
 #[test]
 fn ignored_owners_and_opt_in_metadata_are_respected() {
     let source = ":: s default\n> speaker=gob caption=\"bad\" @a1\n  bad\n? @c1\n  bad\n";
@@ -85,32 +91,28 @@ fn ignored_owners_and_opt_in_metadata_are_respected() {
     };
     assert_eq!(run(settings(ProjectProse::default())), 2);
     assert_eq!(
-        run(settings(ProjectProse {
-            metadata_keys: vec!["caption".to_owned()],
-            ..ProjectProse::default()
-        })),
+        run(settings(prose(
+            |settings| settings.metadata_keys = vec!["caption".to_owned()]
+        ))),
         3
     );
     assert_eq!(
-        run(settings(ProjectProse {
-            ignore_speakers: vec!["gob".to_owned()],
-            ..ProjectProse::default()
-        })),
+        run(settings(prose(
+            |settings| settings.ignore_speakers = vec!["gob".to_owned()]
+        ))),
         1
     );
     assert_eq!(
-        run(settings(ProjectProse {
-            ignore_ids: vec!["c*".to_owned()],
-            ignore_rules: vec![],
-            ..ProjectProse::default()
-        })),
+        run(settings(prose(|settings| {
+            settings.ignore_ids = vec!["c*".to_owned()];
+            settings.ignore_rules = vec![];
+        }))),
         1
     );
     assert_eq!(
-        run(settings(ProjectProse {
-            ignore_rules: vec!["Scripted".to_owned()],
-            ..ProjectProse::default()
-        })),
+        run(settings(prose(
+            |settings| settings.ignore_rules = vec!["Scripted".to_owned()]
+        ))),
         0
     );
 }
@@ -120,36 +122,32 @@ fn settings_validate_language_and_dictionary_paths() {
     let root = std::path::Path::new("/project");
     let resolve = |prose: ProjectProse| ProseSettings::from_project(root, &prose, None);
     assert_eq!(
-        resolve(ProjectProse {
-            language: Some("EN-gb".to_owned()),
-            ..ProjectProse::default()
-        })
+        resolve(prose(
+            |settings| settings.language = Some("EN-gb".to_owned())
+        ))
         .map(|settings| settings.language()),
         Ok(ProseLanguage::EnglishGb)
     );
     assert_eq!(
-        resolve(ProjectProse {
-            language: Some("fr-FR".to_owned()),
-            ..ProjectProse::default()
-        }),
+        resolve(prose(
+            |settings| settings.language = Some("fr-FR".to_owned())
+        )),
         Err(ProseSetupError::UnsupportedLanguage("fr-FR".to_owned()))
     );
     for path in ["../words.txt", "/etc/words", ""] {
         assert!(
             matches!(
-                resolve(ProjectProse {
-                    dictionaries: vec![path.to_owned()],
-                    ..ProjectProse::default()
-                }),
+                resolve(prose(
+                    |settings| settings.dictionaries = vec![path.to_owned()]
+                )),
                 Err(ProseSetupError::Dictionary { .. })
             ),
             "{path:?} must be rejected"
         );
     }
-    let settings = resolve(ProjectProse {
-        dictionaries: vec!["names.txt".to_owned(), "lore/terms.txt".to_owned()],
-        ..ProjectProse::default()
-    })
+    let settings = resolve(prose(|settings| {
+        settings.dictionaries = vec!["names.txt".to_owned(), "lore/terms.txt".to_owned()]
+    }))
     .expect("settings");
     assert_eq!(
         settings.dictionary_for_additions(),

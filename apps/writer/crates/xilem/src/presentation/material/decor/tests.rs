@@ -116,10 +116,8 @@ fn rendered(palette: &Palette<Color>, marks: Marks) -> image::RgbaImage {
 
 #[test]
 fn without_hue_current_unsaved_and_plain_still_differ_by_shape() {
-    let config = WriterConfig {
-        monochrome: true,
-        ..WriterConfig::default()
-    };
+    let mut config = WriterConfig::default();
+    config.monochrome = true;
     let palette = crate::presentation::palette(&config);
     let ticks = Ticks::new(1., 32., true);
     let dot = Dot::new(1., DotAt::At(-12., 30.));

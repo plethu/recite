@@ -245,18 +245,9 @@ fn help_falls_back_without_stderr_when_config_loading_fails() {
 
 #[test]
 fn play_keymap_invocation_is_checked_by_shared_resolution_adapter() {
-    let loaded = recite_config::LoadedUserConfig::from_explicit(recite_config::UserConfig {
-        config_version: recite_config::CONFIG_VERSION,
-        ui: recite_config::UiConfig {
-            locale: recite_config::UiLocale::default(),
-            keymap: recite_config::Keymap::Vim,
-            key_hints: recite_config::KeyHints::default(),
-            color: recite_config::TuiColorMode::default(),
-            contrast: recite_config::TuiContrast::default(),
-        },
-        play: recite_config::PlayConfig::default(),
-        ..recite_config::UserConfig::default()
-    });
+    let mut config = recite_config::UserConfig::default();
+    config.ui.keymap = recite_config::Keymap::Vim;
+    let loaded = recite_config::LoadedUserConfig::from_explicit(config);
     let resolved = recite_config::resolve_user_config(
         &loaded,
         &recite_config::InvocationOverrides::new().with_keymap(recite_config::Keymap::Standard),

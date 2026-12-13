@@ -1,8 +1,7 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use recite_config::{
-    CONFIG_VERSION, KeyHints as SharedKeyHints, Keymap as SharedKeymap,
-    PlayConfig as SharedPlayConfig, TuiColorMode as SharedTuiColorMode,
-    TuiContrast as SharedTuiContrast, UiConfig as SharedUiConfig, UserConfig,
+    KeyHints as SharedKeyHints, Keymap as SharedKeymap, TuiColorMode as SharedTuiColorMode,
+    TuiContrast as SharedTuiContrast, UserConfig,
 };
 
 use super::config::TuiColorMode;
@@ -175,20 +174,13 @@ fn settings_default_to_standard_contextual_hints_and_visible_unavailable_choices
 
 #[test]
 fn settings_adapter_resolves_shared_values_and_invocation_keymap() {
-    let loaded = recite_config::LoadedUserConfig::from_explicit(UserConfig {
-        config_version: CONFIG_VERSION,
-        ui: SharedUiConfig {
-            locale: recite_config::UiLocale::parse("en-US").expect("locale"),
-            keymap: SharedKeymap::Vim,
-            key_hints: SharedKeyHints::Compact,
-            color: SharedTuiColorMode::Never,
-            contrast: SharedTuiContrast::Accessible,
-        },
-        play: SharedPlayConfig {
-            show_unavailable_choices: false,
-        },
-        ..UserConfig::default()
-    });
+    let mut config = UserConfig::default();
+    config.ui.keymap = SharedKeymap::Vim;
+    config.ui.key_hints = SharedKeyHints::Compact;
+    config.ui.color = SharedTuiColorMode::Never;
+    config.ui.contrast = SharedTuiContrast::Accessible;
+    config.play.show_unavailable_choices = false;
+    let loaded = recite_config::LoadedUserConfig::from_explicit(config);
 
     let settings = TuiSettings::from_loaded(&loaded, None);
     assert_eq!(settings.keymap, Keymap::Vim);

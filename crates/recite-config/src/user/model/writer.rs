@@ -4,6 +4,7 @@ use serde::Deserialize;
 /// Native writer preferences stored in the user's Recite configuration.
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
+#[non_exhaustive]
 pub struct WriterConfig {
     /// Ask before an ordinary exit. Unsaved-work protection remains mandatory.
     pub confirm_exit: bool,

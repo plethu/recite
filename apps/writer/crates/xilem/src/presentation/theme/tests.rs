@@ -132,17 +132,20 @@ fn quiet_controls_keep_native_geometry_focus_and_actions_in_every_state() {
     assert!(harness.pop_action::<ButtonPress>().is_none());
 }
 
+fn themed(dark: bool) -> WriterConfig {
+    let mut config = WriterConfig::default();
+    config.theme = if dark {
+        WriterTheme::Dark
+    } else {
+        WriterTheme::Light
+    };
+    config
+}
+
 #[test]
 fn primary_controls_keep_their_target_and_show_distinct_focus_and_disabled_states() {
     for dark in [false, true] {
-        let config = WriterConfig {
-            theme: if dark {
-                WriterTheme::Dark
-            } else {
-                WriterTheme::Light
-            },
-            ..Default::default()
-        };
+        let config = themed(dark);
         let palette = palette(&config);
         let button = NewWidget::new(Button::new(NewWidget::new(Label::new("Create project"))))
             .with_class(ControlStyle::Primary.class());
@@ -221,14 +224,7 @@ fn a_primary_action_and_a_tonal_one_share_one_box() {
 fn prose_and_shaped_text_take_the_palette_ink_rather_than_the_toolkit_default() {
     use xilem::masonry::{properties::ContentColor, widgets::Prose};
     for dark in [false, true] {
-        let config = WriterConfig {
-            theme: if dark {
-                recite_config::WriterTheme::Dark
-            } else {
-                recite_config::WriterTheme::Light
-            },
-            ..WriterConfig::default()
-        };
+        let config = themed(dark);
         let palette = palette(&config);
         let prose = NewWidget::new(Prose::new("Guidance for the writer."));
         let id = prose.id();
@@ -266,14 +262,7 @@ fn content_origin(harness: &TestHarness<Flex>, id: WidgetId) -> Point {
 #[test]
 fn every_class_takes_ink_on_hover_two_pixel_focus_and_a_sunk_press_inside_one_box() {
     for dark in [false, true] {
-        let config = WriterConfig {
-            theme: if dark {
-                WriterTheme::Dark
-            } else {
-                WriterTheme::Light
-            },
-            ..Default::default()
-        };
+        let config = themed(dark);
         let palette = palette(&config);
         // No control is outlined: tonal actions are a tint, quiet ones nothing until hovered.
         for (class, rest_fill, hover_fill) in [
@@ -369,14 +358,7 @@ fn every_class_takes_ink_on_hover_two_pixel_focus_and_a_sunk_press_inside_one_bo
 #[test]
 fn a_chosen_segment_is_floating_paper_with_an_accent_focus_ring_in_one_box() {
     for dark in [false, true] {
-        let config = WriterConfig {
-            theme: if dark {
-                WriterTheme::Dark
-            } else {
-                WriterTheme::Light
-            },
-            ..Default::default()
-        };
+        let config = themed(dark);
         let palette = palette(&config);
         let radio = NewWidget::new(RadioButton::new(true, "Script"))
             .with_class(ControlStyle::Chosen.class());
@@ -416,14 +398,7 @@ fn a_chosen_segment_is_floating_paper_with_an_accent_focus_ring_in_one_box() {
 fn fields_are_tonal_wells_whose_bottom_rule_follows_the_host_and_whose_focus_rings_the_well() {
     use recite_writer_session::palette::WELL;
     for dark in [false, true] {
-        let config = WriterConfig {
-            theme: if dark {
-                WriterTheme::Dark
-            } else {
-                WriterTheme::Light
-            },
-            ..Default::default()
-        };
+        let config = themed(dark);
         let palette = palette(&config);
         let paper = NewWidget::new(TextInput::new("Relay Desk"));
         let desk = NewWidget::new(TextInput::new("Find a beat"))
