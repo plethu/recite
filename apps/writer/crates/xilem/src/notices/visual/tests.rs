@@ -1,17 +1,11 @@
 use super::super::*;
 use super::SOURCE;
-use crate::{presentation::Theme, tests::support};
+use crate::tests::support;
+use crate::tests::support::mounted::mount_with;
 use recite_config::WriterPresentationField;
-use std::{fs, sync::Arc};
-use xilem::{
-    ViewCtx,
-    core::View,
-    masonry::{
-        core::NewWidget,
-        testing::{TestHarness, TestHarnessParams},
-        widgets::SizedBox,
-    },
-};
+use std::fs;
+use xilem::masonry::testing::TestHarnessParams;
+use xilem::view::sized_box;
 
 #[test]
 fn notice_panel_mounts_one_notice_independently_of_retained_notice_count() {
@@ -43,19 +37,15 @@ fn notice_panel_mounts_one_notice_independently_of_retained_notice_count() {
                 );
             }
             writer.viewport.width = f64::from(width);
-            let mut context = ViewCtx::new(
-                Arc::new(support::NoProxy),
-                Arc::new(tokio::runtime::Runtime::new().unwrap()),
-            );
-            let view = panel(&writer).unwrap();
-            let (pod, _) = view.build(&mut context, &mut writer);
-            let mut harness = TestHarness::create_with(
-                Theme::new(&writer.config.writer).initial_properties(),
-                NewWidget::new(SizedBox::new(pod.new_widget)),
+            let background = writer.palette.canvas;
+            let mut mounted = mount_with(
+                writer,
+                |writer: &mut Writer| sized_box(panel(writer).unwrap()),
                 TestHarnessParams::default()
                     .with_size((width, 700))
-                    .with_background(writer.palette.canvas),
+                    .with_background(background),
             );
+            let harness = mounted.harness_mut();
             let mut pending = vec![harness.root_widget().as_dyn()];
             let mut nodes = 0;
             while let Some(widget) = pending.pop() {
@@ -72,13 +62,15 @@ fn notice_panel_mounts_one_notice_independently_of_retained_notice_count() {
                 pending.extend(node.children());
             }
             assert!(compare);
-            let first = writer.notices.selected().unwrap().0.clone();
-            writer.notices.next();
-            assert!(writer.notices.selected().unwrap().0 != &first);
+            let notices = &mut mounted.state_mut().notices;
+            let first = notices.selected().unwrap().0.clone();
+            notices.next();
+            assert!(notices.selected().unwrap().0 != &first);
             if count == 1_026
                 && let Ok(prefix) = std::env::var("RECITE_CAPTURE_NOTICES")
             {
-                harness
+                mounted
+                    .harness_mut()
                     .render()
                     .save(format!("{prefix}-panel-{scale}-{width}.png"))
                     .unwrap();

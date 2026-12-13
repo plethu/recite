@@ -1,16 +1,6 @@
-#![allow(unused_imports)]
-use super::super::*;
 use super::*;
-use crate::tests::support::NoProxy;
-use recite_writer_model::{PreparedSourceRepair, SourceRepairRequest};
-use recite_writer_session::project::save::ordered;
-use recite_writer_session::project::{SourceRepairArtifact, SourceRepairExport};
+use crate::tests::support::writer::mount_writer;
 use tokio::sync::mpsc as async_mpsc;
-use xilem::{
-    ViewCtx,
-    core::View as _,
-    masonry::{core::NewWidget, testing::TestHarness, widgets::SizedBox},
-};
 
 #[test]
 fn source_repair_export_preserves_draft_and_disk_then_imports_checked_text() {
@@ -144,8 +134,8 @@ fn legacy_source_recovery_cannot_bypass_import_via_links_or_retained_save_all() 
 #[test]
 fn repair_controls_expose_the_recovered_source_route_at_personal_scales() {
     for scale in [100, 200] {
-        let mut fixture = fixture().unwrap();
-        let writer = &mut fixture.writer;
+        let fixture = fixture().unwrap();
+        let mut writer = fixture.writer;
         writer.change(|model| {
             model.select(View::Source)?;
             model.stage_repaired_source("Recovered source draft.".to_owned().into())
@@ -159,19 +149,8 @@ fn repair_controls_expose_the_recovered_source_route_at_personal_scales() {
             .with_value(recite_config::WriterPresentationField::UiScale, scale)
             .unwrap();
         writer.configure(config);
-        let mut ctx = ViewCtx::new(
-            Arc::new(NoProxy),
-            Arc::new(tokio::runtime::Runtime::new().unwrap()),
-        );
-        let view = crate::view::writer(writer);
-        let (pod, _) = view.build(&mut ctx, writer);
-        let defaults = crate::presentation::Theme::new(&writer.config.writer).initial_properties();
-        let mut harness = TestHarness::create_with_size(
-            defaults,
-            NewWidget::new(SizedBox::new(pod.new_widget)),
-            (1280, 800),
-        );
-        let tree = harness.access_tree();
+        let mut mounted = mount_writer(writer);
+        let tree = mounted.harness().access_tree();
         let mut pending = vec![tree.state().root()];
         let (mut export, mut input, mut choose, mut reload) = (false, false, false, false);
         while let Some(node) = pending.pop() {
@@ -183,7 +162,8 @@ fn repair_controls_expose_the_recovered_source_route_at_personal_scales() {
         }
         assert!(export && input && choose && reload);
         if let Ok(prefix) = std::env::var("RECITE_CAPTURE_SOURCE_REPAIR") {
-            harness
+            mounted
+                .harness_mut()
                 .render()
                 .save(format!("{prefix}-{scale}.png"))
                 .unwrap();

@@ -1,18 +1,13 @@
 use super::*;
 use crate::presentation::ShapedText;
-use crate::presentation::Theme;
+use crate::tests::support::mounted::mount_with;
 use recite_config::WriterPresentationField;
 use std::fmt::Write as _;
-use std::sync::Arc;
-use xilem::{
-    ViewCtx,
-    core::View as _,
-    masonry::{
-        accesskit::Role,
-        core::Widget,
-        testing::{TestHarness, TestHarnessParams},
-        widgets::{Label, TextArea},
-    },
+use xilem::masonry::{
+    accesskit::Role,
+    core::Widget,
+    testing::{TestHarness, TestHarnessParams},
+    widgets::{Label, TextArea},
 };
 
 pub(super) fn reveal<W: Widget>(harness: &mut TestHarness<W>, caption: &str) {
@@ -89,24 +84,20 @@ fn catalogue_queue_entry_busy_and_close_render_at_personal_scales() {
                 }
                 _ => (),
             }
-            let mut context = ViewCtx::new(
-                Arc::new(support::NoProxy),
-                Arc::new(tokio::runtime::Runtime::new().unwrap()),
-            );
-            let view = crate::view::writer(&writer);
-            let (pod, _) = view.build(&mut context, &mut writer);
-            let mut harness = TestHarness::create_with(
-                Theme::new(&writer.config.writer).initial_properties(),
-                pod.new_widget,
+            let background = writer.palette.canvas;
+            let mut mounted = mount_with(
+                writer,
+                |writer: &mut Writer| crate::view::writer(writer),
                 TestHarnessParams::default()
                     .with_size((1280, 800))
-                    .with_background(writer.palette.canvas),
+                    .with_background(background),
             );
+            let harness = mounted.harness_mut();
             if let Ok(prefix) = std::env::var("RECITE_CAPTURE_LOCALISATION") {
                 let stem = format!("{prefix}-{scale}-{stage}");
                 harness.render().save(format!("{stem}.png")).unwrap();
                 reveal(
-                    &mut harness,
+                    harness,
                     match stage {
                         "queue" => "Translation queue",
                         "busy" => "Cancel catalogue action",
@@ -118,7 +109,7 @@ fn catalogue_queue_entry_busy_and_close_render_at_personal_scales() {
                 harness.render().save(format!("{stem}-detail.png")).unwrap();
                 if stage == "comparison" {
                     reveal(
-                        &mut harness,
+                        harness,
                         "Discards current translation drafts and loads the inspected PO file.",
                     );
                     harness
@@ -133,19 +124,14 @@ fn catalogue_queue_entry_busy_and_close_render_at_personal_scales() {
 
 #[test]
 fn optional_entry_and_comparison_contents_keep_stable_native_stack_slots_during_rebuild() {
-    let (_directory, mut writer, mut driver) = fixture();
-    let mut context = ViewCtx::new(
-        Arc::new(support::NoProxy),
-        Arc::new(tokio::runtime::Runtime::new().unwrap()),
-    );
-    let mut view = xilem::view::sized_box(view::panel(&writer));
-    let (pod, mut local) = view.build(&mut context, &mut writer);
-    let mut harness = TestHarness::create_with_size(
-        Theme::new(&writer.config.writer).initial_properties(),
-        pod.new_widget,
-        (1280, 800),
+    let (_directory, writer, mut driver) = fixture();
+    let mut mounted = mount_with(
+        writer,
+        |writer: &mut Writer| xilem::view::sized_box(view::panel(writer)),
+        TestHarnessParams::DEFAULT.with_size((1280, 800)),
     );
     for stage in 0..4 {
+        let writer = mounted.state_mut();
         match stage {
             0 => writer.search_catalogue(),
             1 => writer.compare_catalogue(),
@@ -158,19 +144,14 @@ fn optional_entry_and_comparison_contents_keep_stable_native_stack_slots_during_
                 writer.inspect_translation(&key);
             }
         }
-        driver.finish(&mut writer);
-        let next = xilem::view::sized_box(view::panel(&writer));
-        harness.edit_root_widget(|root| {
-            next.rebuild(&view, &mut local, &mut context, root, &mut writer)
-        });
-        harness.redraw();
+        driver.finish(writer);
+        mounted.settle();
         let expected = match stage {
             1 => "Catalogue disk comparison",
             3 => "Source passage",
             _ => "Translation queue",
         };
-        reveal(&mut harness, expected);
-        view = next;
+        reveal(mounted.harness_mut(), expected);
     }
 }
 
@@ -205,17 +186,12 @@ fn catalogue_size_and_long_sources_do_not_increase_mounted_queue_cost() {
                 .iter()
                 .all(|row| row.source.chars().count() <= 160 && row.caption.chars().count() <= 160)
         );
-        let mut context = ViewCtx::new(
-            Arc::new(support::NoProxy),
-            Arc::new(tokio::runtime::Runtime::new().unwrap()),
+        let mut mounted = mount_with(
+            writer,
+            |writer: &mut Writer| crate::view::writer(writer),
+            TestHarnessParams::DEFAULT.with_size((1280, 800)),
         );
-        let view = crate::view::writer(&writer);
-        let (pod, _) = view.build(&mut context, &mut writer);
-        let harness = TestHarness::create_with_size(
-            Theme::new(&writer.config.writer).initial_properties(),
-            pod.new_widget,
-            (1280, 800),
-        );
+        let harness = mounted.harness_mut();
         let tree = harness.access_tree();
         let mut pending = vec![tree.state().root()];
         let (mut nodes, mut rows) = (0, 0);

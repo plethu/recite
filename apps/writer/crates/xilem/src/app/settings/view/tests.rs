@@ -1,13 +1,10 @@
 use super::*;
-use crate::tests::support::NoProxy;
-use crate::tests::support::mounted::{Drive, Query, mount};
+use crate::tests::support::mounted::{Drive, Query, mount, mount_with};
 use recite_config::WriterCommand;
 use recite_config::{Keymap, WriterPaneSide, WriterTheme};
-use std::sync::Arc;
 use xilem::masonry::accesskit::Role;
-use xilem::masonry::core;
+use xilem::masonry::testing::TestHarnessParams;
 use xilem::masonry::widgets;
-use xilem::{ViewCtx, core::View, masonry::testing::TestHarness};
 
 fn surface(app: &mut App) -> impl WidgetView<App, Widget = widgets::Passthrough> + use<> {
     crate::keyed::keyed((), settings(app))
@@ -102,19 +99,12 @@ fn personal_preferences_apply_through_mounted_controls_and_retain_shortcut_draft
 
 #[test]
 fn personal_controls_expose_their_native_checkbox_names() {
-    let mut app = App::empty();
-    let view = settings(&app);
-    let mut ctx = ViewCtx::new(
-        Arc::new(NoProxy),
-        Arc::new(tokio::runtime::Runtime::new().unwrap()),
+    let mounted = mount_with(
+        App::empty(),
+        surface,
+        TestHarnessParams::DEFAULT.with_size((1200, 650)),
     );
-    let (pod, _) = view.build(&mut ctx, &mut app);
-    let harness = TestHarness::create_with_size(
-        app.theme.initial_properties(),
-        core::NewWidget::new(widgets::SizedBox::new(pod.new_widget)),
-        (1200, 650),
-    );
-    let tree = harness.access_tree();
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     let mut labels = Vec::new();
     while let Some(node) = pending.pop() {

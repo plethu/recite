@@ -1,32 +1,50 @@
 use super::*;
 use crate::keyed::keyed;
 use crate::presentation::text_button;
-use crate::tests::support::{self, NoProxy};
+use crate::tests::support;
 use recite_writer_session::map::synopsis;
-use std::sync::Arc;
-use xilem::core::DynMessage;
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+use xilem::core::MessageProxy;
+use xilem::core::fork;
 use xilem::masonry::{
-    accesskit::{Action, ActionRequest, TreeId},
     core::WidgetId,
-    testing::TestHarness,
-    theme::default_property_set,
+    testing::{TestHarness, TestHarnessParams},
     widgets::{Button, Passthrough},
 };
+use xilem::testing::ViewHarness;
+use xilem::view::task_raw;
 
+/// Each card's proxies, in the order its rows were built.
+type Proxies = Arc<Mutex<BTreeMap<String, Vec<MessageProxy<String>>>>>;
+
+/// Cards whose rows each run a task, as a row with background work would: the task's proxy
+/// addresses the row that built it, and its messages set the status.
 fn collection(
     graph: &Topology,
     indices: &[usize],
+    proxies: &Proxies,
 ) -> impl WidgetView<Writer, Widget = Passthrough> + use<> {
     let children = indices
         .iter()
         .map(|index| {
             let prose = synopsis::synopsis(&graph.blocks[*index].entries).prose;
-            let response = prose.clone();
+            let (response, proxies, name) = (prose.clone(), proxies.clone(), prose.clone());
             (
                 key(graph, *index),
-                text_button(1., prose, move |writer: &mut Writer| {
-                    writer.status = response.clone()
-                }),
+                fork(
+                    text_button(1., prose, move |writer: &mut Writer| {
+                        writer.status = response.clone()
+                    }),
+                    task_raw(
+                        move |proxy, _: &mut Writer| {
+                            let mut proxies = proxies.lock().unwrap();
+                            proxies.entry(name.clone()).or_default().push(proxy);
+                            async {}
+                        },
+                        |writer: &mut Writer, message: String| writer.status = message,
+                    ),
+                ),
             )
         })
         .collect();
@@ -47,89 +65,66 @@ fn button(harness: &TestHarness<Passthrough>, text: &str) -> Option<WidgetId> {
 #[test]
 fn duplicate_rows_reconcile_independently_and_retired_messages_cannot_reach_remounted_rows() {
     let directory = support::project(":: same default\n> @ffee6p8\n  First twin.\n:: same\n> @rthh7ab\n  Second twin.\n:: neighbour\n> @bqyvpqq\n  Neighbour.\n").unwrap();
-    let mut writer = support::open(&directory).unwrap();
+    let writer = support::open(&directory).unwrap();
     let graph = Topology::new(
         writer.session.model().document().script_snapshot().unwrap(),
         &Default::default(),
     );
-    let mut ctx = ViewCtx::new(
-        Arc::new(NoProxy),
-        Arc::new(tokio::runtime::Runtime::new().unwrap()),
+    let shown = Arc::new(Mutex::new((graph.clone(), vec![0, 1, 2])));
+    let proxies = Proxies::default();
+    let mut mounted = ViewHarness::with_params(
+        writer,
+        {
+            let (shown, proxies) = (shown.clone(), proxies.clone());
+            move |_: &mut Writer| {
+                let (graph, indices) = &*shown.lock().unwrap();
+                collection(graph, indices, &proxies)
+            }
+        },
+        TestHarnessParams::DEFAULT.with_size((800, 200)),
     );
-    let mut view = collection(&graph, &[0, 1, 2]);
-    let (pod, mut local) = view.build(&mut ctx, &mut writer);
-    let mut harness =
-        TestHarness::create_with_size(default_property_set(), pod.new_widget, (800, 200));
-    let first = button(&harness, "First twin.").unwrap();
-    let second = button(&harness, "Second twin.").unwrap();
-    let neighbour = button(&harness, "Neighbour.").unwrap();
+    let first = button(mounted.harness(), "First twin.").unwrap();
+    let second = button(mounted.harness(), "Second twin.").unwrap();
+    let neighbour = button(mounted.harness(), "Neighbour.").unwrap();
     assert_ne!(first, second);
-    let next = collection(&graph, &[0, 1, 2]);
-    harness.edit_root_widget(|root| next.rebuild(&view, &mut local, &mut ctx, root, &mut writer));
-    view = next;
-    harness.redraw();
-    assert_eq!(button(&harness, "First twin."), Some(first));
-    assert_eq!(button(&harness, "Second twin."), Some(second));
-    harness.process_access_event(ActionRequest {
-        action: Action::Click,
-        target_tree: TreeId::ROOT,
-        target_node: first.to_raw().into(),
-        data: None,
-    });
-    let (action, source) = harness.pop_action_erased().unwrap();
-    let old_path = ctx.get_id_path(source).unwrap().clone();
-    let next = collection(&graph, &[1, 2]);
-    harness.edit_root_widget(|root| next.rebuild(&view, &mut local, &mut ctx, root, &mut writer));
-    view = next;
-    harness.redraw();
-    assert!(button(&harness, "First twin.").is_none());
-    assert_eq!(button(&harness, "Second twin."), Some(second));
-    assert_eq!(button(&harness, "Neighbour."), Some(neighbour));
-    let next = collection(&graph, &[0, 1, 2]);
-    harness.edit_root_widget(|root| next.rebuild(&view, &mut local, &mut ctx, root, &mut writer));
-    view = next;
-    harness.redraw();
-    assert_ne!(button(&harness, "First twin.").unwrap(), first);
-    assert_eq!(button(&harness, "Second twin."), Some(second));
-    let before = writer.status.clone();
-    let mut message = MessageCtx::new(
-        std::mem::take(ctx.environment()),
-        old_path,
-        DynMessage(action),
-    );
-    let result =
-        harness.edit_root_widget(|root| view.message(&mut local, &mut message, root, &mut writer));
-    assert!(matches!(result, MessageResult::Stale));
-    *ctx.environment() = message.finish().0;
-    assert_eq!(writer.status, before);
+    mounted.settle();
+    assert_eq!(button(mounted.harness(), "First twin."), Some(first));
+    assert_eq!(button(mounted.harness(), "Second twin."), Some(second));
+    shown.lock().unwrap().1 = vec![1, 2];
+    mounted.settle();
+    assert!(button(mounted.harness(), "First twin.").is_none());
+    assert_eq!(button(mounted.harness(), "Second twin."), Some(second));
+    assert_eq!(button(mounted.harness(), "Neighbour."), Some(neighbour));
+    shown.lock().unwrap().1 = vec![0, 1, 2];
+    mounted.settle();
+    assert_ne!(button(mounted.harness(), "First twin.").unwrap(), first);
+    assert_eq!(button(mounted.harness(), "Second twin."), Some(second));
+    // The retired row's task reports late; the row that replaced it must not take its message.
+    let before = mounted.state().status.clone();
+    let rows = proxies.lock().unwrap()["First twin."].clone();
+    let [retired, remounted] = &rows[..] else {
+        panic!("the first card's row is built twice");
+    };
+    retired.message("retired".into()).unwrap();
+    mounted.settle();
+    assert_eq!(mounted.state().status, before);
+    remounted.message("remounted".into()).unwrap();
+    mounted.settle();
+    assert_eq!(mounted.state().status, "remounted");
     let mut blocks = graph.blocks.to_vec();
     blocks[0].id = "repaired".into();
     let mut inserted = blocks[2].clone();
     inserted.id = "inserted".into();
     blocks.insert(0, inserted);
-    let repaired = Topology::new(blocks.into(), &Default::default());
-    let next = collection(&repaired, &[1, 2, 3]);
-    harness.edit_root_widget(|root| next.rebuild(&view, &mut local, &mut ctx, root, &mut writer));
-    view = next;
-    harness.redraw();
-    assert_eq!(button(&harness, "Neighbour."), Some(neighbour));
-    assert_eq!(button(&harness, "Second twin."), Some(second));
-    harness.process_access_event(ActionRequest {
-        action: Action::Click,
-        target_tree: TreeId::ROOT,
-        target_node: second.to_raw().into(),
-        data: None,
-    });
-    let (action, source) = harness.pop_action_erased().unwrap();
-    let mut message = MessageCtx::new(
-        std::mem::take(ctx.environment()),
-        ctx.get_id_path(source).unwrap().clone(),
-        DynMessage(action),
+    *shown.lock().unwrap() = (
+        Topology::new(blocks.into(), &Default::default()),
+        vec![1, 2, 3],
     );
-    let result =
-        harness.edit_root_widget(|root| view.message(&mut local, &mut message, root, &mut writer));
-    assert!(!matches!(result, MessageResult::Stale));
-    *ctx.environment() = message.finish().0;
-    assert_eq!(writer.status, "Second twin.");
-    harness.edit_root_widget(|root| view.teardown(&mut local, &mut ctx, root));
+    mounted.settle();
+    assert_eq!(button(mounted.harness(), "Neighbour."), Some(neighbour));
+    assert_eq!(button(mounted.harness(), "Second twin."), Some(second));
+    let pressed = mounted.harness_mut().make_dyn_tag_for_widget(second);
+    mounted.harness_mut().accessibility_click_on(pressed);
+    mounted.settle();
+    assert_eq!(mounted.state().status, "Second twin.");
 }

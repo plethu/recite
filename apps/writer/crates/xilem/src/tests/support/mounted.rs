@@ -50,8 +50,21 @@ impl Themed for usize {}
 /// The view `logic` builds from `state`, mounted in a window of Writer's default size with the
 /// theme `state`'s settings choose and the bundled fonts, so that it lays out as on screen.
 pub(crate) fn mount<S: Themed + 'static, L: Logic<S>>(state: S, logic: L) -> ViewHarness<S, L> {
+    mount_with(state, logic, window())
+}
+
+/// Writer's default window.
+pub(crate) fn window() -> TestHarnessParams {
+    TestHarnessParams::DEFAULT.with_size((1200, 900))
+}
+
+/// As [`mount`], in a window `params` sizes and scales.
+pub(crate) fn mount_with<S: Themed + 'static, L: Logic<S>>(
+    state: S,
+    logic: L,
+    params: TestHarnessParams,
+) -> ViewHarness<S, L> {
     let theme = Theme::new(&state.presentation());
-    let params = TestHarnessParams::DEFAULT.with_size((1200, 900));
     let mut mounted = ViewHarness::with_params(state, logic, params);
     let harness = mounted.harness_mut();
     harness.set_default_properties(theme.properties);

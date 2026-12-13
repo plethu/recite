@@ -3,7 +3,7 @@ use crate::{
     Writer,
     external_editor::tests::Driver as EditorDriver,
     keyed::keyed,
-    tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    tests::support::mounted::{Drive, mount},
     workspaces::tests::ToolDriver,
 };
 use xilem::{WidgetView, masonry::widgets::Passthrough};

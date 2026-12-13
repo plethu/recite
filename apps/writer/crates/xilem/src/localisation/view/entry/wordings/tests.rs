@@ -1,14 +1,10 @@
 use super::*;
 use crate::localisation::tests::{fixture, key};
-use crate::presentation::Theme;
-use crate::tests::support;
+use crate::tests::support::mounted::mount_with;
+use crate::tests::support::writer::{Writing, mount_writer};
 use recite_core::po::PoEntryId;
-use std::{fmt::Write as _, sync::Arc};
-use xilem::{
-    ViewCtx,
-    core::View as _,
-    masonry::{accesskit::Role, testing::TestHarness},
-};
+use std::fmt::Write as _;
+use xilem::masonry::{accesskit::Role, testing::TestHarnessParams};
 
 fn family(count: usize) -> (tempfile::TempDir, Writer) {
     let (directory, mut writer, mut driver) = fixture();
@@ -33,20 +29,16 @@ fn family(count: usize) -> (tempfile::TempDir, Writer) {
 }
 
 fn measure(count: usize) -> usize {
-    let (_directory, mut writer) = family(count);
-    let entry = writer.localisation.entry.as_ref().unwrap();
-    let mut context = ViewCtx::new(
-        Arc::new(support::NoProxy),
-        Arc::new(tokio::runtime::Runtime::new().unwrap()),
+    let (_directory, writer) = family(count);
+    let mounted = mount_with(
+        writer,
+        |writer: &mut Writer| {
+            let entry = writer.localisation.entry.as_ref().unwrap();
+            sized_box(flex_col((wordings(writer, entry, false),)))
+        },
+        TestHarnessParams::DEFAULT.with_size((900, 800)),
     );
-    let view = sized_box(flex_col((wordings(&writer, entry, false),)));
-    let (pod, _) = view.build(&mut context, &mut writer);
-    let harness = TestHarness::create_with_size(
-        Theme::new(&writer.config.writer).initial_properties(),
-        pod.new_widget,
-        (900, 800),
-    );
-    let tree = harness.access_tree();
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     let (mut nodes, mut wordings) = (0, 0);
     while let Some(node) = pending.pop() {
@@ -77,17 +69,33 @@ fn wording_pages_preserve_the_current_translation_and_expose_later_entries() {
     let (_directory, mut writer) = family(24);
     let key = key(&writer);
     writer.update_translation(&key, 0, "Retained draft".into());
-    support::click(&mut writer, &["More wordings"]).unwrap();
-    let labels = support::labels(&mut writer).unwrap();
+    let mut mounted = mount_writer(writer);
+    mounted.click(&["More wordings"]);
     assert!(
-        labels
+        mounted
+            .texts()
             .iter()
             .any(|label| label == "Wording: wording_000007")
     );
     assert_eq!(
-        writer.localisation.slot.draft(key.id).unwrap().forms,
+        mounted
+            .state()
+            .localisation
+            .slot
+            .draft(key.id)
+            .unwrap()
+            .forms,
         ["Retained draft"]
     );
-    support::click(&mut writer, &["Previous wordings"]).unwrap();
-    assert_eq!(writer.localisation.entry.as_ref().unwrap().wording_page, 0);
+    mounted.click(&["Previous wordings"]);
+    assert_eq!(
+        mounted
+            .state()
+            .localisation
+            .entry
+            .as_ref()
+            .unwrap()
+            .wording_page,
+        0
+    );
 }

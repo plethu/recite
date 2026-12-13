@@ -1,12 +1,9 @@
 use super::*;
-use crate::tests::support::NoProxy;
+use crate::tests::support::mounted::mount_with;
+use crate::tests::support::writer::{Writing, mount_writer};
 use std::fmt::Write as _;
-use xilem::masonry::accesskit;
-use xilem::{
-    ViewCtx,
-    core::View,
-    masonry::{core::NewWidget, testing::TestHarness, widgets::SizedBox},
-};
+use xilem::masonry::{accesskit, testing::TestHarnessParams};
+use xilem::view::sized_box;
 
 fn navigate_after_render(
     writer: &mut Writer,
@@ -28,15 +25,16 @@ fn long_beat_controls_do_not_leak_into_reply_rules_or_source_repair() {
         lines
     });
     let source = SOURCE.replacen("? requires=", &format!("{lines}? requires="), 1);
-    let mut fixture = open_fixture(&source).unwrap();
-    let writer = &mut fixture.writer;
+    let fixture = open_fixture(&source).unwrap();
+    let writer = fixture.writer;
     assert!(writer.reading.rows.len() > crate::reading::PAGE);
-    let labels = support::labels(writer).unwrap();
+    let mut mounted = mount_writer(writer);
+    let labels = mounted.texts();
     assert!(labels.iter().any(|text| text == "Reply rules"));
     assert!(!labels.iter().any(|text| text == "Find in this beat"));
     assert!(!labels.iter().any(|text| text.starts_with("Entries ")));
     navigate_after_render(
-        writer,
+        mounted.state_mut(),
         &fixture._runtime,
         Location {
             beat: Some("start".into()),
@@ -44,21 +42,23 @@ fn long_beat_controls_do_not_leak_into_reply_rules_or_source_repair() {
         },
     );
     assert_eq!(
-        writer.session.model().view(),
+        mounted.state().session.model().view(),
         &recite_writer_model::View::Block("start".into()),
         "{}",
-        writer.status
+        mounted.state().status
     );
-    let labels = support::labels(writer).unwrap();
+    let labels = mounted.texts();
     assert!(
         labels.iter().any(|text| text == "Find in this beat"),
         "rows={}, selected={:?}, labels={labels:?}",
-        writer.reading.rows.len(),
-        writer.reading.selected
+        mounted.state().reading.rows.len(),
+        mounted.state().reading.selected
     );
     // Recovery can restore Source selection; an explicit source link uses the IDE instead.
-    writer.change(|model| model.select(recite_writer_model::View::Source));
-    let labels = support::labels(writer).unwrap();
+    mounted
+        .state_mut()
+        .change(|model| model.select(recite_writer_model::View::Source));
+    let labels = mounted.texts();
     assert!(
         labels
             .iter()
@@ -75,24 +75,21 @@ fn a_thousand_effects_keep_only_one_page_of_native_controls_mounted() {
         let _ = writeln!(source, "! immediate play_sfx(sound_{index})");
     }
     source.push_str("-> END\n");
-    let mut fixture = open_fixture(&source).unwrap();
-    let writer = &mut fixture.writer;
+    let fixture = open_fixture(&source).unwrap();
+    let writer = fixture.writer;
     assert_eq!(
         writer.rules.as_ref().unwrap().projection.effects.len(),
         1026
     );
-    let mut ctx = ViewCtx::new(
-        Arc::new(NoProxy),
-        Arc::new(tokio::runtime::Runtime::new().unwrap()),
+    let mut mounted = mount_with(
+        writer,
+        |writer: &mut Writer| {
+            let writer = &*writer;
+            sized_box(view::panel(writer, writer.rules.as_ref().unwrap()))
+        },
+        TestHarnessParams::DEFAULT.with_size((800, 1600)),
     );
-    let view = view::panel(writer, writer.rules.as_ref().unwrap());
-    let (pod, _) = view.build(&mut ctx, writer);
-    let harness = TestHarness::create_with_size(
-        crate::presentation::Theme::new(&writer.config.writer).initial_properties(),
-        NewWidget::new(SizedBox::new(pod.new_widget)),
-        (800, 1600),
-    );
-    let tree = harness.access_tree();
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     let (mut fields, mut nodes) = (0, 0);
     while let Some(node) = pending.pop() {
@@ -106,6 +103,7 @@ fn a_thousand_effects_keep_only_one_page_of_native_controls_mounted() {
         "one page measured 112 accessible nodes; got {nodes}"
     );
     println!("native_rule_nodes={nodes}; mounted_fields={fields}; destination_effects=1026");
+    let writer = mounted.state_mut();
     let target = first_argument(writer).unwrap();
     writer.edit_rule_argument(target, "5".into());
     assert!(writer.session.model().draft().contains("standing(5)"));

@@ -1,9 +1,10 @@
+use crate::tests::support::writer::{Writing, mount_writer};
 use crate::{
     Writer,
     keyed::keyed,
     tests::support::{
         self,
-        mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+        mounted::{Drive, Logic, ViewHarness, mount},
     },
     view,
 };
@@ -43,32 +44,34 @@ fn initial_edit_keeps_the_whole_beat_and_rejected_navigation_keeps_its_draft() {
         ":: start default\n> @ffee6p8\n  Hello.\n? @rthh7ab\n  What happened?\n  -> END\n",
     )
     .unwrap();
-    let mut writer = support::open(&directory).unwrap();
-    assert_eq!(writer.reading.rows.len(), 2);
-    assert_eq!(writer.reading.selected_row, Some(0));
-    assert_eq!(writer.reading.replies, 1);
-    let rows = writer.reading.rows.clone();
-    let selected = writer.session.model().view().clone();
-    writer.change(|model| {
+    let writer = support::open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    assert_eq!(mounted.state().reading.rows.len(), 2);
+    assert_eq!(mounted.state().reading.selected_row, Some(0));
+    assert_eq!(mounted.state().reading.replies, 1);
+    let rows = mounted.state().reading.rows.clone();
+    let selected = mounted.state().session.model().view().clone();
+    mounted.state_mut().change(|model| {
         model.set_draft("-> syntax".into());
         Ok(())
     });
-    assert!(std::sync::Arc::ptr_eq(&rows, &writer.reading.rows));
-    let labels = support::labels(&mut writer).unwrap();
+    assert!(std::sync::Arc::ptr_eq(&rows, &mounted.state().reading.rows));
+    let labels = mounted.texts();
     assert!(labels.iter().any(|label| label == "What happened?"));
-    support::click(&mut writer, &["Edit passage 2"]).unwrap();
-    assert_eq!(writer.session.model().view(), &selected);
-    assert_eq!(writer.session.model().draft(), "-> syntax");
-    assert_eq!(writer.reading.rows.len(), 2);
+    mounted.click(&["Edit passage 2"]);
+    assert_eq!(mounted.state().session.model().view(), &selected);
+    assert_eq!(mounted.state().session.model().draft(), "-> syntax");
+    assert_eq!(mounted.state().reading.rows.len(), 2);
 }
 
 #[test]
 fn conditional_headings_do_not_consume_accessible_passage_numbers() {
     let source = ":: start default\n:if ready()\n  > @ffee6p8\n    First.\n:else\n  > @rthh7ab\n    Second.\n-> END\n";
     let directory = support::project(source).unwrap();
-    let mut writer = support::open(&directory).unwrap();
-    support::click(&mut writer, &["Workspace", "Read beat"]).unwrap();
-    let labels = support::labels(&mut writer).unwrap();
+    let writer = support::open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    mounted.click(&["Workspace", "Read beat"]);
+    let labels = mounted.texts();
     let fields = labels
         .iter()
         .filter(|label| label.starts_with("Edit passage "))
@@ -78,13 +81,13 @@ fn conditional_headings_do_not_consume_accessible_passage_numbers() {
         fields,
         ["Edit passage 1", "Edit passage 2"].into_iter().collect()
     );
-    support::click(&mut writer, &["Edit passage 2"]).unwrap();
+    mounted.click(&["Edit passage 2"]);
     assert_eq!(
-        writer.session.model().view(),
+        mounted.state().session.model().view(),
         &View::Passage("rthh7ab".into())
     );
-    assert_eq!(writer.session.model().draft(), "Second.");
-    assert_eq!(writer.session.model().document().source(), source);
+    assert_eq!(mounted.state().session.model().draft(), "Second.");
+    assert_eq!(mounted.state().session.model().document().source(), source);
 }
 
 #[test]

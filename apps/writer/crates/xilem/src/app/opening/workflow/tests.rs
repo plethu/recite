@@ -1,31 +1,16 @@
-#![allow(unused_imports)]
 use super::*;
-use crate::Phase;
-use crate::Writer;
-use crate::app::picker;
-use crate::session::Session;
-use recite_config::WriterCommand;
-use recite_writer_session::startup::{LaunchOptions, Startup};
-use std::path::PathBuf;
-use std::sync::Arc;
-use xilem::core::{DynMessage, MessageCtx, SendMessage, ViewPathTracker};
+use crate::tests::support::worker::Replies as _;
+use std::sync::Mutex;
+use std::time::Duration;
+use xilem::{
+    core::{MessageCtx, MessageResult, Mut, ViewMarker, fork},
+    testing::ViewHarness,
+    view::label,
+};
 
-fn deliver<V: View<App, (), ViewCtx, Element = NoElement>>(
-    view: &V,
-    state: &mut V::ViewState,
-    context: &mut ViewCtx,
-    app: &mut App,
-    output: SendMessage,
-) {
-    let output = output.downcast::<Output>().unwrap();
-    let mut message = MessageCtx::new(
-        std::mem::take(context.environment()),
-        Vec::new(),
-        DynMessage(output),
-    );
-    view.message(state, &mut message, (), app);
-    *context.environment() = message.finish().0;
-}
+/// What the window showed of an opening: whether a chooser is up, a load is underway and an
+/// editor is installed.
+type Shown = (bool, bool, bool);
 
 #[test]
 fn creating_and_opening_a_project_use_terminal_worker_receipts_and_preserve_existing_files() {
@@ -34,44 +19,36 @@ fn creating_and_opening_a_project_use_terminal_worker_receipts_and_preserve_exis
     let mut app = App::empty();
     app.preferences.config.writer.presentation =
         app.preferences.config.writer.presentation.with_split(true);
-    let (sent, outputs) = mpsc::sync_channel(4);
-    let mut context = ViewCtx::new(
-        Arc::new(Results(sent)),
-        Arc::new(tokio::runtime::Runtime::new().unwrap()),
-    );
-    let view = worker();
-    let (_, mut state) = view.build(&mut context, &mut app);
+    let shown = Arc::new(Mutex::new(Vec::<Shown>::new()));
+    let mut mounted = ViewHarness::new(app, {
+        let shown = shown.clone();
+        move |app: &mut App| {
+            shown.lock().unwrap().push((
+                app.auxiliary,
+                app.opening.is_some(),
+                app.writer.is_some(),
+            ));
+            fork(label("Worker"), worker())
+        }
+    });
+    let app = mounted.state_mut();
     app.creating = true;
     app.path = path.display().to_string();
     app.name = "Native workflow".into();
     app.open_selected();
     assert!(app.auxiliary);
-    deliver(
-        &view,
-        &mut state,
-        &mut context,
-        &mut app,
-        outputs
-            .recv_timeout(std::time::Duration::from_secs(5))
-            .unwrap(),
-    );
-    assert!(!app.auxiliary);
-    assert!(app.opening.is_some());
+    while mounted.state().auxiliary || mounted.state().opening.is_some() {
+        mounted.reply();
+    }
+    // The view rebuilds after each receipt, so the created project's load is shown before it
+    // finishes, whenever the load's own receipt arrived.
     assert!(
-        app.writer.is_none(),
-        "creation alone must not install an unprepared editor"
+        shown.lock().unwrap().contains(&(false, true, false)),
+        "creation alone must not install an unprepared editor: {:?}",
+        shown.lock().unwrap()
     );
-    deliver(
-        &view,
-        &mut state,
-        &mut context,
-        &mut app,
-        outputs
-            .recv_timeout(std::time::Duration::from_secs(5))
-            .unwrap(),
-    );
+    let app = mounted.state();
     assert!(!app.show_welcome());
-    assert!(app.opening.is_none());
     let writer = app.writer.as_ref().unwrap();
     assert_eq!(writer.map.workspace, crate::map::Workspace::Split);
     assert_eq!(writer.session.project().unwrap().root(), path);
@@ -85,17 +62,11 @@ fn creating_and_opening_a_project_use_terminal_worker_receipts_and_preserve_exis
     );
     let original = std::fs::read_to_string(path.join("recite.project.toml")).unwrap();
     let source = writer.session.model().document().source_snapshot();
+    let app = mounted.state_mut();
     app.name = "Do not replace".into();
     app.open_selected();
-    deliver(
-        &view,
-        &mut state,
-        &mut context,
-        &mut app,
-        outputs
-            .recv_timeout(std::time::Duration::from_secs(5))
-            .unwrap(),
-    );
+    mounted.reply();
+    let app = mounted.state();
     assert!(!app.auxiliary && app.opening.is_none());
     assert_ne!(app.status, "");
     assert_eq!(
@@ -112,64 +83,115 @@ fn creating_and_opening_a_project_use_terminal_worker_receipts_and_preserve_exis
             .source(),
         source.as_ref()
     );
-    view.teardown(&mut state, &mut context, ());
+}
+
+/// The first prepared project's retirement, which the test holds as a slow retirement would.
+enum Hold {
+    Waiting,
+    Held {
+        release: mpsc::SyncSender<Option<Box<Writer>>>,
+        retired: mpsc::Receiver<Option<Box<Writer>>>,
+    },
+    Released,
+}
+
+/// The project worker, with its first prepared project accepted through a retirement the test
+/// holds instead of the worker's own.
+struct Holding<V> {
+    worker: V,
+    hold: Arc<Mutex<Hold>>,
+}
+impl<V> ViewMarker for Holding<V> {}
+impl<V: View<App, (), ViewCtx, Element = NoElement>> View<App, (), ViewCtx> for Holding<V> {
+    type Element = NoElement;
+    type ViewState = V::ViewState;
+    fn build(&self, ctx: &mut ViewCtx, app: &mut App) -> (NoElement, V::ViewState) {
+        self.worker.build(ctx, app)
+    }
+    fn rebuild(
+        &self,
+        prev: &Self,
+        state: &mut V::ViewState,
+        ctx: &mut ViewCtx,
+        element: Mut<'_, NoElement>,
+        app: &mut App,
+    ) {
+        self.worker.rebuild(&prev.worker, state, ctx, element, app);
+    }
+    fn teardown(&self, state: &mut V::ViewState, ctx: &mut ViewCtx, element: Mut<'_, NoElement>) {
+        self.worker.teardown(state, ctx, element);
+    }
+    fn message(
+        &self,
+        state: &mut V::ViewState,
+        message: &mut MessageCtx,
+        element: Mut<'_, NoElement>,
+        app: &mut App,
+    ) -> MessageResult<()> {
+        let mut hold = self.hold.lock().unwrap();
+        let held = message.remaining_path().is_empty() && matches!(*hold, Hold::Waiting);
+        let opened = held
+            .then(|| message.maybe_take_message(|output| matches!(output, Output::Opened(_))))
+            .flatten();
+        let Some(mut output) = opened else {
+            drop(hold);
+            return self.worker.message(state, message, element, app);
+        };
+        let Output::Opened(opened) = output.as_mut() else {
+            unreachable!("only a prepared project is taken");
+        };
+        let (retire, retired) = mpsc::sync_channel(1);
+        let release = std::mem::replace(&mut opened.retire, retire);
+        *hold = Hold::Held { release, retired };
+        app.accept_project_output(*output);
+        MessageResult::Action(())
+    }
 }
 
 #[test]
 fn an_observed_cancelled_load_retires_its_project_before_the_worker_is_reused() {
     let directory = project(recite_writer_model::FIXTURE).unwrap();
-    let mut app = App::empty();
-    let (sent, outputs) = mpsc::sync_channel(4);
-    let mut context = ViewCtx::new(
-        Arc::new(Results(sent)),
-        Arc::new(tokio::runtime::Runtime::new().unwrap()),
-    );
-    let view = worker();
-    let (_, mut state) = view.build(&mut context, &mut app);
-    app.path = directory.path().display().to_string();
-    app.open_selected();
-    let prepared = outputs
-        .recv_timeout(std::time::Duration::from_secs(5))
-        .unwrap();
-    let mut prepared = prepared.downcast::<Output>().unwrap();
-    let Output::Opened(opened) = prepared.as_mut() else {
-        panic!("prepared project")
-    };
-    let (retire, retired) = mpsc::sync_channel(1);
-    let release = std::mem::replace(&mut opened.retire, retire);
-    app.cancel_open();
-    deliver(
-        &view,
-        &mut state,
-        &mut context,
-        &mut app,
-        SendMessage(prepared),
-    );
+    let hold = Arc::new(Mutex::new(Hold::Waiting));
+    let mut mounted = ViewHarness::new(App::empty(), {
+        let hold = hold.clone();
+        move |_: &mut App| {
+            fork(
+                label("Worker"),
+                Holding {
+                    worker: worker(),
+                    hold: hold.clone(),
+                },
+            )
+        }
+    });
+    mounted.state_mut().path = directory.path().display().to_string();
+    mounted.state_mut().open_selected();
+    // Cancelled once the project is prepared, before the window has taken it.
+    assert!(mounted.wait_for_message(Duration::from_secs(5)));
+    mounted.state_mut().cancel_open();
+    mounted.settle();
+    let app = mounted.state();
     assert!(app.writer.is_none() && app.opening.is_none());
     assert!(app.status.contains("cancelled"));
+    let Hold::Held { release, retired } =
+        std::mem::replace(&mut *hold.lock().unwrap(), Hold::Released)
+    else {
+        panic!("the prepared project was held");
+    };
     // Hold the rejected owner after the UI has acknowledged cancellation.
     // A new load must not race its recovery lease, even while retirement is delayed.
     let rejected = retired
-        .recv_timeout(std::time::Duration::from_secs(5))
+        .recv_timeout(Duration::from_secs(5))
         .unwrap()
         .expect("cancelled load returns its project owner");
-    app.open_selected();
-    assert!(matches!(
-        outputs.recv_timeout(std::time::Duration::from_millis(120)),
-        Err(mpsc::RecvTimeoutError::Timeout)
-    ));
+    mounted.state_mut().open_selected();
+    assert!(!mounted.wait_for_message(Duration::from_millis(120)));
     release.send(Some(rejected)).unwrap();
-    deliver(
-        &view,
-        &mut state,
-        &mut context,
-        &mut app,
-        outputs
-            .recv_timeout(std::time::Duration::from_secs(5))
-            .unwrap(),
-    );
+    mounted.reply();
     assert_eq!(
-        app.writer
+        mounted
+            .state()
+            .writer
             .as_ref()
             .unwrap()
             .session
@@ -178,7 +200,6 @@ fn an_observed_cancelled_load_retires_its_project_before_the_worker_is_reused() 
             .source(),
         recite_writer_model::FIXTURE
     );
-    view.teardown(&mut state, &mut context, ());
 }
 
 #[test]

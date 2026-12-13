@@ -1,4 +1,5 @@
 use super::*;
+use crate::tests::support::writer::{Writing, mount_writer};
 use recite_writer_model::View;
 use recite_writer_session::{FileError, ProjectSession};
 pub(crate) mod gallery;
@@ -8,34 +9,35 @@ mod keyed;
 mod navigation;
 pub(crate) mod support;
 use std::fs;
-use support::{click, labels, open, project};
+use support::{open, project};
 
 #[test]
 fn examples_preserve_drafts_and_offer_explicit_temporary_close_without_file_actions() {
-    let mut writer = Writer::from_session(session::Session::examples().unwrap(), None);
-    click(&mut writer, &["last_tram_linear"]).unwrap();
-    writer.change(|model| {
+    let writer = Writer::from_session(session::Session::examples().unwrap(), None);
+    let mut mounted = mount_writer(writer);
+    mounted.click(&["last_tram_linear"]);
+    mounted.state_mut().change(|model| {
         model.set_draft("Temporary draft.".into());
         Ok(())
     });
-    click(&mut writer, &["relay_hub", "last_tram_linear"]).unwrap();
-    assert_eq!(writer.session.model().draft(), "Temporary draft.");
-    let names = labels(&mut writer).unwrap();
+    mounted.click(&["relay_hub", "last_tram_linear"]);
+    assert_eq!(mounted.state().session.model().draft(), "Temporary draft.");
+    let names = mounted.texts();
     assert!(
         !names
             .iter()
             .any(|name| matches!(name.as_str(), "Save file" | "Save all" | "Open in editor"))
     );
-    writer.request_close();
-    let names = labels(&mut writer).unwrap();
+    mounted.state_mut().request_close();
+    let names = mounted.texts();
     assert!(
         names
             .iter()
             .any(|name| name == "Close and discard example changes")
     );
     assert!(!names.iter().any(|name| name == "Close and keep recovery"));
-    click(&mut writer, &["Keep editing"]).unwrap();
-    assert_eq!(writer.session.model().draft(), "Temporary draft.");
+    mounted.click(&["Keep editing"]);
+    assert_eq!(mounted.state().session.model().draft(), "Temporary draft.");
 }
 
 #[test]
@@ -58,14 +60,15 @@ fn unsaved_close_requires_a_decision_and_keeps_a_reopenable_draft() {
     writer.close_with_recovery();
     assert!(!writer.keep_running());
     drop(writer);
-    let mut writer = open(&directory).unwrap();
-    assert_eq!(writer.session.model().draft(), "Keep this draft.");
-    support::save(&mut writer).unwrap();
-    assert!(!writer.session.dirty());
-    writer.request_close();
-    assert_eq!(writer.phase(), Phase::ConfirmExit);
-    click(&mut writer, &["Close Writer"]).unwrap();
-    assert!(!writer.keep_running());
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    assert_eq!(mounted.state().session.model().draft(), "Keep this draft.");
+    support::save(mounted.state_mut()).unwrap();
+    assert!(!mounted.state().session.dirty());
+    mounted.state_mut().request_close();
+    assert_eq!(mounted.state().phase(), Phase::ConfirmExit);
+    mounted.click(&["Close Writer"]);
+    assert!(!mounted.state().keep_running());
     assert!(
         fs::read_to_string(directory.path().join("scene.recite"))
             .unwrap()
@@ -76,8 +79,9 @@ fn unsaved_close_requires_a_decision_and_keeps_a_reopenable_draft() {
 #[test]
 fn save_conflict_stays_open_and_reload_preserves_the_local_work() {
     let directory = project(recite_writer_model::FIXTURE).unwrap();
-    let mut writer = open(&directory).unwrap();
-    writer.change(|model| {
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    mounted.state_mut().change(|model| {
         model.set_draft("My work.".into());
         Ok(())
     });
@@ -86,35 +90,34 @@ fn save_conflict_stays_open_and_reload_preserves_the_local_work() {
         ":: scene default\n->\n",
     )
     .unwrap();
-    support::save(&mut writer).unwrap();
-    assert!(writer.status.contains("changed on disk"));
-    assert!(writer.keep_running());
-    click(&mut writer, &["Workspace", "Reload (keep recovery copy)"]).unwrap();
-    assert_eq!(writer.session.model().view(), &View::Source);
-    assert!(writer.status.contains("previous work preserved"));
-    click(&mut writer, &["Workspace", "Reload (keep recovery copy)"]).unwrap();
-    assert!(writer.status.contains("previous work preserved"));
+    support::save(mounted.state_mut()).unwrap();
+    assert!(mounted.state().status.contains("changed on disk"));
+    assert!(mounted.state().keep_running());
+    mounted.click(&["Workspace"]);
+    mounted.click_in("Document actions menu", &["Reload (keep recovery copy)"]);
+    assert_eq!(mounted.state().session.model().view(), &View::Source);
+    assert!(mounted.state().status.contains("previous work preserved"));
+    mounted.click(&["Workspace"]);
+    mounted.click_in("Document actions menu", &["Reload (keep recovery copy)"]);
+    assert!(mounted.state().status.contains("previous work preserved"));
     fs::remove_file(directory.path().join("recite.project.toml")).unwrap();
-    click(&mut writer, &["Workspace", "Reload (keep recovery copy)"]).unwrap();
-    assert_ne!(writer.status, "Reloaded from disk");
+    mounted.click(&["Workspace"]);
+    mounted.click_in("Document actions menu", &["Reload (keep recovery copy)"]);
+    assert_ne!(mounted.state().status, "Reloaded from disk");
 }
 
 #[test]
 fn manuscript_and_close_decisions_have_native_accessible_names() {
     let directory = project(recite_writer_model::FIXTURE).unwrap();
-    let mut writer = open(&directory).unwrap();
-    assert!(
-        labels(&mut writer)
-            .unwrap()
-            .iter()
-            .any(|label| label == "Manuscript")
-    );
-    writer.change(|model| {
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    assert!(mounted.texts().iter().any(|label| label == "Manuscript"));
+    mounted.state_mut().change(|model| {
         model.set_draft("Draft".into());
         Ok(())
     });
-    writer.request_close();
-    let labels = labels(&mut writer).unwrap();
+    mounted.state_mut().request_close();
+    let labels = mounted.texts();
     for name in [
         "Keep editing",
         "Save all and close",
@@ -127,8 +130,9 @@ fn manuscript_and_close_decisions_have_native_accessible_names() {
 #[test]
 fn malformed_source_offers_external_repair_without_an_editable_manuscript() {
     let directory = project(":: scene default\n->\n").unwrap();
-    let mut writer = open(&directory).unwrap();
-    let labels = labels(&mut writer).unwrap();
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    let labels = mounted.texts();
     assert!(!labels.iter().any(|label| label == "Manuscript"));
     assert!(labels.iter().any(|label| label == "Open in editor"));
     assert!(labels.iter().any(|label| label == "SOURCE NEEDS REPAIR"));
@@ -137,35 +141,33 @@ fn malformed_source_offers_external_repair_without_an_editable_manuscript() {
 #[test]
 fn native_view_actions_apply_discard_undo_and_guard_save() {
     let directory = project(recite_writer_model::FIXTURE).unwrap();
-    let mut writer = open(&directory).unwrap();
-    let original = writer.session.model().draft().to_owned();
-    writer.change(|model| {
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    let original = mounted.state().session.model().draft().to_owned();
+    mounted.state_mut().change(|model| {
         model.set_draft("Accepted.".into());
         Ok(())
     });
-    click(&mut writer, &["Workspace", "Apply draft", "Undo applied"]).unwrap();
-    assert_eq!(writer.session.model().draft(), original);
-    click(&mut writer, &["Workspace", "Redo applied"]).unwrap();
-    assert_eq!(writer.session.model().draft(), "Accepted.");
-    writer.change(|model| {
+    mounted.click(&["Workspace", "Apply draft", "Undo applied"]);
+    assert_eq!(mounted.state().session.model().draft(), original);
+    mounted.click(&["Workspace"]);
+    mounted.click_in("Document actions menu", &["Redo applied"]);
+    assert_eq!(mounted.state().session.model().draft(), "Accepted.");
+    mounted.state_mut().change(|model| {
         model.set_draft("Discard this.".into());
         Ok(())
     });
-    click(
-        &mut writer,
-        &[
-            "Workspace",
-            "Discard draft",
-            "Workspace",
-            "Close",
-            "Keep editing",
-        ],
-    )
-    .unwrap();
-    assert_eq!(writer.phase(), Phase::Writing);
-    assert_eq!(writer.session.model().draft(), "Accepted.");
-    click(&mut writer, &["Workspace", "Close", "Save all and close"]).unwrap();
-    assert!(!writer.keep_running());
+    mounted.click(&[
+        "Workspace",
+        "Discard draft",
+        "Workspace",
+        "Close",
+        "Keep editing",
+    ]);
+    assert_eq!(mounted.state().phase(), Phase::Writing);
+    assert_eq!(mounted.state().session.model().draft(), "Accepted.");
+    mounted.click(&["Workspace", "Close", "Save all and close"]);
+    assert!(!mounted.state().keep_running());
     assert!(
         fs::read_to_string(directory.path().join("scene.recite"))
             .unwrap()
@@ -194,27 +196,29 @@ fn native_driver_keeps_the_document_lease_and_uses_the_selected_window_identity(
 #[test]
 fn ordinary_exit_preference_does_not_weaken_unsaved_work_protection() {
     let directory = project(recite_writer_model::FIXTURE).unwrap();
-    let mut writer = open(&directory).unwrap();
-    writer.request_close();
-    assert_eq!(writer.phase(), Phase::ConfirmExit);
-    assert!(
-        labels(&mut writer)
-            .unwrap()
-            .iter()
-            .any(|label| label == "Close Writer")
-    );
-    click(&mut writer, &["Keep editing"]).unwrap();
-    writer.config.writer.confirm_exit = false;
-    writer.change(|model| {
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    mounted.state_mut().request_close();
+    assert_eq!(mounted.state().phase(), Phase::ConfirmExit);
+    assert!(mounted.texts().iter().any(|label| label == "Close Writer"));
+    mounted.click(&["Keep editing"]);
+    mounted.state_mut().config.writer.confirm_exit = false;
+    mounted.state_mut().change(|model| {
         model.set_draft("Still protected.".into());
         Ok(())
     });
-    writer.request_close();
-    assert_eq!(writer.phase(), Phase::ConfirmClose);
-    click(&mut writer, &["Keep editing", "Workspace", "Discard draft"]).unwrap();
-    writer.session.project_mut().unwrap().checkpoint().unwrap();
-    writer.request_close();
-    assert!(!writer.keep_running());
+    mounted.state_mut().request_close();
+    assert_eq!(mounted.state().phase(), Phase::ConfirmClose);
+    mounted.click(&["Keep editing", "Workspace", "Discard draft"]);
+    mounted
+        .state_mut()
+        .session
+        .project_mut()
+        .unwrap()
+        .checkpoint()
+        .unwrap();
+    mounted.state_mut().request_close();
+    assert!(!mounted.state().keep_running());
     assert!(
         !fs::read_to_string(directory.path().join("scene.recite"))
             .unwrap()

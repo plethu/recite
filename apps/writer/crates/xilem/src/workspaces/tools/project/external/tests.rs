@@ -1,5 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
+use crate::tests::support::writer::{Writing, mount_writer};
 use crate::{
     attention::{Pane, PaneMotion},
     workspaces::{
@@ -10,7 +10,6 @@ use crate::{
 };
 use recite_writer_model::View;
 use recite_writer_session::project::ExternalDecision;
-use std::path::PathBuf;
 
 fn compare(writer: &mut Writer, jobs: &mut mpsc::UnboundedReceiver<Job>, root: &std::path::Path) {
     writer
@@ -334,7 +333,7 @@ fn rejected_adoption_exposes_the_archive_created_before_cancellation() {
     let archive = writer.recovery_copy.clone().unwrap();
     assert!(archive.is_file());
     writer.recovery_details = true;
-    let labels = support::labels(&mut writer).unwrap();
+    let labels = mount_writer(writer).texts();
     assert!(
         labels
             .iter()

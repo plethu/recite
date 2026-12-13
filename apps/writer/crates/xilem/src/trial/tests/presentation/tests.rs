@@ -1,4 +1,5 @@
 use super::*;
+use crate::tests::support::writer::{Writing, mount_writer};
 
 #[test]
 fn returning_to_writing_hides_preview_and_accepts_unchanged_preparation_in_the_background() {
@@ -29,23 +30,41 @@ fn returning_to_writing_hides_preview_and_accepts_unchanged_preparation_in_the_b
 #[test]
 fn preview_configuration_and_checked_pin_preserve_the_running_position_and_snapshot() {
     let directory = project(SOURCE).unwrap();
-    let mut writer = open(&directory).unwrap();
-    install(&mut writer).unwrap();
-    click(&mut writer, &["Continue preview"]).unwrap();
-    assert!(writer.session.model().preview_page().unwrap().ended);
-    writer.configure_trial();
-    writer.return_from_trial();
-    assert!(!writer.trial.visible);
-    writer.publish_reference().unwrap();
-    assert!(!writer.trial.visible);
-    assert!(!writer.trial.settings.open);
-    writer.configure_trial();
-    assert!(writer.session.model().preview_page().unwrap().ended);
-    writer.show_workspace(Workspace::Script);
-    assert!(!writer.trial.visible);
-    writer.configure_trial();
+    let writer = open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    install(mounted.state_mut()).unwrap();
+    mounted.click(&["Continue preview"]);
+    assert!(
+        mounted
+            .state()
+            .session
+            .model()
+            .preview_page()
+            .unwrap()
+            .ended
+    );
+    mounted.state_mut().configure_trial();
+    mounted.state_mut().return_from_trial();
+    assert!(!mounted.state().trial.visible);
+    mounted.state_mut().publish_reference().unwrap();
+    assert!(!mounted.state().trial.visible);
+    assert!(!mounted.state().trial.settings.open);
+    mounted.state_mut().configure_trial();
+    assert!(
+        mounted
+            .state()
+            .session
+            .model()
+            .preview_page()
+            .unwrap()
+            .ended
+    );
+    mounted.state_mut().show_workspace(Workspace::Script);
+    assert!(!mounted.state().trial.visible);
+    mounted.state_mut().configure_trial();
     assert_eq!(
-        writer
+        mounted
+            .state()
             .reading_context
             .pinned
             .as_ref()
@@ -55,16 +74,24 @@ fn preview_configuration_and_checked_pin_preserve_the_running_position_and_snaps
             .id,
         "start"
     );
-    writer.change(|model| {
+    mounted.state_mut().change(|model| {
         model.set_draft("Pending prose.".into());
         Ok(())
     });
-    assert!(writer.publish_reference().is_err());
+    assert!(mounted.state_mut().publish_reference().is_err());
     assert!(
-        writer.trial.visible,
+        mounted.state().trial.visible,
         "a rejected pin must not hide playback"
     );
-    assert!(writer.session.model().preview_page().unwrap().ended);
+    assert!(
+        mounted
+            .state()
+            .session
+            .model()
+            .preview_page()
+            .unwrap()
+            .ended
+    );
 }
 
 #[test]

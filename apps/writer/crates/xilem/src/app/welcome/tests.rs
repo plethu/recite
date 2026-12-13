@@ -1,20 +1,13 @@
-#![allow(unused_imports)]
 use super::*;
 use crate::Phase;
 use crate::Writer;
 use crate::app::opening::Job;
-use crate::app::picker;
 use crate::app::view;
 use crate::session::Session;
-use crate::tests::support::mounted::{
-    Drive, Logic, Query, ViewHarness, field, mount, selected, starting_with,
-};
-use recite_config::WriterCommand;
+use crate::tests::support::mounted::{Drive, field, mount};
 use recite_config::WriterPresentationField;
 use recite_writer_app::shell::welcome::{FormScope, ProjectAction};
-use recite_writer_session::startup::{LaunchOptions, Startup};
 use std::path::PathBuf;
-use std::sync::Arc;
 use tokio::sync::mpsc;
 use xilem::WidgetView;
 use xilem::masonry::{core::WindowEvent, widgets::Passthrough};

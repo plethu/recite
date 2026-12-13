@@ -2,9 +2,7 @@ use super::*;
 use crate::{
     attention::EditingTarget,
     keyed::keyed,
-    tests::support::mounted::{
-        Drive, Logic, Query, ViewHarness, field, mount, selected, starting_with,
-    },
+    tests::support::mounted::{Drive, field, mount},
 };
 use std::fs;
 use xilem::{WidgetView, masonry::widgets::Passthrough};

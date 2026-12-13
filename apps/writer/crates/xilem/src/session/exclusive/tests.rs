@@ -1,19 +1,8 @@
-#![allow(unused_imports)]
-use super::super::*;
-use super::*;
 use crate::tests::support;
-use recite_compiler::authoring::{CancellationToken, WorkControl};
-use recite_writer_model::FrozenWorkbench;
+use crate::tests::support::writer::mount_writer;
 use recite_writer_session::{FileError, ProjectSession};
-use std::{
-    path::{Path, PathBuf},
-    sync::Arc,
-};
-use xilem::{
-    ViewCtx,
-    core::View as _,
-    masonry::{accesskit, core::Widget, testing::TestHarness},
-};
+use std::sync::Arc;
+use xilem::masonry::{accesskit, core::Widget, testing::TestHarness};
 
 fn manuscript<W: Widget>(harness: &TestHarness<W>) -> (accesskit::NodeId, bool) {
     let tree = harness.access_tree();
@@ -32,28 +21,13 @@ fn manuscript<W: Widget>(harness: &TestHarness<W>) -> (accesskit::NodeId, bool) 
 #[test]
 fn checkout_disables_the_mounted_native_manuscript_and_return_reenables_the_same_field() {
     let directory = support::project(recite_writer_model::FIXTURE).unwrap();
-    let mut writer = support::open(&directory).unwrap();
-    let mut context = ViewCtx::new(
-        Arc::new(support::NoProxy),
-        Arc::new(tokio::runtime::Runtime::new().unwrap()),
-    );
-    let mut view = crate::view::writer(&writer);
-    let (pod, mut state) = view.build(&mut context, &mut writer);
-    let mut harness = TestHarness::create_with_size(
-        masonry::theme::default_property_set(),
-        pod.new_widget,
-        (1280, 800),
-    );
-    let (original, disabled) = manuscript(&harness);
+    let mut mounted = mount_writer(support::open(&directory).unwrap());
+    let (original, disabled) = manuscript(mounted.harness());
     assert!(!disabled);
-    let mut checkout = writer.session.checkout().unwrap();
-    let next = crate::view::writer(&writer);
-    harness
-        .edit_root_widget(|root| next.rebuild(&view, &mut state, &mut context, root, &mut writer));
-    view = next;
-    harness.redraw();
-    assert_eq!(manuscript(&harness), (original, true));
-    let tree = harness.access_tree();
+    let mut checkout = mounted.state_mut().session.checkout().unwrap();
+    mounted.settle();
+    assert_eq!(manuscript(mounted.harness()), (original, true));
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     let mut operation = false;
     while let Some(node) = pending.pop() {
@@ -64,15 +38,13 @@ fn checkout_disables_the_mounted_native_manuscript_and_return_reenables_the_same
         pending.extend(node.children());
     }
     assert!(operation);
-    writer
+    mounted
+        .state_mut()
         .session
         .restore_checkout(&mut checkout, None)
         .unwrap();
-    let next = crate::view::writer(&writer);
-    harness
-        .edit_root_widget(|root| next.rebuild(&view, &mut state, &mut context, root, &mut writer));
-    harness.redraw();
-    assert_eq!(manuscript(&harness), (original, false));
+    mounted.settle();
+    assert_eq!(manuscript(mounted.harness()), (original, false));
 }
 
 #[test]

@@ -1,4 +1,5 @@
 use super::*;
+use crate::tests::support::writer::{Writing, mount_writer};
 
 #[test]
 fn metadata_reload_keeps_source_preview_and_newer_manuscript_typing_independent() {
@@ -90,7 +91,7 @@ fn reloaded_registration_updates_reviewed_command_or_error_without_touching_sour
             .contains("Review the command before regenerating")
     );
     writer.show_declaration_producer();
-    let labels = support::labels(&mut writer).unwrap();
+    let labels = mount_writer(writer).texts();
     assert!(
         labels
             .iter()

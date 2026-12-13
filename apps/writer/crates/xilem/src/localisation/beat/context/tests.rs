@@ -1,6 +1,5 @@
 use super::*;
 use recite_writer_model::View;
-use std::fmt::Write as _;
 
 fn context_fixture(source: &str) -> (tempfile::TempDir, Writer) {
     let directory = support::project(source).unwrap();

@@ -1,5 +1,8 @@
 use super::*;
-use crate::tests::support::{self, worker::Worker};
+use crate::tests::support::{
+    self,
+    worker::{Replies as _, mount_worker},
+};
 use std::fs;
 
 #[test]
@@ -11,20 +14,23 @@ fn actual_save_worker_publishes_accepted_source_and_keeps_typing_arriving_during
         model.apply()
     });
     let accepted = writer.session.model().document().source_snapshot();
-    let mut worker = Worker::new(writer, worker());
-    worker.state.save();
-    worker.state.change(|model| {
+    let mut worker = mount_worker(writer, worker);
+    worker.state_mut().save();
+    worker.state_mut().change(|model| {
         model.set_draft("Newer field typing.".into());
         Ok(())
     });
-    while worker.state.work.busy() {
-        worker.next();
+    while worker.state().work.busy() {
+        worker.reply();
     }
     assert_eq!(
         fs::read_to_string(directory.path().join("scene.recite")).unwrap(),
         accepted.as_ref()
     );
-    assert_eq!(worker.state.session.model().draft(), "Newer field typing.");
-    assert!(worker.state.session.model().has_draft());
-    worker.close();
+    assert_eq!(
+        worker.state().session.model().draft(),
+        "Newer field typing."
+    );
+    assert!(worker.state().session.model().has_draft());
+    drop(worker);
 }

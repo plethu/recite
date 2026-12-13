@@ -1,12 +1,10 @@
-#![allow(unused_imports)]
-use super::super::{Phase, Writer};
+use super::super::Writer;
 use super::*;
 use crate::tests::support::{self, finish_work, open, project};
 use recite_writer_session::project::save::sequence::Work;
 use recite_writer_session::startup::EditorCommand;
 use std::sync::Arc;
 use tokio::sync::mpsc as async_mpsc;
-use tokio::sync::mpsc::UnboundedSender;
 use xilem::masonry::accesskit;
 
 pub(crate) struct Driver(async_mpsc::UnboundedReceiver<Arc<Request>>);
@@ -279,12 +277,7 @@ fn editor_completion_is_attributed_to_its_document_after_navigation() {
 
 #[test]
 fn pending_editor_save_keeps_manuscript_enabled_and_exposes_cancellation() {
-    use crate::tests::support::NoProxy;
-    use xilem::{
-        ViewCtx,
-        core::View,
-        masonry::{core::NewWidget, testing::TestHarness, widgets::SizedBox},
-    };
+    use crate::tests::support::writer::mount_writer;
     let directory = project(recite_writer_model::FIXTURE).unwrap();
     let mut writer = open(&directory).unwrap();
     let (save_sender, mut saves) = async_mpsc::unbounded_channel();
@@ -292,23 +285,8 @@ fn pending_editor_save_keeps_manuscript_enabled_and_exposes_cancellation() {
     writer.work.sender = Some(save_sender);
     writer.external.sender = Some(editor_sender);
     writer.open_editor();
-    let mut ctx = ViewCtx::new(
-        Arc::new(NoProxy),
-        Arc::new(tokio::runtime::Runtime::new().unwrap()),
-    );
-    let view = crate::view::writer(&writer);
-    let save_sender = writer.work.sender.clone();
-    let editor_sender = writer.external.sender.clone();
-    let (pod, _) = view.build(&mut ctx, &mut writer);
-    writer.work.sender = save_sender;
-    writer.external.sender = editor_sender;
-    let properties = crate::presentation::Theme::new(&writer.config.writer).initial_properties();
-    let mut harness = TestHarness::create_with_size(
-        properties,
-        NewWidget::new(SizedBox::new(pod.new_widget)),
-        (1280, 700),
-    );
-    let tree = harness.access_tree();
+    let mut mounted = mount_writer(writer);
+    let tree = mounted.harness().access_tree();
     let mut pending = vec![tree.state().root()];
     let mut cancel = false;
     let mut editable = false;
@@ -319,9 +297,9 @@ fn pending_editor_save_keeps_manuscript_enabled_and_exposes_cancellation() {
     }
     assert!(cancel && editable);
     if let Ok(path) = std::env::var("RECITE_CAPTURE_EDITOR_WAIT") {
-        harness.render().save(path).unwrap();
+        mounted.harness_mut().render().save(path).unwrap();
     }
-    writer.cancel_editor_launch();
-    finish_work(&mut writer, &mut saves).unwrap();
+    mounted.state_mut().cancel_editor_launch();
+    finish_work(mounted.state_mut(), &mut saves).unwrap();
     assert!(launches.try_recv().is_err());
 }

@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     keyed::keyed,
-    tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    tests::support::mounted::{Drive, mount},
     workspaces::tests::ToolDriver,
 };
 use recite_writer_session::preview::trace::{Projection, Section};

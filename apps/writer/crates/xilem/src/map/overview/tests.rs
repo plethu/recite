@@ -1,20 +1,15 @@
-#![allow(unused_imports)]
 use super::super::*;
 use super::*;
-use crate::tests::support::{NoProxy, native_label};
-use kurbo::Rect;
-use recite_writer_session::map::layout::HEIGHT;
-use xilem::{
-    ViewCtx,
-    core::View,
-    masonry::{
-        core::{
-            TextEvent, WidgetId,
-            keyboard::{Key, NamedKey},
-        },
-        testing::TestHarness,
-        widgets::Passthrough,
+use crate::tests::support::native_label;
+use crate::tests::support::writer::mount_writer_with;
+use xilem::masonry::testing::TestHarnessParams;
+use xilem::masonry::{
+    core::{
+        TextEvent, WidgetId,
+        keyboard::{Key, NamedKey},
     },
+    testing::TestHarness,
+    widgets::Passthrough,
 };
 
 fn viewport(harness: &TestHarness<Passthrough>) -> WidgetId {
@@ -35,7 +30,7 @@ fn overview_collapse_transfers_card_focus_and_arrows_promote_back_to_a_native_ca
 }
 fn overview_interaction(scale: u16) {
     let mut fixture = fixture().unwrap();
-    let writer = &mut fixture.writer;
+    let mut writer = fixture.writer;
     let mut config = writer.config.clone();
     config.writer.presentation = config
         .writer
@@ -43,74 +38,45 @@ fn overview_interaction(scale: u16) {
         .with_value(recite_config::WriterPresentationField::UiScale, scale)
         .unwrap();
     writer.configure(config);
-    let mut ctx = ViewCtx::new(
-        Arc::new(NoProxy),
-        Arc::new(tokio::runtime::Runtime::new().unwrap()),
+    let mut mounted = mount_writer_with(writer, TestHarnessParams::DEFAULT.with_size((1280, 1000)));
+    mounted.settle();
+    let canvas = viewport(mounted.harness());
+    let start = native::named(mounted.harness(), "start");
+    let target = mounted.harness_mut().make_dyn_tag_for_widget(start);
+    mounted.harness_mut().focus_on(target);
+    mounted.state_mut().zoom_map(0.4);
+    mounted.settle();
+    assert_eq!(
+        mounted.state().map.scene(mounted.state()).unwrap().detail(),
+        Detail::Overview
     );
-    let mut view = native::surface(writer);
-    let (pod, mut local) = view.build(&mut ctx, writer);
-    let mut harness = TestHarness::create_with_size(
-        crate::presentation::Theme::new(&writer.config.writer).initial_properties(),
-        pod.new_widget,
-        (1280, 1000),
-    );
-    native::settle(
-        writer,
-        &mut harness,
-        &mut ctx,
-        &mut view,
-        &mut local,
-        native::surface,
-    );
-    let canvas = viewport(&harness);
-    let start = native::named(&harness, "start");
-    let target = harness.make_dyn_tag_for_widget(start);
-    harness.focus_on(target);
-    writer.zoom_map(0.4);
-    native::settle(
-        writer,
-        &mut harness,
-        &mut ctx,
-        &mut view,
-        &mut local,
-        native::surface,
-    );
-    assert_eq!(writer.map.scene(writer).unwrap().detail(), Detail::Overview);
-    assert_eq!(harness.focused_widget_id(), Some(canvas));
-    assert_eq!(writer.map_selected(), Some("start"));
+    assert_eq!(mounted.harness().focused_widget_id(), Some(canvas));
+    assert_eq!(mounted.state().map_selected(), Some("start"));
     if let Ok(prefix) = std::env::var("RECITE_CAPTURE_OVERVIEW") {
-        harness
+        mounted
+            .harness_mut()
             .render()
             .save(format!("{prefix}-{scale}.png"))
             .unwrap();
     }
-    harness.process_text_event(TextEvent::key_down(Key::Named(NamedKey::ArrowDown)));
-    native::settle(
-        writer,
-        &mut harness,
-        &mut ctx,
-        &mut view,
-        &mut local,
-        native::surface,
-    );
-    assert_eq!(writer.map.scene(writer).unwrap().detail(), Detail::Dialogue);
+    mounted
+        .harness_mut()
+        .process_text_event(TextEvent::key_down(Key::Named(NamedKey::ArrowDown)));
+    mounted.settle();
     assert_eq!(
-        harness.focused_widget_id(),
-        Some(native::named(&harness, "later"))
+        mounted.state().map.scene(mounted.state()).unwrap().detail(),
+        Detail::Dialogue
     );
-    let fit = native::named(&harness, "Fit");
-    let target = harness.make_dyn_tag_for_widget(fit);
-    harness.focus_on(target);
-    writer.zoom_map(0.4);
-    native::settle(
-        writer,
-        &mut harness,
-        &mut ctx,
-        &mut view,
-        &mut local,
-        native::surface,
+    assert_eq!(
+        mounted.harness().focused_widget_id(),
+        Some(native::named(mounted.harness(), "later"))
     );
-    assert_eq!(harness.focused_widget_id(), Some(fit));
+    let fit = native::named(mounted.harness(), "Fit");
+    let target = mounted.harness_mut().make_dyn_tag_for_widget(fit);
+    mounted.harness_mut().focus_on(target);
+    mounted.state_mut().zoom_map(0.4);
+    mounted.settle();
+    assert_eq!(mounted.harness().focused_widget_id(), Some(fit));
     let selected_point = |writer: &Writer, harness: &TestHarness<Passthrough>| {
         let scene = writer.map.scene(writer).unwrap();
         let node = &scene.projection.graph.nodes[1];
@@ -120,37 +86,37 @@ fn overview_interaction(scale: u16) {
         );
         harness.get_widget_with_id(canvas).ctx().window_transform() * local
     };
-    let point = selected_point(writer, &harness);
-    harness.mouse_move(point);
-    harness.mouse_button_press(Some(xilem::view::PointerButton::Primary));
-    harness.mouse_move(point + (30., 0.));
-    harness.mouse_button_release(Some(xilem::view::PointerButton::Primary));
-    native::settle(
-        writer,
-        &mut harness,
-        &mut ctx,
-        &mut view,
-        &mut local,
-        native::surface,
-    );
-    assert_eq!(writer.map.scene(writer).unwrap().detail(), Detail::Overview);
-    let point = selected_point(writer, &harness);
-    harness.mouse_move(point);
-    harness.mouse_button_press(Some(xilem::view::PointerButton::Primary));
-    harness.mouse_button_release(Some(xilem::view::PointerButton::Primary));
-    native::settle(
-        writer,
-        &mut harness,
-        &mut ctx,
-        &mut view,
-        &mut local,
-        native::surface,
-    );
-    assert_eq!(writer.map.scene(writer).unwrap().detail(), Detail::Dialogue);
+    let point = selected_point(mounted.state(), mounted.harness());
+    mounted.harness_mut().mouse_move(point);
+    mounted
+        .harness_mut()
+        .mouse_button_press(Some(xilem::view::PointerButton::Primary));
+    mounted.harness_mut().mouse_move(point + (30., 0.));
+    mounted
+        .harness_mut()
+        .mouse_button_release(Some(xilem::view::PointerButton::Primary));
+    mounted.settle();
     assert_eq!(
-        harness.focused_widget_id(),
-        Some(native::named(&harness, "later"))
+        mounted.state().map.scene(mounted.state()).unwrap().detail(),
+        Detail::Overview
+    );
+    let point = selected_point(mounted.state(), mounted.harness());
+    mounted.harness_mut().mouse_move(point);
+    mounted
+        .harness_mut()
+        .mouse_button_press(Some(xilem::view::PointerButton::Primary));
+    mounted
+        .harness_mut()
+        .mouse_button_release(Some(xilem::view::PointerButton::Primary));
+    mounted.settle();
+    assert_eq!(
+        mounted.state().map.scene(mounted.state()).unwrap().detail(),
+        Detail::Dialogue
+    );
+    assert_eq!(
+        mounted.harness().focused_widget_id(),
+        Some(native::named(mounted.harness(), "later"))
     );
     assert!(fixture.jobs.try_recv().is_err());
-    assert_eq!(writer.session.model().document().source(), SOURCE);
+    assert_eq!(mounted.state().session.model().document().source(), SOURCE);
 }

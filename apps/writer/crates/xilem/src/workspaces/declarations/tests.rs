@@ -1,11 +1,9 @@
-#![allow(unused_imports)]
-use super::super::*;
 use super::*;
 use crate::{
     keyed::keyed,
     tests::support::{
         self,
-        mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+        mounted::{Drive, Logic, ViewHarness, mount},
     },
     workspaces::{Open, opening, tests::fixture},
 };

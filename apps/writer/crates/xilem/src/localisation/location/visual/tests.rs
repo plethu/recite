@@ -1,16 +1,8 @@
 use super::*;
-use crate::presentation::Theme;
+use crate::tests::support::mounted::mount_with;
 use recite_config::WriterPresentationField;
-use std::sync::Arc;
-use xilem::{
-    ViewCtx,
-    core::View as _,
-    masonry::{
-        core::NewWidget,
-        testing::{TestHarness, TestHarnessParams},
-        widgets::SizedBox,
-    },
-};
+use xilem::masonry::testing::TestHarnessParams;
+use xilem::view::sized_box;
 
 #[test]
 fn source_passage_mounts_one_complete_text_page_at_personal_scales() {
@@ -50,20 +42,15 @@ fn source_passage_mounts_one_complete_text_page_at_personal_scales() {
                 .presentation
                 .with_value(WriterPresentationField::UiScale, scale)
                 .unwrap();
-            let mut context = ViewCtx::new(
-                Arc::new(support::NoProxy),
-                Arc::new(tokio::runtime::Runtime::new().unwrap()),
-            );
-            let view = crate::localisation::panel(&writer);
-            let (pod, _) = view.build(&mut context, &mut writer);
-            let mut harness = TestHarness::create_with(
-                Theme::new(&writer.config.writer).initial_properties(),
-                NewWidget::new(SizedBox::new(pod.new_widget)),
+            let background = writer.palette.canvas;
+            let mut mounted = mount_with(
+                writer,
+                |writer: &mut Writer| sized_box(crate::localisation::panel(writer)),
                 TestHarnessParams::default()
                     .with_size((width, 800))
-                    .with_background(writer.palette.canvas),
+                    .with_background(background),
             );
-            let tree = harness.access_tree();
+            let tree = mounted.harness().access_tree();
             let mut pending = vec![tree.state().root()];
             let (mut nodes, mut next) = (0, 0);
             while let Some(node) = pending.pop() {
@@ -80,7 +67,8 @@ fn source_passage_mounts_one_complete_text_page_at_personal_scales() {
             if length == 2_000
                 && let Ok(prefix) = std::env::var("RECITE_CAPTURE_LINKED_PASSAGE")
             {
-                harness
+                mounted
+                    .harness_mut()
                     .render()
                     .save(format!("{prefix}-{scale}-{width}.png"))
                     .unwrap();

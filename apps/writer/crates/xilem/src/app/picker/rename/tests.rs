@@ -1,14 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use crate::Phase;
-use crate::Writer;
-use crate::app::picker;
-use crate::session::Session;
-use recite_config::WriterCommand;
-use recite_writer_session::startup::{LaunchOptions, Startup};
+use crate::app::tests::gallery_page;
+use crate::tests::support::mounted::mount_with;
 use std::fmt::Write as _;
-use std::path::PathBuf;
-use std::sync::Arc;
+use xilem::masonry::testing::TestHarnessParams;
 
 #[test]
 fn rename_beat_choices_keep_native_result_cost_bounded_as_the_scene_grows() {
@@ -26,27 +20,23 @@ fn rename_beat_choices_keep_native_result_cost_bounded_as_the_scene_grows() {
         app.open_editor_choices();
         assert_eq!(app.picker.as_ref().unwrap().total, count);
         assert_eq!(app.picker.as_ref().unwrap().mode(), Mode::RenameBeat);
-        let mut ctx = ViewCtx::new(
-            Arc::new(NoProxy),
-            Arc::new(tokio::runtime::Runtime::new().unwrap()),
+        let mut mounted = mount_with(
+            app,
+            gallery_page,
+            TestHarnessParams::DEFAULT.with_size((1280, 800)),
         );
-        let view = super::super::super::view::app(&mut app);
-        let (pod, _) = view.build(&mut ctx, &mut app);
-        let harness = TestHarness::create_with_size(
-            app.theme.initial_properties(),
-            NewWidget::new(SizedBox::new(pod.new_widget)),
-            (1280, 800),
+        let lines = super::mounted_results(&mut mounted);
+        assert!(
+            (1..=super::MOUNTED_RESULTS).contains(&lines),
+            "{lines} rename choices mounted for {count} beats"
         );
-        let tree = harness.access_tree();
+        let tree = mounted.harness().access_tree();
         let mut pending = vec![tree.state().root()];
         let mut nodes = 0;
-        let mut buttons = 0;
         while let Some(node) = pending.pop() {
             nodes += 1;
-            buttons += usize::from(node.role() == accesskit::Role::Button && !node.is_disabled());
             pending.extend(node.children());
         }
-        assert!(buttons <= 9, "Rename choices must mount only one page");
         if matches!(count, 40 | 1040) {
             assert_eq!(
                 *whole_app_baseline.get_or_insert(nodes),
@@ -68,11 +58,15 @@ fn rename_beat_choices_keep_native_result_cost_bounded_as_the_scene_grows() {
             result_nodes += 1;
             pending.extend(node.children());
         }
-        assert_eq!(
-            *baseline.get_or_insert(result_nodes),
-            result_nodes,
-            "result cost remains constant across the sidebar pagination boundary"
-        );
+        // Past what the list mounts at once, more beats cost the dialog nothing.
+        if count > super::MOUNTED_RESULTS {
+            assert_eq!(
+                *baseline.get_or_insert(result_nodes),
+                result_nodes,
+                "result cost remains constant across the sidebar pagination boundary"
+            );
+        }
+        let app = mounted.state_mut();
         app.filter_picker("beat_0007".into());
         assert_eq!(app.picker.as_ref().unwrap().total, 1);
         app.activate_picker(0);

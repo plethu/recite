@@ -1,15 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use crate::Phase;
-use crate::Writer;
-use crate::app::picker;
-use crate::session::Session;
-use recite_config::WriterCommand;
+use crate::tests::support::mounted::mount_with;
 use recite_writer_session::location::Location;
-use recite_writer_session::startup::{LaunchOptions, Startup};
 use std::fmt::Write as _;
-use std::path::PathBuf;
-use std::sync::Arc;
+use xilem::masonry::testing::TestHarnessParams;
 
 fn long_beat(passages: usize) -> String {
     let mut source = String::from(":: start default\n");
@@ -116,28 +109,25 @@ fn long_beat_lookup_shares_prose_and_keeps_native_result_mounting_constant() {
         app.open_picker(Search::Passages);
         app.filter_picker("Courier".into());
         assert_eq!(app.picker.as_ref().unwrap().matches.len(), passages);
-        let mut ctx = ViewCtx::new(
-            Arc::new(NoProxy),
-            Arc::new(tokio::runtime::Runtime::new().unwrap()),
+        let mut mounted = mount_with(
+            app,
+            |app: &mut App| view::picker(app),
+            TestHarnessParams::DEFAULT.with_size((1280, 800)),
         );
-        let view = view::picker(&app);
-        let (pod, _) = view.build(&mut ctx, &mut app);
-        let harness = TestHarness::create_with_size(
-            app.theme.initial_properties(),
-            NewWidget::new(SizedBox::new(pod.new_widget)),
-            (1280, 800),
-        );
-        let tree = harness.access_tree();
+        let tree = mounted.harness().access_tree();
         let mut pending = vec![tree.state().root()];
         let mut nodes = 0;
-        let mut buttons = 0;
         while let Some(node) = pending.pop() {
             nodes += 1;
-            buttons += usize::from(node.role() == accesskit::Role::Button);
             pending.extend(node.children());
         }
-        assert!(buttons <= 9);
+        let lines = super::mounted_results(&mut mounted);
+        assert!(
+            (1..=super::MOUNTED_RESULTS).contains(&lines),
+            "{lines} result lines mounted for {passages} passages"
+        );
         mounted_counts.push(nodes);
+        let app = mounted.state_mut();
         let preview = app
             .picker
             .as_ref()

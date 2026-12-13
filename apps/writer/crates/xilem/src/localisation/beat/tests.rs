@@ -1,8 +1,3 @@
-#![allow(unused_imports)]
-use crate::reading::{self, Content};
-use incoming::Incoming;
-use recite_core::po::PoEntryId;
-use recite_writer_model::{AnalysisStamp, Workbench};
 use std::fmt::Write as _;
 #[path = "context/tests.rs"]
 mod context;
@@ -17,7 +12,7 @@ use crate::{
     localisation::{Destination, EntryKey, TranslationField},
     tests::support::{
         self,
-        mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+        mounted::{Drive, Logic, ViewHarness, mount, starting_with},
     },
     workspaces::tests::ToolDriver,
 };
@@ -380,17 +375,10 @@ fn a_translation_row_discloses_its_details_in_place_and_reports_its_reviewed_tog
     assert!(mounted.shows_text("n > 1"));
     assert!(mounted.shows_text("2 wordings share this source passage."));
     // An entry without a fuzzy flag is reviewed; the toggle reports both states.
-    assert!(support::is_pressed(
-        mounted.state_mut(),
-        &format!("Reviewed translation · {FIRST}"),
-        true
-    ));
+    assert!(mounted.is_toggled(&format!("Reviewed translation · {FIRST}"), true));
     mounted.state_mut().review_translation(&first, false);
-    assert!(support::is_pressed(
-        mounted.state_mut(),
-        &format!("Reviewed translation · {FIRST}"),
-        false
-    ));
+    mounted.settle();
+    assert!(mounted.is_toggled(&format!("Reviewed translation · {FIRST}"), false));
     mounted.state_mut().toggle_translation_details(FIRST);
     mounted.settle();
     assert!(

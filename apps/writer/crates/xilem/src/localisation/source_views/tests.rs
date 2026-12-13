@@ -1,18 +1,11 @@
 use super::*;
-use crate::presentation::Theme;
+use crate::tests::support::mounted::mount_with;
 use recite_config::WriterPresentationField;
 use recite_core::po::PoDocument;
 use recite_writer_session::localisation::catalogue::RefreshPreview;
 use std::fmt::Write as _;
 use std::sync::Arc;
-use xilem::{
-    ViewCtx,
-    core::View as _,
-    masonry::{
-        accesskit::Role,
-        testing::{TestHarness, TestHarnessParams},
-    },
-};
+use xilem::masonry::{accesskit::Role, testing::TestHarnessParams};
 
 #[test]
 fn source_review_and_language_selection_render_at_personal_scales() {
@@ -40,24 +33,20 @@ fn source_review_and_language_selection_render_at_personal_scales() {
                     writer.localisation.creation.selected = "fr-CA".into();
                 }
             }
-            let mut context = ViewCtx::new(
-                Arc::new(support::NoProxy),
-                Arc::new(tokio::runtime::Runtime::new().unwrap()),
-            );
-            let view = crate::view::writer(&writer);
-            let (pod, _) = view.build(&mut context, &mut writer);
-            let mut harness = TestHarness::create_with(
-                Theme::new(&writer.config.writer).initial_properties(),
-                pod.new_widget,
+            let background = writer.palette.canvas;
+            let mut mounted = mount_with(
+                writer,
+                |writer: &mut Writer| crate::view::writer(writer),
                 TestHarnessParams::default()
                     .with_size((1280, 800))
-                    .with_background(writer.palette.canvas),
+                    .with_background(background),
             );
+            let harness = mounted.harness_mut();
             if let Ok(prefix) = std::env::var("RECITE_CAPTURE_CATALOGUE_SOURCES") {
                 let stem = format!("{prefix}-{scale}-{stage}");
                 harness.render().save(format!("{stem}.png")).unwrap();
                 super::visual::reveal(
-                    &mut harness,
+                    harness,
                     if stage == "source-review" {
                         "Apply source updates to PO"
                     } else {
@@ -110,17 +99,12 @@ fn source_refresh_review_cost_depends_on_shown_rows_not_entries_or_source_length
         }));
         writer.localisation.refresh = Some(refresh);
         writer.localisation.destination = Destination::Refresh;
-        let mut context = ViewCtx::new(
-            Arc::new(support::NoProxy),
-            Arc::new(tokio::runtime::Runtime::new().unwrap()),
+        let mut mounted = mount_with(
+            writer,
+            |writer: &mut Writer| crate::view::writer(writer),
+            TestHarnessParams::DEFAULT.with_size((1280, 800)),
         );
-        let view = crate::view::writer(&writer);
-        let (pod, _) = view.build(&mut context, &mut writer);
-        let harness = TestHarness::create_with_size(
-            Theme::new(&writer.config.writer).initial_properties(),
-            pod.new_widget,
-            (1280, 800),
-        );
+        let harness = mounted.harness_mut();
         let tree = harness.access_tree();
         let mut pending = vec![tree.state().root()];
         let (mut nodes, mut apply) = (0, 0);
@@ -157,17 +141,12 @@ fn source_updates_are_rows_that_accept_or_keep_and_open_their_diff() {
     assert!(refresh.is_kept(0) && !refresh.is_kept(1));
     assert!(refresh.kept.contains("a"));
     assert!(refresh.open.contains(&1) && !refresh.open.contains(&0));
-    let mut context = ViewCtx::new(
-        Arc::new(support::NoProxy),
-        Arc::new(tokio::runtime::Runtime::new().unwrap()),
+    let mut mounted = mount_with(
+        writer,
+        |writer: &mut Writer| crate::view::writer(writer),
+        TestHarnessParams::DEFAULT.with_size((1280, 800)),
     );
-    let view = crate::view::writer(&writer);
-    let (pod, _) = view.build(&mut context, &mut writer);
-    let harness = TestHarness::create_with_size(
-        Theme::new(&writer.config.writer).initial_properties(),
-        pod.new_widget,
-        (1280, 800),
-    );
+    let harness = mounted.harness_mut();
     let tree = harness.access_tree();
     let mut pending = vec![tree.state().root()];
     let (mut keeps, mut accepts, mut diffs) = (0, 0, 0);
@@ -196,6 +175,7 @@ fn source_updates_are_rows_that_accept_or_keep_and_open_their_diff() {
     ] {
         assert!(names.contains(name), "{name} in {names:?}");
     }
+    let writer = mounted.state_mut();
     writer.toggle_source_update(1);
     writer.keep_source_update(0, false);
     let refresh = writer.localisation.refresh.as_ref().unwrap();

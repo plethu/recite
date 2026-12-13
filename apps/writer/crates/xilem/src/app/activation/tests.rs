@@ -1,13 +1,6 @@
-#![allow(unused_imports)]
-use super::*;
 use crate::Phase;
-use crate::Writer;
 use crate::app::App;
-use crate::app::picker;
-use crate::session::Session;
 use crate::tests::support;
-use recite_config::WriterCommand;
-use recite_writer_session::startup::{LaunchOptions, Startup};
 use recite_writer_session::{activation::IncomingRoute, startup::EditorCommand};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -41,33 +34,34 @@ fn forwarded_link_can_retry_after_the_native_navigation_worker_starts() {
     std::fs::write(&other, ":: other default\n> @m3ffvrt\n  Other.\n-> END\n").unwrap();
     let app = App::with_writer(support::open(&directory).unwrap());
     let before = app.writer.as_ref().unwrap().session.model().recovery();
-    let view = crate::navigation::worker().map_state(|app: &mut App| app.writer.as_mut().unwrap());
-    let mut worker = support::worker::Worker::new(app, view);
+    let mut worker = support::worker::mount_worker(app, || {
+        crate::navigation::worker().map_state(|app: &mut App| app.writer.as_mut().unwrap())
+    });
     let route = "recite://writer/write?scene=other.recite";
     let (incoming, response) = request(directory.path().to_owned(), Some(route));
-    worker.state.accept_activation(incoming);
+    worker.state_mut().accept_activation(incoming);
     assert_eq!(
         response.try_recv().unwrap(),
         Err("The navigation worker is starting. Retry this action in a moment.".into())
     );
-    let writer = worker.state.writer.as_ref().unwrap();
+    let writer = worker.state().writer.as_ref().unwrap();
     assert_eq!(writer.session.model().recovery(), before);
     assert!(!writer.navigation.busy());
     assert!(writer.navigation.history.step(false).is_none());
-    worker.next();
+    support::worker::Replies::reply(&mut worker);
     let (incoming, response) = request(directory.path().to_owned(), Some(route));
-    worker.state.accept_activation(incoming);
+    worker.state_mut().accept_activation(incoming);
     assert!(
         response.try_recv().is_err(),
         "wait for the checked navigation receipt"
     );
-    while worker.state.writer.as_ref().unwrap().navigation.busy() {
-        worker.next();
+    while worker.state().writer.as_ref().unwrap().navigation.busy() {
+        support::worker::Replies::reply(&mut worker);
     }
     assert_eq!(response.try_recv().unwrap(), Ok(()));
     assert_eq!(
         worker
-            .state
+            .state()
             .writer
             .as_ref()
             .unwrap()
@@ -78,7 +72,7 @@ fn forwarded_link_can_retry_after_the_native_navigation_worker_starts() {
             .path(),
         other
     );
-    drop(worker.close());
+    drop(worker);
 }
 
 #[test]

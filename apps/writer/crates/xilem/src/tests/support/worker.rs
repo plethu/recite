@@ -1,70 +1,39 @@
-//! Deliver real asynchronous worker messages through Xilem's public view boundary.
-use super::*;
-use std::sync::mpsc;
-use xilem::core::{MessageResult, NoElement, View};
+//! A worker's view mounted on its own, its replies delivered through Xilem's public view boundary.
+use super::mounted::Logic;
+use std::time::Duration;
+use xilem::{
+    ViewCtx,
+    core::{NoElement, View, fork},
+    testing::ViewHarness,
+    view::label,
+};
 
-#[derive(Debug)]
-struct Results(mpsc::Sender<(Arc<[ViewId]>, SendMessage)>);
-impl RawProxy for Results {
-    fn send_message(&self, path: Arc<[ViewId]>, message: SendMessage) -> Result<(), ProxyError> {
-        self.0
-            .send((path, message))
-            .map_err(|error| ProxyError::DriverFinished(error.0.1))
-    }
-    fn dyn_debug(&self) -> &dyn std::fmt::Debug {
-        self
-    }
+/// The time a worker has to reply before a test fails.
+const REPLY: Duration = Duration::from_secs(5);
+
+/// `worker` mounted beside a caption, as an app forks a worker beside its content.
+pub(crate) fn mount_worker<S: 'static, V>(
+    state: S,
+    worker: impl Fn() -> V + 'static,
+) -> ViewHarness<S, impl Logic<S>>
+where
+    V: View<S, (), ViewCtx, Element = NoElement> + Send + Sync,
+{
+    ViewHarness::new(state, move |_: &mut S| fork(label("Worker"), worker()))
 }
 
-pub(crate) struct Worker<S: 'static, V: View<S, (), ViewCtx, Element = NoElement>> {
-    pub state: S,
-    view: V,
-    local: V::ViewState,
-    // Drop queued receipts before the runtime can wait for their blocking workers.
-    responses: mpsc::Receiver<(Arc<[ViewId]>, SendMessage)>,
-    context: ViewCtx,
+pub(crate) trait Replies {
+    /// Waits for the worker's next reply and delivers it with any others already sent.
+    fn reply(&mut self) {
+        self.reply_within(REPLY);
+    }
+    /// As [`reply`](Self::reply), for workers whose first result legitimately takes longer.
+    fn reply_within(&mut self, timeout: Duration);
 }
-impl<S: 'static, V: View<S, (), ViewCtx, Element = NoElement>> Worker<S, V> {
-    pub fn new(mut state: S, view: V) -> Self {
-        let (sender, responses) = mpsc::channel();
-        let mut context = ViewCtx::new(
-            Arc::new(Results(sender)),
-            Arc::new(tokio::runtime::Runtime::new().unwrap()),
-        );
-        let (_, local) = view.build(&mut context, &mut state);
-        Self {
-            state,
-            view,
-            local,
-            context,
-            responses,
-        }
-    }
-    pub fn next(&mut self) {
-        self.next_within(std::time::Duration::from_secs(5));
-    }
-    /// Deliver the next response, for workers whose first result legitimately takes longer.
-    pub fn next_within(&mut self, timeout: std::time::Duration) {
-        let (path, output) = self
-            .responses
-            .recv_timeout(timeout)
-            .expect("worker terminal response");
-        let mut message = MessageCtx::new(
-            std::mem::take(self.context.environment()),
-            path.to_vec(),
-            output.into(),
-        );
-        let result = self
-            .view
-            .message(&mut self.local, &mut message, (), &mut self.state);
-        assert!(
-            !matches!(result, MessageResult::Stale),
-            "live worker response must route to its view"
-        );
-        *self.context.environment() = message.finish().0;
-    }
-    pub fn close(mut self) -> S {
-        self.view.teardown(&mut self.local, &mut self.context, ());
-        self.state
+
+impl<S: 'static, L: Logic<S>> Replies for ViewHarness<S, L> {
+    fn reply_within(&mut self, timeout: Duration) {
+        assert!(self.wait_for_message(timeout), "the worker replies");
+        self.settle();
     }
 }

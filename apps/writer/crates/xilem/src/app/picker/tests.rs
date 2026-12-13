@@ -1,24 +1,16 @@
-#![allow(unused_imports)]
 use super::*;
-use crate::Phase;
 use crate::Writer;
 use crate::app::picker;
+use crate::presentation::tokens::size::PICKER_ROWS;
 use crate::session::Session;
 use crate::tests::support::{
-    self, NoProxy,
-    mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    self,
+    mounted::{Drive, Logic, ViewHarness, mount, mount_with},
 };
 use recite_config::WriterCommand;
-use recite_writer_session::startup::{LaunchOptions, Startup};
-use std::path::PathBuf;
-use std::sync::Arc;
 use tokio::sync::mpsc as async_mpsc;
 use xilem::masonry::accesskit;
-use xilem::{
-    ViewCtx,
-    core::View as _,
-    masonry::{core::NewWidget, testing::TestHarness, widgets::SizedBox},
-};
+use xilem::masonry::testing::TestHarnessParams;
 use xilem::{WidgetView, masonry::widgets::Passthrough};
 #[path = "passages/tests.rs"]
 mod passages;
@@ -211,7 +203,9 @@ fn native_picker_renders_bounded_results_at_personal_scales() {
             .with_value(recite_config::WriterPresentationField::UiScale, scale)
             .unwrap();
         app.theme.refresh(&app.shell.preferences.config.writer);
+        let mut mounted = mount_with(app, page, TestHarnessParams::DEFAULT.with_size((1280, 800)));
         for mode in [Mode::Commands, Mode::GoTo, Mode::Destinations] {
+            let app = mounted.state_mut();
             if mode == Mode::Destinations {
                 let writer = app.writer.as_mut().unwrap();
                 let beat = writer.session.model().selected_block().unwrap().unwrap();
@@ -224,37 +218,40 @@ fn native_picker_renders_bounded_results_at_personal_scales() {
                     Search::GoTo
                 });
             }
-            let mut ctx = ViewCtx::new(
-                Arc::new(NoProxy),
-                Arc::new(tokio::runtime::Runtime::new().unwrap()),
-            );
-            let view = super::super::view::app(&mut app);
-            let (pod, _) = view.build(&mut ctx, &mut app);
-            let mut harness = TestHarness::create_with_size(
-                app.theme.initial_properties(),
-                NewWidget::new(SizedBox::new(pod.new_widget)),
-                (1280, 800),
-            );
-            let tree = harness.access_tree();
+            mounted.settle();
+            let tree = mounted.harness().access_tree();
             let mut pending = vec![tree.state().root()];
-            let mut buttons = 0;
             let mut query = false;
             while let Some(node) = pending.pop() {
-                buttons +=
-                    usize::from(node.role() == accesskit::Role::Button && !node.is_disabled());
                 query |= node.label().as_deref() == Some("Search query");
                 pending.extend(node.children());
             }
             assert!(query);
-            assert!(buttons <= 9, "Picker must mount only one page of results");
+            let lines = mounted_results(&mut mounted);
+            assert!(
+                (1..=MOUNTED_RESULTS).contains(&lines),
+                "{mode:?} at {scale}%: {lines} result lines mounted"
+            );
             if let Ok(prefix) = std::env::var("RECITE_CAPTURE_PICKER") {
-                harness
+                mounted
+                    .harness_mut()
                     .render()
                     .save(format!("{prefix}-{mode:?}-{scale}.png"))
                     .unwrap();
             }
         }
     }
+}
+
+/// The most result lines a picker's list mounts however many matches it has: those in view and
+/// its virtual scroll's overscan, a view's worth before them and two after.
+const MOUNTED_RESULTS: usize = 4 * PICKER_ROWS;
+
+/// How many result lines the picker's list has mounted.
+fn mounted_results(mounted: &mut ViewHarness<App, impl Logic<App>>) -> usize {
+    let results = mounted.get("Results");
+    let id = mounted.harness().get_widget(results).id();
+    support::access_node(mounted.harness(), id).map_or(0, |list| list.children().count())
 }
 
 fn page(app: &mut App) -> impl WidgetView<App, Widget = Passthrough> + use<> {

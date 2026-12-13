@@ -1,13 +1,12 @@
-#![allow(unused_imports)]
-use super::super::{Content, Direction};
-use super::*;
-use crate::{Phase, Writer, navigation::Target};
+use super::super::Direction;
+use crate::Writer;
+use crate::tests::support::writer::{Writing, mount_writer};
 use crate::{
     attention::EditingTarget,
     keyed::keyed,
     tests::support::{
         self,
-        mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+        mounted::{Drive, mount},
     },
 };
 use recite_writer_model::{View, Workbench};
@@ -180,31 +179,39 @@ fn preedit_started_during_preparation_prevents_a_prepared_window_from_retiring_i
 #[test]
 fn a_refusal_is_local_to_its_exact_draft_and_old_reason_actions_cannot_expand_a_replacement() {
     let directory = support::project(&source()).unwrap();
-    let mut writer = support::open(&directory).unwrap();
-    writer.change(|model| {
+    let writer = support::open(&directory).unwrap();
+    let mut mounted = mount_writer(writer);
+    mounted.state_mut().change(|model| {
         model.set_draft("-> syntax".into());
         Ok(())
     });
-    support::click(&mut writer, &["Next beat entries"]).unwrap();
-    let names = support::labels(&mut writer).unwrap();
+    mounted.click(&["Next beat entries"]);
+    let names = mounted.texts();
     assert!(names.iter().any(|name| name == "Can't continue yet"));
     assert!(names.iter().any(|name| name == "Continue paused"));
     assert!(!names.iter().any(|name| name == "no problems"));
-    let previous = writer.reading_refusal().unwrap().request();
-    writer.explain_reading_refusal(&previous);
-    assert!(writer.reading_refusal().unwrap().reason().is_some());
-    writer.change(|model| {
+    let previous = mounted.state().reading_refusal().unwrap().request();
+    mounted.state_mut().explain_reading_refusal(&previous);
+    assert!(
+        mounted
+            .state()
+            .reading_refusal()
+            .unwrap()
+            .reason()
+            .is_some()
+    );
+    mounted.state_mut().change(|model| {
         model.set_draft("Edited text.".into());
         Ok(())
     });
-    assert!(writer.reading_refusal().is_none());
-    writer.change(|model| {
+    assert!(mounted.state().reading_refusal().is_none());
+    mounted.state_mut().change(|model| {
         model.set_draft("-> another".into());
         Ok(())
     });
-    support::click(&mut writer, &["Next beat entries"]).unwrap();
-    writer.explain_reading_refusal(&previous);
-    assert!(!writer.reading_refusal().unwrap().expanded());
+    mounted.click(&["Next beat entries"]);
+    mounted.state_mut().explain_reading_refusal(&previous);
+    assert!(!mounted.state().reading_refusal().unwrap().expanded());
 }
 
 #[test]

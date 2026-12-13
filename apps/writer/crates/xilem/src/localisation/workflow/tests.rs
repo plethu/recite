@@ -2,7 +2,7 @@ use super::*;
 use crate::navigation::Target;
 use crate::{
     keyed::keyed,
-    tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    tests::support::mounted::{Drive, mount, starting_with},
 };
 use recite_writer_session::location::{Location, Screen as LinkedScreen};
 use std::fmt::Write as _;

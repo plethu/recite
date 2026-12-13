@@ -2,7 +2,7 @@ use super::*;
 use crate::{
     app::view,
     navigation::{self, Target},
-    tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    tests::support::mounted::{Drive, Logic, ViewHarness, mount, selected},
 };
 use recite_writer_session::location::{Location, Screen};
 use tokio::sync::mpsc as async_mpsc;
