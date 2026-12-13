@@ -8,9 +8,13 @@ use crate::presentation::control_style::ControlStyle;
 use crate::presentation::group::covered;
 use crate::presentation::sheet_head::{Close, Layout, sheet_head};
 use xilem::masonry::core::ArcStr;
+use xilem::masonry::kurbo::Axis;
 
 /// The head width at 100% below which the run's actions, up to six, leave the title's row.
 const HEAD_ROW: f64 = 900.;
+/// The head width at 100% below which the views of the run leave the run's row under the title:
+/// a preparing run's actions, then Configure…, Context and Trace.
+const ACTIONS_ROW: f64 = 663.;
 /// The head width at 100% below which Cancel preparation leaves the run's row: a preparing run's
 /// actions, the widest that row holds.
 const RUN_ROW: f64 = 402.;
@@ -20,6 +24,8 @@ const RUN_ROW: f64 = 402.;
 enum Rows {
     /// Beside the title, in one row.
     Beside,
+    /// Under the title, in one row.
+    Under,
     /// Under the title, the run's own actions and the views of it in a row each.
     Stacked,
     /// Stacked, and Cancel preparation in a row of its own after both, so no action moves when
@@ -41,6 +47,8 @@ pub(super) fn header(state: &Writer, grid: &Grid) -> Box<xilem::AnyWidgetView<Wr
         .or_else(|| super::status(state).map(ArcStr::from));
     let rows = if width >= HEAD_ROW * f64::from(scale) {
         Rows::Beside
+    } else if width >= ACTIONS_ROW * f64::from(scale) {
+        Rows::Under
     } else if width >= RUN_ROW * f64::from(scale) {
         Rows::Stacked
     } else {
@@ -86,26 +94,30 @@ pub(super) fn header(state: &Writer, grid: &Grid) -> Box<xilem::AnyWidgetView<Wr
 
 /// The run's actions. Continue is the one Primary while the run can go on; otherwise starting
 /// or restarting is, unless the run waits on a reply or answer, when no action outranks those.
-/// Stacked under the title, the run's own actions and the views of it take a row each, so the
-/// longer captions of a preparing run stay on the paper at 200% and in the smallest window.
-fn actions(state: &Writer, rows: Rows) -> Box<xilem::AnyWidgetView<Writer>> {
+/// When one row under the title can't hold them, the run's own actions and the views of it take
+/// a row each, so the longer captions of a preparing run stay on the paper at 200% and in the
+/// smallest window.
+fn actions(state: &Writer, rows: Rows) -> impl WidgetView<Writer> + use<> {
     let apart = rows == Rows::Apart;
-    let (run, views) = (run_actions(state, !apart), view_actions(state));
-    if rows == Rows::Beside {
-        flex_row((run, views))
-            .cross_axis_alignment(CrossAxisAlignment::Center)
-            .gap(space::SIBLINGS.px())
-            .boxed()
+    let one_row = matches!(rows, Rows::Beside | Rows::Under);
+    // One flex that only changes direction, so crossing a width keeps every action's widget, and
+    // with it focus.
+    flex_col((
+        run_actions(state, !apart),
+        view_actions(state),
+        apart.then(|| cancel(state, Host::Head)).flatten(),
+    ))
+    .direction(if one_row {
+        Axis::Horizontal
     } else {
-        flex_col((
-            run,
-            views,
-            apart.then(|| cancel(state, Host::Head)).flatten(),
-        ))
-        .cross_axis_alignment(CrossAxisAlignment::Start)
-        .gap(space::SIBLINGS.px())
-        .boxed()
-    }
+        Axis::Vertical
+    })
+    .cross_axis_alignment(if one_row {
+        CrossAxisAlignment::Center
+    } else {
+        CrossAxisAlignment::Start
+    })
+    .gap(space::SIBLINGS.px())
 }
 
 /// Continuing, starting or restarting, and, `with_cancel`, cancelling a run that prepares.
