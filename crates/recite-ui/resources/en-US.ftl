@@ -90,8 +90,8 @@ cli-success-files = { $count ->
        *[other] { $count } files
     }, no diagnostics
 cli-success-project = project, no diagnostics
-cli-new-created = created a project in {$path}
-cli-new-next = next: {$command}
+cli-project-created = created a project in {$path}
+cli-project-next = next: {$command}
 cli-success-compiled = { $count ->
         [one] { $count } file
        *[other] { $count } files
@@ -1322,12 +1322,28 @@ writer-prose-count = { $count ->
    *[other] {$count} spelling and grammar notes
 }
 
-cli-import-summary = { $records } generated records; { $issues } items need review.
-cli-help-command-import = Inspect migration input and optionally write validated Recite source
-cli-help-arg-import-input = Input document to inspect; the original file is never edited
-cli-help-arg-import-from = Explicit source family: json, csv, twee, ink or yarn
+cli-import-file = {$input} becomes {$output}: { $blocks ->
+        [one] {$blocks} block
+       *[other] {$blocks} blocks
+    }, { $lines ->
+        [one] {$lines} line
+       *[other] {$lines} lines
+    }, { $choices ->
+        [one] {$choices} choice
+       *[other] {$choices} choices
+    }
+cli-import-speakers = speakers: {$speakers}
+cli-import-preview = nothing written; to write the project, run:
+cli-import-preview-partial = nothing written; to write the project with the items above as listed, run:
+cli-import-invalid = nothing can be written until the errors above are fixed
+cli-error-import-non-utf8-path = {$path} is not a UTF-8 path
+cli-error-import-repeated = {$path} is given more than once
+cli-error-import-same-destination = {$first} and {$second} would both become {$destination}; rename one of them
+cli-help-command-import = Bring dialogue from another tool into a new Recite project; nothing is written until --output
+cli-help-arg-import-input = Files to import, all in one format; the first file's first block is where the dialogue starts. They are never edited
+cli-help-arg-import-from = Format of the files: json, csv, twee, ink or yarn
 cli-help-arg-import-mapping = JSON field mapping file, required for JSON and CSV inputs
-cli-help-arg-import-output-dir = New directory for the report and validated source; omit to inspect only
-cli-help-arg-import-accept-partial = Allow writing a partial conversion after reviewing its skipped or lossy items
+cli-help-arg-import-output-dir = New folder to write the project into
+cli-help-arg-import-accept-partial = Write the project even though some items were skipped or changed, once you've reviewed them
 
 writer-preparing-script = Preparing Script… You can keep editing.

@@ -4,7 +4,7 @@ use recite_core::{StableId, StableIdGenerator};
 
 use crate::Provenance;
 
-/// Stable IDs assigned while importing one file.
+/// Stable IDs assigned across the files of one import.
 ///
 /// Source-tool IDs are kept when they fit Recite's grammar after lowercasing
 /// (or prefixing `_` to a leading digit, as in Yarn's hex `#line:` tags), even
@@ -49,11 +49,6 @@ fn record_seed(file: &str, original: Option<&str>, provenance: &Provenance) -> u
     let mut seed = [0; 8];
     seed.copy_from_slice(&digest.as_bytes()[..8]);
     u64::from_le_bytes(seed)
-}
-
-pub(crate) fn block_name(file: &str, name: &str) -> String {
-    // Source identity keeps same-named blocks distinct across imported files.
-    format!("block_{}", &framed_digest(&[file, name]).to_hex()[..20])
 }
 
 /// Length-prefixes each value so adjacent values cannot run together.

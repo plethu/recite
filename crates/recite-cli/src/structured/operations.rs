@@ -28,6 +28,8 @@ use super::data::{
 };
 use crate::schema_inspection::machine_path;
 
+mod import;
+
 pub(super) struct CommandFailure {
     pub(super) error: Box<CliError>,
     pub(super) operation: ErrorOperation,
@@ -82,6 +84,12 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
                 CommandFailure::new(error, StructuredCommand::Extract.operation(), path)
             })
         }
+        Command::Import(args) => {
+            let path = args.output.clone().or_else(|| args.inputs.first().cloned());
+            import::run(&args).map_err(|error| {
+                CommandFailure::new(error, StructuredCommand::Import.operation(), path)
+            })
+        }
         Command::Run(args) => runtime(
             &args,
             StructuredCommand::Run,
@@ -113,8 +121,7 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
         | Command::Explain(_)
         | Command::Play(_)
         | Command::Bench(_)
-        | Command::Completions(_)
-        | Command::Import(_) => Err(CommandFailure::new(
+        | Command::Completions(_) => Err(CommandFailure::new(
             CliError::MalformedCompiledAsset {
                 reason: "structured protocol was requested for an unsupported command".to_owned(),
             },

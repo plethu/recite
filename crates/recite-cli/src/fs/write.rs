@@ -1,4 +1,5 @@
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use crate::error::CliError;
@@ -33,6 +34,23 @@ pub(crate) fn write_staged(output: &Path, contents: &[u8]) -> Result<(), CliErro
     }
 
     Ok(())
+}
+
+/// Create a file that must not exist yet, and any folders above it.
+pub(crate) fn write_new(path: &Path, contents: &[u8]) -> Result<(), CliError> {
+    let failed = |source| CliError::Write {
+        path: path.to_owned(),
+        source,
+    };
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(failed)?;
+    }
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .map_err(failed)?;
+    file.write_all(contents).map_err(failed)
 }
 
 fn staged_output_path(output: &Path) -> PathBuf {

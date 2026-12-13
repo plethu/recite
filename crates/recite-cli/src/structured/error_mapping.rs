@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::error::{BlockRenameError, CliError};
+use crate::error::{BlockRenameError, CliError, ImportInputError};
 use crate::schema_inspection::machine_path;
 
 #[path = "error_mapping/tests.rs"]
@@ -37,6 +37,15 @@ pub(crate) fn structured_error(
     let parts: ErrorParts<'_> = match error {
         CliError::Import(_) => input(ErrorCode::Import, fallback_operation, fallback_path),
         CliError::ImportJson(_) => input(ErrorCode::ImportJson, fallback_operation, fallback_path),
+        CliError::ImportInput(refusal) => input(
+            match refusal {
+                ImportInputError::NonUtf8Path { .. } => ErrorCode::ImportPathNotUtf8,
+                ImportInputError::Repeated { .. } => ErrorCode::ImportInputRepeated,
+                ImportInputError::SameDestination { .. } => ErrorCode::ImportDestinationShared,
+            },
+            fallback_operation,
+            fallback_path,
+        ),
         CliError::Core(_)
             if matches!(
                 fallback_operation,

@@ -27,10 +27,16 @@ fn error_vocabulary_projections_are_current() {
         ("errorCategories", names(ErrorCategory::iter())),
         (
             "errorCodes",
-            names(
-                ErrorCode::iter()
-                    .filter(|code| !matches!(code, ErrorCode::Import | ErrorCode::ImportJson)),
-            ),
+            names(ErrorCode::iter().filter(|code| {
+                !matches!(
+                    code,
+                    ErrorCode::Import
+                        | ErrorCode::ImportJson
+                        | ErrorCode::ImportPathNotUtf8
+                        | ErrorCode::ImportInputRepeated
+                        | ErrorCode::ImportDestinationShared
+                )
+            })),
         ),
         (
             "operations",
@@ -39,6 +45,7 @@ fn error_vocabulary_projections_are_current() {
                     operation,
                     ErrorOperation::ExportSchema
                         | ErrorOperation::CheckProse
+                        | ErrorOperation::Import
                         | ErrorOperation::Dispatch
                 )
             })),

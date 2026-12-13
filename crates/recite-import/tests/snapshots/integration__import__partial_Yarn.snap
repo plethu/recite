@@ -3,61 +3,68 @@ source: crates/recite-import/tests/import.rs
 expression: report
 ---
 {
-  "format_version": 1,
+  "format_version": 2,
   "family": "yarn",
-  "file": "input",
   "status": "partial",
-  "source": ":: block_a04d85288af0982a4cec default\n> @aej5m1c\n  Hello.\n-> END\n",
-  "mappings": [
+  "files": [
     {
-      "provenance": {
-        "file": "input",
-        "location": {
-          "kind": "text",
-          "span": {
+      "file": "input",
+      "path": "imported.recite",
+      "source": ":: safe default\n> @aej5m1c\n  Hello.\n-> END\n",
+      "mappings": [
+        {
+          "provenance": {
             "file": "input",
-            "start": {
-              "line": 1,
-              "column": 1
+            "location": {
+              "kind": "text",
+              "span": {
+                "file": "input",
+                "start": {
+                  "line": 1,
+                  "column": 1
+                },
+                "end": {
+                  "line": 1,
+                  "column": 12
+                }
+              }
             },
-            "end": {
-              "line": 1,
-              "column": 12
-            }
-          }
+            "record_key": "1"
+          },
+          "construct": "block",
+          "original_id": "safe",
+          "generated_id": "safe",
+          "generated_line": 1
         },
-        "record_key": "1"
-      },
-      "construct": "block",
-      "original_id": "safe",
-      "generated_id": "block_a04d85288af0982a4cec",
-      "generated_line": 1
-    },
-    {
-      "provenance": {
-        "file": "input",
-        "location": {
-          "kind": "text",
-          "span": {
+        {
+          "provenance": {
             "file": "input",
-            "start": {
-              "line": 3,
-              "column": 1
+            "location": {
+              "kind": "text",
+              "span": {
+                "file": "input",
+                "start": {
+                  "line": 3,
+                  "column": 1
+                },
+                "end": {
+                  "line": 3,
+                  "column": 7
+                }
+              }
             },
-            "end": {
-              "line": 3,
-              "column": 7
-            }
-          }
-        },
-        "record_key": "3"
-      },
-      "construct": "line",
-      "original_id": null,
-      "generated_id": "aej5m1c",
-      "generated_line": 2
+            "record_key": "3"
+          },
+          "construct": "line",
+          "original_id": null,
+          "generated_id": "aej5m1c",
+          "generated_line": 2
+        }
+      ]
     }
   ],
+  "default_block": "safe",
+  "speakers": [],
   "items": [
     {
       "diagnostic": {

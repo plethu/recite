@@ -12,10 +12,11 @@ recite run --format structured [--invocation-id ID] ASSET --block BLOCK --fixtur
 recite trace --format structured [--invocation-id ID] ASSET --block BLOCK --fixture FIXTURE
 recite watch --format structured [--invocation-id ID] PROJECT-ROOT
 recite block rename --format structured [--invocation-id ID] BLOCK NEW_NAME [PATHS...]
+recite import --format structured [--invocation-id ID] INPUTS... --from FAMILY [--output DIR]
 ```
 
 The `command` field in every record is the command path as typed: `validate`, `prose check`,
-`compile`, `extract`, `schema export`, `run`, `trace`, `watch` or `block rename`.
+`compile`, `extract`, `schema export`, `run`, `trace`, `watch`, `block rename` or `import`.
 
 The default output format remains the existing human CLI surface. `watch` is a streaming lifecycle
 and does not use the finite two-record result contract.
@@ -59,9 +60,12 @@ they do not return localised human run lines. A successful `block rename` contai
 `from`, the new one in `to`, and the machine paths of every file it rewrote in `edited`; a refusal
 is a `command.error` with operation `rename_block` and code `block_unknown`, `block_ambiguous`,
 `block_name_taken`, `block_name_invalid`, `block_unchanged` or `block_name_shared`, and project
-diagnostics that stop the rename are returned as content diagnostics. The protocol does not add
-redundant `valid`, `compiled`, or `extracted` booleans: `status` and the command-specific data shape
-identify the outcome.
+diagnostics that stop the rename are returned as content diagnostics. A successful `import` contains
+the import `report` and, when `--output` wrote one, the `project` folder's machine path; an invalid
+import, or a partial one written without `--accept-partial`, returns its `report` as content
+diagnostics, and an invalid `--schema` returns that schema's `diagnostics`. The protocol does not
+add redundant `valid`, `compiled`, or `extracted` booleans: `status` and the command-specific data
+shape identify the outcome.
 
 Artifact metadata contains an exact machine path projection and `size_bytes`. It never contains
 artifact bytes. Paths use `utf8` when representable and an exact platform byte or wide-unit encoding

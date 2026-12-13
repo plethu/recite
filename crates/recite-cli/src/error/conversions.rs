@@ -8,6 +8,12 @@ impl From<io::Error> for CliError {
     }
 }
 
+impl From<super::ImportInputError> for CliError {
+    fn from(error: super::ImportInputError) -> Self {
+        Self::ImportInput(error)
+    }
+}
+
 impl From<recite_core::CoreValueError> for CliError {
     fn from(error: recite_core::CoreValueError) -> Self {
         Self::Core(error)

@@ -3,132 +3,141 @@ source: crates/recite-import/tests/import.rs
 expression: report
 ---
 {
-  "format_version": 1,
+  "format_version": 2,
   "family": "yarn",
-  "file": "nodes.yarn",
   "status": "complete",
-  "source": ":: block_8a6a5e4aa00b3e0e8a22 default\n> speaker=Operator @ffee6p8\n  The station is quiet.\n-> block_84c6cba86edbf7cfebe3\n:: block_84c6cba86edbf7cfebe3\n> speaker=Operator @b2kjsdc\n  The signal returns.\n-> END\n",
-  "mappings": [
+  "files": [
     {
-      "provenance": {
-        "file": "nodes.yarn",
-        "location": {
-          "kind": "text",
-          "span": {
+      "file": "nodes.yarn",
+      "path": "imported.recite",
+      "source": ":: Start default\n> speaker=Operator @ffee6p8\n  The station is quiet.\n-> End\n:: End\n> speaker=Operator @b2kjsdc\n  The signal returns.\n-> END\n",
+      "mappings": [
+        {
+          "provenance": {
             "file": "nodes.yarn",
-            "start": {
-              "line": 1,
-              "column": 1
+            "location": {
+              "kind": "text",
+              "span": {
+                "file": "nodes.yarn",
+                "start": {
+                  "line": 1,
+                  "column": 1
+                },
+                "end": {
+                  "line": 1,
+                  "column": 13
+                }
+              }
             },
-            "end": {
-              "line": 1,
-              "column": 13
-            }
-          }
+            "record_key": "1"
+          },
+          "construct": "block",
+          "original_id": "Start",
+          "generated_id": "Start",
+          "generated_line": 1
         },
-        "record_key": "1"
-      },
-      "construct": "block",
-      "original_id": "Start",
-      "generated_id": "block_8a6a5e4aa00b3e0e8a22",
-      "generated_line": 1
-    },
-    {
-      "provenance": {
-        "file": "nodes.yarn",
-        "location": {
-          "kind": "text",
-          "span": {
+        {
+          "provenance": {
             "file": "nodes.yarn",
-            "start": {
-              "line": 3,
-              "column": 1
+            "location": {
+              "kind": "text",
+              "span": {
+                "file": "nodes.yarn",
+                "start": {
+                  "line": 3,
+                  "column": 1
+                },
+                "end": {
+                  "line": 3,
+                  "column": 46
+                }
+              }
             },
-            "end": {
-              "line": 3,
-              "column": 46
-            }
-          }
+            "record_key": "3"
+          },
+          "construct": "line",
+          "original_id": "ffee6p8",
+          "generated_id": "ffee6p8",
+          "generated_line": 2
         },
-        "record_key": "3"
-      },
-      "construct": "line",
-      "original_id": "ffee6p8",
-      "generated_id": "ffee6p8",
-      "generated_line": 2
-    },
-    {
-      "provenance": {
-        "file": "nodes.yarn",
-        "location": {
-          "kind": "text",
-          "span": {
+        {
+          "provenance": {
             "file": "nodes.yarn",
-            "start": {
-              "line": 4,
-              "column": 1
+            "location": {
+              "kind": "text",
+              "span": {
+                "file": "nodes.yarn",
+                "start": {
+                  "line": 4,
+                  "column": 1
+                },
+                "end": {
+                  "line": 4,
+                  "column": 13
+                }
+              }
             },
-            "end": {
-              "line": 4,
-              "column": 13
-            }
-          }
+            "record_key": "4"
+          },
+          "construct": "jump",
+          "original_id": null,
+          "generated_id": "End",
+          "generated_line": 4
         },
-        "record_key": "4"
-      },
-      "construct": "jump",
-      "original_id": null,
-      "generated_id": "block_84c6cba86edbf7cfebe3",
-      "generated_line": 4
-    },
-    {
-      "provenance": {
-        "file": "nodes.yarn",
-        "location": {
-          "kind": "text",
-          "span": {
+        {
+          "provenance": {
             "file": "nodes.yarn",
-            "start": {
-              "line": 6,
-              "column": 1
+            "location": {
+              "kind": "text",
+              "span": {
+                "file": "nodes.yarn",
+                "start": {
+                  "line": 6,
+                  "column": 1
+                },
+                "end": {
+                  "line": 6,
+                  "column": 11
+                }
+              }
             },
-            "end": {
-              "line": 6,
-              "column": 11
-            }
-          }
+            "record_key": "6"
+          },
+          "construct": "block",
+          "original_id": "End",
+          "generated_id": "End",
+          "generated_line": 5
         },
-        "record_key": "6"
-      },
-      "construct": "block",
-      "original_id": "End",
-      "generated_id": "block_84c6cba86edbf7cfebe3",
-      "generated_line": 5
-    },
-    {
-      "provenance": {
-        "file": "nodes.yarn",
-        "location": {
-          "kind": "text",
-          "span": {
+        {
+          "provenance": {
             "file": "nodes.yarn",
-            "start": {
-              "line": 8,
-              "column": 1
+            "location": {
+              "kind": "text",
+              "span": {
+                "file": "nodes.yarn",
+                "start": {
+                  "line": 8,
+                  "column": 1
+                },
+                "end": {
+                  "line": 8,
+                  "column": 30
+                }
+              }
             },
-            "end": {
-              "line": 8,
-              "column": 30
-            }
-          }
-        },
-        "record_key": "8"
-      },
-      "construct": "line",
-      "original_id": null,
-      "generated_id": "b2kjsdc",
-      "generated_line": 6
+            "record_key": "8"
+          },
+          "construct": "line",
+          "original_id": null,
+          "generated_id": "b2kjsdc",
+          "generated_line": 6
+        }
+      ]
     }
+  ],
+  "default_block": "Start",
+  "speakers": [
+    "Operator"
   ],
   "items": [],
   "native_diagnostics": []

@@ -3,108 +3,117 @@ source: crates/recite-import/tests/import.rs
 expression: report
 ---
 {
-  "format_version": 1,
+  "format_version": 2,
   "family": "csv",
-  "file": "lines.csv",
   "status": "complete",
-  "source": ":: block_735d094e4ec521057045 default\n> speaker=operator @ffee6p8\n  The station is quiet, for now.\n-> block_68c0bd2075636c0cb582\n:: block_68c0bd2075636c0cb582\n> speaker=operator @vmw0zj5\n  The signal returns.\n-> END\n",
-  "mappings": [
+  "files": [
     {
-      "provenance": {
-        "file": "lines.csv",
-        "location": {
-          "kind": "csv",
-          "row": 2,
-          "column": 1,
-          "header": "node"
+      "file": "lines.csv",
+      "path": "imported.recite",
+      "source": ":: Start default\n> speaker=operator @ffee6p8\n  The station is quiet, for now.\n-> End\n:: End\n> speaker=operator @vmw0zj5\n  The signal returns.\n-> END\n",
+      "mappings": [
+        {
+          "provenance": {
+            "file": "lines.csv",
+            "location": {
+              "kind": "csv",
+              "row": 2,
+              "column": 1,
+              "header": "node"
+            },
+            "record_key": "2"
+          },
+          "construct": "block",
+          "original_id": "Start",
+          "generated_id": "Start",
+          "generated_line": 1
         },
-        "record_key": "2"
-      },
-      "construct": "block",
-      "original_id": "Start",
-      "generated_id": "block_735d094e4ec521057045",
-      "generated_line": 1
-    },
-    {
-      "provenance": {
-        "file": "lines.csv",
-        "location": {
-          "kind": "csv",
-          "row": 2,
-          "column": 2,
-          "header": "text"
+        {
+          "provenance": {
+            "file": "lines.csv",
+            "location": {
+              "kind": "csv",
+              "row": 2,
+              "column": 2,
+              "header": "text"
+            },
+            "record_key": "2"
+          },
+          "construct": "line",
+          "original_id": "ffee6p8",
+          "generated_id": "ffee6p8",
+          "generated_line": 2
         },
-        "record_key": "2"
-      },
-      "construct": "line",
-      "original_id": "ffee6p8",
-      "generated_id": "ffee6p8",
-      "generated_line": 2
-    },
-    {
-      "provenance": {
-        "file": "lines.csv",
-        "location": {
-          "kind": "csv",
-          "row": 2,
-          "column": 5,
-          "header": "next"
+        {
+          "provenance": {
+            "file": "lines.csv",
+            "location": {
+              "kind": "csv",
+              "row": 2,
+              "column": 5,
+              "header": "next"
+            },
+            "record_key": "2"
+          },
+          "construct": "jump",
+          "original_id": null,
+          "generated_id": "End",
+          "generated_line": 4
         },
-        "record_key": "2"
-      },
-      "construct": "jump",
-      "original_id": null,
-      "generated_id": "block_68c0bd2075636c0cb582",
-      "generated_line": 4
-    },
-    {
-      "provenance": {
-        "file": "lines.csv",
-        "location": {
-          "kind": "csv",
-          "row": 3,
-          "column": 1,
-          "header": "node"
+        {
+          "provenance": {
+            "file": "lines.csv",
+            "location": {
+              "kind": "csv",
+              "row": 3,
+              "column": 1,
+              "header": "node"
+            },
+            "record_key": "3"
+          },
+          "construct": "block",
+          "original_id": "End",
+          "generated_id": "End",
+          "generated_line": 5
         },
-        "record_key": "3"
-      },
-      "construct": "block",
-      "original_id": "End",
-      "generated_id": "block_68c0bd2075636c0cb582",
-      "generated_line": 5
-    },
-    {
-      "provenance": {
-        "file": "lines.csv",
-        "location": {
-          "kind": "csv",
-          "row": 3,
-          "column": 2,
-          "header": "text"
+        {
+          "provenance": {
+            "file": "lines.csv",
+            "location": {
+              "kind": "csv",
+              "row": 3,
+              "column": 2,
+              "header": "text"
+            },
+            "record_key": "3"
+          },
+          "construct": "line",
+          "original_id": "vmw0zj5",
+          "generated_id": "vmw0zj5",
+          "generated_line": 6
         },
-        "record_key": "3"
-      },
-      "construct": "line",
-      "original_id": "vmw0zj5",
-      "generated_id": "vmw0zj5",
-      "generated_line": 6
-    },
-    {
-      "provenance": {
-        "file": "lines.csv",
-        "location": {
-          "kind": "csv",
-          "row": 3,
-          "column": 5,
-          "header": "next"
-        },
-        "record_key": "3"
-      },
-      "construct": "jump",
-      "original_id": null,
-      "generated_id": "END",
-      "generated_line": 8
+        {
+          "provenance": {
+            "file": "lines.csv",
+            "location": {
+              "kind": "csv",
+              "row": 3,
+              "column": 5,
+              "header": "next"
+            },
+            "record_key": "3"
+          },
+          "construct": "jump",
+          "original_id": null,
+          "generated_id": "END",
+          "generated_line": 8
+        }
+      ]
     }
+  ],
+  "default_block": "Start",
+  "speakers": [
+    "operator"
   ],
   "items": [],
   "native_diagnostics": []

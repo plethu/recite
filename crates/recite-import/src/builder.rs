@@ -1,30 +1,47 @@
-use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write as _;
+use std::collections::BTreeSet;
 
-use recite_compiler::compile::{CompileError, CompileInput, CompileOptions};
-use recite_core::compiled::{SchemaFingerprint, validate_compiled_dialogue};
+use recite_core::ast::END_DIVERT_TARGET;
 use recite_core::lexical::SPEAKER_FIELD;
-use recite_core::{SourcePosition, SourceSpan, SpeakerId, StatementHeader, schema::ProjectSchema};
+use recite_core::{SourcePosition, SourceSpan, SpeakerId, StatementHeader};
 
 use crate::diagnostics::{ImportIssue, item};
-use crate::ids::{ImportedIds, block_name};
-use crate::speakers;
+use crate::ids::ImportedIds;
+use crate::names::BlockNames;
 use crate::{
-    Action, ImportError, ImportReport, ImportStatus, Location, Provenance, SourceFamily,
-    SourceMapping, TargetSource,
+    ImportError, ImportFile, ImportItem, ImportedSource, Location, Provenance, SourceMapping,
 };
 
-pub(super) struct Builder {
-    report: ImportReport,
+/// Generates one file's Recite source as its reader reports blocks, lines, choices and jumps.
+pub(super) struct Builder<'a> {
+    index: usize,
+    names: &'a BlockNames,
+    ids: &'a mut ImportedIds,
+    generated: Generated,
     blocks: BTreeSet<String>,
     block: Option<String>,
     terminal: bool,
     prompt: bool,
     source_lines: usize,
-    default_block: bool,
-    target_sources: BTreeMap<String, TargetSource>,
-    external_blocks: BTreeMap<String, BTreeSet<String>>,
-    ids: ImportedIds,
+}
+
+/// One file's generated source and findings, before the files are validated together.
+pub(super) struct Generated {
+    pub(super) source: ImportedSource,
+    pub(super) items: Vec<ImportItem>,
+    pub(super) speakers: Vec<String>,
+    /// Set only in the first file, whose first block is the default.
+    pub(super) default_block: Option<String>,
+}
+
+impl Generated {
+    pub(super) fn defined_blocks(self) -> Vec<String> {
+        self.source
+            .mappings
+            .into_iter()
+            .filter(|mapping| mapping.construct == "block")
+            .filter_map(|mapping| mapping.original_id)
+            .collect()
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -33,39 +50,40 @@ pub(super) enum Target<'a> {
     End,
 }
 
-impl Builder {
+impl<'a> Builder<'a> {
+    /// `index` is the file's position in the request.
     pub(super) fn new(
-        family: SourceFamily,
-        file: &str,
-        default_block: bool,
-        target_sources: Option<&BTreeMap<String, TargetSource>>,
+        index: usize,
+        file: &ImportFile<'_>,
+        names: &'a BlockNames,
+        ids: &'a mut ImportedIds,
     ) -> Self {
         Self {
-            report: ImportReport {
-                format_version: 1,
-                family,
-                file: file.to_owned(),
-                status: ImportStatus::Invalid,
-                source: String::new(),
-                mappings: Vec::new(),
+            index,
+            names,
+            ids,
+            generated: Generated {
+                source: ImportedSource {
+                    file: file.source_id.to_owned(),
+                    path: file.recite_path.to_owned(),
+                    source: String::new(),
+                    mappings: Vec::new(),
+                },
                 items: Vec::new(),
-                native_diagnostics: Vec::new(),
+                speakers: Vec::new(),
+                default_block: None,
             },
             blocks: BTreeSet::new(),
             block: None,
             terminal: false,
             prompt: false,
             source_lines: 0,
-            default_block,
-            target_sources: target_sources.cloned().unwrap_or_default(),
-            external_blocks: BTreeMap::new(),
-            ids: ImportedIds::default(),
         }
     }
 
     pub(super) fn provenance(&self, location: Location, key: impl Into<String>) -> Provenance {
         Provenance {
-            file: self.report.file.clone(),
+            file: self.generated.source.file.clone(),
             location,
             record_key: key.into(),
         }
@@ -82,7 +100,7 @@ impl Builder {
         Ok(self.provenance(
             Location::Text {
                 span: SourceSpan::new(
-                    &self.report.file,
+                    &self.generated.source.file,
                     SourcePosition::new(line, 1)?,
                     Some(SourcePosition::new(line, end)?),
                 ),
@@ -98,7 +116,7 @@ impl Builder {
         construct: &str,
         detail: impl Into<String>,
     ) -> Result<(), ImportError> {
-        self.report
+        self.generated
             .items
             .push(item(issue, provenance, construct, detail)?);
         Ok(())
@@ -117,8 +135,9 @@ impl Builder {
                 format!("Empty or repeated block: {name}"),
             );
         }
-        let target = block_name(&self.report.file, name);
-        let default = if self.default_block && self.blocks.len() == 1 {
+        let target = self.names.local(self.index, name);
+        let default = if self.index == 0 && self.blocks.len() == 1 {
+            self.generated.default_block = Some(target.clone());
             " default"
         } else {
             ""
@@ -160,10 +179,15 @@ impl Builder {
                 "Text outside a block or after a terminal jump/choice group.",
             );
         }
-        let stable = self.ids.assign(&self.report.file, id, &provenance);
+        let stable = self
+            .ids
+            .assign(&self.generated.source.file, id, &provenance);
         let mut header = StatementHeader::line();
         if let Some(speaker) = speaker {
             header = header.field(SPEAKER_FIELD, speaker);
+            if !self.generated.speakers.iter().any(|known| known == speaker) {
+                self.generated.speakers.push(speaker.to_owned());
+            }
         }
         self.record(&provenance, "line", id, stable.as_str());
         self.append(&format!("{}\n  {text}\n", header.id(&stable)));
@@ -189,8 +213,12 @@ impl Builder {
                 "Choice needs a preceding dialogue line and a static target.",
             );
         }
-        let stable = self.ids.assign(&self.report.file, None, &provenance);
-        let target = self.target_id(target);
+        let Some(target) = self.target_id(target, &provenance)? else {
+            return Ok(());
+        };
+        let stable = self
+            .ids
+            .assign(&self.generated.source.file, None, &provenance);
         self.record(&provenance, "choice", None, stable.as_str());
         let header = StatementHeader::choice().id(&stable);
         self.append(&format!("  {header}\n    {text}\n    -> {target}\n"));
@@ -211,7 +239,9 @@ impl Builder {
                 "Jump outside a block, after a terminal statement, or without a target.",
             );
         }
-        let target = self.target_id(target);
+        let Some(target) = self.target_id(target, &provenance)? else {
+            return Ok(());
+        };
         self.record(&provenance, "jump", None, &target);
         self.append(&format!("-> {target}\n"));
         self.terminal = true;
@@ -219,20 +249,29 @@ impl Builder {
         Ok(())
     }
 
-    fn target_id(&mut self, target: Target<'_>) -> String {
-        match target {
-            Target::End => "END".to_owned(),
-            Target::Block(name) => {
-                if let Some(target) = self.target_sources.get(name) {
-                    let id = block_name(&target.source_id, name);
-                    self.external_blocks
-                        .entry(target.recite_path.clone())
-                        .or_default()
-                        .insert(id.clone());
-                    format!("{}::{id}", target.recite_path)
-                } else {
-                    block_name(&self.report.file, name)
-                }
+    /// The target to write, or `None` once a target no one file can supply is reported.
+    fn target_id(
+        &mut self,
+        target: Target<'_>,
+        provenance: &Provenance,
+    ) -> Result<Option<String>, ImportError> {
+        let name = match target {
+            Target::End => return Ok(Some(END_DIVERT_TARGET.to_owned())),
+            Target::Block(name) => name,
+        };
+        match self.names.target(self.index, name) {
+            Ok(target) => Ok(Some(target)),
+            Err(ambiguous) => {
+                self.issue(
+                    ImportIssue::Invalid,
+                    provenance.clone(),
+                    "jump",
+                    format!(
+                        "Jump target {name} is defined in several files: {}.",
+                        ambiguous.paths.join(", ")
+                    ),
+                )?;
+                Ok(None)
             }
         }
     }
@@ -265,7 +304,7 @@ impl Builder {
         original: Option<&str>,
         generated: &str,
     ) {
-        self.report.mappings.push(SourceMapping {
+        self.generated.source.mappings.push(SourceMapping {
             provenance: provenance.clone(),
             construct: construct.to_owned(),
             original_id: original.map(str::to_owned),
@@ -276,7 +315,7 @@ impl Builder {
 
     fn append(&mut self, source: &str) {
         self.source_lines += source.bytes().filter(|byte| *byte == b'\n').count();
-        self.report.source.push_str(source);
+        self.generated.source.source.push_str(source);
     }
 
     fn close_block(&mut self) {
@@ -285,10 +324,7 @@ impl Builder {
         }
     }
 
-    pub(super) fn finish(
-        mut self,
-        schema: Option<&ProjectSchema>,
-    ) -> Result<ImportReport, ImportError> {
+    pub(super) fn finish(mut self) -> Result<Generated, ImportError> {
         self.close_block();
         if self.blocks.is_empty() {
             self.issue(
@@ -298,74 +334,7 @@ impl Builder {
                 "No supported dialogue blocks were found.",
             )?;
         }
-        let options = CompileOptions::for_asset(
-            "migration",
-            schema.map_or(
-                SchemaFingerprint::NoSchema,
-                ProjectSchema::canonical_fingerprint,
-            ),
-        )?;
-        let mut validation_source = String::new();
-        if !self.default_block {
-            // Native projects require one default. Validate this file beside a
-            // temporary default so its generated source stays unchanged.
-            validation_source.push_str(":: import_validation_default default\n-> END\n");
-        }
-        let mut external_sources = Vec::new();
-        for (path, ids) in &self.external_blocks {
-            // Explicitly mapped cross-file targets are checked in the final
-            // project; stubs let this file pass its own native validation.
-            let mut source = String::new();
-            for id in ids {
-                let _ = write!(source, ":: {id}\n-> END\n");
-            }
-            external_sources.push((path, source));
-        }
-        let mut inputs = vec![CompileInput::new(speakers::GENERATED, &self.report.source)];
-        if !validation_source.is_empty() {
-            inputs.push(CompileInput::new(
-                "import-validation.recite",
-                &validation_source,
-            ));
-        }
-        for (path, source) in &external_sources {
-            inputs.push(CompileInput::new(*path, source));
-        }
-        let (compiled, unresolved) = speakers::compile(
-            inputs,
-            options,
-            schema,
-            &self.report.mappings,
-            &self.report.file,
-        )?;
-        self.report.items.extend(unresolved);
-        let valid_output = if let Some(dialogue) = compiled.dialogue {
-            validate_compiled_dialogue(&dialogue)
-                .map_err(|error| CompileError::Serialization(error.to_string()))?;
-            true
-        } else {
-            false
-        };
-        self.report.native_diagnostics = compiled
-            .diagnostics
-            .iter()
-            .map(|diagnostic| diagnostic.record())
-            .collect::<Result<_, _>>()?;
-        self.report.status = if !valid_output
-            || self.blocks.is_empty()
-            || self
-                .report
-                .items
-                .iter()
-                .any(|item| item.action == Action::Rejected)
-        {
-            ImportStatus::Invalid
-        } else if self.report.items.is_empty() {
-            ImportStatus::Complete
-        } else {
-            ImportStatus::Partial
-        };
-        Ok(self.report)
+        Ok(self.generated)
     }
 }
 

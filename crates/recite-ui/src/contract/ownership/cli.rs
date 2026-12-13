@@ -114,7 +114,14 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpArgImportMapping
         | MsgId::CliHelpArgImportOutputDir
         | MsgId::CliHelpArgImportAcceptPartial
-        | MsgId::CliImportSummary
+        | MsgId::CliImportFile
+        | MsgId::CliImportSpeakers
+        | MsgId::CliImportPreview
+        | MsgId::CliImportPreviewPartial
+        | MsgId::CliImportInvalid
+        | MsgId::CliErrorImportNonUtf8Path
+        | MsgId::CliErrorImportRepeated
+        | MsgId::CliErrorImportSameDestination
         | MsgId::CliHelpCommandImport
         | MsgId::CliHelpCommandBench
         | MsgId::CliHelpArgPathsProject
@@ -167,8 +174,8 @@ macro_rules! cli_message_ids {
         | MsgId::CliSuccessProject
         | MsgId::CliSuccessCompiled
         | MsgId::CliSuccessExtracted
-        | MsgId::CliNewCreated
-        | MsgId::CliNewNext
+        | MsgId::CliProjectCreated
+        | MsgId::CliProjectNext
         | MsgId::CliDiagnosticErrors
         | MsgId::CliDiagnosticWarnings
         | MsgId::CliDiagnosticNotes

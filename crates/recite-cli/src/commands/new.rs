@@ -2,12 +2,11 @@
 //! headlessly.
 
 use std::io::{self, Write};
-use std::path::Path;
 
 use crate::args::NewArgs;
 use crate::diagnostics::{Subject, report_success};
 use crate::error::CliError;
-use crate::fs::display_path;
+use crate::fs::{display_path, write_new};
 use crate::i18n::{Messages, MsgId};
 
 const MANIFEST: &str = r#"format_version = 1
@@ -110,12 +109,12 @@ pub(super) fn run(
         )));
     }
     for (relative, contents) in FILES {
-        write_new(&root.join(relative), contents)?;
+        write_new(&root.join(relative), contents.as_bytes())?;
     }
     // A folder's own README is the owner's; theirs stays and this one isn't written.
     let readme = root.join("README.md");
     if !readme.exists() {
-        write_new(&readme, README)?;
+        write_new(&readme, README.as_bytes())?;
     }
     super::write_compiled(
         &[root.join(SCENE_FILE)],
@@ -128,39 +127,15 @@ pub(super) fn run(
     report_success(
         stderr,
         messages,
-        Subject::Message(messages.format(MsgId::CliNewCreated, [("path", shown.as_str())])),
+        Subject::Message(messages.format(MsgId::CliProjectCreated, [("path", shown.as_str())])),
     )?;
     writeln!(
         stderr,
         "{}",
         messages.format(
-            MsgId::CliNewNext,
-            [("command", next_command(&root).as_str())]
+            MsgId::CliProjectNext,
+            [("command", crate::shell::play_command(&root).as_str())]
         )
     )?;
     Ok(())
-}
-
-fn write_new(path: &Path, contents: &str) -> Result<(), CliError> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    let mut file = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(path)?;
-    file.write_all(contents.as_bytes())?;
-    Ok(())
-}
-
-fn next_command(root: &Path) -> String {
-    if root.as_os_str().is_empty() || root == Path::new(".") {
-        return "recite play".to_owned();
-    }
-    let shown = display_path(root);
-    if shown.contains(char::is_whitespace) {
-        format!("cd \"{shown}\" && recite play")
-    } else {
-        format!("cd {shown} && recite play")
-    }
 }

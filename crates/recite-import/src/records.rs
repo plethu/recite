@@ -14,7 +14,11 @@ struct Field {
     provenance: Provenance,
 }
 
-pub(super) fn read(request: &ImportRequest<'_>, builder: &mut Builder) -> Result<(), ImportError> {
+pub(super) fn read(
+    request: &ImportRequest<'_>,
+    source: &str,
+    builder: &mut Builder<'_>,
+) -> Result<(), ImportError> {
     let root = builder.provenance(Location::Document, "document");
     let Some(mapping) = request.mapping else {
         return builder.issue(
@@ -36,16 +40,16 @@ pub(super) fn read(request: &ImportRequest<'_>, builder: &mut Builder) -> Result
         );
     }
     if request.family == SourceFamily::Json {
-        read_json(request.source, mapping, builder)
+        read_json(source, mapping, builder)
     } else {
-        read_csv(request.source, mapping, builder)
+        read_csv(source, mapping, builder)
     }
 }
 
 fn read_json(
     source: &str,
     mapping: &FieldMapping,
-    builder: &mut Builder,
+    builder: &mut Builder<'_>,
 ) -> Result<(), ImportError> {
     let records = match serde_json::from_str::<Vec<json::UniqueRecord>>(source) {
         Ok(records) => records,
@@ -86,7 +90,7 @@ fn read_json(
 fn read_csv(
     source: &str,
     mapping: &FieldMapping,
-    builder: &mut Builder,
+    builder: &mut Builder<'_>,
 ) -> Result<(), ImportError> {
     let mut reader = csv::ReaderBuilder::new().from_reader(source.as_bytes());
     let headers = match reader.headers() {
@@ -159,7 +163,7 @@ fn convert(
     fields: &[Field],
     mapping: &FieldMapping,
     root: Provenance,
-    builder: &mut Builder,
+    builder: &mut Builder<'_>,
 ) -> Result<(), ImportError> {
     let names = field_names(mapping);
     let mut valid = true;

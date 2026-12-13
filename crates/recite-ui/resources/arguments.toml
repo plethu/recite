@@ -676,9 +676,26 @@ detail = "string"
 [arguments."vscode-command-rename-request-failed"]
 detail = "string"
 
-[arguments."cli-import-summary"]
-records = "string"
-issues = "string"
+[arguments."cli-import-file"]
+input = "string"
+output = "string"
+blocks = "integer"
+lines = "integer"
+choices = "integer"
+
+[arguments."cli-import-speakers"]
+speakers = "string"
+
+[arguments."cli-error-import-non-utf8-path"]
+path = "string"
+
+[arguments."cli-error-import-repeated"]
+path = "string"
+
+[arguments."cli-error-import-same-destination"]
+first = "string"
+second = "string"
+destination = "string"
 
 [arguments."cli-ids-renamed"]
 from = "string"
@@ -912,10 +929,10 @@ count = "integer"
 count = "integer"
 output = "string"
 
-[arguments."cli-new-created"]
+[arguments."cli-project-created"]
 path = "string"
 
-[arguments."cli-new-next"]
+[arguments."cli-project-next"]
 command = "string"
 
 [arguments."cli-success-extracted"]

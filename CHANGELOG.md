@@ -8,6 +8,17 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- `recite import` writes a project. It takes every file of a story at once, resolves jumps between
+  them, and with `--output <DIR>` writes a new folder with `recite.project.toml`, the sources under
+  `src/`, a copy of `--schema` and the built scene, so `recite play` works straight away. Without
+  `--output` it previews what each file becomes and prints the command that writes it. Block names
+  keep their names from the source tool instead of becoming `block_` hashes, except where Recite
+  needs a change (`The Cellar` becomes `The_Cellar`).
+- `recite import` prints readable output, with items to review shown like other diagnostics.
+  `--format structured` returns the report through the structured protocol, replacing the JSON it
+  printed before. The report now has a `files` list, one generated source per input, in place of
+  `file`, `source` and `mappings`. `--source-id`, `--no-default` and `--target-source` are removed,
+  as multi-file imports no longer need assembling by hand.
 - `recite_bevy::ReciteOutput` is marked `#[non_exhaustive]`, so a later release can add a field to
   it without breaking games that read it. Code outside `recite-bevy` can read its fields but can no
   longer build one with a struct literal or destructure one exhaustively.

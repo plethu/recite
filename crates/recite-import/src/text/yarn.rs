@@ -15,7 +15,7 @@ enum State<'a> {
     Body(Node<'a>),
 }
 
-pub(super) fn read(source: &str, builder: &mut Builder) -> Result<(), ImportError> {
+pub(super) fn read(source: &str, builder: &mut Builder<'_>) -> Result<(), ImportError> {
     let mut state = State::Header {
         title: None,
         extra: Vec::new(),
@@ -81,7 +81,7 @@ pub(super) fn read(source: &str, builder: &mut Builder) -> Result<(), ImportErro
     }
 }
 
-fn emit(node: Node<'_>, builder: &mut Builder) -> Result<(), ImportError> {
+fn emit(node: Node<'_>, builder: &mut Builder<'_>) -> Result<(), ImportError> {
     let mut terminal = false;
     let unsupported = node.unsupported_header
         || !identifier(node.name)

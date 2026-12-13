@@ -1,11 +1,7 @@
 #![cfg(test)]
 
-use std::collections::BTreeMap;
-
-use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
-use recite_core::compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId};
 use recite_import::{
-    FieldMapping, ImportReport, ImportRequest, ImportStatus, SourceFamily, TargetSource, import,
+    FieldMapping, ImportFile, ImportReport, ImportRequest, ImportStatus, SourceFamily, import,
 };
 
 fn run(
@@ -14,7 +10,8 @@ fn run(
     source: &str,
     mapping: Option<&FieldMapping>,
 ) -> ImportReport {
-    let mut request = ImportRequest::new(family, file, source);
+    let files = [ImportFile::new(file, "imported.recite", source)];
+    let mut request = ImportRequest::new(family, &files);
     request.mapping = mapping;
     import(&request).expect("import contract")
 }
@@ -54,9 +51,9 @@ fn complete_fixtures_have_deterministic_source_and_provenance() {
         let report = run(family, name, source, mapping);
         assert_eq!(report.status, ImportStatus::Complete, "{name}: {report:#?}");
         assert_eq!(report, run(family, name, source, mapping));
-        assert!(report.source.contains("The signal returns."));
+        assert!(report.files[0].source.contains("The signal returns."));
         assert!(
-            report
+            report.files[0]
                 .mappings
                 .iter()
                 .all(|mapping| mapping.provenance.file == name)
@@ -66,72 +63,57 @@ fn complete_fixtures_have_deterministic_source_and_provenance() {
 }
 
 #[test]
-fn same_named_blocks_and_cross_file_targets_compile_with_one_default() {
-    let first_source = ":: Start\nHello.\n[[Go->End]]\n";
-    let second_source = ":: Start\nHi.\n:: End\nBye.\n";
-    let target_sources = BTreeMap::from([(
-        "End".to_owned(),
-        TargetSource {
-            source_id: "story/south/input.twee".to_owned(),
-            recite_path: "south.recite".to_owned(),
-        },
-    )]);
-    let unmapped = import(&ImportRequest::new(
-        SourceFamily::Twee,
-        "story/north/input.twee",
-        first_source,
-    ))
-    .expect("unmapped import report");
-    assert_eq!(unmapped.status, ImportStatus::Invalid);
-    let mut north = ImportRequest::new(SourceFamily::Twee, "story/north/input.twee", first_source);
-    north.target_sources = Some(&target_sources);
-    let first = import(&north).expect("first import");
-    let mut south = ImportRequest::new(SourceFamily::Twee, "story/south/input.twee", second_source);
-    south.default_block = false;
-    let second = import(&south).expect("second import");
-    assert_eq!(first.status, ImportStatus::Complete);
-    assert_eq!(second.status, ImportStatus::Complete);
-    assert_eq!(first.source.matches(" default\n").count(), 1);
-    assert_eq!(second.source.matches(" default\n").count(), 0);
-    let first_blocks: Vec<_> = first
-        .mappings
-        .iter()
-        .filter(|mapping| mapping.construct == "block")
-        .map(|mapping| mapping.generated_id.as_str())
-        .collect();
-    let second_blocks: Vec<_> = second
-        .mappings
-        .iter()
-        .filter(|mapping| mapping.construct == "block")
-        .map(|mapping| mapping.generated_id.as_str())
-        .collect();
-    assert!(first_blocks.iter().all(|id| !second_blocks.contains(id)));
-    let end = second
-        .mappings
-        .iter()
-        .find(|mapping| {
-            mapping.construct == "block" && mapping.original_id.as_deref() == Some("End")
-        })
-        .expect("End block");
-    assert!(
-        first
-            .source
-            .contains(&format!("-> south.recite::{}", end.generated_id))
-    );
-    let compiled = compile_inputs(
-        [
-            CompileInput::new("north.recite", &first.source),
-            CompileInput::new("south.recite", &second.source),
-        ],
-        CompileOptions::new(
-            CompilerVersion::new("test").expect("version"),
-            CompiledAssetId::new("migration-test").expect("asset"),
-            SourceMapId::new("migration-test.map").expect("source map"),
-            SchemaFingerprint::NoSchema,
+fn files_imported_together_reach_each_others_blocks_and_share_one_default() {
+    let files = [
+        ImportFile::new(
+            "north/input.twee",
+            "src/north/input.recite",
+            ":: Start\nHello.\n[[Go->The End]]\n",
         ),
-    )
-    .expect("native compile");
-    assert!(compiled.is_ok(), "{:#?}", compiled.diagnostics);
+        ImportFile::new(
+            "south/input.twee",
+            "src/south/input.recite",
+            ":: Start\nHi.\n:: The End\nBye.\n",
+        ),
+    ];
+    let report = import(&ImportRequest::new(SourceFamily::Twee, &files)).expect("report");
+    assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
+    assert_eq!(report.default_block.as_deref(), Some("Start"));
+    let [north, south] = &report.files[..] else {
+        panic!("two sources: {report:#?}");
+    };
+    assert!(north.source.starts_with(":: Start default\n"));
+    assert!(south.source.starts_with(":: Start_2\n"), "{}", south.source);
+    assert!(south.source.contains(":: The_End\n"));
+    assert!(
+        north
+            .source
+            .contains("-> src/south/input.recite::The_End\n"),
+        "{}",
+        north.source
+    );
+}
+
+#[test]
+fn a_target_defined_in_two_other_files_is_rejected_rather_than_guessed() {
+    let files = [
+        ImportFile::new("a.twee", "src/a.recite", ":: Start\nHello.\n[[Go->Dock]]\n"),
+        ImportFile::new("b.twee", "src/b.recite", ":: Dock\nHi.\n"),
+        ImportFile::new("c.twee", "src/c.recite", ":: Dock\nHey.\n"),
+    ];
+    let report = import(&ImportRequest::new(SourceFamily::Twee, &files)).expect("report");
+    assert_eq!(report.status, ImportStatus::Invalid);
+    let item = report
+        .items
+        .iter()
+        .find(|item| item.construct == "jump")
+        .expect("ambiguous jump item");
+    assert_eq!(item.provenance.file, "a.twee");
+    let diagnostic = serde_json::to_string(&item.diagnostic).expect("diagnostic");
+    assert!(
+        diagnostic.contains("src/b.recite, src/c.recite"),
+        "{diagnostic}"
+    );
 }
 
 #[test]
@@ -211,7 +193,7 @@ fn native_validation_rejects_unknown_targets_and_duplicate_authored_ids() {
         assert_eq!(report.status, ImportStatus::Invalid);
         assert_ne!(report.native_diagnostics, []);
         assert!(
-            !report.source.is_empty(),
+            !report.files[0].source.is_empty(),
             "invalid source remains inspectable"
         );
     }
@@ -235,8 +217,8 @@ fn conditional_blocks_are_held_back_instead_of_emitting_unconditional_text() {
     ] {
         let report = run(family, "input", source, None);
         assert_eq!(report.status, ImportStatus::Partial);
-        assert!(report.source.contains("Hello."));
-        assert!(!report.source.contains("Secret."));
+        assert!(report.files[0].source.contains("Hello."));
+        assert!(!report.files[0].source.contains("Secret."));
         assert!(
             report
                 .items
@@ -256,7 +238,7 @@ fn unsupported_yarn_headers_and_truncated_nodes_do_not_become_dialogue() {
         None,
     );
     assert_eq!(report.status, ImportStatus::Invalid);
-    assert!(!report.source.contains("tags:"));
+    assert!(!report.files[0].source.contains("tags:"));
     assert_eq!(
         run(
             SourceFamily::Yarn,
@@ -282,6 +264,6 @@ fn migration_never_turns_record_text_into_native_statements() {
         let source = serde_json::json!([{"node":"start","text":text}]).to_string();
         let report = run(SourceFamily::Json, "input.json", &source, Some(&mapping));
         assert_ne!(report.status, ImportStatus::Complete);
-        assert!(!report.source.contains(text));
+        assert!(!report.files[0].source.contains(text));
     }
 }

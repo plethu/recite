@@ -80,7 +80,7 @@ pub(crate) fn run_command(
             clap_complete::generate(args.shell, &mut command, "recite", stdout);
             Ok(())
         }
-        Command::Import(args) => crate::migration::run(args, stdout, stderr, messages),
+        Command::Import(args) => crate::migration::run(&args, stderr, messages),
     }
 }
 

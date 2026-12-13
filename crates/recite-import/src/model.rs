@@ -106,44 +106,44 @@ pub enum ImportStatus {
     Invalid,
 }
 
-/// A single-file migration result. `source` remains inspectable on failure;
-/// only Complete/Partial results passed native validation, except that a Partial
-/// result may keep speakers the schema does not declare as `Unresolved` items.
+/// The result of importing files together. Sources remain inspectable on failure; only
+/// Complete/Partial results passed native validation as one project, except that a Partial result
+/// may keep speakers the schema does not declare as `Unresolved` items.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[non_exhaustive]
 pub struct ImportReport {
     pub format_version: u32,
     pub family: SourceFamily,
-    pub file: String,
     pub status: ImportStatus,
-    pub source: String,
-    pub mappings: Vec<SourceMapping>,
+    pub files: Vec<ImportedSource>,
+    /// The block the dialogue starts at: the first block of the first file.
+    pub default_block: Option<String>,
+    /// Every speaker the sources name, in order of first appearance.
+    pub speakers: Vec<String>,
     pub items: Vec<ImportItem>,
     pub native_diagnostics: Vec<DiagnosticRecord>,
 }
 
-/// Counts for the human summary, grouped by source construct.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+/// The Recite source generated from one input file.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[non_exhaustive]
-pub struct ImportCounts {
-    pub generated: usize,
-    pub review_items: usize,
+pub struct ImportedSource {
+    /// The input's source identity, as in its items' provenance.
+    pub file: String,
+    /// The project-relative path the source is written to.
+    pub path: String,
+    pub source: String,
+    /// Generated lines are numbered within `source`.
+    pub mappings: Vec<SourceMapping>,
 }
 
-impl ImportReport {
+impl ImportedSource {
+    /// How many generated records came from one source construct, such as `line`.
     #[must_use]
-    pub fn counts_by_construct(&self) -> std::collections::BTreeMap<&str, ImportCounts> {
-        let mut counts = std::collections::BTreeMap::<&str, ImportCounts>::new();
-        for mapping in &self.mappings {
-            counts.entry(&mapping.construct).or_default().generated += 1;
-        }
-        for item in &self.items {
-            counts.entry(&item.construct).or_default().review_items += 1;
-        }
-        if !self.native_diagnostics.is_empty() {
-            counts.entry("native_validation").or_default().review_items =
-                self.native_diagnostics.len();
-        }
-        counts
+    pub fn count(&self, construct: &str) -> usize {
+        self.mappings
+            .iter()
+            .filter(|mapping| mapping.construct == construct)
+            .count()
     }
 }
