@@ -62,7 +62,7 @@ class ReleaseApiTests(unittest.TestCase):
             self.assertFalse((root / "calls.json").exists())
             self.assertIn(baseline, run(baseline, True))
             calls = json.loads((root / "calls.json").read_text())
-            self.assertEqual(len(calls), 9)
+            self.assertEqual(len(calls), 8)
             crates = set()
             archives = set()
             for args in calls:
@@ -77,7 +77,7 @@ class ReleaseApiTests(unittest.TestCase):
                 crates.add(manifest.parent.name)
                 archives.add(baseline_root.parents[1])
             self.assertIn("recite-compiler", crates)
-            self.assertEqual(len(crates), 9)
+            self.assertEqual(len(crates), 8)
             self.assertEqual(len(archives), 1)
             self.assertFalse(archives.pop().exists())
             (root / "calls.json").unlink()
