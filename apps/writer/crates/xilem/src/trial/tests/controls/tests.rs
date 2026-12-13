@@ -1,7 +1,8 @@
 use super::*;
 use crate::{
     keyed::keyed,
-    tests::support::mounted::{Drive, mount},
+    presentation::slip::OFFSET,
+    tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount},
 };
 use recite_config::WriterPresentationField;
 use xilem::{
@@ -231,51 +232,56 @@ fn a_slip_over_the_head_carries_preparation_and_its_cancel() {
     assert!(mounted.find_in(slip, "Cancel preparation").is_none());
 }
 
+/// A run preparing its restart, the head's widest state, at `width` × `height` and `scale`%.
+fn preparing(width: u32, height: u32, scale: u16) -> ViewHarness<Writer, impl Logic<Writer>> {
+    let directory = project(SOURCE).unwrap();
+    let mut writer = open(&directory).unwrap();
+    let mut config = writer.config.clone();
+    config.writer.presentation = config
+        .writer
+        .presentation
+        .with_value(WriterPresentationField::UiScale, scale)
+        .unwrap();
+    writer.configure(config);
+    let (sender, mut requests) = async_mpsc::unbounded_channel();
+    let mut mounted = mount(writer, surface);
+    mounted.state_mut().trial.sender = Some(sender);
+    mounted.state_mut().viewport.width = f64::from(width);
+    mounted
+        .harness_mut()
+        .process_window_event(WindowEvent::Resize((width, height).into()));
+    mounted.settle();
+    // A finished run gives the head its Context toggle; its restart then holds in preparation.
+    mounted.state_mut().start_trial();
+    finish(mounted.state_mut(), requests.try_recv().unwrap()).unwrap();
+    mounted.settle();
+    mounted.state_mut().start_trial();
+    mounted.settle();
+    mounted
+}
+
+const HEAD_ACTIONS: [&str; 6] = [
+    "Continue preview",
+    "Preparing preview…",
+    "Cancel preparation",
+    "Configure preview",
+    "Preview context",
+    "Preview trace",
+];
+
 #[test]
 fn a_preparing_run_keeps_the_head_s_actions_in_the_window() {
-    for (width, height, scale) in [(1200, 800, 200), (900, 650, 100), (900, 650, 200)] {
-        let directory = project(SOURCE).unwrap();
-        let mut writer = open(&directory).unwrap();
-        let mut config = writer.config.clone();
-        config.writer.presentation = config
-            .writer
-            .presentation
-            .with_value(WriterPresentationField::UiScale, scale)
-            .unwrap();
-        writer.configure(config);
-        let (sender, mut requests) = async_mpsc::unbounded_channel();
-        let mut mounted = mount(writer, surface);
-        mounted.state_mut().trial.sender = Some(sender);
-        mounted.state_mut().viewport.width = f64::from(width);
-        mounted
-            .harness_mut()
-            .process_window_event(WindowEvent::Resize((width, height).into()));
-        mounted.settle();
-        // A finished run gives the head its Context toggle; its restart then holds in preparation,
-        // the head's widest state.
-        mounted.state_mut().start_trial();
-        finish(mounted.state_mut(), requests.try_recv().unwrap()).unwrap();
-        mounted.settle();
-        mounted.state_mut().start_trial();
-        mounted.settle();
-        let actions: Vec<_> = [
-            "Continue preview",
-            "Preparing preview…",
-            "Cancel preparation",
-            "Configure preview",
-            "Preview context",
-            "Preview trace",
-        ]
-        .into_iter()
-        .map(|name| {
-            let widget = mounted.widget(name);
-            let bounds = widget
-                .ctx()
-                .window_transform()
-                .transform_rect_bbox(widget.ctx().border_box());
-            (name, bounds)
-        })
-        .collect();
+    for (width, height, scale) in [
+        (1200, 800, 100),
+        (1200, 800, 200),
+        (900, 650, 100),
+        (900, 650, 200),
+    ] {
+        let mut mounted = preparing(width, height, scale);
+        let actions: Vec<_> = HEAD_ACTIONS
+            .into_iter()
+            .map(|name| (name, mounted.bounds(name)))
+            .collect();
         let size = format!("{width}×{height} at {scale}%");
         for (name, bounds) in &actions {
             assert!(
@@ -292,4 +298,56 @@ fn a_preparing_run_keeps_the_head_s_actions_in_the_window() {
             }
         }
     }
+}
+
+#[test]
+fn the_head_s_actions_share_one_row_under_the_title_where_it_fits() {
+    let tops = |width, height| {
+        let mut mounted = preparing(width, height, 100);
+        let title = mounted.bounds("Return to writing");
+        let tops: Vec<_> = HEAD_ACTIONS
+            .into_iter()
+            .map(|name| mounted.bounds(name).y0)
+            .collect();
+        assert!(
+            tops.iter().all(|top| *top >= title.y1),
+            "{width}×{height}: an action sits beside the title: {tops:?}"
+        );
+        tops
+    };
+    let one_row = |tops: &[f64]| tops.iter().all(|top| (top - tops[0]).abs() < 1.);
+    assert!(
+        one_row(&tops(1200, 800)),
+        "the default window gives the views of the run a second row"
+    );
+    assert!(
+        !one_row(&tops(900, 650)),
+        "the minimum window keeps a preparing run's actions in one row"
+    );
+}
+
+#[test]
+fn configure_preview_s_slip_keeps_its_width_where_the_paper_s_edge_stops_it() {
+    let mut mounted = preparing(1200, 800, 100);
+    let slip = || Query::new().name("Configure preview").role(Role::Dialog);
+    let hung_at = |mounted: &mut ViewHarness<Writer, _>, x| {
+        // Room under the head for the slip to hang from Configure… at `x`.
+        mounted.state_mut().trial.settings.anchor = Some(recite_writer_app::trial::InputsAnchor {
+            x,
+            head: 100,
+            height: 1000,
+        });
+        mounted.state_mut().trial.settings.open = true;
+        mounted.settle();
+        mounted.bounds(slip())
+    };
+    let free = hung_at(&mut mounted, Some(0));
+    let stopped = hung_at(&mut mounted, Some(10_000));
+    let paper = mounted.bounds(Query::new().name("Transcript").role(Role::ScrollView));
+    assert!(
+        (stopped.width() - free.width()).abs() < 0.5
+            && stopped.x1 <= paper.x1
+            && paper.x1 - stopped.x1 < 2. * OFFSET,
+        "free {free:?}, stopped {stopped:?}, paper {paper:?}"
+    );
 }

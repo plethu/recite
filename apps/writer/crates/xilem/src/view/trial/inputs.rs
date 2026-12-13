@@ -33,8 +33,8 @@ const SCROLLBAR: f64 = theme::SCROLLBAR_WIDTH + 2. * theme::SCROLLBAR_PAD;
 pub(super) fn slip(state: &Writer, grid: &Grid) -> Box<xilem::AnyWidgetView<Writer>> {
     let scale = state.ui_scale();
     let width = (size::SLIP_WIDTH * f64::from(scale)).min(state.content_width() - OFFSET);
-    // Inside the paper's 1px edges, with room for the slip's stock to show.
-    let last = (grid.width - 2. - width - OFFSET).max(0.);
+    // Inside the paper's 1px edges: the slip's fields, its own 1px edges and its stock.
+    let last = (grid.width - 2. - (width + 2. + OFFSET)).max(0.);
     let anchor = state.trial.settings.anchor;
     let left = anchor
         .and_then(|anchor| anchor.x)
@@ -45,14 +45,13 @@ pub(super) fn slip(state: &Writer, grid: &Grid) -> Box<xilem::AnyWidgetView<Writ
     let over_head = hang.is_none();
     let inner = width - 2. - space::KINDS - SCROLLBAR - RING_ROOM;
     let disabled = state.phase() != Phase::Writing || state.session.read_only();
-    // The slip hugs its fields up to the room below its top, keeping its stock offset inside the
-    // paper, and scrolls inside past that. Its placement box leaves the head beside it pressable.
+    // The slip hugs its fields up to the room below its top, its stock inside the paper, and
+    // scrolls inside past that. Its placement box leaves the head beside it pressable.
     placed(
         Padding {
             top: top.px(),
             left: left.px(),
-            right: OFFSET.px(),
-            bottom: OFFSET.px(),
+            ..Padding::ZERO
         },
         presentation::slip::slip(
             &state.palette,
