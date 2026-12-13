@@ -1,11 +1,10 @@
 use super::*;
 use crate::tests::support::{
-    mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    mounted::{Drive, mount},
     writer::page,
 };
 use std::fmt::Write as _;
 use xilem::masonry::{accesskit::Role, core::WindowEvent};
-use xilem::{WidgetView, masonry::widgets::Passthrough};
 
 #[test]
 fn short_enlarged_workspace_keeps_camera_controls_and_discloses_secondary_tools() {

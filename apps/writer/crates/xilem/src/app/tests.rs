@@ -1,14 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use crate::Phase;
 use crate::Writer;
-use crate::app::picker;
-use crate::session::Session;
 use crate::tests::gallery::stage::Look;
-use recite_config::WriterCommand;
-use recite_writer_session::startup::{LaunchOptions, Startup};
-use std::path::PathBuf;
-use std::sync::Arc;
 use xilem::masonry::widgets::Passthrough;
 #[path = "geometry/tests.rs"]
 mod geometry;

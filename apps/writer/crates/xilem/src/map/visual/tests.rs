@@ -2,14 +2,14 @@ use super::*;
 use crate::presentation::ShapedText;
 use crate::tests::support::writer::mount_writer_with;
 use crate::tests::support::{
-    mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    mounted::{Drive, mount},
     native_label,
 };
 use xilem::masonry::accesskit::{Role, Toggled};
 use xilem::masonry::core;
+use xilem::masonry::testing::TestHarness;
 use xilem::masonry::testing::TestHarnessParams;
 use xilem::masonry::widgets;
-use xilem::{ViewCtx, core::View, masonry::testing::TestHarness};
 
 fn manuscript(harness: &TestHarness<widgets::Passthrough>) -> Option<core::WidgetId> {
     let mut pending = vec![harness.root_widget().as_dyn()];

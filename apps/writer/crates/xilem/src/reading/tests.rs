@@ -1,9 +1,6 @@
-#![allow(unused_imports)]
-use super::*;
 use crate::tests::support::writer::{Writing, mount_writer};
 use crate::tests::support::{open, project};
-use recite_core::DocumentKey;
-use recite_writer_model::{Passage, PassageKind, ScriptBlock, ScriptEntry, View, Workbench};
+use recite_writer_model::View;
 use std::fmt::Write;
 use std::sync::Arc;
 

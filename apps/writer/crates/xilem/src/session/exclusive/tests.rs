@@ -1,15 +1,7 @@
-#![allow(unused_imports)]
-use super::super::*;
-use super::*;
 use crate::tests::support;
 use crate::tests::support::writer::mount_writer;
-use recite_compiler::authoring::{CancellationToken, WorkControl};
-use recite_writer_model::FrozenWorkbench;
 use recite_writer_session::{FileError, ProjectSession};
-use std::{
-    path::{Path, PathBuf},
-    sync::Arc,
-};
+use std::sync::Arc;
 use xilem::masonry::{accesskit, core::Widget, testing::TestHarness};
 
 fn manuscript<W: Widget>(harness: &TestHarness<W>) -> (accesskit::NodeId, bool) {

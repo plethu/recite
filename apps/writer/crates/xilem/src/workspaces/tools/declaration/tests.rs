@@ -1,14 +1,9 @@
-#![allow(unused_imports)]
-use super::super::super::{ContextUpdate, declarations::producer_description, text};
 use super::super::tests::{finish, fixture};
 use super::super::*;
-use super::*;
 use crate::Phase;
-use crate::external_editor::Request as EditorRequest;
 use crate::tests::support::writer::{Writing, mount_writer};
 use crate::{tests::support, workspaces::Screen};
 use recite_writer_session::declarations::DeclarationAction;
-use recite_writer_session::declarations::SourceStatus;
 use std::fs;
 use tokio::sync::mpsc;
 #[path = "metadata/tests.rs"]

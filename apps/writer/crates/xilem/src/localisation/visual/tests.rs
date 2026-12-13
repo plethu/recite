@@ -1,20 +1,13 @@
 use super::*;
 use crate::presentation::ShapedText;
-use crate::presentation::Theme;
 use crate::tests::support::mounted::mount_with;
 use recite_config::WriterPresentationField;
 use std::fmt::Write as _;
-use std::sync::Arc;
-use xilem::view::sized_box;
-use xilem::{
-    ViewCtx,
-    core::View as _,
-    masonry::{
-        accesskit::Role,
-        core::Widget,
-        testing::{TestHarness, TestHarnessParams},
-        widgets::{Label, TextArea},
-    },
+use xilem::masonry::{
+    accesskit::Role,
+    core::Widget,
+    testing::{TestHarness, TestHarnessParams},
+    widgets::{Label, TextArea},
 };
 
 pub(super) fn reveal<W: Widget>(harness: &mut TestHarness<W>, caption: &str) {

@@ -1,19 +1,11 @@
 use super::*;
-use crate::presentation::Theme;
 use crate::tests::support::mounted::mount_with;
 use recite_config::WriterPresentationField;
 use recite_core::po::PoDocument;
 use recite_writer_session::localisation::catalogue::RefreshPreview;
 use std::fmt::Write as _;
 use std::sync::Arc;
-use xilem::{
-    ViewCtx,
-    core::View as _,
-    masonry::{
-        accesskit::Role,
-        testing::{TestHarness, TestHarnessParams},
-    },
-};
+use xilem::masonry::{accesskit::Role, testing::TestHarnessParams};
 
 #[test]
 fn source_review_and_language_selection_render_at_personal_scales() {

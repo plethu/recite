@@ -1,14 +1,9 @@
 use super::*;
 use crate::tests::support::mounted::mount_with;
-use crate::{presentation::Theme, workspaces::Open};
-use std::sync::Arc;
-use xilem::{
-    ViewCtx,
-    core::View as _,
-    masonry::{
-        core::Widget,
-        testing::{TestHarness, TestHarnessParams},
-    },
+use crate::workspaces::Open;
+use xilem::masonry::{
+    core::Widget,
+    testing::{TestHarness, TestHarnessParams},
 };
 
 #[derive(Clone, Copy)]

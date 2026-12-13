@@ -1,15 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use crate::Phase;
-use crate::Writer;
-use crate::app::picker;
-use crate::session::Session;
 use crate::tests::support::mounted::mount_with;
-use recite_config::WriterCommand;
 use recite_writer_session::location::Location;
-use recite_writer_session::startup::{LaunchOptions, Startup};
 use std::fmt::Write as _;
-use std::path::PathBuf;
 use xilem::masonry::testing::TestHarnessParams;
 
 fn long_beat(passages: usize) -> String {

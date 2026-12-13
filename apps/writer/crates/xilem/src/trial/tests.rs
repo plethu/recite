@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::super::{Phase, Writer};
 use super::*;
 use crate::tests::support::writer::{Writing, mount_writer};
@@ -6,19 +5,13 @@ use crate::tests::support::{self, open, project};
 use crate::{
     attention::{Pane, PaneMotion},
     map::Workspace,
-    workspaces::Screen,
 };
 use preparation::{Outcome, Preparation};
 use recite_runtime::{EffectAck, preview::PreviewEvent};
-use recite_writer_model::{PreparedPreview, Preview};
+use recite_writer_session::preview::Request;
 use recite_writer_session::preview::trace::{Place, ValuePosition};
-use recite_writer_session::preview::{Request, trace::Browser};
-use std::{
-    fmt,
-    sync::{Arc, mpsc},
-};
+use std::sync::{Arc, mpsc};
 use tokio::sync::mpsc as async_mpsc;
-use tokio::sync::mpsc::UnboundedSender;
 
 const SOURCE: &str = ":: start default\n> @ffee6p8\n  Hello.\n-> END\n";
 

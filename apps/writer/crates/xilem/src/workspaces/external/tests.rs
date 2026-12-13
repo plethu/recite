@@ -1,27 +1,14 @@
-#![allow(unused_imports)]
-use super::super::{
-    Screen, Writer, text,
-    tools::{ExternalAction, ProjectAction},
-};
-use crate::external_editor::Request;
+use super::super::Writer;
 use crate::presentation::ShapedText;
 use crate::tests::support::mounted::mount_with;
 use crate::tests::support::writer::{Writing, mount_writer};
-use crate::{presentation::Theme, tests::support, workspaces::tools::tests::finish};
-use recite_writer_session::{
-    comparison::ComparisonRow,
-    project::{ExternalComparison, ExternalDecision, SourceRepairArtifact},
-};
-use std::{fs, sync::Arc};
+use crate::{tests::support, workspaces::tools::tests::finish};
+use std::fs;
 use tokio::sync::mpsc;
-use xilem::{
-    ViewCtx,
-    core::View as _,
-    masonry::{
-        core::Widget,
-        testing::{TestHarness, TestHarnessParams},
-        widgets::{Label, TextArea},
-    },
+use xilem::masonry::{
+    core::Widget,
+    testing::{TestHarness, TestHarnessParams},
+    widgets::{Label, TextArea},
 };
 
 const SOURCE: &str = ":: start default\n> @ffee6p8\n  Original manuscript.\n-> END\n";

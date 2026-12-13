@@ -1,15 +1,9 @@
 use super::*;
-use crate::presentation::Theme;
 use crate::tests::support::mounted::mount_with;
-use std::sync::Arc;
 use xilem::masonry::widgets::TextArea;
-use xilem::{
-    ViewCtx,
-    core::View as _,
-    masonry::{
-        core::Widget,
-        testing::{TestHarness, TestHarnessParams},
-    },
+use xilem::masonry::{
+    core::Widget,
+    testing::{TestHarness, TestHarnessParams},
 };
 
 #[derive(Clone, Copy)]

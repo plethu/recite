@@ -1,14 +1,12 @@
-#![allow(unused_imports)]
-use super::super::{Content, Direction};
-use super::*;
+use super::super::Direction;
+use crate::Writer;
 use crate::tests::support::writer::{Writing, mount_writer};
-use crate::{Phase, Writer, navigation::Target};
 use crate::{
     attention::EditingTarget,
     keyed::keyed,
     tests::support::{
         self,
-        mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+        mounted::{Drive, mount},
     },
 };
 use recite_writer_model::{View, Workbench};

@@ -2,9 +2,9 @@ use super::*;
 use crate::presentation;
 use crate::tests::support::mounted::mount_with;
 use std::sync::Arc;
+use xilem::masonry::testing::TestHarness;
 use xilem::masonry::testing::TestHarnessParams;
 use xilem::masonry::{accesskit::Role, core::Widget};
-use xilem::{ViewCtx, core::View as _, masonry::testing::TestHarness};
 
 fn capture_detail<W: Widget>(
     harness: &mut TestHarness<W>,

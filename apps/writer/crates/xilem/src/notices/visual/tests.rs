@@ -1,19 +1,11 @@
 use super::super::*;
 use super::SOURCE;
+use crate::tests::support;
 use crate::tests::support::mounted::mount_with;
-use crate::{presentation::Theme, tests::support};
 use recite_config::WriterPresentationField;
-use std::{fs, sync::Arc};
+use std::fs;
+use xilem::masonry::testing::TestHarnessParams;
 use xilem::view::sized_box;
-use xilem::{
-    ViewCtx,
-    core::View,
-    masonry::{
-        core::NewWidget,
-        testing::{TestHarness, TestHarnessParams},
-        widgets::SizedBox,
-    },
-};
 
 #[test]
 fn notice_panel_mounts_one_notice_independently_of_retained_notice_count() {

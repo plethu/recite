@@ -3,7 +3,7 @@ use crate::keyed::keyed;
 use crate::tests::support::writer::{Writing, mount_writer};
 use crate::{
     external_editor::tests::Driver as EditorDriver,
-    tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    tests::support::mounted::{Drive, mount},
     workspaces::tools::tests::Driver as ToolDriver,
 };
 use recite_writer_session::startup::EditorCommand;

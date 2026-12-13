@@ -2,18 +2,14 @@ use super::*;
 use crate::tests::support::writer::mount_writer_with;
 use xilem::masonry::core;
 use xilem::masonry::testing::TestHarnessParams;
-use xilem::{
-    ViewCtx, WidgetView,
-    core::{DynMessage, MessageCtx, View as _, ViewPathTracker},
-    masonry::{
-        accesskit::Role,
-        core::{
-            TextEvent, WidgetId,
-            keyboard::{Key, KeyState, KeyboardEvent, NamedKey},
-        },
-        testing::TestHarness,
-        widgets::Passthrough,
+use xilem::masonry::{
+    accesskit::Role,
+    core::{
+        TextEvent, WidgetId,
+        keyboard::{Key, KeyState, KeyboardEvent, NamedKey},
     },
+    testing::TestHarness,
+    widgets::Passthrough,
 };
 
 pub(super) fn named(harness: &TestHarness<Passthrough>, text: &str) -> WidgetId {

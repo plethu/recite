@@ -1,22 +1,15 @@
-#![allow(unused_imports)]
 use super::super::*;
 use super::*;
 use crate::tests::support::native_label;
 use crate::tests::support::writer::mount_writer_with;
-use kurbo::Rect;
-use recite_writer_session::map::layout::HEIGHT;
 use xilem::masonry::testing::TestHarnessParams;
-use xilem::{
-    ViewCtx,
-    core::View,
-    masonry::{
-        core::{
-            TextEvent, WidgetId,
-            keyboard::{Key, NamedKey},
-        },
-        testing::TestHarness,
-        widgets::Passthrough,
+use xilem::masonry::{
+    core::{
+        TextEvent, WidgetId,
+        keyboard::{Key, NamedKey},
     },
+    testing::TestHarness,
+    widgets::Passthrough,
 };
 
 fn viewport(harness: &TestHarness<Passthrough>) -> WidgetId {

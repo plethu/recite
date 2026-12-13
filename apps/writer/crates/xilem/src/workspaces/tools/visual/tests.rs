@@ -1,13 +1,7 @@
 use super::*;
-use crate::presentation::Theme;
 use crate::tests::support::mounted::mount_with;
-use std::sync::Arc;
 use xilem::masonry::testing::TestHarnessParams;
-use xilem::{
-    ViewCtx,
-    core::View as _,
-    masonry::{core::Widget, testing::TestHarness},
-};
+use xilem::masonry::{core::Widget, testing::TestHarness};
 
 fn capture_action<W: Widget>(harness: &mut TestHarness<W>, prefix: &str) {
     let mut pending = vec![harness.root_widget().as_dyn()];

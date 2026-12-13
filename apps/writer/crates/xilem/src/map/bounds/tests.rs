@@ -8,7 +8,6 @@ use crate::tests::support::writer::mount_writer_with;
 use std::fmt::Write as _;
 use xilem::masonry::testing::TestHarnessParams;
 use xilem::masonry::{core::WindowEvent, kurbo};
-use xilem::{ViewCtx, core::View, masonry::testing::TestHarness};
 
 #[test]
 fn large_scene_mounts_only_visible_neighbourhood_and_camera_changes_reuse_the_graph() {

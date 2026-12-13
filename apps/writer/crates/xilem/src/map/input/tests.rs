@@ -1,7 +1,5 @@
-#![allow(unused_imports)]
 use super::super::Detail;
 use super::*;
-use std::sync::Arc;
 use xilem::masonry::kurbo::{Point, Vec2};
 use xilem::masonry::{
     core::{

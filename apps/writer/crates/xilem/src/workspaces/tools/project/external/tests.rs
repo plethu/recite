@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 use crate::tests::support::writer::{Writing, mount_writer};
 use crate::{
@@ -11,7 +10,6 @@ use crate::{
 };
 use recite_writer_model::View;
 use recite_writer_session::project::ExternalDecision;
-use std::path::PathBuf;
 
 fn compare(writer: &mut Writer, jobs: &mut mpsc::UnboundedReceiver<Job>, root: &std::path::Path) {
     writer

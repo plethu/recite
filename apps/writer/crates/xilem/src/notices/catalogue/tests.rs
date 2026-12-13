@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     keyed::keyed,
-    tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+    tests::support::mounted::{Drive, mount, starting_with},
 };
 use xilem::{WidgetView, masonry::widgets::Passthrough};
 

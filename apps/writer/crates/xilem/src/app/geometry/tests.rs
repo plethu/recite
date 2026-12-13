@@ -5,7 +5,7 @@ use crate::{
     map::Workspace,
     tests::support::{
         self,
-        mounted::{Drive, Logic, Query, ViewHarness, field, mount, selected, starting_with},
+        mounted::{Drive, Logic, Query, ViewHarness, field, mount},
     },
 };
 use recite_config::WriterPresentationField;

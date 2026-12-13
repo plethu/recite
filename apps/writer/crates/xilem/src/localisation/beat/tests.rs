@@ -1,8 +1,3 @@
-#![allow(unused_imports)]
-use crate::reading::{self, Content};
-use incoming::Incoming;
-use recite_core::po::PoEntryId;
-use recite_writer_model::{AnalysisStamp, Workbench};
 use std::fmt::Write as _;
 #[path = "context/tests.rs"]
 mod context;
@@ -17,7 +12,7 @@ use crate::{
     localisation::{Destination, EntryKey, TranslationField},
     tests::support::{
         self,
-        mounted::{Drive, Logic, Query, ViewHarness, mount, selected, starting_with},
+        mounted::{Drive, Logic, ViewHarness, mount, starting_with},
     },
     workspaces::tests::ToolDriver,
 };

@@ -1,18 +1,13 @@
-#![allow(unused_imports)]
 use super::*;
-use crate::Phase;
 use crate::Writer;
 use crate::app::picker;
 use crate::presentation::tokens::size::PICKER_ROWS;
 use crate::session::Session;
 use crate::tests::support::{
     self,
-    mounted::{Drive, Logic, Query, ViewHarness, mount, mount_with, selected, starting_with},
+    mounted::{Drive, Logic, ViewHarness, mount, mount_with},
 };
 use recite_config::WriterCommand;
-use recite_writer_session::startup::{LaunchOptions, Startup};
-use std::path::PathBuf;
-use std::sync::Arc;
 use tokio::sync::mpsc as async_mpsc;
 use xilem::masonry::accesskit;
 use xilem::masonry::testing::TestHarnessParams;
