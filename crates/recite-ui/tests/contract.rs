@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 use recite_ui::{
     CLIENT_INVENTORY, Client, ClientSpec, DEFAULT_RESOURCE, MsgId, ProjectionSpec, ResourceId,
-    ResourceSpec, TEST_EN_GB_RESOURCE, UiArg, UiArgType, UiCatalog, UiContract, UiLocale,
+    ResourceSpec, TEST_EN_GB_RESOURCE, UiArg, UiArgType, UiCatalog, UiContract,
 };
 
 #[test]
@@ -376,10 +376,6 @@ fn incomplete_test_locale_is_not_a_support_claim_but_falls_back() {
         catalog.format(MsgId::PlayStart, &args),
         "recite play  asset asset-1  block start"
     );
-    assert_eq!(
-        UiLocale::parse("system").expect("system").to_string(),
-        "system"
-    );
 }
 
 #[test]
@@ -471,7 +467,7 @@ fn resolution_invalid_references_are_rejected() {
 
 #[test]
 fn checked_format_rejects_argument_type_mismatch() {
-    let catalog = UiCatalog::load(&UiLocale::default()).expect("catalog");
+    let catalog = UiCatalog::load_default().expect("catalog");
     let args = BTreeMap::from([("count".to_owned(), UiArg::from("not a number"))]);
     let error = catalog
         .format_checked(MsgId::WatchBuildSucceeded, &args)

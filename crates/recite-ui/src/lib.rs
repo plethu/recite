@@ -29,7 +29,7 @@ pub use contract::{
     all_resource_specs,
 };
 pub use inventory::{ALL_MESSAGE_IDS, MESSAGE_COUNT, MsgId, ResourceId, ResourceIdError};
-pub use locale::{DEFAULT_LOCALE, UiLocale, UiLocaleError, fallback_chain};
+pub use locale::{DEFAULT_LOCALE, fallback_chain};
 
 /// The human-authored launch resource. This is the only locale bundled as a
 /// support claim; other resources are fixtures until they pass human review.

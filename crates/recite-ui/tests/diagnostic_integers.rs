@@ -1,7 +1,7 @@
 use recite_core::{
     DiagnosticArgumentValue, DiagnosticCode, DiagnosticPresentationId, contract_for,
 };
-use recite_ui::{UiCatalog, UiLocale};
+use recite_ui::UiCatalog;
 
 fn render(version: i64, expected: i64) -> String {
     let code = DiagnosticCode::new_static("RECITE_FRESH003");
@@ -15,7 +15,7 @@ fn render(version: i64, expected: i64) -> String {
             ("expected", DiagnosticArgumentValue::Integer(expected)),
         ])
         .unwrap_or_else(|error| panic!("contract arguments: {error}"));
-    UiCatalog::load(&UiLocale::default())
+    UiCatalog::load_default()
         .unwrap_or_else(|error| panic!("default catalog: {error}"))
         .format_presentation(&presentation)
         .unwrap_or_else(|error| panic!("English diagnostic resource: {error}"))
@@ -49,7 +49,7 @@ fn exactly_representable_integers_keep_fluent_number_selectors() {
             ("actual", DiagnosticArgumentValue::Integer(0)),
         ])
         .unwrap_or_else(|error| panic!("contract arguments: {error}"));
-    let rendered = UiCatalog::load(&UiLocale::default())
+    let rendered = UiCatalog::load_default()
         .unwrap_or_else(|error| panic!("default catalog: {error}"))
         .format_presentation(&presentation)
         .unwrap_or_else(|error| panic!("English diagnostic resource: {error}"));

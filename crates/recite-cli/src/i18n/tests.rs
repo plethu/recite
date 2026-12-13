@@ -93,3 +93,8 @@ fn parses_config_locale_values() {
     assert_eq!(UiLocale::parse("system").expect("system"), UiLocale::System);
     assert!(UiLocale::parse("not a locale").is_err());
 }
+
+#[test]
+fn the_default_ui_locale_is_the_one_the_catalog_ships() {
+    assert_eq!(UiLocale::default().to_string(), recite_ui::DEFAULT_LOCALE);
+}

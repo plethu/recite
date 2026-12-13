@@ -4,7 +4,7 @@ use lsp_types::{
     CodeActionParams, CodeActionResponse, CompletionResponse, GotoDefinitionResponse, Hover,
     Location, PublishDiagnosticsParams, TextDocumentContentChangeEvent, WorkspaceEdit,
 };
-use recite_ui::{UiCatalog, UiLocale};
+use recite_ui::UiCatalog;
 
 use super::memory::LspMemoryReport;
 use super::probes::{
@@ -50,7 +50,7 @@ pub struct LspBenchmarkDriver {
 impl LspBenchmarkDriver {
     #[must_use]
     pub fn new(config: &LspBenchmarkConfig) -> Self {
-        let catalog = match UiCatalog::load(&UiLocale::default()) {
+        let catalog = match UiCatalog::load_default() {
             Ok(catalog) => catalog,
             Err(error) => panic!("benchmark default UI catalog is invalid: {error}"),
         };

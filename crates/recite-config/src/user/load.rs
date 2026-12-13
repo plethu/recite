@@ -3,7 +3,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use recite_ui::UiLocale;
+use crate::UiLocale;
 use serde::Deserialize;
 
 use super::model::UserConfigFieldPresence;

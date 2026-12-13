@@ -6,12 +6,11 @@ use recite_core::{
 };
 use recite_ui::{
     CatalogError, LEGACY_DIAGNOSTIC_RESOURCE, ResourceId, UiArg, UiArgType, UiCatalog, UiContract,
-    UiLocale,
 };
 
 #[test]
 fn every_explanation_slot_resolves_to_human_authored_english() {
-    let catalog = UiCatalog::load(&UiLocale::default()).expect("catalog");
+    let catalog = UiCatalog::load_default().expect("catalog");
     for explanation in known_diagnostic_explanations() {
         let presentation = explanation.presentation();
         assert_eq!(
@@ -49,7 +48,7 @@ fn every_explanation_slot_resolves_to_human_authored_english() {
 
 #[test]
 fn legacy_diagnostic_adapter_is_separate_from_localised_inventory() {
-    let catalog = UiCatalog::load(&UiLocale::default()).expect("catalog");
+    let catalog = UiCatalog::load_default().expect("catalog");
     assert_eq!(
         include_str!("../resources/diagnostics.ftl")
             .matches("{$message}")
@@ -75,7 +74,7 @@ fn legacy_diagnostic_adapter_is_separate_from_localised_inventory() {
 
 #[test]
 fn migrated_parser_contracts_resolve_their_registered_resources() {
-    let catalog = UiCatalog::load(&UiLocale::default()).expect("catalog");
+    let catalog = UiCatalog::load_default().expect("catalog");
     let static_contract = contract_for(
         &DiagnosticCode::new_static("RECITE_PARSE001"),
         &DiagnosticPresentationId::new_static("diagnostic-parse-001"),
@@ -132,7 +131,7 @@ fn migrated_parser_contracts_resolve_their_registered_resources() {
 
 #[test]
 fn schema_version_resource_preserves_arbitrary_numeric_lexemes() {
-    let catalog = UiCatalog::load(&UiLocale::default()).expect("catalog");
+    let catalog = UiCatalog::load_default().expect("catalog");
     let contract = contract_for(
         &DiagnosticCode::new_static("RECITE_SCHEMA002"),
         &DiagnosticPresentationId::new_static("diagnostic-schema-002-unsupported-version"),
@@ -161,7 +160,7 @@ fn schema_version_resource_preserves_arbitrary_numeric_lexemes() {
 
 #[test]
 fn schema_finite_variant_resources_preserve_compatibility_messages() {
-    let catalog = UiCatalog::load(&UiLocale::default()).expect("catalog");
+    let catalog = UiCatalog::load_default().expect("catalog");
     for (id, arguments, expected) in [
         (
             "diagnostic-schema-001-availability-template-unterminated",
@@ -306,7 +305,7 @@ fn schema_finite_variant_resources_preserve_compatibility_messages() {
 
 #[test]
 fn diagnostic_adapter_retains_typed_argument_errors() {
-    let catalog = UiCatalog::load(&UiLocale::default()).expect("catalog");
+    let catalog = UiCatalog::load_default().expect("catalog");
     let id = ResourceId::new(LEGACY_DIAGNOSTIC_RESOURCE).expect("adapter ID");
     let args = BTreeMap::from([("message".to_owned(), UiArg::Integer(3))]);
     let error = catalog

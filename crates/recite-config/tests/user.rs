@@ -19,6 +19,11 @@ fn locale(value: &str) -> UiLocale {
 }
 
 #[test]
+fn a_system_locale_writes_back_as_system() {
+    assert_eq!(locale("system").to_string(), "system");
+}
+
+#[test]
 fn absent_platform_default_returns_defaults_without_a_file() {
     let directory = tempdir().expect("temporary directory");
     let loaded = load_user_config_from(Platform::Linux, &roots_for(directory.path()), None)

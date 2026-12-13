@@ -257,11 +257,9 @@ fn manifest_refresh_reuses_closed_parse_but_rereads_disk_changes_and_failures() 
     .unwrap();
     let config =
         WorkspaceConfig::for_roots(vec![dir.path().to_owned()]).with_schema_path(path.clone());
-    let mut workspace = LspWorkspace::with_ui_catalog(
-        config,
-        recite_ui::UiCatalog::load(&recite_ui::UiLocale::default()).unwrap(),
-    )
-    .unwrap();
+    let mut workspace =
+        LspWorkspace::with_ui_catalog(config, recite_ui::UiCatalog::load_default().unwrap())
+            .unwrap();
     let first = workspace
         .partition_schemas()
         .into_values()

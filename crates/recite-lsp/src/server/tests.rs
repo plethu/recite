@@ -11,8 +11,8 @@ use std::time::Duration;
 
 fn server() -> (Server, Connection) {
     let (connection, client) = Connection::memory();
-    let catalog = recite_ui::UiCatalog::load(&recite_ui::UiLocale::default())
-        .unwrap_or_else(|error| panic!("catalog: {error}"));
+    let catalog =
+        recite_ui::UiCatalog::load_default().unwrap_or_else(|error| panic!("catalog: {error}"));
     (
         Server::new(connection, InitializeParams::default(), catalog),
         client,
@@ -237,7 +237,7 @@ fn superseded_close_diagnostics_are_recomputed_before_publication()
     use std::{collections::BTreeMap, sync::Arc};
     for reopen in [false, true] {
         let (mut server, _client) = server();
-        let catalog = recite_ui::UiCatalog::load(&recite_ui::UiLocale::default())?;
+        let catalog = recite_ui::UiCatalog::load_default()?;
         let workspace = crate::workspace::LspWorkspace::with_ui_catalog(
             crate::workspace::WorkspaceConfig::from_initialize_params(&InitializeParams::default()),
             catalog,

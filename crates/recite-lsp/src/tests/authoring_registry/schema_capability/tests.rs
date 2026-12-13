@@ -4,8 +4,7 @@ mod freshness;
 
 #[test]
 pub(super) fn schema_hover_exposes_compared_channels_and_unavailable_reasons() {
-    let catalog =
-        recite_ui::UiCatalog::load(&recite_ui::UiLocale::default()).expect("default UI catalog");
+    let catalog = recite_ui::UiCatalog::load_default().expect("default UI catalog");
     let producer = recite_core::schema::ProducerIdentity::new("adapter", "generated")
         .expect("producer identity");
     let content_a = recite_core::schema::producer_content_fingerprint(
@@ -66,8 +65,7 @@ pub(super) fn schema_hover_exposes_compared_channels_and_unavailable_reasons() {
 
 #[test]
 pub(super) fn schema_capability_projection_keeps_producer_actions_visible_and_disabled() {
-    let catalog =
-        recite_ui::UiCatalog::load(&recite_ui::UiLocale::default()).expect("default UI catalog");
+    let catalog = recite_ui::UiCatalog::load_default().expect("default UI catalog");
     let producer = recite_core::schema::ProducerIdentity::new("adapter", "generated")
         .expect("producer identity");
     let mut schema = recite_core::schema::ProjectSchema::empty_v1();
@@ -357,8 +355,7 @@ pub(super) fn localized_schema_catalog() -> recite_ui::UiCatalog {
 
 #[test]
 fn scoped_schema_actions_follow_the_identifier_under_the_cursor() {
-    let catalog =
-        recite_ui::UiCatalog::load(&recite_ui::UiLocale::default()).expect("default UI catalog");
+    let catalog = recite_ui::UiCatalog::load_default().expect("default UI catalog");
     let source = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/realistic/v1-pack/schema/realistic.schema.json"),

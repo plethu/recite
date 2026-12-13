@@ -123,8 +123,7 @@ fn schema_hover_preserves_freshness_without_producer_identity() {
         algorithm: "blake3".to_owned(),
         value: "items-v1".to_owned(),
     }];
-    let catalog =
-        recite_ui::UiCatalog::load(&recite_ui::UiLocale::default()).expect("default UI catalog");
+    let catalog = recite_ui::UiCatalog::load_default().expect("default UI catalog");
     let summary = recite_compiler::authoring::SchemaSummary::from_schema(&schema);
     let detail = schema_hover::hover_detail(None, &summary, &scoped, &catalog);
     assert!(detail.contains("Content fingerprint blake3:"));

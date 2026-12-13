@@ -3,16 +3,17 @@ use lsp_types::InitializeParams;
 use lsp_types::notification::Notification as _;
 use lsp_types::request::Request as _;
 use recite_config::{
-    ConfigError, InvocationOverrides, LoadedUserConfig, load_user_config, resolve_user_config,
+    ConfigError, InvocationOverrides, LoadedUserConfig, UiLocale, load_user_config,
+    resolve_user_config,
 };
-use recite_ui::{UiCatalog, UiLocale};
+use recite_ui::UiCatalog;
 
 use super::{Server, ServerError};
 use crate::capabilities::initialize_result;
 
 pub fn run_stdio() -> Result<(), ServerError> {
     let startup = startup_from_user_config(load_user_config(), default_ui_catalog, |locale| {
-        UiCatalog::load(locale).map_err(|error| error.to_string())
+        UiCatalog::load(&locale.resolve()).map_err(|error| error.to_string())
     })?;
     run_stdio_with_startup(startup)
 }
@@ -22,8 +23,8 @@ pub fn run_stdio() -> Result<(), ServerError> {
 /// This is an explicit embedding/test invocation override. Production startup
 /// uses [`run_stdio`] and resolves the shared user configuration instead.
 pub fn run_stdio_with_locale(locale: &UiLocale) -> Result<(), ServerError> {
-    let catalog =
-        UiCatalog::load(locale).map_err(|error| ServerError::UiCatalog(error.to_string()))?;
+    let catalog = UiCatalog::load(&locale.resolve())
+        .map_err(|error| ServerError::UiCatalog(error.to_string()))?;
     run_stdio_with_catalog(catalog)
 }
 
@@ -177,7 +178,7 @@ fn config_warning(catalog: &UiCatalog, error: &ConfigError) -> String {
     reason = "this helper owns the embedded default UI catalog invariant"
 )]
 fn default_ui_catalog() -> UiCatalog {
-    UiCatalog::load(&UiLocale::default()).expect("embedded default UI catalog must load")
+    UiCatalog::load_default().expect("embedded default UI catalog must load")
 }
 
 #[cfg(test)]

@@ -18,7 +18,7 @@ impl Harness {
         let locale = locale.to_owned();
         let server = std::thread::spawn(move || {
             let default_catalog =
-                UiCatalog::load(&UiLocale::default()).expect("test default catalog is complete");
+                UiCatalog::load_default().expect("test default catalog is complete");
             let requested = UiLocale::parse(&locale)
                 .expect("test locale is valid")
                 .resolve();

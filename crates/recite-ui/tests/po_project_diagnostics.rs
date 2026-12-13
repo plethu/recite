@@ -1,7 +1,7 @@
 use recite_core::{
     DiagnosticArgumentValue, DiagnosticCode, DiagnosticPresentationId, contract_for,
 };
-use recite_ui::{UiCatalog, UiLocale};
+use recite_ui::UiCatalog;
 
 fn render(
     catalog: &UiCatalog,
@@ -25,8 +25,8 @@ fn render(
 
 #[test]
 fn po_presentations_preserve_distinct_english_compatibility_messages() {
-    let catalog = UiCatalog::load(&UiLocale::default())
-        .unwrap_or_else(|error| panic!("default catalog: {error}"));
+    let catalog =
+        UiCatalog::load_default().unwrap_or_else(|error| panic!("default catalog: {error}"));
     for (id, expected) in [
         (
             "diagnostic-parse-034-expected-directive",
@@ -121,8 +121,8 @@ fn po_presentations_preserve_distinct_english_compatibility_messages() {
 
 #[test]
 fn project_and_freshness_presentations_preserve_cli_messages() {
-    let catalog = UiCatalog::load(&UiLocale::default())
-        .unwrap_or_else(|error| panic!("default catalog: {error}"));
+    let catalog =
+        UiCatalog::load_default().unwrap_or_else(|error| panic!("default catalog: {error}"));
     assert_eq!(
         render(
             &catalog,

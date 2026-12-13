@@ -3,7 +3,6 @@ use crate::paths::file_path_to_uri;
 use crate::summary::{OpenFileIdentity, OpenFileScope};
 use crate::workspace::{LspWorkspace, SnapshotGeneration, WorkspaceConfig};
 use recite_compiler::authoring::AuthoringError;
-use recite_config::UiLocale;
 use recite_ui::UiCatalog;
 use std::sync::Arc;
 
@@ -80,7 +79,7 @@ fn failure_after_first_partition_candidate_retains_entire_committed_workspace() 
         std::fs::create_dir(root).unwrap();
         std::fs::write(root.join("saved.recite"), format!(":: saved{index}\n")).unwrap();
     }
-    let catalog = UiCatalog::load(&UiLocale::default()).unwrap();
+    let catalog = UiCatalog::load_default().unwrap();
     let mut workspace =
         LspWorkspace::with_ui_catalog(WorkspaceConfig::for_roots(roots.into()), catalog).unwrap();
     let mut documents = workspace.documents.clone();
@@ -115,7 +114,7 @@ fn failure_after_first_partition_candidate_retains_entire_committed_workspace() 
 fn workspace_with_saved_document() -> (tempfile::TempDir, LspWorkspace) {
     let directory = tempfile::tempdir().unwrap();
     std::fs::write(directory.path().join("saved.recite"), ":: saved\n").unwrap();
-    let catalog = UiCatalog::load(&UiLocale::default()).unwrap();
+    let catalog = UiCatalog::load_default().unwrap();
     let workspace = LspWorkspace::with_ui_catalog(
         WorkspaceConfig::for_roots(vec![directory.path().to_owned()]),
         catalog,

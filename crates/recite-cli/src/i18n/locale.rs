@@ -1,1 +1,1 @@
-pub(crate) use recite_ui::UiLocale;
+pub(crate) use recite_config::UiLocale;

@@ -52,12 +52,16 @@ pub enum CatalogError {
 }
 
 impl UiCatalog {
-    pub fn load(locale: &crate::UiLocale) -> Result<Self, CatalogError> {
-        let requested = locale.resolve();
+    /// Loads the bundled resources, looking text up in `requested` first.
+    pub fn load(requested: &LanguageIdentifier) -> Result<Self, CatalogError> {
         Self::from_resources(
-            requested,
+            requested.clone(),
             [(langid(DEFAULT_LOCALE), DEFAULT_RESOURCE.to_owned())],
         )
+    }
+
+    pub fn load_default() -> Result<Self, CatalogError> {
+        Self::load(&langid(DEFAULT_LOCALE))
     }
 
     pub fn from_resources(

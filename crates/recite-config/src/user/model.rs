@@ -1,6 +1,6 @@
 use std::{fmt, path::PathBuf};
 
-use recite_ui::UiLocale;
+use crate::UiLocale;
 use serde::Deserialize;
 
 mod writer;

@@ -21,7 +21,7 @@ fn valid_user_config_loads_only_the_selected_catalog() -> Result<(), Box<dyn std
         || panic!("valid configuration must not construct the fallback catalog"),
         |locale| {
             assert_eq!(locale, &requested);
-            UiCatalog::load(locale).map_err(|error| error.to_string())
+            UiCatalog::load(&locale.resolve()).map_err(|error| error.to_string())
         },
     )?;
     assert_eq!(startup.catalog.requested_locale(), &requested.resolve());

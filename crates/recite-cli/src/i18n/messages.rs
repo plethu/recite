@@ -17,7 +17,7 @@ pub(crate) use recite_ui::MsgId;
 
 impl Messages {
     pub(crate) fn load(locale: &UiLocale) -> Result<Self, CliError> {
-        UiCatalog::load(locale)
+        UiCatalog::load(&locale.resolve())
             .map(|catalog| Self { catalog })
             .map_err(|source| CliError::UiCatalog {
                 source: source.to_string(),

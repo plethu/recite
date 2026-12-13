@@ -1,8 +1,8 @@
 //! UI wording uses the canonical Fluent catalogue, separate from dialogue PO.
+use recite_ui::UiCatalog;
 pub use recite_ui::{MsgId, UiArg};
-use recite_ui::{UiCatalog, UiLocale};
 thread_local! {
-    static MESSAGES: Result<UiCatalog, recite_ui::CatalogError> = UiCatalog::load(&UiLocale::default());
+    static MESSAGES: Result<UiCatalog, recite_ui::CatalogError> = UiCatalog::load_default();
 }
 pub fn text(id: MsgId) -> String {
     MESSAGES.with(|catalogue| match catalogue {
