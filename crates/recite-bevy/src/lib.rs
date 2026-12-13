@@ -22,6 +22,6 @@ pub use plugin::{RecitePlugin, ReciteSet};
 pub use schema::{
     ConditionBuilder, EffectBuilder, ReciteEnum, ReciteSchema, ReciteType, SchemaRegistrationError,
 };
-pub use session::{ReciteOwner, ReciteRequest};
+pub use session::{ReciteOwner, ReciteRequest, ReciteRestore, ReciteStart};
 
 pub use recite_adapter::{AdapterError, AdapterErrorKind, ReciteDialogueCatalog};

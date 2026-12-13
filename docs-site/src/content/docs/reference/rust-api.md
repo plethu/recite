@@ -62,16 +62,14 @@ below are the intended public library surface for 1.0:
 | [`recite-runtime`](https://docs.rs/recite-runtime/)   | Deterministic dialogue sessions and save resume            |
 | [`recite-build`](https://docs.rs/recite-build/)       | Saved-project build preparation and publication            |
 | [`recite-config`](https://docs.rs/recite-config/)     | Project configuration and capability contracts             |
-| [`recite-import`](https://docs.rs/recite-import/)     | Migration from Ink, Yarn, Twee, JSON, and CSV              |
 | [`recite-adapter`](https://docs.rs/recite-adapter/)   | Engine-independent host driver                             |
 | [`recite-bevy`](https://docs.rs/recite-bevy/)         | Bevy 0.20 companion plugin ([Bevy guide](/adapters/bevy/)) |
 
 Public error, event, request, and output enums in these crates are `#[non_exhaustive]`, so match
 them with a wildcard arm. An enum stays exhaustive only where its Rustdoc explains why—for example
 `DialogueEvent`, where every host must handle every variant. The structs for `recite.project.toml`,
-user configuration, schema declarations, and compile, import, and start requests are
-`#[non_exhaustive]` too. Build one by loading it, from its constructor, or from its `Default`, then
-set the fields you need.
+user configuration, schema declarations, and compile and start requests are `#[non_exhaustive]` too.
+Build one by loading it, from its constructor, or from its `Default`, then set the fields you need.
 
 ## Program and internal crates
 
@@ -81,9 +79,9 @@ they implement rather than a stable Rust API:
 - `recite` and `recite-lsp`: the [CLI](/reference/cli/) and language server.
 - `recite-ffi`: the C ABI (versioned independently).
 - `recite-godot`: the [Godot GDExtension](/adapters/godot/).
-- `recite-ui`, `recite-fixture`, `recite-prose`, `recite-benchmarks`, and `recite-fixturegen`:
-  internal support crates for Recite's interface text, runtime fixtures, prose checking and `recite
-  bench`. They're published so the tools install from crates.io, and the tools depend on them at the
-  exact release version.
+- `recite-ui`, `recite-import`, `recite-fixture`, `recite-prose`, `recite-benchmarks`, and
+  `recite-fixturegen`: internal support crates for Recite's interface text, migration, runtime
+  fixtures, prose checking and `recite bench`. They're published so the tools install from
+  crates.io, and the tools depend on them at the exact release version.
 - `recite-playground`, `recite-testkit`, `recite-perf`, and `recite-release`: workspace-only, not
   published.

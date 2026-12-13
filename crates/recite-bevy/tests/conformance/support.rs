@@ -35,12 +35,9 @@ pub(super) fn start(
     asset: bevy_asset::Handle<ReciteDialogueAsset>,
     block_id: Option<&str>,
 ) -> ReciteRequest {
-    ReciteRequest::Start {
-        asset,
-        block_id: block_id.map(str::to_owned),
-        locale: None,
-        variant: None,
-    }
+    let mut start = ReciteStart::new(asset);
+    start.block_id = block_id.map(str::to_owned);
+    ReciteRequest::Start(start)
 }
 
 pub(super) fn assert_case_error(output: ReciteOutput, id: &str) -> TestResult<()> {

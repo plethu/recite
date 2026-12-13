@@ -189,7 +189,7 @@ original asset):
 
 | Target    | Call                                                                                 | Outcome                                                                       |
 | --------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| **Bevy**  | `ReciteRequest::Restore { asset, snapshot, variant, options: ResumeOptions::new() }` | `ReciteOutputValue::Resumed { report, events }` or `ResumeFallback(fallback)` |
+| **Bevy**  | `ReciteRequest::Restore(ReciteRestore::new(asset, snapshot))`                        | `ReciteOutputValue::Resumed { report, events }` or `ResumeFallback(fallback)` |
 | **Godot** | `restore()` or `restore_with_options(asset, bytes, variant, "relocated")`            | `result.restore_outcome()` (`resumed` or `fallback`)                          |
 | **Unity** | `ReciteDialogueService.Resume(asset, snapshot)` or `ReciteDialogueRunner.Restore`    | `ReciteRestoreResult` / `ResumeFallback` event                                |
 | **C ABI** | `recite_session_prepare_resume` or `recite_session_resume` (`RECITE_RESUME_LEVEL_*`) | MessagePack report with the same fields                                       |

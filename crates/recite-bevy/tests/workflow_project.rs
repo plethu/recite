@@ -1,6 +1,5 @@
 #![cfg(test)]
 
-use recite_runtime::resume::ResumeOptions;
 use std::{fs, path::Path};
 
 use bevy_app::App;
@@ -8,7 +7,7 @@ use bevy_asset::{AssetPlugin, Assets, Handle};
 use bevy_ecs::message::{MessageCursor, Messages};
 use recite_bevy::{
     ReciteConditions, ReciteDialogueAsset, ReciteOutput, ReciteOutputValue, ReciteOwner,
-    RecitePlugin, ReciteRequest,
+    RecitePlugin, ReciteRequest, ReciteRestore, ReciteStart,
 };
 use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
@@ -94,12 +93,9 @@ fn batch(output: ReciteOutputValue) -> Vec<DialogueEvent> {
 }
 
 fn start(handle: Handle<ReciteDialogueAsset>, block: &str) -> ReciteRequest {
-    ReciteRequest::Start {
-        asset: handle,
-        block_id: Some(block.to_owned()),
-        locale: None,
-        variant: None,
-    }
+    let mut start = ReciteStart::new(handle);
+    start.block_id = Some(block.to_owned());
+    ReciteRequest::Start(start)
 }
 
 #[test]
@@ -140,12 +136,7 @@ fn maintained_workflow_preserves_blocking_snapshot_and_active_revision_on_refres
     let restored = resumed(send(
         &mut app,
         &mut cursor,
-        ReciteRequest::Restore {
-            asset: handle.clone(),
-            snapshot: save,
-            variant: None,
-            options: ResumeOptions::new(),
-        },
+        ReciteRequest::Restore(ReciteRestore::new(handle.clone(), save)),
     ));
     assert!(
         restored

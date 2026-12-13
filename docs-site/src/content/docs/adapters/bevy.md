@@ -128,15 +128,15 @@ fn handle_outputs(
 
 ### Core resources and messages
 
-| Type                  | Role                                                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `ReciteOwner`         | Singleton resource owning the active dialogue session.                                                                    |
-| `ReciteRequest`       | `Start` (or `ReciteRequest::start(handle)`), `SelectChoice(ChoiceId)`, `AcknowledgeEffect`, `Snapshot`, `Restore`, `End`. |
-| `ReciteOutput`        | Ordered response with monotonic sequence (`Dialogue`, `Snapshot`, `Resumed`, `ResumeFallback`, `Error`).                  |
-| `ReciteConditions`    | Pure read-only condition callbacks (`(&World, &ConditionQuery) -> Result<ConditionValue, ConditionEvaluationError>`).     |
-| `ReciteCatalog`       | Optional gettext PO catalogues (`ReciteCatalog.0.import_po(locale, path, text)`), borrowed on every step.                 |
-| `ReciteInterpolation` | Caller-owned placeholder values (kept separate from serialised saves).                                                    |
-| `ReciteAssetStatus`   | Emits `ReciteAssetImport::Accepted` or `Rejected` with content fingerprints and retained revisions.                       |
+| Type                  | Role                                                                                                                                                  |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ReciteOwner`         | Singleton resource owning the active dialogue session.                                                                                                |
+| `ReciteRequest`       | `Start(ReciteStart)` (or `ReciteRequest::start(handle)`), `SelectChoice(ChoiceId)`, `AcknowledgeEffect`, `Snapshot`, `Restore(ReciteRestore)`, `End`. |
+| `ReciteOutput`        | Ordered response with monotonic sequence (`Dialogue`, `Snapshot`, `Resumed`, `ResumeFallback`, `Error`).                                              |
+| `ReciteConditions`    | Pure read-only condition callbacks (`(&World, &ConditionQuery) -> Result<ConditionValue, ConditionEvaluationError>`).                                 |
+| `ReciteCatalog`       | Optional gettext PO catalogues (`ReciteCatalog.0.import_po(locale, path, text)`), borrowed on every step.                                             |
+| `ReciteInterpolation` | Caller-owned placeholder values (kept separate from serialised saves).                                                                                |
+| `ReciteAssetStatus`   | Emits `ReciteAssetImport::Accepted` or `Rejected` with content fingerprints and retained revisions.                                                   |
 
 ### Saving and restoring
 
@@ -144,12 +144,9 @@ Send `ReciteRequest::Snapshot` to obtain opaque session bytes (`ReciteOutputValu
 store them alongside your game save. On load, repopulate `ReciteInterpolation` and send:
 
 ```rust
-requests.write(ReciteRequest::Restore {
-    asset: handle.clone(),
-    snapshot: saved_bytes,
-    variant: Some("formal".to_owned()),
-    options: recite_runtime::resume::ResumeOptions::new(),
-});
+let mut restore = ReciteRestore::new(handle.clone(), saved_bytes);
+restore.variant = Some("formal".to_owned());
+requests.write(ReciteRequest::Restore(restore));
 ```
 
 Restore emits `ReciteOutputValue::Resumed { report, events }` or

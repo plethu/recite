@@ -288,17 +288,17 @@ task state into Markdown. The issue body becomes the release notes.
    `main`, supplying that exact `commit`, prepared `version` and `api_baseline`: a prior accepted
    revision recorded in the release issue. `just release api BASELINE` also runs locally. It
    resolves the baseline to a full SHA and checks the default-feature core, parser, compiler,
-   runtime, build, config, import, adapter and Bevy APIs with an explicit additive-only budget. This
-   avoids permissive version inference across beta and RC numbers. Engine adapters, FFI/ABI,
-   persisted formats and feature combinations still require their own consumer evidence. Before the
-   first product release only, use `initial` to record that no published baseline exists; this is
-   not a compatibility pass. Intentional breaking changes require an accepted new baseline and
-   migration notes in the release issue. The candidate artifacts keep this API report and bind it
-   into the receipt. The workflow runs complete correctness, performance/session and distribution
-   checks, exercises the archived CLI/LSP binaries, and collects Writer installers. Wait for it to
-   succeed and inspect the receipt and artifacts. Branch rehearsals are supported but cannot be
-   published. Candidates expire after 30 days; if one expires, rerun the candidate workflow rather
-   than rebuilding during publication.
+   runtime, build, config, adapter and Bevy APIs with an explicit additive-only budget. This avoids
+   permissive version inference across beta and RC numbers. Engine adapters, FFI/ABI, persisted
+   formats and feature combinations still require their own consumer evidence. Before the first
+   product release only, use `initial` to record that no published baseline exists; this is not a
+   compatibility pass. Intentional breaking changes require an accepted new baseline and migration
+   notes in the release issue. The candidate artifacts keep this API report and bind it into the
+   receipt. The workflow runs complete correctness, performance/session and distribution checks,
+   exercises the archived CLI/LSP binaries, and collects Writer installers. Wait for it to succeed
+   and inspect the receipt and artifacts. Branch rehearsals are supported but cannot be published.
+   Candidates expire after 30 days; if one expires, rerun the candidate workflow rather than
+   rebuilding during publication.
 3. Once release publication is authorised, create and verify one annotated signed product tag: `git
    tag -s vVERSION COMMIT -m 'Recite VERSION'`, `git verify-tag vVERSION`, then `git push origin
    refs/tags/vVERSION`. The signing key must be registered with GitHub so its tag API reports a
