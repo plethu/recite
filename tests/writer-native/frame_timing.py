@@ -15,6 +15,7 @@ import subprocess
 import tempfile
 import time
 import traceback
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from native_window import attach
@@ -30,18 +31,33 @@ STEP_TO_PAINT_P50_BUDGET_MS = 30.0
 STEPS = 8
 STEP_DELAY_MS = 150
 LINE = re.compile(
-    r"^\[\s*(\d+)\.(\d+)\]\s+(?:\{[^}]*\}\s+)?(->\s+)?([a-z_0-9]+)@(\d+)\.([a-z_0-9]+)\((.*)\)"
+    r"^\[\s*(?:(?P<clock>\d+:\d+:\d+\.\d+)|(?P<ms>\d+\.\d+))\]\s+(?:\{[^}]*\}\s+)?"
+    r"(?P<request>->\s+)?(?P<interface>[a-z_0-9]+)[@#](?P<id>\d+)\.(?P<message>[a-z_0-9]+)\((?P<args>.*)\)"
 )
 # The xilem fork logs this only when it presents through softbuffer with Vello CPU, such as when
 # every wgpu adapter is a CPU implementation; otherwise it presents through wgpu.
 PRESENTER = re.compile(r'Selected Masonry presenter presenter="([^"]+)" reason=(\w+)')
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
-# libwayland stamps CLOCK_REALTIME microseconds modulo 2**32, printed as milliseconds.
+# libwayland before 1.24 stamps CLOCK_REALTIME microseconds modulo 2**32, printed as milliseconds,
+# and names objects interface@id. Later releases print local wall-clock time, read back into the
+# same modulus, and name objects interface#id.
 WRAP_MS = 2**32 / 1000
 
 
 def wayland_ms():
     return (time.time_ns() // 1000 % 2**32) / 1000
+
+
+def stamp_ms(match):
+    if match["ms"]:
+        return float(match["ms"])
+    hours, minutes, seconds = match["clock"].split(":")
+    now = datetime.now()
+    clock = now.replace(hour=int(hours), minute=int(minutes), second=0, microsecond=0)
+    if clock > now + timedelta(hours=12):
+        clock -= timedelta(days=1)
+    micros = int(clock.timestamp()) * 1_000_000 + round(float(seconds) * 1_000_000)
+    return micros % 2**32 / 1000
 
 
 def unwrap(value, base):
@@ -56,16 +72,16 @@ def protocol_events(log):
         match = LINE.match(raw)
         if not match:
             continue
-        stamp = int(match.group(1)) + int(match.group(2)) / 1000
+        stamp = stamp_ms(match)
         base = stamp if base is None else base
         events.append(
             {
                 "t": unwrap(stamp, base),
-                "request": bool(match.group(3)),
-                "interface": match.group(4),
-                "id": int(match.group(5)),
-                "message": match.group(6),
-                "args": match.group(7),
+                "request": bool(match["request"]),
+                "interface": match["interface"],
+                "id": int(match["id"]),
+                "message": match["message"],
+                "args": match["args"],
             }
         )
     return events

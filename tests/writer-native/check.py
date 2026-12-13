@@ -26,20 +26,25 @@ def atspi_binary(name):
 def run_probe(binary, output, scenario):
     session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
     status = ("org.a11y.Bus", "/org/a11y/bus")
-    call(
+    properties = call(
         session,
         status,
         "org.freedesktop.DBus.Properties",
-        "Set",
-        GLib.Variant("(ssv)", ("org.a11y.Status", "IsEnabled", GLib.Variant("b", True))),
-    )
-    call(
-        session,
-        status,
-        "org.freedesktop.DBus.Properties",
-        "Set",
-        GLib.Variant("(ssv)", ("org.a11y.Status", "ScreenReaderEnabled", GLib.Variant("b", True))),
-    )
+        "GetAll",
+        GLib.Variant("(s)", ("org.a11y.Status",)),
+    )[0]
+    # at-spi2-core 2.62 dropped ScreenReaderEnabled; IsEnabled alone turns accessibility on there.
+    names = ["IsEnabled"]
+    if "ScreenReaderEnabled" in properties:
+        names.append("ScreenReaderEnabled")
+    for name in names:
+        call(
+            session,
+            status,
+            "org.freedesktop.DBus.Properties",
+            "Set",
+            GLib.Variant("(ssv)", ("org.a11y.Status", name, GLib.Variant("b", True))),
+        )
     address = call(session, status, "org.a11y.Bus", "GetAddress")[0]
     bus = Gio.DBusConnection.new_for_address_sync(
         address,
