@@ -288,7 +288,7 @@ task state into Markdown. The issue body becomes the release notes.
    `main`, supplying that exact `commit`, prepared `version` and `api_baseline`: a prior accepted
    revision recorded in the release issue. `just release api BASELINE` also runs locally. It
    resolves the baseline to a full SHA and checks the default-feature core, parser, compiler,
-   runtime, build, config, import, adapter and UI APIs with an explicit additive-only budget. This
+   runtime, build, config, import, adapter and Bevy APIs with an explicit additive-only budget. This
    avoids permissive version inference across beta and RC numbers. Engine adapters, FFI/ABI,
    persisted formats and feature combinations still require their own consumer evidence. Before the
    first product release only, use `initial` to record that no published baseline exists; this is
