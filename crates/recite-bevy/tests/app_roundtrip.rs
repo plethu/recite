@@ -3,14 +3,14 @@ use bevy_asset::{AssetPlugin, Assets, Handle};
 use bevy_ecs::message::{MessageCursor, Messages};
 use recite_bevy::{
     ReciteAssetImport, ReciteAssetStatus, ReciteCatalog, ReciteConditions, ReciteDialogueAsset,
-    ReciteOutput, ReciteOutputValue, ReciteOwner, RecitePlugin, ReciteRequest,
+    ReciteOutput, ReciteOutputValue, ReciteOwner, RecitePlugin, ReciteRequest, ReciteRestore,
+    ReciteStart,
 };
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::{
     ChoiceId, LocaleId,
     compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId},
 };
-use recite_runtime::resume::ResumeOptions;
 use recite_runtime::{
     ConditionValue, DialogueEvent, EffectAck, EffectMode, localisation::TextDomain,
 };
@@ -43,15 +43,7 @@ fn accepted_refresh_only_affects_next_session() -> Result<(), Box<dyn std::error
     let mut cursor = MessageCursor::<ReciteOutput>::default();
     let mut statuses = MessageCursor::<ReciteAssetStatus>::default();
 
-    request(
-        &mut app,
-        ReciteRequest::Start {
-            asset: handle.clone(),
-            block_id: None,
-            locale: None,
-            variant: None,
-        },
-    );
+    request(&mut app, ReciteRequest::start(handle.clone()));
     outputs(&app, &mut cursor);
     let active_before = app
         .world()
@@ -89,15 +81,7 @@ fn accepted_refresh_only_affects_next_session() -> Result<(), Box<dyn std::error
     );
     request(&mut app, ReciteRequest::End);
     outputs(&app, &mut cursor);
-    request(
-        &mut app,
-        ReciteRequest::Start {
-            asset: handle,
-            block_id: None,
-            locale: None,
-            variant: None,
-        },
-    );
+    request(&mut app, ReciteRequest::start(handle));
     outputs(&app, &mut cursor);
     assert_eq!(
         app.world().resource::<ReciteOwner>().active_revision(),
@@ -144,15 +128,10 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
     )?;
     let mut cursor = MessageCursor::<ReciteOutput>::default();
 
-    request(
-        &mut app,
-        ReciteRequest::Start {
-            asset: handle.clone(),
-            block_id: None,
-            locale: Some(locale_id("fr-FR")),
-            variant: Some("formal".to_owned()),
-        },
-    );
+    let mut start = ReciteStart::new(handle.clone());
+    start.locale = Some(locale_id("fr-FR"));
+    start.variant = Some("formal".to_owned());
+    request(&mut app, ReciteRequest::Start(start));
     let start = outputs(&app, &mut cursor);
     let ReciteOutputValue::Dialogue(events) = &start[0].value else {
         panic!("start dialogue");
@@ -174,15 +153,9 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
     };
     request(&mut app, ReciteRequest::End);
     outputs(&app, &mut cursor);
-    request(
-        &mut app,
-        ReciteRequest::Restore {
-            asset: handle.clone(),
-            snapshot: prompt_snapshot,
-            variant: Some("formal".to_owned()),
-            options: ResumeOptions::new(),
-        },
-    );
+    let mut restore = ReciteRestore::new(handle.clone(), prompt_snapshot);
+    restore.variant = Some("formal".to_owned());
+    request(&mut app, ReciteRequest::Restore(restore));
     outputs(&app, &mut cursor);
     request(
         &mut app,
@@ -208,15 +181,9 @@ fn app_handles_conditions_effects_locale_and_snapshot_boundaries()
     };
     request(&mut app, ReciteRequest::End);
     outputs(&app, &mut cursor);
-    request(
-        &mut app,
-        ReciteRequest::Restore {
-            asset: handle,
-            snapshot: blocking_snapshot,
-            variant: Some("formal".to_owned()),
-            options: ResumeOptions::new(),
-        },
-    );
+    let mut restore = ReciteRestore::new(handle, blocking_snapshot);
+    restore.variant = Some("formal".to_owned());
+    request(&mut app, ReciteRequest::Restore(restore));
     outputs(&app, &mut cursor);
     request(
         &mut app,
@@ -280,15 +247,7 @@ fn app_delivers_ordered_dialogue_and_stable_choice() -> Result<(), Box<dyn std::
     let handle = add_asset(&mut app, &compiled(source, "dialogue/first.recitec")?)?;
     let mut cursor = MessageCursor::<ReciteOutput>::default();
 
-    request(
-        &mut app,
-        ReciteRequest::Start {
-            asset: handle,
-            block_id: None,
-            locale: None,
-            variant: None,
-        },
-    );
+    request(&mut app, ReciteRequest::start(handle));
     let first = outputs(&app, &mut cursor);
     assert_eq!(first.len(), 1);
     assert_eq!(first[0].sequence.get(), 0);
@@ -348,15 +307,9 @@ fn active_session_borrows_replaced_catalogue_on_next_operation()
         .expect("old closing");
     app.insert_resource(old);
     let mut cursor = MessageCursor::<ReciteOutput>::default();
-    request(
-        &mut app,
-        ReciteRequest::Start {
-            asset: handle,
-            block_id: None,
-            locale: Some(locale_id("fr-FR")),
-            variant: None,
-        },
-    );
+    let mut start = ReciteStart::new(handle);
+    start.locale = Some(locale_id("fr-FR"));
+    request(&mut app, ReciteRequest::Start(start));
     let first = outputs(&app, &mut cursor);
     assert!(
         matches!(&first[0].value, ReciteOutputValue::Dialogue(events)

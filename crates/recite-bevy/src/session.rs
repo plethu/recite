@@ -15,45 +15,77 @@ use crate::output::{ReciteOutput, ReciteOutputValue};
 #[derive(Message, Clone, Debug)]
 #[non_exhaustive]
 pub enum ReciteRequest {
-    Start {
-        asset: Handle<ReciteDialogueAsset>,
-        block_id: Option<String>,
-        locale: Option<LocaleId>,
-        variant: Option<String>,
-    },
+    Start(ReciteStart),
     SelectChoice(ChoiceId),
     AcknowledgeEffect {
         effect: EffectId,
         ack: EffectAck,
     },
     Snapshot,
-    /// Restores a save against the asset's current revision, which may be a
-    /// patched revision of the one it was saved against. Emits
-    /// [`ReciteOutputValue::Resumed`] or [`ReciteOutputValue::ResumeFallback`].
-    Restore {
-        asset: Handle<ReciteDialogueAsset>,
-        snapshot: Vec<u8>,
-        variant: Option<String>,
-        options: ResumeOptions,
-    },
+    /// Emits [`ReciteOutputValue::Resumed`] or [`ReciteOutputValue::ResumeFallback`].
+    Restore(ReciteRestore),
     End,
 }
 
-impl ReciteRequest {
+/// Starts a dialogue asset.
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub struct ReciteStart {
+    pub asset: Handle<ReciteDialogueAsset>,
+    pub block_id: Option<String>,
+    pub locale: Option<LocaleId>,
+    pub variant: Option<String>,
+}
+
+impl ReciteStart {
     /// Starts `asset` at its default block, with no locale or variant override.
     #[must_use]
-    pub fn start(asset: Handle<ReciteDialogueAsset>) -> Self {
-        Self::Start {
+    pub fn new(asset: Handle<ReciteDialogueAsset>) -> Self {
+        Self {
             asset,
             block_id: None,
             locale: None,
             variant: None,
         }
     }
+}
+
+/// Restores a save against the asset's current revision, which may be a patched revision of the
+/// one it was saved against.
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub struct ReciteRestore {
+    pub asset: Handle<ReciteDialogueAsset>,
+    pub snapshot: Vec<u8>,
+    pub variant: Option<String>,
+    pub options: ResumeOptions,
+}
+
+impl ReciteRestore {
+    /// Restores `snapshot` with no variant override and the default resume options.
+    #[must_use]
+    pub fn new(asset: Handle<ReciteDialogueAsset>, snapshot: Vec<u8>) -> Self {
+        Self {
+            asset,
+            snapshot,
+            variant: None,
+            options: ResumeOptions::default(),
+        }
+    }
+}
+
+impl ReciteRequest {
+    /// Starts `asset` at its default block, with no locale or variant override.
+    #[must_use]
+    pub fn start(asset: Handle<ReciteDialogueAsset>) -> Self {
+        Self::Start(ReciteStart::new(asset))
+    }
 
     fn handle_id(&self) -> Option<AssetId<ReciteDialogueAsset>> {
         match self {
-            Self::Start { asset, .. } | Self::Restore { asset, .. } => Some(asset.id()),
+            Self::Start(ReciteStart { asset, .. }) | Self::Restore(ReciteRestore { asset, .. }) => {
+                Some(asset.id())
+            }
             _ => None,
         }
     }
@@ -116,12 +148,12 @@ fn apply_request(
     request: ReciteRequest,
 ) -> Result<ReciteOutputValue, AdapterError> {
     match request {
-        ReciteRequest::Start {
+        ReciteRequest::Start(ReciteStart {
             asset,
             block_id,
             locale,
             variant,
-        } => {
+        }) => {
             if owner.driver.has_active_session() {
                 return Err(AdapterError::new(AdapterErrorKind::SessionAlreadyActive));
             }
@@ -155,12 +187,12 @@ fn apply_request(
             Ok(ReciteOutputValue::Dialogue(events))
         }
         ReciteRequest::Snapshot => Ok(ReciteOutputValue::Snapshot(owner.driver.snapshot()?)),
-        ReciteRequest::Restore {
+        ReciteRequest::Restore(ReciteRestore {
             asset,
             snapshot,
             variant,
             options,
-        } => {
+        }) => {
             if owner.driver.has_active_session() {
                 return Err(AdapterError::new(AdapterErrorKind::SessionAlreadyActive));
             }

@@ -2,7 +2,7 @@
 use super::*;
 use crate::navigation::{Target, worker::Job};
 use crate::test_support as support;
-use recite_writer_model::EditOperation;
+use recite_writer_model::{EditOperation, ProjectFixture, Workbench};
 use std::fs;
 use tokio::{
     runtime::Runtime,
@@ -220,31 +220,50 @@ fn a_line_gone_from_the_script_is_reported_not_opened() {
 
 #[test]
 fn an_unentered_beat_says_what_it_stands_for() {
-    let gap = Gap {
-        item: recite_compiler::authoring::CoverageItem {
-            unit: CoverageUnit::Block(recite_core::BlockId::new("cellar").unwrap()),
-            block: recite_core::BlockId::new("cellar").unwrap(),
-            location: recite_core::SourceSpan::point(
-                "scene.recite",
-                recite_core::SourcePosition::new(10, 1).unwrap(),
-            ),
-            state: CoverageState::Unobserved,
-            observed_by: Vec::new(),
-        },
-        text: None,
-        inside: Inside {
-            lines: 2,
-            replies: 1,
-            branches: 0,
-        },
-    };
-    assert_eq!(gap_words(&gap), "cellar");
+    let scene = concat!(
+        ":: start default\n",
+        "> @ffee6p8\n",
+        "  Where to?\n",
+        "  ? @rthh7ab\n",
+        "    The dock.\n",
+        "    -> END\n",
+        "  ? @w4nb2tc\n",
+        "    Down.\n",
+        "    -> cellar\n",
+        ":: cellar\n",
+        "> @m2xq7cd\n",
+        "  It is dark.\n",
+        "> @jern21r\n",
+        "  Something breathes.\n",
+        "  ? @v1bk3td\n",
+        "    Run.\n",
+        "    -> END\n",
+    );
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("dock.toml");
+    fs::write(&path, "[choices]\nffee6p8 = \"rthh7ab\"\n").unwrap();
+    let fixtures = [ProjectFixture {
+        key: "dock.toml".to_owned(),
+        path,
+    }];
+    let coverage = Workbench::new(scene)
+        .unwrap()
+        .coverage_request()
+        .unwrap()
+        .run("start", &fixtures)
+        .unwrap();
+    let cellar = coverage
+        .gaps
+        .iter()
+        .find(|gap| gap.item.unit.key() == "cellar")
+        .unwrap();
+    assert_eq!(gap_words(cellar), "cellar");
     assert_eq!(
-        gap_context(&gap),
+        gap_context(cellar),
         "Beat never entered · 2 lines and 1 reply inside"
     );
     assert_eq!(
-        gaps_heading(std::slice::from_ref(&gap)),
+        gaps_heading(std::slice::from_ref(cellar)),
         "1 beat not reached"
     );
 }

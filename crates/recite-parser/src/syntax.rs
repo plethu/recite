@@ -19,6 +19,7 @@ pub type ReciteSyntaxNode = SyntaxNode<ReciteLanguage>;
 
 #[repr(u16)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
+#[non_exhaustive]
 pub enum ReciteSyntaxKind {
     Root = 0,
     Block = 1,

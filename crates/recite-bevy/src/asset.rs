@@ -87,12 +87,14 @@ pub struct ReciteRevision {
 /// Source/schema freshness requires authoring inputs and is unavailable in a
 /// shipping game that only sees compiled bytes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum ReciteAssetFreshness {
     Unavailable,
 }
 
 /// Bevy import result, distinct from source/schema freshness.
 #[derive(Clone, Debug)]
+#[non_exhaustive]
 pub enum ReciteAssetImport {
     Accepted {
         revision: ReciteRevision,
@@ -107,6 +109,7 @@ pub enum ReciteAssetImport {
 /// Result of Bevy import or refresh. The revision identifies authored content,
 /// independently of Bevy's transient `AssetId`.
 #[derive(Message, Clone, Debug)]
+#[non_exhaustive]
 pub struct ReciteAssetStatus {
     pub handle_id: AssetId<ReciteDialogueAsset>,
     pub import: ReciteAssetImport,

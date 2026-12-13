@@ -8,7 +8,8 @@ use bevy_ecs::message::{MessageCursor, Messages};
 use recite_adapter::resume_names::{fallback_reason_name, resume_level_name};
 use recite_bevy::{
     AdapterErrorKind, ReciteCatalog, ReciteConditions, ReciteDialogueAsset, ReciteInterpolation,
-    ReciteOutput, ReciteOutputValue, ReciteOwner, RecitePlugin, ReciteRequest,
+    ReciteOutput, ReciteOutputValue, ReciteOwner, RecitePlugin, ReciteRequest, ReciteRestore,
+    ReciteStart,
 };
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::{
@@ -72,14 +73,11 @@ fn plural_line_structured_metadata_adapter_runner_required() -> TestResult<()> {
         .resource_mut::<Assets<ReciteDialogueAsset>>()
         .add(fixture_asset(fixture)?);
     app.update();
+    let mut start = ReciteStart::new(handle);
+    start.locale = Some(locale_id("fr-FR"));
     app.world_mut()
         .resource_mut::<Messages<ReciteRequest>>()
-        .write(ReciteRequest::Start {
-            asset: handle,
-            block_id: None,
-            locale: Some(locale_id("fr-FR")),
-            variant: None,
-        });
+        .write(ReciteRequest::Start(start));
     app.update();
     let mut cursor = MessageCursor::<ReciteOutput>::default();
     let output = cursor
@@ -337,12 +335,7 @@ fn compiled_decode_snapshot_format_and_schema_mismatch_cases() -> TestResult<()>
         send(
             &mut app,
             &mut cursor,
-            ReciteRequest::Restore {
-                asset: handle,
-                snapshot: vec![0x93, 0x01],
-                variant: None,
-                options: ResumeOptions::new(),
-            },
+            ReciteRequest::Restore(ReciteRestore::new(handle, vec![0x93, 0x01])),
         )?,
         "save_load_incompatibility_error_snapshot_format_mismatch",
     )?;
@@ -374,12 +367,7 @@ fn compiled_decode_snapshot_format_and_schema_mismatch_cases() -> TestResult<()>
         send(
             &mut app,
             &mut cursor,
-            ReciteRequest::Restore {
-                asset: second,
-                snapshot: schema_snapshot,
-                variant: None,
-                options: ResumeOptions::new(),
-            },
+            ReciteRequest::Restore(ReciteRestore::new(second, schema_snapshot)),
         )?,
         "schema_only_change_resumes_on_restore",
     )?;
@@ -430,16 +418,9 @@ fn saves_restore_against_patched_revisions_like_the_reference_driver() -> TestRe
             panic!("snapshot");
         };
         send(&mut app, &mut cursor, ReciteRequest::End)?;
-        let output = send(
-            &mut app,
-            &mut cursor,
-            ReciteRequest::Restore {
-                asset: patched,
-                snapshot,
-                variant: None,
-                options,
-            },
-        )?;
+        let mut restore = ReciteRestore::new(patched, snapshot);
+        restore.options = options;
+        let output = send(&mut app, &mut cursor, ReciteRequest::Restore(restore))?;
         let resumed_prompt = matches!(
             &output.value,
             ReciteOutputValue::Resumed { events, .. }

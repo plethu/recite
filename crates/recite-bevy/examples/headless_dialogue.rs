@@ -11,7 +11,7 @@ use bevy_ecs::{
 };
 use recite_bevy::{
     ReciteCatalog, ReciteConditions, ReciteDialogueAsset, ReciteOutput, ReciteOutputValue,
-    RecitePlugin, ReciteRequest, ReciteSchema,
+    RecitePlugin, ReciteRequest, ReciteRestore, ReciteSchema, ReciteStart,
 };
 use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
@@ -21,7 +21,7 @@ use recite_core::{
 };
 use recite_runtime::{
     ConditionValue, DialogueEffectRequest, DialogueEvent, EffectAck, EffectMode,
-    localisation::TextDomain, resume::ResumeOptions,
+    localisation::TextDomain,
 };
 
 #[derive(Resource)]
@@ -122,12 +122,10 @@ fn game_effect(request: &DialogueEffectRequest) -> Result<&'static str, io::Erro
 }
 
 fn start(handle: Handle<ReciteDialogueAsset>) -> Result<ReciteRequest, Box<dyn std::error::Error>> {
-    Ok(ReciteRequest::Start {
-        asset: handle,
-        block_id: None,
-        locale: Some(LocaleId::new("fr-FR")?),
-        variant: Some("formal".to_owned()),
-    })
+    let mut start = ReciteStart::new(handle);
+    start.locale = Some(LocaleId::new("fr-FR")?);
+    start.variant = Some("formal".to_owned());
+    Ok(ReciteRequest::Start(start))
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -186,15 +184,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let prompt_save = snapshot(&send(&mut app, &mut cursor, ReciteRequest::Snapshot))?;
     send(&mut app, &mut cursor, ReciteRequest::End);
+    let mut restore = ReciteRestore::new(handle.clone(), prompt_save.clone());
+    restore.variant = Some("formal".to_owned());
     resumed(&send(
         &mut app,
         &mut cursor,
-        ReciteRequest::Restore {
-            asset: handle.clone(),
-            snapshot: prompt_save.clone(),
-            variant: Some("formal".to_owned()),
-            options: ResumeOptions::new(),
-        },
+        ReciteRequest::Restore(restore),
     ))?;
 
     let work = send(
@@ -213,15 +208,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let effect_id = pending.id.clone();
     let blocked_save = snapshot(&send(&mut app, &mut cursor, ReciteRequest::Snapshot))?;
     send(&mut app, &mut cursor, ReciteRequest::End);
+    let mut restore = ReciteRestore::new(handle.clone(), blocked_save);
+    restore.variant = Some("formal".to_owned());
     resumed(&send(
         &mut app,
         &mut cursor,
-        ReciteRequest::Restore {
-            asset: handle.clone(),
-            snapshot: blocked_save,
-            variant: Some("formal".to_owned()),
-            options: ResumeOptions::new(),
-        },
+        ReciteRequest::Restore(restore),
     ))?;
     let ending = send(
         &mut app,
@@ -258,16 +250,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // A player's save from before the patch resumes in the rebuilt revision:
     // only text changed, so the pending prompt is presented again in place.
     send(&mut app, &mut cursor, ReciteRequest::End);
-    let restored = send(
-        &mut app,
-        &mut cursor,
-        ReciteRequest::Restore {
-            asset: handle,
-            snapshot: prompt_save,
-            variant: Some("formal".to_owned()),
-            options: ResumeOptions::new(),
-        },
-    );
+    let mut restore = ReciteRestore::new(handle, prompt_save);
+    restore.variant = Some("formal".to_owned());
+    let restored = send(&mut app, &mut cursor, ReciteRequest::Restore(restore));
     assert!(matches!(
         resumed(&restored)?,
         [DialogueEvent::Prompt { .. }]

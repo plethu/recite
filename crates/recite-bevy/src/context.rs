@@ -62,7 +62,7 @@ impl DialogueContext for WorldContext<'_> {
 
 /// Host-owned gettext catalogue. The owner borrows this resource for every
 /// operation, so replacing it affects the next operation of an active session.
-/// Session locale remains explicit in `ReciteRequest::Start`.
+/// Session locale remains explicit in [`ReciteStart`](crate::ReciteStart).
 #[derive(Resource, Default)]
 pub struct ReciteCatalog(pub ReciteDialogueCatalog);
 

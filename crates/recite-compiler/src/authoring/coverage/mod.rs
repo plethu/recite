@@ -93,6 +93,10 @@ impl fmt::Display for ArmKey {
     }
 }
 
+/// What the fixtures did with one item.
+///
+/// Exhaustive on purpose, as are [`UnmetReason`] and [`RunFailure`]: a report renders each case, so
+/// adding one is a breaking change.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub enum CoverageState {
     /// Entered, delivered, selected or taken by at least one run.
@@ -103,6 +107,7 @@ pub enum CoverageState {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct CoverageItem {
     pub unit: CoverageUnit,
     pub block: BlockId,
@@ -196,6 +201,7 @@ pub enum RunFailure {
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct CoverageCounts {
     pub total: usize,
     pub visited: usize,

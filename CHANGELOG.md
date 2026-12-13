@@ -19,6 +19,12 @@ versions before 1.0.
   and `recite_adapter::StartRequest` are `#[non_exhaustive]` too. Each has a constructor that takes
   the fields the schema format or request requires, or a `Default` where nothing is required; set
   any other field on the result. `SpeakerDefinition::named` builds a speaker with a display name.
+- `recite_bevy::ReciteRequest::Start` and `Restore` carry `ReciteStart` and `ReciteRestore`, which
+  are `#[non_exhaustive]` with a `new` for the asset (and snapshot); set `block_id`, `locale`,
+  `variant` or `options` on the result. `ReciteAssetImport`, `ReciteAssetStatus` and
+  `ReciteAssetFreshness` are `#[non_exhaustive]` too, as are `recite_compiler`'s `CoverageItem` and
+  `CoverageCounts`, and `recite_parser::ReciteSyntaxKind`. Later 0.3 releases can extend them
+  without a breaking change.
 - `UiLocale` and `UiLocaleError` move from `recite-ui` to `recite-config`, which owns the
   `ui.locale` setting. `recite_ui::UiCatalog::load` takes the resolved language, and
   `UiCatalog::load_default` loads the default.
