@@ -8,21 +8,46 @@ versions before 1.0.
 
 ## [Unreleased]
 
-- `recite import` writes a project. It takes every file of a story at once, resolves jumps between
-  them, and with `--output <DIR>` writes a new folder with `recite.project.toml`, the sources under
-  `src/`, a copy of `--schema` and the built scene, so `recite play` works straight away. Without
-  `--output` it previews what each file becomes and prints the command that writes it. Block names
-  keep their names from the source tool instead of becoming `block_` hashes, except where Recite
-  needs a change (`The Cellar` becomes `The_Cellar`).
-- `recite import` with no files, in a terminal, walks you through an import: it lists the stories in
-  the folder, asks which to bring in, which file the story starts in and, for JSON or CSV, which
-  column holds what, previews the result and asks where to write the project. `--from` is optional
-  when the files' extensions name the format.
+## [0.3.0] - 2026-12-13
+
+Recite 0.3.0 ships with Writer 0.1.1. `recite import` now turns stories from Yarn Spinner, Ink,
+Twee, JSON or CSV into playable projects, and walks you through it when run without files. Writer
+works with screen readers on current Linux desktops again. Several public Rust types are now
+`#[non_exhaustive]` and a few functions borrow their arguments, so Rust code built against 0.2 may
+need the updates listed below.
+
+- `recite import` now builds full projects. It reads every file of a story at once, resolves jumps
+  between them, and with `--output <DIR>` creates a folder containing `recite.project.toml`, the
+  sources under `src/`, a copy of `--schema` and the built scene, so `recite play` works straight
+  away. Without `--output`, it previews what each file becomes and prints the command to write it.
+  Blocks keep their names from the source tool instead of turning into `block_` hashes, except where
+  Recite needs to adjust them (`The Cellar` becomes `The_Cellar`).
+- Running `recite import` in a terminal with no files starts a guided import. It lists the stories
+  in the folder, asks which one to bring in, which file it starts in (and, for JSON or CSV, which
+  column holds what), previews the result, and asks where to write the project. `--from` is optional
+  when the file extensions identify the format.
 - `recite import` prints readable output, with items to review shown like other diagnostics.
   `--format structured` returns the report through the structured protocol, replacing the JSON it
-  printed before. The report now has a `files` list, one generated source per input, in place of
-  `file`, `source` and `mappings`. `--source-id`, `--no-default` and `--target-source` are removed,
-  as multi-file imports no longer need assembling by hand.
+  printed before. The report now has a `files` list (one generated source per input) in place of
+  `file`, `source` and `mappings`. `--source-id`, `--no-default` and `--target-source` have been
+  removed, since multi-file imports no longer need assembling by hand.
+- Writer works with screen readers again on Linux desktops with at-spi2-core 2.61 or later, which
+  removed the setting Writer waited for, so it never registered with Orca there. Values are read out
+  as text, and screen readers announce which scene is open.
+- In Writer, assistive technology can reach map cards outside the visible area and scroll them into
+  view, including at 200% scale where off-screen cards were missing.
+- Writer shows speakers by their schema display name, including in Find, the speaker slip, Source
+  updates and Preview.
+- Writer's Configure preview slip can restart the preview. Picker results quote the matching script
+  line with the source around it, and plural form labels say which counts each form covers.
+- Writer waits out a moment's hold on the editor lock before refusing a save, and returns focus to
+  where it was after writing focus.
+- Writer's sheet and preview heads keep captions and actions apart when they wrap or stack, and
+  Preview's actions stay on one row under the title where they fit. The repair banner's lead-in sits
+  on its message's baseline.
+- `recite_runtime::restore_session` borrows its snapshot and
+  `recite_config::UserConfigStore::update` borrows its edit; pass a reference where you passed the
+  value. Several small value types are now `Copy`.
 - `recite_bevy::ReciteOutput` is marked `#[non_exhaustive]`, so a later release can add a field to
   it without breaking games that read it. Code outside `recite-bevy` can read its fields but can no
   longer build one with a struct literal or destructure one exhaustively.
@@ -34,12 +59,14 @@ versions before 1.0.
   are `#[non_exhaustive]` too. Each has a constructor that takes the fields the schema format or
   request requires, or a `Default` where nothing is required; set any other field on the result.
   `SpeakerDefinition::named` builds a speaker with a display name.
-- `recite_bevy::ReciteRequest::Start` and `Restore` carry `ReciteStart` and `ReciteRestore`, which
-  are `#[non_exhaustive]` with a `new` for the asset (and snapshot); set `block_id`, `locale`,
-  `variant` or `options` on the result. `ReciteAssetImport`, `ReciteAssetStatus` and
-  `ReciteAssetFreshness` are `#[non_exhaustive]` too, as are `recite_compiler`'s `CoverageItem` and
-  `CoverageCounts`, and `recite_parser::ReciteSyntaxKind`. Later 0.3 releases can extend them
-  without a breaking change.
+- `recite_bevy::ReciteRequest::Start` and `Restore` take a struct instead of listing their own
+  fields. Where you wrote `ReciteRequest::Start { asset, block_id, locale, variant }`, build a
+  `ReciteStart::new(asset)`, set any of those fields on it, and send `ReciteRequest::Start(start)`;
+  `ReciteRequest::start(asset)` still covers the plain case. `Restore` works the same way with
+  `ReciteRestore::new(asset, snapshot)`, then its `variant` and `options` fields.
+- `ReciteStart`, `ReciteRestore`, `ReciteAssetImport`, `ReciteAssetStatus`, `ReciteAssetFreshness`,
+  `recite_compiler`'s `CoverageItem` and `CoverageCounts`, and `recite_parser::ReciteSyntaxKind` are
+  `#[non_exhaustive]`, so later 0.3 releases can extend them without a breaking change.
 - `UiLocale` and `UiLocaleError` move from `recite-ui` to `recite-config`, which owns the
   `ui.locale` setting. `recite_ui::UiCatalog::load` takes the resolved language, and
   `UiCatalog::load_default` loads the default.

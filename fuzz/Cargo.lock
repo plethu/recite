@@ -456,7 +456,7 @@ dependencies = [
 
 [[package]]
 name = "recite-compiler"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "hex",
  "recite-core",
@@ -469,7 +469,7 @@ dependencies = [
 
 [[package]]
 name = "recite-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "atomic-write-file",
  "blake3",
@@ -503,7 +503,7 @@ dependencies = [
 
 [[package]]
 name = "recite-parser"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "recite-core",
  "rowan",
@@ -511,7 +511,7 @@ dependencies = [
 
 [[package]]
 name = "recite-runtime"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "blake3",
  "memchr",
@@ -523,7 +523,7 @@ dependencies = [
 
 [[package]]
 name = "recite-testkit"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "proptest",
  "recite-core",
