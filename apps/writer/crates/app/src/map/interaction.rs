@@ -96,7 +96,7 @@ impl Writer {
             }
             Input::Reveal => {
                 self.cancel_map_gesture();
-                if let Source::Card(id) = source
+                if let Source::Card(id) | Source::Grip(id) = source
                     && let Some(scene) = self.map_scene_mut()
                 {
                     scene.reveal(&id);

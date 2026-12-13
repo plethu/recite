@@ -235,8 +235,8 @@ fn assistive_technology_reaches_a_card_past_the_viewport_s_edge_and_brings_it_in
     let mut mounted = mount_writer_with(writer, TestHarnessParams::DEFAULT.with_size((1280, 720)));
     mounted.settle();
     let selected = mounted.state().map_selected().map(str::to_owned);
-    // The map viewport and its mounted cards, with whether AccessKit's filter exposes each, as
-    // a platform adapter would.
+    // The map viewport, and each mounted card with the button a screen reader lands on inside
+    // it and whether the card offers to be scrolled into view.
     let cards = |harness: &TestHarness<Passthrough>| {
         let tree = harness.access_tree();
         let mut pending = vec![tree.state().root()];
@@ -246,20 +246,33 @@ fn assistive_technology_reaches_a_card_past_the_viewport_s_edge_and_brings_it_in
                 (Role::Group, Some(bounds)) if node.label().as_deref() == Some("Scene map") => {
                     viewport = Some(bounds);
                 }
-                (Role::ListItem, Some(bounds)) => cards.push((
-                    node.label().unwrap_or_default(),
-                    node.locate().0.0,
-                    bounds,
-                    accesskit_consumer::common_filter(&node)
-                        == accesskit_consumer::FilterResult::Include,
-                )),
+                (Role::ListItem, Some(bounds)) => {
+                    let mut inside = node.children().collect::<Vec<_>>();
+                    let mut button = None;
+                    while let Some(child) = inside.pop() {
+                        if child.role() == Role::Button {
+                            button = Some(child.locate().0.0);
+                            break;
+                        }
+                        inside.extend(child.children());
+                    }
+                    cards.push((
+                        node.label().unwrap_or_default(),
+                        button.expect("the card's button"),
+                        bounds,
+                        node.supports_action(
+                            Action::ScrollIntoView,
+                            &accesskit_consumer::common_filter,
+                        ),
+                    ));
+                }
                 _ => {}
             }
             pending.extend(node.children());
         }
         (viewport.expect("the map viewport"), cards)
     };
-    // Push the map left until a card lies wholly past the viewport's edge.
+    // Pan until a mounted card lies wholly past the viewport's edge.
     let (title, node) = (0..40)
         .find_map(|_| {
             mounted
@@ -270,12 +283,9 @@ fn assistive_technology_reaches_a_card_past_the_viewport_s_edge_and_brings_it_in
             cards
                 .into_iter()
                 .find(|(_, _, bounds, _)| bounds.intersect(viewport).is_empty())
-                .map(|(title, node, _, exposed)| {
-                    assert!(
-                        exposed,
-                        "{title} past the edge is hidden from assistive technology"
-                    );
-                    (title, node)
+                .map(|(title, button, _, scrolls)| {
+                    assert!(scrolls, "{title} doesn't offer to scroll into view");
+                    (title, button)
                 })
         })
         .expect("a mounted card wholly past the viewport's edge");

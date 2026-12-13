@@ -209,7 +209,6 @@ fn shrank((ow, oh): (f64, f64), (nw, nh): (f64, f64), held: Option<f64>) -> bool
         || held.is_some_and(|scale| nw.min(nh) < ow.min(oh).min(HELD_TARGET * scale) - 0.5)
 }
 
-/// The centre of `node`'s bounds.
 fn centre(node: &Value) -> Option<(f64, f64)> {
     let bounds = node["bounds"].as_array()?;
     let edge = |index: usize| bounds.get(index)?.as_f64();
@@ -222,7 +221,7 @@ fn centre(node: &Value) -> Option<(f64, f64)> {
 /// The `before` and `after` nodes with the same text that are the same node: in reading order
 /// where the frames hold as many, else each nearest its counterpart, so text that appears or goes
 /// elsewhere in the frame doesn't pair the rest with strangers.
-pub(super) fn pairs<'a>(before: &[&'a Value], after: &[&'a Value]) -> Vec<(&'a Value, &'a Value)> {
+fn pairs<'a>(before: &[&'a Value], after: &[&'a Value]) -> Vec<(&'a Value, &'a Value)> {
     if before.len() == after.len() {
         return before.iter().copied().zip(after.iter().copied()).collect();
     }

@@ -246,6 +246,15 @@ pub fn the_beats_beside_a_visible_card_mount_however_far_past_the_viewport_they_
     let scene = &*scene;
     assert_eq!(scene.visible_indices().collect::<Vec<_>>(), [0]);
     assert_eq!(scene.mounted_indices().collect::<Vec<_>>(), [0, 1]);
+    // And the beat before one in view.
+    let scene = writer.map_scene_mut().unwrap();
+    let last = scene.node(1).clone();
+    scene.selected = Some(scene.projection.graph.blocks[1].id.clone());
+    scene.camera.x = -last.x * scene.camera.zoom;
+    scene.camera.y = -last.y * scene.camera.zoom;
+    let scene = &*scene;
+    assert_eq!(scene.visible_indices().collect::<Vec<_>>(), [1]);
+    assert_eq!(scene.mounted_indices().collect::<Vec<_>>(), [0, 1]);
 }
 fn scene(writer: &Writer) -> &Scene {
     writer.map.scene(writer).unwrap()

@@ -64,7 +64,7 @@ fn large_scene_mounts_only_visible_neighbourhood_and_camera_changes_reuse_the_gr
         // double-click into an in-place rename, with the stack that lays the list's scroll thumb
         // over it and the thumb's two boxes, and the column that keeps the scene search above the
         // scrolled scene list, and each mounted card the container that paints its printer's
-        // marks, and the card past the viewport's edge mounted for assistive technology to step to.
+        // marks, and the card past the viewport's edge mounted for a screen reader to step to.
         // Chrome costs are fixed; the mounted-card bound below scales.
         assert!(
             nodes <= 279,

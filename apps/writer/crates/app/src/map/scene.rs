@@ -36,9 +36,9 @@ impl Scene {
                 self.viewport,
             )
     }
-    /// The visible cards and each one's neighbours in beat order. Assistive technology exposes
-    /// a card past the viewport's edge only beside a visible one, then asks to see it, so a
-    /// listener can step through every beat however far the map reaches.
+    /// The visible cards and each one's neighbours in beat order. A screen reader steps only
+    /// to mounted cards, in this order, and asks to see the one it reaches, so the next beat
+    /// past the viewport's edge has to be mounted.
     pub fn reachable_indices(&self) -> impl Iterator<Item = usize> + '_ {
         let mut nodes = self
             .node_indices()
