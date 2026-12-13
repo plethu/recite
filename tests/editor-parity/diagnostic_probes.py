@@ -34,6 +34,13 @@ def timeout(*args, **kwargs):
     raise subprocess.TimeoutExpired(args[0], kwargs.get("timeout"))
 
 
+def harness_timeout(cargo_evidence) -> str:
+    return (
+        f"test harness discovery timed out after {cargo_evidence._CARGO_TIMEOUT_SECONDS}s"
+        " for recite-lsp/module_shapes"
+    )
+
+
 def assert_single_error(context, expected: str) -> None:
     if context.errors != [expected]:
         raise SystemExit(f"unexpected parity diagnostic: {context.errors!r}")
@@ -67,9 +74,7 @@ def probe_harness_timeout(repo: Path, cargo_evidence, evidence, Context) -> None
         evidence.validate_command(context, "editor.parity.diagnostics", COMMAND)
     if run.call_count != 1:
         raise SystemExit(f"harness timeout spawned {run.call_count} subprocesses")
-    assert_single_error(
-        context, "test harness discovery timed out after 120s for recite-lsp/module_shapes"
-    )
+    assert_single_error(context, harness_timeout(cargo_evidence))
 
 
 def probe_empty_discovery(repo: Path, cargo_evidence, evidence, Context) -> None:
@@ -112,9 +117,7 @@ def probe_exact_selection_states(repo: Path, cargo_evidence, evidence, Context) 
         raise SystemExit(
             f"failed exact selection was not cached explicitly: {selection!r}, {cached_selection!r}"
         )
-    assert_single_error(
-        context, "test harness discovery timed out after 120s for recite-lsp/module_shapes"
-    )
+    assert_single_error(context, harness_timeout(cargo_evidence))
 
 
 def main() -> int:
