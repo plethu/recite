@@ -4,7 +4,7 @@ use recite_core::{
     DiagnosticRecord, DiagnosticRelatedPresentation, DiagnosticSeverity, SourcePosition,
     SourceSpan,
 };
-use recite_ui::{CatalogError, DEFAULT_RESOURCE, RenderedRelatedDiagnostic, UiCatalog, UiLocale};
+use recite_ui::{CatalogError, DEFAULT_RESOURCE, RenderedRelatedDiagnostic, UiCatalog};
 use unic_langid::LanguageIdentifier;
 
 fn locale(value: &str) -> LanguageIdentifier {
@@ -102,7 +102,7 @@ fn missing_or_invalid_primary_uses_compatibility_message() {
     let missing = record(presentation("diagnostic-missing-resource"))
         .with_compatibility_message("missing compatibility text");
     assert_eq!(
-        UiCatalog::load(&recite_ui::UiLocale::default())
+        UiCatalog::load_default()
             .expect("default catalog")
             .render_diagnostic(&missing)
             .expect("missing resource fallback")
@@ -120,7 +120,7 @@ fn missing_or_invalid_primary_uses_compatibility_message() {
     )
     .with_compatibility_message("invalid compatibility text");
     assert_eq!(
-        UiCatalog::load(&recite_ui::UiLocale::default())
+        UiCatalog::load_default()
             .expect("default catalog")
             .render_diagnostic(&invalid)
             .expect("invalid resource fallback")
@@ -131,7 +131,7 @@ fn missing_or_invalid_primary_uses_compatibility_message() {
 
 #[test]
 fn no_presentable_primary_or_compatibility_is_an_error() {
-    let result = UiCatalog::load(&recite_ui::UiLocale::default())
+    let result = UiCatalog::load_default()
         .expect("default catalog")
         .render_diagnostic(&record(presentation("diagnostic-missing-resource")));
     assert!(matches!(
@@ -164,7 +164,7 @@ fn related_and_help_fail_closed_while_preserving_order_and_spans() {
             ),
         ])
         .with_help(Some(presentation("diagnostic-missing-help")));
-    let rendered = UiCatalog::load(&UiLocale::default())
+    let rendered = UiCatalog::load_default()
         .expect("default catalog")
         .render_diagnostic(&rendered)
         .expect("rendered diagnostic");

@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use recite_config::{LoadedUserConfig, UiConfig, UserConfig};
+use recite_config::{LoadedUserConfig, UserConfig};
 
 use super::{
     ConfigError, ServerError, UiCatalog, UiLocale, default_ui_catalog, startup_from_user_config,
@@ -9,19 +9,15 @@ use super::{
 #[test]
 fn valid_user_config_loads_only_the_selected_catalog() -> Result<(), Box<dyn std::error::Error>> {
     let requested = UiLocale::parse("fr-FR")?;
-    let loaded = LoadedUserConfig::from_explicit(UserConfig {
-        ui: UiConfig {
-            locale: requested.clone(),
-            ..UiConfig::default()
-        },
-        ..UserConfig::default()
-    });
+    let mut config = UserConfig::default();
+    config.ui.locale = requested.clone();
+    let loaded = LoadedUserConfig::from_explicit(config);
     let startup = startup_from_user_config(
         Ok(loaded),
         || panic!("valid configuration must not construct the fallback catalog"),
         |locale| {
             assert_eq!(locale, &requested);
-            UiCatalog::load(locale).map_err(|error| error.to_string())
+            UiCatalog::load(&locale.resolve()).map_err(|error| error.to_string())
         },
     )?;
     assert_eq!(startup.catalog.requested_locale(), &requested.resolve());
@@ -55,13 +51,9 @@ fn invalid_user_config_loads_only_the_fallback_and_keeps_the_warning()
 fn selected_catalog_failure_keeps_its_classification_without_loading_fallback()
 -> Result<(), Box<dyn std::error::Error>> {
     let requested = UiLocale::parse("fr-FR")?;
-    let loaded = LoadedUserConfig::from_explicit(UserConfig {
-        ui: UiConfig {
-            locale: requested.clone(),
-            ..UiConfig::default()
-        },
-        ..UserConfig::default()
-    });
+    let mut config = UserConfig::default();
+    config.ui.locale = requested.clone();
+    let loaded = LoadedUserConfig::from_explicit(config);
     let result = startup_from_user_config(
         Ok(loaded),
         || panic!("selected catalog failure must not construct the config-error fallback"),

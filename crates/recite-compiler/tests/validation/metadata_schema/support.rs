@@ -10,223 +10,123 @@ pub(super) fn metadata_schema() -> ProjectSchema {
     let mut schema = ProjectSchema::empty_v1();
     schema.types = BTreeMap::from([(
         "mood_kind".to_owned(),
-        SchemaTypeDefinition::Enum(EnumTypeDefinition {
-            values: BTreeSet::from(["alert".to_owned(), "calm".to_owned()]),
-        }),
+        SchemaTypeDefinition::Enum(EnumTypeDefinition::new(symbols(&["alert", "calm"]))),
     )]);
     schema.registries = BTreeMap::from([(
         "sound".to_owned(),
-        RegistryDefinition {
-            values: BTreeSet::from(["door_close".to_owned(), "snap".to_owned()]),
-            origin: None,
-            ..Default::default()
-        },
+        RegistryDefinition::new(symbols(&["door_close", "snap"])),
     )]);
     schema.speakers = BTreeMap::from([
-        ("hazel".to_owned(), SpeakerDefinition { display_name: None }),
-        ("rhea".to_owned(), SpeakerDefinition { display_name: None }),
+        ("hazel".to_owned(), SpeakerDefinition::default()),
+        ("rhea".to_owned(), SpeakerDefinition::default()),
     ]);
+    let mut sfx = MetadataDefinition::new(
+        BTreeSet::from([MetadataTarget::Choice, MetadataTarget::Line]),
+        SchemaTypeRef::Registry("sound".to_owned()),
+    );
+    sfx.repeatable = true;
     schema.metadata = BTreeMap::from([
         (
             "block_tag".to_owned(),
-            MetadataDefinition {
-                targets: BTreeSet::from([MetadataTarget::Block]),
-                type_ref: SchemaTypeRef::Symbol,
-                repeatable: false,
-                domain: None,
-            },
+            block_metadata(SchemaTypeRef::Symbol),
         ),
-        (
-            "caption".to_owned(),
-            MetadataDefinition {
-                targets: BTreeSet::from([MetadataTarget::Line]),
-                type_ref: SchemaTypeRef::String,
-                repeatable: false,
-                domain: None,
-            },
-        ),
-        (
-            "flag".to_owned(),
-            MetadataDefinition {
-                targets: BTreeSet::from([MetadataTarget::Line]),
-                type_ref: SchemaTypeRef::Bool,
-                repeatable: false,
-                domain: None,
-            },
-        ),
+        ("caption".to_owned(), line_metadata(SchemaTypeRef::String)),
+        ("flag".to_owned(), line_metadata(SchemaTypeRef::Bool)),
         (
             "mood".to_owned(),
-            MetadataDefinition {
-                targets: BTreeSet::from([MetadataTarget::Line]),
-                type_ref: SchemaTypeRef::Enum("mood_kind".to_owned()),
-                repeatable: false,
-                domain: None,
-            },
+            line_metadata(SchemaTypeRef::Enum("mood_kind".to_owned())),
         ),
-        (
-            "portrait".to_owned(),
-            MetadataDefinition {
-                targets: BTreeSet::from([MetadataTarget::Line]),
-                type_ref: SchemaTypeRef::String,
-                repeatable: false,
-                domain: None,
-            },
-        ),
-        (
-            "priority".to_owned(),
-            MetadataDefinition {
-                targets: BTreeSet::from([MetadataTarget::Line]),
-                type_ref: SchemaTypeRef::Int,
-                repeatable: false,
-                domain: None,
-            },
-        ),
-        (
-            "sfx".to_owned(),
-            MetadataDefinition {
-                targets: BTreeSet::from([MetadataTarget::Choice, MetadataTarget::Line]),
-                type_ref: SchemaTypeRef::Registry("sound".to_owned()),
-                repeatable: true,
-                domain: None,
-            },
-        ),
-        (
-            "route".to_owned(),
-            MetadataDefinition {
-                targets: BTreeSet::from([MetadataTarget::Line]),
-                type_ref: SchemaTypeRef::Symbol,
-                repeatable: false,
-                domain: None,
-            },
-        ),
-        (
-            "talker".to_owned(),
-            MetadataDefinition {
-                targets: BTreeSet::from([MetadataTarget::Line]),
-                type_ref: SchemaTypeRef::Speaker,
-                repeatable: false,
-                domain: None,
-            },
-        ),
-        (
-            "weight".to_owned(),
-            MetadataDefinition {
-                targets: BTreeSet::from([MetadataTarget::Line]),
-                type_ref: SchemaTypeRef::Float,
-                repeatable: false,
-                domain: None,
-            },
-        ),
+        ("portrait".to_owned(), line_metadata(SchemaTypeRef::String)),
+        ("priority".to_owned(), line_metadata(SchemaTypeRef::Int)),
+        ("sfx".to_owned(), sfx),
+        ("route".to_owned(), line_metadata(SchemaTypeRef::Symbol)),
+        ("talker".to_owned(), line_metadata(SchemaTypeRef::Speaker)),
+        ("weight".to_owned(), line_metadata(SchemaTypeRef::Float)),
     ]);
     schema
 }
 
 pub(super) fn metadata_domain_schema() -> ProjectSchema {
     let mut schema = metadata_schema();
+    let mut portrait_all = FlatMetadataDomain::default();
+    portrait_all.values = symbols(&["flat", "neutral"]);
+    let mut portrait_by_speaker = contextual(
+        MetadataContextSelector::FieldSpeaker,
+        &[
+            ("hazel", &["flat", "hazel", "neutral"]),
+            ("rhea", &["flat"]),
+        ],
+    );
+    portrait_by_speaker.missing_context = MissingMetadataContextPolicy::Fallback {
+        domain: "portrait_all".to_owned(),
+    };
     schema.metadata_domains = BTreeMap::from([
         (
             "portrait_all".to_owned(),
-            MetadataDomainDefinition::Flat(FlatMetadataDomain {
-                values: BTreeSet::from(["flat".to_owned(), "neutral".to_owned()]),
-                ..Default::default()
-            }),
+            MetadataDomainDefinition::Flat(portrait_all),
         ),
         (
             "portrait_by_speaker".to_owned(),
-            MetadataDomainDefinition::Contextual(ContextualMetadataDomain {
-                selector: MetadataContextSelector::FieldSpeaker,
-                values_by_context: BTreeMap::from([
-                    (
-                        "hazel".to_owned(),
-                        BTreeSet::from([
-                            "flat".to_owned(),
-                            "hazel".to_owned(),
-                            "neutral".to_owned(),
-                        ]),
-                    ),
-                    ("rhea".to_owned(), BTreeSet::from(["flat".to_owned()])),
-                ]),
-                missing_context: MissingMetadataContextPolicy::Fallback {
-                    domain: "portrait_all".to_owned(),
-                },
-                provenance: Default::default(),
-            }),
+            MetadataDomainDefinition::Contextual(portrait_by_speaker),
         ),
         (
             "emotion_by_subject".to_owned(),
-            MetadataDomainDefinition::Contextual(ContextualMetadataDomain {
-                selector: MetadataContextSelector::MetadataKey("subject".to_owned()),
-                values_by_context: BTreeMap::from([
-                    (
-                        "hazel".to_owned(),
-                        BTreeSet::from(["guarded".to_owned(), "wry".to_owned()]),
-                    ),
-                    (
-                        "rhea".to_owned(),
-                        BTreeSet::from(["angry".to_owned(), "calm".to_owned()]),
-                    ),
-                ]),
-                missing_context: MissingMetadataContextPolicy::Diagnostic,
-                provenance: Default::default(),
-            }),
+            MetadataDomainDefinition::Contextual(contextual(
+                MetadataContextSelector::MetadataKey("subject".to_owned()),
+                &[("hazel", &["guarded", "wry"]), ("rhea", &["angry", "calm"])],
+            )),
         ),
         (
             "portrait_by_speaker_diagnostic".to_owned(),
-            MetadataDomainDefinition::Contextual(ContextualMetadataDomain {
-                selector: MetadataContextSelector::FieldSpeaker,
-                values_by_context: BTreeMap::from([(
-                    "hazel".to_owned(),
-                    BTreeSet::from(["flat".to_owned()]),
-                )]),
-                missing_context: MissingMetadataContextPolicy::Diagnostic,
-                provenance: Default::default(),
-            }),
+            MetadataDomainDefinition::Contextual(contextual(
+                MetadataContextSelector::FieldSpeaker,
+                &[("hazel", &["flat"])],
+            )),
         ),
     ]);
-    schema.metadata.insert(
-        "portrait_domain".to_owned(),
-        MetadataDefinition {
-            targets: BTreeSet::from([MetadataTarget::Line]),
-            type_ref: SchemaTypeRef::Symbol,
-            repeatable: false,
-            domain: Some("portrait_by_speaker".to_owned()),
-        },
-    );
-    schema.metadata.insert(
-        "emotion".to_owned(),
-        MetadataDefinition {
-            targets: BTreeSet::from([MetadataTarget::Line]),
-            type_ref: SchemaTypeRef::Symbol,
-            repeatable: false,
-            domain: Some("emotion_by_subject".to_owned()),
-        },
-    );
-    schema.metadata.insert(
-        "subject".to_owned(),
-        MetadataDefinition {
-            targets: BTreeSet::from([MetadataTarget::Line]),
-            type_ref: SchemaTypeRef::Symbol,
-            repeatable: true,
-            domain: None,
-        },
-    );
-    schema.metadata.insert(
-        "block_context".to_owned(),
-        MetadataDefinition {
-            targets: BTreeSet::from([MetadataTarget::Block]),
-            type_ref: SchemaTypeRef::Symbol,
-            repeatable: false,
-            domain: Some("portrait_by_speaker_diagnostic".to_owned()),
-        },
-    );
-    schema.metadata.insert(
-        "tags".to_owned(),
-        MetadataDefinition {
-            targets: BTreeSet::from([MetadataTarget::Line]),
-            type_ref: SchemaTypeRef::Symbol,
-            repeatable: false,
-            domain: Some("portrait_all".to_owned()),
-        },
-    );
+    let mut subject = line_metadata(SchemaTypeRef::Symbol);
+    subject.repeatable = true;
+    let mut block_context = block_metadata(SchemaTypeRef::Symbol);
+    block_context.domain = Some("portrait_by_speaker_diagnostic".to_owned());
+    schema.metadata.extend([
+        (
+            "portrait_domain".to_owned(),
+            line_symbol_in("portrait_by_speaker"),
+        ),
+        ("emotion".to_owned(), line_symbol_in("emotion_by_subject")),
+        ("subject".to_owned(), subject),
+        ("block_context".to_owned(), block_context),
+        ("tags".to_owned(), line_symbol_in("portrait_all")),
+    ]);
     schema
+}
+
+fn line_metadata(type_ref: SchemaTypeRef) -> MetadataDefinition {
+    MetadataDefinition::new(BTreeSet::from([MetadataTarget::Line]), type_ref)
+}
+
+fn block_metadata(type_ref: SchemaTypeRef) -> MetadataDefinition {
+    MetadataDefinition::new(BTreeSet::from([MetadataTarget::Block]), type_ref)
+}
+
+fn line_symbol_in(domain: &str) -> MetadataDefinition {
+    let mut metadata = line_metadata(SchemaTypeRef::Symbol);
+    metadata.domain = Some(domain.to_owned());
+    metadata
+}
+
+fn contextual(
+    selector: MetadataContextSelector,
+    values_by_context: &[(&str, &[&str])],
+) -> ContextualMetadataDomain {
+    let mut domain = ContextualMetadataDomain::new(selector);
+    domain.values_by_context = values_by_context
+        .iter()
+        .map(|(context, values)| ((*context).to_owned(), symbols(values)))
+        .collect();
+    domain
+}
+
+fn symbols(values: &[&str]) -> BTreeSet<String> {
+    values.iter().map(|value| (*value).to_owned()).collect()
 }

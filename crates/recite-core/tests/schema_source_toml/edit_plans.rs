@@ -64,26 +64,15 @@ fn plan_rejects_semantically_stale_source() {
 #[test]
 fn typed_declaration_plans_round_trip_exact_canonical_definitions() {
     let original = source("schema_version = 1\n[producer]\nid = \"dialogue\"\n");
-    let condition = ConditionDefinition {
-        params: vec![ParameterDefinition {
-            name: "actor".to_owned(),
-            type_ref: SchemaTypeRef::Speaker,
-        }],
-        returns: ConditionReturnType::Bool,
-        availability_reason: None,
+    let mut condition = ConditionDefinition::default();
+    condition.params = vec![ParameterDefinition::new("actor", SchemaTypeRef::Speaker)];
+    let effect = {
+        let mut effect =
+            EffectDefinition::new(BTreeSet::from([EffectMode::Blocking, EffectMode::Deferred]));
+        effect.params = vec![ParameterDefinition::new("amount", SchemaTypeRef::Int)];
+        effect
     };
-    let effect = EffectDefinition {
-        modes: BTreeSet::from([EffectMode::Blocking, EffectMode::Deferred]),
-        params: vec![ParameterDefinition {
-            name: "amount".to_owned(),
-            type_ref: SchemaTypeRef::Int,
-        }],
-    };
-    let reason = AvailabilityReasonDefinition {
-        template: "Not ready".to_owned(),
-        params: Vec::new(),
-        origin: None,
-    };
+    let reason = AvailabilityReasonDefinition::new("Not ready");
     let mut edited = original.clone();
     original
         .plan_edit(SchemaSourceEdit::AddAvailabilityReason {
@@ -124,10 +113,10 @@ fn malformed_typed_declaration_retains_core_diagnostic_authority() {
     let original = source("schema_version = 1\n[producer]\nid = \"dialogue\"\n");
     let error = original.plan_edit(SchemaSourceEdit::AddCondition {
         name: "bad.name".to_owned(),
-        definition: ConditionDefinition {
-            params: Vec::new(),
-            returns: ConditionReturnType::Enum("missing".to_owned()),
-            availability_reason: None,
+        definition: {
+            let mut condition = ConditionDefinition::default();
+            condition.returns = ConditionReturnType::Enum("missing".to_owned());
+            condition
         },
     });
     assert!(matches!(error, Err(SchemaSourceEditError::Diagnostics(_))));
@@ -136,58 +125,48 @@ fn malformed_typed_declaration_retains_core_diagnostic_authority() {
 #[test]
 fn float_literal_lexeme_and_reason_origin_round_trip_without_loss() {
     let original = source("schema_version = 1\n[producer]\nid = \"dialogue\"\n");
-    let origin = ProducerOrigin {
-        kind: "data_table".to_owned(),
-        id: "content/reasons.csv".to_owned(),
-        label: Some("Reasons".to_owned()),
-        extensions: BTreeMap::from([(
-            "x-recite:source".to_owned(),
-            ProducerMetadataValue::Object(BTreeMap::from([
-                (
-                    "precise".to_owned(),
-                    ProducerMetadataValue::Number("1.23456789012345678901234567890".to_owned()),
-                ),
-                (
-                    "nested".to_owned(),
-                    ProducerMetadataValue::Object(BTreeMap::from([(
-                        "exponent".to_owned(),
-                        ProducerMetadataValue::Number("1e+2".to_owned()),
-                    )])),
-                ),
-                (
-                    "integer".to_owned(),
-                    ProducerMetadataValue::Number("1234567890123456789".to_owned()),
-                ),
-                (
-                    "array".to_owned(),
-                    ProducerMetadataValue::Array(vec![
-                        ProducerMetadataValue::Number("0.25".to_owned()),
-                        ProducerMetadataValue::Number("2e-3".to_owned()),
-                    ]),
-                ),
-            ])),
-        )]),
-    };
-    let reason = AvailabilityReasonDefinition {
-        template: "Value is {value}".to_owned(),
-        params: vec![ParameterDefinition {
-            name: "value".to_owned(),
-            type_ref: SchemaTypeRef::Float,
-        }],
-        origin: Some(origin.clone()),
-    };
+    let mut origin = ProducerOrigin::new("data_table", "content/reasons.csv");
+    origin.label = Some("Reasons".to_owned());
+    origin.extensions = BTreeMap::from([(
+        "x-recite:source".to_owned(),
+        ProducerMetadataValue::Object(BTreeMap::from([
+            (
+                "precise".to_owned(),
+                ProducerMetadataValue::Number("1.23456789012345678901234567890".to_owned()),
+            ),
+            (
+                "nested".to_owned(),
+                ProducerMetadataValue::Object(BTreeMap::from([(
+                    "exponent".to_owned(),
+                    ProducerMetadataValue::Number("1e+2".to_owned()),
+                )])),
+            ),
+            (
+                "integer".to_owned(),
+                ProducerMetadataValue::Number("1234567890123456789".to_owned()),
+            ),
+            (
+                "array".to_owned(),
+                ProducerMetadataValue::Array(vec![
+                    ProducerMetadataValue::Number("0.25".to_owned()),
+                    ProducerMetadataValue::Number("2e-3".to_owned()),
+                ]),
+            ),
+        ])),
+    )]);
+    let mut reason = AvailabilityReasonDefinition::new("Value is {value}");
+    reason.params = vec![ParameterDefinition::new("value", SchemaTypeRef::Float)];
+    reason.origin = Some(origin.clone());
     let exact = "1.23456789012345678901234567890".to_owned();
-    let condition = ConditionDefinition {
-        params: Vec::new(),
-        returns: ConditionReturnType::Bool,
-        availability_reason: Some(ConditionAvailabilityReasonMapping {
-            reason: reason_id("not_ready"),
-            args: BTreeMap::from([(
-                "value".to_owned(),
-                AvailabilityReasonArgBinding::Literal(SchemaLiteralValue::Float(exact.clone())),
-            )]),
-        }),
-    };
+    let mut condition = ConditionDefinition::default();
+    condition.availability_reason = Some({
+        let mut mapping = ConditionAvailabilityReasonMapping::new(reason_id("not_ready"));
+        mapping.args = BTreeMap::from([(
+            "value".to_owned(),
+            AvailabilityReasonArgBinding::Literal(SchemaLiteralValue::Float(exact.clone())),
+        )]);
+        mapping
+    });
     let mut edited = original.clone();
     original
         .plan_edit(SchemaSourceEdit::AddAvailabilityReason {
@@ -245,15 +224,14 @@ fn origin_number_edits_reject_non_json_and_toml_only_lexemes_recursively() {
     for value in hostile {
         let error = original.plan_edit(SchemaSourceEdit::AddAvailabilityReason {
             name: "blocked".to_owned(),
-            definition: AvailabilityReasonDefinition {
-                template: "Blocked".to_owned(),
-                params: Vec::new(),
-                origin: Some(ProducerOrigin {
-                    kind: "data_table".to_owned(),
-                    id: "content/reasons.csv".to_owned(),
-                    label: None,
-                    extensions: BTreeMap::from([("x-recite:value".to_owned(), value)]),
-                }),
+            definition: {
+                let mut reason = AvailabilityReasonDefinition::new("Blocked");
+                reason.origin = Some({
+                    let mut origin = ProducerOrigin::new("data_table", "content/reasons.csv");
+                    origin.extensions = BTreeMap::from([("x-recite:value".to_owned(), value)]);
+                    origin
+                });
+                reason
             },
         });
         assert!(matches!(
@@ -270,18 +248,17 @@ fn origin_extensions_reject_reserved_and_unnamespaced_keys() {
     for key in ["kind", "id", "label", "source"] {
         let error = original.plan_edit(SchemaSourceEdit::AddAvailabilityReason {
             name: "blocked".to_owned(),
-            definition: AvailabilityReasonDefinition {
-                template: "Blocked".to_owned(),
-                params: Vec::new(),
-                origin: Some(ProducerOrigin {
-                    kind: "data_table".to_owned(),
-                    id: "content/reasons.csv".to_owned(),
-                    label: None,
-                    extensions: BTreeMap::from([(
+            definition: {
+                let mut reason = AvailabilityReasonDefinition::new("Blocked");
+                reason.origin = Some({
+                    let mut origin = ProducerOrigin::new("data_table", "content/reasons.csv");
+                    origin.extensions = BTreeMap::from([(
                         key.to_owned(),
                         ProducerMetadataValue::String("value".to_owned()),
-                    )]),
-                }),
+                    )]);
+                    origin
+                });
+                reason
             },
         });
         assert!(matches!(
@@ -301,11 +278,7 @@ fn declaration_plans_accept_loader_valid_empty_inline_sections() {
     edited
         .plan_edit(SchemaSourceEdit::AddCondition {
             name: "ready".to_owned(),
-            definition: ConditionDefinition {
-                params: Vec::new(),
-                returns: ConditionReturnType::Bool,
-                availability_reason: None,
-            },
+            definition: ConditionDefinition::default(),
         })
         .expect("condition plan from inline section")
         .apply(&mut edited)
@@ -313,10 +286,7 @@ fn declaration_plans_accept_loader_valid_empty_inline_sections() {
     edited
         .plan_edit(SchemaSourceEdit::AddEffect {
             name: "spend".to_owned(),
-            definition: EffectDefinition {
-                modes: BTreeSet::from([EffectMode::Immediate]),
-                params: Vec::new(),
-            },
+            definition: EffectDefinition::new(BTreeSet::from([EffectMode::Immediate])),
         })
         .expect("effect plan from inline section")
         .apply(&mut edited)
@@ -324,11 +294,7 @@ fn declaration_plans_accept_loader_valid_empty_inline_sections() {
     edited
         .plan_edit(SchemaSourceEdit::AddAvailabilityReason {
             name: "blocked".to_owned(),
-            definition: AvailabilityReasonDefinition {
-                template: "Blocked".to_owned(),
-                params: Vec::new(),
-                origin: None,
-            },
+            definition: AvailabilityReasonDefinition::new("Blocked"),
         })
         .expect("reason plan from inline section")
         .apply(&mut edited)

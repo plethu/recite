@@ -49,10 +49,23 @@ impl SessionState {
 }
 
 /// Immutable asset and options for one start request.
+#[non_exhaustive]
 pub struct StartRequest<'a> {
     pub asset: &'a LoadedDialogue,
     pub block_id: Option<&'a str>,
     pub options: DialogueSessionOptions,
+}
+
+impl<'a> StartRequest<'a> {
+    /// A request to start `asset` at its default block with default session options.
+    #[must_use]
+    pub fn new(asset: &'a LoadedDialogue) -> Self {
+        Self {
+            asset,
+            block_id: None,
+            options: DialogueSessionOptions::default(),
+        }
+    }
 }
 
 /// One session owner. Prepared sessions occupy the owner until ended.

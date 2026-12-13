@@ -183,37 +183,22 @@ fn other_branch_statements_prevent_effect_reordering() -> TestResult {
 #[test]
 fn schema_choices_additions_and_delivery_are_validated() -> TestResult {
     use recite_core::{
-        DocumentKey, ast::EffectMode, schema::ConditionDefinition, schema::ConditionReturnType,
-        schema::EffectDefinition, schema::ParameterDefinition, schema::ProjectSchema,
-        schema::RegistryDefinition, schema::SchemaTypeRef,
+        DocumentKey, ast::EffectMode, schema::ConditionDefinition, schema::EffectDefinition,
+        schema::ParameterDefinition, schema::ProjectSchema, schema::RegistryDefinition,
+        schema::SchemaTypeRef,
     };
     let mut schema = ProjectSchema::empty_v1();
     schema.registries.insert(
         "places".into(),
-        RegistryDefinition {
-            values: ["gate".into(), "station".into()].into(),
-            ..RegistryDefinition::default()
-        },
+        RegistryDefinition::new(["gate".into(), "station".into()].into()),
     );
-    let parameter = ParameterDefinition {
-        name: "place".into(),
-        type_ref: SchemaTypeRef::Registry("places".into()),
-    };
-    schema.conditions.insert(
-        "visited".into(),
-        ConditionDefinition {
-            params: vec![parameter.clone()],
-            returns: ConditionReturnType::Bool,
-            availability_reason: None,
-        },
-    );
-    schema.effects.insert(
-        "visit".into(),
-        EffectDefinition {
-            params: vec![parameter],
-            modes: [EffectMode::Blocking].into(),
-        },
-    );
+    let parameter = ParameterDefinition::new("place", SchemaTypeRef::Registry("places".into()));
+    let mut visited = ConditionDefinition::default();
+    visited.params = vec![parameter.clone()];
+    schema.conditions.insert("visited".into(), visited);
+    let mut visit = EffectDefinition::new([EffectMode::Blocking].into());
+    visit.params = vec![parameter];
+    schema.effects.insert("visit".into(), visit);
     let source = ":: start default\n> @ffee6p8\n  Hello.\n? @rthh7ab\n  Go.\n  -> accepted\n:: accepted\n-> END\n";
     let document = Document::in_project(
         DocumentKey::new("test.recite")?,

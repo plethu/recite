@@ -50,9 +50,7 @@ fn changed_schema() -> ProjectSchema {
     let mut schema = generated_schema();
     schema.speakers.insert(
         "new_speaker".to_owned(),
-        SpeakerDefinition {
-            display_name: Some("New speaker".to_owned()),
-        },
+        SpeakerDefinition::named("New speaker"),
     );
     schema
         .registries
@@ -262,11 +260,8 @@ fn exact_failed_result_projects_retry_on_current_summary() {
 
 #[test]
 fn duplicate_scopes_and_keys_are_rejected_in_any_order() {
-    let fingerprint = |id: &str, value: &str| ProducerFingerprint {
-        id: id.to_owned(),
-        kind: "file".to_owned(),
-        algorithm: "blake3".to_owned(),
-        value: value.to_owned(),
+    let fingerprint = |id: &str, value: &str| {
+        ProducerFingerprint::new(id.to_owned(), "file", "blake3", value.to_owned())
     };
     assert!(
         ProducerFingerprintScopes::new(

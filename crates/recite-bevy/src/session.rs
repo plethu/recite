@@ -130,17 +130,12 @@ fn apply_request(
             if let Some(locale) = locale {
                 options = options.with_locale(locale);
             }
+            let mut request = StartRequest::new(&current.dialogue);
+            request.block_id = block_id.as_deref();
+            request.options = options;
             let context = WorldContext { world };
             let resolution = resolution(world, variant.as_deref());
-            let events = owner.driver.start(
-                StartRequest {
-                    asset: &current.dialogue,
-                    block_id: block_id.as_deref(),
-                    options,
-                },
-                &context,
-                resolution,
-            )?;
+            let events = owner.driver.start(request, &context, resolution)?;
             owner.active_revision = Some(current.revision);
             owner.variant = variant;
             Ok(ReciteOutputValue::Dialogue(events))

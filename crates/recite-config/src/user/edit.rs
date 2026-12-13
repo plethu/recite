@@ -3,7 +3,7 @@ use super::{
     KeyHints, Keymap, TuiColorMode, TuiContrast, WriterPaneSide, WriterPresentation,
     WriterPresentationField, WriterShortcuts, WriterTheme, WriterView,
 };
-use recite_ui::UiLocale;
+use crate::UiLocale;
 use toml_edit::{DocumentMut, Value};
 
 /// One explicit preference change. Unmentioned fields retain their source text.

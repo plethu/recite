@@ -83,11 +83,7 @@ impl ReciteSchema {
     ) -> Result<ConditionBuilder<'_>, SchemaRegistrationError> {
         let name = name.into();
         let definition = match self.schema.conditions.entry(name.clone()) {
-            Entry::Vacant(entry) => entry.insert(ConditionDefinition {
-                params: Vec::new(),
-                returns: ConditionReturnType::Bool,
-                availability_reason: None,
-            }),
+            Entry::Vacant(entry) => entry.insert(ConditionDefinition::default()),
             Entry::Occupied(_) => {
                 return Err(SchemaRegistrationError {
                     kind: "condition",
@@ -104,10 +100,7 @@ impl ReciteSchema {
     ) -> Result<EffectBuilder<'_>, SchemaRegistrationError> {
         let name = name.into();
         let definition = match self.schema.effects.entry(name.clone()) {
-            Entry::Vacant(entry) => entry.insert(EffectDefinition {
-                modes: BTreeSet::new(),
-                params: Vec::new(),
-            }),
+            Entry::Vacant(entry) => entry.insert(EffectDefinition::new(BTreeSet::new())),
             Entry::Occupied(_) => {
                 return Err(SchemaRegistrationError {
                     kind: "effect",
@@ -166,10 +159,9 @@ pub struct ConditionBuilder<'a> {
 impl ConditionBuilder<'_> {
     #[must_use]
     pub fn param<T: ReciteType>(self, name: impl Into<String>) -> Self {
-        self.definition.params.push(ParameterDefinition {
-            name: name.into(),
-            type_ref: T::schema_type(),
-        });
+        self.definition
+            .params
+            .push(ParameterDefinition::new(name, T::schema_type()));
         self
     }
 
@@ -189,10 +181,9 @@ pub struct EffectBuilder<'a> {
 impl EffectBuilder<'_> {
     #[must_use]
     pub fn param<T: ReciteType>(self, name: impl Into<String>) -> Self {
-        self.definition.params.push(ParameterDefinition {
-            name: name.into(),
-            type_ref: T::schema_type(),
-        });
+        self.definition
+            .params
+            .push(ParameterDefinition::new(name, T::schema_type()));
         self
     }
 

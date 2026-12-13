@@ -11,6 +11,20 @@ versions before 1.0.
 - `recite_bevy::ReciteOutput` is marked `#[non_exhaustive]`, so a later release can add a field to
   it without breaking games that read it. Code outside `recite-bevy` can read its fields but can no
   longer build one with a struct literal or destructure one exhaustively.
+- The `recite_core::project` structs for `recite.project.toml` and `recite-config`'s user
+  configuration structs are `#[non_exhaustive]`, so a later release can add a setting without
+  breaking code that reads them. Outside those crates, build one by loading it, or from its
+  `Default` where it has one.
+- The `recite_core::schema` declaration structs, `CompileOptions`, `recite_import::ImportRequest`
+  and `recite_adapter::StartRequest` are `#[non_exhaustive]` too. Each has a constructor that takes
+  the fields the schema format or request requires, or a `Default` where nothing is required; set
+  any other field on the result. `SpeakerDefinition::named` builds a speaker with a display name.
+- `UiLocale` and `UiLocaleError` move from `recite-ui` to `recite-config`, which owns the
+  `ui.locale` setting. `recite_ui::UiCatalog::load` takes the resolved language, and
+  `UiCatalog::load_default` loads the default.
+- `recite-ui` and `recite-fixture` are internal to Recite's tools, like `recite-prose`: they're
+  published so the tools install from crates.io, without an API stability promise, and the tools
+  depend on them at the exact release version.
 - Release downloads no longer include `recite bench`, reducing `recite` by about 10% to 27.6 MB on
   Linux x86_64. To install `recite` with `bench`, run `cargo install recite --features bench`.
 - A Bevy visual example in `examples/bevy/visual-dialogue` draws a dialogue box with the speaker,

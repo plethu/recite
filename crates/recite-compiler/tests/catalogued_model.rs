@@ -74,9 +74,7 @@ fn combined_outputs_match_separate_compilation_extraction_and_failures()
     let mut schema = ProjectSchema::empty_v1();
     schema.speakers.insert(
         "Mara".to_owned(),
-        recite_core::schema::SpeakerDefinition {
-            display_name: Some("Mára".to_owned()),
-        },
+        recite_core::schema::SpeakerDefinition::named("Mára"),
     );
     parity(
         vec![CompileInput::new(

@@ -2,7 +2,7 @@ use recite_core::{
     DiagnosticArgumentValue, DiagnosticCode, DiagnosticPresentationId, auxiliary_contract_for,
     contract_for,
 };
-use recite_ui::{UiCatalog, UiLocale};
+use recite_ui::UiCatalog;
 
 struct Case {
     code: &'static str,
@@ -324,8 +324,8 @@ fn cases() -> Vec<Case> {
 
 #[test]
 fn every_remaining_resource_preserves_its_compatibility_message() {
-    let catalog = UiCatalog::load(&UiLocale::default())
-        .unwrap_or_else(|error| panic!("default catalog: {error}"));
+    let catalog =
+        UiCatalog::load_default().unwrap_or_else(|error| panic!("default catalog: {error}"));
     let cases = cases();
     assert_eq!(cases.len(), 37);
     for case in cases {

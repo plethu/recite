@@ -89,15 +89,10 @@ impl ReciteDialogueDriver {
             self.locale_catalog.as_ref(),
             variant.as_deref(),
         );
-        let output = self.driver.start(
-            StartRequest {
-                asset: asset.loaded(),
-                block_id,
-                options,
-            },
-            &context,
-            resolution,
-        )?;
+        let mut request = StartRequest::new(asset.loaded());
+        request.block_id = block_id;
+        request.options = options;
+        let output = self.driver.start(request, &context, resolution)?;
         self.locale_variant = variant;
         Ok(output)
     }

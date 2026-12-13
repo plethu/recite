@@ -15,12 +15,7 @@ fn full_manifest_schema() -> recite_core::schema::ProjectSchema {
 }
 
 fn fingerprint(id: &str, value: &str) -> ProducerFingerprint {
-    ProducerFingerprint {
-        id: id.to_owned(),
-        kind: "asset".to_owned(),
-        algorithm: "blake3".to_owned(),
-        value: value.to_owned(),
-    }
+    ProducerFingerprint::new(id.to_owned(), "asset", "blake3", value.to_owned())
 }
 
 #[test]
@@ -59,26 +54,28 @@ fn producer_metadata_does_not_change_semantic_schema_fingerprint() {
     let fingerprint = canonical_schema_fingerprint(&base);
 
     let mut changed = base;
-    changed.producer_metadata = Some(ProducerMetadata {
-        producer: Some(
+    changed.producer_metadata = Some({
+        let mut metadata = ProducerMetadata::default();
+        metadata.producer = Some(
             recite_core::schema::ProducerIdentity::new("changed", "producer")
                 .expect("valid producer identity"),
-        ),
-        content_fingerprint: Some(
+        );
+        metadata.content_fingerprint = Some(
             recite_core::schema::producer_content_fingerprint(
                 "blake3",
                 "1111111111111111111111111111111111111111111111111111111111111111",
             )
             .expect("valid content fingerprint"),
-        ),
-        schema_export_version: Some(2),
-        inclusion_policy: Some("changed-policy".to_owned()),
-        producer_fingerprints: vec![ProducerFingerprint {
-            id: "content/items".to_owned(),
-            kind: "directory".to_owned(),
-            algorithm: "blake3".to_owned(),
-            value: "changed".to_owned(),
-        }],
+        );
+        metadata.schema_export_version = Some(2);
+        metadata.inclusion_policy = Some("changed-policy".to_owned());
+        metadata.producer_fingerprints = vec![ProducerFingerprint::new(
+            "content/items",
+            "directory",
+            "blake3",
+            "changed",
+        )];
+        metadata
     });
     assert_eq!(fingerprint, canonical_schema_fingerprint(&changed));
 }
@@ -93,20 +90,14 @@ fn diagnostic_provenance_does_not_change_semantic_schema_fingerprint() {
         .registries
         .get_mut("item")
         .expect("registry exists");
-    registry_definition.origin = Some(ProducerOrigin {
-        kind: "changed-origin".to_owned(),
-        id: "changed-id".to_owned(),
-        label: Some("Changed label".to_owned()),
-        ..Default::default()
+    registry_definition.origin = Some({
+        let mut origin = ProducerOrigin::new("changed-origin", "changed-id");
+        origin.label = Some("Changed label".to_owned());
+        origin
     });
     registry_definition.value_origins.insert(
         "brass_key".to_owned(),
-        ProducerOrigin {
-            kind: "changed-value".to_owned(),
-            id: "changed-value-id".to_owned(),
-            label: None,
-            ..Default::default()
-        },
+        ProducerOrigin::new("changed-value", "changed-value-id"),
     );
     registry_definition.producer_fingerprints[0].value = "changed".to_owned();
     assert_eq!(fingerprint, canonical_schema_fingerprint(&registry));
@@ -119,12 +110,7 @@ fn diagnostic_provenance_does_not_change_semantic_schema_fingerprint() {
     else {
         panic!("tone_by_speaker is contextual");
     };
-    domain_definition.provenance.origin = Some(ProducerOrigin {
-        kind: "changed-origin".to_owned(),
-        id: "changed-id".to_owned(),
-        label: None,
-        ..Default::default()
-    });
+    domain_definition.provenance.origin = Some(ProducerOrigin::new("changed-origin", "changed-id"));
     domain_definition.provenance.context_origins.clear();
     domain_definition.provenance.value_origins.clear();
     domain_definition.provenance.producer_fingerprints[0].value = "changed".to_owned();

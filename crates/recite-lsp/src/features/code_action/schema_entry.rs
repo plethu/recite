@@ -4,7 +4,7 @@ use lsp_types::{CodeAction, CodeActionKind, CodeActionOrCommand, CodeActionParam
 use recite_compiler::authoring::SourceRange;
 use recite_core::{
     ast::EffectMode,
-    schema::{ConditionDefinition, ConditionReturnType, EffectDefinition, SchemaSourceEdit},
+    schema::{ConditionDefinition, EffectDefinition, SchemaSourceEdit},
 };
 use recite_ui::{MsgId, UiCatalog};
 
@@ -89,11 +89,7 @@ fn condition_action(
         .source
         .plan_edit(SchemaSourceEdit::AddCondition {
             name: function.name.clone(),
-            definition: ConditionDefinition {
-                params: Vec::new(),
-                returns: ConditionReturnType::Bool,
-                availability_reason: None,
-            },
+            definition: ConditionDefinition::default(),
         })
         .ok()?;
     schema_code_action(
@@ -131,10 +127,7 @@ fn effect_action(
         .source
         .plan_edit(SchemaSourceEdit::AddEffect {
             name: function.name.clone(),
-            definition: EffectDefinition {
-                modes,
-                params: Vec::new(),
-            },
+            definition: EffectDefinition::new(modes),
         })
         .ok()?;
     schema_code_action(

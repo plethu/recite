@@ -1,5 +1,5 @@
 //! Labels share a catalog and prepared arguments; returned text stays live through counters.
-use recite_ui::{MsgId, UiArg, UiArgs, UiCatalog, UiLocale};
+use recite_ui::{MsgId, UiArg, UiArgs, UiCatalog};
 
 pub(super) struct Input {
     catalog: UiCatalog,
@@ -9,8 +9,7 @@ pub(super) struct Input {
 
 pub(super) fn static_labels() -> Input {
     Input {
-        catalog: UiCatalog::load(&UiLocale::default())
-            .unwrap_or_else(|error| panic!("catalog: {error}")),
+        catalog: UiCatalog::load_default().unwrap_or_else(|error| panic!("catalog: {error}")),
         arguments: None,
         expected: "Insert missing stable ID".into(),
     }
@@ -18,8 +17,7 @@ pub(super) fn static_labels() -> Input {
 
 pub(super) fn parameterized_labels() -> Input {
     Input {
-        catalog: UiCatalog::load(&UiLocale::default())
-            .unwrap_or_else(|error| panic!("catalog: {error}")),
+        catalog: UiCatalog::load_default().unwrap_or_else(|error| panic!("catalog: {error}")),
         arguments: Some(UiArgs::from([
             ("action".into(), UiArg::from("invoke")),
             ("producer".into(), UiArg::from("godot/écrivain")),

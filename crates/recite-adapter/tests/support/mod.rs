@@ -1,7 +1,6 @@
-use recite_adapter::{LoadedDialogue, StartRequest};
+use recite_adapter::LoadedDialogue;
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId};
-use recite_runtime::DialogueSessionOptions;
 
 pub(super) fn asset(source: &str) -> Result<LoadedDialogue, Box<dyn std::error::Error>> {
     let report = compile_inputs(
@@ -18,12 +17,4 @@ pub(super) fn asset(source: &str) -> Result<LoadedDialogue, Box<dyn std::error::
         .asset
         .ok_or_else(|| std::io::Error::other("compiler emitted no asset"))?;
     Ok(LoadedDialogue::from_bytes(&compiled.messagepack)?)
-}
-
-pub(super) fn request(asset: &LoadedDialogue) -> StartRequest<'_> {
-    StartRequest {
-        asset,
-        block_id: None,
-        options: DialogueSessionOptions::new(),
-    }
 }

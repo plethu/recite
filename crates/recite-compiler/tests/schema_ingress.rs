@@ -9,9 +9,8 @@ use recite_core::{
     compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId},
     schema::{
         AvailabilityReasonArgBinding, AvailabilityReasonDefinition,
-        ConditionAvailabilityReasonMapping, ConditionDefinition, ConditionReturnType,
-        ParameterDefinition, ProjectSchema, ProjectionQueryFunctionDefinition, SchemaLiteralValue,
-        SchemaTypeRef,
+        ConditionAvailabilityReasonMapping, ConditionDefinition, ParameterDefinition,
+        ProjectSchema, ProjectionQueryFunctionDefinition, SchemaLiteralValue, SchemaTypeRef,
     },
 };
 
@@ -19,14 +18,15 @@ const SOURCE: &str = ":: start default\n> @w3xnt5r\n  Hello.\n-> END\n";
 
 fn schema_with_unused_invalid_declaration() -> ProjectSchema {
     let mut schema = ProjectSchema::empty_v1();
-    schema.projection_queries.insert(
-        "unused_lookup".to_owned(),
-        ProjectionQueryFunctionDefinition {
-            params: Vec::new(),
-            returns: SchemaTypeRef::Enum("missing_enum".to_owned()),
-            max_calls_per_event: Some(1),
-        },
-    );
+    schema
+        .projection_queries
+        .insert("unused_lookup".to_owned(), {
+            let mut function = ProjectionQueryFunctionDefinition::new(SchemaTypeRef::Enum(
+                "missing_enum".to_owned(),
+            ));
+            function.max_calls_per_event = Some(1);
+            function
+        });
     schema
 }
 
@@ -114,34 +114,24 @@ fn authoring_rejects_invalid_schema_before_accepting_documents() {
 fn compile_with_programmatic_schema_rejects_non_finite_availability_reason_literals() {
     let mut schema = ProjectSchema::empty_v1();
     let reason_id = AvailabilityReasonId::new("blocked_reason").expect("valid reason id");
-    schema.availability_reasons.insert(
-        reason_id.clone(),
-        AvailabilityReasonDefinition {
-            template: "Need {threshold}".to_owned(),
-            params: vec![ParameterDefinition {
-                name: "threshold".to_owned(),
-                type_ref: SchemaTypeRef::Float,
-            }],
-            origin: None,
-        },
-    );
-    schema.conditions.insert(
-        "blocked".to_owned(),
-        ConditionDefinition {
-            params: Vec::new(),
-            returns: ConditionReturnType::Bool,
-            availability_reason: Some(ConditionAvailabilityReasonMapping {
-                reason: reason_id,
-                args: [(
-                    "threshold".to_owned(),
-                    AvailabilityReasonArgBinding::Literal(SchemaLiteralValue::Float(
-                        "NaN".to_owned(),
-                    )),
-                )]
-                .into(),
-            }),
-        },
-    );
+    schema.availability_reasons.insert(reason_id.clone(), {
+        let mut reason = AvailabilityReasonDefinition::new("Need {threshold}");
+        reason.params = vec![ParameterDefinition::new("threshold", SchemaTypeRef::Float)];
+        reason
+    });
+    schema.conditions.insert("blocked".to_owned(), {
+        let mut condition = ConditionDefinition::default();
+        condition.availability_reason = Some({
+            let mut mapping = ConditionAvailabilityReasonMapping::new(reason_id);
+            mapping.args = [(
+                "threshold".to_owned(),
+                AvailabilityReasonArgBinding::Literal(SchemaLiteralValue::Float("NaN".to_owned())),
+            )]
+            .into();
+            mapping
+        });
+        condition
+    });
 
     let report = CompileRequest::new(
         [CompileInput::new(

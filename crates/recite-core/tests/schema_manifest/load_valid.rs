@@ -55,12 +55,10 @@ fn valid_generated_manifest_loads_into_canonical_schema() {
     );
     assert_eq!(
         schema.availability_reasons["trust_too_low"].origin,
-        Some(ProducerOrigin {
-            kind: "script_member".to_owned(),
-            id: "schema/availability.rs".to_owned(),
-            label: None,
-            ..Default::default()
-        })
+        Some(ProducerOrigin::new(
+            "script_member",
+            "schema/availability.rs"
+        ))
     );
     assert_eq!(
         schema.conditions["thread_stage"].returns,
@@ -96,26 +94,28 @@ fn full_generated_manifest_loads_producer_metadata_and_projection_features() {
     let schema = report.schema.expect("full schema manifest");
     assert_eq!(
         schema.producer_metadata,
-        Some(recite_core::schema::ProducerMetadata {
-            producer: Some(
+        Some({
+            let mut metadata = recite_core::schema::ProducerMetadata::default();
+            metadata.producer = Some(
                 recite_core::schema::ProducerIdentity::new("adapter", "example")
                     .expect("valid producer identity"),
-            ),
-            content_fingerprint: Some(
+            );
+            metadata.content_fingerprint = Some(
                 recite_core::schema::producer_content_fingerprint(
                     "blake3",
                     "0000000000000000000000000000000000000000000000000000000000000000",
                 )
                 .expect("valid content fingerprint"),
-            ),
-            schema_export_version: Some(1),
-            inclusion_policy: Some("dialogue-export-v1".to_owned()),
-            producer_fingerprints: vec![ProducerFingerprint {
-                id: "content/items".to_owned(),
-                kind: "directory".to_owned(),
-                algorithm: "blake3".to_owned(),
-                value: "6f1d".to_owned(),
-            }],
+            );
+            metadata.schema_export_version = Some(1);
+            metadata.inclusion_policy = Some("dialogue-export-v1".to_owned());
+            metadata.producer_fingerprints = vec![ProducerFingerprint::new(
+                "content/items",
+                "directory",
+                "blake3",
+                "6f1d",
+            )];
+            metadata
         })
     );
     assert_eq!(

@@ -5,7 +5,7 @@ use super::super::model::{
 };
 use super::field::ResolvedField;
 use super::invocation::InvocationOverrides;
-use recite_ui::UiLocale;
+use crate::UiLocale;
 
 /// Fully resolved user presentation settings with per-field provenance.
 #[derive(Clone, Debug, Eq, PartialEq)]

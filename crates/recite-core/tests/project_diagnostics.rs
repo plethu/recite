@@ -23,7 +23,7 @@ fn manifest_producers_cover_missing_participants_and_schema_participants() {
     let mut schema = ProjectSchema::empty_v1();
     schema
         .speakers
-        .insert("hazel".to_owned(), SpeakerDefinition { display_name: None });
+        .insert("hazel".to_owned(), SpeakerDefinition::default());
     let diagnostics = validate_project_manifest_source(&source, Some(&schema));
 
     assert_diagnostic(

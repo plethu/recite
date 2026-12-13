@@ -1,7 +1,6 @@
 use super::*;
 use recite_compiler::authoring::{AuthoringKernel, AuthoringRequest, SavedDocument};
 use recite_core::schema::load_schema_manifest_str;
-use recite_ui::UiLocale;
 
 #[test]
 fn unsorted_schema_input_completes_every_condition_and_effect_with_details()
@@ -27,7 +26,7 @@ fn unsorted_schema_input_completes_every_condition_and_effect_with_details()
         )],
         [],
     ))?;
-    let catalog = UiCatalog::load(&UiLocale::default())?;
+    let catalog = UiCatalog::load_default()?;
     let control = recite_compiler::authoring::CancellationToken::new();
     let query = kernel.snapshot().query(&control);
     for (position, names) in [

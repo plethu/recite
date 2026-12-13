@@ -248,10 +248,8 @@ fn the_schema_s_speaker_names_are_words_unless_turned_off() {
         .unwrap_or_else(|| panic!("{:?}", report.diagnostics));
     let source = ":: start\n\n> speaker=ostler @counting\n  Quillon Drax waited while Marrowen Thale counted the coins.\n";
     let spelling = |speaker_names: bool| {
-        let prose = recite_core::project::ProjectProse {
-            speaker_names,
-            ..recite_core::project::ProjectProse::default()
-        };
+        let mut prose = recite_core::project::ProjectProse::default();
+        prose.speaker_names = speaker_names;
         let settings =
             recite_prose::ProseSettings::from_project(&support::workspace(), &prose, Some(&schema))
                 .expect("settings");

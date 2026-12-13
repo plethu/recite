@@ -1,7 +1,7 @@
 use proptest::prelude::*;
 use recite_core::schema::{
-    ConditionDefinition, ConditionReturnType, SchemaDeclarationKind, SchemaSource,
-    SchemaSourceEdit, SchemaSourceEditError, load_schema_source_str,
+    ConditionDefinition, SchemaDeclarationKind, SchemaSource, SchemaSourceEdit,
+    SchemaSourceEditError, load_schema_source_str,
 };
 
 const BASE: &str = "schema_version = 1\n[producer] # owner sentinel\nid = \"dialogue\" # identity sentinel\n[speakers.hero]\ndisplay_name = \"Hero\" # name sentinel\n";
@@ -188,19 +188,11 @@ fn invalid_names_duplicate_declarations_and_referenced_removal_are_atomic() {
         },
         SchemaSourceEdit::AddCondition {
             name: "ready".to_owned(),
-            definition: ConditionDefinition {
-                params: Vec::new(),
-                returns: ConditionReturnType::Bool,
-                availability_reason: None,
-            },
+            definition: ConditionDefinition::default(),
         },
         SchemaSourceEdit::AddCondition {
             name: "bad name".to_owned(),
-            definition: ConditionDefinition {
-                params: Vec::new(),
-                returns: ConditionReturnType::Bool,
-                availability_reason: None,
-            },
+            definition: ConditionDefinition::default(),
         },
     ] {
         assert!(matches!(

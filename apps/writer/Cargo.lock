@@ -6119,12 +6119,12 @@ dependencies = [
  "atomic-write-file",
  "dirs 7.0.0",
  "recite-core",
- "recite-ui",
  "serde",
  "tempfile",
  "thiserror 2.0.21",
  "toml 1.2.3+spec-1.1.0",
  "toml_edit",
+ "unic-langid",
  "wait-timeout",
 ]
 

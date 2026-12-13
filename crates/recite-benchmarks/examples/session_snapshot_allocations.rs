@@ -6,7 +6,7 @@ mod session_fixture;
 
 use recite_adapter::{SessionDriver, StartRequest};
 use recite_benchmarks::runtime_allocations::RuntimeAllocationStats;
-use recite_runtime::{DialogueSessionOptions, LocaleResolution};
+use recite_runtime::LocaleResolution;
 use serde::Serialize;
 use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 
@@ -31,11 +31,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             for history in [0, 2_048] {
                 let mut driver = SessionDriver::new();
                 driver.start(
-                    StartRequest {
-                        asset: &asset,
-                        block_id: None,
-                        options: DialogueSessionOptions::new(),
-                    },
+                    StartRequest::new(&asset),
                     &session_fixture::ready,
                     LocaleResolution::new(),
                 )?;

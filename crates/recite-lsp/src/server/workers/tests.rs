@@ -5,7 +5,7 @@ use lsp_types::{
     TextDocumentContentChangeEvent, TextDocumentIdentifier, Uri, VersionedTextDocumentIdentifier,
 };
 use recite_compiler::authoring::CancellationToken;
-use recite_ui::{UiCatalog, UiLocale};
+use recite_ui::UiCatalog;
 use std::sync::Arc;
 
 mod publication_model;
@@ -65,7 +65,7 @@ fn close_invalidations_keep_requested_uri_before_remaining_open_documents() {
 }
 
 fn workspace_with_open_documents() -> (LspWorkspace, Arc<UiCatalog>) {
-    let catalog = Arc::new(UiCatalog::load(&UiLocale::default()).unwrap());
+    let catalog = Arc::new(UiCatalog::load_default().unwrap());
     let mut workspace = LspWorkspace::with_control(
         WorkspaceConfig::from_initialize_params(&InitializeParams::default()),
         Arc::clone(&catalog),

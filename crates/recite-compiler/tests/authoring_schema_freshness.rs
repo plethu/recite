@@ -183,12 +183,7 @@ fn producer_b_freshness_cannot_be_wrapped_as_producer_a() {
 fn freshness_identity_normalizes_input_order_without_dropping_entries() {
     let mut expected = generated_schema();
     let mut actual = expected.clone();
-    let extra = ProducerFingerprint {
-        id: "content/items/second".to_owned(),
-        kind: "file".to_owned(),
-        algorithm: "blake3".to_owned(),
-        value: "second".to_owned(),
-    };
+    let extra = ProducerFingerprint::new("content/items/second", "file", "blake3", "second");
     for schema in [&mut expected, &mut actual] {
         schema
             .producer_metadata

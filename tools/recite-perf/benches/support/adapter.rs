@@ -4,7 +4,7 @@ mod fixture;
 
 use recite_adapter::{SessionDriver, StartRequest};
 use recite_core::ChoiceId;
-use recite_runtime::{DialogueEvent, DialogueSessionOptions, LocaleResolution};
+use recite_runtime::{DialogueEvent, LocaleResolution};
 
 const OPERATIONS: usize = 64;
 
@@ -21,11 +21,7 @@ pub(super) fn sources_400() -> AdapterSources {
     let start = || {
         let mut driver = SessionDriver::new();
         must(driver.start(
-            StartRequest {
-                asset: &asset,
-                block_id: None,
-                options: DialogueSessionOptions::new(),
-            },
+            StartRequest::new(&asset),
             &fixture::ready,
             LocaleResolution::new(),
         ));

@@ -171,14 +171,12 @@ fn messagepack_only_preserves_parse_and_validation_diagnostics_without_output() 
 #[test]
 fn messagepack_only_checks_schema_uses_and_unused_invalid_declarations() {
     let mut invalid = ProjectSchema::empty_v1();
-    invalid.projection_queries.insert(
-        "unused_lookup".into(),
-        ProjectionQueryFunctionDefinition {
-            params: Vec::new(),
-            returns: SchemaTypeRef::Enum("missing_enum".into()),
-            max_calls_per_event: Some(1),
-        },
-    );
+    invalid.projection_queries.insert("unused_lookup".into(), {
+        let mut function =
+            ProjectionQueryFunctionDefinition::new(SchemaTypeRef::Enum("missing_enum".into()));
+        function.max_calls_per_event = Some(1);
+        function
+    });
     for (schema, source) in [
         (invalid, ":: start default\n> @ffee6p8\n  Hello.\n-> END\n"),
         (

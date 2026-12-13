@@ -1,6 +1,6 @@
 use std::{fmt, path::PathBuf};
 
-use recite_ui::UiLocale;
+use crate::UiLocale;
 use serde::Deserialize;
 
 mod writer;
@@ -55,6 +55,7 @@ pub enum UserConfigField {
 
 /// A typed, read-only user presentation configuration.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct UserConfig {
     /// Normalized current format version. Legacy input is reported separately
     /// in [`ConfigProvenance`] and is never written back implicitly.
@@ -78,6 +79,7 @@ impl Default for UserConfig {
 
 /// UI preferences owned by the user rather than a project or dialogue asset.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct UiConfig {
     /// Explicit BCP-47 UI locale or the presentation-only `system` setting.
     pub locale: UiLocale,
@@ -90,6 +92,7 @@ pub struct UiConfig {
 
 /// Play-surface preferences owned by the user.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct PlayConfig {
     /// Whether unavailable choices should remain visible in interactive play.
     pub show_unavailable_choices: bool,

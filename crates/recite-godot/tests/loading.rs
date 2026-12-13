@@ -12,15 +12,16 @@ use support::{
 
 #[test]
 fn adapter_preflight_reports_stale_producer_content_without_host_scanning() {
-    let expected = [ProducerFingerprint {
-        id: "dialogue-schema".to_owned(),
-        kind: "adapter".to_owned(),
-        algorithm: "blake3".to_owned(),
-        value: "expected".to_owned(),
-    }];
-    let actual = [ProducerFingerprint {
-        value: "stale".to_owned(),
-        ..expected[0].clone()
+    let expected = [ProducerFingerprint::new(
+        "dialogue-schema",
+        "adapter",
+        "blake3",
+        "expected",
+    )];
+    let actual = [{
+        let mut fingerprint = expected[0].clone();
+        fingerprint.value = "stale".to_owned();
+        fingerprint
     }];
     assert!(matches!(
         compare_producer_fingerprints(&expected, &actual),

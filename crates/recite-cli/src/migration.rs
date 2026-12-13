@@ -97,16 +97,12 @@ pub(crate) fn run(
             .into());
         }
     }
-    let report = recite_import::import(&ImportRequest {
-        family: args.from.into(),
-        file,
-        source: &source,
-        mapping: mapping.as_ref(),
-        schema: schema.as_ref(),
-        default_block: !args.no_default,
-        target_sources: (!target_sources.is_empty()).then_some(&target_sources),
-    })
-    .map_err(CliError::Import)?;
+    let mut request = ImportRequest::new(args.from.into(), file, &source);
+    request.mapping = mapping.as_ref();
+    request.schema = schema.as_ref();
+    request.default_block = !args.no_default;
+    request.target_sources = (!target_sources.is_empty()).then_some(&target_sources);
+    let report = recite_import::import(&request).map_err(CliError::Import)?;
     let mut encoded = serde_json::to_vec_pretty(&report).map_err(CliError::ImportJson)?;
     encoded.push(b'\n');
     stdout.write_all(&encoded)?;

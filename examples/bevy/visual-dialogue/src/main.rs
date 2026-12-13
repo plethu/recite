@@ -60,12 +60,7 @@ fn compile() -> Result<(ReciteDialogueAsset, BTreeMap<String, String>), Box<dyn 
 {
     let mut schema = ReciteSchema::new();
     for (id, name) in SPEAKERS {
-        schema.speaker(
-            id,
-            SpeakerDefinition {
-                display_name: Some(name.to_owned()),
-            },
-        )?;
+        schema.speaker(id, SpeakerDefinition::named(name))?;
     }
     let options = CompileOptions::new(
         CompilerVersion::new("0.1.0")?,

@@ -4,7 +4,7 @@ use recite_core::{
     DiagnosticPresentationId, DiagnosticRelatedPresentation, SourcePosition, SourceSpan,
     auxiliary_contract_for, contract_for,
 };
-use recite_ui::{DEFAULT_RESOURCE, UiCatalog, UiLocale};
+use recite_ui::{DEFAULT_RESOURCE, UiCatalog};
 use tempfile::TempDir;
 
 use super::{DiagnosticSource, publish_diagnostics};
@@ -30,7 +30,7 @@ fn malformed_optional_related_presentation_is_omitted_without_catalog_details() 
             "diagnostic-test-unknown",
         )),
     )]);
-    let catalog = UiCatalog::load(&UiLocale::default()).expect("default catalog");
+    let catalog = UiCatalog::load_default().expect("default catalog");
 
     let published = publish_diagnostics(
         "file:///workspace/dialogue/start.recite"
@@ -66,7 +66,7 @@ fn unresolved_related_sources_are_omitted_without_rebinding_to_primary() {
             "diagnostic-id-003-related",
         )),
     )]);
-    let catalog = UiCatalog::load(&UiLocale::default()).expect("default catalog");
+    let catalog = UiCatalog::load_default().expect("default catalog");
     let primary_uri = "file:///workspace/dialogue/primary.recite"
         .parse::<Uri>()
         .expect("valid test URI");
@@ -100,7 +100,7 @@ fn unrecordable_diagnostics_are_reported_instead_of_dropped() {
         ),
         "related compatibility message",
     )]);
-    let catalog = UiCatalog::load(&UiLocale::default()).expect("default catalog");
+    let catalog = UiCatalog::load_default().expect("default catalog");
     let primary_uri = "file:///workspace/dialogue/primary.recite"
         .parse::<Uri>()
         .expect("valid test URI");
@@ -127,7 +127,7 @@ fn related_spans_resolve_open_project_file_text() {
     let first_uri = file_path_to_uri(&first_path).expect("valid first URI");
     let second_uri =
         file_path_to_uri(&temp.path().join("dialogue/second.recite")).expect("valid second URI");
-    let mut workspace = match UiCatalog::load(&UiLocale::default()) {
+    let mut workspace = match UiCatalog::load_default() {
         Ok(catalog) => LspWorkspace::with_ui_catalog(
             WorkspaceConfig::for_roots(vec![temp.path().to_owned()]),
             catalog,
@@ -278,7 +278,7 @@ fn primary_renderer_fallback_preserves_compatibility_message() {
     .with_presentation(DiagnosticPresentation::new(
         DiagnosticPresentationId::new_static("diagnostic-unknown-primary"),
     ));
-    let catalog = UiCatalog::load(&UiLocale::default()).expect("default catalog");
+    let catalog = UiCatalog::load_default().expect("default catalog");
     let published = publish_diagnostics(
         "file:///workspace/dialogue/start.recite"
             .parse()

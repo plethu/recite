@@ -15,6 +15,7 @@ pub use validate::{validate_project_manifest, validate_project_manifest_source};
 
 /// Loaded `recite.project.toml` manifest.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct ProjectManifest {
     /// The version of the project manifest syntax, when declared.
     pub format_version: Option<u32>,
@@ -29,6 +30,7 @@ pub struct ProjectManifest {
 
 /// `[saves]`: the release players' saves were taken against.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct ProjectSaves {
     /// A git revision, such as the last release tag, or a project-relative
     /// compiled asset. Save-impact tools compare the project against it.
@@ -40,6 +42,7 @@ pub struct ProjectSaves {
 /// Checking never changes validation or compilation. Editors publish findings
 /// only when `enabled` is set; `recite prose check` always reads these settings.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct ProjectProse {
     /// Whether editors check prose as it is typed.
     pub enabled: bool,
@@ -78,6 +81,7 @@ impl Default for ProjectProse {
 
 /// `[recording]`: production settings for recording handoffs.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct ProjectRecording {
     /// Line metadata keys that direct a performance, in declared order.
     pub direction: Vec<String>,
@@ -85,6 +89,7 @@ pub struct ProjectRecording {
 
 /// Project-owned source discovery settings.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct ProjectDiscovery {
     /// Project-relative source roots in declaration order.
     pub source_roots: Vec<String>,
@@ -144,6 +149,7 @@ pub struct ProjectManifestSourceLoadReport {
 
 /// Top-level project manifest metadata.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct ProjectManifestMetadata {
     pub content_set: Option<String>,
     pub version: Option<String>,
@@ -152,6 +158,7 @@ pub struct ProjectManifestMetadata {
 
 /// One scene entry in `recite.project.toml`.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct ProjectScene {
     pub id: String,
     /// A blank title loads as none.

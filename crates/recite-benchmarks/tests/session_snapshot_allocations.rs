@@ -6,7 +6,7 @@ mod session_fixture;
 
 use recite_adapter::{SessionDriver, StartRequest};
 use recite_runtime::{
-    DialogueSessionOptions, LocaleResolution,
+    LocaleResolution,
     snapshot::{decode_session_messagepack, snapshot_session},
 };
 use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
@@ -23,11 +23,7 @@ fn encoding_allocates_only_the_output_buffer_and_bounded_prompt_state()
             for history in [0, 2_048] {
                 let mut driver = SessionDriver::new();
                 driver.start(
-                    StartRequest {
-                        asset: &asset,
-                        block_id: None,
-                        options: DialogueSessionOptions::new(),
-                    },
+                    StartRequest::new(&asset),
                     &session_fixture::ready,
                     LocaleResolution::new(),
                 )?;

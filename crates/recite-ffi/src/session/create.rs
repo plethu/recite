@@ -55,12 +55,11 @@ pub unsafe extern "C" fn recite_session_create(
                 return ReciteStatus::from(error);
             }
         };
+        let mut request = StartRequest::new(&loaded);
+        request.block_id = block.as_deref();
+        request.options = options;
         let mut driver = SessionDriver::new();
-        if let Err(error) = driver.prepare(StartRequest {
-            asset: &loaded,
-            block_id: block.as_deref(),
-            options,
-        }) {
+        if let Err(error) = driver.prepare(request) {
             set_last_error(&error.to_string());
             return ReciteStatus::from(error);
         }

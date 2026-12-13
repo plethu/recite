@@ -1,5 +1,5 @@
 pub use crate::messages::{MsgId, text};
-use recite_ui::UiLocale;
+use recite_config::UiLocale;
 
 /// Regional spelling is UI locale policy, independent of the dialogue target.
 pub fn mode_label(locale: &UiLocale) -> String {

@@ -37,15 +37,12 @@ pub use user::{
     CONFIG_VERSION, ConfigAuthority, ConfigDiagnostic, ConfigError, ConfigFormat, ConfigProvenance,
     ConfigWriteError, FieldProvenance, InvocationOverrides, KeyHints, Keymap, LoadedUserConfig,
     PlayConfig, ResolvedField, ResolvedUiConfig, ResolvedUserConfig, ShortcutError,
-    StateUpdateError, TextFileStore, TuiColorMode, TuiContrast, UiConfig, UserConfig,
-    UserConfigEdit, UserConfigField, UserConfigStore, UserStateFile, WriterCommand, WriterConfig,
-    WriterPaneSide, WriterPresentation, WriterPresentationError, WriterPresentationField,
-    WriterShortcut, WriterShortcuts, WriterTheme, WriterView, load_user_config,
-    load_user_config_from, load_user_config_path, resolve_user_config,
+    StateUpdateError, TextFileStore, TuiColorMode, TuiContrast, UiConfig, UiLocale, UiLocaleError,
+    UserConfig, UserConfigEdit, UserConfigField, UserConfigStore, UserStateFile, WriterCommand,
+    WriterConfig, WriterPaneSide, WriterPresentation, WriterPresentationError,
+    WriterPresentationField, WriterShortcut, WriterShortcuts, WriterTheme, WriterView,
+    load_user_config, load_user_config_from, load_user_config_path, resolve_user_config,
 };
-
-/// The user-facing locale type used by the existing UI resource contract.
-pub use recite_ui::{UiLocale, UiLocaleError};
 
 /// The existing core producer identity used by generated schema and capability
 /// reports. Re-exporting it keeps this crate from inventing a second identity

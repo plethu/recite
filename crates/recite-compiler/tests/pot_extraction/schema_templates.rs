@@ -20,22 +20,9 @@ use super::{fixture_support, project_inputs};
 fn extracts_lines_choices_and_speaker_display_names_to_pot() {
     let mut schema = ProjectSchema::empty_v1();
     schema.speakers = BTreeMap::from([
-        (
-            "narrator".to_owned(),
-            SpeakerDefinition {
-                display_name: Some("Narrator".to_owned()),
-            },
-        ),
-        (
-            "hazel".to_owned(),
-            SpeakerDefinition {
-                display_name: Some("Hazel".to_owned()),
-            },
-        ),
-        (
-            "silent".to_owned(),
-            SpeakerDefinition { display_name: None },
-        ),
+        ("narrator".to_owned(), SpeakerDefinition::named("Narrator")),
+        ("hazel".to_owned(), SpeakerDefinition::named("Hazel")),
+        ("silent".to_owned(), SpeakerDefinition::default()),
     ]);
     add_project_input_conditions(&mut schema);
 
@@ -55,32 +42,19 @@ fn extracts_availability_reason_templates_to_pot_in_schema_order() {
     schema.availability_reasons = BTreeMap::from([
         (
             AvailabilityReasonId::new("z_reason").expect("valid reason id"),
-            AvailabilityReasonDefinition {
-                template: "Zed is blocked.".to_owned(),
-                params: Vec::new(),
-                origin: None,
-            },
+            AvailabilityReasonDefinition::new("Zed is blocked."),
         ),
         (
             AvailabilityReasonId::new("trust_too_low").expect("valid reason id"),
-            AvailabilityReasonDefinition {
-                template: "{subject} does not trust {target} enough.".to_owned(),
-                params: vec![
-                    ParameterDefinition {
-                        name: "subject".to_owned(),
-                        type_ref: SchemaTypeRef::Speaker,
-                    },
-                    ParameterDefinition {
-                        name: "target".to_owned(),
-                        type_ref: SchemaTypeRef::Speaker,
-                    },
-                ],
-                origin: Some(ProducerOrigin {
-                    kind: "script_member".to_owned(),
-                    id: "schema/reasons.rs".to_owned(),
-                    label: None,
-                    ..Default::default()
-                }),
+            {
+                let mut reason =
+                    AvailabilityReasonDefinition::new("{subject} does not trust {target} enough.");
+                reason.params = vec![
+                    ParameterDefinition::new("subject", SchemaTypeRef::Speaker),
+                    ParameterDefinition::new("target", SchemaTypeRef::Speaker),
+                ];
+                reason.origin = Some(ProducerOrigin::new("script_member", "schema/reasons.rs"));
+                reason
             },
         ),
     ]);
@@ -115,92 +89,92 @@ fn extracts_availability_reason_templates_to_pot_in_schema_order() {
 #[test]
 fn extracts_presentation_label_templates_to_pot() {
     let mut schema = ProjectSchema::empty_v1();
-    schema.projection_queries.insert(
-        "actor_skill".to_owned(),
-        ProjectionQueryFunctionDefinition {
-            params: vec![ParameterDefinition {
-                name: "skill".to_owned(),
-                type_ref: SchemaTypeRef::String,
-            }],
-            returns: SchemaTypeRef::Int,
-            max_calls_per_event: Some(1),
-        },
-    );
-    schema.presentation_projectors = BTreeMap::from([(
-        "choice_skill_prefix".to_owned(),
-        SchemaPresentationProjectorDefinition {
-            candidates: SchemaProjectionSelector::RuntimeEvent {
+    schema.projection_queries.insert("actor_skill".to_owned(), {
+        let mut function = ProjectionQueryFunctionDefinition::new(SchemaTypeRef::Int);
+        function.params = vec![ParameterDefinition::new("skill", SchemaTypeRef::String)];
+        function.max_calls_per_event = Some(1);
+        function
+    });
+    schema.presentation_projectors = BTreeMap::from([("choice_skill_prefix".to_owned(), {
+        let mut projector =
+            SchemaPresentationProjectorDefinition::new(SchemaProjectionSelector::RuntimeEvent {
                 kind: "prompt".to_owned(),
-            },
-            inputs: vec![
-                ProjectionInput {
-                    name: "skill".to_owned(),
-                    source: SchemaProjectionInputSource::Literal(SchemaLiteralValue::String(
+            });
+        projector.inputs = vec![
+            {
+                let mut input = ProjectionInput::new(
+                    "skill",
+                    SchemaProjectionInputSource::Literal(SchemaLiteralValue::String(
                         "Speech".to_owned(),
                     )),
-                    type_ref: SchemaTypeRef::String,
-                    required: true,
-                },
-                ProjectionInput {
-                    name: "threshold".to_owned(),
-                    source: SchemaProjectionInputSource::Literal(SchemaLiteralValue::Int(20)),
-                    type_ref: SchemaTypeRef::Int,
-                    required: true,
-                },
-            ],
-            queries: BTreeMap::from([(
-                "current".to_owned(),
-                ProjectionQueryDefinition {
-                    function: "actor_skill".to_owned(),
-                    args: vec![ProjectionInputRef::Input {
-                        name: "skill".to_owned(),
-                    }],
-                },
-            )]),
-            outputs: BTreeMap::from([(
-                "prefix".to_owned(),
-                PresentationAffordanceOutputDefinition {
-                    target: ProjectionOutputTarget::Candidate,
-                    kind: "badge".to_owned(),
-                    slot: "prefix".to_owned(),
-                    label: Some(PresentationLabelDefinition {
-                        template_id: "skill_check_prefix".to_owned(),
-                        source_text: "[{skill} {current}/{threshold}]".to_owned(),
-                        args: BTreeMap::from([
-                            (
-                                "skill".to_owned(),
-                                PresentationLabelArgDefinition {
-                                    source: ProjectionInputRef::Input {
-                                        name: "skill".to_owned(),
-                                    },
-                                    type_ref: SchemaTypeRef::String,
-                                },
-                            ),
-                            (
-                                "current".to_owned(),
-                                PresentationLabelArgDefinition {
-                                    source: ProjectionInputRef::QueryResult {
-                                        name: "current".to_owned(),
-                                    },
-                                    type_ref: SchemaTypeRef::Int,
-                                },
-                            ),
-                            (
-                                "threshold".to_owned(),
-                                PresentationLabelArgDefinition {
-                                    source: ProjectionInputRef::Input {
-                                        name: "threshold".to_owned(),
-                                    },
-                                    type_ref: SchemaTypeRef::Int,
-                                },
-                            ),
-                        ]),
-                    }),
-                    fields: BTreeMap::new(),
-                },
-            )]),
-        },
-    )]);
+                    SchemaTypeRef::String,
+                );
+                input.required = true;
+                input
+            },
+            {
+                let mut input = ProjectionInput::new(
+                    "threshold",
+                    SchemaProjectionInputSource::Literal(SchemaLiteralValue::Int(20)),
+                    SchemaTypeRef::Int,
+                );
+                input.required = true;
+                input
+            },
+        ];
+        projector.queries = BTreeMap::from([("current".to_owned(), {
+            let mut query = ProjectionQueryDefinition::new("actor_skill");
+            query.args = vec![ProjectionInputRef::Input {
+                name: "skill".to_owned(),
+            }];
+            query
+        })]);
+        projector.outputs = BTreeMap::from([("prefix".to_owned(), {
+            let mut output = PresentationAffordanceOutputDefinition::new(
+                ProjectionOutputTarget::Candidate,
+                "badge",
+                "prefix",
+            );
+            output.label = Some({
+                let mut label = PresentationLabelDefinition::new(
+                    "skill_check_prefix",
+                    "[{skill} {current}/{threshold}]",
+                );
+                label.args = BTreeMap::from([
+                    (
+                        "skill".to_owned(),
+                        PresentationLabelArgDefinition::new(
+                            ProjectionInputRef::Input {
+                                name: "skill".to_owned(),
+                            },
+                            SchemaTypeRef::String,
+                        ),
+                    ),
+                    (
+                        "current".to_owned(),
+                        PresentationLabelArgDefinition::new(
+                            ProjectionInputRef::QueryResult {
+                                name: "current".to_owned(),
+                            },
+                            SchemaTypeRef::Int,
+                        ),
+                    ),
+                    (
+                        "threshold".to_owned(),
+                        PresentationLabelArgDefinition::new(
+                            ProjectionInputRef::Input {
+                                name: "threshold".to_owned(),
+                            },
+                            SchemaTypeRef::Int,
+                        ),
+                    ),
+                ]);
+                label
+            });
+            output
+        })]);
+        projector
+    })]);
     add_project_input_conditions(&mut schema);
 
     let report = extract_pot_with_schema(project_inputs(), &schema);
@@ -229,45 +203,35 @@ fn extracts_presentation_label_templates_to_pot() {
 
 fn add_project_input_conditions(schema: &mut ProjectSchema) {
     for speaker in ["narrator", "hazel"] {
-        schema
-            .speakers
-            .entry(speaker.to_owned())
-            .or_insert(SpeakerDefinition { display_name: None });
+        schema.speakers.entry(speaker.to_owned()).or_default();
     }
     for (name, value) in [("actor_kind", "player"), ("thread_kind", "thread")] {
         schema.types.insert(
             name.to_owned(),
-            SchemaTypeDefinition::Enum(EnumTypeDefinition {
-                values: [value.to_owned()].into(),
-            }),
+            SchemaTypeDefinition::Enum(EnumTypeDefinition::new([value.to_owned()].into())),
         );
     }
     schema.types.insert(
         "stage_kind".to_owned(),
-        SchemaTypeDefinition::Enum(EnumTypeDefinition {
-            values: ["ready".to_owned(), "waiting".to_owned()].into(),
-        }),
+        SchemaTypeDefinition::Enum(EnumTypeDefinition::new(
+            ["ready".to_owned(), "waiting".to_owned()].into(),
+        )),
     );
-    schema.conditions.insert(
-        "trusts".to_owned(),
-        ConditionDefinition {
-            params: vec![ParameterDefinition {
-                name: "actor".to_owned(),
-                type_ref: SchemaTypeRef::Enum("actor_kind".to_owned()),
-            }],
-            returns: ConditionReturnType::Bool,
-            availability_reason: None,
-        },
-    );
-    schema.conditions.insert(
-        "stage".to_owned(),
-        ConditionDefinition {
-            params: vec![ParameterDefinition {
-                name: "thread".to_owned(),
-                type_ref: SchemaTypeRef::Enum("thread_kind".to_owned()),
-            }],
-            returns: ConditionReturnType::Enum("stage_kind".to_owned()),
-            availability_reason: None,
-        },
-    );
+    schema.conditions.insert("trusts".to_owned(), {
+        let mut condition = ConditionDefinition::default();
+        condition.params = vec![ParameterDefinition::new(
+            "actor",
+            SchemaTypeRef::Enum("actor_kind".to_owned()),
+        )];
+        condition
+    });
+    schema.conditions.insert("stage".to_owned(), {
+        let mut condition = ConditionDefinition::default();
+        condition.params = vec![ParameterDefinition::new(
+            "thread",
+            SchemaTypeRef::Enum("thread_kind".to_owned()),
+        )];
+        condition.returns = ConditionReturnType::Enum("stage_kind".to_owned());
+        condition
+    });
 }

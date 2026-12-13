@@ -1,11 +1,11 @@
 use std::{fs, path::PathBuf};
 
 use recite_core::{Diagnostic, SourceSpan};
-use recite_ui::{UiCatalog, UiLocale};
+use recite_ui::UiCatalog;
 use std::fmt::Write as _;
 
 pub(crate) fn assert_diagnostic_snapshot(diagnostics: &[Diagnostic], snapshot_name: String) {
-    let catalog = UiCatalog::load(&UiLocale::default()).expect("default UI catalog");
+    let catalog = UiCatalog::load_default().expect("default UI catalog");
     assert_text_snapshot(&render_diagnostics(diagnostics, &catalog), snapshot_name);
 }
 

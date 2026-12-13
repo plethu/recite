@@ -29,59 +29,37 @@ fn position(line: u32, column: u32) -> SourcePosition {
 
 fn fixture() -> AuthoringKernel {
     let mut schema = ProjectSchema::empty_v1();
-    schema.speakers.insert(
-        "hazel".to_owned(),
-        SpeakerDefinition {
-            display_name: Some("Hazel".to_owned()),
-        },
-    );
-    schema.conditions.insert(
-        "knows_secret".to_owned(),
-        ConditionDefinition {
-            params: Vec::new(),
-            returns: recite_core::schema::ConditionReturnType::Bool,
-            availability_reason: None,
-        },
-    );
+    schema
+        .speakers
+        .insert("hazel".to_owned(), SpeakerDefinition::named("Hazel"));
+    schema
+        .conditions
+        .insert("knows_secret".to_owned(), ConditionDefinition::default());
     schema.availability_reasons.insert(
         recite_core::AvailabilityReasonId::new("innkeeper_trust_hint").expect("reason ID"),
-        AvailabilityReasonDefinition {
-            template: "Trust is too low.".to_owned(),
-            params: Vec::new(),
-            origin: None,
-        },
+        AvailabilityReasonDefinition::new("Trust is too low."),
     );
-    schema.metadata.insert(
-        "mood".to_owned(),
-        MetadataDefinition {
-            targets: BTreeSet::from([MetadataTarget::Line]),
-            type_ref: SchemaTypeRef::Symbol,
-            repeatable: false,
-            domain: Some("moods".to_owned()),
-        },
-    );
+    schema.metadata.insert("mood".to_owned(), {
+        let mut metadata = MetadataDefinition::new(
+            BTreeSet::from([MetadataTarget::Line]),
+            SchemaTypeRef::Symbol,
+        );
+        metadata.domain = Some("moods".to_owned());
+        metadata
+    });
     schema.metadata_domains.insert(
         "moods".to_owned(),
         MetadataDomainDefinition::Flat(FlatMetadataDomain::default()),
     );
     schema.projection_queries.insert(
         "is_ready".to_owned(),
-        ProjectionQueryFunctionDefinition {
-            params: Vec::new(),
-            returns: SchemaTypeRef::Bool,
-            max_calls_per_event: None,
-        },
+        ProjectionQueryFunctionDefinition::new(SchemaTypeRef::Bool),
     );
     schema.presentation_projectors.insert(
         "hud".to_owned(),
-        SchemaPresentationProjectorDefinition {
-            candidates: SchemaProjectionSelector::RuntimeEvent {
-                kind: "dialogue".to_owned(),
-            },
-            inputs: Vec::new(),
-            queries: Default::default(),
-            outputs: Default::default(),
-        },
+        SchemaPresentationProjectorDefinition::new(SchemaProjectionSelector::RuntimeEvent {
+            kind: "dialogue".to_owned(),
+        }),
     );
     AuthoringKernel::with_schema(schema).expect("valid schema")
 }

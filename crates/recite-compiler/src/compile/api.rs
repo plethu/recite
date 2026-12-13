@@ -39,6 +39,7 @@ impl CompileInput {
 
 /// Options that become part of the v0 compiled asset header.
 #[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct CompileOptions {
     pub compiler_version: CompilerVersion,
     pub asset_id: CompiledAssetId,

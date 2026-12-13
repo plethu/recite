@@ -104,27 +104,21 @@ fn filters_contextual_domain_completion_to_source_symbols() {
 #[test]
 fn schema_hover_preserves_freshness_without_producer_identity() {
     let mut schema = recite_core::schema::ProjectSchema::empty_v1();
-    schema.producer_metadata = Some(recite_core::schema::ProducerMetadata {
-        producer: None,
-        content_fingerprint: Some(
+    schema.producer_metadata = Some({
+        let mut metadata = recite_core::schema::ProducerMetadata::default();
+        metadata.content_fingerprint = Some(
             recite_core::schema::producer_content_fingerprint(
                 "blake3",
                 "0000000000000000000000000000000000000000000000000000000000000000",
             )
             .expect("valid content fingerprint"),
-        ),
-        schema_export_version: None,
-        inclusion_policy: None,
-        producer_fingerprints: Vec::new(),
+        );
+        metadata
     });
-    let scoped = vec![recite_core::schema::ProducerFingerprint {
-        id: "items".to_owned(),
-        kind: "fixture".to_owned(),
-        algorithm: "blake3".to_owned(),
-        value: "items-v1".to_owned(),
-    }];
-    let catalog =
-        recite_ui::UiCatalog::load(&recite_ui::UiLocale::default()).expect("default UI catalog");
+    let scoped = vec![recite_core::schema::ProducerFingerprint::new(
+        "items", "fixture", "blake3", "items-v1",
+    )];
+    let catalog = recite_ui::UiCatalog::load_default().expect("default UI catalog");
     let summary = recite_compiler::authoring::SchemaSummary::from_schema(&schema);
     let detail = schema_hover::hover_detail(None, &summary, &scoped, &catalog);
     assert!(detail.contains("Content fingerprint blake3:"));
@@ -150,12 +144,9 @@ fn schema_hover_uses_choice_selector_site_with_injected_catalog() {
     )
     .expect("catalog");
     let schema = recite_core::schema::ProjectSchema::empty_v1();
-    let scoped = vec![recite_core::schema::ProducerFingerprint {
-        id: "items".to_owned(),
-        kind: "fixture".to_owned(),
-        algorithm: "blake3".to_owned(),
-        value: "items-v1".to_owned(),
-    }];
+    let scoped = vec![recite_core::schema::ProducerFingerprint::new(
+        "items", "fixture", "blake3", "items-v1",
+    )];
     let summary = recite_compiler::authoring::SchemaSummary::from_schema(&schema);
     let detail = schema_hover::hover_detail(None, &summary, &scoped, &catalog);
     assert!(detail.contains("scope localisé:"));

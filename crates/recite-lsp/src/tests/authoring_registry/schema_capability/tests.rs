@@ -4,8 +4,7 @@ mod freshness;
 
 #[test]
 pub(super) fn schema_hover_exposes_compared_channels_and_unavailable_reasons() {
-    let catalog =
-        recite_ui::UiCatalog::load(&recite_ui::UiLocale::default()).expect("default UI catalog");
+    let catalog = recite_ui::UiCatalog::load_default().expect("default UI catalog");
     let producer = recite_core::schema::ProducerIdentity::new("adapter", "generated")
         .expect("producer identity");
     let content_a = recite_core::schema::producer_content_fingerprint(
@@ -18,17 +17,10 @@ pub(super) fn schema_hover_exposes_compared_channels_and_unavailable_reasons() {
         "1111111111111111111111111111111111111111111111111111111111111111",
     )
     .expect("content fingerprint");
-    let metadata = |content| recite_core::schema::ProducerMetadata {
-        producer: Some(producer.clone()),
-        content_fingerprint: Some(content),
-        schema_export_version: None,
-        inclusion_policy: None,
-        producer_fingerprints: Vec::new(),
-    };
     let mut expected = recite_core::schema::ProjectSchema::empty_v1();
-    expected.producer_metadata = Some(metadata(content_a));
+    expected.producer_metadata = Some(produced_by(&producer, Some(content_a)));
     let mut actual = expected.clone();
-    actual.producer_metadata = Some(metadata(content_b));
+    actual.producer_metadata = Some(produced_by(&producer, Some(content_b)));
     let evidence = recite_compiler::authoring::SchemaSummaryEvidence::builder(producer)
         .compare_freshness(&expected, &actual)
         .expect("freshness comparison")
@@ -66,18 +58,11 @@ pub(super) fn schema_hover_exposes_compared_channels_and_unavailable_reasons() {
 
 #[test]
 pub(super) fn schema_capability_projection_keeps_producer_actions_visible_and_disabled() {
-    let catalog =
-        recite_ui::UiCatalog::load(&recite_ui::UiLocale::default()).expect("default UI catalog");
+    let catalog = recite_ui::UiCatalog::load_default().expect("default UI catalog");
     let producer = recite_core::schema::ProducerIdentity::new("adapter", "generated")
         .expect("producer identity");
     let mut schema = recite_core::schema::ProjectSchema::empty_v1();
-    schema.producer_metadata = Some(recite_core::schema::ProducerMetadata {
-        producer: Some(producer.clone()),
-        content_fingerprint: None,
-        schema_export_version: None,
-        inclusion_policy: None,
-        producer_fingerprints: Vec::new(),
-    });
+    schema.producer_metadata = Some(produced_by(&producer, None));
     let evidence = recite_compiler::authoring::SchemaSummaryEvidence::builder(producer.clone())
         .capability(recite_compiler::authoring::ProducerCapabilityStatus::Supported)
         .current_failure(
@@ -123,25 +108,14 @@ pub(super) fn schema_projection_uses_declaration_context_and_localized_selectors
     let producer = recite_core::schema::ProducerIdentity::new("adapter", "generated")
         .expect("producer identity");
     let mut schema = recite_core::schema::ProjectSchema::empty_v1();
-    schema.producer_metadata = Some(recite_core::schema::ProducerMetadata {
-        producer: Some(producer.clone()),
-        content_fingerprint: None,
-        schema_export_version: None,
-        inclusion_policy: None,
-        producer_fingerprints: Vec::new(),
+    schema.producer_metadata = Some(produced_by(&producer, None));
+    schema.registries.insert("items".to_owned(), {
+        let mut registry = recite_core::schema::RegistryDefinition::default();
+        registry.origin = Some(recite_core::schema::ProducerOrigin::new(
+            "source", "registry",
+        ));
+        registry
     });
-    schema.registries.insert(
-        "items".to_owned(),
-        recite_core::schema::RegistryDefinition {
-            origin: Some(recite_core::schema::ProducerOrigin {
-                kind: "source".to_owned(),
-                id: "registry".to_owned(),
-                label: None,
-                extensions: std::collections::BTreeMap::new(),
-            }),
-            ..recite_core::schema::RegistryDefinition::default()
-        },
-    );
     let evidence = recite_compiler::authoring::SchemaSummaryEvidence::builder(producer.clone())
         .capability(recite_compiler::authoring::ProducerCapabilityStatus::Supported)
         .build()
@@ -195,17 +169,10 @@ pub(super) fn schema_projection_uses_declaration_context_and_localized_selectors
         "1111111111111111111111111111111111111111111111111111111111111111",
     )
     .expect("content fingerprint");
-    let metadata = |content| recite_core::schema::ProducerMetadata {
-        producer: Some(producer.clone()),
-        content_fingerprint: Some(content),
-        schema_export_version: None,
-        inclusion_policy: None,
-        producer_fingerprints: Vec::new(),
-    };
     let mut expected = recite_core::schema::ProjectSchema::empty_v1();
-    expected.producer_metadata = Some(metadata(content_a));
+    expected.producer_metadata = Some(produced_by(&producer, Some(content_a)));
     let mut actual = expected.clone();
-    actual.producer_metadata = Some(metadata(content_b));
+    actual.producer_metadata = Some(produced_by(&producer, Some(content_b)));
     let evidence = recite_compiler::authoring::SchemaSummaryEvidence::builder(producer)
         .compare_freshness(&expected, &actual)
         .expect("freshness comparison")
@@ -357,8 +324,7 @@ pub(super) fn localized_schema_catalog() -> recite_ui::UiCatalog {
 
 #[test]
 fn scoped_schema_actions_follow_the_identifier_under_the_cursor() {
-    let catalog =
-        recite_ui::UiCatalog::load(&recite_ui::UiLocale::default()).expect("default UI catalog");
+    let catalog = recite_ui::UiCatalog::load_default().expect("default UI catalog");
     let source = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/realistic/v1-pack/schema/realistic.schema.json"),
@@ -398,4 +364,14 @@ fn scoped_schema_actions_follow_the_identifier_under_the_cursor() {
             .all(|title| !title.contains("(schema )") && !title.contains("producer )")),
         "unnamed and producer-less titles have no dangling space"
     );
+}
+
+fn produced_by(
+    producer: &recite_core::schema::ProducerIdentity,
+    content: Option<recite_core::compiled::ContentFingerprint>,
+) -> recite_core::schema::ProducerMetadata {
+    let mut metadata = recite_core::schema::ProducerMetadata::default();
+    metadata.producer = Some(producer.clone());
+    metadata.content_fingerprint = content;
+    metadata
 }
