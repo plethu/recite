@@ -59,12 +59,14 @@ need the updates listed below.
   are `#[non_exhaustive]` too. Each has a constructor that takes the fields the schema format or
   request requires, or a `Default` where nothing is required; set any other field on the result.
   `SpeakerDefinition::named` builds a speaker with a display name.
-- `recite_bevy::ReciteRequest::Start` and `Restore` carry `ReciteStart` and `ReciteRestore`, which
-  are `#[non_exhaustive]` with a `new` for the asset (and snapshot); set `block_id`, `locale`,
-  `variant` or `options` on the result. `ReciteAssetImport`, `ReciteAssetStatus` and
-  `ReciteAssetFreshness` are `#[non_exhaustive]` too, as are `recite_compiler`'s `CoverageItem` and
-  `CoverageCounts`, and `recite_parser::ReciteSyntaxKind`. Later 0.3 releases can extend them
-  without a breaking change.
+- `recite_bevy::ReciteRequest::Start` and `Restore` take a struct instead of listing their own
+  fields. Where you wrote `ReciteRequest::Start { asset, block_id, locale, variant }`, build a
+  `ReciteStart::new(asset)`, set any of those fields on it, and send `ReciteRequest::Start(start)`;
+  `ReciteRequest::start(asset)` still covers the plain case. `Restore` works the same way with
+  `ReciteRestore::new(asset, snapshot)`, then its `variant` and `options` fields.
+- `ReciteStart`, `ReciteRestore`, `ReciteAssetImport`, `ReciteAssetStatus`, `ReciteAssetFreshness`,
+  `recite_compiler`'s `CoverageItem` and `CoverageCounts`, and `recite_parser::ReciteSyntaxKind` are
+  `#[non_exhaustive]`, so later 0.3 releases can extend them without a breaking change.
 - `UiLocale` and `UiLocaleError` move from `recite-ui` to `recite-config`, which owns the
   `ui.locale` setting. `recite_ui::UiCatalog::load` takes the resolved language, and
   `UiCatalog::load_default` loads the default.

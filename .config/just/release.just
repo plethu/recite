@@ -39,10 +39,10 @@ version version *flags:
         fi
     else
         mise -E release exec -- cargo release version "$version" --workspace --exclude recite-ffi --exclude recite-release --exclude recite-perf --isolated --config release.toml "${apply[@]}"
-        # Writer and the fuzz crate follow the core crates by path; record their new version in
-        # their own lockfiles.
+        # Writer, the fuzz crate and the Bevy visual example follow the core crates by path; record
+        # their new version in their own lockfiles.
         if (( ${#apply[@]} )); then
-            for manifest in apps/writer/Cargo.toml fuzz/Cargo.toml; do
+            for manifest in apps/writer/Cargo.toml fuzz/Cargo.toml examples/bevy/visual-dialogue/Cargo.toml; do
                 cargo metadata --quiet --manifest-path "$manifest" --format-version 1 > /dev/null
             done
         fi
