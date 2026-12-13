@@ -147,8 +147,8 @@ fn pixels(before: &Path, after: &Path, diff: &Path) -> Option<f64> {
 
 type Control = (String, String);
 
-fn controls(snapshot: &Value) -> BTreeMap<Control, Vec<Value>> {
-    let mut controls: BTreeMap<Control, Vec<Value>> = BTreeMap::new();
+fn controls(snapshot: &Value) -> BTreeMap<Control, Vec<&Value>> {
+    let mut controls: BTreeMap<Control, Vec<&Value>> = BTreeMap::new();
     for node in snapshot["nodes"].as_array().into_iter().flatten() {
         // Scroll containers follow content size; the controls inside them are what users name.
         let scrolling = matches!(node["role"].as_str(), Some("ScrollView" | "ScrollBar"));
@@ -157,7 +157,7 @@ fn controls(snapshot: &Value) -> BTreeMap<Control, Vec<Value>> {
                 node["role"].as_str().unwrap_or("").to_owned(),
                 node["label"].as_str().unwrap_or("").to_owned(),
             );
-            controls.entry(key).or_default().push(node.clone());
+            controls.entry(key).or_default().push(node);
         }
     }
     controls
@@ -209,6 +209,48 @@ fn shrank((ow, oh): (f64, f64), (nw, nh): (f64, f64), held: Option<f64>) -> bool
         || held.is_some_and(|scale| nw.min(nh) < ow.min(oh).min(HELD_TARGET * scale) - 0.5)
 }
 
+/// The centre of `node`'s bounds.
+fn centre(node: &Value) -> Option<(f64, f64)> {
+    let bounds = node["bounds"].as_array()?;
+    let edge = |index: usize| bounds.get(index)?.as_f64();
+    Some((
+        f64::midpoint(edge(0)?, edge(2)?),
+        f64::midpoint(edge(1)?, edge(3)?),
+    ))
+}
+
+/// The `before` and `after` nodes with the same text that are the same node: in reading order
+/// where the frames hold as many, else each nearest its counterpart, so text that appears or goes
+/// elsewhere in the frame doesn't pair the rest with strangers.
+pub(super) fn pairs<'a>(before: &[&'a Value], after: &[&'a Value]) -> Vec<(&'a Value, &'a Value)> {
+    if before.len() == after.len() {
+        return before.iter().copied().zip(after.iter().copied()).collect();
+    }
+    let mut candidates = Vec::with_capacity(before.len() * after.len());
+    for (old, &first) in before.iter().enumerate() {
+        for (new, &second) in after.iter().enumerate() {
+            let distance = centre(first)
+                .zip(centre(second))
+                .map_or(f64::INFINITY, |((x0, y0), (x1, y1))| {
+                    (x1 - x0).hypot(y1 - y0)
+                });
+            candidates.push((distance, old, new));
+        }
+    }
+    candidates.sort_by(|a, b| a.0.total_cmp(&b.0).then((a.1, a.2).cmp(&(b.1, b.2))));
+    let (mut paired_before, mut paired_after) =
+        (vec![false; before.len()], vec![false; after.len()]);
+    let mut pairs = Vec::with_capacity(before.len().min(after.len()));
+    for (_, old, new) in candidates {
+        if !paired_before[old] && !paired_after[new] {
+            paired_before[old] = true;
+            paired_after[new] = true;
+            pairs.push((before[old], after[new]));
+        }
+    }
+    pairs
+}
+
 fn accessibility(
     (name, scale): (&str, f64),
     (before, after): (&Value, &Value),
@@ -239,7 +281,7 @@ fn accessibility(
                 nodes.len()
             ));
         }
-        for (old, new) in nodes.iter().zip(current) {
+        for (old, new) in pairs(nodes, current) {
             if old["focusable"] == json!(true) && new["focusable"] != json!(true) {
                 report
                     .regressions
