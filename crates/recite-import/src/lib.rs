@@ -3,62 +3,70 @@
 //! This crate performs no filesystem writes and executes no source-language
 //! scripts. Callers own inspection, author review and publication of results.
 
-use std::collections::BTreeMap;
-
 mod builder;
 mod diagnostics;
 mod ids;
 mod model;
+mod names;
 mod records;
 mod speakers;
 mod text;
+mod validate;
 
 pub use model::{
-    Action, FieldMapping, ImportCounts, ImportItem, ImportReport, ImportStatus, Location,
+    Action, FieldMapping, ImportItem, ImportReport, ImportStatus, ImportedSource, Location,
     Provenance, SourceFamily, SourceMapping,
 };
 
+use builder::Builder;
+use ids::ImportedIds;
+use names::BlockNames;
 use recite_core::schema::ProjectSchema;
 use text::TextFamily;
 
-/// Destination of a block reference defined in another imported file.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct TargetSource {
-    pub source_id: String,
-    pub recite_path: String,
+/// One input document.
+#[derive(Clone, Copy, Debug)]
+#[non_exhaustive]
+pub struct ImportFile<'a> {
+    /// Stable source identity used in provenance and generated IDs, such as the document's path
+    /// relative to the folder the inputs share.
+    pub source_id: &'a str,
+    /// The project-relative path its Recite source is written to, which other files' jumps name.
+    pub recite_path: &'a str,
+    pub source: &'a str,
+}
+
+impl<'a> ImportFile<'a> {
+    #[must_use]
+    pub fn new(source_id: &'a str, recite_path: &'a str, source: &'a str) -> Self {
+        Self {
+            source_id,
+            recite_path,
+            source,
+        }
+    }
 }
 
 /// Inputs shared by library and CLI callers.
 #[non_exhaustive]
 pub struct ImportRequest<'a> {
     pub family: SourceFamily,
-    /// Stable source identity used in provenance and generated IDs.
-    pub file: &'a str,
-    pub source: &'a str,
+    /// Imported and validated together as one project. The first block of the first file is the
+    /// default block.
+    pub files: &'a [ImportFile<'a>],
     pub mapping: Option<&'a FieldMapping>,
     pub schema: Option<&'a ProjectSchema>,
-    /// Mark the first generated block as the project's default block. When
-    /// false, inspection validates beside a temporary default; callers must
-    /// validate the assembled project after adopting the source.
-    pub default_block: bool,
-    /// Target block name to defining source and final project-relative Recite
-    /// path. The defining import must use the same source identity in `file`.
-    pub target_sources: Option<&'a BTreeMap<String, TargetSource>>,
 }
 
 impl<'a> ImportRequest<'a> {
-    /// A request that marks the first generated block as the default, with no mapping, schema or
-    /// target sources.
+    /// A request with no mapping or schema.
     #[must_use]
-    pub fn new(family: SourceFamily, file: &'a str, source: &'a str) -> Self {
+    pub fn new(family: SourceFamily, files: &'a [ImportFile<'a>]) -> Self {
         Self {
             family,
-            file,
-            source,
+            files,
             mapping: None,
             schema: None,
-            default_block: true,
-            target_sources: None,
         }
     }
 }
@@ -81,20 +89,53 @@ pub enum ImportError {
     CompiledValue(#[from] recite_core::compiled::CompiledValueError),
 }
 
-/// Inspect a bounded input and validate its generated source using the native
-/// parser and compiler validators. Invalid input is represented in the report.
+/// Inspect bounded inputs and validate their generated sources together using the native parser
+/// and compiler validators. Invalid input is represented in the report.
 pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> {
-    let mut builder = builder::Builder::new(
-        request.family,
-        request.file,
-        request.default_block,
-        request.target_sources,
-    );
-    match request.family {
-        SourceFamily::Json | SourceFamily::Csv => records::read(request, &mut builder)?,
-        SourceFamily::Twee => text::read(request, TextFamily::Twee, &mut builder)?,
-        SourceFamily::Ink => text::read(request, TextFamily::Ink, &mut builder)?,
-        SourceFamily::Yarn => text::read(request, TextFamily::Yarn, &mut builder)?,
+    // Jumps can name blocks defined later or in another file, so every file is read once to
+    // learn its block names before any source is generated.
+    let unresolved = BlockNames::unresolved();
+    let defined = request
+        .files
+        .iter()
+        .enumerate()
+        .map(|(index, file)| {
+            let mut ids = ImportedIds::default();
+            let mut builder = Builder::new(index, file, &unresolved, &mut ids);
+            read(request, file, &mut builder)?;
+            Ok(builder.finish()?.defined_blocks())
+        })
+        .collect::<Result<Vec<_>, ImportError>>()?;
+    let names = BlockNames::new(request.files, &defined);
+    let mut ids = ImportedIds::default();
+    let mut generated = Vec::with_capacity(request.files.len());
+    for (index, file) in request.files.iter().enumerate() {
+        let mut builder = Builder::new(index, file, &names, &mut ids);
+        read(request, file, &mut builder)?;
+        generated.push(builder.finish()?);
     }
-    builder.finish(request.schema)
+    validate::report(request, generated)
+}
+
+/// The field names a JSON or CSV source offers to a [`FieldMapping`], in the order they first
+/// appear, or `None` when it isn't a list of records with named fields or the family has none.
+#[must_use]
+pub fn record_fields(family: SourceFamily, source: &str) -> Option<Vec<String>> {
+    match family {
+        SourceFamily::Json | SourceFamily::Csv => records::field_names_in(family, source),
+        SourceFamily::Twee | SourceFamily::Ink | SourceFamily::Yarn => None,
+    }
+}
+
+fn read(
+    request: &ImportRequest<'_>,
+    file: &ImportFile<'_>,
+    builder: &mut Builder<'_>,
+) -> Result<(), ImportError> {
+    match request.family {
+        SourceFamily::Json | SourceFamily::Csv => records::read(request, file.source, builder),
+        SourceFamily::Twee => text::read(request, file.source, TextFamily::Twee, builder),
+        SourceFamily::Ink => text::read(request, file.source, TextFamily::Ink, builder),
+        SourceFamily::Yarn => text::read(request, file.source, TextFamily::Yarn, builder),
+    }
 }

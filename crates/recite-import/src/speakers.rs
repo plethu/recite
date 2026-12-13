@@ -6,10 +6,7 @@ use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest, Mod
 use recite_core::diagnostic_contracts::compiler::project as project_contracts;
 use recite_core::{Diagnostic, DiagnosticArgumentValue, DiagnosticSeverity, schema::ProjectSchema};
 
-use crate::{Action, ImportError, ImportItem, Location, Provenance, SourceMapping};
-
-/// The generated source whose native validation is reported.
-pub(super) const GENERATED: &str = "imported.recite";
+use crate::{Action, ImportError, ImportItem, ImportedSource, Location, Provenance};
 
 /// Compile the generated source. When speakers missing from the schema are its only errors,
 /// compile again without the speaker registry, so everything else is still validated, and return
@@ -18,8 +15,7 @@ pub(super) fn compile(
     inputs: Vec<CompileInput>,
     options: CompileOptions,
     schema: Option<&ProjectSchema>,
-    mappings: &[SourceMapping],
-    file: &str,
+    sources: &[ImportedSource],
 ) -> Result<(ModelCompileReport, Vec<ImportItem>), ImportError> {
     let report = CompileRequest::new(inputs.clone(), options.clone(), schema).model()?;
     let Some(schema) = schema else {
@@ -41,7 +37,7 @@ pub(super) fn compile(
         .iter()
         .filter(|diagnostic| &diagnostic.code == project_contracts::UNKNOWN_SPEAKER.code())
         .filter(|diagnostic| reported.insert(speaker(diagnostic)))
-        .map(|diagnostic| item(diagnostic, mappings, file))
+        .map(|diagnostic| item(diagnostic, sources))
         .collect::<Result<Vec<_>, _>>()?;
     let mut open = schema.clone();
     open.speakers.clear();
@@ -60,18 +56,21 @@ fn speaker(diagnostic: &Diagnostic) -> String {
     }
 }
 
-fn item(
-    diagnostic: &Diagnostic,
-    mappings: &[SourceMapping],
-    file: &str,
-) -> Result<ImportItem, ImportError> {
+fn item(diagnostic: &Diagnostic, sources: &[ImportedSource]) -> Result<ImportItem, ImportError> {
     let line = usize::try_from(diagnostic.span.start.line()).unwrap_or(usize::MAX);
-    let provenance = mappings
+    let source = sources
         .iter()
-        .find(|mapping| diagnostic.span.file == GENERATED && mapping.generated_line == line)
+        .find(|source| source.path == diagnostic.span.file);
+    let provenance = source
+        .and_then(|source| {
+            source
+                .mappings
+                .iter()
+                .find(|mapping| mapping.generated_line == line)
+        })
         .map_or_else(
             || Provenance {
-                file: file.to_owned(),
+                file: source.map_or_else(String::new, |source| source.file.clone()),
                 location: Location::Document,
                 record_key: "document".to_owned(),
             },

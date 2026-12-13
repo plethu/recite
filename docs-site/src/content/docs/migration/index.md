@@ -19,8 +19,8 @@ and verify how it fits your game before touching the rest of your project.
 | **Dialogic (Godot)**          | Manual                           | Timeline labels, choices, signals, character staging               | [Manual migrations](/migration/manual/#dialogic)                  |
 | **Clyde**                     | Manual                           | Blocks, options, variables, events                                 | [Manual migrations](/migration/manual/#clyde)                     |
 
-Start with [inspecting an import](/migration/importer-boundaries/) to see how `recite import`
-reports mappings, skipped constructs, and ID assignment before writing editable `.recite` files.
+Start with [importing a project](/migration/importer-boundaries/) to see how `recite import` reports
+what carries over, what's skipped and how IDs are kept before it writes a project.
 
 ## Source-to-Recite mapping
 

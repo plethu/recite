@@ -90,8 +90,8 @@ cli-success-files = { $count ->
        *[other] { $count } files
     }, no diagnostics
 cli-success-project = project, no diagnostics
-cli-new-created = created a project in {$path}
-cli-new-next = next: {$command}
+cli-project-created = created a project in {$path}
+cli-project-next = next: {$command}
 cli-success-compiled = { $count ->
         [one] { $count } file
        *[other] { $count } files
@@ -1322,12 +1322,80 @@ writer-prose-count = { $count ->
    *[other] {$count} spelling and grammar notes
 }
 
-cli-import-summary = { $records } generated records; { $issues } items need review.
-cli-help-command-import = Inspect migration input and optionally write validated Recite source
-cli-help-arg-import-input = Input document to inspect; the original file is never edited
-cli-help-arg-import-from = Explicit source family: json, csv, twee, ink or yarn
+cli-import-file = {$input} becomes {$output}: { $blocks ->
+        [one] {$blocks} block
+       *[other] {$blocks} blocks
+    }, { $lines ->
+        [one] {$lines} line
+       *[other] {$lines} lines
+    }, { $choices ->
+        [one] {$choices} choice
+       *[other] {$choices} choices
+    }
+cli-import-speakers = speakers: {$speakers}
+cli-import-preview = nothing written; to write the project, run:
+cli-import-preview-partial = nothing written; to write the project anyway, run:
+cli-import-invalid = nothing can be written until the errors above are fixed
+cli-error-import-non-utf8-path = {$path} is not a UTF-8 path
+cli-error-import-repeated = {$path} is given more than once
+cli-error-import-same-destination = {$first} and {$second} would both become {$destination}; rename one of them
+cli-import-guide-intro = press Enter for the answer in [brackets]; nothing is written until the end, and Ctrl+C stops
+cli-import-guide-column-from = from column {$column}
+cli-import-guide-column-unused = not used
+cli-import-guide-found-one = found {$path} ({$tool})
+cli-import-guide-found-many = found { $count ->
+        [one] {$count} {$tool} file
+       *[other] {$count} {$tool} files
+    }:
+cli-import-guide-found-tools = found stories in more than one format:
+cli-import-guide-tool-option = {$tool}, { $count ->
+        [one] {$count} file
+       *[other] {$count} files
+    }
+cli-import-guide-which-tool = which do you want to import?
+cli-import-guide-all = import all of them?
+cli-import-guide-which-files = which ones, by number?
+cli-import-guide-start = which file does the story start in?
+cli-import-guide-none-here = no Yarn Spinner, Ink, Twee, JSON or CSV stories in this folder
+cli-import-guide-none-in = no Yarn Spinner, Ink, Twee, JSON or CSV stories in {$folder}
+cli-import-guide-where = which file or folder holds the story?
+cli-import-guide-missing = nothing is at "{$path}"
+cli-import-guide-not-story = "{$path}" isn't a story recite import can read
+cli-import-guide-mapping-file = read the columns as {$path} describes?
+cli-import-guide-columns = columns in {$path}:
+cli-import-guide-columns-confirm = use these columns?
+cli-import-guide-columns-choose = choose a column for each, by number:
+cli-import-guide-column-taken = {$column} is already the {$role}
+cli-import-guide-role-text = dialogue text
+cli-import-guide-role-block = block, node or passage
+cli-import-guide-role-id = line ID
+cli-import-guide-role-speaker = speaker
+cli-import-guide-role-target = where it goes next
+cli-import-guide-none = none
+cli-import-guide-schema = check speakers against {$path}?
+cli-import-guide-which-schema = check speakers against which schema?
+cli-import-guide-write-partial = { $count ->
+        [one] {$count} warning above.
+       *[other] {$count} warnings above.
+    } write the project anyway?
+cli-import-guide-save-mapping = save these columns to {$path} so you can import later?
+cli-import-guide-folder = which folder should the project go in?
+cli-import-guide-folder-exists = "{$path}" already exists; choose another folder
+cli-import-guide-nothing-written = nothing written
+cli-import-guide-enter-yes-no = enter yes or no
+cli-import-guide-enter-number = enter a number from 1 to {$count}
+cli-import-guide-enter-numbers = enter one or more numbers from 1 to {$count}
+cli-import-guide-enter-number-or-none = enter a number from 0 to {$count}
+cli-import-guide-yes = [yes]
+cli-import-guide-no = [no]
+cli-error-import-no-inputs = name the files to import, or run recite import in a terminal to be guided
+cli-error-import-format-unknown = can't tell which tool {$path} was written for; add --from with json, csv, twee, ink or yarn
+cli-error-import-formats-mixed = {$first} and {$second} were written for different tools; import them separately
+cli-help-command-import = Bring dialogue from another tool into a new Recite project. Run it without files to be asked what to import; with files, nothing is written until --output
+cli-help-arg-import-input = Files to import, all in one format; the first file's first block is where the dialogue starts. They are never edited. Leave them out to be guided
+cli-help-arg-import-from = Format of the files: json, csv, twee, ink or yarn. Taken from their extension when left out
 cli-help-arg-import-mapping = JSON field mapping file, required for JSON and CSV inputs
-cli-help-arg-import-output-dir = New directory for the report and validated source; omit to inspect only
-cli-help-arg-import-accept-partial = Allow writing a partial conversion after reviewing its skipped or lossy items
+cli-help-arg-import-output-dir = New folder to write the project into
+cli-help-arg-import-accept-partial = Write the project even though some items were skipped or changed, once you've reviewed them
 
 writer-preparing-script = Preparing Script… You can keep editing.

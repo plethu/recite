@@ -1,4 +1,7 @@
 pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
+    if let Some(key) = super::import_message_ids::key(id) {
+        return Some(key);
+    }
     if let Some(key) = super::watch_message_ids::key(id) {
         return Some(key);
     }
@@ -9,14 +12,6 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         return Some(key);
     }
     match id {
-        super::MsgId::CliHelpArgImportInput => Some("cli-help-arg-import-input"),
-        super::MsgId::CliHelpArgImportFrom => Some("cli-help-arg-import-from"),
-        super::MsgId::CliHelpArgImportMapping => Some("cli-help-arg-import-mapping"),
-        super::MsgId::CliHelpArgImportOutputDir => Some("cli-help-arg-import-output-dir"),
-        super::MsgId::CliHelpArgImportAcceptPartial => Some("cli-help-arg-import-accept-partial"),
-
-        super::MsgId::CliImportSummary => Some("cli-import-summary"),
-        super::MsgId::CliHelpCommandImport => Some("cli-help-command-import"),
         super::MsgId::CliHelpAbout => Some("cli-help-about"),
         super::MsgId::CliHelpUsageHeading => Some("cli-help-usage-heading"),
         super::MsgId::CliHelpCommandsHeading => Some("cli-help-commands-heading"),
@@ -126,8 +121,8 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliHelpCommandExplain => Some("cli-help-command-explain"),
         super::MsgId::CliHelpCommandNew => Some("cli-help-command-new"),
         super::MsgId::CliHelpArgNewPath => Some("cli-help-arg-new-path"),
-        super::MsgId::CliNewCreated => Some("cli-new-created"),
-        super::MsgId::CliNewNext => Some("cli-new-next"),
+        super::MsgId::CliProjectCreated => Some("cli-project-created"),
+        super::MsgId::CliProjectNext => Some("cli-project-next"),
         super::MsgId::CliHelpCommandWatch => Some("cli-help-command-watch"),
         super::MsgId::CliHelpCommandRun => Some("cli-help-command-run"),
         super::MsgId::CliHelpCommandTrace => Some("cli-help-command-trace"),

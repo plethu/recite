@@ -1,3 +1,5 @@
+include!("import.rs");
+
 macro_rules! cli_message_ids {
     () => {
         MsgId::CliHelpAbout
@@ -109,13 +111,6 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpCommandRun
         | MsgId::CliHelpCommandTrace
         | MsgId::CliHelpCommandPlay
-        | MsgId::CliHelpArgImportInput
-        | MsgId::CliHelpArgImportFrom
-        | MsgId::CliHelpArgImportMapping
-        | MsgId::CliHelpArgImportOutputDir
-        | MsgId::CliHelpArgImportAcceptPartial
-        | MsgId::CliImportSummary
-        | MsgId::CliHelpCommandImport
         | MsgId::CliHelpCommandBench
         | MsgId::CliHelpArgPathsProject
         | MsgId::CliHelpArgSchema
@@ -167,8 +162,8 @@ macro_rules! cli_message_ids {
         | MsgId::CliSuccessProject
         | MsgId::CliSuccessCompiled
         | MsgId::CliSuccessExtracted
-        | MsgId::CliNewCreated
-        | MsgId::CliNewNext
+        | MsgId::CliProjectCreated
+        | MsgId::CliProjectNext
         | MsgId::CliDiagnosticErrors
         | MsgId::CliDiagnosticWarnings
         | MsgId::CliDiagnosticNotes
@@ -376,5 +371,6 @@ macro_rules! cli_message_ids {
         | MsgId::RunChoiceUnavailable
         | MsgId::RunEffectAcknowledged
         | MsgId::RunEffectMode
+        | import_message_ids!()
     };
 }

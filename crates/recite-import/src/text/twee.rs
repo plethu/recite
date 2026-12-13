@@ -3,7 +3,7 @@ use crate::builder::Target;
 use super::{Line, Node, plain, unsupported_node};
 use crate::{ImportError, builder::Builder, diagnostics::ImportIssue};
 
-pub(super) fn read(source: &str, builder: &mut Builder) -> Result<(), ImportError> {
+pub(super) fn read(source: &str, builder: &mut Builder<'_>) -> Result<(), ImportError> {
     let mut current: Option<Node<'_>> = None;
     for (index, text) in source.lines().enumerate() {
         let line = Line {
@@ -37,7 +37,7 @@ pub(super) fn read(source: &str, builder: &mut Builder) -> Result<(), ImportErro
     Ok(())
 }
 
-fn emit(node: Node<'_>, builder: &mut Builder) -> Result<(), ImportError> {
+fn emit(node: Node<'_>, builder: &mut Builder<'_>) -> Result<(), ImportError> {
     // StoryData, scripts and styles are never emitted as dialogue. Header tags
     // and metadata require author mapping and therefore hold back the passage.
     let reserved = matches!(

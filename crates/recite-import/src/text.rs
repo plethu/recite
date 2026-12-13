@@ -27,8 +27,9 @@ struct Node<'a> {
 
 pub(super) fn read(
     request: &ImportRequest<'_>,
+    source: &str,
     family: TextFamily,
-    builder: &mut Builder,
+    builder: &mut Builder<'_>,
 ) -> Result<(), ImportError> {
     if request.mapping.is_some() {
         return builder.issue(
@@ -39,15 +40,15 @@ pub(super) fn read(
         );
     }
     match family {
-        TextFamily::Twee => twee::read(request.source, builder),
-        TextFamily::Ink => ink::read(request.source, builder),
-        TextFamily::Yarn => yarn::read(request.source, builder),
+        TextFamily::Twee => twee::read(source, builder),
+        TextFamily::Ink => ink::read(source, builder),
+        TextFamily::Yarn => yarn::read(source, builder),
     }
 }
 
 fn unsupported_node(
     node: &Node<'_>,
-    builder: &mut Builder,
+    builder: &mut Builder<'_>,
     reason: &str,
 ) -> Result<(), ImportError> {
     builder.issue(

@@ -1,28 +1,60 @@
 ---
-title: Inspecting an import
-description: Inspect source mappings and losses before writing editable Recite source.
+title: Importing a project
+description: Preview what carries over from another tool, then write it as a Recite project.
 ---
 
-`recite import` reads one document and prints a JSON inspection report to stdout. It writes files
-only when you pass `--output <DIR>` targeting a directory that does not exist yet—creating
-`report.json` and `imported.recite` without ever overwriting existing source. (A failed write can
-leave a new, incomplete directory; inspect it before retrying elsewhere.)
+`recite import` reads files written for Yarn Spinner, Ink, Twee, or as JSON or CSV records, and
+writes them as a new Recite project. The input files are never edited, and nothing that already
+exists is overwritten.
+
+Run it with no files in the folder that holds your story, and it walks you through the import. It
+lists the stories it finds, asks which to bring in, which file the story starts in and, for JSON or
+CSV, which column holds what. Each question has a default that Enter accepts. Then it shows what
+carries over and asks where to put the project. Nothing is written until that last answer, and
+Ctrl+C stops at any question. If you decline, it prints the command that writes the project later,
+first offering to save the columns you chose as a mapping file beside the records.
 
 ```sh
-recite import input.twee --from twee
-recite import input.twee --from twee --schema schema.json --output migrated
+recite import
 ```
 
-The input family is always explicit: `json`, `csv`, `twee`, `ink`, or `yarn`. Once you adopt the
-generated `.recite` file, edit it directly and preserve its IDs—`import` is a one-way conversion,
-not an incremental sync.
+To script an import, name the files instead. On its own, that shows what each file becomes and
+prints the command that writes it; `--output <DIR>` writes the project into a folder that doesn't
+exist yet.
+
+```sh
+recite import story.twee
+recite import story.twee --output story
+cd story && recite play
+```
+
+The extension names the format: `.yarn`, `.ink`, `.twee` or `.tw`, `.json` and `.csv`. Pass `--from`
+for files with another extension. List every file of a story in one run, the one with the opening
+scene first. Jumps between the files are resolved, and the first file's first block is where the
+dialogue starts.
+
+```sh
+recite import intro.yarn market.yarn docks.yarn --output harbour
+```
+
+The written project plays and validates straight away:
+
+| Path                  | What it holds                                                               |
+| --------------------- | --------------------------------------------------------------------------- |
+| `recite.project.toml` | One scene, `main`, starting at the first block, with the speakers it found. |
+| `src/`                | One `.recite` file per input, in the inputs' own folder layout.             |
+| `schema.json`         | A copy of `--schema`, when one was given.                                   |
+| `build/main.recitec`  | The compiled scene, built when the sources compile.                         |
+
+Once you adopt the project, edit the `.recite` files directly and keep their IDs. Import is a
+one-way conversion, not a sync.
 
 <figure class="doc-diagram">
   <figcaption>Import outcomes</figcaption>
   <div class="doc-split">
     <div class="doc-node doc-node-stamp">
       <strong>recite import</strong>
-      <span>convert + validate · JSON report on stdout</span>
+      <span>convert + validate · preview until --output</span>
     </div>
     <svg class="doc-fork" viewBox="0 0 32 120" preserveAspectRatio="none" aria-hidden="true">
       <path d="M 0 60 L 14 60 L 14 18 L 30 18" class="f-teal" />
@@ -32,71 +64,50 @@ not an incremental sync.
     <div class="doc-outcomes">
       <div class="doc-node doc-node-plate">
         <strong>complete · exit 0</strong>
-        <span class="d-accent">writes with --output · all constructs converted and valid</span>
+        <span class="d-accent">every construct carried over · --output writes the project</span>
       </div>
       <div class="doc-node doc-node-box">
-        <strong>partial · exit 0 (inspect)</strong>
-        <span class="d-plum">requires --accept-partial to write · skipped, lossy, or unresolved items</span>
+        <strong>partial · exit 0 to preview</strong>
+        <span class="d-plum">skipped, changed or unresolved items · writing also needs --accept-partial</span>
       </div>
       <div class="doc-node">
         <strong>invalid · exit 1</strong>
-        <span>writing always refused · bad input/mapping or validation error</span>
+        <span>bad input, mapping or generated source · never written</span>
       </div>
     </div>
   </div>
 </figure>
 
-## Report items and diagnostic codes
+## Reading the result
 
-Each mapping in `report.json` links a generated line in `imported.recite` back to its original ID
-and source location (text span, JSON Pointer, or CSV logical record row/column/header—quoted
-multiline CSV records keep logical record numbers rather than physical line numbers).
+Items to review print like any other diagnostic, pointing at the line in your input. Then comes a
+line per file saying what it became, the speakers found, and either the exact command that writes
+the project or the folder it was written to. `--format structured` returns the whole report as JSON
+records instead, including where each generated line came from: a text span, a JSON Pointer, or a
+CSV record's row, column and header.
 
-| Code                 | Kind       | Meaning                                                                                                                               |
-| -------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `RECITE_IMPORT001`   | Rejected   | Bad input syntax or invalid mapping file.                                                                                             |
-| `RECITE_IMPORT002`   | Skipped    | Unsupported construct; text readers hold back the entire affected block rather than lifting dialogue out of conditions.               |
-| `RECITE_IMPORT003`   | Lossy      | Value normalised during conversion (e.g. leading/trailing whitespace trimmed on dialogue or choice text); marks the import `partial`. |
-| `RECITE_VALIDATE051` | Unresolved | Speaker not declared in `--schema`; kept as written with closest typo suggestion and marks the import `partial`.                      |
+| Code                 | Kind       | Meaning                                                                                                                 |
+| -------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `RECITE_IMPORT001`   | Rejected   | Bad input syntax, an invalid mapping file, or a jump to a block that more than one other file defines.                  |
+| `RECITE_IMPORT002`   | Skipped    | Unsupported construct; text readers hold back the entire affected block rather than lifting dialogue out of conditions. |
+| `RECITE_IMPORT003`   | Lossy      | Value normalised during conversion, such as whitespace trimmed from dialogue or choice text.                            |
+| `RECITE_VALIDATE051` | Unresolved | Speaker not declared in `--schema`; kept as written with the closest match suggested.                                   |
 
-Native parser and validator diagnostics keep their usual codes and point into `imported.recite`.
-Missing targets caused by a held-back block fail native validation, though candidate source remains
-in the JSON report for review.
+Skipped, lossy and unresolved items make an import partial. Native parser and validator diagnostics
+keep their usual codes and point into the generated source. A jump to a held-back block fails
+validation.
 
-## Stable IDs across imports
+## Names and IDs
 
-- Valid Recite IDs are preserved after lowercasing—including Yarn `#line:` tags (a leading `_` is
-  prepended when a tag starts with a digit).
-- Duplicate source IDs are kept so native validation surfaces the collision directly.
-- Records without an ID receive a deterministic generated ID derived from the input path and record
-  location. Pass `--source-id` so generated IDs stay identical even if the checkout path changes.
-
-## Multi-file imports
-
-When converting a project split across multiple files:
-
-1. Pick one file to keep the `default` entry block and pass `--no-default` on every other file.
-2. Give each file a stable `--source-id` so identically named passages in different files generate
-   distinct block IDs.
-3. Declare cross-file jumps with `--target-source <TargetName>=<source-id>::<dest-recite-path>`:
-
-```sh
-# 1. Import the file defining `End` without a default block
-recite import story/south/input.twee --from twee \
-  --source-id story/south/input.twee \
-  --no-default \
-  --output out/south
-
-# 2. Import the file jumping to `End` and map it to its final path
-recite import story/north/input.twee --from twee \
-  --source-id story/north/input.twee \
-  --target-source End=story/south/input.twee::dialogue/south.recite \
-  --output out/north
-```
-
-Place `out/north/imported.recite` and `out/south/imported.recite` at `dialogue/north.recite` and
-`dialogue/south.recite`, then run `recite validate` across the assembled project so declared
-cross-file targets and the single `default` block are verified together.
+- Block names are kept when Recite accepts them. Other characters become `_`, so `The Cellar`
+  becomes `The_Cellar`. Block names are unique across a project, so a name an earlier block already
+  took, or `END`, gets the next free `_2`, `_3` suffix.
+- Valid Recite IDs are kept after lowercasing, including Yarn `#line:` tags (a leading `_` is added
+  when a tag starts with a digit).
+- Duplicate source IDs are kept so native validation reports the collision.
+- Records without an ID get a generated ID derived from the file's path within the inputs' shared
+  folder and the record's location, so importing the same files again gives the same IDs wherever
+  the checkout is.
 
 Sample inputs live under
 [`fixtures/import`](https://github.com/plethu/recite/tree/main/fixtures/import).

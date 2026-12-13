@@ -3,96 +3,105 @@ source: crates/recite-import/tests/import.rs
 expression: report
 ---
 {
-  "format_version": 1,
+  "format_version": 2,
   "family": "json",
-  "file": "lines.json",
   "status": "complete",
-  "source": ":: block_0630ab8f8f91a863d14b default\n> speaker=operator @ffee6p8\n  The station is quiet.\n-> block_e2092c200fb89dca6b25\n:: block_e2092c200fb89dca6b25\n> speaker=operator @vmw0zj5\n  The signal returns.\n-> END\n",
-  "mappings": [
+  "files": [
     {
-      "provenance": {
-        "file": "lines.json",
-        "location": {
-          "kind": "json",
-          "pointer": "/0/node"
+      "file": "lines.json",
+      "path": "imported.recite",
+      "source": ":: Start default\n> speaker=operator @ffee6p8\n  The station is quiet.\n-> End\n:: End\n> speaker=operator @vmw0zj5\n  The signal returns.\n-> END\n",
+      "mappings": [
+        {
+          "provenance": {
+            "file": "lines.json",
+            "location": {
+              "kind": "json",
+              "pointer": "/0/node"
+            },
+            "record_key": "0"
+          },
+          "construct": "block",
+          "original_id": "Start",
+          "generated_id": "Start",
+          "generated_line": 1
         },
-        "record_key": "0"
-      },
-      "construct": "block",
-      "original_id": "Start",
-      "generated_id": "block_0630ab8f8f91a863d14b",
-      "generated_line": 1
-    },
-    {
-      "provenance": {
-        "file": "lines.json",
-        "location": {
-          "kind": "json",
-          "pointer": "/0/text"
+        {
+          "provenance": {
+            "file": "lines.json",
+            "location": {
+              "kind": "json",
+              "pointer": "/0/text"
+            },
+            "record_key": "0"
+          },
+          "construct": "line",
+          "original_id": "ffee6p8",
+          "generated_id": "ffee6p8",
+          "generated_line": 2
         },
-        "record_key": "0"
-      },
-      "construct": "line",
-      "original_id": "ffee6p8",
-      "generated_id": "ffee6p8",
-      "generated_line": 2
-    },
-    {
-      "provenance": {
-        "file": "lines.json",
-        "location": {
-          "kind": "json",
-          "pointer": "/0/next"
+        {
+          "provenance": {
+            "file": "lines.json",
+            "location": {
+              "kind": "json",
+              "pointer": "/0/next"
+            },
+            "record_key": "0"
+          },
+          "construct": "jump",
+          "original_id": null,
+          "generated_id": "End",
+          "generated_line": 4
         },
-        "record_key": "0"
-      },
-      "construct": "jump",
-      "original_id": null,
-      "generated_id": "block_e2092c200fb89dca6b25",
-      "generated_line": 4
-    },
-    {
-      "provenance": {
-        "file": "lines.json",
-        "location": {
-          "kind": "json",
-          "pointer": "/1/node"
+        {
+          "provenance": {
+            "file": "lines.json",
+            "location": {
+              "kind": "json",
+              "pointer": "/1/node"
+            },
+            "record_key": "1"
+          },
+          "construct": "block",
+          "original_id": "End",
+          "generated_id": "End",
+          "generated_line": 5
         },
-        "record_key": "1"
-      },
-      "construct": "block",
-      "original_id": "End",
-      "generated_id": "block_e2092c200fb89dca6b25",
-      "generated_line": 5
-    },
-    {
-      "provenance": {
-        "file": "lines.json",
-        "location": {
-          "kind": "json",
-          "pointer": "/1/text"
+        {
+          "provenance": {
+            "file": "lines.json",
+            "location": {
+              "kind": "json",
+              "pointer": "/1/text"
+            },
+            "record_key": "1"
+          },
+          "construct": "line",
+          "original_id": "vmw0zj5",
+          "generated_id": "vmw0zj5",
+          "generated_line": 6
         },
-        "record_key": "1"
-      },
-      "construct": "line",
-      "original_id": "vmw0zj5",
-      "generated_id": "vmw0zj5",
-      "generated_line": 6
-    },
-    {
-      "provenance": {
-        "file": "lines.json",
-        "location": {
-          "kind": "json",
-          "pointer": "/1/next"
-        },
-        "record_key": "1"
-      },
-      "construct": "jump",
-      "original_id": null,
-      "generated_id": "END",
-      "generated_line": 8
+        {
+          "provenance": {
+            "file": "lines.json",
+            "location": {
+              "kind": "json",
+              "pointer": "/1/next"
+            },
+            "record_key": "1"
+          },
+          "construct": "jump",
+          "original_id": null,
+          "generated_id": "END",
+          "generated_line": 8
+        }
+      ]
     }
+  ],
+  "default_block": "Start",
+  "speakers": [
+    "operator"
   ],
   "items": [],
   "native_diagnostics": []

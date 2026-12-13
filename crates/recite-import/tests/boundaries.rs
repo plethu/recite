@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use recite_import::{
-    Action, FieldMapping, ImportRequest, ImportStatus, Location, SourceFamily, import,
+    Action, FieldMapping, ImportFile, ImportRequest, ImportStatus, Location, SourceFamily, import,
 };
 
 #[test]
@@ -31,7 +31,8 @@ fn text_whitespace_loss_keeps_provenance_and_requires_review() {
             3,
         ),
     ] {
-        let report = import(&ImportRequest::new(family, "whitespace", source)).expect("report");
+        let files = [ImportFile::new("whitespace", "imported.recite", source)];
+        let report = import(&ImportRequest::new(family, &files)).expect("report");
         assert_eq!(
             report.status,
             ImportStatus::Partial,
@@ -45,9 +46,9 @@ fn text_whitespace_loss_keeps_provenance_and_requires_review() {
         assert_eq!(item["provenance"]["file"], "whitespace");
         assert_eq!(item["provenance"]["location"]["span"]["start"]["line"], row);
         assert_eq!(report.native_diagnostics, []);
-        assert!(report.source.contains("\n  Hello.\n"));
+        assert!(report.files[0].source.contains("\n  Hello.\n"));
         if source.contains("#line:") {
-            assert!(report.source.contains("@ffee6p8"));
+            assert!(report.files[0].source.contains("@ffee6p8"));
         }
     }
 }
@@ -76,13 +77,22 @@ fn speaker_ids_survive_yarn_and_record_imports_as_structured_data() {
                 Some(&mapping),
             ),
         ] {
-            let mut request = ImportRequest::new(family, "input", &source);
+            let files = [ImportFile::new("input", "imported.recite", &source)];
+            let mut request = ImportRequest::new(family, &files);
             request.mapping = mapping;
             let report = import(&request).expect("report");
             assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
-            assert!(report.source.contains(&format!(" speaker={speaker} @")));
-            assert!(report.source.contains("\n  Bonjour.\n"));
-            assert!(!report.source.contains(&format!("{speaker}: Bonjour.")));
+            assert!(
+                report.files[0]
+                    .source
+                    .contains(&format!(" speaker={speaker} @"))
+            );
+            assert!(report.files[0].source.contains("\n  Bonjour.\n"));
+            assert!(
+                !report.files[0]
+                    .source
+                    .contains(&format!("{speaker}: Bonjour."))
+            );
             assert_eq!(report.native_diagnostics, []);
         }
     }
@@ -101,14 +111,10 @@ fn unsafe_speaker_prefixes_are_reported_instead_of_imported_as_prose() {
         "Élodie*",
     ] {
         let source = format!("title: Start\n---\n{speaker}: Bonjour.\n===\n");
-        let report = import(&ImportRequest::new(
-            SourceFamily::Yarn,
-            "input.yarn",
-            &source,
-        ))
-        .expect("report");
+        let files = [ImportFile::new("input.yarn", "imported.recite", &source)];
+        let report = import(&ImportRequest::new(SourceFamily::Yarn, &files)).expect("report");
         assert_eq!(report.status, ImportStatus::Invalid, "{speaker}");
-        assert!(!report.source.contains("Bonjour."));
+        assert!(!report.files[0].source.contains("Bonjour."));
         assert_ne!(report.items, []);
     }
 }
@@ -125,16 +131,21 @@ fn end_is_a_real_node_name_in_twee_and_yarn() {
             "title: Start\n---\nHello.\n<<jump END>>\n===\ntitle: END\n---\nStill here.\n===\n",
         ),
     ] {
-        let report = import(&ImportRequest::new(family, "input", source)).expect("report");
+        let files = [ImportFile::new("input", "imported.recite", source)];
+        let report = import(&ImportRequest::new(family, &files)).expect("report");
         assert_eq!(report.status, ImportStatus::Complete);
-        let end = report
+        let end = report.files[0]
             .mappings
             .iter()
             .find(|mapping| {
                 mapping.construct == "block" && mapping.original_id.as_deref() == Some("END")
             })
             .expect("END mapping");
-        assert!(report.source.contains(&format!("-> {}", end.generated_id)));
+        assert!(
+            report.files[0]
+                .source
+                .contains(&format!("-> {}", end.generated_id))
+        );
     }
 }
 
@@ -149,10 +160,10 @@ fn story_format_markup_and_repeated_control_flow_do_not_pass_as_plain_text() {
         "[[Next]]\nAfter the choice.",
     ] {
         let source = format!(":: Start\nHello.\n{body}\n");
-        let report =
-            import(&ImportRequest::new(SourceFamily::Twee, "input", &source)).expect("report");
+        let files = [ImportFile::new("input", "imported.recite", &source)];
+        let report = import(&ImportRequest::new(SourceFamily::Twee, &files)).expect("report");
         assert_eq!(report.status, ImportStatus::Invalid, "{body}");
-        assert!(!report.source.contains("Hello."));
+        assert!(!report.files[0].source.contains("Hello."));
     }
 }
 
@@ -164,7 +175,8 @@ fn speaker_import(mapping: &str, records: &str) -> recite_import::ImportReport {
     .schema
     .expect("schema");
     let mapping: FieldMapping = serde_json::from_str(mapping).expect("mapping");
-    let mut request = ImportRequest::new(SourceFamily::Json, "input.json", records);
+    let files = [ImportFile::new("input.json", "imported.recite", records)];
+    let mut request = ImportRequest::new(SourceFamily::Json, &files);
     request.mapping = Some(&mapping);
     request.schema = Some(&schema);
     import(&request).expect("report")
@@ -183,7 +195,7 @@ fn speakers_missing_from_the_schema_are_kept_for_review_once_each() {
     // written, everything else still passes native validation, and each name is reported once.
     assert_eq!(report.status, ImportStatus::Partial);
     assert_eq!(report.native_diagnostics, []);
-    assert!(report.source.contains("speaker=operatr"));
+    assert!(report.files[0].source.contains("speaker=operatr"));
     let speakers = report
         .items
         .iter()
@@ -232,18 +244,19 @@ fn accepted_source_ids_are_preserved_and_other_ids_have_explicit_mappings() {
     let mapping: FieldMapping =
         serde_json::from_str(r#"{"block":"node","text":"text","id":"id"}"#).expect("mapping");
     let source = r#"[{"node":"a","text":"First.","id":"ffee6p8"},{"node":"a","text":"Second.","id":"Legacy Key"}]"#;
-    let mut request = ImportRequest::new(SourceFamily::Json, "input.json", source);
+    let files = [ImportFile::new("input.json", "imported.recite", source)];
+    let mut request = ImportRequest::new(SourceFamily::Json, &files);
     request.mapping = Some(&mapping);
     let report = import(&request).expect("report");
     assert_eq!(report.status, ImportStatus::Complete);
-    assert!(report.source.contains("> @ffee6p8"));
-    let generated = report
+    assert!(report.files[0].source.contains("> @ffee6p8"));
+    let generated = report.files[0]
         .mappings
         .iter()
         .find(|mapping| mapping.original_id.as_deref() == Some("Legacy Key"))
         .expect("mapping");
     assert!(
-        report
+        report.files[0]
             .source
             .contains(&format!("@{}", generated.generated_id))
     );

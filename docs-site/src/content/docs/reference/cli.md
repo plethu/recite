@@ -305,9 +305,11 @@ recite coverage build/scenes.recitec --block main --require tests/coverage.toml
 
 ## Migration inspection
 
-`recite import INPUT --from json|csv|twee|ink|yarn` prints a JSON inspection report and candidate
-source (`--mapping` required for JSON/CSV; `--schema` validates declarations). See
-[inspecting an import](/migration/importer-boundaries/).
+`recite import` without files asks what to import, step by step. `recite import INPUTS... [--from
+json|csv|twee|ink|yarn]` previews what each file becomes, and `--output <DIR>` writes them as a new
+project (`--mapping` required for JSON/CSV; `--schema` checks speakers and declarations;
+`--accept-partial` writes an import with items to review). `--format structured` returns the report
+as JSON records. See [importing a project](/migration/importer-boundaries/).
 
 ## Shell completions
 

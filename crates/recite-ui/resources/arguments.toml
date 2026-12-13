@@ -676,9 +676,88 @@ detail = "string"
 [arguments."vscode-command-rename-request-failed"]
 detail = "string"
 
-[arguments."cli-import-summary"]
-records = "string"
-issues = "string"
+[arguments."cli-import-file"]
+input = "string"
+output = "string"
+blocks = "integer"
+lines = "integer"
+choices = "integer"
+
+[arguments."cli-import-speakers"]
+speakers = "string"
+
+[arguments."cli-error-import-non-utf8-path"]
+path = "string"
+
+[arguments."cli-error-import-repeated"]
+path = "string"
+
+[arguments."cli-error-import-same-destination"]
+first = "string"
+second = "string"
+destination = "string"
+
+[arguments."cli-import-guide-column-from"]
+column = "string"
+
+[arguments."cli-import-guide-write-partial"]
+count = "integer"
+
+[arguments."cli-import-guide-save-mapping"]
+path = "string"
+
+[arguments."cli-import-guide-found-one"]
+path = "string"
+tool = "string"
+
+[arguments."cli-import-guide-found-many"]
+count = "integer"
+tool = "string"
+
+[arguments."cli-import-guide-tool-option"]
+tool = "string"
+count = "integer"
+
+[arguments."cli-import-guide-none-in"]
+folder = "string"
+
+[arguments."cli-import-guide-missing"]
+path = "string"
+
+[arguments."cli-import-guide-not-story"]
+path = "string"
+
+[arguments."cli-import-guide-mapping-file"]
+path = "string"
+
+[arguments."cli-import-guide-columns"]
+path = "string"
+
+[arguments."cli-import-guide-column-taken"]
+column = "string"
+role = "string"
+
+[arguments."cli-import-guide-schema"]
+path = "string"
+
+[arguments."cli-import-guide-folder-exists"]
+path = "string"
+
+[arguments."cli-import-guide-enter-number"]
+count = "integer"
+
+[arguments."cli-import-guide-enter-numbers"]
+count = "integer"
+
+[arguments."cli-import-guide-enter-number-or-none"]
+count = "integer"
+
+[arguments."cli-error-import-format-unknown"]
+path = "string"
+
+[arguments."cli-error-import-formats-mixed"]
+first = "string"
+second = "string"
 
 [arguments."cli-ids-renamed"]
 from = "string"
@@ -912,10 +991,10 @@ count = "integer"
 count = "integer"
 output = "string"
 
-[arguments."cli-new-created"]
+[arguments."cli-project-created"]
 path = "string"
 
-[arguments."cli-new-next"]
+[arguments."cli-project-next"]
 command = "string"
 
 [arguments."cli-success-extracted"]

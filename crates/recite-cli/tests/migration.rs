@@ -3,75 +3,153 @@
 use std::fs;
 #[cfg(unix)]
 use std::os::unix::fs as unix_fs;
+use std::path::{Path, PathBuf};
+use std::process::Output;
 
 use tempfile::TempDir;
 
 use crate::support;
 use support::*;
 
-fn fixture(root: &std::path::Path, source: &str) -> std::path::PathBuf {
+fn fixture(root: &Path, source: &str) -> PathBuf {
     write_file(root, "input.twee", source)
 }
 
-#[test]
-fn same_named_inputs_get_distinct_ids_and_explicit_source_ids_survive_relocation() {
-    let temp = TempDir::new().expect("tempdir");
-    let mut reports = Vec::new();
-    for (directory, block) in [("north", "North"), ("south", "South")] {
-        let root = temp.path().join(directory);
-        fs::create_dir(&root).expect("input directory");
-        let input = fixture(&root, &format!(":: {block}\nHello.\n"));
-        let mut command = recite();
-        command.arg("import").arg(&input).args(["--from", "twee"]);
-        if directory == "south" {
-            command.arg("--no-default");
-        }
-        let output = run(&mut command);
-        output.assert_success();
-        let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("report");
-        assert_eq!(report["status"], "complete");
-        assert_eq!(report["file"], input.to_str().expect("UTF-8 path"));
-        assert_eq!(
-            report["source"]
-                .as_str()
-                .expect("source")
-                .contains(" default\n"),
-            directory == "north"
-        );
-        reports.push(report);
-    }
-    let line_id = |report: &serde_json::Value| {
-        report["mappings"]
-            .as_array()
-            .expect("mappings")
-            .iter()
-            .find(|mapping| mapping["construct"] == "line")
-            .expect("line mapping")["generated_id"]
-            .as_str()
-            .expect("generated ID")
-            .to_owned()
-    };
-    assert_ne!(line_id(&reports[0]), line_id(&reports[1]));
+/// The `command.result` record of a structured import.
+fn result(output: &Output) -> serde_json::Value {
+    stdout(output)
+        .lines()
+        .map(|line| serde_json::from_str::<serde_json::Value>(line).expect("record"))
+        .find(|record| record["event"] == "command.result")
+        .expect("command.result record")
+}
 
-    let mut explicit_ids = Vec::new();
-    for directory in ["north", "south"] {
-        let input = temp.path().join(directory).join("input.twee");
-        let output = run(recite().arg("import").arg(&input).args([
-            "--from",
-            "twee",
-            "--source-id",
-            "story/scene/input.twee",
-        ]));
-        output.assert_success();
-        let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("report");
-        assert_eq!(report["file"], "story/scene/input.twee");
-        explicit_ids.push(line_id(&report));
+fn files_under(root: &Path) -> Vec<String> {
+    let mut files = Vec::new();
+    let mut folders = vec![root.to_owned()];
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(folder).expect("folder") {
+            let path = entry.expect("entry").path();
+            if path.is_dir() {
+                folders.push(path);
+            } else {
+                let relative = path.strip_prefix(root).expect("under root");
+                files.push(relative.to_string_lossy().replace('\\', "/"));
+            }
+        }
     }
-    assert_eq!(explicit_ids[0], explicit_ids[1]);
+    files.sort();
+    files
 }
 
 #[test]
-fn fresh_processes_import_and_compile_the_same_story_identically() {
+fn a_preview_writes_nothing_and_shows_the_command_that_writes_the_project() {
+    let temp = TempDir::new().expect("tempdir");
+    fixture(temp.path(), ":: Start\nHello.\n");
+    let preview =
+        run(recite()
+            .current_dir(temp.path())
+            .args(["import", "input.twee", "--from", "twee"]));
+    preview.assert_success();
+    preview
+        .assert_stderr_contains("input.twee becomes src/input.recite: 1 block, 1 line, 0 choices");
+    preview.assert_stderr_contains("nothing written");
+    assert_eq!(files_under(temp.path()), ["input.twee"]);
+
+    let command = stderr(&preview)
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("recite "))
+        .expect("the command that writes")
+        .to_owned();
+    assert_eq!(command, "import input.twee --from twee --output input");
+    run(recite().current_dir(temp.path()).args(command.split(' '))).assert_success();
+    run(recite()
+        .current_dir(temp.path().join("input"))
+        .args(["project", "validate"]))
+    .assert_success();
+}
+
+#[test]
+fn files_imported_together_become_one_project_that_plays() {
+    let temp = TempDir::new().expect("tempdir");
+    let north = write_file(
+        temp.path(),
+        "story/north/dock.twee",
+        ":: Start\nThe dock is quiet.\n[[Go down->The Cellar]]\n",
+    );
+    let south = write_file(
+        temp.path(),
+        "story/south/cellar.twee",
+        ":: The Cellar\nIt smells of cold stone.\n",
+    );
+    let project = temp.path().join("dock");
+    let output = run(recite()
+        .arg("import")
+        .arg(&north)
+        .arg(&south)
+        .args(["--from", "twee", "--output"])
+        .arg(&project));
+    output.assert_success();
+    output.assert_stderr_contains("created a project in");
+    assert_eq!(
+        files_under(&project),
+        [
+            ".gitignore",
+            "build/main.recitec",
+            "recite.project.toml",
+            "src/north/dock.recite",
+            "src/south/cellar.recite",
+        ]
+    );
+    let dock = fs::read_to_string(project.join("src/north/dock.recite")).expect("dock source");
+    assert!(dock.starts_with(":: Start default\n"), "{dock}");
+    assert!(
+        dock.contains("-> src/south/cellar.recite::The_Cellar"),
+        "{dock}"
+    );
+    run(recite().current_dir(&project).args(["project", "validate"])).assert_success();
+
+    let choice = dock
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("? @"))
+        .expect("the choice's ID");
+    let answers = write_file(
+        temp.path(),
+        "answers.toml",
+        &format!("[choices]\nStart = \"{choice}\"\n"),
+    );
+    run(recite()
+        .arg("run")
+        .arg(project.join("build/main.recitec"))
+        .args(["--block", "Start", "--fixture"])
+        .arg(answers))
+    .assert_success()
+    .assert_stdout_contains("It smells of cold stone.");
+}
+
+#[test]
+fn generated_ids_do_not_depend_on_where_the_inputs_are() {
+    let temp = TempDir::new().expect("tempdir");
+    let sources = ["first", "second/nested"].map(|folder| {
+        let root = temp.path().join(folder);
+        fs::create_dir_all(&root).expect("folder");
+        fixture(&root, ":: Start\nHello.\n:: Next\nAgain.\n")
+    });
+    let reports = sources.map(|input| {
+        let output = run(recite().arg("import").arg(&input).args([
+            "--from",
+            "twee",
+            "--format",
+            "structured",
+        ]));
+        output.assert_success();
+        result(&output)["data"]["report"]["files"].clone()
+    });
+    assert_eq!(reports[0], reports[1]);
+}
+
+#[test]
+fn fresh_processes_import_and_build_the_same_project_identically() {
     // Each run is a new process with new std hasher keys and OS entropy, so
     // per-process randomness in generated IDs, ordering or output shows here.
     let temp = TempDir::new().expect("tempdir");
@@ -79,77 +157,20 @@ fn fresh_processes_import_and_compile_the_same_story_identically() {
         temp.path(),
         ":: Start\nHello.\n[[North]]\n[[South]]\n:: North\nCold.\n:: South\nWarm.\n",
     );
-    let runs = ["first", "second"].map(|name| {
-        let import = run(recite().arg("import").arg(&input).args([
-            "--from",
-            "twee",
-            "--source-id",
-            "story/input.twee",
-        ]));
-        import.assert_success();
-        let report: serde_json::Value = serde_json::from_slice(&import.stdout).expect("report");
-        let source = report["source"].as_str().expect("source");
-        assert!(source.contains(" @"), "{source}");
-        // Separate absolute output paths: the asset ID must not record where it was built.
-        let scene = write_recite(&temp.path().join(name), "story.recite", source);
-        let output = scene.with_extension("recitec");
-        recite()
-            .arg("compile")
-            .arg("--output")
-            .arg(&output)
-            .arg(&scene)
-            .assert_success();
-        (import.stdout, fs::read(&output).expect("compiled asset"))
+    let projects = ["first", "second"].map(|name| {
+        let project = temp.path().join(name);
+        run(recite()
+            .arg("import")
+            .arg(&input)
+            .args(["--from", "twee", "--output"])
+            .arg(&project))
+        .assert_success();
+        files_under(&project)
+            .into_iter()
+            .map(|file| fs::read(project.join(&file)).expect("project file"))
+            .collect::<Vec<_>>()
     });
-    assert_eq!(runs[0], runs[1]);
-}
-
-#[test]
-fn explicit_target_source_resolves_a_block_in_another_import() {
-    let temp = TempDir::new().expect("tempdir");
-    let north = write_file(
-        temp.path(),
-        "north/input.twee",
-        ":: North\nHello.\n[[Go->South]]\n",
-    );
-    let south = write_file(temp.path(), "south/input.twee", ":: South\nHi.\n");
-    run(recite().arg("import").arg(&north).args([
-        "--from",
-        "twee",
-        "--source-id",
-        "story/north/input.twee",
-    ]))
-    .assert_failure();
-    let north_output = run(recite().arg("import").arg(&north).args([
-        "--from",
-        "twee",
-        "--source-id",
-        "story/north/input.twee",
-        "--target-source",
-        "South=story/south/input.twee::south.recite",
-    ]));
-    north_output.assert_success();
-    let south_output = run(recite().arg("import").arg(&south).args([
-        "--from",
-        "twee",
-        "--source-id",
-        "story/south/input.twee",
-        "--no-default",
-    ]));
-    south_output.assert_success();
-    let north_report: serde_json::Value =
-        serde_json::from_slice(&north_output.stdout).expect("north report");
-    let south_report: serde_json::Value =
-        serde_json::from_slice(&south_output.stdout).expect("south report");
-    let south_id = south_report["mappings"][0]["generated_id"]
-        .as_str()
-        .expect("South block ID");
-    assert!(
-        north_report["source"]
-            .as_str()
-            .expect("north source")
-            .contains(&format!("-> south.recite::{south_id}"))
-    );
+    assert_eq!(projects[0], projects[1]);
 }
 
 #[test]
@@ -162,14 +183,13 @@ fn whitespace_loss_requires_explicit_partial_write_acceptance() {
         let temp = TempDir::new().expect("tempdir");
         let input = write_file(temp.path(), &format!("input.{family}"), source);
         let destination = temp.path().join("converted");
-        let output = run(recite()
+        let refused = run(recite()
             .arg("import")
             .arg(&input)
             .args(["--from", family, "--output"])
             .arg(&destination));
-        output.assert_failure();
-        let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("report");
-        assert_eq!(report["status"], "partial");
+        refused.assert_failure();
+        refused.assert_stderr_contains("--accept-partial --output");
         assert!(!destination.exists());
         run(recite()
             .arg("import")
@@ -178,114 +198,72 @@ fn whitespace_loss_requires_explicit_partial_write_acceptance() {
             .arg(&destination))
         .assert_success();
         run(recite()
-            .arg("validate")
-            .arg(destination.join("imported.recite")))
+            .current_dir(&destination)
+            .args(["project", "validate"]))
         .assert_success();
         assert_eq!(fs::read_to_string(&input).expect("original source"), source);
     }
 }
 
 #[test]
-fn inspection_is_read_only_and_complete_import_produces_native_source() {
-    let temp = TempDir::new().expect("tempdir");
-    let input = fixture(temp.path(), ":: Start\nHello.\n");
-    let inspected = run(recite().arg("import").arg(&input).args(["--from", "twee"]));
-    inspected.assert_success();
-    let report: serde_json::Value = serde_json::from_slice(&inspected.stdout).expect("report");
-    assert_eq!(report["status"], "complete");
-    assert_eq!(fs::read_dir(temp.path()).expect("list").count(), 1);
-    let destination = temp.path().join("converted");
-    run(recite()
-        .arg("import")
-        .arg(&input)
-        .args(["--from", "twee", "--output"])
-        .arg(&destination))
-    .assert_success();
-    assert_eq!(
-        fs::read_to_string(destination.join("imported.recite")).expect("source"),
-        report["source"].as_str().expect("text")
-    );
-    run(recite()
-        .arg("validate")
-        .arg(destination.join("imported.recite")))
-    .assert_success();
-    let asset = temp.path().join("dialogue.recitec");
-    run(recite()
-        .arg("compile")
-        .arg(destination.join("imported.recite"))
-        .arg("-o")
-        .arg(&asset))
-    .assert_success();
-    let runtime_fixture = write_file(temp.path(), "fixture.toml", "");
-    let block = report["mappings"][0]["generated_id"]
-        .as_str()
-        .expect("block");
-    run(recite()
-        .arg("run")
-        .arg(asset)
-        .arg("--block")
-        .arg(block)
-        .arg("--fixture")
-        .arg(runtime_fixture))
-    .assert_success()
-    .assert_stdout_contains("Hello.");
-}
-
-#[test]
-fn partial_import_requires_explicit_acceptance_and_never_overwrites() {
+fn a_written_project_is_never_written_over() {
     let temp = TempDir::new().expect("tempdir");
     let input = fixture(
         temp.path(),
         ":: Start\nHello.\n:: Unsafe\n<<if $flag>>\nSecret.\n",
     );
     let destination = temp.path().join("converted");
-    run(recite()
-        .arg("import")
-        .arg(&input)
-        .args(["--from", "twee", "--output"])
-        .arg(&destination))
-    .assert_failure();
-    assert!(!destination.exists());
-    run(recite()
-        .arg("import")
-        .arg(&input)
-        .args(["--from", "twee", "--accept-partial", "--output"])
-        .arg(&destination))
-    .assert_success();
-    let before = fs::read(destination.join("imported.recite")).expect("source");
-    run(recite()
-        .arg("import")
-        .arg(&input)
-        .args(["--from", "twee", "--accept-partial", "--output"])
-        .arg(&destination))
-    .assert_failure();
-    assert_eq!(
-        fs::read(destination.join("imported.recite")).expect("source"),
-        before
-    );
+    let import = || {
+        let mut command = recite();
+        command
+            .arg("import")
+            .arg(&input)
+            .args(["--from", "twee", "--accept-partial", "--output"])
+            .arg(&destination);
+        command
+    };
+    run(&mut import()).assert_success();
+    let source = destination.join("src/input.recite");
+    let before = fs::read(&source).expect("source");
+    run(&mut import()).assert_failure();
+    assert_eq!(fs::read(&source).expect("source"), before);
     assert!(!String::from_utf8(before).expect("text").contains("Secret."));
 }
 
 #[test]
-fn invalid_output_is_inspectable_but_cannot_be_published_even_with_partial_flag() {
+fn an_invalid_import_is_reported_but_never_written() {
     let temp = TempDir::new().expect("tempdir");
     let input = fixture(temp.path(), ":: Start\nHello.\n[[Leave->Missing]]\n");
     let destination = temp.path().join("converted");
-    let output = run(recite()
+    let human = run(recite()
         .arg("import")
         .arg(&input)
         .args(["--from", "twee", "--accept-partial", "--output"])
         .arg(&destination));
-    output.assert_failure();
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("report");
-    assert_eq!(report["status"], "invalid");
-    assert!(
-        !report["native_diagnostics"]
-            .as_array()
-            .expect("diagnostics")
-            .as_slice()
-            .is_empty(),
-        "expected some result"
+    human.assert_failure();
+    human.assert_stderr_contains("unknown block reference `Missing`");
+    human.assert_stderr_contains("nothing can be written");
+    assert!(!destination.exists());
+
+    let structured = run(recite()
+        .arg("import")
+        .arg(&input)
+        .args([
+            "--from",
+            "twee",
+            "--format",
+            "structured",
+            "--accept-partial",
+            "--output",
+        ])
+        .arg(&destination));
+    structured.assert_failure();
+    let result = result(&structured);
+    assert_eq!(result["status"], "content_diagnostics");
+    assert_eq!(result["data"]["report"]["status"], "invalid");
+    assert_ne!(
+        result["data"]["report"]["native_diagnostics"],
+        serde_json::json!([])
     );
     assert!(!destination.exists());
 }
@@ -303,7 +281,7 @@ fn output_symlink_is_rejected_without_touching_its_target() {
         .args(["--from", "twee", "--output"])
         .arg(&destination))
     .assert_failure();
-    assert!(!temp.path().join("imported.recite").exists());
+    assert!(!temp.path().join("recite.project.toml").exists());
 }
 
 #[test]
@@ -336,9 +314,9 @@ fn unknown_speakers_are_written_only_with_partial_acceptance_and_listed_once() {
             .arg(&schema);
         command
     };
-    let inspected = run(&mut import());
+    let inspected = run(import().args(["--format", "structured"]));
     inspected.assert_success();
-    let report: serde_json::Value = serde_json::from_slice(&inspected.stdout).expect("report");
+    let report = result(&inspected)["data"]["report"].clone();
     assert_eq!(report["status"], "partial");
     let speakers = report["items"]
         .as_array()
@@ -357,8 +335,73 @@ fn unknown_speakers_are_written_only_with_partial_acceptance_and_listed_once() {
         .arg(&destination))
     .assert_success();
     assert!(
-        fs::read_to_string(destination.join("imported.recite"))
+        fs::read_to_string(destination.join("src/input.recite"))
             .expect("source")
             .contains("speaker=operatr")
+    );
+    assert_eq!(
+        fs::read(destination.join("schema.json")).expect("copied schema"),
+        fs::read(&schema).expect("schema")
+    );
+    let manifest = fs::read_to_string(destination.join("recite.project.toml")).expect("manifest");
+    assert!(
+        manifest.contains("[project]\nschema = \"schema.json\""),
+        "{manifest}"
+    );
+    assert!(
+        !destination.join("build").exists(),
+        "an undeclared speaker stops the build"
+    );
+}
+
+#[test]
+fn inputs_that_would_share_a_project_path_are_refused() {
+    let temp = TempDir::new().expect("tempdir");
+    let twee = write_file(temp.path(), "scene.twee", ":: Start\nHello.\n");
+    let tw = write_file(temp.path(), "scene.tw", ":: Next\nAgain.\n");
+    run(recite()
+        .arg("import")
+        .arg(&twee)
+        .arg(&tw)
+        .args(["--from", "twee"]))
+    .assert_failure()
+    .assert_stderr_contains("would both become src/scene.recite");
+}
+
+#[test]
+fn the_extension_names_the_format_and_the_write_command_leaves_it_out() {
+    let temp = TempDir::new().expect("tempdir");
+    let input = fixture(temp.path(), ":: Start\nHello.\n");
+    let preview = run(recite().current_dir(temp.path()).arg("import").arg(&input));
+    preview
+        .assert_success()
+        .assert_stderr_contains("to write the project, run:");
+    preview.assert_stderr_not_contains("--from");
+
+    let yarn = write_file(temp.path(), "other.yarn", "title: Next\n---\nAgain.\n===\n");
+    run(recite().arg("import").arg(&input).arg(&yarn))
+        .assert_failure()
+        .assert_stderr_contains("were written for different tools");
+    let notes = write_file(temp.path(), "notes.txt", "Hello.\n");
+    run(recite().arg("import").arg(&notes))
+        .assert_failure()
+        .assert_stderr_contains("add --from");
+}
+
+#[test]
+fn without_inputs_or_a_terminal_import_says_how_to_start() {
+    let temp = TempDir::new().expect("tempdir");
+    run(recite().current_dir(temp.path()).arg("import"))
+        .assert_failure()
+        .assert_stderr_contains("run recite import in a terminal to be guided");
+    let structured =
+        run(recite()
+            .current_dir(temp.path())
+            .args(["import", "--format", "structured"]));
+    structured.assert_failure();
+    assert!(
+        stdout(&structured).contains(r#""code":"import_inputs_missing""#),
+        "{}",
+        stdout(&structured)
     );
 }

@@ -6,6 +6,7 @@ use recite_core::{
     Diagnostic, DiagnosticRecord,
     po::{PotEntry, PotReference},
 };
+use recite_import::ImportReport;
 use serde::Serialize;
 
 use super::command::StructuredCommand;
@@ -101,6 +102,11 @@ pub(super) enum SuccessData {
         /// Every file the rename rewrote.
         edited: Vec<MachinePathProjection>,
     },
+    Import {
+        report: Box<ImportReport>,
+        /// The project folder, when `--output` wrote one.
+        project: Option<MachinePathProjection>,
+    },
 }
 
 /// Content failures are still successful protocol operations: diagnostics are
@@ -126,6 +132,14 @@ pub(super) enum ContentDiagnosticData {
     },
     BlockRename {
         diagnostics: Vec<DiagnosticRecord>,
+    },
+    /// The schema given with `--schema` is invalid, so nothing was imported.
+    ImportSchema {
+        diagnostics: Vec<DiagnosticRecord>,
+    },
+    /// The import is invalid, or partial without `--accept-partial`; nothing was written.
+    Import {
+        report: Box<ImportReport>,
     },
 }
 

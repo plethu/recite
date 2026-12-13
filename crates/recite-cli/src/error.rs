@@ -7,6 +7,7 @@ use std::path::PathBuf;
 mod block_rename;
 mod conversions;
 mod display;
+mod import_input;
 mod localisation;
 mod project_defaults;
 mod save;
@@ -14,6 +15,7 @@ mod stable_id_edit;
 mod user_message;
 
 pub(crate) use block_rename::BlockRenameError;
+pub(crate) use import_input::ImportInputError;
 pub(crate) use localisation::LocalisationError;
 pub(crate) use project_defaults::ProjectDefaultError;
 pub(crate) use save::SaveError;
@@ -22,6 +24,7 @@ pub(crate) use stable_id_edit::StableIdEditError;
 #[derive(Debug)]
 pub(crate) enum CliError {
     Import(recite_import::ImportError),
+    ImportInput(ImportInputError),
     ImportJson(serde_json::Error),
     Core(recite_core::CoreValueError),
     Compile(recite_compiler::compile::CompileError),

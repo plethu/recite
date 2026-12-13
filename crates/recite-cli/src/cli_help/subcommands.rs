@@ -31,7 +31,7 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
             set_about(command, messages.text(MsgId::CliHelpCommandImport));
             set_positional_arg_help(
                 command,
-                "input",
+                "inputs",
                 messages.text(MsgId::CliHelpArgImportInput),
                 messages,
             );

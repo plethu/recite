@@ -1,186 +1,191 @@
-use std::{
-    collections::BTreeMap,
-    fs,
-    io::Write,
-    path::{Path, PathBuf},
-};
+//! `recite import`: brings dialogue from another tool into a new Recite project, previewing what
+//! carries over until `--output` names where to write it.
+use std::fs;
+use std::io::{self, IsTerminal, Write};
+use std::path::{Path, PathBuf};
 
-use clap::{Args, ValueEnum};
-use recite_import::{FieldMapping, ImportRequest, ImportStatus, SourceFamily, TargetSource};
+use clap::Args;
+use recite_core::schema::ProjectSchema;
+use recite_import::{FieldMapping, ImportReport, ImportRequest, ImportStatus};
 
-use crate::{
-    error::CliError,
-    fs::load_optional_schema,
-    i18n::{Messages, MsgId},
-};
+use crate::args::OutputFormat;
+use crate::error::{CliError, ImportInputError};
+use crate::fs::load_optional_schema;
+use crate::i18n::{Messages, MsgId};
 
-#[derive(Clone, Copy, Debug, ValueEnum)]
-pub(crate) enum Family {
-    Json,
-    Csv,
-    Twee,
-    Ink,
-    Yarn,
-}
+mod discover;
+mod family;
+mod guide;
+mod inputs;
+mod project;
+mod prompt;
+mod summary;
 
-impl From<Family> for SourceFamily {
-    fn from(value: Family) -> Self {
-        match value {
-            Family::Json => Self::Json,
-            Family::Csv => Self::Csv,
-            Family::Twee => Self::Twee,
-            Family::Ink => Self::Ink,
-            Family::Yarn => Self::Yarn,
-        }
-    }
-}
+pub(crate) use family::Family;
+pub(crate) use inputs::Inputs;
+use prompt::Prompt;
 
 #[derive(Debug, Args)]
 pub(crate) struct ImportArgs {
-    pub(crate) input: PathBuf,
+    pub(crate) inputs: Vec<PathBuf>,
     #[arg(long, value_enum)]
-    pub(crate) from: Family,
-    /// Stable source path used in provenance and generated IDs (defaults to input path).
-    #[arg(long, value_parser = clap::builder::NonEmptyStringValueParser::new())]
-    pub(crate) source_id: Option<String>,
-    /// Omit the default block marker when importing another file into a project.
-    #[arg(long)]
-    pub(crate) no_default: bool,
-    /// Map a target block to its source ID and final Recite path: BLOCK=SOURCE_ID::RECITE_PATH.
-    #[arg(long = "target-source", value_parser = parse_target_source)]
-    pub(crate) target_sources: Vec<(String, TargetSource)>,
-    /// JSON file naming the source fields; required for JSON and CSV input.
+    pub(crate) from: Option<Family>,
     #[arg(long)]
     pub(crate) mapping: Option<PathBuf>,
     #[arg(long)]
     pub(crate) schema: Option<PathBuf>,
-    /// New directory for report.json and validated imported.recite.
     #[arg(long)]
     pub(crate) output: Option<PathBuf>,
-    /// Permit writing a partial conversion with explicit skipped constructs.
     #[arg(long, requires = "output")]
     pub(crate) accept_partial: bool,
+    /// Print readable text, or one JSON record per line for editors and CI.
+    #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
+    pub(crate) format: OutputFormat,
+    /// Identifier to copy into each structured record.
+    #[arg(long)]
+    pub(crate) invocation_id: Option<String>,
+}
+
+pub(crate) struct Imported {
+    pub(crate) report: ImportReport,
+    pub(crate) inputs: Inputs,
+    pub(crate) outcome: Outcome,
+}
+
+pub(crate) enum Outcome {
+    /// The import has errors, so it can't be written.
+    Invalid,
+    /// No `--output`, so nothing was written.
+    Previewed,
+    /// Some items were skipped or changed, and `--accept-partial` wasn't given.
+    AwaitingAcceptance,
+    /// The project was written to this folder.
+    Written(PathBuf),
+}
+
+impl Outcome {
+    pub(crate) const fn succeeded(&self) -> bool {
+        matches!(self, Self::Previewed | Self::Written(_))
+    }
 }
 
 pub(crate) fn run(
-    args: ImportArgs,
-    stdout: &mut dyn Write,
+    args: &ImportArgs,
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let source = read(&args.input)?;
-    let mapping: Option<FieldMapping> = args
-        .mapping
-        .as_deref()
-        .map(|path| serde_json::from_str(&read(path)?).map_err(CliError::ImportJson))
-        .transpose()?;
-    let schema = load_optional_schema(args.schema.as_deref(), stderr, messages)?;
-    let file = match args.source_id.as_deref() {
-        Some(id) => id,
-        None => args.input.to_str().ok_or_else(|| {
-            std::io::Error::new(
-                std::io::ErrorKind::InvalidInput,
-                "migration input needs a UTF-8 path or --source-id",
-            )
-        })?,
-    };
-    let mut target_sources = BTreeMap::new();
-    for (block, target) in &args.target_sources {
-        if target_sources
-            .insert(block.clone(), target.clone())
-            .is_some()
-        {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidInput,
-                format!("duplicate target source for block {block}"),
-            )
-            .into());
+    let interactive = args.format == OutputFormat::Human
+        && io::stdin().is_terminal()
+        && io::stderr().is_terminal();
+    if args.inputs.is_empty() {
+        if !interactive {
+            return Err(ImportInputError::NoInputs.into());
         }
+        let mut stdin = io::stdin().lock();
+        return guide::run(
+            &mut Prompt::new(&mut stdin, stderr, messages),
+            Path::new("."),
+        );
     }
-    let mut request = ImportRequest::new(args.from.into(), file, &source);
-    request.mapping = mapping.as_ref();
-    request.schema = schema.as_ref();
-    request.default_block = !args.no_default;
-    request.target_sources = (!target_sources.is_empty()).then_some(&target_sources);
-    let report = recite_import::import(&request).map_err(CliError::Import)?;
-    let mut encoded = serde_json::to_vec_pretty(&report).map_err(CliError::ImportJson)?;
-    encoded.push(b'\n');
-    stdout.write_all(&encoded)?;
-    for (construct, counts) in report.counts_by_construct() {
-        writeln!(
-            stderr,
-            "{}: {construct}: {}",
-            report.file,
-            messages.format(
-                MsgId::CliImportSummary,
-                [
-                    ("records", counts.generated.to_string()),
-                    ("issues", counts.review_items.to_string()),
-                ]
-            )
-        )?;
-    }
-    let writable = report.status == ImportStatus::Complete
-        || (report.status == ImportStatus::Partial && args.accept_partial);
-    if let Some(destination) = args.output {
-        if !writable {
+    let schema = load_optional_schema(args.schema.as_deref(), stderr, messages)?;
+    let imported = import(args, schema.as_ref())?;
+    if interactive
+        && matches!(imported.outcome, Outcome::AwaitingAcceptance)
+        && let Some(root) = &args.output
+        && let Some(block) = &imported.report.default_block
+    {
+        summary::review(stderr, messages, &imported.report, &imported.inputs, None)?;
+        let mut stdin = io::stdin().lock();
+        let mut prompt = Prompt::new(&mut stdin, stderr, messages);
+        let count = summary::review_count(&imported.report);
+        let question = messages.format(MsgId::CliImportGuideWritePartial, [("count", count)]);
+        if prompt.confirm(&question, true)? != Some(true) {
+            summary::not_written(
+                prompt.output,
+                messages,
+                &summary::Rerun::of(args),
+                root,
+                true,
+            )?;
             return Err(CliError::Diagnostics);
         }
-        publish(&destination, &encoded, report.source.as_bytes())?;
+        let schema = args.schema.as_deref().zip(schema.as_ref());
+        project::write(root, &imported.report, block, schema)?;
+        return summary::created(stderr, messages, root);
     }
-    if report.status == ImportStatus::Invalid {
-        return Err(CliError::Diagnostics);
+    summary::write(stderr, messages, args, &imported)?;
+    if imported.outcome.succeeded() {
+        Ok(())
+    } else {
+        Err(CliError::Diagnostics)
     }
-    Ok(())
 }
 
-fn parse_target_source(value: &str) -> Result<(String, TargetSource), String> {
-    let (block, target) = value
-        .split_once('=')
-        .ok_or("expected BLOCK=SOURCE_ID::RECITE_PATH")?;
-    let (source_id, recite_path) = target
-        .split_once("::")
-        .ok_or("expected BLOCK=SOURCE_ID::RECITE_PATH")?;
-    if block.is_empty() || source_id.is_empty() || recite_path.is_empty() {
-        return Err("block, source ID and Recite path must be nonempty".to_owned());
-    }
-    Ok((
-        block.to_owned(),
-        TargetSource {
-            source_id: source_id.to_owned(),
-            recite_path: recite_path.to_owned(),
-        },
-    ))
-}
-
-fn read(path: &Path) -> Result<String, CliError> {
-    fs::read_to_string(path).map_err(|source| CliError::Read {
-        path: path.to_owned(),
-        source,
+/// Imports the inputs and, with `--output`, writes the project. `schema` is the schema loaded
+/// from `--schema`, which the caller reports on if it is invalid.
+pub(crate) fn import(
+    args: &ImportArgs,
+    schema: Option<&ProjectSchema>,
+) -> Result<Imported, CliError> {
+    let family = Family::resolve(args.from, &args.inputs)?;
+    let mapping = args.mapping.as_deref().map(read_mapping).transpose()?;
+    let Converted { report, inputs } = convert(&args.inputs, family, mapping.as_ref(), schema)?;
+    let outcome = match (&report.default_block, report.status, &args.output) {
+        (None, _, _) | (_, ImportStatus::Invalid, _) => Outcome::Invalid,
+        (Some(_), _, None) => Outcome::Previewed,
+        (Some(_), ImportStatus::Partial, Some(_)) if !args.accept_partial => {
+            Outcome::AwaitingAcceptance
+        }
+        (Some(block), _, Some(root)) => {
+            let schema = args.schema.as_deref().zip(schema);
+            project::write(root, &report, block, schema)?;
+            Outcome::Written(root.clone())
+        }
+    };
+    Ok(Imported {
+        report,
+        inputs,
+        outcome,
     })
 }
 
-fn publish(destination: &Path, report: &[u8], source: &[u8]) -> Result<(), CliError> {
-    // create_dir is exclusive: existing files/directories/symlinks are never
-    // overwritten. A failed write leaves its new directory for inspection.
-    fs::create_dir(destination).map_err(|source| CliError::Write {
-        path: destination.to_owned(),
+struct Converted {
+    report: ImportReport,
+    inputs: Inputs,
+}
+
+/// Reads the files and converts them together, writing nothing.
+fn convert(
+    paths: &[PathBuf],
+    family: Family,
+    mapping: Option<&FieldMapping>,
+    schema: Option<&ProjectSchema>,
+) -> Result<Converted, CliError> {
+    let inputs = Inputs::read(paths)?;
+    let files = inputs.files();
+    let mut request = ImportRequest::new(family.into(), &files);
+    request.mapping = mapping;
+    request.schema = schema;
+    let report = recite_import::import(&request).map_err(CliError::Import)?;
+    Ok(Converted { report, inputs })
+}
+
+/// A folder that doesn't exist yet in the working directory, named after the input or the folder
+/// several inputs share.
+fn suggested_output(inputs: &[PathBuf]) -> PathBuf {
+    let stem = inputs::project_name(inputs).unwrap_or_else(|| "imported".to_owned());
+    [stem.clone(), format!("{stem}-recite")]
+        .into_iter()
+        .chain((2..).map(|number| format!("{stem}-recite-{number}")))
+        .map(PathBuf::from)
+        .find(|candidate| !candidate.exists())
+        .unwrap_or_else(|| PathBuf::from(stem))
+}
+
+fn read_mapping(path: &Path) -> Result<FieldMapping, CliError> {
+    let text = fs::read_to_string(path).map_err(|source| CliError::Read {
+        path: path.to_owned(),
         source,
     })?;
-    for (name, bytes) in [("report.json", report), ("imported.recite", source)] {
-        let path = destination.join(name);
-        let mut output = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-            .map_err(|source| CliError::Write {
-                path: path.clone(),
-                source,
-            })?;
-        output
-            .write_all(bytes)
-            .and_then(|()| output.sync_all())
-            .map_err(|source| CliError::Write { path, source })?;
-    }
-    Ok(())
+    serde_json::from_str(&text).map_err(CliError::ImportJson)
 }

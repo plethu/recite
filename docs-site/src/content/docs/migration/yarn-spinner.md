@@ -4,7 +4,7 @@ description: Inspect Yarn source and convert plain nodes, speakers, line IDs, an
 ---
 
 ```sh
-recite import story.yarn --from yarn
+recite import story.yarn
 ```
 
 ## Example input
@@ -38,6 +38,6 @@ rather than stripping a condition and importing its body unconditionally. Jumps 
 missing node fail native validation so nothing slips past review.
 
 Yarn variable storage, presenters, localisation spreadsheets, and save files are not imported; see
-[inspecting an import](/migration/importer-boundaries/) and the [migration overview](/migration/).
+[importing a project](/migration/importer-boundaries/) and the [migration overview](/migration/).
 Syntax reference:
 [Yarn Spinner lines and nodes](https://docs.yarnspinner.dev/2.2/getting-started/writing-in-yarn/lines-nodes-and-options).

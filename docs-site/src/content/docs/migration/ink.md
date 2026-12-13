@@ -4,7 +4,7 @@ description: Inspect Ink source and convert named knots, plain lines, diverts, a
 ---
 
 ```sh
-recite import story.ink --from ink
+recite import story.ink
 ```
 
 ## Example input and output
@@ -34,7 +34,7 @@ Any knot containing unsupported syntax is held back as a whole with source spans
 dialogue isn't silently lifted out of flow control. Ink runtime JSON and Ink save files are not
 import inputs.
 
-Review every report item via [inspecting an import](/migration/importer-boundaries/), and map Ink
-variables/externals to Recite schema conditions and effects using the
+Review every item as described in [importing a project](/migration/importer-boundaries/), and map
+Ink variables/externals to Recite schema conditions and effects using the
 [migration overview](/migration/). Syntax reference:
 [Writing with ink](https://github.com/inkle/ink/blob/master/Documentation/WritingWithInk.md).

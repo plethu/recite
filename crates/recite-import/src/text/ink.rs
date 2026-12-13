@@ -7,7 +7,7 @@ use crate::{
     diagnostics::ImportIssue,
 };
 
-pub(super) fn read(source: &str, builder: &mut Builder) -> Result<(), ImportError> {
+pub(super) fn read(source: &str, builder: &mut Builder<'_>) -> Result<(), ImportError> {
     let mut current: Option<Node<'_>> = None;
     for (index, text) in source.lines().enumerate() {
         let line = Line {
@@ -41,7 +41,7 @@ fn knot(text: &str) -> Option<&str> {
     identifier(value).then_some(value)
 }
 
-fn emit(node: Node<'_>, builder: &mut Builder) -> Result<(), ImportError> {
+fn emit(node: Node<'_>, builder: &mut Builder<'_>) -> Result<(), ImportError> {
     let mut terminal = false;
     let mut choices = false;
     let unsupported = node.lines.iter().any(|line| {

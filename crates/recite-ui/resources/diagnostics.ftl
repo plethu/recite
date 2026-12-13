@@ -1065,8 +1065,8 @@ diagnostic-validate-055-cause-001 = A variant was added to the schema enum, or a
 diagnostic-validate-055-remediation-001 = Add an arm for each missing variant, or add `:case _` as the last arm.
 
 diagnostic-import-001 = Invalid import input: {$detail}
-diagnostic-import-002 = Unsupported import construct: {$detail}
-diagnostic-import-003 = Import conversion needs review: {$detail}
+diagnostic-import-002 = Not imported: {$detail}
+diagnostic-import-003 = Changed on import: {$detail}
 diagnostic-import-001-meaning = Input or mapping errors prevent a usable migration result.
 diagnostic-import-001-cause-001 = The input is malformed, mapped fields are missing or ambiguous, or no supported blocks remain.
 diagnostic-import-001-remediation-001 = Correct the input or field mapping and inspect the report again.

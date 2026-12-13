@@ -31,6 +31,12 @@ pub(crate) enum ErrorCategory {
 pub(crate) enum ErrorCode {
     Import,
     ImportJson,
+    ImportInputsMissing,
+    ImportFormatUnknown,
+    ImportFormatsMixed,
+    ImportPathNotUtf8,
+    ImportInputRepeated,
+    ImportDestinationShared,
     CoreValue,
     Compile,
     CompiledValue,
@@ -137,6 +143,7 @@ pub(crate) enum ErrorOperation {
     ValidateTarget,
     ExportSchema,
     RenameBlock,
+    Import,
     Dispatch,
 }
 

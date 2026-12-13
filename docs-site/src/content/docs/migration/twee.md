@@ -4,7 +4,7 @@ description: Inspect Twee passages and convert plain text with standalone static
 ---
 
 ```sh
-recite import story.twee --from twee
+recite import story.twee
 ```
 
 ## Example input
@@ -31,7 +31,7 @@ Probably wise. I've been meaning to relabel those since winter.
 | Final standalone link groups (``[[Target]]``, ``[[Label->Target]]``, ``[[Target<-Label]]``, `[[Label | Target]]`) following a line                                          | Inline links embedded inside prose, published Twine HTML exports |
 
 Passages with unsupported syntax are held back as a whole with their source spans reported. The
-first converted passage becomes the default block (`StoryData` does not select an entry passage
-automatically), so confirm the intended entry block when reviewing the report via
-[inspecting an import](/migration/importer-boundaries/). Syntax reference:
+first converted passage of the first file becomes the default block (`StoryData` does not select an
+entry passage), so put the opening passage first; see
+[importing a project](/migration/importer-boundaries/). Syntax reference:
 [Twee 3 specification](https://github.com/iftechfoundation/twine-specs/blob/master/twee-3-specification.md).

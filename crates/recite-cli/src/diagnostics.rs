@@ -1,6 +1,6 @@
 use std::io::Write;
 
-use recite_core::{Diagnostic, DiagnosticCategory};
+use recite_core::{Diagnostic, DiagnosticCategory, DiagnosticRecord};
 
 use crate::{error::CliError, i18n::Messages};
 
@@ -27,27 +27,48 @@ pub(crate) fn report_diagnostics_in<'a>(
     diagnostics: impl Iterator<Item = &'a Diagnostic>,
     root: Option<&std::path::Path>,
 ) -> Result<usize, CliError> {
+    let records = diagnostics
+        .map(|diagnostic| {
+            diagnostic
+                .record()
+                .map_err(|source| CliError::DiagnosticRendering {
+                    source: source.to_string(),
+                })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    write_records(writer, messages, &records, root)
+}
+
+/// Like [`report_diagnostics`], for diagnostics already in their record form.
+pub(crate) fn report_records(
+    writer: &mut dyn Write,
+    messages: &Messages,
+    records: &[DiagnosticRecord],
+) -> Result<usize, CliError> {
+    write_records(writer, messages, records, None)
+}
+
+fn write_records(
+    writer: &mut dyn Write,
+    messages: &Messages,
+    records: &[DiagnosticRecord],
+    root: Option<&std::path::Path>,
+) -> Result<usize, CliError> {
     let paint = human::Paint::stderr();
     let mut summary = human::Summary::default();
-    let diagnostics = diagnostics.collect::<Vec<_>>();
-    let mut excerpts =
-        excerpts::Excerpts::new(diagnostics.iter().map(|diagnostic| &diagnostic.span));
-    for diagnostic in diagnostics {
-        let record = diagnostic
-            .record()
-            .map_err(|source| CliError::DiagnosticRendering {
-                source: source.to_string(),
-            })?;
-        let rendered = messages.render_diagnostic(&record).map_err(|source| {
-            CliError::DiagnosticRendering {
-                source: source.to_string(),
-            }
-        })?;
+    let mut excerpts = excerpts::Excerpts::new(records.iter().map(|record| &record.span));
+    for record in records {
+        let rendered =
+            messages
+                .render_diagnostic(record)
+                .map_err(|source| CliError::DiagnosticRendering {
+                    source: source.to_string(),
+                })?;
         summary.count(record.severity, &record.span.file);
         human::write_diagnostic(
             writer,
             paint,
-            &record,
+            record,
             &rendered,
             excerpts.line(&record.span, root),
         )?;
