@@ -103,6 +103,6 @@ api baseline:
     archive=$(mktemp -d "${TMPDIR:-/tmp}/recite-api-baseline.XXXXXX")
     trap 'rm -rf -- "$archive"' EXIT
     git archive "$baseline" | tar -x -C "$archive"
-    for crate in core parser compiler runtime build config import adapter bevy; do
+    for crate in core parser compiler runtime build config adapter bevy; do
         mise -E release exec -- cargo semver-checks --manifest-path "crates/recite-$crate/Cargo.toml" --baseline-root "$archive/crates/recite-$crate" --release-type minor --default-features
     done

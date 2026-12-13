@@ -15,10 +15,10 @@ versions before 1.0.
   configuration structs are `#[non_exhaustive]`, so a later release can add a setting without
   breaking code that reads them. Outside those crates, build one by loading it, or from its
   `Default` where it has one.
-- The `recite_core::schema` declaration structs, `CompileOptions`, `recite_import::ImportRequest`
-  and `recite_adapter::StartRequest` are `#[non_exhaustive]` too. Each has a constructor that takes
-  the fields the schema format or request requires, or a `Default` where nothing is required; set
-  any other field on the result. `SpeakerDefinition::named` builds a speaker with a display name.
+- The `recite_core::schema` declaration structs, `CompileOptions` and `recite_adapter::StartRequest`
+  are `#[non_exhaustive]` too. Each has a constructor that takes the fields the schema format or
+  request requires, or a `Default` where nothing is required; set any other field on the result.
+  `SpeakerDefinition::named` builds a speaker with a display name.
 - `recite_bevy::ReciteRequest::Start` and `Restore` carry `ReciteStart` and `ReciteRestore`, which
   are `#[non_exhaustive]` with a `new` for the asset (and snapshot); set `block_id`, `locale`,
   `variant` or `options` on the result. `ReciteAssetImport`, `ReciteAssetStatus` and
@@ -28,9 +28,9 @@ versions before 1.0.
 - `UiLocale` and `UiLocaleError` move from `recite-ui` to `recite-config`, which owns the
   `ui.locale` setting. `recite_ui::UiCatalog::load` takes the resolved language, and
   `UiCatalog::load_default` loads the default.
-- `recite-ui` and `recite-fixture` are internal to Recite's tools, like `recite-prose`: they're
-  published so the tools install from crates.io, without an API stability promise, and the tools
-  depend on them at the exact release version.
+- `recite-ui`, `recite-import` and `recite-fixture` are internal to Recite's tools, like
+  `recite-prose`: they're published so the tools install from crates.io, without an API stability
+  promise, and the tools depend on them at the exact release version.
 - Release downloads no longer include `recite bench`, reducing `recite` by about 10% to 27.6 MB on
   Linux x86_64. To install `recite` with `bench`, run `cargo install recite --features bench`.
 - A Bevy visual example in `examples/bevy/visual-dialogue` draws a dialogue box with the speaker,

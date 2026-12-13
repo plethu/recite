@@ -122,7 +122,7 @@ recite-config = { path = "crates/recite-config", version = "0.2.0" }
 recite-core = { path = "crates/recite-core", version = "0.2.0" }
 recite-fixture = { path = "crates/recite-fixture", version = "=0.2.0" }
 recite-fixturegen = { path = "crates/recite-fixturegen", version = "=0.2.0" }
-recite-import = { path = "crates/recite-import", version = "0.2.0" }
+recite-import = { path = "crates/recite-import", version = "=0.2.0" }
 recite-lsp = { path = "crates/recite-lsp", version = "=0.2.0" }
 recite-parser = { path = "crates/recite-parser", version = "0.2.0" }
 recite-prose = { path = "crates/recite-prose", version = "=0.2.0", default-features = false }
