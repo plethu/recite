@@ -5,10 +5,10 @@ use std::path::{Path, PathBuf};
 
 use clap::ValueEnum;
 use recite_core::{DiagnosticRecord, SourceSpan};
-use recite_import::ImportStatus;
+use recite_import::{ImportReport, ImportStatus};
 use recite_ui::UiArg;
 
-use super::{ImportArgs, Imported, Outcome};
+use super::{Family, ImportArgs, Imported, Inputs, Outcome, suggested_output};
 use crate::diagnostics::{Subject, report_records, report_success};
 use crate::error::CliError;
 use crate::fs::display_path;
@@ -21,14 +21,50 @@ pub(super) fn write(
     args: &ImportArgs,
     imported: &Imported,
 ) -> Result<(), CliError> {
-    let records = review_records(imported);
+    let written = match &imported.outcome {
+        Outcome::Written(root) => Some(root.as_path()),
+        Outcome::Invalid | Outcome::Previewed | Outcome::AwaitingAcceptance => None,
+    };
+    review(
+        stderr,
+        messages,
+        &imported.report,
+        &imported.inputs,
+        written,
+    )?;
+    let partial = imported.report.status == ImportStatus::Partial;
+    match &imported.outcome {
+        Outcome::Invalid => invalid(stderr, messages),
+        Outcome::Previewed => {
+            let output = suggested_output(&args.inputs);
+            not_written(stderr, messages, &Rerun::of(args), &output, partial)
+        }
+        Outcome::AwaitingAcceptance => {
+            let output = args
+                .output
+                .clone()
+                .unwrap_or_else(|| suggested_output(&args.inputs));
+            not_written(stderr, messages, &Rerun::of(args), &output, true)
+        }
+        Outcome::Written(root) => created(stderr, messages, root),
+    }
+}
+
+/// What needs review, then what each file becomes and the speakers found. `written` is the
+/// project folder once the sources are there, so diagnostics in them point into it.
+pub(super) fn review(
+    stderr: &mut dyn Write,
+    messages: &Messages,
+    report: &ImportReport,
+    inputs: &Inputs,
+    written: Option<&Path>,
+) -> Result<(), CliError> {
+    let records = review_records(report, inputs, written);
     if !records.is_empty() {
         report_records(stderr, messages, &records)?;
     }
-    let report = &imported.report;
     for file in &report.files {
-        let input = imported
-            .inputs
+        let input = inputs
             .path_of(&file.file)
             .map_or_else(|| file.file.clone(), display_path);
         let line = messages.format(
@@ -50,51 +86,41 @@ pub(super) fn write(
         );
         writeln!(stderr, "{speakers}")?;
     }
-    let partial = report.status == ImportStatus::Partial;
-    match &imported.outcome {
-        Outcome::Invalid => writeln!(stderr, "{}", messages.text(MsgId::CliImportInvalid))?,
-        Outcome::Previewed => {
-            let id = if partial {
-                MsgId::CliImportPreviewPartial
-            } else {
-                MsgId::CliImportPreview
-            };
-            writeln!(stderr, "{}", messages.text(id))?;
-            let command = write_command(args, &suggested_output(args), partial);
-            writeln!(stderr, "  {command}")?;
-        }
-        Outcome::AwaitingAcceptance => {
-            writeln!(stderr, "{}", messages.text(MsgId::CliImportPreviewPartial))?;
-            if let Some(output) = &args.output {
-                writeln!(stderr, "  {}", write_command(args, output, true))?;
-            }
-        }
-        Outcome::Written(root) => {
-            let created = messages.format(
-                MsgId::CliProjectCreated,
-                [("path", display_path(root).as_str())],
-            );
-            report_success(stderr, messages, Subject::Message(created))?;
-            let next = messages.format(
-                MsgId::CliProjectNext,
-                [("command", shell::play_command(root).as_str())],
-            );
-            writeln!(stderr, "{next}")?;
-        }
-    }
+    Ok(())
+}
+
+pub(super) fn invalid(stderr: &mut dyn Write, messages: &Messages) -> Result<(), CliError> {
+    writeln!(stderr, "{}", messages.text(MsgId::CliImportInvalid))?;
+    Ok(())
+}
+
+pub(super) fn created(
+    stderr: &mut dyn Write,
+    messages: &Messages,
+    root: &Path,
+) -> Result<(), CliError> {
+    let created = messages.format(
+        MsgId::CliProjectCreated,
+        [("path", display_path(root).as_str())],
+    );
+    report_success(stderr, messages, Subject::Message(created))?;
+    let next = messages.format(
+        MsgId::CliProjectNext,
+        [("command", shell::play_command(root).as_str())],
+    );
+    writeln!(stderr, "{next}")?;
     Ok(())
 }
 
 /// The review items and native diagnostics, pointing at the files as the caller named them, and
 /// at the written sources once there are any.
-fn review_records(imported: &Imported) -> Vec<DiagnosticRecord> {
-    let written = match &imported.outcome {
-        Outcome::Written(root) => Some(root.as_path()),
-        Outcome::Invalid | Outcome::Previewed | Outcome::AwaitingAcceptance => None,
-    };
-    let report = &imported.report;
+fn review_records(
+    report: &ImportReport,
+    inputs: &Inputs,
+    written: Option<&Path>,
+) -> Vec<DiagnosticRecord> {
     let locate = |span: &mut SourceSpan| {
-        if let Some(input) = imported.inputs.path_of(&span.file) {
+        if let Some(input) = inputs.path_of(&span.file) {
             span.file = input.to_string_lossy().into_owned();
         } else if let Some(root) = written
             && report.files.iter().any(|file| file.path == span.file)
@@ -118,42 +144,66 @@ fn review_records(imported: &Imported) -> Vec<DiagnosticRecord> {
         .collect()
 }
 
-fn write_command(args: &ImportArgs, output: &Path, accept_partial: bool) -> String {
-    let mut words = vec!["recite".to_owned(), "import".to_owned()];
-    words.extend(
-        args.inputs
-            .iter()
-            .map(|input| shell::word(&display_path(input))),
-    );
-    if let Some(family) = args.from.to_possible_value() {
-        words.extend(["--from".to_owned(), family.get_name().to_owned()]);
-    }
-    for (flag, path) in [("--mapping", &args.mapping), ("--schema", &args.schema)] {
-        if let Some(path) = path {
-            words.extend([flag.to_owned(), shell::word(&display_path(path))]);
-        }
-    }
-    if accept_partial {
-        words.push("--accept-partial".to_owned());
-    }
-    words.extend(["--output".to_owned(), shell::word(&display_path(output))]);
-    words.join(" ")
+/// The flags that repeat an import, for the command that writes it.
+pub(super) struct Rerun<'a> {
+    pub(super) inputs: &'a [PathBuf],
+    pub(super) from: Option<Family>,
+    pub(super) mapping: Option<&'a Path>,
+    pub(super) schema: Option<&'a Path>,
 }
 
-/// A new folder in the working directory named after the first input.
-fn suggested_output(args: &ImportArgs) -> PathBuf {
-    let stem = args
-        .inputs
-        .first()
-        .and_then(|input| input.file_stem())
-        .map_or_else(
-            || "imported".to_owned(),
-            |stem| stem.to_string_lossy().into_owned(),
-        );
-    let named = PathBuf::from(&stem);
-    if named.exists() {
-        PathBuf::from(format!("{stem}-recite"))
-    } else {
-        named
+impl<'a> Rerun<'a> {
+    pub(super) fn of(args: &'a ImportArgs) -> Self {
+        Self {
+            inputs: &args.inputs,
+            from: args.from,
+            mapping: args.mapping.as_deref(),
+            schema: args.schema.as_deref(),
+        }
     }
+
+    fn command(&self, output: &Path, accept_partial: bool) -> String {
+        let mut words = vec!["recite".to_owned(), "import".to_owned()];
+        words.extend(
+            self.inputs
+                .iter()
+                .map(|input| shell::word(&display_path(input))),
+        );
+        if let Some(family) = self.from.and_then(|family| family.to_possible_value()) {
+            words.extend(["--from".to_owned(), family.get_name().to_owned()]);
+        }
+        for (flag, path) in [("--mapping", self.mapping), ("--schema", self.schema)] {
+            if let Some(path) = path {
+                words.extend([flag.to_owned(), shell::word(&display_path(path))]);
+            }
+        }
+        if accept_partial {
+            words.push("--accept-partial".to_owned());
+        }
+        words.extend(["--output".to_owned(), shell::word(&display_path(output))]);
+        words.join(" ")
+    }
+}
+
+/// Says nothing was written and gives the command that writes the project to `output`.
+pub(super) fn not_written(
+    stderr: &mut dyn Write,
+    messages: &Messages,
+    rerun: &Rerun<'_>,
+    output: &Path,
+    partial: bool,
+) -> Result<(), CliError> {
+    let id = if partial {
+        MsgId::CliImportPreviewPartial
+    } else {
+        MsgId::CliImportPreview
+    };
+    writeln!(stderr, "{}", messages.text(id))?;
+    writeln!(stderr, "  {}", rerun.command(output, partial))?;
+    Ok(())
+}
+
+/// How many warnings and errors the review above lists.
+pub(super) fn review_count(report: &ImportReport) -> usize {
+    report.items.len() + report.native_diagnostics.len()
 }

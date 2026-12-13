@@ -117,6 +117,16 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
     validate::report(request, generated)
 }
 
+/// The field names a JSON or CSV source offers to a [`FieldMapping`], in the order they first
+/// appear, or `None` when it isn't a list of records with named fields or the family has none.
+#[must_use]
+pub fn record_fields(family: SourceFamily, source: &str) -> Option<Vec<String>> {
+    match family {
+        SourceFamily::Json | SourceFamily::Csv => records::field_names_in(family, source),
+        SourceFamily::Twee | SourceFamily::Ink | SourceFamily::Yarn => None,
+    }
+}
+
 fn read(
     request: &ImportRequest<'_>,
     file: &ImportFile<'_>,

@@ -4,7 +4,7 @@ description: Inspect Ink source and convert named knots, plain lines, diverts, a
 ---
 
 ```sh
-recite import story.ink --from ink
+recite import story.ink
 ```
 
 ## Example input and output

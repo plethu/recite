@@ -32,12 +32,13 @@ confirm,route_sent,dispatcher,"Logged you out. Ring the bell if the lobby door i
 ```
 
 ```sh
-recite import lines.csv --from csv --mapping mapping.json
-recite import lines.json --from json --mapping mapping.json
+recite import lines.csv --mapping mapping.json
+recite import lines.json --mapping mapping.json
 ```
 
 Pass `--schema schema.json` to check speakers and declarations, and `--output <DIR>` to write the
-project.
+project. Without a mapping file, run `recite import` with no files in the folder that holds the
+records: it guesses which column holds what from their names and lets you confirm or correct it.
 
 ## Rejected vs. manual constructs
 

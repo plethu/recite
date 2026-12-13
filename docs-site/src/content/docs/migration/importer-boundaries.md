@@ -4,21 +4,37 @@ description: Preview what carries over from another tool, then write it as a Rec
 ---
 
 `recite import` reads files written for Yarn Spinner, Ink, Twee, or as JSON or CSV records, and
-shows what each one becomes without writing anything. Add `--output <DIR>` to write a new Recite
-project into a folder that doesn't exist yet. The input files are never edited, and nothing that
-already exists is overwritten.
+writes them as a new Recite project. The input files are never edited, and nothing that already
+exists is overwritten.
+
+Run it with no files in the folder that holds your story, and it walks you through the import. It
+lists the stories it finds, asks which to bring in, which file the story starts in and, for JSON or
+CSV, which column holds what. Each question has a default that Enter accepts. Then it shows what
+carries over and asks where to put the project. Nothing is written until that last answer, and
+Ctrl+C stops at any question. If you decline, it prints the command that writes the project later,
+first offering to save the columns you chose as a mapping file beside the records.
 
 ```sh
-recite import story.twee --from twee
-recite import story.twee --from twee --output story
+recite import
+```
+
+To script an import, name the files instead. On its own, that shows what each file becomes and
+prints the command that writes it; `--output <DIR>` writes the project into a folder that doesn't
+exist yet.
+
+```sh
+recite import story.twee
+recite import story.twee --output story
 cd story && recite play
 ```
 
-Import every file of a story in one run, listing the one with the opening scene first. Jumps between
-the files are resolved, and the first file's first block is where the dialogue starts.
+The extension names the format: `.yarn`, `.ink`, `.twee` or `.tw`, `.json` and `.csv`. Pass `--from`
+for files with another extension. List every file of a story in one run, the one with the opening
+scene first. Jumps between the files are resolved, and the first file's first block is where the
+dialogue starts.
 
 ```sh
-recite import intro.yarn market.yarn docks.yarn --from yarn --output harbour
+recite import intro.yarn market.yarn docks.yarn --output harbour
 ```
 
 The written project plays and validates straight away:

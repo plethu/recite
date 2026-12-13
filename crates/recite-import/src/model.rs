@@ -146,4 +146,12 @@ impl ImportedSource {
             .filter(|mapping| mapping.construct == construct)
             .count()
     }
+
+    /// The names the source tool gave the blocks this file defines.
+    pub fn block_names(&self) -> impl Iterator<Item = &str> {
+        self.mappings
+            .iter()
+            .filter(|mapping| mapping.construct == "block")
+            .filter_map(|mapping| mapping.original_id.as_deref())
+    }
 }

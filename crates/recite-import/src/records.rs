@@ -46,6 +46,25 @@ pub(super) fn read(
     }
 }
 
+/// The field names a JSON or CSV source offers to map, in the order they first appear, or `None`
+/// when it isn't a list of records with named fields.
+pub(super) fn field_names_in(family: SourceFamily, source: &str) -> Option<Vec<String>> {
+    let names = if family == SourceFamily::Json {
+        let records = serde_json::from_str::<Vec<json::UniqueRecord>>(source).ok()?;
+        let mut names = Vec::<String>::new();
+        for (name, _) in records.into_iter().flat_map(|record| record.0) {
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        names
+    } else {
+        let mut reader = csv::ReaderBuilder::new().from_reader(source.as_bytes());
+        reader.headers().ok()?.iter().map(str::to_owned).collect()
+    };
+    (!names.is_empty()).then_some(names)
+}
+
 fn read_json(
     source: &str,
     mapping: &FieldMapping,
@@ -62,6 +81,7 @@ fn read_json(
             );
         }
     };
+    let mut unmapped = BTreeSet::new();
     for (index, record) in records.into_iter().enumerate() {
         let fields = record
             .0
@@ -82,7 +102,7 @@ fn read_json(
             },
             index.to_string(),
         );
-        convert(&fields, mapping, root, builder)?;
+        convert(&fields, mapping, root, "field", &mut unmapped, builder)?;
     }
     Ok(())
 }
@@ -115,6 +135,7 @@ fn read_csv(
             "CSV headers must be nonempty and distinct.",
         );
     }
+    let mut unmapped = BTreeSet::new();
     for (index, result) in reader.records().enumerate() {
         let row = index as u64 + 2;
         let record = match result {
@@ -154,27 +175,37 @@ fn read_csv(
             })
             .collect::<Vec<_>>();
         let root = fields[0].provenance.clone();
-        convert(&fields, mapping, root, builder)?;
+        convert(&fields, mapping, root, "column", &mut unmapped, builder)?;
     }
     Ok(())
 }
 
+/// Converts one record. `unmapped` holds the fields already reported as left out, so each is
+/// reported once, at its first record, rather than once per record. `noun` is what the format
+/// calls a field, as a writer would: a JSON field or a CSV column.
 fn convert(
     fields: &[Field],
     mapping: &FieldMapping,
     root: Provenance,
+    noun: &str,
+    unmapped: &mut BTreeSet<String>,
     builder: &mut Builder<'_>,
 ) -> Result<(), ImportError> {
     let names = field_names(mapping);
     let mut valid = true;
     for field in fields {
         if !names.contains(&field.name.as_str()) {
-            builder.issue(
-                ImportIssue::Unsupported,
-                field.provenance.clone(),
-                "field",
-                format!("Unmapped field: {}", field.name),
-            )?;
+            if unmapped.insert(field.name.clone()) {
+                builder.issue(
+                    ImportIssue::Unsupported,
+                    field.provenance.clone(),
+                    "field",
+                    format!(
+                        "The {} {noun} isn't used, so its values are left out.",
+                        field.name
+                    ),
+                )?;
+            }
         } else if !field.value.is_string() {
             builder.issue(
                 ImportIssue::Invalid,

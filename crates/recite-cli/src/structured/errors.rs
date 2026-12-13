@@ -31,6 +31,9 @@ pub(crate) enum ErrorCategory {
 pub(crate) enum ErrorCode {
     Import,
     ImportJson,
+    ImportInputsMissing,
+    ImportFormatUnknown,
+    ImportFormatsMixed,
     ImportPathNotUtf8,
     ImportInputRepeated,
     ImportDestinationShared,

@@ -6,6 +6,12 @@ use crate::i18n::{Messages, MsgId};
 /// Input files `recite import` refuses before reading any of them as dialogue.
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) enum ImportInputError {
+    /// No inputs were named, and there is no terminal to ask in.
+    NoInputs,
+    /// `--from` was left out and the extension doesn't name a format.
+    FormatUnknown { path: PathBuf },
+    /// `--from` was left out and the extensions name different formats.
+    FormatsMixed { first: PathBuf, second: PathBuf },
     /// Source IDs and project paths are text, so every input path must be valid UTF-8.
     NonUtf8Path { path: PathBuf },
     /// The same file was given twice.
@@ -21,6 +27,18 @@ pub(crate) enum ImportInputError {
 impl std::fmt::Display for ImportInputError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::NoInputs => formatter.write_str("no files to import"),
+            Self::FormatUnknown { path } => write!(
+                formatter,
+                "can't tell which tool {} was written for",
+                display_path(path)
+            ),
+            Self::FormatsMixed { first, second } => write!(
+                formatter,
+                "{} and {} were written for different tools",
+                display_path(first),
+                display_path(second)
+            ),
             Self::NonUtf8Path { path } => {
                 write!(formatter, "{} is not a UTF-8 path", path.display())
             }
@@ -44,6 +62,18 @@ impl std::fmt::Display for ImportInputError {
 impl ImportInputError {
     pub(crate) fn to_user_message(&self, messages: &Messages) -> String {
         match self {
+            Self::NoInputs => messages.text(MsgId::CliErrorImportNoInputs),
+            Self::FormatUnknown { path } => messages.format(
+                MsgId::CliErrorImportFormatUnknown,
+                [("path", display_path(path))],
+            ),
+            Self::FormatsMixed { first, second } => messages.format(
+                MsgId::CliErrorImportFormatsMixed,
+                [
+                    ("first", display_path(first)),
+                    ("second", display_path(second)),
+                ],
+            ),
             Self::NonUtf8Path { path } => messages.format(
                 MsgId::CliErrorImportNonUtf8Path,
                 [("path", path.display().to_string())],

@@ -82,6 +82,26 @@ impl Inputs {
     }
 }
 
+/// What to call a project made from `paths`: one file's name without its extension, or the name
+/// of the folder several files share.
+pub(crate) fn project_name(paths: &[PathBuf]) -> Option<String> {
+    let name = match paths {
+        [] => None,
+        [path] => path.file_stem(),
+        _ => {
+            let cwd = std::env::current_dir().ok()?;
+            let absolute = paths
+                .iter()
+                .map(|path| lexical(&cwd.join(path)))
+                .collect::<Vec<_>>();
+            return shared_folder(&absolute)
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned());
+        }
+    };
+    name.map(|name| name.to_string_lossy().into_owned())
+}
+
 /// Resolves `.` and `..` without touching the filesystem, so a symlinked folder keeps the name
 /// it was given.
 fn lexical(path: &Path) -> PathBuf {

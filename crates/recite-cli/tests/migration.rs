@@ -367,3 +367,41 @@ fn inputs_that_would_share_a_project_path_are_refused() {
     .assert_failure()
     .assert_stderr_contains("would both become src/scene.recite");
 }
+
+#[test]
+fn the_extension_names_the_format_and_the_write_command_leaves_it_out() {
+    let temp = TempDir::new().expect("tempdir");
+    let input = fixture(temp.path(), ":: Start\nHello.\n");
+    let preview = run(recite().current_dir(temp.path()).arg("import").arg(&input));
+    preview
+        .assert_success()
+        .assert_stderr_contains("to write the project, run:");
+    preview.assert_stderr_not_contains("--from");
+
+    let yarn = write_file(temp.path(), "other.yarn", "title: Next\n---\nAgain.\n===\n");
+    run(recite().arg("import").arg(&input).arg(&yarn))
+        .assert_failure()
+        .assert_stderr_contains("were written for different tools");
+    let notes = write_file(temp.path(), "notes.txt", "Hello.\n");
+    run(recite().arg("import").arg(&notes))
+        .assert_failure()
+        .assert_stderr_contains("add --from");
+}
+
+#[test]
+fn without_inputs_or_a_terminal_import_says_how_to_start() {
+    let temp = TempDir::new().expect("tempdir");
+    run(recite().current_dir(temp.path()).arg("import"))
+        .assert_failure()
+        .assert_stderr_contains("run recite import in a terminal to be guided");
+    let structured =
+        run(recite()
+            .current_dir(temp.path())
+            .args(["import", "--format", "structured"]));
+    structured.assert_failure();
+    assert!(
+        stdout(&structured).contains(r#""code":"import_inputs_missing""#),
+        "{}",
+        stdout(&structured)
+    );
+}

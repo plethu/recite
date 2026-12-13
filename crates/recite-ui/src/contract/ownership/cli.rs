@@ -1,3 +1,5 @@
+include!("import.rs");
+
 macro_rules! cli_message_ids {
     () => {
         MsgId::CliHelpAbout
@@ -109,20 +111,6 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpCommandRun
         | MsgId::CliHelpCommandTrace
         | MsgId::CliHelpCommandPlay
-        | MsgId::CliHelpArgImportInput
-        | MsgId::CliHelpArgImportFrom
-        | MsgId::CliHelpArgImportMapping
-        | MsgId::CliHelpArgImportOutputDir
-        | MsgId::CliHelpArgImportAcceptPartial
-        | MsgId::CliImportFile
-        | MsgId::CliImportSpeakers
-        | MsgId::CliImportPreview
-        | MsgId::CliImportPreviewPartial
-        | MsgId::CliImportInvalid
-        | MsgId::CliErrorImportNonUtf8Path
-        | MsgId::CliErrorImportRepeated
-        | MsgId::CliErrorImportSameDestination
-        | MsgId::CliHelpCommandImport
         | MsgId::CliHelpCommandBench
         | MsgId::CliHelpArgPathsProject
         | MsgId::CliHelpArgSchema
@@ -383,5 +371,6 @@ macro_rules! cli_message_ids {
         | MsgId::RunChoiceUnavailable
         | MsgId::RunEffectAcknowledged
         | MsgId::RunEffectMode
+        | import_message_ids!()
     };
 }

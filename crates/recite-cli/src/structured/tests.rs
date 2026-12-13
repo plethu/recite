@@ -32,6 +32,9 @@ fn error_vocabulary_projections_are_current() {
                     code,
                     ErrorCode::Import
                         | ErrorCode::ImportJson
+                        | ErrorCode::ImportInputsMissing
+                        | ErrorCode::ImportFormatUnknown
+                        | ErrorCode::ImportFormatsMixed
                         | ErrorCode::ImportPathNotUtf8
                         | ErrorCode::ImportInputRepeated
                         | ErrorCode::ImportDestinationShared

@@ -39,6 +39,9 @@ pub(crate) fn structured_error(
         CliError::ImportJson(_) => input(ErrorCode::ImportJson, fallback_operation, fallback_path),
         CliError::ImportInput(refusal) => input(
             match refusal {
+                ImportInputError::NoInputs => ErrorCode::ImportInputsMissing,
+                ImportInputError::FormatUnknown { .. } => ErrorCode::ImportFormatUnknown,
+                ImportInputError::FormatsMixed { .. } => ErrorCode::ImportFormatsMixed,
                 ImportInputError::NonUtf8Path { .. } => ErrorCode::ImportPathNotUtf8,
                 ImportInputError::Repeated { .. } => ErrorCode::ImportInputRepeated,
                 ImportInputError::SameDestination { .. } => ErrorCode::ImportDestinationShared,

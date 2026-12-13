@@ -1,4 +1,7 @@
 pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
+    if let Some(key) = super::import_message_ids::key(id) {
+        return Some(key);
+    }
     if let Some(key) = super::watch_message_ids::key(id) {
         return Some(key);
     }
@@ -9,21 +12,6 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         return Some(key);
     }
     match id {
-        super::MsgId::CliHelpArgImportInput => Some("cli-help-arg-import-input"),
-        super::MsgId::CliHelpArgImportFrom => Some("cli-help-arg-import-from"),
-        super::MsgId::CliHelpArgImportMapping => Some("cli-help-arg-import-mapping"),
-        super::MsgId::CliHelpArgImportOutputDir => Some("cli-help-arg-import-output-dir"),
-        super::MsgId::CliHelpArgImportAcceptPartial => Some("cli-help-arg-import-accept-partial"),
-
-        super::MsgId::CliImportFile => Some("cli-import-file"),
-        super::MsgId::CliImportSpeakers => Some("cli-import-speakers"),
-        super::MsgId::CliImportPreview => Some("cli-import-preview"),
-        super::MsgId::CliImportPreviewPartial => Some("cli-import-preview-partial"),
-        super::MsgId::CliImportInvalid => Some("cli-import-invalid"),
-        super::MsgId::CliErrorImportNonUtf8Path => Some("cli-error-import-non-utf8-path"),
-        super::MsgId::CliErrorImportRepeated => Some("cli-error-import-repeated"),
-        super::MsgId::CliErrorImportSameDestination => Some("cli-error-import-same-destination"),
-        super::MsgId::CliHelpCommandImport => Some("cli-help-command-import"),
         super::MsgId::CliHelpAbout => Some("cli-help-about"),
         super::MsgId::CliHelpUsageHeading => Some("cli-help-usage-heading"),
         super::MsgId::CliHelpCommandsHeading => Some("cli-help-commands-heading"),

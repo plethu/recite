@@ -4,7 +4,7 @@ description: Inspect Twee passages and convert plain text with standalone static
 ---
 
 ```sh
-recite import story.twee --from twee
+recite import story.twee
 ```
 
 ## Example input

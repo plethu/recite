@@ -14,6 +14,10 @@ versions before 1.0.
   `--output` it previews what each file becomes and prints the command that writes it. Block names
   keep their names from the source tool instead of becoming `block_` hashes, except where Recite
   needs a change (`The Cellar` becomes `The_Cellar`).
+- `recite import` with no files, in a terminal, walks you through an import: it lists the stories in
+  the folder, asks which to bring in, which file the story starts in and, for JSON or CSV, which
+  column holds what, previews the result and asks where to write the project. `--from` is optional
+  when the files' extensions name the format.
 - `recite import` prints readable output, with items to review shown like other diagnostics.
   `--format structured` returns the report through the structured protocol, replacing the JSON it
   printed before. The report now has a `files` list, one generated source per input, in place of

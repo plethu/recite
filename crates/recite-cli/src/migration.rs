@@ -1,51 +1,35 @@
 //! `recite import`: brings dialogue from another tool into a new Recite project, previewing what
 //! carries over until `--output` names where to write it.
 use std::fs;
-use std::io::Write;
+use std::io::{self, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 
-use clap::{Args, ValueEnum};
+use clap::Args;
 use recite_core::schema::ProjectSchema;
-use recite_import::{FieldMapping, ImportReport, ImportRequest, ImportStatus, SourceFamily};
+use recite_import::{FieldMapping, ImportReport, ImportRequest, ImportStatus};
 
 use crate::args::OutputFormat;
-use crate::error::CliError;
+use crate::error::{CliError, ImportInputError};
 use crate::fs::load_optional_schema;
-use crate::i18n::Messages;
+use crate::i18n::{Messages, MsgId};
 
+mod discover;
+mod family;
+mod guide;
 mod inputs;
 mod project;
+mod prompt;
 mod summary;
 
+pub(crate) use family::Family;
 pub(crate) use inputs::Inputs;
-
-#[derive(Clone, Copy, Debug, ValueEnum)]
-pub(crate) enum Family {
-    Json,
-    Csv,
-    Twee,
-    Ink,
-    Yarn,
-}
-
-impl From<Family> for SourceFamily {
-    fn from(value: Family) -> Self {
-        match value {
-            Family::Json => Self::Json,
-            Family::Csv => Self::Csv,
-            Family::Twee => Self::Twee,
-            Family::Ink => Self::Ink,
-            Family::Yarn => Self::Yarn,
-        }
-    }
-}
+use prompt::Prompt;
 
 #[derive(Debug, Args)]
 pub(crate) struct ImportArgs {
-    #[arg(required = true)]
     pub(crate) inputs: Vec<PathBuf>,
     #[arg(long, value_enum)]
-    pub(crate) from: Family,
+    pub(crate) from: Option<Family>,
     #[arg(long)]
     pub(crate) mapping: Option<PathBuf>,
     #[arg(long)]
@@ -90,8 +74,45 @@ pub(crate) fn run(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
+    let interactive = args.format == OutputFormat::Human
+        && io::stdin().is_terminal()
+        && io::stderr().is_terminal();
+    if args.inputs.is_empty() {
+        if !interactive {
+            return Err(ImportInputError::NoInputs.into());
+        }
+        let mut stdin = io::stdin().lock();
+        return guide::run(
+            &mut Prompt::new(&mut stdin, stderr, messages),
+            Path::new("."),
+        );
+    }
     let schema = load_optional_schema(args.schema.as_deref(), stderr, messages)?;
     let imported = import(args, schema.as_ref())?;
+    if interactive
+        && matches!(imported.outcome, Outcome::AwaitingAcceptance)
+        && let Some(root) = &args.output
+        && let Some(block) = &imported.report.default_block
+    {
+        summary::review(stderr, messages, &imported.report, &imported.inputs, None)?;
+        let mut stdin = io::stdin().lock();
+        let mut prompt = Prompt::new(&mut stdin, stderr, messages);
+        let count = summary::review_count(&imported.report);
+        let question = messages.format(MsgId::CliImportGuideWritePartial, [("count", count)]);
+        if prompt.confirm(&question, true)? != Some(true) {
+            summary::not_written(
+                prompt.output,
+                messages,
+                &summary::Rerun::of(args),
+                root,
+                true,
+            )?;
+            return Err(CliError::Diagnostics);
+        }
+        let schema = args.schema.as_deref().zip(schema.as_ref());
+        project::write(root, &imported.report, block, schema)?;
+        return summary::created(stderr, messages, root);
+    }
     summary::write(stderr, messages, args, &imported)?;
     if imported.outcome.succeeded() {
         Ok(())
@@ -106,13 +127,9 @@ pub(crate) fn import(
     args: &ImportArgs,
     schema: Option<&ProjectSchema>,
 ) -> Result<Imported, CliError> {
-    let inputs = Inputs::read(&args.inputs)?;
+    let family = Family::resolve(args.from, &args.inputs)?;
     let mapping = args.mapping.as_deref().map(read_mapping).transpose()?;
-    let files = inputs.files();
-    let mut request = ImportRequest::new(args.from.into(), &files);
-    request.mapping = mapping.as_ref();
-    request.schema = schema;
-    let report = recite_import::import(&request).map_err(CliError::Import)?;
+    let Converted { report, inputs } = convert(&args.inputs, family, mapping.as_ref(), schema)?;
     let outcome = match (&report.default_block, report.status, &args.output) {
         (None, _, _) | (_, ImportStatus::Invalid, _) => Outcome::Invalid,
         (Some(_), _, None) => Outcome::Previewed,
@@ -130,6 +147,39 @@ pub(crate) fn import(
         inputs,
         outcome,
     })
+}
+
+struct Converted {
+    report: ImportReport,
+    inputs: Inputs,
+}
+
+/// Reads the files and converts them together, writing nothing.
+fn convert(
+    paths: &[PathBuf],
+    family: Family,
+    mapping: Option<&FieldMapping>,
+    schema: Option<&ProjectSchema>,
+) -> Result<Converted, CliError> {
+    let inputs = Inputs::read(paths)?;
+    let files = inputs.files();
+    let mut request = ImportRequest::new(family.into(), &files);
+    request.mapping = mapping;
+    request.schema = schema;
+    let report = recite_import::import(&request).map_err(CliError::Import)?;
+    Ok(Converted { report, inputs })
+}
+
+/// A folder that doesn't exist yet in the working directory, named after the input or the folder
+/// several inputs share.
+fn suggested_output(inputs: &[PathBuf]) -> PathBuf {
+    let stem = inputs::project_name(inputs).unwrap_or_else(|| "imported".to_owned());
+    [stem.clone(), format!("{stem}-recite")]
+        .into_iter()
+        .chain((2..).map(|number| format!("{stem}-recite-{number}")))
+        .map(PathBuf::from)
+        .find(|candidate| !candidate.exists())
+        .unwrap_or_else(|| PathBuf::from(stem))
 }
 
 fn read_mapping(path: &Path) -> Result<FieldMapping, CliError> {

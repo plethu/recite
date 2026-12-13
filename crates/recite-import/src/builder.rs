@@ -291,7 +291,7 @@ impl<'a> Builder<'a> {
                 ImportIssue::Loss,
                 provenance.clone(),
                 "whitespace",
-                "Leading or trailing whitespace was removed when generating native source.",
+                "Spaces at the start or end of this text were removed.",
             )?;
         }
         Ok(true)

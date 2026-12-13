@@ -4,7 +4,7 @@ description: Inspect Yarn source and convert plain nodes, speakers, line IDs, an
 ---
 
 ```sh
-recite import story.yarn --from yarn
+recite import story.yarn
 ```
 
 ## Example input
