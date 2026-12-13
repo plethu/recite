@@ -29,7 +29,7 @@ default = ["prose"]
 # Built-in offline spelling and grammar checking for `recite prose check`.
 prose = ["recite-prose/harper"]
 # `recite bench` and the benchmark harness it links, a tenth of the release binary. Release builds
-# leave it out; `cargo install recite --features bench` adds it (docs/binary-size-decisions.md).
+# leave it out; `cargo install recite --features bench` adds it.
 bench = ["dep:recite-benchmarks"]
 
 [dependencies]

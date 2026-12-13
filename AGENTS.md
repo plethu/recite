@@ -32,16 +32,18 @@ proprietary content or copied private material.
 
 ## Contracts and Release
 
-Code, tests, fixtures and schemas own behaviour; there is no separate specification. Decision
-records in `docs/` say why a choice was made and when to revisit it. Recite stays before 1.0 while
-the maintainer dogfoods it; when it reaches 1.0 is the maintainer's call.
+Code, tests, fixtures and schemas own behaviour; there is no separate specification. Decisions go in
+issues and PRs, not repository files; what the code must keep becomes a type, a test or a short
+comment at the site. Recite stays before 1.0 while the maintainer dogfoods it; when it reaches 1.0
+is the maintainer's call.
 
 ## Comments and Documentation
 
 Comment only what the code cannot say: constrained module docs, non-obvious behaviour and its
 reason, and domain explainers. Do not restate the code, cite document sections or write prose
-inventories of fields, commands or tests. User-facing documentation lives in `docs-site/` and
-package READMEs.
+inventories of fields, commands or tests. Nothing that dates: no dates, measurements, issue numbers
+or history in code, comments or docs. User-facing documentation lives in `docs-site/` and package
+READMEs.
 
 ## Task Routing
 

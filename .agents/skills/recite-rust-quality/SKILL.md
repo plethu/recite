@@ -57,9 +57,7 @@ that make an ownership split difficult to assess.
   ecosystem alternatives against the code, adapters and tests Recite would still own. Judge net
   maintenance cost, not dependency count or fastest timing alone. A roughly 5% slowdown can be
   acceptable for a substantial simplification; preserve correctness and verify relevant workloads.
-  Check maintenance, license and platform fit before adoption. For LSP work, start with
-  `docs/lsp-dependency-decisions.md` and its reopening conditions rather than repeating settled
-  spikes.
+  Check maintenance, license and platform fit before adoption.
 
 ## FFI surface
 
