@@ -7,8 +7,9 @@ use super::*;
 use crate::presentation::label;
 use crate::tests::support::mounted::{Drive, Logic, ViewHarness, mount};
 use recite_config::WriterConfig;
+use xilem::core::one_of::Either;
 use xilem::masonry::{core::WidgetId, kurbo::Rect, widgets::Passthrough};
-use xilem::view::{flex_col, text_button};
+use xilem::view::{Label, flex_col, text_button};
 
 const WIDTH: f64 = 600.;
 
@@ -93,4 +94,43 @@ fn a_focused_action_keeps_focus_as_the_banner_stacks() {
     *mounted.state_mut() = true;
     mounted.settle();
     assert_eq!(mounted.harness().focused_widget_id(), Some(reload));
+}
+
+/// At 200% the banner stacks, and its caps lead-in sits on the message's first baseline, the
+/// message being one of the views a banner chooses between, as the repair banner's is.
+#[test]
+fn a_stacked_lead_in_shares_the_message_s_baseline() {
+    fn stacked(_: &mut ()) -> impl WidgetView<(), Widget = Passthrough> + use<> {
+        let palette = crate::presentation::palette(&WriterConfig::default());
+        let message: Either<Label, Label> =
+            Either::B(print::caption(2., "Accepted source · Saved"));
+        crate::keyed::keyed(
+            (),
+            flex_col((banner(
+                &palette,
+                (2., "Source needs repair"),
+                (message, text_button("Reload", |_: &mut ()| {})),
+                true,
+                2. * WIDTH,
+            ),)),
+        )
+    }
+    let mut mounted = mount((), stacked);
+    mounted.settle();
+    let baseline = |words: &str| {
+        let root = mounted.root_widget();
+        let mut pending = vec![root];
+        while let Some(widget) = pending.pop() {
+            if widget.inner().get_debug_text().as_deref() == Some(words) {
+                let ctx = widget.ctx();
+                return ctx.window_transform().translation().y + ctx.first_baseline();
+            }
+            pending.extend(widget.children());
+        }
+        panic!("no {words:?}");
+    };
+    assert_eq!(
+        baseline("SOURCE NEEDS REPAIR"),
+        baseline("Accepted source · Saved")
+    );
 }
