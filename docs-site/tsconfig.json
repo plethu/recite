@@ -2,33 +2,23 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "target": "ES2023",
-    "lib": [
-      "ES2023",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": [
-      "bun"
-    ],
+    "types": ["bun"],
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
+    "isolatedModules": true,
     "jsx": "react-jsx",
-    "jsxImportSource": "hono/jsx",
+    "jsxImportSource": "preact",
     "noEmit": true
   },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.tsx",
-    "tools/**/*.ts",
-    "tests/**/*.ts",
-    "*.ts",
-    "*.mts"
-  ],
-  "exclude": [
-    "dist",
-    "node_modules",
-    "src/client/generated"
+  "include": [".astro/types.d.ts", "src", "tools", "tests", "*.ts"],
+  "exclude": ["dist", "node_modules", "src/client/generated"],
+  "contentMappers": [
+    {
+      "package": "@astrojs/ts-content-mapper",
+      "extensions": [".astro"]
+    }
   ]
 }

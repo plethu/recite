@@ -258,7 +258,7 @@ jobs:
       - name: Install repository toolchain
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          install_args: node bun python just
+          install_args: node bun http:bun-canary python just
 
       - name: Verify documentation
         run: just web verify

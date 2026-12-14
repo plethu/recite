@@ -1,36 +1,23 @@
-import { write } from "bun";
-import { resolve } from "node:path";
+import { writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import type { AstroIntegration } from "astro";
 import { createIndex, close } from "pagefind";
-import { redirects } from "./content.ts";
-import type { SiteData } from "./site.ts";
+import { redirects } from "./redirects.ts";
 
-export async function writeSiteOutput(site: SiteData, directory: string, urls: string[]) {
-  const { origin } = site.chrome;
-  const locations = urls
-    .map((url) => `<url><loc>${new URL(url, origin).href}</loc></url>`)
-    .join("");
-  await Promise.all([
-    write(
-      resolve(directory, "sitemap-0.xml"),
-      `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${locations}</urlset>`,
-    ),
-    write(
-      resolve(directory, "sitemap-index.xml"),
-      `<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><sitemap><loc>${origin}/sitemap-0.xml</loc></sitemap></sitemapindex>`,
-    ),
-    write(
-      resolve(directory, "_redirects"),
-      redirects.map(({ from, to }) => `${from} ${to} 301`).join("\n") + "\n",
-    ),
-    write(resolve(directory, "examples/shop.recite"), site.playground.source),
-    ...redirects.map(({ from, to }) =>
-      write(
-        resolve(directory, `.${from}`, "index.html"),
-        `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${to}"><title>Moved</title><link rel="canonical" href="${to}"></head><body><a href="${to}">This page has moved</a></body></html>`,
-      ),
-    ),
-  ]);
-  await indexDocumentation(directory);
+/** Adds what the static host and search need after the pages are built: Cloudflare Pages'
+ * redirect rules and the Pagefind index. */
+export function siteOutput(): AstroIntegration {
+  return {
+    name: "recite-site-output",
+    hooks: {
+      "astro:build:done": async ({ dir }) => {
+        const directory = fileURLToPath(dir);
+        const rules = Object.entries(redirects).map(([from, to]) => `${from} ${to} 301\n`);
+        await writeFile(new URL("_redirects", dir), rules.join(""));
+        await indexDocumentation(directory);
+      },
+    },
+  };
 }
 
 async function indexDocumentation(directory: string) {
@@ -41,7 +28,7 @@ async function indexDocumentation(directory: string) {
   if (!index) throw new Error(errors.join("\n"));
   try {
     checkErrors((await index.addDirectory({ path: directory })).errors);
-    checkErrors((await index.writeFiles({ outputPath: resolve(directory, "pagefind") })).errors);
+    checkErrors((await index.writeFiles({ outputPath: `${directory}/pagefind` })).errors);
   } finally {
     await index.deleteIndex();
     await close();

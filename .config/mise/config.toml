@@ -22,6 +22,19 @@ typos = "1.50.1"
 # The Neovim compatibility target is 0.10.4; the CI smoke lane is pinned to 0.12.5.
 "aqua:neovim/neovim" = "0.12.5"
 
+# Bun's type checker reads .astro files from this canary on; return to `bun check` once a release
+# includes it. npm keeps every canary, so the tarball and its checksum pin one exact build.
+[tools."http:bun-canary"]
+version = "1.4.5-canary.20261213.1"
+bin_path = "package/bin"
+rename_exe = "bun-canary"
+
+[tools."http:bun-canary".platforms]
+linux-arm64 = { url = "https://registry.npmjs.org/@oven/bun-linux-aarch64/-/bun-linux-aarch64-1.4.5-canary.20261213.1.tgz", checksum = "sha256:eb3c8c9add3e897ee483eb6d6a60e80c6e73d2be9e40223715c3c729c1489a73" }
+linux-x64 = { url = "https://registry.npmjs.org/@oven/bun-linux-x64/-/bun-linux-x64-1.4.5-canary.20261213.1.tgz", checksum = "sha256:7df088fa1fa4a3b0f37950dec9abf8fdf39318004cdf4fb6b16b6692d036999c" }
+macos-x64 = { url = "https://registry.npmjs.org/@oven/bun-darwin-x64/-/bun-darwin-x64-1.4.5-canary.20261213.1.tgz", checksum = "sha256:59eeaec7bcee5a6a7f358859b6d465546bf29dbc7136864424180ea8bb87f412" }
+macos-arm64 = { url = "https://registry.npmjs.org/@oven/bun-darwin-aarch64/-/bun-darwin-aarch64-1.4.5-canary.20261213.1.tgz", checksum = "sha256:33bee796e077c667902496a1dc325e744c999ebc0c1c66a374ece78fd1c64982" }
+
 [env]
 RUST_BACKTRACE = "1"
 ASTRO_TELEMETRY_DISABLED = "1"

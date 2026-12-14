@@ -1,6 +1,6 @@
 import { argv, serve, file } from "bun";
 import { resolve, sep } from "node:path";
-import { redirects } from "./content.ts";
+import { redirects } from "./redirects.ts";
 const args = argv.slice(2);
 const portIndex = args.indexOf("--port");
 const port = portIndex === -1 ? 4173 : Number(args[portIndex + 1]);
@@ -10,8 +10,8 @@ const server = serve({
   port,
   async fetch(request) {
     const url = new URL(request.url);
-    const redirect = redirects.find(({ from }) => from === url.pathname);
-    if (redirect) return Response.redirect(new URL(redirect.to, url), 301);
+    const redirect = redirects[url.pathname];
+    if (redirect) return Response.redirect(new URL(redirect, url), 301);
     let pathname: string;
     try {
       pathname = decodeURIComponent(url.pathname);

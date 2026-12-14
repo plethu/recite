@@ -9,8 +9,8 @@
   ],
   "scripts": {
     "js:check": "bun run --bun oxlint --deny-warnings && tsc --noEmit -p tsconfig.tools.json && bun run --filter recite-vscode typecheck && bun run --filter @recite/terminal-gallery typecheck && bun run js:unused",
-    "js:fmt": "bun run --bun oxfmt \"**/*.{js,mjs,cjs,ts,mts,cts,tsx}\"",
-    "js:fmt-check": "bun run --bun oxfmt --check \"**/*.{js,mjs,cjs,ts,mts,cts,tsx}\"",
+    "js:fmt": "bun run --bun oxfmt \"**/*.{js,mjs,cjs,ts,mts,cts,tsx}\" && prettier --config .config/prettier.json --write \"**/*.astro\"",
+    "js:fmt-check": "bun run --bun oxfmt --check \"**/*.{js,mjs,cjs,ts,mts,cts,tsx}\" && prettier --config .config/prettier.json --check \"**/*.astro\"",
     "js:test": "bun test --timeout 30000",
     "editor:check": "bun run --filter recite-vscode check",
     "editor:package": "bun run --filter recite-vscode package:check",
@@ -24,7 +24,9 @@
     "ajv": "8.20.0",
     "knip": "6.42.0",
     "oxfmt": "0.72.0",
-    "oxlint": "1.87.0"
+    "oxlint": "1.87.0",
+    "prettier": "3.10.2",
+    "prettier-plugin-astro": "1.1.2"
   },
   "packageManager": "bun@1.4.3",
   "knip": {
@@ -55,12 +57,13 @@
       },
       "docs-site": {
         "entry": [
-          "src/pages/*.11ty.tsx",
-          "src/client/{site,controller,worker}.ts",
-          "tests/**/*.{test,spec}.{mjs,ts}"
+          "tests/**/*.{test,spec}.ts"
+        ],
+        "ignoreBinaries": [
+          "bun-canary"
         ],
         "ignoreDependencies": [
-          "@11ty/eleventy"
+          "@astrojs/check"
         ]
       },
       "editors/vscode": {

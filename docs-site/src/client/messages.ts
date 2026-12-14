@@ -1,4 +1,14 @@
-export const messageNames = [
+// Islands get their strings as props, so the English catalogue never ships to the browser.
+export const playgroundMessageNames = [
+  "description",
+  "source",
+  "run",
+  "stop",
+  "reset",
+  "download",
+  "open",
+  "output",
+  "transcript",
   "ready",
   "loading",
   "loadingCompiler",
@@ -18,8 +28,20 @@ export const messageNames = [
   "invalid",
 ] as const;
 
-export type Messages = Record<(typeof messageNames)[number], string>;
+export type PlaygroundText = Record<(typeof playgroundMessageNames)[number], string>;
 
-export const searchMessageNames = ["loading", "failed", "empty", "one", "many"] as const;
+export const searchMessageNames = [
+  "label",
+  "placeholder",
+  "dialog",
+  "close",
+  "results",
+  "hint",
+  "loading",
+  "failed",
+  "empty",
+  "one",
+  "many",
+] as const;
 
-export type SearchMessages = Record<(typeof searchMessageNames)[number], string>;
+export type SearchText = Record<(typeof searchMessageNames)[number], string>;

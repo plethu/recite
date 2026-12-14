@@ -1,0 +1,10 @@
+---
+import source from "../../../fixtures/recite/valid/landing-shop.recite?raw";
+import { text } from "../content/messages.ts";
+import Layout from "../layouts/Layout.astro";
+import Landing from "../components/Landing.astro";
+---
+
+<Layout title={text("landing.title")} description={text("landing.metaDescription")}>
+  <Landing source={source} />
+</Layout>

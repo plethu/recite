@@ -1,81 +1,89 @@
-import MarkdownIt, { type Token } from "markdown-it";
-import anchor from "markdown-it-anchor";
-import { slug } from "github-slugger";
+import { unified, type RehypePlugin } from "@astrojs/markdown-remark";
+import type { Element, ElementContent, Root } from "hast";
+import { SKIP, visit } from "unist-util-visit";
 import { bundledLanguages, createCssVariablesTheme, createHighlighter } from "shiki";
 import reciteGrammar from "../../editors/vscode/syntaxes/recite.tmLanguage.json";
 
-export interface Heading {
-  id: string;
-  text: string;
-  level: number;
-}
-
-export function fencedLanguages(sources: string[]) {
-  const md = new MarkdownIt({ html: true });
-  const languages = new Set<string>();
-  function visit(tokens: Token[]) {
-    for (const token of tokens) {
-      if (token.type === "fence") {
-        const language = md.utils.unescapeAll(token.info).trim().split(/\s+/, 1)[0];
-        if (language && language !== "text" && language !== "recite") languages.add(language);
-      }
-      if (token.children) visit(token.children);
-    }
+declare module "hast" {
+  interface ElementData {
+    /** A fence's info string after its language, which remark-rehype keeps on `code`. */
+    meta?: string | null;
   }
-  for (const source of sources) visit(md.parse(source, {}));
-  return [...languages];
 }
 
-export async function createMarkdown(languages: string[]) {
-  const highlighter = await createHighlighter({
-    themes: [createCssVariablesTheme({ variablePrefix: "--recite-code-" })],
-    langs: [
-      { ...reciteGrammar, name: "recite" },
-      ...languages.map((name) => {
-        if (!(name in bundledLanguages)) throw new Error(`Unknown fenced code language: ${name}`);
-        return bundledLanguages[name as keyof typeof bundledLanguages];
-      }),
-    ],
+// Code takes its colours from theme tokens, so one highlighted block serves both themes.
+const theme = createCssVariablesTheme({ variablePrefix: "--recite-code-" });
+let highlighter: ReturnType<typeof createHighlighter> | undefined;
+
+function shiki() {
+  highlighter ??= createHighlighter({
+    themes: [theme],
+    langs: [{ ...reciteGrammar, name: "recite" }],
   });
-  const md = new MarkdownIt({
-    // Content is maintained in this repository; HTML carries language/direction metadata.
-    html: true,
-    highlight(code, language) {
-      return highlighter
-        .codeToHtml(code, { lang: language || "text", theme: "css-variables" })
-        .replace("<pre ", '<pre tabindex="0" ');
-    },
-  }).use(anchor, { slugify: slug, tabIndex: false });
-  // A fence may name its file (```toml title="runtime-fixture.toml"); the name becomes a caption
-  // row above the unchanged source.
-  const fence = md.renderer.rules.fence!;
-  md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
-    const html = fence(tokens, index, options, env, renderer);
-    const title = /(?:^|\s)title="([^"]+)"/.exec(tokens[index]!.info)?.[1];
-    if (!title) return html;
-    return `<figure class="source"><figcaption>${md.utils.escapeHtml(title)}</figcaption>${html.trimEnd()}</figure>\n`;
-  };
-  const table = md.renderer.rules.table_open;
-  md.renderer.rules.table_open = (tokens, index, options, env, renderer) => {
-    tokens[index]!.attrSet("tabindex", "0");
-    return table
-      ? table(tokens, index, options, env, renderer)
-      : renderer.renderToken(tokens, index, options);
-  };
+  return highlighter;
+}
+
+/**
+ * Highlights fenced code with Recite's own grammar, captions a fence that names its file
+ * (```toml title="runtime-fixture.toml"), and lets keyboard users reach wide tables, which scroll
+ * inside the sheet.
+ */
+const rehypeRecite: RehypePlugin = () => async (tree: Root) => {
+  const blocks: { pre: Element; parent: Root | Element; index: number }[] = [];
+  visit(tree, "element", (node, index, parent) => {
+    if (node.tagName === "table") node.properties.tabIndex = 0;
+    if (node.tagName === "pre" && parent && index !== undefined) {
+      blocks.push({ pre: node, parent, index });
+      return SKIP;
+    }
+    return undefined;
+  });
+  for (const { pre, parent, index } of blocks) {
+    parent.children[index] = await highlight(pre);
+  }
+};
+
+async function highlight(pre: Element): Promise<ElementContent> {
+  const code = pre.children.find((child) => child.type === "element" && child.tagName === "code");
+  if (code?.type !== "element") return pre;
+  const language = languageOf(code) ?? "text";
+  const meta = code.data?.meta ?? "";
+  const source = code.children.map((child) => (child.type === "text" ? child.value : "")).join("");
+  const instance = await shiki();
+  if (language !== "text" && !instance.getLoadedLanguages().includes(language)) {
+    if (!(language in bundledLanguages))
+      throw new Error(`Unknown fenced code language: ${language}`);
+    await instance.loadLanguage(bundledLanguages[language as keyof typeof bundledLanguages]);
+  }
+  const [highlighted] = instance.codeToHast(source, { lang: language, theme: theme.name! })
+    .children as Element[];
+  const title = /(?:^|\s)title="([^"]+)"/.exec(meta)?.[1];
+  if (!highlighted || !title) return highlighted ?? pre;
   return {
-    render(source: string) {
-      const tokens = md.parse(source, {});
-      const headings: Heading[] = [];
-      tokens.forEach((token, index) => {
-        if (token.type === "heading_open")
-          headings.push({
-            id: String(token.attrGet("id")),
-            text: tokens[index + 1]!.content,
-            level: Number(token.tag.slice(1)),
-          });
-      });
-      return { html: md.renderer.render(tokens, md.options, {}), headings };
-    },
-    dispose: () => highlighter.dispose(),
+    type: "element",
+    tagName: "figure",
+    properties: { className: ["source"] },
+    children: [
+      {
+        type: "element",
+        tagName: "figcaption",
+        properties: {},
+        children: [{ type: "text", value: title }],
+      },
+      highlighted,
+    ],
   };
 }
+
+function languageOf(code: Element) {
+  const classes = code.properties.className;
+  if (!Array.isArray(classes)) return undefined;
+  for (const name of classes) {
+    if (typeof name === "string" && name.startsWith("language-")) return name.slice(9);
+  }
+  return undefined;
+}
+
+/** The site's Markdown processor. Typography stays as written: smart quotes would change what
+ * readers copy from examples. */
+export const markdown = unified({ rehypePlugins: [rehypeRecite], smartypants: false });

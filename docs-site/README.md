@@ -1,9 +1,9 @@
 # Recite site
 
-Eleventy builds the site from Markdown and TSX, with Hono rendering TSX to HTML at build time and
-adding no browser framework. Bun runs the build and bundles browser modules and CSS, while
-TypeScript 7 checks the templates, tooling and browser code. Hosting needs only static files, with
-no Node server or search service.
+Astro builds the site from Markdown and Astro components into static HTML. The parts that run in the
+browser are Preact islands: the playground, search, the theme control and the comparison tabs. Bun
+runs the tooling, and the pinned Bun canary's type checker checks the pages, islands and tools.
+Hosting needs only static files, with no Node server or search service.
 
 From the repository root, prefix these commands with `mise exec --` unless mise is activated:
 
@@ -15,32 +15,32 @@ just web verify
 just web test
 ```
 
-`setup` installs pinned tools and the frozen Bun workspace. `dev` combines Eleventy's content
-watcher with Bun's module watcher so edits to imported TSX components also render fresh HTML.
+`setup` installs pinned tools and the frozen Bun workspace. `dev` runs Astro's development server.
 `build` writes `dist/`, including a Pagefind index. `preview` serves that output locally; it is a
 development tool. Browser checks use the versioned Compose image with Chromium, Firefox and WebKit.
-Content tests use Bun’s native runner (`bun run js:test docs-site/tests`). Oxfmt, Oxlint and
-Stylelint own formatting, lint and the OKLCH palette rule.
+Content tests use Bun’s native runner (`bun run js:test docs-site/tests`). Oxfmt, Prettier for Astro
+components, Oxlint and Stylelint own formatting, lint and the OKLCH palette rule.
 
 Write Markdown in `src/content/docs/`. Frontmatter requires `title` and `description`; unknown keys
 fail the build with a filename and field. `index.md` defines a section. Keep existing URLs and
-GitHub-style heading fragments. `tools/content.ts` validates and renders content. Each route family
-has its own Eleventy template in `src/pages/`; documents and projects use their own pagination.
-`tools/site.ts` prepares shared assets and reference navigation, while `tools/output.ts` writes
-redirects, sitemaps and the search index. Reference pages include a sidebar; guides use a reading
-layout. The same Markdown renderer supplies accessible code/table scrolling and Shiki syntax colours
-through theme tokens. Maintained Markdown may contain HTML for language and direction metadata; it
-is trusted repository content, not an untrusted publishing endpoint.
+GitHub-style heading fragments. `src/content.config.ts` defines the content collections and
+`src/lib/schemas.ts` their frontmatter. Each route family has its own page in `src/pages/`, and
+`src/lib/navigation.ts` builds the header's modes and each folder's sidebar. `tools/markdown.ts` is
+the Markdown processor: it supplies accessible code/table scrolling and Shiki syntax colours through
+theme tokens. `tools/output.ts` writes the host's redirect rules and the search index after a build.
+Maintained Markdown may contain HTML for language and direction metadata; it is trusted repository
+content, not an untrusted publishing endpoint.
 
 Showcase records belong under `src/content/showcase/`. Each needs a title, summary and HTTPS
 `projectUrl`. Optional `image` and non-empty `imageAlt` must appear together. Drafts do not publish.
 The empty state is intentional; do not add investigation fixtures as real projects.
 
-The header, section menus and reading content work without JavaScript. Theme controls use a small
-pre-paint script and follow the OS when set to System. Search loads Pagefind's search module and
-index only when opened. The index retains hyphens, underscores and colons for CLI flags and Recite
-terms; browser tests exercise representative queries and retry after a failed load. Index only
-authored content, excluding navigation and playground controls.
+The header, section menus and reading content work without JavaScript. Islands render on the server
+first and show their controls once they run. Theme controls use a small pre-paint script and follow
+the OS when set to System. Search loads Pagefind's search module and index only when opened. The
+index retains hyphens, underscores and colons for CLI flags and Recite terms; browser tests exercise
+representative queries and retry after a failed load. Index only authored content, excluding
+navigation and playground controls.
 
 The playground uses `fixtures/recite/valid/landing-shop.recite` and Recite's real Rust compiler and
 runtime. `just web wasm` generates the ignored bridge and binary; keep wasm-bindgen versions aligned

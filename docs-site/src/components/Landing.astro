@@ -1,0 +1,69 @@
+---
+import { messages, text } from "../content/messages.ts";
+import { playgroundMessageNames } from "../client/messages.ts";
+import Playground from "../islands/Playground.tsx";
+import Message from "./Message.astro";
+import Term from "./Term.astro";
+import Hero from "./landing/Hero.astro";
+import IntegrationDiagram from "./landing/IntegrationDiagram.astro";
+import ReleaseNotice from "./landing/ReleaseNotice.astro";
+import ToolComparison from "./landing/ToolComparison.astro";
+import Workflow from "./landing/Workflow.astro";
+
+const { source } = Astro.props as { source: string };
+const links = [
+  { href: "/getting-started/", title: text("landing.navigation.manual") },
+  { href: "/reference/", title: text("landing.navigation.reference") },
+  { href: "/migration/", title: text("landing.navigation.migration") },
+  { href: "/guides/distribution/", title: text("landing.navigation.packages") },
+  { href: "https://github.com/plethu/recite", title: text("landing.navigation.source") },
+];
+---
+
+<div class="recite-landing site-content" data-pagefind-body>
+  <ReleaseNotice />
+  <div class="sheet">
+    <Hero source={source} />
+    <section aria-labelledby="scene-heading">
+      <h2 id="scene-heading">{text("landing.scene.title")}</h2>
+      <Playground client:load source={source} text={messages("playground", playgroundMessageNames)}>
+        <noscript>
+          <p>{text("playground.noJs")}</p>
+        </noscript>
+      </Playground>
+    </section>
+    <Workflow />
+    <IntegrationDiagram />
+    <ToolComparison />
+    <section class="origin" aria-labelledby="origin-heading">
+      <h2 id="origin-heading">{text("landing.origin.title")}</h2>
+      <p>{text("landing.origin")}</p>
+      <p>
+        <Message name="landing.open">
+          <Term slot="licences" id="define-licences" word={text("landing.licences")}>
+            <Message name="landing.licences.definition">
+              <a slot="osi" href="https://opensource.org/licenses">
+                {text("landing.licences.osi")}
+              </a>
+              <a slot="summary" href="https://choosealicense.com/licenses/">
+                {text("landing.licences.summary")}
+              </a>
+            </Message>
+          </Term>
+          <Term slot="convivial" id="define-convivial" word={text("landing.convivial")}>
+            <Message name="landing.convivial.definition">
+              <a slot="book" href="https://en.wikipedia.org/wiki/Tools_for_Conviviality">
+                {text("landing.convivial.book")}
+              </a>
+            </Message>
+          </Term>
+        </Message>
+      </p>
+    </section>
+    <nav class="site-links" aria-label={text("landing.navigation.label")}>
+      {links.map(({ href, title }) => (
+        <a href={href}>{title}</a>
+      ))}
+    </nav>
+  </div>
+</div>

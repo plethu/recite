@@ -1,0 +1,22 @@
+---
+import { text } from "../content/messages.ts";
+
+/** A message whose `{name}` placeholders are filled with markup, such as a link, given as the
+ * slot of that name. */
+interface Props {
+  name: Parameters<typeof text>[0];
+}
+
+const { name } = Astro.props;
+const pieces = await Promise.all(
+  text(name)
+    .split(/\{(\w+)\}/)
+    .map(async (piece, index) => {
+      if (index % 2 === 0) return { text: piece };
+      if (!Astro.slots.has(piece)) throw new Error(`Message ${name} has no part named ${piece}.`);
+      return { html: await Astro.slots.render(piece) };
+    }),
+);
+---
+
+{pieces.map((piece) => ("html" in piece ? <Fragment set:html={piece.html} /> : piece.text))}

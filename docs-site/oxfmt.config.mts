@@ -6,6 +6,7 @@ export default defineConfig({
   ignorePatterns: [
     ...(base.ignorePatterns ?? []),
     ".browser-artifacts/**",
+    ".astro/**",
     "src/client/generated/**",
   ],
 });
