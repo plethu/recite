@@ -18,6 +18,10 @@ const LEAD: f64 = space::GROUPS;
 const HEAD: f64 = 33.;
 
 pub(crate) struct Galley {
+    /// The manuscript's viewport as last found.
+    portal: Option<WidgetId>,
+    /// The running head over the sheet as last found.
+    running: Option<WidgetId>,
     /// The reading the galley last brought into view.
     seen: Option<ReadingViewport>,
     /// A newly chosen beat waits for layout before its heading is measured.
@@ -30,6 +34,8 @@ pub(crate) struct Galley {
 impl Default for Galley {
     fn default() -> Self {
         Self {
+            portal: None,
+            running: None,
             seen: None,
             pending: false,
             head: HEAD,
@@ -39,11 +45,13 @@ impl Default for Galley {
 }
 impl Galley {
     pub fn synchronize(&mut self, root: &mut RenderRoot) {
-        let Some((portal, scope)) = reading::manuscript(root, None)
+        let Some((portal, scope)) = reading::manuscript(root, self.portal)
             .map(|portal| (portal.id(), portal.get_prop::<ReadingViewport>().clone()))
         else {
+            self.portal = None;
             return;
         };
+        self.portal = Some(portal);
         if self
             .seen
             .as_ref()
@@ -56,7 +64,7 @@ impl Galley {
             self.pending = false;
             self.revealed = reveal_selected(root, portal, self.head + LEAD);
         }
-        let Some(height) = show_running_head(root, portal) else {
+        let Some(height) = self.show_running_head(root, portal) else {
             return;
         };
         // A head first measured at another height (another interface scale) would cover the
@@ -65,6 +73,28 @@ impl Galley {
             self.head = height;
             self.pending = self.revealed.is_some() && self.revealed == viewport(root, portal);
         }
+    }
+    /// Show the running head over the sheet once its manuscript has scrolled past the title.
+    /// Returns the height of a head that was already shown and laid out. A stashed sheet, as
+    /// Script under the Map workspace, is left until it shows again.
+    fn show_running_head(&mut self, root: &mut RenderRoot, portal: WidgetId) -> Option<f64> {
+        if root.get_widget(portal)?.ctx().is_stashed() {
+            return None;
+        }
+        let scrolled = viewport(root, portal)? > TITLE;
+        self.running =
+            super::remembered(root, self.running, root.get_subwindow_root(0), |widget| {
+                widget.downcast::<RunningHead>().is_some()
+            });
+        let id = self.running?;
+        let head = root.get_widget(id)?;
+        if head.downcast::<RunningHead>()?.inner().is_shown() == scrolled {
+            return scrolled.then(|| head.ctx().border_box().height());
+        }
+        root.edit_widget(id, |mut widget| {
+            RunningHead::set_shown(&mut widget.downcast::<RunningHead>(), scrolled);
+        });
+        None
     }
 }
 
@@ -123,32 +153,6 @@ fn heading_offset(portal: &WidgetRef<'_, Portal<Flex>>) -> Option<(f64, bool)> {
         pending.extend(widget.children());
     }
     None
-}
-
-/// Show the running head over the sheet once its manuscript has scrolled past the title. Returns
-/// the height of a head that was already shown and laid out.
-fn show_running_head(root: &mut RenderRoot, portal: WidgetId) -> Option<f64> {
-    let scrolled = viewport(root, portal)? > TITLE;
-    let mut pending = vec![root.get_subwindow_root(0)];
-    let mut heads = Vec::new();
-    let mut height = None;
-    while let Some(widget) = pending.pop() {
-        if let Some(head) = widget.downcast::<RunningHead>() {
-            if head.inner().is_shown() != scrolled {
-                heads.push(widget.id());
-            } else if scrolled {
-                height = Some(widget.ctx().border_box().height());
-            }
-            continue;
-        }
-        pending.extend(widget.children());
-    }
-    for head in heads {
-        root.edit_widget(head, |mut widget| {
-            RunningHead::set_shown(&mut widget.downcast::<RunningHead>(), scrolled);
-        });
-    }
-    height
 }
 
 #[cfg(test)]

@@ -1,12 +1,10 @@
 //! The widgets focus moves to: the picker's query or active result, a modal surface's default
 //! control, the first problem wedge, and the control an opened picker hangs from.
 use super::*;
-use crate::app::keyboard::{
-    FallbackFocus, ModalSurface, RenamesBeat, ReturnFocus, SlipAnchor, SlipHead, SlipHost,
-};
+use crate::app::keyboard::{FallbackFocus, ModalSurface, RenamesBeat, ReturnFocus, SlipAnchor};
 use crate::presentation::tokens::size;
 use crate::workspaces::rename::inline::Target;
-use xilem::masonry::widgets::{RadioButton, SizedBox, ZStack};
+use xilem::masonry::widgets::{RadioButton, SizedBox};
 
 pub(super) fn find(root: &RenderRoot, kind: &Kind) -> Option<WidgetId> {
     let mut pending = vec![root.get_subwindow_root(0)];
@@ -143,46 +141,6 @@ pub(crate) fn slip_anchor(root: &RenderRoot) -> Option<(u32, u32)> {
             let corner = widget.ctx().window_transform() * widget.ctx().border_box().origin()
                 + (0., widget.ctx().border_box().height());
             return Some((size::pixels(corner.x), size::pixels(corner.y)));
-        }
-        pending.extend(widget.children());
-    }
-    None
-}
-/// The origin and height, in window coordinates, of the mounted stack a slip floats in.
-pub(super) fn slip_host(root: &RenderRoot) -> Option<(u32, u32, u32)> {
-    let mut pending = vec![root.get_subwindow_root(0)];
-    while let Some(widget) = pending.pop() {
-        if widget.ctx().is_stashed() {
-            continue;
-        }
-        if widget
-            .downcast::<ZStack>()
-            .is_some_and(|host| host.get_prop::<SlipHost>().0)
-        {
-            let origin = widget.ctx().window_transform() * widget.ctx().border_box().origin();
-            return Some((
-                size::pixels(origin.x),
-                size::pixels(origin.y),
-                size::pixels(widget.ctx().border_box().height()),
-            ));
-        }
-        pending.extend(widget.children());
-    }
-    None
-}
-/// The bottom edge, in window coordinates, of the mounted head a slip hangs under.
-pub(super) fn slip_head(root: &RenderRoot) -> Option<u32> {
-    let mut pending = vec![root.get_subwindow_root(0)];
-    while let Some(widget) = pending.pop() {
-        if widget.ctx().is_stashed() {
-            continue;
-        }
-        if widget
-            .downcast::<SizedBox>()
-            .is_some_and(|head| head.get_prop::<SlipHead>().0)
-        {
-            let corner = widget.ctx().window_transform() * widget.ctx().border_box().origin();
-            return Some(size::pixels(corner.y + widget.ctx().border_box().height()));
         }
         pending.extend(widget.children());
     }
