@@ -8,6 +8,11 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- A runtime-only JavaScript package plays compiled `.recitec` files in browsers and other JavaScript
+  runtimes, with the same session rules, output and error codes as the engine adapters. It ships
+  with TypeScript types. See the
+  [JavaScript guide](https://recite.plethu.co.uk/adapters/javascript/).
+
 ## [0.3.0] - 2026-12-13
 
 Recite 0.3.0 ships with Writer 0.1.1. `recite import` now turns stories from Yarn Spinner, Ink,

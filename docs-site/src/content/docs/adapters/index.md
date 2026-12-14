@@ -1,6 +1,6 @@
 ---
 title: Engine adapters
-description: Use Recite dialogue in Bevy, Godot, or Unity.
+description: Use Recite dialogue in Bevy, Godot, Unity or JavaScript.
 ---
 
 Recite compiles dialogue to `.recitec` assets. Each adapter loads those assets, runs deterministic
@@ -29,13 +29,14 @@ handling, and save files to you.
   </div>
 </figure>
 
-## Supported engines
+## Engines and runtimes
 
-| Engine    | Tested versions &amp; targets                                        | Asset reload          | Schema export                              | Guide                     |
-| --------- | -------------------------------------------------------------------- | --------------------- | ------------------------------------------ | ------------------------- |
-| **Bevy**  | Bevy 0.20, from 0.20.1 (headless / CPU-only Rust)                    | `AssetServer::reload` | `ReciteSchema` builder / macro             | [Bevy](/adapters/bevy/)   |
-| **Godot** | Godot `4.6.3` (Linux x86_64 GDExtension)                             | Editor reimport       | **Project → Tools → Export Recite Schema** | [Godot](/adapters/godot/) |
-| **Unity** | Unity `6000.7.0b2` (IL2CPP) &amp; `2022.3.62f3` (Mono), Linux x86_64 | Editor reimport       | **Tools &gt; Recite &gt; Export Schema**   | [Unity](/adapters/unity/) |
+| Engine         | Tested versions &amp; targets                                        | Asset reload          | Schema export                              | Guide                               |
+| -------------- | -------------------------------------------------------------------- | --------------------- | ------------------------------------------ | ----------------------------------- |
+| **Bevy**       | Bevy 0.20, from 0.20.1 (headless / CPU-only Rust)                    | `AssetServer::reload` | `ReciteSchema` builder / macro             | [Bevy](/adapters/bevy/)             |
+| **Godot**      | Godot `4.6.3` (Linux x86_64 GDExtension)                             | Editor reimport       | **Project → Tools → Export Recite Schema** | [Godot](/adapters/godot/)           |
+| **Unity**      | Unity `6000.7.0b2` (IL2CPP) &amp; `2022.3.62f3` (Mono), Linux x86_64 | Editor reimport       | **Tools &gt; Recite &gt; Export Schema**   | [Unity](/adapters/unity/)           |
+| **JavaScript** | Bun `1.4.3`; any runtime with ES modules and WebAssembly             | Load the new bytes    | Write the schema by hand                   | [JavaScript](/adapters/javascript/) |
 
 ## Shared lifecycle rules
 
