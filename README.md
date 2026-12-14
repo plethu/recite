@@ -24,10 +24,10 @@ Your game keeps its own state. Scripts ask it questions and make typed requests,
 them against your game's schema before the game runs. Every line has a stable ID, so translations,
 voice takes and saves survive rewrites.
 
-You can write in Writer, Recite's desktop app, without touching the source, or in VS Code, Neovim,
-Zed or Helix through the language server. Scenes run in Bevy, Godot and Unity, or from Rust or C.
-Recite was designed with coding agents in mind as well, so the CLI prints structured JSON,
-diagnostics have stable codes, and the same run always gives the same result.
+You can write in Writer, Recite's desktop app, without touching the source, or in your own editor
+through the language server. Scenes run in Bevy, Godot and Unity, or from Rust or C. Recite was
+designed with coding agents in mind as well, so the CLI prints structured JSON and runs are
+repeatable.
 
 I've spent a lot of time on how each of these, from the CLI to Writer to the engine adapters, feels
 to use. Recite is fast and heavily tested. Every release candidate opens a 50,000-line project in
