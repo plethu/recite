@@ -6,4 +6,8 @@ linker = "isolated"
 minimumReleaseAge = 86400
 
 [test]
-pathIgnorePatterns = ["**/target/**", "docs-site/tests/browser/**"]
+pathIgnorePatterns = [
+    "**/target/**",
+    "docs-site/tests/browser/**",
+    "crates/recite-wasm/package/smoke/**"
+]

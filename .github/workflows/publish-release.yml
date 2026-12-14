@@ -43,6 +43,8 @@ jobs:
       contents: write
       actions: read
       issues: read
+      # npm trusted publishing exchanges this workflow's OIDC identity for a one-off token.
+      id-token: write
     outputs:
       newest: ${{ steps.newest.outputs.newest }}
     env:
@@ -62,7 +64,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          install_args: rust aqua:jqlang/jq aqua:cli/cli
+          install_args: rust node aqua:jqlang/jq aqua:cli/cli
           # Crates build later in this job; a saved toolchain cache must not carry anything from it.
           cache: false
       - name: Require the successful candidate workflow and a signed immutable tag
@@ -163,6 +165,18 @@ jobs:
         run: |
           scripts/release/winget.sh manifests "$VERSION" target/publication/assets/SHA256SUMS "$RUNNER_TEMP/winget"
           scripts/release/winget.sh submit "$VERSION" "$RUNNER_TEMP/winget"
+      - name: Publish the npm package
+        if: "!contains(inputs.version, '-')"
+        env:
+          GH_TOKEN: ""
+        run: |
+          tarball="target/publication/assets/plethu-recite-runtime-$VERSION.tgz"
+          test -f "$tarball"
+          if npm view "@plethu/recite-runtime@$VERSION" version > /dev/null 2>&1; then
+            echo "npm already has @plethu/recite-runtime $VERSION"
+            exit 0
+          fi
+          npm publish "$tarball" --access public
       # Last, because building crates runs their dependencies' build scripts: no later step
       # holds a secret, and the step itself gets no GitHub token.
       - name: Publish the workspace crates

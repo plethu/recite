@@ -29,6 +29,11 @@ pub(super) fn candidate(version: &str, commit: &str) -> Result<()> {
     {
         return Err("Writer package version differs from the candidate".into());
     }
+    let npm: serde_json::Value =
+        serde_json::from_slice(&fs::read("crates/recite-wasm/package/package.json")?)?;
+    if npm["version"].as_str() != Some(version) {
+        return Err("npm package version differs from the candidate".into());
+    }
     Ok(())
 }
 

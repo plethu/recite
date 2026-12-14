@@ -95,7 +95,8 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # The VS Code extension, and Godot and Unity packages carrying every target's library.
+  # The VS Code extension, Godot and Unity packages carrying every target's library, and the npm
+  # runtime.
   integrations:
     needs: binaries
     runs-on: ubuntu-24.04
@@ -107,7 +108,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          install_args: rust node bun aqua:jqlang/jq aqua:BurntSushi/ripgrep cargo:cargo-about
+          install_args: rust node bun just aqua:jqlang/jq aqua:BurntSushi/ripgrep cargo:cargo-about
       - run: scripts/install-js-dependencies.sh
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:

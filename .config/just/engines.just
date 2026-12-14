@@ -3,22 +3,23 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 set default-list
 
 # Real host conformance and clean package consumers remain correctness checks. CI runs the C ABI
-# hosts (ffi) and the hosts built on the Rust crates directly, JavaScript included (rust), as
-# parallel jobs.
+# hosts (ffi), the Rust hosts (rust) and the WebAssembly package (wasm) as parallel jobs.
 check part="all":
     #!/usr/bin/env bash
     set -euo pipefail
-    case "{{ part }}" in all | ffi | rust) ;; *) echo 'Expected all, ffi or rust' >&2; exit 2 ;; esac
-    if [[ "{{ part }}" != rust ]]; then
+    case "{{ part }}" in all | ffi | rust | wasm) ;; *) echo 'Expected all, ffi, rust or wasm' >&2; exit 2 ;; esac
+    if [[ "{{ part }}" == all || "{{ part }}" == ffi ]]; then
         scripts/engines/generate-ffi-header.sh
         scripts/engines/check-ffi-header.sh
         just engines unity
     fi
-    if [[ "{{ part }}" != ffi ]]; then
+    if [[ "{{ part }}" == all || "{{ part }}" == rust ]]; then
         just engines godot
         cargo fetch --locked
         just engines bevy
         just engines workflow
+    fi
+    if [[ "{{ part }}" == all || "{{ part }}" == wasm ]]; then
         just wasm test
     fi
 

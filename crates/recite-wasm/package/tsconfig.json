@@ -2,11 +2,21 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "target": "ES2023",
-    "lib": ["ES2023", "DOM"],
+    "lib": [
+      "ES2023",
+      "DOM"
+    ],
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": ["bun"],
-    "noEmit": true
+    "types": [
+      "bun"
+    ],
+    "noEmit": true,
+    "allowJs": true
   },
-  "include": ["*.ts", "dist/*.d.ts"]
+  "include": [
+    "*.ts",
+    "smoke/*.ts",
+    "dist/*.d.ts"
+  ]
 }

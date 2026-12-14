@@ -31,6 +31,10 @@ impl Candidate {
             br#"{"version":"0.1.0"}"#,
         );
         candidate.write(
+            "crates/recite-wasm/package/package.json",
+            br#"{"version":"0.2.0-beta.1"}"#,
+        );
+        candidate.write(
             "crates/recite-ffi/Cargo.toml",
             b"[package]\nversion='0.7.0'\n",
         );
@@ -91,6 +95,7 @@ impl Candidate {
             "recite-vscode-0.1.0.vsix",
             "recite-godot-addon-0.2.0-beta.1.zip",
             "com.recite.dialogue-0.1.0.tgz",
+            "plethu-recite-runtime-0.2.0-beta.1.tgz",
         ] {
             self.write(&format!("artifacts/integrations/{integration}"), b"package");
         }

@@ -40,11 +40,13 @@ version version *flags:
     else
         mise -E release exec -- cargo release version "$version" --workspace --exclude recite-ffi --exclude recite-release --exclude recite-perf --isolated --config release.toml "${apply[@]}"
         # Writer, the fuzz crate and the Bevy visual example follow the core crates by path; record
-        # their new version in their own lockfiles.
+        # their new version in their own lockfiles. The npm package ships with the core version.
         if (( ${#apply[@]} )); then
             for manifest in apps/writer/Cargo.toml fuzz/Cargo.toml examples/bevy/visual-dialogue/Cargo.toml; do
                 cargo metadata --quiet --manifest-path "$manifest" --format-version 1 > /dev/null
             done
+            (cd crates/recite-wasm/package && npm pkg set version="$version")
+            mise -E quality exec -- dprint fmt crates/recite-wasm/package/package.json
         fi
     fi
 

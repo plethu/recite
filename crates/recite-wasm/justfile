@@ -1,20 +1,26 @@
+set working-directory := '../..'
 set shell := ["bash", "-euo", "pipefail", "-c"]
 set positional-arguments
 set default-list
 
 package := "crates/recite-wasm/package"
+playwright_image := "mcr.microsoft.com/playwright:v1.63.0-noble"
+
+# Install the WebAssembly toolchain, Node, Bun and the frozen JavaScript dependencies.
+setup:
+    mise -E site install rust github:wasm-bindgen/wasm-bindgen
+    mise install node bun
+    scripts/install-js-dependencies.sh .
 
 # Build the runtime WebAssembly and its JavaScript bindings into the npm package.
 build:
-    mise -E site install rust github:wasm-bindgen/wasm-bindgen
-    cd ../.. && mise -E site exec -- cargo build --locked -p recite-wasm --target wasm32-unknown-unknown --profile wasm
-    cd ../.. && mise -E site exec -- wasm-bindgen target/wasm32-unknown-unknown/wasm/recite_wasm.wasm --target web --out-dir {{ package }}/dist
+    mise -E site exec -- cargo build --locked -p recite-wasm --target wasm32-unknown-unknown --profile wasm
+    mise -E site exec -- wasm-bindgen target/wasm32-unknown-unknown/wasm/recite_wasm.wasm --target web --out-dir {{ package }}/dist
 
-# Build the package, compile the fixtures its tests play, and run them.
-test: build
+# Compile the fixture scenes the package's tests play.
+assets:
     #!/usr/bin/env bash
     set -euo pipefail
-    cd ../..
     assets="{{ package }}/test-assets"
     mkdir -p "$assets"
     compile() { cargo run --locked --quiet -p recite --bin recite -- compile "fixtures/recite/valid/adapter_conformance/$1.recite" -o "$assets/$2.recitec"; }
@@ -24,5 +30,16 @@ test: build
     mv "$assets/runtime_surface.recitec" "$assets/runtime_surface_text_edited.recitec"
     compile runtime_surface runtime_surface
     compile plural_runtime plural_runtime
+
+# Type-check and run the package tests in Bun, then play a scene in Node, workerd and browsers.
+test: setup build assets && smoke
     node_modules/.bin/tsc -p {{ package }}/tsconfig.json
     bun test {{ package }}
+
+# Play one scene in Node, workerd, and Chromium, Firefox and WebKit through Playwright's image.
+smoke:
+    node --test {{ package }}/smoke/node.test.mjs
+    {{ package }}/node_modules/.bin/workerd test {{ package }}/smoke/workerd.capnp
+    docker run --rm --init --ipc=host --user "$(id -u):$(id -g)" --env CI=1 --env HOME=/tmp \
+        --volume "$PWD:/workspace" --workdir /workspace/{{ package }} {{ playwright_image }} \
+        node_modules/.bin/playwright test
