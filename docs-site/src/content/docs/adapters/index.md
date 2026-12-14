@@ -40,7 +40,7 @@ handling, and save files to you.
 
 ## Shared lifecycle rules
 
-All three adapters follow the same revision and compatibility contract:
+Every adapter follows the same revision and compatibility contract:
 
 - **Active sessions stay pinned.** Rebuilding and reimporting a `.recitec` file makes the new
   revision available to the *next* session without mutating a conversation already in progress.

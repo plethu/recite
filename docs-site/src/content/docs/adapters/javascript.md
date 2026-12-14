@@ -1,12 +1,13 @@
 ---
 title: JavaScript
-description: Play compiled dialogue in a browser, Electron, Tauri or any JavaScript runtime.
+description: Play compiled Recite dialogue in a browser or JavaScript runtime.
 ---
 
-The `@plethu/recite-runtime` package plays compiled `.recitec` files in JavaScript. It carries only
-the runtime, not the compiler: build your scenes with `recite compile` or your project's build, then
-ship the `.recitec` files with your game or page. It follows the same session rules as the engine
-adapters and returns the same output.
+`@plethu/recite-runtime` plays compiled `.recitec` files in JavaScript. It has no compiler, so
+compile scenes first with `recite compile` or your project's build, then include the `.recitec`
+files with your game or page. Sessions follow the
+[shared adapter rules](/adapters/#shared-lifecycle-rules) and return the same output as the engine
+adapters.
 
 ## Install
 
@@ -14,15 +15,18 @@ adapters and returns the same output.
 npm install @plethu/recite-runtime
 ```
 
-The package is an ES module that loads a WebAssembly file. Call its default export once before
-anything else. In a browser it fetches that file itself, and bundlers such as Vite find it on their
-own. Node can't fetch local files, so pass the bytes; Cloudflare Workers can't compile WebAssembly
-at run time, so import it as a module:
+Call the default export (`init`) once before anything else to load Recite's WebAssembly runtime. In
+a browser, `init()` fetches the WebAssembly file itself, and bundlers such as Vite add the file to
+your build.
+
+In Node, pass the file's bytes:
 
 ```ts title="Node"
 const wasm = new URL(import.meta.resolve("@plethu/recite-runtime/runtime.wasm"));
 await init({ module_or_path: await readFile(wasm) });
 ```
+
+In Cloudflare Workers, import the file as a module:
 
 ```ts title="Cloudflare Workers"
 import wasm from "@plethu/recite-runtime/runtime.wasm";
@@ -65,14 +69,14 @@ function show(batch: OutputBatch) {
 }
 ```
 
-Each call returns the events it produced, in order, until the scene waits for a choice, a blocking
-effect or the end. Conditions are functions that return a boolean, or the name of a schema enum
-value; throw to fail one. Failures are `Error`s named `ReciteError`, with the same `code` the engine
-adapters report.
+`start`, `choose` and `acknowledgeEffect` each return the events they produced, in order, stopping
+when the scene waits for a choice or a blocking effect, or reaches the end. A condition handler
+returns a boolean or the name of a schema enum value, and a handler that throws fails the condition.
+Recite's errors are `Error`s named `ReciteError`, with the same `code` the engine adapters report.
 
 ## Translations and values
 
-Load translators' PO files into a `Catalog`, and give `{name}` placeholders their values:
+Load translators' PO files into a `Catalog` and set values for `{name}` placeholders:
 
 ```ts
 const catalog = new Catalog();
@@ -83,8 +87,9 @@ session.setValues({ name: "Mara", count: 3 });
 
 ## Saves
 
-`session.snapshot()` returns the session as bytes to keep in your own save. Restore it with
-`session.restore(dialogue, bytes, "text_edited")`, naming how far a patched dialogue may differ from
-the one the save was made with. The result's `report.outcome` is `resumed`, with the output to show,
-or `fallback`, with where the save left off so you can restart sensibly. See
+`session.snapshot()` returns the session as bytes for your save data. Restore it with
+`session.restore(dialogue, bytes, "text_edited")`. The third argument limits how far a patched
+dialogue can differ from the one the save was made with. `restore` returns `{ report, output }`.
+When `report.outcome` is `resumed`, show `output`. When it is `fallback`, there is no output, and
+the report says where the save left off so you can choose where to restart. See
 [Patching a shipped game](/guides/patching-saves/).

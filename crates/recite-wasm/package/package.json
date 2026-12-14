@@ -1,7 +1,7 @@
 {
   "name": "@plethu/recite-runtime",
   "version": "0.3.0",
-  "description": "Play compiled Recite dialogue in browsers and other JavaScript runtimes.",
+  "description": "Play compiled Recite dialogue in browsers and JavaScript runtimes.",
   "homepage": "https://recite.plethu.co.uk/adapters/javascript/",
   "repository": {
     "type": "git",

@@ -8,10 +8,9 @@ versions before 1.0.
 
 ## [Unreleased]
 
-- A runtime-only JavaScript package plays compiled `.recitec` files in browsers and other JavaScript
-  runtimes, with the same session rules, output and error codes as the engine adapters. It ships
-  with TypeScript types. See the
-  [JavaScript guide](https://recite.plethu.co.uk/adapters/javascript/).
+- Added `@plethu/recite-runtime`, a runtime-only JavaScript package for playing compiled `.recitec`
+  files. It includes TypeScript types and returns the same output and error codes as the engine
+  adapters. See the [JavaScript guide](https://recite.plethu.co.uk/adapters/javascript/).
 
 ## [0.3.0] - 2026-12-13
 
