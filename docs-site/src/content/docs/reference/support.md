@@ -1,53 +1,50 @@
 ---
 title: Support and known limits
-description: What a 0.x release promises, what is tested where, and what isn't finished yet.
+description: What stays stable before 1.0, how releases are tested, and what is still in progress.
 ---
 
-Recite is at 0.3. Before 1.0, some formats and APIs can still change between minor releases; your
-scripts and their IDs keep working.
+Recite hasn't reached 1.0, but the scripts you write, and the IDs you rely on in them, keep working
+across releases. A script that compiles with one release compiles with the next, or that release
+ships an automated migration for it.
 
-## What stays stable
+## What can still change
 
-Dialogue source and the `@` IDs you write in it keep working. A script that compiles with one
-release compiles with the next, or that release ships an automated migration for it.
+Compiled files (`.recitec`), saved sessions, the Rust and C APIs, and Writer's settings can change
+between minor versions. They're still settling: the compiled format, for example, is changing so
+large scenes load faster and use less memory ([#524](https://github.com/plethu/recite/issues/524)).
+Fixing them now would mean carrying today's guesses past 1.0.
 
-Before 1.0, these can change between minor versions (`0.3` to `0.4`):
+When one of them changes:
 
-- compiled assets (`.recitec`) and saved sessions;
-- the Rust API and the C ABI;
-- Writer and its settings.
+- compiled files are rebuilt from your scripts;
+- a game refuses a compiled file or save version it doesn't support with a clear error rather than
+  guessing, as [serialisation compatibility](/reference/serialization-compatibility/) describes;
+- the [changelog](https://github.com/plethu/recite/blob/main/CHANGELOG.md) lists every API change
+  and what to update.
 
-A reader refuses a version it doesn't support instead of guessing, as
-[serialization compatibility](/reference/serialization-compatibility/) describes. Recompile your
-assets when upgrading, and check the
-[changelog](https://github.com/plethu/recite/blob/main/CHANGELOG.md) for any migration notes.
+## How releases are tested
 
-## Which releases get fixes
-
-Only the newest release series. Fixes ship as patch releases (`0.2.1`, etc.) when possible.
-
-## What is tested where
-
-| Component               | Targets built                                                                                                         | Automated testing                                                                             | Status                                  |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------- |
-| **CLI &amp; LSP**       | Linux (x86-64, Arm64), macOS (Intel, Apple Silicon), Windows (x86-64)                                                 | Full suite on Linux; archive smoke on all targets; LSP session tests on Linux, macOS, Windows | Released (`0.3`)                        |
-| **Editor integrations** | VS Code / VSCodium, Neovim, Zed, Helix                                                                                | Tested against real editor builds on Linux                                                    | Checkout install (marketplaces pending) |
-| **Bevy adapter**        | Rust / Bevy 0.20 (0.20.1 or later)                                                                                    | Headless Bevy app conformance tests                                                           | Path dependency / crate                 |
-| **Godot adapter**       | Godot `4.6.3`; GDExtension for Linux (x86-64, Arm64), macOS (Intel, Apple Silicon), Windows (x86-64)                  | Headless Godot 4.6.3 host tests on Linux x86-64 only                                          | Release asset (Asset Library pending)   |
-| **Unity adapter**       | Unity `6.7+` (IL2CPP) &amp; `2022.3` (Mono); plugins for Linux x86-64, macOS (Intel, Apple Silicon), Windows (x86-64) | EditMode, PlayMode, and standalone player tests on Linux x86-64 only                          | Release asset (registry pending)        |
-| **Writer**              | macOS, Windows, Linux (`.deb`, Nix)                                                                                   | Headless &amp; visual gallery checks                                                          | Preview (own version line)              |
+Every release candidate runs the complete test suite before anything is published: the compiler and
+runtime, the Bevy, Godot and Unity adapters, the editor integrations, and Writer. You can see
+[each release candidate's run](https://github.com/plethu/recite/actions/workflows/release.yml) on
+GitHub. Supported engine versions are listed with the [engine adapters](/adapters/).
 
 ## Known limits
 
-- **Unsigned downloads:** macOS and Windows warn on first launch of Writer; the
+- **Unreal adapter:** an adapter is planned ([#602](https://github.com/plethu/recite/issues/602));
+  until then, Unreal games can use the C API directly.
+- **No shipped games yet:** Recite hasn't shipped in a commercial game. I'm writing one with it, the
+  sprawling social-sim JRPG it started from.
+- **Unsigned Writer downloads:** macOS and Windows warn on first launch until Writer's releases are
+  signed ([#534](https://github.com/plethu/recite/issues/534)); the
   [install page](/getting-started/install/#writer) shows how to proceed.
-- **Editor marketplaces:** VS Code Marketplace, Open VSX (VSCodium, Cursor), and the Zed extension
-  gallery are not published yet; see [editors](/getting-started/editors/).
-- **Writer accessibility:** Writer supports keyboard navigation and screen readers with automated
-  checks, but hasn't been hand-tested with assistive technology on every platform. Please report
-  anything that gets in your way.
-- **Package manager lag:** New winget versions wait for Microsoft's review and can arrive a few days
-  after a release.
+- **Editor extension galleries:** the extensions aren't on the VS Code Marketplace, Open VSX
+  (VSCodium, Cursor) or Zed's gallery yet ([#606](https://github.com/plethu/recite/issues/606));
+  [editors](/getting-started/editors/) covers installing them directly.
+- **Writer accessibility:** stories belong to everyone, so Writer is built for keyboard and
+  screen-reader use and checked automatically on every change. It hasn't been hand-tested with every
+  screen reader on every platform; if anything gets in your way, please report it and I'll fix it.
+- **winget:** new versions wait for Microsoft's review and can arrive a few days after a release.
 
 ## Getting help
 

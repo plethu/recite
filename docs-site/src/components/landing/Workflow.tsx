@@ -1,9 +1,23 @@
 import { text } from "../../content/messages.ts";
+import { Message, Term } from "../Message.tsx";
 
 const steps = [
   {
     title: text("landing.write.title"),
-    body: text("landing.write.body"),
+    body: (
+      <Message
+        name="landing.write.body"
+        parts={{
+          writer: (
+            <Term
+              id="define-writer"
+              word={text("landing.writer")}
+              definition={text("landing.writer.definition")}
+            />
+          ),
+        }}
+      />
+    ),
     href: "/guides/authoring-loop/",
     label: text("landing.write.link"),
   },
@@ -15,7 +29,18 @@ const steps = [
   },
   {
     title: text("landing.integrate.title"),
-    body: text("landing.integrate.body"),
+    body: (
+      <Message
+        name="landing.integrate.body"
+        parts={{
+          anything: (
+            <a href="https://doc.rust-lang.org/rustc/platform-support.html#tier-3">
+              {text("landing.integrate.anything")}
+            </a>
+          ),
+        }}
+      />
+    ),
     href: "/adapters/",
     label: text("landing.integrate.link"),
   },

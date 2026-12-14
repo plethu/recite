@@ -280,6 +280,24 @@
       background: var(--color-teal);
     }
 
+    .source-link {
+      display: inline-grid;
+      place-items: center;
+      min-inline-size: var(--target-min);
+      min-block-size: var(--target-min);
+      color: var(--color-ink);
+    }
+
+    .source-link:hover {
+      background: var(--tint-hover);
+    }
+
+    .source-link svg {
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+      fill: currentcolor;
+    }
+
     .menu-toggle {
       display: none;
     }
@@ -346,8 +364,8 @@
   }
 
   /* Every one-of choice is a segment on one tonal track; the chosen one is paper with an ink
-     underscore under its words. The radio stays the focus and hit target. */
-  .segments {
+     underscore under its words. The radio, or the tab, stays the focus and hit target. */
+  .segments, [role="tablist"]:not([hidden]) {
     display: inline-flex;
     margin: 0;
     padding: 0;
@@ -356,7 +374,7 @@
     background: var(--tint-tonal);
   }
 
-  .segments label {
+  .segments label, [role="tab"] {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -376,20 +394,28 @@
     cursor: pointer;
   }
 
-  .segments label:hover {
+  [role="tab"] {
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
+
+  .segments label:hover, [role="tab"]:hover {
     background: var(--tint-hover);
   }
 
-  .segments label:has(:checked) {
-    background: var(--color-floating);
+  .segments label:has(:checked), [role="tab"][aria-selected="true"] {
+    background: var(--color-segment-chosen);
+    box-shadow: inset 0 0 0 1px var(--color-hairline);
   }
 
-  .segments label:has(:checked) span {
+  .segments label:has(:checked) span, [role="tab"][aria-selected="true"] {
     text-decoration: underline 2px var(--color-ink);
     text-underline-offset: 0.35em;
   }
 
-  .segments label:has(:focus-visible) {
+  .segments label:has(:focus-visible), [role="tab"]:focus-visible {
     outline: var(--focus-ring);
     outline-offset: -2px;
   }
@@ -619,8 +645,19 @@
       margin-block: 0 0.5rem;
     }
 
+    /* Each column's link sits on a shared baseline, whatever the length of the text above it. */
+    .workflow > div {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+    }
+
     .workflow p {
       margin-block: 0 0.5rem;
+    }
+
+    .workflow > div > a {
+      margin-block-start: auto;
     }
 
     .compare-head {
@@ -1010,8 +1047,116 @@
       animation: riso-flow 1.8s linear infinite;
     }
 
-    .compare-link {
-      margin-block: 1.5rem 0;
+    .open-note {
+      max-inline-size: var(--measure-reading);
+      margin-block: 0 1rem;
+    }
+
+    .open-note:last-of-type {
+      margin-block-end: 2rem;
+    }
+
+    /* A defined word reads as text with a dotted rule and a small query mark. */
+    .term {
+      display: inline;
+      min-block-size: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-decoration: underline dotted 1px;
+      text-underline-offset: 0.25em;
+      cursor: help;
+    }
+
+    .term:hover {
+      background: none;
+      text-decoration-color: var(--color-plum);
+    }
+
+    .term::after {
+      content: "?" / "";
+      margin-inline-start: 0.1em;
+      color: var(--color-plum);
+      font-size: 0.7em;
+      font-weight: 600;
+      vertical-align: super;
+    }
+
+    .term-definition {
+      max-inline-size: min(22rem, calc(100vw - 2rem));
+      padding: 0.75rem 1rem;
+      font-size: 0.9rem;
+    }
+
+    @supports (position-area: block-end) {
+      .term-definition {
+        margin: 0.5rem 0.75rem 0;
+        position-area: block-end span-inline-end;
+        position-try-fallbacks: flip-block, flip-inline;
+      }
+    }
+
+    .tool-comparison {
+      padding-block-start: 2rem;
+      border-block-start: var(--rule-section);
+    }
+
+    .tool-panel {
+      max-inline-size: var(--measure-reading);
+    }
+
+    .tool-panel h3 {
+      font-family: var(--font-prose);
+      font-weight: 600;
+      font-size: 1.25rem;
+      margin-block: 1.5rem 0.5rem;
+    }
+
+    .tool-panel ul {
+      margin-block: 0;
+      padding-inline-start: 1.25rem;
+    }
+
+    .tool-panel li + li {
+      margin-block-start: 0.35rem;
+    }
+
+    /* One row that scrolls sideways when it doesn't fit; an edge with more tabs past it fades. */
+    .tool-comparison [role="tablist"] {
+      inline-size: fit-content;
+      max-inline-size: 100%;
+      margin-block: 1.25rem;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+
+      /* The fade's width, so a tab scrolled into view clears it. */
+      scroll-padding-inline: 2.5rem;
+      scrollbar-width: thin;
+      white-space: nowrap;
+    }
+
+    .tool-comparison [role="tab"] {
+      flex: none;
+    }
+
+    .tool-comparison [role="tablist"][data-more-after] {
+      mask-image: linear-gradient(to right, oklch(0% 0 0deg) calc(100% - 2.5rem), transparent);
+    }
+
+    .tool-comparison [role="tablist"][data-more-before] {
+      mask-image: linear-gradient(to left, oklch(0% 0 0deg) calc(100% - 2.5rem), transparent);
+    }
+
+    .tool-comparison [role="tablist"][data-more-before][data-more-after] {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        oklch(0% 0 0deg) 2.5rem,
+        oklch(0% 0 0deg) calc(100% - 2.5rem),
+        transparent
+      );
     }
 
     @media (width < 34rem) {

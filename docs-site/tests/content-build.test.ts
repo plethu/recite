@@ -54,8 +54,20 @@ test("the build validates frontmatter context and only publishes real nondraft p
   const root = await mkdtemp(join(tmpdir(), "recite-site-content-"));
   const docs = join(root, "src/content/docs");
   const showcase = join(root, "src/content/showcase");
-  await Promise.all([mkdir(docs, { recursive: true }), mkdir(showcase, { recursive: true })]);
+  await Promise.all([
+    mkdir(docs, { recursive: true }),
+    mkdir(showcase, { recursive: true }),
+    mkdir(join(root, "src/content/comparisons"), { recursive: true }),
+  ]);
   try {
+    await writeFile(
+      join(root, "src/content/comparisons/yarn-spinner.md"),
+      "---\ntitle: Yarn Spinner\norder: 1\n---\n- Yarn text.\n",
+    );
+    await writeFile(
+      join(root, "src/content/comparisons/ink.md"),
+      "---\ntitle: Ink\norder: 2\n---\n- See [Ink imports](/migration/ink/).\n",
+    );
     await writeFile(
       join(docs, "index.md"),
       "---\ntitle: Manual\ndescription: Read me\n---\n## Start\n\n~~~bash\nrecite --help\n~~~\n\n1. Run this:\n\n   ```rust\n   fn main() {}\n   ```\n\n> ```json\n> {}\n> ```\n",
@@ -72,6 +84,14 @@ test("the build validates frontmatter context and only publishes real nondraft p
     assert.equal(content.documents[0]?.title, "Manual");
     assert.equal(content.documents[0]?.html.match(/<pre tabindex="0"/g)?.length, 3);
     assert.deepEqual(
+      content.comparisons.map(({ id, title }) => [id, title]),
+      [
+        ["compare-yarn-spinner", "Yarn Spinner"],
+        ["compare-ink", "Ink"],
+      ],
+    );
+    assert.match(content.comparisons[1]!.html, /<a href="\/migration\/ink\/">Ink imports<\/a>/);
+    assert.deepEqual(
       content.projects.map(({ url }) => url),
       ["/showcase/game/"],
     );
@@ -81,6 +101,12 @@ test("the build validates frontmatter context and only publishes real nondraft p
     );
     await assert.rejects(loadContent(root), /showcase\/fixture.md: fixture:/);
     await rm(join(showcase, "fixture.md"));
+    await writeFile(
+      join(root, "src/content/comparisons/twine.md"),
+      "---\ntitle: Twine\norder: first\n---\n",
+    );
+    await assert.rejects(loadContent(root), /comparisons\/twine.md: order:/);
+    await rm(join(root, "src/content/comparisons/twine.md"));
     await writeFile(join(docs, "index.md"), "---\ntitle: Manual\ndescription: 42\n---\n");
     await assert.rejects(loadContent(root), /index.md: description:/);
   } finally {

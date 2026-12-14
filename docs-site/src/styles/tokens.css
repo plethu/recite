@@ -13,6 +13,9 @@
     /* Slips (menus, the search picker, banners) float one step lighter than the sheet. */
     --color-floating: light-dark(oklch(99% 0.009 78deg), oklch(31.9% 0.018 315deg));
 
+    /* A chosen segment is paper laid on its track, so in dark it is lighter than the track. */
+    --color-segment-chosen: light-dark(oklch(99% 0.009 78deg), oklch(39% 0.02 315deg));
+
     /* Source wells on the sheet. */
     --color-inset: light-dark(oklch(94.9% 0.012 75deg), oklch(22.4% 0.014 305deg));
     --color-ink: light-dark(oklch(28% 0.029 324deg), oklch(93.9% 0.017 68deg));

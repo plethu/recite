@@ -11,6 +11,12 @@ const docsSchema = v.strictObject({
   title: v.pipe(v.string(), v.trim(), v.nonEmpty()),
   description: v.pipe(v.string(), v.trim(), v.nonEmpty()),
 });
+const comparisonSchema = v.strictObject({
+  title: v.pipe(v.string(), v.trim(), v.nonEmpty()),
+  order: v.pipe(v.number(), v.integer()),
+});
+/** One tool in the landing page's comparison. */
+export type Comparison = v.InferOutput<typeof comparisonSchema> & { id: string; html: string };
 export interface DocumentContent {
   url: string;
   title: string;
@@ -19,9 +25,14 @@ export interface DocumentContent {
   headings: Heading[];
   section: "guide" | "reference";
 }
-export const redirects = ["dialogue-system-for-unity", "dialogue-manager", "dialogic", "clyde"].map(
-  (name) => ({ from: `/migration/${name}/`, to: `/migration/manual/#${name}` }),
-);
+
+export const redirects = [
+  ...["dialogue-system-for-unity", "dialogue-manager", "dialogic", "clyde"].map((name) => ({
+    from: `/migration/${name}/`,
+    to: `/migration/manual/#${name}`,
+  })),
+  { from: "/guides/alternatives/", to: "/#compare" },
+];
 
 export function contentUrl(name: string, prefix = "") {
   if (!/^(?:[a-z0-9-]+\/)*[a-z0-9-]+\.md$/.test(name))
@@ -49,11 +60,12 @@ async function sources(root: string) {
 }
 
 export async function loadContent(root: string) {
-  const [docs, showcase] = await Promise.all([
+  const [docs, showcase, tools] = await Promise.all([
     sources(resolve(root, "src/content/docs")),
     sources(resolve(root, "src/content/showcase")),
+    sources(resolve(root, "src/content/comparisons")),
   ]);
-  const languages = fencedLanguages([...docs, ...showcase].map(({ content }) => content));
+  const languages = fencedLanguages([...docs, ...showcase, ...tools].map(({ content }) => content));
   const markdown = await createMarkdown(languages);
   try {
     const documents: DocumentContent[] = docs.map(({ name, data, content }) => {
@@ -77,7 +89,14 @@ export async function loadContent(root: string) {
             },
           ];
     });
-    return { documents, projects };
+    const comparisons: Comparison[] = tools
+      .map(({ name, data, content }) => ({
+        ...validate(comparisonSchema, data, `comparisons/${name}`),
+        id: `compare-${name.replace(/\.md$/, "")}`,
+        html: markdown.render(content).html,
+      }))
+      .sort((a, b) => a.order - b.order);
+    return { documents, projects, comparisons };
   } finally {
     markdown.dispose();
   }

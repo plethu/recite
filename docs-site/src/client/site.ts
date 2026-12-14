@@ -1,4 +1,5 @@
 import { setupSearch } from "./search.ts";
+import { setupTabs } from "./tabs.ts";
 const media = matchMedia("(prefers-color-scheme: dark)");
 const options = document.querySelectorAll<HTMLInputElement>("[data-theme-select] input");
 let selection = "auto";
@@ -27,3 +28,4 @@ for (const option of options)
 media.addEventListener("change", applyTheme);
 applyTheme();
 setupSearch();
+setupTabs();

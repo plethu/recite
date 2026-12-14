@@ -13,7 +13,7 @@ const page = {
 export default function ({ site }: { site: SiteData }) {
   return (
     <Layout page={page} chrome={site.chrome} scripts={[site.playgroundScript]}>
-      <Landing playground={site.playground} />
+      <Landing playground={site.playground} comparisons={site.comparisons} />
     </Layout>
   );
 }
