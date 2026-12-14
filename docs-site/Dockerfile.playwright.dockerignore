@@ -24,6 +24,7 @@
 !fixtures/recite/valid/landing-shop.recite
 docs-site/node_modules/
 docs-site/dist/
+docs-site/.astro/
 docs-site/playwright-report/
 docs-site/test-results/
 docs-site/.browser-artifacts/

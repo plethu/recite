@@ -1,0 +1,38 @@
+---
+import { text } from "../../content/messages.ts";
+import Message from "../Message.astro";
+import Term from "../Term.astro";
+---
+
+<section aria-labelledby="paths-heading">
+  <h2 id="paths-heading">{text("landing.path.title")}</h2>
+  <div class="workflow">
+    <div>
+      <h3>{text("landing.write.title")}</h3>
+      <p>
+        <Message name="landing.write.body">
+          <Term slot="writer" id="define-writer" word={text("landing.writer")}>
+            {text("landing.writer.definition")}
+          </Term>
+        </Message>
+      </p>
+      <a href="/guides/authoring-loop/">{text("landing.write.link")}</a>
+    </div>
+    <div>
+      <h3>{text("landing.check.title")}</h3>
+      <p>{text("landing.check.body")}</p>
+      <a href="/guides/testing-dialogue/">{text("landing.check.link")}</a>
+    </div>
+    <div>
+      <h3>{text("landing.integrate.title")}</h3>
+      <p>
+        <Message name="landing.integrate.body">
+          <a slot="anything" href="https://doc.rust-lang.org/rustc/platform-support.html#tier-3">
+            {text("landing.integrate.anything")}
+          </a>
+        </Message>
+      </p>
+      <a href="/adapters/">{text("landing.integrate.link")}</a>
+    </div>
+  </div>
+</section>

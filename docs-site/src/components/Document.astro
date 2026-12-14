@@ -1,0 +1,91 @@
+---
+import type { MarkdownHeading } from "astro";
+import { format, text } from "../content/messages.ts";
+import { modeFor, type Section } from "../lib/navigation.ts";
+import PageTitle from "./PageTitle.astro";
+
+interface Props {
+  title: string;
+  url: string;
+  headings: MarkdownHeading[];
+  section: Section;
+}
+
+const { title, url, headings, section } = Astro.props;
+
+// The places above this page, in the header's vocabulary: its mode, then its folder when that
+// is a different page. Section index pages that are their own mode have none.
+const mode = modeFor(url);
+const crumbs: { title: string; url?: string }[] = [];
+if (mode && mode.href !== url) crumbs.push({ title: mode.title, url: mode.href });
+if (section.url !== url && section.url !== mode?.href) crumbs.push(section);
+
+const index = section.links.findIndex((link) => link.url === url) + 1;
+const outline = headings.filter((heading) => heading.depth === 2);
+const navigated = section.links.length >= 2;
+---
+
+<div class:list={[{ "section-layout": navigated }, "site-content"]}>
+  {navigated && (
+    // The folder's pages, as Writer's sidebar lists a scene's beats under the scene's name.
+    <aside class="section-navigation">
+      <button class="section-toggle" type="button" popovertarget="section-menu">
+        {format("sheet.menu", { section: section.title })}
+      </button>
+      <nav id="section-menu" class="slip" popover="auto" aria-labelledby="section-menu-title">
+        <p id="section-menu-title" class="menu-head">
+          {section.title}
+        </p>
+        {section.links.map((link) => (
+          <a href={link.url} aria-current={link.url === url ? "page" : undefined}>
+            <span>{link.title}</span>
+          </a>
+        ))}
+      </nav>
+    </aside>
+  )}
+  {/* A sheet, as in Writer's galley: a running head that names the place, one display title and
+      a folio at the foot. */}
+  <article
+    class="sheet reading-panel markdown-content"
+    data-pagefind-body
+    data-pagefind-meta={`section:${section.title}`}
+  >
+    {crumbs.length > 0 && (
+      <p class="running-head" data-pagefind-ignore>
+        {crumbs.map((crumb) => (
+          <>
+            {crumb.url ? <a href={crumb.url}>{crumb.title}</a> : crumb.title}
+            <span aria-hidden="true"> › </span>
+            <span class="visually-hidden">, </span>
+          </>
+        ))}
+        {title}
+      </p>
+    )}
+    <PageTitle>{title}</PageTitle>
+    {outline.length > 0 && (
+      <nav class="page-outline" aria-label="On this page" data-pagefind-ignore>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            {outline.map((heading) => (
+              <li>
+                <a href={`#${heading.slug}`}>{heading.text}</a>
+              </li>
+            ))}
+          </ol>
+        </details>
+      </nav>
+    )}
+    <div class="rendered">
+      <slot />
+    </div>
+    <p class="folio" data-pagefind-ignore>
+      <span>
+        {format("sheet.place", { section: section.title, index, count: section.links.length })}
+      </span>
+      <a href="#_top">{text("sheet.top")}</a>
+    </p>
+  </article>
+</div>

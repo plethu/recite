@@ -1,0 +1,35 @@
+---
+import { getCollection, render } from "astro:content";
+import { text } from "../../content/messages.ts";
+import ToolTabs from "../../islands/ToolTabs.tsx";
+
+const tools = await Promise.all(
+  (await getCollection("comparisons"))
+    .sort((a, b) => a.data.order - b.data.order)
+    .map(async (entry) => ({
+      id: `compare-${entry.id}`,
+      title: entry.data.title,
+      Content: (await render(entry)).Content,
+    })),
+);
+---
+
+{/* Without script every tool reads as a headed section; the island turns them into tabs. */}
+<section id="compare" class="tool-comparison" aria-labelledby="tools-heading">
+  <h2 id="tools-heading">{text("landing.compare.title")}</h2>
+  <p class="compare-intro">{text("landing.compare.intro")}</p>
+  <ToolTabs
+    client:load
+    labelledBy="tools-heading"
+    tabs={tools.map(({ id, title }) => ({ id, title }))}
+  >
+    {tools.map(({ id, title, Content }) => (
+      <div class="tool-panel" id={id}>
+        <h3>{title}</h3>
+        <div>
+          <Content />
+        </div>
+      </div>
+    ))}
+  </ToolTabs>
+</section>

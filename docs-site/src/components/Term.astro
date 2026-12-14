@@ -1,0 +1,17 @@
+---
+/** A word that opens its definition in a popover, without script. Each pair names its own anchor
+ * so the definition sits under its word wherever anchor positioning is supported. */
+interface Props {
+  id: string;
+  word: string;
+}
+
+const { id, word } = Astro.props;
+---
+
+<button type="button" class="term" popovertarget={id} style={`anchor-name: --${id}`}>
+  {word}
+</button>
+<span id={id} class="term-definition" popover="auto" style={`position-anchor: --${id}`}>
+  <slot />
+</span>

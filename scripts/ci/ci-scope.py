@@ -216,6 +216,7 @@ def lanes_for_path(path, *, base=None, head=None):
         "package.json",
         "bun.lock",
         "bunfig.toml",
+        ".config/prettier.json",
         "oxfmt.config.mts",
         "oxlint.config.mts",
         "tsconfig.base.json",

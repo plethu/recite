@@ -7,7 +7,7 @@ setup *args:
     #!/usr/bin/env bash
     set -euo pipefail
     case "${1:-}" in "" | --browsers) ;; *) echo 'Expected no argument or --browsers' >&2; exit 2 ;; esac
-    mise install node bun
+    mise install node bun http:bun-canary
     ../scripts/install-js-dependencies.sh ..
     if [[ "${1:-}" == --browsers ]]; then bun run playwright install; fi
 
@@ -15,7 +15,7 @@ setup *args:
 dev *args: wasm
     bun run dev "$@"
 
-# Check TSX templates, browser/worker types and authored CSS.
+# Check the pages, islands, browser and worker types, and authored CSS.
 check: wasm
     bun run check
     bun run test:content
@@ -35,6 +35,7 @@ preview *args:
 # Format the site source.
 fmt *args:
     cd .. && bun run --bun oxfmt "docs-site/**/*.{ts,tsx,mts,js,mjs}" "$@"
+    cd .. && bun run prettier --config .config/prettier.json --write "docs-site/**/*.astro" "$@"
     cd .. && mise -E quality exec -- dprint fmt docs-site "$@"
 
 # Test the built site in Chromium, Firefox, and WebKit through Compose.

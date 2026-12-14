@@ -28,7 +28,7 @@ export type Output =
   | { kind: "end"; deferred_effects: Effect[] }
   | { kind: "diagnostics"; diagnostics: Diagnostic[] };
 export type Command =
-  | { kind: "run"; source: string; moduleUrl: string; binaryUrl: string }
+  | { kind: "run"; source: string }
   | { kind: "advance" }
   | { kind: "select"; id: string }
   | { kind: "acknowledge" };

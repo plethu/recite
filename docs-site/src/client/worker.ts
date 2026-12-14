@@ -1,18 +1,13 @@
-import type { Playground } from "./generated/recite_playground.js";
-import type { Output, Request, Response } from "./protocol.js";
+import init, { Playground } from "./generated/recite_playground.js";
+import binaryUrl from "./generated/recite_playground_bg.wasm?url";
+import type { Output, Request, Response } from "./protocol.ts";
 
 // Only the Worker messaging API is used; no DOM or game-side callbacks.
 const scope = self as unknown as Pick<Worker, "onmessage" | "postMessage">;
 let host: Playground | undefined;
 // The module is instantiated on the first run and kept for later ones; a failed load leaves the
-// controller to discard this worker.
-let bindings: Promise<typeof import("./generated/recite_playground.js")> | undefined;
-
-async function load(moduleUrl: string, binaryUrl: string) {
-  const loaded: typeof import("./generated/recite_playground.js") = await import(moduleUrl);
-  await loaded.default({ module_or_path: binaryUrl });
-  return loaded;
-}
+// island to discard this worker.
+let loaded: Promise<unknown> | undefined;
 
 scope.onmessage = async ({ data }: MessageEvent<Request>) => {
   const { id, command } = data;
@@ -20,8 +15,8 @@ scope.onmessage = async ({ data }: MessageEvent<Request>) => {
   try {
     let encoded: string;
     if (command.kind === "run") {
-      bindings ??= load(command.moduleUrl, command.binaryUrl);
-      const { Playground } = await bindings;
+      loaded ??= init({ module_or_path: binaryUrl });
+      await loaded;
       host?.free();
       host = new Playground();
       scope.postMessage({ id, kind: "executing" } satisfies Response);

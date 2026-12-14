@@ -1,0 +1,22 @@
+---
+interface Props {
+  url: string;
+  links: { href: string; title: string; sections: string[] }[];
+  class?: string;
+}
+
+const { url, links, class: className } = Astro.props;
+
+function current(href: string, sections: string[]) {
+  if (url === href) return "page";
+  return sections.some((section) => url.startsWith(section)) ? "true" : undefined;
+}
+---
+
+<nav class={className} aria-label="Main navigation">
+  {links.map(({ href, title, sections }) => (
+    <a href={href} aria-current={current(href, sections)}>
+      {title}
+    </a>
+  ))}
+</nav>

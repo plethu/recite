@@ -1,0 +1,66 @@
+---
+import "../styles/site.css";
+import Header from "../components/Header.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  noindex?: boolean;
+}
+
+const { title, description, noindex = false } = Astro.props;
+const url = Astro.url.pathname;
+// Unindexed pages, such as the not-found page, have no canonical address.
+const canonical = noindex ? undefined : new URL(url, Astro.site).href;
+const fonts = ["ibm-plex-sans-latin", "fraunces-latin"];
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · Recite</title>
+    <meta name="description" content={description} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script is:inline>
+      // Applied before paint; storage can be unavailable in private or sandboxed contexts.
+      try {
+        let theme = localStorage.getItem("theme");
+        if (theme !== "light" && theme !== "dark") {
+          const systemDark = matchMedia("(prefers-color-scheme: dark)").matches;
+          theme = systemDark ? "dark" : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    {fonts.map((face) => (
+      <link
+        rel="preload"
+        href={`/fonts/${face}.woff2`}
+        as="font"
+        type="font/woff2"
+        crossorigin="anonymous"
+      />
+    ))}
+  </head>
+  <body data-pagefind-ignore={noindex ? "all" : undefined}>
+    <a class="skip-link" href="#_top">
+      Skip to content
+    </a>
+    <header class="site-header" data-pagefind-ignore>
+      <Header url={url} />
+    </header>
+    <main id="content">
+      <slot />
+    </main>
+    <footer class="site-footer" data-pagefind-ignore>
+      <p>
+        Recite · MIT OR Apache-2.0 · <a href="https://github.com/plethu/recite">Source</a>
+      </p>
+    </footer>
+  </body>
+</html>

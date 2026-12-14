@@ -1,0 +1,18 @@
+---
+import { text } from "../../content/messages.ts";
+---
+
+{/* Notices are errata slips; this one sits on the desk above the landing sheet, as Writer's
+    banners sit at the top of the sheet they concern. */}
+<aside class="errata" aria-labelledby="release-heading">
+  <p class="release">
+    <strong class="lead-in" id="release-heading">
+      {text("landing.release.label")}
+    </strong>{" "}
+    {text("landing.release")}
+  </p>
+  <p class="release-links">
+    <a href="/getting-started/install/">{text("landing.release.install")}</a>
+    <a href="/reference/support/">{text("landing.release.support")}</a>
+  </p>
+</aside>

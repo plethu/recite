@@ -1,0 +1,33 @@
+---
+import { getCollection, render } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import PageTitle from "../../components/PageTitle.astro";
+
+export async function getStaticPaths() {
+  const projects = await getCollection("showcase", ({ data }) => !data.draft);
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+---
+
+<Layout title={project.data.title} description={project.data.summary}>
+  <div class="site-content">
+    <div class="recite-showcase sheet" data-pagefind-body data-pagefind-meta="section:Showcase">
+      <PageTitle>{project.data.title}</PageTitle>
+      <article class="recite-article">
+        <p>{project.data.summary}</p>
+        <div class="rendered">
+          <Content />
+        </div>
+        <p>
+          <a href={project.data.projectUrl}>Visit the project</a>
+        </p>
+        <p>
+          <a href="/showcase/">Back to the showcase</a>
+        </p>
+      </article>
+    </div>
+  </div>
+</Layout>
