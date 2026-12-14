@@ -16,8 +16,8 @@ use that ID, so rewriting a line won't lose them.
 
 You can edit scenes in Writer (Recite's desktop app) without opening the source files, or work in
 your own editor using the language server. Scenes run in Bevy, Godot and Unity, or from Rust or C.
-If you use coding agents, the CLI outputs JSON and running the same input gives the same result
-every time.
+Recite was designed with coding agents in mind as well, so the CLI prints structured JSON, `recite
+explain` expands its stable diagnostic codes, and the same run always gives the same result.
 
 Every release candidate is tested on a 50,000-line generated project in Writer and fails if opening,
 searching or typing gets slow. The [benchmarks](/reference/benchmarks/) page has the details.
