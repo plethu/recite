@@ -4,7 +4,7 @@ import { buildAssets } from "./assets.ts";
 import { loadContent } from "./content.ts";
 
 export async function buildSite(root: string) {
-  const [{ documents, projects }, assets, source, wordmark] = await Promise.all([
+  const [{ documents, projects, comparisons }, assets, source, wordmark] = await Promise.all([
     loadContent(root),
     buildAssets(root),
     file(resolve(root, "../fixtures/recite/valid/landing-shop.recite")).text(),
@@ -13,6 +13,7 @@ export async function buildSite(root: string) {
   return {
     documents,
     projects,
+    comparisons,
     chrome: {
       wordmark,
       stylesheet: assets.css,

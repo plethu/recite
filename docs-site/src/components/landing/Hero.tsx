@@ -18,6 +18,7 @@ export function LandingHero({ source }: { source: string }) {
         <h1 id="_top" data-pagefind-meta="title" tabindex={-1} data-print={text("landing.title")}>
           {text("landing.title")}
         </h1>
+        <p class="lead">{text("landing.lead")}</p>
         <p class="actions">
           <a class="primary" href="/getting-started/first-scene/">
             {text("landing.action.firstScene")}

@@ -3,8 +3,8 @@ title: Support and known limits
 description: What a 0.x release promises, what is tested where, and what isn't finished yet.
 ---
 
-Recite is at 0.3. Before 1.0, some formats and APIs can still change between minor releases; your
-scripts and their IDs keep working.
+Recite hasn't reached 1.0 yet. Your scripts and IDs keep working across releases; compiled files,
+saves and APIs can change between minor versions.
 
 ## What stays stable
 
@@ -24,7 +24,7 @@ assets when upgrading, and check the
 
 ## Which releases get fixes
 
-Only the newest release series. Fixes ship as patch releases (`0.2.1`, etc.) when possible.
+Only the newest release series. Fixes ship as patch releases, such as `0.3.1`, when possible.
 
 ## What is tested where
 
@@ -39,6 +39,8 @@ Only the newest release series. Fixes ship as patch releases (`0.2.1`, etc.) whe
 
 ## Known limits
 
+- **No Unreal adapter:** Unreal games can call the C API directly until an adapter exists.
+- **No shipped games yet:** Recite hasn't shipped in a commercial game.
 - **Unsigned downloads:** macOS and Windows warn on first launch of Writer; the
   [install page](/getting-started/install/#writer) shows how to proceed.
 - **Editor marketplaces:** VS Code Marketplace, Open VSX (VSCodium, Cursor), and the Zed extension

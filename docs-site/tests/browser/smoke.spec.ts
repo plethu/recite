@@ -16,19 +16,53 @@ test("landing page leads into the manual", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("First Scene");
 });
 
-test("landing page offers a bounded comparison of dialogue tools", async ({ page }) => {
+test("landing page compares dialogue tools in tabs a keyboard can use", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Compare dialogue tools" }).click();
-  await expect(page).toHaveURL(/\/guides\/alternatives\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Choosing dialogue tools");
-  await expect(
-    page.getByRole("heading", { level: 2, name: "Compared with other tools" }),
-  ).toBeVisible();
-  for (const tool of ["Ink", "articy:draft X", "Yarn Spinner"]) {
-    await expect(page.getByRole("heading", { level: 3, name: tool, exact: true })).toBeVisible();
-  }
+  const tabs = page.getByRole("tablist", { name: "Compared with other tools" });
+  const ink = tabs.getByRole("tab", { name: "Ink", exact: true });
+  await expect(ink).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "Ink" })).toContainText("stable ID");
+  await expect(page.getByRole("tabpanel", { name: "Ink" }).getByRole("listitem")).toHaveCount(4);
+  await ink.focus();
+  await page.keyboard.press("ArrowRight");
+  const articy = tabs.getByRole("tab", { name: "articy:draft X" });
+  await expect(articy).toBeFocused();
+  await expect(articy).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "articy:draft X" })).toContainText("Git");
+  await expect(page.getByRole("tabpanel")).toHaveCount(1);
+  await page.keyboard.press("End");
+  await expect(tabs.getByRole("tab", { name: "Twine" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(ink).toBeFocused();
+  await tabs.getByRole("tab", { name: "Yarn Spinner" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Yarn Spinner" })).toContainText("#line:");
+
+  await page.getByRole("link", { name: /^Known limits/ }).click();
+  await expect(page).toHaveURL(/\/reference\/support\/#known-limits$/);
 });
 
+test("landing page shows every comparison as a section without JavaScript", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  for (const tool of ["Ink", "articy:draft X", "Yarn Spinner", "Godot plugins", "Twine"]) {
+    await expect(page.getByRole("heading", { level: 3, name: tool, exact: true })).toBeVisible();
+  }
+  await context.close();
+});
+
+test("a link to one tool opens its tab and shows the comparison", async ({ page }) => {
+  await page.goto("/#compare-yarn-spinner");
+  await expect(page.getByRole("tab", { name: "Yarn Spinner" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByRole("tabpanel", { name: "Yarn Spinner" })).toBeInViewport();
+  await page.evaluate(() => (location.hash = "#compare-twine"));
+  await expect(page.getByRole("tab", { name: "Twine" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "Twine" })).toBeInViewport();
+});
 test("landing page reflows and records visual evidence", async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [320, 390, 768, 1440]) {
@@ -46,16 +80,10 @@ test("landing page reflows and records visual evidence", async ({ page }, testIn
   }
 });
 
-test("alternatives guide remains readable on a narrow screen", async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 390, height: 900 });
+test("the old comparison page leads to the landing comparison", async ({ page }) => {
   await page.goto("/guides/alternatives/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Choosing dialogue tools");
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  expect(overflow).toBeLessThanOrEqual(1);
-  await testInfo.attach("alternatives-390", {
-    body: await page.screenshot({ fullPage: true }),
-    contentType: "image/png",
-  });
+  await expect(page).toHaveURL(/\/#compare$/);
+  await expect(page.getByRole("tablist", { name: "Compared with other tools" })).toBeVisible();
 });
 
 test("source and manual remain available without JavaScript", async ({ browser }) => {

@@ -26,7 +26,7 @@ export async function writeSiteOutput(site: SiteData, directory: string, urls: s
     ...redirects.map(({ from, to }) =>
       write(
         resolve(directory, `.${from}`, "index.html"),
-        `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${to}"><title>Moved</title><link rel="canonical" href="${to}"></head><body><a href="${to}">Continue to the migration guide</a></body></html>`,
+        `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${to}"><title>Moved</title><link rel="canonical" href="${to}"></head><body><a href="${to}">This page has moved</a></body></html>`,
       ),
     ),
   ]);

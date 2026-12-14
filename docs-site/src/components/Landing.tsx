@@ -1,7 +1,9 @@
 import { text } from "../content/messages.ts";
 import { Playground, type PlaygroundProps } from "./Playground.tsx";
 import { LandingHero, ReleaseNotice } from "./landing/Hero.tsx";
+import type { Comparison } from "../../tools/content.ts";
 import { IntegrationDiagram } from "./landing/IntegrationDiagram.tsx";
+import { ToolComparison } from "./landing/ToolComparison.tsx";
 import { Workflow } from "./landing/Workflow.tsx";
 
 const links = [
@@ -12,7 +14,12 @@ const links = [
   { href: "https://github.com/plethu/recite", title: text("landing.navigation.source") },
 ];
 
-export function Landing({ playground }: { playground: PlaygroundProps }) {
+interface LandingProps {
+  playground: PlaygroundProps;
+  comparisons: Comparison[];
+}
+
+export function Landing({ playground, comparisons }: LandingProps) {
   return (
     <div class="recite-landing site-content" data-pagefind-body>
       <ReleaseNotice />
@@ -24,6 +31,7 @@ export function Landing({ playground }: { playground: PlaygroundProps }) {
         </section>
         <Workflow />
         <IntegrationDiagram />
+        <ToolComparison comparisons={comparisons} />
         <nav class="site-links" aria-label={text("landing.navigation.label")}>
           {links.map(({ href, title }) => (
             <a href={href}>{title}</a>

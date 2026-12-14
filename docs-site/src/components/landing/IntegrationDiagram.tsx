@@ -11,9 +11,6 @@ export function IntegrationDiagram() {
         <TypicalPlate />
         <RecitePlate />
       </div>
-      <p class="compare-link">
-        <a href="/guides/alternatives/">{text("landing.boundary.link")}</a>
-      </p>
     </section>
   );
 }

@@ -4,6 +4,7 @@ import matter from "gray-matter";
 import * as v from "valibot";
 import { showcaseSchema } from "../src/showcase-schema.ts";
 import type { Project } from "../src/showcase-schema.ts";
+import { slug } from "github-slugger";
 import { createMarkdown, fencedLanguages } from "./markdown.ts";
 import type { Heading } from "./markdown.ts";
 
@@ -19,9 +20,23 @@ export interface DocumentContent {
   headings: Heading[];
   section: "guide" | "reference";
 }
-export const redirects = ["dialogue-system-for-unity", "dialogue-manager", "dialogic", "clyde"].map(
-  (name) => ({ from: `/migration/${name}/`, to: `/migration/manual/#${name}` }),
-);
+/** One tool's section of the comparison page, as the landing page shows it. */
+export interface Comparison {
+  id: string;
+  name: string;
+  html: string;
+}
+
+/** The landing page's comparison: one tool per level-two section. */
+const comparisonFile = "src/content/landing/comparisons.md";
+
+export const redirects = [
+  ...["dialogue-system-for-unity", "dialogue-manager", "dialogic", "clyde"].map((name) => ({
+    from: `/migration/${name}/`,
+    to: `/migration/manual/#${name}`,
+  })),
+  { from: "/guides/alternatives/", to: "/#compare" },
+];
 
 export function contentUrl(name: string, prefix = "") {
   if (!/^(?:[a-z0-9-]+\/)*[a-z0-9-]+\.md$/.test(name))
@@ -49,9 +64,10 @@ async function sources(root: string) {
 }
 
 export async function loadContent(root: string) {
-  const [docs, showcase] = await Promise.all([
+  const [docs, showcase, comparisonSource] = await Promise.all([
     sources(resolve(root, "src/content/docs")),
     sources(resolve(root, "src/content/showcase")),
+    file(resolve(root, comparisonFile)).text(),
   ]);
   const languages = fencedLanguages([...docs, ...showcase].map(({ content }) => content));
   const markdown = await createMarkdown(languages);
@@ -77,10 +93,27 @@ export async function loadContent(root: string) {
             },
           ];
     });
-    return { documents, projects };
+    const comparisons = comparisonsOf(comparisonSource).map(({ name, body }) => ({
+      id: `compare-${slug(name)}`,
+      name,
+      html: markdown.render(body).html,
+    }));
+    return { documents, projects, comparisons };
   } finally {
     markdown.dispose();
   }
+}
+
+export function comparisonsOf(source: string) {
+  const sections = source
+    .split(/^## /m)
+    .slice(1)
+    .map((part) => {
+      const end = part.indexOf("\n");
+      return { name: part.slice(0, end).trim(), body: part.slice(end + 1).trim() };
+    });
+  if (sections.length < 2) throw new Error(`${comparisonFile} needs a "##" section per tool.`);
+  return sections;
 }
 
 function validate<const T extends v.GenericSchema>(
