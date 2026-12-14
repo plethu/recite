@@ -163,7 +163,7 @@ impl Session {
         ))
     }
 
-    /// The session as save data, to store beside the game's own save.
+    /// The session as save data, for the game to keep in its own save.
     pub fn snapshot(&self) -> Result<Vec<u8>, JsValue> {
         self.driver
             .snapshot()

@@ -14,10 +14,10 @@ adapters and returns the same output.
 npm install @plethu/recite-runtime
 ```
 
-The package is an ES module with its WebAssembly beside it. Call its default export once before
-anything else. In a browser it fetches the WebAssembly itself, and bundlers such as Vite find it on
-their own. Node can't fetch local files, so pass the bytes; Cloudflare Workers can't compile
-WebAssembly at run time, so import it as a module:
+The package is an ES module that loads a WebAssembly file. Call its default export once before
+anything else. In a browser it fetches that file itself, and bundlers such as Vite find it on their
+own. Node can't fetch local files, so pass the bytes; Cloudflare Workers can't compile WebAssembly
+at run time, so import it as a module:
 
 ```ts title="Node"
 const wasm = new URL(import.meta.resolve("@plethu/recite-runtime/runtime.wasm"));
@@ -83,7 +83,7 @@ session.setValues({ name: "Mara", count: 3 });
 
 ## Saves
 
-`session.snapshot()` returns the session as bytes to store beside your own save. Restore it with
+`session.snapshot()` returns the session as bytes to keep in your own save. Restore it with
 `session.restore(dialogue, bytes, "text_edited")`, naming how far a patched dialogue may differ from
 the one the save was made with. The result's `report.outcome` is `resumed`, with the output to show,
 or `fallback`, with where the save left off so you can restart sensibly. See
