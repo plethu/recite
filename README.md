@@ -14,23 +14,23 @@
 >
 > — Ursula K. Le Guin, "Telling Is Listening," *The Wave in the Mind* (2004)
 
-Recite is a dialogue language and set of tools for games. It's the tool I always wished I had when
+Recite is a dialogue language and set of tools for games. It's what I always wished I had when
 working on dialogue-heavy games.
 
 ![The same Relay Hub scene in Neovim with Recite LSP (left) and Writer's branching graph (right), showing its greeting and four branches.](docs/assets/recite-scene.png)
 
-Your game keeps its own state. Scripts ask it questions and make typed requests, and Recite checks
-them against your game's schema before anyone plays. Every line has a stable ID, so translations,
-voice takes and saves survive rewrites.
+Your game keeps its own state. Scripts ask it questions and make typed requests. Recite checks both
+against your game's schema before you run the game. Every line has a stable ID, so rewriting the
+wording won't break translations, voice takes or saves.
 
-Write in Writer, Recite's desktop app, or in your own editor. Scenes run in Bevy, Godot and Unity,
-and `recite import` brings in Ink, Yarn Spinner and Twee.
-[Choosing dialogue tools](https://recite.plethu.co.uk/guides/alternatives/) compares Recite with the
-alternatives.
+You can edit scenes in Writer (Recite's desktop app) or in your own editor. Scenes run in Bevy,
+Godot and Unity. `recite import` converts scripts from Ink, Yarn Spinner and Twee.
+[Choosing dialogue tools](https://recite.plethu.co.uk/guides/alternatives/) compares Recite with
+other options.
 
-Recite hasn't reached 1.0. Your scripts and IDs keep working across releases; compiled files, saves
-and APIs can still change. The [support notes](https://recite.plethu.co.uk/reference/support/) have
-the details.
+Recite hasn't reached 1.0 yet. Your scripts and IDs keep working across releases, though compiled
+files, saves and APIs can still change. The
+[support notes](https://recite.plethu.co.uk/reference/support/) have the details.
 
 ## Try it
 
