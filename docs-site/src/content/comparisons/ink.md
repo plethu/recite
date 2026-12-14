@@ -3,9 +3,15 @@ title: "Ink"
 order: 1
 ---
 
-- [Ink](https://www.inklestudios.com/ink/) is inkle's scripting language, shipped in many narrative
-  games.
-- An Ink story keeps its own variables. In Recite, state stays in your game.
-- Ink lines have no built-in IDs. Every Recite line has a stable ID for translations, voice and
-  saves.
-- `recite import` converts Ink stories ([Ink imports](/migration/ink/)).
+- Game state stays in your game rather than split between engine code and
+  [Ink](https://www.inklestudios.com/ink/) variables, so there's one place to save, debug and test
+  it.
+- Every line and choice has a built-in stable ID instead of relying on line text or hand-made tags.
+  When you rewrite a line late in production, Recite marks its translations for review and its voice
+  take as stale, and lists new lines that still need translating, so the story can keep growing
+  without anything slipping.
+- Every condition and effect is checked against what your game provides, in your editor and in CI,
+  catching broken references before anyone plays them.
+
+Coming from Ink? You can [import your Ink project](/migration/ink/) straight into Recite with
+`recite import` to keep working, or just to try it out.

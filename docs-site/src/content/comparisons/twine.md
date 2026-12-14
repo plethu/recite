@@ -1,10 +1,13 @@
 ---
 title: "Twine"
-order: 6
+order: 4
 ---
 
-- [Twine](https://twinery.org/) is an open-source editor for branching hypertext stories, with Twee
-  as its text format.
-- A Twine story is a web page that keeps its own state. Recite scenes run inside your game, which
-  keeps the state.
-- `recite import` converts Twee passages and links ([Twee imports](/migration/twee/)).
+- Recite scenes run inside your game or app, which keeps the story's state, rather than as a
+  standalone web page with its own variables as in [Twine](https://twinery.org/).
+- Built-in IDs, standard translation files and checks against your game are ready when a story needs
+  voice recording, other languages or saves that survive updates.
+
+Coming from Twine? You can [import your Twee passages and links](/migration/twee/) straight into
+Recite with `recite import`. A runtime package for web pages is planned; follow or chime in on
+[the package issue](https://github.com/plethu/recite/issues/525).

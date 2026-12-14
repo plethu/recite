@@ -280,6 +280,24 @@
       background: var(--color-teal);
     }
 
+    .source-link {
+      display: inline-grid;
+      place-items: center;
+      min-inline-size: var(--target-min);
+      min-block-size: var(--target-min);
+      color: var(--color-ink);
+    }
+
+    .source-link:hover {
+      background: var(--tint-hover);
+    }
+
+    .source-link svg {
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+      fill: currentcolor;
+    }
+
     .menu-toggle {
       display: none;
     }
@@ -627,8 +645,19 @@
       margin-block: 0 0.5rem;
     }
 
+    /* Each column's link sits on a shared baseline, whatever the length of the text above it. */
+    .workflow > div {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+    }
+
     .workflow p {
       margin-block: 0 0.5rem;
+    }
+
+    .workflow > div > a {
+      margin-block-start: auto;
     }
 
     .compare-head {
@@ -1018,8 +1047,55 @@
       animation: riso-flow 1.8s linear infinite;
     }
 
-    .compare-link {
-      margin-block: 1.5rem 0;
+    .open-note {
+      max-inline-size: var(--measure-reading);
+      margin-block: 0 1rem;
+    }
+
+    .open-note:last-of-type {
+      margin-block-end: 2rem;
+    }
+
+    /* A defined word reads as text with a dotted rule and a small query mark. */
+    .term {
+      display: inline;
+      min-block-size: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-decoration: underline dotted 1px;
+      text-underline-offset: 0.25em;
+      cursor: help;
+    }
+
+    .term:hover {
+      background: none;
+      text-decoration-color: var(--color-plum);
+    }
+
+    .term::after {
+      content: "?" / "";
+      margin-inline-start: 0.1em;
+      color: var(--color-plum);
+      font-size: 0.7em;
+      font-weight: 600;
+      vertical-align: super;
+    }
+
+    .term-definition {
+      max-inline-size: min(22rem, calc(100vw - 2rem));
+      padding: 0.75rem 1rem;
+      font-size: 0.9rem;
+    }
+
+    @supports (position-area: block-end) {
+      .term-definition {
+        margin: 0.5rem 0.75rem 0;
+        position-area: block-end span-inline-end;
+        position-try-fallbacks: flip-block, flip-inline;
+      }
     }
 
     .tool-comparison {
@@ -1051,7 +1127,7 @@
     .tool-comparison [role="tablist"] {
       inline-size: fit-content;
       max-inline-size: 100%;
-      margin-block-end: 1.25rem;
+      margin-block: 1.25rem;
       overflow-x: auto;
       overscroll-behavior-x: contain;
 

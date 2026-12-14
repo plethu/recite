@@ -6,7 +6,7 @@ test("landing page leads into the manual", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("A dialogue language for games");
   await expect(page.getByRole("heading", { level: 2, name: "Try a scene" })).toBeVisible();
   await expect(
-    page.getByRole("heading", { level: 2, name: "How Recite sits beside your game" }),
+    page.getByRole("heading", { level: 2, name: "Where Recite fits in your game" }),
   ).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Recite source" })).toContainText(
     "The compass? Twelve silver.",
@@ -22,7 +22,7 @@ test("landing page compares dialogue tools in tabs a keyboard can use", async ({
   const ink = tabs.getByRole("tab", { name: "Ink", exact: true });
   await expect(ink).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel", { name: "Ink" })).toContainText("stable ID");
-  await expect(page.getByRole("tabpanel", { name: "Ink" }).getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByRole("tabpanel", { name: "Ink" }).getByRole("listitem")).toHaveCount(3);
   await ink.focus();
   await page.keyboard.press("ArrowRight");
   const articy = tabs.getByRole("tab", { name: "articy:draft X" });
@@ -31,14 +31,18 @@ test("landing page compares dialogue tools in tabs a keyboard can use", async ({
   await expect(page.getByRole("tabpanel", { name: "articy:draft X" })).toContainText("Git");
   await expect(page.getByRole("tabpanel")).toHaveCount(1);
   await page.keyboard.press("End");
-  await expect(tabs.getByRole("tab", { name: "Twine" })).toBeFocused();
+  await expect(tabs.getByRole("tab", { name: "Engine plugins" })).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(ink).toBeFocused();
   await tabs.getByRole("tab", { name: "Yarn Spinner" }).click();
-  await expect(page.getByRole("tabpanel", { name: "Yarn Spinner" })).toContainText("#line:");
+  await expect(page.getByRole("tabpanel", { name: "Yarn Spinner" })).toContainText("typed requests");
 
-  await page.getByRole("link", { name: /^Known limits/ }).click();
-  await expect(page).toHaveURL(/\/reference\/support\/#known-limits$/);
+  await tabs.getByRole("tab", { name: "Ink", exact: true }).click();
+  await page
+    .getByRole("tabpanel", { name: "Ink" })
+    .getByRole("link", { name: /import/ })
+    .click();
+  await expect(page).toHaveURL(/\/migration\/ink\/$/);
 });
 
 test("on a phone the tool tabs stay one row that scrolls to the selected tab", async ({ page }) => {
@@ -46,15 +50,15 @@ test("on a phone the tool tabs stay one row that scrolls to the selected tab", a
   await page.goto("/");
   const tabs = page.getByRole("tablist", { name: "Compared with other tools" });
   const ink = tabs.getByRole("tab", { name: "Ink", exact: true });
-  const twine = tabs.getByRole("tab", { name: "Twine" });
+  const plugins = tabs.getByRole("tab", { name: "Engine plugins" });
   await ink.scrollIntoViewIfNeeded();
-  const [first, last] = [await ink.boundingBox(), await twine.boundingBox()];
+  const [first, last] = [await ink.boundingBox(), await plugins.boundingBox()];
   expect(last!.y).toBe(first!.y);
   await expect(tabs).toHaveAttribute("data-more-after", "");
   await ink.focus();
   await page.keyboard.press("End");
   // Firefox and WebKit end the scroll range on a whole pixel, leaving a sub-pixel sliver clipped.
-  await expect(twine).toBeInViewport({ ratio: 0.99 });
+  await expect(plugins).toBeInViewport({ ratio: 0.99 });
   await expect(tabs).toHaveAttribute("data-more-before", "");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
@@ -66,10 +70,32 @@ test("landing page shows every comparison as a section without JavaScript", asyn
   await page.goto("/");
   await expect(page.getByRole("tab")).toHaveCount(0);
   await expect(page.getByRole("tabpanel")).toHaveCount(0);
-  for (const tool of ["Ink", "articy:draft X", "Yarn Spinner", "Godot plugins", "Twine"]) {
+  for (const tool of ["Ink", "articy:draft X", "Yarn Spinner", "Engine plugins", "Twine"]) {
     await expect(page.getByRole("heading", { level: 3, name: tool, exact: true })).toBeVisible();
   }
   await context.close();
+});
+
+test("a defined word on the landing page opens its definition and closes with Escape", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const word = page.getByRole("button", { name: "convivial" });
+  const definition = page.locator("#define-convivial");
+  await word.click();
+  await expect(definition).toBeVisible();
+  await expect(definition.getByRole("link", { name: "Tools for Conviviality" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(definition).toBeHidden();
+  await expect(word).toBeFocused();
+});
+
+test("every page header links to the source on GitHub", async ({ page }) => {
+  await page.goto("/reference/");
+  await expect(page.getByRole("link", { name: "Recite on GitHub" })).toHaveAttribute(
+    "href",
+    "https://github.com/plethu/recite",
+  );
 });
 
 test("a link to one tool opens its tab and shows the comparison", async ({ page }) => {

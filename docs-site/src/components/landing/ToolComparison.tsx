@@ -7,6 +7,7 @@ export function ToolComparison({ comparisons }: { comparisons: Comparison[] }) {
   return (
     <section id="compare" class="tool-comparison" aria-labelledby="tools-heading">
       <h2 id="tools-heading">{text("landing.compare.title")}</h2>
+      <p class="compare-intro">{text("landing.compare.intro")}</p>
       <div role="tablist" aria-labelledby="tools-heading" hidden>
         {comparisons.map(({ id, title }, index) => (
           <button
@@ -27,9 +28,6 @@ export function ToolComparison({ comparisons }: { comparisons: Comparison[] }) {
           <div dangerouslySetInnerHTML={{ __html: html }} />
         </div>
       ))}
-      <p class="compare-link">
-        <a href="/reference/support/#known-limits">{text("landing.compare.link")}</a>
-      </p>
     </section>
   );
 }

@@ -3,10 +3,11 @@ title: "Yarn Spinner"
 order: 3
 ---
 
-- [Yarn Spinner](https://docs.yarnspinner.dev/) is open source and widely shipped, with plain-text
-  scripts and `#line:` IDs.
-- Yarn scripts set their own variables. Recite scripts ask your game questions and leave its state
-  alone.
-- Yarn commands are interpreted at runtime. Recite effects are typed and checked against your schema
-  before the game runs.
-- `recite import` converts Yarn projects ([Yarn Spinner imports](/migration/yarn-spinner/)).
+- Like [Yarn Spinner](https://docs.yarnspinner.dev/), Recite scripts can change things in your game.
+  Instead of commands your game interprets while it runs, they use effects: typed requests declared
+  in your game's schema. A misspelt effect or a wrong argument fails the check, not the playthrough.
+- Game state lives in your game, read through questions your game answers, rather than in script
+  variables, so there's one copy to save and test.
+
+Coming from Yarn Spinner? You can [import your Yarn project](/migration/yarn-spinner/) straight into
+Recite with `recite import` to keep working, or just to try it out.

@@ -17,7 +17,7 @@ export function IntegrationDiagram() {
 
 function TypicalPlate() {
   return (
-    <figure class="plate plate-typical">
+    <figure class="plate plate-typical" title={text("landing.boundary.typical.egg")}>
       <figcaption>
         <span class="plate-tag">{text("landing.boundary.typical.tag")}</span>
         <span class="plate-sub">{text("landing.boundary.typical.sub")}</span>
@@ -75,7 +75,7 @@ function TypicalPlate() {
 
 function RecitePlate() {
   return (
-    <figure class="plate plate-recite">
+    <figure class="plate plate-recite" title={text("landing.boundary.recite.egg")}>
       <span class="plate-halftone" aria-hidden="true" />
       <figcaption>
         <span class="plate-tag">{text("landing.boundary.recite.tag")}</span>

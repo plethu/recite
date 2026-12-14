@@ -3,9 +3,15 @@ title: "articy:draft X"
 order: 2
 ---
 
-- [articy:draft X](https://www.articy.com/) is a commercial visual editor with Unity and Unreal
-  plugins. Disco Elysium was written in it.
-- Its projects are shared over Subversion or Perforce. Recite scenes are plain text you review and
-  merge in Git.
-- Recite checks every scene in CI, and Writer gives writers a GUI over the same files.
-- There's no articy importer yet.
+- Two writers can work on the same scene at once and merge their changes line by line. In
+  [articy:draft X](https://www.articy.com/), a teammate claims part of the project and it's locked
+  for everyone else until they're done.
+- Dialogue lives in Git beside your code, so every reworded line or changed condition shows up in
+  review, with its history, next to the code it affects.
+- Writers still get a visual editor in Writer for those same files, with checks for broken jumps,
+  missing translations and save-breaking edits.
+- Recite is free for any project, with no seats to buy, and its source is open. articy:draft X is
+  closed source, with paid plans for teams and larger projects.
+
+Coming from articy:draft X? An importer for articy's JSON export is planned; follow or chime in on
+[the importer issue](https://github.com/plethu/recite/issues/604).
