@@ -399,7 +399,7 @@ jobs:
     env:
       MISE_EXEC_AUTO_INSTALL: "false"
       RECITE_PERF_SCOPE: >-
-        ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || inputs.ref != '') && 'full' || 'pr' }}
+        ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || inputs.ref != '') && 'full' || needs.changes.outputs.depth == 'fast' && 'harness' || 'pr' }}
     # Container steps otherwise run under sh: `[[` is missing and `| tee` hides failures.
     defaults:
       run:
@@ -419,6 +419,7 @@ jobs:
           install_args: rust just aqua:jqlang/jq cargo:cargo-nextest
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
       - run: just perf setup --regression
+        if: env.RECITE_PERF_SCOPE != 'harness'
       - name: Compare bounded workflows
         env:
           EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
