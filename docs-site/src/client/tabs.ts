@@ -1,73 +1,78 @@
-/** Turns each `[data-tabs]` group's headed `[data-tab-panel]` sections into tabs. */
+/** Shows each server-rendered tab row and switches its panels; without it, every panel shows. */
 export function setupTabs() {
-  for (const group of document.querySelectorAll<HTMLElement>("[data-tabs]")) enhance(group);
+  for (const list of document.querySelectorAll<HTMLElement>('[role="tablist"][hidden]')) {
+    enhance(list);
+  }
 }
 
-const focusable = "a[href], button, input, select, textarea, [tabindex]";
+function enhance(list: HTMLElement) {
+  const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  const panelOf = (tab: HTMLButtonElement) =>
+    document.getElementById(tab.getAttribute("aria-controls")!)!;
 
-const keyTargets: Record<string, (current: number, count: number) => number> = {
-  ArrowRight: (current) => current + 1,
-  ArrowLeft: (current) => current - 1,
-  Home: () => 0,
-  End: (_, count) => count - 1,
-};
+  function select(tab: HTMLButtonElement) {
+    for (const each of tabs) {
+      const selected = each === tab;
+      each.ariaSelected = String(selected);
+      each.tabIndex = selected ? 0 : -1;
+      panelOf(each).hidden = !selected;
+    }
+    reveal(tab);
+  }
 
-function enhance(group: HTMLElement) {
-  const panels = [...group.querySelectorAll<HTMLElement>("[data-tab-panel]")];
-  const headings = panels.map((panel) => panel.querySelector("h3"));
-  if (panels.length < 2 || headings.some((heading) => !heading)) return;
+  // Scrolls the row only, so choosing a tab never moves the page. The row's scroll padding keeps
+  // the tab clear of the faded edge.
+  function reveal(tab: HTMLElement) {
+    const margin = parseFloat(getComputedStyle(list).scrollPaddingInlineStart) || 0;
+    const row = list.getBoundingClientRect();
+    const box = tab.getBoundingClientRect();
+    if (box.left < row.left + margin) list.scrollLeft -= row.left + margin - box.left;
+    else if (box.right > row.right - margin) list.scrollLeft += box.right - (row.right - margin);
+  }
 
-  const list = document.createElement("div");
-  list.setAttribute("role", "tablist");
-  const label = group.getAttribute("aria-labelledby");
-  if (label) list.setAttribute("aria-labelledby", label);
-  const tabs = panels.map((panel, index) => {
-    const heading = headings[index]!;
-    const tab = document.createElement("button");
-    tab.type = "button";
-    tab.id = `${panel.id}-tab`;
-    tab.textContent = heading.textContent;
-    tab.setAttribute("role", "tab");
-    tab.setAttribute("aria-controls", panel.id);
+  function markOverflow() {
+    const end = list.scrollWidth - list.clientWidth;
+    list.toggleAttribute("data-more-before", list.scrollLeft > 1);
+    list.toggleAttribute("data-more-after", list.scrollLeft < end - 1);
+  }
+
+  const keys: Record<string, (index: number) => number> = {
+    ArrowRight: (index) => (index + 1) % tabs.length,
+    ArrowLeft: (index) => (index - 1 + tabs.length) % tabs.length,
+    Home: () => 0,
+    End: () => tabs.length - 1,
+  };
+
+  function fromHash() {
+    const tab = tabs.find((each) => `#${each.getAttribute("aria-controls")}` === location.hash);
+    if (!tab) return;
+    select(tab);
+    list.closest("section")?.scrollIntoView();
+  }
+
+  for (const tab of tabs) {
+    const panel = panelOf(tab);
     panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-labelledby", tab.id);
-    if (!panel.querySelector(focusable)) panel.tabIndex = 0;
-    // The tab now shows the name; the heading stays for heading navigation.
-    heading.classList.add("visually-hidden");
-    list.append(tab);
-    return tab;
-  });
-  panels[0]!.before(list);
-
-  function select(index: number) {
-    tabs.forEach((tab, position) => {
-      const selected = position === index;
-      tab.setAttribute("aria-selected", String(selected));
-      tab.tabIndex = selected ? 0 : -1;
-      panels[position]!.hidden = !selected;
-    });
+    if (!panel.querySelector("a[href], button, input, select, textarea")) panel.tabIndex = 0;
+    // The tab names the panel now; its heading stays for heading navigation.
+    panel.querySelector("h3")?.classList.add("visually-hidden");
+    tab.addEventListener("click", () => select(tab));
   }
-  list.addEventListener("click", (event) => {
-    const clicked = (event.target as Element).closest("[role=tab]");
-    const index = tabs.findIndex((tab) => tab === clicked);
-    if (index >= 0) select(index);
-  });
   list.addEventListener("keydown", (event) => {
-    const target = keyTargets[event.key];
-    const current = tabs.indexOf(event.target as HTMLButtonElement);
-    if (!target || current < 0) return;
+    const next = keys[event.key];
+    const index = tabs.indexOf(event.target as HTMLButtonElement);
+    if (!next || index < 0) return;
     event.preventDefault();
-    const next = (target(current, tabs.length) + tabs.length) % tabs.length;
-    select(next);
-    tabs[next]!.focus();
+    const tab = tabs[next(index)]!;
+    select(tab);
+    tab.focus();
   });
-  const linked = () => panels.findIndex((panel) => `#${panel.id}` === location.hash);
-  select(Math.max(linked(), 0));
-  if (linked() >= 0) group.scrollIntoView();
-  addEventListener("hashchange", () => {
-    const index = linked();
-    if (index < 0) return;
-    select(index);
-    group.scrollIntoView();
-  });
+  list.addEventListener("scroll", markOverflow, { passive: true });
+  new ResizeObserver(markOverflow).observe(list);
+  addEventListener("hashchange", fromHash);
+
+  list.hidden = false;
+  select(tabs.find((tab) => tab.ariaSelected === "true") ?? tabs[0]!);
+  fromHash();
 }

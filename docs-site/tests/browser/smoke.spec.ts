@@ -41,11 +41,31 @@ test("landing page compares dialogue tools in tabs a keyboard can use", async ({
   await expect(page).toHaveURL(/\/reference\/support\/#known-limits$/);
 });
 
+test("on a phone the tool tabs stay one row that scrolls to the selected tab", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/");
+  const tabs = page.getByRole("tablist", { name: "Compared with other tools" });
+  const ink = tabs.getByRole("tab", { name: "Ink", exact: true });
+  const twine = tabs.getByRole("tab", { name: "Twine" });
+  await ink.scrollIntoViewIfNeeded();
+  const [first, last] = [await ink.boundingBox(), await twine.boundingBox()];
+  expect(last!.y).toBe(first!.y);
+  await expect(tabs).toHaveAttribute("data-more-after", "");
+  await ink.focus();
+  await page.keyboard.press("End");
+  // Firefox and WebKit end the scroll range on a whole pixel, leaving a sub-pixel sliver clipped.
+  await expect(twine).toBeInViewport({ ratio: 0.99 });
+  await expect(tabs).toHaveAttribute("data-more-before", "");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
 test("landing page shows every comparison as a section without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/");
   await expect(page.getByRole("tab")).toHaveCount(0);
+  await expect(page.getByRole("tabpanel")).toHaveCount(0);
   for (const tool of ["Ink", "articy:draft X", "Yarn Spinner", "Godot plugins", "Twine"]) {
     await expect(page.getByRole("heading", { level: 3, name: tool, exact: true })).toBeVisible();
   }

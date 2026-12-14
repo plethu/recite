@@ -1,14 +1,28 @@
 import type { Comparison } from "../../../tools/content.ts";
 import { text } from "../../content/messages.ts";
 
-// Every tool's section is in the page, so readers without script and anything that reads the HTML
-// get the whole comparison; src/client/tabs.ts turns the sections into tabs.
+// The tab row stays hidden until src/client/tabs.ts shows it and makes the sections its panels, so
+// without script every tool reads as a headed section. Every panel is in the HTML either way.
 export function ToolComparison({ comparisons }: { comparisons: Comparison[] }) {
   return (
-    <section id="compare" class="tool-comparison" aria-labelledby="tools-heading" data-tabs>
+    <section id="compare" class="tool-comparison" aria-labelledby="tools-heading">
       <h2 id="tools-heading">{text("landing.compare.title")}</h2>
+      <div role="tablist" aria-labelledby="tools-heading" hidden>
+        {comparisons.map(({ id, name }, index) => (
+          <button
+            type="button"
+            role="tab"
+            id={`${id}-tab`}
+            aria-controls={id}
+            aria-selected={index === 0 ? "true" : "false"}
+            tabindex={index === 0 ? 0 : -1}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
       {comparisons.map(({ id, name, html }) => (
-        <div class="tool-panel" id={id} data-tab-panel>
+        <div class="tool-panel" id={id}>
           <h3>{name}</h3>
           <div dangerouslySetInnerHTML={{ __html: html }} />
         </div>

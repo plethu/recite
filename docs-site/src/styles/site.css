@@ -347,7 +347,7 @@
 
   /* Every one-of choice is a segment on one tonal track; the chosen one is paper with an ink
      underscore under its words. The radio, or the tab, stays the focus and hit target. */
-  .segments, [role="tablist"] {
+  .segments, [role="tablist"]:not([hidden]) {
     display: inline-flex;
     margin: 0;
     padding: 0;
@@ -1023,7 +1023,6 @@
     }
 
     .tool-comparison {
-      container-type: inline-size;
       padding-block-start: 2rem;
       border-block-start: var(--rule-section);
     }
@@ -1048,27 +1047,40 @@
       margin-block-start: 0.35rem;
     }
 
+    /* One row that scrolls sideways when it doesn't fit; an edge with more tabs past it fades. */
     .tool-comparison [role="tablist"] {
-      display: flex;
-      flex-wrap: wrap;
       inline-size: fit-content;
       max-inline-size: 100%;
       margin-block-end: 1.25rem;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+
+      /* The fade's width, so a tab scrolled into view clears it. */
+      scroll-padding-inline: 2.5rem;
+      scrollbar-width: thin;
+      white-space: nowrap;
     }
 
-    /* Where one row won't fit, the tabs keep the track as an even grid rather than ragged rows. */
-    @container (width < 48rem) {
-      .tool-comparison [role="tablist"] {
-        display: grid;
-        inline-size: auto;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
+    .tool-comparison [role="tab"] {
+      flex: none;
     }
 
-    @container (width < 30rem) {
-      .tool-comparison [role="tablist"] {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
+    .tool-comparison [role="tablist"][data-more-after] {
+      mask-image: linear-gradient(to right, oklch(0% 0 0deg) calc(100% - 2.5rem), transparent);
+    }
+
+    .tool-comparison [role="tablist"][data-more-before] {
+      mask-image: linear-gradient(to left, oklch(0% 0 0deg) calc(100% - 2.5rem), transparent);
+    }
+
+    .tool-comparison [role="tablist"][data-more-before][data-more-after] {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        oklch(0% 0 0deg) 2.5rem,
+        oklch(0% 0 0deg) calc(100% - 2.5rem),
+        transparent
+      );
     }
 
     @media (width < 34rem) {
