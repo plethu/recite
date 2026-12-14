@@ -3,10 +3,11 @@ use serde::Serialize;
 
 /// The shared named-map representation for condition, effect and reason values.
 /// ABI-v0 tags and field order are independent of compiled-asset encoding, so
-/// this stays separate from [`DialogueArgument`] as the C ABI wire format.
-#[derive(Serialize)]
+/// this stays separate from [`DialogueArgument`] as the hosts' wire format.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub(crate) enum TaggedValue {
+#[non_exhaustive]
+pub enum TaggedValue {
     Identifier { value: String },
     String { value: String },
     Integer { value: i64 },

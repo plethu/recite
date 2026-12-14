@@ -1,4 +1,4 @@
-use crate::tagged_value::TaggedValue;
+use recite_adapter::host_output::TaggedValue;
 use recite_runtime::{ConditionArgument, ConditionQuery};
 use serde::de::{MapAccess, Visitor, value::MapAccessDeserializer};
 use serde::{Deserialize, Deserializer};

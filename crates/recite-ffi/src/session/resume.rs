@@ -13,7 +13,7 @@ use serde::Serialize;
 use crate::asset::{alloc_handle, lock_assets};
 use crate::buffer::{ReciteBuffer, checked_bytes};
 use crate::error::{ReciteStatus, set_last_error};
-use crate::output::{FfiEffect, ffi_effect};
+use recite_adapter::host_output::HostEffect;
 
 /// Accept only a restore against the exact saved asset.
 pub const RECITE_RESUME_LEVEL_EXACT: u32 = 0;
@@ -258,8 +258,8 @@ struct FallbackWire<'a> {
     block_id: &'a str,
     block_available: bool,
     landmark: Option<LandmarkWire<'a>>,
-    deferred_effects: Vec<FfiEffect>,
-    pending_effect: Option<FfiEffect>,
+    deferred_effects: Vec<HostEffect>,
+    pending_effect: Option<HostEffect>,
     selected_choice_history: Vec<&'a str>,
     locale: Option<&'a str>,
 }
@@ -304,9 +304,9 @@ impl<'a> ResumeReportWire<'a> {
                 .deferred_effects
                 .iter()
                 .cloned()
-                .map(ffi_effect)
+                .map(HostEffect::from)
                 .collect(),
-            pending_effect: fallback.pending_effect.clone().map(ffi_effect),
+            pending_effect: fallback.pending_effect.clone().map(HostEffect::from),
             selected_choice_history: fallback
                 .selected_choice_history
                 .iter()

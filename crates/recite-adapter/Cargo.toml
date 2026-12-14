@@ -16,6 +16,7 @@ autotests = false
 hex = { workspace = true }
 recite-core = { workspace = true }
 recite-runtime = { workspace = true }
+serde = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
