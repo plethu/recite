@@ -35,7 +35,9 @@ test("landing page compares dialogue tools in tabs a keyboard can use", async ({
   await page.keyboard.press("ArrowRight");
   await expect(ink).toBeFocused();
   await tabs.getByRole("tab", { name: "Yarn Spinner" }).click();
-  await expect(page.getByRole("tabpanel", { name: "Yarn Spinner" })).toContainText("typed requests");
+  await expect(page.getByRole("tabpanel", { name: "Yarn Spinner" })).toContainText(
+    "typed requests",
+  );
 
   await tabs.getByRole("tab", { name: "Ink", exact: true }).click();
   await page
