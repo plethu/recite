@@ -28,8 +28,9 @@ keeps an `@` ID separate from its wording, so translations, voice takes and save
 
 You can work in Writer, Recite's desktop app, or in your own editor through the language server.
 Writer lets you add beats, lines and replies, and follow how a scene branches without touching the
-source. If you work with coding agents, the CLI gives them structured output, stable diagnostic
-codes and runs that repeat exactly, so they check their work the same way CI does.
+source. Every release checks that Writer stays responsive on a 50,000-line project. If you work with
+coding agents, the CLI gives them structured output, stable diagnostic codes and runs that repeat
+exactly, so they check their work the same way CI does.
 
 Scenes run in Bevy, Godot and Unity, or from Rust or C. If your dialogue is already in Ink, Yarn
 Spinner, Twee, JSON or CSV, `recite import` turns it into a Recite project.

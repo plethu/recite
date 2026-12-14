@@ -55,6 +55,16 @@ Studios have mostly kept that state in the game and written dialogue in their ow
 articy:draft. Recite makes the same split, and because the schema checks every condition and effect,
 dialogue can't drift from the game without breaking the build.
 
+Recite is tested at that size. For every release candidate, a test opens Writer's real window on a
+generated project of 5,000 blocks and 50,000 lines, about half a million words across 20 files. It
+times what a person waits for: opening the project, switching scenes, searching and seeing each
+keystroke on screen. Each timer stops when the accessibility tree shows the result, which is also
+when a screen reader could announce it. The release fails if any of those timings, or Writer's
+memory use across repeated edits, goes over its budget. Pull requests that change the compiler,
+runtime, language server or Writer are compared with their base for instruction counts and heap use.
+The benchmark suite also includes generated projects of up to a million words
+([Benchmarks](/reference/benchmarks/)).
+
 [Team workflow](/guides/team-workflow/) covers splitting a project between writers, translators and
 programmers in Git; [Patching a shipped game](/guides/patching-saves/) explains how to check an
 update against saved games before release.
