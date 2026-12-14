@@ -14,24 +14,33 @@
 >
 > — Ursula K. Le Guin, "Telling Is Listening," *The Wave in the Mind* (2004)
 
-Recite is testable, reviewable, and pleasant tooling for authoring interactive narratives. It's the
-tool I've always wished I had when working on dialogue-heavy games.
+Recite is a dialogue language and set of tools for games. It's what I've always wished I had when
+making dialogue-heavy games: something I could trust as a story got ambitious, that was pleasant to
+use, and that worked in whatever editor and engine I was already using.
 
 ![The same Relay Hub scene in Neovim with Recite LSP (left) and Writer's branching graph (right), showing its greeting and four branches.](docs/assets/recite-scene.png)
 
-I want the tooling to hold up as a story gets ambitious: scenes you can review and test,
-localisation IDs that survive nearby edits, and validation before you open the game. Scripts make
-typed, schema-checked requests to your game rather than changing its state themselves.
+Scenes are plain text. A script asks your game questions and makes typed requests of it; your game
+decides what happens, so a script never reaches into game state. Because of that, CI can check every
+scene without opening the engine and catch jumps to blocks that don't exist, effects your game's
+schema doesn't define, missing translations and edits that would break a save. Every line and choice
+keeps an `@` ID separate from its wording, so translations, voice takes and saves survive rewrites.
 
-Work in Writer, Recite's own desktop app (the graph above), or in most editors and IDEs through the
-language server. Scenes run in Bevy, Godot or Unity. If your dialogue is already in Ink, Yarn
-Spinner or Twee, `recite import` brings over a documented subset.
+You can work in Writer, Recite's desktop app, or in your own editor through the language server.
+Writer lets you add beats, lines and replies, and follow how a scene branches without touching the
+source. If you work with coding agents, the CLI gives them structured output, stable diagnostic
+codes and runs that repeat exactly, so they check their work the same way CI does.
 
-This is an early release, 0.2. Scripts you write and their IDs will keep working from one release to
-the next, or come with a migration. Compiled files, saves and the APIs can still change before 1.0,
-and Writer is earlier along than the rest. The
-[support notes](https://recite.plethu.co.uk/reference/support/) say what's covered and what isn't
-yet.
+Scenes run in Bevy, Godot and Unity, or from Rust or C. If your dialogue is already in Ink, Yarn
+Spinner, Twee, JSON or CSV, `recite import` turns it into a Recite project.
+[Choosing dialogue tools](https://recite.plethu.co.uk/guides/alternatives/) compares Recite with
+Ink, articy:draft, Yarn Spinner and others.
+
+Recite hasn't reached 1.0 yet. Scripts you write and their IDs keep working from one release to the
+next, or the release includes a migration. Compiled files, saves and APIs can still change between
+minor versions, and Writer is a preview that's versioned separately. The
+[support notes](https://recite.plethu.co.uk/reference/support/) say what's tested where and what
+isn't finished.
 
 ## Try it
 
