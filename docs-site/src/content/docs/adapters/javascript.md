@@ -15,8 +15,19 @@ npm install @plethu/recite-runtime
 ```
 
 The package is an ES module with its WebAssembly beside it. Call its default export once before
-anything else; bundlers such as Vite find the WebAssembly on their own, and elsewhere you can pass
-its bytes or URL.
+anything else. In a browser it fetches the WebAssembly itself, and bundlers such as Vite find it on
+their own. Node can't fetch local files, so pass the bytes; Cloudflare Workers can't compile
+WebAssembly at run time, so import it as a module:
+
+```ts title="Node"
+const wasm = new URL(import.meta.resolve("@plethu/recite-runtime/runtime.wasm"));
+await init({ module_or_path: await readFile(wasm) });
+```
+
+```ts title="Cloudflare Workers"
+import wasm from "@plethu/recite-runtime/runtime.wasm";
+await init({ module_or_path: wasm });
+```
 
 ## Run a scene
 
