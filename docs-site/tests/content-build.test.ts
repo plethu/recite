@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "bun:test";
-import { comparisonsOf, contentUrl, loadContent } from "../tools/content.ts";
+import { contentUrl, loadContent } from "../tools/content.ts";
 import { createMarkdown } from "../tools/markdown.ts";
 
 test("published document URLs retain section indexes and reject unsafe filenames", () => {
@@ -57,12 +57,16 @@ test("the build validates frontmatter context and only publishes real nondraft p
   await Promise.all([
     mkdir(docs, { recursive: true }),
     mkdir(showcase, { recursive: true }),
-    mkdir(join(root, "src/content/landing"), { recursive: true }),
+    mkdir(join(root, "src/content/comparisons"), { recursive: true }),
   ]);
   try {
     await writeFile(
-      join(root, "src/content/landing/comparisons.md"),
-      "## Ink\n\n- See [Ink imports](/migration/ink/).\n\n## Yarn Spinner\n\n- Yarn text.\n",
+      join(root, "src/content/comparisons/yarn-spinner.md"),
+      "---\ntitle: Yarn Spinner\norder: 1\n---\n- Yarn text.\n",
+    );
+    await writeFile(
+      join(root, "src/content/comparisons/ink.md"),
+      "---\ntitle: Ink\norder: 2\n---\n- See [Ink imports](/migration/ink/).\n",
     );
     await writeFile(
       join(docs, "index.md"),
@@ -80,13 +84,13 @@ test("the build validates frontmatter context and only publishes real nondraft p
     assert.equal(content.documents[0]?.title, "Manual");
     assert.equal(content.documents[0]?.html.match(/<pre tabindex="0"/g)?.length, 3);
     assert.deepEqual(
-      content.comparisons.map(({ id, name }) => [id, name]),
+      content.comparisons.map(({ id, title }) => [id, title]),
       [
-        ["compare-ink", "Ink"],
         ["compare-yarn-spinner", "Yarn Spinner"],
+        ["compare-ink", "Ink"],
       ],
     );
-    assert.match(content.comparisons[0]!.html, /<a href="\/migration\/ink\/">Ink imports<\/a>/);
+    assert.match(content.comparisons[1]!.html, /<a href="\/migration\/ink\/">Ink imports<\/a>/);
     assert.deepEqual(
       content.projects.map(({ url }) => url),
       ["/showcase/game/"],
@@ -97,17 +101,15 @@ test("the build validates frontmatter context and only publishes real nondraft p
     );
     await assert.rejects(loadContent(root), /showcase\/fixture.md: fixture:/);
     await rm(join(showcase, "fixture.md"));
+    await writeFile(
+      join(root, "src/content/comparisons/twine.md"),
+      "---\ntitle: Twine\norder: first\n---\n",
+    );
+    await assert.rejects(loadContent(root), /comparisons\/twine.md: order:/);
+    await rm(join(root, "src/content/comparisons/twine.md"));
     await writeFile(join(docs, "index.md"), "---\ntitle: Manual\ndescription: 42\n---\n");
     await assert.rejects(loadContent(root), /index.md: description:/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
-});
-
-test("the landing comparison has one tool per section", () => {
-  assert.deepEqual(comparisonsOf("## Ink\n\n- Ink text.\n\n## Yarn Spinner\n\n- Yarn text.\n"), [
-    { name: "Ink", body: "- Ink text." },
-    { name: "Yarn Spinner", body: "- Yarn text." },
-  ]);
-  assert.throws(() => comparisonsOf("## Ink\n\n- Alone.\n"), /a "##" section per tool/);
 });

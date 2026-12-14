@@ -4,7 +4,6 @@ import matter from "gray-matter";
 import * as v from "valibot";
 import { showcaseSchema } from "../src/showcase-schema.ts";
 import type { Project } from "../src/showcase-schema.ts";
-import { slug } from "github-slugger";
 import { createMarkdown, fencedLanguages } from "./markdown.ts";
 import type { Heading } from "./markdown.ts";
 
@@ -12,6 +11,12 @@ const docsSchema = v.strictObject({
   title: v.pipe(v.string(), v.trim(), v.nonEmpty()),
   description: v.pipe(v.string(), v.trim(), v.nonEmpty()),
 });
+const comparisonSchema = v.strictObject({
+  title: v.pipe(v.string(), v.trim(), v.nonEmpty()),
+  order: v.pipe(v.number(), v.integer()),
+});
+/** One tool in the landing page's comparison. */
+export type Comparison = v.InferOutput<typeof comparisonSchema> & { id: string; html: string };
 export interface DocumentContent {
   url: string;
   title: string;
@@ -20,15 +25,6 @@ export interface DocumentContent {
   headings: Heading[];
   section: "guide" | "reference";
 }
-/** One tool's section of the comparison page, as the landing page shows it. */
-export interface Comparison {
-  id: string;
-  name: string;
-  html: string;
-}
-
-/** The landing page's comparison: one tool per level-two section. */
-const comparisonFile = "src/content/landing/comparisons.md";
 
 export const redirects = [
   ...["dialogue-system-for-unity", "dialogue-manager", "dialogic", "clyde"].map((name) => ({
@@ -64,12 +60,12 @@ async function sources(root: string) {
 }
 
 export async function loadContent(root: string) {
-  const [docs, showcase, comparisonSource] = await Promise.all([
+  const [docs, showcase, tools] = await Promise.all([
     sources(resolve(root, "src/content/docs")),
     sources(resolve(root, "src/content/showcase")),
-    file(resolve(root, comparisonFile)).text(),
+    sources(resolve(root, "src/content/comparisons")),
   ]);
-  const languages = fencedLanguages([...docs, ...showcase].map(({ content }) => content));
+  const languages = fencedLanguages([...docs, ...showcase, ...tools].map(({ content }) => content));
   const markdown = await createMarkdown(languages);
   try {
     const documents: DocumentContent[] = docs.map(({ name, data, content }) => {
@@ -93,27 +89,17 @@ export async function loadContent(root: string) {
             },
           ];
     });
-    const comparisons = comparisonsOf(comparisonSource).map(({ name, body }) => ({
-      id: `compare-${slug(name)}`,
-      name,
-      html: markdown.render(body).html,
-    }));
+    const comparisons: Comparison[] = tools
+      .map(({ name, data, content }) => ({
+        ...validate(comparisonSchema, data, `comparisons/${name}`),
+        id: `compare-${name.replace(/\.md$/, "")}`,
+        html: markdown.render(content).html,
+      }))
+      .sort((a, b) => a.order - b.order);
     return { documents, projects, comparisons };
   } finally {
     markdown.dispose();
   }
-}
-
-export function comparisonsOf(source: string) {
-  const sections = source
-    .split(/^## /m)
-    .slice(1)
-    .map((part) => {
-      const end = part.indexOf("\n");
-      return { name: part.slice(0, end).trim(), body: part.slice(end + 1).trim() };
-    });
-  if (sections.length < 2) throw new Error(`${comparisonFile} needs a "##" section per tool.`);
-  return sections;
 }
 
 function validate<const T extends v.GenericSchema>(

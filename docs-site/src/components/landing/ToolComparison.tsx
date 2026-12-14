@@ -8,7 +8,7 @@ export function ToolComparison({ comparisons }: { comparisons: Comparison[] }) {
     <section id="compare" class="tool-comparison" aria-labelledby="tools-heading">
       <h2 id="tools-heading">{text("landing.compare.title")}</h2>
       <div role="tablist" aria-labelledby="tools-heading" hidden>
-        {comparisons.map(({ id, name }, index) => (
+        {comparisons.map(({ id, title }, index) => (
           <button
             type="button"
             role="tab"
@@ -17,13 +17,13 @@ export function ToolComparison({ comparisons }: { comparisons: Comparison[] }) {
             aria-selected={index === 0 ? "true" : "false"}
             tabindex={index === 0 ? 0 : -1}
           >
-            {name}
+            {title}
           </button>
         ))}
       </div>
-      {comparisons.map(({ id, name, html }) => (
+      {comparisons.map(({ id, title, html }) => (
         <div class="tool-panel" id={id}>
-          <h3>{name}</h3>
+          <h3>{title}</h3>
           <div dangerouslySetInnerHTML={{ __html: html }} />
         </div>
       ))}
