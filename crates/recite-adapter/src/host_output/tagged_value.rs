@@ -5,6 +5,7 @@ use serde::Serialize;
 /// ABI-v0 tags and field order are independent of compiled-asset encoding, so
 /// this stays separate from [`DialogueArgument`] as the hosts' wire format.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(rename = "TaggedValue"))]
 #[serde(tag = "kind", rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum TaggedValue {

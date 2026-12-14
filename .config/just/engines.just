@@ -3,7 +3,8 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 set default-list
 
 # Real host conformance and clean package consumers remain correctness checks. CI runs the C ABI
-# hosts (ffi) and the Rust hosts (rust) as parallel jobs.
+# hosts (ffi) and the hosts built on the Rust crates directly, JavaScript included (rust), as
+# parallel jobs.
 check part="all":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -18,6 +19,7 @@ check part="all":
         cargo fetch --locked
         just engines bevy
         just engines workflow
+        just js test
     fi
 
 # Run the copyable CLI project and Bevy companion together.

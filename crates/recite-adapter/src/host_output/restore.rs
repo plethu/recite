@@ -10,6 +10,11 @@ use crate::resume_names::{
 /// How a restore went, as hosts receive it. Field names follow [`crate::resume_names`] and match
 /// Godot's restore dictionary.
 #[derive(Serialize)]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(rename = "RestoreReport")
+)]
 #[serde(tag = "outcome", rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum HostRestoreReport<'a> {
@@ -26,6 +31,11 @@ pub enum HostRestoreReport<'a> {
 
 /// Where a save that couldn't resume left off, so the game can restart sensibly.
 #[derive(Serialize)]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(rename = "RestoreFallback")
+)]
 pub struct HostRestoreFallback<'a> {
     report_format_version: u16,
     reason: &'static str,
@@ -42,6 +52,7 @@ pub struct HostRestoreFallback<'a> {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(rename = "Landmark"))]
 struct HostLandmark<'a> {
     kind: &'static str,
     line: Option<&'a str>,

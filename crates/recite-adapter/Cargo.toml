@@ -18,6 +18,11 @@ recite-core = { workspace = true }
 recite-runtime = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
+ts-rs = { version = "12.0.1", optional = true }
+
+[features]
+# TypeScript declarations for the host output model, generated for the JavaScript runtime.
+typescript = ["dep:ts-rs"]
 
 [dev-dependencies]
 recite-compiler = { workspace = true }

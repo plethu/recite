@@ -35,7 +35,8 @@
           "editors/recite-neovim/test/*.test.mjs",
           "editors/recite-tree-sitter/grammar.js",
           "editors/recite-tree-sitter/{oxfmt,oxlint}.config.mts",
-          "tests/editor-hosts/vscode/*.{mjs,cjs}"
+          "tests/editor-hosts/vscode/*.{mjs,cjs}",
+          "crates/recite-js/package/*.test.ts"
         ],
         "ignoreBinaries": [
           "just",
@@ -47,6 +48,9 @@
         "ignoreDependencies": [
           "vscode",
           "@vscode/test-electron"
+        ],
+        "ignore": [
+          "crates/recite-js/types/*.d.ts"
         ]
       },
       "docs-site": {

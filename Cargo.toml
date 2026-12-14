@@ -15,6 +15,7 @@ members = [
     "crates/recite-fixturegen",
     "crates/recite-godot",
     "crates/recite-import",
+    "crates/recite-js",
     "crates/recite-lsp",
     "crates/recite-parser",
     "crates/recite-playground",
@@ -207,7 +208,7 @@ strip = "symbols"
 # The documentation playground's WebAssembly, sized for a first visit's download. `opt-level = "z"`
 # is 283 KB after Brotli against 413 KB at opt-level 3, and runs the largest scene the playground
 # accepts in about 7 ms instead of 2.5 ms (#515).
-[profile.playground]
+[profile.wasm]
 inherits = "release"
 opt-level = "z"
 lto = "fat"

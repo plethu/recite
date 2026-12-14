@@ -1,0 +1,28 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set positional-arguments
+set default-list
+
+package := "crates/recite-js/package"
+
+# Build the runtime WebAssembly and its JavaScript bindings into the npm package.
+build:
+    mise -E site install rust github:wasm-bindgen/wasm-bindgen
+    cd ../.. && mise -E site exec -- cargo build --locked -p recite-js --target wasm32-unknown-unknown --profile wasm
+    cd ../.. && mise -E site exec -- wasm-bindgen target/wasm32-unknown-unknown/wasm/recite_js.wasm --target web --out-dir {{ package }}/dist
+
+# Build the package, compile the fixtures its tests play, and run them.
+test: build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd ../..
+    assets="{{ package }}/test-assets"
+    mkdir -p "$assets"
+    compile() { cargo run --locked --quiet -p recite --bin recite -- compile "fixtures/recite/valid/adapter_conformance/$1.recite" -o "$assets/$2.recitec"; }
+    # A compiled asset is named after its output path, so a patch rebuilds to the same path; the
+    # edited scene is built there first and kept as the patched revision.
+    compile runtime_surface_text_edited runtime_surface
+    mv "$assets/runtime_surface.recitec" "$assets/runtime_surface_text_edited.recitec"
+    compile runtime_surface runtime_surface
+    compile plural_runtime plural_runtime
+    node_modules/.bin/tsc -p {{ package }}/tsconfig.json
+    bun test {{ package }}
