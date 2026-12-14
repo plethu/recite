@@ -1,0 +1,33 @@
+{
+  "name": "@plethu/recite-runtime",
+  "version": "0.3.0",
+  "description": "Play compiled Recite dialogue in browsers and JavaScript runtimes.",
+  "homepage": "https://recite.plethu.co.uk/adapters/javascript/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/plethu/recite.git",
+    "directory": "crates/recite-wasm/package"
+  },
+  "license": "MIT OR Apache-2.0",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/recite_wasm.d.ts",
+      "default": "./dist/recite_wasm.js"
+    },
+    "./runtime.wasm": "./dist/recite_wasm_bg.wasm"
+  },
+  "files": [
+    "dist/recite_wasm.js",
+    "dist/recite_wasm.d.ts",
+    "dist/recite_wasm_bg.wasm",
+    "dist/recite_wasm_bg.wasm.d.ts",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "workerd": "1.20261210.1"
+  }
+}

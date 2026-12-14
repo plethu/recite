@@ -47,6 +47,25 @@ fn candidate_requires_clean_exact_source_and_prepared_versions() {
         &candidate.run(&["candidate", "0.2.0-rc.1", &candidate.commit]),
         "prepare the product version",
     );
+    let stale_npm = Candidate::new();
+    stale_npm.write(
+        "crates/recite-wasm/package/package.json",
+        br#"{"version":"0.1.0"}"#,
+    );
+    git(
+        stale_npm.root(),
+        &[
+            "commit",
+            "--all",
+            "--message",
+            "Leave the npm version behind",
+        ],
+    );
+    let commit = git(stale_npm.root(), &["rev-parse", "HEAD"]);
+    failure(
+        &stale_npm.run(&["candidate", "0.2.0-beta.1", &commit]),
+        "npm package version differs",
+    );
     candidate.write("Cargo.toml", b"[workspace.package]\nversion='0.2.0-rc.1'\n");
     failure(
         &candidate.run(&["candidate", "0.2.0-rc.1", &candidate.commit]),
@@ -126,6 +145,22 @@ fn incomplete_targets_writer_groups_and_integrations_cannot_be_sealed() {
         &candidate.seal(),
         "expected one Unity package candidate artifact",
     );
+    fs::remove_file(
+        candidate
+            .root()
+            .join("artifacts/integrations/com.recite.dialogue-0.0.9.tgz"),
+    )
+    .unwrap();
+    fs::remove_file(
+        candidate
+            .root()
+            .join("artifacts/integrations/plethu-recite-runtime-0.2.0-beta.1.tgz"),
+    )
+    .unwrap();
+    failure(
+        &candidate.seal(),
+        "expected one npm package candidate artifact",
+    );
 }
 
 #[test]
@@ -151,6 +186,7 @@ fn public_assets_preserve_dist_urls_and_disambiguate_host_metadata() {
         "recite-vscode-0.1.0.vsix",
         "recite-godot-addon-0.2.0-beta.1.zip",
         "com.recite.dialogue-0.1.0.tgz",
+        "plethu-recite-runtime-0.2.0-beta.1.tgz",
     ] {
         assert!(candidate.root().join("assets").join(integration).is_file());
     }

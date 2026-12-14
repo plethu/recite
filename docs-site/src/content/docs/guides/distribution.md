@@ -16,6 +16,7 @@ package, until their marketplaces are wired up; the other editor integrations lo
 | **Neovim, Zed, Helix** | Loaded from checkout (Zed gallery pending)                                                   | [Editors](/getting-started/editors/)               |
 | **Bevy**               | Crate / path dependency                                                                      | [Engine adapters](/adapters/)                      |
 | **Godot, Unity**       | Addon `.zip` and UPM tarball on GitHub Releases (Asset Library and a Unity registry pending) | [Engine adapters](/adapters/)                      |
+| **JavaScript**         | `@plethu/recite-runtime` on npm                                                              | [JavaScript](/adapters/javascript/)                |
 
 ## Building Writer packages from source
 

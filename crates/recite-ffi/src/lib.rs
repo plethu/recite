@@ -12,7 +12,6 @@ mod interpolation;
 mod locale;
 mod output;
 mod session;
-mod tagged_value;
 
 pub use asset::{recite_asset_free, recite_asset_info, recite_asset_load};
 pub use buffer::{ReciteBuffer, recite_buffer_free};

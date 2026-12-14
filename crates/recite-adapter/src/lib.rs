@@ -12,6 +12,7 @@ mod asset;
 mod catalog;
 mod driver;
 mod error;
+pub mod host_output;
 pub mod resume_names;
 
 pub use asset::LoadedDialogue;

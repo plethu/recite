@@ -16,6 +16,10 @@ docs-site/.browser-artifacts/
 docs-site/playwright-report/
 docs-site/test-results/
 editors/vscode/dist/
+crates/recite-wasm/package/dist/
+crates/recite-wasm/package/test-assets/
+crates/recite-wasm/package/.browser-artifacts/
+crates/recite-wasm/package/LICENSE-*
 editors/vscode/*.vsix
 
 # Generated Python imports and downloaded extension test hosts

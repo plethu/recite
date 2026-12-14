@@ -137,6 +137,7 @@ pub(super) fn seal(
         ("integrations/recite-vscode-", ".vsix", "VS Code extension"),
         ("integrations/recite-godot-addon-", ".zip", "Godot addon"),
         ("integrations/com.recite.dialogue-", ".tgz", "Unity package"),
+        ("integrations/plethu-recite-runtime-", ".tgz", "npm package"),
     ] {
         let mut matching = files
             .keys()

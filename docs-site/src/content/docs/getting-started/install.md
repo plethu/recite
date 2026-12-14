@@ -118,6 +118,8 @@ it from there:
 | Godot addon       | Godot Asset Library                      | Unzip into your project, then enable Recite in **Project Settings > Plugins** |
 | Unity package     | A Unity package registry, not chosen yet | **Add package from tarball** in the Package Manager                           |
 
+The [JavaScript](/adapters/javascript/) runtime is published to npm as `@plethu/recite-runtime`.
+
 ## Writer
 
 Writer is a desktop app for writing and previewing scenes. It's still in preview. Download it from

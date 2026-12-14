@@ -1,19 +1,13 @@
 //! Resume saves across compiled revisions through the C ABI.
 
-use recite_adapter::resume_names::{
-    fallback_reason_landmark, fallback_reason_name, landmark_choices, landmark_kind, landmark_line,
-    prompt_resume_name, resume_level_name,
-};
+use recite_adapter::resume_names::fallback_reason_name;
 use recite_adapter::{LoadedDialogue, PreparedRestore, SessionDriver};
-use recite_runtime::resume::{
-    ResumeFallback, ResumeFallbackReason, ResumeLandmark, ResumeLevel, ResumeOptions, ResumeReport,
-};
-use serde::Serialize;
+use recite_runtime::resume::{ResumeLevel, ResumeOptions};
 
 use crate::asset::{alloc_handle, lock_assets};
 use crate::buffer::{ReciteBuffer, checked_bytes};
 use crate::error::{ReciteStatus, set_last_error};
-use crate::output::{FfiEffect, ffi_effect};
+use recite_adapter::host_output::HostRestoreReport;
 
 /// Accept only a restore against the exact saved asset.
 pub const RECITE_RESUME_LEVEL_EXACT: u32 = 0;
@@ -23,9 +17,6 @@ pub const RECITE_RESUME_LEVEL_UNCHANGED_BLOCK: u32 = 1;
 pub const RECITE_RESUME_LEVEL_TEXT_EDITED: u32 = 2;
 /// Accept any deterministic relocation of the saved position.
 pub const RECITE_RESUME_LEVEL_RELOCATED: u32 = 3;
-
-/// Format version of the MessagePack resume report.
-pub(crate) const RESUME_REPORT_FORMAT_VERSION: u16 = 0;
 
 /// Prepares a save against an asset that may be a patched revision of the
 /// one it was saved against, without running traversal.
@@ -71,8 +62,8 @@ pub unsafe extern "C" fn recite_session_prepare_resume(
                 Err(status) => return status,
             };
         let report = match &prepared {
-            PreparedRestore::Resumed(report) => ResumeReportWire::resumed(report),
-            PreparedRestore::Fallback(fallback) => ResumeReportWire::fallback(fallback),
+            PreparedRestore::Resumed(report) => HostRestoreReport::resumed(report),
+            PreparedRestore::Fallback(fallback) => HostRestoreReport::fallback(fallback),
             _ => {
                 set_last_error("unsupported resume outcome");
                 return ReciteStatus::SaveLoadIncompatibility;
@@ -230,99 +221,4 @@ fn level_from_abi(level: u32) -> Option<ResumeLevel> {
         RECITE_RESUME_LEVEL_RELOCATED => ResumeLevel::Relocated,
         _ => return None,
     })
-}
-
-/// The named-map resume report. Field names follow
-/// `recite_adapter::resume_names` and match Godot's restore dictionary.
-#[derive(Serialize)]
-#[serde(tag = "outcome", rename_all = "snake_case")]
-enum ResumeReportWire<'a> {
-    Resumed {
-        report_format_version: u16,
-        level: &'static str,
-        block_id: &'a str,
-        prompt: &'static str,
-        schema_changed: bool,
-        compiler_changed: bool,
-    },
-    Fallback(Box<FallbackWire<'a>>),
-}
-
-#[derive(Serialize)]
-struct FallbackWire<'a> {
-    report_format_version: u16,
-    reason: &'static str,
-    required_level: Option<&'static str>,
-    allowed_level: Option<&'static str>,
-    reason_landmark: Option<LandmarkWire<'a>>,
-    block_id: &'a str,
-    block_available: bool,
-    landmark: Option<LandmarkWire<'a>>,
-    deferred_effects: Vec<FfiEffect>,
-    pending_effect: Option<FfiEffect>,
-    selected_choice_history: Vec<&'a str>,
-    locale: Option<&'a str>,
-}
-
-#[derive(Serialize)]
-struct LandmarkWire<'a> {
-    kind: &'static str,
-    line: Option<&'a str>,
-    choices: Vec<&'a str>,
-}
-
-impl<'a> ResumeReportWire<'a> {
-    fn resumed(report: &'a ResumeReport) -> Self {
-        Self::Resumed {
-            report_format_version: RESUME_REPORT_FORMAT_VERSION,
-            level: resume_level_name(report.level),
-            block_id: report.block_id.as_str(),
-            prompt: prompt_resume_name(report.prompt),
-            schema_changed: report.schema_changed,
-            compiler_changed: report.compiler_changed,
-        }
-    }
-
-    fn fallback(fallback: &'a ResumeFallback) -> Self {
-        let (required_level, allowed_level) = match &fallback.reason {
-            ResumeFallbackReason::LevelRefused { required, allowed } => (
-                Some(resume_level_name(*required)),
-                Some(resume_level_name(*allowed)),
-            ),
-            _ => (None, None),
-        };
-        Self::Fallback(Box::new(FallbackWire {
-            report_format_version: RESUME_REPORT_FORMAT_VERSION,
-            reason: fallback_reason_name(&fallback.reason),
-            required_level,
-            allowed_level,
-            reason_landmark: fallback_reason_landmark(&fallback.reason).map(LandmarkWire::new),
-            block_id: fallback.block_id.as_str(),
-            block_available: fallback.block_available,
-            landmark: fallback.landmark.as_ref().map(LandmarkWire::new),
-            deferred_effects: fallback
-                .deferred_effects
-                .iter()
-                .cloned()
-                .map(ffi_effect)
-                .collect(),
-            pending_effect: fallback.pending_effect.clone().map(ffi_effect),
-            selected_choice_history: fallback
-                .selected_choice_history
-                .iter()
-                .map(|choice| choice.as_str())
-                .collect(),
-            locale: fallback.locale.as_ref().map(|locale| locale.as_str()),
-        }))
-    }
-}
-
-impl<'a> LandmarkWire<'a> {
-    fn new(landmark: &'a ResumeLandmark) -> Self {
-        Self {
-            kind: landmark_kind(landmark),
-            line: landmark_line(landmark),
-            choices: landmark_choices(landmark),
-        }
-    }
 }

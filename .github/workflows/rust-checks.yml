@@ -22,13 +22,14 @@ jobs:
     name: ${{ inputs.lane }} contracts${{ matrix.part != 'all' && format(' ({0})', matrix.part) || '' }}
     runs-on: ubuntu-24.04
     # Each lane's halves run in parallel, which roughly halves its wall time: core and Writer split
-    # tests from lints, builds and probes; hosts split the C ABI hosts from the Rust ones.
+    # tests from lints, builds and probes; hosts split the C ABI hosts, the Rust hosts and the
+    # WebAssembly package.
     strategy:
       fail-fast: false
       matrix:
         part: >-
           ${{ fromJSON((inputs.lane == 'core' || inputs.lane == 'writer') && '["tests", "lints"]'
-          || inputs.lane == 'hosts' && '["ffi", "rust"]' || '["all"]') }}
+          || inputs.lane == 'hosts' && '["ffi", "rust", "wasm"]' || '["all"]') }}
     # Only the Writer lane needs native packages; an empty image runs the other lanes on the host.
     container:
       image: ${{ inputs.lane == 'writer' && 'ghcr.io/plethu/recite-ci:latest@sha256:786d14799a716afbbdf7fb388773d5e70adecd7b7422c07d2261cfa5b64352ae' || '' }}
@@ -54,7 +55,7 @@ jobs:
           # Versions stay in Mise; each lane provisions only its command dependencies.
           install_args: >-
             ${{ inputs.lane == 'core' && 'rust just cargo:cargo-nextest'
-            || inputs.lane == 'hosts' && 'rust just python dotnet cargo:cbindgen cargo:cargo-nextest aqua:BurntSushi/ripgrep aqua:jqlang/jq cargo:cargo-about godot'
+            || inputs.lane == 'hosts' && 'rust just python node bun dotnet cargo:cbindgen cargo:cargo-nextest aqua:BurntSushi/ripgrep aqua:jqlang/jq cargo:cargo-about godot'
             || inputs.lane == 'editor-native' && 'rust just python node bun aqua:BurntSushi/ripgrep aqua:tree-sitter/tree-sitter aqua:neovim/neovim cargo:ast-grep'
             || inputs.lane == 'writer' && 'rust just python cargo:ast-grep cargo:cargo-llvm-cov'
             || 'rust just' }}

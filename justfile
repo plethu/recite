@@ -3,6 +3,8 @@ set positional-arguments
 
 # Site development and documentation.
 mod web 'docs-site/justfile'
+# The runtime-only npm package for JavaScript hosts.
+mod wasm 'crates/recite-wasm/justfile'
 # Native writer development and performance.
 mod writer 'apps/writer/justfile'
 # Editor extensions and installed-host checks.

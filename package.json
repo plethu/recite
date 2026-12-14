@@ -4,7 +4,8 @@
   "workspaces": [
     "docs-site",
     "editors/vscode",
-    "tools/terminal-gallery"
+    "tools/terminal-gallery",
+    "crates/recite-wasm/package"
   ],
   "scripts": {
     "js:check": "bun run --bun oxlint --deny-warnings && tsc --noEmit -p tsconfig.tools.json && bun run --filter recite-vscode typecheck && bun run --filter @recite/terminal-gallery typecheck && bun run js:unused",
@@ -47,6 +48,9 @@
         "ignoreDependencies": [
           "vscode",
           "@vscode/test-electron"
+        ],
+        "ignore": [
+          "crates/recite-wasm/types/*.d.ts"
         ]
       },
       "docs-site": {
@@ -67,6 +71,18 @@
         ],
         "ignoreDependencies": [
           "@vscode/test-electron"
+        ]
+      },
+      "crates/recite-wasm/package": {
+        "entry": [
+          "*.test.ts",
+          "smoke/browser.js"
+        ],
+        "ignore": [
+          "smoke/worker.js"
+        ],
+        "ignoreDependencies": [
+          "workerd"
         ]
       }
     }
