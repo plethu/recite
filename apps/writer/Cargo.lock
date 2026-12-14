@@ -21,7 +21,7 @@ checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 [[package]]
 name = "accesskit"
 version = "0.25.2"
-source = "git+https://github.com/plethu/accesskit?rev=609814f843a0b3dbf9df544c058da6c793ebd529#609814f843a0b3dbf9df544c058da6c793ebd529"
+source = "git+https://github.com/plethu/accesskit?rev=9f3f38d2a0168a60b13b478a4a44d81bc37fabb4#9f3f38d2a0168a60b13b478a4a44d81bc37fabb4"
 dependencies = [
  "uuid",
 ]
@@ -29,7 +29,7 @@ dependencies = [
 [[package]]
 name = "accesskit_atspi_common"
 version = "0.21.2"
-source = "git+https://github.com/plethu/accesskit?rev=609814f843a0b3dbf9df544c058da6c793ebd529#609814f843a0b3dbf9df544c058da6c793ebd529"
+source = "git+https://github.com/plethu/accesskit?rev=9f3f38d2a0168a60b13b478a4a44d81bc37fabb4#9f3f38d2a0168a60b13b478a4a44d81bc37fabb4"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -42,7 +42,7 @@ dependencies = [
 [[package]]
 name = "accesskit_consumer"
 version = "0.39.3"
-source = "git+https://github.com/plethu/accesskit?rev=609814f843a0b3dbf9df544c058da6c793ebd529#609814f843a0b3dbf9df544c058da6c793ebd529"
+source = "git+https://github.com/plethu/accesskit?rev=9f3f38d2a0168a60b13b478a4a44d81bc37fabb4#9f3f38d2a0168a60b13b478a4a44d81bc37fabb4"
 dependencies = [
  "accesskit",
  "hashbrown 0.17.2",
@@ -79,7 +79,7 @@ dependencies = [
 [[package]]
 name = "accesskit_unix"
 version = "0.24.2"
-source = "git+https://github.com/plethu/accesskit?rev=609814f843a0b3dbf9df544c058da6c793ebd529#609814f843a0b3dbf9df544c058da6c793ebd529"
+source = "git+https://github.com/plethu/accesskit?rev=9f3f38d2a0168a60b13b478a4a44d81bc37fabb4#9f3f38d2a0168a60b13b478a4a44d81bc37fabb4"
 dependencies = [
  "accesskit",
  "accesskit_atspi_common",
