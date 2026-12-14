@@ -157,6 +157,38 @@ class PackageConfigTests(unittest.TestCase):
                     for resource in config["resources"]:
                         self.assertTrue(Path(resource["src"]).is_file())
 
+    def test_windows_gpu_crates_share_one_windows_crate(self):
+        # wgpu-hal hands D3D12 types to gpu-allocator, so both must resolve one `windows` crate.
+        # A re-resolve can move gpu-allocator back onto an older one that another dependency keeps
+        # in the lockfile, and the mismatch only shows when the Windows package is built.
+        metadata = json.loads(
+            subprocess.run(
+                ["cargo", "metadata", "--locked", "--format-version", "1"]
+                + ["--manifest-path", str(ROOT / "apps/writer/Cargo.toml")]
+                + ["--filter-platform", "x86_64-pc-windows-msvc"],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+        names = {package["id"]: package["name"] for package in metadata["packages"]}
+        nodes = {node["id"]: node for node in metadata["resolve"]["nodes"]}
+
+        def dependency(node, name):
+            return next((d["pkg"] for d in node["deps"] if names[d["pkg"]] == name), None)
+
+        hals = [node for node_id, node in nodes.items() if names[node_id] == "wgpu-hal"]
+        checked = 0
+        for hal in hals:
+            allocator = dependency(hal, "gpu-allocator")
+            if allocator is None:
+                continue
+            checked += 1
+            self.assertEqual(
+                dependency(nodes[allocator], "windows"), dependency(hal, "windows"), hal["id"]
+            )
+        self.assertGreater(checked, 0, "no wgpu-hal on Windows uses gpu-allocator")
+
     def test_linux_receives_one_url(self):
         desktop = (ROOT / "apps/writer/packaging/recite-writer.desktop.hbs").read_text()
         self.assertIn("Exec={{exec}} %u", desktop)
