@@ -33,55 +33,58 @@ export function Landing({ playground, comparisons }: LandingProps) {
         <Workflow />
         <IntegrationDiagram />
         <ToolComparison comparisons={comparisons} />
-        <p class="open-note">{text("landing.origin")}</p>
-        <p class="open-note">
-          <Message
-            name="landing.open"
-            parts={{
-              licences: (
-                <Term
-                  id="define-licences"
-                  word={text("landing.licences")}
-                  definition={
-                    <Message
-                      name="landing.licences.definition"
-                      parts={{
-                        osi: (
-                          <a href="https://opensource.org/licenses">
-                            {text("landing.licences.osi")}
-                          </a>
-                        ),
-                        summary: (
-                          <a href="https://choosealicense.com/licenses/">
-                            {text("landing.licences.summary")}
-                          </a>
-                        ),
-                      }}
-                    />
-                  }
-                />
-              ),
-              convivial: (
-                <Term
-                  id="define-convivial"
-                  word={text("landing.convivial")}
-                  definition={
-                    <Message
-                      name="landing.convivial.definition"
-                      parts={{
-                        book: (
-                          <a href="https://en.wikipedia.org/wiki/Tools_for_Conviviality">
-                            {text("landing.convivial.book")}
-                          </a>
-                        ),
-                      }}
-                    />
-                  }
-                />
-              ),
-            }}
-          />
-        </p>
+        <section class="origin" aria-labelledby="origin-heading">
+          <h2 id="origin-heading">{text("landing.origin.title")}</h2>
+          <p>{text("landing.origin")}</p>
+          <p>
+            <Message
+              name="landing.open"
+              parts={{
+                licences: (
+                  <Term
+                    id="define-licences"
+                    word={text("landing.licences")}
+                    definition={
+                      <Message
+                        name="landing.licences.definition"
+                        parts={{
+                          osi: (
+                            <a href="https://opensource.org/licenses">
+                              {text("landing.licences.osi")}
+                            </a>
+                          ),
+                          summary: (
+                            <a href="https://choosealicense.com/licenses/">
+                              {text("landing.licences.summary")}
+                            </a>
+                          ),
+                        }}
+                      />
+                    }
+                  />
+                ),
+                convivial: (
+                  <Term
+                    id="define-convivial"
+                    word={text("landing.convivial")}
+                    definition={
+                      <Message
+                        name="landing.convivial.definition"
+                        parts={{
+                          book: (
+                            <a href="https://en.wikipedia.org/wiki/Tools_for_Conviviality">
+                              {text("landing.convivial.book")}
+                            </a>
+                          ),
+                        }}
+                      />
+                    }
+                  />
+                ),
+              }}
+            />
+          </p>
+        </section>
         <nav class="site-links" aria-label={text("landing.navigation.label")}>
           {links.map(({ href, title }) => (
             <a href={href}>{title}</a>
