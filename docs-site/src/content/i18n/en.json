@@ -37,6 +37,7 @@
   "landing.navigation.migration": "Read the migration notes",
   "landing.navigation.packages": "Packages and release status",
   "landing.navigation.source": "View the source",
+  "landing.origin.title": "Why Recite exists",
   "landing.origin": "I started Recite while writing a sprawling social-sim JRPG on my own. My Ink scripts kept breaking at runtime, localisation kept slipping, and the tools didn't scale with the story I wanted to tell. That game is still in progress, and Recite is what I'm writing it with.",
   "landing.open": "Recite is free and open source under {licences}, and it will stay that way: no features behind paywalls or subscriptions, and anyone can fork it if they'd rather take it somewhere else. I'm building it as a {convivial} tool for the people writing interactive stories and the people reading them. As more people come to rely on it, I'd like its governance to be shared too.",
   "landing.licences": "MIT or Apache-2.0",

@@ -1047,13 +1047,8 @@
       animation: riso-flow 1.8s linear infinite;
     }
 
-    .open-note {
+    .origin p {
       max-inline-size: var(--measure-reading);
-      margin-block: 0 1rem;
-    }
-
-    .open-note:last-of-type {
-      margin-block-end: 2rem;
     }
 
     /* A defined word reads as text with a dotted rule and a small query mark. */
@@ -1096,11 +1091,6 @@
         position-area: block-end span-inline-end;
         position-try-fallbacks: flip-block, flip-inline;
       }
-    }
-
-    .tool-comparison {
-      padding-block-start: 2rem;
-      border-block-start: var(--rule-section);
     }
 
     .tool-panel {

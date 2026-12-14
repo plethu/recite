@@ -8,6 +8,7 @@ test("landing page leads into the manual", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 2, name: "Where Recite fits in your game" }),
   ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Why Recite exists" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Recite source" })).toContainText(
     "The compass? Twelve silver.",
   );
