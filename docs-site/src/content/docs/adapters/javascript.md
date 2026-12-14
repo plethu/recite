@@ -42,7 +42,9 @@ function show(batch: OutputBatch) {
         renderChoices(event.choices.filter((choice) => choice.availability.is_available));
         break;
       case "effect":
-        if (event.mode === "blocking") runEffect(event).then(() => show(session.acknowledgeEffect(event.id, undefined)));
+        if (event.mode === "blocking") {
+          runEffect(event).then(() => show(session.acknowledgeEffect(event.id, undefined)));
+        }
         break;
       case "end":
         session.end();
