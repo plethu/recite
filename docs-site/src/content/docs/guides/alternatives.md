@@ -14,10 +14,10 @@ Recite doesn't pick which scene to play. Topic lists and rule-matched barks stay
 Every line and choice has an `@` ID separate from its wording. Translations, voice takes and saves
 use that ID, so rewriting a line won't lose them.
 
-You can edit scenes in Writer (Recite's desktop app) without opening the source files, or work in
-your own editor using the language server. Scenes run in Bevy, Godot and Unity, or from Rust or C.
-Recite was designed with coding agents in mind as well, so the CLI prints structured JSON, `recite
-explain` expands its stable diagnostic codes, and the same run always gives the same result.
+Work in whichever editor, IDE, coding agent or GUI suits you: your editor or IDE through Recite's
+extensions and language server, an agent through the CLI, or Writer, Recite's desktop app, without
+touching the source. Scenes run in Bevy, Godot and Unity, and other engines can use the Rust or C
+API.
 
 Every release candidate is tested on a 50,000-line generated project in Writer and fails if opening,
 searching or typing gets slow. The [benchmarks](/reference/benchmarks/) page has the details.
