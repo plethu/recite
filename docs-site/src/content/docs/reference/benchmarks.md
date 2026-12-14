@@ -1,10 +1,24 @@
 ---
 title: Benchmarks
-description: Commands and target matrix for Recite compiler, runtime, preview, and LSP benchmarks.
+description: Project sizes, benchmarks, instruction and heap comparisons, and Writer's large-project probe.
 ---
 
-Recite benchmarks live in `crates/recite-benchmarks` and use Criterion over generated scale profiles
-and realistic fixture packs.
+Recite measures its performance at three levels: Criterion benchmarks in `crates/recite-benchmarks`,
+fixed instruction and heap workloads compared against each change's base, and probes that drive
+Writer's native window on a large generated project.
+
+## Project sizes
+
+`recite-fixturegen` generates the scale profiles from `fixtures/synthetic/profiles.toml`. Authored
+fixture packs such as `realistic:v1-pack` sit beside them.
+
+| Profile  | Blocks | Lines  | Choices | Words     | Files |
+| -------- | ------ | ------ | ------- | --------- | ----- |
+| `tiny`   | 10     | 100    | 20      | 1,000     | 2     |
+| `small`  | 100    | 1,000  | 200     | 10,000    | 4     |
+| `medium` | 1,000  | 10,000 | 2,000   | 100,000   | 10    |
+| `large`  | 5,000  | 50,000 | 10,000  | 500,000   | 20    |
+| `epic`   | 10,000 | 80,000 | 20,000  | 1,000,000 | 40    |
 
 ## Targets and scales
 
@@ -46,6 +60,32 @@ RECITE_BENCH_SCALES=tiny,realistic:v1-pack cargo bench -p recite-benchmarks
 
 Pass `--bench compiler`, `--bench runtime`, `--bench preview`, or `--bench lsp` to isolate one
 target.
+
+## Instruction and heap comparison
+
+Pull requests that change Rust code compare fixed workloads with their base under Valgrind, counting
+instructions and heap use rather than wall time, so the result doesn't depend on the runner. The
+workloads cover compiling and validating, the language server, imports, rendering bound text,
+adapter sessions and Writer's script view. Pull requests run them on the `small` profile and
+`realistic:v1-pack`; scheduled and release runs add `medium`. Run the same comparison locally:
+
+```bash
+just perf setup --regression
+just perf regression BASE_COMMIT
+```
+
+## Writer on a large project
+
+`just writer probe OUTPUT large-project` builds an optimised Writer, generates the `large` profile,
+and drives Writer's real window. It times cold open to diagnostics, switching scenes, searching for
+a passage and typing from key press to painted frame. It also records memory after opening and
+across repeated edits. Each timer stops when the accessibility tree first shows the result, so it
+includes everything a screen reader user would wait for.
+
+The probe runs on every release candidate and on scheduled and manual CI runs, and fails if any
+measurement exceeds its budget in `tests/writer-native/large_budgets.py`. The `frame-timing` probe
+times typing and stepping between beats on pull requests that change Writer, where a miss is a
+warning; on main and release runs, a miss fails the check.
 
 ## Regression review
 

@@ -3,15 +3,15 @@ title: Support and known limits
 description: What a 0.x release promises, what is tested where, and what isn't finished yet.
 ---
 
-Recite is at 0.2: early, usable in real projects, and still changing. This page says what you can
-rely on, how it's tested, and where the rough edges are.
+Recite is at 0.3. Before 1.0, some formats and APIs can still change between minor releases; your
+scripts and their IDs keep working.
 
 ## What stays stable
 
 Dialogue source and the `@` IDs you write in it keep working. A script that compiles with one
 release compiles with the next, or that release ships an automated migration for it.
 
-Before 1.0, these can change between minor versions (`0.2` to `0.3`):
+Before 1.0, these can change between minor versions (`0.3` to `0.4`):
 
 - compiled assets (`.recitec`) and saved sessions;
 - the Rust API and the C ABI;
@@ -30,7 +30,7 @@ Only the newest release series. Fixes ship as patch releases (`0.2.1`, etc.) whe
 
 | Component               | Targets built                                                                                                         | Automated testing                                                                             | Status                                  |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------- |
-| **CLI &amp; LSP**       | Linux (x86-64, Arm64), macOS (Intel, Apple Silicon), Windows (x86-64)                                                 | Full suite on Linux; archive smoke on all targets; LSP session tests on Linux, macOS, Windows | Early release (`0.2`)                   |
+| **CLI &amp; LSP**       | Linux (x86-64, Arm64), macOS (Intel, Apple Silicon), Windows (x86-64)                                                 | Full suite on Linux; archive smoke on all targets; LSP session tests on Linux, macOS, Windows | Released (`0.3`)                        |
 | **Editor integrations** | VS Code / VSCodium, Neovim, Zed, Helix                                                                                | Tested against real editor builds on Linux                                                    | Checkout install (marketplaces pending) |
 | **Bevy adapter**        | Rust / Bevy 0.20 (0.20.1 or later)                                                                                    | Headless Bevy app conformance tests                                                           | Path dependency / crate                 |
 | **Godot adapter**       | Godot `4.6.3`; GDExtension for Linux (x86-64, Arm64), macOS (Intel, Apple Silicon), Windows (x86-64)                  | Headless Godot 4.6.3 host tests on Linux x86-64 only                                          | Release asset (Asset Library pending)   |

@@ -1,7 +1,7 @@
 {
   "landing.title": "A dialogue language for games",
-  "landing.metaDescription": "Plain-text dialogue with typed schemas, CI checks, stable IDs, and deterministic runtimes for Bevy, Godot, and Unity.",
-  "landing.release": "Recite 0.2 is an early release and still changing.",
+  "landing.metaDescription": "Plain-text dialogue for games: typed schemas, CI checks, stable IDs, a desktop app for writers, and deterministic runtimes for Bevy, Godot and Unity.",
+  "landing.release": "Recite hasn't reached 1.0 yet. Your scripts and their IDs keep working from one release to the next; compiled files, saves and APIs can still change.",
   "landing.release.label": "Release status",
   "landing.release.install": "Installation",
   "landing.release.support": "Support and known limits",
@@ -10,7 +10,7 @@
   "landing.scene.title": "Try a scene",
   "landing.path.title": "From source to game",
   "landing.write.title": "Write",
-  "landing.write.body": "Write plain-text dialogue in your editor through the language server, or in Recite Writer. Every line and choice keeps a stable ID separate from its wording, so revising prose never breaks translations, voice takes, or saves. Localisation is optional, using standard gettext PO catalogues.",
+  "landing.write.body": "You can work in Writer or in your own editor through the language server. In Writer, you add beats, lines and replies without touching the source. Every line and choice keeps a stable ID separate from its wording, so revising prose never breaks translations, voice takes or saves. Localisation is optional and uses standard gettext PO catalogues.",
   "landing.write.link": "The authoring workflow",
   "landing.check.title": "Check",
   "landing.check.body": "Never ship broken dialogue. Validate scripts against your project schema in CI before opening the game—catching dead targets, unknown effects, stale builds, missing translations, and save-breaking edits. Run scenes headlessly against fixtures and measure branch coverage.",

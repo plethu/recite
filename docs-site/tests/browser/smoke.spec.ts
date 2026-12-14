@@ -21,7 +21,12 @@ test("landing page offers a bounded comparison of dialogue tools", async ({ page
   await page.getByRole("link", { name: "Compare dialogue tools" }).click();
   await expect(page).toHaveURL(/\/guides\/alternatives\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Choosing dialogue tools");
-  await expect(page.getByRole("table").first()).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Compared with other tools" }),
+  ).toBeVisible();
+  for (const tool of ["Ink", "articy:draft X", "Yarn Spinner"]) {
+    await expect(page.getByRole("heading", { level: 3, name: tool, exact: true })).toBeVisible();
+  }
 });
 
 test("landing page reflows and records visual evidence", async ({ page }, testInfo) => {
