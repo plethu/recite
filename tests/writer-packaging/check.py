@@ -168,7 +168,7 @@ class PackageConfigTests(unittest.TestCase):
                 + ["--filter-platform", "x86_64-pc-windows-msvc"],
                 check=True,
                 capture_output=True,
-                text=True,
+                encoding="utf-8",
             ).stdout
         )
         names = {package["id"]: package["name"] for package in metadata["packages"]}
