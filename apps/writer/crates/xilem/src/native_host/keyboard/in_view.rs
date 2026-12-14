@@ -7,29 +7,31 @@ use xilem::masonry::{
     kurbo::{Affine, Rect},
 };
 
-/// The manuscript viewport last seen: its widget and height.
+/// The manuscript viewport last found, kept while stashed, and its height when last shown.
 #[derive(Default)]
 pub(super) struct InView {
-    viewport: Option<(WidgetId, f64)>,
+    portal: Option<WidgetId>,
+    height: Option<f64>,
 }
 impl InView {
     pub fn synchronize(&mut self, root: &mut RenderRoot, editing: Option<&EditingTarget>) {
         if root.needs_rewrite_passes() {
             return;
         }
-        let Some(portal) = super::reading::manuscript(root, self.viewport.map(|(id, _)| id))
-            .filter(|portal| !portal.ctx().is_stashed())
-        else {
-            self.viewport = None;
+        let Some(portal) = super::reading::manuscript(root, self.portal) else {
+            self.portal = None;
+            self.height = None;
             return;
         };
-        let id = portal.id();
+        if self.portal.replace(portal.id()) != Some(portal.id()) {
+            self.height = None;
+        }
+        if portal.ctx().is_stashed() {
+            self.height = None;
+            return;
+        }
         let bounds = window_bounds(portal.ctx().window_transform(), portal.ctx().border_box());
-        let previous = self
-            .viewport
-            .replace((id, bounds.height()))
-            .filter(|(known, _)| *known == id)
-            .map(|(_, height)| height);
+        let previous = self.height.replace(bounds.height());
         if !shrank(previous, bounds) {
             return;
         }

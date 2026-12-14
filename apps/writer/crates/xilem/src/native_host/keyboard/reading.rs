@@ -112,23 +112,12 @@ pub(super) fn manuscript(
     root: &RenderRoot,
     known: Option<WidgetId>,
 ) -> Option<WidgetRef<'_, Portal<Flex>>> {
-    let is_manuscript =
-        |portal: &WidgetRef<'_, Portal<Flex>>| portal.get_prop::<ReadingViewport>().is_manuscript();
-    if let Some(portal) = known
-        .and_then(|id| root.get_widget(id))
-        .and_then(|widget| widget.downcast::<Portal<Flex>>())
-        .filter(is_manuscript)
-    {
-        return Some(portal);
-    }
-    let mut pending = vec![root.get_subwindow_root(0)];
-    while let Some(widget) = pending.pop() {
-        if let Some(portal) = widget.downcast::<Portal<Flex>>().filter(is_manuscript) {
-            return Some(portal);
-        }
-        pending.extend(widget.children());
-    }
-    None
+    let id = super::remembered(root, known, root.get_subwindow_root(0), |widget| {
+        widget
+            .downcast::<Portal<Flex>>()
+            .is_some_and(|portal| portal.get_prop::<ReadingViewport>().is_manuscript())
+    })?;
+    root.get_widget(id)?.downcast()
 }
 /// Captures the manuscript rows, reusing `previous` rows while the content is unchanged.
 ///

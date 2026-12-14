@@ -1,7 +1,5 @@
-//! The Configure preview slip floats over the preview's paper, so it is placed in that layer:
-//! where the head ends and how much room the layer has, measured whenever the preview shows so
-//! the slip opens in place, and its action's offset, which marks itself only while the slip is
-//! open.
+//! The Configure preview slip floats over the preview's paper, so it is placed in that layer,
+//! measured whenever the preview shows so the slip opens in place.
 use super::*;
 use crate::app::keyboard::{SlipHead, SlipHost};
 use crate::presentation::tokens::size;
@@ -12,6 +10,8 @@ use xilem::masonry::widgets::{SizedBox, ZStack};
 pub(super) struct InputsSlip {
     /// The layer the slip floats in, as last found; the preview keeps it mounted while hidden.
     host: Option<WidgetId>,
+    /// The head the slip hangs under, within that layer.
+    head: Option<WidgetId>,
     /// What the slip was last told of its surroundings.
     anchor: Option<InputsAnchor>,
     /// The open slip was just placed somewhere new, so its focused value is shown again.
@@ -19,19 +19,29 @@ pub(super) struct InputsSlip {
 }
 impl InputsSlip {
     pub(super) fn place(&mut self, root: &mut RenderRoot, context: &Context) {
-        // Found while the preview is hidden too, so a window without one is not searched again.
-        self.host = super::super::remembered(root, self.host, |widget| {
-            widget
-                .downcast::<ZStack>()
-                .is_some_and(|host| host.get_prop::<SlipHost>().0)
-        });
-        let shown = self
+        // Looked for in the hidden preview too, so it is found once and then remembered.
+        self.host =
+            super::super::remembered(root, self.host, root.get_subwindow_root(0), |widget| {
+                widget
+                    .downcast::<ZStack>()
+                    .is_some_and(|host| host.get_prop::<SlipHost>().0)
+            });
+        let Some(host) = self
             .host
             .and_then(|id| root.get_widget(id))
-            .filter(|host| !host.ctx().is_stashed());
-        let Some(((left, top, height), head)) =
-            shown.and_then(|host| Some((window_box(host), head(host)?)))
+            .filter(|host| !host.ctx().is_stashed())
         else {
+            self.anchor = None;
+            return;
+        };
+        let (left, top, height) = window_box(host);
+        self.head = super::super::remembered(root, self.head, host, |widget| {
+            !widget.ctx().is_stashed()
+                && widget
+                    .downcast::<SizedBox>()
+                    .is_some_and(|head| head.get_prop::<SlipHead>().0)
+        });
+        let Some(head) = self.head.and_then(|id| root.get_widget(id)).map(bottom) else {
             self.anchor = None;
             return;
         };
@@ -70,22 +80,8 @@ fn window_box(host: WidgetRef<'_, dyn Widget>) -> (u32, u32, u32) {
         size::pixels(host.ctx().border_box().height()),
     )
 }
-/// The bottom edge, in window coordinates, of the head the slip hangs under, which the preview
-/// mounts within the host.
-fn head(host: WidgetRef<'_, dyn Widget>) -> Option<u32> {
-    let mut pending = vec![host];
-    while let Some(widget) = pending.pop() {
-        if widget.ctx().is_stashed() {
-            continue;
-        }
-        if widget
-            .downcast::<SizedBox>()
-            .is_some_and(|head| head.get_prop::<SlipHead>().0)
-        {
-            let corner = widget.ctx().window_transform() * widget.ctx().border_box().origin();
-            return Some(size::pixels(corner.y + widget.ctx().border_box().height()));
-        }
-        pending.extend(widget.children());
-    }
-    None
+/// The bottom edge of `head`, in window coordinates.
+fn bottom(head: WidgetRef<'_, dyn Widget>) -> u32 {
+    let corner = head.ctx().window_transform() * head.ctx().border_box().origin();
+    size::pixels(corner.y + head.ctx().border_box().height())
 }

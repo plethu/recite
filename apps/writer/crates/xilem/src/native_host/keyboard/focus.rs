@@ -61,8 +61,8 @@ pub(super) struct Focus {
     /// Where this host last moved focus, while it still holds it.
     placed: Option<Placed>,
 }
-/// A marked control gives focus on once it loses its mark; the line being written keeps it until
-/// it goes.
+/// A control focused for its mark gives focus on once it loses the mark; the line being written
+/// keeps focus until it goes.
 #[derive(Clone, Copy, PartialEq)]
 enum Placed {
     Marked(WidgetId),

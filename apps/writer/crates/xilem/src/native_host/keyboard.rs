@@ -305,18 +305,20 @@ impl Keyboard {
     }
 }
 
-/// The widget `matches` picks: `known` while it still does, or else the first the window holds.
-/// The host runs around every native event, so a widget it looks for each time is remembered.
+/// The widget `matches` picks: `known` while it still does, or else one found by searching
+/// `within`, stashed parts included. The host runs around every native event, so a widget it
+/// needs each time is remembered rather than searched for again.
 fn remembered(
     root: &RenderRoot,
     known: Option<WidgetId>,
+    within: WidgetRef<'_, dyn Widget>,
     matches: impl Fn(&WidgetRef<'_, dyn Widget>) -> bool,
 ) -> Option<WidgetId> {
     if let Some(id) = known.filter(|id| root.get_widget(*id).is_some_and(|widget| matches(&widget)))
     {
         return Some(id);
     }
-    let mut pending = vec![root.get_subwindow_root(0)];
+    let mut pending = vec![within];
     while let Some(widget) = pending.pop() {
         if matches(&widget) {
             return Some(widget.id());

@@ -75,12 +75,17 @@ impl Galley {
         }
     }
     /// Show the running head over the sheet once its manuscript has scrolled past the title.
-    /// Returns the height of a head that was already shown and laid out.
+    /// Returns the height of a head that was already shown and laid out. A stashed sheet, as
+    /// Script under the Map workspace, is left until it shows again.
     fn show_running_head(&mut self, root: &mut RenderRoot, portal: WidgetId) -> Option<f64> {
+        if root.get_widget(portal)?.ctx().is_stashed() {
+            return None;
+        }
         let scrolled = viewport(root, portal)? > TITLE;
-        self.running = super::remembered(root, self.running, |widget| {
-            widget.downcast::<RunningHead>().is_some()
-        });
+        self.running =
+            super::remembered(root, self.running, root.get_subwindow_root(0), |widget| {
+                widget.downcast::<RunningHead>().is_some()
+            });
         let id = self.running?;
         let head = root.get_widget(id)?;
         if head.downcast::<RunningHead>()?.inner().is_shown() == scrolled {

@@ -142,3 +142,43 @@ fn a_control_that_becomes_unavailable_inside_a_modal_surface_gives_focus_to_its_
         "unmarked controls fall back to the default"
     );
 }
+
+/// The line being written that recovery gave focus to keeps it, as a line the writer focused
+/// does: a marked successor mounting later, such as a returning action, does not take it.
+#[test]
+fn a_recovered_line_keeps_focus_when_a_marked_successor_mounts() {
+    use crate::attention::{EditingTarget, PassageField};
+    let (mut root, _signals) = mounted();
+    let writer = Writer::from_session(Session::examples().unwrap(), None);
+    let target = EditingTarget::capture(&writer).unwrap();
+    let script = root.get_widget_with_tag(SCRIPT).unwrap().id();
+    root.edit_widget(script, |mut widget| {
+        widget.insert_prop(PassageField(Some(target.clone())));
+    });
+    let (mut context, _) = context();
+    context.editing = Some(target);
+    input::scope(&mut root, context);
+    let mut keyboard = Keyboard::default();
+    let card = root.get_widget_with_tag(MAP).unwrap().id();
+    keyboard.synchronize(&mut root);
+    root.focus_on(Some(card));
+    keyboard.synchronize(&mut root);
+    let place = root.get_subwindow_root(0).children()[0].children()[0].children()[1].id();
+    root.edit_widget(place, |mut widget| {
+        SizedBox::set_child(
+            &mut widget.downcast::<SizedBox>(),
+            NewWidget::new(Label::new("Gone")),
+        );
+    });
+    keyboard.synchronize(&mut root);
+    let line = field(&root, SCRIPT);
+    assert_eq!(
+        root.focused_widget(),
+        Some(line),
+        "recovery reaches the line"
+    );
+    let result = root.get_widget_with_tag(RESULT).unwrap().id();
+    root.edit_widget(result, |mut widget| widget.insert_prop(ReturnFocus(true)));
+    keyboard.synchronize(&mut root);
+    assert_eq!(root.focused_widget(), Some(line), "the line keeps focus");
+}
