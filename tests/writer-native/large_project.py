@@ -352,7 +352,7 @@ def run(api, bus, registry, binary, output):
                 {
                     f"typing_{name}": value
                     for name, value in timings(
-                        events, unwrap(start, base), unwrap(end, base)
+                        events, unwrap(start, base), unwrap(end, base), KEY_DELAY_MS
                     ).items()
                 }
             )

@@ -104,7 +104,7 @@ def summary(values):
     }
 
 
-def timings(events, start, end):
+def timings(events, start, end, key_delay_ms):
     commits = {}
     for event in events:
         if event["request"] and event["interface"] == "wl_surface" and event["message"] == "commit":
@@ -134,6 +134,9 @@ def timings(events, start, end):
             keystrokes[e["args"].split(",", 1)[0]] = e["t"]
     presses = sorted(keystrokes.values())
     painted = [t for t in frames if start <= t]
+    # After a stall the compositor can deliver several keys at once, and Writer rightly draws them
+    # in one frame. Only a key whose successor came at the typing pace can be painted late.
+    bunched_gap_ms = key_delay_ms / 2
     latencies, unpainted, late = [], 0, 0
     for press, following in zip(presses, presses[1:] + [None]):
         frame = next((t for t in painted if t >= press), None)
@@ -141,7 +144,8 @@ def timings(events, start, end):
             unpainted += 1
         else:
             latencies.append(frame - press)
-            late += following is not None and frame > following
+            paced = following is not None and following - press >= bunched_gap_ms
+            late += paced and frame > following
     window = [t for t in painted if t <= end]
     return {
         "key_presses": len(presses),
@@ -233,8 +237,8 @@ def run(api, bus, registry, binary, output):
         text = log_path.read_text(errors="replace")
         events = protocol_events(text)
         base = events[0]["t"]
-        results.update(timings(events, unwrap(start, base), unwrap(end, base)))
-        stepping = timings(events, unwrap(step_start, base), unwrap(step_end, base))
+        results.update(timings(events, unwrap(start, base), unwrap(end, base), KEY_DELAY_MS))
+        stepping = timings(events, unwrap(step_start, base), unwrap(step_end, base), STEP_DELAY_MS)
         results["stepping"] = {
             "steps": stepping["key_presses"],
             "unpainted_steps": stepping["unpainted_presses"],
