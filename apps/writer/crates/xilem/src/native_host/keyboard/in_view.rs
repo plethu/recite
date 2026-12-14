@@ -30,6 +30,9 @@ impl InView {
             .replace((id, bounds.height()))
             .filter(|(known, _)| *known == id)
             .map(|(_, height)| height);
+        if !shrank(previous, bounds) {
+            return;
+        }
         let Some(field) =
             editing.and_then(|target| super::manuscript::find(root.get_subwindow_root(0), target))
         else {
@@ -55,8 +58,11 @@ fn window_bounds(transform: Affine, rect: Rect) -> Rect {
 
 /// Whether a viewport that was `previous` tall shrank to `viewport` and left `line` out of it.
 pub(super) fn shrank_away(previous: Option<f64>, viewport: Rect, line: Rect) -> bool {
+    shrank(previous, viewport) && (line.y0 < viewport.y0 || line.y1 > viewport.y1)
+}
+
+fn shrank(previous: Option<f64>, viewport: Rect) -> bool {
     previous.is_some_and(|height| viewport.height() < height - 0.5)
-        && (line.y0 < viewport.y0 || line.y1 > viewport.y1)
 }
 
 #[cfg(test)]

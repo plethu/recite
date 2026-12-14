@@ -305,5 +305,26 @@ impl Keyboard {
     }
 }
 
+/// The widget `matches` picks: `known` while it still does, or else the first the window holds.
+/// The host runs around every native event, so a widget it looks for each time is remembered.
+fn remembered(
+    root: &RenderRoot,
+    known: Option<WidgetId>,
+    matches: impl Fn(&WidgetRef<'_, dyn Widget>) -> bool,
+) -> Option<WidgetId> {
+    if let Some(id) = known.filter(|id| root.get_widget(*id).is_some_and(|widget| matches(&widget)))
+    {
+        return Some(id);
+    }
+    let mut pending = vec![root.get_subwindow_root(0)];
+    while let Some(widget) = pending.pop() {
+        if matches(&widget) {
+            return Some(widget.id());
+        }
+        pending.extend(widget.children());
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests;

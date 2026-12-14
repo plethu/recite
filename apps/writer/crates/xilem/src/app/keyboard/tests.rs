@@ -301,3 +301,56 @@ fn clearing_refused_focus_retires_its_request_without_retargeting_a_queued_save(
         );
     }
 }
+
+/// Keeping a settled window in step costs the host no search of it, however long the scene; it
+/// runs around every native event, many times for each key typed.
+#[test]
+fn settled_synchronization_does_not_search_the_window_as_the_scene_grows() {
+    use crate::attention::PassageField;
+    use crate::native_host::keyboard::Keyboard;
+    use crate::tests::support::{
+        mounted::mount,
+        walks::{Walks, counted},
+    };
+    use std::fmt::Write as _;
+    const SYNCS: usize = 10;
+    for lines in [8, 400] {
+        let mut source = ":: start default\n".to_owned();
+        for index in 0..lines {
+            let _ = write!(source, "> @line_{index:04}\n  Line {index}.\n");
+        }
+        source.push_str("-> END\n");
+        let directory = support::project(&source).unwrap();
+        let writer = support::open(&directory).unwrap();
+        let editing = EditingTarget::capture(&writer).unwrap();
+        let walks = Walks::default();
+        let counter = walks.clone();
+        let mut mounted = Box::new(mount(App::with_writer(writer), move |app: &mut App| {
+            counted(super::super::view::app(app), counter.clone())
+        }));
+        let mut keyboard = Keyboard::default();
+        for _ in 0..3 {
+            keyboard.synchronize(mounted.harness_mut().render_root());
+            mounted.settle();
+        }
+        walks.take();
+        for _ in 0..SYNCS {
+            keyboard.synchronize(mounted.harness_mut().render_root());
+        }
+        // A sync may follow the focus path down from the root once, to read the line it reaches.
+        let walks = walks.take();
+        assert!(
+            walks <= SYNCS,
+            "{lines} lines: {walks} walks in {SYNCS} syncs"
+        );
+        let root = mounted.harness_mut().render_root();
+        let focused = root
+            .focused_widget()
+            .expect("focus on the line being written");
+        assert_eq!(
+            PassageField::focused(root.get_subwindow_root(0), focused),
+            Some(editing),
+            "{lines} lines"
+        );
+    }
+}

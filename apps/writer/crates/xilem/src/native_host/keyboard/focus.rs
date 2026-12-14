@@ -7,17 +7,17 @@ use crate::attention::{EditRequest, EditingTarget, Pane};
 use crate::localisation::{TranslationField, TranslationTarget};
 use crate::presentation::marks::Wedge;
 use crate::rules::view;
-use recite_writer_app::trial::InputsAnchor;
 use xilem::masonry::accesskit;
 use xilem::masonry::core::{Widget, WidgetRef};
 use xilem::masonry::widgets::{Button, TextInput};
 
+mod inputs_slip;
 mod targets;
 pub(super) use targets::renames;
 pub(crate) use targets::slip_anchor;
 use targets::{
     default_focus, fallback_focus, find, first_wedge, marked, modal_return_focus, outside_modal,
-    place_picker, return_focus, returns_focus, slip_head, slip_host,
+    place_picker, return_focus, returns_focus,
 };
 
 #[derive(Clone, Default, PartialEq)]
@@ -52,17 +52,28 @@ pub(super) struct Focus {
     edit_request: Option<EditRequest>,
     /// Where an inline rename's slip was last told to hang.
     rename_slip: Option<(u32, u32)>,
-    /// What the inputs slip was last told of its surroundings.
-    inputs_slip: Option<InputsAnchor>,
-    /// The open inputs slip was just placed somewhere new, so its focused value is shown again.
-    inputs_moved: bool,
+    inputs_slip: inputs_slip::InputsSlip,
     /// Whether a control held focus after the last pass.
     held: bool,
     /// Focus went missing and nothing could take it yet, as while a switched workspace has still
     /// to mount its manuscript.
     awaiting: bool,
-    /// The control this host last moved focus to, while it still holds it.
-    placed: Option<WidgetId>,
+    /// Where this host last moved focus, while it still holds it.
+    placed: Option<Placed>,
+}
+/// A marked control gives focus on once it loses its mark; the line being written keeps it until
+/// it goes.
+#[derive(Clone, Copy, PartialEq)]
+enum Placed {
+    Marked(WidgetId),
+    Line(WidgetId),
+}
+impl Placed {
+    fn id(self) -> WidgetId {
+        match self {
+            Self::Marked(id) | Self::Line(id) => id,
+        }
+    }
 }
 impl Focus {
     pub fn synchronize_manuscript(
@@ -173,7 +184,7 @@ impl Focus {
         if context.modal == Some(Modal::Rename) {
             self.place_rename_slip(root, context);
         }
-        self.place_inputs_slip(root, context);
+        self.inputs_slip.place(root, context);
     }
     fn place_rename_slip(&mut self, root: &RenderRoot, context: &Context) {
         let Some((x, y)) = slip_anchor(root) else {
@@ -185,43 +196,6 @@ impl Focus {
                 action: Action::PlaceRenameSlip { x, y },
                 generation: context.generation,
             });
-        }
-    }
-    /// The inputs slip floats over the preview's paper, so it is placed in that layer: where the
-    /// head ends and how much room the layer has, measured whenever the preview shows so the slip
-    /// opens in place, and its action's offset, which marks itself only while the slip is open.
-    fn place_inputs_slip(&mut self, root: &mut RenderRoot, context: &Context) {
-        // The host is looked for first, so a screen without a preview is walked once.
-        let Some((left, top, height)) = slip_host(root) else {
-            self.inputs_slip = None;
-            return;
-        };
-        let Some(head) = slip_head(root) else {
-            self.inputs_slip = None;
-            return;
-        };
-        let open = context.modal == Some(Modal::PreviewInputs);
-        // Measured only while open; the app keeps the last place it was told.
-        let x = open
-            .then(|| slip_anchor(root))
-            .flatten()
-            .map(|corner| corner.0.saturating_sub(left));
-        let anchor = InputsAnchor {
-            x,
-            head: head.saturating_sub(top),
-            height,
-        };
-        if self.inputs_slip != Some(anchor) {
-            // A move leaves the scroll that showed the focused value in the old geometry: show
-            // it again once the move has settled.
-            self.inputs_moved = open;
-            self.inputs_slip = Some(anchor);
-            let _ = context.proxy.message(Invocation {
-                action: Action::PlaceInputsSlip(anchor),
-                generation: context.generation,
-            });
-        } else if std::mem::take(&mut self.inputs_moved) {
-            super::panes::reveal_focused_entry(root);
         }
     }
     fn enter_modal(&mut self, root: &mut RenderRoot) {
@@ -301,31 +275,32 @@ impl Focus {
     /// as the welcome page's chosen tab.
     fn recover(&mut self, root: &mut RenderRoot, context: &Context) {
         let focused = root.focused_widget();
-        if focused != self.placed {
+        if focused != self.placed.map(Placed::id) {
             self.placed = None;
         }
         // A control this host placed focus on that has lost its mark, as the segment of a view
         // the writer then switched away from, gives focus on as if it had gone.
-        let stale = focused.is_some_and(|id| self.placed == Some(id) && !marked(root, id));
+        let stale = matches!(self.placed, Some(Placed::Marked(id)) if !marked(root, id));
         if focused.is_none() && !self.held && self.last.is_none() {
             // Nothing has ever held focus here.
-            let start = default_focus(root);
-            if start.is_some() {
-                self.placed = start;
-                root.focus_on(start);
+            if let Some(start) = default_focus(root) {
+                self.placed = Some(Placed::Marked(start));
+                root.focus_on(Some(start));
             }
         } else if stale || (focused.is_none() && self.held) {
             let target = return_focus(root)
+                .map(Placed::Marked)
                 .or_else(|| {
                     context.editing.as_ref().and_then(|target| {
                         super::manuscript::find(root.get_subwindow_root(0), target)
+                            .map(Placed::Line)
                     })
                 })
-                .or_else(|| fallback_focus(root))
-                .or_else(|| default_focus(root));
-            if target.is_some() {
-                self.placed = target;
-                root.focus_on(target);
+                .or_else(|| fallback_focus(root).map(Placed::Marked))
+                .or_else(|| default_focus(root).map(Placed::Marked));
+            if let Some(target) = target {
+                self.placed = Some(target);
+                root.focus_on(Some(target.id()));
             }
             self.awaiting = target.is_none();
         } else {
