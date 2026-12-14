@@ -51,7 +51,9 @@ RUST = frozenset(
 )
 JS = frozenset({"docs", "site", "editor", "lsp-sessions"})
 # Regression comparisons run after merge; pull requests run the fast correctness set without them.
-COMPARISONS = frozenset({"benchmark-smoke", "workflow-performance"})
+# The workflow-performance lane stays in that set: on a pull request it only checks that the
+# benchmark harness still builds against the base, so a harness break fails before merge.
+COMPARISONS = frozenset({"benchmark-smoke"})
 RUST_BUILD = RUST | {"lsp-sessions", "docs", "site", "workflow-performance"}
 JUST = frozenset({"maintainability"})
 JUST_QUALITY = LANES - DISTRIBUTION - {"windows-publisher"}

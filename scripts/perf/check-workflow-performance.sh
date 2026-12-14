@@ -2,7 +2,7 @@
 # The current Rust harness drives both revisions; Gungraun owns measurement and budgets.
 set -euo pipefail
 if [[ $# -lt 1 || $# -gt 3 ]]; then
-  echo 'Usage: check-workflow-performance.sh BASE_COMMIT [pr|full|writer|authoring] [OUTPUT_DIRECTORY]' >&2
+  echo 'Usage: check-workflow-performance.sh BASE_COMMIT [pr|full|writer|authoring|harness] [OUTPUT_DIRECTORY]' >&2
   exit 2
 fi
 scope="${2:-pr}"
@@ -27,8 +27,15 @@ case "$scope" in
     parameters=()
     benches=(authoring)
     ;;
+  # Pull requests prove the current harness still builds against their base; measurement waits
+  # for the merge.
+  harness)
+    fixtures=
+    parameters=()
+    benches=(workflows writer bound_text authoring)
+    ;;
   *)
-    echo 'Expected pr, full, writer, or authoring scope' >&2
+    echo 'Expected pr, full, writer, authoring, or harness scope' >&2
     exit 2
     ;;
 esac
@@ -43,7 +50,7 @@ output="${3:-$repo_root/target/workflow-performance-$scope}"
 mkdir -p "$output/evidence"
 output="$(cd "$output" && pwd)"
 evidence="$output/evidence"
-if [[ "$scope" == pr || "$scope" == full ]]; then
+if [[ "$scope" == pr || "$scope" == full || "$scope" == harness ]]; then
   cargo metadata --locked --no-deps --format-version 1 >"$evidence/candidate-workspace.json"
   jq -S '[.packages[] | select(.name == "recite-perf") | .targets[] | select(.kind | index("bench")) | .name] | sort' "$evidence/candidate-workspace.json" >"$evidence/declared-benches.json"
   printf '%s\n' "${benches[@]}" | jq -Rs 'split("\n")[:-1] | sort' >"$evidence/selected-benches.json"
@@ -96,6 +103,24 @@ for path in "${harness[@]}"; do
   mkdir -p "$control/$(dirname "$path")"
   cp -R "$repo_root/$path" "$control/$path"
 done
+cargo build --locked --release -p recite-perf
+checker="${CARGO_TARGET_DIR:-$repo_root/target}/release/recite-perf"
+"$checker" prepare "$repo_root" "$control"
+cp "$control/crates/recite-lsp/src/bench_support/driver.rs" "$evidence/control-lsp-driver.rs"
+cp "$control/tools/recite-perf/benches/support/completion.rs" "$evidence/control-completion.rs"
+# Preserve the base lock; resolve only the current harness's additions offline.
+CARGO_TARGET_DIR="$build_root/control-target" cargo metadata --offline --manifest-path "$control/Cargo.toml" --format-version 1 >"$evidence/control-metadata.json"
+cp "$control/Cargo.lock" "$evidence/control-Cargo.lock"
+cp "$repo_root/Cargo.lock" "$evidence/candidate-Cargo.lock"
+if [[ "$scope" == harness ]]; then
+  bench_targets=()
+  for bench in "${benches[@]}"; do bench_targets+=(--bench "$bench"); done
+  CARGO_TARGET_DIR="$build_root/control-target" cargo check --locked --manifest-path "$control/Cargo.toml" \
+    -p recite-perf "${bench_targets[@]}" --features writer
+  CARGO_TARGET_DIR="$build_root/control-target" cargo check --locked --manifest-path "$control/Cargo.toml" \
+    -p recite-benchmarks --example compiler_allocations --example workflow_evidence
+  exit 0
+fi
 {
   printf 'control=%s\ncandidate=%s\nscope=%s\n' "$base" "$(git -C "$repo_root" rev-parse HEAD)" "$scope"
   printf 'valgrind_command=%s\n' "${GUNGRAUN_VALGRIND_BIN:-valgrind}"
@@ -112,15 +137,6 @@ git ls-files --others --exclude-standard -z -- '*.rs' '*.toml' '*.sh' '*.just' >
 tar --null -czf "$evidence/untracked-sources.tar.gz" --files-from "$evidence/untracked-source-files"
 tar -czf "$evidence/harness.tar.gz" "${harness[@]}"
 cp .config/mise/config.perf.toml scripts/perf/check-workflow-performance.sh "$evidence/"
-cargo build --locked --release -p recite-perf
-checker="${CARGO_TARGET_DIR:-$repo_root/target}/release/recite-perf"
-"$checker" prepare "$repo_root" "$control"
-cp "$control/crates/recite-lsp/src/bench_support/driver.rs" "$evidence/control-lsp-driver.rs"
-cp "$control/tools/recite-perf/benches/support/completion.rs" "$evidence/control-completion.rs"
-# Preserve the base lock; resolve only the current harness's additions offline.
-CARGO_TARGET_DIR="$build_root/control-target" cargo metadata --offline --manifest-path "$control/Cargo.toml" --format-version 1 >"$evidence/control-metadata.json"
-cp "$control/Cargo.lock" "$evidence/control-Cargo.lock"
-cp "$repo_root/Cargo.lock" "$evidence/candidate-Cargo.lock"
 for side in control candidate; do
   root="$repo_root"
   [[ "$side" != control ]] || root="$control"
