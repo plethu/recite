@@ -6000,20 +6000,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "recite-js"
-version = "0.1.0"
-dependencies = [
- "js-sys",
- "recite-adapter",
- "recite-core",
- "recite-runtime",
- "serde",
- "serde-wasm-bindgen",
- "ts-rs",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "recite-lsp"
 version = "0.3.0"
 dependencies = [
@@ -6147,6 +6133,20 @@ dependencies = [
  "thiserror 2.0.21",
  "toml 1.2.3+spec-1.1.0",
  "unic-langid",
+]
+
+[[package]]
+name = "recite-wasm"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "recite-adapter",
+ "recite-core",
+ "recite-runtime",
+ "serde",
+ "serde-wasm-bindgen",
+ "ts-rs",
+ "wasm-bindgen",
 ]
 
 [[package]]

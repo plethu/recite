@@ -15,7 +15,7 @@ members = [
     "crates/recite-fixturegen",
     "crates/recite-godot",
     "crates/recite-import",
-    "crates/recite-js",
+    "crates/recite-wasm",
     "crates/recite-lsp",
     "crates/recite-parser",
     "crates/recite-playground",

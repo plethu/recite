@@ -1,5 +1,5 @@
 [package]
-name = "recite-js"
+name = "recite-wasm"
 description = "Runtime-only WebAssembly host for compiled Recite dialogue in JavaScript"
 version = "0.1.0"
 edition.workspace = true

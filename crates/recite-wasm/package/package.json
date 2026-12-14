@@ -6,22 +6,22 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/plethu/recite.git",
-    "directory": "crates/recite-js/package"
+    "directory": "crates/recite-wasm/package"
   },
   "license": "MIT OR Apache-2.0",
   "sideEffects": false,
   "type": "module",
   "exports": {
     ".": {
-      "types": "./dist/recite_js.d.ts",
-      "default": "./dist/recite_js.js"
+      "types": "./dist/recite_wasm.d.ts",
+      "default": "./dist/recite_wasm.js"
     }
   },
   "files": [
-    "dist/recite_js.js",
-    "dist/recite_js.d.ts",
-    "dist/recite_js_bg.wasm",
-    "dist/recite_js_bg.wasm.d.ts",
+    "dist/recite_wasm.js",
+    "dist/recite_wasm.d.ts",
+    "dist/recite_wasm_bg.wasm",
+    "dist/recite_wasm_bg.wasm.d.ts",
     "dist/snippets/"
   ]
 }

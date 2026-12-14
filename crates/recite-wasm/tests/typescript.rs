@@ -38,7 +38,7 @@ fn typescript_declarations_match_the_output_model() {
     declarations.visit::<HostOutputBatch>();
     declarations.visit::<HostRestoreReport<'static>>();
     let rendered = format!(
-        "// Generated from recite-adapter's host output model by `cargo test -p recite-js`.\n\n{}\n",
+        "// Generated from recite-adapter's host output model by `cargo test -p recite-wasm`.\n\n{}\n",
         declarations
             .rendered
             .into_values()

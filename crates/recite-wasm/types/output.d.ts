@@ -1,4 +1,4 @@
-// Generated from recite-adapter's host output model by `cargo test -p recite-js`.
+// Generated from recite-adapter's host output model by `cargo test -p recite-wasm`.
 
 export type AvailabilityReason = { id: string, source_text: string, text: string, origin?: ReasonOrigin, args: Array<ReasonArgument>, };
 

@@ -7,7 +7,7 @@ import init, {
   Session,
   type OutputBatch,
   type OutputEvent,
-} from "./dist/recite_js.js";
+} from "./dist/recite_wasm.js";
 
 const assets = new URL("./test-assets/", import.meta.url);
 const scenarios = new URL(
@@ -57,7 +57,7 @@ let runtimeSurface: Dialogue;
 
 beforeAll(async () => {
   await init({
-    module_or_path: await readFile(new URL("./dist/recite_js_bg.wasm", import.meta.url)),
+    module_or_path: await readFile(new URL("./dist/recite_wasm_bg.wasm", import.meta.url)),
   });
   runtimeSurface = await dialogue("runtime_surface");
 });

@@ -7,5 +7,10 @@ export default defineConfig({
   semi: true,
   endOfLine: "lf",
   // Generated declarations are checked byte for byte against their Rust source.
-  ignorePatterns: ["**/node_modules/**", "**/target/**", "**/dist/**", "crates/recite-js/types/**"],
+  ignorePatterns: [
+    "**/node_modules/**",
+    "**/target/**",
+    "**/dist/**",
+    "crates/recite-wasm/types/**",
+  ],
 });

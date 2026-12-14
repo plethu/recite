@@ -7,7 +7,9 @@ other JavaScript runtimes. It carries the runtime only: compile scenes with the 
 import init, { Dialogue, Session } from "@plethu/recite-runtime";
 
 await init();
-const scene = Dialogue.fromBytes(new Uint8Array(await (await fetch("/scene.recitec")).arrayBuffer()));
+const scene = Dialogue.fromBytes(
+  new Uint8Array(await (await fetch("/scene.recitec")).arrayBuffer()),
+);
 const session = new Session();
 console.log(session.start(scene, "", "").events);
 ```

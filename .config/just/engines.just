@@ -19,7 +19,7 @@ check part="all":
         cargo fetch --locked
         just engines bevy
         just engines workflow
-        just js test
+        just wasm test
     fi
 
 # Run the copyable CLI project and Bevy companion together.

@@ -36,7 +36,7 @@
           "editors/recite-tree-sitter/grammar.js",
           "editors/recite-tree-sitter/{oxfmt,oxlint}.config.mts",
           "tests/editor-hosts/vscode/*.{mjs,cjs}",
-          "crates/recite-js/package/*.test.ts"
+          "crates/recite-wasm/package/*.test.ts"
         ],
         "ignoreBinaries": [
           "just",
@@ -50,7 +50,7 @@
           "@vscode/test-electron"
         ],
         "ignore": [
-          "crates/recite-js/types/*.d.ts"
+          "crates/recite-wasm/types/*.d.ts"
         ]
       },
       "docs-site": {
