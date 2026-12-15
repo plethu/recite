@@ -47,6 +47,7 @@ version version *flags:
             done
             (cd crates/recite-wasm/package && npm pkg set version="$version")
             mise -E quality exec -- dprint fmt crates/recite-wasm/package/package.json
+            mise -E release exec -- cargo release replace --package recite --isolated --config "$PWD/docs-site/release.toml" --execute --no-confirm
         fi
     fi
 

@@ -1,0 +1,5 @@
+# Stable releases move the install guide's pinned flake to the new tag. cargo-release resolves
+# replacement paths from the selected crate (crates/recite-cli).
+pre-release-replacements = [
+    { file = "../../docs-site/src/content/docs/getting-started/install.md", search = 'github:plethu/recite/v[0-9][^"]*', replace = 'github:plethu/recite/v{{version}}', exactly = 1 },
+]

@@ -55,7 +55,7 @@ Home Manager users can add the flake input and enable the module (plus Writer if
 
 ```nix title="flake.nix"
 {
-  inputs.recite.url = "github:plethu/recite/v0.2.0";
+  inputs.recite.url = "github:plethu/recite/v0.3.1";
 
   # In your Home Manager configuration:
   imports = [inputs.recite.homeManagerModules.default];
@@ -125,9 +125,9 @@ The [JavaScript](/adapters/javascript/) runtime is published to npm as `@plethu/
 Writer is a desktop app for writing and previewing scenes. It's still in preview. Download it from
 the [latest release](https://github.com/plethu/recite/releases/latest): a `.dmg` for macOS, an
 installer `.exe` for Windows, and a `.deb` for Linux. Nix users can install
-`github:plethu/recite#recite-writer`. The Flatpak bundle is not included in 0.3.0 because Writer
-needs a newer Rust toolchain than Flathub provides. The bundle will return once Flathub updates its
-toolchain.
+`github:plethu/recite#recite-writer`. Releases don't include the Flatpak bundle for now, because
+Writer needs a newer Rust toolchain than Flathub provides. The bundle will return once Flathub
+updates its toolchain.
 
 The downloads aren't signed yet. On macOS, the first launch is blocked: open **System Settings**,
 then **Privacy & Security**, and choose **Open Anyway** for Writer. On Windows, SmartScreen may warn
