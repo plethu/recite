@@ -66,6 +66,30 @@ test("nothing loads until asked; one module serves both workers; both branches p
   await expect(transcript).toContainText("Doh-ho-ho-ho!");
   // The game hasn't said the kettle is full, so it shows but can't be chosen.
   await expect(kettle).toBeDisabled();
+  // Answering while the prompt waits re-checks its replies in place, leaving the reader's focus
+  // and the transcript where they were.
+  const kettleFull = page.getByRole("checkbox", { name: "kettle_full" });
+  const rows = await transcript.getByRole("listitem").count();
+  await kettleFull.focus();
+  await page.keyboard.press("Space");
+  await expect(kettle).toBeEnabled();
+  await expect(page.getByRole("status")).toHaveText("Replies re-checked. Choose a reply.");
+  await expect(kettleFull).toBeFocused();
+  await expect(transcript.getByRole("listitem")).toHaveCount(rows);
+  await page.keyboard.press("Space");
+  await expect(kettle).toBeDisabled();
+  // A level condition takes a slider, and only a full one opens its reply.
+  const kiss = page.getByRole("button", { name: /YURI ALIGNMENT/ });
+  const yuri = page.getByRole("slider", { name: "yuri_alignment", exact: true });
+  await expect(kiss).toBeDisabled();
+  await yuri.focus();
+  await page.keyboard.press("End");
+  await expect(kiss).toBeEnabled();
+  await expect(yuri).toBeFocused();
+  // Each answer waits for a visible change, so no re-check is still in flight when Enter picks a
+  // reply: the runner takes no command while a step runs.
+  await page.keyboard.press("ArrowLeft");
+  await expect(kiss).toBeDisabled();
   await bed.focus();
   await page.keyboard.press("Enter");
   await expect(transcript).toContainText("Bed? Bed's for people who've finished.");

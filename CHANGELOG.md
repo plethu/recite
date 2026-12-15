@@ -8,6 +8,14 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- A waiting prompt can be re-checked after the game's state changes, so a choice whose `requires=`
+  now holds unlocks without leaving the prompt: `recheck_prompt` in the Rust runtime,
+  `ReciteRequest::RecheckPrompt` in Bevy, `recheck_prompt()` in Godot, `RecheckPrompt()` in Unity,
+  `recheckPrompt()` in JavaScript and `recite_session_recheck_prompt` in the C ABI, whose version
+  moves to 0.10. The playground re-checks when you change an answer while a prompt waits.
+- The playground answers a condition named `…_at_least` that takes one whole number with a 0–100
+  slider, as a game would compare a stat. The angel and the devil now have a third reply to unlock.
+
 ## [0.3.1] - 2026-12-15
 
 Recite 0.3.1 plays compiled dialogue in JavaScript, and its language server can run in a browser.

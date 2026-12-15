@@ -87,6 +87,18 @@ namespace Recite.Unity.GameObjects
             }
         }
 
+        public void RecheckPrompt()
+        {
+            try
+            {
+                Emit(Service.RecheckPrompt());
+            }
+            catch (ReciteAdapterException ex)
+            {
+                EmitError(ex);
+            }
+        }
+
         public void AcknowledgeEffect(string effectRequestId)
         {
             try

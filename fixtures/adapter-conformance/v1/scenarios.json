@@ -1550,6 +1550,100 @@
       ]
     },
     {
+      "id": "recheck_prompt_unlocks_a_choice_after_state_changes",
+      "title": "Re-checking a waiting prompt applies the game's current conditions to its choices",
+      "requirement_level": "mandatory",
+      "execution_mode": "reference_driver",
+      "capability_gates": [],
+      "steps": [
+        {
+          "operation": {
+            "kind": "compile_fixture",
+            "fixture": "fixtures/recite/valid/adapter_conformance/availability_reasons.recite",
+            "asset_slot": "main",
+            "schema_fixture": "fixtures/schema/valid/generated_manifest.json"
+          },
+          "expect": {
+            "status": "ok"
+          }
+        },
+        {
+          "operation": {
+            "kind": "import_asset",
+            "asset_slot": "main"
+          },
+          "expect": {
+            "status": "ok"
+          }
+        },
+        {
+          "operation": {
+            "kind": "set_condition_behavior",
+            "function": "trust_gte",
+            "behavior_kind": "bool",
+            "bool_value": false
+          },
+          "expect": {
+            "status": "ok"
+          }
+        },
+        {
+          "operation": {
+            "kind": "start_session",
+            "asset_slot": "main"
+          },
+          "expect": {
+            "status": "ok"
+          }
+        },
+        {
+          "operation": {
+            "kind": "advance"
+          },
+          "expect": {
+            "status": "ok",
+            "event_kind": "prompt",
+            "prompt_unavailable_choice_ids": [
+              "z58rq7p",
+              "group_all",
+              "group_any"
+            ]
+          }
+        },
+        {
+          "operation": {
+            "kind": "set_condition_behavior",
+            "function": "trust_gte",
+            "behavior_kind": "bool",
+            "bool_value": true
+          },
+          "expect": {
+            "status": "ok"
+          }
+        },
+        {
+          "operation": {
+            "kind": "recheck_prompt"
+          },
+          "expect": {
+            "status": "ok",
+            "event_kind": "prompt",
+            "prompt_unavailable_choice_ids": []
+          }
+        },
+        {
+          "operation": {
+            "kind": "choose",
+            "choice_id": "z58rq7p"
+          },
+          "expect": {
+            "status": "ok",
+            "event_kind": "end"
+          }
+        }
+      ]
+    },
+    {
       "id": "stale_choice_error_after_prompt_transition",
       "title": "Previously valid choice IDs rejected after prompt transition map to stale_choice_error",
       "requirement_level": "mandatory",

@@ -112,6 +112,20 @@ impl ReciteDialogueDriver {
         self.driver.select_choice(choice, &context, resolution)
     }
 
+    /// Re-checks the waiting prompt's conditions after the game changes state the prompt may
+    /// depend on, and returns the prompt with the availability they give now.
+    pub fn recheck_prompt(&mut self) -> AdapterResult<Vec<ReciteOutput>> {
+        let context = GodotContext {
+            conditions: &self.conditions,
+        };
+        let resolution = locale_resolution(
+            &self.interpolation_values,
+            self.locale_catalog.as_ref(),
+            self.locale_variant.as_deref(),
+        );
+        self.driver.recheck_prompt(&context, resolution)
+    }
+
     pub fn acknowledge_effect(
         &mut self,
         effect_request_id: &str,

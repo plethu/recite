@@ -189,6 +189,29 @@ impl SessionDriver {
         })
     }
 
+    /// Re-checks the waiting prompt's conditions after the game changes state, and returns the
+    /// prompt with the availability they give now.
+    pub fn recheck_prompt(
+        &mut self,
+        context: &dyn DialogueContext,
+        resolution: LocaleResolution<'_>,
+    ) -> AdapterResult<Vec<DialogueEvent>> {
+        collapse(self.recheck_prompt_with(context, resolution, Ok::<_, !>))
+    }
+
+    pub fn recheck_prompt_with<T, E>(
+        &mut self,
+        context: &dyn DialogueContext,
+        resolution: LocaleResolution<'_>,
+        encode: impl FnOnce(Vec<DialogueEvent>) -> Result<T, E>,
+    ) -> Result<T, DriverError<E>> {
+        self.run_active(context, resolution, encode, |asset, session, resolution| {
+            Ok(Some(
+                session.recheck_prompt_with(asset, context, resolution)?,
+            ))
+        })
+    }
+
     pub fn acknowledge_effect(
         &mut self,
         effect: EffectId,

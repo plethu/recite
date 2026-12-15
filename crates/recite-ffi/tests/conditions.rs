@@ -1,5 +1,7 @@
 #[path = "conditions/empty_args.rs"]
 mod empty_args;
+#[path = "conditions/recheck.rs"]
+mod recheck;
 use crate::support;
 
 use support::*;

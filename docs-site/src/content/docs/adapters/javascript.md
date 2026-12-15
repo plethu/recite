@@ -70,9 +70,11 @@ function show(batch: OutputBatch) {
 ```
 
 `start`, `choose` and `acknowledgeEffect` each return the events they produced, in order, stopping
-when the scene waits for a choice or a blocking effect, or reaches the end. A condition handler
-returns a boolean or the name of a schema enum value, and a handler that throws fails the condition.
-Recite's errors are `Error`s named `ReciteError`, with the same `code` the engine adapters report.
+when the scene waits for a choice or a blocking effect, or reaches the end. When your game's state
+changes while a prompt waits, `recheckPrompt()` returns the prompt again with the choices its
+conditions allow now. A condition handler returns a boolean or the name of a schema enum value, and
+a handler that throws fails the condition. Recite's errors are `Error`s named `ReciteError`, with
+the same `code` the engine adapters report.
 
 ## Translations and values
 

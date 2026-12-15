@@ -28,7 +28,7 @@ mod start;
 mod values;
 
 pub use begin::{recite_session_begin, recite_session_register_condition};
-pub use choice::recite_session_choose;
+pub use choice::{recite_session_choose, recite_session_recheck_prompt};
 pub use create::recite_session_create;
 pub use effect::recite_session_acknowledge_effect;
 pub use locale::{

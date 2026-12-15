@@ -4,38 +4,87 @@ use recite_core::{
     ScalarValue,
     ast::InterpolationType,
     compiled::{CompiledDialogue, CompiledInterpolationBinding},
-    schema::{ConditionReturnType, ProjectSchema},
+    schema::{ConditionDefinition, ConditionReturnType, ProjectSchema, SchemaTypeRef},
 };
 use recite_runtime::{
-    ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueContext,
+    ConditionArgument, ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueContext,
     localisation::{InterpolationValueProvider, LocaleError},
 };
+use serde::{Deserialize, Serialize};
 
-/// The game's side of the preview: a yes or no for each condition the reader can toggle, and the
-/// text the scene's bound values read as.
+/// A yes-or-no condition named like this, taking one integer, compares it with a level the reader
+/// sets, as a game compares a stat: `skill_at_least(3)` holds when the level is 3 or more.
+const LEVEL_SUFFIX: &str = "_at_least";
+
+/// How the reader answers a condition.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Question {
+    Toggle,
+    Level,
+}
+
+impl Question {
+    fn for_condition(name: &str, definition: &ConditionDefinition) -> Option<Self> {
+        if definition.returns != ConditionReturnType::Bool {
+            return None;
+        }
+        match definition.params.as_slice() {
+            [] => Some(Self::Toggle),
+            [param] if param.type_ref == SchemaTypeRef::Int && name.ends_with(LEVEL_SUFFIX) => {
+                Some(Self::Level)
+            }
+            _ => None,
+        }
+    }
+}
+
+/// The reader's answer to one condition: yes or no, or a level.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum Answer {
+    Toggle(bool),
+    Level(i64),
+}
+
+/// A condition the reader can answer, as the page lists it. A level names the stat it sets: the
+/// condition's name without its suffix.
+#[derive(Serialize)]
+pub(crate) struct Asked<'a> {
+    name: &'a str,
+    #[serde(flatten)]
+    question: Shown<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "question", rename_all = "snake_case")]
+enum Shown<'a> {
+    Toggle,
+    Level { stat: &'a str },
+}
+
+/// The game's side of the preview: an answer for each condition the reader can set, and the text
+/// the scene's bound values read as.
 #[derive(Default)]
 pub(crate) struct Answers {
-    toggles: BTreeSet<String>,
-    conditions: BTreeMap<String, bool>,
+    questions: BTreeMap<String, Question>,
+    answers: BTreeMap<String, Answer>,
     texts: BTreeSet<String>,
     values: BTreeMap<String, String>,
 }
 
 impl Answers {
-    /// Conditions that return a boolean and take no arguments: the ones a checkbox can answer.
-    /// The reader's earlier answers carry over.
+    /// The conditions a checkbox or a slider can answer. The reader's earlier answers carry over.
     pub(crate) fn for_schema(schema: &ProjectSchema, previous: Self) -> Self {
-        let toggles = schema
+        let questions = schema
             .conditions
             .iter()
-            .filter(|(_, definition)| {
-                definition.params.is_empty() && definition.returns == ConditionReturnType::Bool
+            .filter_map(|(name, definition)| {
+                Question::for_condition(name, definition).map(|question| (name.clone(), question))
             })
-            .map(|(name, _)| name.clone())
             .collect();
         Self {
-            toggles,
-            conditions: previous.conditions,
+            questions,
+            answers: previous.answers,
             texts: BTreeSet::new(),
             values: previous.values,
         }
@@ -59,16 +108,27 @@ impl Answers {
             .collect();
     }
 
-    pub(crate) fn toggles(&self) -> Vec<String> {
-        self.toggles.iter().cloned().collect()
+    pub(crate) fn questions(&self) -> Vec<Asked<'_>> {
+        self.questions
+            .iter()
+            .map(|(name, question)| Asked {
+                name,
+                question: match question {
+                    Question::Toggle => Shown::Toggle,
+                    Question::Level => Shown::Level {
+                        stat: name.strip_suffix(LEVEL_SUFFIX).unwrap_or(name),
+                    },
+                },
+            })
+            .collect()
     }
 
     pub(crate) fn texts(&self) -> Vec<String> {
         self.texts.iter().cloned().collect()
     }
 
-    pub(crate) fn set_conditions(&mut self, conditions: BTreeMap<String, bool>) {
-        self.conditions = conditions;
+    pub(crate) fn set_answers(&mut self, answers: BTreeMap<String, Answer>) {
+        self.answers = answers;
     }
 
     pub(crate) fn set_values(&mut self, values: BTreeMap<String, String>) {
@@ -82,14 +142,30 @@ impl DialogueContext for Answers {
         query: ConditionQuery<'_>,
     ) -> Result<ConditionValue, ConditionEvaluationError> {
         let name = query.function();
-        if !self.toggles.contains(name) {
-            return Err(ConditionEvaluationError::new(format!(
-                "The preview answers only yes-or-no conditions without arguments, not `{name}`."
-            )));
-        }
-        Ok(ConditionValue::Bool(
-            self.conditions.get(name).copied().unwrap_or_default(),
-        ))
+        let answer = self.answers.get(name).copied();
+        let holds = match self.questions.get(name) {
+            Some(Question::Toggle) => matches!(answer, Some(Answer::Toggle(true))),
+            Some(Question::Level) => {
+                let Some(ConditionArgument::Integer(least)) = query.arguments().iter().next()
+                else {
+                    return Err(ConditionEvaluationError::new(format!(
+                        "`{name}` needs a whole number to compare with."
+                    )));
+                };
+                let level = match answer {
+                    Some(Answer::Level(level)) => level,
+                    _ => 0,
+                };
+                level >= least
+            }
+            None => {
+                return Err(ConditionEvaluationError::new(format!(
+                    "The preview answers yes-or-no conditions with no arguments, and \
+                     `…{LEVEL_SUFFIX}` conditions with one whole number, not `{name}`."
+                )));
+            }
+        };
+        Ok(ConditionValue::Bool(holds))
     }
 }
 

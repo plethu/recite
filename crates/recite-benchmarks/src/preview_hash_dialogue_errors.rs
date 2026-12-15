@@ -146,6 +146,7 @@ pub(super) fn hash_dialogue_error(
             hash_text(hasher, reason);
         }
         DialogueError::SessionEnded => tag(hasher, 25),
+        DialogueError::NoPromptToRecheck => tag(hasher, 28),
         DialogueError::TraversalLimitExceeded { limit } => {
             tag(hasher, 26);
             hash_len(hasher, *limit);

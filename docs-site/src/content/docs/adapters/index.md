@@ -48,6 +48,11 @@ Every adapter follows the same revision and compatibility contract:
   and leaves the previous valid revision usable.
 - **Identity is content-based.** Moving or renaming a `.recitec` file does not break saves; changing
   authored Recite IDs does. See [Patching a shipped game](/guides/patching-saves/).
+- **A waiting prompt is re-checked when you ask.** Recite checks each choice's `requires=` when the
+  scene reaches the prompt. If your game's state changes while the prompt is on screen, for example
+  when it applies an immediate effect that arrived with the prompt, re-check the prompt to get it
+  back with the choices your game allows now: `ReciteRequest::RecheckPrompt` in Bevy,
+  `recheck_prompt()` in Godot, `RecheckPrompt()` in Unity and `recheckPrompt()` in JavaScript.
 - **Source freshness lives in the CLI.** Compiled bytes alone cannot tell whether `.recite` source
   or schema files changed on disk—run `recite project validate --fresh` in your authoring project or
   CI.

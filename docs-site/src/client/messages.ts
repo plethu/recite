@@ -27,6 +27,7 @@ export const playgroundMessageNames = [
   "next",
   "playing",
   "choose",
+  "rechecked",
   "effect",
   "acknowledge",
   "ended",

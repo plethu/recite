@@ -17,6 +17,9 @@ use crate::output::{ReciteOutput, ReciteOutputValue};
 pub enum ReciteRequest {
     Start(ReciteStart),
     SelectChoice(ChoiceId),
+    /// Checks the waiting prompt's conditions again, for after the game changes state the prompt
+    /// may depend on, and emits the prompt with the availability they give now.
+    RecheckPrompt,
     AcknowledgeEffect {
         effect: EffectId,
         ack: EffectAck,
@@ -176,6 +179,12 @@ fn apply_request(
             let context = WorldContext { world };
             let resolution = resolution(world, owner.variant.as_deref());
             let events = owner.driver.select_choice(choice, &context, resolution)?;
+            Ok(ReciteOutputValue::Dialogue(events))
+        }
+        ReciteRequest::RecheckPrompt => {
+            let context = WorldContext { world };
+            let resolution = resolution(world, owner.variant.as_deref());
+            let events = owner.driver.recheck_prompt(&context, resolution)?;
             Ok(ReciteOutputValue::Dialogue(events))
         }
         ReciteRequest::AcknowledgeEffect { effect, ack } => {

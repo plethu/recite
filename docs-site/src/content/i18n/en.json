@@ -79,6 +79,7 @@
   "playground.next": "Continue",
   "playground.playing": "Continue to the next line or choice.",
   "playground.choose": "Choose a reply.",
+  "playground.rechecked": "Replies re-checked. Choose a reply.",
   "playground.effect": "No game is running here, but the scene asked for:",
   "playground.acknowledge": "Mark effect done",
   "playground.ended": "The scene ended. Edit the files or run it again.",

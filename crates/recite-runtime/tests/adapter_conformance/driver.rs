@@ -14,7 +14,7 @@ use recite_runtime::{
     DialogueContext, DialogueError, DialogueEvent, DialogueSession, DialogueSessionOptions,
     EffectAck, LocaleResolution, acknowledge_effect, choose,
     localisation::InterpolationValues,
-    next_with,
+    next_with, recheck_prompt_with,
     snapshot::{DialogueSessionSnapshotError, snapshot_session},
     start_scene, start_scene_with_options,
 };
@@ -189,6 +189,7 @@ impl ReferenceDriver {
             } => self.exercise_projection_failure(asset_slot, projection_id, *failure_kind),
             Operation::Advance { asset_slot } => self.advance(asset_slot.as_deref()),
             Operation::Choose { choice_id } => self.choose(choice_id),
+            Operation::RecheckPrompt => self.recheck_prompt(),
             Operation::ChooseFromSlot { slot } => self.choose_from_slot(slot),
             Operation::RememberPromptChoice { index, slot } => {
                 self.remember_prompt_choice(*index, slot)
@@ -700,6 +701,54 @@ impl ReferenceDriver {
             }
             Err(error) => {
                 let category = self.map_runtime_error(&error, Some(choice_id));
+                self.error(category, error.to_string())
+            }
+        }
+    }
+
+    fn recheck_prompt(&mut self) -> StepResult {
+        let Some(active_asset_slot) = self
+            .active_session
+            .as_ref()
+            .map(|session| session.asset_slot.clone())
+        else {
+            return self.error(
+                CATEGORY_NO_ACTIVE_SESSION_ERROR,
+                "prompt re-check requested with no active session".to_owned(),
+            );
+        };
+        let Some(asset) = self.imported_assets.get(&active_asset_slot).cloned() else {
+            return self.error(
+                CATEGORY_ASSET_LOAD_OR_DECODE_ERROR,
+                format!("imported asset slot `{active_asset_slot}` is not available"),
+            );
+        };
+
+        let context = DriverContext {
+            behaviors: &self.condition_behaviors,
+        };
+        let runtime_result = {
+            let Some(active_session) = self.active_session.as_mut() else {
+                return self.error(
+                    CATEGORY_NO_ACTIVE_SESSION_ERROR,
+                    "active session disappeared before the re-check".to_owned(),
+                );
+            };
+            recheck_prompt_with(
+                &asset.dialogue,
+                &mut active_session.session,
+                &context,
+                LocaleResolution::new().with_values(&self.interpolation_values),
+            )
+        };
+
+        match runtime_result {
+            Ok(event) => {
+                self.observe_event(&event);
+                StepResult::Ok(self.outcome_from_event(&event))
+            }
+            Err(error) => {
+                let category = self.map_runtime_error(&error, None);
                 self.error(category, error.to_string())
             }
         }

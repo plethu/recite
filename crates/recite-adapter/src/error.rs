@@ -124,9 +124,9 @@ impl From<DialogueError> for AdapterError {
             DialogueError::TraversalLimitExceeded { .. } => AdapterErrorKind::DialogueFault,
             DialogueError::MalformedCompiledAsset { .. } => AdapterErrorKind::AssetLoadOrDecode,
             DialogueError::InvalidChoice { .. } => AdapterErrorKind::InvalidChoice,
-            DialogueError::NoPromptPending { .. } | DialogueError::PromptPending { .. } => {
-                AdapterErrorKind::StaleChoice
-            }
+            DialogueError::NoPromptPending { .. }
+            | DialogueError::PromptPending { .. }
+            | DialogueError::NoPromptToRecheck => AdapterErrorKind::StaleChoice,
             DialogueError::UnavailableChoice { .. } => AdapterErrorKind::UnavailableChoice,
             DialogueError::WrongEffectAcknowledgement { .. }
             | DialogueError::NoEffectPending { .. }

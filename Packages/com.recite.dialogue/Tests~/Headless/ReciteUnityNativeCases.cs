@@ -15,6 +15,7 @@ internal static class ReciteUnityNativeCases
         PreservePluralMetadataFromNativePo();
         ManagedContractErrors();
         StaleChoiceAfterLaterPrompt();
+        RecheckPromptAfterStateChanges();
         ResumeAcrossSchemaChange();
         RestoreRunningConditionsAndReasonOrigins();
     }
@@ -260,6 +261,36 @@ internal static class ReciteUnityNativeCases
             ExpectStatus(() => service.SelectChoice(oldChoice), ReciteStatus.StaleChoice);
             ExpectStatus(() => service.SelectChoice("unknown"), ReciteStatus.InvalidChoice);
         }
+    }
+
+    private static void RecheckPromptAfterStateChanges()
+    {
+        var path = Environment.GetEnvironmentVariable("RECITE_UNITY_CONFORMANCE_ASSET");
+        var asset = new ReciteDialogueAsset(File.ReadAllBytes(path));
+        using (var service = new ReciteDialogueService())
+        {
+            var trusted = false;
+            service.RegisterCondition("trusts", _ => trusted);
+            var opening = FindPrompt(service.Start(asset));
+            Assert(opening != null && !LockedRouteAvailable(opening), "locked route started available");
+
+            trusted = true;
+            var rechecked = FindPrompt(service.RecheckPrompt());
+            Assert(rechecked != null && LockedRouteAvailable(rechecked), "re-check left the route locked");
+            Assert(FindLine(service.SelectChoice("j12cqy0")) != null, "unlocked route did not lead on");
+        }
+    }
+
+    private static bool LockedRouteAvailable(RecitePromptOutput prompt)
+    {
+        foreach (var choice in prompt.Choices)
+        {
+            if (choice.Id == "j12cqy0")
+            {
+                return choice.Availability.IsAvailable;
+            }
+        }
+        throw new InvalidOperationException("conformance prompt lost its locked route");
     }
 
     private static void RestoreRunningConditionsAndReasonOrigins()

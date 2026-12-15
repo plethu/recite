@@ -1412,6 +1412,40 @@
       margin: 0;
     }
 
+    /* A level takes its own row, and its slider shrinks before a long name pushes it onto the
+       next line. */
+    .playground-conditions .playground-level {
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      column-gap: 0.75rem;
+    }
+
+    .playground-level span {
+      display: inline-flex;
+      flex: 1 1 auto;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* The label holds the row's full target height; the slider's own box stays short enough
+       for the standard ring to clear the field above and the rule below. */
+    .playground-level input {
+      flex: 1 1 8rem;
+      max-inline-size: 14rem;
+      block-size: 2rem;
+      margin: 0;
+    }
+
+    .playground-conditions input {
+      accent-color: var(--color-plum);
+    }
+
+    .playground-level output {
+      min-inline-size: 3ch;
+      font-family: var(--font-code);
+      font-variant-numeric: tabular-nums;
+    }
+
     /* The native file control is visually replaced by a tonal label; the input keeps focus. */
     .playground-files {
       display: flex;
