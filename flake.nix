@@ -1,6 +1,12 @@
 {
   description = "Recite CLI and Writer";
 
+  # CI pushes what main and releases build, so installs can download it instead of compiling.
+  nixConfig = {
+    extra-substituters = ["https://recite.cachix.org"];
+    extra-trusted-public-keys = ["recite.cachix.org-1:V46RqKOLT1p60Ft9Ao4qHV6UH9zTCC2/N0MqhQ05U3Y="];
+  };
+
   inputs = {
     crane.url = "github:ipetkov/crane/v0.24.0";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";

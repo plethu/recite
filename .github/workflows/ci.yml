@@ -6,6 +6,9 @@ on:
       ref:
         type: string
         default: ""
+    secrets:
+      CACHIX_AUTH_TOKEN:
+        required: false
   push:
     branches:
       - main
@@ -39,6 +42,10 @@ on:
 
 permissions:
   contents: read
+
+# Line tables keep backtraces' line numbers; full debug info mostly fills the build caches.
+env:
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ inputs.ref || github.ref }}
@@ -223,6 +230,8 @@ jobs:
 
       - name: Cache Rust dependencies and build output
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Run Windows publisher contracts
         run: >-
@@ -318,6 +327,8 @@ jobs:
 
       - name: Cache Rust dependencies and build output
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install editor workspace metadata
         run: scripts/install-js-dependencies.sh
@@ -355,6 +366,8 @@ jobs:
 
       - name: Cache Rust dependencies and build output
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Run benchmark smoke
         run: scripts/perf/benchmark-smoke.sh
@@ -418,6 +431,8 @@ jobs:
         with:
           install_args: rust just aqua:jqlang/jq cargo:cargo-nextest
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: just perf setup --regression
         if: env.RECITE_PERF_SCOPE != 'harness'
       - name: Compare bounded workflows
@@ -589,6 +604,8 @@ jobs:
       native: false
       nix: true
       flatpak: false
+    secrets:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
   flatpak-packages:
     needs: changes
