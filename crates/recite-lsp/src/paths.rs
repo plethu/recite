@@ -1,10 +1,11 @@
 use std::path::{Component, Path, PathBuf};
 
 use lsp_types::Uri;
-use url::Url;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum FileUriError {
+    /// `url` refused a URI the client's own parser accepted.
+    #[cfg(any(unix, windows))]
     InvalidUri,
     NotFileUri,
     InvalidFilePath,
@@ -19,8 +20,12 @@ pub(crate) fn file_path_to_uri(path: &Path) -> Option<Uri> {
     file_path_to_uri_checked(path).ok()
 }
 
+// `url` converts paths only on targets with a filesystem of their own. Elsewhere, as in a browser,
+// files are open documents named by POSIX paths, and the URI the client sent is read directly:
+// `url` would bring its hostname tables to a host that has no use for them.
+#[cfg(any(unix, windows))]
 pub(crate) fn uri_to_file_path_checked(uri: &Uri) -> Result<PathBuf, FileUriError> {
-    let parsed = Url::parse(uri.as_str()).map_err(|_| FileUriError::InvalidUri)?;
+    let parsed = url::Url::parse(uri.as_str()).map_err(|_| FileUriError::InvalidUri)?;
     if parsed.scheme() != "file" {
         return Err(FileUriError::NotFileUri);
     }
@@ -32,11 +37,100 @@ pub(crate) fn uri_to_file_path_checked(uri: &Uri) -> Result<PathBuf, FileUriErro
         .map_err(|()| FileUriError::InvalidFilePath)
 }
 
+#[cfg(any(unix, windows))]
 pub(crate) fn file_path_to_uri_checked(path: &Path) -> Result<Uri, FileUriError> {
-    let url = Url::from_file_path(path).map_err(|()| FileUriError::InvalidFilePath)?;
+    let url = url::Url::from_file_path(path).map_err(|()| FileUriError::InvalidFilePath)?;
     url.as_str()
         .parse()
         .map_err(|_| FileUriError::InvalidLspUri)
+}
+
+#[cfg(not(any(unix, windows)))]
+pub(crate) use posix::{file_path_to_uri_checked, uri_to_file_path_checked};
+
+#[cfg(any(test, not(any(unix, windows))))]
+mod posix {
+    use std::path::{Component, Path, PathBuf};
+
+    use lsp_types::Uri;
+    use percent_encoding::{AsciiSet, CONTROLS, percent_decode_str, utf8_percent_encode};
+
+    use super::FileUriError;
+
+    /// What `url` escapes in a path segment, so both conversions name a file alike.
+    const PATH_SEGMENT: &AsciiSet = &CONTROLS
+        .add(b' ')
+        .add(b'"')
+        .add(b'#')
+        .add(b'<')
+        .add(b'>')
+        .add(b'?')
+        .add(b'`')
+        .add(b'{')
+        .add(b'}')
+        .add(b'/')
+        .add(b'%');
+
+    pub(crate) fn uri_to_file_path_checked(uri: &Uri) -> Result<PathBuf, FileUriError> {
+        if !uri
+            .scheme()
+            .is_some_and(|scheme| scheme.as_str().eq_ignore_ascii_case("file"))
+        {
+            return Err(FileUriError::NotFileUri);
+        }
+        if let Some(authority) = uri.authority() {
+            let host = authority.host().as_str();
+            if authority.userinfo().is_some()
+                || authority.port().is_some()
+                || !(host.is_empty() || host.eq_ignore_ascii_case("localhost"))
+            {
+                return Err(FileUriError::InvalidFilePath);
+            }
+        }
+        if !uri.path().is_absolute() {
+            return Err(FileUriError::InvalidFilePath);
+        }
+        // Dot segments resolve as `url` resolves them when it parses a URI.
+        let mut segments = Vec::new();
+        for segment in uri.path().segments() {
+            let decoded = percent_decode_str(segment.as_str())
+                .decode_utf8()
+                .map_err(|_| FileUriError::InvalidFilePath)?;
+            match decoded.as_ref() {
+                "." => {}
+                ".." => {
+                    segments.pop();
+                }
+                _ => segments.push(decoded),
+            }
+        }
+        Ok(PathBuf::from(format!("/{}", segments.join("/"))))
+    }
+
+    pub(crate) fn file_path_to_uri_checked(path: &Path) -> Result<Uri, FileUriError> {
+        if !path.has_root() {
+            return Err(FileUriError::InvalidFilePath);
+        }
+        let mut uri = String::from("file://");
+        for component in path.components() {
+            match component {
+                Component::RootDir => {}
+                Component::Prefix(_) => return Err(FileUriError::InvalidFilePath),
+                other => {
+                    let segment = other
+                        .as_os_str()
+                        .to_str()
+                        .ok_or(FileUriError::InvalidFilePath)?;
+                    uri.push('/');
+                    uri.extend(utf8_percent_encode(segment, PATH_SEGMENT));
+                }
+            }
+        }
+        if uri.len() == "file://".len() {
+            uri.push('/');
+        }
+        uri.parse().map_err(|_| FileUriError::InvalidLspUri)
+    }
 }
 
 pub(crate) fn project_relative_path(root: &Path, path: &Path) -> Option<String> {
@@ -124,3 +218,6 @@ fn component_text(component: Component<'_>) -> Option<String> {
         Component::RootDir | Component::Prefix(_) => None,
     }
 }
+
+#[cfg(test)]
+mod tests;

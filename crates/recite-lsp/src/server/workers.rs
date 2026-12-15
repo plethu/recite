@@ -1,9 +1,11 @@
+use super::freshness::Epochs;
 use super::{QuerySerial, UpdateRevision};
-use super::{freshness::Epochs, query::Query, updates::Update};
+use crate::protocol::{
+    AnalysisError, Query, QueryFailure, Update, apply, publication, remember_uri, startup_uris,
+};
 use crate::{
-    diagnostics::{clear_diagnostics, publish_diagnostics},
     save_impact::{ImpactAnalyzer, ImpactBatch, Interrupted, Trigger},
-    workspace::{DiagnosticRefresh, LspWorkspace, WorkspaceConfig},
+    workspace::{LspWorkspace, WorkspaceConfig},
 };
 use crossbeam_channel::{Receiver, bounded};
 use lsp_types::{InitializeParams, PublishDiagnosticsParams, Uri};
@@ -47,7 +49,7 @@ pub(super) struct QueryJob {
 }
 pub(super) struct QueryResult {
     pub(super) serial: QuerySerial,
-    pub(super) result: Result<serde_json::Value, super::query::QueryFailure>,
+    pub(super) result: Result<serde_json::Value, QueryFailure>,
 }
 
 pub(super) struct Workers {
@@ -173,21 +175,13 @@ fn analyze(
         // Keep first-seen order, then project every URI from the final candidate.
         let mut refresh_uris = job.refresh_uris.clone();
         if cached.is_none() {
-            for refresh in workspace
-                .project_diagnostics_all()
-                .into_iter()
-                .chain(workspace.schema_diagnostics_all())
-            {
-                remember_uri(&mut refresh_uris, refresh.into_uri());
+            for uri in startup_uris(&workspace) {
+                remember_uri(&mut refresh_uris, uri);
             }
         }
         for update in &job.updates {
             job.control.checkpoint()?;
-            let uris = update.apply(&mut workspace);
-            job.control.checkpoint()?;
-            if !update.is_applied(&workspace) {
-                return Err(AnalysisError::RejectedInput);
-            }
+            let uris = apply(update, &mut workspace)?;
             for uri in uris {
                 job.control.checkpoint()?;
                 remember_uri(&mut refresh_uris, uri);
@@ -197,10 +191,7 @@ fn analyze(
         let mut diagnostics = Vec::new();
         for uri in refresh_uris {
             job.control.checkpoint()?;
-            let refresh = workspace.diagnostic_refresh_for_uri(&uri);
-            if workspace.is_current_generation(refresh.generation()) {
-                diagnostics.push(project_refresh(&workspace, refresh)?);
-            }
+            diagnostics.extend(publication(&workspace, &uri)?);
         }
         let scopes = workspace.query_scopes();
         Ok::<_, AnalysisError>(AnalysisSnapshot {
@@ -213,39 +204,4 @@ fn analyze(
         return Ok(None);
     }
     outcome.map(Some).map_err(|error| error.to_string())
-}
-#[derive(Debug, thiserror::Error)]
-enum AnalysisError {
-    #[error("accepted editor input was rejected by workspace analysis")]
-    RejectedInput,
-    #[error(transparent)]
-    Interrupted(#[from] recite_compiler::authoring::Interrupted),
-    #[error(transparent)]
-    Authoring(#[from] recite_compiler::authoring::AuthoringError),
-    #[error("diagnostic projection failed: {0}")]
-    Projection(String),
-}
-fn project_refresh(
-    workspace: &LspWorkspace,
-    refresh: DiagnosticRefresh,
-) -> Result<PublishDiagnosticsParams, AnalysisError> {
-    match refresh {
-        DiagnosticRefresh::Publish(d) => publish_diagnostics(
-            d.uri.clone(),
-            &d.text,
-            d.version,
-            &d.diagnostics,
-            &workspace.ui_catalog,
-            &workspace.diagnostic_related_sources(&d.uri, &d.diagnostics),
-            workspace.encoding,
-        )
-        .map_err(|error| AnalysisError::Projection(error.to_string())),
-        DiagnosticRefresh::Clear { uri, version, .. } => Ok(clear_diagnostics(uri, version)),
-    }
-}
-
-fn remember_uri(uris: &mut Vec<Uri>, uri: Uri) {
-    if !uris.contains(&uri) {
-        uris.push(uri);
-    }
 }

@@ -1,0 +1,25 @@
+schema_version = 1
+
+[producer]
+id = "salt-water"
+
+[speakers.riku]
+display_name = "Riku"
+
+[registries.fighter]
+values = ["riku"]
+
+[registries.banner]
+values = ["lock_on"]
+
+[conditions.drank_salt_water]
+params = []
+returns = "bool"
+
+[effects.show_banner]
+modes = ["immediate"]
+params = [{ name = "banner", type = "registry:banner" }]
+
+[effects.start_fight]
+modes = ["blocking"]
+params = [{ name = "opponent", type = "registry:fighter" }]

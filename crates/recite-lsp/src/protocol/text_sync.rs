@@ -11,13 +11,13 @@ struct Document {
 }
 
 /// The open documents' text as the client last sent it, edited in the agreed position encoding.
-pub(super) struct Documents {
+pub(crate) struct Documents {
     documents: BTreeMap<Uri, Document>,
     encoding: PositionEncoding,
 }
 
 impl Documents {
-    pub(super) fn new(encoding: PositionEncoding) -> Self {
+    pub(crate) fn new(encoding: PositionEncoding) -> Self {
         Self {
             documents: BTreeMap::new(),
             encoding,
@@ -26,7 +26,7 @@ impl Documents {
 
     /// Rejected transactions change neither text nor version and must not
     /// invalidate outstanding requests. Analysis only receives full snapshots.
-    pub(super) fn accept(&mut self, update: &mut Update) -> bool {
+    pub(crate) fn accept(&mut self, update: &mut Update) -> bool {
         match update {
             Update::Open(p) => {
                 if self.documents.contains_key(&p.text_document.uri) {

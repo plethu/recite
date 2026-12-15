@@ -119,7 +119,7 @@ ratatui = "0.30.2"
 recite-adapter = { path = "crates/recite-adapter", version = "0.3.0" }
 recite-build = { path = "crates/recite-build", version = "0.3.0" }
 recite-compiler = { path = "crates/recite-compiler", version = "0.3.0" }
-recite-config = { path = "crates/recite-config", version = "0.3.0" }
+recite-config = { path = "crates/recite-config", version = "0.3.0", default-features = false }
 recite-core = { path = "crates/recite-core", version = "0.3.0" }
 recite-fixture = { path = "crates/recite-fixture", version = "=0.3.0" }
 recite-fixturegen = { path = "crates/recite-fixturegen", version = "=0.3.0" }

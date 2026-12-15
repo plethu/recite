@@ -19,9 +19,8 @@
 !assets/identity/
 !assets/identity/**
 !fixtures/
-!fixtures/recite/
-!fixtures/recite/valid/
-!fixtures/recite/valid/landing-shop.recite
+!fixtures/playground/
+!fixtures/playground/**
 docs-site/node_modules/
 docs-site/dist/
 docs-site/.astro/

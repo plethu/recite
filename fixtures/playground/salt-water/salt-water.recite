@@ -1,0 +1,29 @@
+# After SnapCube's real-time fandub of Kingdom Hearts.
+:: tree default speaker=riku
+
+> bind=(name:string=$name) @salt_water
+  They drank salt water, {name}.
+
+> @noticed
+  I don't know if you noticed.
+  Everyone's acting a little weird.
+
+? @no_good
+  That stuff's no good for you.
+  -> beach
+
+? requires=(drank_salt_water()) @great
+  That stuff's great!
+  -> beach
+
+:: beach speaker=riku
+
+> @let_you_know
+  Yeah, well. I'm just gonna let you know now.
+
+> @drink_it_all
+  So, you're never gonna drink it all.
+
+! immediate show_banner(lock_on)
+! blocking start_fight(riku)
+-> END

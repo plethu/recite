@@ -1,3 +1,4 @@
+#[cfg(feature = "stdio")]
 use crate::save_impact::{ImpactBatch, Trigger};
 use crate::workspace::{DiagnosticRefresh, LspWorkspace, WorkspaceChangeResult};
 use lsp_server::Notification;
@@ -11,17 +12,18 @@ use lsp_types::{
 };
 
 #[derive(Clone)]
-pub(super) enum Update {
+pub(crate) enum Update {
     Open(DidOpenTextDocumentParams),
     Change(DidChangeTextDocumentParams),
     Save(DidSaveTextDocumentParams),
     Close(DidCloseTextDocumentParams),
     Watch(DidChangeWatchedFilesParams),
     /// Findings from the save-impact worker.
+    #[cfg(feature = "stdio")]
     SaveImpact(std::sync::Arc<ImpactBatch>),
 }
 impl Update {
-    pub(super) fn parse(notification: Notification) -> Option<Self> {
+    pub(crate) fn parse(notification: Notification) -> Option<Self> {
         match notification.method.as_str() {
             DidOpenTextDocument::METHOD => notification
                 .extract(DidOpenTextDocument::METHOD)
@@ -47,7 +49,8 @@ impl Update {
         }
     }
     /// Files whose project's save impact this update may change.
-    pub(super) fn save_impact_triggers(&self) -> Vec<(std::path::PathBuf, Trigger)> {
+    #[cfg(feature = "stdio")]
+    pub(crate) fn save_impact_triggers(&self) -> Vec<(std::path::PathBuf, Trigger)> {
         let saved =
             |uri: &Uri| crate::paths::uri_to_file_path(uri).map(|path| (path, Trigger::Saved));
         match self {
@@ -64,13 +67,14 @@ impl Update {
             Self::Change(_) | Self::Close(_) | Self::SaveImpact(_) => Vec::new(),
         }
     }
-    pub(super) fn changed_uri(&self) -> Option<&Uri> {
+    #[cfg(feature = "stdio")]
+    pub(crate) fn changed_uri(&self) -> Option<&Uri> {
         match self {
             Self::Change(p) => Some(&p.text_document.uri),
             _ => None,
         }
     }
-    pub(super) fn is_applied(&self, workspace: &LspWorkspace) -> bool {
+    pub(crate) fn is_applied(&self, workspace: &LspWorkspace) -> bool {
         match self {
             Self::Open(p) => {
                 workspace.open_version(&p.text_document.uri) == Some(p.text_document.version)
@@ -82,7 +86,7 @@ impl Update {
             _ => true,
         }
     }
-    pub(super) fn apply(&self, workspace: &mut LspWorkspace) -> Vec<Uri> {
+    pub(crate) fn apply(&self, workspace: &mut LspWorkspace) -> Vec<Uri> {
         let refreshes = match self {
             Self::Open(p) => workspace.open_refreshes(
                 &p.text_document.uri,
@@ -111,6 +115,7 @@ impl Update {
                 .iter()
                 .flat_map(|event| workspace.refresh_watched_uri(&event.uri))
                 .collect(),
+            #[cfg(feature = "stdio")]
             Self::SaveImpact(batch) => {
                 let mut uris = workspace.apply_save_impact(batch);
                 uris.extend(workspace.open_diagnostic_uris().cloned());

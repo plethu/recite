@@ -9,9 +9,8 @@ test("landing page leads into the manual", async ({ page }) => {
     page.getByRole("heading", { level: 2, name: "Where Recite fits in your game" }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Why Recite exists" })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Recite source" })).toContainText(
-    "The compass? Twelve silver.",
-  );
+  // Whichever example the page opened on, its scene is on show.
+  await expect(page.getByRole("tabpanel").first()).toContainText(" default speaker=");
   await page.getByRole("link", { name: "Write a first scene" }).click();
   await expect(page).toHaveURL(/\/getting-started\/first-scene\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("First Scene");
@@ -30,7 +29,7 @@ test("landing page compares dialogue tools in tabs a keyboard can use", async ({
   await expect(articy).toBeFocused();
   await expect(articy).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel", { name: "articy:draft X" })).toContainText("Git");
-  await expect(page.getByRole("tabpanel")).toHaveCount(1);
+  await expect(page.locator("#compare").getByRole("tabpanel")).toHaveCount(1);
   await page.keyboard.press("End");
   await expect(tabs.getByRole("tab", { name: "Engine plugins" })).toBeFocused();
   await page.keyboard.press("ArrowRight");
@@ -146,9 +145,17 @@ test("source and manual remain available without JavaScript", async ({ browser }
     try {
       const page = await context.newPage();
       await page.goto("/");
-      await expect(page.getByRole("textbox", { name: "Recite source" })).toContainText(
-        ":: stall default speaker=bram",
-      );
+      // The lead example's files read in order, with nothing to load or choose.
+      const playground = page.locator("[data-playground]");
+      await expect(playground.locator('[data-example="shoulders"]')).toHaveCount(2);
+      for (const figure of await playground.locator("[data-example]").all()) {
+        const lead = (await figure.getAttribute("data-example")) === "shoulders";
+        await (lead ? expect(figure).toBeVisible() : expect(figure).toBeHidden());
+      }
+      await expect(playground).toContainText(":: desk default speaker=angel");
+      await expect(playground).toContainText('[producer]\nid = "shoulders"');
+      await expect(page.getByRole("combobox", { name: "Example" })).toBeHidden();
+      await expect(page.getByRole("button", { name: /^Load Recite/ })).toBeHidden();
       await expect(page.getByRole("button", { name: "Run scene" })).toBeHidden();
       await expect(page.getByRole("group", { name: "Theme", exact: true })).toBeHidden();
       colors.add(await page.locator("body").evaluate((body) => getComputedStyle(body).color));

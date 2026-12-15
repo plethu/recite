@@ -11,6 +11,17 @@ export function useHydrated() {
   return hydrated;
 }
 
+/** Run `leave` when the page is left or the island unmounts, whichever comes first. */
+export function usePageHide(leave: () => void) {
+  useEffect(() => {
+    addEventListener("pagehide", leave);
+    return () => {
+      removeEventListener("pagehide", leave);
+      leave();
+    };
+  }, []);
+}
+
 /**
  * A shared signal's value, rendering again when it changes. This stands in for `@preact/signals`,
  * whose automatic tracking costs more on every page than the few values islands read.

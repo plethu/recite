@@ -12,7 +12,10 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 recite-compiler.workspace = true
 recite-core.workspace = true
+# Without the stdio server or its prose checks, which have no use in a page.
+recite-lsp = { workspace = true, default-features = false }
 recite-runtime.workspace = true
+recite-ui.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 wasm-bindgen.workspace = true

@@ -5,7 +5,8 @@
 //! A run slows keystroke analysis on large projects, so an edit interrupts it
 //! and no run starts until editing has paused for [`QUIET`].
 
-use super::{Server, ServerError, updates::Update};
+use super::{Server, ServerError};
+use crate::protocol::Update;
 use crate::save_impact::{ImpactBatch, Interrupted, Trigger};
 use recite_compiler::authoring::BuildControl;
 use std::{

@@ -2,16 +2,18 @@ import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 import { createIndex, close } from "pagefind";
+import { writeLoadSize } from "./load-size.ts";
 import { redirects } from "./redirects.ts";
 
-/** Adds what the static host and search need after the pages are built: Cloudflare Pages'
- * redirect rules and the Pagefind index. */
+/** Adds what needs the finished build: the Load button's size, Cloudflare Pages' redirect rules
+ * and the Pagefind index. */
 export function siteOutput(): AstroIntegration {
   return {
     name: "recite-site-output",
     hooks: {
       "astro:build:done": async ({ dir }) => {
         const directory = fileURLToPath(dir);
+        await writeLoadSize(directory);
         const rules = Object.entries(redirects).map(([from, to]) => `${from} ${to} 301\n`);
         await writeFile(new URL("_redirects", dir), rules.join(""));
         await indexDocumentation(directory);

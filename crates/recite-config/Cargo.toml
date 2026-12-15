@@ -13,16 +13,29 @@ categories.workspace = true
 autotests = false
 
 [dependencies]
-atomic-write-file.workspace = true
-dirs.workspace = true
+atomic-write-file = { workspace = true, optional = true }
+dirs = { workspace = true, optional = true }
 recite-core.workspace = true
 serde.workspace = true
-tempfile.workspace = true
+tempfile = { workspace = true, optional = true }
 thiserror.workspace = true
 toml.workspace = true
-toml_edit.workspace = true
-unic-langid.workspace = true
-wait-timeout = "0.2.1"
+toml_edit = { workspace = true, optional = true }
+unic-langid = { workspace = true, optional = true }
+wait-timeout = { version = "0.2.1", optional = true }
+
+[features]
+default = ["host"]
+# User configuration files and schema producer processes on the machine Recite runs on. Project
+# discovery and manifests work without it, as in a browser.
+host = [
+    "dep:atomic-write-file",
+    "dep:dirs",
+    "dep:tempfile",
+    "dep:toml_edit",
+    "dep:unic-langid",
+    "dep:wait-timeout",
+]
 
 [dev-dependencies]
 serde_json.workspace = true
@@ -33,3 +46,4 @@ workspace = true
 [[test]]
 name = "integration"
 path = "tests/integration.rs"
+required-features = ["host"]

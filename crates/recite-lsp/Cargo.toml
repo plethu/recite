@@ -19,36 +19,55 @@ include = ["../../target/notices/recite-lsp/THIRD-PARTY-NOTICES.md"]
 [[bin]]
 name = "recite-lsp"
 path = "src/main.rs"
+required-features = ["stdio"]
 
 [dependencies]
-crossbeam-channel = "0.5.15"
+crossbeam-channel = { version = "0.5.15", optional = true }
 hex.workspace = true
 lsp-server = "0.10.0"
 lsp-types = "0.97.0"
-recite-build.workspace = true
+recite-build = { workspace = true, optional = true }
 recite-compiler.workspace = true
 recite-config.workspace = true
 recite-core.workspace = true
 recite-parser.workspace = true
 recite-prose.workspace = true
-recite-runtime.workspace = true
+recite-runtime = { workspace = true, optional = true }
 recite-ui.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-tracing = { version = "0.1.44", default-features = false, features = ["std"] }
-tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "json"] }
+tracing = { version = "0.1.44", default-features = false, features = ["std"], optional = true }
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "json"], optional = true }
+
+# `url` converts file paths only on targets with their own filesystem; elsewhere the client's URI is
+# read directly.
+[target."cfg(any(unix, windows))".dependencies]
 url = "2.5.8"
 
+[target."cfg(not(any(unix, windows)))".dependencies]
+percent-encoding = "2.3.2"
+
 [dev-dependencies]
+percent-encoding = "2.3.2"
 proptest.workspace = true
 tempfile.workspace = true
 
 [features]
-default = ["prose"]
+default = ["prose", "stdio"]
 bench-support = []
 # Built-in offline spelling and grammar diagnostics for projects with [prose] enabled.
 prose = ["recite-prose/harper"]
+# The stdio server: its threads, save-impact builds and the user's configuration. Without it the
+# crate offers the in-process session alone, which builds for the browser.
+stdio = [
+    "dep:crossbeam-channel",
+    "dep:recite-build",
+    "dep:recite-runtime",
+    "dep:tracing",
+    "dep:tracing-subscriber",
+    "recite-config/host",
+]
 
 [lints]
 workspace = true
@@ -56,3 +75,4 @@ workspace = true
 [[test]]
 name = "integration"
 path = "tests/integration.rs"
+required-features = ["stdio"]

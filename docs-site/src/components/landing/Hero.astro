@@ -1,17 +1,23 @@
 ---
 import { text } from "../../content/messages.ts";
+import type { ProjectFile } from "../../islands/Playground.tsx";
 
-const { source } = Astro.props as { source: string };
+const { file } = Astro.props as { file: ProjectFile };
 
-/** The playground scene's opening, up to and including its first choice's jump. */
+/** The lead scene's opening: its first block's header and first two lines. */
 function opening(source: string): string {
   const lines = source.split("\n");
-  const choice = lines.findIndex((line) => line.startsWith("?"));
-  const jump = lines.findIndex((line, index) => index > choice && line.trim().startsWith("->"));
-  if (choice < 0 || jump < 0) {
-    throw new Error("The playground scene needs a choice with a jump for the landing excerpt.");
+  const header = lines.findIndex((line) => line.startsWith("::"));
+  const spoken = lines.flatMap((line, index) =>
+    index > header && line.startsWith(">") ? [index] : [],
+  );
+  if (header < 0 || spoken.length < 2) {
+    throw new Error(
+      "The lead playground scene needs a block with two lines for the landing excerpt.",
+    );
   }
-  return lines.slice(0, jump + 1).join("\n");
+  const end = spoken[2] ?? lines.length;
+  return lines.slice(header, end).join("\n").trimEnd();
 }
 ---
 
@@ -30,7 +36,7 @@ function opening(source: string): string {
   </div>
   <figure class="scene-leaf">
     <span class="halftone" aria-hidden="true"></span>
-    <figcaption>shop.recite</figcaption>
-    <pre>{opening(source)}</pre>
+    <figcaption>{file.name}</figcaption>
+    <pre>{opening(file.text)}</pre>
   </figure>
 </div>

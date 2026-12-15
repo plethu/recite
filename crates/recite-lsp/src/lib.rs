@@ -3,7 +3,9 @@
 //! This crate exposes the stdio entry point used by the `recite-lsp` binary and
 //! keeps protocol handling separate from parser/compiler diagnostics. Editor
 //! integrations normally launch the binary; tests and embedding hosts may call
-//! [`run_stdio`] directly.
+//! `run_stdio` directly. A host without threads or processes, such as a
+//! browser worker, builds without default features and drives a [`Session`]
+//! one message at a time.
 //!
 //! The LSP projects syntax and schema-loading diagnostics into editor-facing
 //! notifications and reuses compiler validation for schema-backed semantic
@@ -28,12 +30,17 @@ mod edit_projection;
 pub(crate) mod features;
 mod paths;
 mod position;
+mod protocol;
 mod save_impact;
+#[cfg(feature = "stdio")]
 mod server;
+mod session;
 mod summary;
 mod workspace;
 
+#[cfg(feature = "stdio")]
 pub use server::{ServerError, run_stdio, run_stdio_with_catalog, run_stdio_with_locale};
+pub use session::{Session, SessionError};
 
 #[cfg(test)]
 mod tests;

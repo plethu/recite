@@ -42,9 +42,11 @@ impl WorkspaceConfig {
             .into_iter()
             .filter_map(|root| resolve_config_path(&root, None))
             .collect::<Vec<_>>();
+        // A root that can't be resolved on disk stays as written: a browser host's files exist
+        // only as open documents.
         let fallback_roots = lexical_roots
             .iter()
-            .filter_map(|root| fs::canonicalize(root).ok())
+            .map(|root| fs::canonicalize(root).unwrap_or_else(|_| root.clone()))
             .collect::<Vec<_>>();
         let discoveries = discover_workspace_roots(&fallback_roots);
         let reports = discoveries

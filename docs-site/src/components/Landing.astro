@@ -1,7 +1,9 @@
 ---
-import { messages, text } from "../content/messages.ts";
+import { format, messages, text } from "../content/messages.ts";
 import { playgroundMessageNames } from "../client/messages.ts";
-import Playground from "../islands/Playground.tsx";
+import Playground, { type Example } from "../islands/Playground.tsx";
+import { loadSizeMarker } from "../../tools/load-size.ts";
+import { sourceFigure } from "../../tools/markdown.ts";
 import Message from "./Message.astro";
 import Term from "./Term.astro";
 import Hero from "./landing/Hero.astro";
@@ -10,7 +12,18 @@ import ReleaseNotice from "./landing/ReleaseNotice.astro";
 import ToolComparison from "./landing/ToolComparison.astro";
 import Workflow from "./landing/Workflow.astro";
 
-const { source } = Astro.props as { source: string };
+const { examples } = Astro.props as { examples: Example[] };
+// The build measures what Load downloads once its files exist, and writes the size in.
+const size = import.meta.env.DEV ? "…" : loadSizeMarker;
+const playgroundText = {
+  ...messages("playground", playgroundMessageNames),
+  load: format("playground.load", { size }),
+};
+const figures = await Promise.all(
+  examples.map(({ files }) =>
+    Promise.all(files.map(({ name, language, text }) => sourceFigure(name, language, text))),
+  ),
+);
 const links = [
   { href: "/getting-started/", title: text("landing.navigation.manual") },
   { href: "/reference/", title: text("landing.navigation.reference") },
@@ -23,14 +36,36 @@ const links = [
 <div class="recite-landing site-content" data-pagefind-body>
   <ReleaseNotice />
   <div class="sheet">
-    <Hero source={source} />
+    <Hero file={examples[0]!.files[0]} />
     <section aria-labelledby="scene-heading">
       <h2 id="scene-heading">{text("landing.scene.title")}</h2>
-      <Playground client:load source={source} text={messages("playground", playgroundMessageNames)}>
+      <script is:inline data-examples={examples.map(({ id }) => id).join(" ")}>
+        // The page opens on the example its address asks for, or one at random. Choosing before
+        // the playground is parsed lets it read the choice however early it hydrates.
+        {
+          const ids = document.currentScript.dataset.examples.split(" ");
+          const asked = new URLSearchParams(location.search).get("example");
+          document.documentElement.dataset.openingExample = ids.includes(asked)
+            ? asked
+            : ids[Math.floor(Math.random() * ids.length)];
+        }
+      </script>
+      <Playground client:load examples={examples} text={playgroundText}>
+        {figures.flatMap(([scene, schema], index) => [
+          <Fragment slot={`scene${index}`} set:html={scene} />,
+          <Fragment slot={`schema${index}`} set:html={schema} />,
+        ])}
         <noscript>
           <p>{text("playground.noJs")}</p>
         </noscript>
       </Playground>
+      <script is:inline>
+        // Show the chosen example's files before the page is drawn.
+        for (const figure of document.querySelectorAll("[data-playground] [data-example]")) {
+          figure.hidden =
+            figure.dataset.example !== document.documentElement.dataset.openingExample;
+        }
+      </script>
     </section>
     <Workflow />
     <IntegrationDiagram />

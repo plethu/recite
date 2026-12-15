@@ -28,7 +28,9 @@ pub use manifest::{
 pub use recite_core::{DocumentKey, DocumentKeyError};
 pub use selection::DiscoveredFile;
 
+#[cfg(feature = "host")]
 mod settings;
+#[cfg(feature = "host")]
 pub use settings::{ProjectSettings, ProjectSettingsError};
 
 fn project_relative_key(project_root: &std::path::Path, path: &std::path::Path) -> Option<String> {

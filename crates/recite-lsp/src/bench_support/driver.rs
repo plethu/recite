@@ -147,7 +147,9 @@ impl LspBenchmarkDriver {
         probe: &LspDocumentProbe,
     ) -> Option<PublishDiagnosticsParams> {
         // Project the requested document's prepared snapshot, rather than an
-        // unrelated first refresh or a suppressed byte-identical reopen.
+        // unrelated first refresh or a suppressed byte-identical reopen. The
+        // performance check also builds this driver against the base revision,
+        // so it projects through `publish_diagnostics`, which every base has.
         let refresh = self.workspace.diagnostic_refresh_for_uri(&probe.uri);
         let DiagnosticRefresh::Publish(diagnostics) = refresh else {
             return None;

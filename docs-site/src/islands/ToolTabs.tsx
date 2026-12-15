@@ -1,12 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { useHydrated } from "./hooks.ts";
-
-interface Tab {
-  /** The ID of the tab's panel. */
-  id: string;
-  title: string;
-}
+import { TabList, type Tab } from "./TabList.tsx";
 
 interface Props {
   tabs: Tab[];
@@ -14,13 +9,6 @@ interface Props {
   /** The panels, as server HTML in tab order. */
   children?: ComponentChildren;
 }
-
-const keys: Record<string, (index: number, count: number) => number> = {
-  ArrowRight: (index, count) => (index + 1) % count,
-  ArrowLeft: (index, count) => (index - 1 + count) % count,
-  Home: () => 0,
-  End: (_, count) => count - 1,
-};
 
 /**
  * A tab row over server-rendered panels. Without script the row stays hidden and every panel reads
@@ -30,7 +18,6 @@ export default function ToolTabs({ tabs, labelledBy, children }: Props) {
   const hydrated = useHydrated();
   const [selected, setSelected] = useState(0);
   const list = useRef<HTMLDivElement>(null);
-  const buttons = useRef<HTMLButtonElement[]>([]);
 
   // The panels stay server HTML, so the island names them as tab panels once it runs.
   useEffect(() => {
@@ -51,7 +38,7 @@ export default function ToolTabs({ tabs, labelledBy, children }: Props) {
       const panel = document.getElementById(id);
       if (panel) panel.hidden = index !== selected;
     });
-    const tab = buttons.current[selected];
+    const tab = list.current?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (tab && list.current) reveal(list.current, tab);
   }, [hydrated, selected, tabs]);
 
@@ -86,43 +73,16 @@ export default function ToolTabs({ tabs, labelledBy, children }: Props) {
     };
   }, []);
 
-  function onKeyDown(event: KeyboardEvent) {
-    const next = keys[event.key];
-    const index = buttons.current.indexOf(event.target as HTMLButtonElement);
-    if (!next || index < 0) return;
-    event.preventDefault();
-    const chosen = next(index, tabs.length);
-    setSelected(chosen);
-    buttons.current[chosen]?.focus();
-  }
-
   return (
     <>
-      <div
-        ref={list}
-        role="tablist"
-        aria-labelledby={labelledBy}
+      <TabList
+        tabs={tabs}
+        selected={selected}
+        select={setSelected}
+        name={{ "aria-labelledby": labelledBy }}
         hidden={!hydrated}
-        onKeyDown={onKeyDown}
-      >
-        {tabs.map(({ id, title }, index) => (
-          <button
-            key={id}
-            ref={(button) => {
-              if (button) buttons.current[index] = button;
-            }}
-            type="button"
-            role="tab"
-            id={`${id}-tab`}
-            aria-controls={id}
-            aria-selected={index === selected ? "true" : "false"}
-            tabIndex={index === selected ? 0 : -1}
-            onClick={() => setSelected(index)}
-          >
-            {title}
-          </button>
-        ))}
-      </div>
+        listRef={list}
+      />
       {children}
     </>
   );

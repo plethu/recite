@@ -212,3 +212,55 @@ slot = "prefix"
     );
     assert_recordable_diagnostics(&report);
 }
+
+#[test]
+fn decode_errors_point_at_the_field_and_name_no_other_position() {
+    let source = r#"schema_version = 1
+[producer]
+id = "dialogue"
+
+[effects.play]
+modes = ["immediate"]
+params = [{ name = "clip", type = "string" }]
+description = 3
+"#;
+    let report = load_schema_source_str("decode.toml", source);
+    assert!(report.source.is_none());
+    let decode = report
+        .diagnostics
+        .iter()
+        .find(|diagnostic| {
+            diagnostic.presentation.as_ref().map(|id| id.id().as_str())
+                == Some("diagnostic-schema-001-toml-decode")
+        })
+        .unwrap_or_else(|| panic!("no decode diagnostic in {:#?}", report.diagnostics));
+    assert_eq!(decode.span.start.line(), 8, "{decode:#?}");
+    assert!(
+        decode.message.contains("unknown field `description`"),
+        "{}",
+        decode.message
+    );
+    assert!(!decode.message.contains(" at line "), "{}", decode.message);
+    assert_recordable_diagnostics(&report);
+}
+
+#[test]
+fn a_datetime_is_refused_where_it_stands() {
+    let source = r#"schema_version = 1
+[producer]
+id = "dialogue"
+
+[effects.play]
+modes = ["immediate"]
+params = [{ name = "clip", type = 1979-05-27 }]
+"#;
+    let report = load_schema_source_str("datetime.toml", source);
+    assert!(report.source.is_none());
+    let refused = report
+        .diagnostics
+        .iter()
+        .find(|diagnostic| diagnostic.message.contains("no date or time values"))
+        .unwrap_or_else(|| panic!("datetime not refused: {:#?}", report.diagnostics));
+    assert_eq!(refused.span.start.line(), 7, "{refused:#?}");
+    assert_recordable_diagnostics(&report);
+}

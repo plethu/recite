@@ -38,7 +38,7 @@ test("a failed search download can be retried without losing the page", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("status")).toContainText("could not load");
+  await expect(dialog.getByRole("status")).toContainText("Remain indoors");
   await page.keyboard.press("Escape");
   await page.unroute("**/pagefind/pagefind.js");
   await page.getByRole("button", { name: "Search", exact: true }).click();
