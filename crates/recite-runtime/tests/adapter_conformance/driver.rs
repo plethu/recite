@@ -603,6 +603,57 @@ impl ReferenceDriver {
     }
 
     fn advance(&mut self, asset_slot_override: Option<&str>) -> StepResult {
+        self.step_active(
+            "advance",
+            asset_slot_override,
+            None,
+            |dialogue, session, context, resolution| {
+                next_with(dialogue, session, context, resolution)
+            },
+        )
+    }
+
+    fn choose(&mut self, choice_id: &str) -> StepResult {
+        let parsed_choice_id = match ChoiceId::new(choice_id.to_owned()) {
+            Ok(choice_id) => choice_id,
+            Err(error) => {
+                return self.error(CATEGORY_INVALID_CHOICE_ERROR, error.to_string());
+            }
+        };
+        self.step_active(
+            "choose",
+            None,
+            Some(choice_id),
+            |dialogue, session, context, _| choose(dialogue, session, parsed_choice_id, context),
+        )
+    }
+
+    fn recheck_prompt(&mut self) -> StepResult {
+        self.step_active(
+            "prompt re-check",
+            None,
+            None,
+            |dialogue, session, context, resolution| {
+                recheck_prompt_with(dialogue, session, context, resolution)
+            },
+        )
+    }
+
+    /// Runs one runtime step on the active session, against its own asset unless a slot is
+    /// named, and reports the event or error the step returns. `choice_id` is the choice an
+    /// error is reported against.
+    fn step_active(
+        &mut self,
+        action: &str,
+        asset_slot_override: Option<&str>,
+        choice_id: Option<&str>,
+        step: impl FnOnce(
+            &CompiledDialogue,
+            &mut DialogueSession,
+            &DriverContext<'_>,
+            LocaleResolution<'_>,
+        ) -> Result<DialogueEvent, DialogueError>,
+    ) -> StepResult {
         let Some(active_asset_slot) = self
             .active_session
             .as_ref()
@@ -610,7 +661,7 @@ impl ReferenceDriver {
         else {
             return self.error(
                 CATEGORY_NO_ACTIVE_SESSION_ERROR,
-                "advance requested with no active session".to_owned(),
+                format!("{action} requested with no active session"),
             );
         };
         let selected_asset_slot = asset_slot_override.unwrap_or(active_asset_slot.as_str());
@@ -624,75 +675,18 @@ impl ReferenceDriver {
         let context = DriverContext {
             behaviors: &self.condition_behaviors,
         };
-        let runtime_result = {
-            let Some(active_session) = self.active_session.as_mut() else {
-                return self.error(
-                    CATEGORY_NO_ACTIVE_SESSION_ERROR,
-                    "active session disappeared before advance".to_owned(),
-                );
-            };
-            next_with(
-                &asset.dialogue,
-                &mut active_session.session,
-                &context,
-                LocaleResolution::new().with_values(&self.interpolation_values),
-            )
-        };
-
-        match runtime_result {
-            Ok(event) => {
-                self.observe_event(&event);
-                StepResult::Ok(self.outcome_from_event(&event))
-            }
-            Err(error) => {
-                let category = self.map_runtime_error(&error, None);
-                self.error(category, error.to_string())
-            }
-        }
-    }
-
-    fn choose(&mut self, choice_id: &str) -> StepResult {
-        let parsed_choice_id = match ChoiceId::new(choice_id.to_owned()) {
-            Ok(choice_id) => choice_id,
-            Err(error) => {
-                return self.error(CATEGORY_INVALID_CHOICE_ERROR, error.to_string());
-            }
-        };
-
-        let Some(active_asset_slot) = self
-            .active_session
-            .as_ref()
-            .map(|session| session.asset_slot.clone())
-        else {
+        let Some(active_session) = self.active_session.as_mut() else {
             return self.error(
                 CATEGORY_NO_ACTIVE_SESSION_ERROR,
-                "choice selection requested with no active session".to_owned(),
+                format!("active session disappeared before {action}"),
             );
         };
-        let Some(asset) = self.imported_assets.get(&active_asset_slot).cloned() else {
-            return self.error(
-                CATEGORY_ASSET_LOAD_OR_DECODE_ERROR,
-                format!("imported asset slot `{active_asset_slot}` is not available"),
-            );
-        };
-
-        let context = DriverContext {
-            behaviors: &self.condition_behaviors,
-        };
-        let runtime_result = {
-            let Some(active_session) = self.active_session.as_mut() else {
-                return self.error(
-                    CATEGORY_NO_ACTIVE_SESSION_ERROR,
-                    "active session disappeared before choose".to_owned(),
-                );
-            };
-            choose(
-                &asset.dialogue,
-                &mut active_session.session,
-                parsed_choice_id,
-                &context,
-            )
-        };
+        let runtime_result = step(
+            &asset.dialogue,
+            &mut active_session.session,
+            &context,
+            LocaleResolution::new().with_values(&self.interpolation_values),
+        );
 
         match runtime_result {
             Ok(event) => {
@@ -700,55 +694,7 @@ impl ReferenceDriver {
                 StepResult::Ok(self.outcome_from_event(&event))
             }
             Err(error) => {
-                let category = self.map_runtime_error(&error, Some(choice_id));
-                self.error(category, error.to_string())
-            }
-        }
-    }
-
-    fn recheck_prompt(&mut self) -> StepResult {
-        let Some(active_asset_slot) = self
-            .active_session
-            .as_ref()
-            .map(|session| session.asset_slot.clone())
-        else {
-            return self.error(
-                CATEGORY_NO_ACTIVE_SESSION_ERROR,
-                "prompt re-check requested with no active session".to_owned(),
-            );
-        };
-        let Some(asset) = self.imported_assets.get(&active_asset_slot).cloned() else {
-            return self.error(
-                CATEGORY_ASSET_LOAD_OR_DECODE_ERROR,
-                format!("imported asset slot `{active_asset_slot}` is not available"),
-            );
-        };
-
-        let context = DriverContext {
-            behaviors: &self.condition_behaviors,
-        };
-        let runtime_result = {
-            let Some(active_session) = self.active_session.as_mut() else {
-                return self.error(
-                    CATEGORY_NO_ACTIVE_SESSION_ERROR,
-                    "active session disappeared before the re-check".to_owned(),
-                );
-            };
-            recheck_prompt_with(
-                &asset.dialogue,
-                &mut active_session.session,
-                &context,
-                LocaleResolution::new().with_values(&self.interpolation_values),
-            )
-        };
-
-        match runtime_result {
-            Ok(event) => {
-                self.observe_event(&event);
-                StepResult::Ok(self.outcome_from_event(&event))
-            }
-            Err(error) => {
-                let category = self.map_runtime_error(&error, None);
+                let category = self.map_runtime_error(&error, choice_id);
                 self.error(category, error.to_string())
             }
         }
