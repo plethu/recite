@@ -118,6 +118,23 @@ describe("a session", () => {
     expect(kinds(session.choose("mkkr74x"))).toEqual(["effect"]);
   });
 
+  test("re-checks a waiting prompt after the game's state changes", async () => {
+    let trusts = false;
+    const session = new Session();
+    session.onCondition("trusts", () => trusts);
+    const locked = (batch: OutputBatch) =>
+      only(batch, "prompt").choices.find((choice) => choice.id === "j12cqy0")!.availability
+        .is_available;
+
+    expect(locked(session.start(await dialogue("runtime_surface"), "", ""))).toBe(false);
+    trusts = true;
+    const rechecked = session.recheckPrompt();
+
+    expect(kinds(rechecked)).toEqual(["prompt"]);
+    expect(locked(rechecked)).toBe(true);
+    expect(kinds(session.choose("j12cqy0"))).toEqual(["line", "end"]);
+  });
+
   test("reports a condition with no handler and starts nothing", () => {
     const session = new Session();
     expect(reciteError(() => session.start(runtimeSurface, "", "")).code).toBe(

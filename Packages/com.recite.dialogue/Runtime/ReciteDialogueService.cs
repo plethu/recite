@@ -140,6 +140,26 @@ namespace Recite.Unity
             return OutputDecoder.DecodeBatch(ref batch);
         }
 
+        /// <summary>
+        /// Checks the waiting prompt's conditions again, for after the game changes state the prompt
+        /// may depend on, and returns the prompt with the availability they give now.
+        /// </summary>
+        public ReciteOutputBatch RecheckPrompt()
+        {
+            ThrowIfDisposed();
+            native.RequireActive();
+            ReciteNativeBridge.ReciteBuffer batch;
+            try
+            {
+                ReciteNativeBridge.ThrowIfError(ReciteNativeBridge.SessionRecheckPrompt(native.Session, out batch));
+            }
+            finally
+            {
+                conditions.ReleaseBorrowedResults();
+            }
+            return OutputDecoder.DecodeBatch(ref batch);
+        }
+
         public ReciteOutputBatch AcknowledgeEffect(string effectRequestId, bool completed = true, string failureReason = null)
         {
             ThrowIfDisposed();

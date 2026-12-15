@@ -6,3 +6,5 @@ mod branching;
 mod choice_conditions;
 #[path = "conditions/evaluation.rs"]
 mod evaluation;
+#[path = "conditions/recheck.rs"]
+mod recheck;

@@ -145,6 +145,16 @@ impl Session {
         )
     }
 
+    /// Checks the waiting prompt's conditions again, for after the game changes state the prompt
+    /// may depend on, and returns the prompt with the availability they give now.
+    #[wasm_bindgen(js_name = recheckPrompt, unchecked_return_type = "OutputBatch")]
+    pub fn recheck_prompt(&mut self) -> Result<JsValue, JsValue> {
+        batch(
+            self.driver
+                .recheck_prompt(&self.host.conditions(), self.host.resolution()),
+        )
+    }
+
     /// Reports that the game finished the blocking effect `effect`, or failed it with `failure`.
     #[wasm_bindgen(js_name = acknowledgeEffect, unchecked_return_type = "OutputBatch")]
     pub fn acknowledge_effect(

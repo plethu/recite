@@ -128,15 +128,15 @@ fn handle_outputs(
 
 ### Core resources and messages
 
-| Type                  | Role                                                                                                                                                  |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ReciteOwner`         | Singleton resource owning the active dialogue session.                                                                                                |
-| `ReciteRequest`       | `Start(ReciteStart)` (or `ReciteRequest::start(handle)`), `SelectChoice(ChoiceId)`, `AcknowledgeEffect`, `Snapshot`, `Restore(ReciteRestore)`, `End`. |
-| `ReciteOutput`        | Ordered response with monotonic sequence (`Dialogue`, `Snapshot`, `Resumed`, `ResumeFallback`, `Error`).                                              |
-| `ReciteConditions`    | Pure read-only condition callbacks (`(&World, &ConditionQuery) -> Result<ConditionValue, ConditionEvaluationError>`).                                 |
-| `ReciteCatalog`       | Optional gettext PO catalogues (`ReciteCatalog.0.import_po(locale, path, text)`), borrowed on every step.                                             |
-| `ReciteInterpolation` | Caller-owned placeholder values (kept separate from serialised saves).                                                                                |
-| `ReciteAssetStatus`   | Emits `ReciteAssetImport::Accepted` or `Rejected` with content fingerprints and retained revisions.                                                   |
+| Type                  | Role                                                                                                                                                                   |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ReciteOwner`         | Singleton resource owning the active dialogue session.                                                                                                                 |
+| `ReciteRequest`       | `Start(ReciteStart)` (or `ReciteRequest::start(handle)`), `SelectChoice(ChoiceId)`, `RecheckPrompt`, `AcknowledgeEffect`, `Snapshot`, `Restore(ReciteRestore)`, `End`. |
+| `ReciteOutput`        | Ordered response with monotonic sequence (`Dialogue`, `Snapshot`, `Resumed`, `ResumeFallback`, `Error`).                                                               |
+| `ReciteConditions`    | Pure read-only condition callbacks (`(&World, &ConditionQuery) -> Result<ConditionValue, ConditionEvaluationError>`).                                                  |
+| `ReciteCatalog`       | Optional gettext PO catalogues (`ReciteCatalog.0.import_po(locale, path, text)`), borrowed on every step.                                                              |
+| `ReciteInterpolation` | Caller-owned placeholder values (kept separate from serialised saves).                                                                                                 |
+| `ReciteAssetStatus`   | Emits `ReciteAssetImport::Accepted` or `Rejected` with content fingerprints and retained revisions.                                                                    |
 
 ### Saving and restoring
 

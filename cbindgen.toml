@@ -74,6 +74,7 @@ include = [
     "recite_session_register_condition",
     "recite_session_restore",
     "recite_session_prepare_restore",
+    "recite_session_recheck_prompt",
     "recite_session_set_locale_provider",
     "recite_session_clear_locale_provider",
     "recite_session_set_locale_variant",

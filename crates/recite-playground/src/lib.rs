@@ -19,7 +19,7 @@ use recite_core::{
 };
 use recite_runtime::{
     DialogueSession, EffectAck, LocaleResolution, acknowledge_effect, choose_with, next_with,
-    start_scene,
+    recheck_prompt_with, start_scene,
 };
 use wasm_bindgen::prelude::*;
 
@@ -89,12 +89,11 @@ impl Playground {
         self.advance()
     }
 
-    /// Replace the game's answers: a JSON object from condition name to `true` or `false`.
-    /// A condition left out answers `false`.
+    /// Replace the game's answers: a JSON object from condition name to `true` or `false`, or to
+    /// a level for an `…_at_least` condition. A condition left out answers `false`, or level 0.
     pub fn answer(&mut self, answers: &str) -> Result<(), String> {
-        let values: BTreeMap<String, bool> =
-            serde_json::from_str(answers).map_err(|error| error.to_string())?;
-        self.answers.set_conditions(values);
+        let answers = serde_json::from_str(answers).map_err(|error| error.to_string())?;
+        self.answers.set_answers(answers);
         Ok(())
     }
 
@@ -107,9 +106,10 @@ impl Playground {
         Ok(())
     }
 
-    /// The conditions the last run's schema lets the reader answer, by name.
-    pub fn conditions(&self) -> Vec<String> {
-        self.answers.toggles()
+    /// The conditions the last run's schema lets the reader answer, as a JSON array of
+    /// `{ name, question: "toggle" }` and `{ name, question: "level", stat }`.
+    pub fn conditions(&self) -> Result<String, String> {
+        serde_json::to_string(&self.answers.questions()).map_err(|error| error.to_string())
     }
 
     /// The text values the last run's scene binds, by name.
@@ -139,6 +139,15 @@ impl Playground {
             values,
         )
         .map_err(|error| error.to_string())?;
+        output::encode(&BrowserOutput::from(event))
+    }
+
+    /// Re-check the waiting prompt against the reader's current answers.
+    pub fn recheck(&mut self) -> Result<String, String> {
+        let active = self.active.as_mut().ok_or("Run a scene first.")?;
+        let values = LocaleResolution::new().with_values(&self.answers);
+        let event = recheck_prompt_with(&active.asset, &mut active.session, &self.answers, values)
+            .map_err(|error| error.to_string())?;
         output::encode(&BrowserOutput::from(event))
     }
 

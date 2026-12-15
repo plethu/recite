@@ -10,10 +10,14 @@ display_name = "Angel"
 display_name = "Devil"
 
 [registries.sound]
-values = ["kettle_click"]
+values = ["kettle_click", "smooch"]
 
 [conditions.kettle_full]
 params = []
+returns = "bool"
+
+[conditions.yuri_alignment_at_least]
+params = [{ name = "level", type = "int" }]
 returns = "bool"
 
 [effects.play_sfx]

@@ -1,9 +1,9 @@
 // Running the scene: one worker, the request it's answering, and what the scene has shown.
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { usePageHide } from "../hooks.ts";
 import type { PlaygroundText } from "../../client/messages.ts";
 import { present, type Control, type Entry } from "../../client/present.ts";
-import type { Command, Request, Response } from "../../client/protocol.ts";
+import type { Answers, Command, Question, Request, Response } from "../../client/protocol.ts";
 
 // The host's MAX_FILE_BYTES, in recite-playground; the page checks first, as it opens a file
 // before any module runs, and to say so in its own words.
@@ -17,13 +17,22 @@ export interface Row {
   entry: Entry;
 }
 
+/** Where the run stands between the worker and the reader. */
+type Phase =
+  /** Nothing is in flight and no prompt waits. */
+  | { kind: "idle" }
+  /** A step is in flight, carrying the answers it was sent with. */
+  | { kind: "stepping"; answers: Answers }
+  /** A prompt waits for a reply, so a changed answer re-checks it. */
+  | { kind: "choosing" };
+
 /** The worker running a scene, and the request it is answering. */
 interface Execution {
   worker: Worker | undefined;
   timer: ReturnType<typeof setTimeout> | undefined;
   /** Fences stale results: each request, and each abandoned one, takes the next number. */
   generation: number;
-  busy: boolean;
+  phase: Phase;
   rows: number;
 }
 
@@ -39,8 +48,8 @@ export function useRunner(
   const [rows, setRows] = useState<Row[]>([]);
   const [controls, setControls] = useState<Control[]>([]);
   const [busy, setBusy] = useState(false);
-  const [conditions, setConditions] = useState<string[]>([]);
-  const [answers, setAnswers] = useState<Record<string, boolean>>({});
+  const [conditions, setConditions] = useState<Question[]>([]);
+  const [answers, setAnswers] = useState<Answers>({});
   // The scene's text values, as the example or the last run names them, and what they read as.
   const [fields, setFields] = useState(Object.keys(initialValues));
   const [values, setValues] = useState(initialValues);
@@ -50,9 +59,12 @@ export function useRunner(
     worker: undefined,
     timer: undefined,
     generation: 0,
-    busy: false,
+    phase: { kind: "idle" },
     rows: 0,
   });
+  // Requests carry the answers and values of the latest render, even from a step's callback.
+  const latest = useRef({ answers, values });
+  latest.current = { answers, values };
 
   // One worker serves every run, so the WASM module is instantiated once per worker. It is
   // discarded only when it can't be trusted or interrupted: Stop, a timeout, an error or trap, or
@@ -62,19 +74,19 @@ export function useRunner(
     execution.current.worker?.terminate();
     execution.current.worker = undefined;
   };
-  const markBusy = (value: boolean) => {
-    execution.current.busy = value;
-    setBusy(value);
+  const enter = (phase: Phase) => {
+    execution.current.phase = phase;
+    setBusy(phase.kind === "stepping");
   };
   const settle = () => {
     execution.current.generation += 1;
     clearTimeout(execution.current.timer);
-    markBusy(false);
+    enter({ kind: "idle" });
     setControls([]);
   };
   /** Abandon the current run, as an edit does. */
   const invalidate = () => {
-    if (execution.current.busy) discardWorker();
+    if (execution.current.phase.kind === "stepping") discardWorker();
     settle();
   };
   const fail = (message: string) => {
@@ -92,9 +104,11 @@ export function useRunner(
   function send(command: Command) {
     const state = execution.current;
     const worker = state.worker;
-    if (state.busy || !worker) return;
-    markBusy(true);
-    setStatus(text.loading);
+    if (state.phase.kind === "stepping" || !worker) return;
+    const { answers: sent, values: given } = latest.current;
+    enter({ kind: "stepping", answers: sent });
+    // A re-check leaves the transcript and the reader's place alone, so it announces only its result.
+    if (command.kind !== "recheck") setStatus(text.loading);
     const id = ++state.generation;
     const isCurrent = () => state.worker === worker && state.generation === id;
     const deadline = () => {
@@ -111,7 +125,6 @@ export function useRunner(
         return;
       }
       clearTimeout(state.timer);
-      markBusy(false);
       if (data.kind === "error" || data.kind === "trap") {
         fail(data.kind === "trap" ? text.resourceLimit : data.message);
         return;
@@ -121,16 +134,30 @@ export function useRunner(
         setFields(data.values);
       }
       const shown = present(data.output, text);
-      append(shown.entries);
+      const waiting = data.output.kind === "prompt";
+      enter(waiting ? { kind: "choosing" } : { kind: "idle" });
       setControls(shown.controls);
-      setStatus(shown.status);
-      setOutputs((count) => count + 1);
+      if (command.kind === "recheck") {
+        setStatus(text.rechecked);
+      } else {
+        append(shown.entries);
+        setStatus(shown.status);
+        setOutputs((count) => count + 1);
+      }
+      // An answer changed while this step ran, so the prompt it reached re-checks with the new ones.
+      if (waiting && latest.current.answers !== sent) send({ kind: "recheck" });
     };
     worker.onerror = () => {
       if (isCurrent()) fail(text.failed);
     };
-    worker.postMessage({ id, command, conditions: answers, values } satisfies Request);
+    worker.postMessage({ id, command, conditions: sent, values: given } satisfies Request);
   }
+
+  // A changed answer applies to the prompt on screen, as a game re-checks after its state changes.
+  // A step in flight looks for changed answers itself when it ends.
+  useEffect(() => {
+    if (execution.current.phase.kind === "choosing") send({ kind: "recheck" });
+  }, [answers]);
 
   /** Start the scene afresh from the current files. */
   function run(scene: string, schema: string, module: WebAssembly.Module) {
@@ -187,7 +214,8 @@ export function useRunner(
     fields,
     values,
     outputs,
-    answer: (name: string, value: boolean) => setAnswers((given) => ({ ...given, [name]: value })),
+    answer: (name: string, value: boolean | number) =>
+      setAnswers((given) => ({ ...given, [name]: value })),
     fill: (name: string, value: string) => setValues((given) => ({ ...given, [name]: value })),
     send,
     run,

@@ -123,6 +123,12 @@ impl ReciteDialogueNode {
     }
 
     #[func]
+    fn recheck_prompt(&mut self) -> Gd<ReciteOperationResult> {
+        let result = self.driver.recheck_prompt();
+        self.apply_driver_result(result)
+    }
+
+    #[func]
     fn acknowledge_effect(
         &mut self,
         effect_request_id: GString,

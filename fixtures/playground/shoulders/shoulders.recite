@@ -35,6 +35,10 @@
   Fine. Put the kettle on.
   -> kettle
 
+? requires=(yuri_alignment_at_least(100)) @kiss
+  【YURI ALIGNMENT】 You two should just kiss.
+  -> kiss
+
 :: bed speaker=devil
 
 > @finished
@@ -59,4 +63,19 @@
   Now delete the backups.
 
 ! deferred lose_sleep(3)
+-> END
+
+:: kiss speaker=angel
+
+> @kiss_what
+  We should what?
+
+> speaker=devil @kiss_hovering
+  Don't act surprised. You've been hovering all night.
+
+! immediate play_sfx(smooch)
+
+> @kiss_bed
+  Go to bed. Nobody needs to see this in a text file.
+
 -> END

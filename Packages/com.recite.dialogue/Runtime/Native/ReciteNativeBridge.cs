@@ -9,7 +9,7 @@ namespace Recite.Unity.Native
     internal static class ReciteNativeBridge
     {
         internal const uint AbiMajor = 0;
-        internal const uint AbiMinor = 9;
+        internal const uint AbiMinor = 10;
         internal const uint AbiPatch = 0;
         private const string LibraryName = "recite_ffi";
 
@@ -240,6 +240,9 @@ namespace Recite.Unity.Native
 
         [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "recite_session_choose")]
         internal static extern ReciteStatus SessionChoose(ulong sessionHandle, byte[] choiceId, out ReciteBuffer batch);
+
+        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "recite_session_recheck_prompt")]
+        internal static extern ReciteStatus SessionRecheckPrompt(ulong sessionHandle, out ReciteBuffer batch);
 
         [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "recite_session_acknowledge_effect")]
         internal static extern ReciteStatus SessionAcknowledgeEffect(ulong sessionHandle, byte[] effectRequestId, byte ackCompleted, byte[] failureReason, out ReciteBuffer batch);

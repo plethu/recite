@@ -145,6 +145,7 @@ pub(crate) enum Operation {
     Choose {
         choice_id: String,
     },
+    RecheckPrompt,
     ChooseFromSlot {
         slot: String,
     },

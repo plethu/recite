@@ -454,6 +454,18 @@
           ],
           "properties": {
             "kind": {
+              "const": "recheck_prompt"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
               "const": "clear_condition_handlers"
             }
           },

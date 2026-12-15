@@ -26,6 +26,8 @@ use recite_runtime::{
 };
 use serde_json::Value;
 
+#[path = "conformance/recheck.rs"]
+mod recheck;
 #[path = "conformance/support.rs"]
 mod support;
 use support::*;

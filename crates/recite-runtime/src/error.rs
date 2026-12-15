@@ -51,6 +51,8 @@ pub enum DialogueError {
     PromptPending { choices: Vec<ChoiceId> },
     #[error("choice `{choice}` was selected with no pending prompt")]
     NoPromptPending { choice: ChoiceId },
+    #[error("a prompt was re-checked with no pending prompt")]
+    NoPromptToRecheck,
     #[error("choice `{choice}` is not available in the pending prompt")]
     InvalidChoice {
         choice: ChoiceId,

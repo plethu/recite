@@ -1,5 +1,5 @@
 import init, { Playground } from "./generated/recite_playground.js";
-import type { Output, Request, Response } from "./protocol.ts";
+import type { Command, Output, Question, Request, Response } from "./protocol.ts";
 
 // Only the Worker messaging API is used; no DOM or game-side callbacks.
 const scope = self as unknown as Pick<Worker, "onmessage" | "postMessage">;
@@ -11,6 +11,20 @@ let loaded: Promise<unknown> | undefined;
 // This JSON is produced by the pinned Rust bridge in this same build, not authored source or a
 // remote response. Rust tests cover its projection.
 const decode = (encoded: string) => JSON.parse(encoded) as Output;
+
+/** The host's next output for a step through the running scene. */
+function step(scene: Playground, command: Exclude<Command, { kind: "run" }>): string {
+  switch (command.kind) {
+    case "advance":
+      return scene.advance();
+    case "select":
+      return scene.select(command.id);
+    case "recheck":
+      return scene.recheck();
+    case "acknowledge":
+      return scene.acknowledge();
+  }
+}
 
 scope.onmessage = async ({ data }: MessageEvent<Request>) => {
   const { id, command, conditions, values } = data;
@@ -26,28 +40,16 @@ scope.onmessage = async ({ data }: MessageEvent<Request>) => {
     scope.postMessage({ id, kind: "executing" } satisfies Response);
     host.answer(JSON.stringify(conditions));
     host.fill(JSON.stringify(values));
-    switch (command.kind) {
-      case "run": {
-        const output = decode(host.run(command.scene, command.schema));
-        response = {
-          id,
-          kind: "started",
-          conditions: host.conditions(),
-          values: host.values(),
-          output,
-        };
-        break;
-      }
-      case "advance":
-        response = { id, kind: "output", output: decode(host.advance()) };
-        break;
-      case "select":
-        response = { id, kind: "output", output: decode(host.select(command.id)) };
-        break;
-      case "acknowledge":
-        response = { id, kind: "output", output: decode(host.acknowledge()) };
-        break;
-    }
+    response =
+      command.kind === "run"
+        ? {
+            id,
+            kind: "started",
+            output: decode(host.run(command.scene, command.schema)),
+            conditions: JSON.parse(host.conditions()) as Question[],
+            values: host.values(),
+          }
+        : { id, kind: "output", output: decode(step(host, command)) };
   } catch (error) {
     response =
       error instanceof WebAssembly.RuntimeError

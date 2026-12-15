@@ -47,7 +47,7 @@
 /**
  * Pre-release ABI revision; hosts must ship matching headers and libraries.
  */
-#define RECITE_FFI_VERSION_MINOR 9
+#define RECITE_FFI_VERSION_MINOR 10
 
 /**
  * ABI patch version for documentation-only or implementation-only releases.
@@ -686,6 +686,18 @@ ReciteStatus recite_session_prepare_resume(uint64_t asset_handle,
                                            uint32_t max_level,
                                            uint64_t *session_handle_out,
                                            ReciteBuffer *report_out);
+
+/**
+ * Re-checks the waiting prompt's conditions, for after the game changes state the prompt may
+ * depend on.
+ *
+ * On success writes a batch holding the prompt, with the availability the conditions give now,
+ * to `*batch_out`. The session stays at the prompt.
+ *
+ * # Safety
+ * All non-null pointer arguments must be valid for the duration of the call.
+ */
+ReciteStatus recite_session_recheck_prompt(uint64_t session_handle, ReciteBuffer *batch_out);
 
 /**
  * Registers a condition handler on an existing session handle.

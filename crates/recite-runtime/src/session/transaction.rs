@@ -39,6 +39,15 @@ impl SessionTraversal<'_> {
         crate::choose_with(asset, self.session, choice, context, resolution)
     }
 
+    pub fn recheck_prompt_with(
+        &mut self,
+        asset: &CompiledDialogue,
+        context: &dyn DialogueContext,
+        resolution: LocaleResolution<'_>,
+    ) -> Result<DialogueEvent, DialogueError> {
+        crate::recheck_prompt_with(asset, self.session, context, resolution)
+    }
+
     pub fn acknowledge_effect(
         &mut self,
         effect: EffectId,

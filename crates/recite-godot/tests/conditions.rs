@@ -162,3 +162,53 @@ fn later_condition_error_rolls_back_outputs_emitted_by_choice() {
     assert_line(&outputs[0], "before", "Before condition.");
     assert_line(&outputs[1], "after", "After condition.");
 }
+
+#[test]
+fn recheck_prompt_applies_conditions_changed_after_the_prompt_arrived() {
+    let asset = compile_asset(
+        "dialogue/recheck.recite",
+        "dialogue/recheck.recitec",
+        concat!(
+            ":: start default\n",
+            "! immediate grant_xp(50)\n",
+            "> @gate\n",
+            "  The door hums.\n",
+            "  ? requires=(level_at_least(2)) @open\n",
+            "    Open it.\n",
+            "    -> END\n",
+            "  ? @leave\n",
+            "    Leave.\n",
+            "    -> END\n",
+        ),
+    );
+    let level = Rc::new(RefCell::new(1));
+    let current = Rc::clone(&level);
+    let mut driver = ReciteDialogueDriver::new();
+    driver.register_condition("level_at_least", move |_| {
+        Ok(ConditionValue::Bool(*current.borrow() >= 2))
+    });
+
+    let opening = must_ok(driver.start(&asset, None, None));
+    assert_eq!(output_kinds(&opening), ["effect", "prompt"]);
+    assert_eq!(open_available(&opening), Some(false));
+
+    *level.borrow_mut() = 2;
+    let rechecked = must_ok(driver.recheck_prompt());
+
+    assert_eq!(output_kinds(&rechecked), ["prompt"]);
+    assert_eq!(open_available(&rechecked), Some(true));
+    assert_eq!(
+        output_kinds(&must_ok(driver.select_choice("open"))),
+        ["end"]
+    );
+}
+
+fn open_available(outputs: &[recite_godot::ReciteOutput]) -> Option<bool> {
+    outputs.iter().find_map(|output| match output {
+        recite_runtime::DialogueEvent::Prompt { choices, .. } => choices
+            .iter()
+            .find(|choice| choice.id.as_str() == "open")
+            .map(|choice| choice.availability.is_available()),
+        _ => None,
+    })
+}

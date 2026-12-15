@@ -120,8 +120,8 @@ fn removing_an_effect_from_the_schema_flags_the_scene() {
     );
     assert_eq!(
         codes(&published, SCENE_URI),
-        Some(vec!["RECITE_VALIDATE017".to_owned()]),
-        "{published:#?}"
+        Some(vec!["RECITE_VALIDATE017".to_owned(); 2]),
+        "each of the scene's two sound effects is flagged: {published:#?}"
     );
 }
 
@@ -139,7 +139,7 @@ fn queries_answer_from_the_open_files() {
         .flatten()
         .filter_map(|symbol| symbol["name"].as_str())
         .collect();
-    assert_eq!(blocks, ["desk", "bed", "kettle"], "{symbols:#}");
+    assert_eq!(blocks, ["desk", "bed", "kettle", "kiss"], "{symbols:#}");
 
     let (line, character) = SCENE
         .lines()
