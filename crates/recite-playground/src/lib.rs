@@ -1,26 +1,35 @@
-//! Private browser host for the production compiler and runtime.
+//! Private browser host for the production compiler, runtime and language server.
 //!
-//! Owns one in-memory source file and one session. Game queries are deliberately
-//! unregistered; effects remain requests, with explicit simulated acknowledgement.
-//! The site runs this bridge in a terminable Worker, never on the UI thread.
+//! Owns one in-memory scene, its schema and one session. The reader answers the schema's
+//! yes-or-no conditions and the scene's text values; effects remain requests, with explicit
+//! simulated acknowledgement.
+//! The site runs this bridge in terminable Workers, never on the UI thread.
 
+mod answers;
+mod language;
 mod output;
 
-use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
+use std::collections::BTreeMap;
+
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
     ChoiceId,
-    compiled::{
-        CompiledAssetId, CompiledDialogue, CompilerVersion, SchemaFingerprint, SourceMapId,
-    },
+    compiled::{CompiledAssetId, CompiledDialogue, CompilerVersion, SourceMapId},
+    schema::SchemaSource,
 };
 use recite_runtime::{
-    DialogueSession, EffectAck, EmptyDialogueContext, acknowledge_effect, choose, next, start_scene,
+    DialogueSession, EffectAck, LocaleResolution, acknowledge_effect, choose_with, next_with,
+    start_scene,
 };
 use wasm_bindgen::prelude::*;
 
+use answers::Answers;
+pub use language::LanguageSession;
 use output::BrowserOutput;
 
-const MAX_SOURCE_BYTES: usize = 64 * 1024;
+const MAX_FILE_BYTES: usize = 64 * 1024;
+const SCENE_FILE: &str = "scene.recite";
+const SCHEMA_FILE: &str = "schema.toml";
 
 struct ActiveDialogue {
     asset: CompiledDialogue,
@@ -32,6 +41,7 @@ struct ActiveDialogue {
 #[derive(Default)]
 pub struct Playground {
     active: Option<ActiveDialogue>,
+    answers: Answers,
 }
 
 #[wasm_bindgen]
@@ -41,23 +51,35 @@ impl Playground {
         Self::default()
     }
 
-    /// Compile actual Recite source and return its first runtime event or diagnostics.
-    pub fn run(&mut self, source: &str) -> Result<String, String> {
+    /// Compile the scene against the schema and return its first runtime event or diagnostics.
+    pub fn run(&mut self, scene: &str, schema: &str) -> Result<String, String> {
         self.active = None;
-        if source.len() > MAX_SOURCE_BYTES {
-            return Err("This preview accepts one source file up to 64 KiB.".to_owned());
+        if scene.len() > MAX_FILE_BYTES || schema.len() > MAX_FILE_BYTES {
+            return Err("This preview accepts files up to 64 KiB each.".to_owned());
         }
+        let loaded = SchemaSource::load_str(SCHEMA_FILE, schema);
+        let Some(schema) = loaded.source else {
+            return output::encode(&BrowserOutput::diagnostics(&loaded.diagnostics)?);
+        };
+        let schema = schema.schema();
+        self.answers = Answers::for_schema(schema, std::mem::take(&mut self.answers));
         let options = CompileOptions::new(
             CompilerVersion::new(env!("CARGO_PKG_VERSION")).map_err(|error| error.to_string())?,
             CompiledAssetId::new("browser-preview").map_err(|error| error.to_string())?,
             SourceMapId::new("browser-preview-source").map_err(|error| error.to_string())?,
-            SchemaFingerprint::NoSchema,
+            schema.canonical_fingerprint(),
         );
-        let report = compile_inputs([CompileInput::new("example.recite", source)], options)
-            .map_err(|error| error.to_string())?;
+        let report = CompileRequest::new(
+            [CompileInput::new(SCENE_FILE, scene)],
+            options,
+            Some(schema),
+        )
+        .asset()
+        .map_err(|error| error.to_string())?;
         let Some(asset) = report.asset else {
             return output::encode(&BrowserOutput::diagnostics(&report.diagnostics)?);
         };
+        self.answers.bind(&asset.dialogue);
         let session = start_scene(&asset.dialogue, None).map_err(|error| error.to_string())?;
         self.active = Some(ActiveDialogue {
             asset: asset.dialogue,
@@ -66,10 +88,39 @@ impl Playground {
         self.advance()
     }
 
+    /// Replace the game's answers: a JSON object from condition name to `true` or `false`.
+    /// A condition left out answers `false`.
+    pub fn answer(&mut self, answers: &str) -> Result<(), String> {
+        let values: BTreeMap<String, bool> =
+            serde_json::from_str(answers).map_err(|error| error.to_string())?;
+        self.answers.set_conditions(values);
+        Ok(())
+    }
+
+    /// Replace the text the scene's values read as: a JSON object from value name to text.
+    /// A value left out reads as empty.
+    pub fn fill(&mut self, values: &str) -> Result<(), String> {
+        let values: BTreeMap<String, String> =
+            serde_json::from_str(values).map_err(|error| error.to_string())?;
+        self.answers.set_values(values);
+        Ok(())
+    }
+
+    /// The conditions the last run's schema lets the reader answer, by name.
+    pub fn conditions(&self) -> Vec<String> {
+        self.answers.toggles()
+    }
+
+    /// The text values the last run's scene binds, by name.
+    pub fn values(&self) -> Vec<String> {
+        self.answers.texts()
+    }
+
     /// Advance one event; the runtime owns traversal and its silent-step budget.
     pub fn advance(&mut self) -> Result<String, String> {
         let active = self.active.as_mut().ok_or("Run a scene first.")?;
-        let event = next(&active.asset, &mut active.session, &EmptyDialogueContext)
+        let values = LocaleResolution::new().with_values(&self.answers);
+        let event = next_with(&active.asset, &mut active.session, &self.answers, values)
             .map_err(|error| error.to_string())?;
         output::encode(&BrowserOutput::from(event))
     }
@@ -78,11 +129,13 @@ impl Playground {
     pub fn select(&mut self, id: &str) -> Result<String, String> {
         let choice = ChoiceId::new(id).map_err(|error| error.to_string())?;
         let active = self.active.as_mut().ok_or("Run a scene first.")?;
-        let event = choose(
+        let values = LocaleResolution::new().with_values(&self.answers);
+        let event = choose_with(
             &active.asset,
             &mut active.session,
             choice,
-            &EmptyDialogueContext,
+            &self.answers,
+            values,
         )
         .map_err(|error| error.to_string())?;
         output::encode(&BrowserOutput::from(event))

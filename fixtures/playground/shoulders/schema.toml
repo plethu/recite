@@ -1,0 +1,25 @@
+schema_version = 1
+
+[producer]
+id = "shoulders"
+
+[speakers.angel]
+display_name = "Angel"
+
+[speakers.devil]
+display_name = "Devil"
+
+[registries.sound]
+values = ["kettle_click"]
+
+[conditions.kettle_full]
+params = []
+returns = "bool"
+
+[effects.play_sfx]
+modes = ["immediate"]
+params = [{ name = "sound", type = "registry:sound" }]
+
+[effects.lose_sleep]
+modes = ["deferred"]
+params = [{ name = "hours", type = "int" }]

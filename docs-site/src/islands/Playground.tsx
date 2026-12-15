@@ -1,178 +1,241 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import type { FileEditor, Language } from "../client/load.ts";
 import type { PlaygroundText } from "../client/messages.ts";
-import { present, type Control, type Entry } from "../client/present.ts";
-import type { Command, Request, Response } from "../client/protocol.ts";
 import { useHydrated } from "./hooks.ts";
+import { Files, type Figures } from "./playground/Files.tsx";
+import { Output } from "./playground/Output.tsx";
+import { sizeLimit, useRunner } from "./playground/runner.ts";
 
-const sizeLimit = 65_536;
-// A looping dialogue can emit indefinitely; this is a view, not a save log.
-const transcriptLimit = 100;
+// Load fetches the editors and Recite's module, which is large; a slow connection gets a minute.
+const loadDeadline = 60_000;
 
-interface Props {
-  source: string;
+export interface ProjectFile {
+  name: string;
+  /** The language server's ID for the file's language. */
+  language: "recite" | "toml";
+  text: string;
+}
+
+/** A small Recite project the reader can open. */
+export interface Example {
+  /** Its folder's name, which the page's address can ask for. */
+  id: string;
+  title: string;
+  /** What the scene's text values read as until the reader changes them. */
+  values: Record<string, string>;
+  /** The scene, then its schema. */
+  files: [ProjectFile, ProjectFile];
+}
+
+interface Props extends Figures {
+  /** The lead first: it opens without script. */
+  examples: Example[];
   text: PlaygroundText;
-  /** What to show without script. */
+  /** What to say without script. */
   children?: ComponentChildren;
 }
 
-interface Row {
-  key: number;
-  entry: Entry;
-}
+/** Nothing downloads until the visitor asks: the files read as code blocks until then. */
+type Stage = "reading" | "loading" | "editing";
 
-/** The worker running a scene, and the request it is answering. */
-interface Execution {
-  worker: Worker | undefined;
-  timer: ReturnType<typeof setTimeout> | undefined;
-  /** Fences stale results: each request, and each abandoned one, takes the next number. */
-  generation: number;
-  busy: boolean;
-  rows: number;
+type Recite = typeof import("../client/load.ts");
+
+type LanguageState =
+  | { kind: "idle" }
+  | { kind: "starting" }
+  | { kind: "connected"; language: Language }
+  | { kind: "failed" };
+
+function withDeadline<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Recite took too long to load.")), loadDeadline);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
 /**
- * The landing scene in an editor, run by Recite's real compiler and runtime in a worker. Without
- * script the source can still be read and downloaded.
+ * Small Recite projects, a scene and its schema each, in code editors driven by Recite's language
+ * server, and run by its real compiler and runtime. Until the visitor loads Recite, and without
+ * script, every file reads as a code block.
  */
-export default function Playground({ source: original, text, children }: Props) {
+export default function Playground({ examples, text, children, ...figures }: Props) {
   const hydrated = useHydrated();
-  const [status, setStatus] = useState(text.ready);
-  const [rows, setRows] = useState<Row[]>([]);
-  const [controls, setControls] = useState<Control[]>([]);
-  const [busy, setBusy] = useState(false);
-  // Counts the scene's outputs, so focus moves to the next control after each one.
-  const [outputs, setOutputs] = useState(0);
-  const execution = useRef<Execution>({
-    worker: undefined,
-    timer: undefined,
-    generation: 0,
-    busy: false,
-    rows: 0,
-  });
-  // The editor keeps its own text, so its default content stays the scene the page was built with.
-  const editor = useRef<HTMLTextAreaElement>(null);
-  const statusLine = useRef<HTMLParagraphElement>(null);
-  const transcript = useRef<HTMLOListElement>(null);
-  const answers = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(0);
+  const [selected, setSelected] = useState(0);
+  const runner = useRunner(text, text.unloaded, examples[0]!.values);
+  // The text values the reader gave each example they've left; its editors keep its edits.
+  const values = useRef(new Map<number, Record<string, string>>());
+  const showing = useRef(0);
+  const recite = useRef<Recite | undefined>(undefined);
+  const [languageFailed, setLanguageFailed] = useState(false);
+  const [stage, setStage] = useState<Stage>("reading");
+  const language = useRef<LanguageState>({ kind: "idle" });
+  const compiled = useRef<WebAssembly.Module | undefined>(undefined);
+  // Fences a load the visitor gave up on, by its deadline, from a late success.
+  const loads = useRef(0);
+  const editors = useRef(new Map<number, FileEditor[]>());
+  const hosts = useRef<HTMLDivElement[][]>([]);
+  const run = useRef<HTMLButtonElement>(null);
 
-  // One worker serves every run, so the WASM module is instantiated once per page. It is
-  // discarded only when it can't be trusted or interrupted: Stop, a timeout, an error or trap, or
-  // a request still in flight when the run is abandoned.
-  const discardWorker = () => {
-    execution.current.worker?.terminate();
-    execution.current.worker = undefined;
-  };
-  const markBusy = (value: boolean) => {
-    execution.current.busy = value;
-    setBusy(value);
-  };
-  const settle = () => {
-    execution.current.generation += 1;
-    clearTimeout(execution.current.timer);
-    markBusy(false);
-    setControls([]);
-  };
-  const invalidate = () => {
-    if (execution.current.busy) discardWorker();
-    settle();
-  };
-  const fail = (message: string) => {
-    discardWorker();
-    settle();
-    setStatus(message);
-  };
-  const append = (entries: Entry[]) =>
-    setRows((shown) =>
-      [...shown, ...entries.map((entry) => ({ key: execution.current.rows++, entry }))].slice(
-        -transcriptLimit,
-      ),
+  const files = examples[shown]!.files;
+
+  /** The editors for an example, made the first time it's shown after Load. */
+  function editorsFor(index: number) {
+    const made = editors.current.get(index);
+    if (made || !recite.current) return made ?? [];
+    const created = examples[index]!.files.map(({ name, language: id, text: contents }, file) =>
+      recite.current!.createEditor({
+        parent: hosts.current[index]![file]!,
+        text: contents,
+        label: name,
+        language: id,
+        onChange: changed,
+      }),
     );
+    editors.current.set(index, created);
+    return created;
+  }
 
-  function send(command: Command) {
-    const state = execution.current;
-    const worker = state.worker;
-    if (state.busy || !worker) return;
-    markBusy(true);
-    setStatus(command.kind === "run" ? text.loadingCompiler : text.loading);
-    const id = ++state.generation;
-    const current = () => state.worker === worker && state.generation === id;
-    const deadline = (milliseconds: number, message: string) => {
-      clearTimeout(state.timer);
-      state.timer = setTimeout(() => {
-        if (current()) fail(message);
-      }, milliseconds);
-    };
-    // The first run downloads the compiler, so it waits longer before giving up.
-    if (command.kind === "run") deadline(60_000, text.downloadTimeout);
-    else deadline(15_000, text.timeout);
-    worker.onmessage = ({ data }: MessageEvent<Response>) => {
-      if (!current() || data.id !== id) return;
-      if (data.kind === "executing") {
-        setStatus(text.loading);
-        deadline(15_000, text.timeout);
-        return;
-      }
-      clearTimeout(state.timer);
-      markBusy(false);
-      if (data.kind !== "output") {
-        fail(data.kind === "trap" ? text.resourceLimit : data.message);
-        return;
-      }
-      const shown = present(data.output, text);
-      append(shown.entries);
-      setControls(shown.controls);
-      setStatus(shown.status);
-      setOutputs((count) => count + 1);
-    };
-    worker.onerror = () => {
-      if (current()) fail(text.failed);
-    };
-    worker.postMessage({ id, command } satisfies Request);
+  // The language server sees one project at a time: the example on show.
+  function connect(index: number) {
+    if (language.current.kind !== "connected" || !recite.current) return;
+    const { client } = language.current.language;
+    const { projectRoot } = recite.current;
+    editorsFor(index).forEach((editor, file) =>
+      editor.connect(client, `${projectRoot}${examples[index]!.files[file]!.name}`),
+    );
+  }
+
+  // Editing and running carry on without the language server; only its checks go.
+  function languageLost() {
+    language.current = { kind: "failed" };
+    for (const made of editors.current.values()) for (const editor of made) editor.disconnect();
+    setLanguageFailed(true);
+  }
+
+  /** Open an example, keeping the last one's edits and values for when the reader comes back. */
+  function show(index: number) {
+    const previous = showing.current;
+    if (index === previous) return;
+    values.current.set(previous, runner.values);
+    showing.current = index;
+    setShown(index);
+    runner.open(
+      stage === "editing" ? text.ready : text.unloaded,
+      values.current.get(index) ?? examples[index]!.values,
+    );
+    if (stage !== "editing") return;
+    for (const editor of editors.current.get(previous) ?? []) editor.disconnect();
+    editorsFor(index);
+    connect(index);
+  }
+
+  function pick(index: number) {
+    show(index);
+    // The address names the reader's choice, so a reload or a shared link opens it again.
+    const address = new URL(location.href);
+    address.searchParams.set("example", examples[index]!.id);
+    history.replaceState(history.state, "", address);
+  }
+
+  async function startLanguage({ startLanguage }: Recite, module: WebAssembly.Module) {
+    if (language.current.kind !== "idle") return;
+    language.current = { kind: "starting" };
+    try {
+      const started = await startLanguage(
+        module,
+        (uri) => {
+          const index = showing.current;
+          const file = examples[index]!.files.findIndex(({ name }) => uri.endsWith(`/${name}`));
+          if (file < 0) return null;
+          setSelected(file);
+          return editorsFor(index)[file]?.view ?? null;
+        },
+        languageLost,
+      );
+      language.current = { kind: "connected", language: started };
+      connect(showing.current);
+    } catch {
+      languageLost();
+    }
+  }
+
+  async function load() {
+    const attempt = ++loads.current;
+    setStage("loading");
+    runner.setStatus(text.loadingRecite);
+    try {
+      const loaded = await withDeadline(import("../client/load.ts"));
+      const module = await withDeadline(loaded.reciteModule());
+      if (attempt !== loads.current) return;
+      compiled.current = module;
+      recite.current = loaded;
+      editorsFor(showing.current);
+      setStage("editing");
+      runner.setStatus(text.ready);
+      void startLanguage(loaded, module);
+    } catch {
+      if (attempt !== loads.current) return;
+      loads.current += 1;
+      setStage("reading");
+      runner.setStatus(text.loadFailed);
+    }
   }
 
   function runScene() {
-    const source = editor.current?.value ?? "";
-    invalidate();
-    setRows([]);
-    if (source.length > sizeLimit || new TextEncoder().encode(source).length > sizeLimit) {
-      fail(text.tooLarge);
-      return;
-    }
-    try {
-      execution.current.worker ??= new Worker(new URL("../client/worker.ts", import.meta.url), {
-        type: "module",
-      });
-      send({ kind: "run", source });
-    } catch {
-      fail(text.failed);
-    }
+    const [scene, schema] = editorsFor(showing.current).map(({ view }) =>
+      view.state.doc.toString(),
+    );
+    const module = compiled.current;
+    if (scene === undefined || schema === undefined || !module) return;
+    runner.run(scene, schema, module);
+  }
+
+  function changed() {
+    runner.invalidate();
+    runner.setStatus(text.changed);
   }
 
   async function openFile(input: HTMLInputElement) {
-    const selected = input.files?.[0];
-    if (!selected) return;
-    invalidate();
-    const expected = execution.current.generation;
-    if (selected.size > sizeLimit) {
-      fail(text.tooLarge);
+    const chosen = input.files?.[0];
+    const editor = editorsFor(showing.current)[selected];
+    if (!chosen || !editor) return;
+    runner.invalidate();
+    const expected = runner.generation();
+    if (chosen.size > sizeLimit) {
+      runner.fail(text.tooLarge);
       return;
     }
     try {
-      const contents = await selected.text();
-      if (execution.current.generation !== expected || !editor.current) return;
-      editor.current.value = contents;
-      setRows([]);
-      setStatus(text.changed);
+      const contents = await chosen.text();
+      if (runner.generation() !== expected) return;
+      editor.replace(contents);
+      runner.reset(text.changed);
     } catch {
-      if (execution.current.generation === expected) fail(text.failed);
+      if (runner.generation() === expected) runner.fail(text.failed);
     }
   }
 
+  // The page chose which example opens before it was drawn; hydration starts from the lead.
+  useLayoutEffect(() => {
+    const chosen = document.documentElement.dataset.openingExample;
+    const opening = examples.findIndex(({ id }) => id === chosen);
+    if (opening > 0) show(opening);
+  }, []);
+
+  useEffect(
+    () => () => {
+      for (const made of editors.current.values()) for (const { view } of made) view.destroy();
+      editors.current.clear();
+    },
+    [],
+  );
+
   useEffect(() => {
     const leave = () => {
-      discardWorker();
-      settle();
+      if (language.current.kind === "connected") language.current.language.close();
     };
     addEventListener("pagehide", leave);
     return () => {
@@ -181,125 +244,111 @@ export default function Playground({ source: original, text, children }: Props) 
     };
   }, []);
 
-  // Focus moves in the same commit as the output, before the reader can act; a later effect
-  // could take focus back from a control they had already reached.
+  // Run takes the Load button's place, and focus with it.
   useLayoutEffect(() => {
-    if (outputs === 0) return;
-    const next = answers.current?.querySelector<HTMLButtonElement>("button:not(:disabled)");
-    (next ?? statusLine.current)?.focus({ preventScroll: true });
-  }, [outputs]);
+    if (stage === "editing") run.current?.focus();
+  }, [stage]);
 
-  useLayoutEffect(() => {
-    const list = transcript.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [rows]);
+  const current = files[selected]!;
 
   return (
     <div class="playground" data-playground data-pagefind-ignore>
       <p>{text.description}</p>
+      <p class="playground-example" hidden={!hydrated}>
+        <label for="playground-example">{text.example}</label>
+        <select
+          id="playground-example"
+          value={examples[shown]!.id}
+          onChange={(event) =>
+            pick(examples.findIndex(({ id }) => id === event.currentTarget.value))
+          }
+        >
+          {examples.map(({ id, title }) => (
+            <option key={id} value={id}>
+              {title}
+            </option>
+          ))}
+        </select>
+      </p>
       <div class="playground-columns">
-        <div>
-          <label for="recite-source">{text.source}</label>
-          <textarea
-            id="recite-source"
-            spellcheck={false}
-            autocapitalize="off"
-            rows={16}
-            ref={editor}
-            defaultValue={original}
-            onInput={() => {
-              invalidate();
-              setStatus(text.changed);
+        <div class="playground-project">
+          <Files
+            examples={examples}
+            shown={shown}
+            selected={selected}
+            select={setSelected}
+            editing={stage === "editing"}
+            hydrated={hydrated}
+            label={text.files}
+            figures={figures}
+            host={(example, file, element) => {
+              (hosts.current[example] ??= [])[file] = element;
             }}
           />
+          {children}
+          {languageFailed && <p class="notice">{text.languageFailed}</p>}
           <div class="playground-actions">
-            <button type="button" data-run hidden={!hydrated} disabled={busy} onClick={runScene}>
+            <button
+              type="button"
+              data-load
+              hidden={!hydrated || stage === "editing"}
+              disabled={stage === "loading"}
+              onClick={() => void load()}
+            >
+              {text.load}
+            </button>
+            <button
+              type="button"
+              data-run
+              ref={run}
+              hidden={stage !== "editing"}
+              disabled={runner.busy}
+              onClick={runScene}
+            >
               {text.run}
             </button>
             <button
               type="button"
-              data-stop
-              hidden={!hydrated}
-              disabled={!busy}
-              onClick={() => {
-                discardWorker();
-                settle();
-                setStatus(text.stopped);
-              }}
-            >
-              {text.stop}
-            </button>
-            <button
-              type="button"
               data-reset
-              hidden={!hydrated}
+              hidden={stage !== "editing"}
               onClick={() => {
-                invalidate();
-                if (editor.current) editor.current.value = original;
-                setRows([]);
-                setStatus(text.ready);
+                const made = editorsFor(showing.current);
+                files.forEach(({ text: original }, file) => made[file]?.replace(original));
+                runner.reset(text.ready, examples[shown]!.values);
               }}
             >
               {text.reset}
             </button>
+            <button
+              type="button"
+              data-stop
+              hidden={stage !== "editing"}
+              disabled={!runner.busy}
+              onClick={runner.stop}
+            >
+              {text.stop}
+            </button>
           </div>
           <div class="playground-files">
-            <div class="file-pick">
-              <input
-                id="recite-file"
-                type="file"
-                accept=".recite,text/plain"
-                disabled={!hydrated}
-                onChange={(event) => void openFile(event.currentTarget)}
-              />
-              <label for="recite-file">{text.open}</label>
-            </div>
-            <a href="/examples/shop.recite" download="shop.recite">
+            <a
+              href={`/examples/${examples[shown]!.id}/${current.name}`}
+              download={current.name}
+              data-astro-prefetch="false"
+            >
               {text.download}
             </a>
-          </div>
-          {children}
-        </div>
-        <div class="scene-script playground-output">
-          <h3>{text.output}</h3>
-          <p ref={statusLine} data-status role="status" tabindex={-1}>
-            {status}
-          </p>
-          {/* Lines are set as a manuscript: the speaker in a margin label, then the words.
-              Effects and diagnostics read as quiet source notes. */}
-          <ol
-            ref={transcript}
-            data-transcript
-            tabindex={0}
-            aria-live="polite"
-            aria-relevant="additions"
-            aria-label={text.transcript}
-          >
-            {rows.map(({ key, entry }) => (
-              <li key={key}>
-                {entry.kind === "line" && entry.speaker && (
-                  <>
-                    <span class="speaker">{entry.speaker}</span>
-                    <span class="visually-hidden">: </span>
-                  </>
-                )}
-                <span class={entry.kind === "note" ? "notice" : undefined}>{entry.text}</span>
-              </li>
-            ))}
-          </ol>
-          <div ref={answers} class="playground-actions" data-controls>
-            {controls.map(({ label, command, disabled }, index) => (
-              <button
-                key={`${outputs}-${index}`}
-                type="button"
-                disabled={busy || disabled}
-                onClick={() => send(command)}
-              >
-                {label}
-              </button>
-            ))}
+            <div class="file-pick" hidden={stage !== "editing"}>
+              <input
+                id="playground-open"
+                type="file"
+                accept={current.language === "recite" ? ".recite,text/plain" : ".toml,text/plain"}
+                onChange={(event) => void openFile(event.currentTarget)}
+              />
+              <label for="playground-open">{text.open}</label>
+            </div>
           </div>
         </div>
+        <Output text={text} runner={runner} hydrated={hydrated} editing={stage === "editing"} />
       </div>
     </div>
   );

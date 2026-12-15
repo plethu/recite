@@ -1,3 +1,6 @@
+//! The protocol suite, which drives the stdio server.
+#![cfg(feature = "stdio")]
+
 #[path = "tests/authoring_registry/tests.rs"]
 mod authoring_registry;
 mod availability;

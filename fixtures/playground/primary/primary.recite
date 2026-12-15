@@ -1,0 +1,37 @@
+# For the cold opens of Friends at the Table's Twilight Mirage.
+:: report default speaker=satellite
+
+> @report
+  Report 12.
+
+> @call
+  Do you hear me, Primary?
+
+> @lights
+  I've started keeping a record of the lights below. Not the cities. The small ones.
+  A porch. A hangar left on overnight. Someone reading late.
+
+> @record
+  Most of them go out by morning, and nobody writes them down. I think that might be what I'm for.
+  I don't know if that's a purpose or just a habit.
+
+> @question
+  What do you think, Primary? Is it enough to keep the record, if no one ever reads it?
+
+:if signal_clear()
+  > speaker=primary @dispatch
+    Dispatch 13.
+
+  > speaker=primary @read
+    Hey, Satellite. I read it. I read all of them.
+
+  > speaker=primary @hangar
+    You asked if it's enough. I don't know.
+    But last night I left the hangar light on, on purpose, so you'd have one more to count.
+:else
+  > @static
+    Only static tonight. That's all right.
+    I'll write this one down too.
+
+! deferred log_transmission(relay)
+-> END

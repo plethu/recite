@@ -2,7 +2,7 @@ use super::raw;
 use crate::diagnostic_contracts::arguments;
 use crate::diagnostic_contracts::schema::source as source_contracts;
 use crate::schema::manifest::{
-    TomlSpanIndex,
+    TomlSpanIndex, decode_toml,
     lower::{ManifestLoadOptions, ManifestSourceFormat, lower_manifest_with_format},
     raw::{Named, RawManifest, RawValue},
 };
@@ -26,14 +26,14 @@ pub(super) fn lower_source(
         return (None, diagnostics);
     }
     let canonical = raw::canonical_document(document);
-    let mut raw = match toml_edit::de::from_document::<RawManifest>(canonical) {
+    let mut raw = match decode_toml(canonical.as_table()) {
         Ok(raw) => raw,
         Err(error) => {
             diagnostics.push(source_contracts::TOML_DECODE.error(
-                format!("malformed schema source: {}", error.message()),
-                super::spans::error_span(file, source, error.span()),
+                format!("malformed schema source: {}", error.message),
+                super::spans::error_span(file, source, decode_range(toml_spans, &error.path)),
                 arguments::Detail {
-                    detail: error.message().to_owned(),
+                    detail: error.message,
                 },
             ));
             return (None, diagnostics);
@@ -56,6 +56,14 @@ pub(super) fn lower_source(
     );
     (report.schema, report.diagnostics)
 }
+/// Where a decode error stands: the field it names, or the nearest table or value around it.
+fn decode_range(spans: &TomlSpanIndex, path: &[String]) -> Option<std::ops::Range<usize>> {
+    (1..=path.len()).rev().find_map(|end| {
+        let path = &path[..end];
+        spans.value_range(path).or_else(|| spans.table_range(path))
+    })
+}
+
 fn reject_non_finite_numbers(
     file: &str,
     source: &str,

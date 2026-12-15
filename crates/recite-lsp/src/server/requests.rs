@@ -1,5 +1,6 @@
 use super::QuerySerial;
-use super::{Server, ServerError, freshness::Fence, query::Query};
+use super::{Server, ServerError, freshness::Fence};
+use crate::protocol::Query;
 use lsp_server::{ErrorCode, Request, RequestId, Response};
 use recite_compiler::authoring::CancellationToken;
 use std::collections::BTreeMap;

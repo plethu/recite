@@ -13,7 +13,7 @@ use recite_runtime::resume::{
     ResumeFallbackReason, ResumeLandmark, SavePointImpact, SavePointOutcome,
 };
 
-use super::{ManifestImpact, ProjectImpact};
+use super::super::{ManifestImpact, ProjectImpact};
 
 /// Fallback save points counted by where they are reported and why.
 #[derive(Default)]

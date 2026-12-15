@@ -7,20 +7,25 @@
 //! and preserve unrelated settings; loading never writes configuration.
 
 mod capabilities;
+#[cfg(feature = "host")]
 mod path;
+#[cfg(feature = "host")]
 mod producer;
 mod project;
+#[cfg(feature = "host")]
 pub use producer::{
     DeclarationSource, GeneratedSchema, PRODUCER_DEADLINE, PRODUCER_REGISTRATION_FILE,
     ProducerCommand, ProducerRegistration, ProducerRegistrationError, ProducerRunError,
     configured_process, generate_schema, producer_command,
 };
+#[cfg(feature = "host")]
 mod user;
 
 pub use capabilities::{
     CAPABILITY_REPORT_VERSION, Capability, CapabilityId, CapabilityName, CapabilityNameError,
     CapabilityReport, CapabilityReportError, CapabilityStatus,
 };
+#[cfg(feature = "host")]
 pub use path::{
     CONFIG_ENVIRONMENT_VARIABLE, ConfigPathSource, PathResolutionError, Platform, PlatformRoots,
     ResolvedConfigPath, production_config_path, resolve_config_path,
@@ -29,10 +34,12 @@ pub use project::{
     Coverage, DiscoveredDocument, DiscoveredFile, DiscoveredRoot, DiscoveryDiagnostic, DocumentKey,
     DocumentKeyError, LoadedProjectSchema, PROJECT_MANIFEST_FILE, PROJECT_MANIFEST_FORMAT_VERSION,
     ProjectDiscoveryError, ProjectDiscoveryReport, ProjectManifest, ProjectSchemaError,
-    ProjectSettings, ProjectSettingsError, StarterProjectError, allows_unscoped_source_path,
-    create_starter_project, discover_project, discover_unscoped_sources, is_excluded_source_name,
-    starter_files, starter_slug,
+    StarterProjectError, allows_unscoped_source_path, create_starter_project, discover_project,
+    discover_unscoped_sources, is_excluded_source_name, starter_files, starter_slug,
 };
+#[cfg(feature = "host")]
+pub use project::{ProjectSettings, ProjectSettingsError};
+#[cfg(feature = "host")]
 pub use user::{
     CONFIG_VERSION, ConfigAuthority, ConfigDiagnostic, ConfigError, ConfigFormat, ConfigProvenance,
     ConfigWriteError, FieldProvenance, InvocationOverrides, KeyHints, Keymap, LoadedUserConfig,

@@ -43,7 +43,7 @@ recite-adapter.workspace = true
 recite-benchmarks = { path = "../recite-benchmarks", version = "=0.3.0", optional = true }
 recite-build.workspace = true
 recite-compiler.workspace = true
-recite-config.workspace = true
+recite-config = { workspace = true, features = ["host"] }
 recite-core.workspace = true
 recite-fixture.workspace = true
 recite-import.workspace = true

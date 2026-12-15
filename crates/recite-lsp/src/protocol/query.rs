@@ -7,15 +7,15 @@ use lsp_types::request::{
 use lsp_types::{
     CodeActionParams, CompletionParams, DocumentSymbolParams, FoldingRangeParams,
     GotoDefinitionParams, HoverParams, ReferenceParams, RenameParams, TextDocumentPositionParams,
-    Uri, WorkspaceSymbolParams,
+    WorkspaceSymbolParams,
 };
 use recite_compiler::authoring::CancellationToken;
 
 /// A query that completed without a result value.
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub(super) struct QueryFailure {
-    pub(super) code: i32,
-    pub(super) message: String,
+pub(crate) struct QueryFailure {
+    pub(crate) code: i32,
+    pub(crate) message: String,
 }
 
 impl QueryFailure {
@@ -31,7 +31,7 @@ impl QueryFailure {
     }
 }
 
-pub(super) enum Query {
+pub(crate) enum Query {
     Completion(CompletionParams),
     Hover(HoverParams),
     Definition(GotoDefinitionParams),
@@ -45,7 +45,7 @@ pub(super) enum Query {
 }
 
 impl Query {
-    pub(super) fn parse(request: Request) -> Result<Self, Box<Response>> {
+    pub(crate) fn parse(request: Request) -> Result<Self, Box<Response>> {
         let id = request.id.clone();
         let parsed = match request.method.as_str() {
             Completion::METHOD => request
@@ -96,7 +96,8 @@ impl Query {
     }
 
     /// The document the query reads, or `None` for one that reads every project.
-    pub(super) fn uri(&self) -> Option<&Uri> {
+    #[cfg(feature = "stdio")]
+    pub(crate) fn uri(&self) -> Option<&lsp_types::Uri> {
         Some(match self {
             Self::Completion(p) => &p.text_document_position.text_document.uri,
             Self::Hover(p) => &p.text_document_position_params.text_document.uri,
@@ -111,7 +112,7 @@ impl Query {
         })
     }
 
-    pub(super) fn execute(
+    pub(crate) fn execute(
         &self,
         workspace: &LspWorkspace,
         control: &CancellationToken,

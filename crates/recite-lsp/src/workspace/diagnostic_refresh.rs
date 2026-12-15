@@ -1,5 +1,6 @@
 use super::{DiagnosticRefresh, LspWorkspace, SchemaRefreshOutcome};
-use lsp_types::Uri;
+use crate::diagnostics::{DiagnosticPublishError, clear_diagnostics, publish_diagnostics};
+use lsp_types::{PublishDiagnosticsParams, Uri};
 
 impl DiagnosticRefresh {
     pub(crate) fn into_uri(self) -> Uri {
@@ -11,6 +12,36 @@ impl DiagnosticRefresh {
 }
 
 impl LspWorkspace {
+    /// The notification that publishes `refresh`, in this workspace's catalog and encoding.
+    pub(crate) fn publication(
+        &self,
+        refresh: DiagnosticRefresh,
+    ) -> Result<PublishDiagnosticsParams, DiagnosticPublishError> {
+        match refresh {
+            DiagnosticRefresh::Publish(d) => publish_diagnostics(
+                d.uri.clone(),
+                &d.text,
+                d.version,
+                &d.diagnostics,
+                &self.ui_catalog,
+                &self.diagnostic_related_sources(&d.uri, &d.diagnostics),
+                self.encoding,
+            ),
+            DiagnosticRefresh::Clear { uri, version, .. } => Ok(clear_diagnostics(uri, version)),
+        }
+    }
+
+    /// The notification for `uri`'s diagnostics as they stand, or `None` when they belong to a
+    /// snapshot that has since been replaced.
+    pub(crate) fn current_publication(
+        &self,
+        uri: &Uri,
+    ) -> Option<Result<PublishDiagnosticsParams, DiagnosticPublishError>> {
+        let refresh = self.diagnostic_refresh_for_uri(uri);
+        self.is_current_generation(refresh.generation())
+            .then(|| self.publication(refresh))
+    }
+
     pub(crate) fn open_diagnostic_uris(&self) -> impl Iterator<Item = &Uri> {
         self.documents
             .documents()
@@ -70,6 +101,7 @@ impl LspWorkspace {
         }
     }
 
+    #[cfg(any(test, feature = "stdio"))]
     pub(crate) fn open_version(&self, uri: &Uri) -> Option<i32> {
         self.documents
             .document(uri)

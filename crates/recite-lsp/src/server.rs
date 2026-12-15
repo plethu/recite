@@ -16,14 +16,12 @@ mod freshness;
 mod identity;
 use identity::{QuerySerial, UpdateRevision};
 mod notifications;
-mod query;
 mod requests;
 mod save_impact;
 mod scheduling;
-mod text_sync;
 mod trace;
-mod updates;
 mod workers;
+use crate::protocol::{Documents, Update};
 #[allow(unused_imports, reason = "test harness reexports protocol seams")]
 pub(crate) use bootstrap::run_connection_with_user_config;
 #[allow(unused_imports, reason = "test harness reexports protocol seams")]
@@ -32,8 +30,6 @@ pub use bootstrap::{run_stdio, run_stdio_with_catalog, run_stdio_with_locale};
 pub use error::ServerError;
 use freshness::{Epochs, Fence};
 use requests::Requests;
-use text_sync::Documents;
-use updates::Update;
 use workers::Workers;
 
 struct Server {

@@ -4,6 +4,14 @@ const text = z.string().trim().min(1);
 
 export const documentSchema = z.strictObject({ title: text, description: text });
 
+/** One playground example: its title in the picker, and the text its scene's values start as. The
+ * lead example opens without script and gives the landing page its excerpt. */
+export const exampleSchema = z.strictObject({
+  title: text,
+  lead: z.boolean().default(false),
+  values: z.record(z.string(), z.string()).default({}),
+});
+
 /** One tool in the landing page's comparison. */
 export const comparisonSchema = z.strictObject({ title: text, order: z.int() });
 

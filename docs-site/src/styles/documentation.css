@@ -7,19 +7,27 @@
 
 @layer tokens {
   /* Syntax in the print inks only: plum for keywords and constants, text-safe teal (mint in dark)
-     for strings and links, ink for names, muted for comments and punctuation. Each holds AA on
-     the inset well in both modes. */
+     for strings and links, ink for names, and a receding plum-grey for comments and punctuation.
+     Each holds AA on the inset well, and on an editor's focused line, in both modes. */
   :root {
     --recite-code-foreground: var(--color-ink);
     --recite-code-background: var(--color-inset);
     --recite-code-token-constant: var(--color-plum);
     --recite-code-token-string: var(--color-teal-text);
-    --recite-code-token-comment: var(--color-muted);
+    --recite-code-token-comment: var(--recite-code-token-punctuation);
+    --recite-code-line-number: var(--recite-code-token-punctuation);
+
+    /* In dark, the danger tone sits too close to the plum names an error usually marks. */
+    --recite-code-lint-error: light-dark(var(--color-danger), oklch(70% 0.16 45deg));
     --recite-code-token-keyword: var(--color-plum);
     --recite-code-token-parameter: var(--color-ink);
     --recite-code-token-function: var(--color-ink);
+
+    /* Names the editor can complete, in plum with more colour than the brand's, so they part from
+       the muted markers beside them in both themes. */
+    --recite-code-token-name: light-dark(oklch(44% 0.13 335deg), oklch(80% 0.11 335deg));
     --recite-code-token-string-expression: var(--color-teal-text);
-    --recite-code-token-punctuation: var(--color-muted);
+    --recite-code-token-punctuation: light-dark(oklch(50% 0.03 335deg), oklch(66% 0.03 335deg));
     --recite-code-token-link: var(--color-teal-text);
   }
 }

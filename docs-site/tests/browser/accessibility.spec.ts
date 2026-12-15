@@ -1,5 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { write } from "./playground.ts";
 
 for (const theme of ["light", "dark"] as const) {
   test(`generated pages pass axe in ${theme}`, async ({ page }, testInfo) => {
@@ -64,30 +65,26 @@ test("dark static pages pass axe without site scripts", async ({ browser }) => {
   }
 });
 
-test("playground prompts and compiler diagnostics pass axe", async ({ page }) => {
+test("playground files, prompts and compiler diagnostics pass axe", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/?example=shoulders");
+  const axe = () =>
+    new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"])
+      .analyze();
+  expect((await axe()).violations).toEqual([]);
+  await page.getByRole("button", { name: /^Load Recite/ }).click();
+  await expect(page.getByRole("button", { name: "Run scene", exact: true })).toBeFocused();
+  expect((await axe()).violations).toEqual([]);
   await page.getByRole("button", { name: "Run scene", exact: true }).click();
-  // The playground scene has two lines before its first choice.
-  for (let step = 0; step < 2; step += 1) {
+  // The scene has nine lines before its first choice.
+  for (let step = 0; step < 9; step += 1) {
     await page.getByRole("button", { name: "Continue", exact: true }).click();
   }
   await expect(page.getByRole("status")).toHaveText("Choose a reply.");
-  expect(
-    (
-      await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"])
-        .analyze()
-    ).violations,
-  ).toEqual([]);
-  await page.getByRole("textbox", { name: "Recite source" }).fill(":: start default\n-> missing\n");
+  expect((await axe()).violations).toEqual([]);
+  await write(page, "shoulders.recite", ":: start default\n-> missing\n");
   await page.getByRole("button", { name: "Run scene", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("could not compile");
-  expect(
-    (
-      await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"])
-        .analyze()
-    ).violations,
-  ).toEqual([]);
+  await expect(page.getByRole("status")).toContainText("Recite found errors");
+  expect((await axe()).violations).toEqual([]);
 });

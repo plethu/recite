@@ -1,9 +1,9 @@
+use super::freshness::Epochs;
 use super::{QuerySerial, UpdateRevision};
-use super::{freshness::Epochs, query::Query, updates::Update};
+use crate::protocol::{Query, QueryFailure, Update};
 use crate::{
-    diagnostics::{clear_diagnostics, publish_diagnostics},
     save_impact::{ImpactAnalyzer, ImpactBatch, Interrupted, Trigger},
-    workspace::{DiagnosticRefresh, LspWorkspace, WorkspaceConfig},
+    workspace::{LspWorkspace, WorkspaceConfig},
 };
 use crossbeam_channel::{Receiver, bounded};
 use lsp_types::{InitializeParams, PublishDiagnosticsParams, Uri};
@@ -47,7 +47,7 @@ pub(super) struct QueryJob {
 }
 pub(super) struct QueryResult {
     pub(super) serial: QuerySerial,
-    pub(super) result: Result<serde_json::Value, super::query::QueryFailure>,
+    pub(super) result: Result<serde_json::Value, QueryFailure>,
 }
 
 pub(super) struct Workers {
@@ -197,9 +197,10 @@ fn analyze(
         let mut diagnostics = Vec::new();
         for uri in refresh_uris {
             job.control.checkpoint()?;
-            let refresh = workspace.diagnostic_refresh_for_uri(&uri);
-            if workspace.is_current_generation(refresh.generation()) {
-                diagnostics.push(project_refresh(&workspace, refresh)?);
+            if let Some(publication) = workspace.current_publication(&uri) {
+                diagnostics.push(
+                    publication.map_err(|error| AnalysisError::Projection(error.to_string()))?,
+                );
             }
         }
         let scopes = workspace.query_scopes();
@@ -225,25 +226,6 @@ enum AnalysisError {
     #[error("diagnostic projection failed: {0}")]
     Projection(String),
 }
-fn project_refresh(
-    workspace: &LspWorkspace,
-    refresh: DiagnosticRefresh,
-) -> Result<PublishDiagnosticsParams, AnalysisError> {
-    match refresh {
-        DiagnosticRefresh::Publish(d) => publish_diagnostics(
-            d.uri.clone(),
-            &d.text,
-            d.version,
-            &d.diagnostics,
-            &workspace.ui_catalog,
-            &workspace.diagnostic_related_sources(&d.uri, &d.diagnostics),
-            workspace.encoding,
-        )
-        .map_err(|error| AnalysisError::Projection(error.to_string())),
-        DiagnosticRefresh::Clear { uri, version, .. } => Ok(clear_diagnostics(uri, version)),
-    }
-}
-
 fn remember_uri(uris: &mut Vec<Uri>, uri: Uri) {
     if !uris.contains(&uri) {
         uris.push(uri);

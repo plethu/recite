@@ -28,14 +28,25 @@ export type Output =
   | { kind: "end"; deferred_effects: Effect[] }
   | { kind: "diagnostics"; diagnostics: Diagnostic[] };
 export type Command =
-  | { kind: "run"; source: string }
+  // The page's compiled module travels with each run, for a worker that hasn't instantiated it.
+  | { kind: "run"; scene: string; schema: string; module: WebAssembly.Module }
   | { kind: "advance" }
   | { kind: "select"; id: string }
   | { kind: "acknowledge" };
-export type Request = { id: number; command: Command };
+/** Each step carries the visitor's current answers to the schema's conditions, and the text the
+ * scene's values read as. */
+export type Request = {
+  id: number;
+  command: Command;
+  conditions: Record<string, boolean>;
+  values: Record<string, string>;
+};
 export type Response = { id: number } & (
   | { kind: "executing" }
   | { kind: "output"; output: Output }
+  // A run also names the schema's conditions and the scene's text values, so the visitor can
+  // answer them.
+  | { kind: "started"; conditions: string[]; values: string[]; output: Output }
   | { kind: "error"; message: string }
   | { kind: "trap" }
 );

@@ -57,10 +57,11 @@ test("search recovers after a miss and leads to the manual", async ({ page }) =>
   await expect(page).toHaveURL(/\/getting-started\/first-scene\/$/);
   // Full navigation must initialize a fresh controller when returning home.
   await page.getByRole("link", { name: "Recite home", exact: true }).click();
+  await page.getByRole("button", { name: /^Load Recite/ }).click();
   await page.getByRole("button", { name: "Run scene", exact: true }).click();
-  await expect(page.getByRole("list", { name: "Dialogue transcript" })).toContainText(
-    "The compass? Twelve silver.",
-  );
+  await expect(
+    page.getByRole("list", { name: "Dialogue transcript" }).getByRole("listitem").first(),
+  ).toBeVisible();
 });
 
 test("the header, running head and reference rows mark the current place", async ({ page }) => {

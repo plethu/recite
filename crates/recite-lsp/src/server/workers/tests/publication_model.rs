@@ -1,6 +1,6 @@
 //! A protocol reference model: URI ownership and versions, without kernels,
 //! workspace generations, invalidation helpers or diagnostic projection calls.
-use super::super::super::{text_sync::Documents, updates::Update};
+use crate::protocol::{Documents, Update};
 use lsp_types::{
     Diagnostic, DiagnosticSeverity, DidChangeTextDocumentParams, DidCloseTextDocumentParams,
     DidOpenTextDocumentParams, NumberOrString, Position, PublishDiagnosticsParams, Range,

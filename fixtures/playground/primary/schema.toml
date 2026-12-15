@@ -1,0 +1,21 @@
+schema_version = 1
+
+[producer]
+id = "primary"
+
+[speakers.satellite]
+display_name = "Satellite"
+
+[speakers.primary]
+display_name = "Primary"
+
+[registries.channel]
+values = ["relay"]
+
+[conditions.signal_clear]
+params = []
+returns = "bool"
+
+[effects.log_transmission]
+modes = ["deferred"]
+params = [{ name = "channel", type = "registry:channel" }]

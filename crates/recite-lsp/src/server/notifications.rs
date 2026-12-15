@@ -1,4 +1,5 @@
-use super::{Server, ServerError, updates::Update};
+use super::{Server, ServerError};
+use crate::protocol::Update;
 use lsp_server::Notification;
 use std::sync::Arc;
 

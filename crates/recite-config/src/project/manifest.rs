@@ -186,4 +186,5 @@ pub fn discover_project(
     discovery::discover_project(path)
 }
 
+#[cfg(feature = "host")]
 pub(super) use discovery::discover_source;

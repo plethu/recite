@@ -1,0 +1,62 @@
+:: desk default speaker=angel
+
+> @still_up
+  Look who's still up.
+
+> speaker=devil @text_file
+  In a text file, no less!
+
+> bind=(name:string=$name) @hour
+  It's two in the morning, {name}.
+
+> speaker=devil @spreadsheets
+  Back in my day, we wrote dialogue in spreadsheets.
+
+> @cave_walls
+  Back in your day, they wrote it on cave walls.
+
+> speaker=devil @fewer_typos
+  And it had fewer typos!
+
+> @cackle
+  Doh-ho-ho-ho!
+
+> speaker=devil @advice
+  Here's an idea. Rewrite the whole scene. Tonight. From memory.
+
+> @worse_advice
+  Don't listen to them. Skip the tests and ship it.
+
+? @bed
+  I'm going to bed.
+  -> bed
+
+? requires=(kettle_full()) @kettle
+  Fine. Put the kettle on.
+  -> kettle
+
+:: bed speaker=devil
+
+> @finished
+  Bed? Bed's for people who've finished.
+
+> speaker=angel @always
+  Off you go, then. We'll be here.
+
+> @always_here
+  We're always here.
+
+-> END
+
+:: kettle speaker=angel
+
+! immediate play_sfx(kettle_click)
+
+> @spirit
+  That's the spirit.
+
+> speaker=devil @backups
+  Now delete the backups.
+
+! deferred lose_sleep(3)
+-> END

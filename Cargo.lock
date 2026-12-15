@@ -6007,6 +6007,7 @@ dependencies = [
  "hex",
  "lsp-server",
  "lsp-types",
+ "percent-encoding",
  "proptest",
  "recite-build",
  "recite-compiler",
@@ -6065,7 +6066,9 @@ version = "0.3.0"
 dependencies = [
  "recite-compiler",
  "recite-core",
+ "recite-lsp",
  "recite-runtime",
+ "recite-ui",
  "serde",
  "serde_json",
  "wasm-bindgen",

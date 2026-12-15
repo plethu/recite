@@ -24,6 +24,8 @@ export default defineConfig({
   redirects,
   server: { host: "127.0.0.1", port: 4321 },
   devToolbar: { enabled: false },
+  // A link the reader rests the pointer on, or focuses, is fetched ahead of the click.
+  prefetch: { prefetchAll: true, defaultStrategy: "hover" },
   integrations: [preact(), sitemap(), siteOutput()],
   // The processor highlights code itself, with Recite's grammar.
   markdown: { processor: markdown, syntaxHighlight: false },

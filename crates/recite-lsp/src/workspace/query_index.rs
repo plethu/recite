@@ -75,6 +75,7 @@ impl LspWorkspace {
         self.query_index.saved_uris.get(partition)?.get(key)
     }
     /// Cached ownership only: the coordinator never resolves paths or parses schemas.
+    #[cfg(feature = "stdio")]
     pub(crate) fn query_scopes(&self) -> BTreeMap<String, String> {
         self.query_index
             .partitions

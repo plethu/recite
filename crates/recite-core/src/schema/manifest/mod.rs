@@ -1,3 +1,4 @@
+mod decode;
 pub(crate) mod lower;
 mod producer;
 pub(crate) mod raw;
@@ -7,6 +8,7 @@ mod raw_value;
 mod spans;
 pub(crate) mod validate;
 
+pub(crate) use decode::decode_toml;
 pub(crate) use spans::TomlSpanIndex;
 
 use crate::Diagnostic;
@@ -15,8 +17,8 @@ use crate::diagnostic_contracts::schema::source as source_contracts;
 use serde_json::Value;
 
 use super::ProjectSchema;
+use decode::decode_json;
 use lower::{ManifestLoadOptions, lower_manifest};
-use raw::RawManifest;
 use spans::json_error_span;
 
 /// Result of loading a generated schema manifest.
@@ -57,7 +59,7 @@ fn load_schema_manifest_str_with_options(
     options: ManifestLoadOptions,
 ) -> SchemaLoadReport {
     let file = file.into();
-    let mut raw = match serde_json::from_str::<RawManifest>(source) {
+    let mut raw = match decode_json(source) {
         Ok(raw) => raw,
         Err(error) => {
             return SchemaLoadReport {
