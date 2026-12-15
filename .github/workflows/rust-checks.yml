@@ -17,6 +17,10 @@ on:
 permissions:
   contents: read
 
+# Line tables keep backtraces' line numbers; full debug info mostly fills the build caches.
+env:
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+
 jobs:
   check:
     name: ${{ inputs.lane }} contracts${{ matrix.part != 'all' && format(' ({0})', matrix.part) || '' }}
@@ -61,6 +65,7 @@ jobs:
             || 'rust just' }}
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           shared-key: contracts
           key: ${{ matrix.part }}
           workspaces: ${{ inputs.lane == 'writer' && 'apps/writer -> target' || '. -> target' }}
@@ -100,6 +105,7 @@ jobs:
           install_args: rust just cargo:cargo-nextest cargo:cargo-llvm-cov
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           shared-key: core-coverage
       - name: Check core coverage floors
         run: just coverage
@@ -139,6 +145,7 @@ jobs:
           install_args: rust just cargo:cargo-llvm-cov
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           shared-key: writer-coverage
           workspaces: apps/writer -> target
       - name: Check Writer coverage floors
@@ -176,6 +183,7 @@ jobs:
           install_args: rust just python
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           shared-key: writer-timing
           workspaces: |
             apps/writer -> target
@@ -223,6 +231,7 @@ jobs:
           install_args: rust just cargo:cargo-nextest cargo:cargo-fuzz
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           shared-key: deep-properties
           workspaces: |
             . -> target

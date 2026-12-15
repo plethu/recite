@@ -17,6 +17,9 @@ on:
       ref:
         type: string
         default: ""
+    secrets:
+      CACHIX_AUTH_TOKEN:
+        required: false
   workflow_dispatch:
     inputs:
       native:
@@ -145,29 +148,14 @@ jobs:
             substitute = true
             connect-timeout = 15
             filetransfer-retry-attempts = 5
-      - name: Identify Writer dependency cache
-        if: matrix.system == 'x86_64-darwin'
-        id: nix_dependencies
-        run: |
-          dependency_drv=$(nix eval --option allow-import-from-derivation false --raw .#recite-writer.cargoArtifacts.drvPath)
-          printf 'key=nix-writer-v1-%s-%s\n' '${{ matrix.system }}' "${dependency_drv##*/}" >> "$GITHUB_OUTPUT"
-      - name: Cache Intel macOS Nix dependencies
-        if: matrix.system == 'x86_64-darwin'
-        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7
+      - name: Use Recite's binary cache
+        uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
         with:
-          primary-key: ${{ steps.nix_dependencies.outputs.key }}
-          restore-prefixes-first-match: nix-writer-v1-${{ matrix.system }}-
-          gc-max-store-size: 8G
+          name: recite
+          # Only main, its schedule and releases push, so nothing a branch builds reaches installs.
+          authToken: ${{ github.ref == 'refs/heads/main' && secrets.CACHIX_AUTH_TOKEN || '' }}
       - name: Build and check native flake packages
         run: nix flake check --print-build-logs
-      - name: Retain Writer dependency artifacts
-        if: matrix.system == 'x86_64-darwin'
-        run: |
-          nix build .#recite-writer.cargoArtifacts --out-link "$RUNNER_TEMP/recite-writer-dependencies"
-          test -s "$RUNNER_TEMP/recite-writer-dependencies/target.tar.zst"
-      - name: Retain checked packages for the cache
-        if: matrix.system == 'x86_64-darwin'
-        run: nix build .#recite .#recite-writer --out-link "$RUNNER_TEMP/recite-packages"
       - name: Exercise packaged entrypoints
         run: |
           nix run .#recite -- --help
@@ -220,6 +208,7 @@ jobs:
       - name: Cache Rust dependencies and build output
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: apps/writer
 
       - name: Check package configuration

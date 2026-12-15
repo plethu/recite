@@ -51,6 +51,9 @@ With Nix, install directly from the flake:
 nix profile install github:plethu/recite#recite
 ```
 
+To download Recite already built instead of compiling it, add its binary cache first with `cachix
+use recite`.
+
 Home Manager users can add the flake input and enable the module (plus Writer if wanted):
 
 ```nix title="flake.nix"
