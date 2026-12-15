@@ -101,7 +101,6 @@ impl LspWorkspace {
         }
     }
 
-    #[cfg(any(test, feature = "stdio"))]
     pub(crate) fn open_version(&self, uri: &Uri) -> Option<i32> {
         self.documents
             .document(uri)

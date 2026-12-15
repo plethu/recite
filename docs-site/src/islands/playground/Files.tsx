@@ -1,17 +1,10 @@
 import type { ComponentChildren } from "preact";
-import { useRef } from "preact/hooks";
 import type { Example } from "../Playground.tsx";
+import { TabList } from "../TabList.tsx";
 
 export type Figures = {
   /** Each example's files prerendered as highlighted code blocks, shown until the editors load. */
   [slot: `scene${number}` | `schema${number}`]: ComponentChildren;
-};
-
-const tabKeys: Record<string, (index: number, count: number) => number> = {
-  ArrowRight: (index, count) => (index + 1) % count,
-  ArrowLeft: (index, count) => (index - 1 + count) % count,
-  Home: () => 0,
-  End: (_, count) => count - 1,
 };
 
 interface Props {
@@ -43,40 +36,17 @@ export function Files({
   figures,
   host,
 }: Props) {
-  const tabs = useRef<HTMLButtonElement[]>([]);
   const files = examples[shown]!.files;
-
-  function onTabKey(event: KeyboardEvent) {
-    const next = tabKeys[event.key];
-    const index = tabs.current.indexOf(event.target as HTMLButtonElement);
-    if (!next || index < 0) return;
-    event.preventDefault();
-    const chosen = next(index, files.length);
-    select(chosen);
-    tabs.current[chosen]?.focus();
-  }
 
   return (
     <>
-      <div role="tablist" aria-label={label} hidden={!hydrated} onKeyDown={onTabKey}>
-        {files.map(({ name }, index) => (
-          <button
-            key={name}
-            ref={(button) => {
-              if (button) tabs.current[index] = button;
-            }}
-            type="button"
-            role="tab"
-            id={`playground-file-${index}-tab`}
-            aria-controls={`playground-file-${index}`}
-            aria-selected={index === selected ? "true" : "false"}
-            tabIndex={index === selected ? 0 : -1}
-            onClick={() => select(index)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
+      <TabList
+        tabs={files.map(({ name }, file) => ({ id: `playground-file-${file}`, title: name }))}
+        selected={selected}
+        select={select}
+        name={{ "aria-label": label }}
+        hidden={!hydrated}
+      />
       {/* Without script both files read in order, with no tabs to choose between them. */}
       {files.map((_, file) => (
         <div

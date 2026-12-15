@@ -1,8 +1,9 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import type { CodeLanguage } from "../client/highlight.ts";
 import type { FileEditor, Language } from "../client/load.ts";
 import type { PlaygroundText } from "../client/messages.ts";
-import { useHydrated } from "./hooks.ts";
+import { useHydrated, usePageHide } from "./hooks.ts";
 import { Files, type Figures } from "./playground/Files.tsx";
 import { Output } from "./playground/Output.tsx";
 import { sizeLimit, useRunner } from "./playground/runner.ts";
@@ -13,7 +14,7 @@ const loadDeadline = 60_000;
 export interface ProjectFile {
   name: string;
   /** The language server's ID for the file's language. */
-  language: "recite" | "toml";
+  language: CodeLanguage;
   text: string;
 }
 
@@ -98,13 +99,16 @@ export default function Playground({ examples, text, children, ...figures }: Pro
     return created;
   }
 
+  /** The address the language server knows a project file by. */
+  const fileUri = ({ projectRoot }: Recite, name: string) => `${projectRoot}${name}`;
+
   // The language server sees one project at a time: the example on show.
   function connect(index: number) {
     if (language.current.kind !== "connected" || !recite.current) return;
     const { client } = language.current.language;
-    const { projectRoot } = recite.current;
+    const loaded = recite.current;
     editorsFor(index).forEach((editor, file) =>
-      editor.connect(client, `${projectRoot}${examples[index]!.files[file]!.name}`),
+      editor.connect(client, fileUri(loaded, examples[index]!.files[file]!.name)),
     );
   }
 
@@ -140,15 +144,19 @@ export default function Playground({ examples, text, children, ...figures }: Pro
     history.replaceState(history.state, "", address);
   }
 
-  async function startLanguage({ startLanguage }: Recite, module: WebAssembly.Module) {
+  async function startLanguage(loaded: Recite, module: WebAssembly.Module) {
     if (language.current.kind !== "idle") return;
     language.current = { kind: "starting" };
     try {
-      const started = await startLanguage(
+      // Every example's schema has the same name, so the server keeps the one it started with.
+      const started = await loaded.startLanguage(
         module,
+        examples[showing.current]!.files[1].name,
         (uri) => {
           const index = showing.current;
-          const file = examples[index]!.files.findIndex(({ name }) => uri.endsWith(`/${name}`));
+          const file = examples[index]!.files.findIndex(
+            ({ name }) => uri === fileUri(loaded, name),
+          );
           if (file < 0) return null;
           setSelected(file);
           return editorsFor(index)[file]?.view ?? null;
@@ -233,16 +241,9 @@ export default function Playground({ examples, text, children, ...figures }: Pro
     [],
   );
 
-  useEffect(() => {
-    const leave = () => {
-      if (language.current.kind === "connected") language.current.language.close();
-    };
-    addEventListener("pagehide", leave);
-    return () => {
-      removeEventListener("pagehide", leave);
-      leave();
-    };
-  }, []);
+  usePageHide(() => {
+    if (language.current.kind === "connected") language.current.language.close();
+  });
 
   // Run takes the Load button's place, and focus with it.
   useLayoutEffect(() => {

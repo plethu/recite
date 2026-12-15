@@ -159,8 +159,11 @@ test("cycles and oversized input recover", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Continue", exact: true })).toHaveCount(0);
   await write(page, scene, "x".repeat(65_537));
   await run.click();
-  await expect(page.getByRole("status")).toContainText("64 KiB");
-  await write(page, scene, shoulders);
+  // The page refuses the file in its own words, before the host's own limit can.
+  await expect(page.getByRole("status")).toContainText("Really big");
+  // A file of exactly the page's limit is within the host's too.
+  const padding = "\n# " + "x".repeat(65_536 - Buffer.byteLength(shoulders) - 3);
+  await write(page, scene, shoulders + padding);
   await run.click();
   await expect(page.getByRole("list", { name: "Dialogue transcript" })).toContainText(firstLine);
 });
@@ -307,4 +310,30 @@ test("a wrapped line continues under its own text, before and after Load", async
   await expect(
     page.locator(".playground [role=tabpanel] pre").first().locator(".line"),
   ).toHaveCount(shoulders.split("\n").length);
+});
+
+test("the server checks a deletion once typing pauses for a quarter second", async ({ page }) => {
+  await page.clock.install();
+  await page.goto(opening);
+  await load(page);
+  // A missing target marks a point, which has no size to be visible.
+  const errors = page.locator(".cm-content :is(.cm-lintRange-error, .cm-lintPoint-error)");
+  // The server is connected once it has checked an edit.
+  await write(page, scene, ":: start default\n-> nowhere\n");
+  await expect(errors).not.toHaveCount(0);
+  await write(page, scene, ":: start default\n-> END\n");
+  await expect(errors).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  // From here the page's time moves only as the test says.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  // Typing a word asks for completions, which sends the edit at once; deleting asks nothing.
+  await page.keyboard.press("ControlOrMeta+End");
+  for (let character = 0; character < 4; character += 1) await page.keyboard.press("Backspace");
+  await page.clock.runFor(200);
+  // Long enough for the worker to answer, had the edit been sent.
+  await page.waitForTimeout(250);
+  expect(await errors.count()).toBe(0);
+  // Past the editor's pause, short of the client's own half second.
+  await page.clock.runFor(100);
+  await expect(errors).not.toHaveCount(0);
 });

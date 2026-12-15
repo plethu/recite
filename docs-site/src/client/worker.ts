@@ -21,35 +21,32 @@ scope.onmessage = async ({ data }: MessageEvent<Request>) => {
       await loaded;
       host?.free();
       host = new Playground();
-      scope.postMessage({ id, kind: "executing" } satisfies Response);
-      host.answer(JSON.stringify(conditions));
-      host.fill(JSON.stringify(values));
-      const output = decode(host.run(command.scene, command.schema));
-      response = {
-        id,
-        kind: "started",
-        conditions: host.conditions(),
-        values: host.values(),
-        output,
-      };
-    } else {
-      if (!host) throw new Error("Run a scene first.");
-      scope.postMessage({ id, kind: "executing" } satisfies Response);
-      host.answer(JSON.stringify(conditions));
-      host.fill(JSON.stringify(values));
-      let encoded: string;
-      switch (command.kind) {
-        case "advance":
-          encoded = host.advance();
-          break;
-        case "select":
-          encoded = host.select(command.id);
-          break;
-        case "acknowledge":
-          encoded = host.acknowledge();
-          break;
+    }
+    if (!host) throw new Error("Run a scene first.");
+    scope.postMessage({ id, kind: "executing" } satisfies Response);
+    host.answer(JSON.stringify(conditions));
+    host.fill(JSON.stringify(values));
+    switch (command.kind) {
+      case "run": {
+        const output = decode(host.run(command.scene, command.schema));
+        response = {
+          id,
+          kind: "started",
+          conditions: host.conditions(),
+          values: host.values(),
+          output,
+        };
+        break;
       }
-      response = { id, kind: "output", output: decode(encoded) };
+      case "advance":
+        response = { id, kind: "output", output: decode(host.advance()) };
+        break;
+      case "select":
+        response = { id, kind: "output", output: decode(host.select(command.id)) };
+        break;
+      case "acknowledge":
+        response = { id, kind: "output", output: decode(host.acknowledge()) };
+        break;
     }
   } catch (error) {
     response =

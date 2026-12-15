@@ -25,12 +25,12 @@ import { highlight, type CodeLanguage } from "./highlight.ts";
 // paper closed by an ink rule, measured to match the prerendered file it replaces.
 const theme = EditorView.theme({
   "&": {
-    blockSize: "25rem",
+    blockSize: "var(--well-block-size)",
     background: "var(--color-inset)",
     color: "var(--color-ink)",
     borderBlockEnd: "1px solid var(--color-ink)",
     borderStartEndRadius: "var(--radius-control)",
-    fontSize: "0.85rem",
+    fontSize: "var(--well-font-size)",
   },
   // Focus thickens the well's own ink rule in plum, so no ring cuts the well from its tab.
   "&.cm-focused": {
@@ -38,10 +38,10 @@ const theme = EditorView.theme({
     borderBlockEndColor: "var(--color-plum)",
     boxShadow: "inset 0 -2px 0 var(--color-plum)",
   },
-  ".cm-scroller": { fontFamily: "var(--font-code)", lineHeight: "1.6" },
-  ".cm-content": { caretColor: "var(--color-ink)", paddingBlock: "1rem" },
+  ".cm-scroller": { fontFamily: "var(--font-code)", lineHeight: "var(--well-line-height)" },
+  ".cm-content": { caretColor: "var(--color-ink)", paddingBlock: "var(--well-pad-block)" },
   // The prerendered block's end padding, on each line so a marked line still runs to the edge.
-  ".cm-line": { padding: "0 1.25rem 0 0" },
+  ".cm-line": { padding: "0 var(--well-pad-inline) 0 0" },
   ".cm-cursor": { borderInlineStartColor: "var(--color-ink)" },
   ".cm-gutters": {
     background: "transparent",
@@ -50,7 +50,7 @@ const theme = EditorView.theme({
   },
   ".cm-lineNumbers .cm-gutterElement": {
     minInlineSize: "var(--line-number-width)",
-    padding: "0 1rem 0 0",
+    padding: "0 var(--gutter-gap) 0 0",
     boxSizing: "content-box",
   },
   // Only an editor in use marks its line, so an idle one reads as the prerendered file did.
@@ -153,6 +153,28 @@ export interface EditorOptions {
   onChange: () => void;
 }
 
+// The client sends an edit at once when it asks for completions, as typing a word does, but after a
+// deletion, a new line or a paste it waits half a second: longer than editors people know wait to
+// check. The server answers in about a millisecond, so the pause is the whole wait.
+const syncPause = 250;
+
+/** Send the file's edits to the server once typing pauses. */
+function syncOnPause(client: LSPClient) {
+  return ViewPlugin.define(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    return {
+      update(update: ViewUpdate) {
+        if (!update.docChanged) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => client.sync(), syncPause);
+      },
+      destroy() {
+        clearTimeout(timer);
+      },
+    };
+  });
+}
+
 export interface FileEditor {
   view: EditorView;
   /** Attach the language server to this file; editing works the same without it. */
@@ -206,7 +228,9 @@ export function createEditor({
   return {
     view,
     connect(client, uri) {
-      view.dispatch({ effects: language.reconfigure(client.plugin(uri, languageId)) });
+      view.dispatch({
+        effects: language.reconfigure([client.plugin(uri, languageId), syncOnPause(client)]),
+      });
     },
     disconnect() {
       view.dispatch({ effects: language.reconfigure([]) });

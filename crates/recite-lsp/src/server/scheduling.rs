@@ -3,7 +3,8 @@ use super::{
     requests::RequestState,
     workers::{AnalysisJob, AnalysisResult, QueryJob, QueryResult},
 };
-use lsp_server::{Notification, Response};
+use crate::protocol::{remember_uri, response};
+use lsp_server::Notification;
 use lsp_types::notification::{Notification as _, PublishDiagnostics};
 use recite_compiler::authoring::CancellationToken;
 use std::sync::Arc;
@@ -24,7 +25,7 @@ impl Server {
                     .and_then(serde_json::Value::as_str)
                     .and_then(|uri| uri.parse::<lsp_types::Uri>().ok())
             {
-                defer_diagnostic(&mut self.dirty_diagnostics, uri);
+                remember_uri(&mut self.dirty_diagnostics, uri);
             }
             current
         });
@@ -147,7 +148,7 @@ impl Server {
                         fence: Some(fence),
                     })?;
                 } else {
-                    defer_diagnostic(&mut self.dirty_diagnostics, params.uri);
+                    remember_uri(&mut self.dirty_diagnostics, params.uri);
                 }
             }
         }
@@ -170,21 +171,7 @@ impl Server {
             return;
         };
         if matches!(pending.state, RequestState::Running) {
-            pending.state = RequestState::Ready(match result.result {
-                // The worker already serialized this value; new_ok would
-                // traverse and allocate its JSON again before writer handoff.
-                Ok(value) => Response {
-                    id: id.clone(),
-                    response_result: Ok(value),
-                },
-                Err(failure) => Response::new_err(id.clone(), failure.code, failure.message),
-            });
+            pending.state = RequestState::Ready(response(id.clone(), result.result));
         }
-    }
-}
-
-fn defer_diagnostic(uris: &mut Vec<lsp_types::Uri>, uri: lsp_types::Uri) {
-    if !uris.contains(&uri) {
-        uris.push(uri);
     }
 }

@@ -1,6 +1,6 @@
 use super::QuerySerial;
 use super::{Server, ServerError, freshness::Fence};
-use crate::protocol::Query;
+use crate::protocol::{Query, SHUTTING_DOWN};
 use lsp_server::{ErrorCode, Request, RequestId, Response};
 use recite_compiler::authoring::CancellationToken;
 use std::collections::BTreeMap;
@@ -35,7 +35,7 @@ impl Server {
                 Response::new_err(
                     request.id,
                     ErrorCode::InvalidRequest as i32,
-                    "server is shutting down".to_owned(),
+                    SHUTTING_DOWN.to_owned(),
                 )
                 .into(),
             );

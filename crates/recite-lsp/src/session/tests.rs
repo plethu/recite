@@ -27,6 +27,7 @@ impl Client {
     fn send(&mut self, message: &Value) -> Vec<Value> {
         self.session
             .handle(&message.to_string())
+            .unwrap_or_else(|error| panic!("{error}"))
             .iter()
             .map(|reply| serde_json::from_str(reply).unwrap_or_else(|error| panic!("{error}")))
             .collect()

@@ -18,7 +18,13 @@ impl LanguageSession {
     }
 
     /// The responses and notifications the message produces, in order.
-    pub fn handle(&mut self, message: &str) -> Vec<String> {
-        self.session.handle(message)
+    ///
+    /// # Errors
+    ///
+    /// The session can't go on; the caller starts another or carries on without one.
+    pub fn handle(&mut self, message: &str) -> Result<Vec<String>, String> {
+        self.session
+            .handle(message)
+            .map_err(|error| error.to_string())
     }
 }

@@ -296,19 +296,19 @@
     line-height: 1.75;
   }
 
-  /* Source wells, one style with the playground's source field: solid inset paper closed by an
+  /* Source wells, measured as the playground's editors are: solid inset paper closed by an
      ink rule, never grained, set in Plex Mono exactly as written. While a well holds more source
      beyond its inline end, that end fades into the sheet; the fade recedes as it scrolls. */
   .markdown-content pre {
     max-inline-size: 100%;
     overflow: auto;
     margin-block: 1rem 1.25rem;
-    padding: 1rem 1.25rem;
+    padding: var(--well-pad-block) var(--well-pad-inline);
     border: 0;
     border-block-end: 1px solid var(--color-ink);
     border-radius: var(--radius-control) var(--radius-control) 0 0;
-    font-size: 0.85rem;
-    line-height: 1.6;
+    font-size: var(--well-font-size);
+    line-height: var(--well-line-height);
     overflow-wrap: normal;
   }
 

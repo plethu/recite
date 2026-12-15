@@ -1,5 +1,5 @@
 use crate::workspace::LspWorkspace;
-use lsp_server::{ErrorCode, Request, Response};
+use lsp_server::{ErrorCode, Request, RequestId, Response};
 use lsp_types::request::{
     CodeActionRequest, Completion, DocumentSymbolRequest, FoldingRangeRequest, GotoDefinition,
     HoverRequest, PrepareRenameRequest, References, Rename, Request as _, WorkspaceSymbolRequest,
@@ -10,6 +10,24 @@ use lsp_types::{
     WorkspaceSymbolParams,
 };
 use recite_compiler::authoring::CancellationToken;
+
+/// The reply to a request that arrives after the client asked the server to shut down.
+pub(crate) const SHUTTING_DOWN: &str = "server is shutting down";
+
+/// The response to request `id` from its query's outcome.
+pub(crate) fn response(
+    id: RequestId,
+    outcome: Result<serde_json::Value, QueryFailure>,
+) -> Response {
+    match outcome {
+        // The value is already JSON; new_ok would traverse and allocate it again.
+        Ok(value) => Response {
+            id,
+            response_result: Ok(value),
+        },
+        Err(failure) => Response::new_err(id, failure.code, failure.message),
+    }
+}
 
 /// A query that completed without a result value.
 #[derive(Debug, Clone, Eq, PartialEq)]

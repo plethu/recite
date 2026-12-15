@@ -1,6 +1,8 @@
 use super::freshness::Epochs;
 use super::{QuerySerial, UpdateRevision};
-use crate::protocol::{Query, QueryFailure, Update};
+use crate::protocol::{
+    AnalysisError, Query, QueryFailure, Update, apply, publication, remember_uri, startup_uris,
+};
 use crate::{
     save_impact::{ImpactAnalyzer, ImpactBatch, Interrupted, Trigger},
     workspace::{LspWorkspace, WorkspaceConfig},
@@ -173,21 +175,13 @@ fn analyze(
         // Keep first-seen order, then project every URI from the final candidate.
         let mut refresh_uris = job.refresh_uris.clone();
         if cached.is_none() {
-            for refresh in workspace
-                .project_diagnostics_all()
-                .into_iter()
-                .chain(workspace.schema_diagnostics_all())
-            {
-                remember_uri(&mut refresh_uris, refresh.into_uri());
+            for uri in startup_uris(&workspace) {
+                remember_uri(&mut refresh_uris, uri);
             }
         }
         for update in &job.updates {
             job.control.checkpoint()?;
-            let uris = update.apply(&mut workspace);
-            job.control.checkpoint()?;
-            if !update.is_applied(&workspace) {
-                return Err(AnalysisError::RejectedInput);
-            }
+            let uris = apply(update, &mut workspace)?;
             for uri in uris {
                 job.control.checkpoint()?;
                 remember_uri(&mut refresh_uris, uri);
@@ -197,11 +191,7 @@ fn analyze(
         let mut diagnostics = Vec::new();
         for uri in refresh_uris {
             job.control.checkpoint()?;
-            if let Some(publication) = workspace.current_publication(&uri) {
-                diagnostics.push(
-                    publication.map_err(|error| AnalysisError::Projection(error.to_string()))?,
-                );
-            }
+            diagnostics.extend(publication(&workspace, &uri)?);
         }
         let scopes = workspace.query_scopes();
         Ok::<_, AnalysisError>(AnalysisSnapshot {
@@ -214,20 +204,4 @@ fn analyze(
         return Ok(None);
     }
     outcome.map(Some).map_err(|error| error.to_string())
-}
-#[derive(Debug, thiserror::Error)]
-enum AnalysisError {
-    #[error("accepted editor input was rejected by workspace analysis")]
-    RejectedInput,
-    #[error(transparent)]
-    Interrupted(#[from] recite_compiler::authoring::Interrupted),
-    #[error(transparent)]
-    Authoring(#[from] recite_compiler::authoring::AuthoringError),
-    #[error("diagnostic projection failed: {0}")]
-    Projection(String),
-}
-fn remember_uri(uris: &mut Vec<Uri>, uri: Uri) {
-    if !uris.contains(&uri) {
-        uris.push(uri);
-    }
 }

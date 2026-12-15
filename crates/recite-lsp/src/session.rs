@@ -13,7 +13,10 @@ use recite_ui::UiCatalog;
 
 use crate::capabilities::initialize_result;
 use crate::position::PositionEncoding;
-use crate::protocol::{Documents, Query, Update};
+use crate::protocol::{
+    AnalysisError, Documents, Query, SHUTTING_DOWN, Update, apply, publication, remember_uri,
+    response, startup_uris,
+};
 use crate::workspace::{LspWorkspace, WorkspaceConfig};
 
 enum State {
@@ -24,6 +27,12 @@ enum State {
     },
     ShutDown,
 }
+
+/// The session's workspace couldn't take the client's input. Like the stdio server after a failed
+/// analysis, it answers nothing more; start another.
+#[derive(Debug, thiserror::Error)]
+#[error(transparent)]
+pub struct SessionError(AnalysisError);
 
 /// One client's language server, driven a message at a time.
 pub struct Session {
@@ -42,22 +51,31 @@ impl Session {
 
     /// Answer one JSON-RPC message, returning the response and any notifications it causes, each
     /// as JSON. A message that isn't JSON-RPC has no answer.
-    pub fn handle(&mut self, message: &str) -> Vec<String> {
+    ///
+    /// # Errors
+    ///
+    /// The workspace couldn't take the message. The session then answers only that it has shut
+    /// down.
+    pub fn handle(&mut self, message: &str) -> Result<Vec<String>, SessionError> {
         let replies = match serde_json::from_str::<Message>(message) {
             Ok(Message::Request(request)) => self.request(request),
             Ok(Message::Notification(notification)) => self.notification(notification),
-            Ok(Message::Response(_)) | Err(_) => Vec::new(),
+            Ok(Message::Response(_)) | Err(_) => Ok(Vec::new()),
         };
-        replies
+        let replies = replies.map_err(|error| {
+            self.state = State::ShutDown;
+            SessionError(error)
+        })?;
+        Ok(replies
             .into_iter()
             .filter_map(|reply| serde_json::to_string(&reply).ok())
-            .collect()
+            .collect())
     }
 
-    fn request(&mut self, request: Request) -> Vec<Message> {
+    fn request(&mut self, request: Request) -> Result<Vec<Message>, AnalysisError> {
         let id = request.id.clone();
-        match (&mut self.state, request.method.as_str()) {
-            (State::Uninitialized, Initialize::METHOD) => self.initialize(request),
+        Ok(match (&mut self.state, request.method.as_str()) {
+            (State::Uninitialized, Initialize::METHOD) => return self.initialize(request),
             (State::Uninitialized, _) => vec![failure(
                 id,
                 ErrorCode::ServerNotInitialized,
@@ -69,19 +87,16 @@ impl Session {
             }
             (State::Running { workspace, .. }, _) => vec![
                 match Query::parse(request) {
-                    Ok(query) => match query.execute(workspace, &CancellationToken::new()) {
-                        Ok(result) => Response::new_ok(id, result),
-                        Err(failure) => Response::new_err(id, failure.code, failure.message),
-                    },
+                    Ok(query) => response(id, query.execute(workspace, &CancellationToken::new())),
                     Err(response) => *response,
                 }
                 .into(),
             ],
-            (State::ShutDown, _) => vec![failure(id, ErrorCode::InvalidRequest, "shut down")],
-        }
+            (State::ShutDown, _) => vec![failure(id, ErrorCode::InvalidRequest, SHUTTING_DOWN)],
+        })
     }
 
-    fn initialize(&mut self, request: Request) -> Vec<Message> {
+    fn initialize(&mut self, request: Request) -> Result<Vec<Message>, AnalysisError> {
         let params = serde_json::from_value::<InitializeParams>(request.params).unwrap_or_default();
         let workspace = match LspWorkspace::with_control(
             WorkspaceConfig::from_initialize_params(&params),
@@ -90,42 +105,37 @@ impl Session {
         ) {
             Ok(workspace) => workspace,
             Err(error) => {
-                return vec![failure(
+                return Ok(vec![failure(
                     request.id,
                     ErrorCode::InternalError,
                     &error.to_string(),
-                )];
+                )]);
             }
         };
         let mut replies = vec![Response::new_ok(request.id, initialize_result(&params)).into()];
-        let refreshes = workspace.project_diagnostics_all();
-        let uris = refreshes
-            .into_iter()
-            .chain(workspace.schema_diagnostics_all())
-            .map(|refresh| refresh.into_uri());
-        replies.extend(publications(&workspace, uris));
+        replies.extend(publications(&workspace, startup_uris(&workspace))?);
         self.state = State::Running {
             workspace: Box::new(workspace),
             documents: Documents::new(PositionEncoding::negotiate(&params)),
         };
-        replies
+        Ok(replies)
     }
 
-    fn notification(&mut self, notification: Notification) -> Vec<Message> {
+    fn notification(&mut self, notification: Notification) -> Result<Vec<Message>, AnalysisError> {
         let State::Running {
             workspace,
             documents,
         } = &mut self.state
         else {
-            return Vec::new();
+            return Ok(Vec::new());
         };
         let Some(mut update) = Update::parse(notification) else {
-            return Vec::new();
+            return Ok(Vec::new());
         };
         if !documents.accept(&mut update) {
-            return Vec::new();
+            return Ok(Vec::new());
         }
-        let uris = update.apply(workspace);
+        let uris = apply(&update, workspace)?;
         publications(workspace, uris)
     }
 }
@@ -135,19 +145,21 @@ fn failure(id: RequestId, code: ErrorCode, message: &str) -> Message {
 }
 
 /// The diagnostics notification for each URI, once each, in first-named order.
-fn publications(workspace: &LspWorkspace, uris: impl IntoIterator<Item = Uri>) -> Vec<Message> {
-    let mut seen = Vec::new();
-    let mut messages = Vec::new();
+fn publications(
+    workspace: &LspWorkspace,
+    uris: impl IntoIterator<Item = Uri>,
+) -> Result<Vec<Message>, AnalysisError> {
+    let mut named = Vec::new();
     for uri in uris {
-        if seen.contains(&uri) {
-            continue;
-        }
-        if let Some(Ok(params)) = workspace.current_publication(&uri) {
+        remember_uri(&mut named, uri);
+    }
+    let mut messages = Vec::new();
+    for uri in &named {
+        if let Some(params) = publication(workspace, uri)? {
             messages.push(Notification::new(PublishDiagnostics::METHOD.to_owned(), params).into());
         }
-        seen.push(uri);
     }
-    messages
+    Ok(messages)
 }
 
 #[cfg(test)]

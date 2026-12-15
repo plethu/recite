@@ -84,6 +84,10 @@
     --sheet-pad: clamp(1rem, 5vw, 3rem);
     --target-min: 2.75rem;
     --radius-control: 2px;
+    --well-font-size: 0.85rem;
+    --well-line-height: 1.6;
+    --well-pad-block: 1rem;
+    --well-pad-inline: 1.25rem;
     --stroke-stamp: 1.5px;
     --offset-stock: 3px;
     --offset-slip: 4px;

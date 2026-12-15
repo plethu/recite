@@ -74,7 +74,6 @@ impl Update {
             _ => None,
         }
     }
-    #[cfg(feature = "stdio")]
     pub(crate) fn is_applied(&self, workspace: &LspWorkspace) -> bool {
         match self {
             Self::Open(p) => {

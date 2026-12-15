@@ -40,7 +40,7 @@ mod workspace;
 
 #[cfg(feature = "stdio")]
 pub use server::{ServerError, run_stdio, run_stdio_with_catalog, run_stdio_with_locale};
-pub use session::Session;
+pub use session::{Session, SessionError};
 
 #[cfg(test)]
 mod tests;

@@ -91,6 +91,8 @@ impl TomlJson {
             Value::Float(float) if float.value().is_finite() => {
                 let _ = write!(self.text, "{:?}", float.value());
             }
+            // JSON has no spelling for these. Schema sources report them first, with their own
+            // diagnostic, so this only keeps the text valid JSON for any other caller.
             Value::Float(_) => return Err(self.refuse("a schema has no infinite or NaN numbers")),
             Value::Datetime(_) => return Err(self.refuse("a schema has no date or time values")),
             Value::Array(array) => return self.array(array.iter(), Self::value),

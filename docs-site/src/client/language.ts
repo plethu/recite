@@ -17,7 +17,6 @@ export type LanguageReply =
   | { kind: "failed" };
 
 export const projectRoot = "file:///playground/";
-const schemaFile = "schema.toml";
 
 // The module arrives compiled, so starting only instantiates it.
 const startDeadline = 15_000;
@@ -110,6 +109,7 @@ export interface Language {
  */
 export function startLanguage(
   module: WebAssembly.Module,
+  schema: string,
   show: (uri: string) => EditorView | null,
   lost: () => void,
 ): Promise<Language> {
@@ -131,7 +131,7 @@ export function startLanguage(
       connected = true;
       const client = new LSPClient({
         rootUri: projectRoot,
-        initializationOptions: { schema: schemaFile },
+        initializationOptions: { schema },
         workspace: (client) => new ProjectWorkspace(client, show),
         extensions: languageServerExtensions(),
       }).connect(workerTransport(worker));

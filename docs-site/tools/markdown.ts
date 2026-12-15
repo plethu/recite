@@ -2,7 +2,7 @@ import { unified, type RehypePlugin } from "@astrojs/markdown-remark";
 import type { Element, ElementContent, Root } from "hast";
 import { SKIP, visit } from "unist-util-visit";
 import { bundledLanguages, createHighlighter, type ShikiTransformer } from "shiki";
-import { codeTheme, hangColumns, recite } from "../src/client/code-theme.ts";
+import { codeTheme, hangColumns, recite, tabSize } from "../src/client/code-theme.ts";
 
 declare module "hast" {
   interface ElementData {
@@ -59,7 +59,7 @@ async function highlight(pre: Element): Promise<ElementContent> {
   const [highlighted] = instance.codeToHast(source, {
     lang: language,
     theme: theme.name!,
-    transformers: title ? [hangingIndent(source.split("\n"))] : [],
+    transformers: title ? [editorLayout(source.split("\n"))] : [],
   }).children as Element[];
   if (!highlighted || !title) return highlighted ?? pre;
   return {
@@ -78,9 +78,15 @@ async function highlight(pre: Element): Promise<ElementContent> {
   };
 }
 
-/** A named file's lines carry their hang, so a well that wraps them can continue each under its text. */
-function hangingIndent(lines: string[]): ShikiTransformer {
+/**
+ * A named file reads as the playground's editor shows it: with its tab size, and each line
+ * carrying its hang, so a well that wraps them can continue each under its text.
+ */
+function editorLayout(lines: string[]): ShikiTransformer {
   return {
+    pre(node) {
+      node.properties.style = `${node.properties.style ?? ""};tab-size:${tabSize}`;
+    },
     line(node, number) {
       const columns = hangColumns(lines[number - 1] ?? "");
       if (columns > 0) node.properties.style = `--indent: ${columns}ch`;

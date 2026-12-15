@@ -1,6 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { write } from "./playground.ts";
+import { load, write } from "./playground.ts";
 
 for (const theme of ["light", "dark"] as const) {
   test(`generated pages pass axe in ${theme}`, async ({ page }, testInfo) => {
@@ -73,8 +73,7 @@ test("playground files, prompts and compiler diagnostics pass axe", async ({ pag
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"])
       .analyze();
   expect((await axe()).violations).toEqual([]);
-  await page.getByRole("button", { name: /^Load Recite/ }).click();
-  await expect(page.getByRole("button", { name: "Run scene", exact: true })).toBeFocused();
+  await load(page);
   expect((await axe()).violations).toEqual([]);
   await page.getByRole("button", { name: "Run scene", exact: true }).click();
   // The scene has nine lines before its first choice.

@@ -1263,6 +1263,8 @@
   @scope (.playground) {
     :scope {
       --line-number-width: 3ch;
+      --gutter-gap: 1rem;
+      --well-block-size: 25rem;
 
       container-type: inline-size;
       container-name: scene;
@@ -1303,11 +1305,10 @@
     }
 
     [role="tabpanel"] pre {
-      block-size: 25rem;
+      block-size: var(--well-block-size);
       margin: 0;
       padding-inline-start: 0;
       border-start-start-radius: 0;
-      tab-size: 4;
       counter-reset: line;
     }
 
@@ -1319,7 +1320,7 @@
     }
 
     [role="tabpanel"] pre .line {
-      padding-inline-start: calc(var(--line-number-width) + 1rem + var(--indent, 0ch));
+      padding-inline-start: calc(var(--line-number-width) + var(--gutter-gap) + var(--indent, 0ch));
       text-indent: calc(-1 * var(--indent, 0ch));
       white-space: break-spaces;
       overflow-wrap: anywhere;
@@ -1329,7 +1330,7 @@
       display: inline-block;
       text-indent: 0;
       inline-size: var(--line-number-width);
-      margin-inline: calc(-1 * (var(--line-number-width) + 1rem)) 1rem;
+      margin-inline: calc(-1 * (var(--line-number-width) + var(--gutter-gap))) var(--gutter-gap);
       color: var(--recite-code-line-number);
       text-align: end;
       content: counter(line);

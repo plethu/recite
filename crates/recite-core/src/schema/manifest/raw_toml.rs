@@ -12,8 +12,8 @@ use std::str::FromStr;
 
 /// Restore TOML float tokens after deserializing into the shared raw model.
 ///
-/// `toml_edit::de` supplies floating values to generic serde visitors as
-/// `f64`, which loses spelling and precision.  The parsed TOML CST remains the
+/// Decoding goes through JSON numbers, which carry a float as `f64` and so
+/// lose its spelling and precision.  The parsed TOML CST remains the
 /// source of truth for the token; this pass only updates the raw-value fields
 /// that can carry schema literals before the canonical lowerer validates them.
 pub(crate) fn preserve_toml_float_lexemes(

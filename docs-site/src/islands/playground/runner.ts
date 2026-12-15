@@ -1,9 +1,12 @@
 // Running the scene: one worker, the request it's answering, and what the scene has shown.
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
+import { usePageHide } from "../hooks.ts";
 import type { PlaygroundText } from "../../client/messages.ts";
 import { present, type Control, type Entry } from "../../client/present.ts";
 import type { Command, Request, Response } from "../../client/protocol.ts";
 
+// The host's MAX_FILE_BYTES, in recite-playground; the page checks first, as it opens a file
+// before any module runs, and to say so in its own words.
 export const sizeLimit = 65_536;
 // A looping dialogue can emit indefinitely; this is a view, not a save log.
 const transcriptLimit = 100;
@@ -168,17 +171,10 @@ export function useRunner(
     setStatus(text.stopped);
   }
 
-  useEffect(() => {
-    const leave = () => {
-      discardWorker();
-      settle();
-    };
-    addEventListener("pagehide", leave);
-    return () => {
-      removeEventListener("pagehide", leave);
-      leave();
-    };
-  }, []);
+  usePageHide(() => {
+    discardWorker();
+    settle();
+  });
 
   return {
     status,

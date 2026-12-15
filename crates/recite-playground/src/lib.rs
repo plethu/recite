@@ -27,6 +27,7 @@ use answers::Answers;
 pub use language::LanguageSession;
 use output::BrowserOutput;
 
+// The page's `sizeLimit` in docs-site's playground runner, which refuses larger files first.
 const MAX_FILE_BYTES: usize = 64 * 1024;
 const SCENE_FILE: &str = "scene.recite";
 const SCHEMA_FILE: &str = "schema.toml";

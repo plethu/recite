@@ -10,6 +10,7 @@ use super::memory::LspMemoryReport;
 use super::probes::{
     LspBenchmarkProbes, LspDocumentProbe, LspPositionProbe, read_probe_text_or_panic,
 };
+use crate::diagnostics::publish_diagnostics;
 use crate::workspace::{DiagnosticRefresh, LspWorkspace, WorkspaceChangeResult, WorkspaceConfig};
 
 #[derive(Clone, Debug)]
@@ -146,15 +147,26 @@ impl LspBenchmarkDriver {
         probe: &LspDocumentProbe,
     ) -> Option<PublishDiagnosticsParams> {
         // Project the requested document's prepared snapshot, rather than an
-        // unrelated first refresh or a suppressed byte-identical reopen.
+        // unrelated first refresh or a suppressed byte-identical reopen. The
+        // performance check also builds this driver against the base revision,
+        // so it projects through `publish_diagnostics`, which every base has.
         let refresh = self.workspace.diagnostic_refresh_for_uri(&probe.uri);
-        if !matches!(refresh, DiagnosticRefresh::Publish(_)) {
+        let DiagnosticRefresh::Publish(diagnostics) = refresh else {
             return None;
-        }
+        };
         Some(
-            self.workspace.publication(refresh).unwrap_or_else(|error| {
-                panic!("LSP benchmark diagnostic publication failed: {error}")
-            }),
+            publish_diagnostics(
+                diagnostics.uri.clone(),
+                &diagnostics.text,
+                diagnostics.version,
+                &diagnostics.diagnostics,
+                &self.workspace.ui_catalog,
+                &self
+                    .workspace
+                    .diagnostic_related_sources(&diagnostics.uri, &diagnostics.diagnostics),
+                self.workspace.encoding,
+            )
+            .unwrap_or_else(|error| panic!("LSP benchmark diagnostic publication failed: {error}")),
         )
     }
 
