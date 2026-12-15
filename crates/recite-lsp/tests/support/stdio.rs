@@ -13,6 +13,9 @@ const READ_TIMEOUT: Duration = Duration::from_secs(2);
 // The initialize response also covers process start, which coverage instrumentation and parallel
 // test binaries can slow well past the per-message limit.
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(30);
+// An instrumented process writes its coverage data as it exits, which a busy disk slows as much.
+const EXIT_TIMEOUT: Duration = Duration::from_secs(30);
+const EXIT_POLL: Duration = Duration::from_millis(5);
 
 pub(crate) struct StdioHarness {
     child: Child,
@@ -271,7 +274,7 @@ impl StdioHarness {
         let _ = self.expect_response(shutdown_id);
         self.notify("exit", &Value::Null);
         let mut exited = false;
-        for _ in 0..400 {
+        for _ in 0..EXIT_TIMEOUT.as_millis() / EXIT_POLL.as_millis() {
             match self
                 .child
                 .try_wait()
@@ -285,7 +288,7 @@ impl StdioHarness {
                     exited = true;
                     break;
                 }
-                None => thread::sleep(Duration::from_millis(5)),
+                None => thread::sleep(EXIT_POLL),
             }
         }
         assert!(exited, "recite-lsp did not exit within timeout");
