@@ -25,6 +25,16 @@ pub(crate) struct TomlDecodeError {
 /// Decode a TOML source's tables.
 pub(crate) fn decode_toml(table: &Table) -> Result<RawManifest, TomlDecodeError> {
     let mut json = TomlJson::default();
+    if json.table(table).is_ok()
+        && let Ok(raw) = decode_json(&json.text)
+    {
+        return Ok(raw);
+    }
+    // Only a failure needs the TOML path of each part of the text, so write it again with them.
+    let mut json = TomlJson {
+        trail: Some(Trail::default()),
+        ..TomlJson::default()
+    };
     json.table(table)?;
     decode_json(&json.text).map_err(|error| {
         // The error's position is in the JSON text made here, which the writer never saw: name
@@ -40,26 +50,49 @@ pub(crate) fn decode_toml(table: &Table) -> Result<RawManifest, TomlDecodeError>
     })
 }
 
-/// JSON text on one line for a TOML table, with the TOML path of each key, value and container
-/// end by its offset in that text.
+/// JSON text on one line for a TOML table.
 #[derive(Default)]
 struct TomlJson {
     text: String,
+    trail: Option<Trail>,
+}
+
+/// The TOML path being written, and the path of each key, value and container end by its offset
+/// in the text.
+#[derive(Default)]
+struct Trail {
     path: Vec<String>,
     marks: Vec<(usize, Vec<String>)>,
 }
 
 impl TomlJson {
     fn path_at(&self, offset: usize) -> Vec<String> {
-        let after = self.marks.partition_point(|(start, _)| *start <= offset);
+        let Some(trail) = &self.trail else {
+            return Vec::new();
+        };
+        let after = trail.marks.partition_point(|(start, _)| *start <= offset);
         after
             .checked_sub(1)
-            .map(|index| self.marks[index].1.clone())
+            .map(|index| trail.marks[index].1.clone())
             .unwrap_or_default()
     }
 
     fn mark(&mut self) {
-        self.marks.push((self.text.len(), self.path.clone()));
+        if let Some(trail) = &mut self.trail {
+            trail.marks.push((self.text.len(), trail.path.clone()));
+        }
+    }
+
+    fn enter(&mut self, segment: impl FnOnce() -> String) {
+        if let Some(trail) = &mut self.trail {
+            trail.path.push(segment());
+        }
+    }
+
+    fn leave(&mut self) {
+        if let Some(trail) = &mut self.trail {
+            trail.path.pop();
+        }
     }
 
     fn table(&mut self, table: &Table) -> Result<(), TomlDecodeError> {
@@ -81,7 +114,7 @@ impl TomlJson {
     fn value(&mut self, value: &Value) -> Result<(), TomlDecodeError> {
         self.mark();
         match value {
-            Value::String(text) => self.string(text.value()),
+            Value::String(text) => self.string(text.value())?,
             Value::Integer(integer) => {
                 let _ = write!(self.text, "{}", integer.value());
             }
@@ -111,12 +144,12 @@ impl TomlJson {
             if index > 0 {
                 self.text.push(',');
             }
-            self.path.push(key.to_owned());
+            self.enter(|| key.to_owned());
             self.mark();
-            self.string(key);
+            self.string(key)?;
             self.text.push(':');
             write(self, entry)?;
-            self.path.pop();
+            self.leave();
         }
         self.mark();
         self.text.push('}');
@@ -133,23 +166,29 @@ impl TomlJson {
             if index > 0 {
                 self.text.push(',');
             }
-            self.path.push(format!("[{index}]"));
+            self.enter(|| format!("[{index}]"));
             write(self, element)?;
-            self.path.pop();
+            self.leave();
         }
         self.mark();
         self.text.push(']');
         Ok(())
     }
 
-    fn string(&mut self, text: &str) {
-        self.text
-            .push_str(&serde_json::Value::from(text).to_string());
+    fn string(&mut self, text: &str) -> Result<(), TomlDecodeError> {
+        let quoted =
+            serde_json::to_string(text).map_err(|error| self.refuse(&error.to_string()))?;
+        self.text.push_str(&quoted);
+        Ok(())
     }
 
     fn refuse(&self, message: &str) -> TomlDecodeError {
         TomlDecodeError {
-            path: self.path.clone(),
+            path: self
+                .trail
+                .as_ref()
+                .map(|trail| trail.path.clone())
+                .unwrap_or_default(),
             message: message.to_owned(),
         }
     }
