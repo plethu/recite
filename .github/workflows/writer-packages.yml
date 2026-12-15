@@ -152,8 +152,8 @@ jobs:
         uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
         with:
           name: recite
-          # Pull requests only read it, so nothing a branch builds reaches people installing Recite.
-          authToken: ${{ github.event_name != 'pull_request' && secrets.CACHIX_AUTH_TOKEN || '' }}
+          # Only main, its schedule and releases push, so nothing a branch builds reaches installs.
+          authToken: ${{ github.ref == 'refs/heads/main' && secrets.CACHIX_AUTH_TOKEN || '' }}
       - name: Build and check native flake packages
         run: nix flake check --print-build-logs
       - name: Exercise packaged entrypoints
