@@ -18,7 +18,7 @@ from tarball**:
 CARGO_TARGET_DIR=/path/on/disk/recite-target scripts/engines/unity/build-upm.sh
 ```
 
-The script writes `com.recite.dialogue-0.1.0-linux-x86_64.tgz`, including the **Basic Dialogue**
+The script writes `com.recite.dialogue-VERSION-linux-x86_64.tgz`, including the **Basic Dialogue**
 sample.
 
 ## Run a scene
