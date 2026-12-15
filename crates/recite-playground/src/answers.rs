@@ -116,7 +116,7 @@ impl Answers {
                 question: match question {
                     Question::Toggle => Shown::Toggle,
                     Question::Level => Shown::Level {
-                        stat: name.strip_suffix(LEVEL_SUFFIX).unwrap_or(name),
+                        stat: name.trim_suffix(LEVEL_SUFFIX),
                     },
                 },
             })
