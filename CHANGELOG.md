@@ -8,9 +8,18 @@ versions before 1.0.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-15
+
+Recite 0.3.1 plays compiled dialogue in JavaScript, and its language server can run in a browser.
+Dialogue source, IDs, compiled assets, saves and Rust code from 0.3.0 keep working unchanged.
+
 - Added `@plethu/recite-runtime`, a runtime-only JavaScript package for playing compiled `.recitec`
   files. It includes TypeScript types and returns the same output and error codes as the engine
   adapters. See the [JavaScript guide](https://recite.plethu.co.uk/adapters/javascript/).
+- `recite_lsp::Session` answers language server messages one at a time on the caller's thread,
+  without stdio or worker threads. With `recite-lsp`'s default `stdio` feature and `recite-config`'s
+  default `host` feature turned off, both build for WebAssembly. The documentation site's playground
+  runs the language server this way.
 
 ## [0.3.0] - 2026-12-13
 
