@@ -48,7 +48,9 @@ impl AssetBuilder<'_> {
                 .plural_source_text
                 .as_ref()
                 .map(|text| text.text.clone()),
-            interpolation_bindings: compile_interpolation_bindings(&line.interpolation_bindings),
+            interpolation_bindings: compile_interpolation_bindings(
+                &line.interpolation_bindings(self.schema),
+            ),
             interpolation_mode: CompiledInterpolationMode::Current,
             speaker,
             metadata,
@@ -99,7 +101,9 @@ impl AssetBuilder<'_> {
             id,
             source_text: decode_interpolation_text(&choice.source_text.text),
             authored_source_text: choice.source_text.text.clone(),
-            interpolation_bindings: compile_interpolation_bindings(&choice.interpolation_bindings),
+            interpolation_bindings: compile_interpolation_bindings(
+                &choice.interpolation_bindings(self.schema),
+            ),
             interpolation_mode: CompiledInterpolationMode::Current,
             metadata,
             availability_requirement,

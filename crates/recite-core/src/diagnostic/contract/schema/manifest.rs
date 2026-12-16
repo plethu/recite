@@ -1,7 +1,7 @@
 use super::super::arguments::{
-    Actual, ConditionReturnType, EffectMode, Field, FunctionTypeRef, KindName, MetadataTarget,
-    MetadataTypeRef, Owner, OwnerDomain, OwnerKey, OwnerKindId, OwnerName, OwnerParameter,
-    OwnerParameterTypeRef, OwnerValue, ParameterTypeRef, ProjectorInputTypeRef,
+    Actual, ConditionReturnType, EffectMode, Field, FunctionTypeRef, InputTypeRef, KindName,
+    MetadataTarget, MetadataTypeRef, Name, Owner, OwnerDomain, OwnerKey, OwnerKindId, OwnerName,
+    OwnerParameter, OwnerParameterTypeRef, OwnerValue, ParameterTypeRef, ProjectorInputTypeRef,
     ProjectorOutputBindingTypeRef, TypeKind, Version,
 };
 
@@ -78,5 +78,8 @@ diagnostic_contracts! {
             ("RECITE_SCHEMA003", "diagnostic-schema-003-duplicate-definition");
         EMPTY_VALUE: Field = ("RECITE_SCHEMA001", "diagnostic-schema-001-empty-value");
         INVALID_NAME: Field = ("RECITE_SCHEMA001", "diagnostic-schema-001-invalid-name");
+        INVALID_INPUT_NAME: Name = ("RECITE_SCHEMA001", "diagnostic-schema-001-input-name");
+        INVALID_INPUT_TYPE: InputTypeRef =
+            ("RECITE_SCHEMA004", "diagnostic-schema-004-invalid-input-type");
     }
 }

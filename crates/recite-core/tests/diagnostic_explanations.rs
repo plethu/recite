@@ -127,6 +127,7 @@ fn plural_shape_explanation_preserves_stable_presentation_slots() {
             "diagnostic-validate-046-cause-002",
             "diagnostic-validate-046-cause-003",
             "diagnostic-validate-046-cause-004",
+            "diagnostic-validate-046-cause-005",
         ]
     );
     assert_eq!(
@@ -147,8 +148,9 @@ fn plural_shape_explanation_preserves_stable_presentation_slots() {
         [
             "The plural source forms do not have the required two-form body shape.",
             "The singular or plural form contains a newline instead of exactly one body line.",
-            "A plural line has no `bind=(count:int=$value)` binding.",
-            "The `count` binding uses a type other than `int`.",
+            "A plural line has no `plural=`, or a line with `bind=` binds no `count`.",
+            "The plural input, or a `bind=` line's `count` binding, is not an int.",
+            "`plural=` is on a line with no `|` form, or `{count}` is on a plural line whose `plural=` names another input.",
         ]
     );
     assert_eq!(
@@ -156,8 +158,8 @@ fn plural_shape_explanation_preserves_stable_presentation_slots() {
         [
             "Provide exactly one singular body line and one immediately following `|` continuation.",
             "Keep the singular and plural forms to one body line each.",
-            "Declare the count source with `bind=(count:int=$value)`.",
-            "Change the `count` binding type to `int`.",
+            "Name the count with `plural=`, and declare that input as an int in the schema.",
+            "Remove `plural=` from a line with one form, or write the plural input's own name instead of `count`.",
         ]
     );
 }

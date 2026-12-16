@@ -19,6 +19,8 @@ diagnostic-parse-017
 diagnostic-parse-018
 diagnostic-parse-019
 diagnostic-parse-020
+diagnostic-parse-021-with-bind
+diagnostic-parse-021-on-choice
 diagnostic-parse-034-expected-directive
 diagnostic-parse-034-expected-quoted-string
 diagnostic-parse-034-missing-field	field	string
@@ -66,9 +68,15 @@ diagnostic-validate-045-invalid-name	key	string
 diagnostic-validate-045-duplicate	key	string
 diagnostic-validate-045-unused	key	string
 diagnostic-validate-045-unbound	key	string
+diagnostic-validate-045-undeclared-input	name	string
 diagnostic-validate-046-newline
 diagnostic-validate-046-missing-count
 diagnostic-validate-046-count-type
+diagnostic-validate-046-missing-input
+diagnostic-validate-046-single-form
+diagnostic-validate-046-input-type	input	string
+diagnostic-validate-046-input-type	type_ref	string
+diagnostic-validate-046-count-placeholder	name	string
 diagnostic-validate-034	function	string
 diagnostic-validate-035	actual	integer
 diagnostic-validate-035	expected	integer
@@ -275,6 +283,9 @@ diagnostic-schema-003-duplicate-definition	kind	string
 diagnostic-schema-003-duplicate-definition	name	string
 diagnostic-schema-001-empty-value	field	string
 diagnostic-schema-001-invalid-name	field	string
+diagnostic-schema-001-input-name	name	string
+diagnostic-schema-004-invalid-input-type	input	string
+diagnostic-schema-004-invalid-input-type	type_ref	string
 diagnostic-schema-001-availability-non-bool-mapping	condition	string
 diagnostic-schema-004-unknown-availability-reason	condition	string
 diagnostic-schema-004-unknown-availability-reason	reason	string
@@ -631,6 +642,11 @@ diagnostic-parse-020-cause-001
 diagnostic-parse-020-cause-002
 diagnostic-parse-020-remediation-001
 diagnostic-parse-020-remediation-002
+diagnostic-parse-021-meaning
+diagnostic-parse-021-cause-001
+diagnostic-parse-021-cause-002
+diagnostic-parse-021-remediation-001
+diagnostic-parse-021-remediation-002
 diagnostic-parse-034-meaning
 diagnostic-parse-034-cause-001
 diagnostic-parse-034-remediation-001
@@ -821,12 +837,14 @@ diagnostic-validate-044-cause-001
 diagnostic-validate-044-remediation-001
 diagnostic-validate-045-meaning
 diagnostic-validate-045-cause-001
+diagnostic-validate-045-cause-002
 diagnostic-validate-045-remediation-001
 diagnostic-validate-046-meaning
 diagnostic-validate-046-cause-001
 diagnostic-validate-046-cause-002
 diagnostic-validate-046-cause-003
 diagnostic-validate-046-cause-004
+diagnostic-validate-046-cause-005
 diagnostic-validate-046-remediation-001
 diagnostic-validate-046-remediation-002
 diagnostic-validate-046-remediation-003

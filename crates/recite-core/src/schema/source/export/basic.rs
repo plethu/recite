@@ -44,6 +44,16 @@ pub(super) fn insert_sections(
     }
     insert_object(root, "speakers", speakers);
 
+    // Written only when declared, so manifests exported before inputs existed stay the same.
+    if !schema.inputs.is_empty() {
+        let inputs = schema
+            .inputs
+            .iter()
+            .map(|(name, input)| (name.clone(), json!({ "type": input.value_type.spelling() })))
+            .collect();
+        insert_object(root, "inputs", inputs);
+    }
+
     let conditions = schema
         .conditions
         .iter()

@@ -14,7 +14,8 @@ pub use effect::{Effect, EffectMode};
 pub use source::{
     Block, BlockReference, Choice, ChoiceAvailabilityReasonOverride, ChoiceAvailabilityRequirement,
     ChoiceEcho, ChoiceTarget, Comment, Divert, DivertTarget, END_DIVERT_TARGET, IfBranch,
-    InterpolationBinding, InterpolationType, Line, MatchArm, MatchBranch, MatchPattern, SourceFile,
-    SourceMetadata, SourceMetadataEntry, SourceMetadataScalar, SourceMetadataValue, SourceText,
-    Statement, StatementKind,
+    Interpolation, InterpolationBinding, InterpolationType, Line, MatchArm, MatchBranch,
+    MatchPattern, PLURAL_COUNT_BINDING, PluralInput, SourceFile, SourceMetadata,
+    SourceMetadataEntry, SourceMetadataScalar, SourceMetadataValue, SourceText, Statement,
+    StatementKind,
 };

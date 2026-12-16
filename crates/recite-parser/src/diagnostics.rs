@@ -152,6 +152,22 @@ pub(crate) fn prose_after_nested_statement(span: SourceSpan) -> Diagnostic {
     )
 }
 
+pub(crate) fn plural_with_bind(span: SourceSpan) -> Diagnostic {
+    parser_contracts::PARSE021_WITH_BIND.error(
+        "`plural=` names an input, so it can't share a line with `bind=`",
+        span,
+        (),
+    )
+}
+
+pub(crate) fn plural_on_choice(span: SourceSpan) -> Diagnostic {
+    parser_contracts::PARSE021_ON_CHOICE.error(
+        "`plural=` picks between a line's two forms, and a choice has one",
+        span,
+        (),
+    )
+}
+
 pub(crate) fn misplaced_plural_form(span: SourceSpan) -> Diagnostic {
     parser_contracts::PARSE020.error(
         "a plural line has one body line followed directly by one `|` line",

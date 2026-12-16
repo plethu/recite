@@ -30,6 +30,8 @@ pub(crate) struct RawManifest {
     #[serde(default, deserialize_with = "deserialize_named_entries")]
     pub(crate) speakers: Vec<Named<RawSpeakerDefinition>>,
     #[serde(default, deserialize_with = "deserialize_named_entries")]
+    pub(crate) inputs: Vec<Named<RawInputDefinition>>,
+    #[serde(default, deserialize_with = "deserialize_named_entries")]
     pub(crate) conditions: Vec<Named<RawConditionDefinition>>,
     #[serde(default, deserialize_with = "deserialize_named_entries")]
     pub(crate) availability_reasons: Vec<Named<RawAvailabilityReasonDefinition>>,
@@ -70,6 +72,13 @@ pub(crate) struct RawRegistryDefinition {
     pub(crate) value_origins: Option<Value>,
     #[serde(default)]
     pub(crate) producer_fingerprints: Vec<RawProducerFingerprint>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RawInputDefinition {
+    #[serde(rename = "type")]
+    pub(crate) value_type: String,
 }
 
 #[derive(Debug, Deserialize)]

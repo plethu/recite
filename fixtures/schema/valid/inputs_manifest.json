@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "inputs": {
+    "traveller_name": { "type": "string" },
+    "letters_remaining": { "type": "int" },
+    "toll": { "type": "float" },
+    "has_met": { "type": "bool" }
+  }
+}

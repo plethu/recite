@@ -1,6 +1,6 @@
 use recite_core::{
     ScalarValue,
-    ast::InterpolationType,
+    ast::{InterpolationType, PLURAL_COUNT_BINDING},
     compiled::{CompiledInterpolationBinding, CompiledInterpolationMode},
 };
 
@@ -66,9 +66,9 @@ pub(super) fn localise_plural_text(
 ) -> Result<(String, String, DialoguePlural), DialogueError> {
     let count_binding = bindings
         .iter()
-        .find(|binding| binding.name == "count")
+        .find(|binding| binding.name == PLURAL_COUNT_BINDING)
         .ok_or_else(|| DialogueError::InvalidPluralCount {
-            name: "count".to_owned(),
+            name: PLURAL_COUNT_BINDING.to_owned(),
             reason: "plural line has no count binding".to_owned(),
         })?;
     if count_binding.value_type != InterpolationType::Integer {

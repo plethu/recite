@@ -45,7 +45,8 @@ impl AuthoringSummary {
         }
     }
 
-    /// First definition per caller value in each block, in source order.
+    /// First definition per caller value in each block, in source order. A summary has no
+    /// schema, so placeholders that read inputs carry their schema-free types.
     /// Regions retain their own definitions so removing an earlier region can
     /// reveal a later definition without reparsing it.
     #[must_use]
@@ -127,7 +128,7 @@ impl Collector {
     }
 
     fn line(&mut self, enclosing_block: &BlockId, line: &Line) {
-        self.bindings(&line.interpolation_bindings);
+        self.bindings(&line.interpolation_bindings(None));
         self.stable_ids.push(StableIdSummary {
             kind: StableIdKind::Line,
             source_id: line.source_id.clone(),
@@ -143,7 +144,7 @@ impl Collector {
     }
 
     fn choice(&mut self, enclosing_block: &BlockId, choice: &Choice) {
-        self.bindings(&choice.interpolation_bindings);
+        self.bindings(&choice.interpolation_bindings(None));
         self.stable_ids.push(StableIdSummary {
             kind: StableIdKind::Choice,
             source_id: choice.source_id.clone(),

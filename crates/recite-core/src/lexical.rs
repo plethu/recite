@@ -9,6 +9,9 @@ use std::fmt;
 /// The header field that names a block's default speaker or a line's speaker.
 pub const SPEAKER_FIELD: &str = "speaker";
 
+/// The header field that names the input whose value picks a plural line's form.
+pub const PLURAL_FIELD: &str = "plural";
+
 /// Returns whether `character` may begin a symbol.
 #[must_use]
 pub const fn is_symbol_start(character: char) -> bool {

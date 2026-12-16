@@ -11,7 +11,7 @@ pub(super) fn validate_lines(
         interpolation::validate_line_interpolation_rows(line, mode == ValidationMode::Canonical)?;
         if line.plural_source_text.is_some()
             && !line.interpolation_bindings.iter().any(|binding| {
-                binding.name == "count"
+                binding.name == crate::ast::PLURAL_COUNT_BINDING
                     && binding.value_type == crate::ast::InterpolationType::Integer
             })
         {

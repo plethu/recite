@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use serde::Deserialize;
 
 use super::CompiledAssetDecodeError;
-use crate::ast::InterpolationType;
+use crate::ast::{InterpolationType, PLURAL_COUNT_BINDING};
 use crate::compiled::CompiledInterpolationBinding;
 use crate::compiled::{CompiledChoice, CompiledLine};
 use crate::lexical::is_placeholder_name;
@@ -159,7 +159,7 @@ fn plural_unused_bindings<'a>(
         .iter()
         .filter(|binding| {
             !source_names.contains(&binding.name)
-                && (binding.name == "count" || other_names.contains(&binding.name))
+                && (binding.name == PLURAL_COUNT_BINDING || other_names.contains(&binding.name))
         })
         .map(|binding| binding.name.as_str())
         .collect()

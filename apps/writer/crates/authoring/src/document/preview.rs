@@ -48,7 +48,7 @@ impl PreviewRequest {
     }
     /// Resolve caller inputs from accepted summaries on the preparing thread.
     pub fn preview_bindings(&self) -> Arc<[recite_core::ast::InterpolationBinding]> {
-        preview_bindings::collect(&self.kernel)
+        preview_bindings::collect(&self.kernel, self.project.schema())
     }
     pub fn prepare(&self, setup: PreviewSetup) -> Result<Box<PreparedPreview>, PreviewError> {
         let mut preview = self.compile(setup)?;

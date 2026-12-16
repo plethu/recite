@@ -3,18 +3,32 @@ use std::borrow::Cow;
 use recite_core::{
     BlockId, SourceExtent, SourceRecoveryClass, SourceSpan, SpeakerId,
     ast::{
-        BlockReference, ChoiceEcho, DivertTarget, InterpolationBinding, InterpolationType,
-        SourceMetadata, SourceMetadataEntry,
+        BlockReference, ChoiceEcho, DivertTarget, Interpolation, InterpolationBinding,
+        InterpolationType, PluralInput, SourceMetadata, SourceMetadataEntry,
     },
 };
 
-use crate::diagnostics::{header_prose, malformed_divert_target, malformed_header};
+use crate::diagnostics::{
+    header_prose, malformed_divert_target, malformed_header, plural_on_choice, plural_with_bind,
+};
 use crate::header::{HeaderField, HeaderKeyValue};
 use crate::source::span_for_text;
 
 use super::Lowerer;
 use super::metadata_values::{choice_echo, metadata_entry};
-use recite_core::lexical::{SPEAKER_FIELD, is_placeholder_name};
+use recite_core::lexical::{PLURAL_FIELD, SPEAKER_FIELD, is_placeholder_name};
+
+const BIND_FIELD: &str = "bind";
+
+/// A header's `bind=` and `plural=` fields, which together decide where its placeholders get their
+/// values.
+#[derive(Default)]
+struct InterpolationFields {
+    /// Present once any `bind=` field appears, malformed or not, so a line with a broken binding
+    /// doesn't fall back to reading inputs.
+    bound: Option<Vec<InterpolationBinding>>,
+    plural: Option<(PluralInput, SourceSpan)>,
+}
 
 impl Lowerer<'_, '_> {
     /// An author who writes dialogue on the header line produces a run of bare words. Report the
@@ -51,12 +65,12 @@ impl Lowerer<'_, '_> {
     ) -> (
         Option<(SpeakerId, SourceExtent)>,
         SourceMetadata,
-        Vec<InterpolationBinding>,
+        Interpolation,
     ) {
         let fields = &self.without_header_prose(fields);
         let mut speaker = None;
         let mut metadata = SourceMetadata::new();
-        let mut bindings = Vec::new();
+        let mut interpolation = InterpolationFields::default();
 
         for field in fields.iter().copied() {
             let Some(kv) = self.valid_key_value(field) else {
@@ -70,10 +84,13 @@ impl Lowerer<'_, '_> {
                 continue;
             }
 
-            if kv.key == "bind" {
-                if let Some(binding) = self.interpolation_binding(&kv) {
-                    bindings.push(binding);
-                }
+            if kv.key == BIND_FIELD {
+                self.lower_bind_field(&kv, &mut interpolation);
+                continue;
+            }
+
+            if kv.key == PLURAL_FIELD {
+                self.lower_plural_field(&kv, &mut interpolation);
                 continue;
             }
 
@@ -82,17 +99,17 @@ impl Lowerer<'_, '_> {
             }
         }
 
-        (speaker, metadata, bindings)
+        (speaker, metadata, self.finish_interpolation(interpolation))
     }
 
     pub(super) fn lower_choice_metadata(
         &mut self,
         fields: &[HeaderField<'_>],
-    ) -> (SourceMetadata, ChoiceEcho, Vec<InterpolationBinding>) {
+    ) -> (SourceMetadata, ChoiceEcho, Interpolation) {
         let fields = &self.without_header_prose(fields);
         let mut metadata = SourceMetadata::new();
         let mut echo = ChoiceEcho::None;
-        let mut bindings = Vec::new();
+        let mut interpolation = InterpolationFields::default();
 
         for field in fields.iter().copied() {
             let Some(kv) = self.valid_key_value(field) else {
@@ -109,10 +126,14 @@ impl Lowerer<'_, '_> {
                 continue;
             }
 
-            if kv.key == "bind" {
-                if let Some(binding) = self.interpolation_binding(&kv) {
-                    bindings.push(binding);
-                }
+            if kv.key == BIND_FIELD {
+                self.lower_bind_field(&kv, &mut interpolation);
+                continue;
+            }
+
+            if kv.key == PLURAL_FIELD {
+                self.mark(SourceRecoveryClass::Metadata);
+                self.diagnostics.push(plural_on_choice(kv.field_span));
                 continue;
             }
 
@@ -121,7 +142,38 @@ impl Lowerer<'_, '_> {
             }
         }
 
-        (metadata, echo, bindings)
+        (metadata, echo, self.finish_interpolation(interpolation))
+    }
+
+    fn lower_bind_field(&mut self, kv: &HeaderKeyValue<'_>, fields: &mut InterpolationFields) {
+        let binding = self.interpolation_binding(kv);
+        fields.bound.get_or_insert_default().extend(binding);
+    }
+
+    fn lower_plural_field(&mut self, kv: &HeaderKeyValue<'_>, fields: &mut InterpolationFields) {
+        if fields.plural.is_some() || !is_placeholder_name(kv.value) {
+            self.mark(SourceRecoveryClass::Metadata);
+            self.diagnostics
+                .push(malformed_header(kv.field_span.clone()));
+            return;
+        }
+        let input = PluralInput::new(kv.value, SourceExtent::of(&kv.value_span));
+        fields.plural = Some((input, kv.field_span.clone()));
+    }
+
+    fn finish_interpolation(&mut self, fields: InterpolationFields) -> Interpolation {
+        match (fields.bound, fields.plural) {
+            (None, plural) => Interpolation::Inputs {
+                plural: plural.map(|(input, _)| input),
+            },
+            (Some(bindings), plural) => {
+                if let Some((_, span)) = plural {
+                    self.mark(SourceRecoveryClass::Metadata);
+                    self.diagnostics.push(plural_with_bind(span));
+                }
+                Interpolation::Bound(bindings)
+            }
+        }
     }
 
     fn interpolation_binding(&mut self, kv: &HeaderKeyValue<'_>) -> Option<InterpolationBinding> {

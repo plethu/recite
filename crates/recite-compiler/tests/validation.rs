@@ -21,6 +21,8 @@ use crate::fixture_support;
 mod fixtures;
 #[path = "validation/ids_blocks_and_references.rs"]
 mod ids_blocks_and_references;
+#[path = "validation/inputs.rs"]
+mod inputs;
 #[path = "validation/interpolation.rs"]
 mod interpolation;
 #[path = "validation/markup.rs"]

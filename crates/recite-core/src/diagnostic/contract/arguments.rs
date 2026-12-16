@@ -99,6 +99,7 @@ pub struct KeyExpectedActual { key: String, expected: String, actual: String }
 pub struct KeyExpectedValue { key: String, expected: String, value: String }
 pub struct KeySelector { key: String, selector: String }
 pub struct KeyTarget { key: String, target: String }
+pub struct InputTypeRef { input: String, type_ref: String }
 pub struct Keyword { keyword: String }
 pub struct Kind { kind: String }
 pub struct KindName { kind: String, name: String }

@@ -115,8 +115,8 @@ impl Checker<'_> {
                     spec.speaker.map(|speaker| format!("s{speaker}")),
                 )?;
                 same("line text", line.source_text.text.clone(), line_text(spec))?;
-                let bindings: Vec<_> = line
-                    .interpolation_bindings
+                let bindings = line.interpolation_bindings(None);
+                let bindings: Vec<_> = bindings
                     .iter()
                     .map(|binding| {
                         (

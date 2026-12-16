@@ -11,6 +11,8 @@ pub(crate) enum InterpolationError {
     Duplicate(String),
     Unused(String),
     Unbound(String),
+    /// A placeholder names an input the schema doesn't declare.
+    UndeclaredInput(String),
 }
 
 pub(crate) fn invalid_interpolation(span: SourceSpan, error: InterpolationError) -> Diagnostic {
@@ -49,6 +51,11 @@ pub(crate) fn invalid_interpolation(span: SourceSpan, error: InterpolationError)
             format!("invalid interpolation binding: placeholder `{name}` has no binding"),
             span,
             arguments::Key { key: name },
+        ),
+        InterpolationError::UndeclaredInput(name) => asset_contracts::UNDECLARED_INPUT.error(
+            format!("`{name}` is not an input the schema declares"),
+            span,
+            arguments::Name { name },
         ),
     }
 }

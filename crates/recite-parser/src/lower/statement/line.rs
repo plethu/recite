@@ -15,13 +15,13 @@ impl Lowerer<'_, '_> {
         let fields = header_fields(trimmed, StatementMarker::Line, header, base_column);
         let (id, fields) = split_source_id(self.path, header, StatementMarker::Line, &fields);
 
-        let (speaker, metadata, bindings) = self.lower_speaker_metadata(&fields);
+        let (speaker, metadata, interpolation) = self.lower_speaker_metadata(&fields);
         let body = self.lower_prose_body(line_index, false, true);
         let mut line = Line::new(None, SourceText::new(body.text, body.text_span), line_span)
             .with_source_id(id.source_id)
             .with_source_id_spans(id.span, id.fields_end)
             .with_metadata(metadata)
-            .with_interpolation_bindings(bindings)
+            .with_interpolation(interpolation)
             .with_statements(body.statements);
         if let (Some(text), Some(span)) = (body.plural_text, body.plural_text_span) {
             line = line.with_plural_source_text(SourceText::new(text, span));

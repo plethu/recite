@@ -284,7 +284,7 @@ impl<'a> OracleSession<'a> {
 
     fn line(&self, line: &ast::Line) -> Result<LineObservation, Rejection> {
         let mut text = line.source_text.text.clone();
-        for binding in &line.interpolation_bindings {
+        for binding in line.interpolation_bindings(None) {
             if binding.value.trim_start_matches('$') != "count" {
                 return Err(Rejection::Other(format!("no value for {}", binding.value)));
             }

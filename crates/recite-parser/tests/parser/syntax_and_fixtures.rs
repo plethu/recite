@@ -197,8 +197,8 @@ fn shared_language_pressure_fixture_round_trips_and_lowers_without_diagnostics()
         line.source_text.text,
         "[slow]The tide is turning, {traveller_name}.[/slow]"
     );
-    assert_eq!(line.interpolation_bindings.len(), 1);
-    assert_eq!(line.interpolation_bindings[0].name, "traveller_name");
+    assert_eq!(line.interpolation_bindings(None).len(), 1);
+    assert_eq!(line.interpolation_bindings(None)[0].name, "traveller_name");
     assert_eq!(
         line.metadata
             .iter()
@@ -215,7 +215,7 @@ fn shared_language_pressure_fixture_round_trips_and_lowers_without_diagnostics()
         Some("ask_news")
     );
     assert_eq!(choice.source_text.text, "Tell me about {topic}.");
-    assert_eq!(choice.interpolation_bindings[0].name, "topic");
+    assert_eq!(choice.interpolation_bindings(None)[0].name, "topic");
 
     let Statement::Line(plural) = &lowered.source_file.blocks[1].statements[0] else {
         panic!("expected plural line in the letters block");
@@ -227,7 +227,7 @@ fn shared_language_pressure_fixture_round_trips_and_lowers_without_diagnostics()
             .map(|text| text.text.as_str()),
         Some("You have {count} letters.")
     );
-    assert_eq!(plural.interpolation_bindings[0].name, "count");
+    assert_eq!(plural.interpolation_bindings(None)[0].name, "count");
     assert_diagnostic_snapshot(&lowered.diagnostics, diagnostic_snapshot_name(FIXTURE));
     fixture_support::assert_text_snapshot(
         &lowered_fixture_summary(&lowered),

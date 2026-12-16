@@ -301,11 +301,12 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
     DiagnosticExplanation::new(
         "RECITE_VALIDATE045",
         DiagnosticCategory::Validation,
-        "A source interpolation binding is malformed or does not match its text.",
+        "A placeholder has no source for its value, or the text's braces are malformed.",
         &[
-            "A placeholder is undeclared, a binding is unused or duplicated, or the text contains invalid brace syntax; all are blocking v1 validation errors.",
+            "A placeholder names an input the schema doesn't declare, or the text contains invalid brace syntax.",
+            "On a line with `bind=`, a placeholder has no binding, or a binding is unused or declared twice.",
         ],
-        &["Declare each placeholder with `bind=(name:type=$value)` and escape literal braces."],
+        &["Declare inputs under `[inputs]` in the schema, and escape braces meant as text."],
     ),
     DiagnosticExplanation::new(
         "RECITE_VALIDATE046",
@@ -314,14 +315,15 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
         &[
             "The plural source forms do not have the required two-form body shape.",
             "The singular or plural form contains a newline instead of exactly one body line.",
-            "A plural line has no `bind=(count:int=$value)` binding.",
-            "The `count` binding uses a type other than `int`.",
+            "A plural line has no `plural=`, or a line with `bind=` binds no `count`.",
+            "The plural input, or a `bind=` line's `count` binding, is not an int.",
+            "`plural=` is on a line with no `|` form, or `{count}` is on a plural line whose `plural=` names another input.",
         ],
         &[
             "Provide exactly one singular body line and one immediately following `|` continuation.",
             "Keep the singular and plural forms to one body line each.",
-            "Declare the count source with `bind=(count:int=$value)`.",
-            "Change the `count` binding type to `int`.",
+            "Name the count with `plural=`, and declare that input as an int in the schema.",
+            "Remove `plural=` from a line with one form, or write the plural input's own name instead of `count`.",
         ],
     ),
     DiagnosticExplanation::new(
