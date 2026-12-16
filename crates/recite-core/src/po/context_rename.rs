@@ -19,6 +19,10 @@ pub struct PoSourceReplacement {
 }
 
 impl PoSourceReplacement {
+    pub(super) fn new(range: Range<usize>, text: String) -> Self {
+        Self { range, text }
+    }
+
     /// Byte range in the planned document's source.
     #[must_use]
     pub fn range(&self) -> Range<usize> {
@@ -41,10 +45,9 @@ impl PoDocument {
             entry
                 .context
                 .as_deref()
-                .is_some_and(|context| renamed_context(context, id, id).is_some())
+                .is_some_and(|context| keyed_on(context, id))
                 || entry.previous.iter().any(|previous| {
-                    *previous.field() == PoPreviousField::Context
-                        && renamed_context(previous.value(), id, id).is_some()
+                    *previous.field() == PoPreviousField::Context && keyed_on(previous.value(), id)
                 })
         })
     }
@@ -102,7 +105,10 @@ impl PoDocument {
         Ok(replacements)
     }
 
-    fn check_replacements(&self, replacements: &[PoSourceReplacement]) -> Result<(), PoEditError> {
+    pub(super) fn check_replacements(
+        &self,
+        replacements: &[PoSourceReplacement],
+    ) -> Result<(), PoEditError> {
         if replacements.is_empty() {
             return Ok(());
         }
@@ -123,6 +129,11 @@ impl PoDocument {
     }
 }
 
+/// Whether the context is keyed on the stable ID `id`, bare or with a `&variant` suffix.
+pub(super) fn keyed_on(context: &str, id: &str) -> bool {
+    renamed_context(context, id, id).is_some()
+}
+
 /// The context with its stable-ID prefix replaced, when keyed on `from`.
 fn renamed_context(context: &str, from: &str, to: &str) -> Option<String> {
     if context == from {
@@ -132,7 +143,7 @@ fn renamed_context(context: &str, from: &str, to: &str) -> Option<String> {
     Some(format!("{to}&{variant}"))
 }
 
-fn format_previous(
+pub(super) fn format_previous(
     keyword: &str,
     value: &str,
     field: &parser::PoFieldRange,

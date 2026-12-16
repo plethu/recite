@@ -96,6 +96,7 @@ pub(crate) enum SchemaCommand {
 #[derive(Debug, Subcommand)]
 pub(crate) enum ProjectCommand {
     Validate(ProjectValidateArgs),
+    Upgrade(ProjectUpgradeArgs),
 }
 
 #[derive(Debug, Args)]
@@ -149,6 +150,16 @@ pub(crate) struct ProjectValidateArgs {
     pub(crate) project_root: PathBuf,
     #[arg(long)]
     pub(crate) fresh: bool,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct ProjectUpgradeArgs {
+    #[arg(value_name = "PROJECT_ROOT", default_value = ".")]
+    pub(crate) project_root: PathBuf,
+    #[arg(long, value_name = "TOML")]
+    pub(crate) schema_source: Option<PathBuf>,
+    #[arg(long)]
+    pub(crate) dry_run: bool,
 }
 
 #[derive(Debug, Args)]

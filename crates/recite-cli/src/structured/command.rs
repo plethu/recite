@@ -126,7 +126,7 @@ impl Command {
             | Self::Coverage(_)
             | Self::Recording(_)
             | Self::Schema(SchemaCommand::Inspect(_) | SchemaCommand::Check(_))
-            | Self::Project(ProjectCommand::Validate(_))
+            | Self::Project(ProjectCommand::Validate(_) | ProjectCommand::Upgrade(_))
             | Self::Save(_)
             | Self::New(_)
             | Self::Explain(_)

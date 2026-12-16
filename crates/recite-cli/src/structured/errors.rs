@@ -73,6 +73,7 @@ pub(crate) enum ErrorCode {
     BlockUnchanged,
     BlockNameShared,
     OutputOverwritesInput,
+    SchemaSourceMismatch,
     PlayEof,
     PlayInvalidInput,
     PlayInterrupted,

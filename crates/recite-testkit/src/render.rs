@@ -125,7 +125,7 @@ impl Renderer<'_> {
             let _ = write!(header, "speaker=s{speaker} ");
         }
         match line.count {
-            Some(CountSource::Bound) => header.push_str("bind=(count:int=$count) "),
+            Some(CountSource::Bound) => header.push_str("bind=(tally:int=$count) "),
             Some(CountSource::Plural) => header.push_str("plural=count "),
             Some(CountSource::Input) | None => {}
         }
@@ -172,7 +172,8 @@ impl Renderer<'_> {
 #[must_use]
 pub fn line_text(line: &LineSpec) -> String {
     match line.count {
-        Some(CountSource::Bound | CountSource::Input) => format!("Count {{count}}, {}", line.text),
+        Some(CountSource::Bound) => format!("Count {{tally}}, {}", line.text),
+        Some(CountSource::Input) => format!("Count {{count}}, {}", line.text),
         Some(CountSource::Plural) => format!("One count, {}", line.text),
         None => line.text.clone(),
     }

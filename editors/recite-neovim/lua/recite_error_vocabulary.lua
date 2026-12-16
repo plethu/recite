@@ -54,6 +54,7 @@ return {
     ["block_unchanged"] = true,
     ["block_name_shared"] = true,
     ["output_overwrites_input"] = true,
+    ["schema_source_mismatch"] = true,
     ["play_eof"] = true,
     ["play_invalid_input"] = true,
     ["play_interrupted"] = true,

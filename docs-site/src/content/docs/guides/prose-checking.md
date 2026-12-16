@@ -40,7 +40,7 @@ with the project so every writer and CI share the other names, places and invent
 ```recite
 :: stables default
 # Notes for the team are comments and are not checked.
-> speaker=maren caption="Horse stamps in the straw" bind=(name:string=$name) @maren_greet
+> speaker=maren caption="Horse stamps in the straw" @maren_greet
   [slow]Back already, {name}?[/slow] Half of Dunhollow still owes you
   for the roof repair.
 

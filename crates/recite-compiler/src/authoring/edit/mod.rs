@@ -1,6 +1,7 @@
 mod error;
 mod fingerprint;
 mod helpers;
+mod inputs_upgrade;
 mod operation;
 mod plan;
 mod plan_header_prose;
@@ -18,6 +19,9 @@ mod types;
 mod validate;
 
 mod synchronous;
+pub use inputs_upgrade::{
+    HeldStatement, HoldReason, InputDeclaration, InputsUpgrade, UpgradeSchemaAccess,
+};
 pub use stable_id_target::{StableIdOccurrence, StableIdTarget};
 pub use types::{
     AuthoringEditError, AuthoringEditOperation, AuthoringEditPlan, EditPrecondition, SourceEdit,

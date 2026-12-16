@@ -167,6 +167,10 @@ pub(crate) enum CliError {
     ProjectSchema {
         source: recite_config::ProjectSchemaError,
     },
+    /// A `--schema-source` whose export is not the schema the project names.
+    SchemaSourceMismatch {
+        path: PathBuf,
+    },
     UiCatalog {
         source: String,
     },

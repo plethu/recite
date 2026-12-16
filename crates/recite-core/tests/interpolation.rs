@@ -1,6 +1,6 @@
 use recite_core::{
     PlaceholderSyntaxKind, decode_interpolation_text, extract_placeholder_names,
-    extract_placeholder_occurrences, validate_translation_placeholders,
+    extract_placeholder_occurrences, rename_placeholders, validate_translation_placeholders,
 };
 
 #[test]
@@ -65,5 +65,25 @@ fn placeholder_scans_preserve_brace_errors_and_escaped_literals() {
     assert_eq!(
         decode_interpolation_text(source),
         "À bientôt {literal} {name} {name}"
+    );
+}
+
+#[test]
+fn placeholders_are_renamed_at_once_keeping_escapes_and_other_text() {
+    let renames = [("name", "player"), ("player", "name"), ("count", "count")]
+        .into_iter()
+        .map(|(from, to)| (from.to_owned(), to.to_owned()))
+        .collect();
+    assert_eq!(
+        rename_placeholders(r"{name} met {player} \{name\} 🦊 {name}.", &renames).unwrap(),
+        r"{player} met {name} \{name\} 🦊 {player}."
+    );
+    assert!(matches!(
+        rename_placeholders("{count} left", &renames).unwrap(),
+        std::borrow::Cow::Borrowed(_)
+    ));
+    assert_eq!(
+        rename_placeholders("{name", &renames).unwrap_err().kind(),
+        &PlaceholderSyntaxKind::Unterminated
     );
 }

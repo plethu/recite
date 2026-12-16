@@ -210,7 +210,7 @@ fn require_complete(snapshot: &AuthoringQuery<'_>) -> Result<(), AuthoringEditEr
     Ok(())
 }
 
-fn catalog_range(
+pub(super) fn catalog_range(
     catalog: &CatalogSnapshot,
     bytes: std::ops::Range<usize>,
 ) -> Result<SourceRange, AuthoringEditError> {

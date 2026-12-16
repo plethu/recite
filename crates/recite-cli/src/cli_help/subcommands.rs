@@ -3,6 +3,7 @@ use super::{assign_headings, help_arg, help_template};
 use crate::i18n::{Messages, MsgId};
 
 mod args;
+mod project;
 mod prose;
 mod recording;
 mod save;
@@ -138,21 +139,6 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
                 messages,
             );
         }
-        "project validate" => {
-            set_about(command, messages.text(MsgId::CliHelpCommandProjectValidate));
-            set_arg_help(
-                command,
-                "project_root",
-                messages.text(MsgId::CliHelpArgProjectRoot),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "fresh",
-                messages.text(MsgId::CliHelpArgProjectFresh),
-                messages,
-            );
-        }
         "schema inspect" => {
             set_about(command, messages.text(MsgId::CliHelpCommandSchemaInspect));
             set_positional_arg_help(
@@ -253,7 +239,9 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
             }
         }
         "prose" | "prose check" => prose::localise(command, messages, &path),
-        "project" => localise_group(command, messages, MsgId::CliHelpCommandProject, &path),
+        "project" | "project validate" | "project upgrade" => {
+            project::localise(command, messages, &path);
+        }
         "schema" => localise_group(command, messages, MsgId::CliHelpCommandSchema, &path),
         "save" | "save impact" | "save inspect" => save::localise(command, messages, &path),
         "new" => {

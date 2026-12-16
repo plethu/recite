@@ -53,6 +53,7 @@ export const errorCodes = new Set([
   "block_unchanged",
   "block_name_shared",
   "output_overwrites_input",
+  "schema_source_mismatch",
   "play_eof",
   "play_invalid_input",
   "play_interrupted",

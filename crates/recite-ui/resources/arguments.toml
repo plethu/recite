@@ -823,6 +823,39 @@ files = "string"
 [arguments."cli-error-stable-id-catalog-malformed"]
 catalog = "string"
 
+[arguments."cli-upgrade-moved"]
+count = "integer"
+
+[arguments."cli-upgrade-would-move"]
+count = "integer"
+
+[arguments."cli-upgrade-declared"]
+name = "string"
+type = "string"
+schema = "string"
+
+[arguments."cli-upgrade-would-declare"]
+name = "string"
+type = "string"
+schema = "string"
+
+[arguments."cli-upgrade-disagreement"]
+name = "string"
+types = "string"
+type = "string"
+
+[arguments."cli-upgrade-held-undeclared"]
+location = "string"
+inputs = "string"
+
+[arguments."cli-upgrade-held-plural"]
+location = "string"
+input = "string"
+type = "string"
+
+[arguments."cli-error-schema-source-mismatch"]
+source = "string"
+
 [arguments."lsp-rename-id-reserved"]
 id = "string"
 character = "string"

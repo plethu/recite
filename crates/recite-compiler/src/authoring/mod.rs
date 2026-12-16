@@ -39,8 +39,9 @@ pub use coverage::{
     UnmetRequirement, coverage_report,
 };
 pub use edit::{
-    AuthoringEditError, AuthoringEditOperation, AuthoringEditPlan, EditPrecondition, SourceEdit,
-    SourceFingerprint, SourceRange, StableIdOccurrence, StableIdRefusal, StableIdTarget,
+    AuthoringEditError, AuthoringEditOperation, AuthoringEditPlan, EditPrecondition, HeldStatement,
+    HoldReason, InputDeclaration, InputsUpgrade, SourceEdit, SourceFingerprint, SourceRange,
+    StableIdOccurrence, StableIdRefusal, StableIdTarget, UpgradeSchemaAccess,
 };
 pub use input::{AuthoringRequest, DocumentVersion, OpenDocument, SavedDocument};
 pub use query::{

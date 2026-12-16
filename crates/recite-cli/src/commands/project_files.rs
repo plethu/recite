@@ -39,7 +39,9 @@ impl CatalogFile {
 pub(super) struct ProjectFiles {
     pub(super) root: PathBuf,
     pub(super) schema: Option<ProjectSchema>,
-    documents: Vec<(String, String)>,
+    /// Where the schema the manifest names was read from.
+    pub(super) schema_path: Option<PathBuf>,
+    pub(super) documents: Vec<(String, String)>,
     pub(super) direction: Vec<String>,
     pub(super) catalogs: Vec<CatalogFile>,
 }
@@ -67,19 +69,20 @@ impl ProjectFiles {
         }
         let manifest = report.manifest();
         let root = manifest.project_root().to_owned();
-        let schema = match manifest
+        let (schema, schema_path) = match manifest
             .load_schema()
             .map_err(|source| CliError::ProjectSchema { source })?
         {
             Some(loaded) => {
+                let path = loaded.path().to_owned();
                 let loaded = loaded.into_report();
                 if !loaded.diagnostics.is_empty() {
                     report_diagnostics(stderr, messages, loaded.diagnostics.iter())?;
                     return Err(CliError::Diagnostics);
                 }
-                loaded.schema
+                (loaded.schema, Some(path))
             }
-            None => None,
+            None => (None, None),
         };
         let documents = report
             .documents()
@@ -131,6 +134,7 @@ impl ProjectFiles {
         Ok(Self {
             root,
             schema,
+            schema_path,
             documents,
             direction,
             catalogs,

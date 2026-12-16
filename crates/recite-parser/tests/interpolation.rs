@@ -265,7 +265,10 @@ fn plural_cannot_share_a_line_with_bind() {
     let Statement::Line(line) = statement else {
         panic!("expected line");
     };
-    assert!(matches!(line.interpolation, LineInterpolation::Bound(_)));
+    assert!(matches!(
+        line.interpolation,
+        LineInterpolation::Bound { .. }
+    ));
 }
 
 #[test]
@@ -295,4 +298,27 @@ fn a_plural_value_must_be_one_input_name() {
             "{header}"
         );
     }
+}
+
+#[test]
+fn a_bound_header_keeps_where_each_bind_field_sits() {
+    let source = concat!(
+        ":: start default\n",
+        "> speaker=rhea bind=(name:string=$name) bind=(ready:bool=$ready) @ycxgk0k\n",
+        "  {name} is {ready}.\n",
+        "-> END\n",
+    );
+    let lowered = parse("dialogue/interpolation.recite", source).lower_source_file();
+    assert_eq!(lowered.diagnostics, []);
+    let Statement::Line(line) = &lowered.source_file.blocks[0].statements[0] else {
+        panic!("expected line");
+    };
+    let LineInterpolation::Bound { fields, .. } = &line.interpolation else {
+        panic!("expected bound interpolation");
+    };
+    let columns = fields
+        .iter()
+        .map(|field| (field.start.column(), field.end.map(|end| end.column())))
+        .collect::<Vec<_>>();
+    assert_eq!(columns, [(16, Some(39)), (41, Some(64))]);
 }

@@ -1,4 +1,4 @@
-//! `project validate`, optionally only for compiled-asset freshness.
+//! `project validate`, optionally only for compiled-asset freshness, and `project upgrade`.
 
 use std::io::Write;
 use std::path::Path;
@@ -8,6 +8,8 @@ use crate::diagnostics::{Subject, report_diagnostics, report_success};
 use crate::error::CliError;
 use crate::fs::{check_fresh, validate_project};
 use crate::i18n::Messages;
+
+mod upgrade;
 
 pub(super) fn run(
     command: ProjectCommand,
@@ -23,6 +25,7 @@ pub(super) fn run(
             };
             project_check(&args.project_root, validate, stderr, messages)
         }
+        ProjectCommand::Upgrade(args) => upgrade::run(&args, stderr, messages),
     }
 }
 

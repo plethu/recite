@@ -19,9 +19,14 @@ versions before 1.0.
   `float` or `bool`. A placeholder such as `{gold}` reads the input of that name, so a line no
   longer needs `bind=` to use it, and a placeholder the schema doesn't declare is an error. A plural
   line names its count with `plural=letters_remaining`, so `plural` is now a reserved header key
-  rather than metadata. Without a schema, placeholders read strings and a plural line's input reads
-  a whole number. Lines that use `bind=` mean what they meant before, and schemas without inputs
-  keep their fingerprints.
+  rather than metadata. Schemas without inputs keep their fingerprints.
+- A placeholder shows whatever value the game gives it, whatever type its `bind=` or input names;
+  only a plural line's count must be a whole number. The runtime used to refuse a shown value of
+  another type.
+- `recite project upgrade` rewrites a project's `bind=` lines and choices to read inputs, with the
+  catalogue entries that follow them, and declares the inputs in `--schema-source` when given the
+  standalone schema the project's is exported from. `--dry-run` shows the changes first. `bind=`
+  keeps working until 0.4.0 removes it.
 
 ## [0.3.1] - 2026-12-15
 

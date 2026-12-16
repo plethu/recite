@@ -246,18 +246,18 @@ fn values_can_be_replaced_between_create_and_begin() {
     unsafe { recite_buffer_free(&raw mut batch) };
 
     let remaining = cstr("remaining");
-    let wrong_value = cstr("two");
-    let wrong_type = [ReciteInterpolationValue {
-        name: remaining.as_ptr(),
-        kind: ReciteInterpolationValueKind::String as u32,
-        string_value: wrong_value.as_ptr(),
-        integer_value: 0,
+    let misnamed = cstr("remainder");
+    let wrong_name = [ReciteInterpolationValue {
+        name: misnamed.as_ptr(),
+        kind: ReciteInterpolationValueKind::Integer as u32,
+        string_value: std::ptr::null(),
+        integer_value: 2,
         float_value: 0.0,
         boolean_value: 0,
     }];
     assert_eq!(
         unsafe {
-            recite_session_set_interpolation_values(session, wrong_type.as_ptr(), wrong_type.len())
+            recite_session_set_interpolation_values(session, wrong_name.as_ptr(), wrong_name.len())
         },
         ReciteStatus::Ok
     );
@@ -347,27 +347,6 @@ fn restore_with_values_drives_resumption_and_projects_errors() {
     assert_ne!(restored, 0);
 
     let remaining = cstr("remaining");
-    let wrong_value = cstr("two");
-    let wrong_type = [ReciteInterpolationValue {
-        name: remaining.as_ptr(),
-        kind: ReciteInterpolationValueKind::String as u32,
-        string_value: wrong_value.as_ptr(),
-        integer_value: 0,
-        float_value: 0.0,
-        boolean_value: 0,
-    }];
-    assert_eq!(
-        unsafe {
-            recite_session_set_interpolation_values(restored, wrong_type.as_ptr(), wrong_type.len())
-        },
-        ReciteStatus::Ok
-    );
-    assert_eq!(
-        unsafe { recite_session_begin(restored, &raw mut batch) },
-        ReciteStatus::Localisation
-    );
-    assert_ne!(restored, 0);
-
     let valid = [ReciteInterpolationValue {
         name: remaining.as_ptr(),
         kind: ReciteInterpolationValueKind::Integer as u32,

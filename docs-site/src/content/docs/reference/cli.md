@@ -23,7 +23,7 @@ prose, catalogues, recordings, schemas, projects, and saves:
 | `catalog`   | `status`, `refresh`                                                                                                               |
 | `recording` | `status`, `export`, `import`                                                                                                      |
 | `schema`    | `inspect`, `export`, `check`                                                                                                      |
-| `project`   | `validate`                                                                                                                        |
+| `project`   | `validate`, `upgrade`                                                                                                             |
 | `save`      | `impact`, `inspect`                                                                                                               |
 | Top-level   | `new`, `validate`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `play`, `bench`, `import`, `explain`, `completions` |
 
@@ -302,6 +302,18 @@ recite catalog status --check
 recite trace build/scenes.recitec --block main --fixture tests/golden.toml
 recite coverage build/scenes.recitec --block main --require tests/coverage.toml
 ```
+
+## Upgrading Recite
+
+### `recite project upgrade [--schema-source <TOML>] [--dry-run] [PROJECT_ROOT]`
+
+Rewrites a project for the current Recite where its syntax has changed, along with the catalogue
+entries that follow it. A line or choice that read a game value with `bind=(name:type=$value)` now
+names the value directly: `{name}` becomes `{value}`, and a plural line's count becomes
+`plural=value`. Inputs the project's schema doesn't declare are added to `--schema-source`, the
+standalone TOML its schema is exported from, and the schema is exported again. Without it, lines
+needing a new input keep `bind=` and are listed. `--dry-run` shows the changes without writing.
+Refuses a project with errors.
 
 ## Migration inspection
 

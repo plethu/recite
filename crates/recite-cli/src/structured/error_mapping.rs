@@ -341,6 +341,12 @@ pub(crate) fn structured_error(
             source.manifest_path().or(fallback_path),
         ),
         CliError::ProjectSchema { source } => project::schema(source, fallback_path),
+        CliError::SchemaSourceMismatch { path } => generic(
+            ErrorCategory::Input,
+            ErrorCode::SchemaSourceMismatch,
+            ErrorOperation::ResolveSchema,
+            Some(path),
+        ),
         CliError::UiCatalog { .. } => generic(
             ErrorCategory::Configuration,
             ErrorCode::UiCatalog,

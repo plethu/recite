@@ -2,8 +2,8 @@ use super::{edit::apply_edit, export::export_json, plan::SchemaSourceEditPlan};
 use crate::{
     Diagnostic, compiled::ContentFingerprint, compiled::SchemaFingerprint,
     compiled::canonical_source_fingerprint, schema::AvailabilityReasonDefinition,
-    schema::ConditionDefinition, schema::EffectDefinition, schema::ProjectSchema,
-    schema::canonical_schema_fingerprint,
+    schema::ConditionDefinition, schema::EffectDefinition, schema::InputDefinition,
+    schema::ProjectSchema, schema::canonical_schema_fingerprint,
 };
 use toml_edit::DocumentMut;
 
@@ -81,6 +81,7 @@ pub enum SchemaDeclarationKind {
     Type,
     Registry,
     Speaker,
+    Input,
     Condition,
     AvailabilityReason,
     Effect,
@@ -95,6 +96,10 @@ pub enum SchemaDeclarationKind {
 #[non_exhaustive]
 pub enum SchemaSourceEdit {
     SetProducerId(String),
+    AddInput {
+        name: String,
+        definition: InputDefinition,
+    },
     AddCondition {
         name: String,
         definition: ConditionDefinition,

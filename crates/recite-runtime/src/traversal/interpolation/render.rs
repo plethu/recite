@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use recite_core::{ScalarValue, ast::InterpolationType, compiled::CompiledInterpolationBinding};
+use recite_core::{ScalarValue, compiled::CompiledInterpolationBinding};
 
 use crate::DialogueError;
 use crate::locale::InterpolationValueProvider;
@@ -120,29 +120,9 @@ fn render_bound_template_inner(
                     name: binding.value.clone(),
                 })?
         };
-        if !matches_type(&value, binding.value_type) {
-            return Err(DialogueError::InterpolationValueFailed {
-                name: binding.value.clone(),
-                reason: format!(
-                    "expected {}, got {}",
-                    binding.value_type.spelling(),
-                    value_kind(&value)
-                ),
-            });
-        }
         resolved.insert(binding.name.as_str(), scalar_text(value));
     }
     render_template(template, |name| Ok(resolved.get(name).map(String::as_str)))
-}
-
-fn matches_type(value: &ScalarValue, value_type: InterpolationType) -> bool {
-    matches!(
-        (value, value_type),
-        (ScalarValue::String(_), InterpolationType::String)
-            | (ScalarValue::Integer(_), InterpolationType::Integer)
-            | (ScalarValue::Float(_), InterpolationType::Float)
-            | (ScalarValue::Boolean(_), InterpolationType::Boolean)
-    )
 }
 
 pub(super) fn value_kind(value: &ScalarValue) -> &'static str {

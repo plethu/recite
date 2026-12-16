@@ -65,7 +65,11 @@ pub enum LineInterpolation {
     /// Each placeholder names a schema input. A plural line names the input that picks its form.
     Inputs { plural: Option<PluralInput> },
     /// `bind=` declares every placeholder on the line, with its type and the game's value.
-    Bound(Vec<InterpolationBinding>),
+    Bound {
+        bindings: Vec<InterpolationBinding>,
+        /// Where each `bind=` field sits on the header, key through closing parenthesis.
+        fields: Vec<SourceExtent>,
+    },
 }
 
 impl Default for LineInterpolation {
@@ -83,7 +87,7 @@ impl LineInterpolation {
         schema: Option<&ProjectSchema>,
     ) -> Vec<InterpolationBinding> {
         match self {
-            Self::Bound(bindings) => bindings.clone(),
+            Self::Bound { bindings, .. } => bindings.clone(),
             Self::Inputs { plural } => input_bindings(texts, plural.as_ref(), schema),
         }
     }
@@ -97,7 +101,11 @@ pub enum ChoiceInterpolation {
     #[default]
     Inputs,
     /// `bind=` declares every placeholder on the choice, with its type and the game's value.
-    Bound(Vec<InterpolationBinding>),
+    Bound {
+        bindings: Vec<InterpolationBinding>,
+        /// Where each `bind=` field sits on the header, key through closing parenthesis.
+        fields: Vec<SourceExtent>,
+    },
 }
 
 impl ChoiceInterpolation {
@@ -109,7 +117,7 @@ impl ChoiceInterpolation {
         schema: Option<&ProjectSchema>,
     ) -> Vec<InterpolationBinding> {
         match self {
-            Self::Bound(bindings) => bindings.clone(),
+            Self::Bound { bindings, .. } => bindings.clone(),
             Self::Inputs => input_bindings(&[text], None, schema),
         }
     }

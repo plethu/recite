@@ -31,6 +31,10 @@ impl CliError {
             Self::ProjectSchema { source } => {
                 messages.format(MsgId::CliErrorGeneric, [("message", source.to_string())])
             }
+            Self::SchemaSourceMismatch { path } => messages.format(
+                MsgId::CliErrorSchemaSourceMismatch,
+                [("source", display_path(path))],
+            ),
             Self::DialogueCatalogConflict {
                 path,
                 locale,

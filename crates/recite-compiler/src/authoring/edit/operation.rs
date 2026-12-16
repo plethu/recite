@@ -33,6 +33,8 @@ pub enum AuthoringEditOperation {
         document: DocumentKey,
         line: u32,
     },
+    /// Every `bind=` line and choice that can move reads the game's inputs instead.
+    UpgradeInputs,
     /// A misspelt name at `line` becomes the diagnostic's suggested `replacement`.
     ApplySuggestion {
         document: DocumentKey,

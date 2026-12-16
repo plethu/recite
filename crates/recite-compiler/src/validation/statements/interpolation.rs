@@ -37,10 +37,10 @@ impl<'a> Validator<'a> {
     pub(super) fn validate_line_interpolation(&mut self, line: &Line) {
         let plural_text = line.plural_source_text.as_ref();
         match (&line.interpolation, plural_text) {
-            (LineInterpolation::Bound(bindings), None) => {
+            (LineInterpolation::Bound { bindings, .. }, None) => {
                 self.validate_bound(&line.source_text, bindings, &[]);
             }
-            (LineInterpolation::Bound(bindings), Some(plural_text)) => {
+            (LineInterpolation::Bound { bindings, .. }, Some(plural_text)) => {
                 self.validate_bound_plural(line, plural_text, bindings);
             }
             (LineInterpolation::Inputs { plural }, _) => {
@@ -51,7 +51,7 @@ impl<'a> Validator<'a> {
 
     pub(super) fn validate_choice_interpolation(&mut self, choice: &Choice) {
         match &choice.interpolation {
-            ChoiceInterpolation::Bound(bindings) => {
+            ChoiceInterpolation::Bound { bindings, .. } => {
                 self.validate_bound(&choice.source_text, bindings, &[]);
             }
             ChoiceInterpolation::Inputs => {

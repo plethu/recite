@@ -11,6 +11,11 @@ pub(super) fn apply_declaration_edit(
     edit: SchemaSourceEdit,
 ) -> Result<(), SchemaSourceEditError> {
     match edit {
+        SchemaSourceEdit::AddInput { name, definition } => {
+            let table = new_declaration(document, "inputs", &name)?;
+            table.insert("type", toml_edit::value(definition.value_type.spelling()));
+            Ok(())
+        }
         SchemaSourceEdit::AddCondition { name, definition } => {
             add_condition(document, &name, &definition)
         }
