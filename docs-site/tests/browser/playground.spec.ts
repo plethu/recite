@@ -115,7 +115,8 @@ test("the editors colour code as the prerendered files did, and check it as it c
   const colourOf = (scope: string) =>
     page
       .locator(scope)
-      .getByText("kettle_full", { exact: true })
+      // A name near the top, among the lines the editor draws first.
+      .getByText("devil", { exact: true })
       .first()
       .evaluate((element) => getComputedStyle(element).color);
   const prerendered = await colourOf('[role="tabpanel"] pre');
@@ -317,7 +318,7 @@ test("a wrapped line continues under its own text, before and after Load", async
   // An indented line of text, and a header past its line marker.
   for (const [address, wrapped] of [
     [opening, "Rewrite the whole scene."],
-    ["/?example=salt-water", "@salt_water"],
+    ["/?example=salt-water", "@great"],
   ] as const) {
     await page.goto(address);
     const before = await hang(
