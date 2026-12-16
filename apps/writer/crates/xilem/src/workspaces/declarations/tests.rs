@@ -108,7 +108,7 @@ fn chosen_effect_lists_its_parameters_as_names_then_types() {
         .iter()
         .position(|label| label == "Parameters")
         .unwrap();
-    let order = ["speaker", "Speaker", "delta", "Integer"].map(|text| {
+    let order = ["speaker", "Speaker", "delta", "Whole number"].map(|text| {
         texts[list..]
             .iter()
             .position(|label| label == text)
@@ -143,6 +143,29 @@ fn an_unbroken_display_name_sits_on_one_line_named_in_full() {
     mounted.activate("mara · Speaker");
     // Nothing to wrap or scroll: the ellipsised line still reads the whole token aloud.
     assert!(mounted.shows_text(&token));
+    assert!(!detail_area(&mounted));
+}
+
+#[test]
+fn a_chosen_input_shows_its_type_under_a_label() {
+    let directory = fixture().unwrap();
+    fs::write(
+        directory.path().join("schema.json"),
+        r#"{"schema_version":1,"inputs":{"has_met":{"type":"bool"}}}"#,
+    )
+    .unwrap();
+    let mut writer = support::open(&directory).unwrap();
+    let mut prepared = opening::Work::capture(&writer, Open::Declarations)
+        .unwrap()
+        .execute()
+        .unwrap();
+    writer.accept_project_workspace(&mut prepared).unwrap();
+    let mut mounted = mount(writer, surface);
+    mounted.settle();
+    mounted.activate("has_met · Input");
+    assert!(mounted.shows_text("Type"));
+    assert!(mounted.shows_text("True or false"));
+    // A type is a single line under its label, not prose in the scrolling area.
     assert!(!detail_area(&mounted));
 }
 

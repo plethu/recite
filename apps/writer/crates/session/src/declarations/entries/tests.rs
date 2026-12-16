@@ -70,7 +70,7 @@ fn parameter_signatures_use_author_facing_types_and_nested_list_names() {
         [
             ("text", "Text"),
             ("symbol", "Symbol"),
-            ("integer", "Integer"),
+            ("integer", "Whole number"),
             ("number", "Number"),
             ("flag", "True or false"),
             ("actor", "Speaker"),
@@ -124,14 +124,14 @@ fn inputs_are_listed_with_the_type_the_game_supplies() -> Result<(), String> {
         (
             name.to_owned(),
             "Input".to_owned(),
-            Detail::Text(kind.into()),
+            Detail::Type(kind.into()),
         )
     };
     assert_eq!(
         entries(&schema),
         [
             input("has_met", "True or false"),
-            input("letters_remaining", "Integer"),
+            input("letters_remaining", "Whole number"),
             input("toll", "Number"),
             input("traveller_name", "Text"),
         ]

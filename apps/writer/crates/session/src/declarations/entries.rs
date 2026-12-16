@@ -6,8 +6,9 @@ use recite_writer_model::SpeakerNames;
 pub enum Detail {
     /// A condition's or effect's parameters in declaration order, as (name, author-facing type).
     Parameters(Vec<(String, String)>),
-    /// A speaker's display name, an input's type, a registry's values one per line, or a pointer
-    /// to the source.
+    /// An input's author-facing type.
+    Type(String),
+    /// A speaker's display name, a registry's values one per line, or a pointer to the source.
     Text(String),
 }
 
@@ -39,7 +40,7 @@ pub fn entries(schema: &recite_core::schema::ProjectSchema) -> Vec<(String, Stri
         rows.push((
             name.clone(),
             text(MsgId::WriterDeclarationInput),
-            Detail::Text(parameter_type(&input_type(input.value_type))),
+            Detail::Type(input_type_name(input.value_type)),
         ));
     }
     for (name, registry) in &schema.registries {
@@ -98,15 +99,17 @@ fn signature(params: &[recite_core::schema::ParameterDefinition]) -> Vec<(String
         .map(|p| (p.name.clone(), parameter_type(&p.type_ref)))
         .collect()
 }
-fn input_type(value: recite_core::ast::InterpolationType) -> recite_core::schema::SchemaTypeRef {
+/// An input's type in the words the sheet uses for parameter types, so the preview's value fields
+/// and the declarations sheet name it alike.
+pub fn input_type_name(value: recite_core::ast::InterpolationType) -> String {
     use recite_core::ast::InterpolationType as I;
     use recite_core::schema::SchemaTypeRef as T;
-    match value {
+    parameter_type(&match value {
         I::String => T::String,
         I::Integer => T::Int,
         I::Float => T::Float,
         I::Boolean => T::Bool,
-    }
+    })
 }
 
 fn parameter_type(value: &recite_core::schema::SchemaTypeRef) -> String {
@@ -114,7 +117,7 @@ fn parameter_type(value: &recite_core::schema::SchemaTypeRef) -> String {
     match value {
         T::String => "Text".into(),
         T::Symbol => "Symbol".into(),
-        T::Int => "Integer".into(),
+        T::Int => "Whole number".into(),
         T::Float => "Number".into(),
         T::Bool => "True or false".into(),
         T::Speaker => "Speaker".into(),

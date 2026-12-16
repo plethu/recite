@@ -1,5 +1,6 @@
 //! The chosen declaration: its name and kind, then a condition's or effect's parameters as a
-//! definition list, or a speaker's or registry's prose, wrapped and scrolling when it is long.
+//! definition list, an input's type, or a speaker's or registry's prose, wrapped and scrolling
+//! when it is long.
 use super::*;
 use crate::presentation::pane;
 use xilem::view::portal;
@@ -21,7 +22,11 @@ pub(super) fn detail(writer: &Writer, width: f64, height: f64) -> impl WidgetVie
                 print::meta(scale, chosen.kind.clone()).color(writer.palette.muted),
                 match &chosen.detail {
                     Detail::Parameters(list) => Some(parameters(writer, list, width)),
-                    Detail::Prose(_) => None,
+                    Detail::Type(_) | Detail::Prose(_) => None,
+                },
+                match &chosen.detail {
+                    Detail::Type(kind) => Some(value_type(writer, kind, width)),
+                    Detail::Parameters(_) | Detail::Prose(_) => None,
                 },
                 prose(writer, &chosen.detail, width, height),
             ))
@@ -66,6 +71,17 @@ fn parameters(
                 .collect::<Vec<_>>(),
         )
         .gap(0.px()),
+    ))
+    .cross_axis_alignment(CrossAxisAlignment::Start)
+    .gap(space::TEXT.px())
+}
+
+/// An input's type under a label, as a parameter's sits under "Parameters".
+fn value_type(writer: &Writer, kind: &str, width: f64) -> impl WidgetView<Writer> + use<> {
+    let scale = writer.ui_scale();
+    flex_col((
+        print::caps(scale, "Type").color(writer.palette.muted),
+        one_line(kind.to_owned(), Type::Body, scale, writer.palette.ink).width(width.px()),
     ))
     .cross_axis_alignment(CrossAxisAlignment::Start)
     .gap(space::TEXT.px())

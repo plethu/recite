@@ -7,6 +7,7 @@ use crate::presentation::space;
 use crate::presentation::{Type, Typeset};
 use crate::trial::VALUE_PAGE;
 use recite_core::ast::{InterpolationBinding, InterpolationType};
+use recite_writer_session::declarations::entries::input_type_name;
 use recite_writer_session::preview::parse_value;
 use xilem::masonry::core::ArcStr;
 
@@ -95,12 +96,7 @@ fn field(
             .disabled(disabled),
         )
     } else {
-        let kind = match binding.value_type {
-            InterpolationType::String => "text",
-            InterpolationType::Integer => "whole number",
-            InterpolationType::Float => "finite number",
-            InterpolationType::Boolean => "true or false",
-        };
+        let kind = input_type_name(binding.value_type).to_lowercase();
         let invalid = (!value.is_empty() || state.trial.settings.review.targets(binding))
             && binding.value_type != InterpolationType::String
             && parse_value(binding.value_type, &value).is_err();

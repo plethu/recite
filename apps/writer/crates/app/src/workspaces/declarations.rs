@@ -22,6 +22,8 @@ impl Writer {
 pub enum Detail {
     /// Parameter names and their author-facing types, in declaration order.
     Parameters(Vec<(String, String)>),
+    /// An input's author-facing type.
+    Type(String),
     /// Prose, such as a speaker's display name or a registry's values, shown whole.
     Prose(String),
 }
@@ -40,6 +42,7 @@ impl Row {
             folded,
             detail: match detail {
                 entries::Detail::Parameters(parameters) => Detail::Parameters(parameters),
+                entries::Detail::Type(kind) => Detail::Type(kind),
                 entries::Detail::Text(text) => Detail::Prose(text),
             },
         }
