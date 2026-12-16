@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 
 use crate::program::{
-    ArmSpec, ChoiceSpec, Cond, EffectSpec, LineSpec, Program, Scrutinee, Stmt, Target,
+    ArmSpec, ChoiceSpec, Cond, CountSource, EffectSpec, LineSpec, Program, Scrutinee, Stmt, Target,
 };
 
 impl Program {
@@ -124,11 +124,16 @@ impl Renderer<'_> {
         if let Some(speaker) = line.speaker {
             let _ = write!(header, "speaker=s{speaker} ");
         }
-        if line.count {
-            header.push_str("bind=(count:int=$count) ");
+        match line.count {
+            Some(CountSource::Bound) => header.push_str("bind=(count:int=$count) "),
+            Some(CountSource::Plural) => header.push_str("plural=count "),
+            Some(CountSource::Input) | None => {}
         }
         let _ = writeln!(self.out, "{pad}> {header}@{}", line.id);
         let _ = writeln!(self.out, "{pad}  {}", line_text(line));
+        if let Some(plural) = plural_line_text(line) {
+            let _ = writeln!(self.out, "{pad}  | {plural}");
+        }
         for choice in &line.choices {
             self.choice(indent + 2, choice);
         }
@@ -162,14 +167,21 @@ impl Renderer<'_> {
     }
 }
 
-/// The authored text of a line, with its placeholder when it binds one.
+/// The authored text of a line, with its placeholder when it shows the count. A plural line's
+/// singular form leaves the count out.
 #[must_use]
 pub fn line_text(line: &LineSpec) -> String {
-    if line.count {
-        format!("Count {{count}}, {}", line.text)
-    } else {
-        line.text.clone()
+    match line.count {
+        Some(CountSource::Bound | CountSource::Input) => format!("Count {{count}}, {}", line.text),
+        Some(CountSource::Plural) => format!("One count, {}", line.text),
+        None => line.text.clone(),
     }
+}
+
+/// The authored `|` form of a plural line.
+#[must_use]
+pub fn plural_line_text(line: &LineSpec) -> Option<String> {
+    (line.count == Some(CountSource::Plural)).then(|| format!("Counts {{count}}, {}", line.text))
 }
 
 /// The source form of an effect call.

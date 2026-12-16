@@ -11,8 +11,8 @@ use recite_testkit::{SCHEMA_JSON, SCHEMA_PATH};
 
 /// The generated schema, extended with what the rules below need: two
 /// markup tags (`slow` nests, `shake` does not), availability reasons with
-/// and without a parameter, and an `item` registry used by a condition and
-/// an effect.
+/// and without a parameter, an `item` registry used by a condition and
+/// an effect, and a string and a second int input.
 fn spec_schema() -> String {
     SCHEMA_JSON.replacen(
         "\"schema_version\": 1,",
@@ -28,6 +28,11 @@ fn spec_schema() -> String {
             "},\n",
             "  \"registries\": {\"item\": {\"values\": [\"brass_key\"]}},",
         ),
+        1,
+    )
+    .replacen(
+        "\"inputs\": {\"count\": {\"type\": \"int\"}},",
+        "\"inputs\": {\"count\": {\"type\": \"int\"}, \"gold\": {\"type\": \"int\"}, \"title\": {\"type\": \"string\"}},",
         1,
     )
     .replacen(
@@ -175,6 +180,18 @@ rejects! {
     undeclared_placeholder: block("> @l_a\n  Hi {name}.\n") => ["RECITE_VALIDATE045"];
     unused_binding: block("> bind=(count:int=$count) @l_a\n  Hi.\n") => ["RECITE_VALIDATE045"];
     plural_without_count: block("> @l_a\n  One.\n  | Many.\n") => ["RECITE_VALIDATE046"];
+    plural_with_bind: block(
+        "> plural=count bind=(count:int=$count) @l_a\n  One.\n  | Many {count}.\n"
+    ) => ["RECITE_PARSE021"];
+    plural_on_choice: block("? plural=count @c_a\n  Go.\n  -> END\n") => ["RECITE_PARSE021"];
+    plural_on_one_form: block("> plural=count @l_a\n  Hi.\n") => ["RECITE_VALIDATE046"];
+    plural_input_not_int: block("> plural=title @l_a\n  One.\n  | Many.\n")
+        => ["RECITE_VALIDATE046"];
+    undeclared_plural_input: block("> plural=missing @l_a\n  One.\n  | Many.\n")
+        => ["RECITE_VALIDATE045"];
+    count_reading_another_plural_input: block(
+        "> plural=gold @l_a\n  One.\n  | {count} of them.\n"
+    ) => ["RECITE_VALIDATE046"];
     placeholder_with_whitespace: block("> bind=(count:int=$count) @l_a\n  Hi { count }.\n")
         => ["RECITE_VALIDATE045"];
     placeholder_spanning_markup: block(

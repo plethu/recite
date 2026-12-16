@@ -6,13 +6,13 @@
 //! the wrong program. This compares the AST against the model it came from.
 
 use recite_core::ast::{
-    Argument, ConditionCall, ConditionExpression, DivertTarget, InterpolationType, MatchPattern,
-    Statement,
+    Argument, ConditionCall, ConditionExpression, DivertTarget, InterpolationBinding,
+    InterpolationType, LineInterpolation, MatchPattern, Statement,
 };
 
 use crate::oracle::{ReferenceProgram, effect_observation};
-use crate::program::{ChoiceSpec, Cond, Program, Stmt, Target};
-use crate::render::line_text;
+use crate::program::{ChoiceSpec, Cond, CountSource, Program, Stmt, Target};
+use crate::render::{line_text, plural_line_text};
 
 impl ReferenceProgram {
     /// Whether the lowered AST has the model's blocks, statements, nesting,
@@ -115,23 +115,37 @@ impl Checker<'_> {
                     spec.speaker.map(|speaker| format!("s{speaker}")),
                 )?;
                 same("line text", line.source_text.text.clone(), line_text(spec))?;
-                let bindings = line.interpolation_bindings(None);
-                let bindings: Vec<_> = bindings
-                    .iter()
-                    .map(|binding| {
-                        (
-                            binding.name.as_str(),
-                            binding.value.trim_start_matches('$'),
-                            binding.value_type,
-                        )
-                    })
-                    .collect();
-                let expected: Vec<_> = spec
-                    .count
-                    .then_some(("count", "count", InterpolationType::Integer))
-                    .into_iter()
-                    .collect();
-                same("bindings", bindings, expected)?;
+                same(
+                    "plural text",
+                    line.plural_source_text
+                        .as_ref()
+                        .map(|text| text.text.clone()),
+                    plural_line_text(spec),
+                )?;
+                let plural = match &line.interpolation {
+                    LineInterpolation::Inputs { plural } => {
+                        plural.as_ref().map(|input| input.name.as_str())
+                    }
+                    LineInterpolation::Bound(_) => None,
+                };
+                let bound = match &line.interpolation {
+                    LineInterpolation::Bound(bindings) => bindings.as_slice(),
+                    LineInterpolation::Inputs { .. } => &[],
+                };
+                let (expected_plural, expected_bound) = match spec.count {
+                    Some(CountSource::Bound) => (
+                        None,
+                        vec![InterpolationBinding::new(
+                            "count",
+                            "count",
+                            InterpolationType::Integer,
+                        )],
+                    ),
+                    Some(CountSource::Plural) => (Some("count"), Vec::new()),
+                    Some(CountSource::Input) | None => (None, Vec::new()),
+                };
+                same("plural input", plural, expected_plural)?;
+                same("bindings", bound.to_vec(), expected_bound)?;
                 let choices: Vec<_> = line
                     .statements
                     .iter()

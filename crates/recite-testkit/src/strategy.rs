@@ -9,8 +9,8 @@ use proptest::option;
 use proptest::prelude::*;
 
 use crate::program::{
-    Actor, ArmSpec, ChoiceSpec, Cond, EffectMode, EffectSpec, FileSpec, LineSpec, Program,
-    Scrutinee, Stmt, Target,
+    Actor, ArmSpec, ChoiceSpec, Cond, CountSource, EffectMode, EffectSpec, FileSpec, LineSpec,
+    Program, Scrutinee, Stmt, Target,
 };
 
 /// Marks a target whose block is chosen by normalization from a selector.
@@ -121,7 +121,14 @@ fn line(prompt: bool) -> BoxedStrategy<Stmt> {
     };
     (
         option::of(0_u8..2),
-        prop::bool::weighted(0.25),
+        option::weighted(
+            0.25,
+            prop_oneof![
+                Just(CountSource::Bound),
+                Just(CountSource::Input),
+                Just(CountSource::Plural),
+            ],
+        ),
         text(),
         choices,
     )

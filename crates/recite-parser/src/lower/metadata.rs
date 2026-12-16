@@ -3,8 +3,8 @@ use std::borrow::Cow;
 use recite_core::{
     BlockId, SourceExtent, SourceRecoveryClass, SourceSpan, SpeakerId,
     ast::{
-        BlockReference, ChoiceEcho, DivertTarget, Interpolation, InterpolationBinding,
-        InterpolationType, PluralInput, SourceMetadata, SourceMetadataEntry,
+        BlockReference, ChoiceEcho, ChoiceInterpolation, DivertTarget, InterpolationBinding,
+        InterpolationType, LineInterpolation, PluralInput, SourceMetadata, SourceMetadataEntry,
     },
 };
 
@@ -16,9 +16,7 @@ use crate::source::span_for_text;
 
 use super::Lowerer;
 use super::metadata_values::{choice_echo, metadata_entry};
-use recite_core::lexical::{PLURAL_FIELD, SPEAKER_FIELD, is_placeholder_name};
-
-const BIND_FIELD: &str = "bind";
+use recite_core::lexical::{BIND_FIELD, PLURAL_FIELD, SPEAKER_FIELD, is_placeholder_name};
 
 /// A header's `bind=` and `plural=` fields, which together decide where its placeholders get their
 /// values.
@@ -65,7 +63,7 @@ impl Lowerer<'_, '_> {
     ) -> (
         Option<(SpeakerId, SourceExtent)>,
         SourceMetadata,
-        Interpolation,
+        LineInterpolation,
     ) {
         let fields = &self.without_header_prose(fields);
         let mut speaker = None;
@@ -99,13 +97,17 @@ impl Lowerer<'_, '_> {
             }
         }
 
-        (speaker, metadata, self.finish_interpolation(interpolation))
+        (
+            speaker,
+            metadata,
+            self.finish_line_interpolation(interpolation),
+        )
     }
 
     pub(super) fn lower_choice_metadata(
         &mut self,
         fields: &[HeaderField<'_>],
-    ) -> (SourceMetadata, ChoiceEcho, Interpolation) {
+    ) -> (SourceMetadata, ChoiceEcho, ChoiceInterpolation) {
         let fields = &self.without_header_prose(fields);
         let mut metadata = SourceMetadata::new();
         let mut echo = ChoiceEcho::None;
@@ -142,7 +144,11 @@ impl Lowerer<'_, '_> {
             }
         }
 
-        (metadata, echo, self.finish_interpolation(interpolation))
+        let interpolation = match interpolation.bound {
+            Some(bindings) => ChoiceInterpolation::Bound(bindings),
+            None => ChoiceInterpolation::Inputs,
+        };
+        (metadata, echo, interpolation)
     }
 
     fn lower_bind_field(&mut self, kv: &HeaderKeyValue<'_>, fields: &mut InterpolationFields) {
@@ -161,9 +167,9 @@ impl Lowerer<'_, '_> {
         fields.plural = Some((input, kv.field_span.clone()));
     }
 
-    fn finish_interpolation(&mut self, fields: InterpolationFields) -> Interpolation {
+    fn finish_line_interpolation(&mut self, fields: InterpolationFields) -> LineInterpolation {
         match (fields.bound, fields.plural) {
-            (None, plural) => Interpolation::Inputs {
+            (None, plural) => LineInterpolation::Inputs {
                 plural: plural.map(|(input, _)| input),
             },
             (Some(bindings), plural) => {
@@ -171,7 +177,7 @@ impl Lowerer<'_, '_> {
                     self.mark(SourceRecoveryClass::Metadata);
                     self.diagnostics.push(plural_with_bind(span));
                 }
-                Interpolation::Bound(bindings)
+                LineInterpolation::Bound(bindings)
             }
         }
     }
@@ -199,24 +205,17 @@ impl Lowerer<'_, '_> {
                 .push(malformed_header(kv.value_span.clone()));
             return None;
         };
-        let value_type = match value_type {
-            "string" => InterpolationType::String,
-            "int" => InterpolationType::Integer,
-            "float" => InterpolationType::Float,
-            "bool" => InterpolationType::Boolean,
-            _ => {
-                self.mark(SourceRecoveryClass::Metadata);
-                let type_column =
-                    kv.value_span.start.column() as usize + 1 + name.chars().count() + 1;
-                self.diagnostics
-                    .push(malformed_header(crate::source::span_for_text(
-                        self.path,
-                        kv.value_span.start.line(),
-                        type_column,
-                        value_type,
-                    )));
-                return None;
-            }
+        let Some(value_type) = InterpolationType::from_spelling(value_type) else {
+            self.mark(SourceRecoveryClass::Metadata);
+            let type_column = kv.value_span.start.column() as usize + 1 + name.chars().count() + 1;
+            self.diagnostics
+                .push(malformed_header(crate::source::span_for_text(
+                    self.path,
+                    kv.value_span.start.line(),
+                    type_column,
+                    value_type,
+                )));
+            return None;
         };
         if !is_placeholder_name(name) || !is_placeholder_name(value) {
             self.mark(SourceRecoveryClass::Metadata);

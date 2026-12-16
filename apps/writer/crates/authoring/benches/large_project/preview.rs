@@ -1,7 +1,9 @@
 //! Prepared catalogue startup; fixture construction stays outside operation counters.
 use recite_compiler::authoring::{CatalogInput, CatalogResolutionPolicy};
+use recite_core::ast::InterpolationType;
+use recite_core::schema::{InputDefinition, ProjectSchema};
 use recite_core::{LocaleId, po::PoDocument};
-use recite_writer_model::{Document, Preview, PreviewSetup};
+use recite_writer_model::{Document, Preview, PreviewSetup, ProjectContext};
 use serde_json::Value;
 use std::fmt::Write as _;
 
@@ -65,6 +67,54 @@ pub(super) fn bindings(rows: &mut Vec<Value>) -> Result<(), Box<dyn std::error::
             .interpolation_bindings()
             .len(),
         1
+    );
+    inputs(rows)
+}
+
+/// Input placeholders resolve against the schema's declarations, so binding them costs the same
+/// as `bind=`.
+fn inputs(rows: &mut Vec<Value>) -> Result<(), Box<dyn std::error::Error>> {
+    let mut source = String::from(":: start default\n");
+    for n in 0..1_000 {
+        let _ = write!(
+            source,
+            "> plural=letters @line_{n}\n  One letter for {{name}}.\n  | {{letters}} letters for {{name}}.\n"
+        );
+    }
+    let mut schema = ProjectSchema::empty_v1();
+    for (name, value_type) in [
+        ("name", InterpolationType::String),
+        ("letters", InterpolationType::Integer),
+    ] {
+        schema
+            .inputs
+            .insert(name.to_owned(), InputDefinition::new(value_type));
+    }
+    let mut document = Document::new(source)?;
+    document.refresh_project(ProjectContext {
+        documents: Vec::new(),
+        schema: Some(schema),
+    })?;
+    assert_eq!(document.diagnostics(), []);
+    let bindings = super::measure("first_input_preview_bindings", rows, || {
+        document.preview_bindings()
+    });
+    let bindings: Vec<_> = bindings
+        .iter()
+        .map(|binding| {
+            (
+                binding.name.as_str(),
+                binding.value.as_str(),
+                binding.value_type,
+            )
+        })
+        .collect();
+    assert_eq!(
+        bindings,
+        [
+            ("letters", "letters", InterpolationType::Integer),
+            ("name", "name", InterpolationType::String),
+        ]
     );
     Ok(())
 }

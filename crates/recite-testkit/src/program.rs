@@ -19,6 +19,7 @@ pub const SCHEMA_JSON: &str = r#"{
     "stage_kind": {"kind": "enum", "values": ["early", "late"]}
   },
   "speakers": {"s0": {}, "s1": {}},
+  "inputs": {"count": {"type": "int"}},
   "conditions": {
     "flag": {"params": [{"name": "who", "type": "enum:actor"}]},
     "ready": {"params": []},
@@ -141,11 +142,22 @@ pub enum Target {
 pub struct LineSpec {
     pub id: String,
     pub speaker: Option<u8>,
-    /// Binds `{count}` to the caller-supplied `$count` value.
-    pub count: bool,
+    /// Where the line's `{count}` gets the caller-supplied count, when it shows one.
+    pub count: Option<CountSource>,
     pub text: String,
     /// Choices nested in the line make it a prompt.
     pub choices: Vec<ChoiceSpec>,
+}
+
+/// How a line reads the caller-supplied `count`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CountSource {
+    /// `bind=(count:int=$count)` on the header.
+    Bound,
+    /// The `count` input the schema declares.
+    Input,
+    /// A plural line whose `plural=count` picks between its two forms.
+    Plural,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

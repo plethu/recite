@@ -13,9 +13,9 @@ pub use condition::{Argument, ConditionCall, ConditionExpression, ConditionGroup
 pub use effect::{Effect, EffectMode};
 pub use source::{
     Block, BlockReference, Choice, ChoiceAvailabilityReasonOverride, ChoiceAvailabilityRequirement,
-    ChoiceEcho, ChoiceTarget, Comment, Divert, DivertTarget, END_DIVERT_TARGET, IfBranch,
-    Interpolation, InterpolationBinding, InterpolationType, Line, MatchArm, MatchBranch,
-    MatchPattern, PLURAL_COUNT_BINDING, PluralInput, SourceFile, SourceMetadata,
-    SourceMetadataEntry, SourceMetadataScalar, SourceMetadataValue, SourceText, Statement,
-    StatementKind,
+    ChoiceEcho, ChoiceInterpolation, ChoiceTarget, Comment, Divert, DivertTarget,
+    END_DIVERT_TARGET, IfBranch, InterpolationBinding, InterpolationType, Line, LineInterpolation,
+    MatchArm, MatchBranch, MatchPattern, PLURAL_COUNT_BINDING, PluralInput, SourceFile,
+    SourceMetadata, SourceMetadataEntry, SourceMetadataScalar, SourceMetadataValue, SourceText,
+    Statement, StatementKind, input_bindings,
 };

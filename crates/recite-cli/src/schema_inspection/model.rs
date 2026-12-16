@@ -20,6 +20,7 @@ pub(super) struct SchemaInspectionProjection {
     pub(super) types: Vec<DeclarationProjection>,
     pub(super) registries: Vec<DeclarationProjection>,
     pub(super) speakers: Vec<DeclarationProjection>,
+    pub(super) inputs: Vec<DeclarationProjection>,
     pub(super) conditions: Vec<DeclarationProjection>,
     pub(super) availability_reasons: Vec<DeclarationProjection>,
     pub(super) effects: Vec<DeclarationProjection>,

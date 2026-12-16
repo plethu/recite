@@ -4,7 +4,10 @@ use std::sync::Arc;
 
 fn summary(source: &str) -> Arc<AuthoringSummary> {
     let lowered = recite_parser::parse("a.recite", source).lower_source_file();
-    Arc::new(AuthoringSummary::from_source_file(&lowered.source_file))
+    Arc::new(AuthoringSummary::from_source_file(
+        &lowered.source_file,
+        None,
+    ))
 }
 
 #[test]

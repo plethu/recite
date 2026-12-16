@@ -189,8 +189,8 @@ impl CanonicalSchemaBytes {
     }
 
     fn inputs(&mut self, inputs: &BTreeMap<String, InputDefinition>) {
-        // Schemas from before inputs existed keep their fingerprints, so assets compiled against
-        // them stay current.
+        // An empty section adds no bytes, so a schema without inputs fingerprints as if the
+        // section didn't exist.
         if inputs.is_empty() {
             return;
         }

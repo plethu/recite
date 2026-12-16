@@ -29,9 +29,9 @@ pub use oracle::{OracleSession, ReferenceProgram};
 pub use patch::{PatchOp, apply_patch, patch};
 pub use position::{HistoryItem, RangePosition};
 pub use program::{
-    ASSET_ID, Actor, ArmSpec, BlockSpec, ChoiceSpec, Cond, EffectMode, EffectSpec, FileSpec,
-    LineSpec, Program, SCHEMA_JSON, SCHEMA_PATH, Scrutinee, Stmt, Target,
+    ASSET_ID, Actor, ArmSpec, BlockSpec, ChoiceSpec, Cond, CountSource, EffectMode, EffectSpec,
+    FileSpec, LineSpec, Program, SCHEMA_JSON, SCHEMA_PATH, Scrutinee, Stmt, Target,
 };
-pub use render::{call, cond, line_text, scrutinee_call};
+pub use render::{call, cond, line_text, plural_line_text, scrutinee_call};
 pub use save_points::SavePointKey;
 pub use strategy::program;

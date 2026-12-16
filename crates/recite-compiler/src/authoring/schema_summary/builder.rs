@@ -3,7 +3,7 @@ use recite_core::{
     schema::{ProjectSchema, SchemaSource},
 };
 
-use super::dialogue::{RegistrySummary, SchemaTypeSummary, SpeakerSummary};
+use super::dialogue::{InputSummary, RegistrySummary, SchemaTypeSummary, SpeakerSummary};
 use super::evidence::SchemaSummaryEvidence;
 use super::freshness::SchemaFreshnessEvidence;
 use super::functions::{AvailabilityReasonSummary, ConditionSummary, EffectSummary, MarkupSummary};
@@ -130,6 +130,16 @@ impl SchemaSummary {
                 .map(|(name, definition)| SpeakerSummary {
                     name: name.clone(),
                     definition: definition.clone(),
+                    provenance: provenance(&owner, None),
+                    capability: capability(false),
+                })
+                .collect(),
+            inputs: schema
+                .inputs
+                .iter()
+                .map(|(name, definition)| InputSummary {
+                    name: name.clone(),
+                    definition: *definition,
                     provenance: provenance(&owner, None),
                     capability: capability(false),
                 })

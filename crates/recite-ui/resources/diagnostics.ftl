@@ -338,7 +338,7 @@ diagnostic-validate-045-unused = invalid interpolation binding: binding `{$key}`
 diagnostic-validate-045-unbound = invalid interpolation binding: placeholder `{$key}` has no binding
 diagnostic-validate-045-undeclared-input = `{$name}` is not an input the schema declares
 diagnostic-validate-046-newline = invalid plural line: plural lines must contain exactly one singular and one plural body line
-diagnostic-validate-046-missing-count = invalid plural line: plural lines require `bind=(count:int=$value)`
+diagnostic-validate-046-missing-count = invalid plural line: a line with `bind=` binds its count with `bind=(count:int=$value)`
 diagnostic-validate-046-count-type = invalid plural line: the `count` binding must have type `int`
 diagnostic-validate-046-missing-input = invalid plural line: name the int input that picks the form with `plural=`
 diagnostic-validate-046-single-form = `plural=` picks between two forms, and this line has no `|` form
@@ -1023,21 +1023,28 @@ diagnostic-validate-044-remediation-001 = Correct the header while retaining the
 
 # RECITE_VALIDATE045
 diagnostic-validate-045-meaning = A placeholder has no source for its value, or the text's braces are malformed.
-diagnostic-validate-045-cause-001 = A placeholder names an input the schema doesn't declare, or the text contains invalid brace syntax.
+diagnostic-validate-045-cause-001 = A placeholder names an input the schema doesn't declare.
 diagnostic-validate-045-cause-002 = On a line with `bind=`, a placeholder has no binding, or a binding is unused or declared twice.
-diagnostic-validate-045-remediation-001 = Declare inputs under `[inputs]` in the schema, and escape braces meant as text.
+diagnostic-validate-045-cause-003 = The text contains invalid brace syntax.
+diagnostic-validate-045-remediation-001 = Declare the input under `[inputs]` in the schema, or correct the placeholder's name.
+diagnostic-validate-045-remediation-002 = On a line with `bind=`, give each placeholder exactly one binding and remove unused ones.
+diagnostic-validate-045-remediation-003 = Escape braces meant as text.
 
 # RECITE_VALIDATE046
 diagnostic-validate-046-meaning = A plural dialogue line does not meet the source shape required for plural selection.
 diagnostic-validate-046-cause-001 = The plural source forms do not have the required two-form body shape.
 diagnostic-validate-046-cause-002 = The singular or plural form contains a newline instead of exactly one body line.
-diagnostic-validate-046-cause-003 = A plural line has no `plural=`, or a line with `bind=` binds no `count`.
-diagnostic-validate-046-cause-004 = The plural input, or a `bind=` line's `count` binding, is not an int.
-diagnostic-validate-046-cause-005 = `plural=` is on a line with no `|` form, or `{"{"}count{"}"}` is on a plural line whose `plural=` names another input.
+diagnostic-validate-046-cause-003 = A plural line has no `plural=`.
+diagnostic-validate-046-cause-004 = A line with `bind=` binds no `count`, or binds it as something other than an int.
+diagnostic-validate-046-cause-005 = The schema declares the plural input as something other than an int.
+diagnostic-validate-046-cause-006 = `plural=` is on a line with no `|` form.
+diagnostic-validate-046-cause-007 = A plural line reads `{"{"}count{"}"}` while its `plural=` names a different input.
 diagnostic-validate-046-remediation-001 = Provide exactly one singular body line and one immediately following `|` continuation.
 diagnostic-validate-046-remediation-002 = Keep the singular and plural forms to one body line each.
 diagnostic-validate-046-remediation-003 = Name the count with `plural=`, and declare that input as an int in the schema.
-diagnostic-validate-046-remediation-004 = Remove `plural=` from a line with one form, or write the plural input's own name instead of `count`.
+diagnostic-validate-046-remediation-004 = On a line with `bind=`, bind the count with `bind=(count:int=$value)`.
+diagnostic-validate-046-remediation-005 = Remove `plural=` from a line with one form.
+diagnostic-validate-046-remediation-006 = Write the plural input's own name in the placeholder.
 
 # RECITE_VALIDATE047
 diagnostic-validate-047-meaning = A PO translation changes an inline markup tag's attributes.

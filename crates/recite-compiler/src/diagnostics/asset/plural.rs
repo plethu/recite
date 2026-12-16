@@ -33,7 +33,7 @@ pub(crate) fn invalid_plural_line(span: SourceSpan, error: PluralError) -> Diagn
             (),
         ),
         PluralError::MissingCount => asset_contracts::INVALID_PLURAL_MISSING_COUNT.error(
-            "invalid plural line: plural lines require `bind=(count:int=$value)`",
+            "invalid plural line: a line with `bind=` binds its count with `bind=(count:int=$value)`",
             span,
             (),
         ),

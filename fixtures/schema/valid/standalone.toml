@@ -37,6 +37,9 @@ display_name = "Rhea"
 [speakers.hazel]
 display_name = "Hazel"
 
+[inputs.keys_held]
+type = "int"
+
 [conditions.can_open]
 params = [{ name = "item", type = "registry:item" }]
 returns = "bool"

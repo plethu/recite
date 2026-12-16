@@ -2,7 +2,7 @@ use crate::{LineId, SourceExtent, SourceId, SourceSpan, SpeakerId, StableId};
 
 use crate::schema::ProjectSchema;
 
-use super::{Interpolation, InterpolationBinding, SourceMetadata, Statement};
+use super::{InterpolationBinding, LineInterpolation, SourceMetadata, Statement};
 
 /// Localisable source text with its own span.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -38,7 +38,7 @@ pub struct Line {
     pub source_text: SourceText,
     /// Optional second source form selected by gettext plural rules.
     pub plural_source_text: Option<SourceText>,
-    pub interpolation: Interpolation,
+    pub interpolation: LineInterpolation,
     pub metadata: SourceMetadata,
     pub statements: Vec<Statement>,
     pub span: SourceSpan,
@@ -59,7 +59,7 @@ impl Line {
             speaker_extent: None,
             source_text,
             plural_source_text: None,
-            interpolation: Interpolation::default(),
+            interpolation: LineInterpolation::default(),
             metadata: SourceMetadata::new(),
             statements: Vec::new(),
             span,
@@ -109,12 +109,12 @@ impl Line {
     }
 
     #[must_use]
-    pub fn with_interpolation(mut self, interpolation: Interpolation) -> Self {
+    pub fn with_interpolation(mut self, interpolation: LineInterpolation) -> Self {
         self.interpolation = interpolation;
         self
     }
 
-    /// The bindings both forms' placeholders read; see [`Interpolation::bindings`].
+    /// The bindings both forms' placeholders read; see [`LineInterpolation::bindings`].
     #[must_use]
     pub fn interpolation_bindings(
         &self,

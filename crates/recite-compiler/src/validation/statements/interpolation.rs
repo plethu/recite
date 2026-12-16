@@ -3,12 +3,13 @@ use std::collections::BTreeSet;
 use recite_core::{
     PlaceholderSyntaxKind, SourceSpan,
     ast::{
-        Choice, Interpolation, InterpolationBinding, InterpolationType, Line, PLURAL_COUNT_BINDING,
-        PluralInput, SourceFile, SourceText,
+        Choice, ChoiceInterpolation, InterpolationBinding, InterpolationType, Line,
+        LineInterpolation, PLURAL_COUNT_BINDING, PluralInput, SourceFile, SourceText,
     },
     extract_placeholder_names,
 };
 
+use super::super::participation::ValidationCompleteness;
 use super::super::state::Validator;
 use crate::diagnostics::{self, InterpolationError, PluralError};
 
@@ -36,13 +37,13 @@ impl<'a> Validator<'a> {
     pub(super) fn validate_line_interpolation(&mut self, line: &Line) {
         let plural_text = line.plural_source_text.as_ref();
         match (&line.interpolation, plural_text) {
-            (Interpolation::Bound(bindings), None) => {
+            (LineInterpolation::Bound(bindings), None) => {
                 self.validate_bound(&line.source_text, bindings, &[]);
             }
-            (Interpolation::Bound(bindings), Some(plural_text)) => {
+            (LineInterpolation::Bound(bindings), Some(plural_text)) => {
                 self.validate_bound_plural(line, plural_text, bindings);
             }
-            (Interpolation::Inputs { plural }, _) => {
+            (LineInterpolation::Inputs { plural }, _) => {
                 self.validate_line_inputs(line, plural.as_ref());
             }
         }
@@ -50,13 +51,20 @@ impl<'a> Validator<'a> {
 
     pub(super) fn validate_choice_interpolation(&mut self, choice: &Choice) {
         match &choice.interpolation {
-            Interpolation::Bound(bindings) => {
-                self.validate_bound(&choice.source_text, bindings, &[])
+            ChoiceInterpolation::Bound(bindings) => {
+                self.validate_bound(&choice.source_text, bindings, &[]);
             }
-            Interpolation::Inputs { .. } => {
-                self.validate_input_placeholders(&choice.source_text);
+            ChoiceInterpolation::Inputs => {
+                let placeholders = self.placeholders(&choice.source_text).unwrap_or_default();
+                self.validate_declared(&choice.source_text, &placeholders, &[]);
             }
         }
+    }
+
+    /// A header field the parser rejected, such as a malformed `plural=` or `bind=`, leaves the
+    /// header incomplete. Reporting a field as missing would then contradict the parse error.
+    fn header_fields_complete(&self) -> bool {
+        self.participation.metadata() == ValidationCompleteness::Complete
     }
 
     /// The text's placeholder names, or `None` after reporting its brace syntax.
@@ -81,63 +89,71 @@ impl<'a> Validator<'a> {
         None
     }
 
-    /// Reports each placeholder that names no declared input. Without a schema every placeholder
-    /// reads a string input.
-    fn validate_input_placeholders(&mut self, source_text: &SourceText) -> BTreeSet<String> {
-        let placeholders = self.placeholders(source_text).unwrap_or_default();
-        if let Some(schema) = self.schema {
-            for name in &placeholders {
-                if !schema.inputs.contains_key(name) {
-                    self.diagnostics.push(diagnostics::invalid_interpolation(
-                        source_text.span.clone(),
-                        InterpolationError::UndeclaredInput(name.clone()),
-                    ));
-                }
+    /// Reports each placeholder that names no declared input, except those `reported` elsewhere.
+    /// Without a schema every placeholder reads a string input.
+    fn validate_declared(
+        &mut self,
+        source_text: &SourceText,
+        placeholders: &BTreeSet<String>,
+        reported: &[&str],
+    ) {
+        let Some(schema) = self.schema else {
+            return;
+        };
+        for name in placeholders {
+            if !schema.inputs.contains_key(name) && !reported.contains(&name.as_str()) {
+                self.diagnostics.push(diagnostics::invalid_interpolation(
+                    source_text.span.clone(),
+                    InterpolationError::UndeclaredInput(name.clone()),
+                ));
             }
         }
-        placeholders
     }
 
     fn validate_line_inputs(&mut self, line: &Line, plural: Option<&PluralInput>) {
-        let singular = self.validate_input_placeholders(&line.source_text);
-        let plural_text = line.plural_source_text.as_ref().map(|text| {
-            let placeholders = self.validate_input_placeholders(text);
-            (text, placeholders)
-        });
-        match (plural, plural_text) {
-            (None, None) => {}
-            (None, Some((text, _))) => {
-                self.diagnostics.push(diagnostics::invalid_plural_line(
-                    text.span.clone(),
-                    PluralError::MissingInput,
-                ));
-            }
-            (Some(input), None) => {
+        let singular = self.placeholders(&line.source_text).unwrap_or_default();
+        let Some(plural_text) = line.plural_source_text.as_ref() else {
+            self.validate_declared(&line.source_text, &singular, &[]);
+            if let Some(input) = plural {
                 self.diagnostics.push(diagnostics::invalid_plural_line(
                     input.extent.in_file(line.span.file.clone()),
                     PluralError::SingleForm,
                 ));
             }
-            (Some(input), Some((text, plural_placeholders))) => {
-                for (source_text, placeholders) in
-                    [(&line.source_text, &singular), (text, &plural_placeholders)]
-                {
-                    if input.name != PLURAL_COUNT_BINDING
-                        && placeholders.contains(PLURAL_COUNT_BINDING)
-                    {
-                        self.diagnostics.push(diagnostics::invalid_plural_line(
-                            source_text.span.clone(),
-                            PluralError::CountPlaceholder {
-                                input: input.name.clone(),
-                            },
-                        ));
-                    }
-                }
-                self.validate_plural_input_type(
-                    input,
-                    input.extent.in_file(line.span.file.clone()),
-                );
+            return;
+        };
+        let plural_placeholders = self.placeholders(plural_text).unwrap_or_default();
+        let Some(input) = plural else {
+            self.validate_declared(&line.source_text, &singular, &[]);
+            self.validate_declared(plural_text, &plural_placeholders, &[]);
+            if self.header_fields_complete() {
+                self.diagnostics.push(diagnostics::invalid_plural_line(
+                    plural_text.span.clone(),
+                    PluralError::MissingInput,
+                ));
             }
+            return;
+        };
+        self.validate_plural_input_type(input, input.extent.in_file(line.span.file.clone()));
+        for (source_text, placeholders) in [
+            (&line.source_text, &singular),
+            (plural_text, &plural_placeholders),
+        ] {
+            // The plural input is reported once, on `plural=`; a `{count}` that reads another
+            // input is reported as that mistake rather than as an undeclared input.
+            let misread_count =
+                input.name != PLURAL_COUNT_BINDING && placeholders.contains(PLURAL_COUNT_BINDING);
+            let mut reported = vec![input.name.as_str()];
+            if misread_count {
+                reported.push(PLURAL_COUNT_BINDING);
+                self.diagnostics.push(diagnostics::invalid_plural_line(
+                    source_text.span.clone(),
+                    PluralError::CountPlaceholder {
+                        input: input.name.clone(),
+                    },
+                ));
+            }
+            self.validate_declared(source_text, placeholders, &reported);
         }
     }
 
@@ -210,10 +226,12 @@ impl<'a> Validator<'a> {
             .iter()
             .find(|binding| binding.name == PLURAL_COUNT_BINDING)
         else {
-            self.diagnostics.push(diagnostics::invalid_plural_line(
-                plural_source_text.span.clone(),
-                PluralError::MissingCount,
-            ));
+            if self.header_fields_complete() {
+                self.diagnostics.push(diagnostics::invalid_plural_line(
+                    plural_source_text.span.clone(),
+                    PluralError::MissingCount,
+                ));
+            }
             self.validate_bound(&line.source_text, bindings, &[]);
             self.validate_bound(plural_source_text, bindings, &[]);
             return;

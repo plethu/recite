@@ -108,7 +108,7 @@ export default Object.freeze({
   "diagnostic-validate-045-unbound": {"template":"invalid interpolation binding: placeholder `{$key}` has no binding","arguments":[{"name":"key","type":"string"}]},
   "diagnostic-validate-045-undeclared-input": {"template":"`{$name}` is not an input the schema declares","arguments":[{"name":"name","type":"string"}]},
   "diagnostic-validate-046-newline": {"template":"invalid plural line: plural lines must contain exactly one singular and one plural body line","arguments":[]},
-  "diagnostic-validate-046-missing-count": {"template":"invalid plural line: plural lines require `bind=(count:int=$value)`","arguments":[]},
+  "diagnostic-validate-046-missing-count": {"template":"invalid plural line: a line with `bind=` binds its count with `bind=(count:int=$value)`","arguments":[]},
   "diagnostic-validate-046-count-type": {"template":"invalid plural line: the `count` binding must have type `int`","arguments":[]},
   "diagnostic-validate-046-missing-input": {"template":"invalid plural line: name the int input that picks the form with `plural=`","arguments":[]},
   "diagnostic-validate-046-single-form": {"template":"`plural=` picks between two forms, and this line has no `|` form","arguments":[]},

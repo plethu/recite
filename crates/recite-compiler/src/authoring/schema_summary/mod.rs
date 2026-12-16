@@ -13,7 +13,7 @@ mod validation;
 
 use recite_core::compiled::SchemaFingerprint;
 
-pub use dialogue::{RegistrySummary, SchemaTypeSummary, SpeakerSummary};
+pub use dialogue::{InputSummary, RegistrySummary, SchemaTypeSummary, SpeakerSummary};
 pub use errors::{FreshnessSnapshotSide, SchemaSummaryBuildError, SchemaSummaryEvidenceError};
 pub use evidence::{
     ProducerCapabilityStatus, ProducerFailureEvidence, SchemaSummaryEvidence,
@@ -55,6 +55,7 @@ pub struct SchemaSummary {
     types: Vec<SchemaTypeSummary>,
     registries: Vec<RegistrySummary>,
     speakers: Vec<SpeakerSummary>,
+    inputs: Vec<InputSummary>,
     conditions: Vec<ConditionSummary>,
     availability_reasons: Vec<AvailabilityReasonSummary>,
     effects: Vec<EffectSummary>,
@@ -139,6 +140,11 @@ impl SchemaSummary {
     #[must_use]
     pub fn speakers(&self) -> &[SpeakerSummary] {
         &self.speakers
+    }
+
+    #[must_use]
+    pub fn inputs(&self) -> &[InputSummary] {
+        &self.inputs
     }
 
     #[must_use]

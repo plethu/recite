@@ -1,4 +1,4 @@
-use recite_core::ast::{Interpolation, InterpolationBinding, InterpolationType, Statement};
+use recite_core::ast::{InterpolationBinding, InterpolationType, LineInterpolation, Statement};
 use recite_parser::parse;
 
 #[test]
@@ -227,7 +227,7 @@ fn a_line_without_bind_reads_inputs_and_plural_names_one() {
     let Statement::Line(line) = statement else {
         panic!("expected line");
     };
-    let Interpolation::Inputs {
+    let LineInterpolation::Inputs {
         plural: Some(plural),
     } = &line.interpolation
     else {
@@ -265,7 +265,7 @@ fn plural_cannot_share_a_line_with_bind() {
     let Statement::Line(line) = statement else {
         panic!("expected line");
     };
-    assert!(matches!(line.interpolation, Interpolation::Bound(_)));
+    assert!(matches!(line.interpolation, LineInterpolation::Bound(_)));
 }
 
 #[test]

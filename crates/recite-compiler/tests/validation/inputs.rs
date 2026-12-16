@@ -149,3 +149,77 @@ fn count_on_a_plural_line_that_names_another_input_is_reported() {
         [("diagnostic-validate-046-count-placeholder", 4, 5, Some(25))]
     );
 }
+
+/// Validates a header the parser rejects a field of, as the language server does: the parse
+/// diagnostics stand, and validation runs with the recovered participation.
+fn validate_recovered(body: &str) -> (Vec<String>, Vec<String>) {
+    let source = format!(":: start default\n{body}-> END\n");
+    let lowered = parse("dialogue/start.recite", &source).lower_source_file();
+    let participation =
+        recite_compiler::validation::ValidationParticipation::from_recovery(lowered.recovery);
+    let report = validate_inputs(
+        [ValidationInput::new(&lowered.source_file, participation)],
+        None,
+        ProjectCompleteness::Complete,
+    );
+    let ids = |diagnostics: &[Diagnostic]| {
+        diagnostics
+            .iter()
+            .map(|diagnostic| {
+                let presentation = diagnostic.presentation.as_ref().expect("presentation");
+                presentation.id().as_str().to_owned()
+            })
+            .collect::<Vec<_>>()
+    };
+    (ids(&lowered.diagnostics), ids(&report.diagnostics))
+}
+
+#[test]
+fn a_rejected_plural_field_is_not_reported_missing() {
+    let (parse, validation) =
+        validate_recovered("> plural=Bad-Name @rthh7ab\n  One.\n  | {n} of them.\n");
+    assert_eq!(parse, ["diagnostic-parse-008"]);
+    assert_eq!(validation, Vec::<String>::new());
+
+    let (parse, validation) = validate_recovered(
+        "> plural=gold bind=(name:string=$name) @rthh7ab\n  {name} has one.\n  | {name} has many.\n",
+    );
+    assert_eq!(parse, ["diagnostic-parse-021-with-bind"]);
+    assert_eq!(validation, Vec::<String>::new());
+}
+
+#[test]
+fn an_undeclared_plural_input_is_reported_once_on_plural() {
+    let report = validate(
+        Some(&schema("")),
+        "> plural=letters @rthh7ab\n  {letters} letter.\n  | {letters} letters.\n",
+    );
+    assert_eq!(
+        presentations(&report),
+        [("diagnostic-validate-045-undeclared-input", 2, 10, Some(16))]
+    );
+}
+
+#[test]
+fn count_reading_another_plural_input_is_not_also_undeclared() {
+    let report = validate(
+        Some(&schema(r#""gold": {"type": "int"}"#)),
+        "> plural=gold @rthh7ab\n  One coin.\n  | {count} coins.\n",
+    );
+    assert_eq!(
+        presentations(&report),
+        [("diagnostic-validate-046-count-placeholder", 4, 5, Some(18))]
+    );
+}
+
+#[test]
+fn a_bound_plural_line_without_count_is_reported_on_its_plural_form() {
+    let report = validate(
+        None,
+        "> bind=(n:int=$n) @rthh7ab\n  One {n}.\n  | Many {n}.\n",
+    );
+    assert_eq!(
+        presentations(&report),
+        [("diagnostic-validate-046-missing-count", 4, 5, Some(13))]
+    );
+}

@@ -2,7 +2,7 @@ use crate::schema::ProjectSchema;
 use crate::{AvailabilityReasonId, ChoiceId, LineId, SourceId, SourceSpan, StableId};
 
 use super::{
-    ConditionExpression, DivertTarget, Interpolation, InterpolationBinding, SourceMetadata,
+    ChoiceInterpolation, ConditionExpression, DivertTarget, InterpolationBinding, SourceMetadata,
     SourceText, Statement,
 };
 
@@ -18,8 +18,7 @@ pub struct Choice {
     pub header_fields_end: Option<SourceSpan>,
     pub id: Option<ChoiceId>,
     pub source_text: SourceText,
-    /// A choice has one form, so it never names a plural input; the parser rejects `plural=` here.
-    pub interpolation: Interpolation,
+    pub interpolation: ChoiceInterpolation,
     pub metadata: SourceMetadata,
     pub availability_requirement: Option<ChoiceAvailabilityRequirement>,
     pub availability_reason_override: Option<ChoiceAvailabilityReasonOverride>,
@@ -41,7 +40,7 @@ impl Choice {
             header_fields_end: None,
             id,
             source_text,
-            interpolation: Interpolation::default(),
+            interpolation: ChoiceInterpolation::default(),
             metadata: SourceMetadata::new(),
             availability_requirement: None,
             availability_reason_override: None,
@@ -77,19 +76,18 @@ impl Choice {
     }
 
     #[must_use]
-    pub fn with_interpolation(mut self, interpolation: Interpolation) -> Self {
+    pub fn with_interpolation(mut self, interpolation: ChoiceInterpolation) -> Self {
         self.interpolation = interpolation;
         self
     }
 
-    /// The bindings the choice text's placeholders read; see [`Interpolation::bindings`].
+    /// The bindings the choice text's placeholders read; see [`ChoiceInterpolation::bindings`].
     #[must_use]
     pub fn interpolation_bindings(
         &self,
         schema: Option<&ProjectSchema>,
     ) -> Vec<InterpolationBinding> {
-        self.interpolation
-            .bindings(&[self.source_text.text.as_str()], schema)
+        self.interpolation.bindings(&self.source_text.text, schema)
     }
 
     #[must_use]

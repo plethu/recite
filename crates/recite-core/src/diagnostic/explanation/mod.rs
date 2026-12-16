@@ -1,3 +1,5 @@
+use std::sync::OnceLock;
+
 use crate::{
     DiagnosticCategory, DiagnosticCode, DiagnosticExplanationPresentation, DiagnosticPresentation,
     DiagnosticPresentationId,
@@ -11,6 +13,7 @@ mod project;
 mod prose;
 mod save;
 mod schema;
+mod text;
 mod validation;
 
 #[derive(Clone, Debug, Eq, PartialEq, Hash)]
@@ -149,11 +152,24 @@ const GROUPS: &[&[DiagnosticExplanation]] = &[
     prose::EXPLANATIONS,
     save::EXPLANATIONS,
     schema::EXPLANATIONS,
+    text::EXPLANATIONS,
     validation::EXPLANATIONS,
 ];
 
+/// Every explanation in code order. Groups follow topic, so order comes from the codes.
 pub fn known_diagnostic_explanations() -> impl Iterator<Item = &'static DiagnosticExplanation> {
-    GROUPS.iter().flat_map(|group| group.iter())
+    static BY_CODE: OnceLock<Vec<&'static DiagnosticExplanation>> = OnceLock::new();
+    BY_CODE
+        .get_or_init(|| {
+            let mut explanations = GROUPS
+                .iter()
+                .flat_map(|group| group.iter())
+                .collect::<Vec<_>>();
+            explanations.sort_by_key(|explanation| explanation.code.as_str());
+            explanations
+        })
+        .iter()
+        .copied()
 }
 
 #[must_use]

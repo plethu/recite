@@ -15,7 +15,8 @@ pub use choice::{
 pub use divert::{BlockReference, Divert, DivertTarget, END_DIVERT_TARGET};
 pub use document::{Block, SourceFile};
 pub use interpolation::{
-    Interpolation, InterpolationBinding, InterpolationType, PLURAL_COUNT_BINDING, PluralInput,
+    ChoiceInterpolation, InterpolationBinding, InterpolationType, LineInterpolation,
+    PLURAL_COUNT_BINDING, PluralInput, input_bindings,
 };
 pub use line::{Line, SourceText};
 pub use metadata::{

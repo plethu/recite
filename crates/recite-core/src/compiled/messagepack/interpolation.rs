@@ -16,16 +16,11 @@ impl TryFrom<MsgInterpolationBinding> for CompiledInterpolationBinding {
     type Error = CompiledAssetDecodeError;
 
     fn try_from(value: MsgInterpolationBinding) -> Result<Self, Self::Error> {
-        let value_type = match value.2.as_str() {
-            "string" => InterpolationType::String,
-            "int" => InterpolationType::Integer,
-            "float" => InterpolationType::Float,
-            "bool" => InterpolationType::Boolean,
-            other => {
-                return Err(CompiledAssetDecodeError::MalformedAsset(format!(
-                    "unknown interpolation type `{other}`"
-                )));
-            }
+        let Some(value_type) = InterpolationType::from_spelling(&value.2) else {
+            return Err(CompiledAssetDecodeError::MalformedAsset(format!(
+                "unknown interpolation type `{}`",
+                value.2
+            )));
         };
         Ok(Self {
             name: value.0,

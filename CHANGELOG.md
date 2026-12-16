@@ -18,9 +18,10 @@ versions before 1.0.
 - A schema can declare the values the game supplies under `[inputs]`, each a `string`, `int`,
   `float` or `bool`. A placeholder such as `{gold}` reads the input of that name, so a line no
   longer needs `bind=` to use it, and a placeholder the schema doesn't declare is an error. A plural
-  line names its count with `plural=letters_remaining`. Without a schema, placeholders read strings
-  and a plural line's input reads a whole number. Lines that use `bind=` mean what they meant
-  before, and schemas without inputs keep their fingerprints.
+  line names its count with `plural=letters_remaining`, so `plural` is now a reserved header key
+  rather than metadata. Without a schema, placeholders read strings and a plural line's input reads
+  a whole number. Lines that use `bind=` mean what they meant before, and schemas without inputs
+  keep their fingerprints.
 
 ## [0.3.1] - 2026-12-15
 

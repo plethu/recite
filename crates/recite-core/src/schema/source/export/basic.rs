@@ -44,7 +44,7 @@ pub(super) fn insert_sections(
     }
     insert_object(root, "speakers", speakers);
 
-    // Written only when declared, so manifests exported before inputs existed stay the same.
+    // An empty section is left out, so a schema without inputs exports as if it didn't exist.
     if !schema.inputs.is_empty() {
         let inputs = schema
             .inputs

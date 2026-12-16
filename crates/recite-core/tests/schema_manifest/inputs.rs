@@ -130,3 +130,23 @@ fn the_inputs_fixture_loads_as_json() {
     assert_eq!(report.diagnostics, []);
     assert_eq!(report.schema.expect("schema").inputs.len(), 4);
 }
+
+#[test]
+fn inputs_load_from_tables_with_spans_on_their_fields() {
+    let (schema, diagnostics) = load_toml("[inputs.gold]\ntype = \"int\"\n");
+    assert_eq!(diagnostics, []);
+    assert_eq!(
+        schema.expect("schema").inputs["gold"],
+        InputDefinition::new(InterpolationType::Integer)
+    );
+
+    let (_, diagnostics) =
+        load_toml("[inputs.gold]\ntype = \"text\"\n\n[inputs.Name]\ntype = \"string\"\n");
+    assert_eq!(
+        diagnostics,
+        [
+            ("diagnostic-schema-004-invalid-input-type".to_owned(), 8, 8),
+            ("diagnostic-schema-001-input-name".to_owned(), 10, 9),
+        ]
+    );
+}

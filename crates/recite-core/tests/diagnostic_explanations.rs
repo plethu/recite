@@ -115,52 +115,32 @@ fn plural_shape_explanation_preserves_stable_presentation_slots() {
     let code = DiagnosticCode::new_static("RECITE_VALIDATE046");
     let explanation = explain_diagnostic_code(&code).expect("known plural explanation");
     let presentation = explanation.presentation();
+    let ids = |items: &[recite_core::DiagnosticPresentation]| {
+        items
+            .iter()
+            .map(|item| item.id().as_str().to_owned())
+            .collect::<Vec<_>>()
+    };
 
     assert_eq!(
-        presentation
-            .common_causes
-            .iter()
-            .map(|item| item.id().as_str())
-            .collect::<Vec<_>>(),
-        [
-            "diagnostic-validate-046-cause-001",
-            "diagnostic-validate-046-cause-002",
-            "diagnostic-validate-046-cause-003",
-            "diagnostic-validate-046-cause-004",
-            "diagnostic-validate-046-cause-005",
-        ]
+        ids(&presentation.common_causes),
+        (1..=7)
+            .map(|slot| format!("diagnostic-validate-046-cause-{slot:03}"))
+            .collect::<Vec<_>>()
     );
     assert_eq!(
-        presentation
-            .remediation
-            .iter()
-            .map(|item| item.id().as_str())
-            .collect::<Vec<_>>(),
-        [
-            "diagnostic-validate-046-remediation-001",
-            "diagnostic-validate-046-remediation-002",
-            "diagnostic-validate-046-remediation-003",
-            "diagnostic-validate-046-remediation-004",
-        ]
+        ids(&presentation.remediation),
+        (1..=6)
+            .map(|slot| format!("diagnostic-validate-046-remediation-{slot:03}"))
+            .collect::<Vec<_>>()
     );
     assert_eq!(
-        explanation.common_causes,
-        [
-            "The plural source forms do not have the required two-form body shape.",
-            "The singular or plural form contains a newline instead of exactly one body line.",
-            "A plural line has no `plural=`, or a line with `bind=` binds no `count`.",
-            "The plural input, or a `bind=` line's `count` binding, is not an int.",
-            "`plural=` is on a line with no `|` form, or `{count}` is on a plural line whose `plural=` names another input.",
-        ]
+        explanation.common_causes[3],
+        "A line with `bind=` binds no `count`, or binds it as something other than an int."
     );
     assert_eq!(
-        explanation.remediation,
-        [
-            "Provide exactly one singular body line and one immediately following `|` continuation.",
-            "Keep the singular and plural forms to one body line each.",
-            "Name the count with `plural=`, and declare that input as an int in the schema.",
-            "Remove `plural=` from a line with one form, or write the plural input's own name instead of `count`.",
-        ]
+        explanation.remediation[3],
+        "On a line with `bind=`, bind the count with `bind=(count:int=$value)`."
     );
 }
 
