@@ -3132,8 +3132,15 @@
       "value": "reason"
     },
     "plural_key": {
-      "type": "STRING",
-      "value": "plural"
+      "type": "TOKEN",
+      "content": {
+        "type": "PREC",
+        "value": 1,
+        "content": {
+          "type": "STRING",
+          "value": "plural"
+        }
+      }
     },
     "effect_mode": {
       "type": "CHOICE",

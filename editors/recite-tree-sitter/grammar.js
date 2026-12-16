@@ -281,7 +281,9 @@ module.exports = grammar({
     block_default: (_$) => "default",
     requires_key: (_$) => "requires",
     reason_key: (_$) => "reason",
-    plural_key: (_$) => "plural",
+    // Above an identifier: the two tie on length, and without precedence which one the lexer
+    // returned depended on what it had parsed before.
+    plural_key: (_$) => token(prec(1, "plural")),
     effect_mode: (_$) => choice("immediate", "deferred", "blocking"),
 
     // Prefer the exact marker over permissive prose recovery so an indented
