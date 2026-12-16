@@ -126,6 +126,7 @@ fn removing_each_unused_declaration_leaves_a_valid_reparse()
             "presentation_projectors",
             "candidates = { kind = \"runtime_event\", event = \"dialogue\" }",
         ),
+        (SchemaDeclarationKind::Input, "inputs", "type = \"int\""),
         (
             SchemaDeclarationKind::Markup,
             "markup",
@@ -217,4 +218,64 @@ fn invalid_names_duplicate_declarations_and_referenced_removal_are_atomic() {
             .all(|diagnostic| diagnostic.record().is_ok())
     );
     assert_eq!(source, before);
+}
+
+#[test]
+fn the_first_declaration_of_a_kind_writes_only_its_own_header()
+-> Result<(), Box<dyn std::error::Error>> {
+    let text = "schema_version = 1\n\n[producer]\nid = \"dialogue\"\n";
+    let mut source = load_schema_source_str("first.toml", text)
+        .source
+        .expect("valid schema");
+    source.apply_edit(SchemaSourceEdit::AddInput {
+        name: "gold".to_owned(),
+        definition: recite_core::schema::InputDefinition::new(
+            recite_core::ast::InterpolationType::Integer,
+        ),
+    })?;
+    source.apply_edit(SchemaSourceEdit::AddCondition {
+        name: "ready".to_owned(),
+        definition: ConditionDefinition::default(),
+    })?;
+    assert_eq!(
+        source.source_text(),
+        format!(
+            "{text}\n[inputs.gold]\ntype = \"int\"\n\n[conditions.ready]\nparams = []\nreturns = \"bool\"\n"
+        )
+    );
+    Ok(())
+}
+
+#[test]
+fn an_input_is_added_beside_existing_ones_and_keeps_the_rest_of_the_file()
+-> Result<(), Box<dyn std::error::Error>> {
+    let text = "# The game's values.\nschema_version = 1\n\n[producer]\nid = \"dialogue\"\n\n[inputs.gold]\ntype = \"int\"\n";
+    let mut source = load_schema_source_str("inputs.toml", text)
+        .source
+        .expect("valid schema");
+    source.apply_edit(SchemaSourceEdit::AddInput {
+        name: "player_name".to_owned(),
+        definition: recite_core::schema::InputDefinition::new(
+            recite_core::ast::InterpolationType::String,
+        ),
+    })?;
+    assert_eq!(
+        source.source_text(),
+        format!("{text}\n[inputs.player_name]\ntype = \"string\"\n")
+    );
+
+    let before = source.clone();
+    let Err(SchemaSourceEditError::Diagnostics(diagnostics)) =
+        source.apply_edit(SchemaSourceEdit::AddInput {
+            name: "Gold-Coins".to_owned(),
+            definition: recite_core::schema::InputDefinition::new(
+                recite_core::ast::InterpolationType::Integer,
+            ),
+        })
+    else {
+        panic!("an input name that isn't a placeholder name must fail through schema diagnostics");
+    };
+    assert_ne!(diagnostics, []);
+    assert_eq!(source, before);
+    Ok(())
 }

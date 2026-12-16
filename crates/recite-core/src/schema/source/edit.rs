@@ -24,7 +24,8 @@ pub(super) fn apply_edit(
         SchemaSourceEdit::SetEnumValues { name, values } => {
             super::enum_values::set_enum_values(&mut document, &name, values)?;
         }
-        edit @ (SchemaSourceEdit::AddCondition { .. }
+        edit @ (SchemaSourceEdit::AddInput { .. }
+        | SchemaSourceEdit::AddCondition { .. }
         | SchemaSourceEdit::AddEffect { .. }
         | SchemaSourceEdit::AddAvailabilityReason { .. }) => {
             apply_declaration_edit(&mut document, edit)?;
@@ -96,9 +97,12 @@ pub(super) fn new_declaration<'a>(
         ));
     }
     let root = document.as_table_mut();
-    let section_item = root
-        .entry(section)
-        .or_insert(toml_edit::Item::Table(toml_edit::Table::new()));
+    let section_item = root.entry(section).or_insert_with(|| {
+        // An implicit section is written only through its declarations' `[section.name]` headers.
+        let mut table = toml_edit::Table::new();
+        table.set_implicit(true);
+        toml_edit::Item::Table(table)
+    });
     let section_table = section_table_for_edit(section_item, section)?;
     if section_table.contains_key(name) {
         return Err(SchemaSourceEditError::InvalidArgument(format!(
@@ -202,6 +206,7 @@ fn declaration_section(kind: SchemaDeclarationKind) -> &'static str {
         SchemaDeclarationKind::Type => "types",
         SchemaDeclarationKind::Registry => "registries",
         SchemaDeclarationKind::Speaker => "speakers",
+        SchemaDeclarationKind::Input => "inputs",
         SchemaDeclarationKind::Condition => "conditions",
         SchemaDeclarationKind::AvailabilityReason => "availability_reasons",
         SchemaDeclarationKind::Effect => "effects",

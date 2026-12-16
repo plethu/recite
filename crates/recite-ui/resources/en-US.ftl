@@ -8,7 +8,7 @@ cli-help-command-validate = Validate dialogue source without writing compiled ou
 cli-help-command-compile = Compile dialogue source to a MessagePack .recitec asset
 cli-help-command-extract = Extract gettext POT entries
 cli-help-command-id = Check, assign and rename stable line and choice IDs
-cli-help-command-project = Validate a project manifest and check compiled-asset freshness
+cli-help-command-project = Validate a project, check its compiled assets are current, or upgrade it for Recite's breaking changes
 cli-help-command-schema = Inspect, export and freshness-check schema manifests
 cli-help-command-prose = Check spelling and grammar in dialogue prose
 cli-help-command-prose-check = Report spelling and grammar findings in dialogue and choice prose
@@ -506,6 +506,30 @@ cli-error-block-rename-invalid = `{$name}` is not a valid block name
 cli-error-block-rename-unchanged = block `{$block}` already has that name
 cli-error-block-rename-shared = more than one file defines block `{$block}`, and {$files} name it without saying which; rename it there by hand
 cli-error-stable-id-catalog-malformed = catalogue {$catalog} is not valid PO; fix it before renaming IDs
+cli-help-command-project-upgrade = Rewrite a project's dialogue for Recite's breaking changes
+cli-help-arg-upgrade-schema-source = Standalone TOML file the project's schema is exported from; the upgrade adds the declarations it needs there
+cli-help-arg-upgrade-dry-run = List the changes without writing them
+cli-upgrade-moved = moved { $count ->
+        [one] { $count } line or choice
+       *[other] { $count } lines and choices
+    } to the game's inputs
+cli-upgrade-would-move = would move { $count ->
+        [one] { $count } line or choice
+       *[other] { $count } lines and choices
+    } to the game's inputs
+cli-upgrade-nothing = nothing to upgrade; the project is current
+cli-upgrade-declared = declared input `{$name}` as {$type} in {$schema}
+cli-upgrade-would-declare = would declare input `{$name}` as {$type} in {$schema}
+cli-upgrade-disagreement = `{$name}` was bound as {$types}; check that {$type} is right
+cli-upgrade-held-undeclared = {$location} keeps `bind=` until the schema declares {$inputs}
+cli-upgrade-held-plural = {$location} keeps `bind=`: its count reads `{$input}`, which the schema declares as {$type}, not int
+cli-upgrade-declare-hint = declare these inputs where the schema is made and run the upgrade again, or pass --schema-source with the TOML it is exported from
+cli-error-schema-source-mismatch = {$source} is not the source of the project's schema; export it with `recite schema export` first
+cli-upgrade-held-count = {$location} keeps `bind=`: on a plural line `{"{count}"}` can only show the line's count, and `{$placeholder}` shows the game's `count`
+cli-upgrade-would-change = would change {$file}
+cli-upgrade-changed = changed {$file}
+cli-upgrade-invalid = the upgrade would leave these errors in the rewritten files, so nothing was written; this is a fault in Recite, so please report it
+cli-error-schema-source-unneeded = the project names no schema, so its lines need no declarations; leave out --schema-source {$source}
 cli-error-catalog-malformed = catalogue {$catalog} is not valid PO: {$detail}
 cli-error-catalog-refresh = cannot refresh catalogue {$catalog}: {$detail}
 cli-error-catalog-changed = catalogue {$catalog} changed during the refresh; run the refresh again
@@ -614,6 +638,7 @@ cli-error-unknown-prompt = runtime emitted an unknown prompt line={$line} choice
 cli-error-read = failed to read {$path}: {$source}
 cli-error-read-dir = failed to read directory {$path}: {$source}
 cli-error-write = failed to write {$path}: {$source}
+cli-error-write-unrestored = failed to write {$path}: {$source}; these files couldn't be put back, so restore them by hand: {$backups}
 cli-error-watch = {$message}
 
 lsp-rename-id-reserved = Stable ID `{$id}` contains `{$character}`, which is reserved and never appears in an ID.

@@ -360,6 +360,7 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorRead
         | MsgId::CliErrorReadDir
         | MsgId::CliErrorWrite
+        | MsgId::CliErrorWriteUnrestored
         | MsgId::CliErrorWatch
         | MsgId::RunEffect
         | MsgId::RunLabelEffect

@@ -72,6 +72,8 @@ pub enum AuthoringEditError {
     MalformedCatalog { document: DocumentKey },
     #[error("the authoring snapshot does not cover the complete project")]
     IncompleteProject,
+    #[error("the project has errors to fix before this edit")]
+    ProjectHasErrors,
     #[error("authoring edit plan has no edits")]
     NoEdits,
     #[error("expected snapshot generation {expected}, but current generation is {actual}")]

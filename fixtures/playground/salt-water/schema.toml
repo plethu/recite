@@ -23,3 +23,6 @@ params = [{ name = "banner", type = "registry:banner" }]
 [effects.start_fight]
 modes = ["blocking"]
 params = [{ name = "opponent", type = "registry:fighter" }]
+
+[inputs.name]
+type = "string"

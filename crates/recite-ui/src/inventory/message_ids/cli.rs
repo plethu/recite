@@ -372,6 +372,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliErrorRead => Some("cli-error-read"),
         super::MsgId::CliErrorReadDir => Some("cli-error-read-dir"),
         super::MsgId::CliErrorWrite => Some("cli-error-write"),
+        super::MsgId::CliErrorWriteUnrestored => Some("cli-error-write-unrestored"),
         super::MsgId::CliErrorWatch => Some("cli-error-watch"),
         _ => None,
     }

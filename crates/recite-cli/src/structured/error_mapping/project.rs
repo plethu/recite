@@ -4,11 +4,24 @@ use std::path::Path;
 use recite_config::ProjectSchemaError;
 
 use super::{ErrorCategory, ErrorCode, ErrorOperation, ErrorParts, generic, input};
-use crate::error::ProjectDefaultError;
+use crate::error::{ProjectDefaultError, SchemaSourceRefusal};
 
 #[path = "project/tests.rs"]
 #[cfg(test)]
 mod tests;
+
+pub(super) fn schema_source(path: &Path, refusal: SchemaSourceRefusal) -> ErrorParts<'_> {
+    let code = match refusal {
+        SchemaSourceRefusal::Unneeded => ErrorCode::SchemaSourceUnneeded,
+        SchemaSourceRefusal::Mismatch => ErrorCode::SchemaSourceMismatch,
+    };
+    generic(
+        ErrorCategory::Input,
+        code,
+        ErrorOperation::ResolveSchema,
+        Some(path),
+    )
+}
 
 pub(super) fn schema<'a>(
     source: &'a ProjectSchemaError,

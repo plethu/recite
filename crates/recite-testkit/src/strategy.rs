@@ -127,6 +127,7 @@ fn line(prompt: bool) -> BoxedStrategy<Stmt> {
                 Just(CountSource::Bound),
                 Just(CountSource::Input),
                 Just(CountSource::Plural),
+                Just(CountSource::BoundPlural),
             ],
         ),
         text(),

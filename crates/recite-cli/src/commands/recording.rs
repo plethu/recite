@@ -71,9 +71,7 @@ impl Recording {
             None => None,
             Some(locale) => Some(
                 &files
-                    .catalogs
-                    .iter()
-                    .find(|catalog| catalog.locale().as_deref() == Some(locale))
+                    .recording_catalog(locale)
                     .ok_or_else(|| {
                         CliError::Localisation(LocalisationError::RecordingLocale {
                             locale: locale.to_owned(),
@@ -84,25 +82,51 @@ impl Recording {
         };
         let items = recording_items(&dialogue, &files.direction, catalog);
 
+        let stored = StoredSidecar::read(&files.root, locale)?;
+        Ok(Self {
+            root: files.root,
+            locale: locale.map(str::to_owned),
+            items,
+            sidecar: stored.sidecar,
+            sidecar_source: stored.source,
+            sidecar_path: stored.path,
+            sidecar_display: stored.relative,
+        })
+    }
+
+    fn language(&self, messages: &Messages) -> String {
+        self.locale
+            .clone()
+            .unwrap_or_else(|| messages.text(MsgId::CliRecordingSourceLanguage))
+    }
+}
+
+/// One recording language's sidecar as stored, or a new one when the file doesn't exist yet.
+pub(super) struct StoredSidecar {
+    pub(super) sidecar: RecordingSidecar,
+    /// The text as read, or `None` when the file doesn't exist.
+    pub(super) source: Option<String>,
+    pub(super) path: PathBuf,
+    /// The path relative to the project, as reports show it.
+    pub(super) relative: String,
+}
+
+impl StoredSidecar {
+    pub(super) fn read(root: &Path, locale: Option<&str>) -> Result<Self, CliError> {
         let relative = format!("recording/{}.toml", locale.unwrap_or("source"));
-        let sidecar_path = files.root.join(&relative);
+        let path = root.join(&relative);
         let sidecar_error = |detail: String| {
             CliError::Localisation(LocalisationError::RecordingSidecar {
                 sidecar: relative.clone(),
                 detail,
             })
         };
-        let sidecar_source = match std::fs::read_to_string(&sidecar_path) {
+        let source = match std::fs::read_to_string(&path) {
             Ok(source) => Some(source),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
-            Err(source) => {
-                return Err(CliError::Read {
-                    path: sidecar_path,
-                    source,
-                });
-            }
+            Err(source) => return Err(CliError::Read { path, source }),
         };
-        let sidecar = match &sidecar_source {
+        let sidecar = match &source {
             Some(source) => {
                 let sidecar = RecordingSidecar::parse(source)
                     .map_err(|error| sidecar_error(error.to_string()))?;
@@ -117,20 +141,11 @@ impl Recording {
             None => RecordingSidecar::new(locale.map(str::to_owned)),
         };
         Ok(Self {
-            root: files.root,
-            locale: locale.map(str::to_owned),
-            items,
             sidecar,
-            sidecar_source,
-            sidecar_path,
-            sidecar_display: relative,
+            source,
+            path,
+            relative,
         })
-    }
-
-    fn language(&self, messages: &Messages) -> String {
-        self.locale
-            .clone()
-            .unwrap_or_else(|| messages.text(MsgId::CliRecordingSourceLanguage))
     }
 }
 

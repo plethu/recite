@@ -1,4 +1,4 @@
-/// Messages for `recite id` and `recite block`, which edit a project's sources in place.
+/// Messages for `recite id`, `recite block` and `recite project upgrade`, which edit a project's sources in place.
 pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
     match id {
         super::MsgId::CliHelpCommandId => Some("cli-help-command-id"),
@@ -42,6 +42,24 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliErrorBlockRenameInvalid => Some("cli-error-block-rename-invalid"),
         super::MsgId::CliErrorBlockRenameUnchanged => Some("cli-error-block-rename-unchanged"),
         super::MsgId::CliErrorBlockRenameShared => Some("cli-error-block-rename-shared"),
+        super::MsgId::CliHelpCommandProjectUpgrade => Some("cli-help-command-project-upgrade"),
+        super::MsgId::CliHelpArgUpgradeSchemaSource => Some("cli-help-arg-upgrade-schema-source"),
+        super::MsgId::CliHelpArgUpgradeDryRun => Some("cli-help-arg-upgrade-dry-run"),
+        super::MsgId::CliUpgradeMoved => Some("cli-upgrade-moved"),
+        super::MsgId::CliUpgradeWouldMove => Some("cli-upgrade-would-move"),
+        super::MsgId::CliUpgradeNothing => Some("cli-upgrade-nothing"),
+        super::MsgId::CliUpgradeDeclared => Some("cli-upgrade-declared"),
+        super::MsgId::CliUpgradeWouldDeclare => Some("cli-upgrade-would-declare"),
+        super::MsgId::CliUpgradeDisagreement => Some("cli-upgrade-disagreement"),
+        super::MsgId::CliUpgradeHeldUndeclared => Some("cli-upgrade-held-undeclared"),
+        super::MsgId::CliUpgradeHeldPlural => Some("cli-upgrade-held-plural"),
+        super::MsgId::CliUpgradeDeclareHint => Some("cli-upgrade-declare-hint"),
+        super::MsgId::CliErrorSchemaSourceMismatch => Some("cli-error-schema-source-mismatch"),
+        super::MsgId::CliUpgradeHeldCount => Some("cli-upgrade-held-count"),
+        super::MsgId::CliUpgradeWouldChange => Some("cli-upgrade-would-change"),
+        super::MsgId::CliUpgradeChanged => Some("cli-upgrade-changed"),
+        super::MsgId::CliUpgradeInvalid => Some("cli-upgrade-invalid"),
+        super::MsgId::CliErrorSchemaSourceUnneeded => Some("cli-error-schema-source-unneeded"),
         _ => None,
     }
 }

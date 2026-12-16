@@ -57,6 +57,8 @@ mod project_authoring;
 mod project_inputs;
 #[path = "project_io.rs"]
 mod project_io;
+#[path = "project_upgrade.rs"]
+mod project_upgrade;
 #[path = "prose_check.rs"]
 mod prose_check;
 #[path = "recording_handoff.rs"]

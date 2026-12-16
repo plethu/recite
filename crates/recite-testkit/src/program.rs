@@ -152,12 +152,14 @@ pub struct LineSpec {
 /// How a line reads the caller-supplied `count`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CountSource {
-    /// `bind=(count:int=$count)` on the header.
+    /// `bind=(tally:int=$count)` on the header, shown as `{tally}`.
     Bound,
     /// The `count` input the schema declares.
     Input,
     /// A plural line whose `plural=count` picks between its two forms.
     Plural,
+    /// A plural line whose `bind=(count:int=$count)` picks between its two forms.
+    BoundPlural,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

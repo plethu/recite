@@ -118,11 +118,14 @@ fn nested_source() -> SourceFile {
         at(3),
     )
     .with_plural_source_text(SourceText::new("{count} items.", at(30)))
-    .with_interpolation(LineInterpolation::Bound(vec![InterpolationBinding::new(
-        "count",
-        "remaining",
-        InterpolationType::Integer,
-    )]))
+    .with_interpolation(LineInterpolation::Bound {
+        bindings: vec![InterpolationBinding::new(
+            "count",
+            "remaining",
+            InterpolationType::Integer,
+        )],
+        fields: Vec::new(),
+    })
     .with_statements(vec![Statement::Choice(choice)]);
     let effect = Effect::new(
         EffectMode::Immediate,

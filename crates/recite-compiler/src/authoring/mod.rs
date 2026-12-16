@@ -39,8 +39,11 @@ pub use coverage::{
     UnmetRequirement, coverage_report,
 };
 pub use edit::{
-    AuthoringEditError, AuthoringEditOperation, AuthoringEditPlan, EditPrecondition, SourceEdit,
-    SourceFingerprint, SourceRange, StableIdOccurrence, StableIdRefusal, StableIdTarget,
+    AuthoringEditError, AuthoringEditOperation, AuthoringEditPlan, EditPrecondition, HeldStatement,
+    HoldReason, InputDeclaration, InputsUpgrade, MigrationOutcome, ProjectMigration, ProjectTexts,
+    ProjectUpgrade, ProjectUpgradeError, SourceEdit, SourceFingerprint, SourceRange,
+    StableIdOccurrence, StableIdRefusal, StableIdTarget, UpgradeSchema, UpgradeSchemaAccess,
+    upgrade_project,
 };
 pub use input::{AuthoringRequest, DocumentVersion, OpenDocument, SavedDocument};
 pub use query::{
@@ -52,7 +55,7 @@ pub use query::{
 };
 pub use recording::{
     ImportPlan, ImportRefusal, RecordingEntry, RecordingItem, RecordingState, RowRefusal,
-    handoff_rows, plan_import, recording_items, recording_report,
+    carry_recording_revisions, handoff_rows, plan_import, recording_items, recording_report,
 };
 pub use schema_summary::{
     AuthoringSchemaSummary, AvailabilityReasonSummary, ConditionSummary, EffectSummary,

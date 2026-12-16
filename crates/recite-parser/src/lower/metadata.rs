@@ -24,8 +24,14 @@ use recite_core::lexical::{BIND_FIELD, PLURAL_FIELD, SPEAKER_FIELD, is_placehold
 struct InterpolationFields {
     /// Present once any `bind=` field appears, malformed or not, so a line with a broken binding
     /// doesn't fall back to reading inputs.
-    bound: Option<Vec<InterpolationBinding>>,
+    bound: Option<BoundFields>,
     plural: Option<(PluralInput, SourceSpan)>,
+}
+
+#[derive(Default)]
+struct BoundFields {
+    bindings: Vec<InterpolationBinding>,
+    fields: Vec<SourceExtent>,
 }
 
 impl Lowerer<'_, '_> {
@@ -145,7 +151,9 @@ impl Lowerer<'_, '_> {
         }
 
         let interpolation = match interpolation.bound {
-            Some(bindings) => ChoiceInterpolation::Bound(bindings),
+            Some(BoundFields { bindings, fields }) => {
+                ChoiceInterpolation::Bound { bindings, fields }
+            }
             None => ChoiceInterpolation::Inputs,
         };
         (metadata, echo, interpolation)
@@ -153,7 +161,9 @@ impl Lowerer<'_, '_> {
 
     fn lower_bind_field(&mut self, kv: &HeaderKeyValue<'_>, fields: &mut InterpolationFields) {
         let binding = self.interpolation_binding(kv);
-        fields.bound.get_or_insert_default().extend(binding);
+        let bound = fields.bound.get_or_insert_default();
+        bound.bindings.extend(binding);
+        bound.fields.push(SourceExtent::of(&kv.field_span));
     }
 
     fn lower_plural_field(&mut self, kv: &HeaderKeyValue<'_>, fields: &mut InterpolationFields) {
@@ -172,12 +182,12 @@ impl Lowerer<'_, '_> {
             (None, plural) => LineInterpolation::Inputs {
                 plural: plural.map(|(input, _)| input),
             },
-            (Some(bindings), plural) => {
+            (Some(BoundFields { bindings, fields }), plural) => {
                 if let Some((_, span)) = plural {
                     self.mark(SourceRecoveryClass::Metadata);
                     self.diagnostics.push(plural_with_bind(span));
                 }
-                LineInterpolation::Bound(bindings)
+                LineInterpolation::Bound { bindings, fields }
             }
         }
     }

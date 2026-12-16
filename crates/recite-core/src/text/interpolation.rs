@@ -1,5 +1,6 @@
 use std::borrow::Cow;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 
 use memchr::{memchr, memchr2};
 
@@ -36,52 +37,9 @@ impl PlaceholderSyntaxError {
 /// Extract Recite interpolation placeholders from localisable text.
 pub fn extract_placeholder_names(source: &str) -> Result<BTreeSet<String>, PlaceholderSyntaxError> {
     let mut placeholders = BTreeSet::new();
-    if memchr2(b'{', b'}', source.as_bytes()).is_none() {
-        return Ok(placeholders);
-    }
-    let mut chars = source.char_indices().peekable();
-
-    while let Some((_, character)) = chars.next() {
-        match character {
-            '\\' => {
-                if matches!(chars.peek(), Some((_, '{' | '}'))) {
-                    chars.next();
-                }
-            }
-            '{' => {
-                let mut name = String::new();
-                let mut closed = false;
-                for (_, inner) in chars.by_ref() {
-                    if inner == '}' {
-                        closed = true;
-                        break;
-                    }
-                    name.push(inner);
-                }
-                if !closed {
-                    return Err(placeholder_error(
-                        PlaceholderSyntaxKind::Unterminated,
-                        "unterminated placeholder",
-                    ));
-                }
-                if !is_placeholder_name(&name) {
-                    return Err(placeholder_error(
-                        PlaceholderSyntaxKind::InvalidName(name.clone()),
-                        format!("invalid placeholder name '{name}'"),
-                    ));
-                }
-                placeholders.insert(name);
-            }
-            '}' => {
-                return Err(placeholder_error(
-                    PlaceholderSyntaxKind::UnescapedClosingBrace,
-                    "unescaped closing brace",
-                ));
-            }
-            _ => {}
-        }
-    }
-
+    scan_placeholders(source, |_, name| {
+        placeholders.insert(name.to_owned());
+    })?;
     Ok(placeholders)
 }
 
@@ -90,11 +48,46 @@ pub fn extract_placeholder_occurrences(
     source: &str,
 ) -> Result<Vec<String>, PlaceholderSyntaxError> {
     let mut occurrences = Vec::new();
+    scan_placeholders(source, |_, name| occurrences.push(name.to_owned()))?;
+    Ok(occurrences)
+}
+
+/// The text with every placeholder `renames` names given its new name, all at once, so two
+/// placeholders can swap names. Escaped braces and all other text are kept byte for byte.
+pub fn rename_placeholders<'a>(
+    source: &'a str,
+    renames: &BTreeMap<String, String>,
+) -> Result<Cow<'a, str>, PlaceholderSyntaxError> {
+    let mut renamed = Vec::new();
+    scan_placeholders(source, |name_range, name| {
+        if let Some(new_name) = renames.get(name).filter(|new_name| *new_name != name) {
+            renamed.push((name_range, new_name.as_str()));
+        }
+    })?;
+    if renamed.is_empty() {
+        return Ok(Cow::Borrowed(source));
+    }
+    let mut output = String::with_capacity(source.len());
+    let mut copied = 0;
+    for (range, new_name) in renamed {
+        output.push_str(&source[copied..range.start]);
+        output.push_str(new_name);
+        copied = range.end;
+    }
+    output.push_str(&source[copied..]);
+    Ok(Cow::Owned(output))
+}
+
+/// Calls `found` with the byte range of each placeholder's name, inside its braces, and the name.
+fn scan_placeholders(
+    source: &str,
+    mut found: impl FnMut(Range<usize>, &str),
+) -> Result<(), PlaceholderSyntaxError> {
     if memchr2(b'{', b'}', source.as_bytes()).is_none() {
-        return Ok(occurrences);
+        return Ok(());
     }
     let mut chars = source.char_indices().peekable();
-    while let Some((_, character)) = chars.next() {
+    while let Some((index, character)) = chars.next() {
         match character {
             '\\' => {
                 if matches!(chars.peek(), Some((_, '{' | '}'))) {
@@ -102,28 +95,21 @@ pub fn extract_placeholder_occurrences(
                 }
             }
             '{' => {
-                let mut name = String::new();
-                let mut closed = false;
-                for (_, inner) in chars.by_ref() {
-                    if inner == '}' {
-                        closed = true;
-                        break;
-                    }
-                    name.push(inner);
-                }
-                if !closed {
+                let start = index + 1;
+                let Some((end, _)) = chars.by_ref().find(|(_, inner)| *inner == '}') else {
                     return Err(placeholder_error(
                         PlaceholderSyntaxKind::Unterminated,
                         "unterminated placeholder",
                     ));
-                }
-                if !is_placeholder_name(&name) {
+                };
+                let name = &source[start..end];
+                if !is_placeholder_name(name) {
                     return Err(placeholder_error(
-                        PlaceholderSyntaxKind::InvalidName(name.clone()),
+                        PlaceholderSyntaxKind::InvalidName(name.to_owned()),
                         format!("invalid placeholder name '{name}'"),
                     ));
                 }
-                occurrences.push(name);
+                found(start..end, name);
             }
             '}' => {
                 return Err(placeholder_error(
@@ -134,7 +120,7 @@ pub fn extract_placeholder_occurrences(
             _ => {}
         }
     }
-    Ok(occurrences)
+    Ok(())
 }
 
 /// Decode escaped literal braces for runtime use while preserving other text.

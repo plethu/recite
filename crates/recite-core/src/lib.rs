@@ -152,6 +152,6 @@ pub use statement_header::{STABLE_ID_FIELD_PREFIX, StableIdField, StatementHeade
 pub use text::{
     PlaceholderSyntaxError, PlaceholderSyntaxKind, PlaceholderValidationError,
     decode_interpolation_text, extract_placeholder_names, extract_placeholder_occurrences,
-    validate_translation_placeholders,
+    rename_placeholders, validate_translation_placeholders,
 };
 pub use value::{Metadata, MetadataEntry, ScalarValue, Value};

@@ -1,7 +1,7 @@
 # After SnapCube's real-time fandub of Kingdom Hearts.
 :: tree default speaker=riku
 
-> bind=(name:string=$name) @salt_water
+> @salt_water
   They drank salt water, {name}.
 
 > @noticed

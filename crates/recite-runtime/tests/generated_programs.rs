@@ -13,6 +13,8 @@ mod impact;
 mod resume;
 #[path = "generated_programs/support.rs"]
 mod support;
+#[path = "generated_programs/upgrade.rs"]
+mod upgrade;
 
 use support::{MAX_STEPS, RuntimeDialogue, compile, failure};
 

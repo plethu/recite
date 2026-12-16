@@ -14,7 +14,7 @@ Take a spaceport customs scene whose greeting includes a `{name}` placeholder:
 ```recite title="src/customs.recite"
 :: desk default speaker=agent
 
-> tone=dry bind=(name:string=$name) @greet_passenger
+> tone=dry @greet_passenger
   Welcome to Bay Nine, {name}. Declare any live cargo before the scanner does it for you.
 
 ? @declare_nothing

@@ -265,3 +265,36 @@ fn stale_compatibility_producer_emits_exact_recordable_fresh003() {
         ]),
     );
 }
+
+#[test]
+fn files_written_together_all_change_or_none_do() {
+    let temp = TempDir::new().expect("tempdir");
+    let first = temp.path().join("first.txt");
+    let second = temp.path().join("second.txt");
+    fs::write(&first, "old first").expect("write first");
+    fs::write(&second, "old second").expect("write second");
+
+    let missing = temp.path().join("missing/third.txt");
+    let failed = super::write_staged_together(&[
+        (first.as_path(), b"new first".as_slice()),
+        (missing.as_path(), b"new third".as_slice()),
+    ]);
+    assert!(failed.is_err());
+    assert_eq!(fs::read_to_string(&first).expect("read first"), "old first");
+    assert_eq!(
+        fs::read_dir(temp.path()).expect("list").count(),
+        2,
+        "no staged file is left behind"
+    );
+
+    super::write_staged_together(&[
+        (first.as_path(), b"new first".as_slice()),
+        (second.as_path(), b"new second".as_slice()),
+    ])
+    .expect("both write");
+    assert_eq!(fs::read_to_string(&first).expect("read first"), "new first");
+    assert_eq!(
+        fs::read_to_string(&second).expect("read second"),
+        "new second"
+    );
+}

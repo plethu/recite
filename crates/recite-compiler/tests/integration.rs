@@ -34,10 +34,14 @@ mod authoring_edits;
 mod authoring_incremental_validation;
 #[path = "authoring_input_equality.rs"]
 mod authoring_input_equality;
+#[path = "authoring_inputs_upgrade.rs"]
+mod authoring_inputs_upgrade;
 #[path = "authoring_lifecycle.rs"]
 mod authoring_lifecycle;
 #[path = "authoring_navigation.rs"]
 mod authoring_navigation;
+#[path = "authoring_project_upgrade.rs"]
+mod authoring_project_upgrade;
 #[path = "authoring_queries.rs"]
 mod authoring_queries;
 #[path = "authoring_recording.rs"]

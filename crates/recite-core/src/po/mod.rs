@@ -10,6 +10,7 @@ mod document;
 mod entry;
 mod escape;
 mod parser;
+mod placeholder_rename;
 mod pot;
 mod refresh;
 mod review;

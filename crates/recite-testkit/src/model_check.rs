@@ -126,14 +126,23 @@ impl Checker<'_> {
                     LineInterpolation::Inputs { plural } => {
                         plural.as_ref().map(|input| input.name.as_str())
                     }
-                    LineInterpolation::Bound(_) => None,
+                    LineInterpolation::Bound { .. } => None,
                 };
                 let bound = match &line.interpolation {
-                    LineInterpolation::Bound(bindings) => bindings.as_slice(),
+                    LineInterpolation::Bound { bindings, .. } => bindings.as_slice(),
                     LineInterpolation::Inputs { .. } => &[],
                 };
                 let (expected_plural, expected_bound) = match spec.count {
                     Some(CountSource::Bound) => (
+                        None,
+                        vec![InterpolationBinding::new(
+                            "tally",
+                            "count",
+                            InterpolationType::Integer,
+                        )],
+                    ),
+                    Some(CountSource::Plural) => (Some("count"), Vec::new()),
+                    Some(CountSource::BoundPlural) => (
                         None,
                         vec![InterpolationBinding::new(
                             "count",
@@ -141,7 +150,6 @@ impl Checker<'_> {
                             InterpolationType::Integer,
                         )],
                     ),
-                    Some(CountSource::Plural) => (Some("count"), Vec::new()),
                     Some(CountSource::Input) | None => (None, Vec::new()),
                 };
                 same("plural input", plural, expected_plural)?;

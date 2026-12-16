@@ -23,7 +23,7 @@ prose, catalogues, recordings, schemas, projects, and saves:
 | `catalog`   | `status`, `refresh`                                                                                                               |
 | `recording` | `status`, `export`, `import`                                                                                                      |
 | `schema`    | `inspect`, `export`, `check`                                                                                                      |
-| `project`   | `validate`                                                                                                                        |
+| `project`   | `validate`, `upgrade`                                                                                                             |
 | `save`      | `impact`, `inspect`                                                                                                               |
 | Top-level   | `new`, `validate`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `play`, `bench`, `import`, `explain`, `completions` |
 
@@ -37,12 +37,12 @@ install `recite` with `bench`, run `cargo install recite --features bench`.
 Inside a project, commands read the nearest `recite.project.toml` automatically (explicit flags
 always override defaults):
 
-| Commands                                                                     | Default input                                                                              | Uses `[project].schema` | Default start block         |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------- | --------------------------- |
-| `validate`, `compile`, `extract`                                             | Project source roots (minus `[discovery].excludes`)                                        | Yes                     | —                           |
-| `id check`, `id assign`, `prose check`                                       | Project source roots (minus `[discovery].excludes`)                                        | —                       | —                           |
-| `project validate`, `watch`, `bench`, `schema check`, `catalog`, `recording` | Current directory's project                                                                | From manifest           | —                           |
-| `run`, `trace`, `coverage`, `play`                                           | The scene's asset (every scene's for `coverage`; the project, built in memory, for `play`) | —                       | Block of the matching scene |
+| Commands                                                                                        | Default input                                                                              | Uses `[project].schema` | Default start block         |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------- | --------------------------- |
+| `validate`, `compile`, `extract`                                                                | Project source roots (minus `[discovery].excludes`)                                        | Yes                     | —                           |
+| `id check`, `id assign`, `prose check`                                                          | Project source roots (minus `[discovery].excludes`)                                        | —                       | —                           |
+| `project validate`, `project upgrade`, `watch`, `bench`, `schema check`, `catalog`, `recording` | Current directory's project                                                                | From manifest           | —                           |
+| `run`, `trace`, `coverage`, `play`                                                              | The scene's asset (every scene's for `coverage`; the project, built in memory, for `play`) | —                       | Block of the matching scene |
 
 Cross-file targets such as `src/objects.recite::objects` always resolve from the project root, so
 `recite validate .`, `recite validate src`, and `recite validate src/arrival.recite` agree.
@@ -302,6 +302,28 @@ recite catalog status --check
 recite trace build/scenes.recitec --block main --fixture tests/golden.toml
 recite coverage build/scenes.recitec --block main --require tests/coverage.toml
 ```
+
+## Upgrading Recite
+
+### `recite project upgrade [--schema-source <TOML>] [--dry-run] [PROJECT_ROOT]`
+
+Rewrites a project's dialogue for Recite's breaking changes, and updates the translation catalogue
+entries for the lines it rewrites. Each breaking change has a migration that finds the old syntax
+itself, so a project doesn't need to record which release it was written for, and running the
+command again changes nothing. Nothing is written until every migration has worked out its changes.
+`--dry-run` lists the lines that would change without writing them. A project with errors is
+refused, unless a migration removes them.
+
+Some migrations need new schema declarations. Pass `--schema-source` with the standalone TOML file
+the project's schema is exported from, and the upgrade adds the declarations to that file and
+exports the schema again. Without `--schema-source`, lines that need a new declaration keep the old
+syntax. A migration also leaves a line alone when it can't rewrite it without changing what it
+means. Either way the line is listed with the reason, and the command still exits 0. Recorded and
+approved voice lines stay current.
+
+| Migration | Rewrites                                                                                                                            |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `inputs`  | Lines and choices that use `bind=(name:type=$value)`: `{name}` becomes `{value}`, and a plural line's count becomes `plural=value`. |
 
 ## Migration inspection
 

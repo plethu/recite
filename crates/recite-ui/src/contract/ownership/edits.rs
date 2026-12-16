@@ -1,4 +1,4 @@
-/// Messages for `recite id` and `recite block`, which edit a project's sources in place.
+/// Messages for `recite id`, `recite block` and `recite project upgrade`, which edit a project's sources in place.
 macro_rules! edit_message_ids {
     () => {
         MsgId::CliHelpCommandId
@@ -40,5 +40,23 @@ macro_rules! edit_message_ids {
         | MsgId::CliErrorBlockRenameUnchanged
         | MsgId::CliErrorBlockRenameShared
         | MsgId::CliErrorStableIdCatalogMalformed
+        | MsgId::CliHelpCommandProjectUpgrade
+        | MsgId::CliHelpArgUpgradeSchemaSource
+        | MsgId::CliHelpArgUpgradeDryRun
+        | MsgId::CliUpgradeMoved
+        | MsgId::CliUpgradeWouldMove
+        | MsgId::CliUpgradeNothing
+        | MsgId::CliUpgradeDeclared
+        | MsgId::CliUpgradeWouldDeclare
+        | MsgId::CliUpgradeDisagreement
+        | MsgId::CliUpgradeHeldUndeclared
+        | MsgId::CliUpgradeHeldPlural
+        | MsgId::CliUpgradeDeclareHint
+        | MsgId::CliErrorSchemaSourceMismatch
+        | MsgId::CliUpgradeHeldCount
+        | MsgId::CliUpgradeWouldChange
+        | MsgId::CliUpgradeChanged
+        | MsgId::CliUpgradeInvalid
+        | MsgId::CliErrorSchemaSourceUnneeded
     };
 }

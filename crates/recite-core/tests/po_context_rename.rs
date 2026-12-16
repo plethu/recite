@@ -68,3 +68,71 @@ fn unused_ids_plan_nothing() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(document.plan_context_rename("absent", "new_id")?, []);
     Ok(())
 }
+
+#[test]
+fn renames_placeholders_in_every_field_of_entries_keyed_on_one_id()
+-> Result<(), Box<dyn std::error::Error>> {
+    let source = concat!(
+        "msgid \"\"\nmsgstr \"Language: fr\\nPlural-Forms: nplurals=2; plural=(n > 1);\\n\"\n\n",
+        "#, fuzzy\n#| msgid \"Hi {name}\"\nmsgctxt \"greet\"\nmsgid \"Hello {name}\"\nmsgstr \"Salut {name} \\\\{name\\\\}\"\n\n",
+        "msgctxt \"letters\"\nmsgid \"One letter\"\nmsgid_plural \"{count} letters\"\nmsgstr[0] \"Une lettre\"\nmsgstr[1] \"{count} lettres\"\n\n",
+        "#~ msgctxt \"greet&old\"\n#~ msgid \"Bye {name}\"\n#~ msgstr \"Adieu {name}\"\n\n",
+        "msgctxt \"other\"\nmsgid \"Hello {name}\"\nmsgstr \"Salut {name}\"\n",
+    );
+    let document = PoDocument::parse(source)?;
+    let renames = |from: &str, to: &str| [(from.to_owned(), to.to_owned())].into_iter().collect();
+
+    let plan = document.plan_placeholder_rename("greet", &renames("name", "player"))?;
+    let renamed = apply(source, &plan);
+    assert!(renamed.contains(
+        "#| msgid \"Hi {player}\"\nmsgctxt \"greet\"\nmsgid \"Hello {player}\"\nmsgstr \"Salut {player} \\\\{name\\\\}\""
+    ));
+    assert!(renamed.contains("#~ msgid \"Bye {player}\"\n#~ msgstr \"Adieu {player}\""));
+    assert!(renamed.contains("msgctxt \"other\"\nmsgid \"Hello {name}\"\nmsgstr \"Salut {name}\""));
+
+    let plan = document.plan_placeholder_rename("letters", &renames("count", "letters_left"))?;
+    assert!(apply(source, &plan).contains(
+        "msgid_plural \"{letters_left} letters\"\nmsgstr[0] \"Une lettre\"\nmsgstr[1] \"{letters_left} lettres\""
+    ));
+    assert_eq!(
+        document.plan_placeholder_rename("letters", &renames("name", "player"))?,
+        []
+    );
+    Ok(())
+}
+
+#[test]
+fn a_fuzzy_match_across_contexts_renames_only_the_fields_of_the_line_they_came_from()
+-> Result<(), Box<dyn std::error::Error>> {
+    let source = concat!(
+        "#, fuzzy
+#| msgctxt \"greet\"
+#| msgid \"Hi {name}\"
+",
+        "msgctxt \"farewell\"
+msgid \"Bye {name}\"
+msgstr \"Salut {name}\"
+",
+    );
+    let document = PoDocument::parse(source)?;
+    let renames = [("name".to_owned(), "player".to_owned())]
+        .into_iter()
+        .collect();
+
+    let greet = apply(
+        source,
+        &document.plan_placeholder_rename("greet", &renames)?,
+    );
+    assert_eq!(greet, source.replace("Hi {name}", "Hi {player}"));
+    let farewell = apply(
+        source,
+        &document.plan_placeholder_rename("farewell", &renames)?,
+    );
+    assert_eq!(
+        farewell,
+        source
+            .replace("Bye {name}", "Bye {player}")
+            .replace("Salut {name}", "Salut {player}")
+    );
+    Ok(())
+}

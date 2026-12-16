@@ -32,15 +32,20 @@ pub(super) fn failure(error: impl std::fmt::Debug) -> TestCaseError {
     TestCaseError::fail(format!("{error:?}"))
 }
 
-fn schema() -> ProjectSchema {
+pub(super) fn schema() -> ProjectSchema {
     load_schema_manifest_str(SCHEMA_PATH, SCHEMA_JSON)
         .schema
         .unwrap_or_else(|| panic!("generated schema is valid"))
 }
 
 pub(super) fn compile(program: &Program) -> Result<CompiledDialogue, TestCaseError> {
+    compile_sources(&program.sources())
+}
+
+pub(super) fn compile_sources(
+    sources: &[(String, String)],
+) -> Result<CompiledDialogue, TestCaseError> {
     let schema = schema();
-    let sources = program.sources();
     let report = CompileRequest::new(
         sources
             .iter()

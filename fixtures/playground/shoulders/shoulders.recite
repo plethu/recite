@@ -6,7 +6,7 @@
 > speaker=devil @text_file
   In a text file, no less!
 
-> bind=(name:string=$name) @hour
+> @hour
   It's two in the morning, {name}.
 
 > speaker=devil @spreadsheets

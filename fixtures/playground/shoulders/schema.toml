@@ -27,3 +27,6 @@ params = [{ name = "sound", type = "registry:sound" }]
 [effects.lose_sleep]
 modes = ["deferred"]
 params = [{ name = "hours", type = "int" }]
+
+[inputs.name]
+type = "string"

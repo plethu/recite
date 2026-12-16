@@ -104,3 +104,50 @@ fn an_input_compiles_to_the_row_its_bind_field_would() {
     };
     assert_eq!(line(""), line("bind=(gold:int=$gold) "));
 }
+
+#[test]
+fn a_shown_value_prints_whatever_the_game_gives_but_a_plural_count_must_be_whole() {
+    let schema = schema();
+    let asset = compile(
+        concat!(
+            ":: start default\n",
+            "> plural=remaining @ycxgk0k\n",
+            "  {name} has one letter.\n",
+            "  | {name} has {remaining} letters.\n",
+            "-> END\n",
+        ),
+        &schema,
+    );
+    let next = |name: ScalarValue, remaining: ScalarValue| {
+        let mut session = start_scene(&asset, None).expect("starts");
+        let mut values = InterpolationValues::new();
+        values.insert("name".to_owned(), name);
+        values.insert("remaining".to_owned(), remaining);
+        next_with(
+            &asset,
+            &mut session,
+            &EmptyDialogueContext,
+            LocaleResolution::new().with_values(&values),
+        )
+        .map(|event| match event {
+            DialogueEvent::Line(line) => line.text,
+            other => panic!("expected a line, got {other:?}"),
+        })
+    };
+
+    assert_eq!(
+        next(ScalarValue::from(7_i64), ScalarValue::from(2_i64)),
+        Ok("7 has 2 letters.".to_owned())
+    );
+    assert_eq!(
+        next(ScalarValue::from(true), ScalarValue::from(2_i64)),
+        Ok("true has 2 letters.".to_owned())
+    );
+    assert_eq!(
+        next(ScalarValue::from("Ada"), ScalarValue::from("two")),
+        Err(recite_runtime::DialogueError::InvalidPluralCount {
+            name: "remaining".to_owned(),
+            reason: "expected int, got string".to_owned(),
+        })
+    );
+}

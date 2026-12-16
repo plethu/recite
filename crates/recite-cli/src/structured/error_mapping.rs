@@ -341,6 +341,13 @@ pub(crate) fn structured_error(
             source.manifest_path().or(fallback_path),
         ),
         CliError::ProjectSchema { source } => project::schema(source, fallback_path),
+        CliError::Upgrade(_) => generic(
+            ErrorCategory::Project,
+            ErrorCode::Upgrade,
+            fallback_operation,
+            fallback_path,
+        ),
+        CliError::SchemaSource { path, refusal } => project::schema_source(path, *refusal),
         CliError::UiCatalog { .. } => generic(
             ErrorCategory::Configuration,
             ErrorCode::UiCatalog,
@@ -367,7 +374,7 @@ pub(crate) fn structured_error(
             fallback_operation,
             fallback_path,
         ),
-        CliError::Write { path, .. } => generic(
+        CliError::Write { path, .. } | CliError::WriteUnrestored { path, .. } => generic(
             ErrorCategory::Io,
             ErrorCode::Write,
             ErrorOperation::Write,
