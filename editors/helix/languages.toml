@@ -27,4 +27,4 @@ indent = { tab-width = 2, unit = "  " }
 
 [[grammar]]
 name = "recite"
-source = { git = "https://github.com/plethu/recite", rev = "2898bff634ccaadda26676866ef72c86fdeabf06", subpath = "editors/recite-tree-sitter" }
+source = { git = "https://github.com/plethu/recite", rev = "8af4c79835e6d89a94cb610c169cfe5d479b8367", subpath = "editors/recite-tree-sitter" }
