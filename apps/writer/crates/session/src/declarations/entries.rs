@@ -1,5 +1,5 @@
 use crate::messages::{MsgId, text};
-use recite_writer_model::SpeakerNames;
+use recite_writer_model::{SpeakerNames, input_type_name, type_name};
 
 /// What the declarations sheet shows for one declaration.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -96,36 +96,9 @@ pub fn entries(schema: &recite_core::schema::ProjectSchema) -> Vec<(String, Stri
 fn signature(params: &[recite_core::schema::ParameterDefinition]) -> Vec<(String, String)> {
     params
         .iter()
-        .map(|p| (p.name.clone(), parameter_type(&p.type_ref)))
+        .map(|p| (p.name.clone(), type_name(&p.type_ref)))
         .collect()
 }
-/// An input's type in the words the sheet uses for parameter types, so the preview's value fields
-/// and the declarations sheet name it alike.
-pub fn input_type_name(value: recite_core::ast::InterpolationType) -> String {
-    use recite_core::ast::InterpolationType as I;
-    use recite_core::schema::SchemaTypeRef as T;
-    parameter_type(&match value {
-        I::String => T::String,
-        I::Integer => T::Int,
-        I::Float => T::Float,
-        I::Boolean => T::Bool,
-    })
-}
-
-fn parameter_type(value: &recite_core::schema::SchemaTypeRef) -> String {
-    use recite_core::schema::SchemaTypeRef as T;
-    match value {
-        T::String => "Text".into(),
-        T::Symbol => "Symbol".into(),
-        T::Int => "Whole number".into(),
-        T::Float => "Number".into(),
-        T::Bool => "True or false".into(),
-        T::Speaker => "Speaker".into(),
-        T::Enum(name) | T::Registry(name) => name.clone(),
-        T::Array(inner) => format!("List of {}", parameter_type(inner)),
-    }
-}
-
 pub fn kind_label(kind: &str) -> String {
     match kind {
         "condition" => text(MsgId::WriterDeclarationCondition),

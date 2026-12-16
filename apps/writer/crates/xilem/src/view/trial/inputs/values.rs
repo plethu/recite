@@ -7,7 +7,7 @@ use crate::presentation::space;
 use crate::presentation::{Type, Typeset};
 use crate::trial::VALUE_PAGE;
 use recite_core::ast::{InterpolationBinding, InterpolationType};
-use recite_writer_session::declarations::entries::input_type_name;
+use recite_writer_model::input_type_name;
 use recite_writer_session::preview::parse_value;
 use xilem::masonry::core::ArcStr;
 

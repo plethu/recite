@@ -57,6 +57,9 @@ pub use search::{
 mod speakers;
 pub use speakers::SpeakerNames;
 
+mod type_names;
+pub use type_names::{input_type_name, type_name};
+
 #[cfg(feature = "benchmarks")]
 pub mod workload;
 

@@ -54,14 +54,8 @@ impl RuleArgument {
             _ => Vec::new(),
         };
         let type_name = match &kind {
-            SchemaTypeRef::String => "Text".into(),
-            SchemaTypeRef::Symbol => "Symbol".into(),
-            SchemaTypeRef::Int => "Whole number".into(),
-            SchemaTypeRef::Float => "Number".into(),
-            SchemaTypeRef::Bool => "True / false".into(),
-            SchemaTypeRef::Speaker => "Speaker".into(),
-            SchemaTypeRef::Enum(name) | SchemaTypeRef::Registry(name) => name.clone(),
             SchemaTypeRef::Array(_) => "Array (edit in Source)".into(),
+            kind => crate::type_name(kind),
         };
         Self {
             label: parameter.map_or_else(|| format!("Argument {}", index + 1), |p| p.name.clone()),
