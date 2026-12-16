@@ -307,13 +307,21 @@ recite coverage build/scenes.recitec --block main --require tests/coverage.toml
 
 ### `recite project upgrade [--schema-source <TOML>] [--dry-run] [PROJECT_ROOT]`
 
-Rewrites a project for the current Recite where its syntax has changed, along with the catalogue
-entries that follow it. A line or choice that read a game value with `bind=(name:type=$value)` now
-names the value directly: `{name}` becomes `{value}`, and a plural line's count becomes
-`plural=value`. Inputs the project's schema doesn't declare are added to `--schema-source`, the
-standalone TOML its schema is exported from, and the schema is exported again. Without it, lines
-needing a new input keep `bind=` and are listed. `--dry-run` shows the changes without writing.
-Refuses a project with errors.
+Rewrites a project's dialogue for Recite's breaking changes, and updates the translation catalogue
+entries for the lines it rewrites. Each breaking change has a migration that finds the old syntax
+itself, so a project doesn't need to record which release it was written for, and running the
+command again changes nothing. Nothing is written until every migration has worked out its changes.
+`--dry-run` lists the lines that would change without writing them. A project with errors is
+refused, unless a migration removes them.
+
+Some migrations need new schema declarations. Pass `--schema-source` with the standalone TOML file
+the project's schema is exported from, and the upgrade adds the declarations to that file and
+exports the schema again. Without `--schema-source`, lines that need a new declaration keep the old
+syntax and are listed.
+
+| Migration | Rewrites                                                                                                                            |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `inputs`  | Lines and choices that use `bind=(name:type=$value)`: `{name}` becomes `{value}`, and a plural line's count becomes `plural=value`. |
 
 ## Migration inspection
 

@@ -16,6 +16,15 @@ mod user_message;
 
 pub(crate) use block_rename::BlockRenameError;
 pub(crate) use import_input::ImportInputError;
+
+/// Why `project upgrade` refused a `--schema-source`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum SchemaSourceRefusal {
+    /// The project names no schema, so its lines need no declarations.
+    Unneeded,
+    /// The file's export is not the schema the project names.
+    Mismatch,
+}
 pub(crate) use localisation::LocalisationError;
 pub(crate) use project_defaults::ProjectDefaultError;
 pub(crate) use save::SaveError;
@@ -167,9 +176,12 @@ pub(crate) enum CliError {
     ProjectSchema {
         source: recite_config::ProjectSchemaError,
     },
-    /// A `--schema-source` whose export is not the schema the project names.
-    SchemaSourceMismatch {
+    /// An upgrade that stopped for a reason other than the project's diagnostics.
+    Upgrade(recite_compiler::authoring::ProjectUpgradeError),
+    /// A `--schema-source` the upgrade can't use.
+    SchemaSource {
         path: PathBuf,
+        refusal: SchemaSourceRefusal,
     },
     UiCatalog {
         source: String,

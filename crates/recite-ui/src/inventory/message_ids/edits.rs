@@ -55,6 +55,10 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliUpgradeHeldPlural => Some("cli-upgrade-held-plural"),
         super::MsgId::CliUpgradeDeclareHint => Some("cli-upgrade-declare-hint"),
         super::MsgId::CliErrorSchemaSourceMismatch => Some("cli-error-schema-source-mismatch"),
+        super::MsgId::CliUpgradeHeldCount => Some("cli-upgrade-held-count"),
+        super::MsgId::CliUpgradeWouldChange => Some("cli-upgrade-would-change"),
+        super::MsgId::CliUpgradeChanged => Some("cli-upgrade-changed"),
+        super::MsgId::CliErrorSchemaSourceUnneeded => Some("cli-error-schema-source-unneeded"),
         _ => None,
     }
 }

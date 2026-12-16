@@ -100,3 +100,39 @@ fn renames_placeholders_in_every_field_of_entries_keyed_on_one_id()
     );
     Ok(())
 }
+
+#[test]
+fn a_fuzzy_match_across_contexts_renames_only_the_fields_of_the_line_they_came_from()
+-> Result<(), Box<dyn std::error::Error>> {
+    let source = concat!(
+        "#, fuzzy
+#| msgctxt \"greet\"
+#| msgid \"Hi {name}\"
+",
+        "msgctxt \"farewell\"
+msgid \"Bye {name}\"
+msgstr \"Salut {name}\"
+",
+    );
+    let document = PoDocument::parse(source)?;
+    let renames = [("name".to_owned(), "player".to_owned())]
+        .into_iter()
+        .collect();
+
+    let greet = apply(
+        source,
+        &document.plan_placeholder_rename("greet", &renames)?,
+    );
+    assert_eq!(greet, source.replace("Hi {name}", "Hi {player}"));
+    let farewell = apply(
+        source,
+        &document.plan_placeholder_rename("farewell", &renames)?,
+    );
+    assert_eq!(
+        farewell,
+        source
+            .replace("Bye {name}", "Bye {player}")
+            .replace("Salut {name}", "Salut {player}")
+    );
+    Ok(())
+}

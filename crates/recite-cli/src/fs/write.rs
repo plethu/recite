@@ -36,6 +36,39 @@ pub(crate) fn write_staged(output: &Path, contents: &[u8]) -> Result<(), CliErro
     Ok(())
 }
 
+/// Writes several files as one change: every file is staged next to its target before any target
+/// is replaced, so running out of space or permission leaves every file as it was.
+pub(crate) fn write_staged_together(files: &[(&Path, &[u8])]) -> Result<(), CliError> {
+    let mut staged = Vec::with_capacity(files.len());
+    let discard = |staged: &[(PathBuf, &Path)]| {
+        for (temp_path, _) in staged {
+            let _ = fs::remove_file(temp_path);
+        }
+    };
+    for (output, contents) in files {
+        let temp_path = staged_output_path(output);
+        if let Err(error) = fs::write(&temp_path, contents) {
+            let _ = fs::remove_file(&temp_path);
+            discard(&staged);
+            return Err(CliError::Write {
+                path: temp_path,
+                source: error,
+            });
+        }
+        staged.push((temp_path, *output));
+    }
+    for (index, (temp_path, output)) in staged.iter().enumerate() {
+        if let Err(error) = fs::rename(temp_path, output) {
+            discard(&staged[index..]);
+            return Err(CliError::Write {
+                path: (*output).to_owned(),
+                source: error,
+            });
+        }
+    }
+    Ok(())
+}
+
 /// Create a file that must not exist yet, and any folders above it.
 pub(crate) fn write_new(path: &Path, contents: &[u8]) -> Result<(), CliError> {
     let failed = |source| CliError::Write {

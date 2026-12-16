@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use recite_core::DocumentKey;
-use recite_core::ast::InterpolationType;
+use recite_core::ast::{InterpolationType, PLURAL_COUNT_BINDING};
 use recite_core::schema::ProjectSchema;
 
 use super::{Bound, UpgradeSchemaAccess};
@@ -28,8 +28,8 @@ pub struct HeldStatement {
     pub reason: HoldReason,
 }
 
+/// Exhaustive, so each host decides how to explain a new reason.
 #[derive(Clone, Debug, Eq, PartialEq)]
-#[non_exhaustive]
 pub enum HoldReason {
     /// The read-only schema doesn't declare these inputs.
     Undeclared(Vec<(String, InterpolationType)>),
@@ -38,6 +38,9 @@ pub enum HoldReason {
         input: String,
         declared: InterpolationType,
     },
+    /// A plural line shows the game's `count` under another name while its form follows another
+    /// input. Read from inputs, `{count}` on a plural line can only mean the line's count.
+    CountShownBesideOtherCount { placeholder: String },
 }
 
 /// Every input the statements read, with the type to declare for it.
@@ -102,6 +105,16 @@ pub(super) fn hold_reason(
     declarations: &[InputDeclaration],
     access: UpgradeSchemaAccess,
 ) -> Option<HoldReason> {
+    if let Some(input) = statement.plural_input()
+        && input != PLURAL_COUNT_BINDING
+        && let Some(shown) = statement.bindings.iter().find(|binding| {
+            binding.name != PLURAL_COUNT_BINDING && binding.value == PLURAL_COUNT_BINDING
+        })
+    {
+        return Some(HoldReason::CountShownBesideOtherCount {
+            placeholder: shown.name.clone(),
+        });
+    }
     let schema = schema?;
     if let Some(input) = statement.plural_input()
         && let Some(declared) = schema.inputs.get(input)

@@ -54,6 +54,8 @@ export const errorCodes = new Set([
   "block_name_shared",
   "output_overwrites_input",
   "schema_source_mismatch",
+  "schema_source_unneeded",
+  "upgrade",
   "play_eof",
   "play_invalid_input",
   "play_interrupted",

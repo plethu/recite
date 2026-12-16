@@ -2,7 +2,8 @@
 
 use recite_compiler::authoring::{
     AuthoringEditError, AuthoringKernel, AuthoringRequest, HoldReason, InputDeclaration,
-    InputsUpgrade, SavedDocument, SnapshotGeneration, UpgradeSchemaAccess,
+    InputsUpgrade, MigrationOutcome, ProjectMigration, SavedDocument, SnapshotGeneration,
+    UpgradeSchemaAccess,
 };
 use recite_compiler::validation::{ProjectCompleteness, ValidationInput, validate_inputs};
 use recite_core::DocumentKey;
@@ -51,10 +52,12 @@ fn kernel(schema: Option<ProjectSchema>, scene: &str) -> AuthoringKernel {
 }
 
 fn upgrade(kernel: &AuthoringKernel, access: UpgradeSchemaAccess) -> InputsUpgrade {
-    kernel
+    let outcome = kernel
         .snapshot()
-        .plan_inputs_upgrade(access)
-        .expect("upgrade plans")
+        .plan_migration(ProjectMigration::Inputs, access)
+        .expect("upgrade plans");
+    let MigrationOutcome::Inputs(upgrade) = outcome;
+    upgrade
 }
 
 fn applied(kernel: &AuthoringKernel, upgrade: &InputsUpgrade) -> Vec<(String, String)> {
@@ -250,6 +253,33 @@ fn placeholders_on_every_line_of_wrapped_prose_are_renamed() {
 }
 
 #[test]
+fn a_plural_line_showing_the_games_count_beside_another_count_keeps_bind() {
+    let scene = concat!(
+        ":: start default\n",
+        "> bind=(count:int=$letters) bind=(total:int=$count) @letters\n",
+        "  {count} of {total} letter.\n",
+        "  | {count} of {total} letters.\n",
+        "-> END\n",
+    );
+    let kernel = kernel(None, scene);
+    let upgrade = upgrade(&kernel, UpgradeSchemaAccess::Editable);
+    assert_eq!((upgrade.plan, upgrade.upgraded), (None, 0));
+    assert_eq!(
+        upgrade
+            .held
+            .iter()
+            .map(|held| (held.line, held.reason.clone()))
+            .collect::<Vec<_>>(),
+        [(
+            2,
+            HoldReason::CountShownBesideOtherCount {
+                placeholder: "total".to_owned()
+            }
+        )]
+    );
+}
+
+#[test]
 fn a_project_with_errors_is_fixed_first() {
     let kernel = kernel(
         None,
@@ -258,7 +288,7 @@ fn a_project_with_errors_is_fixed_first() {
     assert_eq!(
         kernel
             .snapshot()
-            .plan_inputs_upgrade(UpgradeSchemaAccess::Editable),
+            .plan_migration(ProjectMigration::Inputs, UpgradeSchemaAccess::Editable),
         Err(AuthoringEditError::ProjectHasErrors)
     );
 }

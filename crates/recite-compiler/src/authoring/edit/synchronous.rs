@@ -1,5 +1,5 @@
 use super::{AuthoringEditError, AuthoringEditPlan};
-use super::{InputsUpgrade, StableIdTarget, UpgradeSchemaAccess};
+use super::{MigrationOutcome, ProjectMigration, StableIdTarget, UpgradeSchemaAccess};
 use crate::authoring::CancellationToken;
 use crate::authoring::{AuthoringSnapshot, SourceRange};
 use recite_core::{DocumentKey, SourcePosition, StableIdGenerator};
@@ -25,13 +25,13 @@ impl AuthoringSnapshot {
         self.query(&CancellationToken::new())
             .plan_move_header_prose_in_range(key, range)
     }
-    /// Plans moving every `bind=` line and choice to read the game's inputs.
-    pub fn plan_inputs_upgrade(
+    pub fn plan_migration(
         &self,
+        migration: ProjectMigration,
         access: UpgradeSchemaAccess,
-    ) -> Result<InputsUpgrade, AuthoringEditError> {
+    ) -> Result<MigrationOutcome, AuthoringEditError> {
         self.query(&CancellationToken::new())
-            .plan_inputs_upgrade(access)
+            .plan_migration(migration, access)
     }
     pub fn plan_rename_stable_id(
         &self,

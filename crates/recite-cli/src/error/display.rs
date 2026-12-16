@@ -1,7 +1,7 @@
 //! The English, developer-facing text of each error, as logs and `{error}` show it. Messages
 //! for people come from the localised catalogue in `user_message`.
 
-use super::CliError;
+use super::{CliError, SchemaSourceRefusal};
 use crate::fs::display_path;
 
 impl std::fmt::Display for CliError {
@@ -204,11 +204,19 @@ impl std::fmt::Display for CliError {
             Self::UserConfig { source } => write!(formatter, "{source}"),
             Self::ProjectDiscovery { source } => write!(formatter, "{source}"),
             Self::ProjectSchema { source } => write!(formatter, "{source}"),
-            Self::SchemaSourceMismatch { path } => write!(
-                formatter,
-                "{} is not the source of the project's schema",
-                display_path(path)
-            ),
+            Self::Upgrade(error) => write!(formatter, "{error}"),
+            Self::SchemaSource { path, refusal } => match refusal {
+                SchemaSourceRefusal::Unneeded => write!(
+                    formatter,
+                    "the project names no schema, so {} is not needed",
+                    display_path(path)
+                ),
+                SchemaSourceRefusal::Mismatch => write!(
+                    formatter,
+                    "{} is not the source of the project's schema",
+                    display_path(path)
+                ),
+            },
             Self::UiCatalog { source } => write!(formatter, "failed to load UI text catalog: {source}"),
             Self::Watch { message } => formatter.write_str(message),
             Self::WatchPreparation { source } => write!(formatter, "{source}"),

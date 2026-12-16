@@ -54,6 +54,8 @@ recite-ui.workspace = true
 same-file = "1.0.6"
 serde.workspace = true
 serde_json.workspace = true
+# Line diffs for `project upgrade --dry-run`.
+similar = { version = "2.7.0", default-features = false, features = ["text"] }
 tempfile.workspace = true
 textwrap = { version = "0.16.2", default-features = false, features = ["unicode-width"] }
 # Local wall-clock time for human `watch` status lines.

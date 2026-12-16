@@ -26,17 +26,18 @@ impl PoDocument {
     ) -> Result<Vec<PoSourceReplacement>, PoEditError> {
         let mut replacements = Vec::new();
         for entry in &self.entries {
-            let keyed = entry
-                .context
-                .as_deref()
-                .is_some_and(|context| keyed_on(context, id))
-                || entry.previous.iter().any(|previous| {
-                    *previous.field() == PoPreviousField::Context && keyed_on(previous.value(), id)
-                });
-            if !keyed {
+            let (current, previous) = keyed_fields(entry, id);
+            if !current && !previous {
                 continue;
             }
             for field in &entry.fields {
+                let applies = match field.target {
+                    PoFieldTarget::Previous(_) => previous,
+                    _ => current,
+                };
+                if !applies {
+                    continue;
+                }
                 let Some(value) = field_value(entry, field.target) else {
                     continue;
                 };
@@ -66,6 +67,25 @@ impl PoDocument {
         self.check_replacements(&replacements)?;
         Ok(replacements)
     }
+}
+
+/// Whether the entry's current fields and its previous (`#|`) fields belong to the line `id`
+/// keys. A fuzzy match across contexts leaves `#| msgctxt` naming the line the previous text came
+/// from, so the current text can belong to one line and the previous text to another.
+fn keyed_fields(entry: &PoEntry, id: &str) -> (bool, bool) {
+    let current = entry
+        .context
+        .as_deref()
+        .is_some_and(|context| keyed_on(context, id));
+    let previous_context = entry
+        .previous
+        .iter()
+        .find(|previous| *previous.field() == PoPreviousField::Context);
+    let previous = match previous_context {
+        Some(context) => keyed_on(context.value(), id),
+        None => current,
+    };
+    (current, previous)
 }
 
 /// The text a field holds when it can carry placeholders.

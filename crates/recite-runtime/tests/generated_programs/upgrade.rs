@@ -1,50 +1,41 @@
-//! Moving a generated program's `bind=` lines to inputs changes nothing a player sees.
+//! Upgrading a generated program changes nothing a player sees.
 
 use proptest::prelude::*;
-use recite_compiler::authoring::{
-    AuthoringKernel, AuthoringRequest, SavedDocument, SnapshotGeneration, UpgradeSchemaAccess,
-};
+use recite_compiler::authoring::{MigrationOutcome, ProjectTexts, UpgradeSchema, upgrade_project};
 use recite_core::DocumentKey;
 use recite_runtime::start_scene;
 use recite_testkit::{answers, drive, program};
 
 use super::support::{MAX_STEPS, RuntimeDialogue, compile_sources, failure, schema};
 
-/// The sources with every `bind=` line respelled to read inputs.
+/// The sources after every migration.
 fn upgraded(sources: &[(String, String)]) -> Result<Vec<(String, String)>, TestCaseError> {
-    let mut kernel = AuthoringKernel::with_schema(schema()).map_err(failure)?;
-    let documents = sources
-        .iter()
-        .map(|(path, text)| Ok(SavedDocument::new(DocumentKey::new(path)?, text.as_str())))
-        .collect::<Result<Vec<_>, recite_core::DocumentKeyError>>()
-        .map_err(failure)?;
-    kernel
-        .apply(AuthoringRequest::new(
-            SnapshotGeneration::initial(),
-            documents,
-            [],
-        ))
-        .map_err(failure)?;
-    let upgrade = kernel
-        .snapshot()
-        .plan_inputs_upgrade(UpgradeSchemaAccess::ReadOnly)
-        .map_err(failure)?;
-    // The generated schema declares `count`, so nothing needs declaring or holding back.
-    prop_assert_eq!(&upgrade.held, &[]);
-    let mut upgraded = sources.to_vec();
-    if let Some(plan) = &upgrade.plan {
-        for (key, text) in plan.apply(kernel.snapshot()).map_err(failure)? {
-            if let Some((_, source)) = upgraded.iter_mut().find(|(path, _)| path == key.as_str()) {
-                *source = text;
-            }
-        }
+    let texts = ProjectTexts {
+        sources: sources
+            .iter()
+            .map(|(path, text)| Ok((DocumentKey::new(path)?, text.clone())))
+            .collect::<Result<_, recite_core::DocumentKeyError>>()
+            .map_err(failure)?,
+        catalogs: Default::default(),
+    };
+    let upgrade =
+        upgrade_project(texts, UpgradeSchema::ReadOnly(Box::new(schema()))).map_err(failure)?;
+    // The generated schema declares `count`, so the inputs migration holds nothing back.
+    for outcome in &upgrade.outcomes {
+        let MigrationOutcome::Inputs(inputs) = outcome;
+        prop_assert_eq!(&inputs.held, &[]);
     }
-    Ok(upgraded)
+    Ok(upgrade
+        .texts
+        .sources
+        .into_iter()
+        .map(|(key, text)| (key.as_str().to_owned(), text))
+        .collect())
 }
 
 proptest! {
     #[test]
-    fn upgrading_to_inputs_keeps_every_observation(program in program(), answers in answers()) {
+    fn upgrading_keeps_every_observation(program in program(), answers in answers()) {
         let sources = program.sources();
         let upgraded = upgraded(&sources)?;
         prop_assert!(

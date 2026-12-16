@@ -53,5 +53,9 @@ macro_rules! edit_message_ids {
         | MsgId::CliUpgradeHeldPlural
         | MsgId::CliUpgradeDeclareHint
         | MsgId::CliErrorSchemaSourceMismatch
+        | MsgId::CliUpgradeHeldCount
+        | MsgId::CliUpgradeWouldChange
+        | MsgId::CliUpgradeChanged
+        | MsgId::CliErrorSchemaSourceUnneeded
     };
 }

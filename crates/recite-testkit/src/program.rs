@@ -158,6 +158,8 @@ pub enum CountSource {
     Input,
     /// A plural line whose `plural=count` picks between its two forms.
     Plural,
+    /// A plural line whose `bind=(count:int=$count)` picks between its two forms.
+    BoundPlural,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

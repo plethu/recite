@@ -2,6 +2,7 @@ mod error;
 mod fingerprint;
 mod helpers;
 mod inputs_upgrade;
+mod migration;
 mod operation;
 mod plan;
 mod plan_header_prose;
@@ -21,6 +22,10 @@ mod validate;
 mod synchronous;
 pub use inputs_upgrade::{
     HeldStatement, HoldReason, InputDeclaration, InputsUpgrade, UpgradeSchemaAccess,
+};
+pub use migration::{
+    MigrationOutcome, ProjectMigration, ProjectTexts, ProjectUpgrade, ProjectUpgradeError,
+    UpgradeSchema, upgrade_project,
 };
 pub use stable_id_target::{StableIdOccurrence, StableIdTarget};
 pub use types::{

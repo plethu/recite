@@ -1,4 +1,4 @@
-use crate::error::CliError;
+use crate::error::{CliError, SchemaSourceRefusal};
 use crate::fs::display_path;
 use crate::i18n::{Messages, MsgId};
 use crate::schema_inspection::error::SchemaInspectionError;
@@ -31,8 +31,14 @@ impl CliError {
             Self::ProjectSchema { source } => {
                 messages.format(MsgId::CliErrorGeneric, [("message", source.to_string())])
             }
-            Self::SchemaSourceMismatch { path } => messages.format(
-                MsgId::CliErrorSchemaSourceMismatch,
+            Self::Upgrade(error) => {
+                messages.format(MsgId::CliErrorGeneric, [("message", error.to_string())])
+            }
+            Self::SchemaSource { path, refusal } => messages.format(
+                match refusal {
+                    SchemaSourceRefusal::Unneeded => MsgId::CliErrorSchemaSourceUnneeded,
+                    SchemaSourceRefusal::Mismatch => MsgId::CliErrorSchemaSourceMismatch,
+                },
                 [("source", display_path(path))],
             ),
             Self::DialogueCatalogConflict {

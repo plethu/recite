@@ -506,8 +506,8 @@ cli-error-block-rename-invalid = `{$name}` is not a valid block name
 cli-error-block-rename-unchanged = block `{$block}` already has that name
 cli-error-block-rename-shared = more than one file defines block `{$block}`, and {$files} name it without saying which; rename it there by hand
 cli-error-stable-id-catalog-malformed = catalogue {$catalog} is not valid PO; fix it before renaming IDs
-cli-help-command-project-upgrade = Move `bind=` lines and choices to read the game's inputs
-cli-help-arg-upgrade-schema-source = Standalone TOML schema the project's schema is exported from; inputs it lacks are declared there
+cli-help-command-project-upgrade = Rewrite a project's dialogue for Recite's breaking changes
+cli-help-arg-upgrade-schema-source = Standalone TOML file the project's schema is exported from; the upgrade adds the declarations it needs there
 cli-help-arg-upgrade-dry-run = List the changes without writing them
 cli-upgrade-moved = moved { $count ->
         [one] { $count } line or choice
@@ -517,7 +517,7 @@ cli-upgrade-would-move = would move { $count ->
         [one] { $count } line or choice
        *[other] { $count } lines and choices
     } to the game's inputs
-cli-upgrade-nothing = no `bind=` lines or choices to move
+cli-upgrade-nothing = nothing to upgrade; the project is current
 cli-upgrade-declared = declared input `{$name}` as {$type} in {$schema}
 cli-upgrade-would-declare = would declare input `{$name}` as {$type} in {$schema}
 cli-upgrade-disagreement = `{$name}` was bound as {$types}; check that {$type} is right
@@ -525,6 +525,10 @@ cli-upgrade-held-undeclared = {$location} keeps `bind=` until the schema declare
 cli-upgrade-held-plural = {$location} keeps `bind=`: its count reads `{$input}`, which the schema declares as {$type}, not int
 cli-upgrade-declare-hint = declare these inputs where the schema is made and run the upgrade again, or pass --schema-source with the TOML it is exported from
 cli-error-schema-source-mismatch = {$source} is not the source of the project's schema; export it with `recite schema export` first
+cli-upgrade-held-count = {$location} keeps `bind=`: on a plural line `{"{count}"}` can only show the line's count, and `{$placeholder}` shows the game's `count`
+cli-upgrade-would-change = would change {$file}
+cli-upgrade-changed = changed {$file}
+cli-error-schema-source-unneeded = the project names no schema, so its lines need no declarations; leave out --schema-source {$source}
 cli-error-catalog-malformed = catalogue {$catalog} is not valid PO: {$detail}
 cli-error-catalog-refresh = cannot refresh catalogue {$catalog}: {$detail}
 cli-error-catalog-changed = catalogue {$catalog} changed during the refresh; run the refresh again

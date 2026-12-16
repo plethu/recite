@@ -13,7 +13,7 @@ use recite_core::ast::{
     Statement,
 };
 use recite_core::po::PoDocument;
-use recite_core::{DiagnosticSeverity, DocumentKey, SourceExtent, StableId};
+use recite_core::{DocumentKey, SourceExtent, StableId};
 
 use super::helpers::make_plan;
 use super::plan_stable_id_rename::catalog_range;
@@ -79,8 +79,6 @@ pub(super) fn plan_inputs_upgrade(
     snapshot: &AuthoringQuery<'_>,
     access: UpgradeSchemaAccess,
 ) -> Result<InputsUpgrade, AuthoringEditError> {
-    snapshot.checkpoint()?;
-    require_valid(snapshot)?;
     let lowered = snapshot
         .documents()
         .iter()
@@ -160,21 +158,6 @@ pub(super) fn plan_inputs_upgrade(
         declarations,
         held,
     })
-}
-
-/// Respelling is only sound for lines that validate: a broken binding has no meaning to keep.
-fn require_valid(snapshot: &AuthoringQuery<'_>) -> Result<(), AuthoringEditError> {
-    if !snapshot.project_complete {
-        return Err(AuthoringEditError::IncompleteProject);
-    }
-    if snapshot
-        .diagnostics()
-        .iter()
-        .any(|diagnostic| diagnostic.severity == DiagnosticSeverity::Error)
-    {
-        return Err(AuthoringEditError::ProjectHasErrors);
-    }
-    Ok(())
 }
 
 fn bound<'a>(document: &DocumentKey, statement: &'a Statement) -> Option<Bound<'a>> {
@@ -278,14 +261,4 @@ fn statement_edits(
         }
     }
     Ok(edits)
-}
-
-impl AuthoringQuery<'_> {
-    /// Plans moving every `bind=` line and choice to read the game's inputs.
-    pub fn plan_inputs_upgrade(
-        &self,
-        access: UpgradeSchemaAccess,
-    ) -> Result<InputsUpgrade, AuthoringEditError> {
-        plan_inputs_upgrade(self, access)
-    }
 }

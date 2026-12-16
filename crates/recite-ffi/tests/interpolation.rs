@@ -346,6 +346,27 @@ fn restore_with_values_drives_resumption_and_projects_errors() {
     );
     assert_ne!(restored, 0);
 
+    let misnamed = cstr("remainder");
+    let wrong_name = [ReciteInterpolationValue {
+        name: misnamed.as_ptr(),
+        kind: ReciteInterpolationValueKind::Integer as u32,
+        string_value: std::ptr::null(),
+        integer_value: 2,
+        float_value: 0.0,
+        boolean_value: 0,
+    }];
+    assert_eq!(
+        unsafe {
+            recite_session_set_interpolation_values(restored, wrong_name.as_ptr(), wrong_name.len())
+        },
+        ReciteStatus::Ok
+    );
+    assert_eq!(
+        unsafe { recite_session_begin(restored, &raw mut batch) },
+        ReciteStatus::Localisation
+    );
+    assert_ne!(restored, 0);
+
     let remaining = cstr("remaining");
     let valid = [ReciteInterpolationValue {
         name: remaining.as_ptr(),

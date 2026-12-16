@@ -142,6 +142,14 @@ impl Checker<'_> {
                         )],
                     ),
                     Some(CountSource::Plural) => (Some("count"), Vec::new()),
+                    Some(CountSource::BoundPlural) => (
+                        None,
+                        vec![InterpolationBinding::new(
+                            "count",
+                            "count",
+                            InterpolationType::Integer,
+                        )],
+                    ),
                     Some(CountSource::Input) | None => (None, Vec::new()),
                 };
                 same("plural input", plural, expected_plural)?;

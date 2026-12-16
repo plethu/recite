@@ -40,8 +40,10 @@ pub use coverage::{
 };
 pub use edit::{
     AuthoringEditError, AuthoringEditOperation, AuthoringEditPlan, EditPrecondition, HeldStatement,
-    HoldReason, InputDeclaration, InputsUpgrade, SourceEdit, SourceFingerprint, SourceRange,
-    StableIdOccurrence, StableIdRefusal, StableIdTarget, UpgradeSchemaAccess,
+    HoldReason, InputDeclaration, InputsUpgrade, MigrationOutcome, ProjectMigration, ProjectTexts,
+    ProjectUpgrade, ProjectUpgradeError, SourceEdit, SourceFingerprint, SourceRange,
+    StableIdOccurrence, StableIdRefusal, StableIdTarget, UpgradeSchema, UpgradeSchemaAccess,
+    upgrade_project,
 };
 pub use input::{AuthoringRequest, DocumentVersion, OpenDocument, SavedDocument};
 pub use query::{

@@ -15,18 +15,30 @@ versions before 1.0.
   moves to 0.10. The playground re-checks when you change an answer while a prompt waits.
 - The playground answers a condition named `…_at_least` that takes one whole number with a 0–100
   slider, as a game would compare a stat. The angel and the devil now have a third reply to unlock.
-- A schema can declare the values the game supplies under `[inputs]`, each a `string`, `int`,
-  `float` or `bool`. A placeholder such as `{gold}` reads the input of that name, so a line no
-  longer needs `bind=` to use it, and a placeholder the schema doesn't declare is an error. A plural
-  line names its count with `plural=letters_remaining`, so `plural` is now a reserved header key
-  rather than metadata. Schemas without inputs keep their fingerprints.
-- A placeholder shows whatever value the game gives it, whatever type its `bind=` or input names;
-  only a plural line's count must be a whole number. The runtime used to refuse a shown value of
-  another type.
-- `recite project upgrade` rewrites a project's `bind=` lines and choices to read inputs, with the
-  catalogue entries that follow them, and declares the inputs in `--schema-source` when given the
-  standalone schema the project's is exported from. `--dry-run` shows the changes first. `bind=`
-  keeps working until 0.4.0 removes it.
+- You can now declare the values the game supplies under `[inputs]` in a schema, each as `string`,
+  `int`, `float` or `bool`. A placeholder such as `{gold}` reads the matching input, so a line
+  doesn't need `bind=`. In a project with a schema, any undeclared placeholder is an error. With
+  `bind=`, you had to repeat a value's name in the game and its type on each line. Two lines could
+  give the same value different types, and renaming it meant editing every line that used it. The
+  schema already lists what the game provides (speakers, conditions and effects), so inputs go there
+  too. A plural line now uses `plural=letters_remaining` for its count. That makes `plural` a
+  reserved header key, so it can no longer be used as metadata. Schemas without inputs keep their
+  fingerprints, so compiled assets built against them stay current.
+- Placeholders now show whatever value the game supplies, regardless of the type declared on `bind=`
+  or the input. Before, the runtime rejected a mismatched type and stopped the scene. The declared
+  type doesn't change how a value prints, so that check protected nothing. A plural line's count
+  still has to be a whole number, because it determines which plural form to show.
+- `recite project upgrade` is a new command that rewrites a project for Recite's breaking changes.
+  Each breaking change has a migration that finds the old syntax itself. Projects don't need to
+  record which release they were written for, and running the command again changes nothing. Every
+  migration finishes planning before anything is written. Pass `--dry-run` to list the lines that
+  would change. The first migration, `inputs`, rewrites lines and choices that use
+  `bind=(name:type=$value)`. It replaces `{name}` with `{value}`, sets a plural line's count to
+  `plural=value` and updates the translation catalogue entries for those lines. If you pass
+  `--schema-source` with the standalone TOML file the project's schema is exported from, it declares
+  the needed inputs and exports the schema again. Without `--schema-source`, lines that need a new
+  input keep `bind=` and are listed. `bind=` keeps working until it is removed in 0.4.0. Keeping two
+  ways to write the same thing means docs, examples and editor support all have to cover both.
 
 ## [0.3.1] - 2026-12-15
 

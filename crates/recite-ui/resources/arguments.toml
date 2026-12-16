@@ -856,6 +856,19 @@ type = "string"
 [arguments."cli-error-schema-source-mismatch"]
 source = "string"
 
+[arguments."cli-upgrade-held-count"]
+location = "string"
+placeholder = "string"
+
+[arguments."cli-upgrade-would-change"]
+file = "string"
+
+[arguments."cli-upgrade-changed"]
+file = "string"
+
+[arguments."cli-error-schema-source-unneeded"]
+source = "string"
+
 [arguments."lsp-rename-id-reserved"]
 id = "string"
 character = "string"
