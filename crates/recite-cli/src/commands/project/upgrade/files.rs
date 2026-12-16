@@ -9,7 +9,7 @@ use recite_core::schema::{
 };
 use similar::{ChangeTag, TextDiff};
 
-use super::KeyedTexts;
+use super::{KeyedTexts, recordings};
 use crate::commands::project_files::ProjectFiles;
 use crate::diagnostics::report_diagnostics;
 use crate::error::CliError;
@@ -26,7 +26,7 @@ pub(super) struct Change {
 }
 
 /// Every changed file: the standalone schema and the manifest's export of it first, then sources
-/// and catalogues in key order.
+/// and catalogues in key order, then recording sidecars.
 pub(super) fn changes(
     project: &ProjectFiles,
     upgrade: &ProjectUpgrade,
@@ -74,6 +74,17 @@ pub(super) fn changes(
                 after: text.clone(),
             });
         }
+    }
+    for sidecar in recordings::changes(project, before, upgrade)? {
+        let Some(previous) = sidecar.stored.source else {
+            continue;
+        };
+        changes.push(Change {
+            path: sidecar.stored.path,
+            shown: sidecar.stored.relative,
+            before: previous,
+            after: sidecar.after,
+        });
     }
     Ok(changes)
 }

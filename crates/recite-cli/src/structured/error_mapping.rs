@@ -374,7 +374,7 @@ pub(crate) fn structured_error(
             fallback_operation,
             fallback_path,
         ),
-        CliError::Write { path, .. } => generic(
+        CliError::Write { path, .. } | CliError::WriteUnrestored { path, .. } => generic(
             ErrorCategory::Io,
             ErrorCode::Write,
             ErrorOperation::Write,

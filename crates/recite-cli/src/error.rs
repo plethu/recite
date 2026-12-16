@@ -207,6 +207,13 @@ pub(crate) enum CliError {
         path: PathBuf,
         source: io::Error,
     },
+    /// A write of several files failed, and some replaced files couldn't get their originals back.
+    WriteUnrestored {
+        path: PathBuf,
+        source: io::Error,
+        /// Each replaced file with the path its original is still at.
+        backups: Vec<(PathBuf, PathBuf)>,
+    },
 }
 
 impl std::error::Error for CliError {}

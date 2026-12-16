@@ -18,13 +18,14 @@ use recite_core::schema::{ProjectSchema, SchemaSource, SchemaSourceEditError};
 
 use super::super::project_files::ProjectFiles;
 use crate::args::ProjectUpgradeArgs;
-use crate::diagnostics::report_diagnostics;
+use crate::diagnostics::{report_diagnostics, report_note};
 use crate::error::{CliError, SchemaSourceRefusal};
 use crate::fs::display_path;
 use crate::i18n::{Messages, MsgId};
 
 mod files;
 mod inputs;
+mod recordings;
 
 /// The project's texts keyed as the kernel keys them, with the file each key was read from.
 struct KeyedTexts {
@@ -149,6 +150,7 @@ fn refusal(
 ) -> Result<CliError, CliError> {
     let diagnostics = match &error {
         ProjectUpgradeError::Blocked { diagnostics, .. }
+        | ProjectUpgradeError::Invalid { diagnostics }
         | ProjectUpgradeError::Kernel(AuthoringError::InvalidSchema { diagnostics }) => {
             diagnostics.clone()
         }
@@ -159,5 +161,8 @@ fn refusal(
         _ => return Ok(CliError::Upgrade(error)),
     };
     report_diagnostics(stderr, messages, diagnostics.iter())?;
+    if matches!(error, ProjectUpgradeError::Invalid { .. }) {
+        report_note(stderr, messages, &messages.text(MsgId::CliUpgradeInvalid))?;
+    }
     Ok(CliError::Diagnostics)
 }

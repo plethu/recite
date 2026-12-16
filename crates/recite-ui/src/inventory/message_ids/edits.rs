@@ -58,6 +58,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliUpgradeHeldCount => Some("cli-upgrade-held-count"),
         super::MsgId::CliUpgradeWouldChange => Some("cli-upgrade-would-change"),
         super::MsgId::CliUpgradeChanged => Some("cli-upgrade-changed"),
+        super::MsgId::CliUpgradeInvalid => Some("cli-upgrade-invalid"),
         super::MsgId::CliErrorSchemaSourceUnneeded => Some("cli-error-schema-source-unneeded"),
         _ => None,
     }

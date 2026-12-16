@@ -36,37 +36,118 @@ pub(crate) fn write_staged(output: &Path, contents: &[u8]) -> Result<(), CliErro
     Ok(())
 }
 
-/// Writes several files as one change: every file is staged next to its target before any target
-/// is replaced, so running out of space or permission leaves every file as it was.
+/// Writes several files as one change. Every file is staged next to its target first; then each
+/// target is moved aside and its staged file put in its place. If any step fails, the files already
+/// replaced get their originals back, so either every file changes or none does. A symlinked target
+/// is followed, and each replacement keeps its original's permissions.
 pub(crate) fn write_staged_together(files: &[(&Path, &[u8])]) -> Result<(), CliError> {
     let mut staged = Vec::with_capacity(files.len());
-    let discard = |staged: &[(PathBuf, &Path)]| {
-        for (temp_path, _) in staged {
-            let _ = fs::remove_file(temp_path);
-        }
-    };
     for (output, contents) in files {
-        let temp_path = staged_output_path(output);
-        if let Err(error) = fs::write(&temp_path, contents) {
-            let _ = fs::remove_file(&temp_path);
-            discard(&staged);
-            return Err(CliError::Write {
-                path: temp_path,
-                source: error,
+        match stage(output, contents) {
+            Ok(file) => staged.push(file),
+            Err(error) => {
+                for file in &staged {
+                    let _ = fs::remove_file(&file.temp);
+                }
+                return Err(error);
+            }
+        }
+    }
+    let mut replaced = Vec::with_capacity(staged.len());
+    for (index, file) in staged.iter().enumerate() {
+        if let Err(source) = file.replace() {
+            for later in &staged[index..] {
+                let _ = fs::remove_file(&later.temp);
+            }
+            let failed = file.target.clone();
+            let unrestored = replaced
+                .into_iter()
+                .rev()
+                .filter_map(|file: &StagedFile| file.restore().err())
+                .collect::<Vec<_>>();
+            return Err(if unrestored.is_empty() {
+                CliError::Write {
+                    path: failed,
+                    source,
+                }
+            } else {
+                CliError::WriteUnrestored {
+                    path: failed,
+                    source,
+                    backups: unrestored,
+                }
             });
         }
-        staged.push((temp_path, *output));
+        replaced.push(file);
     }
-    for (index, (temp_path, output)) in staged.iter().enumerate() {
-        if let Err(error) = fs::rename(temp_path, output) {
-            discard(&staged[index..]);
-            return Err(CliError::Write {
-                path: (*output).to_owned(),
-                source: error,
-            });
+    for file in &replaced {
+        if let Some(backup) = &file.backup {
+            let _ = fs::remove_file(backup);
         }
     }
     Ok(())
+}
+
+/// A file written next to the target it will replace.
+struct StagedFile {
+    temp: PathBuf,
+    /// The file to replace, with symlinks followed.
+    target: PathBuf,
+    /// Where the original is moved while it is replaced, when there is one.
+    backup: Option<PathBuf>,
+}
+
+fn stage(output: &Path, contents: &[u8]) -> Result<StagedFile, CliError> {
+    let target = fs::canonicalize(output).unwrap_or_else(|_| output.to_owned());
+    let original = fs::metadata(&target).ok();
+    let temp = staged_output_path(&target);
+    let written = fs::write(&temp, contents).and_then(|()| match &original {
+        Some(original) => fs::set_permissions(&temp, original.permissions()),
+        None => Ok(()),
+    });
+    if let Err(source) = written {
+        let _ = fs::remove_file(&temp);
+        return Err(CliError::Write { path: temp, source });
+    }
+    let backup = original.map(|_| backup_path(&target));
+    Ok(StagedFile {
+        temp,
+        target,
+        backup,
+    })
+}
+
+impl StagedFile {
+    fn replace(&self) -> std::io::Result<()> {
+        if let Some(backup) = &self.backup {
+            fs::rename(&self.target, backup)?;
+        }
+        fs::rename(&self.temp, &self.target).inspect_err(|_| {
+            if let Some(backup) = &self.backup {
+                let _ = fs::rename(backup, &self.target);
+            }
+        })
+    }
+
+    /// Puts the original back, or names the target and where its original still is.
+    fn restore(&self) -> Result<(), (PathBuf, PathBuf)> {
+        let restored = match &self.backup {
+            Some(backup) => fs::rename(backup, &self.target),
+            None => fs::remove_file(&self.target),
+        };
+        match (restored, &self.backup) {
+            (Err(_), Some(backup)) => Err((self.target.clone(), backup.clone())),
+            _ => Ok(()),
+        }
+    }
+}
+
+fn backup_path(target: &Path) -> PathBuf {
+    let file_name = target
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("recite-output");
+    target.with_file_name(format!(".{file_name}.{}.orig", std::process::id()))
 }
 
 /// Create a file that must not exist yet, and any folders above it.
@@ -98,3 +179,6 @@ fn staged_output_path(output: &Path) -> PathBuf {
         None => PathBuf::from(temp_name),
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -56,6 +56,7 @@ macro_rules! edit_message_ids {
         | MsgId::CliUpgradeHeldCount
         | MsgId::CliUpgradeWouldChange
         | MsgId::CliUpgradeChanged
+        | MsgId::CliUpgradeInvalid
         | MsgId::CliErrorSchemaSourceUnneeded
     };
 }

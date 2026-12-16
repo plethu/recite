@@ -384,6 +384,11 @@ source = "string"
 path = "string"
 source = "string"
 
+[arguments."cli-error-write-unrestored"]
+path = "string"
+source = "string"
+backups = "string"
+
 [arguments."cli-error-watch"]
 message = "string"
 

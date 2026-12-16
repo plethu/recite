@@ -163,3 +163,99 @@ fn a_schema_source_for_a_project_without_a_schema_is_refused() {
         );
     assert_eq!(read(&temp, "dialogue/inn.recite"), SCENE);
 }
+
+#[test]
+fn recorded_lines_stay_recorded_through_the_upgrade() {
+    let temp = project();
+    let root = temp.path();
+    let scene = concat!(
+        ":: start default\n",
+        "> bind=(name:string=$player_name) @greet\n",
+        "  Welcome back, {name}.\n",
+        "-> END\n",
+    );
+    write_recite(root, "dialogue/inn.recite", scene);
+    recite()
+        .current_dir(root)
+        .args([
+            "recording",
+            "export",
+            "--handoff",
+            "h1",
+            "--output",
+            "h.csv",
+        ])
+        .assert_success();
+    let sheet = read(&temp, "h.csv");
+    fs::create_dir_all(root.join("audio")).expect("audio folder");
+    let mut lines = sheet.lines().map(str::to_owned).collect::<Vec<_>>();
+    for line in &mut lines[1..] {
+        let id = line.split(',').next().unwrap_or_default().to_owned();
+        let take = format!("audio/{id}.wav");
+        fs::write(root.join(&take), b"RIFF").expect("take");
+        *line = line.trim_end_matches(",,,,").to_owned() + &format!(",{take},Studio A,,");
+    }
+    write_file(root, "h.csv", &(lines.join("\r\n") + "\r\n"));
+    recite()
+        .current_dir(root)
+        .args(["recording", "import", "h.csv", "--apply"])
+        .assert_success();
+    let status = || {
+        recite()
+            .current_dir(root)
+            .args(["recording", "status"])
+            .assert_success()
+    };
+    let recorded = String::from_utf8(status().stdout).expect("utf-8");
+    assert!(
+        recorded.contains("0 need attention · 1 recorded"),
+        "{recorded}"
+    );
+
+    recite()
+        .current_dir(root)
+        .args(["project", "upgrade", "--schema-source", "schema/inn.toml"])
+        .assert_success()
+        .assert_stderr_contains("changed recording/source.toml\n");
+    assert_eq!(
+        read(&temp, "dialogue/inn.recite"),
+        scene
+            .replace("bind=(name:string=$player_name) ", "")
+            .replace("{name}", "{player_name}")
+    );
+    assert_eq!(String::from_utf8(status().stdout).expect("utf-8"), recorded);
+}
+
+#[test]
+fn a_schema_source_the_upgrade_cannot_edit_is_reported_and_nothing_changes() {
+    let temp = project();
+    let inline = concat!(
+        "schema_version = 1\n",
+        "inputs = { player_name = { type = \"string\" } }\n\n",
+        "[producer]\nid = \"inn\"\n",
+    );
+    write_file(temp.path(), "schema/inn.toml", inline);
+    recite()
+        .current_dir(temp.path())
+        .args([
+            "schema",
+            "export",
+            "--schema",
+            "schema/inn.toml",
+            "--output",
+        ])
+        .arg("schema/inn.schema.json")
+        .assert_success();
+    recite()
+        .current_dir(temp.path())
+        .args(["project", "upgrade", "--schema-source", "schema/inn.toml"])
+        .output()
+        .expect("run recite")
+        .assert_failure()
+        .assert_stderr(concat!(
+            "error: the `inputs` migration couldn't add its declarations to the schema: ",
+            "'inputs' is not a TOML table\n",
+        ));
+    assert_eq!(read(&temp, "dialogue/inn.recite"), SCENE);
+    assert_eq!(read(&temp, "schema/inn.toml"), inline);
+}

@@ -55,7 +55,7 @@ pub use query::{
 };
 pub use recording::{
     ImportPlan, ImportRefusal, RecordingEntry, RecordingItem, RecordingState, RowRefusal,
-    handoff_rows, plan_import, recording_items, recording_report,
+    carry_recording_revisions, handoff_rows, plan_import, recording_items, recording_report,
 };
 pub use schema_summary::{
     AuthoringSchemaSummary, AvailabilityReasonSummary, ConditionSummary, EffectSummary,

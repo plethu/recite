@@ -37,8 +37,10 @@ versions before 1.0.
   `plural=value` and updates the translation catalogue entries for those lines. If you pass
   `--schema-source` with the standalone TOML file the project's schema is exported from, it declares
   the needed inputs and exports the schema again. Without `--schema-source`, lines that need a new
-  input keep `bind=` and are listed. `bind=` keeps working until it is removed in 0.4.0. Keeping two
-  ways to write the same thing means docs, examples and editor support all have to cover both.
+  input keep `bind=`. So does a line the migration can't rewrite without changing what it means.
+  Held lines are listed with the reason, and the command still exits 0. Recorded and approved voice
+  lines stay current. `bind=` keeps working until it is removed in 0.4.0. Keeping two ways to write
+  the same thing means docs, examples and editor support all have to cover both.
 
 ## [0.3.1] - 2026-12-15
 

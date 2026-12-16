@@ -3,6 +3,7 @@
 //! Items join compiled lines with the recording language's reviewed translations; the sidecar
 //! codec and revision live in `recite_core::recording`. Callers own all file I/O.
 
+mod carry;
 mod import;
 
 use std::collections::BTreeSet;
@@ -12,6 +13,7 @@ use recite_core::po::{PoDocument, PoReviewState};
 use recite_core::recording::{HandoffRow, RecordingRevision, RecordingSidecar, StoredStatus};
 use recite_core::{ScalarValue, Value};
 
+pub use carry::carry_recording_revisions;
 pub use import::{ImportPlan, ImportRefusal, RowRefusal, plan_import};
 
 /// One compiled line in one recording language.

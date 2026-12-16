@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use recite_core::schema::{ProjectSchema, SchemaSource, SchemaSourceEditError};
-use recite_core::{Diagnostic, DocumentKey};
+use recite_core::{Diagnostic, DiagnosticSeverity, DocumentKey};
 
 use super::{MigrationOutcome, ProjectMigration};
 use crate::authoring::{
@@ -80,14 +80,18 @@ pub enum ProjectUpgradeError {
     Kernel(#[from] AuthoringError),
     #[error(transparent)]
     Edit(#[from] AuthoringEditError),
-    #[error("cannot declare what `{}` needs in the schema: {source}", migration.id())]
+    #[error("the `{}` migration couldn't add its declarations to the schema: {source}", migration.id())]
     Schema {
         migration: ProjectMigration,
         source: SchemaSourceEditError,
     },
+    /// The migrations left the project with errors, so nothing they planned can be written.
+    #[error("the upgraded project would have errors")]
+    Invalid { diagnostics: Vec<Diagnostic> },
 }
 
-/// Runs every migration in order, without writing anything.
+/// Runs every migration in order, without writing anything, and checks that the project they leave
+/// has no errors.
 pub fn upgrade_project(
     mut texts: ProjectTexts,
     mut schema: UpgradeSchema,
@@ -127,6 +131,18 @@ pub fn upgrade_project(
             }
         }
         outcomes.push(outcome);
+    }
+    let errors = kernel(&texts, schema.schema())?
+        .snapshot()
+        .diagnostics()
+        .iter()
+        .filter(|diagnostic| diagnostic.severity == DiagnosticSeverity::Error)
+        .cloned()
+        .collect::<Vec<_>>();
+    if !errors.is_empty() {
+        return Err(ProjectUpgradeError::Invalid {
+            diagnostics: errors,
+        });
     }
     Ok(ProjectUpgrade {
         texts,

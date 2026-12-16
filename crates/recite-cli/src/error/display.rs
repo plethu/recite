@@ -223,6 +223,16 @@ impl std::fmt::Display for CliError {
             Self::WatchPublisher { source } => write!(formatter, "{source}"),
             Self::WatchCoordinator { source, .. } => write!(formatter, "{source}"),
             Self::WatchRecovery { source, .. } => write!(formatter, "{source}"),
+            Self::WriteUnrestored {
+                path,
+                source,
+                backups,
+            } => write!(
+                formatter,
+                "failed to write {}: {source}; restore these originals by hand: {}",
+                display_path(path),
+                unrestored(backups)
+            ),
             Self::Write { path, source } => {
                 write!(
                     formatter,
@@ -232,4 +242,13 @@ impl std::fmt::Display for CliError {
             }
         }
     }
+}
+
+/// Each replaced file and where its original is, for an incomplete write.
+pub(super) fn unrestored(backups: &[(std::path::PathBuf, std::path::PathBuf)]) -> String {
+    backups
+        .iter()
+        .map(|(target, backup)| format!("{} from {}", display_path(target), display_path(backup)))
+        .collect::<Vec<_>>()
+        .join(", ")
 }

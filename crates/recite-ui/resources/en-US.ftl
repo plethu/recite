@@ -8,7 +8,7 @@ cli-help-command-validate = Validate dialogue source without writing compiled ou
 cli-help-command-compile = Compile dialogue source to a MessagePack .recitec asset
 cli-help-command-extract = Extract gettext POT entries
 cli-help-command-id = Check, assign and rename stable line and choice IDs
-cli-help-command-project = Validate a project manifest and check compiled-asset freshness
+cli-help-command-project = Validate a project, check its compiled assets are current, or upgrade it for Recite's breaking changes
 cli-help-command-schema = Inspect, export and freshness-check schema manifests
 cli-help-command-prose = Check spelling and grammar in dialogue prose
 cli-help-command-prose-check = Report spelling and grammar findings in dialogue and choice prose
@@ -528,6 +528,7 @@ cli-error-schema-source-mismatch = {$source} is not the source of the project's 
 cli-upgrade-held-count = {$location} keeps `bind=`: on a plural line `{"{count}"}` can only show the line's count, and `{$placeholder}` shows the game's `count`
 cli-upgrade-would-change = would change {$file}
 cli-upgrade-changed = changed {$file}
+cli-upgrade-invalid = the upgrade would leave these errors in the rewritten files, so nothing was written; this is a fault in Recite, so please report it
 cli-error-schema-source-unneeded = the project names no schema, so its lines need no declarations; leave out --schema-source {$source}
 cli-error-catalog-malformed = catalogue {$catalog} is not valid PO: {$detail}
 cli-error-catalog-refresh = cannot refresh catalogue {$catalog}: {$detail}
@@ -637,6 +638,7 @@ cli-error-unknown-prompt = runtime emitted an unknown prompt line={$line} choice
 cli-error-read = failed to read {$path}: {$source}
 cli-error-read-dir = failed to read directory {$path}: {$source}
 cli-error-write = failed to write {$path}: {$source}
+cli-error-write-unrestored = failed to write {$path}: {$source}; these files couldn't be put back, so restore them by hand: {$backups}
 cli-error-watch = {$message}
 
 lsp-rename-id-reserved = Stable ID `{$id}` contains `{$character}`, which is reserved and never appears in an ID.

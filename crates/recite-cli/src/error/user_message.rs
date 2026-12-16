@@ -210,6 +210,18 @@ impl CliError {
                 MsgId::CliErrorReadDir,
                 [("path", display_path(path)), ("source", source.to_string())],
             ),
+            Self::WriteUnrestored {
+                path,
+                source,
+                backups,
+            } => messages.format(
+                MsgId::CliErrorWriteUnrestored,
+                [
+                    ("path", display_path(path)),
+                    ("source", source.to_string()),
+                    ("backups", super::display::unrestored(backups)),
+                ],
+            ),
             Self::Write { path, source } => messages.format(
                 MsgId::CliErrorWrite,
                 [("path", display_path(path)), ("source", source.to_string())],
