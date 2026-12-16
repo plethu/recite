@@ -517,7 +517,7 @@
                 },
                 {
                   "type": "SYMBOL",
-                  "name": "metadata_field"
+                  "name": "_line_field"
                 },
                 {
                   "type": "REPEAT",
@@ -1384,7 +1384,7 @@
                 },
                 {
                   "type": "SYMBOL",
-                  "name": "metadata_field"
+                  "name": "_line_field"
                 },
                 {
                   "type": "REPEAT",
@@ -2134,6 +2134,19 @@
         },
         {
           "type": "SYMBOL",
+          "name": "_line_field"
+        }
+      ]
+    },
+    "_line_field": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "plural_clause"
+        },
+        {
+          "type": "SYMBOL",
           "name": "metadata_field"
         }
       ]
@@ -2262,6 +2275,80 @@
           "content": {
             "type": "SYMBOL",
             "name": "value"
+          }
+        }
+      ]
+    },
+    "plural_clause": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "key",
+          "content": {
+            "type": "SYMBOL",
+            "name": "plural_key"
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "hspace"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
+          "type": "STRING",
+          "value": "="
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "hspace"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
+          "type": "FIELD",
+          "name": "value",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "placeholder"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "grouped_value"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "array_value"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "string"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "number"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "runtime_binding"
+              }
+            ]
           }
         }
       ]
@@ -3035,6 +3122,10 @@
     "reason_key": {
       "type": "STRING",
       "value": "reason"
+    },
+    "plural_key": {
+      "type": "STRING",
+      "value": "plural"
     },
     "effect_mode": {
       "type": "CHOICE",

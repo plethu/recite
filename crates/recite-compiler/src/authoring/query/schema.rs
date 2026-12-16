@@ -1,5 +1,7 @@
 #[path = "schema/dialogue.rs"]
 mod dialogue;
+#[path = "schema/inputs.rs"]
+mod inputs;
 #[path = "schema/metadata.rs"]
 mod metadata;
 #[path = "schema/metadata_context.rs"]
@@ -82,6 +84,9 @@ pub(super) fn complete_site(
         (Site::AvailabilityReasons { .. }, Some(schema)) => {
             metadata::reason_candidates(schema, kind, &span, &mut candidates);
         }
+        (Site::Inputs { slot, .. }, Some(schema)) => {
+            inputs::candidates(schema, slot, &span, &mut candidates);
+        }
     }
     sort_candidates(&mut candidates);
     result(candidates, unavailable)
@@ -140,6 +145,7 @@ fn candidate_kind_rank(kind: CompletionCandidateKind) -> u8 {
         CompletionCandidateKind::ProjectionQueryResult => 10,
         CompletionCandidateKind::ProjectionOutput => 11,
         CompletionCandidateKind::ProjectionLabel => 12,
+        CompletionCandidateKind::Input => 13,
     }
 }
 
@@ -171,5 +177,6 @@ fn site_span_kind(site: &Site) -> (SourceSpan, CompletionCandidateKind) {
         Site::AvailabilityReasons { token, .. } => {
             (token.clone(), CompletionCandidateKind::AvailabilityReason)
         }
+        Site::Inputs { token, .. } => (token.clone(), CompletionCandidateKind::Input),
     }
 }

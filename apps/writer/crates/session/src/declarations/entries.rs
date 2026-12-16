@@ -6,7 +6,8 @@ use recite_writer_model::SpeakerNames;
 pub enum Detail {
     /// A condition's or effect's parameters in declaration order, as (name, author-facing type).
     Parameters(Vec<(String, String)>),
-    /// A speaker's display name, a registry's values one per line, or a pointer to the source.
+    /// A speaker's display name, an input's type, a registry's values one per line, or a pointer
+    /// to the source.
     Text(String),
 }
 
@@ -32,6 +33,13 @@ pub fn entries(schema: &recite_core::schema::ProjectSchema) -> Vec<(String, Stri
             name.clone(),
             text(MsgId::WriterDeclarationSpeaker),
             Detail::Text(speakers.display_name(name).to_owned()),
+        ));
+    }
+    for (name, input) in &schema.inputs {
+        rows.push((
+            name.clone(),
+            text(MsgId::WriterDeclarationInput),
+            Detail::Text(input_type(input.value_type).into()),
         ));
     }
     for (name, registry) in &schema.registries {
@@ -90,6 +98,15 @@ fn signature(params: &[recite_core::schema::ParameterDefinition]) -> Vec<(String
         .map(|p| (p.name.clone(), parameter_type(&p.type_ref)))
         .collect()
 }
+fn input_type(value: recite_core::ast::InterpolationType) -> &'static str {
+    use recite_core::ast::InterpolationType as T;
+    match value {
+        T::String => "Text",
+        T::Integer => "Integer",
+        T::Float => "Number",
+        T::Boolean => "True or false",
+    }
+}
 fn parameter_type(value: &recite_core::schema::SchemaTypeRef) -> String {
     use recite_core::schema::SchemaTypeRef as T;
     match value {
@@ -110,6 +127,7 @@ pub fn kind_label(kind: &str) -> String {
         "effect" => text(MsgId::WriterDeclarationEffect),
         "speaker" => text(MsgId::WriterDeclarationSpeaker),
         "registry" => text(MsgId::WriterDeclarationRegistry),
+        "input" => text(MsgId::WriterDeclarationInput),
         "type" => "Types".into(),
         "availability_reason" => "Availability reasons".into(),
         "metadata_domain" => "Metadata domains".into(),

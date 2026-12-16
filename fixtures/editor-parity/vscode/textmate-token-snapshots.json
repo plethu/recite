@@ -274,6 +274,24 @@
         [" ", ["source.recite"]],
         ["comment", ["source.recite", "constant.other.symbol.recite"]]
       ]
+    },
+    {
+      "id": "plural-input",
+      "source": "> speaker=rhea plural=letters_remaining @letters_left",
+      "tokens": [
+        [">", ["source.recite", "punctuation.definition.line.recite"]],
+        [" ", ["source.recite"]],
+        ["speaker", ["source.recite", "variable.parameter.recite"]],
+        ["=", ["source.recite", "keyword.operator.assignment.recite"]],
+        ["rhea", ["source.recite", "constant.other.symbol.recite"]],
+        [" ", ["source.recite"]],
+        ["plural", ["source.recite", "variable.parameter.recite"]],
+        ["=", ["source.recite", "keyword.operator.assignment.recite"]],
+        ["letters_remaining", ["source.recite", "variable.other.placeholder.recite"]],
+        [" ", ["source.recite"]],
+        ["@", ["source.recite", "punctuation.definition.stable-id.recite"]],
+        ["letters_left", ["source.recite", "constant.other.stable-id.recite"]]
+      ]
     }
   ]
 }

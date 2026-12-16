@@ -21,3 +21,4 @@
   :else
   :match exact directive
   :case exact
+> plural=count @plural1

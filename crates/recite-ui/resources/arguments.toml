@@ -572,6 +572,9 @@ function = "string"
 [arguments."lsp-completion-projection-input"]
 type = "string"
 
+[arguments."lsp-completion-input"]
+type = "string"
+
 [arguments."lsp-completion-output"]
 kind = "string"
 

@@ -1,0 +1,66 @@
+==================
+A line names its plural input; a choice's plural is a plain field
+==================
+> speaker=rhea plural=letters_remaining @letters_left
+  You have one letter left.
+  | You have {letters_remaining} letters left.
+? plural=count @ask_count
+  Ask.
+
+---
+
+(source_file
+  (line_statement
+    (line_marker)
+    (hspace)
+    (metadata_field
+      (metadata_key
+        (identifier))
+      (value
+        (symbol
+          (identifier))))
+    (header_attribute
+      (hspace)
+      (plural_clause
+        (plural_key)
+        (placeholder
+          (identifier))))
+    (stable_id_attribute
+      (hspace)
+      (stable_id_field
+        (stable_id)))
+    (newline))
+  (prose_line
+    (indent)
+    (prose_text
+      (prose_start))
+    (newline))
+  (plural_line
+    (indent)
+    (plural_marker)
+    (prose_text
+      (prose_start)
+      (interpolation
+        (placeholder
+          (identifier)))
+      (prose_content))
+    (newline))
+  (choice_statement
+    (choice_marker)
+    (hspace)
+    (metadata_field
+      (metadata_key
+        (identifier))
+      (value
+        (symbol
+          (identifier))))
+    (stable_id_attribute
+      (hspace)
+      (stable_id_field
+        (stable_id)))
+    (newline))
+  (prose_line
+    (indent)
+    (prose_text
+      (prose_start))
+    (newline)))

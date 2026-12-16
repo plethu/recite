@@ -51,6 +51,8 @@ macro_rules! lsp_message_ids {
         | MsgId::LspCompletionProjector
         | MsgId::LspCompletionOutput
         | MsgId::LspCompletionLabel
+        | MsgId::LspCompletionInput
+        | MsgId::LspCompletionInputDocumentation
         | MsgId::LspCodeActionInsertMissingId
         | MsgId::LspCodeActionInsertAllMissingIds
         | MsgId::LspCodeActionCreateBlockStub

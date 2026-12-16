@@ -1,5 +1,5 @@
 use super::super::super::summary::MetadataValueKind;
-use recite_core::{SourceSpan, schema::SchemaTypeRef};
+use recite_core::{SourceSpan, ast::InterpolationType, schema::SchemaTypeRef};
 
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
@@ -52,6 +52,7 @@ pub enum CompletionCandidateKind {
     ProjectionQueryResult,
     ProjectionOutput,
     ProjectionLabel,
+    Input,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[non_exhaustive]
@@ -74,6 +75,8 @@ pub enum CompletionCandidateDetail {
     Projection {
         parameters: usize,
     },
+    /// What the game supplies for an input.
+    Input(InterpolationType),
 }
 impl CompletionCandidate {
     pub(crate) fn new(

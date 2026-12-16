@@ -153,6 +153,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::WriterDeclarationEffect => Some("writer-declaration-effect"),
         super::MsgId::WriterDeclarationSpeaker => Some("writer-declaration-speaker"),
         super::MsgId::WriterDeclarationRegistry => Some("writer-declaration-registry"),
+        super::MsgId::WriterDeclarationInput => Some("writer-declaration-input"),
         super::MsgId::WriterDeclarationSourceDetails => Some("writer-declaration-source-details"),
         super::MsgId::WriterBindSource => Some("writer-bind-source"),
         super::MsgId::WriterEditDeclarationSource => Some("writer-edit-declaration-source"),

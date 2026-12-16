@@ -28,6 +28,9 @@ impl Site {
             Self::AvailabilityReasons { token, .. } => {
                 CompletionSite::new(CompletionSiteKind::AvailabilityReason, token.clone(), None)
             }
+            Self::Inputs { token, .. } => {
+                CompletionSite::new(CompletionSiteKind::Input, token.clone(), None)
+            }
         }
     }
 
@@ -43,7 +46,8 @@ impl Site {
             | Self::MetadataValue { .. }
             | Self::Conditions { clause: None, .. }
             | Self::Effects(_)
-            | Self::AvailabilityReasons { .. } => None,
+            | Self::AvailabilityReasons { .. }
+            | Self::Inputs { .. } => None,
         }
     }
 }

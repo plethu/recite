@@ -40,8 +40,8 @@ them from source in local `watch` sessions and CI.
 ## Source and schema
 
 Use the [source format reference](/reference/source-format/) for syntax and keep existing `@` IDs
-when revising prose. Whenever your game adds or changes a condition, effect, or metadata key, update
-the schema producer, regenerate the manifest, and recompile against it.
+when revising prose. Whenever your game adds or changes a condition, effect, input, or metadata key,
+update the schema producer, regenerate the manifest, and recompile against it.
 
 ## Edit, check, preview
 

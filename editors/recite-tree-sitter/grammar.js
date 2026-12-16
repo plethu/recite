@@ -85,7 +85,9 @@ module.exports = grammar({
 
     block_attribute: ($) => seq($.hspace, choice($.block_default, $.metadata_field)),
 
-    header_attribute: ($) => seq($.hspace, $.metadata_field),
+    header_attribute: ($) => seq($.hspace, $._line_field),
+
+    _line_field: ($) => choice($.plural_clause, $.metadata_field),
 
     choice_attribute: ($) => seq($.hspace, $._choice_field),
 
@@ -107,6 +109,27 @@ module.exports = grammar({
         "=",
         optional($.hspace),
         field("value", $.value),
+      ),
+
+    // A line's `plural=` names the input that picks its form, as a placeholder does. Other
+    // value shapes still parse, so the compiler rather than a syntax error reports them.
+    plural_clause: ($) =>
+      seq(
+        field("key", $.plural_key),
+        optional($.hspace),
+        "=",
+        optional($.hspace),
+        field(
+          "value",
+          choice(
+            $.placeholder,
+            $.grouped_value,
+            $.array_value,
+            $.string,
+            $.number,
+            $.runtime_binding,
+          ),
+        ),
       ),
 
     metadata_field: ($) =>
@@ -256,6 +279,7 @@ module.exports = grammar({
     block_default: (_$) => "default",
     requires_key: (_$) => "requires",
     reason_key: (_$) => "reason",
+    plural_key: (_$) => "plural",
     effect_mode: (_$) => choice("immediate", "deferred", "blocking"),
 
     // Prefer the exact marker over permissive prose recovery so an indented

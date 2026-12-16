@@ -67,6 +67,8 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::LspCompletionProjector => Some("lsp-completion-projector"),
         super::MsgId::LspCompletionOutput => Some("lsp-completion-output"),
         super::MsgId::LspCompletionLabel => Some("lsp-completion-label"),
+        super::MsgId::LspCompletionInput => Some("lsp-completion-input"),
+        super::MsgId::LspCompletionInputDocumentation => Some("lsp-completion-input-documentation"),
         super::MsgId::LspCodeActionInsertMissingId => Some("lsp-code-action-insert-missing-id"),
         super::MsgId::LspCodeActionInsertAllMissingIds => {
             Some("lsp-code-action-insert-all-missing-ids")

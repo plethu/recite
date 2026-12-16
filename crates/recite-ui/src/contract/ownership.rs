@@ -228,6 +228,7 @@ pub(super) const fn clients(id: MsgId) -> &'static [Client] {
         | MsgId::WriterDeclarationEffect
         | MsgId::WriterDeclarationSpeaker
         | MsgId::WriterDeclarationRegistry
+        | MsgId::WriterDeclarationInput
         | MsgId::WriterDeclarationSourceDetails
         | MsgId::WriterBindSource
         | MsgId::WriterEditDeclarationSource

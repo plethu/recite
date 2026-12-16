@@ -83,9 +83,27 @@
           "include": "#stable-id-field"
         },
         {
+          "include": "#plural-field"
+        },
+        {
           "include": "#header-content"
         }
       ]
+    },
+    "plural-field": {
+      "comment": "A line's plural= names the input that picks its form, so the name reads as a placeholder.",
+      "match": "(?<![^\\s>])(plural)([ \\t]*)(=)([ \\t]*)([^\\s=(),\\[\\]{}#:@\"]+)",
+      "captures": {
+        "1": {
+          "name": "variable.parameter.recite"
+        },
+        "3": {
+          "name": "keyword.operator.assignment.recite"
+        },
+        "5": {
+          "name": "variable.other.placeholder.recite"
+        }
+      }
     },
     "choice-statement": {
       "begin": "^([ \\t]*)(\\?)",

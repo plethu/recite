@@ -1,4 +1,5 @@
 use recite_compiler::authoring::CancellationToken;
+use recite_core::ast::InterpolationType;
 use recite_writer_model::{View, Workbench};
 use recite_writer_session::{
     localisation::catalogue::{Catalogue, Draft},
@@ -212,4 +213,40 @@ fn requested_wording_selects_its_own_catalogue_entry() {
             .contains("formal")
     );
     assert_eq!(fs::read_to_string(&path).unwrap(), po);
+}
+
+#[test]
+fn a_scene_written_with_inputs_asks_for_them_and_picks_its_plural_form() {
+    let source = ":: start default\n> plural=letters_remaining @letters_left\n  One letter is left for {player_name}.\n  | {letters_remaining} letters are left for {player_name}.\n-> END\n";
+    let mut model = Workbench::new(source).unwrap();
+    let asked = model
+        .document()
+        .preview_bindings()
+        .iter()
+        .map(|binding| (binding.value.clone(), binding.value_type))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        asked,
+        [
+            ("letters_remaining".to_owned(), InterpolationType::Integer),
+            ("player_name".to_owned(), InterpolationType::String),
+        ]
+    );
+    let values = BTreeMap::from([
+        ("letters_remaining".into(), "3".into()),
+        ("player_name".into(), "Rhea".into()),
+    ]);
+    let request = Request::capture(
+        &model,
+        Inputs {
+            values: Some(values),
+            ..Inputs::default()
+        },
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        play(&mut model, &request).unwrap(),
+        "3 letters are left for Rhea."
+    );
 }

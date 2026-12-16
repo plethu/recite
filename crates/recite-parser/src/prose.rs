@@ -16,7 +16,7 @@ use crate::source::{LogicalLine, LogicalLines};
 
 mod text;
 
-pub use text::{ProsePiece, ProsePieceKind, ProseText};
+pub use text::{ProsePiece, ProsePieceKind, ProseText, open_placeholder};
 
 /// What kind of author-facing text a [`ProseRegion`] holds.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]

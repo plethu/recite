@@ -36,7 +36,7 @@ pub(super) fn values(
         })
         .collect::<Vec<_>>();
     flex_col((
-        (!bindings.is_empty()).then(|| section_heading(scale, "Interpolation values")),
+        (!bindings.is_empty()).then(|| section_heading(scale, "Inputs")),
         flex_col(fields)
             .cross_axis_alignment(CrossAxisAlignment::Start)
             .gap(space::TEXT.px()),
