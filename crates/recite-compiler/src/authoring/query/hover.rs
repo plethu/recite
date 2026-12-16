@@ -144,7 +144,15 @@ impl AuthoringSnapshot {
         if let context::Site::AvailabilityReasons { value, token } = site {
             return self.availability_reason_hover(key, value, token);
         }
-        let completion = self.complete(key, position);
+        // Hover names any input, even after `plural=`, where completion offers only whole numbers.
+        let site = match site {
+            context::Site::Inputs { token, .. } => context::Site::Inputs {
+                token,
+                slot: context::InputSlot::Placeholder,
+            },
+            site => site,
+        };
+        let completion = super::schema::complete_site(self, key, document, site);
         let Some((name, span)) = context::token_at(key, document.source_index(), position) else {
             return QueryResult::NoMatch;
         };

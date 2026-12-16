@@ -97,6 +97,7 @@ const LETTERS: &str = concat!(
     "  -> {\n",
     "> bind=(name:string=$player_name) @bound\n",
     "  Morning, {\n",
+    "> plural=toll @tolled\n",
 );
 
 pub(super) fn inputs_complete_and_hover_in_placeholders_and_plural_counts() {
@@ -161,5 +162,9 @@ pub(super) fn inputs_complete_and_hover_in_placeholders_and_plural_counts() {
             "{position:?}: {shown}"
         );
     }
+    // A plural count that is not a whole number still hovers, so the author can see why it fails.
+    let hover = harness.hover(letters.clone(), Position::new(11, 11));
+    let shown = serde_json::to_string(&hover).unwrap_or_default();
+    assert!(shown.contains("input `toll` -> float"), "{shown}");
     harness.finish();
 }
