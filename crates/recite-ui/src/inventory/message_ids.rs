@@ -349,7 +349,7 @@ message_ids! {
     CliErrorUnknownPrompt, CliErrorRead, CliErrorReadDir, CliErrorWrite, CliErrorWriteUnrestored, CliErrorWatch,
     LspRenameIdReserved, LspRenameIdMalformed, LspRenameIdInUse, LspRenameIdInCatalog, LspRenameIdCatalogMalformed, LspRenameIdCatalogUnreadable, LspRenameIdIncomplete,
     LspHoverRequires, LspHoverIf, LspHoverSpeaker, LspHoverSpeakerWithDisplayName, LspHoverMetadata,
-    LspHoverMetadataWithDomain, LspHoverCondition, LspHoverEffect, LspHoverProjectionQuery, LspHoverPresentationProjector,
+    LspHoverMetadataWithDomain, LspHoverCondition, LspHoverEffect, LspHoverInput, LspHoverProjectionQuery, LspHoverPresentationProjector,
     LspHoverPresentationOutput, LspHoverPresentationLabel, LspHoverBlock, LspHoverRegistry, LspHoverMetadataDomain,
     LspHoverAvailabilityReason, LspHoverRegistryValue, LspHoverEnumValue, LspHoverDomainValue, LspHoverProducedBy,
     LspHoverSchemaProducer, LspHoverSchemaFreshness, LspHoverSchemaFreshnessState, LspHoverSchemaFreshnessStatus, LspHoverSchemaFreshnessUnavailable, LspHoverSchemaScopedFingerprints, LspCompletionAvailabilityReason, LspCompletionBlock,

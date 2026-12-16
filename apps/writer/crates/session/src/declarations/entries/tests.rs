@@ -130,10 +130,10 @@ fn inputs_are_listed_with_the_type_the_game_supplies() -> Result<(), String> {
     assert_eq!(
         entries(&schema),
         [
-            input("has_met", "True or false"),
-            input("letters_remaining", "Integer"),
-            input("toll", "Number"),
-            input("traveller_name", "Text"),
+            input("has_met", "true or false"),
+            input("letters_remaining", "whole number"),
+            input("toll", "finite number"),
+            input("traveller_name", "text"),
         ]
     );
     assert_eq!(kind_label("input"), "Input");

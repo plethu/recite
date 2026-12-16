@@ -123,6 +123,8 @@ module.exports = grammar({
           "value",
           choice(
             $.placeholder,
+            $.call,
+            $.binding,
             $.grouped_value,
             $.array_value,
             $.string,

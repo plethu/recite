@@ -92,7 +92,7 @@
     },
     "plural-field": {
       "comment": "A line's plural= names the input that picks its form, so the name reads as a placeholder.",
-      "match": "(?<![^\\s>])(plural)([ \\t]*)(=)([ \\t]*)([^\\s=(),\\[\\]{}#:@\"]+)",
+      "match": "(?<![^\\s>])(plural)([ \\t]*)(=)([ \\t]*)([^\\s=(),\\[\\]{}#:@\"$0-9+-][^\\s=(),\\[\\]{}#:@\"]*+)(?![(:])",
       "captures": {
         "1": {
           "name": "variable.parameter.recite"

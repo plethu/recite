@@ -157,8 +157,8 @@ Without a schema, placeholders aren't checked against declarations. They show wh
 game supplies, and a plural line's input must be a whole number when the line plays.
 
 Write `\{` and `\}` for literal braces. Recite reads `plural` itself, as it does `speaker`, so it
-never reaches the game as metadata. Scenes that still use `bind=(name:type=$value)` keep working in
-this release; [`recite project upgrade`](/reference/cli/#upgrading-recite) rewrites them.
+never reaches the game as metadata. Lines written with the older `bind=(name:type=$value)` still
+compile; [`recite project upgrade`](/reference/cli/#upgrading-recite) rewrites them to inputs.
 
 ## Choices and targets
 

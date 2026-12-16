@@ -656,6 +656,7 @@ lsp-hover-metadata = Recite metadata key `{$name}`.{$detail}
 lsp-hover-metadata-with-domain = Recite metadata key `{$name}`. Values use metadata domain `{$domain}`.{$detail}
 lsp-hover-condition = condition -> {$returns}
 lsp-hover-effect = effect request -> {$modes}
+lsp-hover-input = input `{$name}` -> {$type}
 lsp-hover-projection-query = projection query `{$name}` -> {$returns}
 lsp-hover-presentation-projector = presentation projector `{$name}` with {$inputs} inputs, {$queries} queries, and {$outputs} outputs.
 lsp-hover-presentation-output = presentation output `{$name}` from projector `{$projector}` -> {$target} {$kind}.

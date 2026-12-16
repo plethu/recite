@@ -435,6 +435,10 @@ detail = "string"
 [arguments."lsp-hover-condition"]
 returns = "string"
 
+[arguments."lsp-hover-input"]
+name = "string"
+type = "string"
+
 [arguments."lsp-hover-effect"]
 modes = "string"
 

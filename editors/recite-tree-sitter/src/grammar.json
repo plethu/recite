@@ -2330,6 +2330,14 @@
               },
               {
                 "type": "SYMBOL",
+                "name": "call"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "binding"
+              },
+              {
+                "type": "SYMBOL",
                 "name": "grouped_value"
               },
               {

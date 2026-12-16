@@ -187,6 +187,20 @@ pub fn open_placeholder(line: &str, cursor: usize) -> Option<usize> {
         .then_some(brace.source.end)
 }
 
+/// The line or choice header that owns a body line, given the lines above it, nearest first. Prose,
+/// plural forms, blank lines and comments sit between them; any other statement means the body line
+/// has no header.
+pub fn body_header<'a>(lines_above: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
+    for line in lines_above {
+        match StatementMarker::parse(line.trim_start()) {
+            None | Some(StatementMarker::Comment) => {}
+            Some(StatementMarker::Line | StatementMarker::Choice) => return Some(line),
+            Some(_) => return None,
+        }
+    }
+    None
+}
+
 /// Split one source line into prose and inline syntax. Only well-formed markup tags count as
 /// syntax, so bracketed prose such as `[The door opens.]` stays checkable.
 fn scan_line(text: &mut ProseText, line: &str, offset: usize, string_escapes: bool) {

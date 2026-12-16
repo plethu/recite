@@ -365,6 +365,6 @@ fn colons_and_arrows_complete_targets_but_not_punctuation() {
 }
 
 #[test]
-fn braces_and_plural_counts_complete_declared_inputs() {
-    super::completion_triggers::braces_and_plural_counts_complete_declared_inputs();
+fn inputs_complete_and_hover_in_placeholders_and_plural_counts() {
+    super::completion_triggers::inputs_complete_and_hover_in_placeholders_and_plural_counts();
 }

@@ -3,7 +3,7 @@ mod provenance;
 pub use provenance::{capture_provenance, catalogue_stale};
 
 mod inputs;
-pub use inputs::{Inputs, parse_value};
+pub use inputs::{Inputs, parse_value, value_kind};
 
 mod request;
 pub use request::Request;

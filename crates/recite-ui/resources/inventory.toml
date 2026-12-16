@@ -980,6 +980,7 @@ resource_ids = [
     "lsp-hover-metadata-with-domain",
     "lsp-hover-condition",
     "lsp-hover-effect",
+    "lsp-hover-input",
     "lsp-hover-projection-query",
     "lsp-hover-presentation-projector",
     "lsp-hover-presentation-output",

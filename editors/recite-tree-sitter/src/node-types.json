@@ -991,6 +991,14 @@
             "named": true
           },
           {
+            "type": "binding",
+            "named": true
+          },
+          {
+            "type": "call",
+            "named": true
+          },
+          {
             "type": "grouped_value",
             "named": true
           },

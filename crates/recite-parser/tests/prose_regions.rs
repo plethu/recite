@@ -3,7 +3,9 @@
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use recite_parser::{ProsePieceKind, ProseRegionKind, open_placeholder, prose_regions};
+use recite_parser::{
+    ProsePieceKind, ProseRegionKind, body_header, open_placeholder, prose_regions,
+};
 
 fn fixture(relative: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -197,4 +199,18 @@ fn an_unclosed_brace_on_a_body_line_opens_a_placeholder_name() {
         let line = line.replacen('^', "", 1);
         assert_eq!(open_placeholder(&line, cursor), expected, "{line:?}");
     }
+}
+
+#[test]
+fn a_body_line_belongs_to_the_nearest_line_or_choice_header_above_it() {
+    let above = |lines: &[&'static str]| body_header(lines.iter().rev().copied());
+    let header = "> bind=(name:string=$name) @a1";
+    assert_eq!(
+        above(&[header, "  One crate.", "", "  | Crates."]),
+        Some(header)
+    );
+    assert_eq!(above(&["? @c1", "  # aside"]), Some("? @c1"));
+    assert_eq!(above(&["> @a1", "  -> next"]), None);
+    assert_eq!(above(&[":: start default"]), None);
+    assert_eq!(above(&[]), None);
 }

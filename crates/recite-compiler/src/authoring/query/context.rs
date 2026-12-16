@@ -1,4 +1,4 @@
-use recite_core::lexical::{PLURAL_FIELD, SPEAKER_FIELD};
+use recite_core::lexical::{BIND_FIELD, PLURAL_FIELD, SPEAKER_FIELD};
 use recite_core::{
     DocumentKey, SourceLineIndex, SourcePosition, SourceSpan, schema::MetadataTarget,
 };
@@ -65,6 +65,18 @@ pub(super) fn at(
     let line_trim_offset = line.len() - line_trimmed.len();
 
     if let Some(start) = recite_parser::open_placeholder(line, cursor) {
+        let lines_above = (1..position.line())
+            .rev()
+            .filter_map(|number| line_at(index, number))
+            .map(|line| line.text);
+        // A `bind=` header names its own placeholders, which the schema's inputs would not match.
+        if recite_parser::body_header(lines_above).is_some_and(|header| {
+            recite_parser::metadata_assignments(header)
+                .iter()
+                .any(|assignment| assignment.key == BIND_FIELD)
+        }) {
+            return None;
+        }
         return Some(Site::Inputs {
             token: span(key, source, start, cursor),
             slot: InputSlot::Placeholder,

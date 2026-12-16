@@ -15,6 +15,7 @@ macro_rules! lsp_message_ids {
         | MsgId::LspHoverMetadataWithDomain
         | MsgId::LspHoverCondition
         | MsgId::LspHoverEffect
+        | MsgId::LspHoverInput
         | MsgId::LspHoverProjectionQuery
         | MsgId::LspHoverPresentationProjector
         | MsgId::LspHoverPresentationOutput

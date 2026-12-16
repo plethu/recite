@@ -1,4 +1,5 @@
 use crate::messages::{MsgId, text};
+use crate::preview::value_kind;
 use recite_writer_model::SpeakerNames;
 
 /// What the declarations sheet shows for one declaration.
@@ -39,7 +40,7 @@ pub fn entries(schema: &recite_core::schema::ProjectSchema) -> Vec<(String, Stri
         rows.push((
             name.clone(),
             text(MsgId::WriterDeclarationInput),
-            Detail::Text(input_type(input.value_type).into()),
+            Detail::Text(value_kind(input.value_type).into()),
         ));
     }
     for (name, registry) in &schema.registries {
@@ -97,15 +98,6 @@ fn signature(params: &[recite_core::schema::ParameterDefinition]) -> Vec<(String
         .iter()
         .map(|p| (p.name.clone(), parameter_type(&p.type_ref)))
         .collect()
-}
-fn input_type(value: recite_core::ast::InterpolationType) -> &'static str {
-    use recite_core::ast::InterpolationType as T;
-    match value {
-        T::String => "Text",
-        T::Integer => "Integer",
-        T::Float => "Number",
-        T::Boolean => "True or false",
-    }
 }
 fn parameter_type(value: &recite_core::schema::SchemaTypeRef) -> String {
     use recite_core::schema::SchemaTypeRef as T;

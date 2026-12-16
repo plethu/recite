@@ -64,3 +64,71 @@ A line names its plural input; a choice's plural is a plain field
     (prose_text
       (prose_start))
     (newline)))
+
+==================
+Other plural values parse, for the compiler to report
+==================
+> plural=count(x) @a1
+> plural=count:int=$x @a2
+> plural=(x) speaker=rhea @a3
+
+---
+
+(source_file
+  (line_statement
+    (line_marker)
+    (hspace)
+    (plural_clause
+      (plural_key)
+      (call
+        (function_name
+          (identifier))
+        (arguments
+          (argument
+            (value
+              (symbol
+                (identifier)))))))
+    (stable_id_attribute
+      (hspace)
+      (stable_id_field
+        (stable_id)))
+    (newline))
+  (line_statement
+    (line_marker)
+    (hspace)
+    (plural_clause
+      (plural_key)
+      (binding
+        (identifier)
+        (type_name
+          (identifier))
+        (value
+          (runtime_binding
+            (identifier)))))
+    (stable_id_attribute
+      (hspace)
+      (stable_id_field
+        (stable_id)))
+    (newline))
+  (line_statement
+    (line_marker)
+    (hspace)
+    (plural_clause
+      (plural_key)
+      (grouped_value
+        (expression_part
+          (symbol
+            (identifier)))))
+    (header_attribute
+      (hspace)
+      (metadata_field
+        (metadata_key
+          (identifier))
+        (value
+          (symbol
+            (identifier)))))
+    (stable_id_attribute
+      (hspace)
+      (stable_id_field
+        (stable_id)))
+    (newline)))

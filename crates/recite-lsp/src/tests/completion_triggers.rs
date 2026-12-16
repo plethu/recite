@@ -89,12 +89,17 @@ const LETTERS: &str = concat!(
     ":: start default\n",
     "> speaker=rhea plural=letters_remaining @letters_left\n",
     "  You have one letter left, {\n",
-    "  | You have {letters_remaining} letters left.\n",
+    "  | You have {letters_remaining} letters left, {\n",
     "> @escaped\n",
     "  Braces like \\{\n",
+    "? plural= @ask\n",
+    "  Ask {\n",
+    "  -> {\n",
+    "> bind=(name:string=$player_name) @bound\n",
+    "  Morning, {\n",
 );
 
-pub(super) fn braces_and_plural_counts_complete_declared_inputs() {
+pub(super) fn inputs_complete_and_hover_in_placeholders_and_plural_counts() {
     let temp = TempDir::new().unwrap_or_else(|error| panic!("tempdir: {error}"));
     write_file(
         temp.path(),
@@ -136,10 +141,25 @@ pub(super) fn braces_and_plural_counts_complete_declared_inputs() {
         typed(&mut harness, &letters, 1, 22, "="),
         ["letters_remaining"]
     );
-    // An escaped brace is prose.
-    assert_eq!(
-        typed(&mut harness, &letters, 5, 16, "{"),
-        Vec::<String>::new()
-    );
+    let every_input = ["has_met", "letters_remaining", "toll", "traveller_name"];
+    assert_eq!(typed(&mut harness, &letters, 3, 48, "{"), every_input);
+    assert_eq!(typed(&mut harness, &letters, 7, 7, "{"), every_input);
+    // An escaped brace is prose, a choice has no plural form, and a brace on a divert line is
+    // punctuation.
+    let nothing = Vec::<String>::new();
+    assert_eq!(typed(&mut harness, &letters, 5, 16, "{"), nothing);
+    assert_eq!(typed(&mut harness, &letters, 6, 9, "="), nothing);
+    assert_eq!(typed(&mut harness, &letters, 8, 6, "{"), nothing);
+    // A `bind=` line names its own placeholders.
+    assert_eq!(typed(&mut harness, &letters, 10, 12, "{"), nothing);
+    // Hovering an input, in a placeholder or as a plural count, shows its type.
+    for position in [Position::new(3, 16), Position::new(1, 25)] {
+        let hover = harness.hover(letters.clone(), position);
+        let shown = serde_json::to_string(&hover).unwrap_or_default();
+        assert!(
+            shown.contains("input `letters_remaining` -> int"),
+            "{position:?}: {shown}"
+        );
+    }
     harness.finish();
 }

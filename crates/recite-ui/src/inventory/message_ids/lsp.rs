@@ -15,6 +15,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::LspHoverMetadataWithDomain => Some("lsp-hover-metadata-with-domain"),
         super::MsgId::LspHoverCondition => Some("lsp-hover-condition"),
         super::MsgId::LspHoverEffect => Some("lsp-hover-effect"),
+        super::MsgId::LspHoverInput => Some("lsp-hover-input"),
         super::MsgId::LspHoverProjectionQuery => Some("lsp-hover-projection-query"),
         super::MsgId::LspHoverPresentationProjector => Some("lsp-hover-presentation-projector"),
         super::MsgId::LspHoverPresentationOutput => Some("lsp-hover-presentation-output"),

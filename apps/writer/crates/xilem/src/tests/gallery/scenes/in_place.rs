@@ -342,5 +342,7 @@ fn prepared<V: WidgetView<App, Widget = Passthrough>>(stage: &mut Stage<App, V>)
         }
         stage.settle();
     }
-    stage.warnings.push("preview did not finish preparing".into());
+    stage
+        .warnings
+        .push("preview did not finish preparing".into());
 }

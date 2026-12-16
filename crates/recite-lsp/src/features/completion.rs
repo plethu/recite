@@ -24,6 +24,15 @@ pub(crate) fn completion(
     if !trigger_starts_a_target(index, source_position, trigger) {
         return None;
     }
+    // `{` opens a placeholder; on an effect, condition or divert line it is only punctuation.
+    let opens_a_placeholder = || {
+        snapshot
+            .completion_site(key, source_position)
+            .is_some_and(|site| site.kind() == CompletionSiteKind::Input)
+    };
+    if trigger == Some("{") && !opens_a_placeholder() {
+        return None;
+    }
     let result = snapshot.complete(key, source_position);
     let candidates = match result {
         QueryResult::Ready(candidates)

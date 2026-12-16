@@ -69,6 +69,16 @@ impl Inputs {
     }
 }
 
+/// What an input's value is, in the words the preview's fields and the declarations sheet share.
+pub fn value_kind(kind: InterpolationType) -> &'static str {
+    match kind {
+        InterpolationType::String => "text",
+        InterpolationType::Integer => "whole number",
+        InterpolationType::Float => "finite number",
+        InterpolationType::Boolean => "true or false",
+    }
+}
+
 /// The same declared scalar validation serves worker capture and staged input controls.
 pub fn parse_value(kind: InterpolationType, value: &str) -> Result<ScalarValue, String> {
     let invalid = || text(MsgId::WriterTrialInvalidValue);

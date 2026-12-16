@@ -25,3 +25,24 @@ macro_rules! writer_plural_message_ids {
             | MsgId::WriterPluralRange
     };
 }
+
+// The native Writer's declarations sheet and the schema source behind it.
+macro_rules! writer_declaration_message_ids {
+    () => {
+        MsgId::WriterDeclarations
+            | MsgId::WriterUnknownProducer
+            | MsgId::WriterDeclarationCondition
+            | MsgId::WriterDeclarationEffect
+            | MsgId::WriterDeclarationSpeaker
+            | MsgId::WriterDeclarationRegistry
+            | MsgId::WriterDeclarationInput
+            | MsgId::WriterDeclarationSourceDetails
+            | MsgId::WriterBindSource
+            | MsgId::WriterEditDeclarationSource
+            | MsgId::WriterGenerateSchema
+            | MsgId::WriterSchemaCurrent
+            | MsgId::WriterSchemaStale
+            | MsgId::WriterSchemaReadOnly
+            | MsgId::WriterBrowseSchema
+    };
+}
