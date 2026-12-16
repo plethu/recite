@@ -363,13 +363,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
                 }
                 stage.shot(record, title);
                 if matches!(screen, Screen::Declarations) {
-                    if !stage.activate("tickets · Input") {
-                        stage.warnings.push("no tickets input to choose".into());
-                    }
-                    stage.settle();
-                    // In a narrow window the detail sits below the list.
-                    stage.scroll_into_view("Whole number");
-                    stage.shot(record, "Declarations, an input chosen");
+                    super::declarations::chosen_input(&mut stage, record);
                 }
             },
         );

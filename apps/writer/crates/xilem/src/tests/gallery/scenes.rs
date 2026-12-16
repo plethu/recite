@@ -3,6 +3,7 @@
 //! Scene ids are stable: comparisons match baseline frames by id, so rename one only together with
 //! a new baseline. Add a scene when a surface or state ships; reviewers cannot judge what is absent.
 mod coverage;
+mod declarations;
 mod in_place;
 mod nearby;
 mod plural;
