@@ -71,8 +71,7 @@ pub(super) fn bindings(rows: &mut Vec<Value>) -> Result<(), Box<dyn std::error::
     inputs(rows)
 }
 
-/// Input placeholders resolve against the schema's declarations, so binding them costs the same
-/// as `bind=`.
+/// Analysing input placeholders against the schema, and then reading their accepted bindings.
 fn inputs(rows: &mut Vec<Value>) -> Result<(), Box<dyn std::error::Error>> {
     let mut source = String::from(":: start default\n");
     for n in 0..1_000 {
@@ -91,9 +90,12 @@ fn inputs(rows: &mut Vec<Value>) -> Result<(), Box<dyn std::error::Error>> {
             .insert(name.to_owned(), InputDefinition::new(value_type));
     }
     let mut document = Document::new(source)?;
-    document.refresh_project(ProjectContext {
+    let context = ProjectContext {
         documents: Vec::new(),
         schema: Some(schema),
+    };
+    super::measure("input_project_refresh", rows, || {
+        document.refresh_project(context)
     })?;
     assert_eq!(document.diagnostics(), []);
     let bindings = super::measure("first_input_preview_bindings", rows, || {
