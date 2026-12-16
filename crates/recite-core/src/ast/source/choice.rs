@@ -1,7 +1,9 @@
+use crate::schema::ProjectSchema;
 use crate::{AvailabilityReasonId, ChoiceId, LineId, SourceId, SourceSpan, StableId};
 
 use super::{
-    ConditionExpression, DivertTarget, InterpolationBinding, SourceMetadata, SourceText, Statement,
+    ChoiceInterpolation, ConditionExpression, DivertTarget, InterpolationBinding, SourceMetadata,
+    SourceText, Statement,
 };
 
 /// A player-selectable choice. Missing IDs are represented for later
@@ -16,7 +18,7 @@ pub struct Choice {
     pub header_fields_end: Option<SourceSpan>,
     pub id: Option<ChoiceId>,
     pub source_text: SourceText,
-    pub interpolation_bindings: Vec<InterpolationBinding>,
+    pub interpolation: ChoiceInterpolation,
     pub metadata: SourceMetadata,
     pub availability_requirement: Option<ChoiceAvailabilityRequirement>,
     pub availability_reason_override: Option<ChoiceAvailabilityReasonOverride>,
@@ -38,7 +40,7 @@ impl Choice {
             header_fields_end: None,
             id,
             source_text,
-            interpolation_bindings: Vec::new(),
+            interpolation: ChoiceInterpolation::default(),
             metadata: SourceMetadata::new(),
             availability_requirement: None,
             availability_reason_override: None,
@@ -74,9 +76,18 @@ impl Choice {
     }
 
     #[must_use]
-    pub fn with_interpolation_bindings(mut self, bindings: Vec<InterpolationBinding>) -> Self {
-        self.interpolation_bindings = bindings;
+    pub fn with_interpolation(mut self, interpolation: ChoiceInterpolation) -> Self {
+        self.interpolation = interpolation;
         self
+    }
+
+    /// The bindings the choice text's placeholders read; see [`ChoiceInterpolation::bindings`].
+    #[must_use]
+    pub fn interpolation_bindings(
+        &self,
+        schema: Option<&ProjectSchema>,
+    ) -> Vec<InterpolationBinding> {
+        self.interpolation.bindings(&self.source_text.text, schema)
     }
 
     #[must_use]

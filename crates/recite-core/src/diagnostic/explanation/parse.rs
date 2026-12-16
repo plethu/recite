@@ -138,6 +138,19 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
         ],
     ),
     DiagnosticExplanation::new(
+        "RECITE_PARSE021",
+        DiagnosticCategory::Parse,
+        "A `plural=` field is somewhere it can't pick a plural form.",
+        &[
+            "The line also has `bind=`, which declares its placeholders itself.",
+            "The field is on a choice, which has only one form.",
+        ],
+        &[
+            "Replace the line's `bind=` fields with inputs declared in the schema, then keep `plural=`.",
+            "Remove `plural=` from the choice.",
+        ],
+    ),
+    DiagnosticExplanation::new(
         "RECITE_PARSE034",
         DiagnosticCategory::Parse,
         "A gettext PO record is not structurally valid.",

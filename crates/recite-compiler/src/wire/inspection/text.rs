@@ -1,7 +1,6 @@
 //! Text rows retain authored/plural forms and interpolation bindings.
 use recite_core::{
     AvailabilityReasonId,
-    ast::InterpolationType,
     compiled::{
         CompiledChoice, CompiledInterpolationBinding, CompiledLine, MetadataIndex, SpeakerIndex,
     },
@@ -70,15 +69,9 @@ impl Serialize for Inspection<'_, CompiledChoice> {
 impl Serialize for Inspection<'_, CompiledInterpolationBinding> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let binding = self.0;
-        let value_type = match binding.value_type {
-            InterpolationType::String => "string",
-            InterpolationType::Integer => "int",
-            InterpolationType::Float => "float",
-            InterpolationType::Boolean => "bool",
-        };
         let mut object = serializer.serialize_struct("CompiledInterpolationBinding", 3)?;
         object.serialize_field("name", binding.name.as_str())?;
-        object.serialize_field("type", value_type)?;
+        object.serialize_field("type", binding.value_type.spelling())?;
         object.serialize_field("value", binding.value.as_str())?;
         object.end()
     }

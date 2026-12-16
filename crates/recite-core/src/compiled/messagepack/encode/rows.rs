@@ -161,13 +161,7 @@ pub(super) struct MsgInterpolationBinding<'a>(&'a str, &'a str, &'static str);
 
 impl<'a> From<&'a CompiledInterpolationBinding> for MsgInterpolationBinding<'a> {
     fn from(binding: &'a CompiledInterpolationBinding) -> Self {
-        let value_type = match binding.value_type {
-            crate::ast::InterpolationType::String => "string",
-            crate::ast::InterpolationType::Integer => "int",
-            crate::ast::InterpolationType::Float => "float",
-            crate::ast::InterpolationType::Boolean => "bool",
-        };
-        Self(&binding.name, &binding.value, value_type)
+        Self(&binding.name, &binding.value, binding.value_type.spelling())
     }
 }
 

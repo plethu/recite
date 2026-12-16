@@ -125,7 +125,7 @@ fn render_bound_template_inner(
                 name: binding.value.clone(),
                 reason: format!(
                     "expected {}, got {}",
-                    type_name(binding.value_type),
+                    binding.value_type.spelling(),
                     value_kind(&value)
                 ),
             });
@@ -143,15 +143,6 @@ fn matches_type(value: &ScalarValue, value_type: InterpolationType) -> bool {
             | (ScalarValue::Float(_), InterpolationType::Float)
             | (ScalarValue::Boolean(_), InterpolationType::Boolean)
     )
-}
-
-fn type_name(value_type: InterpolationType) -> &'static str {
-    match value_type {
-        InterpolationType::String => "string",
-        InterpolationType::Integer => "int",
-        InterpolationType::Float => "float",
-        InterpolationType::Boolean => "bool",
-    }
 }
 
 pub(super) fn value_kind(value: &ScalarValue) -> &'static str {

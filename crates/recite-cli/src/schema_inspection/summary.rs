@@ -90,6 +90,19 @@ fn from_summary(
                 )
             })
             .collect(),
+        inputs: summary
+            .inputs()
+            .iter()
+            .map(|input| {
+                declaration(
+                    "input",
+                    input.name(),
+                    serde_json::json!({ "type": input.value_type().spelling() }),
+                    input.provenance(),
+                    input.capability(),
+                )
+            })
+            .collect(),
         conditions: schema
             .conditions
             .iter()

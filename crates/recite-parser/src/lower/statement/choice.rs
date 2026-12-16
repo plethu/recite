@@ -38,7 +38,7 @@ impl Lowerer<'_, '_> {
             availability_requirement,
             availability_reason_override,
         } = self.lower_choice_clauses(choice_fields);
-        let (metadata, echo, bindings) = self.lower_choice_metadata(&metadata_fields);
+        let (metadata, echo, interpolation) = self.lower_choice_metadata(&metadata_fields);
         let body = self.lower_prose_body(choice_index, true, false);
         let mut target = None;
         let mut statements = Vec::new();
@@ -59,7 +59,7 @@ impl Lowerer<'_, '_> {
         .with_source_id(id.source_id)
         .with_source_id_spans(id.span, id.fields_end)
         .with_metadata(metadata)
-        .with_interpolation_bindings(bindings)
+        .with_interpolation(interpolation)
         .with_echo(echo)
         .with_statements(statements);
         if let Some(requirement) = availability_requirement {

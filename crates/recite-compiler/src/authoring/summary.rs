@@ -5,6 +5,7 @@ use recite_core::{
         EffectMode, IfBranch, InterpolationBinding, Line, MatchBranch, SourceFile, SourceMetadata,
         Statement,
     },
+    schema::ProjectSchema,
 };
 use std::{collections::BTreeSet, sync::Arc};
 
@@ -29,8 +30,14 @@ pub struct AuthoringSummary {
 }
 
 impl AuthoringSummary {
-    pub(crate) fn from_source_file(source_file: &SourceFile) -> Self {
-        let mut collector = Collector::default();
+    pub(crate) fn from_source_file(
+        source_file: &SourceFile,
+        schema: Option<&ProjectSchema>,
+    ) -> Self {
+        let mut collector = Collector {
+            schema,
+            ..Collector::default()
+        };
         for block in &source_file.blocks {
             collector.block(block);
         }
@@ -85,7 +92,8 @@ impl AuthoringSummary {
 }
 
 #[derive(Default)]
-struct Collector {
+struct Collector<'a> {
+    schema: Option<&'a ProjectSchema>,
     blocks: Vec<BlockDefinitionSummary>,
     block_references: Vec<BlockReferenceSummary>,
     stable_ids: Vec<StableIdSummary>,
@@ -96,7 +104,7 @@ struct Collector {
     binding_values: BTreeSet<String>,
 }
 
-impl Collector {
+impl Collector<'_> {
     fn block(&mut self, block: &Block) {
         self.binding_values.clear();
         self.blocks.push(BlockDefinitionSummary {
@@ -127,7 +135,7 @@ impl Collector {
     }
 
     fn line(&mut self, enclosing_block: &BlockId, line: &Line) {
-        self.bindings(&line.interpolation_bindings);
+        self.bindings(&line.interpolation_bindings(self.schema));
         self.stable_ids.push(StableIdSummary {
             kind: StableIdKind::Line,
             source_id: line.source_id.clone(),
@@ -143,7 +151,7 @@ impl Collector {
     }
 
     fn choice(&mut self, enclosing_block: &BlockId, choice: &Choice) {
-        self.bindings(&choice.interpolation_bindings);
+        self.bindings(&choice.interpolation_bindings(self.schema));
         self.stable_ids.push(StableIdSummary {
             kind: StableIdKind::Choice,
             source_id: choice.source_id.clone(),

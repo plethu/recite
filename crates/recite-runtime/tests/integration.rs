@@ -2,6 +2,8 @@
 
 #[path = "adapter_conformance.rs"]
 mod adapter_conformance;
+#[path = "declared_inputs.rs"]
+mod declared_inputs;
 #[path = "generated_programs.rs"]
 mod generated_programs;
 #[path = "interpolation.rs"]

@@ -30,6 +30,11 @@
       "propertyNames": { "$ref": "#/$defs/definitionName" },
       "additionalProperties": { "$ref": "#/$defs/speakerDefinition" }
     },
+    "inputs": {
+      "type": "object",
+      "propertyNames": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+      "additionalProperties": { "$ref": "#/$defs/inputDefinition" }
+    },
     "conditions": {
       "type": "object",
       "propertyNames": { "$ref": "#/$defs/definitionName" },
@@ -171,6 +176,14 @@
           "type": "array",
           "items": { "$ref": "#/$defs/producerFingerprint" }
         }
+      }
+    },
+    "inputDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["string", "int", "float", "bool"] }
       }
     },
     "speakerDefinition": {

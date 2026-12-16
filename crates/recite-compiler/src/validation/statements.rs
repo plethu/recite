@@ -164,10 +164,9 @@ impl<'a> Validator<'a> {
                 self.participation,
             );
             if let Some(plural_source_text) = &line.plural_source_text {
-                self.validate_plural_line(source_file, line, plural_source_text);
-            } else {
-                self.validate_interpolation(&line.source_text, &line.interpolation_bindings);
+                self.validate_plural_shape(source_file, line, plural_source_text);
             }
+            self.validate_line_interpolation(line);
         }
         if self.participation.ast_structure() == ValidationCompleteness::Complete
             && self.participation.metadata() == ValidationCompleteness::Complete
@@ -203,7 +202,7 @@ impl<'a> Validator<'a> {
                 O::ChoiceSourceText,
                 self.participation,
             );
-            self.validate_interpolation(&choice.source_text, &choice.interpolation_bindings);
+            self.validate_choice_interpolation(choice);
         }
         if self.participation.ast_structure() == ValidationCompleteness::Complete
             && self.participation.metadata() == ValidationCompleteness::Complete

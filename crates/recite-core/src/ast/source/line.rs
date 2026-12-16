@@ -1,6 +1,8 @@
 use crate::{LineId, SourceExtent, SourceId, SourceSpan, SpeakerId, StableId};
 
-use super::{InterpolationBinding, SourceMetadata, Statement};
+use crate::schema::ProjectSchema;
+
+use super::{InterpolationBinding, LineInterpolation, SourceMetadata, Statement};
 
 /// Localisable source text with its own span.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -36,7 +38,7 @@ pub struct Line {
     pub source_text: SourceText,
     /// Optional second source form selected by gettext plural rules.
     pub plural_source_text: Option<SourceText>,
-    pub interpolation_bindings: Vec<InterpolationBinding>,
+    pub interpolation: LineInterpolation,
     pub metadata: SourceMetadata,
     pub statements: Vec<Statement>,
     pub span: SourceSpan,
@@ -57,7 +59,7 @@ impl Line {
             speaker_extent: None,
             source_text,
             plural_source_text: None,
-            interpolation_bindings: Vec::new(),
+            interpolation: LineInterpolation::default(),
             metadata: SourceMetadata::new(),
             statements: Vec::new(),
             span,
@@ -107,9 +109,24 @@ impl Line {
     }
 
     #[must_use]
-    pub fn with_interpolation_bindings(mut self, bindings: Vec<InterpolationBinding>) -> Self {
-        self.interpolation_bindings = bindings;
+    pub fn with_interpolation(mut self, interpolation: LineInterpolation) -> Self {
+        self.interpolation = interpolation;
         self
+    }
+
+    /// The bindings both forms' placeholders read; see [`LineInterpolation::bindings`].
+    #[must_use]
+    pub fn interpolation_bindings(
+        &self,
+        schema: Option<&ProjectSchema>,
+    ) -> Vec<InterpolationBinding> {
+        let mut texts = vec![self.source_text.text.as_str()];
+        texts.extend(
+            self.plural_source_text
+                .as_ref()
+                .map(|text| text.text.as_str()),
+        );
+        self.interpolation.bindings(&texts, schema)
     }
 
     #[must_use]

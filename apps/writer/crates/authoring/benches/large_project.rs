@@ -327,6 +327,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Some("preview_start") => Some(3_900_000),
                 Some("preview_bindings") => Some(128),
                 Some("first_preview_bindings") => Some(512),
+                Some("first_input_preview_bindings") => Some(640),
+                Some("input_project_refresh") => Some(7_000_000),
                 Some("preview_catalogue_start") => {
                     dhat::assert!(
                         row["allocations"]

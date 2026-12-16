@@ -44,6 +44,16 @@ pub(super) fn insert_sections(
     }
     insert_object(root, "speakers", speakers);
 
+    // An empty section is left out, so a schema without inputs exports as if it didn't exist.
+    if !schema.inputs.is_empty() {
+        let inputs = schema
+            .inputs
+            .iter()
+            .map(|(name, input)| (name.clone(), json!({ "type": input.value_type.spelling() })))
+            .collect();
+        insert_object(root, "inputs", inputs);
+    }
+
     let conditions = schema
         .conditions
         .iter()

@@ -2,7 +2,9 @@ use crate::diagnostic_contracts::arguments;
 use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
 use std::collections::BTreeSet;
 
-use super::super::raw::{Named, RawRegistryDefinition, RawSpeakerDefinition, RawTypeDefinition};
+use super::super::raw::{
+    Named, RawInputDefinition, RawRegistryDefinition, RawSpeakerDefinition, RawTypeDefinition,
+};
 use super::super::spans::ManifestSpans;
 use super::super::validate::{
     duplicate_definition, validate_manifest_name, validate_non_empty_string,
@@ -13,8 +15,11 @@ use super::producer::{
     validate_origin_keys,
 };
 use crate::Diagnostic;
+use crate::ast::InterpolationType;
+use crate::lexical::is_placeholder_name;
 use crate::schema::{
-    EnumTypeDefinition, ProjectSchema, RegistryDefinition, SchemaTypeDefinition, SpeakerDefinition,
+    EnumTypeDefinition, InputDefinition, ProjectSchema, RegistryDefinition, SchemaTypeDefinition,
+    SpeakerDefinition,
 };
 
 pub(super) fn lower_types(
@@ -185,6 +190,57 @@ pub(super) fn lower_speakers(
                 display_name: entry.value.display_name,
             },
         );
+    }
+}
+
+pub(super) fn lower_inputs(
+    file: &str,
+    source: &str,
+    spans: &mut ManifestSpans,
+    entries: Vec<Named<RawInputDefinition>>,
+    schema: &mut ProjectSchema,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let mut seen = BTreeSet::new();
+    for entry in entries {
+        let entry_path = vec!["inputs".to_owned(), entry.name.clone()];
+        let name_span = spans.key_span_at(file, source, &entry_path, &entry.name);
+        // A placeholder names the input, so the input takes the placeholder's spelling.
+        if !is_placeholder_name(&entry.name) {
+            diagnostics.push(manifest_contracts::INVALID_INPUT_NAME.error(
+                format!(
+                    "input `{}` must be a lowercase letter followed by lowercase letters, digits or `_`",
+                    entry.name
+                ),
+                name_span,
+                arguments::Name { name: entry.name },
+            ));
+            continue;
+        }
+        if !seen.insert(entry.name.clone()) {
+            duplicate_definition(diagnostics, "input", &entry.name, name_span);
+            continue;
+        }
+        let Some(value_type) = InterpolationType::from_spelling(&entry.value.value_type) else {
+            let mut type_path = entry_path;
+            type_path.push("type".to_owned());
+            let type_span = spans.value_span_at(file, source, &type_path, &entry.value.value_type);
+            diagnostics.push(manifest_contracts::INVALID_INPUT_TYPE.error(
+                format!(
+                    "input `{}` has type `{}`; an input is a string, int, float or bool",
+                    entry.name, entry.value.value_type
+                ),
+                type_span,
+                arguments::InputTypeRef {
+                    input: entry.name,
+                    type_ref: entry.value.value_type,
+                },
+            ));
+            continue;
+        };
+        schema
+            .inputs
+            .insert(entry.name, InputDefinition::new(value_type));
     }
 }
 

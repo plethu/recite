@@ -26,7 +26,7 @@ use crate::schema::ProjectSchema;
 use availability::{lower_availability_reasons, validate_condition_availability_reason_mappings};
 use content::{PendingReferences, lower_markup, lower_metadata};
 use context::LoweringContext;
-use definitions::{lower_registries, lower_speakers, lower_types};
+use definitions::{lower_inputs, lower_registries, lower_speakers, lower_types};
 use domains::lower_metadata_domains;
 use functions::{FunctionPendingReferences, lower_conditions, lower_effects};
 use producer::ProducerMetadataInput;
@@ -129,6 +129,15 @@ pub(crate) fn lower_manifest_with_format(
         source,
         &mut spans,
         raw.speakers,
+        &mut schema,
+        &mut diagnostics,
+    );
+    spans.enter_section(source, "inputs");
+    lower_inputs(
+        file,
+        source,
+        &mut spans,
+        raw.inputs,
         &mut schema,
         &mut diagnostics,
     );

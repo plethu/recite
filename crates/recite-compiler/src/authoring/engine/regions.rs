@@ -169,7 +169,7 @@ pub(super) fn analyze(
             };
             let input = ValidationInput::new(&lowered.source_file, participation);
             RegionAnalysis::Fresh(Box::new(FreshAnalysis {
-                summary: AuthoringSummary::from_source_file(&lowered.source_file),
+                summary: AuthoringSummary::from_source_file(&lowered.source_file, schema),
                 facts: ProjectFacts::collect(input),
                 parse: lowered.diagnostics,
                 local: validate_local(input, schema).diagnostics,

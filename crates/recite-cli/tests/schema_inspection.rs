@@ -240,6 +240,47 @@ fn generated_manifest_without_producer_metadata_does_not_invent_owner_or_freshne
 }
 
 #[test]
+fn declared_inputs_are_listed_by_name_with_their_types() {
+    let temp = TempDir::new().expect("tempdir");
+    let schema = write_file(
+        temp.path(),
+        "schema.toml",
+        "schema_version = 1\n\n[producer]\nid = \"game\"\n\n[inputs]\nletters_remaining = { type = \"int\" }\ntitle = { type = \"string\" }\n",
+    );
+    let output = inspect(&schema);
+
+    output.assert_success().assert_stderr("");
+    let inputs = &json(&output)["inputs"];
+    let listed: Vec<_> = inputs
+        .as_array()
+        .expect("inputs")
+        .iter()
+        .map(|input| {
+            (
+                input["kind"].clone(),
+                input["name"].clone(),
+                input["definition"].clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            (
+                "input".into(),
+                "letters_remaining".into(),
+                serde_json::json!({"type": "int"})
+            ),
+            (
+                "input".into(),
+                "title".into(),
+                serde_json::json!({"type": "string"})
+            ),
+        ]
+    );
+}
+
+#[test]
 fn supported_malformed_and_unknown_inputs_are_typed_failures() {
     let temp = TempDir::new().expect("tempdir");
     let malformed = write_file(temp.path(), "broken.json", "{ nope");

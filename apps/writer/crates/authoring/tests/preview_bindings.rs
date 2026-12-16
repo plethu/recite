@@ -164,3 +164,47 @@ fn regional_bindings_reveal_later_definitions_after_remove_and_reorder()
     assert_eq!(retained[0].value_type, InterpolationType::Integer);
     Ok(())
 }
+
+#[test]
+fn input_placeholders_take_their_types_from_the_project_schema()
+-> Result<(), Box<dyn std::error::Error>> {
+    use recite_core::schema::{InputDefinition, ProjectSchema};
+
+    let source = ":: start default\n> plural=remaining @ffee6p8\n  {gold} for one.\n  | {gold} for {remaining}.\n-> END\n";
+    let mut document = Document::new(source)?;
+    let types = |document: &Document| {
+        document
+            .preview_bindings()
+            .iter()
+            .map(|binding| (binding.value.clone(), binding.value_type))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        types(&document),
+        [
+            ("gold".to_owned(), InterpolationType::String),
+            ("remaining".to_owned(), InterpolationType::Integer),
+        ]
+    );
+    let mut schema = ProjectSchema::empty_v1();
+    schema.inputs.insert(
+        "gold".to_owned(),
+        InputDefinition::new(InterpolationType::Float),
+    );
+    schema.inputs.insert(
+        "remaining".to_owned(),
+        InputDefinition::new(InterpolationType::Integer),
+    );
+    document.refresh_project(ProjectContext {
+        documents: Vec::new(),
+        schema: Some(schema),
+    })?;
+    assert_eq!(
+        types(&document),
+        [
+            ("gold".to_owned(), InterpolationType::Float),
+            ("remaining".to_owned(), InterpolationType::Integer),
+        ]
+    );
+    Ok(())
+}

@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use serde::Deserialize;
 
 use super::CompiledAssetDecodeError;
-use crate::ast::InterpolationType;
+use crate::ast::{InterpolationType, PLURAL_COUNT_BINDING};
 use crate::compiled::CompiledInterpolationBinding;
 use crate::compiled::{CompiledChoice, CompiledLine};
 use crate::lexical::is_placeholder_name;
@@ -16,16 +16,11 @@ impl TryFrom<MsgInterpolationBinding> for CompiledInterpolationBinding {
     type Error = CompiledAssetDecodeError;
 
     fn try_from(value: MsgInterpolationBinding) -> Result<Self, Self::Error> {
-        let value_type = match value.2.as_str() {
-            "string" => InterpolationType::String,
-            "int" => InterpolationType::Integer,
-            "float" => InterpolationType::Float,
-            "bool" => InterpolationType::Boolean,
-            other => {
-                return Err(CompiledAssetDecodeError::MalformedAsset(format!(
-                    "unknown interpolation type `{other}`"
-                )));
-            }
+        let Some(value_type) = InterpolationType::from_spelling(&value.2) else {
+            return Err(CompiledAssetDecodeError::MalformedAsset(format!(
+                "unknown interpolation type `{}`",
+                value.2
+            )));
         };
         Ok(Self {
             name: value.0,
@@ -159,7 +154,7 @@ fn plural_unused_bindings<'a>(
         .iter()
         .filter(|binding| {
             !source_names.contains(&binding.name)
-                && (binding.name == "count" || other_names.contains(&binding.name))
+                && (binding.name == PLURAL_COUNT_BINDING || other_names.contains(&binding.name))
         })
         .map(|binding| binding.name.as_str())
         .collect()

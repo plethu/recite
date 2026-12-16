@@ -309,6 +309,9 @@ fn context_only_diagnostics_are_never_published() {
 #[path = "authoring_incremental_validation/regions.rs"]
 mod regions;
 
+#[path = "authoring_incremental_validation/inputs.rs"]
+mod inputs;
+
 #[path = "authoring_incremental_validation/full_changes.rs"]
 mod full_changes;
 

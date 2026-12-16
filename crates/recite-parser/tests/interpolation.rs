@@ -1,4 +1,4 @@
-use recite_core::ast::{InterpolationType, Statement};
+use recite_core::ast::{InterpolationBinding, InterpolationType, LineInterpolation, Statement};
 use recite_parser::parse;
 
 #[test]
@@ -14,10 +14,10 @@ fn grouped_bindings_are_lowered_with_declared_types() {
     let Statement::Line(line) = &lowered.source_file.blocks[0].statements[0] else {
         panic!("expected line");
     };
-    assert_eq!(line.interpolation_bindings[0].name, "name");
-    assert_eq!(line.interpolation_bindings[0].value, "display");
+    assert_eq!(line.interpolation_bindings(None)[0].name, "name");
+    assert_eq!(line.interpolation_bindings(None)[0].value, "display");
     assert_eq!(
-        line.interpolation_bindings[0].value_type,
+        line.interpolation_bindings(None)[0].value_type,
         InterpolationType::String
     );
 }
@@ -71,7 +71,7 @@ fn canonical_interpolation_types_are_lowered_without_aliasing() {
         let Statement::Line(line) = &lowered.source_file.blocks[0].statements[0] else {
             panic!("expected line");
         };
-        assert_eq!(line.interpolation_bindings[0].value_type, expected);
+        assert_eq!(line.interpolation_bindings(None)[0].value_type, expected);
     }
 }
 
@@ -193,6 +193,106 @@ fn a_pipe_line_away_from_the_first_body_line_is_not_read_as_prose() {
             misplaced_plural(body),
             (singular.to_owned(), None, vec![(line, 3)]),
             "{body:?}"
+        );
+    }
+}
+
+fn lower_first_statement(source: &str) -> (Statement, Vec<(String, String)>) {
+    let lowered = parse("dialogue/inputs.recite", source).lower_source_file();
+    let diagnostics = lowered
+        .diagnostics
+        .iter()
+        .map(|diagnostic| {
+            let presentation = diagnostic.presentation.as_ref().expect("presentation");
+            (
+                presentation.id().as_str().to_owned(),
+                format!(
+                    "{}:{}",
+                    diagnostic.span.start.line(),
+                    diagnostic.span.start.column()
+                ),
+            )
+        })
+        .collect();
+    let statement = lowered.source_file.blocks[0].statements[0].clone();
+    (statement, diagnostics)
+}
+
+#[test]
+fn a_line_without_bind_reads_inputs_and_plural_names_one() {
+    let (statement, diagnostics) = lower_first_statement(
+        ":: start default\n> plural=remaining @rthh7ab\n  One letter.\n  | {remaining} letters.\n",
+    );
+    assert_eq!(diagnostics, []);
+    let Statement::Line(line) = statement else {
+        panic!("expected line");
+    };
+    let LineInterpolation::Inputs {
+        plural: Some(plural),
+    } = &line.interpolation
+    else {
+        panic!("expected a plural input: {:?}", line.interpolation);
+    };
+    assert_eq!(plural.name, "remaining");
+    assert_eq!(
+        (
+            plural.extent.start.column(),
+            plural.extent.end.map(|end| end.column())
+        ),
+        (10, Some(18))
+    );
+    assert_eq!(
+        line.interpolation_bindings(None),
+        [
+            InterpolationBinding::new("remaining", "remaining", InterpolationType::Integer),
+            InterpolationBinding::new("count", "remaining", InterpolationType::Integer),
+        ]
+    );
+}
+
+#[test]
+fn plural_cannot_share_a_line_with_bind() {
+    let (statement, diagnostics) = lower_first_statement(
+        ":: start default\n> plural=n bind=(count:int=$n) @rthh7ab\n  One.\n  | {count}.\n",
+    );
+    assert_eq!(
+        diagnostics,
+        [(
+            "diagnostic-parse-021-with-bind".to_owned(),
+            "2:3".to_owned()
+        )]
+    );
+    let Statement::Line(line) = statement else {
+        panic!("expected line");
+    };
+    assert!(matches!(line.interpolation, LineInterpolation::Bound(_)));
+}
+
+#[test]
+fn plural_on_a_choice_is_a_parse_diagnostic() {
+    let (_, diagnostics) =
+        lower_first_statement(":: start default\n? plural=n @rthh7ab\n  Take {n}.\n  -> END\n");
+    assert_eq!(
+        diagnostics,
+        [(
+            "diagnostic-parse-021-on-choice".to_owned(),
+            "2:3".to_owned()
+        )]
+    );
+}
+
+#[test]
+fn a_plural_value_must_be_one_input_name() {
+    for header in ["plural=Remaining", "plural=a plural=b"] {
+        let source = format!(":: start default\n> {header} @rthh7ab\n  One.\n  | Many.\n");
+        let (_, diagnostics) = lower_first_statement(&source);
+        assert_eq!(
+            diagnostics
+                .iter()
+                .map(|(id, _)| id.as_str())
+                .collect::<Vec<_>>(),
+            ["diagnostic-parse-008"],
+            "{header}"
         );
     }
 }

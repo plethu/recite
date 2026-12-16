@@ -220,11 +220,12 @@ fn incomplete_ast_structure_suppresses_interpolation_diagnostics() {
         "dialogue/start.recite",
         concat!(":: start default\n", "> @ffee6p8\n", "  Hello {missing}.\n",),
     );
+    let schema = ProjectSchema::empty_v1();
     let complete = [participated(&source)];
     assert_eq!(
         codes(&validate_inputs(
             &complete,
-            None,
+            Some(&schema),
             ProjectCompleteness::Complete
         )),
         ["RECITE_VALIDATE045"]
@@ -234,7 +235,7 @@ fn incomplete_ast_structure_suppresses_interpolation_diagnostics() {
         ValidationParticipation::all_complete().with_incomplete(SourceRecoveryClass::AstStructure);
     let input = [ValidationInput::new(&source, incomplete)];
     assert_eq!(
-        validate_inputs(&input, None, ProjectCompleteness::Complete).diagnostics,
+        validate_inputs(&input, Some(&schema), ProjectCompleteness::Complete).diagnostics,
         []
     );
 }

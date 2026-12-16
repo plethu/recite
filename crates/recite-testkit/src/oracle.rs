@@ -283,8 +283,12 @@ impl<'a> OracleSession<'a> {
     }
 
     fn line(&self, line: &ast::Line) -> Result<LineObservation, Rejection> {
-        let mut text = line.source_text.text.clone();
-        for binding in &line.interpolation_bindings {
+        // English's rule, which the runtime uses for source text.
+        let mut text = match &line.plural_source_text {
+            Some(plural) if self.answers.count != 1 => plural.text.clone(),
+            _ => line.source_text.text.clone(),
+        };
+        for binding in line.interpolation_bindings(None) {
             if binding.value.trim_start_matches('$') != "count" {
                 return Err(Rejection::Other(format!("no value for {}", binding.value)));
             }

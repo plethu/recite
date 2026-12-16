@@ -1,4 +1,6 @@
-use super::super::arguments::{ChoiceIdStatementKind, Key, LineId, LineIdStatementKind, Owner};
+use super::super::arguments::{
+    ChoiceIdStatementKind, InputTypeRef, Key, LineId, LineIdStatementKind, Name, Owner,
+};
 
 diagnostic_contracts! {
     primary(explained) {
@@ -25,11 +27,20 @@ diagnostic_contracts! {
             ("RECITE_VALIDATE045", "diagnostic-validate-045-unused");
         INVALID_INTERPOLATION_UNBOUND: Key =
             ("RECITE_VALIDATE045", "diagnostic-validate-045-unbound");
+        UNDECLARED_INPUT: Name = ("RECITE_VALIDATE045", "diagnostic-validate-045-undeclared-input");
         INVALID_PLURAL_NEWLINE: () = ("RECITE_VALIDATE046", "diagnostic-validate-046-newline");
         INVALID_PLURAL_MISSING_COUNT: () =
             ("RECITE_VALIDATE046", "diagnostic-validate-046-missing-count");
         INVALID_PLURAL_COUNT_TYPE: () =
             ("RECITE_VALIDATE046", "diagnostic-validate-046-count-type");
+        INVALID_PLURAL_MISSING_INPUT: () =
+            ("RECITE_VALIDATE046", "diagnostic-validate-046-missing-input");
+        PLURAL_INPUT_ON_SINGLE_FORM: () =
+            ("RECITE_VALIDATE046", "diagnostic-validate-046-single-form");
+        INVALID_PLURAL_INPUT_TYPE: InputTypeRef =
+            ("RECITE_VALIDATE046", "diagnostic-validate-046-input-type");
+        PLURAL_COUNT_PLACEHOLDER: Name =
+            ("RECITE_VALIDATE046", "diagnostic-validate-046-count-placeholder");
     }
     auxiliary {
         MISSING_CHOICE_TARGET_HELP: () = "diagnostic-validate-012-help";

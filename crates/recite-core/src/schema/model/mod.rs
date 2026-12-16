@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::ast::InterpolationType;
 use crate::compiled::SchemaFingerprint;
 use crate::{AvailabilityReasonId, compiled::ContentFingerprint};
 
@@ -52,6 +53,7 @@ pub struct ProjectSchema {
     pub types: BTreeMap<String, SchemaTypeDefinition>,
     pub registries: BTreeMap<String, RegistryDefinition>,
     pub speakers: BTreeMap<String, SpeakerDefinition>,
+    pub inputs: BTreeMap<String, InputDefinition>,
     pub conditions: BTreeMap<String, ConditionDefinition>,
     pub availability_reasons: BTreeMap<AvailabilityReasonId, AvailabilityReasonDefinition>,
     pub effects: BTreeMap<String, EffectDefinition>,
@@ -71,6 +73,7 @@ impl ProjectSchema {
             types: BTreeMap::new(),
             registries: BTreeMap::new(),
             speakers: BTreeMap::new(),
+            inputs: BTreeMap::new(),
             conditions: BTreeMap::new(),
             availability_reasons: BTreeMap::new(),
             effects: BTreeMap::new(),
@@ -145,6 +148,20 @@ impl RegistryDefinition {
             values,
             ..Self::default()
         }
+    }
+}
+
+/// A value the game supplies for scene text to read, named by placeholders.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub struct InputDefinition {
+    pub value_type: InterpolationType,
+}
+
+impl InputDefinition {
+    #[must_use]
+    pub fn new(value_type: InterpolationType) -> Self {
+        Self { value_type }
     }
 }
 

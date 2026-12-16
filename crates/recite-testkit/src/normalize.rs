@@ -93,7 +93,7 @@ impl Program {
             text: format!("Fresh {id}."),
             id,
             speaker: None,
-            count: false,
+            count: None,
             choices: Vec::new(),
         }
     }

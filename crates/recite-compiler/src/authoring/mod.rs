@@ -56,7 +56,7 @@ pub use recording::{
 };
 pub use schema_summary::{
     AuthoringSchemaSummary, AvailabilityReasonSummary, ConditionSummary, EffectSummary,
-    FreshnessSnapshotSide, MarkupSummary, MetadataDomainSummary, MetadataKeySummary,
+    FreshnessSnapshotSide, InputSummary, MarkupSummary, MetadataDomainSummary, MetadataKeySummary,
     PresentationProjectorSummary, ProducerActionDescriptor, ProducerActionEvidence,
     ProducerActionEvidenceError, ProducerActionOperation, ProducerActionOutputEvidence,
     ProducerActionRequest, ProducerActionRequestError, ProducerActionRequestIdentity,

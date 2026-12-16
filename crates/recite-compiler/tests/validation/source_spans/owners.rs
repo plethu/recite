@@ -3,7 +3,8 @@ use recite_core::{
     ast::{
         Argument, ChoiceAvailabilityReasonOverride, ChoiceAvailabilityRequirement, Comment,
         ConditionCall, ConditionExpression, Divert, Effect, EffectMode, IfBranch,
-        InterpolationBinding, InterpolationType, MatchArm, MatchBranch, MatchPattern,
+        InterpolationBinding, InterpolationType, LineInterpolation, MatchArm, MatchBranch,
+        MatchPattern,
     },
 };
 
@@ -117,11 +118,11 @@ fn nested_source() -> SourceFile {
         at(3),
     )
     .with_plural_source_text(SourceText::new("{count} items.", at(30)))
-    .with_interpolation_bindings(vec![InterpolationBinding::new(
+    .with_interpolation(LineInterpolation::Bound(vec![InterpolationBinding::new(
         "count",
         "remaining",
         InterpolationType::Integer,
-    )])
+    )]))
     .with_statements(vec![Statement::Choice(choice)]);
     let effect = Effect::new(
         EffectMode::Immediate,
