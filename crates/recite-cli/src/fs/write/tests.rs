@@ -18,16 +18,17 @@ fn a_replaced_file_gets_its_original_back() {
     let path = temp.path().join("scene.recite");
     fs::write(&path, "old").expect("write");
 
-    let staged = stage(&path, b"new").expect("stage");
-    staged.replace().expect("replace");
+    let staged = stage(path.clone(), b"new").expect("stage");
+    assert_eq!(read(&path), "old");
+    fs::rename(&staged.temp, &staged.target).expect("replace");
     assert_eq!(read(&path), "new");
     staged.restore().expect("restore");
     assert_eq!(read(&path), "old");
     assert_eq!(entries(&temp), 1);
 
     let created = temp.path().join("new.recite");
-    let staged = stage(&created, b"new").expect("stage");
-    staged.replace().expect("replace");
+    let staged = stage(created.clone(), b"new").expect("stage");
+    fs::rename(&staged.temp, &staged.target).expect("replace");
     staged.restore().expect("restore");
     assert!(!created.exists());
 }
@@ -51,4 +52,19 @@ fn a_symlinked_file_is_written_through_and_keeps_its_permissions() {
     let mode = fs::metadata(&real).expect("metadata").permissions().mode();
     assert_eq!(mode & 0o777, 0o640);
     assert_eq!(entries(&temp), 2);
+}
+
+#[test]
+fn a_file_named_twice_in_one_change_is_refused_before_anything_is_written() {
+    let temp = TempDir::new().expect("tempdir");
+    let path = temp.path().join("fr.toml");
+    fs::write(&path, "old").expect("write");
+
+    let written = write_staged_together(&[
+        (path.as_path(), b"first".as_slice()),
+        (path.as_path(), b"second".as_slice()),
+    ]);
+    assert!(written.is_err());
+    assert_eq!(read(&path), "old");
+    assert_eq!(entries(&temp), 1);
 }

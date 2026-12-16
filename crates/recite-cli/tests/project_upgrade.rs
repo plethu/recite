@@ -164,17 +164,16 @@ fn a_schema_source_for_a_project_without_a_schema_is_refused() {
     assert_eq!(read(&temp, "dialogue/inn.recite"), SCENE);
 }
 
-#[test]
-fn recorded_lines_stay_recorded_through_the_upgrade() {
-    let temp = project();
-    let root = temp.path();
-    let scene = concat!(
-        ":: start default\n",
-        "> bind=(name:string=$player_name) @greet\n",
-        "  Welcome back, {name}.\n",
-        "-> END\n",
-    );
-    write_recite(root, "dialogue/inn.recite", scene);
+const RECORDED_SCENE: &str = concat!(
+    ":: start default\n",
+    "> bind=(name:string=$player_name) @greet\n",
+    "  Welcome back, {name}.\n",
+    "-> END\n",
+);
+
+/// Records every ready line in one language, as a studio returning a handoff would.
+fn record(root: &std::path::Path, locale: Option<&str>) {
+    let language = locale.map(|locale| ["--locale", locale]);
     recite()
         .current_dir(root)
         .args([
@@ -185,8 +184,9 @@ fn recorded_lines_stay_recorded_through_the_upgrade() {
             "--output",
             "h.csv",
         ])
+        .args(language.iter().flatten())
         .assert_success();
-    let sheet = read(&temp, "h.csv");
+    let sheet = fs::read_to_string(root.join("h.csv")).expect("handoff");
     fs::create_dir_all(root.join("audio")).expect("audio folder");
     let mut lines = sheet.lines().map(str::to_owned).collect::<Vec<_>>();
     for line in &mut lines[1..] {
@@ -199,14 +199,33 @@ fn recorded_lines_stay_recorded_through_the_upgrade() {
     recite()
         .current_dir(root)
         .args(["recording", "import", "h.csv", "--apply"])
+        .args(language.iter().flatten())
         .assert_success();
-    let status = || {
-        recite()
-            .current_dir(root)
-            .args(["recording", "status"])
-            .assert_success()
-    };
-    let recorded = String::from_utf8(status().stdout).expect("utf-8");
+}
+
+fn recording_status(root: &std::path::Path, locale: Option<&str>) -> String {
+    let language = locale.map(|locale| ["--locale", locale]);
+    let output = recite()
+        .current_dir(root)
+        .args(["recording", "status"])
+        .args(language.iter().flatten())
+        .assert_success();
+    String::from_utf8(output.stdout).expect("utf-8")
+}
+
+fn upgraded_recorded_scene() -> String {
+    RECORDED_SCENE
+        .replace("bind=(name:string=$player_name) ", "")
+        .replace("{name}", "{player_name}")
+}
+
+#[test]
+fn recorded_lines_stay_recorded_through_the_upgrade() {
+    let temp = project();
+    let root = temp.path();
+    write_recite(root, "dialogue/inn.recite", RECORDED_SCENE);
+    record(root, None);
+    let recorded = recording_status(root, None);
     assert!(
         recorded.contains("0 need attention · 1 recorded"),
         "{recorded}"
@@ -219,11 +238,60 @@ fn recorded_lines_stay_recorded_through_the_upgrade() {
         .assert_stderr_contains("changed recording/source.toml\n");
     assert_eq!(
         read(&temp, "dialogue/inn.recite"),
-        scene
-            .replace("bind=(name:string=$player_name) ", "")
-            .replace("{name}", "{player_name}")
+        upgraded_recorded_scene()
     );
-    assert_eq!(String::from_utf8(status().stdout).expect("utf-8"), recorded);
+    assert_eq!(recording_status(root, None), recorded);
+}
+
+#[test]
+fn a_language_with_two_catalogues_keeps_its_recordings_through_the_upgrade() {
+    let temp = project();
+    let root = temp.path();
+    write_recite(root, "dialogue/inn.recite", RECORDED_SCENE);
+    let catalogue = |text: &str| {
+        format!(
+            "msgid \"\"\nmsgstr \"Language: fr\\n\"\n\nmsgctxt \"greet\"\nmsgid \"Welcome back, {{name}}.\"\nmsgstr \"{text}\"\n"
+        )
+    };
+    write_file(root, "locales/fr.po", &catalogue("Bon retour, {name}."));
+    write_file(
+        root,
+        "locales/fr_extra.po",
+        &catalogue("Re-bonjour, {name}."),
+    );
+    record(root, Some("fr"));
+    let recorded = recording_status(root, Some("fr"));
+    assert!(
+        recorded.contains("0 need attention · 1 recorded"),
+        "{recorded}"
+    );
+
+    let preview = recite()
+        .current_dir(root)
+        .args([
+            "project",
+            "upgrade",
+            "--dry-run",
+            "--schema-source",
+            "schema/inn.toml",
+        ])
+        .assert_success();
+    let preview = String::from_utf8(preview.stderr).expect("utf-8");
+    assert_eq!(
+        preview.matches("would change recording/fr.toml\n").count(),
+        1,
+        "{preview}"
+    );
+
+    recite()
+        .current_dir(root)
+        .args(["project", "upgrade", "--schema-source", "schema/inn.toml"])
+        .assert_success();
+    assert_eq!(
+        read(&temp, "dialogue/inn.recite"),
+        upgraded_recorded_scene()
+    );
+    assert_eq!(recording_status(root, Some("fr")), recorded);
 }
 
 #[test]

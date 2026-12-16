@@ -11,7 +11,7 @@ use recite_core::po::PoDocument;
 use recite_core::schema::ProjectSchema;
 
 use super::KeyedTexts;
-use crate::commands::project_files::{CatalogFile, ProjectFiles};
+use crate::commands::project_files::ProjectFiles;
 use crate::commands::recording::StoredSidecar;
 use crate::error::{CliError, LocalisationError};
 use crate::fs::compile_options;
@@ -42,14 +42,13 @@ pub(super) fn changes(
     ) else {
         return Ok(Vec::new());
     };
-    // The source language, then each catalogue that names its language.
-    let languages = std::iter::once(None).chain(project.catalogs.iter().map(Some));
+    // The source language, then each language a catalogue names.
+    let languages = std::iter::once(None).chain(project.recording_locales().into_iter().map(Some));
     let mut changes = Vec::new();
-    for catalog in languages {
-        let locale = catalog.and_then(CatalogFile::locale);
-        if catalog.is_some() && locale.is_none() {
-            continue;
-        }
+    for locale in languages {
+        let catalog = locale
+            .as_deref()
+            .and_then(|locale| project.recording_catalog(locale));
         let stored = StoredSidecar::read(&project.root, locale.as_deref())?;
         if stored.source.is_none() {
             continue;

@@ -71,9 +71,7 @@ impl Recording {
             None => None,
             Some(locale) => Some(
                 &files
-                    .catalogs
-                    .iter()
-                    .find(|catalog| catalog.locale().as_deref() == Some(locale))
+                    .recording_catalog(locale)
                     .ok_or_else(|| {
                         CliError::Localisation(LocalisationError::RecordingLocale {
                             locale: locale.to_owned(),

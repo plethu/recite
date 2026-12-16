@@ -141,6 +141,24 @@ impl ProjectFiles {
         })
     }
 
+    /// The catalogue a recording language reads: the first that names the language.
+    pub(super) fn recording_catalog(&self, locale: &str) -> Option<&CatalogFile> {
+        self.catalogs
+            .iter()
+            .find(|catalog| catalog.locale().as_deref() == Some(locale))
+    }
+
+    /// Each language a catalogue names, once, in catalogue order.
+    pub(super) fn recording_locales(&self) -> Vec<String> {
+        let mut locales = Vec::new();
+        for locale in self.catalogs.iter().filter_map(CatalogFile::locale) {
+            if !locales.contains(&locale) {
+                locales.push(locale);
+            }
+        }
+        locales
+    }
+
     /// Compiler inputs keyed by project-relative document key, as Writer keys them.
     pub(super) fn inputs(&self) -> impl Iterator<Item = CompileInput> + '_ {
         self.documents

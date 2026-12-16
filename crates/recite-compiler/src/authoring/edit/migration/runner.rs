@@ -3,12 +3,12 @@
 use std::collections::BTreeMap;
 
 use recite_core::schema::{ProjectSchema, SchemaSource, SchemaSourceEditError};
-use recite_core::{Diagnostic, DiagnosticSeverity, DocumentKey};
+use recite_core::{Diagnostic, DocumentKey};
 
 use super::{MigrationOutcome, ProjectMigration};
 use crate::authoring::{
-    AuthoringEditError, AuthoringError, AuthoringKernel, AuthoringRequest, SavedDocument,
-    UpgradeSchemaAccess,
+    AuthoringEditError, AuthoringError, AuthoringKernel, AuthoringRequest, CancellationToken,
+    SavedDocument, UpgradeSchemaAccess,
 };
 
 /// The schema a project upgrade validates against, and whether it may declare what it needs.
@@ -85,7 +85,8 @@ pub enum ProjectUpgradeError {
         migration: ProjectMigration,
         source: SchemaSourceEditError,
     },
-    /// The migrations left the project with errors, so nothing they planned can be written.
+    /// The migrations left the project with errors no migration removes, so nothing they planned
+    /// can be written.
     #[error("the upgraded project would have errors")]
     Invalid { diagnostics: Vec<Diagnostic> },
 }
@@ -101,7 +102,7 @@ pub fn upgrade_project(
         let kernel = kernel(&texts, schema.schema())?;
         let snapshot = kernel.snapshot();
         let blockers = snapshot
-            .query(&crate::authoring::CancellationToken::new())
+            .query(&CancellationToken::new())
             .migration_blockers(migration)
             .into_iter()
             .cloned()
@@ -132,11 +133,13 @@ pub fn upgrade_project(
         }
         outcomes.push(outcome);
     }
-    let errors = kernel(&texts, schema.schema())?
+    // An error a migration removes can remain on a line that migration held back.
+    let final_kernel = kernel(&texts, schema.schema())?;
+    let errors = final_kernel
         .snapshot()
-        .diagnostics()
-        .iter()
-        .filter(|diagnostic| diagnostic.severity == DiagnosticSeverity::Error)
+        .query(&CancellationToken::new())
+        .migration_blockers(ProjectMigration::ALL[0])
+        .into_iter()
         .cloned()
         .collect::<Vec<_>>();
     if !errors.is_empty() {
