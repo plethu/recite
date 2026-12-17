@@ -41,10 +41,11 @@ versions before 1.0.
   Held lines are listed with the reason, and the command still exits 0. Recorded and approved voice
   lines stay current. `bind=` keeps working until it is removed in 0.4.0. Keeping two ways to write
   the same thing means docs, examples and editor support all have to cover both.
-- Editors know about inputs. Typing `{` in a line or choice offers the schema's inputs with their
-  types, and a line's `plural=` offers the whole-number ones. VS Code, tree-sitter, Neovim and Helix
-  colour a line's `plural=` value as a placeholder. Writer's declarations sheet lists inputs, and
-  the preview asks for their values under "Input values". The
+- Editors and Writer now support inputs. Typing `{` in a line or choice brings up completions for
+  the schema's inputs with their types, and a line's `plural=` filters to whole-number inputs. VS
+  Code, tree-sitter, Neovim and Helix highlight a line's `plural=` value as a placeholder. Writer's
+  declarations sheet lists inputs, and the preview has fields for their values under "Input values".
+  The
   [source format reference](https://recite.plethu.co.uk/reference/source-format/#placeholders-and-plural-lines)
   now covers placeholders, plural lines and `[inputs]`.
 

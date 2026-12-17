@@ -123,8 +123,8 @@ A placeholder shows a value the game supplies when the line plays. Write the inp
 ```
 
 A plural line has two forms: the body line for a count of one, and a `|` line for any other count.
-`plural=` names the whole-number input that picks between them. Catalogues give each language the
-forms it needs, picked by the same input.
+`plural=` names the whole-number input used to choose between them. Catalogues hold each language's
+plural forms, selected using the same input.
 
 ```recite
 > speaker=rhea plural=letters_remaining @letters_left
@@ -132,7 +132,7 @@ forms it needs, picked by the same input.
   | You have {letters_remaining} letters left.
 ```
 
-The project schema declares the inputs scenes can read, with the type of value the game supplies:
+The project schema declares the inputs scenes can use and each input's type:
 
 ```toml
 [inputs.player_name]
@@ -156,8 +156,8 @@ error[RECITE_VALIDATE045]: `plyer_name` is not an input the schema declares
 Without a schema, placeholders aren't checked against declarations. They show whatever value the
 game supplies, and a plural line's input must be a whole number when the line plays.
 
-Write `\{` and `\}` for literal braces. Recite reads `plural` itself, as it does `speaker`, so it
-never reaches the game as metadata. Lines written with the older `bind=(name:type=$value)` still
+Write `\{` and `\}` for literal braces. Recite handles `plural` itself, like `speaker`, so it is not
+passed to the game as metadata. Lines written with the older `bind=(name:type=$value)` still
 compile; [`recite project upgrade`](/reference/cli/#upgrading-recite) rewrites them to inputs.
 
 ## Choices and targets
