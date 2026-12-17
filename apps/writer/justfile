@@ -10,7 +10,7 @@ run *args:
 # Probe AT-SPI on an owned headless Wayland host; needs Cage, wtype, grim, wl-clipboard, python3-gi and D-Bus.
 # The timing scenarios run an optimized build: large-project on a generated project against its
 # budgets (#109), frame-timing for typing and beat steps on a software renderer (#283).
-probe output="target/writer-native/result.json" scenario="all":
+probe output="target/writer-native/result.json" scenario="all" presenter="softbuffer":
     if [[ "$2" == large-project || "$2" == frame-timing ]]; then \
       if [[ "$2" == large-project ]]; then cargo build --locked --release -p recite-fixturegen; fi; \
       cargo build --locked --profile bench --manifest-path apps/writer/Cargo.toml -p recite-writer; \
@@ -19,7 +19,7 @@ probe output="target/writer-native/result.json" scenario="all":
       cargo build --locked --manifest-path apps/writer/Cargo.toml -p recite-writer; \
       binary=apps/writer/target/debug/recite-writer; \
     fi; \
-    /usr/bin/python3 tests/writer-native/check.py "$binary" "$1" --scenario "$2"
+    /usr/bin/python3 tests/writer-native/check.py "$binary" "$1" --scenario "$2" --presenter "$3"
 
 # Render every Writer surface with accessibility snapshots, then compare with design/baseline.
 # `gallery --bless [OUTPUT]` replaces design/baseline with a complete 1x capture; only after the

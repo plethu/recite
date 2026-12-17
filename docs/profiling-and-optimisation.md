@@ -44,9 +44,9 @@ mise exec -- just writer profile heap 10000 target/writer-heap
 
 `just writer probe target/writer-native/frame-timing.json frame-timing` and `just writer probe
 target/writer-native/large-project.json large-project` reproduce the Writer lane's native timing
-gates on an owned compositor. Writer presents through softbuffer, rasterising with Vello CPU, when
-every adapter is a CPU implementation; set `MASONRY_PRESENTER` to `wgpu` or `softbuffer` to compare
-presenters on one host (#283).
+gates on an owned compositor. The probes present through softbuffer, rasterising with Vello CPU, as
+Writer does on CI runners without a GPU; pass `wgpu` as a third argument to present through wgpu
+instead.
 
 ## Bounded regression checks
 

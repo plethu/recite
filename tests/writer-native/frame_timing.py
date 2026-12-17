@@ -24,8 +24,9 @@ from scheduling import sample, usage
 ROOT = Path(__file__).resolve().parents[2]
 TEXT = "The quick brown fox jumps over the lazy dog"
 KEY_DELAY_MS = 60
-# Budgets for the optimized probe build on a CPU adapter (#283). Every typed key paints before the
-# next key arrives. Stepping to another beat scrolls it into view and repaints the whole window.
+# Budgets for the optimized probe build presenting through softbuffer, rasterising with Vello
+# CPU. Every typed key paints before the next key arrives. Stepping to another beat scrolls it
+# into view and repaints the whole window.
 EDIT_TO_PAINT_P50_BUDGET_MS = 80.0
 STEP_TO_PAINT_P50_BUDGET_MS = 30.0
 # Beats stepped down and back up with Primary+arrows, spaced so each step is timed on its own.
@@ -35,8 +36,7 @@ LINE = re.compile(
     r"^\[\s*(?:(?P<clock>\d+:\d+:\d+\.\d+)|(?P<ms>\d+\.\d+))\]\s+(?:\{[^}]*\}\s+)?"
     r"(?P<request>->\s+)?(?P<interface>[a-z_0-9]+)[@#](?P<id>\d+)\.(?P<message>[a-z_0-9]+)\((?P<args>.*)\)"
 )
-# The xilem fork logs this only when it presents through softbuffer with Vello CPU, such as when
-# every wgpu adapter is a CPU implementation; otherwise it presents through wgpu.
+# The xilem fork logs this only when it presents through softbuffer.
 PRESENTER = re.compile(r'Selected Masonry presenter presenter="([^"]+)" reason=(\w+)')
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 # libwayland before 1.24 stamps CLOCK_REALTIME microseconds modulo 2**32, printed as milliseconds,
@@ -253,6 +253,9 @@ def run(api, bus, registry, binary, output):
         results["presenter"] = presenter.group(1) if presenter else "wgpu"
         results["presenter_reason"] = presenter.group(2) if presenter else None
         failures = []
+        requested = os.environ["MASONRY_PRESENTER"]
+        if results["presenter"] != requested:
+            failures.append(f"Writer presented through {results['presenter']}, not {requested}")
         if results["key_presses"] != len(TEXT) or results["unpainted_presses"]:
             failures.append("every typed key must be followed by a painted frame")
         if results["late_presses"]:

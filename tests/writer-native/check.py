@@ -182,6 +182,12 @@ def main():
         help="Renderer for the owned headless compositor; GPU modes require a usable render device.",
     )
     parser.add_argument(
+        "--presenter",
+        choices=("softbuffer", "wgpu"),
+        default="softbuffer",
+        help="How Writer presents frames. CI runners have no GPU, so softbuffer matches CI.",
+    )
+    parser.add_argument(
         "--scenario",
         choices=(
             "all",
@@ -266,6 +272,7 @@ def main():
             receipt = json.loads(output.read_text())
             receipt["binary"] = {"path": str(binary), "sha256": digest, "unchanged": unchanged}
             receipt["compositor_renderer"] = args.renderer
+            receipt["requested_presenter"] = args.presenter
             from logging_policy import metrics
 
             receipt["logging"] = metrics(output)
@@ -314,6 +321,7 @@ def main():
             WLR_HEADLESS_OUTPUTS="1",
             WLR_LIBINPUT_NO_DEVICES="1",
             WLR_RENDERER=args.renderer,
+            MASONRY_PRESENTER=args.presenter,
             RECITE_PRIVATE_PROBE="1",
         )
         process = subprocess.Popen(
@@ -332,6 +340,8 @@ def main():
                 args.scenario,
                 "--renderer",
                 args.renderer,
+                "--presenter",
+                args.presenter,
             ],
             env=environment,
             start_new_session=True,
