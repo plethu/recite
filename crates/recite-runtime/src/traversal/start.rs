@@ -27,6 +27,7 @@ pub fn start_scene_with_options(
     };
     let compiled_block = asset_view.block_at(block_index)?;
     let compiled_payload_fingerprint =
+        // ast-grep-ignore: traversal-core-helpers — once when a session starts
         canonical_compiled_dialogue_fingerprint(asset).map_err(|error| {
             DialogueError::MalformedCompiledAsset {
                 reason: error.to_string(),

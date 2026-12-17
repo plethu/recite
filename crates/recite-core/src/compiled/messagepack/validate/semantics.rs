@@ -158,6 +158,21 @@ pub(super) fn validate_reason_value(
     Ok(())
 }
 
+/// Traversal renders a reason's authored template without checking its placeholders again.
+pub(super) fn validate_reason_template(
+    id: &str,
+    template: &str,
+) -> Result<(), CompiledAssetDecodeError> {
+    crate::extract_placeholder_names(template)
+        .map(drop)
+        .map_err(|error| {
+            malformed(format!(
+                "availability reason `{id}` template: {}",
+                error.message()
+            ))
+        })
+}
+
 pub(super) fn validate_non_empty(
     field: &'static str,
     value: &str,

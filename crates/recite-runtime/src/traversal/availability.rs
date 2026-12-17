@@ -252,6 +252,7 @@ fn reason_for_id_with_args(
     };
     let args = args.into_iter().collect::<Vec<_>>();
     let authored_source_text = reason.template.clone();
+    // ast-grep-ignore: traversal-core-helpers — the event hands this copy to the host; decoding adds one scan
     let source_text = recite_core::decode_interpolation_text(&authored_source_text);
     let localized_template =
         localise_reason_template(reason.id.as_str(), &authored_source_text, locale)?;
@@ -319,17 +320,21 @@ fn localise_reason_template(
                 &resolved,
             );
         }
-        resolved
-            .into_template()
-            .unwrap_or_else(|| source_text.to_owned())
+        match resolved.into_template() {
+            Some(translation) => {
+                // ast-grep-ignore: traversal-core-helpers — a translation arrives at runtime
+                recite_core::validate_translation_placeholders(source_text, &translation).map_err(
+                    |error| DialogueError::InvalidInterpolationSyntax {
+                        reason: error.message(),
+                    },
+                )?;
+                translation
+            }
+            None => source_text.to_owned(),
+        }
     } else {
         source_text.to_owned()
     };
-    recite_core::validate_translation_placeholders(source_text, &text).map_err(|error| {
-        DialogueError::InvalidInterpolationSyntax {
-            reason: error.message(),
-        }
-    })?;
     if let Some(trace) = locale.trace {
         trace.record_localized_availability_template(id, &text);
     }

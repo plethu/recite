@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use recite_core::{ScalarValue, compiled::CompiledInterpolationBinding};
 
@@ -65,64 +65,60 @@ pub(in crate::traversal) fn render_bound_template(
     bindings: &[CompiledInterpolationBinding],
     values: Option<&dyn InterpolationValueProvider>,
 ) -> Result<String, DialogueError> {
-    render_bound_template_inner(template, bindings, values, None, None)
+    let mut resolved = BTreeMap::new();
+    for binding in bindings {
+        resolved.insert(binding.name.as_str(), bound_text(binding, values, None)?);
+    }
+    render_template(template, |name| Ok(resolved.get(name).map(String::as_str)))
 }
 
+/// Renders a plural arm, looking up only the values it names: a singular arm may leave out the
+/// count or another placeholder.
 pub(super) fn render_selected_bound_template(
     template: &str,
     bindings: &[CompiledInterpolationBinding],
     values: Option<&dyn InterpolationValueProvider>,
     resolved_count: Option<ResolvedCount<'_>>,
 ) -> Result<String, DialogueError> {
-    let placeholders = recite_core::extract_placeholder_names(template).map_err(|error| {
-        DialogueError::InvalidInterpolationSyntax {
-            reason: error.message().to_owned(),
+    let mut resolved: Vec<(&str, String)> = Vec::new();
+    render_template(template, |name| {
+        if let Some((_, text)) = resolved.iter().find(|(seen, _)| *seen == name) {
+            return Ok(Some(text.clone()));
         }
-    })?;
-    render_bound_template_inner(
-        template,
-        bindings,
-        values,
-        Some(&placeholders),
-        resolved_count,
-    )
+        let Some(binding) = bindings.iter().find(|binding| binding.name == name) else {
+            return Ok(None);
+        };
+        let text = bound_text(binding, values, resolved_count)?;
+        resolved.push((binding.name.as_str(), text.clone()));
+        Ok(Some(text))
+    })
 }
 
-fn render_bound_template_inner(
-    template: &str,
-    bindings: &[CompiledInterpolationBinding],
+fn bound_text(
+    binding: &CompiledInterpolationBinding,
     values: Option<&dyn InterpolationValueProvider>,
-    placeholders: Option<&BTreeSet<String>>,
     resolved_count: Option<ResolvedCount<'_>>,
 ) -> Result<String, DialogueError> {
-    let mut resolved = BTreeMap::new();
-    for binding in bindings {
-        if placeholders.is_some_and(|names| !names.contains(&binding.name)) {
-            continue;
-        }
-        let value = if let Some(resolved_count) = resolved_count.filter(|resolved| {
-            resolved.binding_name == binding.name && resolved.value_name == binding.value
-        }) {
-            ScalarValue::Integer(resolved_count.value)
-        } else {
-            let Some(values) = values else {
-                return Err(DialogueError::MissingInterpolationValue {
-                    name: binding.value.clone(),
-                });
-            };
-            values
-                .lookup_value(&binding.value)
-                .map_err(|error| DialogueError::InterpolationValueFailed {
-                    name: binding.value.clone(),
-                    reason: error.reason().to_owned(),
-                })?
-                .ok_or_else(|| DialogueError::MissingInterpolationValue {
-                    name: binding.value.clone(),
-                })?
-        };
-        resolved.insert(binding.name.as_str(), scalar_text(value));
+    if let Some(resolved_count) = resolved_count.filter(|resolved| {
+        resolved.binding_name == binding.name && resolved.value_name == binding.value
+    }) {
+        return Ok(scalar_text(ScalarValue::Integer(resolved_count.value)));
     }
-    render_template(template, |name| Ok(resolved.get(name).map(String::as_str)))
+    let Some(values) = values else {
+        return Err(DialogueError::MissingInterpolationValue {
+            name: binding.value.clone(),
+        });
+    };
+    let value = values
+        .lookup_value(&binding.value)
+        .map_err(|error| DialogueError::InterpolationValueFailed {
+            name: binding.value.clone(),
+            reason: error.reason().to_owned(),
+        })?
+        .ok_or_else(|| DialogueError::MissingInterpolationValue {
+            name: binding.value.clone(),
+        })?;
+    Ok(scalar_text(value))
 }
 
 pub(super) fn value_kind(value: &ScalarValue) -> &'static str {

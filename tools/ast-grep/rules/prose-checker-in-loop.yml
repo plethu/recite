@@ -1,0 +1,40 @@
+id: prose-checker-in-loop
+language: Rust
+severity: error
+ignores:
+  - "**/tests.rs"
+  - "**/tests/**"
+  - "**/benches/**"
+message: Build the prose checker once and reuse it; building one loads its rules and dictionary.
+note: |
+  A `ProseChecker` or `HarperEngine` takes far longer to build than to check a
+  file. Build one per project before the loop, or keep one per worker. Building
+  one lazily for a cache entry or a worker thread is that pattern, and is allowed.
+utils:
+  constructor:
+    kind: scoped_identifier
+    regex: '^(\w+::)*(ProseChecker|HarperEngine)::new$'
+  in-per-item:
+    inside:
+      stopBy:
+        kind: closure_expression
+      matches: per-item
+rule:
+  any:
+    - all:
+        - kind: call_expression
+        - has:
+            field: function
+            matches: constructor
+        - matches: in-per-item
+    # The constructor passed by name, as to `map` or `and_then`.
+    - all:
+        - matches: constructor
+        - inside:
+            kind: arguments
+        - any:
+            - inside:
+                kind: arguments
+                inside:
+                  matches: iterator-adapter
+            - matches: in-per-item

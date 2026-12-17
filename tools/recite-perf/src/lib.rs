@@ -64,7 +64,10 @@ fn expected(scope: Scope) -> BTreeSet<String> {
         .collect();
     }
     if matches!(scope, Scope::BoundText) {
-        return ["prompt/authored_64".to_owned()].into_iter().collect();
+        return ["prompt/authored_64", "prompt/plural_64"]
+            .map(str::to_owned)
+            .into_iter()
+            .collect();
     }
     if matches!(scope, Scope::Writer) {
         return [

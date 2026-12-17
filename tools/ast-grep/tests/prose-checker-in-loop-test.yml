@@ -1,0 +1,50 @@
+id: prose-checker-in-loop
+valid:
+  - |
+    let mut checker = ProseChecker::new(settings)?;
+    for file in files {
+        checker.check(&file.path, &file.source);
+    }
+  - "checkers.entry(key).or_insert_with(|| ProseChecker::new(settings.clone()));"
+  - "let checker = cache.get_or_init(|| ProseChecker::new(settings));"
+  - |
+    thread::spawn(move || {
+        let mut checker = ProseChecker::new(settings);
+        for file in files {
+            checker.check(&file.path, &file.source);
+        }
+    });
+  - "let checker = settings.and_then(ProseChecker::new);"
+  - |
+    for file in &files {
+        checkers.entry(key).or_insert_with(|| ProseChecker::new(settings.clone()));
+    }
+  - |
+    for _ in 0..workers {
+        thread::spawn(move || {
+            let mut checker = ProseChecker::new(settings);
+            for file in receiver {
+                checker.check(&file.path, &file.source);
+            }
+        });
+    }
+invalid:
+  - |
+    for file in files {
+        let mut checker = ProseChecker::new(settings.clone())?;
+    }
+  - |
+    for file in files {
+        let mut checker = recite_prose::ProseChecker::new(settings.clone())?;
+    }
+  - "files.iter().map(|file| HarperEngine::new(language, words.iter().copied(), []));"
+  - "let checkers: Vec<_> = settings.into_iter().map(ProseChecker::new).collect();"
+  - |
+    loop {
+        let engine = HarperEngine::new(language, [], []);
+    }
+  - |
+    for file in &files {
+        let checker = settings.clone().and_then(ProseChecker::new);
+    }
+  - "let usable = files.iter().filter(|file| ProseChecker::new(settings.clone()).is_ok()).count();"

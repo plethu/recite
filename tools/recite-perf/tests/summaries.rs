@@ -15,17 +15,17 @@ fn accepts_complete_paired_profiles_including_zero_allocation_work() {
 }
 
 #[test]
-fn bound_text_requires_the_authored_prompt_batch() {
-    let case = summary("prompt", "authored_64");
-    check_summaries(
-        Cursor::new(lines(std::slice::from_ref(&case))),
-        Scope::BoundText,
-    )
-    .unwrap();
+fn bound_text_requires_the_authored_and_plural_prompt_batches() {
+    let cases = [
+        summary("prompt", "authored_64"),
+        summary("prompt", "plural_64"),
+    ];
+    check_summaries(Cursor::new(lines(&cases)), Scope::BoundText).unwrap();
     for incomplete in [
         Vec::new(),
-        vec![case.clone(), case],
-        vec![summary("prompt", "renamed")],
+        vec![cases[0].clone()],
+        vec![cases[0].clone(), cases[0].clone()],
+        vec![cases[0].clone(), summary("prompt", "renamed")],
     ] {
         assert!(check_summaries(Cursor::new(lines(&incomplete)), Scope::BoundText).is_err());
     }

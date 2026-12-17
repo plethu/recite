@@ -1,0 +1,19 @@
+# Code that runs once per item: a loop's body, or a closure handed to an iterator adapter.
+# Match with `inside: { stopBy: { kind: closure_expression }, matches: per-item }`, so a closure
+# that runs once, such as a cache entry's or a worker thread's, ends the search.
+id: per-item
+language: Rust
+rule:
+  any:
+    - kind: block
+      inside:
+        any:
+          - kind: for_expression
+          - kind: while_expression
+          - kind: loop_expression
+        field: body
+    - kind: closure_expression
+      inside:
+        kind: arguments
+        inside:
+          matches: iterator-adapter

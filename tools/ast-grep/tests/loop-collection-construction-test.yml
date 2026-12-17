@@ -1,0 +1,54 @@
+id: loop-collection-construction
+valid:
+  - |
+    let mut seen = BTreeSet::new();
+    for item in items {
+        seen.insert(item);
+    }
+  - |
+    for item in items {
+        let names = Vec::new();
+    }
+  - |
+    for item in BTreeSet::from([1, 2]) {
+        total += item;
+    }
+  - "let index: BTreeMap<_, _> = lines.iter().enumerate().collect();"
+  - |
+    for item in items {
+        let cache: Option<HashMap<u8, u8>> = None;
+    }
+  - |
+    for item in items {
+        groups.entry(item.key).or_insert_with(|| BTreeSet::new()).insert(item);
+    }
+invalid:
+  - |
+    for item in items {
+        let seen = BTreeSet::new();
+    }
+  - |
+    while let Some(line) = lines.next() {
+        let names: HashSet<&str> = line.split(' ').collect();
+    }
+  - |
+    loop {
+        let index = line.iter().collect::<BTreeMap<_, _>>();
+    }
+  - |
+    for item in items {
+        let resolved = std::collections::HashMap::with_capacity(4);
+    }
+  - |
+    for item in items {
+        let resolved = HashMap::default();
+    }
+  - |
+    for item in items {
+        let seen = BTreeSet::from_iter(item.names());
+    }
+  - |
+    for item in items {
+        let index = item.pairs().collect::<Result<BTreeMap<_, _>, _>>()?;
+    }
+  - "let sets: Vec<_> = lines.iter().map(|line| line.split(' ').collect::<HashSet<_>>()).collect();"
