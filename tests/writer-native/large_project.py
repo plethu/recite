@@ -23,10 +23,11 @@ import time
 import traceback
 from pathlib import Path
 
-from frame_timing import protocol_events, timings, unwrap, wayland_ms
+from frame_timing import KEY_DELAY_MS, protocol_events, timings, unwrap, wayland_ms
 from large_budgets import check
 from native_window import attach, key
 from project_interactions import manuscript
+from scheduling import sample, usage
 from startup_interactions import fill
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,7 +35,6 @@ LINE = re.compile(r"^\s*> [^\n]*@(\w+)\n\s+([^\n]+)$", re.M)
 BLOCK = re.compile(r"^:: (\w+)", re.M)
 POLL_SECONDS = 0.01
 TYPED = "steady "
-KEY_DELAY_MS = 60
 SWITCHES = 4
 SEARCHES = 3
 OPENS = int(os.environ.get("RECITE_LARGE_OPENS", "3"))
@@ -246,9 +246,11 @@ def edit_cycle(window, original, pid):
     window.focus(manuscript(window))
     key("End", control=True)
     time.sleep(1.0)
+    before = sample(pid)
     start = wayland_ms()
     subprocess.run(["wtype", "-d", str(KEY_DELAY_MS), "--", TYPED * 6], check=True, timeout=120)
     end = wayland_ms()
+    typing = usage(before, sample(pid))
     _, settle = timed(
         window,
         lambda: window.text(manuscript(window)).endswith(TYPED * 6),
@@ -257,7 +259,7 @@ def edit_cycle(window, original, pid):
     for _ in range(len(TYPED) * 6):
         key("z", control=True)
     timed(window, lambda: window.text(manuscript(window)) == original, "undo to the original text")
-    return {"settle_ms": settle, **memory(pid)}, (start, end)
+    return {"settle_ms": settle, **memory(pid)}, (start, end), typing
 
 
 def run(api, bus, registry, binary, output):
@@ -321,10 +323,11 @@ def run(api, bus, registry, binary, output):
 
                 cycles = []
                 for index in range(EDIT_CYCLES):
-                    cycle, window_ms = edit_cycle(window, target["text"], process.pid)
+                    cycle, window_ms, typing = edit_cycle(window, target["text"], process.pid)
                     cycles.append(cycle)
                     if index == 0:
                         start, end = window_ms
+                        results["scheduling"] = {"typing": typing}
                 results["edit_cycles"] = cycles
                 results["total_seconds"] = round(time.monotonic() - started, 1)
                 process.terminate()
