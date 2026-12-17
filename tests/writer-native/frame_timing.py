@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from native_window import attach
+from scheduling import sample, usage
 
 ROOT = Path(__file__).resolve().parents[2]
 TEXT = "The quick brown fox jumps over the lazy dog"
@@ -214,13 +215,16 @@ def run(api, bus, registry, binary, output):
                     "Relay Desk line",
                 )
                 time.sleep(1.5)
+                before = sample(process.pid)
                 start = wayland_ms()
                 subprocess.run(
                     ["wtype", "-d", str(KEY_DELAY_MS), "--", TEXT], check=True, timeout=60
                 )
                 end = wayland_ms()
+                results["scheduling"] = {"typing": usage(before, sample(process.pid))}
                 time.sleep(1.0)
                 # Stepping between beats scrolls the galley, so most of the window repaints.
+                before = sample(process.pid)
                 step_start = wayland_ms()
                 for direction in ["Down"] * STEPS + ["Up"] * STEPS:
                     subprocess.run(
@@ -230,6 +234,7 @@ def run(api, bus, registry, binary, output):
                     )
                     time.sleep(STEP_DELAY_MS / 1000)
                 step_end = wayland_ms()
+                results["scheduling"]["stepping"] = usage(before, sample(process.pid))
                 time.sleep(1.0)
                 process.terminate()
                 process.wait(timeout=10)
