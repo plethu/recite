@@ -113,6 +113,53 @@ are literal strings (`caption="Mainspring clicks into place"`). Block metadata d
 itself; attach presentation cues, tags, or translator context directly to the line or choice they
 belong to.
 
+## Placeholders and plural lines
+
+A placeholder shows a value the game supplies when the line plays. Write the input's name in braces:
+
+```recite
+> speaker=rhea @greet_player
+  Welcome back, {player_name}.
+```
+
+A plural line has two forms: the body line for a count of one, and a `|` line for any other count.
+`plural=` names the whole-number input used to choose between them. Catalogues hold each language's
+plural forms, selected using the same input.
+
+```recite
+> speaker=rhea plural=letters_remaining @letters_left
+  You have one letter left.
+  | You have {letters_remaining} letters left.
+```
+
+The project schema declares the inputs scenes can use and each input's type:
+
+```toml
+[inputs.player_name]
+type = "string"
+
+[inputs.letters_remaining]
+type = "int"
+```
+
+Types are `string`, `int`, `float` and `bool`. With a schema, a placeholder must name a declared
+input, and a plural line's input must be an `int`:
+
+```text
+error[RECITE_VALIDATE045]: `plyer_name` is not an input the schema declares
+  --> scene.recite:4:3
+  |
+4 |   Welcome back, {plyer_name}.
+  |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+```
+
+Without a schema, placeholders aren't checked against declarations. They show whatever value the
+game supplies, and a plural line's input must be a whole number when the line plays.
+
+Write `\{` and `\}` for literal braces. Recite handles `plural` itself, like `speaker`, so it is not
+passed to the game as metadata. Lines written with the older `bind=(name:type=$value)` still
+compile; [`recite project upgrade`](/reference/cli/#upgrading-recite) rewrites them to inputs.
+
 ## Choices and targets
 
 Choices are localisable records with stable IDs, body text, metadata, and a target:

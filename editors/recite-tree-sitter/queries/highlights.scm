@@ -28,6 +28,7 @@
 ((effect_mode) @keyword)
 ((requires_key) @keyword.conditional)
 ((reason_key) @property)
+((plural_key) @property)
 ((metadata_key) @property)
 ((type_name) @type)
 
@@ -50,6 +51,7 @@
 ((escaped_brace) @string.special)
 ((markup_name) @tag)
 ((interpolation (placeholder) @variable.parameter))
+((plural_clause (placeholder) @variable.parameter))
 
 ; The error capture is recovery-only. Semantic correctness remains elsewhere.
 ((ERROR) @error)

@@ -16,7 +16,7 @@ Smaller files mean fewer merge conflicts. One workable layout gives each role it
 | Path                      | Owner              | Tracked in Git?  | Role                                                                            |
 | ------------------------- | ------------------ | ---------------- | ------------------------------------------------------------------------------- |
 | `scenes/*.recite`         | Writers            | Yes              | One area or chapter per file; link across files with `-> file.recite::block`.   |
-| `schema/*.toml`           | Programmers        | Yes              | Authoritative condition, effect, speaker, and metadata declarations.            |
+| `schema/*.toml`           | Programmers        | Yes              | Authoritative condition, effect, input, speaker, and metadata declarations.     |
 | `schema/generated/*.json` | Generated          | Yes (reviewable) | Exported manifest committed so PR reviewers see API changes; never hand-edited. |
 | `locales/*.po`            | Translators        | Yes              | One gettext catalogue per locale.                                               |
 | `recording/*.toml`        | Voice / production | Yes              | Take manifests written by `recite recording import`.                            |

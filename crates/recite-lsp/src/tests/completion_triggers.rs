@@ -1,10 +1,10 @@
-//! `:` and `>` open completion only where they start a block target.
+//! Trigger characters open completion only where they start a name.
 
 use std::time::Duration;
 
 use lsp_types::request::Completion;
 use lsp_types::{
-    CompletionContext, CompletionParams, CompletionResponse, CompletionTriggerKind,
+    CompletionContext, CompletionItem, CompletionParams, CompletionResponse, CompletionTriggerKind,
     PartialResultParams, Position, TextDocumentIdentifier, TextDocumentPositionParams, Uri,
     WorkDoneProgressParams,
 };
@@ -29,6 +29,19 @@ fn typed(
     character: u32,
     trigger: &str,
 ) -> Vec<String> {
+    offered(harness, uri, line, character, trigger)
+        .into_iter()
+        .map(|item| item.label)
+        .collect()
+}
+
+fn offered(
+    harness: &mut Harness,
+    uri: &Uri,
+    line: u32,
+    character: u32,
+    trigger: &str,
+) -> Vec<CompletionItem> {
     let response = harness.request::<Completion>(CompletionParams {
         text_document_position: TextDocumentPositionParams {
             text_document: TextDocumentIdentifier { uri: uri.clone() },
@@ -41,12 +54,11 @@ fn typed(
             trigger_character: Some(trigger.to_owned()),
         }),
     });
-    let items = match response {
+    match response {
         Some(CompletionResponse::Array(items)) => items,
         Some(CompletionResponse::List(list)) => list.items,
-        None => return Vec::new(),
-    };
-    items.into_iter().map(|item| item.label).collect()
+        None => Vec::new(),
+    }
 }
 
 pub(super) fn colons_and_arrows_complete_targets_but_not_punctuation() {
@@ -70,5 +82,89 @@ pub(super) fn colons_and_arrows_complete_targets_but_not_punctuation() {
     let arrow = typed(&mut harness, &inn, 3, 2, ">");
     assert!(arrow.contains(&"cellar".to_owned()), "{arrow:?}");
     assert_eq!(typed(&mut harness, &inn, 4, 17, ":"), ["hall"]);
+    harness.finish();
+}
+
+const LETTERS: &str = concat!(
+    ":: start default\n",
+    "> speaker=rhea plural=letters_remaining @letters_left\n",
+    "  You have one letter left, {\n",
+    "  | You have {letters_remaining} letters left, {\n",
+    "> @escaped\n",
+    "  Braces like \\{\n",
+    "? plural= @ask\n",
+    "  Ask {\n",
+    "  -> {\n",
+    "> bind=(name:string=$player_name) @bound\n",
+    "  Morning, {\n",
+    "> plural=toll @tolled\n",
+);
+
+pub(super) fn inputs_complete_and_hover_in_placeholders_and_plural_counts() {
+    let temp = TempDir::new().unwrap_or_else(|error| panic!("tempdir: {error}"));
+    write_file(
+        temp.path(),
+        "recite.project.toml",
+        "format_version = 1\n[project]\nschema = \"schema.json\"\n",
+    );
+    write_file(
+        temp.path(),
+        "schema.json",
+        include_str!("../../../../fixtures/schema/valid/inputs_manifest.json"),
+    );
+    write_file(temp.path(), "letters.recite", LETTERS);
+    let mut harness = harness_for_root(temp.path());
+    let letters = file_uri(&temp.path().join("letters.recite"));
+    harness.did_open(letters.clone(), 1, LETTERS);
+    while harness
+        .recv_publish_diagnostics_within(Duration::from_secs(120))
+        .uri
+        != letters
+    {}
+
+    // A placeholder can show any input.
+    let shown = offered(&mut harness, &letters, 2, 29, "{");
+    let labels = shown
+        .iter()
+        .map(|item| item.label.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        labels,
+        ["has_met", "letters_remaining", "toll", "traveller_name"]
+    );
+    let toll = shown.iter().find(|item| item.label == "toll");
+    assert_eq!(
+        toll.and_then(|item| item.detail.as_deref()),
+        Some("input -> float")
+    );
+    // A plural line's form is picked by a whole number.
+    assert_eq!(
+        typed(&mut harness, &letters, 1, 22, "="),
+        ["letters_remaining"]
+    );
+    let every_input = ["has_met", "letters_remaining", "toll", "traveller_name"];
+    assert_eq!(typed(&mut harness, &letters, 3, 48, "{"), every_input);
+    assert_eq!(typed(&mut harness, &letters, 7, 7, "{"), every_input);
+    // An escaped brace is prose, a choice has no plural form, and a brace on a divert line is
+    // punctuation.
+    let nothing = Vec::<String>::new();
+    assert_eq!(typed(&mut harness, &letters, 5, 16, "{"), nothing);
+    assert_eq!(typed(&mut harness, &letters, 6, 9, "="), nothing);
+    assert_eq!(typed(&mut harness, &letters, 8, 6, "{"), nothing);
+    // A `bind=` line names its own placeholders.
+    assert_eq!(typed(&mut harness, &letters, 10, 12, "{"), nothing);
+    // Hovering an input, in a placeholder or as a plural count, shows its type.
+    for position in [Position::new(3, 16), Position::new(1, 25)] {
+        let hover = harness.hover(letters.clone(), position);
+        let shown = serde_json::to_string(&hover).unwrap_or_default();
+        assert!(
+            shown.contains("input `letters_remaining` -> int"),
+            "{position:?}: {shown}"
+        );
+    }
+    // A plural count that is not a whole number still hovers, so the author can see why it fails.
+    let hover = harness.hover(letters.clone(), Position::new(11, 11));
+    let shown = serde_json::to_string(&hover).unwrap_or_default();
+    assert!(shown.contains("input `toll` -> float"), "{shown}");
     harness.finish();
 }

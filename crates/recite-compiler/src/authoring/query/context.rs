@@ -1,4 +1,4 @@
-use recite_core::lexical::SPEAKER_FIELD;
+use recite_core::lexical::{BIND_FIELD, PLURAL_FIELD, SPEAKER_FIELD};
 use recite_core::{
     DocumentKey, SourceLineIndex, SourcePosition, SourceSpan, schema::MetadataTarget,
 };
@@ -35,6 +35,19 @@ pub(super) enum Site {
         value: String,
         token: SourceSpan,
     },
+    Inputs {
+        token: SourceSpan,
+        slot: InputSlot,
+    },
+}
+
+/// Where an input's name is written.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum InputSlot {
+    /// A `{placeholder}` in prose, which shows any input.
+    Placeholder,
+    /// A line's `plural=`, which picks the form by a whole number.
+    PluralCount,
 }
 
 pub(super) fn at(
@@ -51,6 +64,24 @@ pub(super) fn at(
     let line_trimmed = line.trim_start_matches([' ', '\t']);
     let line_trim_offset = line.len() - line_trimmed.len();
 
+    if let Some(start) = recite_parser::open_placeholder(line, cursor) {
+        let lines_above = (1..position.line())
+            .rev()
+            .filter_map(|number| line_at(index, number))
+            .map(|line| line.text);
+        // A `bind=` header names its own placeholders, which the schema's inputs would not match.
+        if recite_parser::body_header(lines_above).is_some_and(|header| {
+            recite_parser::metadata_assignments(header)
+                .iter()
+                .any(|assignment| assignment.key == BIND_FIELD)
+        }) {
+            return None;
+        }
+        return Some(Site::Inputs {
+            token: span(key, source, start, cursor),
+            slot: InputSlot::Placeholder,
+        });
+    }
     if trimmed.starts_with("->") {
         let mut start = trim_offset + 2;
         // Only whitespace before the cursor: right after `->` the target starts there.
@@ -116,6 +147,12 @@ pub(super) fn at(
         let token = span(key, source, token_start, cursor);
         if assignment.key == SPEAKER_FIELD && !trimmed.starts_with('?') {
             return Some(Site::Speakers(token));
+        }
+        if assignment.key == PLURAL_FIELD && trimmed.starts_with('>') {
+            return Some(Site::Inputs {
+                token,
+                slot: InputSlot::PluralCount,
+            });
         }
         return Some(Site::MetadataValue {
             key: assignment.key.to_owned(),

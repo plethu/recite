@@ -73,8 +73,13 @@ if ! grep -Fq "positive Recite highlight query" "$negative_output"; then
   exit 1
 fi
 
-sed -i 's/2898bff634ccaadda26676866ef72c86fdeabf06/0000000000000000000000000000000000000000/' \
+unapproved_revision=0000000000000000000000000000000000000000
+sed -Ei "s/rev = \"[0-9a-f]{40}\"/rev = \"$unapproved_revision\"/" \
   "$fixture/editors/helix/languages.toml"
+if ! grep -Fq "rev = \"$unapproved_revision\"" "$fixture/editors/helix/languages.toml"; then
+  echo "Helix hostile fixture found no grammar revision to replace" >&2
+  exit 1
+fi
 revision_output="$test_root/revision-output"
 if "$checker" "$fixture" >"$revision_output" 2>&1; then
   echo "Helix hostile fixture accepted an unapproved grammar revision" >&2

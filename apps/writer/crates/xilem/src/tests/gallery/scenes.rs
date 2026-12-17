@@ -3,6 +3,7 @@
 //! Scene ids are stable: comparisons match baseline frames by id, so rename one only together with
 //! a new baseline. Add a scene when a surface or state ships; reviewers cannot judge what is absent.
 mod coverage;
+mod declarations;
 mod in_place;
 mod nearby;
 mod plural;
@@ -51,6 +52,16 @@ fn secondary(source: &str) -> String {
     source.replacen(" default\n", "\n", 1)
 }
 
+/// The examples' schema, declaring the inputs the gallery's tickets scene shows.
+fn sample_schema() -> String {
+    let mut schema: serde_json::Value = serde_json::from_str(SCHEMA).expect("examples schema");
+    schema["inputs"] = serde_json::json!({
+        "person": { "type": "string" },
+        "tickets": { "type": "int" },
+    });
+    serde_json::to_string_pretty(&schema).expect("sample schema")
+}
+
 /// A project folder with several scenes, a schema and a French catalogue.
 fn sample() -> tempfile::TempDir {
     let directory = tempfile::tempdir().expect("sample project folder");
@@ -60,7 +71,7 @@ fn sample() -> tempfile::TempDir {
             "recite.project.toml",
             "format_version = 1\n[project]\ncontent_set = \"harbour\"\nversion = \"1\"\nschema = \"schema.json\"\n",
         ),
-        ("schema.json", SCHEMA),
+        ("schema.json", &sample_schema()),
         ("relay_hub.recite", RELAY),
         ("floodgate_waterfall.recite", &secondary(FLOODGATE)),
         ("last_tram_linear.recite", &secondary(TRAM)),

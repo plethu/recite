@@ -88,7 +88,7 @@ if source.get("git") != "https://github.com/plethu/recite":
     raise SystemExit(f"recite grammar source drifted: {source!r}")
 if source.get("subpath") != "editors/recite-tree-sitter":
     raise SystemExit(f"recite grammar subpath drifted: {source!r}")
-approved_revision = "2898bff634ccaadda26676866ef72c86fdeabf06"
+approved_revision = "ad7e19493d9c91d58e93b13a36fa53fa2d34aaa8"
 if source.get("rev") != approved_revision:
     raise SystemExit(
         "recite grammar revision must be the approved public base "

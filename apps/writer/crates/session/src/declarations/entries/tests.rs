@@ -70,7 +70,7 @@ fn parameter_signatures_use_author_facing_types_and_nested_list_names() {
         [
             ("text", "Text"),
             ("symbol", "Symbol"),
-            ("integer", "Integer"),
+            ("integer", "Whole number"),
             ("number", "Number"),
             ("flag", "True or false"),
             ("actor", "Speaker"),
@@ -108,5 +108,34 @@ fn a_speaker_s_detail_is_its_display_name_even_when_shared() -> Result<(), Strin
             ("warden".into(), Detail::Text("warden".into())),
         ]
     );
+    Ok(())
+}
+
+#[test]
+fn inputs_are_listed_with_the_type_the_game_supplies() -> Result<(), String> {
+    let report = recite_core::schema::load_schema_manifest_str(
+        "inputs_manifest.json",
+        include_str!("../../../../../../../fixtures/schema/valid/inputs_manifest.json"),
+    );
+    let schema = report
+        .schema
+        .ok_or_else(|| format!("{:?}", report.diagnostics))?;
+    let input = |name: &str, kind: &str| {
+        (
+            name.to_owned(),
+            "Input".to_owned(),
+            Detail::Type(kind.into()),
+        )
+    };
+    assert_eq!(
+        entries(&schema),
+        [
+            input("has_met", "True or false"),
+            input("letters_remaining", "Whole number"),
+            input("toll", "Number"),
+            input("traveller_name", "Text"),
+        ]
+    );
+    assert_eq!(kind_label("input"), "Input");
     Ok(())
 }

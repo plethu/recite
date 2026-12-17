@@ -222,20 +222,6 @@ pub(super) const fn clients(id: MsgId) -> &'static [Client] {
         | MsgId::WriterNoChanges
         | MsgId::WriterAllChanges
         | MsgId::WriterChange
-        | MsgId::WriterDeclarations
-        | MsgId::WriterUnknownProducer
-        | MsgId::WriterDeclarationCondition
-        | MsgId::WriterDeclarationEffect
-        | MsgId::WriterDeclarationSpeaker
-        | MsgId::WriterDeclarationRegistry
-        | MsgId::WriterDeclarationSourceDetails
-        | MsgId::WriterBindSource
-        | MsgId::WriterEditDeclarationSource
-        | MsgId::WriterGenerateSchema
-        | MsgId::WriterSchemaCurrent
-        | MsgId::WriterSchemaStale
-        | MsgId::WriterSchemaReadOnly
-        | MsgId::WriterBrowseSchema
         | MsgId::WriterSourceSaved
         | MsgId::WriterBuildScenes
         | MsgId::WriterBuildSaved
@@ -384,6 +370,7 @@ pub(super) const fn clients(id: MsgId) -> &'static [Client] {
         | MsgId::WriterRulesNoDeclarations => &[Client::NativeGui],
         writer_prose_message_ids!() => &[Client::NativeGui],
         writer_plural_message_ids!() => &[Client::NativeGui],
+        writer_declaration_message_ids!() => &[Client::NativeGui],
         tui_message_ids!() => &[Client::Tui],
         vscode_command_message_ids!() => &[Client::VsCode, Client::VsCodium],
         MsgId::LspClientDisplayName | MsgId::LspClientRestartExhausted => &[

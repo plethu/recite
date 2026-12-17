@@ -29,7 +29,7 @@ const lineStatement = ($, terminator) =>
   terminated($, terminator, [
     optional($.indent),
     field("marker", $.line_marker),
-    optional(seq(optional($.hspace), $.metadata_field, repeat($.header_attribute))),
+    optional(seq(optional($.hspace), $._line_field, repeat($.header_attribute))),
     optional($.stable_id_attribute),
     optional($.hspace),
     optional($.inline_comment),

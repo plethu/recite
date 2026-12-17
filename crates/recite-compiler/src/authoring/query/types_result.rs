@@ -117,6 +117,7 @@ pub enum CompletionSiteKind {
     Condition,
     Effect,
     AvailabilityReason,
+    Input,
 }
 
 /// Compiler classification of a block reference target at a completion site.

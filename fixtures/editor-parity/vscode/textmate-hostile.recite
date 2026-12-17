@@ -18,3 +18,4 @@
 > speaker="unterminated
 > choices=[one, two
 > trailing # not comment
+> speaker=rhea plural=letters_remaining @letters_left

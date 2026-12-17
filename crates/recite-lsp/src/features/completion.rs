@@ -24,6 +24,15 @@ pub(crate) fn completion(
     if !trigger_starts_a_target(index, source_position, trigger) {
         return None;
     }
+    // `{` opens a placeholder; on an effect, condition or divert line it is only punctuation.
+    let opens_a_placeholder = || {
+        snapshot
+            .completion_site(key, source_position)
+            .is_some_and(|site| site.kind() == CompletionSiteKind::Input)
+    };
+    if trigger == Some("{") && !opens_a_placeholder() {
+        return None;
+    }
     let result = snapshot.complete(key, source_position);
     let candidates = match result {
         QueryResult::Ready(candidates)
@@ -180,6 +189,17 @@ fn completion_item(
             item.detail = Some(catalog.text(MsgId::LspCompletionAvailabilityReason));
             item.documentation = Some(Documentation::String(template.clone()));
         }
+        CompletionCandidateKind::Input => {
+            let CompletionCandidateDetail::Input(value_type) = candidate.detail() else {
+                return None;
+            };
+            item.detail = Some(
+                catalog.format_pairs(MsgId::LspCompletionInput, [("type", value_type.spelling())]),
+            );
+            item.documentation = Some(Documentation::String(
+                catalog.text(MsgId::LspCompletionInputDocumentation),
+            ));
+        }
         CompletionCandidateKind::ProjectionQuery
         | CompletionCandidateKind::ProjectionProjector
         | CompletionCandidateKind::ProjectionInput
@@ -211,7 +231,8 @@ fn candidate_kind(kind: CompletionCandidateKind) -> CompletionItemKind {
         | CompletionCandidateKind::Effect
         | CompletionCandidateKind::ProjectionQuery => CompletionItemKind::FUNCTION,
         CompletionCandidateKind::ProjectionInput
-        | CompletionCandidateKind::ProjectionQueryResult => CompletionItemKind::VARIABLE,
+        | CompletionCandidateKind::ProjectionQueryResult
+        | CompletionCandidateKind::Input => CompletionItemKind::VARIABLE,
         CompletionCandidateKind::ProjectionLabel => CompletionItemKind::CONSTANT,
         _ => CompletionItemKind::VALUE,
     }

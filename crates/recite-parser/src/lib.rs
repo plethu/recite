@@ -39,7 +39,8 @@ mod markers;
 mod parser;
 mod prose;
 pub use prose::{
-    ProseLine, ProsePiece, ProsePieceKind, ProseRegion, ProseRegionKind, ProseText, prose_regions,
+    ProseLine, ProsePiece, ProsePieceKind, ProseRegion, ProseRegionKind, ProseText, body_header,
+    open_placeholder, prose_regions,
 };
 mod outline;
 pub use outline::{OutlineItem, OutlineKind, source_outline};

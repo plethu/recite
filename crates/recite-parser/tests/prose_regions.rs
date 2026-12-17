@@ -3,7 +3,9 @@
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use recite_parser::{ProsePieceKind, ProseRegionKind, prose_regions};
+use recite_parser::{
+    ProsePieceKind, ProseRegionKind, body_header, open_placeholder, prose_regions,
+};
 
 fn fixture(relative: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -174,4 +176,41 @@ fn metadata_regions_cover_quoted_values_only() {
             ("caption", "a1", "Say \"hi\"".to_owned()),
         ]
     );
+}
+
+#[test]
+fn an_unclosed_brace_on_a_body_line_opens_a_placeholder_name() {
+    // Each case marks the cursor with `^`; the answer is where the name starts.
+    for (line, expected) in [
+        ("  Welcome back, {^", Some("  Welcome back, {".len())),
+        ("  Welcome back, {play^", Some("  Welcome back, {".len())),
+        ("  | You have {letters_rem^}", Some("  | You have {".len())),
+        ("  [quiet]{a} and {b^", Some("  [quiet]{a} and {".len())),
+        ("  Welcome back, {player_name}^", None),
+        ("  Welcome back, \\{play^", None),
+        ("  Welcome back, {Play^", None),
+        ("  Welcome back, {two words^", None),
+        ("  Welcome back, play^", None),
+        ("> speaker=rhea {na^", None),
+        ("? Ask about {na^", None),
+        ("# A comment with {na^", None),
+    ] {
+        let cursor = line.find('^').unwrap_or_default();
+        let line = line.replacen('^', "", 1);
+        assert_eq!(open_placeholder(&line, cursor), expected, "{line:?}");
+    }
+}
+
+#[test]
+fn a_body_line_belongs_to_the_nearest_line_or_choice_header_above_it() {
+    let above = |lines: &[&'static str]| body_header(lines.iter().rev().copied());
+    let header = "> bind=(name:string=$name) @a1";
+    assert_eq!(
+        above(&[header, "  One crate.", "", "  | Crates."]),
+        Some(header)
+    );
+    assert_eq!(above(&["? @c1", "  # aside"]), Some("? @c1"));
+    assert_eq!(above(&["> @a1", "  -> next"]), None);
+    assert_eq!(above(&[":: start default"]), None);
+    assert_eq!(above(&[]), None);
 }

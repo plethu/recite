@@ -21,6 +21,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
             visit(&mut stage, &located(Screen::Preview, "relay_hub.recite"));
             // Over a run, as its intent says, so the transcript is there beneath the slip.
             stage.activate("Start preview");
+            prepared(&mut stage);
             stage.activate("Configure preview");
             stage.shot(record, "Configure preview");
         },
@@ -83,7 +84,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
             let directory = sample();
             std::fs::write(
                 directory.path().join("tickets.recite"),
-                ":: counter\n> bind=(name:string=$person) @tickets_hello\n  Morning, {name}.\n> bind=(count:int=$tickets) @tickets_left\n  {count} ticket left.\n  | {count} tickets left.\n-> END\n",
+                ":: counter\n> @tickets_hello\n  Morning, {person}.\n> plural=tickets @tickets_left\n  {tickets} ticket left.\n  | {tickets} tickets left.\n-> END\n",
             )
             .unwrap();
             let mut stage = stage(
@@ -99,6 +100,7 @@ pub(in crate::tests::gallery) fn in_place(record: &mut Recorder, variant: Varian
                 }
             });
             stage.activate("Start preview");
+            prepared(&mut stage);
             stage.activate("Review current inputs");
             stage.shot(record, "Review current inputs");
         },
@@ -324,4 +326,23 @@ fn rename_in<V: WidgetView<App, Widget = Passthrough>>(
             writer.place_inline_rename(x, y);
         }
     });
+}
+
+/// Settle until the preview has finished preparing, which can outlast a quiet interval on a busy
+/// machine.
+fn prepared<V: WidgetView<App, Widget = Passthrough>>(stage: &mut Stage<App, V>) {
+    for _ in 0..200 {
+        if stage
+            .state()
+            .writer
+            .as_ref()
+            .is_none_or(|writer| !writer.trial.busy())
+        {
+            return;
+        }
+        stage.settle();
+    }
+    stage
+        .warnings
+        .push("preview did not finish preparing".into());
 }

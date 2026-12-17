@@ -160,12 +160,20 @@ pub(super) fn schema_candidate_hover(
                 ("outputs".to_owned(), UiArg::from(0_usize)),
             ]),
         ),
+        CompletionCandidateKind::Input => {
+            let CompletionCandidateDetail::Input(value_type) = detail else {
+                return None;
+            };
+            catalog.format_pairs(
+                MsgId::LspHoverInput,
+                [("name", word), ("type", value_type.spelling())],
+            )
+        }
         CompletionCandidateKind::ProjectionInput
         | CompletionCandidateKind::ProjectionQueryResult
         | CompletionCandidateKind::ProjectionOutput
         | CompletionCandidateKind::ProjectionLabel => return None,
         _ => return None,
     };
-    let _ = detail;
     Some(hover_response(&value, range))
 }

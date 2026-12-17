@@ -312,7 +312,7 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
         (
             "tools.declarations",
             "Declarations",
-            "Schema speakers, effects and variables.",
+            "Schema speakers, effects and inputs; then an input chosen, showing its type.",
             Screen::Declarations,
             "relay_hub.recite",
         ),
@@ -362,6 +362,9 @@ pub(in crate::tests::gallery) fn stills(record: &mut Recorder, variant: Variant)
                     refuse_rename(&mut stage);
                 }
                 stage.shot(record, title);
+                if matches!(screen, Screen::Declarations) {
+                    super::declarations::chosen_input(&mut stage, record);
+                }
             },
         );
     }

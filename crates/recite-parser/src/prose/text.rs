@@ -2,7 +2,10 @@
 
 use std::ops::Range;
 
+use recite_core::lexical::is_placeholder_name;
+
 use super::{ProseRegion, ProseRegionKind};
+use crate::markers::StatementMarker;
 
 /// The syntax a [`ProsePiece`] stands for in checkable text.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
@@ -157,6 +160,45 @@ pub(super) fn build(region: &ProseRegion, source: &str) -> ProseText {
         previous_end = Some(bytes.end);
     }
     text
+}
+
+/// Where the name of a placeholder being typed starts: the byte after an unclosed `{` before
+/// `cursor` on a body line, when only placeholder name characters follow it. An escaped brace opens
+/// nothing, and statement lines such as headers hold no placeholders.
+#[must_use]
+pub fn open_placeholder(line: &str, cursor: usize) -> Option<usize> {
+    if StatementMarker::parse(line.trim_start()).is_some() {
+        return None;
+    }
+    let prefix = line.get(..cursor)?;
+    let mut text = ProseText::default();
+    scan_line(&mut text, prefix, 0, false);
+    let mut pieces = text.pieces.iter().rev();
+    let mut brace = pieces.next()?;
+    let mut name = "";
+    if brace.kind == ProsePieceKind::Prose {
+        name = &prefix[brace.source.clone()];
+        brace = pieces.next()?;
+    }
+    let typing_a_name = name.is_empty() || is_placeholder_name(name);
+    (brace.kind == ProsePieceKind::Placeholder
+        && &prefix[brace.source.clone()] == "{"
+        && typing_a_name)
+        .then_some(brace.source.end)
+}
+
+/// The line or choice header that owns a body line, given the lines above it, nearest first. Prose,
+/// plural forms, blank lines and comments sit between them; any other statement means the body line
+/// has no header.
+pub fn body_header<'a>(lines_above: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
+    for line in lines_above {
+        match StatementMarker::parse(line.trim_start()) {
+            None | Some(StatementMarker::Comment) => {}
+            Some(StatementMarker::Line | StatementMarker::Choice) => return Some(line),
+            Some(_) => return None,
+        }
+    }
+    None
 }
 
 /// Split one source line into prose and inline syntax. Only well-formed markup tags count as
