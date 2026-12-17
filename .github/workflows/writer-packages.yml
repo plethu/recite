@@ -63,10 +63,10 @@ jobs:
     name: Flatpak ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
-    # Flathub's multi-arch build image provides flatpak-builder and the GNOME 50 runtime, so the job
+    # Flathub's multi-arch build image provides flatpak-builder and the GNOME 51 runtime, so the job
     # does not install from the Ubuntu archive. Flatpak's sandbox needs a privileged container.
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-50@sha256:78d76be2bc92dec9f793c5183e3a0fe0b6b04c2827d8ed2c5425d9643b5eab98
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:c9ef2bd7f2458a5c9066ad991017f3b7545f8ba6cffdac262f0785f952ff682f
       options: --privileged
     strategy:
       fail-fast: false
@@ -92,7 +92,7 @@ jobs:
       - name: Install SDK in disposable container
         run: |
           flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --system --noninteractive --or-update flathub org.gnome.Platform//50 org.gnome.Sdk//50 org.freedesktop.Sdk.Extension.rust-stable//25.08
+          flatpak install --system --noninteractive --or-update flathub org.gnome.Platform//51 org.gnome.Sdk//51 org.freedesktop.Sdk.Extension.rust-stable//26.08
       - name: Validate desktop metadata
         run: |
           desktop-file-validate apps/writer/packaging/flatpak/io.github.plethu.recite.desktop

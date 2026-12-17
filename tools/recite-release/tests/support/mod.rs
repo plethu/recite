@@ -85,6 +85,8 @@ impl Candidate {
             ("macos-arm64", "dmg"),
             ("macos-x86_64", "dmg"),
             ("windows-x86_64", "exe"),
+            ("flatpak-x86_64", "flatpak"),
+            ("flatpak-aarch64", "flatpak"),
         ] {
             self.write(
                 &format!("artifacts/writer/recite-writer-{platform}-preview/writer.{extension}"),

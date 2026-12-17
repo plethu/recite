@@ -116,9 +116,8 @@ class ScopeTests(unittest.TestCase):
             },
             {"lsp-sessions"},
         )
-        self.assertEqual(
-            scope.event_scope("schedule", {"inputs": {"lsp_sessions_only": "true"}}),
-            scope.every_lane(),
+        self.assertTrue(
+            all(scope.event_scope("schedule", {"inputs": {"lsp_sessions_only": "true"}}).values())
         )
         with patch.object(
             scope,
@@ -221,7 +220,6 @@ class ScopeTests(unittest.TestCase):
             ("apps/writer/packaging/flatpak/manifest.json", "flatpak-packages"),
             ("scripts/writer/package-writer-flatpak.sh", "flatpak-packages"),
             ("scripts/writer/check-writer-flatpak.py", "flatpak-packages"),
-            ("tests/writer-flatpak/check.py", "flatpak-packages"),
             ("apps/writer/packaging/icons/recite-writer.svg", "flatpak-packages"),
             ("scripts/writer/package-writer.py", "packages"),
             ("scripts/writer/check-writer-desktop-links.py", "packages"),
@@ -301,9 +299,7 @@ class ScopeTests(unittest.TestCase):
     def test_full_events_and_initial_push(self):
         for event in ("schedule", "workflow_dispatch", "push"):
             payload = {"before": "0" * 40, "after": "head"} if event == "push" else {}
-            selected = {lane for lane, run in scope.event_scope(event, payload).items() if run}
-            self.assertEqual(selected, scope.LANES - scope.SUSPENDED)
-        self.assertEqual(scope.SUSPENDED, {"flatpak-packages"})
+            self.assertTrue(all(scope.event_scope(event, payload).values()))
         with self.assertRaises(ValueError):
             scope.event_scope("pull_request_target", {})
         with self.assertRaises(KeyError):

@@ -194,6 +194,21 @@ class PackageConfigTests(unittest.TestCase):
         self.assertIn("Exec={{exec}} %u", desktop)
         self.assertIn("MimeType=x-scheme-handler/recite;", desktop)
 
+    def test_flatpak_workflow_builds_for_the_manifest_runtime(self):
+        flatpak_check.check_workflow_runtime()
+        workflow = flatpak_check.WORKFLOW.read_text()
+        version = flatpak_check.runtime_version()
+        with tempfile.TemporaryDirectory() as temporary:
+            for old, new in (
+                (f"gnome-{version}@", "gnome-0@"),
+                (f"org.gnome.Sdk//{version} ", "org.gnome.Sdk//0 "),
+            ):
+                drifted = Path(temporary) / "writer-packages.yml"
+                drifted.write_text(workflow.replace(old, new))
+                with self.subTest(old=old), patch.object(flatpak_check, "WORKFLOW", drifted):
+                    with self.assertRaises(ValueError):
+                        flatpak_check.check_workflow_runtime()
+
     def test_icons_have_native_file_headers(self):
         icons = ROOT / "apps/writer/packaging/icons"
         self.assertTrue((icons / "recite-writer.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))

@@ -18,7 +18,6 @@ from ci_scope_config import (
     PACKAGING_PREFIXES,
     RUST,
     RUST_BUILD,
-    SUSPENDED,
     WORKING_TREE,
     WRITER_DISTRIBUTION,
     shared_config_lanes,
@@ -44,7 +43,7 @@ def lanes_for_path(path, *, base=None, head=None):
         return frozenset({"workflow-performance", "maintainability"})
     if path.startswith("nix/") or path in {"flake.nix", "flake.lock"}:
         return frozenset({"nix-packages", "maintainability", "docs"})
-    if path.startswith(("apps/writer/packaging/flatpak/", "tests/writer-flatpak/")) or path in {
+    if path.startswith("apps/writer/packaging/flatpak/") or path in {
         "scripts/writer/check-writer-flatpak.py",
         "scripts/writer/package-writer-flatpak.sh",
         "apps/writer/packaging/icons/recite-writer.svg",
@@ -282,10 +281,6 @@ def at_depth(scope, depth):
     }
 
 
-def every_lane():
-    return {lane: lane not in SUSPENDED for lane in sorted(LANES)}
-
-
 def event_scope(event_name, event, *, reasons=None):
     if event_name == "workflow_dispatch" and event.get("inputs", {}).get("lsp_sessions_only") in (
         True,
@@ -293,14 +288,14 @@ def event_scope(event_name, event, *, reasons=None):
     ):
         return {lane: lane == "lsp-sessions" for lane in sorted(LANES)}
     if event_name in {"workflow_dispatch", "schedule"}:
-        return every_lane()
+        return {lane: True for lane in sorted(LANES)}
     if event_name == "pull_request":
         base = event["pull_request"]["base"]["sha"]
         head = event["pull_request"]["head"]["sha"]
     elif event_name == "push":
         base, head = event["before"], event["after"]
         if base == "0" * 40:
-            return every_lane()
+            return {lane: True for lane in sorted(LANES)}
     else:
         raise ValueError(f"unsupported CI event: {event_name}")
     if not base or not head:

@@ -30,8 +30,8 @@ support.
 
 ## Flatpak
 
-Needs `flatpak-builder`, `dbus-run-session`, `org.gnome.Platform//50`, `org.gnome.Sdk//50` and
-`org.freedesktop.Sdk.Extension.rust-stable//25.08`. Install them into a throwaway profile
+Needs `flatpak-builder`, `dbus-run-session`, `org.gnome.Platform//51`, `org.gnome.Sdk//51` and
+`org.freedesktop.Sdk.Extension.rust-stable//26.08`. Install them into a throwaway profile
 (`XDG_DATA_HOME=$PWD/target/writer-flatpak-profile`) rather than your user profile.
 
 ```sh

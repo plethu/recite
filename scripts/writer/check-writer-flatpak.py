@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import tomllib
@@ -12,6 +13,7 @@ from pathlib import Path
 APP_ID = "io.github.plethu.recite"
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "apps/writer/packaging/flatpak" / f"{APP_ID}.yml"
+WORKFLOW = ROOT / ".github/workflows/writer-packages.yml"
 
 
 def require(condition: bool, message: str) -> None:
@@ -30,7 +32,6 @@ def check_builder_manifest() -> None:
     require(manifest["id"] == APP_ID, "wrong application ID")
     require(manifest["command"] == "recite-writer", "wrong command")
     require(manifest["runtime"] == "org.gnome.Platform", "wrong runtime")
-    require(manifest["runtime-version"] == "50", "wrong runtime version")
     require(
         {"org.freedesktop.Sdk.Extension.rust-stable"} <= set(manifest["sdk-extensions"]),
         "Rust SDK extension is required",
@@ -71,6 +72,26 @@ def check_builder_manifest() -> None:
         "manifest must build the Writer package",
     )
     require(len(manifest["modules"]) == 1, "the Writer needs no separately built modules")
+
+
+def runtime_version() -> str:
+    version = re.search(r'^runtime-version: "([^"]+)"$', MANIFEST.read_text(), re.MULTILINE)
+    require(version is not None, "manifest has no runtime version")
+    return version.group(1)
+
+
+def check_workflow_runtime() -> None:
+    """CI builds in Flathub's image for the manifest's GNOME runtime and installs that runtime."""
+    version = runtime_version()
+    workflow = WORKFLOW.read_text()
+    require(
+        f"flatpak-github-actions:gnome-{version}@sha256:" in workflow,
+        f"the Flatpak job's build image is not the GNOME {version} one",
+    )
+    require(
+        f"org.gnome.Platform//{version} org.gnome.Sdk//{version} " in workflow,
+        f"the Flatpak job does not install the GNOME {version} runtime and SDK",
+    )
 
 
 def check_sources_and_metadata() -> None:
@@ -203,6 +224,7 @@ def main() -> None:
     parser.add_argument("--builder", action="store_true", help="also parse with flatpak-builder")
     args = parser.parse_args()
     check_sources_and_metadata()
+    check_workflow_runtime()
     if args.builder or args.output is not None:
         check_builder_manifest()
     if args.output is not None:
