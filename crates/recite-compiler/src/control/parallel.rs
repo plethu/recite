@@ -1,23 +1,45 @@
-//! Ordered fan-out of independent per-document work under one cooperative control.
+//! Ordered fan-out of independent per-document work.
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 
 use super::{Interrupted, WorkControl};
 
-/// Below this many input bytes, thread start-up costs more than it saves.
-const PARALLEL_MIN_BYTES: usize = 128 * 1024;
+/// How far a fan-out spreads: at most `max_workers` threads, each with at least
+/// `bytes_per_worker` of input, so start-up and per-worker state stay repaid.
+#[derive(Clone, Copy, Debug)]
+pub struct FanOut {
+    pub max_workers: usize,
+    pub bytes_per_worker: usize,
+}
+
+impl FanOut {
+    /// How many threads `items` of `bytes` total get; one means the caller's thread.
+    #[must_use]
+    pub fn workers(self, items: usize, bytes: usize) -> usize {
+        thread::available_parallelism()
+            .map_or(1, usize::from)
+            .min(self.max_workers)
+            .min(items)
+            .min(bytes / self.bytes_per_worker.max(1))
+            .max(1)
+    }
+}
+
 /// Each worker's allocator arena keeps its own peak working set, about 7.5 MiB
 /// per extra worker on the large synthetic project. Two workers keep peak RSS
 /// within the LSP regression budget while cutting its index time by a third.
-const MAX_WORKERS: usize = 2;
+const ANALYSIS: FanOut = FanOut {
+    max_workers: 2,
+    bytes_per_worker: 64 * 1024,
+};
 
 /// Applies `work` to every item and returns the results in item order.
 ///
-/// Items run on two scoped worker threads when there are at least two and their
-/// combined `bytes` reach a threshold; otherwise they run in order on the
-/// caller's thread. Results never depend on scheduling. The first
-/// interruption stops the remaining items and is returned; no partial result
-/// is published.
+/// Items run on up to two scoped worker threads once their combined `bytes`
+/// repay it; otherwise they run in order on the caller's thread. Results never
+/// depend on scheduling. The first interruption stops the remaining items and
+/// is returned; no partial result is published.
 pub fn map_in_order<T, R>(
     items: &[T],
     bytes: impl Fn(&T) -> usize,
@@ -28,52 +50,88 @@ where
     T: Sync,
     R: Send,
 {
-    let workers = thread::available_parallelism()
-        .map_or(1, usize::from)
-        .min(MAX_WORKERS)
-        .min(items.len());
-    if workers < 2 || items.iter().map(bytes).sum::<usize>() < PARALLEL_MIN_BYTES {
-        return items.iter().map(&work).collect();
+    let results = map_in_order_with(items, ANALYSIS, bytes, |_| (), |(), item| work(item))?;
+    control.checkpoint()?;
+    Ok(results)
+}
+
+/// Like [`map_in_order`], with state each worker owns, made on the caller's
+/// thread by `state(worker)`, and any error type.
+///
+/// The first error stops items not yet claimed. The error returned is the one
+/// at the lowest item index, which is the error running the items in order
+/// would have stopped at: every earlier item had been claimed, and every
+/// claimed item runs.
+pub fn map_in_order_with<T, S, R, E>(
+    items: &[T],
+    fan_out: FanOut,
+    bytes: impl Fn(&T) -> usize,
+    mut state: impl FnMut(usize) -> S,
+    work: impl Fn(&mut S, &T) -> Result<R, E> + Sync,
+) -> Result<Vec<R>, E>
+where
+    T: Sync,
+    S: Send,
+    R: Send,
+    E: Send,
+{
+    let workers = fan_out.workers(items.len(), items.iter().map(bytes).sum());
+    if workers < 2 {
+        let mut state = state(0);
+        return items.iter().map(|item| work(&mut state, item)).collect();
     }
     let next = AtomicUsize::new(0);
     let stopped = AtomicBool::new(false);
-    let run = || {
+    let failed = Mutex::new(None::<(usize, E)>);
+    let run = |mut state: S| {
         let mut done = Vec::new();
         loop {
-            let index = next.fetch_add(1, Ordering::Relaxed);
-            if index >= items.len() || stopped.load(Ordering::Relaxed) {
-                return Ok(done);
+            // Checked before claiming, so every claimed item runs.
+            if stopped.load(Ordering::Relaxed) {
+                return done;
             }
-            match work(&items[index]) {
+            let index = next.fetch_add(1, Ordering::Relaxed);
+            let Some(item) = items.get(index) else {
+                return done;
+            };
+            match work(&mut state, item) {
                 Ok(result) => done.push((index, result)),
-                Err(interrupted) => {
+                Err(error) => {
                     stopped.store(true, Ordering::Relaxed);
-                    return Err(interrupted);
+                    let mut failed = failed
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    if failed.as_ref().is_none_or(|(first, _)| index < *first) {
+                        *failed = Some((index, error));
+                    }
+                    return done;
                 }
             }
         }
     };
-    let finished: Vec<Result<Vec<(usize, R)>, Interrupted>> = thread::scope(|scope| {
+    let run = &run;
+    let states: Vec<S> = (0..workers).map(&mut state).collect();
+    let mut indexed = Vec::with_capacity(items.len());
+    thread::scope(|scope| {
         // Collected so every worker starts before the first is joined.
-        #[expect(
-            clippy::needless_collect,
-            reason = "joining lazily would run the workers one at a time"
-        )]
-        let handles: Vec<_> = (0..workers).map(|_| scope.spawn(run)).collect();
-        handles
+        let handles: Vec<_> = states
             .into_iter()
-            .map(|handle| {
+            .map(|state| scope.spawn(move || run(state)))
+            .collect();
+        for handle in handles {
+            indexed.extend(
                 handle
                     .join()
-                    .unwrap_or_else(|payload| std::panic::resume_unwind(payload))
-            })
-            .collect()
+                    .unwrap_or_else(|payload| std::panic::resume_unwind(payload)),
+            );
+        }
     });
-    let mut indexed = Vec::with_capacity(items.len());
-    for done in finished {
-        indexed.extend(done?);
+    if let Some((_, error)) = failed
+        .into_inner()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+    {
+        return Err(error);
     }
-    control.checkpoint()?;
     indexed.sort_unstable_by_key(|(index, _)| *index);
     Ok(indexed.into_iter().map(|(_, result)| result).collect())
 }

@@ -12,7 +12,7 @@ use recite_config::{ProjectDiscoveryError, discover_project};
 use recite_core::Diagnostic;
 use recite_core::project::ProjectProse;
 use recite_core::schema::ProjectSchema;
-use recite_prose::{ProseChecker, ProseEdit, ProseSettings};
+use recite_prose::{LoadedProseSettings, ProseEdit, ProseSettings};
 
 use crate::args::{ProseCheckArgs, ProseCommand};
 use crate::diagnostics::{Subject, report_diagnostics, report_success};
@@ -20,6 +20,7 @@ use crate::error::CliError;
 use crate::fs::{collect_input_files, display_path, paths_or_project_documents};
 use crate::i18n::Messages;
 
+mod files;
 mod fix;
 
 use fix::FixMode;
@@ -70,50 +71,69 @@ pub(crate) struct ProseReport {
 pub(crate) fn check_prose(paths: &[PathBuf]) -> Result<ProseReport, CliError> {
     let files = collect_input_files(&paths_or_project_documents(paths)?)?;
     let mut projects = BTreeMap::<PathBuf, Option<Project>>::new();
-    let mut checkers = BTreeMap::<Option<PathBuf>, Result<ProseChecker, Vec<Diagnostic>>>::new();
+    let mut loaded = BTreeMap::<ProjectKey, Result<LoadedProseSettings, Vec<Diagnostic>>>::new();
     let mut setup = Vec::new();
-    let mut findings = Vec::new();
-    let mut unambiguous = Vec::new();
+    let mut checked_files = Vec::new();
+    // Checking in order would stop here, after reporting any earlier file's read error.
+    let mut discovery_error = None;
     for file in &files {
         let directory = file.parent().map_or_else(PathBuf::new, Path::to_path_buf);
         if !projects.contains_key(&directory) {
-            projects.insert(directory.clone(), project_for(&directory)?);
+            match project_for(&directory) {
+                Ok(project) => projects.insert(directory.clone(), project),
+                Err(error) => {
+                    discovery_error = Some(error);
+                    break;
+                }
+            };
         }
         let project = projects.get(&directory).and_then(Option::as_ref);
         let key = project.map(|project| project.manifest_path.clone());
-        let checker = checkers.entry(key).or_insert_with(|| checker_for(project));
-        let checker = match checker {
-            Ok(checker) => checker,
+        match loaded
+            .entry(key.clone())
+            .or_insert_with(|| settings_for(project))
+        {
+            Ok(_) => checked_files.push((file, key)),
             Err(diagnostics) => {
                 for diagnostic in diagnostics.iter() {
                     if !setup.contains(diagnostic) {
                         setup.push(diagnostic.clone());
                     }
                 }
-                continue;
             }
-        };
-        let source = std::fs::read_to_string(file).map_err(|source| CliError::Read {
-            path: file.clone(),
-            source,
-        })?;
-        let path = display_path(file);
-        for finding in checker.check(&path, &source) {
-            unambiguous.extend(SpellingFix::of(&finding, file, &source));
-            findings.push((path.clone(), finding));
         }
+    }
+    let inputs: Vec<Input<'_>> = checked_files
+        .into_iter()
+        .filter_map(|(file, project)| {
+            let settings = loaded.get(&project)?.as_ref().ok()?;
+            Some(Input {
+                file,
+                project,
+                settings,
+            })
+        })
+        .collect();
+    let projects_checked = loaded.values().filter(|loaded| loaded.is_ok()).count();
+    let checked = files::check(&inputs, projects_checked)?;
+    if let Some(error) = discovery_error {
+        return Err(error);
     }
     let mut diagnostics = setup;
     let mut fixes = Vec::new();
-    for (path, finding) in findings {
-        let index = diagnostics.len();
-        fixes.extend(
-            finding
-                .fixes
-                .iter()
-                .map(|fix| (index, path.clone(), fix.clone())),
-        );
-        diagnostics.push(finding.diagnostic);
+    let mut unambiguous = Vec::new();
+    for checked in checked {
+        unambiguous.extend(checked.unambiguous);
+        for finding in checked.findings {
+            let index = diagnostics.len();
+            fixes.extend(
+                finding
+                    .fixes
+                    .iter()
+                    .map(|fix| (index, checked.path.clone(), fix.clone())),
+            );
+            diagnostics.push(finding.diagnostic);
+        }
     }
     Ok(ProseReport {
         file_count: files.len(),
@@ -121,6 +141,16 @@ pub(crate) fn check_prose(paths: &[PathBuf]) -> Result<ProseReport, CliError> {
         fixes,
         unambiguous,
     })
+}
+
+/// The manifest of the project whose `[prose]` settings apply; `None` outside a project.
+type ProjectKey = Option<PathBuf>;
+
+/// A file to check, the project it belongs to and that project's settings.
+struct Input<'a> {
+    file: &'a Path,
+    project: ProjectKey,
+    settings: &'a LoadedProseSettings,
 }
 
 struct Project {
@@ -158,7 +188,7 @@ fn project_for(directory: &Path) -> Result<Option<Project>, CliError> {
     }
 }
 
-fn checker_for(project: Option<&Project>) -> Result<ProseChecker, Vec<Diagnostic>> {
+fn settings_for(project: Option<&Project>) -> Result<LoadedProseSettings, Vec<Diagnostic>> {
     let (settings, manifest) = match project {
         Some(project) => (
             ProseSettings::from_project(&project.root, &project.prose, project.schema.as_ref()),
@@ -166,12 +196,14 @@ fn checker_for(project: Option<&Project>) -> Result<ProseChecker, Vec<Diagnostic
         ),
         None => (Ok(ProseSettings::default()), String::new()),
     };
-    settings.and_then(ProseChecker::new).map_err(|error| {
-        let file = if manifest.is_empty() {
-            recite_config::PROJECT_MANIFEST_FILE
-        } else {
-            &manifest
-        };
-        vec![error.diagnostic(file)]
-    })
+    settings
+        .and_then(LoadedProseSettings::load)
+        .map_err(|error| {
+            let file = if manifest.is_empty() {
+                recite_config::PROJECT_MANIFEST_FILE
+            } else {
+                &manifest
+            };
+            vec![error.diagnostic(file)]
+        })
 }

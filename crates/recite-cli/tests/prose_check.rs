@@ -206,3 +206,59 @@ fn the_schema_s_speaker_names_pass_until_speaker_names_is_off() {
     flagged.assert_failure();
     flagged.assert_stderr_contains("possible spelling mistake 'Marrowen'");
 }
+
+/// Six files in the shared project: two long enough to keep two workers busy, so the four short
+/// files after them finish first on the others.
+fn files_for_several_workers(temp: &Path) -> Vec<PathBuf> {
+    let first = project(temp);
+    let source = std::fs::read_to_string(&first).expect("source");
+    let long = source.repeat(128 * 1024 / source.len() + 1);
+    let files = ["a", "b", "c", "d", "e", "f"]
+        .into_iter()
+        .enumerate()
+        .map(|(index, name)| {
+            let text = if index < 2 { &long } else { &source };
+            write_file(&temp.join("dialogue"), &format!("{name}.recite"), text)
+        })
+        .collect();
+    std::fs::remove_file(first).expect("remove the short file");
+    files
+}
+
+#[test]
+fn a_project_large_enough_for_several_workers_reports_files_in_order() {
+    let temp = TempDir::new().expect("tempdir");
+    let files = files_for_several_workers(temp.path());
+    let diagnostics = |paths: &[PathBuf]| {
+        let output = run(recite()
+            .args(["prose", "check", "--format", "structured"])
+            .args(paths));
+        records(&output)[1]["data"]["diagnostics"].clone()
+    };
+    let together = diagnostics(&files);
+    let apart: Vec<Value> = files
+        .iter()
+        .flat_map(|file| {
+            diagnostics(std::slice::from_ref(file))
+                .as_array()
+                .expect("diagnostics")
+                .clone()
+        })
+        .collect();
+    assert_ne!(apart, Vec::<Value>::new());
+    assert_eq!(together, Value::Array(apart));
+}
+
+#[test]
+fn several_workers_report_the_first_file_that_cannot_be_read() {
+    let temp = TempDir::new().expect("tempdir");
+    let files = files_for_several_workers(temp.path());
+    for unreadable in [&files[3], &files[5]] {
+        std::fs::write(unreadable, [0xff, 0xfe, b'\n']).expect("write invalid UTF-8");
+    }
+    let output = run(recite().args(["prose", "check"]).args(&files));
+    assert!(!output.status.success());
+    let stderr = stderr(&output);
+    assert!(stderr.contains("d.recite"), "{stderr}");
+    assert!(!stderr.contains("f.recite"), "{stderr}");
+}

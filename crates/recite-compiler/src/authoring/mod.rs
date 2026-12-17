@@ -85,6 +85,8 @@ pub use summary::{
     StableIdKind, StableIdSummary,
 };
 
-pub use crate::control::{CancellationToken, Interrupted, WorkControl, map_in_order};
+pub use crate::control::{
+    CancellationToken, FanOut, Interrupted, WorkControl, map_in_order, map_in_order_with,
+};
 
 pub use query::AuthoringQuery;

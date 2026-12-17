@@ -51,7 +51,7 @@ impl WorkControl for CancellationToken {
 }
 
 mod parallel;
-pub use parallel::map_in_order;
+pub use parallel::{FanOut, map_in_order, map_in_order_with};
 
 #[cfg(test)]
 mod tests;

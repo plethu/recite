@@ -26,7 +26,7 @@ fn large_inputs_keep_item_order() -> Result<(), Interrupted> {
     );
     let workers = thread::available_parallelism().map_or(1, usize::from);
     let seen = threads.lock().map(|seen| seen.len()).unwrap_or_default();
-    assert!(seen >= 1 && seen <= workers.min(MAX_WORKERS));
+    assert!(seen >= 1 && seen <= workers.min(ANALYSIS.max_workers));
     Ok(())
 }
 
@@ -62,4 +62,85 @@ fn an_interrupted_item_publishes_no_results() {
         },
     );
     assert_eq!(result, Err(Interrupted));
+}
+
+const WIDE: FanOut = FanOut {
+    max_workers: 4,
+    bytes_per_worker: 1,
+};
+
+#[test]
+fn the_error_returned_is_the_first_in_item_order_even_when_a_later_one_fails_first() {
+    let items: Vec<usize> = (0..64).collect();
+    let later_failed = AtomicBool::new(false);
+    let parallel = WIDE.workers(items.len(), items.len()) > 1;
+    let result = map_in_order_with(
+        &items,
+        WIDE,
+        |_| 1,
+        |_| (),
+        |(), item| match *item {
+            10 => {
+                // On several workers, holds item 10 until another has failed item 50. Nothing
+                // stops the others before then, so one reaches it.
+                while parallel && !later_failed.load(Ordering::Acquire) {
+                    thread::yield_now();
+                }
+                Err(10)
+            }
+            50 => {
+                later_failed.store(true, Ordering::Release);
+                Err(50)
+            }
+            item => Ok(item),
+        },
+    );
+    assert_eq!(result, Err(10));
+}
+
+#[test]
+fn each_worker_keeps_the_state_it_was_given() {
+    let items: Vec<usize> = (0..64).collect();
+    let made = AtomicUsize::new(0);
+    let results = map_in_order_with(
+        &items,
+        WIDE,
+        |_| 1,
+        |worker| {
+            made.fetch_add(1, Ordering::Relaxed);
+            (worker, 0_usize)
+        },
+        |(worker, handled), item| {
+            *handled += 1;
+            Ok::<_, ()>((*item, *worker, *handled))
+        },
+    );
+    let results = results.unwrap_or_default();
+    assert_eq!(
+        results.iter().map(|(item, _, _)| *item).collect::<Vec<_>>(),
+        items
+    );
+    let workers = made.load(Ordering::Relaxed);
+    assert_eq!(workers, WIDE.workers(items.len(), items.len()));
+    for worker in 0..workers {
+        let handled: Vec<usize> = results
+            .iter()
+            .filter(|(_, owner, _)| *owner == worker)
+            .map(|(_, _, handled)| *handled)
+            .collect();
+        assert_eq!(handled, (1..=handled.len()).collect::<Vec<_>>());
+    }
+}
+
+#[test]
+fn workers_are_bounded_by_items_bytes_and_the_cap() {
+    let policy = FanOut {
+        max_workers: 4,
+        bytes_per_worker: 100,
+    };
+    assert_eq!(policy.workers(10, 99), 1);
+    assert_eq!(policy.workers(1, 10_000), 1);
+    let available = thread::available_parallelism().map_or(1, usize::from);
+    assert_eq!(policy.workers(10, 250), available.min(2));
+    assert_eq!(policy.workers(10, 10_000), available.min(4));
 }
