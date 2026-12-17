@@ -7,7 +7,7 @@
 //! crates with `publish = false`.
 
 use serde_json::{Value, json};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::Path;
 use std::process::Command;
 
@@ -103,8 +103,10 @@ fn violations(metadata: &Value) -> Vec<String> {
         .filter(|id| matches!(packages[*id], Package::Member { published: true }));
     for root in roots {
         let mut seen = BTreeSet::from([*root]);
-        let mut pending: Vec<Vec<&str>> = edges[root].iter().map(|id| vec![*root, id]).collect();
-        while let Some(path) = pending.pop() {
+        // Breadth first, so each package is named by its shortest route.
+        let mut pending: VecDeque<Vec<&str>> =
+            edges[root].iter().map(|id| vec![*root, id]).collect();
+        while let Some(path) = pending.pop_front() {
             let id = path[path.len() - 1];
             if !seen.insert(id) {
                 continue;
@@ -269,7 +271,6 @@ fn a_fork_is_reported_once_through_any_kind_of_shipped_edge() {
         ],
         &[
             ("base", "core", json!([{ "kind": "dev" }, { "kind": null }])),
-            ("base", "winit", json!([{ "kind": null }])),
             (
                 "core",
                 "winit",
@@ -283,7 +284,7 @@ fn a_fork_is_reported_once_through_any_kind_of_shipped_edge() {
         violations(&metadata),
         [
             format!("base -> core -> bindgen -> cc, which comes from {FORK}"),
-            format!("base -> winit, which comes from {FORK}"),
+            format!("base -> core -> winit, which comes from {FORK}"),
         ]
     );
 }
