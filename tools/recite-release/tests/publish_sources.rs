@@ -11,29 +11,32 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::Command;
 
-/// How `cargo metadata` names crates.io, over the git and sparse protocols.
+/// How `cargo metadata` names crates.io: its default index, or the same index by its sparse URL.
 const CRATES_IO: &[&str] = &[
     "registry+https://github.com/rust-lang/crates.io-index",
     "sparse+https://index.crates.io/",
 ];
 
-struct Package<'a> {
-    name: &'a str,
-    source: Option<&'a str>,
-    member: bool,
-    published: bool,
+enum Package<'a> {
+    Member { published: bool },
+    External { source: Option<&'a str> },
 }
 
 impl Package<'_> {
     /// Why a published crate can't reach this one, or `None` if it can.
     fn problem(&self) -> Option<String> {
-        if self.member {
-            return (!self.published).then(|| "is not published".to_owned());
-        }
-        match self.source {
-            Some(source) if CRATES_IO.iter().any(|index| source.starts_with(index)) => None,
-            Some(source) => Some(format!("comes from {source}")),
-            None => Some("comes from a path outside the workspace".to_owned()),
+        match self {
+            Self::Member { published: true } => None,
+            Self::Member { published: false } => Some("is not published".to_owned()),
+            Self::External {
+                source: Some(source),
+            } if CRATES_IO.contains(source) => None,
+            Self::External {
+                source: Some(source),
+            } => Some(format!("comes from {source}")),
+            Self::External { source: None } => {
+                Some("comes from a path outside the workspace".to_owned())
+            }
         }
     }
 }
@@ -46,22 +49,28 @@ fn strings(value: &Value) -> impl Iterator<Item = &str> {
         .map(|item| item.as_str().expect("a string"))
 }
 
-/// Each way a published workspace crate reaches something crates.io won't give it.
+/// Each package a published workspace crate reaches that crates.io won't give it, once, with
+/// the dependencies that reach it.
 fn violations(metadata: &Value) -> Vec<String> {
     let members: BTreeSet<&str> = strings(&metadata["workspace_members"]).collect();
+    let mut names = BTreeMap::new();
     let packages: BTreeMap<&str, Package<'_>> = metadata["packages"]
         .as_array()
         .expect("packages")
         .iter()
         .map(|package| {
             let id = package["id"].as_str().expect("package id");
-            let entry = Package {
-                name: package["name"].as_str().expect("package name"),
-                source: package["source"].as_str(),
-                member: members.contains(id),
+            names.insert(id, package["name"].as_str().expect("package name"));
+            let entry = if members.contains(id) {
                 // The same rule as `scripts/release/publish-crates.sh plan`: a manifest without
                 // `publish` is published to crates.io.
-                published: package["publish"].is_null(),
+                Package::Member {
+                    published: package["publish"].is_null(),
+                }
+            } else {
+                Package::External {
+                    source: package["source"].as_str(),
+                }
             };
             (id, entry)
         })
@@ -88,27 +97,35 @@ fn violations(metadata: &Value) -> Vec<String> {
         })
         .collect();
 
-    let mut found = BTreeSet::new();
-    for root in members.iter().filter(|id| packages[*id].published) {
-        let mut seen = BTreeSet::new();
-        let mut pending = edges[root].clone();
-        while let Some(id) = pending.pop() {
+    let mut found = BTreeMap::new();
+    let roots = members
+        .iter()
+        .filter(|id| matches!(packages[*id], Package::Member { published: true }));
+    for root in roots {
+        let mut seen = BTreeSet::from([*root]);
+        let mut pending: Vec<Vec<&str>> = edges[root].iter().map(|id| vec![*root, id]).collect();
+        while let Some(path) = pending.pop() {
+            let id = path[path.len() - 1];
             if !seen.insert(id) {
                 continue;
             }
             // A crates.io crate is walked too: `[patch]` can swap what it depends on.
             match packages[id].problem() {
                 Some(why) => {
-                    found.insert(format!(
-                        "{} reaches {}, which {why}",
-                        packages[root].name, packages[id].name
-                    ));
+                    let route: Vec<&str> = path.iter().map(|id| names[id]).collect();
+                    found
+                        .entry(id)
+                        .or_insert_with(|| format!("{}, which {why}", route.join(" -> ")));
                 }
-                None => pending.extend(&edges[id]),
+                None => pending.extend(edges[id].iter().map(|next| {
+                    let mut longer = path.clone();
+                    longer.push(next);
+                    longer
+                })),
             }
         }
     }
-    found.into_iter().collect()
+    found.into_values().collect()
 }
 
 #[test]
@@ -117,13 +134,14 @@ fn published_crates_reach_only_crates_io() {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
     let output = Command::new(cargo)
         .current_dir(root)
+        // Not `--offline`: the resolve names every platform's packages, and a build here fetches
+        // only this one's.
         .args([
             "metadata",
             "--format-version",
             "1",
             "--all-features",
             "--locked",
-            "--offline",
         ])
         .output()
         .expect("run cargo metadata");
@@ -166,6 +184,19 @@ fn unpublished(id: &str) -> Value {
 
 /// A workspace as `cargo metadata` describes it, with edges `(from, to, kind)`.
 fn workspace(members: &[&str], packages: &[Value], edges: &[(&str, &str, Option<&str>)]) -> Value {
+    let edges: Vec<_> = edges
+        .iter()
+        .map(|(from, to, kind)| (*from, *to, json!([{ "kind": kind }])))
+        .collect();
+    workspace_with_kinds(members, packages, &edges)
+}
+
+/// A workspace whose edges `(from, to, dep_kinds)` give each kind in `cargo metadata`'s form.
+fn workspace_with_kinds(
+    members: &[&str],
+    packages: &[Value],
+    edges: &[(&str, &str, Value)],
+) -> Value {
     let nodes: Vec<Value> = packages
         .iter()
         .map(|package| {
@@ -173,7 +204,7 @@ fn workspace(members: &[&str], packages: &[Value], edges: &[(&str, &str, Option<
             let deps: Vec<Value> = edges
                 .iter()
                 .filter(|(from, ..)| id == from)
-                .map(|(_, to, kind)| json!({ "pkg": to, "dep_kinds": [{ "kind": kind }] }))
+                .map(|(_, to, kinds)| json!({ "pkg": to, "dep_kinds": kinds }))
                 .collect();
             json!({ "id": id, "deps": deps })
         })
@@ -202,9 +233,9 @@ fn a_fork_reached_directly_through_a_build_script_or_through_a_patch_is_caught()
     assert_eq!(
         violations(&metadata),
         [
-            format!("base reaches accesskit_consumer, which comes from {FORK}"),
-            format!("base reaches cc, which comes from {FORK}"),
-            format!("base reaches xilem, which comes from {FORK}"),
+            format!("base -> accesskit -> accesskit_consumer, which comes from {FORK}"),
+            format!("base -> cc, which comes from {FORK}"),
+            format!("base -> xilem, which comes from {FORK}"),
         ]
     );
 }
@@ -219,8 +250,40 @@ fn an_unpublished_workspace_crate_or_an_outside_path_is_caught() {
     assert_eq!(
         violations(&metadata),
         [
-            "base reaches lab, which is not published",
-            "base reaches vendored, which comes from a path outside the workspace",
+            "base -> lab, which is not published",
+            "base -> vendored, which comes from a path outside the workspace",
+        ]
+    );
+}
+
+#[test]
+fn a_fork_is_reported_once_through_any_kind_of_shipped_edge() {
+    let metadata = workspace_with_kinds(
+        &["base", "core"],
+        &[
+            local("base"),
+            local("core"),
+            from_crates_io("bindgen"),
+            from_fork("cc"),
+            from_fork("winit"),
+        ],
+        &[
+            ("base", "core", json!([{ "kind": "dev" }, { "kind": null }])),
+            ("base", "winit", json!([{ "kind": null }])),
+            (
+                "core",
+                "winit",
+                json!([{ "kind": null, "target": "cfg(windows)" }]),
+            ),
+            ("core", "bindgen", json!([{ "kind": "build" }])),
+            ("bindgen", "cc", json!([{ "kind": "build" }])),
+        ],
+    );
+    assert_eq!(
+        violations(&metadata),
+        [
+            format!("base -> core -> bindgen -> cc, which comes from {FORK}"),
+            format!("base -> winit, which comes from {FORK}"),
         ]
     );
 }
