@@ -8,7 +8,7 @@ repository = "https://github.com/plethu/recite"
 
 [grammars.recite]
 repository = "https://github.com/plethu/recite"
-rev = "2898bff634ccaadda26676866ef72c86fdeabf06"
+rev = "2fa765b64a7c02532166b1472c21cd794c0886c1"
 path = "editors/recite-tree-sitter"
 
 [language_servers.recite-lsp]
