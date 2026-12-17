@@ -1,13 +1,15 @@
 //! Checking a source file's prose regions and mapping findings back.
 
-use std::collections::BTreeSet;
 use std::ops::Range;
 
 use recite_core::diagnostic_contracts::{arguments, prose as prose_contracts};
 use recite_core::{Diagnostic, DiagnosticSeverity, SourceLineIndex, SourcePosition, SourceSpan};
 use recite_parser::{ProseRegion, ProseRegionKind, ProseText, prose_regions};
 
-use crate::{EngineFinding, ProseEngine, ProseFindingKind, ProseSettings, ProseSetupError};
+use crate::{
+    EngineFinding, LoadedProseSettings, ProseEngine, ProseFindingKind, ProseSettings,
+    ProseSetupError,
+};
 
 /// A replacement of source bytes. Prose fixes only ever cover bytes inside
 /// one verbatim prose piece, so applying one cannot change Recite syntax.
@@ -57,10 +59,7 @@ impl ProseChecker {
     /// and suppressed rules. Building it takes a few hundred milliseconds, so
     /// long-lived clients should keep one per project.
     pub fn new(settings: ProseSettings) -> Result<Self, ProseSetupError> {
-        let mut words = crate::dictionary::load_words(settings.dictionaries())?;
-        words.extend(settings.speaker_words().map(ToOwned::to_owned));
-        let engine = default_engine(&settings, &words).ok_or(ProseSetupError::Unavailable)?;
-        Ok(Self::with_engine(settings, engine))
+        LoadedProseSettings::load(settings).map(|loaded| loaded.checker())
     }
 
     /// Use another engine, for example a test double or a server-backed one.
@@ -118,28 +117,6 @@ impl ProseChecker {
                 .settings
                 .ignores_owner(region.speaker(), region.stable_id())
     }
-}
-
-/// The Harper engine with the project's language, words and suppressed rules.
-#[cfg(feature = "harper")]
-fn default_engine(
-    settings: &ProseSettings,
-    words: &BTreeSet<String>,
-) -> Option<Box<dyn ProseEngine>> {
-    Some(Box::new(crate::HarperEngine::new(
-        settings.language(),
-        words.iter().map(String::as_str),
-        settings.ignored_rules(),
-    )))
-}
-
-/// Builds without the `harper` feature have no engine.
-#[cfg(not(feature = "harper"))]
-fn default_engine(
-    _settings: &ProseSettings,
-    _words: &BTreeSet<String>,
-) -> Option<Box<dyn ProseEngine>> {
-    None
 }
 
 fn map_finding(

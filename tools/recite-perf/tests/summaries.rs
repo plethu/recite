@@ -84,6 +84,8 @@ fn authoring_requires_each_schema_lsp_and_catalogue_case_with_paired_counters() 
         summary("catalog_coverage", "entries_1000"),
         summary("ui_labels", "static_1000"),
         summary("ui_labels", "parameters_1000"),
+        summary("prose_clean", "clean_50"),
+        summary("prose_files", "files_10"),
     ])
     .collect::<Vec<_>>();
     check_summaries(Cursor::new(lines(&cases)), Scope::Authoring).unwrap();

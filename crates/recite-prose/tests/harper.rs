@@ -44,6 +44,29 @@ fn harbour_findings_match_snapshot() {
 }
 
 #[test]
+fn findings_after_multibyte_text_map_to_their_source_bytes() {
+    for (body, flagged) in [
+        ("Zoë and Mirë recieved the lantern.", "recieved"),
+        (
+            "Zoë gave {name} the lantern and recieved a map.",
+            "recieved",
+        ),
+    ] {
+        let source = format!(":: start default\n> @line_one\n  {body}\n");
+        let findings = project_checker()
+            .lock()
+            .expect("checker lock")
+            .check("multibyte.recite", &source);
+        let finding = findings
+            .iter()
+            .find(|finding| finding.text == flagged)
+            .unwrap_or_else(|| panic!("{flagged} is flagged in {body:?}: {findings:?}"));
+        assert_eq!(finding.kind, ProseFindingKind::Spelling);
+        assert_eq!(&source[finding.range.clone()], flagged);
+    }
+}
+
+#[test]
 fn incomplete_file_is_checked_while_editing() {
     let (source, findings) = check(INCOMPLETE);
     assert_snapshot("incomplete_findings", &render(&source, &findings));

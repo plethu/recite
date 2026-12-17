@@ -8,7 +8,7 @@ use harper_core::linting::{Lint, LintGroup, LintKind, Suggestion};
 use harper_core::parsers::{Parser, PlainEnglish};
 use harper_core::spell::{FstDictionary, MergedDictionary, MutableDictionary};
 use harper_core::{Dialect, DictWordMetadata, Document, Span, Token, TokenKind};
-use recite_parser::{ProsePieceKind, ProseText};
+use recite_parser::{ProsePiece, ProsePieceKind, ProseText};
 
 use crate::{EngineFinding, ProseEngine, ProseFindingKind, ProseLanguage};
 
@@ -43,18 +43,29 @@ impl HarperEngine {
 
 impl ProseEngine for HarperEngine {
     fn check(&mut self, text: &ProseText) -> Vec<EngineFinding> {
-        let chars = CharIndex::new(text.as_str());
-        let parser = MaskedPlainEnglish {
-            unlintable: text
-                .pieces()
-                .iter()
-                .filter(|piece| piece.kind() == ProsePieceKind::Placeholder)
-                .map(|piece| chars.char_range(piece.text_range()))
-                .collect(),
+        let source = text.as_str();
+        let mut placeholders = text
+            .pieces()
+            .iter()
+            .filter(|piece| piece.kind() == ProsePieceKind::Placeholder)
+            .map(ProsePiece::text_range)
+            .peekable();
+        let mut chars = None;
+        let document = if placeholders.peek().is_some() {
+            let index = chars.insert(CharIndex::new(source));
+            let parser = MaskedPlainEnglish {
+                unlintable: placeholders.map(|range| index.char_range(range)).collect(),
+            };
+            Document::new(source, &parser, self.dictionary.as_ref())
+        } else {
+            Document::new(source, &PlainEnglish, self.dictionary.as_ref())
         };
-        let document = Document::new(text.as_str(), &parser, self.dictionary.as_ref());
         let mut lints = self.rules.organized_lints(&document);
+        if lints.values().all(Vec::is_empty) {
+            return Vec::new();
+        }
         harper_core::remove_overlaps_map(&mut lints);
+        let chars = chars.unwrap_or_else(|| CharIndex::new(source));
         let mut findings = Vec::new();
         for (rule, lints) in lints {
             findings.extend(
@@ -150,26 +161,35 @@ fn push_plain(tokens: &mut Vec<Token>, source: &[char], start: usize, end: usize
 }
 
 /// Conversion between the engine's character offsets and checked-text bytes.
-struct CharIndex {
-    starts: Vec<usize>,
+enum CharIndex {
+    /// Every character is one byte, so offsets need no table.
+    Ascii { len: usize },
+    /// The byte offset of each character, then the text's length.
+    Starts(Vec<usize>),
 }
 
 impl CharIndex {
     fn new(text: &str) -> Self {
+        if text.is_ascii() {
+            return Self::Ascii { len: text.len() };
+        }
         let mut starts = text
             .char_indices()
             .map(|(index, _)| index)
             .collect::<Vec<_>>();
         starts.push(text.len());
-        Self { starts }
+        Self::Starts(starts)
     }
 
     fn byte(&self, char_index: usize) -> usize {
-        self.starts
-            .get(char_index)
-            .or(self.starts.last())
-            .copied()
-            .unwrap_or_default()
+        match self {
+            Self::Ascii { len } => char_index.min(*len),
+            Self::Starts(starts) => starts
+                .get(char_index)
+                .or(starts.last())
+                .copied()
+                .unwrap_or_default(),
+        }
     }
 
     fn byte_range(&self, chars: Range<usize>) -> Range<usize> {
@@ -177,7 +197,12 @@ impl CharIndex {
     }
 
     fn char_range(&self, bytes: Range<usize>) -> (usize, usize) {
-        let index = |byte: usize| self.starts.partition_point(|start| *start < byte);
-        (index(bytes.start), index(bytes.end))
+        match self {
+            Self::Ascii { len } => (bytes.start.min(*len), bytes.end.min(*len)),
+            Self::Starts(starts) => {
+                let index = |byte: usize| starts.partition_point(|start| *start < byte);
+                (index(bytes.start), index(bytes.end))
+            }
+        }
     }
 }

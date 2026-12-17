@@ -38,6 +38,7 @@ mod dictionary;
 mod engine;
 #[cfg(feature = "harper")]
 mod harper;
+mod loaded;
 mod settings;
 
 pub use cache::ProseCheckerCache;
@@ -46,6 +47,7 @@ pub use dictionary::{dictionary_addition, parse_words};
 pub use engine::{EngineFinding, ProseEngine, ProseFindingKind};
 #[cfg(feature = "harper")]
 pub use harper::HarperEngine;
+pub use loaded::LoadedProseSettings;
 pub use settings::{ProseLanguage, ProseSettings};
 
 use recite_core::Diagnostic;

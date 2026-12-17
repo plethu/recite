@@ -87,6 +87,7 @@ extend-exclude = [
     "crates/recite-lsp/src/tests/prose.rs",
     "crates/recite-parser/tests/snapshots/integration__prose_regions__*",
     "crates/recite-prose/tests/",
+    "tools/recite-perf/benches/support/prose.rs",
 ]
 
 [workspace.dependencies]
