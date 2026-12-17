@@ -36,6 +36,7 @@ pub(super) fn localise_text(
         if let Some(template) = resolved.template()
             && mode == CompiledInterpolationMode::Current
         {
+            // ast-grep-ignore: traversal-core-helpers — a translation arrives at runtime
             recite_core::validate_translation_placeholders(authored_source_text, template)
                 .map_err(|error| DialogueError::InvalidInterpolationSyntax {
                     reason: error.message(),
@@ -181,14 +182,20 @@ pub(super) fn localise_plural_text(
     } else {
         source.decoded_plural
     };
-    let template = template.unwrap_or_else(|| source_text.to_owned());
-    if mode == CompiledInterpolationMode::Current {
-        recite_core::validate_translation_placeholders(source_text, &template).map_err(
-            |error| DialogueError::InvalidInterpolationSyntax {
-                reason: error.message(),
-            },
-        )?;
-    }
+    let template = match template {
+        Some(template) => {
+            if mode == CompiledInterpolationMode::Current {
+                // ast-grep-ignore: traversal-core-helpers — a translation arrives at runtime
+                recite_core::validate_translation_placeholders(source_text, &template).map_err(
+                    |error| DialogueError::InvalidInterpolationSyntax {
+                        reason: error.message(),
+                    },
+                )?;
+            }
+            template
+        }
+        None => source_text.to_owned(),
+    };
     let rendered = match mode {
         CompiledInterpolationMode::Legacy => template,
         CompiledInterpolationMode::Current => render_selected_bound_template(

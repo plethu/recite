@@ -1,0 +1,35 @@
+id: traversal-core-helpers
+language: Rust
+severity: error
+files:
+  - "crates/recite-runtime/src/traversal/**/*.rs"
+ignores:
+  - "**/tests.rs"
+  - "**/tests/**"
+message: Traversal runs per step; check or derive this when the asset is compiled or loaded.
+note: |
+  `recite_core`'s validation, extraction, decoding and fingerprint helpers
+  re-read text or assets the compiler and asset loading have already checked.
+  Called during traversal, they pay that cost on every line a player sees.
+  Keep what the compiler derives in the asset, and check text only when it
+  arrives at runtime, such as a translation from the game's locale provider.
+  Suppress that case, one that runs once per session, or one that builds text
+  the step's event hands to the host, with
+  `// ast-grep-ignore: traversal-core-helpers — why`.
+utils:
+  core-helper:
+    regex: '^(recite_core::(\w+::)*)?(decode_interpolation_text|extract_placeholder_names|extract_placeholder_occurrences|rename_placeholders|validate_translation_placeholders|canonical_\w+_fingerprint|validate_compiled_dialogue|decode_compiled_dialogue_messagepack|validate_project_\w+)$'
+rule:
+  any:
+    - pattern: $HELPER($$$ARGS)
+    # A helper passed by name, as to `map`.
+    - all:
+        - any:
+            - kind: identifier
+            - kind: scoped_identifier
+        - matches: core-helper
+        - inside:
+            kind: arguments
+constraints:
+  HELPER:
+    matches: core-helper

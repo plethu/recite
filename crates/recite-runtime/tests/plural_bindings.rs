@@ -13,13 +13,16 @@ use recite_runtime::{
 };
 
 fn distinct_plural_asset() -> recite_core::compiled::CompiledDialogue {
-    let source = concat!(
+    plural_asset(concat!(
         ":: start default\n",
         "> bind=(count:int=$remaining) bind=(name:string=$name) @ycxgk0k\n",
         "  {name} has one letter.\n",
         "  | You have {count} letters.\n",
         "-> END\n",
-    );
+    ))
+}
+
+fn plural_asset(source: &str) -> recite_core::compiled::CompiledDialogue {
     compile_inputs(
         [CompileInput::new("dialogue/distinct-plural.recite", source)],
         CompileOptions::new(
@@ -84,6 +87,32 @@ fn plural_rendering_only_resolves_bindings_in_the_selected_source_form() {
         LocaleResolution::new().with_values(&wrong_type_values),
     )
     .expect("wrong type in unselected singular form is ignored");
+}
+
+#[test]
+fn a_plural_form_looks_up_its_values_in_the_order_it_names_them() {
+    let asset = plural_asset(concat!(
+        ":: start default\n",
+        "> bind=(count:int=$remaining) bind=(first:string=$first) bind=(second:string=$second) @ycxgk0k\n",
+        "  {first} and {second} have one letter.\n",
+        "  | {second} and {first} have {count} letters.\n",
+        "-> END\n",
+    ));
+    let mut session = start_scene(&asset, None).unwrap();
+    let mut values = InterpolationValues::new();
+    values.insert("remaining".to_owned(), ScalarValue::from(2_i64));
+    let error = next_with(
+        &asset,
+        &mut session,
+        &EmptyDialogueContext,
+        LocaleResolution::new().with_values(&values),
+    )
+    .expect_err("neither name is supplied");
+    assert!(matches!(
+        error,
+        recite_runtime::DialogueError::MissingInterpolationValue { ref name }
+            if name == "second"
+    ));
 }
 
 struct TranslatedPluralProvider;

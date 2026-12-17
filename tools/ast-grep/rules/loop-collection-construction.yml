@@ -1,0 +1,38 @@
+id: loop-collection-construction
+language: Rust
+severity: error
+files:
+  - "crates/recite-runtime/src/traversal/**/*.rs"
+  - "crates/recite-prose/src/**/*.rs"
+ignores:
+  - "**/tests.rs"
+  - "**/tests/**"
+message: Build this map or set once outside the loop, or keep one to refill.
+note: |
+  Traversal and prose checking run their loops per line or per region, so a
+  map or set built inside one is built again for each item. Hoist it, or clear
+  and refill one the caller owns. Suppress a loop that runs a bounded few times
+  with `// ast-grep-ignore: loop-collection-construction — why`.
+utils:
+  map-or-set:
+    regex: '^(std::collections::)?(BTreeMap|BTreeSet|HashMap|HashSet)\b'
+rule:
+  all:
+    - any:
+        - pattern: $TYPE::new()
+        - pattern: $TYPE::default()
+        - pattern: $TYPE::with_capacity($N)
+        - pattern: $TYPE::from($X)
+        - pattern: $TYPE::from_iter($X)
+        - pattern: $X.collect::<$COLLECTED>()
+        - pattern: "let $V: $TYPE = $X;"
+        - pattern: "let mut $V: $TYPE = $X;"
+    - inside:
+        stopBy:
+          kind: closure_expression
+        matches: per-item
+constraints:
+  TYPE:
+    matches: map-or-set
+  COLLECTED:
+    regex: '^((Result|Option)<)?(std::collections::)?(BTreeMap|BTreeSet|HashMap|HashSet)\b'

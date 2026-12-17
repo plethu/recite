@@ -1,0 +1,14 @@
+id: traversal-core-helpers
+valid:
+  - "let text = render_template(template, resolve)?;"
+  - "let block = asset.lookup_block(name)?;"
+  - "validate_choice_index(3)?;"
+  - "let session = decode_session_messagepack(bytes)?;"
+invalid:
+  - "recite_core::validate_translation_placeholders(source, template)?;"
+  - "let names = recite_core::extract_placeholder_names(template)?;"
+  - "let text = recite_core::decode_interpolation_text(&source);"
+  - "let fingerprint = canonical_compiled_dialogue_fingerprint(asset)?;"
+  - "let fingerprint = recite_core::compiled::canonical_compiled_dialogue_fingerprint(asset)?;"
+  - "let renamed = recite_core::rename_placeholders(text, renames);"
+  - "let decoded: Vec<String> = texts.iter().map(recite_core::decode_interpolation_text).collect();"

@@ -165,7 +165,7 @@ for side in control candidate; do
     # Run whole authoring targets: a newly declared case must reach the
     # fail-closed coverage checker even when its expected-case list was not updated.
     [[ "$bench" != writer && "$bench" != authoring ]] || selected=('')
-    [[ "$bench" != bound_text ]] || selected=(authored_64)
+    [[ "$bench" != bound_text ]] || selected=(authored_64 plural_64)
     : >"$evidence/$side-$bench.jsonl"
     for parameter in "${selected[@]}"; do
       baseline=(--save-baseline=control)

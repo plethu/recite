@@ -90,6 +90,11 @@ pub(super) fn adapt(control: &Path) -> Result<(), Box<dyn std::error::Error>> {
             (
                 "availability.is_available());",
                 "availability.is_available);",
+                2,
+            ),
+            (
+                "availability.reason_tree()\n    else {",
+                "availability.reason_tree.as_ref()\n    else {",
                 1,
             ),
             (

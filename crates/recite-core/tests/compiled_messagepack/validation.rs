@@ -130,6 +130,18 @@ fn decode_rejects_non_finite_availability_reason_float_literals() {
 }
 
 #[test]
+fn decode_rejects_malformed_availability_reason_templates() {
+    for template in ["Need } trust.", "{Bad-Name}", "Need {trust"] {
+        let mut asset = valid_wire_asset();
+        asset.availability_reasons.push(WireAvailabilityReason {
+            id: "blocked",
+            template,
+        });
+        assert_malformed_asset_contains(&asset, "availability reason `blocked` template");
+    }
+}
+
+#[test]
 fn decode_rejects_invalid_compiled_names() {
     let mut metadata = valid_wire_asset();
     metadata.metadata.push(WireMetadataEntry {

@@ -9,7 +9,8 @@ mod tables;
 use rows::{validate_choices, validate_lines};
 use semantics::{
     validate_choice_echo, validate_condition, validate_divert, validate_effect, validate_non_empty,
-    validate_reason_value, validate_span, validate_statement, validate_value,
+    validate_reason_template, validate_reason_value, validate_span, validate_statement,
+    validate_value,
 };
 use tables::{
     ensure_availability_reason, ensure_index, ensure_range, ensure_unique_strings,
@@ -122,6 +123,9 @@ pub(super) fn validate_dialogue(
             .iter()
             .map(|reason| reason.id.as_str()),
     )?;
+    for reason in &dialogue.availability_reasons {
+        validate_reason_template(reason.id.as_str(), &reason.template)?;
+    }
     ensure_unique_strings(
         "condition availability reason function",
         dialogue
