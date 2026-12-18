@@ -10,5 +10,7 @@ mod cli;
 mod compose_accessibility;
 #[path = "portal_scroll.rs"]
 mod portal_scroll;
+#[path = "shipped_dependencies.rs"]
+mod shipped_dependencies;
 #[path = "text_history.rs"]
 mod text_history;
