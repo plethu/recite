@@ -116,9 +116,10 @@ impl Document {
         let mut next = format!("{}{newline}{newline}:: {id}{entry}{newline}", self.source());
         let insertion = next.len();
         let header = StatementHeader::line();
+        let body = self.indent().unit();
         let _ = write!(
             next,
-            "{header}{newline}  New dialogue.{newline}-> END{newline}"
+            "{header}{newline}{body}New dialogue.{newline}-> END{newline}"
         );
         let (next, _) = self.freeze_inserted_passage(next, insertion, ids)?;
         self.replace_source(expected, next)?;
@@ -177,11 +178,12 @@ impl Document {
         } else {
             newline
         };
+        let body = self.indent().unit();
         let mut next = self.source().to_owned();
         next.insert_str(
             insertion,
             &format!(
-                "{prefix}{}{newline}  New dialogue.{newline}{newline}",
+                "{prefix}{}{newline}{body}New dialogue.{newline}{newline}",
                 StatementHeader::line()
             ),
         );

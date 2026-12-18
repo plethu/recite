@@ -11,6 +11,7 @@ fn rules() -> Result<ReplyRules, Box<dyn std::error::Error>> {
         ProjectContext {
             schema: schema.schema,
             documents: vec![],
+            ..Default::default()
         },
     )?;
     Ok(document.reply_rules("rthh7ab")?)

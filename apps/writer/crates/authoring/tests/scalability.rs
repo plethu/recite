@@ -60,6 +60,7 @@ fn generated_project_has_unique_blocks_ids_and_one_default()
         recite_writer_model::ProjectContext {
             documents: documents.clone(),
             schema: None,
+            ..Default::default()
         },
     )?;
     assert!(

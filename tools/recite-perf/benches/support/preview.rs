@@ -9,6 +9,7 @@ pub(super) fn prepare(passages: usize) -> Document {
         ProjectContext {
             documents: inputs.clone(),
             schema: None,
+            ..Default::default()
         },
     )
     .unwrap_or_else(|error| panic!("preview fixture: {error}"));

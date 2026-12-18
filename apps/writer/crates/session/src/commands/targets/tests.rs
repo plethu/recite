@@ -35,6 +35,7 @@ fn repeated_lookup_ranks_only_accepted_navigation_facts_in_a_fixed_large_project
         ProjectContext {
             documents: documents.clone(),
             schema: None,
+            ..Default::default()
         },
     )?;
     let model = Workbench::from_document(document, None)?;

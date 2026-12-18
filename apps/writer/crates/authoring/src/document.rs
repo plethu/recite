@@ -346,6 +346,10 @@ impl Document {
     pub(crate) fn schema(&self) -> Option<&ProjectSchema> {
         self.project.schema()
     }
+    /// What one level of nesting is written as in this document's project.
+    pub(crate) fn indent(&self) -> recite_core::Indent {
+        self.project.indent()
+    }
     pub fn key(&self) -> &DocumentKey {
         &self.key
     }

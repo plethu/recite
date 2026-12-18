@@ -160,6 +160,7 @@ fn adding_an_existing_error_cannot_hide_behind_its_original_diagnostic() -> Test
         recite_writer_model::ProjectContext {
             schema: Some(recite_core::schema::ProjectSchema::empty_v1()),
             documents: vec![],
+            ..Default::default()
         },
     )?;
     let mut rules = document.reply_rules("rthh7ab")?;
@@ -206,6 +207,7 @@ fn schema_choices_additions_and_delivery_are_validated() -> TestResult {
         recite_writer_model::ProjectContext {
             schema: Some(schema),
             documents: vec![],
+            ..Default::default()
         },
     )?;
     let mut rules = document.reply_rules("rthh7ab")?;

@@ -13,6 +13,7 @@ fn equal_saved_bytes_share_storage_but_different_discovery_bytes_remain_authorit
             SavedDocument::new(other, ":: other\n"),
         ],
         schema: None,
+        ..Default::default()
     };
     assert_ne!(context.documents[0].text().as_ptr(), saved.as_ptr());
     let original_other = context.documents[1].clone();

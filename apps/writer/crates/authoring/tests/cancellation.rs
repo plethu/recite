@@ -39,6 +39,7 @@ fn context() -> Result<ProjectContext, Box<dyn std::error::Error>> {
             ":: destination\n-> END\n",
         )],
         schema: None,
+        ..Default::default()
     })
 }
 

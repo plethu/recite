@@ -33,6 +33,7 @@ fn context() -> Result<ProjectContext, EditError> {
             SavedDocument::new(DocumentKey::new("removed.recite")?, ":: unused\n-> END\n"),
         ],
         schema: None,
+        ..Default::default()
     })
 }
 fn assert_cold_equivalent(sibling: &Document, cold: &Document) {

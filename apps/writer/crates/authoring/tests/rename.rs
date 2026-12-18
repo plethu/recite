@@ -14,6 +14,7 @@ fn compiler_rename_includes_qualified_references_without_touching_frozen_ids()
                 ":: elsewhere\n-> a.recite::start\n",
             )],
             schema: None,
+            ..Default::default()
         },
     )?;
     let plan = document.plan_project_rename("start", "renamed")?;

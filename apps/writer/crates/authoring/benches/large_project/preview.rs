@@ -93,6 +93,7 @@ fn inputs(rows: &mut Vec<Value>) -> Result<(), Box<dyn std::error::Error>> {
     let context = ProjectContext {
         documents: Vec::new(),
         schema: Some(schema),
+        ..Default::default()
     };
     super::measure("input_project_refresh", rows, || {
         document.refresh_project(context)

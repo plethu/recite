@@ -127,6 +127,7 @@ fn sibling_edits_rebind_staged_rules_but_schema_changes_leave_them_explicitly_st
                 ":: other\n-> END\n",
             )],
             schema,
+            ..Default::default()
         };
         let mut prepared = model
             .navigation_request()

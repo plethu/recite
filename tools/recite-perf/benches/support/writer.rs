@@ -41,6 +41,7 @@ pub(super) fn effects(passages: usize) -> ScriptWorkload {
         ProjectContext {
             documents: Vec::new(),
             schema: Some(schema),
+            ..Default::default()
         },
     )
     .unwrap_or_else(|error| panic!("Writer fixture failed to open: {error}"));

@@ -16,7 +16,8 @@ versions before 1.0.
   language server formats a document with the same rules.
 - `[format] indent` in `recite.project.toml` sets what one level of nesting is written as: `2`
   spaces, the default, `4`, or `"tab"`. `recite fmt`, the language server and its quick fixes follow
-  it. Writer indents a new line or reply as the one beside it.
+  it, as do Writer's new beats, lines and replies. A passage Writer inserts after another takes that
+  one's indentation. `ImportRequest` takes an `indent` for the sources an import writes.
 - Some lines the nesting rules couldn't place were dropped without an error, so dialogue could
   vanish from a file that validated cleanly. A line off its body's indentation after a nested
   statement is now `RECITE_PARSE007`, and prose loose in a block body is `RECITE_PARSE001`. A block

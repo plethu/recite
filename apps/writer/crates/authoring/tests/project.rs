@@ -18,6 +18,7 @@ fn cross_file_preview_uses_the_current_document_and_its_unsaved_overlay()
             ),
         ],
         schema: None,
+        ..Default::default()
     };
     let document = Document::in_project(DocumentKey::new("z.recite")?, source, context)?;
     assert!(
@@ -47,6 +48,7 @@ fn unchanged_effective_project_preserves_preview_revision_and_undo()
     let context = ProjectContext {
         documents: vec![SavedDocument::new(key.clone(), source)],
         schema: None,
+        ..Default::default()
     };
     let document = Document::in_project(key.clone(), source, context.clone())?;
     let mut workbench = Workbench::from_document(document, None)?;
@@ -59,6 +61,7 @@ fn unchanged_effective_project_preserves_preview_revision_and_undo()
     workbench.refresh_project(ProjectContext {
         documents: vec![SavedDocument::new(key, workbench.document().source())],
         schema: None,
+        ..Default::default()
     })?;
     assert_eq!(workbench.document().revision(), revision);
     assert!(!workbench.preview_stale());
@@ -79,6 +82,7 @@ fn changed_project_input_refreshes_cross_file_diagnostics_and_navigation()
             ":: destination\n-> END\n",
         )],
         schema: None,
+        ..Default::default()
     };
     let mut document = Document::in_project(DocumentKey::new("scene.recite")?, source, context)?;
     assert_eq!(document.diagnostics(), []);
@@ -86,6 +90,7 @@ fn changed_project_input_refreshes_cross_file_diagnostics_and_navigation()
     document.refresh_project(ProjectContext {
         documents: vec![SavedDocument::new(other, ":: replacement\n-> END\n")],
         schema: None,
+        ..Default::default()
     })?;
     assert!(document.revision() > revision);
     assert!(
@@ -116,6 +121,7 @@ fn rejected_duplicate_context_preserves_the_accepted_document()
         ProjectContext {
             documents: vec![saved.clone()],
             schema: None,
+            ..Default::default()
         },
     )?;
     let revision = document.revision();
@@ -124,7 +130,8 @@ fn rejected_duplicate_context_preserves_the_accepted_document()
         document
             .refresh_project(ProjectContext {
                 documents: vec![saved.clone(), saved],
-                schema: None
+                schema: None,
+                ..Default::default()
             })
             .is_err()
     );
@@ -178,6 +185,7 @@ fn schema_refresh_retains_drafts_and_undo_but_invalidates_preview()
     workbench.refresh_project(ProjectContext {
         documents: vec![],
         schema: Some(schema),
+        ..Default::default()
     })?;
     assert_eq!(workbench.draft(), "A field draft.");
     assert!(workbench.preview_stale());
