@@ -50,12 +50,12 @@ fn team_asset(edit: impl Fn(&str) -> String) -> CompiledDialogue {
     report.asset.expect("compiled asset").dialogue
 }
 
-/// The game answers the lantern path: the player carries the lantern and the clerk is friendly.
+/// The game's state on the lantern path: the player carries the lantern and the clerk is friendly.
 fn host(query: ConditionQuery<'_>) -> Result<ConditionValue, ConditionEvaluationError> {
     Ok(match query.function() {
         "has_cargo" => ConditionValue::Bool(true),
         "trust_of" => ConditionValue::EnumVariant("friendly".to_owned()),
-        other => panic!("fixture host has no answer for {other}"),
+        other => panic!("fixture host has no value for {other}"),
     })
 }
 

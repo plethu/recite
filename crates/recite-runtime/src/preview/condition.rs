@@ -5,10 +5,10 @@ use crate::{
 };
 
 use super::model::{
-    ConditionAnswer, PreviewConditionRequest, PreviewInputRevision, PreviewPromptIdentity,
+    PreviewConditionRequest, PreviewConditionResult, PreviewInputRevision, PreviewPromptIdentity,
 };
 
-/// One externally visible operation that can be replayed after an answer.
+/// One externally visible operation that can be replayed after a condition result.
 #[derive(Clone, Debug)]
 pub(super) enum Operation {
     Advance {
@@ -32,7 +32,7 @@ impl Operation {
 #[derive(Debug)]
 pub(super) struct PendingOperation {
     pub(super) operation: Operation,
-    pub(super) answers: Vec<ConditionAnswer>,
+    pub(super) results: Vec<PreviewConditionResult>,
     pub(super) requests: Vec<PreviewConditionRequest>,
     pub(super) prior_status: super::model::PreviewStatus,
     pub(super) input_revision: PreviewInputRevision,
@@ -58,14 +58,14 @@ impl std::fmt::Display for ReplayMismatch {
 }
 
 /// Context used for transactional traversal. It replays already supplied
-/// answers and stops at the first query without an answer; no trial session is
+/// results and stops at the first query without a result; no trial session is
 /// committed until traversal returns an externally visible event.
 pub(super) struct ReplayContext<'a> {
     state: RefCell<ReplayState<'a>>,
 }
 
 struct ReplayState<'a> {
-    answers: &'a [ConditionAnswer],
+    results: &'a [PreviewConditionResult],
     requests: &'a [PreviewConditionRequest],
     cursor: usize,
     pending: Option<PreviewConditionQuery>,
@@ -74,12 +74,12 @@ struct ReplayState<'a> {
 
 impl<'a> ReplayContext<'a> {
     pub(super) fn new(
-        answers: &'a [ConditionAnswer],
+        results: &'a [PreviewConditionResult],
         requests: &'a [PreviewConditionRequest],
     ) -> Self {
         Self {
             state: RefCell::new(ReplayState {
-                answers,
+                results,
                 requests,
                 cursor: 0,
                 pending: None,
@@ -117,23 +117,23 @@ impl ReplayState<'_> {
         } else {
             self.pending = Some(actual);
             return Err(ConditionEvaluationError::new(
-                "preview condition answer is pending",
+                "preview condition result is pending",
             ));
         }
 
-        let Some(answer) = self.answers.get(index) else {
+        let Some(result) = self.results.get(index) else {
             self.pending = self
                 .requests
                 .get(index)
                 .map(|request| request.query().clone());
             return Err(ConditionEvaluationError::new(
-                "preview condition answer is pending",
+                "preview condition result is pending",
             ));
         };
         self.cursor = self.cursor.saturating_add(1);
-        match answer {
-            ConditionAnswer::Value(value) => Ok(value.clone()),
-            ConditionAnswer::Failed { reason } => {
+        match result {
+            PreviewConditionResult::Value(value) => Ok(value.clone()),
+            PreviewConditionResult::Failed { reason } => {
                 Err(ConditionEvaluationError::new(reason.clone()))
             }
         }

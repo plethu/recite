@@ -62,7 +62,11 @@ pub fn observe_coverage(
 fn run_failure(error: FixtureError) -> RunFailure {
     match error {
         FixtureError::MissingCondition { query, .. } => RunFailure::MissingCondition { query },
+        FixtureError::ConditionValuesUsedUp { query, listed } => {
+            RunFailure::ConditionValuesUsedUp { query, listed }
+        }
         FixtureError::MissingChoice { prompt_keys } => RunFailure::MissingChoice { prompt_keys },
+        FixtureError::ChoicesUsedUp { key, listed } => RunFailure::ChoicesUsedUp { key, listed },
         FixtureError::UnacknowledgedEffect { effect } => {
             RunFailure::UnacknowledgedEffect { effect }
         }

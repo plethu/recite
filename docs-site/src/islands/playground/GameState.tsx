@@ -1,7 +1,7 @@
-import type { Answers, Question } from "../../client/protocol.ts";
+import type { ConditionControl, ConditionValues } from "../../client/protocol.ts";
 import type { Runner } from "./runner.ts";
 
-type Answer = Answers[string];
+type ConditionValue = ConditionValues[string];
 
 // A level runs from nothing to full, like a stat bar.
 const levelMax = 100;
@@ -11,9 +11,9 @@ interface Props {
   runner: Runner;
 }
 
-/** The game's side of a run: the text its values read as, and an answer to each condition. */
-export function GameAnswers({ legend, runner }: Props) {
-  const { fields, values, conditions, answers } = runner;
+/** The game's side of a run: the text its values read as, and a value for each condition. */
+export function GameState({ legend, runner }: Props) {
+  const { fields, values, conditions, conditionValues } = runner;
   if (fields.length === 0 && conditions.length === 0) return null;
   return (
     <fieldset class="playground-conditions">
@@ -28,12 +28,12 @@ export function GameAnswers({ legend, runner }: Props) {
           fill={(value) => runner.fill(name, value)}
         />
       ))}
-      {conditions.map((question) => (
-        <ConditionAnswer
-          key={question.name}
-          question={question}
-          answer={answers[question.name]}
-          set={(answer) => runner.answer(question.name, answer)}
+      {conditions.map((control) => (
+        <ConditionField
+          key={control.name}
+          control={control}
+          value={conditionValues[control.name]}
+          set={(value) => runner.setCondition(control.name, value)}
         />
       ))}
     </fieldset>
@@ -61,24 +61,24 @@ function ValueField({ name, value, fill }: ValueFieldProps) {
   );
 }
 
-interface AnswerProps {
-  question: Question;
-  answer: Answer | undefined;
-  set: (answer: Answer) => void;
+interface ConditionFieldProps {
+  control: ConditionControl;
+  value: ConditionValue | undefined;
+  set: (value: ConditionValue) => void;
 }
 
-function ConditionAnswer({ question, answer, set }: AnswerProps) {
-  switch (question.question) {
+function ConditionField({ control, value, set }: ConditionFieldProps) {
+  switch (control.control) {
     case "toggle":
-      return <Toggle name={question.name} checked={answer === true} set={set} />;
+      return <Toggle name={control.name} checked={value === true} set={set} />;
     case "level":
-      return <Level stat={question.stat} level={levelOf(answer)} set={set} />;
+      return <Level stat={control.stat} level={levelOf(value)} set={set} />;
   }
 }
 
 /** A level not yet set, or left from when the condition was a yes or no, starts empty. */
-function levelOf(answer: Answer | undefined): number {
-  return typeof answer === "number" ? answer : 0;
+function levelOf(value: ConditionValue | undefined): number {
+  return typeof value === "number" ? value : 0;
 }
 
 interface ToggleProps {

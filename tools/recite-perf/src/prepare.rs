@@ -6,6 +6,7 @@ use toml_edit::{Array, DocumentMut, Item};
 
 mod constructors;
 mod later_cases;
+mod preview_resolve;
 mod runtime_state;
 mod snapshot_errors;
 
@@ -43,6 +44,7 @@ pub(super) fn workspace(
     snapshot_errors::adapt(control)?;
     runtime_state::adapt(control)?;
     constructors::adapt(control)?;
+    preview_resolve::adapt(control)?;
     later_cases::adapt(control)
 }
 

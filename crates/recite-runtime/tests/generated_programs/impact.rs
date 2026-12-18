@@ -8,8 +8,8 @@ use recite_runtime::resume::{
 };
 use recite_runtime::snapshot::DialogueSessionSnapshot;
 use recite_testkit::{
-    EffectMode, EffectObservation, Observation, ReferenceProgram, SavePointKey, answers,
-    apply_patch, patch, program,
+    EffectMode, EffectObservation, Observation, ReferenceProgram, SavePointKey, apply_patch,
+    host_states, patch, program,
 };
 
 use super::resume::saves;
@@ -97,7 +97,7 @@ proptest! {
     fn save_impact_matches_reachable_points_and_real_saves(
         program in program(),
         ops in patch(),
-        answers in answers(),
+        host in host_states(),
     ) {
         let baseline = compile(&program)?;
         let candidate = compile(&apply_patch(&program, &ops))?;
@@ -112,7 +112,7 @@ proptest! {
         let reference = ReferenceProgram::lower(&program.sources()).map_err(failure)?;
         prop_assert_eq!(reported, reference.save_points());
 
-        for save in saves(&baseline, &answers)? {
+        for save in saves(&baseline, &host)? {
             // Save impact classifies a blocking effect while it is pending.
             if save.acknowledged {
                 continue;

@@ -1,8 +1,8 @@
 //! The host-observable save points of a program, from its source AST.
 //!
-//! A point is reachable when some host answers reach it. Branches are
-//! explored independently, as a host may answer each condition call either
-//! way; a `:case _` counts even after arms for every declared variant,
+//! A point is reachable when some host state reaches it. Branches are
+//! explored independently, as a host may return either value for each
+//! condition call; a `:case _` counts even after arms for every declared variant,
 //! because a compiled asset does not carry the enum and a later schema may
 //! add a variant without recompiling dialogue.
 

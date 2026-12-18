@@ -2,8 +2,8 @@ use recite_core::BlockId;
 
 use crate::{ConditionValue, DialogueArgument};
 
+use super::PreviewConditionRequestId;
 use super::prompt::PreviewPromptIdentity;
-use super::{ConditionAnswer, PreviewConditionRequestId};
 
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq)]
@@ -93,16 +93,4 @@ impl PreviewConditionQuery {
 pub enum PreviewConditionResult {
     Value(ConditionValue),
     Failed { reason: String },
-}
-
-impl PreviewConditionResult {
-    #[must_use]
-    pub fn from_answer(answer: &ConditionAnswer) -> Self {
-        match answer {
-            ConditionAnswer::Value(value) => Self::Value(value.clone()),
-            ConditionAnswer::Failed { reason } => Self::Failed {
-                reason: reason.clone(),
-            },
-        }
-    }
 }

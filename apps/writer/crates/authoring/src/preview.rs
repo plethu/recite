@@ -17,8 +17,8 @@ use recite_core::{
 use recite_runtime::{
     ConditionValue, DialogueChoice, EffectAck, EffectMode,
     preview::{
-        ConditionAnswer, PreviewCommand, PreviewConditionRequest, PreviewEvent, PreviewInputs,
-        PreviewSession,
+        PreviewCommand, PreviewConditionRequest, PreviewConditionResult, PreviewEvent,
+        PreviewInputs, PreviewSession,
     },
 };
 
@@ -171,14 +171,14 @@ impl Preview {
         }))
     }
 
-    pub fn answer(
+    pub fn resolve(
         &mut self,
         request: &PreviewConditionRequest,
         value: ConditionValue,
     ) -> Result<PreviewPage, PreviewError> {
-        self.dispatch(PreviewCommand::Answer {
+        self.dispatch(PreviewCommand::Resolve {
             request_id: request.id(),
-            answer: ConditionAnswer::Value(value),
+            result: PreviewConditionResult::Value(value),
         })
     }
 

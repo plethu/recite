@@ -66,7 +66,7 @@
   "playground.open": "Open a file in this tab",
   "playground.noJs": "Enable JavaScript to edit and run these files. You can still read or download them.",
   "playground.output": "Play through the scene",
-  "playground.conditions": "What the game answers",
+  "playground.conditions": "Game state",
   "playground.transcript": "Dialogue transcript",
   "playground.ready": "Run the scene to start.",
   "playground.loading": "Running…",

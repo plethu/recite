@@ -271,7 +271,7 @@ fn plain_play_reports_condition_prompt_eof_as_cli_error() {
     assert!(matches!(
         error,
         CliError::PlayEof {
-            field: "condition answer"
+            field: "condition value"
         }
     ));
 }
@@ -346,7 +346,7 @@ fn plain_play_reports_post_choice_condition_eof_as_cli_error() {
     assert!(matches!(
         error,
         CliError::PlayEof {
-            field: "condition answer"
+            field: "condition value"
         }
     ));
     assert_eq!(output.matches("choose     h01fyzq").count(), 1);

@@ -20,8 +20,9 @@ use recite_runtime::{
     },
 };
 use recite_testkit::{
-    ASSET_ID, Answer, Answers, ChoiceObservation, Dialogue, EffectObservation, LineObservation,
-    Observation, Outcome, Program, RangePosition, Rejection, SCHEMA_JSON, SCHEMA_PATH,
+    ASSET_ID, ChoiceObservation, Dialogue, EffectObservation, HostState, HostValue,
+    LineObservation, Observation, Outcome, Program, RangePosition, Rejection, SCHEMA_JSON,
+    SCHEMA_PATH,
 };
 
 /// Operations a driven run may take, which bounds runs that loop through
@@ -68,7 +69,7 @@ pub(super) fn compile_sources(
 }
 
 fn evaluate(
-    answers: &Answers,
+    host: &HostState,
     query: ConditionQuery<'_>,
 ) -> Result<ConditionValue, ConditionEvaluationError> {
     let args: Vec<String> = query
@@ -82,9 +83,9 @@ fn evaluate(
         })
         .collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    match answers.answer(query.function(), &args) {
-        Some(Answer::Bool(value)) => Ok(ConditionValue::Bool(value)),
-        Some(Answer::Variant(variant)) => Ok(ConditionValue::EnumVariant(variant.to_owned())),
+    match host.value(query.function(), &args) {
+        Some(HostValue::Bool(value)) => Ok(ConditionValue::Bool(value)),
+        Some(HostValue::Variant(variant)) => Ok(ConditionValue::EnumVariant(variant.to_owned())),
         None => Err(ConditionEvaluationError::new("not a generated condition")),
     }
 }
@@ -95,7 +96,7 @@ fn evaluate(
 pub(super) struct RuntimeDialogue<'a> {
     asset: &'a CompiledDialogue,
     pub(super) session: DialogueSession,
-    answers: &'a Answers,
+    host: &'a HostState,
     values: InterpolationValues,
     checkpoints: Vec<bool>,
     operations: usize,
@@ -120,15 +121,15 @@ impl<'a> RuntimeDialogue<'a> {
     pub(super) fn new(
         asset: &'a CompiledDialogue,
         session: DialogueSession,
-        answers: &'a Answers,
+        host: &'a HostState,
         checkpoints: Vec<bool>,
     ) -> Self {
         let mut values = InterpolationValues::new();
-        values.insert("count".to_owned(), ScalarValue::Integer(answers.count));
+        values.insert("count".to_owned(), ScalarValue::Integer(host.count));
         Self {
             asset,
             session,
-            answers,
+            host,
             values,
             checkpoints,
             operations: 0,
@@ -209,7 +210,7 @@ impl<'a> RuntimeDialogue<'a> {
     /// availability, so while `saved_prompt` holds the host refuses every
     /// condition query.
     fn advance(&self, session: &mut DialogueSession) -> Result<DialogueEvent, DialogueError> {
-        let answers = self.answers;
+        let host = self.host;
         let saved_prompt = self.saved_prompt;
         let context = move |query: ConditionQuery<'_>| {
             if saved_prompt {
@@ -217,7 +218,7 @@ impl<'a> RuntimeDialogue<'a> {
                     "a restored prompt is presented without querying conditions",
                 ));
             }
-            evaluate(answers, query)
+            evaluate(host, query)
         };
         next_with(
             self.asset,
@@ -263,8 +264,8 @@ impl Dialogue for RuntimeDialogue<'_> {
     fn choose(&mut self, id: &str) -> Outcome {
         self.checkpoint()?;
         let id = ChoiceId::new(id).map_err(|error| Rejection::Other(format!("{error:?}")))?;
-        let answers = self.answers;
-        let context = move |query: ConditionQuery<'_>| evaluate(answers, query);
+        let host = self.host;
+        let context = move |query: ConditionQuery<'_>| evaluate(host, query);
         let result = choose_with(
             self.asset,
             &mut self.session,

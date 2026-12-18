@@ -4,8 +4,8 @@ use preview_support::asset;
 use recite_runtime::{
     ConditionValue,
     preview::{
-        ConditionAnswer, PreviewError, PreviewEvent, PreviewInputs, PreviewOptions, PreviewSession,
-        PreviewStatus, PreviewTranscriptEvent,
+        PreviewConditionResult, PreviewError, PreviewEvent, PreviewInputs, PreviewOptions,
+        PreviewSession, PreviewStatus, PreviewTranscriptEvent,
     },
 };
 
@@ -80,9 +80,9 @@ fn accepted_choice_precedes_pending_condition_without_committing_selection() {
     );
 
     let before = preview.session().clone();
-    let failed = preview.answer(
+    let failed = preview.resolve(
         request.id(),
-        ConditionAnswer::Failed {
+        PreviewConditionResult::Failed {
             reason: "provider closed".to_owned(),
         },
         PreviewInputs::default(),
@@ -113,9 +113,9 @@ fn accepted_choice_is_followed_by_one_committed_selection_on_success() {
     let mut preview =
         PreviewSession::new(&asset, Some("start"), PreviewOptions::new()).expect("preview session");
     let (choice_id, request) = pending_branch_condition(&mut preview);
-    let completed = preview.answer(
+    let completed = preview.resolve(
         request.id(),
-        ConditionAnswer::Value(ConditionValue::Bool(true)),
+        PreviewConditionResult::Value(ConditionValue::Bool(true)),
         PreviewInputs::default(),
     );
     assert!(matches!(

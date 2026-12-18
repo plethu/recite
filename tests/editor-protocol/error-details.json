@@ -1,0 +1,63 @@
+[
+  {
+    "type": "fixture_choice",
+    "choice": "absent",
+    "prompt_keys": [
+      "line-id",
+      "block"
+    ]
+  },
+  {
+    "type": "fixture_choice_index",
+    "index": 4,
+    "choice_count": 2,
+    "prompt_keys": [
+      "line-id",
+      "block"
+    ]
+  },
+  {
+    "type": "ambiguous_fixture",
+    "block": "start",
+    "prompt_count": 3
+  },
+  {
+    "type": "missing_fixture_choice",
+    "prompt_keys": [
+      "line-id",
+      "block"
+    ]
+  },
+  {
+    "type": "fixture_condition_values_used_up",
+    "query": "asked(mill)",
+    "listed": 2
+  },
+  {
+    "type": "fixture_choices_used_up",
+    "key": "captain_hub",
+    "listed": 1
+  },
+  {
+    "type": "blocking_effect",
+    "effect": "wait"
+  },
+  {
+    "type": "locale",
+    "field": "dialogue.locale",
+    "locale": "bad locale"
+  },
+  {
+    "type": "catalog_spec",
+    "spec": "catalog.po"
+  },
+  {
+    "type": "watch",
+    "kind": "discovery"
+  },
+  {
+    "type": "watch_target",
+    "kind": "aliases_input",
+    "target": "game"
+  }
+]

@@ -5,7 +5,7 @@ use recite_core::ChoiceId;
 use recite_runtime::{
     ConditionValue, DialogueEvent, LocaleResolution,
     preview::{
-        ConditionAnswer, PreviewEvent, PreviewInputs, PreviewOptions, PreviewOutput,
+        PreviewConditionResult, PreviewEvent, PreviewInputs, PreviewOptions, PreviewOutput,
         PreviewSession, PreviewSnapshot,
     },
 };
@@ -126,9 +126,9 @@ fn to_prompt(
         // snapshots are a separate owner and still force copy-on-write.
         drop(output);
         output = match condition {
-            Some(id) => preview.answer(
+            Some(id) => preview.resolve(
                 id,
-                ConditionAnswer::Value(ConditionValue::Bool(true)),
+                PreviewConditionResult::Value(ConditionValue::Bool(true)),
                 PreviewInputs::new(),
             ),
             None => preview.step(PreviewInputs::new()),

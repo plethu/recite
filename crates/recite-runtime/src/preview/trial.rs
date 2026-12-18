@@ -1,11 +1,11 @@
 use super::condition::Operation;
 use super::model::{
-    ConditionAnswer, PreviewConditionRequest, PreviewEvent, PreviewInputs, PreviewStatus,
+    PreviewConditionRequest, PreviewConditionResult, PreviewEvent, PreviewInputs, PreviewStatus,
 };
 
 pub(super) struct Trial<'a> {
     pub(super) operation: Operation,
-    pub(super) answers: Vec<ConditionAnswer>,
+    pub(super) results: Vec<PreviewConditionResult>,
     pub(super) requests: Vec<PreviewConditionRequest>,
     pub(super) inputs: PreviewInputs<'a>,
     pub(super) prior_status: PreviewStatus,
@@ -13,7 +13,7 @@ pub(super) struct Trial<'a> {
     pub(super) runtime_trace: crate::DialogueTrace,
 }
 
-/// A pending query is also a rollback: its answers replay from the same boundary.
+/// A pending query is also a rollback: its results replay from the same boundary.
 pub(super) enum TrialFailure {
     Pending {
         query: super::model::PreviewConditionQuery,

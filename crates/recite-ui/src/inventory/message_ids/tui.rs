@@ -20,7 +20,6 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::TuiHeaderAsset => Some("tui-header-asset"),
         super::MsgId::TuiHeaderBlock => Some("tui-header-block"),
         super::MsgId::TuiWaiting => Some("tui-waiting"),
-        super::MsgId::TuiInputAnswer => Some("tui-input-answer"),
         super::MsgId::TuiInputEnumVariant => Some("tui-input-enum-variant"),
         super::MsgId::TuiInputAck => Some("tui-input-ack"),
         super::MsgId::TuiInputChoice => Some("tui-input-choice"),

@@ -308,6 +308,21 @@ fn a_stopped_fixture_says_what_it_lacks() {
              reached."
         )
     );
+    assert_eq!(
+        run_note(
+            "hub.toml",
+            &RunOutcome::Failed(RunFailure::ChoicesUsedUp {
+                key: "captain_hub".into(),
+                listed: 3,
+            }),
+        )
+        .as_deref(),
+        Some(
+            "hub.toml stopped: prompt captain_hub was reached again, but the fixture's [choices] \
+             lists only 3 choices for it; add a choice for each visit. Items it would have reached \
+             may be listed as not reached."
+        )
+    );
     assert_eq!(run_note("dock.toml", &RunOutcome::Completed), None);
 }
 

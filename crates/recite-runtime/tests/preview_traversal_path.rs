@@ -6,7 +6,9 @@ use preview_support::asset;
 use recite_core::compiled::{BlockIndex, BranchArm, CompiledStatementKind};
 use recite_runtime::{
     ConditionValue, TraversalStep,
-    preview::{ConditionAnswer, PreviewEvent, PreviewInputs, PreviewOptions, PreviewSession},
+    preview::{
+        PreviewConditionResult, PreviewEvent, PreviewInputs, PreviewOptions, PreviewSession,
+    },
 };
 
 const SCENE: &str = concat!(
@@ -30,15 +32,15 @@ const SCENE: &str = concat!(
     "-> END\n",
 );
 
-fn answer(preview: &mut PreviewSession<'_>, value: ConditionValue) -> Vec<PreviewEvent> {
+fn resolve(preview: &mut PreviewSession<'_>, value: ConditionValue) -> Vec<PreviewEvent> {
     let request = match preview.state().status() {
         recite_runtime::preview::PreviewStatus::WaitingForCondition { request } => request.clone(),
         status => panic!("expected a condition request, got {status:?}"),
     };
     preview
-        .answer(
+        .resolve(
             request.id(),
-            ConditionAnswer::Value(value),
+            PreviewConditionResult::Value(value),
             PreviewInputs::new(),
         )
         .events()
@@ -51,10 +53,10 @@ fn trace_path_records_committed_branches_and_block_entries_once() {
     let mut preview = PreviewSession::new(&asset, None, PreviewOptions::new()).expect("start");
 
     preview.step(PreviewInputs::new());
-    answer(&mut preview, ConditionValue::Bool(true));
-    // Answering replays the trial from its boundary; only the committed traversal is recorded.
+    resolve(&mut preview, ConditionValue::Bool(true));
+    // Resolving replays the trial from its boundary; only the committed traversal is recorded.
     assert_eq!(preview.trace().path(), []);
-    answer(
+    resolve(
         &mut preview,
         ConditionValue::EnumVariant("ready".to_owned()),
     );
@@ -107,7 +109,7 @@ fn a_false_condition_without_else_records_the_else_arm() {
     let mut preview = PreviewSession::new(&asset, None, PreviewOptions::new()).expect("start");
 
     preview.step(PreviewInputs::new());
-    let events = answer(&mut preview, ConditionValue::Bool(false));
+    let events = resolve(&mut preview, ConditionValue::Bool(false));
 
     assert!(matches!(events.last(), Some(PreviewEvent::End { .. })));
     assert!(matches!(

@@ -3,13 +3,14 @@ name = "recite-fixture"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Runtime fixtures: host answers that drive Recite dialogue headlessly, for traces and coverage. Internal to Recite's tools, with no API stability promise."
+description = "Runtime fixtures: host values and choices that drive Recite dialogue headlessly, for traces and coverage. Internal to Recite's tools, with no API stability promise."
 readme.workspace = true
 repository.workspace = true
 license.workspace = true
 homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
+autotests = false
 
 [dependencies]
 recite-compiler.workspace = true
@@ -22,3 +23,7 @@ toml.workspace = true
 
 [lints]
 workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"

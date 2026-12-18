@@ -27,7 +27,17 @@ pub enum FixtureError {
     #[error("fixture is missing condition `{query}`")]
     MissingCondition { function: String, query: String },
     #[error(
-        "fixture has no answer for this prompt; add a [choices] entry keyed by {}, whose value is the ID of the choice to take",
+        "condition `{query}` was checked again, but the fixture's [conditions] lists only {} for it",
+        counted(*.listed, "value")
+    )]
+    ConditionValuesUsedUp { query: String, listed: usize },
+    #[error(
+        "prompt `{key}` was reached again, but the fixture's [choices] lists only {} for it",
+        counted(*.listed, "choice")
+    )]
+    ChoicesUsedUp { key: String, listed: usize },
+    #[error(
+        "fixture has no choice for this prompt; add a [choices] entry keyed by {}, whose value is the ID of the choice to take",
         prompt_keys.join(" or ")
     )]
     MissingChoice { prompt_keys: Vec<String> },
@@ -62,4 +72,13 @@ pub enum FixtureError {
     Runtime(#[from] DialogueError),
     #[error(transparent)]
     Preview(#[from] PreviewError),
+}
+
+/// `count` of `noun`, as "1 value" or "2 values".
+fn counted(count: usize, noun: &str) -> String {
+    if count == 1 {
+        format!("1 {noun}")
+    } else {
+        format!("{count} {noun}s")
+    }
 }

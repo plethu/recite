@@ -1,6 +1,6 @@
 use std::io;
 
-use super::CliError;
+use super::{CliError, FixtureSupplyError};
 
 impl From<io::Error> for CliError {
     fn from(error: io::Error) -> Self {
@@ -71,6 +71,7 @@ impl From<recite_fixture::FixtureLoadError> for CliError {
 impl From<recite_fixture::FixtureError> for CliError {
     fn from(error: recite_fixture::FixtureError) -> Self {
         use recite_fixture::FixtureError;
+
         use recite_runtime::preview::PreviewError;
         use recite_runtime::{ConditionEvaluationErrorKind, DialogueError};
 
@@ -82,32 +83,38 @@ impl From<recite_fixture::FixtureError> for CliError {
                     kind: ConditionEvaluationErrorKind::EvaluationFailed,
                 })
             }
+            FixtureError::ConditionValuesUsedUp { query, listed } => {
+                Self::FixtureSupply(FixtureSupplyError::ConditionValuesUsedUp { query, listed })
+            }
             FixtureError::MissingChoice { prompt_keys } => {
-                Self::MissingFixtureChoice { prompt_keys }
+                Self::FixtureSupply(FixtureSupplyError::MissingChoice { prompt_keys })
+            }
+            FixtureError::ChoicesUsedUp { key, listed } => {
+                Self::FixtureSupply(FixtureSupplyError::ChoicesUsedUp { key, listed })
             }
             FixtureError::AmbiguousChoice {
                 block,
                 prompt_count,
-            } => Self::AmbiguousFixtureChoice {
+            } => Self::FixtureSupply(FixtureSupplyError::AmbiguousChoice {
                 block,
                 prompt_count,
-            },
+            }),
             FixtureError::ChoiceNotInPrompt {
                 choice,
                 prompt_keys,
-            } => Self::FixtureChoiceNotInPrompt {
+            } => Self::FixtureSupply(FixtureSupplyError::ChoiceNotInPrompt {
                 choice,
                 prompt_keys,
-            },
+            }),
             FixtureError::ChoiceIndexOutOfRange {
                 index,
                 choice_count,
                 prompt_keys,
-            } => Self::FixtureChoiceIndexOutOfRange {
+            } => Self::FixtureSupply(FixtureSupplyError::ChoiceIndexOutOfRange {
                 index,
                 choice_count,
                 prompt_keys,
-            },
+            }),
             FixtureError::InvalidChoiceId(error) => Self::Core(error),
             FixtureError::UnacknowledgedEffect { effect } => {
                 Self::BlockingEffectNeedsAcknowledgement { effect }

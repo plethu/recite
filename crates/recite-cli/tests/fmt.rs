@@ -14,13 +14,6 @@ const MESSY: &str = ":: start default\n>  @ffee6p8\n    Hello.\n\n\n->END\n";
 const CANONICAL: &str = ":: start default\n> @ffee6p8\n  Hello.\n\n-> END\n";
 const BADLY_INDENTED: &str = ":: start default\n> @kq7m2xd\n    Hello.\n  -> END\n";
 
-fn records(output: &std::process::Output) -> Vec<Value> {
-    String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .map(|line| serde_json::from_str(line).expect("one JSON record per line"))
-        .collect()
-}
-
 #[test]
 fn formats_the_project_sources_and_leaves_canonical_ones_alone() {
     let temp = TempDir::new().expect("tempdir");

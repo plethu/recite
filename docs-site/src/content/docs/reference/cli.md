@@ -114,11 +114,12 @@ duplicate header while leaving existing catalogue entries on the original.
 
 Renames a block, a beat of a scene, as an editor's rename does: the `::` header and every divert to
 it, but never prose that happens to contain the name. In a project it also renames the block where
-`recite.project.toml` starts a scene and where a runtime fixture's `[choices]` answers it. Name the
-file as `FILE::BLOCK` when more than one defines the block. Refuses a name that's taken, isn't a
-valid block name, or is unchanged, and a shared name the manifest or a fixture mentions, leaving
-every file untouched. Coverage requirement files passed with `--require` aren't part of the project,
-so update a block named there by hand. `--format structured` reports the files it rewrote.
+`recite.project.toml` starts a scene and the `[choices]` key in a runtime fixture that holds its
+choice. Name the file as `FILE::BLOCK` when more than one defines the block. Refuses a name that's
+taken, isn't a valid block name, or is unchanged, and a shared name the manifest or a fixture
+mentions, leaving every file untouched. Coverage requirement files passed with `--require` aren't
+part of the project, so update a block named there by hand. `--format structured` reports the files
+it rewrote.
 
 ## Schema
 

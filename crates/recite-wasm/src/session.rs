@@ -25,19 +25,19 @@ use crate::error::{adapter_error, output_error, recite_error};
 #[derive(Default)]
 pub struct Session {
     driver: SessionDriver,
-    host: HostAnswers,
+    host: HostContext,
 }
 
-/// What the game supplies to every call: condition answers and how lines are localised.
+/// What the game supplies to every call: how conditions evaluate and how lines are localised.
 #[derive(Default)]
-struct HostAnswers {
+struct HostContext {
     conditions: BTreeMap<String, Function>,
     catalog: Option<Arc<ReciteDialogueCatalog>>,
     values: InterpolationValues,
     variant: Option<String>,
 }
 
-impl HostAnswers {
+impl HostContext {
     fn conditions(&self) -> JsConditions<'_> {
         JsConditions {
             handlers: &self.conditions,
@@ -71,7 +71,7 @@ impl Session {
         Self::default()
     }
 
-    /// Answers the condition `name` with `handler`, replacing any earlier handler for it.
+    /// Evaluates the condition `name` with `handler`, replacing any earlier handler for it.
     #[wasm_bindgen(js_name = onCondition)]
     pub fn on_condition(
         &mut self,

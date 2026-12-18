@@ -110,38 +110,6 @@ impl CliError {
                 MsgId::CliErrorDiagnosticRendering,
                 [("source", source.clone())],
             ),
-            Self::FixtureChoiceIndexOutOfRange {
-                index,
-                choice_count,
-                prompt_keys,
-            } => {
-                let args = UiArgs::from([
-                    ("index".to_owned(), UiArg::from(*index)),
-                    ("prompt_keys".to_owned(), UiArg::from(prompt_keys.join("|"))),
-                    ("choice_count".to_owned(), UiArg::from(*choice_count)),
-                ]);
-                messages.format_args(MsgId::CliErrorFixtureChoiceIndex, &args)
-            }
-            Self::FixtureChoiceNotInPrompt {
-                choice,
-                prompt_keys,
-            } => messages.format(
-                MsgId::CliErrorFixtureChoiceNotInPrompt,
-                [
-                    ("choice", choice.clone()),
-                    ("prompt_keys", prompt_keys.join("|")),
-                ],
-            ),
-            Self::AmbiguousFixtureChoice {
-                block,
-                prompt_count,
-            } => {
-                let args = UiArgs::from([
-                    ("block".to_owned(), UiArg::from(block.clone())),
-                    ("prompt_count".to_owned(), UiArg::from(*prompt_count)),
-                ]);
-                messages.format_args(MsgId::CliErrorAmbiguousFixtureChoice, &args)
-            }
             Self::FixtureToml { path, source } => messages.format(
                 MsgId::CliErrorFixtureToml,
                 [("path", display_path(path)), ("source", source.to_string())],
@@ -170,10 +138,6 @@ impl CliError {
                     ),
                 )],
             ),
-            Self::MissingFixtureChoice { prompt_keys } => messages.format(
-                MsgId::CliErrorMissingFixtureChoice,
-                [("prompt_keys", prompt_keys.join(" or "))],
-            ),
             Self::NoInputs => messages.text(MsgId::CliErrorNoInputs),
             Self::FormatUnsafe { path } => {
                 messages.format(MsgId::CliErrorFormatUnsafe, [("path", display_path(path))])
@@ -182,6 +146,7 @@ impl CliError {
             Self::StableIdEdit(refusal) => refusal.to_user_message(messages),
             Self::BlockRename(refusal) => refusal.to_user_message(messages),
             Self::ImportInput(refusal) => refusal.to_user_message(messages),
+            Self::FixtureSupply(error) => error.to_user_message(messages),
             Self::Localisation(error) => error.to_user_message(messages),
             Self::Save(error) => error.to_user_message(messages),
             Self::StableIdBaseline { reference, detail } => messages.format(

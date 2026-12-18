@@ -1,11 +1,11 @@
 //! Private browser host for the production compiler, runtime and language server.
 //!
-//! Owns one in-memory scene, its schema and one session. The reader answers the schema's
+//! Owns one in-memory scene, its schema and one session. The reader sets the schema's
 //! yes-or-no conditions and the scene's text values; effects remain requests, with explicit
 //! simulated acknowledgement.
 //! The site runs this bridge in terminable Workers, never on the UI thread.
 
-mod answers;
+mod game_state;
 mod language;
 mod output;
 
@@ -23,7 +23,7 @@ use recite_runtime::{
 };
 use wasm_bindgen::prelude::*;
 
-use answers::Answers;
+use game_state::GameState;
 pub use language::LanguageSession;
 use output::BrowserOutput;
 
@@ -42,7 +42,7 @@ struct ActiveDialogue {
 #[derive(Default)]
 pub struct Playground {
     active: Option<ActiveDialogue>,
-    answers: Answers,
+    game: GameState,
 }
 
 #[wasm_bindgen]
@@ -63,7 +63,7 @@ impl Playground {
             return output::encode(&BrowserOutput::diagnostics(&loaded.diagnostics)?);
         };
         let schema = schema.schema();
-        self.answers = Answers::for_schema(schema, std::mem::take(&mut self.answers));
+        self.game = GameState::for_schema(schema, std::mem::take(&mut self.game));
         let options = CompileOptions::new(
             CompilerVersion::new(env!("CARGO_PKG_VERSION")).map_err(|error| error.to_string())?,
             CompiledAssetId::new("browser-preview").map_err(|error| error.to_string())?,
@@ -80,7 +80,7 @@ impl Playground {
         let Some(asset) = report.asset else {
             return output::encode(&BrowserOutput::diagnostics(&report.diagnostics)?);
         };
-        self.answers.bind(&asset.dialogue);
+        self.game.bind(&asset.dialogue);
         let session = start_scene(&asset.dialogue, None).map_err(|error| error.to_string())?;
         self.active = Some(ActiveDialogue {
             asset: asset.dialogue,
@@ -89,11 +89,12 @@ impl Playground {
         self.advance()
     }
 
-    /// Replace the game's answers: a JSON object from condition name to `true` or `false`, or to
-    /// a level for an `…_at_least` condition. A condition left out answers `false`, or level 0.
-    pub fn answer(&mut self, answers: &str) -> Result<(), String> {
-        let answers = serde_json::from_str(answers).map_err(|error| error.to_string())?;
-        self.answers.set_answers(answers);
+    /// Replace the game's condition values: a JSON object from condition name to `true` or
+    /// `false`, or to a level for an `…_at_least` condition. A condition left out is `false`, or
+    /// level 0.
+    pub fn set_conditions(&mut self, conditions: &str) -> Result<(), String> {
+        let conditions = serde_json::from_str(conditions).map_err(|error| error.to_string())?;
+        self.game.set_conditions(conditions);
         Ok(())
     }
 
@@ -102,26 +103,26 @@ impl Playground {
     pub fn fill(&mut self, values: &str) -> Result<(), String> {
         let values: BTreeMap<String, String> =
             serde_json::from_str(values).map_err(|error| error.to_string())?;
-        self.answers.set_values(values);
+        self.game.set_values(values);
         Ok(())
     }
 
-    /// The conditions the last run's schema lets the reader answer, as a JSON array of
-    /// `{ name, question: "toggle" }` and `{ name, question: "level", stat }`.
+    /// The conditions the last run's schema lets the reader set, as a JSON array of
+    /// `{ name, control: "toggle" }` and `{ name, control: "level", stat }`.
     pub fn conditions(&self) -> Result<String, String> {
-        serde_json::to_string(&self.answers.questions()).map_err(|error| error.to_string())
+        serde_json::to_string(&self.game.controls()).map_err(|error| error.to_string())
     }
 
     /// The text values the last run's scene binds, by name.
     pub fn values(&self) -> Vec<String> {
-        self.answers.texts()
+        self.game.texts()
     }
 
     /// Advance one event; the runtime owns traversal and its silent-step budget.
     pub fn advance(&mut self) -> Result<String, String> {
         let active = self.active.as_mut().ok_or("Run a scene first.")?;
-        let values = LocaleResolution::new().with_values(&self.answers);
-        let event = next_with(&active.asset, &mut active.session, &self.answers, values)
+        let values = LocaleResolution::new().with_values(&self.game);
+        let event = next_with(&active.asset, &mut active.session, &self.game, values)
             .map_err(|error| error.to_string())?;
         output::encode(&BrowserOutput::from(event))
     }
@@ -130,23 +131,23 @@ impl Playground {
     pub fn select(&mut self, id: &str) -> Result<String, String> {
         let choice = ChoiceId::new(id).map_err(|error| error.to_string())?;
         let active = self.active.as_mut().ok_or("Run a scene first.")?;
-        let values = LocaleResolution::new().with_values(&self.answers);
+        let values = LocaleResolution::new().with_values(&self.game);
         let event = choose_with(
             &active.asset,
             &mut active.session,
             choice,
-            &self.answers,
+            &self.game,
             values,
         )
         .map_err(|error| error.to_string())?;
         output::encode(&BrowserOutput::from(event))
     }
 
-    /// Re-check the waiting prompt against the reader's current answers.
+    /// Re-check the waiting prompt against the reader's current condition values.
     pub fn recheck(&mut self) -> Result<String, String> {
         let active = self.active.as_mut().ok_or("Run a scene first.")?;
-        let values = LocaleResolution::new().with_values(&self.answers);
-        let event = recheck_prompt_with(&active.asset, &mut active.session, &self.answers, values)
+        let values = LocaleResolution::new().with_values(&self.game);
+        let event = recheck_prompt_with(&active.asset, &mut active.session, &self.game, values)
             .map_err(|error| error.to_string())?;
         output::encode(&BrowserOutput::from(event))
     }

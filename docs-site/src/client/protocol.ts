@@ -32,31 +32,31 @@ export type Command =
   | { kind: "run"; scene: string; schema: string; module: WebAssembly.Module }
   | { kind: "advance" }
   | { kind: "select"; id: string }
-  // The visitor changed an answer while a prompt waits.
+  // The visitor changed a condition while a prompt waits.
   | { kind: "recheck" }
   | { kind: "acknowledge" };
-/** A condition the visitor can answer: with a checkbox, or, for an `…_at_least` condition taking
+/** A condition the visitor can set: with a checkbox, or, for an `…_at_least` condition taking
  * one number, with the level of the stat that number is compared against. */
-export type Question =
-  | { name: string; question: "toggle" }
-  | { name: string; question: "level"; stat: string };
-/** The visitor's answers by condition: yes or no, or a level. */
-export type Answers = Record<string, boolean | number>;
+export type ConditionControl =
+  | { name: string; control: "toggle" }
+  | { name: string; control: "level"; stat: string };
+/** The visitor's value for each condition: yes or no, or a level. */
+export type ConditionValues = Record<string, boolean | number>;
 
-/** Each step carries the visitor's current answers to the schema's conditions, and the text the
+/** Each step carries the visitor's current values for the schema's conditions, and the text the
  * scene's values read as. */
 export type Request = {
   id: number;
   command: Command;
-  conditions: Answers;
+  conditions: ConditionValues;
   values: Record<string, string>;
 };
 export type Response = { id: number } & (
   | { kind: "executing" }
   | { kind: "output"; output: Output }
   // A run also names the schema's conditions and the scene's text values, so the visitor can
-  // answer them.
-  | { kind: "started"; conditions: Question[]; values: string[]; output: Output }
+  // set them.
+  | { kind: "started"; conditions: ConditionControl[]; values: string[]; output: Output }
   | { kind: "error"; message: string }
   | { kind: "trap" }
 );

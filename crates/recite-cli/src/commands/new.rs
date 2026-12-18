@@ -45,8 +45,9 @@ const SCENE: &str = "\
 -> END
 ";
 
-const FIXTURE: &str = r#"# A runtime fixture answers each prompt, so `recite run` and `recite coverage` can play the
-# scene without anyone at the keyboard. The key names the prompt's block; the value is a choice ID.
+const FIXTURE: &str = r#"# This runtime fixture lists the choice to take at each prompt. `recite run` and
+# `recite coverage` use it to run the scene without keyboard input. Each key is a prompt's block
+# name, and each value is a choice ID.
 [choices]
 start = "order_stew"
 "#;
@@ -73,7 +74,7 @@ recite run build/main.recitec --fixture tests/start.toml
 `recite id assign` gives each new line and choice its `@id` and never changes one that exists, so
 keep every `@id` you see: translations, recordings and saved games are attached to it. `recite
 compile` rebuilds `build/main.recitec`, `recite project validate` checks the sources and that the
-asset is current, and `recite run` plays the scene with the answers in `tests/start.toml`. To play it
+asset is current, and `recite run` plays the scene with the choices in `tests/start.toml`. To play it
 yourself, run `recite play`.
 ";
 

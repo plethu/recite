@@ -16,8 +16,8 @@ use recite_runtime::{
     start_scene_with_options,
 };
 use recite_testkit::{
-    Answers, Dialogue, EffectObservation, HistoryItem, PatchOp, ReferenceProgram, Rejection,
-    answers, apply_patch, drive, patch, program,
+    Dialogue, EffectObservation, HistoryItem, HostState, PatchOp, ReferenceProgram, Rejection,
+    apply_patch, drive, host_states, patch, program,
 };
 
 use super::support::{MAX_STEPS, RuntimeDialogue, Save, compile, effect, failure, levels};
@@ -37,17 +37,17 @@ impl Revision {
     }
 }
 
-/// Plays the baseline with the answers' policy, saving at every boundary.
+/// Plays the baseline with the host state's choice policy, saving at every boundary.
 pub(super) fn saves(
     asset: &CompiledDialogue,
-    answers: &Answers,
+    host: &HostState,
 ) -> Result<Vec<Save>, TestCaseError> {
     // A locale, so fallbacks and resumes must carry the saved one.
     let locale = LocaleId::new("fr-FR").map_err(failure)?;
     let options = DialogueSessionOptions::new().with_locale(locale);
     let session = start_scene_with_options(asset, None, options).map_err(failure)?;
-    let mut dialogue = RuntimeDialogue::new(asset, session, answers, Vec::new()).saving();
-    drive(&mut dialogue, answers, MAX_STEPS);
+    let mut dialogue = RuntimeDialogue::new(asset, session, host, Vec::new()).saving();
+    drive(&mut dialogue, host, MAX_STEPS);
     prop_assert_eq!(dialogue.failure, None);
     Ok(dialogue.saves.unwrap_or_default())
 }
@@ -173,14 +173,14 @@ fn check_ended_saves_without_their_block(
     program: &recite_testkit::Program,
     saves: &[Save],
     baseline: &Revision,
-    answers: &Answers,
+    host: &HostState,
 ) -> Result<(), TestCaseError> {
     for save in saves.iter().filter(|save| save.snapshot.ended) {
         let Some(removed) = program.without_block(&save.snapshot.block_id) else {
             continue;
         };
         let candidate = Revision::new(&removed)?;
-        prop_assert_eq!(check_resume(save, baseline, &candidate, answers)?, None);
+        prop_assert_eq!(check_resume(save, baseline, &candidate, host)?, None);
     }
     Ok(())
 }
@@ -211,7 +211,7 @@ fn check_resume(
     save: &Save,
     baseline: &Revision,
     candidate: &Revision,
-    answers: &Answers,
+    host: &HostState,
 ) -> Result<Option<ResumeLevel>, TestCaseError> {
     let saved = &save.snapshot;
     let resumed =
@@ -235,7 +235,7 @@ fn check_resume(
     );
 
     if saved.ended {
-        let mut dialogue = RuntimeDialogue::new(&candidate.asset, session, answers, Vec::new());
+        let mut dialogue = RuntimeDialogue::new(&candidate.asset, session, host, Vec::new());
         prop_assert_eq!(dialogue.next(), Err(Rejection::SessionEnded));
         return Ok(Some(report.level));
     }
@@ -269,14 +269,14 @@ fn check_resume(
     let mut oracle = candidate
         .reference
         .resume_at(
-            answers,
+            host,
             &resaved.block_id,
             &levels(&candidate.asset, &resaved),
             pending,
             saved_effects(saved)?,
         )
         .map_err(failure)?;
-    let expected = drive(&mut oracle, answers, MAX_STEPS);
+    let expected = drive(&mut oracle, host, MAX_STEPS);
     // A waiting prompt keeps its saved availability unless its block
     // changed in structure, when it is evaluated again.
     if saved.pending_prompt.is_some() {
@@ -287,11 +287,11 @@ fn check_resume(
         };
         prop_assert_eq!(report.prompt, expected, "at {:?}", report.level);
     }
-    let mut dialogue = RuntimeDialogue::new(&candidate.asset, session.clone(), answers, Vec::new());
+    let mut dialogue = RuntimeDialogue::new(&candidate.asset, session.clone(), host, Vec::new());
     if report.prompt == PromptResume::Kept {
         dialogue = dialogue.presenting_saved_prompt();
     }
-    let actual = drive(&mut dialogue, answers, MAX_STEPS);
+    let actual = drive(&mut dialogue, host, MAX_STEPS);
     prop_assert_eq!(
         actual,
         expected,
@@ -332,7 +332,7 @@ proptest! {
     fn saves_resume_in_their_own_and_patched_revisions(
         program in program(),
         ops in patch(),
-        answers in answers(),
+        host in host_states(),
     ) {
         let patched = apply_patch(&program, &ops);
         let baseline = Revision::new(&program)?;
@@ -340,12 +340,12 @@ proptest! {
         let text_only = ops
             .iter()
             .all(|op| matches!(op, PatchOp::EditLineText(_) | PatchOp::EditChoiceText(_)));
-        let saves = saves(&baseline.asset, &answers)?;
-        check_ended_saves_without_their_block(&program, &saves, &baseline, &answers)?;
+        let saves = saves(&baseline.asset, &host)?;
+        check_ended_saves_without_their_block(&program, &saves, &baseline, &host)?;
         for save in saves {
-            let level = check_resume(&save, &baseline, &baseline, &answers)?;
+            let level = check_resume(&save, &baseline, &baseline, &host)?;
             prop_assert_eq!(level, Some(ResumeLevel::Exact));
-            let level = check_resume(&save, &baseline, &candidate, &answers)?;
+            let level = check_resume(&save, &baseline, &candidate, &host)?;
             if save.snapshot.ended {
                 continue;
             }

@@ -39,9 +39,9 @@ pub enum PreviewError {
     SessionSnapshot(#[from] DialogueSessionSnapshotError),
     #[error("preview asset revision could not be computed: {reason}")]
     AssetRevisionFailed { reason: String },
-    #[error("preview is waiting for a condition answer")]
+    #[error("preview is waiting for a condition result")]
     ConditionPending,
-    #[error("preview has no pending condition answer")]
+    #[error("preview has no pending condition request")]
     ConditionNotPending,
     #[error("condition request id {actual} does not match pending request {expected}")]
     ConditionRequestMismatch {
@@ -68,7 +68,7 @@ pub enum PreviewError {
     },
     #[error("condition request id counter overflowed")]
     ConditionRequestIdOverflow,
-    #[error("cannot snapshot while a condition answer is pending")]
+    #[error("cannot snapshot while a condition request is pending")]
     SnapshotPendingCondition,
     #[error("failed to encode preview snapshot: {reason}")]
     SnapshotEncodeFailed { reason: String },

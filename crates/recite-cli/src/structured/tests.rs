@@ -1,5 +1,7 @@
 use super::StructuredCommand;
-use super::errors::{ErrorCategory, ErrorCode, ErrorOperation};
+use super::errors::{
+    ErrorCategory, ErrorCode, ErrorDetails, ErrorDetailsDiscriminants, ErrorOperation,
+};
 use crate::args::Cli;
 use clap::CommandFactory;
 use serde::Serialize;
@@ -71,10 +73,16 @@ fn error_vocabulary_projections_are_current() {
         lua.push_str("  },\n");
     }
     lua.push_str("}\n");
+    let samples = ErrorDetailsDiscriminants::iter()
+        .map(detail_sample)
+        .collect::<Vec<_>>();
+    let mut samples = serde_json::to_string_pretty(&samples).expect("detail samples");
+    samples.push('\n');
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for (relative, expected) in [
         ("editors/vscode/src/error-vocabulary.generated.js", js),
         ("editors/recite-neovim/lua/recite_error_vocabulary.lua", lua),
+        ("tests/editor-protocol/error-details.json", samples),
     ] {
         let path = root.join(relative);
         if std::env::var_os("RECITE_UPDATE_PROTOCOL").is_some_and(|value| value == "1") {
@@ -85,6 +93,54 @@ fn error_vocabulary_projections_are_current() {
             expected,
             "{relative} is stale; run `just editor protocol`"
         );
+    }
+}
+
+/// One value of each kind of error detail, for the editors' tests to check that they accept it.
+fn detail_sample(kind: ErrorDetailsDiscriminants) -> ErrorDetails {
+    let prompt_keys = vec!["line-id".to_owned(), "block".to_owned()];
+    match kind {
+        ErrorDetailsDiscriminants::FixtureChoice => ErrorDetails::FixtureChoice {
+            choice: "absent".to_owned(),
+            prompt_keys,
+        },
+        ErrorDetailsDiscriminants::FixtureChoiceIndex => ErrorDetails::FixtureChoiceIndex {
+            index: 4,
+            choice_count: 2,
+            prompt_keys,
+        },
+        ErrorDetailsDiscriminants::AmbiguousFixture => ErrorDetails::AmbiguousFixture {
+            block: "start".to_owned(),
+            prompt_count: 3,
+        },
+        ErrorDetailsDiscriminants::MissingFixtureChoice => {
+            ErrorDetails::MissingFixtureChoice { prompt_keys }
+        }
+        ErrorDetailsDiscriminants::FixtureConditionValuesUsedUp => {
+            ErrorDetails::FixtureConditionValuesUsedUp {
+                query: "asked(mill)".to_owned(),
+                listed: 2,
+            }
+        }
+        ErrorDetailsDiscriminants::FixtureChoicesUsedUp => ErrorDetails::FixtureChoicesUsedUp {
+            key: "captain_hub".to_owned(),
+            listed: 1,
+        },
+        ErrorDetailsDiscriminants::BlockingEffect => ErrorDetails::BlockingEffect {
+            effect: "wait".to_owned(),
+        },
+        ErrorDetailsDiscriminants::Locale => ErrorDetails::Locale {
+            field: "dialogue.locale",
+            locale: "bad locale".to_owned(),
+        },
+        ErrorDetailsDiscriminants::CatalogSpec => ErrorDetails::CatalogSpec {
+            spec: "catalog.po".to_owned(),
+        },
+        ErrorDetailsDiscriminants::Watch => ErrorDetails::Watch { kind: "discovery" },
+        ErrorDetailsDiscriminants::WatchTarget => ErrorDetails::WatchTarget {
+            kind: "aliases_input",
+            target: "game".to_owned(),
+        },
     }
 }
 

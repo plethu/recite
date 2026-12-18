@@ -56,6 +56,8 @@ macro_rules! cli_message_ids {
         | MsgId::CliCoverageRunStopped
         | MsgId::CliCoverageRunMissingCondition
         | MsgId::CliCoverageRunMissingChoice
+        | MsgId::CliCoverageRunConditionValuesUsedUp
+        | MsgId::CliCoverageRunChoicesUsedUp
         | MsgId::CliCoverageRunUnacknowledgedEffect
         | MsgId::CliCoverageRunError
         | MsgId::CliCoveragePartial
@@ -332,6 +334,8 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorRecordingSidecar
         | MsgId::CliErrorRecordingHandoff
         | MsgId::CliErrorMissingFixtureChoice
+        | MsgId::CliErrorFixtureConditionValuesUsedUp
+        | MsgId::CliErrorFixtureChoicesUsedUp
         | MsgId::CliErrorNoInputs
         | MsgId::CliErrorNoInputsOutsideProject
         | MsgId::CliErrorFormatUnsafe

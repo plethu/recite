@@ -176,14 +176,13 @@ fn process_start_completes_the_route_before_exit_and_worker_cancellation_prevent
             assert!(waiting.try_recv().unwrap().is_err());
         } else {
             let handoff = started.unwrap();
-            assert!(
-                handoff.poll().is_none(),
-                "reply is independent of editor exit"
-            );
+            // The reply is already there while the editor still runs.
             assert!(waiting.try_recv().unwrap().is_ok());
             cancelled.store(true, atomic::Ordering::Release);
             request.finish_link(Err("too late".into()));
             assert!(waiting.try_recv().is_err());
+            // The editor would otherwise outlive the test still holding its output.
+            assert_eq!(handoff.wait(), Ok(()));
         }
     }
 }

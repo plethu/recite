@@ -1,7 +1,7 @@
 //! What a host observes from a dialogue, independent of the runtime's types,
 //! and a driver that plays a dialogue with a fixed choice policy.
 
-use crate::answers::Answers;
+use crate::host_state::HostState;
 use crate::program::EffectMode;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -83,7 +83,7 @@ pub struct Step {
 /// then takes the policy's choice. At a blocking effect it checks that
 /// advancing and choosing are refused, then acknowledges it. After the end
 /// it checks that advancing, choosing and acknowledging are refused.
-pub fn drive(dialogue: &mut dyn Dialogue, answers: &Answers, max_steps: usize) -> Vec<Step> {
+pub fn drive(dialogue: &mut dyn Dialogue, host: &HostState, max_steps: usize) -> Vec<Step> {
     let mut steps = Vec::new();
     let mut action = Action::Next;
     while steps.len() < max_steps {
@@ -123,7 +123,7 @@ pub fn drive(dialogue: &mut dyn Dialogue, answers: &Answers, max_steps: usize) -
                     .filter(|choice| choice.available)
                     .map(|choice| choice.id.as_str())
                     .collect();
-                match answers.pick(&available) {
+                match host.pick(&available) {
                     Some(id) => Action::Choose(id.to_owned()),
                     None => break,
                 }

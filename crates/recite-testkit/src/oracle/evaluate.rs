@@ -3,15 +3,17 @@
 use recite_core::ast::{self, Argument, ConditionExpression, Effect};
 
 use super::OracleSession;
-use crate::answers::Answer;
+use crate::host_state::HostValue;
 use crate::observation::{EffectObservation, Rejection};
 
 impl OracleSession<'_> {
     pub(super) fn condition(&self, expression: &ConditionExpression) -> Result<bool, Rejection> {
         match expression {
             ConditionExpression::Call(call) => match self.call(call)? {
-                Answer::Bool(value) => Ok(value),
-                Answer::Variant(_) => Err(Rejection::Other("condition returned a variant".into())),
+                HostValue::Bool(value) => Ok(value),
+                HostValue::Variant(_) => {
+                    Err(Rejection::Other("condition returned a variant".into()))
+                }
             },
             ConditionExpression::And(group) => {
                 let mut all = true;
@@ -32,12 +34,12 @@ impl OracleSession<'_> {
         }
     }
 
-    pub(super) fn call(&self, call: &ast::ConditionCall) -> Result<Answer, Rejection> {
+    pub(super) fn call(&self, call: &ast::ConditionCall) -> Result<HostValue, Rejection> {
         let args: Vec<String> = call.args.iter().map(argument).collect();
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        self.answers
-            .answer(&call.function, &args)
-            .ok_or_else(|| Rejection::Other(format!("no answer for {}", call.function)))
+        self.host
+            .value(&call.function, &args)
+            .ok_or_else(|| Rejection::Other(format!("no value for {}", call.function)))
     }
 }
 

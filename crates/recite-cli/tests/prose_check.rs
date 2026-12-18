@@ -33,13 +33,6 @@ fn project(temp: &Path) -> PathBuf {
     )
 }
 
-fn records(output: &std::process::Output) -> Vec<Value> {
-    String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .map(|line| serde_json::from_str(line).expect("one JSON record per line"))
-        .collect()
-}
-
 #[test]
 fn prose_check_reports_warnings_and_fails_only_this_check() {
     let temp = TempDir::new().expect("tempdir");

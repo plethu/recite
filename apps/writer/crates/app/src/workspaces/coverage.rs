@@ -313,8 +313,18 @@ pub fn run_note(fixture: &str, outcome: &RunOutcome) -> Option<String> {
             grouped(*limit)
         ),
         RunOutcome::Failed(RunFailure::MissingCondition { query }) => {
-            format!("stopped: it has no [conditions] answer for {query}")
+            format!("stopped: it has no [conditions] value for {query}")
         }
+        RunOutcome::Failed(RunFailure::ConditionValuesUsedUp { query, listed }) => format!(
+            "stopped: condition {query} was checked again, but the fixture's [conditions] lists only \
+             {} for it; add a value for each check",
+            counted(*listed, "value")
+        ),
+        RunOutcome::Failed(RunFailure::ChoicesUsedUp { key, listed }) => format!(
+            "stopped: prompt {key} was reached again, but the fixture's [choices] lists only {} for \
+             it; add a choice for each visit",
+            counted(*listed, "choice")
+        ),
         RunOutcome::Failed(RunFailure::MissingChoice { prompt_keys }) => format!(
             "stopped: it has no [choices] entry for {}",
             prompt_keys.join(", ")
@@ -343,4 +353,12 @@ fn grouped(count: usize) -> String {
         out.push(digit);
     }
     out
+}
+
+/// `count` of `noun`, as "1 value" or "2 values".
+fn counted(count: usize, noun: &str) -> String {
+    match count {
+        1 => format!("1 {noun}"),
+        count => format!("{} {noun}s", grouped(count)),
+    }
 }

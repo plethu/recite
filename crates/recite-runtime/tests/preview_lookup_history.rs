@@ -10,7 +10,7 @@ use recite_runtime::{
     ConditionValue,
     localisation::{LocaleError, LocaleProvider, PluralResolution, TextDomain},
     preview::{
-        ConditionAnswer, PreviewCommand, PreviewEvent, PreviewInputs, PreviewOptions,
+        PreviewCommand, PreviewConditionResult, PreviewEvent, PreviewInputs, PreviewOptions,
         PreviewSession,
     },
 };
@@ -109,9 +109,9 @@ fn resolve_prompt(preview: &mut PreviewSession<'_>, provider: &SwitchingProvider
         panic!("expected ready query, got {:?}", pending.events());
     };
     assert_eq!(request.query().function(), "ready");
-    let output = preview.answer(
+    let output = preview.resolve(
         request.id(),
-        ConditionAnswer::Value(ConditionValue::Bool(false)),
+        PreviewConditionResult::Value(ConditionValue::Bool(false)),
         inputs,
     );
     let [

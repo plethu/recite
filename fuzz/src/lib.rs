@@ -100,7 +100,7 @@ pub fn fixed_asset() -> &'static CompiledDialogue {
     })
 }
 
-fn answer(query: ConditionQuery<'_>) -> Result<ConditionValue, ConditionEvaluationError> {
+fn evaluate(query: ConditionQuery<'_>) -> Result<ConditionValue, ConditionEvaluationError> {
     Ok(match query.function() {
         "mood" => ConditionValue::EnumVariant("calm".to_owned()),
         "stage" => ConditionValue::EnumVariant("late".to_owned()),
@@ -128,7 +128,7 @@ pub fn play_with(
     values.insert("count".to_owned(), recite_core::ScalarValue::Integer(2));
     let resolution = || LocaleResolution::new().with_values(&values);
     visit(session);
-    let mut event = next_with(asset, session, &answer, resolution());
+    let mut event = next_with(asset, session, &evaluate, resolution());
     for _ in 0..steps {
         let Ok(current) = event else {
             return;
@@ -142,16 +142,16 @@ pub fn play_with(
                 else {
                     return;
                 };
-                choose_with(asset, session, choice.id.clone(), &answer, resolution())
+                choose_with(asset, session, choice.id.clone(), &evaluate, resolution())
             }
             DialogueEvent::Effect(request) if request.mode == EffectMode::Blocking => {
                 if acknowledge_effect(session, request.id, EffectAck::Completed).is_err() {
                     return;
                 }
-                next_with(asset, session, &answer, resolution())
+                next_with(asset, session, &evaluate, resolution())
             }
             DialogueEvent::Effect(_) | DialogueEvent::Line(_) => {
-                next_with(asset, session, &answer, resolution())
+                next_with(asset, session, &evaluate, resolution())
             }
             DialogueEvent::End { .. } => return,
         };

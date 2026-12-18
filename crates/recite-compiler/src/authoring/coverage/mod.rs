@@ -147,7 +147,7 @@ pub struct FixtureRun {
     pub fixture: FixtureIdentity,
     pub observations: Vec<Observation>,
     pub outcome: RunOutcome,
-    /// Runtime operations performed: steps, condition answers, choices and acknowledgements.
+    /// Runtime operations performed: steps, condition results, choices and acknowledgements.
     pub steps: usize,
 }
 
@@ -181,20 +181,30 @@ impl RunOutcome {
     }
 }
 
-/// Why a run stopped early. The first three are answers the fixture did not supply; the run never
+/// Why a run stopped early. All but `Error` are values or choices the fixture did not supply; the run never
 /// invents a default for them.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RunFailure {
     MissingCondition {
         query: String,
     },
+    /// The query was checked again after the last value the fixture listed for it.
+    ConditionValuesUsedUp {
+        query: String,
+        listed: usize,
+    },
     MissingChoice {
         prompt_keys: Vec<String>,
+    },
+    /// The prompt was reached again after the last choice the fixture listed for it.
+    ChoicesUsedUp {
+        key: String,
+        listed: usize,
     },
     UnacknowledgedEffect {
         effect: String,
     },
-    /// The runtime, or a fixture answer it could not use, reported an error.
+    /// The runtime, or a fixture value it could not use, reported an error.
     Error {
         message: String,
     },

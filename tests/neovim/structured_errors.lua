@@ -46,3 +46,18 @@ assert_true(not protocol.valid_error({
   operation = "validate",
   details = vim.NIL,
 }), "explicit null details was accepted")
+
+local samples_path = vim.env.RECITE_REPO_ROOT .. "/tests/editor-protocol/error-details.json"
+local samples = vim.json.decode(table.concat(vim.fn.readfile(samples_path), "\n"))
+assert_true(#samples > 0, "no error detail samples in " .. samples_path)
+for _, details in ipairs(samples) do
+  assert_true(
+    protocol.valid_error({
+      category = "fixture",
+      code = "missing_path",
+      operation = "validate",
+      details = details,
+    }),
+    "error details the CLI writes were rejected: " .. details.type
+  )
+end

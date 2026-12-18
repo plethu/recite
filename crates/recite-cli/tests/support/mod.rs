@@ -14,6 +14,14 @@ pub(crate) fn recite() -> Command {
 pub(crate) fn run(command: &mut Command) -> Output {
     command.output().expect("command runs")
 }
+
+/// The JSON records a `--format structured` command wrote to stdout.
+pub(crate) fn records(output: &Output) -> Vec<serde_json::Value> {
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .map(|line| serde_json::from_str(line).expect("one JSON record per line"))
+        .collect()
+}
 pub(crate) fn assert_diagnostic_failure(output: &Output) {
     output.assert_failure();
     output.assert_exit_code(1);

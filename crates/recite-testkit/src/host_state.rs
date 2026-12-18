@@ -1,4 +1,4 @@
-//! Host answers for a generated run: condition results, the interpolated
+//! Host state for a generated run: condition values, the interpolated
 //! `$count` value and a deterministic choice policy.
 
 use proptest::prelude::*;
@@ -6,9 +6,9 @@ use proptest::prelude::*;
 use crate::program::{Actor, Scrutinee};
 
 /// One fixed assignment of every generated condition, so conditions stay
-/// pure: the same call returns the same answer for the whole run.
+/// pure: the same call returns the same value for the whole run.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Answers {
+pub struct HostState {
     pub flags: [bool; 2],
     pub ready: bool,
     pub mood: usize,
@@ -18,35 +18,35 @@ pub struct Answers {
     pub decisions: u64,
 }
 
-/// A condition result.
+/// A condition value.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Answer {
+pub enum HostValue {
     Bool(bool),
     Variant(&'static str),
 }
 
-impl Answers {
-    /// The answer to `function(args)`, or `None` for a call the schema does
+impl HostState {
+    /// The value of `function(args)`, or `None` for a call the schema does
     /// not declare.
     #[must_use]
-    pub fn answer(&self, function: &str, args: &[&str]) -> Option<Answer> {
+    pub fn value(&self, function: &str, args: &[&str]) -> Option<HostValue> {
         let actor = |args: &[&str]| match args {
             ["player"] => Some(Actor::Player),
             ["rhea"] => Some(Actor::Rhea),
             _ => None,
         };
         match function {
-            "flag" => actor(args).map(|actor| Answer::Bool(self.flags[actor.index()])),
-            "ready" if args.is_empty() => Some(Answer::Bool(self.ready)),
-            "mood" if args.is_empty() => Some(Answer::Variant(Scrutinee::MOODS[self.mood])),
+            "flag" => actor(args).map(|actor| HostValue::Bool(self.flags[actor.index()])),
+            "ready" if args.is_empty() => Some(HostValue::Bool(self.ready)),
+            "mood" if args.is_empty() => Some(HostValue::Variant(Scrutinee::MOODS[self.mood])),
             "stage" => actor(args)
-                .map(|actor| Answer::Variant(Scrutinee::STAGES[self.stages[actor.index()]])),
+                .map(|actor| HostValue::Variant(Scrutinee::STAGES[self.stages[actor.index()]])),
             _ => None,
         }
     }
 
     /// The choice a player takes among `available` choice IDs. The policy
-    /// depends only on the IDs, so the same prompt gets the same answer in a
+    /// depends only on the IDs, so the same prompt gets the same choice in a
     /// baseline and a patched program.
     #[must_use]
     pub fn pick<'a>(&self, available: &[&'a str]) -> Option<&'a str> {
@@ -66,7 +66,7 @@ fn fnv1a(seed: u64, bytes: &[u8]) -> u64 {
     hash
 }
 
-pub fn answers() -> impl Strategy<Value = Answers> {
+pub fn host_states() -> impl Strategy<Value = HostState> {
     (
         any::<[bool; 2]>(),
         any::<bool>(),
@@ -75,7 +75,7 @@ pub fn answers() -> impl Strategy<Value = Answers> {
         0_i64..5,
         any::<u64>(),
     )
-        .prop_map(|(flags, ready, mood, stages, count, decisions)| Answers {
+        .prop_map(|(flags, ready, mood, stages, count, decisions)| HostState {
             flags,
             ready,
             mood,

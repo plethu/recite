@@ -2,7 +2,7 @@ use std::io::{Read, Write};
 
 use recite_runtime::{
     ConditionExpectedType, ConditionValue,
-    preview::{ConditionAnswer, PreviewConditionRequest},
+    preview::{PreviewConditionRequest, PreviewConditionResult},
 };
 
 use crate::error::CliError;
@@ -16,7 +16,7 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
     pub(super) fn read_condition(
         &mut self,
         request: &PreviewConditionRequest,
-    ) -> Result<ConditionAnswer, CliError> {
+    ) -> Result<PreviewConditionResult, CliError> {
         let query = recite_fixture::condition_query(request);
         let label = self.kind_label(MsgId::RunLabelCondition);
         match request.query().expected_type() {
@@ -39,7 +39,7 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
                         .format(message, [("query", query.clone()), ("variants", variants)])
                 };
                 self.question(&label, &question)?;
-                let value = read_line(self.input, "condition enum answer")?
+                let value = read_line(self.input, "condition enum value")?
                     .trim()
                     .to_owned();
                 self.answered()?;
@@ -47,18 +47,20 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
                     self.invalid_input(self.messages.text(MsgId::PlayErrorEnterEnumVariant))?;
                     continue;
                 }
-                return Ok(ConditionAnswer::Value(ConditionValue::EnumVariant(value)));
+                return Ok(PreviewConditionResult::Value(ConditionValue::EnumVariant(
+                    value,
+                )));
             },
             ConditionExpectedType::Bool => loop {
                 let question = self
                     .messages
                     .format(MsgId::PlayConditionPrompt, [("query", query.clone())]);
                 self.question(&label, &question)?;
-                let answer = read_line(self.input, "condition answer")?;
+                let value = read_line(self.input, "condition value")?;
                 self.answered()?;
-                match answer.trim().to_ascii_lowercase().as_str() {
-                    "y" | "yes" | "true" | "1" => return Ok(bool_answer(true)),
-                    "n" | "no" | "false" | "0" => return Ok(bool_answer(false)),
+                match value.trim().to_ascii_lowercase().as_str() {
+                    "y" | "yes" | "true" | "1" => return Ok(bool_result(true)),
+                    "n" | "no" | "false" | "0" => return Ok(bool_result(false)),
                     _ => self.invalid_input(self.messages.text(MsgId::PlayErrorEnterYOrN))?,
                 }
             },
@@ -110,8 +112,8 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
     }
 }
 
-fn bool_answer(value: bool) -> ConditionAnswer {
-    ConditionAnswer::Value(ConditionValue::Bool(value))
+fn bool_result(value: bool) -> PreviewConditionResult {
+    PreviewConditionResult::Value(ConditionValue::Bool(value))
 }
 
 pub(super) fn read_line<R: Read + ?Sized>(

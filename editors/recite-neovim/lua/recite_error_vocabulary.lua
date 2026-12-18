@@ -44,6 +44,8 @@ return {
     ["missing_path"] = true,
     ["invalid_project_root"] = true,
     ["missing_fixture_choice"] = true,
+    ["fixture_condition_values_used_up"] = true,
+    ["fixture_choices_used_up"] = true,
     ["no_inputs"] = true,
     ["format_unsafe"] = true,
     ["stable_id_baseline"] = true,

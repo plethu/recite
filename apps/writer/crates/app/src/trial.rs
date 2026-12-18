@@ -27,7 +27,7 @@ pub struct Trial {
     pub preparation: Preparation,
     pub settings: Settings,
     pub visible: bool,
-    pub answer: String,
+    pub enum_value: String,
     pub status: String,
     pub choice_page: usize,
     pub effect_page: usize,
@@ -63,7 +63,7 @@ impl Trial {
             preparation: Preparation::Idle(Outcome::Ready),
             settings: Settings::default(),
             visible: false,
-            answer: String::new(),
+            enum_value: String::new(),
             status: preparation::GUIDANCE.into(),
             choice_page: 0,
             effect_page: 0,
@@ -186,7 +186,7 @@ impl Writer {
             Ok(prepared) if current => match self.session.accept_preview(prepared) {
                 Ok(previous) => {
                     self.trial.settings.open = false;
-                    self.trial.answer.clear();
+                    self.trial.enum_value.clear();
                     self.trial.choice_page = 0;
                     self.trial.effect_page = 0;
                     self.trial.trace.restart();

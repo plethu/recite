@@ -146,9 +146,9 @@ fn condition(
             flex_row([true, false].map(|value| {
                 text_button(
                     scale,
-                    if value { "Answer true" } else { "Answer false" },
+                    if value { "Use true" } else { "Use false" },
                     move |state: &mut Writer| {
-                        let result = state.session.answer_preview(ConditionValue::Bool(value));
+                        let result = state.session.resolve_preview(ConditionValue::Bool(value));
                         state.report_trial_step(result);
                     },
                 )
@@ -159,19 +159,21 @@ fn condition(
         ConditionExpectedType::Enum => Either::B(
             flex_row((
                 sized_box(
-                    text_input(state.trial.answer.clone(), |state: &mut Writer, answer| {
-                        state.trial.answer = answer
-                    })
+                    text_input(
+                        state.trial.enum_value.clone(),
+                        |state: &mut Writer, value| state.trial.enum_value = value,
+                    )
                     .disabled(disabled)
                     .prop(properties::AccessibleLabel::new("Condition enum value")),
                 )
                 .width(240.px()),
-                text_button(scale, "Answer condition", |state: &mut Writer| {
-                    let value = ConditionValue::EnumVariant(state.trial.answer.trim().to_owned());
-                    let result = state.session.answer_preview(value);
+                text_button(scale, "Use value", |state: &mut Writer| {
+                    let value =
+                        ConditionValue::EnumVariant(state.trial.enum_value.trim().to_owned());
+                    let result = state.session.resolve_preview(value);
                     state.report_trial_step(result);
                 })
-                .disabled(disabled || state.trial.answer.trim().is_empty()),
+                .disabled(disabled || state.trial.enum_value.trim().is_empty()),
             ))
             .gap(space::SIBLINGS.px()),
         ),

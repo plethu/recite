@@ -37,11 +37,19 @@ export const SCENES: Scene[] = [
     steps: [
       { capture: "ack", note: "Opening effects, waiting on a blocking effect." },
       { send: ENTER },
-      { send: `n${ENTER}`, capture: "condition", note: "One condition answered, one asked." },
+      {
+        send: `n${ENTER}`,
+        capture: "condition",
+        note: "One condition given a value, the next waiting.",
+      },
       { send: `y${ENTER}`, capture: "choice", note: "First choice, with an unavailable option." },
-      { send: `9${ENTER}`, capture: "invalid", note: "An out-of-range answer." },
+      { send: `9${ENTER}`, capture: "invalid", note: "An out-of-range choice number." },
       { send: `2${ENTER}` },
-      { send: `steady${ENTER}`, capture: "enum", note: "Enum condition answered, a spoken line." },
+      {
+        send: `steady${ENTER}`,
+        capture: "enum",
+        note: "Enum condition given a value, a spoken line.",
+      },
       { send: `y${ENTER}` },
       { send: `y${ENTER}` },
       {

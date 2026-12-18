@@ -66,7 +66,7 @@ impl Workbench {
         self.turn(page, reply);
         Ok(())
     }
-    pub fn answer_preview(
+    pub fn resolve_preview(
         &mut self,
         value: recite_runtime::ConditionValue,
     ) -> Result<(), WorkbenchError> {
@@ -76,7 +76,7 @@ impl Workbench {
             .and_then(|p| p.condition.clone())
             .ok_or(WorkbenchError::NoPreview)?;
         let preview = self.preview.as_mut().ok_or(WorkbenchError::NoPreview)?;
-        let page = preview.answer(&request, value)?;
+        let page = preview.resolve(&request, value)?;
         self.turn(page, None);
         Ok(())
     }

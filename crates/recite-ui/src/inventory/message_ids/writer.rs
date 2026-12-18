@@ -250,7 +250,6 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::WriterTrue => Some("writer-true"),
         super::MsgId::WriterFalse => Some("writer-false"),
         super::MsgId::WriterConditionInput => Some("writer-condition-input"),
-        super::MsgId::WriterConditionAnswer => Some("writer-condition-answer"),
         super::MsgId::WriterAcknowledge => Some("writer-acknowledge"),
         super::MsgId::WriterEffectFailed => Some("writer-effect-failed"),
         super::MsgId::WriterPreviewTrace => Some("writer-preview-trace"),

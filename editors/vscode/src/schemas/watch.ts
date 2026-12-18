@@ -129,6 +129,16 @@ const errorDetailsSchema = v.variant("type", [
     prompt_count: unsignedInteger,
   }),
   v.strictObject({ type: v.literal("missing_fixture_choice"), prompt_keys: uniqueStrings }),
+  v.strictObject({
+    type: v.literal("fixture_condition_values_used_up"),
+    query: nonemptyString,
+    listed: unsignedInteger,
+  }),
+  v.strictObject({
+    type: v.literal("fixture_choices_used_up"),
+    key: nonemptyString,
+    listed: unsignedInteger,
+  }),
   v.strictObject({ type: v.literal("blocking_effect"), effect: nonemptyString }),
   v.strictObject({ type: v.literal("locale"), field: nonemptyString, locale: nonemptyString }),
   v.strictObject({ type: v.literal("catalog_spec"), spec: nonemptyString }),

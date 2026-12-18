@@ -7,6 +7,7 @@ use std::path::PathBuf;
 mod block_rename;
 mod conversions;
 mod display;
+mod fixture_supply;
 mod import_input;
 mod localisation;
 mod project_defaults;
@@ -15,6 +16,7 @@ mod stable_id_edit;
 mod user_message;
 
 pub(crate) use block_rename::BlockRenameError;
+pub(crate) use fixture_supply::FixtureSupplyError;
 pub(crate) use import_input::ImportInputError;
 
 /// Why `project upgrade` refused a `--schema-source`.
@@ -34,6 +36,8 @@ pub(crate) use stable_id_edit::StableIdEditError;
 pub(crate) enum CliError {
     Import(recite_import::ImportError),
     ImportInput(ImportInputError),
+    /// The fixture had no usable value or choice for a condition or prompt the run reached.
+    FixtureSupply(FixtureSupplyError),
     ImportJson(serde_json::Error),
     Core(recite_core::CoreValueError),
     Compile(recite_compiler::compile::CompileError),
@@ -83,19 +87,6 @@ pub(crate) enum CliError {
         code: String,
         suggestion: Option<String>,
     },
-    FixtureChoiceIndexOutOfRange {
-        index: usize,
-        choice_count: usize,
-        prompt_keys: Vec<String>,
-    },
-    FixtureChoiceNotInPrompt {
-        choice: String,
-        prompt_keys: Vec<String>,
-    },
-    AmbiguousFixtureChoice {
-        block: String,
-        prompt_count: usize,
-    },
     FixtureToml {
         path: PathBuf,
         source: toml::de::Error,
@@ -117,9 +108,6 @@ pub(crate) enum CliError {
     },
     MissingPath(PathBuf),
     InvalidProjectRoot(PathBuf),
-    MissingFixtureChoice {
-        prompt_keys: Vec<String>,
-    },
     NoInputs,
     /// The formatter refused its own output for this file, so nothing was written.
     FormatUnsafe {

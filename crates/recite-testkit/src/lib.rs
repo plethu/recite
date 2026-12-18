@@ -8,7 +8,7 @@
 //! policy so runs of different implementations can be compared step by step.
 //! This crate is not published.
 
-mod answers;
+mod host_state;
 mod layout;
 mod model_check;
 mod normalize;
@@ -21,7 +21,7 @@ mod render;
 mod save_points;
 mod strategy;
 
-pub use answers::{Answer, Answers, answers};
+pub use host_state::{HostState, HostValue, host_states};
 pub use layout::{Scramble, scramble};
 pub use observation::{
     Action, ChoiceObservation, Dialogue, EffectObservation, LineObservation, Observation, Outcome,

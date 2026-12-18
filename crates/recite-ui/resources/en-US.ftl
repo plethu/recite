@@ -172,8 +172,16 @@ cli-coverage-summary = {$asset} from { $fixtures ->
     }, starting at {$block}
 cli-coverage-run-completed = {"  "}{$fixture}: completed in {$steps} steps
 cli-coverage-run-stopped = {"  "}{$fixture}: stopped at the limit of {$limit} steps
-cli-coverage-run-missing-condition = {"  "}{$fixture}: stopped; no [conditions] answer for `{$query}`
+cli-coverage-run-missing-condition = {"  "}{$fixture}: stopped; no [conditions] value for `{$query}`
 cli-coverage-run-missing-choice = {"  "}{$fixture}: stopped; no [choices] entry for prompt {$prompt_keys}
+cli-coverage-run-condition-values-used-up = {"  "}{$fixture}: stopped; condition `{$query}` was checked again, but [conditions] lists only { $listed ->
+        [one] {$listed} value
+       *[other] {$listed} values
+    } for it
+cli-coverage-run-choices-used-up = {"  "}{$fixture}: stopped; prompt `{$key}` was reached again, but [choices] lists only { $listed ->
+        [one] {$listed} choice
+       *[other] {$listed} choices
+    } for it
 cli-coverage-run-unacknowledged-effect = {"  "}{$fixture}: stopped at blocking effect `{$effect}`; set [effects] auto_ack_blocking to continue
 cli-coverage-run-error = {"  "}{$fixture}: failed: {$message}
 cli-coverage-partial = partial: not every run reached the end of the scene
@@ -389,7 +397,6 @@ tui-header-title = recite play
 tui-header-asset = asset
 tui-header-block = block
 tui-waiting = Waiting for the next runtime event...
-tui-input-answer = answer
 tui-input-enum-variant = variant
 tui-input-ack = ack
 tui-input-choice = choice
@@ -434,8 +441,8 @@ tui-help-description-move-choice = move the highlighted choice
 tui-help-description-submit-choice = select the highlighted choice or the typed ID or number
 tui-help-description-input-choice = type a choice ID or index
 tui-help-description-move-condition = move between yes and no
-tui-help-description-shortcut-condition = select the matching answer
-tui-help-description-submit-condition = submit the highlighted condition answer
+tui-help-description-shortcut-condition = submit yes or no
+tui-help-description-submit-condition = submit the highlighted condition value
 tui-help-description-input-enum-condition = type the enum variant returned by this condition
 tui-help-description-submit-enum-condition = submit the typed enum variant
 tui-help-description-submit-effect = acknowledge the blocking effect
@@ -553,7 +560,15 @@ cli-error-coverage-requirements = failed to parse coverage requirements {$path}:
 cli-error-recording-locale = no catalogue declares Language `{$locale}`; add one to [discovery].catalogs
 cli-error-recording-sidecar = recording sidecar {$sidecar} is invalid: {$detail}
 cli-error-recording-handoff = handoff {$file} is invalid: {$detail}
-cli-error-missing-fixture-choice = fixture has no answer for this prompt; add a [choices] entry keyed by {$prompt_keys}, whose value is the ID of the choice to take
+cli-error-fixture-condition-values-used-up = condition `{$query}` was checked again, but the fixture's [conditions] lists only { $listed ->
+        [one] {$listed} value
+       *[other] {$listed} values
+    } for it
+cli-error-fixture-choices-used-up = prompt `{$key}` was reached again, but the fixture's [choices] lists only { $listed ->
+        [one] {$listed} choice
+       *[other] {$listed} choices
+    } for it
+cli-error-missing-fixture-choice = fixture has no choice for this prompt; add a [choices] entry keyed by {$prompt_keys}, whose value is the ID of the choice to take
 cli-help-command-save = Players' saved sessions across dialogue patches
 cli-help-command-save-impact = Show where players' saves resume after a dialogue patch, and which fall back
 cli-help-command-save-inspect = Show what a saved session holds without the game, and how it restores against an asset
@@ -1032,7 +1047,6 @@ writer-continue = Continue
 writer-true = True
 writer-false = False
 writer-condition-input = Test input requested
-writer-condition-answer = Use test value
 writer-acknowledge = Acknowledge completed
 writer-effect-failed = Report failure
 writer-preview-trace = What happened in this run?

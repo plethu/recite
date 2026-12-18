@@ -2,7 +2,7 @@ use recite_core::{ChoiceId, EffectId, compiled::CompiledDialogue};
 use recite_fixture::condition_query;
 use recite_runtime::{
     ConditionExpectedType, ConditionValue, DialogueEffectRequest, DialogueLine,
-    preview::{ConditionAnswer, PreviewConditionRequest, PreviewConditionResult, PreviewPrompt},
+    preview::{PreviewConditionRequest, PreviewConditionResult, PreviewPrompt},
 };
 
 use crate::error::CliError;
@@ -23,13 +23,13 @@ pub(super) fn condition_prompt(
     query: String,
     variants: Vec<String>,
     accepts_other_variants: bool,
-    selected_bool_answer: bool,
+    selected_bool_value: bool,
     keymap: Keymap,
 ) -> TuiPrompt {
     match expected_type {
         ConditionExpectedType::Bool => TuiPrompt::Condition {
             query,
-            selected: selected_bool_answer,
+            selected: selected_bool_value,
             interaction: initial_interaction(keymap),
         },
         ConditionExpectedType::Enum => TuiPrompt::EnumCondition {
@@ -48,7 +48,7 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> TuiPlayUi<'_, B
         request: &PreviewConditionRequest,
         query: String,
     ) {
-        let selected = self.condition_answers.get(&query).copied().unwrap_or(true);
+        let selected = self.condition_values.get(&query).copied().unwrap_or(true);
         self.state.prompt = condition_prompt(
             request.query().expected_type(),
             query,
@@ -130,17 +130,17 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> PreviewPlayUi
     fn condition(
         &mut self,
         request: &PreviewConditionRequest,
-    ) -> Result<ConditionAnswer, CliError> {
+    ) -> Result<PreviewConditionResult, CliError> {
         let query = condition_query(request);
         self.prepare_condition_prompt(request, query.clone());
         match request.query().expected_type() {
-            ConditionExpectedType::Enum => Ok(ConditionAnswer::Value(ConditionValue::EnumVariant(
-                self.read_enum_condition_variant()?,
-            ))),
+            ConditionExpectedType::Enum => Ok(PreviewConditionResult::Value(
+                ConditionValue::EnumVariant(self.read_enum_condition_variant()?),
+            )),
             ConditionExpectedType::Bool => {
-                let answer = self.read_condition_selection()?;
-                self.condition_answers.insert(query, answer);
-                Ok(ConditionAnswer::Value(ConditionValue::Bool(answer)))
+                let value = self.read_condition_selection()?;
+                self.condition_values.insert(query, value);
+                Ok(PreviewConditionResult::Value(ConditionValue::Bool(value)))
             }
         }
     }

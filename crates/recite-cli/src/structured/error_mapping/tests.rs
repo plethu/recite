@@ -1,5 +1,5 @@
 use super::{ErrorOperation, structured_error};
-use crate::error::CliError;
+use crate::error::{CliError, FixtureSupplyError};
 use crate::i18n::{Messages, UiLocale};
 use serde_json::{Value, json};
 use std::path::Path;
@@ -123,28 +123,44 @@ fn operational_errors_preserve_specific_paths_categories_and_human_context() {
 fn fixture_failures_keep_selection_identity_and_structured_details() {
     let cases = [
         (
-            CliError::FixtureChoiceIndexOutOfRange {
+            CliError::FixtureSupply(FixtureSupplyError::ChoiceIndexOutOfRange {
                 index: 4,
                 choice_count: 2,
                 prompt_keys: vec!["line-id".into(), "block".into()],
-            },
+            }),
             json!({"category":"fixture","code":"fixture_choice_index_out_of_range","operation":"select_fixture_choice","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"fixture_choice_index","index":4,"choice_count":2,"prompt_keys":["line-id","block"]}}),
             "fixture choice index 4 is out of range for prompt line-id|block with 2 choices; indexes are 1-based",
         ),
         (
-            CliError::FixtureChoiceNotInPrompt {
+            CliError::FixtureSupply(FixtureSupplyError::ChoiceNotInPrompt {
                 choice: "absent".into(),
                 prompt_keys: vec!["line-id".into()],
-            },
+            }),
             json!({"category":"fixture","code":"fixture_choice_not_in_prompt","operation":"select_fixture_choice","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"fixture_choice","choice":"absent","prompt_keys":["line-id"]}}),
             "fixture choice `absent` is not in prompt line-id",
         ),
         (
-            CliError::MissingFixtureChoice {
+            CliError::FixtureSupply(FixtureSupplyError::MissingChoice {
                 prompt_keys: vec!["line-id".into(), "block".into()],
-            },
+            }),
             json!({"category":"fixture","code":"missing_fixture_choice","operation":"select_fixture_choice","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"missing_fixture_choice","prompt_keys":["line-id","block"]}}),
-            "fixture has no answer for this prompt; add a [choices] entry keyed by line-id or block, whose value is the ID of the choice to take",
+            "fixture has no choice for this prompt; add a [choices] entry keyed by line-id or block, whose value is the ID of the choice to take",
+        ),
+        (
+            CliError::FixtureSupply(FixtureSupplyError::ConditionValuesUsedUp {
+                query: "asked(mill)".into(),
+                listed: 2,
+            }),
+            json!({"category":"fixture","code":"fixture_condition_values_used_up","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"fixture_condition_values_used_up","query":"asked(mill)","listed":2}}),
+            "condition `asked(mill)` was checked again, but the fixture's [conditions] lists only 2 values for it",
+        ),
+        (
+            CliError::FixtureSupply(FixtureSupplyError::ChoicesUsedUp {
+                key: "captain_hub".into(),
+                listed: 1,
+            }),
+            json!({"category":"fixture","code":"fixture_choices_used_up","operation":"select_fixture_choice","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"fixture_choices_used_up","key":"captain_hub","listed":1}}),
+            "prompt `captain_hub` was reached again, but the fixture's [choices] lists only 1 choice for it",
         ),
         (
             CliError::BlockingEffectNeedsAcknowledgement {
@@ -157,10 +173,10 @@ fn fixture_failures_keep_selection_identity_and_structured_details() {
     for (error, wire, human) in cases {
         assert_contract(&error, &wire, human);
     }
-    let ambiguous = CliError::AmbiguousFixtureChoice {
+    let ambiguous = CliError::FixtureSupply(FixtureSupplyError::AmbiguousChoice {
         block: "start".into(),
         prompt_count: 3,
-    };
+    });
     assert_eq!(
         wire(&ambiguous),
         json!({"category":"fixture","code":"ambiguous_fixture_choice","operation":"select_fixture_choice","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"ambiguous_fixture","block":"start","prompt_count":3}})
@@ -270,7 +286,7 @@ fn lower_level_failures_have_cli_categories_without_scraping_display_text() {
         (
             CliError::Preview(recite_runtime::preview::PreviewError::ConditionPending),
             json!({"category":"runtime","code":"preview","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"}}),
-            "preview is waiting for a condition answer",
+            "preview is waiting for a condition result",
         ),
     ];
     for (error, expected, human) in cases {

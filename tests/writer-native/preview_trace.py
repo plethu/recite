@@ -59,7 +59,7 @@ def exercise(window, project, output, results):
     value(window, "tickets", "2")
     action(window, "Done with preview inputs")
     start_preview(window)
-    reveal(window, "Answer true")
+    reveal(window, "Use true")
     action(window, "Preview trace")
     action(window, "Open trace record 1 · Condition requested · accepts")
     reveal_text(window, "Argument 1 · Identifier", prefix=True)
@@ -68,9 +68,9 @@ def exercise(window, project, output, results):
     reveal_text(window, "spoken")
     capture(output, "-typed-argument")
     results["condition_arguments_preserve_identifier_and_string_types"] = True
-    # An open trace record takes the transcript's place, so close it to answer.
+    # An open trace record takes the transcript's place, so close it to give a value.
     action(window, "Preview trace")
-    action(window, "Answer true")
+    action(window, "Use true")
     reveal_text(window, "Bonjour formel.")
     action(window, "Continue preview")
     reveal_text(window, "2 billets")

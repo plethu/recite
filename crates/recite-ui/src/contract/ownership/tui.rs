@@ -20,7 +20,6 @@ macro_rules! tui_message_ids {
         | MsgId::TuiHeaderAsset
         | MsgId::TuiHeaderBlock
         | MsgId::TuiWaiting
-        | MsgId::TuiInputAnswer
         | MsgId::TuiInputEnumVariant
         | MsgId::TuiInputAck
         | MsgId::TuiInputChoice

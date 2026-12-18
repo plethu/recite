@@ -246,14 +246,14 @@ fn next_run_settings_open_on_a_slip_without_replacing_the_current_request() {
     install(&mut writer).unwrap();
     writer.configure_trial();
     let mut mounted = mount(writer, surface);
-    let answer = mounted.id("Answer true");
+    let use_true = mounted.id("Use true");
     mounted.id(field("Preview wording"));
     // The next run's settings open on their own slip; the current request stays mounted.
     mounted.activate("Done with preview inputs");
     assert!(!mounted.state().configuring_trial());
     mounted.activate("Configure preview");
-    assert_ne!(mounted.id(field("Preview wording")), answer);
-    assert_eq!(mounted.id("Answer true"), answer);
+    assert_ne!(mounted.id(field("Preview wording")), use_true);
+    assert_eq!(mounted.id("Use true"), use_true);
 }
 
 #[test]

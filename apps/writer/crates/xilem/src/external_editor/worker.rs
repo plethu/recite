@@ -26,12 +26,7 @@ async fn serve(proxy: MessageProxy<Output>, mut requests: UnboundedReceiver<Arc<
                 if proxy.message(Output(Arc::clone(&request), None)).is_err() {
                     return;
                 }
-                loop {
-                    if let Some(result) = handoff.poll() {
-                        break result;
-                    }
-                    tokio::time::sleep(std::time::Duration::from_millis(30)).await;
-                }
+                handoff.exited().await
             }
             Err(error) => Err(error),
         };

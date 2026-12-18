@@ -21,13 +21,20 @@ use self::condition::PendingOperation;
 use crate::DialogueSession;
 
 pub use model::{
-    ConditionAnswer, PREVIEW_SNAPSHOT_FORMAT_VERSION, PreviewAssetRevision, PreviewCommand,
-    PreviewConditionQuery, PreviewConditionRequest, PreviewConditionRequestId,
-    PreviewConditionResult, PreviewError, PreviewEvent, PreviewInputRevision, PreviewInputs,
-    PreviewOptions, PreviewOutput, PreviewPrompt, PreviewPromptIdentity, PreviewRestartRequirement,
-    PreviewSessionState, PreviewSnapshot, PreviewState, PreviewStatus, PreviewTrace,
-    PreviewTranscript, PreviewTranscriptEvent,
+    PREVIEW_SNAPSHOT_FORMAT_VERSION, PreviewAssetRevision, PreviewCommand, PreviewConditionQuery,
+    PreviewConditionRequest, PreviewConditionRequestId, PreviewConditionResult, PreviewError,
+    PreviewEvent, PreviewInputRevision, PreviewInputs, PreviewOptions, PreviewOutput,
+    PreviewPrompt, PreviewPromptIdentity, PreviewRestartRequirement, PreviewSessionState,
+    PreviewSnapshot, PreviewState, PreviewStatus, PreviewTrace, PreviewTranscript,
+    PreviewTranscriptEvent,
 };
+
+/// The host's result for a condition request, now named [`PreviewConditionResult`].
+#[deprecated(
+    since = "0.3.2",
+    note = "renamed to `PreviewConditionResult`; removed in 0.4.0"
+)]
+pub type ConditionAnswer = PreviewConditionResult;
 
 /// A structured preview over one borrowed compiled dialogue asset.
 pub struct PreviewSession<'asset> {

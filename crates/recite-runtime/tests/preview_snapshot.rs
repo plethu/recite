@@ -9,8 +9,8 @@ use recite_runtime::{
         PluralTranslation, TextDomain,
     },
     preview::{
-        ConditionAnswer, PreviewError, PreviewEvent, PreviewInputs, PreviewOptions, PreviewSession,
-        PreviewStatus,
+        PreviewConditionResult, PreviewError, PreviewEvent, PreviewInputs, PreviewOptions,
+        PreviewSession, PreviewStatus,
     },
 };
 use std::fmt::Write as _;
@@ -76,13 +76,13 @@ fn encoded_snapshot_restores_options_block_and_condition_counter() {
         event => panic!("expected condition request, got {event:?}"),
     };
     assert_eq!(left_request.id(), right_request.id());
-    let answer = ConditionAnswer::Value(ConditionValue::Bool(true));
+    let result = PreviewConditionResult::Value(ConditionValue::Bool(true));
     assert_eq!(
         original
-            .answer(left_request.id(), answer.clone(), PreviewInputs::new())
+            .resolve(left_request.id(), result.clone(), PreviewInputs::new())
             .events(),
         continued
-            .answer(right_request.id(), answer, PreviewInputs::new())
+            .resolve(right_request.id(), result, PreviewInputs::new())
             .events()
     );
 }

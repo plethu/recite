@@ -3,7 +3,13 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { usePageHide } from "../hooks.ts";
 import type { PlaygroundText } from "../../client/messages.ts";
 import { present, type Control, type Entry } from "../../client/present.ts";
-import type { Answers, Command, Question, Request, Response } from "../../client/protocol.ts";
+import type {
+  Command,
+  ConditionControl,
+  ConditionValues,
+  Request,
+  Response,
+} from "../../client/protocol.ts";
 
 // The host's MAX_FILE_BYTES, in recite-playground; the page checks first, as it opens a file
 // before any module runs, and to say so in its own words.
@@ -21,9 +27,9 @@ export interface Row {
 type Phase =
   /** Nothing is in flight and no prompt waits. */
   | { kind: "idle" }
-  /** A step is in flight, carrying the answers it was sent with. */
-  | { kind: "stepping"; answers: Answers }
-  /** A prompt waits for a reply, so a changed answer re-checks it. */
+  /** A step is in flight, carrying the condition values it was sent with. */
+  | { kind: "stepping"; conditionValues: ConditionValues }
+  /** A prompt waits for a reply, so a changed condition re-checks it. */
   | { kind: "choosing" };
 
 /** The worker running a scene, and the request it is answering. */
@@ -48,8 +54,8 @@ export function useRunner(
   const [rows, setRows] = useState<Row[]>([]);
   const [controls, setControls] = useState<Control[]>([]);
   const [busy, setBusy] = useState(false);
-  const [conditions, setConditions] = useState<Question[]>([]);
-  const [answers, setAnswers] = useState<Answers>({});
+  const [conditions, setConditions] = useState<ConditionControl[]>([]);
+  const [conditionValues, setConditionValues] = useState<ConditionValues>({});
   // The scene's text values, as the example or the last run names them, and what they read as.
   const [fields, setFields] = useState(Object.keys(initialValues));
   const [values, setValues] = useState(initialValues);
@@ -62,9 +68,9 @@ export function useRunner(
     phase: { kind: "idle" },
     rows: 0,
   });
-  // Requests carry the answers and values of the latest render, even from a step's callback.
-  const latest = useRef({ answers, values });
-  latest.current = { answers, values };
+  // Requests carry the condition and text values of the latest render, even from a step's callback.
+  const latest = useRef({ conditionValues, values });
+  latest.current = { conditionValues, values };
 
   // One worker serves every run, so the WASM module is instantiated once per worker. It is
   // discarded only when it can't be trusted or interrupted: Stop, a timeout, an error or trap, or
@@ -105,8 +111,8 @@ export function useRunner(
     const state = execution.current;
     const worker = state.worker;
     if (state.phase.kind === "stepping" || !worker) return;
-    const { answers: sent, values: given } = latest.current;
-    enter({ kind: "stepping", answers: sent });
+    const { conditionValues: sent, values: given } = latest.current;
+    enter({ kind: "stepping", conditionValues: sent });
     // A re-check leaves the transcript and the reader's place alone, so it announces only its result.
     if (command.kind !== "recheck") setStatus(text.loading);
     const id = ++state.generation;
@@ -144,8 +150,8 @@ export function useRunner(
         setStatus(shown.status);
         setOutputs((count) => count + 1);
       }
-      // An answer changed while this step ran, so the prompt it reached re-checks with the new ones.
-      if (waiting && latest.current.answers !== sent) send({ kind: "recheck" });
+      // A condition changed while this step ran, so the prompt it reached re-checks with the new values.
+      if (waiting && latest.current.conditionValues !== sent) send({ kind: "recheck" });
     };
     worker.onerror = () => {
       if (isCurrent()) fail(text.failed);
@@ -153,11 +159,11 @@ export function useRunner(
     worker.postMessage({ id, command, conditions: sent, values: given } satisfies Request);
   }
 
-  // A changed answer applies to the prompt on screen, as a game re-checks after its state changes.
-  // A step in flight looks for changed answers itself when it ends.
+  // A changed condition applies to the prompt on screen, as a game re-checks after its state changes.
+  // A step in flight looks for changed conditions itself when it ends.
   useEffect(() => {
     if (execution.current.phase.kind === "choosing") send({ kind: "recheck" });
-  }, [answers]);
+  }, [conditionValues]);
 
   /** Start the scene afresh from the current files. */
   function run(scene: string, schema: string, module: WebAssembly.Module) {
@@ -185,7 +191,7 @@ export function useRunner(
     if (given) setValues(given);
   }
 
-  /** Start over on another project, whose answers and values are its own. */
+  /** Start over on another project, whose condition and text values are its own. */
   function open(message: string, given: Record<string, string>) {
     reset(message, given);
     setConditions([]);
@@ -210,12 +216,12 @@ export function useRunner(
     controls,
     busy,
     conditions,
-    answers,
+    conditionValues,
     fields,
     values,
     outputs,
-    answer: (name: string, value: boolean | number) =>
-      setAnswers((given) => ({ ...given, [name]: value })),
+    setCondition: (name: string, value: boolean | number) =>
+      setConditionValues((given) => ({ ...given, [name]: value })),
     fill: (name: string, value: string) => setValues((given) => ({ ...given, [name]: value })),
     send,
     run,

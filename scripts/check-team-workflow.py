@@ -329,7 +329,7 @@ def schema_change(team, programmer, writer_b):
     assert "RECITE_FRESH002" in codes, codes
     edit(programmer, "scenes/office.recite", ":match trust_of(clerk)", ":match clerk_trust(clerk)")
     build(team, programmer)
-    # Host fixtures answer conditions by name; an old answer does not stand in for the new query.
+    # Host fixtures supply condition values by name; an old value does not stand in for the new query.
     trace_args = ["trace", ASSET, "--block", "dock", "--fixture", "fixture-fr.toml"]
     missing = team.recite(programmer, *trace_args, success=False)
     assert "clerk_trust(clerk)" in missing, missing
@@ -350,17 +350,17 @@ def reproducible(team):
 
 
 def structured_failures(team, checkout):
-    """Stale assets, unanswered fixture questions and invalid schema fail with stable codes."""
+    """Stale assets, conditions a fixture leaves out and invalid schema fail with stable codes."""
     edit(checkout, "scenes/deck.recite", "Gulls settle", "Two gulls settle")
     codes = CODE.findall(
         team.recite(checkout, "project", "validate", "--fresh", ".", success=False)
     )
     assert "RECITE_FRESH001" in codes, codes
     team.git(checkout, "checkout", "--quiet", "--", "scenes/deck.recite")
-    unanswered = checkout / "build/unanswered.toml"
-    unanswered.write_text('[conditions]\n"has_cargo(lantern)" = true\n')
-    unanswered_trace = ["trace", ASSET, "--block", "dock", "--fixture", str(unanswered)]
-    result = team.recite(checkout, *unanswered_trace, "--format", "structured", success=False)
+    missing = checkout / "build/missing-condition.toml"
+    missing.write_text('[conditions]\n"has_cargo(lantern)" = true\n')
+    missing_trace = ["trace", ASSET, "--block", "dock", "--fixture", str(missing)]
+    result = team.recite(checkout, *missing_trace, "--format", "structured", success=False)
     statuses = [json.loads(line).get("status") for line in result.splitlines() if line]
     assert any(status and status != "succeeded" for status in statuses), result
     (checkout / SCHEMA).write_text('{"schema_version": 1, "conditions": {"has_cargo": 3}}\n')

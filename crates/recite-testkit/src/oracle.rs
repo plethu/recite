@@ -6,7 +6,7 @@
 
 use recite_core::ast::{self, Block, Choice, DivertTarget, MatchPattern, SourceFile, Statement};
 
-use crate::answers::{Answer, Answers};
+use crate::host_state::{HostState, HostValue};
 use crate::observation::{
     ChoiceObservation, Dialogue, EffectObservation, LineObservation, Observation, Outcome,
     Rejection,
@@ -40,7 +40,7 @@ impl ReferenceProgram {
     }
 
     /// Starts at the default block.
-    pub fn start<'a>(&'a self, answers: &'a Answers) -> Result<OracleSession<'a>, Rejection> {
+    pub fn start<'a>(&'a self, host: &'a HostState) -> Result<OracleSession<'a>, Rejection> {
         let (file, block) = self
             .files
             .iter()
@@ -55,7 +55,7 @@ impl ReferenceProgram {
             .ok_or_else(|| Rejection::Other("no default block".to_owned()))?;
         let mut session = OracleSession {
             program: self,
-            answers,
+            host,
             file,
             speaker: None,
             stack: Vec::new(),
@@ -97,7 +97,7 @@ enum Phase<'a> {
 /// A running reference session.
 pub struct OracleSession<'a> {
     program: &'a ReferenceProgram,
-    answers: &'a Answers,
+    host: &'a HostState,
     file: usize,
     speaker: Option<String>,
     stack: Vec<Frame<'a>>,
@@ -108,13 +108,13 @@ pub struct OracleSession<'a> {
 impl<'a> OracleSession<'a> {
     pub(crate) fn at(
         program: &'a ReferenceProgram,
-        answers: &'a Answers,
+        host: &'a HostState,
         located: crate::position::Located<'a>,
         deferred: Vec<EffectObservation>,
     ) -> Self {
         Self {
             program,
-            answers,
+            host,
             file: located.file,
             speaker: located
                 .block
@@ -221,7 +221,7 @@ impl<'a> OracleSession<'a> {
                     });
                 }
                 Statement::Match(branch) => {
-                    let Answer::Variant(variant) = self.call(&branch.scrutinee)? else {
+                    let HostValue::Variant(variant) = self.call(&branch.scrutinee)? else {
                         return Err(Rejection::Other("scrutinee returned a boolean".to_owned()));
                     };
                     let arm = branch
@@ -285,7 +285,7 @@ impl<'a> OracleSession<'a> {
     fn line(&self, line: &ast::Line) -> Result<LineObservation, Rejection> {
         // English's rule, which the runtime uses for source text.
         let mut text = match &line.plural_source_text {
-            Some(plural) if self.answers.count != 1 => plural.text.clone(),
+            Some(plural) if self.host.count != 1 => plural.text.clone(),
             _ => line.source_text.text.clone(),
         };
         for binding in line.interpolation_bindings(None) {
@@ -294,7 +294,7 @@ impl<'a> OracleSession<'a> {
             }
             text = text.replace(
                 &format!("{{{}}}", binding.name),
-                &self.answers.count.to_string(),
+                &self.host.count.to_string(),
             );
         }
         Ok(LineObservation {

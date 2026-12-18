@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "bun:test";
 import { validStructuredError } from "../src/watch-record-validation.ts";
 
@@ -44,6 +45,28 @@ test("structured errors accept generated categories and codes without accepting 
   }
   for (const code of ["import", "import_json", "structured_stderr", "not-a-wire-code"]) {
     assert.equal(validStructuredError({ category: "input", code, operation: "validate" }), false);
+  }
+});
+
+test("structured errors accept every kind of details the CLI writes", () => {
+  const samples = JSON.parse(
+    readFileSync(
+      new URL("../../../tests/editor-protocol/error-details.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.ok(samples.length > 0);
+  for (const details of samples) {
+    assert.equal(
+      validStructuredError({
+        category: "fixture",
+        code: "missing_path",
+        operation: "validate",
+        details,
+      }),
+      true,
+      `details the CLI writes should be accepted: ${details.type}`,
+    );
   }
 });
 
