@@ -1,4 +1,6 @@
-use recite_build::{DialogueBuild, ProjectBuildEngine, build_dialogue};
+use recite_build::{
+    AssetError, DialogueBuild, ProjectBuildEngine, ProjectBuildRequest, build_dialogue,
+};
 use recite_compiler::authoring::{BuildControl, BuildEngine};
 use recite_config::discover_project;
 use recite_core::compiled::decode_compiled_dialogue_messagepack;
@@ -69,5 +71,44 @@ fn a_build_lists_the_asset_its_dialogue_carries_first() -> Result<(), Box<dyn st
     let rebuilt = DialogueBuild::new(own, vec![first.clone(), second.clone()]);
     assert_eq!(rebuilt.assets(), [second.as_str(), first.as_str()]);
     assert_eq!(rebuilt.dialogue().header.asset_id.as_str(), second);
+    Ok(())
+}
+
+#[test]
+fn a_malformed_project_reports_what_a_checked_preparation_reports()
+-> Result<(), Box<dyn std::error::Error>> {
+    let malformed: [&[(&str, &str)]; 3] = [
+        // Lowering fails.
+        &[("other", ":: other\n> @rthh7ab\n  Au revoir.\n:if\n")],
+        // Lowering succeeds and validation fails.
+        &[("other", ":: other\n> @rthh7ab\n  Au revoir.\n-> missing\n")],
+        // One file fails to lower and another fails validation: the compile stops at the first,
+        // and a checked preparation reports both.
+        &[
+            ("other", ":: other\n> @rthh7ab\n  Au revoir.\n:if\n"),
+            (
+                "start",
+                ":: start default speaker=hazel\n> @ffee6p8\n  Bonjour.\n-> missing\n",
+            ),
+        ],
+    ];
+    for files in malformed {
+        let (directory, _) = project(false, 2)?;
+        for (name, source) in files {
+            std::fs::write(
+                directory.path().join(format!("dialogue/{name}.recite")),
+                source,
+            )?;
+        }
+        let discovery = discover_project(directory.path())?;
+        let prepared = ProjectBuildRequest::prepare(directory.path())?;
+        assert!(!prepared.is_ready(), "{files:?}");
+        let Err(AssetError::Rejected(rejected)) = build_dialogue(&discovery, &BuildControl::new())
+        else {
+            return Err(format!("{files:?} was not rejected").into());
+        };
+        assert!(!rejected.diagnostics.is_empty(), "{files:?}");
+        assert_eq!(rejected.diagnostics, prepared.diagnostics(), "{files:?}");
+    }
     Ok(())
 }

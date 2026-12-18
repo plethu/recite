@@ -9,10 +9,10 @@ mod render;
 
 use std::collections::BTreeSet;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use recite_build::Baseline;
-use recite_compiler::authoring::{DialogueChanges, reached};
+use recite_compiler::authoring::{BuildControl, DialogueChanges, reached};
 use recite_config::ProjectDiscoveryReport;
 use recite_core::compiled::CompiledDialogue;
 use recite_core::project::ProjectScene;
@@ -35,14 +35,16 @@ pub(super) fn run(
 ) -> Result<(), CliError> {
     let discovery = recite_config::discover_project(&args.project_root)
         .map_err(|source| CliError::ProjectDiscovery { source })?;
-    let baseline = assets::baseline(
+    let (baseline, candidate) = assets::baseline_beside(
         &args.project_root,
         &Baseline::Revision(args.since.clone()),
-        stderr,
-        messages,
-    )?
-    .map(DialogueBuild::into_dialogue);
-    let candidate = match (&baseline, assets::build(&discovery, stderr, messages)?) {
+        || recite_build::build_dialogue(&discovery, &BuildControl::new()),
+    );
+    let baseline = baseline
+        .map_err(|error| assets::reported(error, stderr, messages))?
+        .map(DialogueBuild::into_dialogue);
+    let candidate = candidate.map_err(|error| assets::reported(error, stderr, messages))?;
+    let candidate = match (&baseline, candidate) {
         (Some(baseline), Some(candidate)) => Some(candidate.into_comparable(baseline)?),
         (_, candidate) => candidate.map(DialogueBuild::into_dialogue),
     };
@@ -64,7 +66,7 @@ pub(super) fn run(
             }
             _ => None,
         };
-        let translations = translations(&args.project_root, &changes, stderr, messages)?;
+        let translations = translations(&discovery, &changes, stderr, messages)?;
         ChangeReport::Changed(Box::new(Changed {
             changes,
             saves,
@@ -159,13 +161,13 @@ fn same_build(before: &CompiledDialogue, after: &CompiledDialogue) -> bool {
 fn saves(before: &CompiledDialogue, after: &CompiledDialogue) -> Result<Saves, CliError> {
     let report = analyze_save_impact(before, after)?;
     let summary = report.summary();
-    let mut fallback_blocks = Vec::<String>::new();
-    for point in report.fallbacks() {
-        let block = point.block_id.as_str();
-        if !fallback_blocks.iter().any(|seen| seen == block) {
-            fallback_blocks.push(block.to_owned());
-        }
-    }
+    let mut seen = BTreeSet::new();
+    let fallback_blocks = report
+        .fallbacks()
+        .map(|point| point.block_id.as_str())
+        .filter(|block| seen.insert(*block))
+        .map(str::to_owned)
+        .collect();
     Ok(Saves {
         total: summary.total,
         resumed: summary.total - summary.fallback,
@@ -218,7 +220,7 @@ fn reach(
 /// Per catalogue, the entries for added or revised lines and choices that a translator has to
 /// translate or review, whether or not the change refreshed the catalogue.
 fn translations(
-    project_root: &Path,
+    discovery: &ProjectDiscoveryReport,
     changes: &DialogueChanges,
     stderr: &mut dyn Write,
     messages: &Messages,
@@ -229,10 +231,10 @@ fn translations(
         .map(|id| id.as_str())
         .chain(changes.choices.added_or_revised().map(|id| id.as_str()))
         .collect::<BTreeSet<_>>();
-    if changed.is_empty() {
+    if changed.is_empty() || discovery.catalogs().is_empty() {
         return Ok(Vec::new());
     }
-    Ok(catalog::statuses(project_root, stderr, messages)?
+    Ok(catalog::statuses(discovery, stderr, messages)?
         .into_iter()
         .map(|(catalog, status)| CatalogWork {
             catalog,

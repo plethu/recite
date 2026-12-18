@@ -8,6 +8,7 @@
 //! ambiguous positions.
 
 mod impact;
+mod landmarks;
 mod locate;
 mod matching;
 mod outcome;

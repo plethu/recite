@@ -2,7 +2,9 @@
 
 use std::path::{Component, Path, PathBuf};
 
-use recite_config::{PROJECT_MANIFEST_FILE, ProjectDiscoveryReport, discover_project};
+use recite_config::{
+    PROJECT_MANIFEST_FILE, ProjectDiscoveryReport, discover_project, find_project_root,
+};
 use recite_core::project::ProjectManifest;
 
 use super::{AssetError, RejectedBuild};
@@ -36,9 +38,8 @@ impl RevisionCheckout {
         }
         // Project content stays inside the manifest directory, which may be above
         // the directory the caller was given.
-        let discovery =
-            discover_project(project).map_err(ProjectBuildPreparationError::Discovery)?;
-        let manifest_directory = discovery.manifest().project_root().to_owned();
+        let manifest_directory =
+            find_project_root(project).map_err(ProjectBuildPreparationError::Discovery)?;
         let root = git::repository_at(&manifest_directory, reference).map_err(baseline_error)?;
         let project_spec = git::pathspec(&root, &manifest_directory).map_err(baseline_error)?;
         let in_project = |path: &str| repository_path(&Path::new(&project_spec).join(path));

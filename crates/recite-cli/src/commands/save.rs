@@ -1,5 +1,6 @@
 //! `save`: players' saved sessions across dialogue patches.
 
+use std::collections::BTreeSet;
 use std::io::Write;
 use std::path::Path;
 
@@ -19,12 +20,15 @@ pub(crate) fn published_dialogue(
     project_root: &Path,
     manifest: &recite_config::ProjectManifest,
 ) -> Result<Option<DialogueBuild>, CliError> {
-    let mut assets = Vec::<String>::new();
-    for scene in &manifest.source().manifest().scenes {
-        if !assets.contains(&scene.asset) {
-            assets.push(scene.asset.clone());
-        }
-    }
+    let mut seen = BTreeSet::new();
+    let assets = manifest
+        .source()
+        .manifest()
+        .scenes
+        .iter()
+        .filter(|scene| seen.insert(scene.asset.as_str()))
+        .map(|scene| scene.asset.clone())
+        .collect::<Vec<_>>();
     let Some(first) = assets.first() else {
         return Ok(None);
     };

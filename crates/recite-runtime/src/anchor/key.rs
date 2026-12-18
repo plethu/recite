@@ -7,7 +7,10 @@
 use recite_core::{
     LineId,
     ast::EffectMode,
-    compiled::{CompiledChoice, CompiledDivertTarget, CompiledStatementKind, StatementIndex},
+    compiled::{
+        ChoiceRange, CompiledChoice, CompiledDivertTarget, CompiledStatementKind, LineIndex,
+        StatementIndex,
+    },
 };
 use serde::{Serialize, Serializer};
 
@@ -65,22 +68,49 @@ pub(crate) enum Signature<'a> {
     },
 }
 
+/// The statement's landmark, or none when it is recognised by what it does. Cheaper than
+/// [`statement_key`] for that, since it digests nothing.
+pub(crate) fn statement_landmark(
+    asset: AssetView<'_>,
+    index: StatementIndex,
+) -> Result<Option<Landmark<'_>>, DialogueError> {
+    Ok(match &asset.statement_at(index)?.kind {
+        CompiledStatementKind::Line(line) => Some(line_landmark(asset, *line)?),
+        CompiledStatementKind::Prompt { line, choices } => {
+            Some(prompt_landmark(asset, *line, *choices)?)
+        }
+        _ => None,
+    })
+}
+
+fn line_landmark(asset: AssetView<'_>, line: LineIndex) -> Result<Landmark<'_>, DialogueError> {
+    Ok(Landmark::Line {
+        id: &asset.line_at(line)?.id,
+    })
+}
+
+fn prompt_landmark(
+    asset: AssetView<'_>,
+    line: Option<LineIndex>,
+    choices: ChoiceRange,
+) -> Result<Landmark<'_>, DialogueError> {
+    Ok(Landmark::Prompt {
+        line: line
+            .map(|line| asset.line_at(line).map(|line| &line.id))
+            .transpose()?,
+        choices: asset.choices(choices)?,
+    })
+}
+
 pub(crate) fn statement_key(
     asset: AssetView<'_>,
     index: StatementIndex,
 ) -> Result<StatementKey<'_>, DialogueError> {
     let statement = asset.statement_at(index)?;
     Ok(match &statement.kind {
-        CompiledStatementKind::Line(line) => StatementKey::Landmark(Landmark::Line {
-            id: &asset.line_at(*line)?.id,
-        }),
+        CompiledStatementKind::Line(line) => StatementKey::Landmark(line_landmark(asset, *line)?),
         CompiledStatementKind::Prompt { line, choices } => {
-            StatementKey::Landmark(Landmark::Prompt {
-                line: line
-                    .map(|line| asset.line_at(line).map(|line| &line.id))
-                    .transpose()?,
-                choices: asset.choices(*choices)?,
-            })
+            StatementKey::Landmark(prompt_landmark(asset, *line, *choices)?)
         }
         CompiledStatementKind::Divert(target) => StatementKey::Signature(Signature::Divert {
             target: match target {

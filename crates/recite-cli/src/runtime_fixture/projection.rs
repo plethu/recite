@@ -23,7 +23,7 @@ pub(crate) struct RuntimeExecution {
 pub(super) fn project_event(
     event: &PreviewEvent,
     preview_trace: &PreviewTrace,
-    prompt_cardinality: &PromptCardinality,
+    prompt_cardinality: &PromptCardinality<'_>,
     run: &mut RunTranscript,
     trace_events: &mut Vec<TraceEvent>,
     metrics: Option<&mut RuntimeMetricsCollector>,
@@ -83,7 +83,7 @@ pub(super) fn project_event(
                 }
             }
             trace_events.push(TraceEvent::Prompt {
-                prompt: trace_prompt(prompt, preview_trace, prompt_cardinality),
+                prompt: trace_prompt(prompt, preview_trace, prompt_cardinality)?,
             });
         }
         PreviewEvent::ChoiceSelected { prompt, choice_id } => {
@@ -92,7 +92,7 @@ pub(super) fn project_event(
                 prompt: TracePromptIdentity {
                     block: prompt.block().as_str().to_owned(),
                     line: prompt.line().map(|line| line.as_str().to_owned()),
-                    fixture_keys: prompt_cardinality.fixture_keys(prompt),
+                    fixture_keys: prompt_cardinality.fixture_keys(prompt)?,
                 },
                 choice: choice_id.as_str().to_owned(),
             });
@@ -163,14 +163,14 @@ fn run_line(line: &recite_runtime::DialogueLine) -> RunLine {
 fn trace_prompt(
     prompt: &PreviewPrompt,
     preview_trace: &PreviewTrace,
-    prompt_cardinality: &PromptCardinality,
-) -> TracePrompt {
+    prompt_cardinality: &PromptCardinality<'_>,
+) -> Result<TracePrompt, CliError> {
     let identity = prompt.identity();
-    TracePrompt {
+    Ok(TracePrompt {
         identity: TracePromptIdentity {
             block: identity.block().as_str().to_owned(),
             line: identity.line().map(|line| line.as_str().to_owned()),
-            fixture_keys: prompt_cardinality.fixture_keys(identity),
+            fixture_keys: prompt_cardinality.fixture_keys(identity)?,
         },
         line: prompt.line().map(|line| trace_line(line, preview_trace)),
         choices: prompt
@@ -178,7 +178,7 @@ fn trace_prompt(
             .iter()
             .map(|choice| trace_choice(choice, preview_trace))
             .collect(),
-    }
+    })
 }
 
 fn trace_condition_value(value: &ConditionValue) -> TraceConditionValue {

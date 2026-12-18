@@ -202,9 +202,10 @@ fn project_build(input: build::Input) -> build::Built {
     black_box(build::run(input))
 }
 #[library_benchmark(teardown=change_report::validate)]
-#[bench::scenes_10(args=(10, change_report::Revision::Reworded),setup=change_report::prepare)]
-#[bench::scenes_100(args=(100, change_report::Revision::Reworded),setup=change_report::prepare)]
-#[bench::unchanged_100(args=(100, change_report::Revision::Unchanged),setup=change_report::prepare)]
+#[bench::scenes_10(args=(10, 8, change_report::Revision::Reworded),setup=change_report::prepare)]
+#[bench::scenes_100(args=(100, 8, change_report::Revision::Reworded),setup=change_report::prepare)]
+#[bench::unchanged_100(args=(100, 8, change_report::Revision::Unchanged),setup=change_report::prepare)]
+#[bench::long_blocks_10(args=(10, 400, change_report::Revision::Reworded),setup=change_report::prepare)]
 fn dialogue_change_report(input: change_report::Input) -> change_report::Compared {
     black_box(change_report::run(input))
 }

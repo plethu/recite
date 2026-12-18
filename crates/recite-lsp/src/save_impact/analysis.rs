@@ -123,11 +123,7 @@ impl ImpactAnalyzer {
                 None => Ok(()),
             };
         };
-        if let Some(asset) = baseline
-            .assets()
-            .iter()
-            .find(|asset| !candidate.assets().contains(asset))
-        {
+        if let Some(asset) = baseline.first_asset_missing_from(&candidate) {
             return Err(no_longer_built(asset));
         }
         let candidate = candidate

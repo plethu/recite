@@ -9,6 +9,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::pot::{extract_pot, extract_pot_with_schema};
+use recite_config::ProjectDiscoveryReport;
 use recite_core::po::{PoDocument, PoEntry, PoReviewState, PotDocument};
 use serde_json::json;
 
@@ -77,6 +78,14 @@ impl Project {
         messages: &Messages,
     ) -> Result<Self, CliError> {
         let files = ProjectFiles::load(project_root, extra_catalogs, stderr, messages)?;
+        Self::from_files(files, stderr, messages)
+    }
+
+    fn from_files(
+        files: ProjectFiles,
+        stderr: &mut dyn Write,
+        messages: &Messages,
+    ) -> Result<Self, CliError> {
         let extracted = match &files.schema {
             Some(schema) => extract_pot_with_schema(files.inputs(), schema),
             None => extract_pot(files.inputs()),
@@ -184,12 +193,14 @@ pub(super) fn base_context(context: &str) -> &str {
 
 /// Each `[discovery].catalogs` catalogue of the project at `project_root`, with the status
 /// `catalog status` reports for it.
+/// Each catalogue's status in a project already discovered.
 pub(super) fn statuses(
-    project_root: &Path,
+    discovery: &ProjectDiscoveryReport,
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<Vec<(String, Status)>, CliError> {
-    let project = Project::load(project_root, &[], stderr, messages)?;
+    let files = ProjectFiles::from_report(discovery, &[], stderr, messages)?;
+    let project = Project::from_files(files, stderr, messages)?;
     project
         .catalogs
         .iter()

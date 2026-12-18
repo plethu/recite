@@ -13,8 +13,6 @@ use recite_core::compiled::{CompiledDialogue, canonical_source_fingerprint};
 use recite_fixture::{RuntimeFixture, observe_coverage};
 use recite_runtime::resume::{SaveImpactSummary, analyze_save_impact};
 
-const LINES: usize = 8;
-
 /// What the candidate changes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Revision {
@@ -30,6 +28,7 @@ pub(super) struct Input {
     candidate: ProjectDiscoveryReport,
     fixtures: Vec<(String, RuntimeFixture, FixtureIdentity)>,
     scenes: usize,
+    lines: usize,
     _directory: tempfile::TempDir,
 }
 
@@ -40,9 +39,9 @@ pub(super) struct Compared {
     reached: Reached,
 }
 
-/// A project of `scenes` scenes, one file each, built as the baseline, then changed by
-/// `revision` as the candidate. Each scene's fixture names its own start block.
-pub(super) fn prepare(scenes: usize, revision: Revision) -> Input {
+/// A project of `scenes` scenes of `lines` lines, one file each, built as the baseline, then
+/// changed by `revision` as the candidate. Each scene's fixture names its own start block.
+pub(super) fn prepare(scenes: usize, lines: usize, revision: Revision) -> Input {
     let directory = tempfile::tempdir().unwrap_or_else(|error| panic!("project: {error}"));
     let root = directory.path();
     let mut manifest = String::from("format_version = 1\n");
@@ -57,7 +56,7 @@ pub(super) fn prepare(scenes: usize, revision: Revision) -> Input {
         write(
             root,
             &format!("scene_{scene}.recite"),
-            &source(scene, "The lamps are low."),
+            &source(scene, lines, "The lamps are low."),
         );
     }
     let baseline = build_dialogue(&discover(root), &BuildControl::new())
@@ -69,7 +68,7 @@ pub(super) fn prepare(scenes: usize, revision: Revision) -> Input {
             write(
                 root,
                 &format!("scene_{scene}.recite"),
-                &source(scene, "The lamps burn bright."),
+                &source(scene, lines, "The lamps burn bright."),
             );
         }
     }
@@ -96,16 +95,17 @@ pub(super) fn prepare(scenes: usize, revision: Revision) -> Input {
         candidate: discover(root),
         fixtures,
         scenes,
+        lines,
         _directory: directory,
     }
 }
 
-fn source(scene: usize, reworded: &str) -> String {
+fn source(scene: usize, lines: usize, reworded: &str) -> String {
     let mut source = format!(
         ":: scene_{scene}{}\n",
         if scene == 0 { " default" } else { "" }
     );
-    for line in 0..LINES {
+    for line in 0..lines {
         let text = if line % 4 == 0 {
             reworded
         } else {
@@ -160,10 +160,11 @@ pub(super) fn run(input: Input) -> Compared {
 )]
 pub(super) fn validate(compared: Compared) {
     let scenes = compared.input.scenes;
+    let revised = scenes * compared.input.lines.div_ceil(4);
     let lines = &compared.changes.lines;
     match compared.input.revision {
         Revision::Reworded => {
-            assert_eq!(lines.revised.len(), scenes * LINES.div_ceil(4));
+            assert_eq!(lines.revised.len(), revised);
             assert!(lines.added.is_empty() && lines.removed.is_empty());
             assert!(compared.changes.choices.is_empty());
             assert_eq!(compared.saves.fallback, 0);

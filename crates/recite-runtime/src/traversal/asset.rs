@@ -203,20 +203,35 @@ impl<'a> AssetView<'a> {
 
     /// Whether a line with this authored ID exists anywhere in the asset.
     pub(crate) fn has_line(self, line_id: &str) -> bool {
-        self.asset
-            .line_lookup
-            .as_slice()
-            .binary_search_by(|entry| entry.id.as_str().cmp(line_id))
-            .is_ok()
+        self.line_row(line_id).is_some()
     }
 
     /// Whether a choice with this authored ID exists anywhere in the asset.
     pub(crate) fn has_choice(self, choice_id: &str) -> bool {
-        self.asset
-            .choice_lookup
-            .as_slice()
+        self.choice_row(choice_id).is_some()
+    }
+
+    /// The line table row of the line with this authored ID.
+    pub(crate) fn line_row(self, line_id: &str) -> Option<LineIndex> {
+        let lookup = self.asset.line_lookup.as_slice();
+        lookup
+            .binary_search_by(|entry| entry.id.as_str().cmp(line_id))
+            .ok()
+            .map(|at| lookup[at].index)
+    }
+
+    /// The choice table row of the choice with this authored ID.
+    pub(crate) fn choice_row(self, choice_id: &str) -> Option<ChoiceIndex> {
+        let lookup = self.asset.choice_lookup.as_slice();
+        lookup
             .binary_search_by(|entry| entry.id.as_str().cmp(choice_id))
-            .is_ok()
+            .ok()
+            .map(|at| lookup[at].index)
+    }
+
+    /// Every statement of the asset, in table order.
+    pub(crate) fn statements(self) -> &'a [CompiledStatement] {
+        &self.asset.statements
     }
 
     pub(crate) fn availability_reason(

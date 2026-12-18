@@ -25,7 +25,7 @@ pub fn observe_coverage(
     step_limit: usize,
 ) -> Result<FixtureRun, FixtureError> {
     let mut session = open_session(asset, block, locale)?;
-    let prompts = PromptCardinality::new(asset)?;
+    let prompts = PromptCardinality::new(asset);
     let mut observer = CoverageObserver {
         observations: Vec::new(),
         steps: 0,

@@ -4,6 +4,7 @@
 
 mod checkout;
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::authoring::{
@@ -16,6 +17,7 @@ use recite_core::compiled::{
 };
 
 use crate::engine::asset_header;
+use crate::preparation::{SourceCheck, prepare_discovered_with_previous};
 use crate::{
     ProjectBuildEngine, ProjectBuildPreparation, ProjectBuildPreparationError, ProjectBuildRequest,
 };
@@ -65,6 +67,16 @@ impl DialogueBuild {
     #[must_use]
     pub fn into_dialogue(self) -> CompiledDialogue {
         self.dialogue
+    }
+
+    /// The first of this build's assets that `other` doesn't write, if any.
+    #[must_use]
+    pub fn first_asset_missing_from(&self, other: &Self) -> Option<&str> {
+        let written = other.assets.iter().collect::<BTreeSet<_>>();
+        self.assets
+            .iter()
+            .find(|asset| !written.contains(asset))
+            .map(String::as_str)
     }
 
     /// The dialogue under the asset ID `baseline` carries, so the content fingerprints of the two
@@ -227,7 +239,7 @@ pub(crate) fn build_assets(
     discovery: &ProjectDiscoveryReport,
     control: &BuildControl,
 ) -> Result<Vec<(String, CompiledDialogue)>, AssetError> {
-    let Some(request) = prepare(discovery, control)? else {
+    let Some(request) = prepare(discovery, control, SourceCheck::BeforeBuild)? else {
         return Ok(Vec::new());
     };
     build(discovery, &request, control)?
@@ -245,7 +257,7 @@ pub fn build_dialogue(
     discovery: &ProjectDiscoveryReport,
     control: &BuildControl,
 ) -> Result<Option<DialogueBuild>, AssetError> {
-    let Some(mut request) = prepare(discovery, control)? else {
+    let Some(mut request) = prepare(discovery, control, SourceCheck::ByBuild)? else {
         return Ok(None);
     };
     let assets = request
@@ -259,26 +271,33 @@ pub fn build_dialogue(
     // Every source is still an input, so references across scenes are still checked.
     let selected = request.select_asset(first);
     debug_assert!(selected, "the first target is one of the request's targets");
-    let candidates = build(discovery, &request, control)?;
-    let Some(candidate) = candidates.first() else {
-        return Ok(None);
+    let dialogue = match crate::engine::dialogue(&request, control) {
+        Ok(dialogue) => dialogue,
+        // The sources weren't checked before the compile; preparing again checks them, so a
+        // malformed project reports what a checked preparation reports.
+        Err(BuildFailure::Diagnostics { diagnostics }) => {
+            prepare(discovery, control, SourceCheck::BeforeBuild)?;
+            return Err(rejected(discovery, diagnostics));
+        }
+        Err(failure) => return Err(build_failure(discovery, failure)),
     };
-    Ok(Some(DialogueBuild {
-        dialogue: decode(candidate)?,
-        assets,
-    }))
+    checkpoint(control)?;
+    Ok(dialogue.map(|dialogue| DialogueBuild { dialogue, assets }))
 }
 
 /// The build request for a discovered project, or none when it declares no scenes.
 fn prepare(
     discovery: &ProjectDiscoveryReport,
     control: &BuildControl,
+    check: SourceCheck,
 ) -> Result<Option<ProjectBuildRequest>, AssetError> {
     checkpoint(control)?;
-    let preparation = crate::prepare_discovered(
+    let preparation = prepare_discovered_with_previous(
         discovery,
         BuildGeneration::initial(),
         SnapshotGeneration::initial(),
+        None,
+        check,
     )?;
     let request = match preparation {
         ProjectBuildPreparation::Ready(request) => *request,
@@ -296,20 +315,21 @@ fn build(
     control: &BuildControl,
 ) -> Result<Vec<BuildCandidate>, AssetError> {
     let mut engine = ProjectBuildEngine::new(request);
-    let candidates = match engine.build(request.build_request(), control) {
-        Ok(candidates) => candidates,
-        Err(BuildFailure::Diagnostics { diagnostics }) => {
-            return Err(rejected(discovery, diagnostics));
-        }
-        Err(failure) => {
-            return Err(AssetError::Build {
-                detail: failure.to_string(),
-            });
-        }
-    };
+    let candidates = engine
+        .build(request.build_request(), control)
+        .map_err(|failure| build_failure(discovery, failure))?;
     // A cancelled engine returns the candidates it finished, not an error.
     checkpoint(control)?;
     Ok(candidates)
+}
+
+fn build_failure(discovery: &ProjectDiscoveryReport, failure: BuildFailure) -> AssetError {
+    match failure {
+        BuildFailure::Diagnostics { diagnostics } => rejected(discovery, diagnostics),
+        failure => AssetError::Build {
+            detail: failure.to_string(),
+        },
+    }
 }
 
 fn checkpoint(control: &BuildControl) -> Result<(), AssetError> {

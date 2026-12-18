@@ -13,7 +13,7 @@ use recite_core::{
     },
 };
 
-use super::request::ProjectBuildRequest;
+use super::request::{ProjectBuildRequest, ProjectBuildTarget};
 
 /// A compiler-backed engine that keeps every candidate in memory.
 ///
@@ -25,7 +25,7 @@ use super::request::ProjectBuildRequest;
 #[non_exhaustive]
 pub struct ProjectBuildEngine {
     request: BuildRequest,
-    targets: Vec<super::request::ProjectBuildTarget>,
+    targets: Vec<ProjectBuildTarget>,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -38,6 +38,65 @@ impl ProjectBuildEngine {
             targets: request.targets().to_vec(),
             diagnostics: request.diagnostics().to_vec(),
         }
+    }
+
+    fn compile(
+        &self,
+        request: &BuildRequest,
+        control: &BuildControl,
+    ) -> Result<Option<CompiledDialogue>, BuildFailure> {
+        if request != &self.request {
+            return Err(BuildFailure::Engine {
+                reason: BuildFailureReason::Host,
+            });
+        }
+        compile_first(request, &self.targets, control)
+    }
+}
+
+/// The dialogue `request` builds, with its first target's header and its canonical identity
+/// prepared, or none when it has no targets or the build is cancelled first. What an engine's
+/// first candidate decodes to, without encoding it.
+pub(crate) fn dialogue(
+    request: &ProjectBuildRequest,
+    control: &BuildControl,
+) -> Result<Option<CompiledDialogue>, BuildFailure> {
+    compile_first(request.build_request(), request.targets(), control)?
+        .map(|dialogue| {
+            CompiledDialogue::prepare(dialogue.into_payload()).map_err(|_| BuildFailure::Engine {
+                reason: BuildFailureReason::InvalidOutput,
+            })
+        })
+        .transpose()
+}
+
+fn compile_first(
+    request: &BuildRequest,
+    targets: &[ProjectBuildTarget],
+    control: &BuildControl,
+) -> Result<Option<CompiledDialogue>, BuildFailure> {
+    let Some(first) = targets.first() else {
+        return Ok(None);
+    };
+    if control.cancellation().is_some() {
+        return Ok(None);
+    }
+    let report = CompileRequest::from_build_request(
+        request,
+        compile_options(first.asset_id(), request.fingerprints().schema())?,
+    )
+    .model()
+    .map_err(|_| BuildFailure::Engine {
+        reason: BuildFailureReason::InvalidOutput,
+    })?;
+    match report.dialogue {
+        Some(dialogue) => Ok(Some(dialogue)),
+        None if !report.diagnostics.is_empty() => Err(BuildFailure::Diagnostics {
+            diagnostics: report.diagnostics,
+        }),
+        None => Err(BuildFailure::Engine {
+            reason: BuildFailureReason::InvalidOutput,
+        }),
     }
 }
 
@@ -57,34 +116,8 @@ impl BuildEngine for ProjectBuildEngine {
         request: &BuildRequest,
         control: &BuildControl,
     ) -> Result<Vec<BuildCandidate>, BuildFailure> {
-        if request != &self.request {
-            return Err(BuildFailure::Engine {
-                reason: BuildFailureReason::Host,
-            });
-        }
-        let Some(first) = self.targets.first() else {
+        let Some(dialogue) = self.compile(request, control)? else {
             return Ok(Vec::new());
-        };
-        if control.cancellation().is_some() {
-            return Ok(Vec::new());
-        }
-        let report = CompileRequest::from_build_request(
-            request,
-            compile_options(first.asset_id(), request.fingerprints().schema())?,
-        )
-        .model()
-        .map_err(|_| BuildFailure::Engine {
-            reason: BuildFailureReason::InvalidOutput,
-        })?;
-        let Some(dialogue) = report.dialogue else {
-            if !report.diagnostics.is_empty() {
-                return Err(BuildFailure::Diagnostics {
-                    diagnostics: report.diagnostics,
-                });
-            }
-            return Err(BuildFailure::Engine {
-                reason: BuildFailureReason::InvalidOutput,
-            });
         };
         let mut payload = dialogue.into_payload();
         let mut candidates = Vec::with_capacity(self.targets.len());

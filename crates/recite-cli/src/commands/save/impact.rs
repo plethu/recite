@@ -28,19 +28,20 @@ pub(super) fn run(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let candidate = assets::load(&args.candidate, stderr, messages)?;
-    let baseline = match (&args.baseline, &args.since) {
-        (Some(baseline), _) => assets::load(baseline, stderr, messages)?,
-        (None, Some(reference)) => assets::baseline(
-            &args.candidate,
-            &Baseline::Revision(reference.clone()),
-            stderr,
-            messages,
-        )?,
-        (None, None) => {
-            let baseline = assets::configured_baseline(&args.candidate)?;
-            assets::baseline(&args.candidate, &baseline, stderr, messages)?
-        }
+    let (candidate, baseline) = if let Some(baseline) = &args.baseline {
+        let candidate = assets::load(&args.candidate, stderr, messages)?;
+        (candidate, assets::load(baseline, stderr, messages)?)
+    } else {
+        let baseline = match &args.since {
+            Some(reference) => Baseline::Revision(reference.clone()),
+            None => assets::configured_baseline(&args.candidate)?,
+        };
+        let (baseline, candidate) = assets::baseline_beside(&args.candidate, &baseline, || {
+            recite_build::load_dialogue(&args.candidate)
+        });
+        let candidate = candidate.map_err(|error| assets::reported(error, stderr, messages))?;
+        let baseline = baseline.map_err(|error| assets::reported(error, stderr, messages))?;
+        (candidate, baseline)
     };
     let impact = compare(baseline.as_ref(), candidate)?;
     let allowed = args
@@ -128,13 +129,9 @@ fn compare(
             None => Ok(None),
         };
     };
-    if let Some(asset) = baseline
-        .assets()
-        .iter()
-        .find(|asset| !candidate.assets().contains(asset))
-    {
+    if let Some(asset) = baseline.first_asset_missing_from(&candidate) {
         return Err(SaveError::MissingAsset {
-            asset: asset.clone(),
+            asset: asset.to_owned(),
         }
         .into());
     }

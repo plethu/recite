@@ -27,11 +27,17 @@ versions before 1.0.
   the schema and the `.recite` files of a revision, so a repository that also holds the game's art
   and audio stays quick to compare against.
 - The language server reports a save fallback once, rather than once for each scene that uses the
-  block.
-- Checking which saves still resume no longer slows down as a project gains source files, and long
-  blocks check much faster. This covers `recite save impact`, `recite report`, `recite watch` and
-  the language server. Sessions share their asset's list of source files, so starting or resuming
-  one no longer copies it.
+  block. Grouping a removed block's fallbacks no longer grows with the square of the number of
+  scenes.
+- Checking whether a save point still resumes no longer slows down as a project gains source files
+  or as its blocks grow longer. This covers `recite save impact`, `recite report`, `recite watch`
+  and the language server. Sessions share their asset's list of source files, so starting or
+  resuming one no longer copies it.
+- `recite report` and `recite save impact --since` build the revision and the working tree at the
+  same time, and check a valid project's sources once rather than twice. `recite report` no longer
+  works out translation counts when the project has no catalogues.
+- Fixture runs in `recite run`, `trace`, `coverage` and `report` no longer slow down as the project
+  gains blocks or as a run makes more choices.
 - In `recite-build`, `build_dialogue`, `dialogue_at_revision`, `load_dialogue` and
   `load_baseline_dialogue` build a project's dialogue once and return it as a `DialogueBuild`, with
   every asset ID it's written under. Recite compiles all of a project's sources together, so every

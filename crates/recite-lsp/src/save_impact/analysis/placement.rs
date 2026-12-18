@@ -2,6 +2,7 @@
 //! the candidate block header, or on the manifest's scene when the block was
 //! removed.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use recite_config::PROJECT_MANIFEST_FILE;
@@ -31,8 +32,8 @@ struct Group {
 enum Place {
     /// The candidate block's header.
     Source(SourceSpan),
-    /// The `asset` key of the scenes writing this asset, since the block was removed.
-    Scene(String),
+    /// The `asset` key of the scenes writing each of these assets, since the block was removed.
+    Scenes(Vec<String>),
 }
 
 impl Groups {
@@ -41,22 +42,20 @@ impl Groups {
         let SavePointOutcome::Fallback { reason, .. } = &point.outcome else {
             return;
         };
-        match &point.candidate_block_span {
-            Some(span) => self.count(Place::Source(span.clone()), point, reason),
-            None => {
-                for asset in assets {
-                    self.count(Place::Scene(asset.clone()), point, reason);
-                }
-            }
-        }
+        let place = match &point.candidate_block_span {
+            Some(span) => Place::Source(span.clone()),
+            None => Place::Scenes(assets.to_vec()),
+        };
+        self.count(place, point, reason);
     }
 
     fn count(&mut self, place: Place, point: &SavePointImpact, reason: &ResumeFallbackReason) {
         let block = point.block_id.as_str();
-        if let Some(group) = self
-            .0
-            .iter_mut()
-            .find(|group| group.place == place && group.block == block && &group.reason == reason)
+        // Points arrive block by block, so their group is nearly always the latest.
+        if let Some(group) =
+            self.0.iter_mut().rev().find(|group| {
+                group.place == place && group.block == block && &group.reason == reason
+            })
         {
             group.count += 1;
             return;
@@ -78,6 +77,10 @@ impl Groups {
         impact: &mut ProjectImpact,
     ) {
         let mut on_manifest = Vec::new();
+        let mut scenes = BTreeMap::new();
+        for (index, scene) in manifest.scenes.iter().enumerate() {
+            scenes.entry(scene.asset.as_str()).or_insert(index);
+        }
         for group in self.0 {
             match &group.place {
                 Place::Source(span) => {
@@ -89,14 +92,11 @@ impl Groups {
                         .or_default()
                         .push(group.diagnostic(span.clone()));
                 }
-                Place::Scene(asset) => {
-                    let span = manifest
-                        .scenes
-                        .iter()
-                        .position(|scene| &scene.asset == asset)
-                        .map_or_else(
+                Place::Scenes(assets) => {
+                    for asset in assets {
+                        let span = scenes.get(asset.as_str()).map_or_else(
                             || SourceSpan::point(PROJECT_MANIFEST_FILE, SourcePosition::START),
-                            |scene| {
+                            |&scene| {
                                 project_scene_key_span(
                                     PROJECT_MANIFEST_FILE,
                                     manifest_text,
@@ -105,7 +105,8 @@ impl Groups {
                                 )
                             },
                         );
-                    on_manifest.push(group.diagnostic(span));
+                        on_manifest.push(group.diagnostic(span));
+                    }
                 }
             }
         }

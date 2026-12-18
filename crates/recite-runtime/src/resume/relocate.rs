@@ -14,13 +14,14 @@ use crate::session_serialization::references::{
 use crate::session_serialization::{decode_session_snapshot_messagepack, restore_with};
 use crate::session_snapshot::{
     CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION, DialogueBlockDigestsSnapshot,
-    DialogueLandmarkSnapshot, DialogueSessionSnapshot, DialogueSessionSnapshotError, SnapshotCache,
+    DialogueLandmarkSnapshot, DialogueSessionSnapshot, DialogueSessionSnapshotError,
     block_digests_snapshot, content_fingerprint_snapshot, effect_request_from_snapshot,
     schema_fingerprint_snapshot,
 };
 use crate::traversal::AssetView;
 use crate::{DialogueEffectRequest, DialogueError, DialogueSession};
 
+use super::landmarks::ResumeCache;
 use super::locate::locate_session;
 use super::outcome::{
     PromptResume, ResumeFallback, ResumeFallbackReason, ResumeLandmark, ResumeLevel, ResumeOptions,
@@ -72,13 +73,7 @@ pub fn resume_session(
         }
         .into());
     }
-    resume_in(
-        asset,
-        view,
-        &snapshot,
-        options,
-        &mut SnapshotCache::default(),
-    )
+    resume_in(asset, view, &snapshot, options, &mut ResumeCache::default())
 }
 
 /// [`resume_session`] for a snapshot already known to be in the current format and to name
@@ -88,7 +83,7 @@ pub(crate) fn resume_in(
     view: AssetView<'_>,
     snapshot: &DialogueSessionSnapshot,
     options: &ResumeOptions,
-    cache: &mut SnapshotCache,
+    cache: &mut ResumeCache,
 ) -> Result<SessionResume, DialogueSessionSnapshotError> {
     let header = &asset.header;
     let payload =
@@ -105,7 +100,7 @@ pub(crate) fn resume_in(
         } else {
             PromptResume::None
         };
-        let session = restore_with(asset, snapshot, cache)?;
+        let session = restore_with(asset, snapshot, &mut cache.snapshot)?;
         return Ok(SessionResume::Resumed {
             session,
             report: ResumeReport {
@@ -123,11 +118,20 @@ pub(crate) fn resume_in(
         return Ok(saved.fallback(ResumeFallbackReason::BlockRemoved, false));
     };
     let block = view.block_at(block_index)?;
-    let level = change_level(&snapshot.block_digests, cache.digests(view, block_index)?);
+    let level = change_level(
+        &snapshot.block_digests,
+        cache.snapshot.digests(view, block_index)?,
+    );
     // Any structural change, such as a choice's requirement or target, means
     // saved prompt availability may no longer hold.
     let structure_unchanged = level <= ResumeLevel::TextEdited;
-    let position = match locate_session(view, block, snapshot, structure_unchanged)? {
+    let position = match locate_session(
+        view,
+        block,
+        snapshot,
+        structure_unchanged,
+        &mut cache.landmarks,
+    )? {
         Ok(position) => position,
         Err(reason) => return Ok(saved.fallback(reason, true)),
     };

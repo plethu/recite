@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 0af55e96a2afe8e93d5d29b384af1dcb770ccea90f4796f6540d2700da725bc7 # shrinks to program = Program { files: [FileSpec { path: "dialogue/main.recite", blocks: [BlockSpec { id: "m0", body: [Line(LineSpec { id: "l0", speaker: None, count: None, text: "Fresh l0.", choices: [] })] }] }, FileSpec { path: "dialogue/side.recite", blocks: [BlockSpec { id: "s0", body: [Line(LineSpec { id: "l1", speaker: None, count: None, text: "Fresh l1.", choices: [] })] }, BlockSpec { id: "s1", body: [Line(LineSpec { id: "l2", speaker: None, count: None, text: "Fresh l2.", choices: [] })] }] }], ids_issued: 3 }, ops = [WrapInIf { list: 63, position: 0 }], host = HostState { flags: [false, false], ready: false, mood: 0, stages: [0, 0], count: 0, decisions: 0 }

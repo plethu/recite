@@ -25,6 +25,7 @@ use crate::traversal::{
 };
 use crate::{ChoiceAvailability, DialogueError, DialogueSession, DialogueSessionOptions};
 
+use super::super::landmarks::ResumeCache;
 use super::super::outcome::{ResumeOptions, SessionResume};
 use super::super::relocate::resume_in;
 use super::{SavePointImpact, SavePointKind, SavePointOutcome};
@@ -39,7 +40,7 @@ pub(super) struct Walker<'a> {
     /// point costs the same however many source files the asset has.
     sources: Vec<DialogueSessionSourceSnapshot>,
     baseline_cache: SnapshotCache,
-    candidate_cache: SnapshotCache,
+    candidate_cache: ResumeCache,
     frames: Vec<StatementFrame>,
     points: Vec<SavePointImpact>,
 }
@@ -70,7 +71,7 @@ impl<'a> Walker<'a> {
             payload,
             sources: baseline.sources.iter().map(source_snapshot).collect(),
             baseline_cache: SnapshotCache::default(),
-            candidate_cache: SnapshotCache::default(),
+            candidate_cache: ResumeCache::for_many_resumes(),
             frames: Vec::new(),
             points: Vec::new(),
         }

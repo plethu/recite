@@ -1,6 +1,7 @@
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-use recite_core::compiled::{CompiledDialogue, CompiledStatementKind, StatementRange};
+use recite_core::compiled::{BlockIndex, CompiledDialogue, CompiledStatementKind, StatementRange};
 use recite_core::{BlockId, ChoiceId};
 use recite_runtime::DialogueChoice;
 use recite_runtime::preview::{PreviewPrompt, PreviewPromptIdentity};
@@ -9,42 +10,64 @@ use crate::error::FixtureError;
 use crate::fixture::{FixtureChoice, RuntimeFixture};
 use crate::turns::Turns;
 
-/// How many prompts each block holds, which decides whether a block ID may key its prompt's
-/// `[choices]` entry.
+/// How many prompts a block holds, which decides whether a block ID may key its prompt's
+/// `[choices]` entry. A block is counted the first time a run reaches one of its prompts, so a
+/// run costs what it reaches rather than the size of the asset.
 #[derive(Debug)]
-pub struct PromptCardinality {
-    by_block: BTreeMap<String, usize>,
+pub struct PromptCardinality<'a> {
+    asset: &'a CompiledDialogue,
+    counted: RefCell<BTreeMap<BlockIndex, usize>>,
 }
 
-impl PromptCardinality {
-    pub fn new(asset: &CompiledDialogue) -> Result<Self, FixtureError> {
-        let mut by_block = BTreeMap::new();
-        for block in &asset.blocks {
-            by_block.insert(
-                block.id.as_str().to_owned(),
-                count_prompts_in_range(asset, block.statements)?,
-            );
+impl<'a> PromptCardinality<'a> {
+    #[must_use]
+    pub fn new(asset: &'a CompiledDialogue) -> Self {
+        Self {
+            asset,
+            counted: RefCell::new(BTreeMap::new()),
         }
-        Ok(Self { by_block })
     }
 
-    fn for_block(&self, block: &BlockId) -> usize {
-        self.by_block.get(block.as_str()).copied().unwrap_or(0)
+    fn for_block(&self, block: &BlockId) -> Result<usize, FixtureError> {
+        let lookup = self.asset.block_lookup.as_slice();
+        let Ok(entry) = lookup.binary_search_by(|entry| entry.id.as_str().cmp(block.as_str()))
+        else {
+            return Ok(0);
+        };
+        let index = lookup[entry].index;
+        if let Some(&count) = self.counted.borrow().get(&index) {
+            return Ok(count);
+        }
+        let compiled = self
+            .asset
+            .blocks
+            .get(index.as_u32() as usize)
+            .filter(|compiled| compiled.id == *block)
+            .ok_or_else(|| malformed(format!("block lookup entry `{block}` is out of place")))?;
+        let count = count_prompts_in_range(self.asset, compiled.statements)?;
+        self.counted.borrow_mut().insert(index, count);
+        Ok(count)
     }
 
     /// The `[choices]` keys that select at this prompt: its line ID, then its block ID when the
     /// block has no other prompt.
-    #[must_use]
-    pub fn fixture_keys(&self, identity: &PreviewPromptIdentity) -> Vec<String> {
-        let mut keys = identity
-            .line()
-            .map(|line| vec![line.as_str().to_owned()])
-            .unwrap_or_default();
-        if self.for_block(identity.block()) == 1 {
-            keys.push(identity.block().as_str().to_owned());
-        }
-        keys
+    pub fn fixture_keys(
+        &self,
+        identity: &PreviewPromptIdentity,
+    ) -> Result<Vec<String>, FixtureError> {
+        Ok(keys_for(identity, self.for_block(identity.block())?))
     }
+}
+
+fn keys_for(identity: &PreviewPromptIdentity, block_prompt_count: usize) -> Vec<String> {
+    let mut keys = identity
+        .line()
+        .map(|line| vec![line.as_str().to_owned()])
+        .unwrap_or_default();
+    if block_prompt_count == 1 {
+        keys.push(identity.block().as_str().to_owned());
+    }
+    keys
 }
 
 pub(crate) fn select_fixture_choice(
@@ -55,8 +78,8 @@ pub(crate) fn select_fixture_choice(
 ) -> Result<ChoiceId, FixtureError> {
     let identity = prompt.identity();
     let block = identity.block().as_str();
-    let block_prompt_count = cardinality.for_block(identity.block());
-    let prompt_keys = || cardinality.fixture_keys(identity);
+    let block_prompt_count = cardinality.for_block(identity.block())?;
+    let prompt_keys = || keys_for(identity, block_prompt_count);
     let by_line = identity.line().and_then(|line| {
         let key = line.as_str();
         Some((key, fixture.choices.get(key)?))

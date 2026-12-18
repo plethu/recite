@@ -337,3 +337,69 @@ fn match_arms_traversal_can_never_select_are_not_save_points() {
     assert_eq!(report.summary().total, 4);
     assert_eq!(report.fallbacks().count(), 0);
 }
+
+#[test]
+fn saved_landmarks_are_found_by_their_ids() {
+    let base = compile(concat!(
+        ":: start default\n",
+        "> @l_a\n  A.\n",
+        "> @l_b\n  B.\n",
+        "> @l_c\n  C.\n",
+        "> @l_d\n  D.\n",
+        "> @l_ask\n  Pick.\n",
+        "  ? @c_x\n    X.\n    -> END\n",
+        "  ? @c_y\n    Y.\n    -> END\n",
+    ));
+    let patched = compile(concat!(
+        ":: start default\n",
+        "> @l_b\n  B.\n",
+        "> @l_d\n  D.\n",
+        "  ? @c_d\n    On.\n    -> other\n",
+        "> @l_ask\n  Pick.\n",
+        "  ? @c_x\n    X.\n    -> END\n",
+        "> @l_again\n  Again.\n",
+        "  ? @c_y\n    Y.\n    -> END\n",
+        "\n",
+        ":: other\n",
+        "> @l_c\n  C.\n",
+        "-> END\n",
+    ));
+    let report = analyze_save_impact(&base, &patched).expect("analyses");
+    let after = |line: &str| {
+        let line = recite_core::LineId::new(line).expect("id");
+        report
+            .points
+            .iter()
+            .find(|point| point.kind == SavePointKind::AfterLine { line: line.clone() })
+            .map(|point| point.outcome.clone())
+            .expect("save point is reported")
+    };
+    let reason = |outcome: SavePointOutcome| match outcome {
+        SavePointOutcome::Fallback { reason, .. } => Some(reason),
+        _ => None,
+    };
+    assert!(matches!(
+        reason(after("l_a")),
+        Some(ResumeFallbackReason::LandmarkRemoved { .. })
+    ));
+    assert!(matches!(after("l_b"), SavePointOutcome::Resumes { .. }));
+    assert!(matches!(
+        reason(after("l_c")),
+        Some(ResumeFallbackReason::LandmarkMoved { .. })
+    ));
+    // Now a prompt's line: still here, but no longer a line to resume after.
+    assert!(matches!(
+        reason(after("l_d")),
+        Some(ResumeFallbackReason::LandmarkRemoved { .. })
+    ));
+    let prompt = report
+        .points
+        .iter()
+        .find(|point| matches!(point.kind, SavePointKind::Prompt { .. }))
+        .expect("prompt");
+    // Its line is in one prompt and one of its choices in the other.
+    assert!(matches!(
+        reason(prompt.outcome.clone()),
+        Some(ResumeFallbackReason::LandmarkAmbiguous { .. })
+    ));
+}

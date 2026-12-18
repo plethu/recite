@@ -105,7 +105,7 @@ pub fn drive<O: FixtureObserver>(
     session: &mut PreviewSession<'_>,
     fixture: &RuntimeFixture,
     inputs: PreviewInputs<'_>,
-    prompts: &PromptCardinality,
+    prompts: &PromptCardinality<'_>,
     observer: &mut O,
 ) -> Result<RunEnd<O::Stop>, DriveError<O::Error>> {
     let mut choice_in_flight = false;

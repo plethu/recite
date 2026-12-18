@@ -186,6 +186,15 @@ pub fn discover_project(
     discovery::discover_project(path)
 }
 
+/// The directory of the first `recite.project.toml` at or above `path`, found without reading
+/// the manifest or the project's files.
+///
+/// # Errors
+/// When no manifest is found, or the search can't read a directory on the way.
+pub fn find_project_root(path: impl AsRef<Path>) -> Result<PathBuf, ProjectDiscoveryError> {
+    search::find_manifest(path.as_ref()).map(|(root, _)| root)
+}
+
 /// The `[format]` settings for a source at `path`: those of the first `recite.project.toml` at or
 /// above it, read without discovering the project's files, or the defaults outside a project.
 ///

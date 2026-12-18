@@ -34,6 +34,29 @@ pub(crate) fn baseline(
         .map_err(|error| reported(error, stderr, messages))
 }
 
+/// The dialogue of `baseline` for the project at `project`, built on another thread while
+/// `candidate` builds on this one: the two builds share nothing. Neither result is reported, so
+/// each caller keeps its own order; pass each to [`reported`].
+pub(crate) fn baseline_beside<C>(
+    project: &Path,
+    baseline: &Baseline,
+    candidate: impl FnOnce() -> Result<C, AssetError>,
+) -> (
+    Result<Option<DialogueBuild>, AssetError>,
+    Result<C, AssetError>,
+) {
+    std::thread::scope(|scope| {
+        let built = scope.spawn(|| {
+            recite_build::load_baseline_dialogue(project, baseline, &BuildControl::new())
+        });
+        let candidate = candidate();
+        let baseline = built
+            .join()
+            .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+        (baseline, candidate)
+    })
+}
+
 /// The `[saves] baseline` of the candidate project, when no option names one.
 pub(crate) fn configured_baseline(candidate: &Path) -> Result<Baseline, CliError> {
     let missing = || SaveError::NoBaseline {
@@ -59,7 +82,7 @@ pub(crate) fn build(
 }
 
 /// Reports a rejected build's diagnostics, then converts the error.
-fn reported(error: AssetError, stderr: &mut dyn Write, messages: &Messages) -> CliError {
+pub(crate) fn reported(error: AssetError, stderr: &mut dyn Write, messages: &Messages) -> CliError {
     let AssetError::Rejected(rejected) = error else {
         return error.into();
     };
