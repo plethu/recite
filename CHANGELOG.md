@@ -13,16 +13,16 @@ versions before 1.0.
   - a hub that returns to its own menu
   - a condition that changes after an effect, such as a quest's stage after the quest starts
   - a once-only option, which is gone after the first visit
-- The preview API used two names for a condition's outcome. Your code sent it as an answer, and the
-  preview's events called it a result. It is now a result everywhere, so there is one name to learn:
+- Cleaned up and aligned some confusing naming in the
+  [preview API](https://docs.rs/recite-runtime/latest/recite_runtime/preview/) as follows:
   - `PreviewCommand::Answer { answer, .. }` → `PreviewCommand::Resolve { result, .. }`
   - `PreviewSession::answer` → `PreviewSession::resolve`
-  - `ConditionAnswer` → `PreviewConditionResult`. `PreviewConditionResult::from_answer` and the
-    conversion from `&ConditionAnswer` are gone, because the two are now the same type.
+  - `ConditionAnswer` → `PreviewConditionResult`
+  - `PreviewConditionResult::from_answer` and the conversion from `&ConditionAnswer` are removed,
+    because the two are now the same type.
 
-  `ConditionAnswer` still works until 0.4.0, with a warning that names the new type. `recite project
-  upgrade` doesn't edit Rust code, so code that uses the other old names fails to compile until you
-  update it.
+  `ConditionAnswer` is deprecated and will be removed in 0.4.0. I'm investigating a codemod for this
+  under [#653](https://github.com/plethu/recite/issues/653).
 - The Writer Flatpak bundle is back.
 - Editors that use the language server now colour `@id`s and the names your schema declares, even
   without Recite's syntax highlighting, so a misspelled speaker or effect stays plain. A line that
