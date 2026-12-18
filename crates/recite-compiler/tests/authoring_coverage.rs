@@ -3,6 +3,7 @@
 use recite_compiler::authoring::{
     ArmKey, CoverageItem, CoverageKind, CoverageReport, CoverageState, CoverageUnit,
     FixtureIdentity, FixtureRun, Observation, RunFailure, RunOutcome, UnmetReason, coverage_report,
+    reached,
 };
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::compiled::{
@@ -270,4 +271,37 @@ fn identity_changes_when_a_fixture_changes() {
     let stale = coverage_report(&dialogue, &start(), &[edited]).expect("report");
     assert_ne!(first.identity(), stale.identity());
     assert_eq!(first.items(), stale.items());
+}
+
+#[test]
+fn runs_from_different_blocks_reach_what_any_of_them_reached() {
+    let dialogue = compile();
+    let dock = dock_run(&dialogue, RunOutcome::Completed);
+    let if_statement = statement(&dialogue, |kind| {
+        matches!(kind, CompiledStatementKind::If { .. })
+    });
+    let from_dock = FixtureRun {
+        fixture: fixture("fixtures/ready.toml", "ready"),
+        observations: vec![
+            branch(if_statement, BranchArm::Then),
+            Observation::Line(LineId::new("clerk").expect("id")),
+            Observation::Offered(ChoiceId::new("home").expect("id")),
+        ],
+        outcome: RunOutcome::Completed,
+        steps: 2,
+    };
+
+    let reached = reached(&dialogue, &[dock, from_dock]);
+
+    for line in ["ask", "fog", "clerk"] {
+        assert!(reached.delivered(&LineId::new(line).expect("id")), "{line}");
+    }
+    assert!(!reached.delivered(&LineId::new("clear").expect("id")));
+    assert!(reached.selected(&ChoiceId::new("dock").expect("id")));
+    assert!(
+        !reached.selected(&ChoiceId::new("home").expect("id")),
+        "offered only"
+    );
+    let arms = reached.arms();
+    assert_eq!((arms.visited, arms.total), (3, 4));
 }

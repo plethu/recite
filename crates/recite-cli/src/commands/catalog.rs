@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
+use std::path::{Path, PathBuf};
 
 use recite_compiler::pot::{extract_pot, extract_pot_with_schema};
 use recite_core::po::{PoDocument, PoEntry, PoReviewState, PotDocument};
@@ -70,11 +71,12 @@ struct Project {
 
 impl Project {
     fn load(
-        args: &CatalogProjectArgs,
+        project_root: &Path,
+        extra_catalogs: &[PathBuf],
         stderr: &mut dyn Write,
         messages: &Messages,
     ) -> Result<Self, CliError> {
-        let files = ProjectFiles::load(&args.project_root, &args.catalogs, stderr, messages)?;
+        let files = ProjectFiles::load(project_root, extra_catalogs, stderr, messages)?;
         let extracted = match &files.schema {
             Some(schema) => extract_pot_with_schema(files.inputs(), schema),
             None => extract_pot(files.inputs()),
@@ -158,8 +160,7 @@ fn catalog_status(project: &Project, catalog: &Catalog) -> Result<Status, CliErr
             reviewed += 1;
             continue;
         }
-        // Variant contexts follow their base entry's source location.
-        let base = context.split_once('&').map_or(context, |(base, _)| base);
+        let base = base_context(context);
         items.push(Item {
             context: context.to_owned(),
             attention,
@@ -175,13 +176,39 @@ fn catalog_status(project: &Project, catalog: &Catalog) -> Result<Status, CliErr
     })
 }
 
+/// The line or choice ID an entry's context belongs to: a variant context such as `id&plural`
+/// shares its base entry's ID and source location.
+pub(super) fn base_context(context: &str) -> &str {
+    context.split_once('&').map_or(context, |(base, _)| base)
+}
+
+/// Each `[discovery].catalogs` catalogue of the project at `project_root`, with the status
+/// `catalog status` reports for it.
+pub(super) fn statuses(
+    project_root: &Path,
+    stderr: &mut dyn Write,
+    messages: &Messages,
+) -> Result<Vec<(String, Status)>, CliError> {
+    let project = Project::load(project_root, &[], stderr, messages)?;
+    project
+        .catalogs
+        .iter()
+        .map(|catalog| Ok((catalog.display.clone(), catalog_status(&project, catalog)?)))
+        .collect()
+}
+
 fn status(
     args: &CatalogStatusArgs,
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let project = Project::load(&args.project, stderr, messages)?;
+    let project = Project::load(
+        &args.project.project_root,
+        &args.project.catalogs,
+        stderr,
+        messages,
+    )?;
     if project.catalogs.is_empty() {
         crate::diagnostics::report_note(stderr, messages, &messages.text(MsgId::CliIdsNoCatalogs))?;
     }
@@ -212,7 +239,7 @@ fn refresh(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let project = Project::load(args, stderr, messages)?;
+    let project = Project::load(&args.project_root, &args.catalogs, stderr, messages)?;
     if project.catalogs.is_empty() {
         crate::diagnostics::report_note(stderr, messages, &messages.text(MsgId::CliIdsNoCatalogs))?;
     }

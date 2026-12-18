@@ -45,6 +45,59 @@ deliberate review decision.
 Two clean checkouts of the same revision compile identical bytes and produce identical traces. Add
 `--format structured` when CI needs diagnostic codes as JSON.
 
+## Summarise a pull request
+
+`recite report` summarises what a change does to the dialogue:
+
+- lines and choices added, revised or removed
+- removed IDs
+- saves that fall back
+- new or revised lines and choices that no fixture reaches
+- translation work
+
+This workflow posts the report on each pull request and updates the same comment on each push:
+
+```yaml
+name: Dialogue report
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install Recite
+        run: curl --proto '=https' --tlsv1.2 -LsSf https://github.com/plethu/recite/releases/latest/download/recite-installer.sh | sh
+      - name: Report dialogue changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          recite report --since "$BASE" --format markdown > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Comment on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          marker='<!-- recite report -->'
+          body="$(printf '%s\n' "$marker"; cat report.md)"
+          comment=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+          if [ -n "$comment" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment" -f body="$body"
+          else
+            gh pr comment "$PR" --body "$body"
+          fi
+```
+
+Run `recite report` from the project directory, or pass the directory after the options. A pull
+request from a fork gets a read-only token, so its comment step fails; the report still appears in
+the job summary.
+
 ## What a Git merge does not catch
 
 | Situation                                          | Git result       | Recite check &amp; code                                       | Recovery                                                                                                            |

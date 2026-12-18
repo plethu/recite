@@ -95,13 +95,7 @@ impl BuildEngine for ProjectBuildEngine {
             if index != 0 && control.cancellation().is_some() {
                 break;
             }
-            let options = compile_options(target.asset_id(), request.fingerprints().schema())?;
-            payload.header = CompiledAssetHeader::messagepack_v0(
-                options.compiler_version,
-                options.asset_id,
-                options.source_map_id,
-                options.schema_fingerprint,
-            );
+            payload.header = asset_header(target.asset_id(), request.fingerprints().schema())?;
             // Moving the tables into a fresh model resets the fingerprint cache;
             // every target still passes complete canonical payload validation.
             let dialogue = CompiledDialogue::new(payload);
@@ -119,6 +113,21 @@ impl BuildEngine for ProjectBuildEngine {
 
         Ok(candidates)
     }
+}
+
+/// The header a build writes `asset_id` with. Every target of a build shares its tables and
+/// differs only here.
+pub(crate) fn asset_header(
+    asset_id: &str,
+    schema_fingerprint: &SchemaFingerprint,
+) -> Result<CompiledAssetHeader, BuildFailure> {
+    let options = compile_options(asset_id, schema_fingerprint)?;
+    Ok(CompiledAssetHeader::messagepack_v0(
+        options.compiler_version,
+        options.asset_id,
+        options.source_map_id,
+        options.schema_fingerprint,
+    ))
 }
 
 fn compile_options(

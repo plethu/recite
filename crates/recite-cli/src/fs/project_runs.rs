@@ -3,45 +3,57 @@
 
 use std::path::{Path, PathBuf};
 
-use recite_config::{ProjectDiscoveryError, discover_project};
+use recite_config::{ProjectDiscoveryError, ProjectDiscoveryReport, discover_project};
 
 use super::here::project_here_or;
 use super::paths::resolve_project_path;
 use crate::error::{CliError, ProjectDefaultError};
 
 /// A project scene's compiled asset and the block it starts at.
-#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Scene {
     pub(crate) asset: PathBuf,
     pub(crate) block: String,
+    /// The project scenes that use this asset and block; empty for an asset given directly.
+    pub(crate) ids: Vec<String>,
 }
 
-/// The scenes of the project here, sorted and without repeats, with assets named relative to
-/// the working directory when they are under it. `missing` when there is no project or it
-/// declares no scenes.
+/// The scenes of the project here, sorted, with scenes sharing an asset and block merged, and
+/// assets named relative to the working directory when they are under it. `missing` when there
+/// is no project or it declares no scenes.
 pub(crate) fn project_scenes(missing: ProjectDefaultError) -> Result<Vec<Scene>, CliError> {
     let project = project_here_or(missing.clone())?;
-    let manifest = project.manifest();
-    let here = working_directory();
-    let mut scenes = manifest
-        .source()
-        .manifest()
-        .scenes
-        .iter()
-        .map(|scene| Scene {
-            asset: under(
-                here.as_deref(),
-                &resolve_project_path(manifest.project_root(), &scene.asset),
-            ),
-            block: scene.block.clone(),
-        })
-        .collect::<Vec<_>>();
-    scenes.sort();
-    scenes.dedup();
+    let scenes = scenes_of(&project);
     if scenes.is_empty() {
         return Err(missing.into());
     }
     Ok(scenes)
+}
+
+/// The scenes of `project`, as [`project_scenes`] gives them.
+pub(crate) fn scenes_of(project: &ProjectDiscoveryReport) -> Vec<Scene> {
+    let manifest = project.manifest();
+    let here = working_directory();
+    let mut scenes = Vec::<Scene>::new();
+    for scene in &manifest.source().manifest().scenes {
+        let asset = under(
+            here.as_deref(),
+            &resolve_project_path(manifest.project_root(), &scene.asset),
+        );
+        match scenes
+            .iter_mut()
+            .find(|known| known.asset == asset && known.block == scene.block)
+        {
+            Some(known) => known.ids.push(scene.id.clone()),
+            None => scenes.push(Scene {
+                asset,
+                block: scene.block.clone(),
+                ids: vec![scene.id.clone()],
+            }),
+        }
+    }
+    scenes.sort_by(|left, right| (&left.asset, &left.block).cmp(&(&right.asset, &right.block)));
+    scenes
 }
 
 /// The fixtures `[discovery].fixtures` selects in the project around `asset`, named relative to

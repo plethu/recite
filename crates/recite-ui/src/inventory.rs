@@ -80,6 +80,8 @@ mod import_message_ids;
 mod lsp_message_ids;
 #[path = "inventory/message_ids/neovim.rs"]
 mod neovim_message_ids;
+#[path = "inventory/message_ids/report.rs"]
+mod report_message_ids;
 #[path = "inventory/message_ids/save.rs"]
 mod save_message_ids;
 #[path = "inventory/message_ids/tui.rs"]

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use crate::args::RuntimeArgs;
 use crate::error::{CliError, ProjectDefaultError};
-use crate::fs::{display_path, project_fixtures, project_scenes, start_block};
+use crate::fs::{display_path, named_scene, project_fixtures, project_scenes, start_block};
 
 /// The compiled asset, start block and fixture of one run.
 pub(crate) struct RuntimeInputs {
@@ -15,18 +15,37 @@ pub(crate) struct RuntimeInputs {
 }
 
 impl RuntimeInputs {
-    /// The arguments given, each left out defaulting to the project's: the asset its scenes use,
-    /// the block of the scene using that asset, and the one fixture it selects. Where the project
-    /// offers several, the error lists them to pick from.
+    /// The arguments given, each left out defaulting to the project's: the asset and block of the
+    /// scene the fixture names, otherwise the asset the project's scenes use and the block of the
+    /// scene using that asset, and the one fixture the project selects. Where the project offers
+    /// several, the error lists them to pick from.
     pub(crate) fn resolve(args: &RuntimeArgs) -> Result<Self, CliError> {
-        let asset = match &args.asset {
-            Some(asset) => asset.clone(),
-            None => project_asset()?,
+        let needs_scene = args.asset.is_none() || args.block.is_none();
+        let mut named = match &args.fixture {
+            Some(fixture) if needs_scene => named_scene(fixture)?,
+            _ => None,
         };
-        let block = start_block(&asset, args.block.as_deref())?;
+        let asset = match (&args.asset, &named) {
+            (Some(asset), _) => asset.clone(),
+            (None, Some(scene)) => scene.asset.clone(),
+            (None, None) => project_asset()?,
+        };
         let fixture = match &args.fixture {
             Some(fixture) => fixture.clone(),
-            None => project_fixture(&asset)?,
+            None => {
+                let fixture = project_fixture(&asset)?;
+                if needs_scene {
+                    named = named_scene(&fixture)?;
+                }
+                fixture
+            }
+        };
+        // A scene's block belongs to its own asset, so an explicit asset of another scene starts
+        // at that asset's own block.
+        let block = match (&args.block, named) {
+            (Some(block), _) => block.clone(),
+            (None, Some(scene)) if same_file(&scene.asset, &asset) => scene.block,
+            (None, _) => start_block(&asset, None)?,
         };
         Ok(Self {
             asset,
@@ -34,6 +53,16 @@ impl RuntimeInputs {
             fixture,
         })
     }
+}
+
+/// Whether two paths name one file, which may not be built yet.
+fn same_file(left: &Path, right: &Path) -> bool {
+    let key = |path: &Path| {
+        std::fs::canonicalize(path)
+            .or_else(|_| std::path::absolute(path))
+            .ok()
+    };
+    left == right || key(left) == key(right)
 }
 
 /// The one compiled asset the project's scenes use.

@@ -1,11 +1,13 @@
-//! Compiled assets from a `.recitec` file, a project built in memory, or a
+//! Compiled dialogue from a `.recitec` file, a project built in memory, or a
 //! project built as it was at a git revision: the inputs of save-impact
-//! analysis, shared by the CLI and the language server.
+//! analysis and change reports, shared by the CLI and the language server.
+
+mod checkout;
 
 use std::path::{Path, PathBuf};
 
 use recite_compiler::authoring::{
-    BuildControl, BuildEngine, BuildFailure, BuildGeneration, SnapshotGeneration,
+    BuildCandidate, BuildControl, BuildEngine, BuildFailure, BuildGeneration, SnapshotGeneration,
 };
 use recite_config::{ProjectDiscoveryReport, discover_project};
 use recite_core::Diagnostic;
@@ -13,11 +15,76 @@ use recite_core::compiled::{
     CompiledAssetDecodeError, CompiledDialogue, decode_compiled_dialogue_messagepack,
 };
 
-use crate::git;
-use crate::{ProjectBuildEngine, ProjectBuildPreparation, ProjectBuildPreparationError};
+use crate::engine::asset_header;
+use crate::{
+    ProjectBuildEngine, ProjectBuildPreparation, ProjectBuildPreparationError, ProjectBuildRequest,
+};
+use checkout::RevisionCheckout;
 
-/// Compiled assets keyed by asset ID, in build-target order.
-pub type CompiledAssets = Vec<(String, CompiledDialogue)>;
+/// A project's dialogue, built once, and every asset ID the build writes it under. A project
+/// compiles all its sources together, so each scene's asset holds the same dialogue; only the
+/// asset ID in its header differs.
+#[derive(Clone, Debug)]
+pub struct DialogueBuild {
+    dialogue: CompiledDialogue,
+    /// The asset ID in `dialogue`'s header first, so never empty.
+    assets: Vec<String>,
+}
+
+impl DialogueBuild {
+    /// A single compiled asset, written under its own asset ID.
+    #[must_use]
+    pub fn single(dialogue: CompiledDialogue) -> Self {
+        let assets = vec![dialogue.header.asset_id.as_str().to_owned()];
+        Self { dialogue, assets }
+    }
+
+    /// `dialogue`, written under each of `assets` as well as its own asset ID, as a project build
+    /// writes it, such as the scene assets `watch` last published.
+    #[must_use]
+    pub fn new(dialogue: CompiledDialogue, mut assets: Vec<String>) -> Self {
+        let own = dialogue.header.asset_id.as_str();
+        assets.retain(|asset| asset != own);
+        assets.insert(0, own.to_owned());
+        Self { dialogue, assets }
+    }
+
+    /// The dialogue under the first of [`assets`](Self::assets).
+    #[must_use]
+    pub const fn dialogue(&self) -> &CompiledDialogue {
+        &self.dialogue
+    }
+
+    /// Every asset ID the build writes the dialogue under, the one in its header first.
+    #[must_use]
+    pub fn assets(&self) -> &[String] {
+        &self.assets
+    }
+
+    /// The dialogue under the first of [`assets`](Self::assets).
+    #[must_use]
+    pub fn into_dialogue(self) -> CompiledDialogue {
+        self.dialogue
+    }
+
+    /// The dialogue under the asset ID `baseline` carries, so the content fingerprints of the two
+    /// differ only where their dialogue does.
+    pub fn into_comparable(
+        self,
+        baseline: &CompiledDialogue,
+    ) -> Result<CompiledDialogue, AssetError> {
+        with_header(self.dialogue, baseline.header.asset_id.as_str())
+    }
+
+    /// The dialogue as the build writes it under `asset`, with that asset's header, or none when
+    /// the build doesn't write `asset`.
+    pub fn into_asset(self, asset: &str) -> Result<Option<CompiledDialogue>, AssetError> {
+        if !self.assets.iter().any(|id| id == asset) {
+            return Ok(None);
+        }
+        with_header(self.dialogue, asset).map(Some)
+    }
+}
 
 /// The release that players' saves come from.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
@@ -93,27 +160,29 @@ pub struct RejectedBuild {
     _checkout: Option<tempfile::TempDir>,
 }
 
-/// The assets of `baseline` for the project at `project`.
-pub fn load_baseline(
+/// The dialogue of `baseline` for the project at `project`. None when the baseline is a revision
+/// whose project declares no scenes.
+pub fn load_baseline_dialogue(
     project: &Path,
     baseline: &Baseline,
     control: &BuildControl,
-) -> Result<CompiledAssets, AssetError> {
+) -> Result<Option<DialogueBuild>, AssetError> {
     match baseline {
-        Baseline::Asset(path) => read_compiled_asset(path)
-            .map(|dialogue| vec![(dialogue.header.asset_id.as_str().to_owned(), dialogue)]),
-        Baseline::Revision(reference) => project_at_revision(project, reference, control),
+        Baseline::Asset(path) => {
+            read_compiled_asset(path).map(|dialogue| Some(DialogueBuild::single(dialogue)))
+        }
+        Baseline::Revision(reference) => dialogue_at_revision(project, reference, control),
     }
 }
 
-/// A compiled `.recitec` file, or every asset a project directory builds.
-pub fn load_assets(path: &Path) -> Result<CompiledAssets, AssetError> {
+/// A compiled `.recitec` file, or a project directory's dialogue built once. None when the
+/// project declares no scenes.
+pub fn load_dialogue(path: &Path) -> Result<Option<DialogueBuild>, AssetError> {
     if path.is_dir() {
         let discovery = discover_project(path).map_err(ProjectBuildPreparationError::Discovery)?;
-        build_discovered(&discovery, &BuildControl::new())
+        build_dialogue(&discovery, &BuildControl::new())
     } else {
-        read_compiled_asset(path)
-            .map(|dialogue| vec![(dialogue.header.asset_id.as_str().to_owned(), dialogue)])
+        read_compiled_asset(path).map(|dialogue| Some(DialogueBuild::single(dialogue)))
     }
 }
 
@@ -128,105 +197,84 @@ pub fn read_compiled_asset(path: &Path) -> Result<CompiledDialogue, AssetError> 
     })
 }
 
-/// Builds the project at `project` as it was at `reference`, in a temporary
-/// directory that is removed afterwards.
-pub fn project_at_revision(
+pub(crate) fn assets_at_revision(
     project: &Path,
     reference: &str,
     control: &BuildControl,
-) -> Result<CompiledAssets, AssetError> {
-    let baseline_error = |detail: String| AssetError::Revision {
-        reference: reference.to_owned(),
-        detail,
-    };
-    if !project.is_dir() {
-        return Err(AssetError::NotAProject {
-            path: project.to_owned(),
-        });
-    }
-    // Project content stays inside the manifest directory, which may be above
-    // the directory the caller was given.
-    let discovery = discover_project(project).map_err(ProjectBuildPreparationError::Discovery)?;
-    let manifest_directory = discovery.manifest().project_root().to_owned();
-    let root = git::repository_at(&manifest_directory, reference).map_err(baseline_error)?;
-    let project_spec = git::pathspec(&root, &manifest_directory).map_err(baseline_error)?;
-    // The manifest may declare schema, settings and catalogue files under any
-    // name, so the whole project directory is checked out, with its links, as
-    // discovery would read it. Files are written as git streams them, so only
-    // one is held in memory.
-    let checkout = tempfile::tempdir().map_err(|error| baseline_error(error.to_string()))?;
-    let written = git::for_each_file_at(
-        &root,
-        reference,
-        std::slice::from_ref(&project_spec),
-        |_| true,
-        |file, entry| {
-            let destination = checkout.path().join(file);
-            if let Some(parent) = destination.parent() {
-                std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-            }
-            match entry {
-                git::TreeEntry::File(contents) => std::fs::write(&destination, contents),
-                git::TreeEntry::Link(target) => link(target, &destination),
-            }
-            .map_err(|error| format!("cannot write {file}: {error}"))
-        },
-    )
-    .map_err(baseline_error)?;
-    if written == 0 {
-        return Err(baseline_error(
-            "the project did not exist at that revision".to_owned(),
-        ));
-    }
-    let project_root = if project_spec == "." {
-        checkout.path().to_owned()
-    } else {
-        checkout.path().join(&project_spec)
-    };
-    let discovery =
-        discover_project(&project_root).map_err(ProjectBuildPreparationError::Discovery)?;
-    match build_discovered(&discovery, control) {
-        Err(AssetError::Rejected(rejected)) => Err(AssetError::Rejected(RejectedBuild {
-            reference: Some(reference.to_owned()),
-            _checkout: Some(checkout),
-            ..rejected
-        })),
-        other => other,
-    }
+) -> Result<Vec<(String, CompiledDialogue)>, AssetError> {
+    let checkout = RevisionCheckout::new(project, reference)?;
+    let built = checkout
+        .discover()
+        .and_then(|discovery| build_assets(&discovery, control));
+    built.map_err(|error| checkout.attach(error))
 }
 
-#[cfg(unix)]
-fn link(target: &str, destination: &Path) -> std::io::Result<()> {
-    use std::os::unix::fs::symlink;
-    symlink(target, destination)
+/// The project at `project` as it was at `reference`, built once in a temporary directory that is
+/// removed afterwards. None when the project declares no scenes.
+pub fn dialogue_at_revision(
+    project: &Path,
+    reference: &str,
+    control: &BuildControl,
+) -> Result<Option<DialogueBuild>, AssetError> {
+    let checkout = RevisionCheckout::new(project, reference)?;
+    let built = checkout
+        .discover()
+        .and_then(|discovery| build_dialogue(&discovery, control));
+    built.map_err(|error| checkout.attach(error))
 }
 
-#[cfg(windows)]
-fn link(target: &str, destination: &Path) -> std::io::Result<()> {
-    use std::os::windows::fs::symlink_file;
-    symlink_file(target, destination)
-}
-
-/// Builds every scene asset of an already discovered project in memory,
-/// without writing output. `control` is checked between build stages.
-pub fn build_discovered(
+pub(crate) fn build_assets(
     discovery: &ProjectDiscoveryReport,
     control: &BuildControl,
-) -> Result<CompiledAssets, AssetError> {
-    let checkpoint = || match control.cancellation() {
-        Some(_) => Err(AssetError::Cancelled),
-        None => Ok(()),
+) -> Result<Vec<(String, CompiledDialogue)>, AssetError> {
+    let Some(request) = prepare(discovery, control)? else {
+        return Ok(Vec::new());
     };
-    checkpoint()?;
-    let project_root = discovery.manifest().project_root().to_owned();
-    let rejected = |diagnostics: Vec<Diagnostic>| {
-        AssetError::Rejected(RejectedBuild {
-            diagnostics,
-            project_root: project_root.clone(),
-            reference: None,
-            _checkout: None,
+    build(discovery, &request, control)?
+        .iter()
+        .map(|candidate| {
+            let dialogue = decode(candidate)?;
+            Ok((dialogue.header.asset_id.as_str().to_owned(), dialogue))
         })
+        .collect()
+}
+
+/// Builds an already discovered project's dialogue once, in memory and without writing output.
+/// `control` is checked between build stages. None when the project declares no scenes.
+pub fn build_dialogue(
+    discovery: &ProjectDiscoveryReport,
+    control: &BuildControl,
+) -> Result<Option<DialogueBuild>, AssetError> {
+    let Some(mut request) = prepare(discovery, control)? else {
+        return Ok(None);
     };
+    let assets = request
+        .targets()
+        .iter()
+        .map(|target| target.asset_id().to_owned())
+        .collect::<Vec<_>>();
+    let Some(first) = assets.first() else {
+        return Ok(None);
+    };
+    // Every source is still an input, so references across scenes are still checked.
+    let selected = request.select_asset(first);
+    debug_assert!(selected, "the first target is one of the request's targets");
+    let candidates = build(discovery, &request, control)?;
+    let Some(candidate) = candidates.first() else {
+        return Ok(None);
+    };
+    Ok(Some(DialogueBuild {
+        dialogue: decode(candidate)?,
+        assets,
+    }))
+}
+
+/// The build request for a discovered project, or none when it declares no scenes.
+fn prepare(
+    discovery: &ProjectDiscoveryReport,
+    control: &BuildControl,
+) -> Result<Option<ProjectBuildRequest>, AssetError> {
+    checkpoint(control)?;
     let preparation = crate::prepare_discovered(
         discovery,
         BuildGeneration::initial(),
@@ -234,13 +282,25 @@ pub fn build_discovered(
     )?;
     let request = match preparation {
         ProjectBuildPreparation::Ready(request) => *request,
-        ProjectBuildPreparation::Rejected { diagnostics } => return Err(rejected(diagnostics)),
+        ProjectBuildPreparation::Rejected { diagnostics } => {
+            return Err(rejected(discovery, diagnostics));
+        }
     };
-    checkpoint()?;
-    let mut engine = ProjectBuildEngine::new(&request);
+    checkpoint(control)?;
+    Ok((!request.targets().is_empty()).then_some(request))
+}
+
+fn build(
+    discovery: &ProjectDiscoveryReport,
+    request: &ProjectBuildRequest,
+    control: &BuildControl,
+) -> Result<Vec<BuildCandidate>, AssetError> {
+    let mut engine = ProjectBuildEngine::new(request);
     let candidates = match engine.build(request.build_request(), control) {
         Ok(candidates) => candidates,
-        Err(BuildFailure::Diagnostics { diagnostics }) => return Err(rejected(diagnostics)),
+        Err(BuildFailure::Diagnostics { diagnostics }) => {
+            return Err(rejected(discovery, diagnostics));
+        }
         Err(failure) => {
             return Err(AssetError::Build {
                 detail: failure.to_string(),
@@ -248,17 +308,43 @@ pub fn build_discovered(
         }
     };
     // A cancelled engine returns the candidates it finished, not an error.
-    checkpoint()?;
-    candidates
-        .iter()
-        .map(|candidate| {
-            let dialogue =
-                decode_compiled_dialogue_messagepack(candidate.bytes()).map_err(|source| {
-                    AssetError::Build {
-                        detail: source.to_string(),
-                    }
-                })?;
-            Ok((dialogue.header.asset_id.as_str().to_owned(), dialogue))
-        })
-        .collect()
+    checkpoint(control)?;
+    Ok(candidates)
+}
+
+fn checkpoint(control: &BuildControl) -> Result<(), AssetError> {
+    match control.cancellation() {
+        Some(_) => Err(AssetError::Cancelled),
+        None => Ok(()),
+    }
+}
+
+fn rejected(discovery: &ProjectDiscoveryReport, diagnostics: Vec<Diagnostic>) -> AssetError {
+    AssetError::Rejected(RejectedBuild {
+        diagnostics,
+        project_root: discovery.manifest().project_root().to_owned(),
+        reference: None,
+        _checkout: None,
+    })
+}
+
+fn decode(candidate: &BuildCandidate) -> Result<CompiledDialogue, AssetError> {
+    decode_compiled_dialogue_messagepack(candidate.bytes()).map_err(|source| AssetError::Build {
+        detail: source.to_string(),
+    })
+}
+
+/// `dialogue` with the header a build writes `asset` with.
+fn with_header(dialogue: CompiledDialogue, asset: &str) -> Result<CompiledDialogue, AssetError> {
+    if dialogue.header.asset_id.as_str() == asset {
+        return Ok(dialogue);
+    }
+    let header = asset_header(asset, &dialogue.header.schema_fingerprint).map_err(|failure| {
+        AssetError::Build {
+            detail: failure.to_string(),
+        }
+    })?;
+    let mut payload = dialogue.into_payload();
+    payload.header = header;
+    Ok(CompiledDialogue::new(payload))
 }

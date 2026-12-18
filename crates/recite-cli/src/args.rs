@@ -58,6 +58,7 @@ pub(crate) enum Command {
     Run(RuntimeArgs),
     Trace(TraceArgs),
     Coverage(CoverageArgs),
+    Report(ReportArgs),
     Play(PlayArgs),
     Bench(BenchArgs),
     Completions(CompletionsArgs),
@@ -306,6 +307,10 @@ pub(crate) struct TraceArgs {
     pub(crate) metrics: bool,
 }
 
+/// How many runtime operations a coverage run takes before it stops, so a fixture that loops
+/// still reports what it reached.
+pub(crate) const COVERAGE_MAX_STEPS: u32 = 10_000;
+
 #[derive(Debug, Args)]
 pub(crate) struct CoverageArgs {
     pub(crate) asset: Option<PathBuf>,
@@ -315,10 +320,28 @@ pub(crate) struct CoverageArgs {
     pub(crate) fixture: Vec<PathBuf>,
     #[arg(long)]
     pub(crate) require: Option<PathBuf>,
-    #[arg(long, default_value_t = 10_000, value_parser = clap::value_parser!(u32).range(1..))]
+    #[arg(long, default_value_t = COVERAGE_MAX_STEPS, value_parser = clap::value_parser!(u32).range(1..))]
     pub(crate) max_steps: u32,
     #[arg(long, value_enum, default_value_t = ReportFormat::Text)]
     pub(crate) format: ReportFormat,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct ReportArgs {
+    #[arg(long, value_name = "REF")]
+    pub(crate) since: String,
+    #[arg(value_name = "PROJECT_ROOT", default_value = ".")]
+    pub(crate) project_root: PathBuf,
+    #[arg(long, value_enum, default_value_t = ChangeReportFormat::Text)]
+    pub(crate) format: ChangeReportFormat,
+}
+
+/// Unlike [`ReportFormat`], a change report can also be Markdown, for a pull request comment.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
+pub(crate) enum ChangeReportFormat {
+    Text,
+    Markdown,
+    Json,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]

@@ -55,7 +55,7 @@ fn renaming_a_scene_start_updates_the_manifest_and_fixtures() {
     assert!(fixture.contains("arrival = \"order_stew\""), "{fixture}");
     assert!(!fixture.contains("start = "), "{fixture}");
     // The comments the starter wrote stay.
-    assert!(fixture.starts_with("# This runtime fixture lists the choice to take at each prompt"));
+    assert!(fixture.starts_with("# This runtime fixture runs the `start` scene"));
 
     run(recite()
         .current_dir(&project)

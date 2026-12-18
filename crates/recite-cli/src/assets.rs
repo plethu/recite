@@ -1,4 +1,4 @@
-//! Compiled assets for CLI commands, with build diagnostics reported to stderr.
+//! Compiled dialogue for CLI commands, with build diagnostics reported to stderr.
 
 use std::io::Write;
 use std::path::Path;
@@ -11,25 +11,26 @@ use crate::diagnostics::report_diagnostics_in;
 use crate::error::{CliError, SaveError};
 use crate::i18n::{Messages, MsgId};
 
-pub(crate) use recite_build::CompiledAssets as Assets;
+pub(crate) use recite_build::DialogueBuild;
 
-/// A compiled `.recitec` file, or every asset a project directory builds.
+/// A compiled `.recitec` file, or a project directory's dialogue built once. None when the
+/// project declares no scenes.
 pub(crate) fn load(
     path: &Path,
     stderr: &mut dyn Write,
     messages: &Messages,
-) -> Result<Assets, CliError> {
-    recite_build::load_assets(path).map_err(|error| reported(error, stderr, messages))
+) -> Result<Option<DialogueBuild>, CliError> {
+    recite_build::load_dialogue(path).map_err(|error| reported(error, stderr, messages))
 }
 
-/// The assets of `baseline` for the project at `project`.
+/// The dialogue of `baseline` for the project at `project`.
 pub(crate) fn baseline(
     project: &Path,
     baseline: &Baseline,
     stderr: &mut dyn Write,
     messages: &Messages,
-) -> Result<Assets, CliError> {
-    recite_build::load_baseline(project, baseline, &BuildControl::new())
+) -> Result<Option<DialogueBuild>, CliError> {
+    recite_build::load_baseline_dialogue(project, baseline, &BuildControl::new())
         .map_err(|error| reported(error, stderr, messages))
 }
 
@@ -46,13 +47,14 @@ pub(crate) fn configured_baseline(candidate: &Path) -> Result<Baseline, CliError
     Baseline::configured(discovery.manifest()).ok_or_else(|| missing().into())
 }
 
-/// Builds every scene asset of an already discovered project in memory.
-pub(crate) fn build_discovered(
+/// Builds an already discovered project's dialogue once, in memory. None when the project
+/// declares no scenes.
+pub(crate) fn build(
     discovery: &ProjectDiscoveryReport,
     stderr: &mut dyn Write,
     messages: &Messages,
-) -> Result<Assets, CliError> {
-    recite_build::build_discovered(discovery, &BuildControl::new())
+) -> Result<Option<DialogueBuild>, CliError> {
+    recite_build::build_dialogue(discovery, &BuildControl::new())
         .map_err(|error| reported(error, stderr, messages))
 }
 

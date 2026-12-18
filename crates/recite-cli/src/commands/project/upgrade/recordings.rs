@@ -74,7 +74,8 @@ pub(super) fn changes(
     Ok(changes)
 }
 
-fn compiled(
+/// The project's dialogue compiled from `sources`; none when they compile to no asset.
+pub(super) fn compiled(
     sources: &BTreeMap<DocumentKey, String>,
     schema: Option<&ProjectSchema>,
 ) -> Result<Option<CompiledDialogue>, CliError> {

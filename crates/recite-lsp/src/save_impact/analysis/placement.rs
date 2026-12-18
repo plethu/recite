@@ -20,33 +20,51 @@ use super::super::{ManifestImpact, ProjectImpact};
 pub(super) struct Groups(Vec<Group>);
 
 struct Group {
-    asset: String,
+    place: Place,
     block: String,
     reason: ResumeFallbackReason,
-    /// The candidate block header; `None` when the block was removed.
-    span: Option<SourceSpan>,
     count: usize,
 }
 
+/// Where a group is reported.
+#[derive(PartialEq)]
+enum Place {
+    /// The candidate block's header.
+    Source(SourceSpan),
+    /// The `asset` key of the scenes writing this asset, since the block was removed.
+    Scene(String),
+}
+
 impl Groups {
-    pub(super) fn add(&mut self, asset: &str, point: &SavePointImpact) {
+    /// Counts `point` once where its block still exists, otherwise once for each of `assets`.
+    pub(super) fn add(&mut self, assets: &[String], point: &SavePointImpact) {
         let SavePointOutcome::Fallback { reason, .. } = &point.outcome else {
             return;
         };
+        match &point.candidate_block_span {
+            Some(span) => self.count(Place::Source(span.clone()), point, reason),
+            None => {
+                for asset in assets {
+                    self.count(Place::Scene(asset.clone()), point, reason);
+                }
+            }
+        }
+    }
+
+    fn count(&mut self, place: Place, point: &SavePointImpact, reason: &ResumeFallbackReason) {
         let block = point.block_id.as_str();
         if let Some(group) = self
             .0
             .iter_mut()
-            .find(|group| group.asset == asset && group.block == block && &group.reason == reason)
+            .find(|group| group.place == place && group.block == block && &group.reason == reason)
         {
             group.count += 1;
             return;
         }
         self.0.push(Group {
-            asset: asset.to_owned(),
+            place,
             block: block.to_owned(),
             reason: reason.clone(),
-            span: point.candidate_block_span.clone(),
             count: 1,
         });
     }
@@ -61,8 +79,8 @@ impl Groups {
     ) {
         let mut on_manifest = Vec::new();
         for group in self.0 {
-            match &group.span {
-                Some(span) => {
+            match &group.place {
+                Place::Source(span) => {
                     let path = root.join(&span.file);
                     let path = std::fs::canonicalize(&path).unwrap_or(path);
                     impact
@@ -71,11 +89,11 @@ impl Groups {
                         .or_default()
                         .push(group.diagnostic(span.clone()));
                 }
-                None => {
+                Place::Scene(asset) => {
                     let span = manifest
                         .scenes
                         .iter()
-                        .position(|scene| scene.asset == group.asset)
+                        .position(|scene| &scene.asset == asset)
                         .map_or_else(
                             || SourceSpan::point(PROJECT_MANIFEST_FILE, SourcePosition::START),
                             |scene| {

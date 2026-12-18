@@ -6,6 +6,7 @@
 //! that tells a reader when a saved report no longer describes the current inputs.
 
 mod inventory;
+mod reached;
 mod report;
 
 use std::fmt;
@@ -15,6 +16,7 @@ use recite_core::compiled::{
 };
 use recite_core::{BlockId, ChoiceId, LineId, SourceSpan};
 
+pub use reached::{Reached, reached};
 pub use report::{CoverageError, CoverageReport, coverage_report};
 
 pub const COVERAGE_REPORT_VERSION: &str = "coverage/1";

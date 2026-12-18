@@ -6,10 +6,12 @@ use recite_core::compiled::{
     CompiledAssetId, CompiledDialogue, CompiledMatchPattern, CompilerVersion, SchemaFingerprint,
     SourceMapId,
 };
+use recite_runtime::DialogueError;
 use recite_runtime::resume::{
-    PromptResume, ResumeFallbackReason, ResumeLevel, SavePointKind, SavePointOutcome,
-    analyze_save_impact, analyze_save_impact_until,
+    PromptResume, ResumeFallbackReason, ResumeLevel, SaveImpactReport, SavePointKind,
+    SavePointOutcome, analyze_save_impact, analyze_save_impact_until,
 };
+use recite_runtime::snapshot::DialogueSessionSnapshotError;
 
 const BASE: &str = concat!(
     ":: start default\n",
@@ -29,12 +31,18 @@ const BASE: &str = concat!(
 );
 
 fn compile(source: &str) -> CompiledDialogue {
+    compile_files("dialogue/main.recitec", &[("dialogue/a.recite", source)])
+}
+
+fn compile_files(asset: &str, files: &[(&str, &str)]) -> CompiledDialogue {
     compile_inputs(
-        [CompileInput::new("dialogue/a.recite", source)],
+        files
+            .iter()
+            .map(|(path, source)| CompileInput::new(*path, *source)),
         CompileOptions::new(
             CompilerVersion::new("0.0.1").expect("compiler"),
-            CompiledAssetId::new("dialogue/main.recitec").expect("asset id"),
-            SourceMapId::new("dialogue/main.recitec.map").expect("map id"),
+            CompiledAssetId::new(asset).expect("asset id"),
+            SourceMapId::new(format!("{asset}.map")).expect("map id"),
             SchemaFingerprint::NoSchema,
         ),
     )
@@ -73,6 +81,58 @@ fn a_stopped_analysis_returns_nothing() {
         report,
         Some(analyze_save_impact(&base, &base).expect("analyses"))
     );
+}
+
+#[test]
+fn assets_with_different_ids_are_not_compared() {
+    let other = compile_files("dialogue/other.recitec", &[("dialogue/a.recite", BASE)]);
+    assert!(matches!(
+        analyze_save_impact(&compile(BASE), &other),
+        Err(DialogueSessionSnapshotError::Runtime(
+            DialogueError::AssetMismatch { .. }
+        ))
+    ));
+}
+
+#[test]
+fn other_source_files_do_not_change_how_a_save_point_resumes() {
+    let quiet = (0..40)
+        .map(|n| {
+            (
+                format!("dialogue/q{n}.recite"),
+                format!(":: q{n}\n> @q{n}\n  Quiet.\n"),
+            )
+        })
+        .collect::<Vec<_>>();
+    let edited = BASE.replace("  Two.", "  Two, then.");
+    let alone = analyze_save_impact(&compile(BASE), &compile(&edited)).expect("analyses");
+    let among_many = analyze_save_impact(
+        &compile_files("dialogue/main.recitec", &beside(BASE, &quiet)),
+        &compile_files("dialogue/main.recitec", &beside(&edited, &quiet)),
+    )
+    .expect("analyses");
+    assert_eq!(outside_quiet(&among_many), outside_quiet(&alone));
+    // Each quiet file adds a block start and a line.
+    assert_eq!(among_many.summary().total, alone.summary().total + 40 * 2);
+}
+
+fn beside<'a>(main: &'a str, others: &'a [(String, String)]) -> Vec<(&'a str, &'a str)> {
+    std::iter::once(("dialogue/a.recite", main))
+        .chain(
+            others
+                .iter()
+                .map(|(path, source)| (path.as_str(), source.as_str())),
+        )
+        .collect()
+}
+
+fn outside_quiet(report: &SaveImpactReport) -> Vec<(SavePointKind, SavePointOutcome)> {
+    report
+        .points
+        .iter()
+        .filter(|point| !point.block_id.as_str().starts_with('q'))
+        .map(|point| (point.kind.clone(), point.outcome.clone()))
+        .collect()
 }
 
 #[test]

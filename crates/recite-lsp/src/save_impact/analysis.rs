@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use recite_build::{AssetError, Baseline, CompiledAssets};
+use recite_build::{AssetError, Baseline, DialogueBuild};
 use recite_compiler::authoring::BuildControl;
 use recite_config::{PROJECT_MANIFEST_FILE, discover_project};
 use recite_core::project::ProjectManifest;
@@ -22,8 +22,9 @@ impl ProjectImpact {
 /// Analyzes projects, keeping each baseline revision's build between runs.
 #[derive(Default)]
 pub(crate) struct ImpactAnalyzer {
-    /// Builds by project root and commit, so a moved branch is rebuilt.
-    revisions: BTreeMap<(PathBuf, String), Arc<CompiledAssets>>,
+    /// Builds by project root and commit, so a moved branch is rebuilt. None when the project
+    /// declared no scenes at that commit.
+    revisions: BTreeMap<(PathBuf, String), Option<Arc<DialogueBuild>>>,
     /// The last findings of each analyzed project, so unchanged findings are
     /// not published again.
     analyzed: BTreeMap<PathBuf, ProjectImpact>,
@@ -96,34 +97,55 @@ impl ImpactAnalyzer {
             return Ok(());
         };
         let baseline = Baseline::parse(spec, root);
-        let baselines = self
+        let baseline = self
             .baseline(root, &baseline, control)
             .map_err(|error| Failure::build(error, &format!("save impact against `{spec}`")))?;
         let discovery =
             discover_project(root).map_err(|error| Failure::Warning(error.to_string()))?;
         // Content with errors has no build to compare; the editor already
         // shows those errors.
-        let candidates = match recite_build::build_discovered(&discovery, control) {
-            Ok(candidates) => candidates,
+        let candidate = match recite_build::build_dialogue(&discovery, control) {
+            Ok(candidate) => candidate,
             Err(AssetError::Rejected(_)) => return Ok(()),
             Err(error) => return Err(Failure::build(error, "save impact")),
         };
-        let mut groups = Groups::default();
-        for (asset, baseline) in baselines.iter() {
-            let Some((_, candidate)) = candidates.iter().find(|(id, _)| id == asset) else {
-                return Err(Failure::Warning(format!(
-                    "save impact: the project no longer builds `{asset}`, which `{spec}` has"
-                )));
+        let no_longer_built = |asset: &str| {
+            Failure::Warning(format!(
+                "save impact: the project no longer builds `{asset}`, which `{spec}` has"
+            ))
+        };
+        let (Some(baseline), Some(candidate)) = (baseline.as_deref(), candidate) else {
+            return match baseline
+                .as_deref()
+                .and_then(|baseline| baseline.assets().first())
+            {
+                Some(asset) => Err(no_longer_built(asset)),
+                None => Ok(()),
             };
-            let report =
-                analyze_save_impact_until(baseline, candidate, || control.cancellation().is_some())
-                    .map_err(|error| {
-                        Failure::Warning(format!("save impact for `{asset}`: {error}"))
-                    })?
-                    .ok_or(Failure::Interrupted)?;
-            for point in report.fallbacks() {
-                groups.add(asset, point);
-            }
+        };
+        if let Some(asset) = baseline
+            .assets()
+            .iter()
+            .find(|asset| !candidate.assets().contains(asset))
+        {
+            return Err(no_longer_built(asset));
+        }
+        let candidate = candidate
+            .into_comparable(baseline.dialogue())
+            .map_err(|error| Failure::build(error, "save impact"))?;
+        let report = analyze_save_impact_until(baseline.dialogue(), &candidate, || {
+            control.cancellation().is_some()
+        })
+        .map_err(|error| {
+            Failure::Warning(format!(
+                "save impact for `{}`: {error}",
+                baseline.assets().join("`, `")
+            ))
+        })?
+        .ok_or(Failure::Interrupted)?;
+        let mut groups = Groups::default();
+        for point in report.fallbacks() {
+            groups.add(baseline.assets(), point);
         }
         groups.place(root, &manifest_path, &text, &manifest, impact);
         Ok(())
@@ -134,9 +156,11 @@ impl ImpactAnalyzer {
         root: &Path,
         baseline: &Baseline,
         control: &BuildControl,
-    ) -> Result<Arc<CompiledAssets>, AssetError> {
+    ) -> Result<Option<Arc<DialogueBuild>>, AssetError> {
         let Baseline::Revision(reference) = baseline else {
-            return recite_build::load_baseline(root, baseline, control).map(Arc::new);
+            return Ok(
+                recite_build::load_baseline_dialogue(root, baseline, control)?.map(Arc::new),
+            );
         };
         let commit = recite_build::git::commit_id(root, reference).map_err(|detail| {
             AssetError::Revision {
@@ -145,14 +169,14 @@ impl ImpactAnalyzer {
             }
         })?;
         let key = (root.to_owned(), commit);
-        if let Some(assets) = self.revisions.get(&key) {
-            return Ok(Arc::clone(assets));
+        if let Some(build) = self.revisions.get(&key) {
+            return Ok(build.clone());
         }
-        let assets = Arc::new(recite_build::load_baseline(root, baseline, control)?);
+        let build = recite_build::load_baseline_dialogue(root, baseline, control)?.map(Arc::new);
         // Keep only the current commit of each project.
         self.revisions.retain(|(cached, _), _| cached != root);
-        self.revisions.insert(key, Arc::clone(&assets));
-        Ok(assets)
+        self.revisions.insert(key, build.clone());
+        Ok(build)
     }
 }
 

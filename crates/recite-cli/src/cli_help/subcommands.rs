@@ -319,6 +319,21 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
                 set_arg_help(command, id, messages.text(message), messages);
             }
         }
+        "report" => {
+            set_about(command, messages.text(MsgId::CliHelpCommandReport));
+            set_positional_arg_help(
+                command,
+                "project_root",
+                messages.text(MsgId::CliHelpArgProjectRoot),
+                messages,
+            );
+            for (id, message) in [
+                ("since", MsgId::CliHelpArgReportSince),
+                ("format", MsgId::CliHelpArgReportFormat),
+            ] {
+                set_arg_help(command, id, messages.text(message), messages);
+            }
+        }
         "play" => {
             set_about(command, messages.text(MsgId::CliHelpCommandPlay));
             for (id, message) in [

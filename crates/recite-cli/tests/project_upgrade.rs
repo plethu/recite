@@ -327,3 +327,127 @@ fn a_schema_source_the_upgrade_cannot_edit_is_reported_and_nothing_changes() {
     assert_eq!(read(&temp, "dialogue/inn.recite"), SCENE);
     assert_eq!(read(&temp, "schema/inn.toml"), inline);
 }
+
+const QUAYSIDE: &str = concat!(
+    ":: harbour default\n",
+    "> @gulls\n",
+    "  Gulls wheel over the quay.\n",
+    "  ? @board\n",
+    "    Board the ferry.\n",
+    "    -> END\n",
+    "  ? @wait\n",
+    "    Wait on the quay.\n",
+    "    -> END\n",
+    ":: market\n",
+    "> @stalls\n",
+    "  The stalls open.\n",
+    "  ? @buy\n",
+    "    Buy bread.\n",
+    "    -> END\n",
+    "  ? @leave\n",
+    "    Walk on.\n",
+    "    -> END\n",
+);
+
+#[test]
+fn each_fixture_gets_the_one_scene_it_runs_in() {
+    let temp = TempDir::new().expect("tempdir");
+    write_project_manifest(
+        temp.path(),
+        concat!(
+            "[discovery]\nfixtures = [\"tests/*.toml\"]\n\n",
+            "[[scenes]]\nid = \"harbour\"\nasset = \"build/quay.recitec\"\nblock = \"harbour\"\n",
+            "participants = [\"ferryman\"]\n\n",
+            "[[scenes]]\nid = \"market\"\nasset = \"build/quay.recitec\"\nblock = \"market\"\n",
+            "participants = [\"baker\"]\n",
+        ),
+    );
+    write_recite(temp.path(), "dialogue/quay.recite", QUAYSIDE);
+    write_file(
+        temp.path(),
+        "tests/ferry.toml",
+        "[choices]\nharbour = \"board\"\n",
+    );
+    write_file(
+        temp.path(),
+        "tests/either.toml",
+        "[choices]\nharbour = \"wait\"\nmarket = \"buy\"\n",
+    );
+    write_file(
+        temp.path(),
+        "tests/neither.toml",
+        "[choices]\nlane = \"turn\"\n",
+    );
+    let named = "[dialogue]\nscene = \"market\"\n\n[choices]\nmarket = \"leave\"\n";
+    write_file(temp.path(), "tests/named.toml", named);
+    write_file(temp.path(), "tests/broken.toml", "[choices\n");
+
+    let upgraded = run(recite()
+        .current_dir(temp.path())
+        .args(["project", "upgrade"]));
+    upgraded.assert_success();
+    upgraded.assert_stderr_contains("changed tests/ferry.toml");
+    upgraded.assert_stderr_contains(
+        "tests/either.toml could run in more than one scene (harbour, market)",
+    );
+    upgraded.assert_stderr_contains(
+        "tests/neither.toml reaches a prompt with no matching choice in every scene",
+    );
+    upgraded.assert_stderr_contains("Skipped tests/broken.toml because it cannot be read");
+    assert_eq!(
+        read(&temp, "tests/ferry.toml"),
+        "[dialogue]\nscene = \"harbour\"\n\n[choices]\nharbour = \"board\"\n"
+    );
+    assert_eq!(
+        read(&temp, "tests/either.toml"),
+        "[choices]\nharbour = \"wait\"\nmarket = \"buy\"\n"
+    );
+    assert_eq!(read(&temp, "tests/named.toml"), named);
+
+    // The fixtures that are placed now run without a warning.
+    fs::remove_file(temp.path().join("tests/broken.toml")).expect("removes");
+    recite()
+        .current_dir(temp.path())
+        .arg("compile")
+        .assert_success();
+    let coverage = run(recite().current_dir(temp.path()).args(["coverage"]));
+    coverage.assert_stderr_not_contains("tests/ferry.toml names no scene");
+    coverage.assert_stderr_contains("tests/either.toml names no scene");
+}
+
+#[test]
+fn fixtures_in_a_project_without_scenes_are_left_alone() {
+    let temp = TempDir::new().expect("tempdir");
+    write_project_manifest(temp.path(), "[discovery]\nfixtures = [\"tests/*.toml\"]\n");
+    write_recite(temp.path(), "dialogue/quay.recite", QUAYSIDE);
+    let fixture = "[choices]\nharbour = \"board\"\n";
+    write_file(temp.path(), "tests/ferry.toml", fixture);
+
+    let upgraded = run(recite()
+        .current_dir(temp.path())
+        .args(["project", "upgrade"]));
+    upgraded.assert_success();
+    upgraded.assert_stderr_not_contains("tests/ferry.toml");
+    assert_eq!(read(&temp, "tests/ferry.toml"), fixture);
+}
+
+#[test]
+fn a_fixture_in_a_one_scene_project_gets_that_scene() {
+    let temp = TempDir::new().expect("tempdir");
+    run(recite().current_dir(temp.path()).args(["new", "story"])).assert_success();
+    let project = temp.path().join("story");
+    let fixture = project.join("tests/start.toml");
+    let named = fs::read_to_string(&fixture).expect("fixture");
+    let unnamed = named.replace("[dialogue]\nscene = \"start\"\n\n", "");
+    fs::write(&fixture, &unnamed).expect("unnamed fixture");
+
+    let dry = run(recite()
+        .current_dir(&project)
+        .args(["project", "upgrade", "--dry-run"]));
+    dry.assert_success();
+    dry.assert_stderr_contains("would change tests/start.toml");
+    assert_eq!(fs::read_to_string(&fixture).expect("fixture"), unnamed);
+
+    run(recite().current_dir(&project).args(["project", "upgrade"])).assert_success();
+    assert_eq!(fs::read_to_string(&fixture).expect("fixture"), named);
+}

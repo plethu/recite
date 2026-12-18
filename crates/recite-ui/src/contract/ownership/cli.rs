@@ -46,36 +46,6 @@ macro_rules! cli_message_ids {
         | MsgId::CliCatalogStateSourceChanged
         | MsgId::CliCatalogRefreshed
         | MsgId::CliCatalogCurrent
-        | MsgId::CliHelpCommandCoverage
-        | MsgId::CliHelpArgCoverageFixture
-        | MsgId::CliHelpArgCoverageRequire
-        | MsgId::CliHelpArgCoverageMaxSteps
-        | MsgId::CliHelpArgCoverageFormat
-        | MsgId::CliCoverageSummary
-        | MsgId::CliCoverageRunCompleted
-        | MsgId::CliCoverageRunStopped
-        | MsgId::CliCoverageRunMissingCondition
-        | MsgId::CliCoverageRunMissingChoice
-        | MsgId::CliCoverageRunConditionValuesUsedUp
-        | MsgId::CliCoverageRunChoicesUsedUp
-        | MsgId::CliCoverageRunUnacknowledgedEffect
-        | MsgId::CliCoverageRunError
-        | MsgId::CliCoveragePartial
-        | MsgId::CliCoverageBlocks
-        | MsgId::CliCoverageLines
-        | MsgId::CliCoverageChoices
-        | MsgId::CliCoverageArms
-        | MsgId::CliCoverageUnobservedHeading
-        | MsgId::CliCoverageItem
-        | MsgId::CliCoverageItemOffered
-        | MsgId::CliCoverageKindBlock
-        | MsgId::CliCoverageKindLine
-        | MsgId::CliCoverageKindChoice
-        | MsgId::CliCoverageKindArm
-        | MsgId::CliCoverageUnmetHeading
-        | MsgId::CliCoverageUnmet
-        | MsgId::CliCoverageUnmetNoRun
-        | MsgId::CliCoverageUnmetUnknown
         | MsgId::CliHelpCommandRecording
         | MsgId::CliHelpCommandRecordingStatus
         | MsgId::CliHelpCommandRecordingExport
@@ -348,10 +318,10 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorSceneAmbiguous
         | MsgId::CliErrorFixtureAmbiguous
         | MsgId::CliErrorCoverageSceneRequired
-        | MsgId::CliHelpArgCoverageAsset
         | MsgId::CliErrorBlockUnused
         | MsgId::CliErrorBlockAmbiguous
         | MsgId::CliErrorSceneUnknown
+        | MsgId::CliErrorFixtureSceneUnknown
         | MsgId::CliErrorNoScenes
         | MsgId::CliErrorPlaySource
         | MsgId::CliErrorSceneNeedsProject
@@ -360,6 +330,7 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorSchemaFreshNoProducer
         | MsgId::CliErrorSchemaProducer
         | MsgId::CliWarningSchemaDiffers
+        | MsgId::CliWarningFixtureSceneUnnamed
         | MsgId::CliErrorOutputOverwritesInput
         | MsgId::CliErrorBlockingEffect
         | MsgId::CliErrorBenchJson

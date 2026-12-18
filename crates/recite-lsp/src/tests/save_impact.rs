@@ -167,6 +167,54 @@ pub(super) fn interrupted_analysis_is_repeated_whole() {
     assert_eq!(project.sources.values().flatten().count(), 1);
 }
 
+/// [`MANIFEST`] with a second scene that starts at `town`, built to its own asset.
+const TWO_SCENES: &str = concat!(
+    "format_version = 1\n\n",
+    "[saves]\n",
+    "baseline = \"v1\"\n\n",
+    "[[scenes]]\n",
+    "id = \"harbour\"\n",
+    "asset = \"build/harbour.recitec\"\n",
+    "block = \"start\"\n",
+    "participants = [\"narrator\"]\n\n",
+    "[[scenes]]\n",
+    "id = \"town\"\n",
+    "asset = \"build/town.recitec\"\n",
+    "block = \"town\"\n",
+    "participants = [\"narrator\"]\n",
+);
+
+pub(super) fn a_fallback_is_reported_once_however_many_scenes_share_the_block() {
+    let temp = released_project(TWO_SCENES);
+    let root = temp.path();
+    let paths = [(root.join("main.recite"), Trigger::Saved)];
+    let mut analyzer = ImpactAnalyzer::default();
+    let mut analyze = |text: &str| {
+        write_file(root, "main.recite", text);
+        let batch = analyzer
+            .run(&paths, &BuildControl::new())
+            .unwrap_or_else(|Interrupted| panic!("an uncancelled run completes"));
+        let [project] = &batch.projects[..] else {
+            panic!("one analyzed project: {batch:?}");
+        };
+        project.clone()
+    };
+
+    let edited = analyze(&RELEASED.replace("open_map(town)", "open_map(harbour)"));
+    assert_eq!(edited.sources.values().flatten().count(), 1);
+    assert!(edited.manifest.is_none());
+
+    // A removed block has no source to point at, so each scene's asset reports it.
+    let town = RELEASED
+        .find(":: town")
+        .unwrap_or_else(|| panic!("town block"));
+    let removed = analyze(&RELEASED[..town].replace("-> town", "-> END"));
+    let manifest = removed
+        .manifest
+        .unwrap_or_else(|| panic!("removed blocks are reported on the manifest"));
+    assert_eq!(manifest.diagnostics.len(), 2);
+}
+
 pub(super) fn removed_block_is_reported_on_the_manifest() {
     let temp = released_project(MANIFEST);
     let root = temp.path();

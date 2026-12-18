@@ -69,6 +69,8 @@ mod prose_check;
 mod recording_handoff;
 #[path = "rename_ids.rs"]
 mod rename_ids;
+#[path = "report.rs"]
+mod report;
 #[path = "run_output.rs"]
 mod run_output;
 #[path = "run_project.rs"]

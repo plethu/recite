@@ -36,6 +36,7 @@ mod project;
 mod project_files;
 pub(crate) mod prose;
 mod recording;
+mod report;
 pub(crate) mod save;
 mod schema;
 mod validate;
@@ -74,7 +75,8 @@ pub(crate) fn run_command(
         Command::Watch(args) => run_watch_command(args, stderr, messages),
         Command::Run(args) => runtime_command(&args, RuntimeOutput::Run, stdout, messages),
         Command::Trace(args) => trace_command(&args, stdout, messages),
-        Command::Coverage(args) => coverage::run(&args, stdout, messages),
+        Command::Coverage(args) => coverage::run(&args, stdout, stderr, messages),
+        Command::Report(args) => report::run(&args, stdout, stderr, messages),
         Command::Play(args) => run_play_command(args, stdout, stderr),
         Command::Bench(args) => bench_command(args, stdout),
         Command::Completions(args) => {

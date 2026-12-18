@@ -25,6 +25,17 @@ pub(super) struct Change {
     after: String,
 }
 
+impl Change {
+    pub(super) fn new(path: PathBuf, shown: String, before: String, after: String) -> Self {
+        Self {
+            path,
+            shown,
+            before,
+            after,
+        }
+    }
+}
+
 /// Every changed file: the standalone schema and the manifest's export of it first, then sources
 /// and catalogues in key order, then recording sidecars.
 pub(super) fn changes(

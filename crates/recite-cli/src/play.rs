@@ -88,9 +88,10 @@ fn play_project(
         None => scenes.first().ok_or(ProjectDefaultError::NoScenes)?,
     };
     let (asset_id, start) = (chosen.asset.clone(), chosen.block.clone());
-    let asset = crate::assets::build_discovered(&discovery, stderr, messages)?
-        .into_iter()
-        .find_map(|(id, asset)| (id == asset_id).then_some(asset))
+    let asset = crate::assets::build(&discovery, stderr, messages)?
+        .map(|build| build.into_asset(&asset_id))
+        .transpose()?
+        .flatten()
         .ok_or_else(|| CliError::MalformedCompiledAsset {
             reason: format!("the project build produced no {asset_id}"),
         })?;

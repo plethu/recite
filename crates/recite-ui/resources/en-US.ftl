@@ -200,6 +200,25 @@ cli-coverage-unmet-heading = required but not visited:
 cli-coverage-unmet = {"  "}{$kind} {$key}; extend {$fixtures}, which reached its block
 cli-coverage-unmet-no-run = {"  "}{$kind} {$key}; no fixture reached its block
 cli-coverage-unmet-unknown = {"  "}{$kind} {$key} is not in the compiled dialogue
+cli-help-command-report = Summarise dialogue changes since a git revision
+cli-help-arg-report-since = Git revision to compare against, such as a pull request's base or the last release tag
+cli-help-arg-report-format = Print readable text, Markdown for a pull request comment, or JSON
+cli-report-heading = Dialogue changes since {$since}
+cli-report-no-changes = No dialogue changed.
+cli-report-lines = Lines: {$added} added, {$revised} revised, {$removed} removed
+cli-report-choices = Choices: {$added} added, {$revised} revised, {$removed} removed
+cli-report-removed-ids = Removed IDs: {$ids}. Translations and saves keyed on them no longer match.
+cli-report-saves = Saved sessions: {$resumed} of {$total} save points still resume
+cli-report-fallbacks = Saves in these blocks fall back: {$blocks}
+cli-report-unreached = No fixture reaches: {$ids}
+cli-report-arms = Branch arms the fixtures take: {$taken} of {$total}
+cli-report-more = {$ids} and {$count} more
+cli-report-no-fixtures = The project has no fixtures, so the report leaves out what fixtures reach.
+cli-report-translations = Translations
+cli-report-catalog = {$catalog}: {$count ->
+    [one] {$count} entry
+   *[other] {$count} entries
+} to translate or review
 cli-help-command-recording = Report, export and import recording handoffs
 cli-help-command-recording-status = Report which lines need recording, are recorded, or changed since they were recorded
 cli-help-command-recording-export = Export a recording script for selected lines as CSV or JSON
@@ -551,6 +570,10 @@ cli-error-schema-source-mismatch = {$source} is not the source of the project's 
 cli-upgrade-held-count = {$location} keeps `bind=`: on a plural line `{"{count}"}` can only show the line's count, and `{$placeholder}` shows the game's `count`
 cli-upgrade-would-change = would change {$file}
 cli-upgrade-changed = changed {$file}
+cli-upgrade-fixture-scene-ambiguous = {$fixture} could run in more than one scene ({$scenes}); add `scene` under `[dialogue]` to choose one
+cli-upgrade-fixture-scene-none = {$fixture} reaches a prompt with no matching choice in every scene; add `scene` under `[dialogue]` to set its scene
+cli-upgrade-fixture-scene-unchecked = Skipped {$fixture} because the dialogue has errors; fix them and run `recite project upgrade` again, or add `scene` under `[dialogue]`
+cli-upgrade-fixture-unreadable = Skipped {$fixture} because it cannot be read: {$reason}
 cli-upgrade-invalid = the upgrade would leave these errors in the rewritten files, so nothing was written; this is a fault in Recite, so please report it
 cli-error-schema-source-unneeded = the project names no schema, so its lines need no declarations; leave out --schema-source {$source}
 cli-error-catalog-malformed = catalogue {$catalog} is not valid PO: {$detail}
@@ -649,6 +672,7 @@ cli-error-coverage-scene-required = pass one scene's compiled asset: --block and
 cli-help-arg-coverage-asset = Compiled .recitec asset to report; defaults to every scene's asset in recite.project.toml
 cli-error-block-unused = pass --block: no scene in recite.project.toml uses {$asset}; its scenes use {$used}
 cli-error-scene-unknown = recite.project.toml has no scene {$scene}; its scenes are {$scenes}
+cli-error-fixture-scene-unknown = {$fixture} names scene {$scene}, which recite.project.toml doesn't declare; its scenes are {$scenes}
 cli-error-play-source = {$path} is dialogue source; play its project folder, or compile it to a .recitec first
 cli-error-no-scenes = recite.project.toml declares no scenes to play; pass a compiled asset and --block
 cli-error-scene-needs-project = --scene picks a project scene; pass the project folder rather than a compiled asset
@@ -658,6 +682,7 @@ cli-error-schema-fresh-no-schema = recite.project.toml declares no [project].sch
 cli-error-schema-fresh-no-producer = no recite.producer.toml registers a schema producer here; pass --expected and --actual to compare two exports
 cli-error-schema-producer = the schema producer could not export a schema: {$detail}
 cli-warning-schema-differs = warning: --schema {$given} is not the project schema {$declared}; checking against {$given}
+cli-warning-fixture-scene-unnamed = warning: {$fixture} names no scene and runs from every scene's start block; add `scene` under `[dialogue]` or run `recite project upgrade` before it becomes required in 0.4.0
 cli-error-output-overwrites-input = refusing to overwrite input {$input} with output {$output}
 cli-error-blocking-effect = blocking effect `{$effect}` requires [effects].auto_ack_blocking = true in the fixture
 cli-error-bench-json = failed to read or write benchmark JSON: {$error}

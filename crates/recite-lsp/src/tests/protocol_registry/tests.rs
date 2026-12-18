@@ -84,6 +84,11 @@ fn interrupted_analysis_is_repeated_whole() {
 }
 
 #[test]
+fn a_fallback_is_reported_once_however_many_scenes_share_the_block() {
+    super::save_impact::a_fallback_is_reported_once_however_many_scenes_share_the_block();
+}
+
+#[test]
 fn removed_block_is_reported_on_the_manifest() {
     super::save_impact::removed_block_is_reported_on_the_manifest();
 }

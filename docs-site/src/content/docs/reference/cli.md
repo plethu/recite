@@ -16,16 +16,16 @@ diagnostics with stable codes; runtime and filesystem failures exit non-zero.
 Top-level commands operate on dialogue source or compiled assets; grouped commands manage IDs,
 prose, catalogues, recordings, schemas, projects, and saves:
 
-| Group       | Commands                                                                                                                                 |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`        | `check`, `assign`, `rename`, `reassign`                                                                                                  |
-| `prose`     | `check`                                                                                                                                  |
-| `catalog`   | `status`, `refresh`                                                                                                                      |
-| `recording` | `status`, `export`, `import`                                                                                                             |
-| `schema`    | `inspect`, `export`, `check`                                                                                                             |
-| `project`   | `validate`, `upgrade`                                                                                                                    |
-| `save`      | `impact`, `inspect`                                                                                                                      |
-| Top-level   | `new`, `validate`, `fmt`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `play`, `bench`, `import`, `explain`, `completions` |
+| Group       | Commands                                                                                                                                           |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`        | `check`, `assign`, `rename`, `reassign`                                                                                                            |
+| `prose`     | `check`                                                                                                                                            |
+| `catalog`   | `status`, `refresh`                                                                                                                                |
+| `recording` | `status`, `export`, `import`                                                                                                                       |
+| `schema`    | `inspect`, `export`, `check`                                                                                                                       |
+| `project`   | `validate`, `upgrade`                                                                                                                              |
+| `save`      | `impact`, `inspect`                                                                                                                                |
+| Top-level   | `new`, `validate`, `fmt`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `report`, `play`, `bench`, `import`, `explain`, `completions` |
 
 Run `recite <group>` to list its commands, or `recite <group> <command> --help` for full flag help.
 
@@ -37,12 +37,12 @@ install `recite` with `bench`, run `cargo install recite --features bench`.
 Inside a project, commands read the nearest `recite.project.toml` automatically (explicit flags
 always override defaults):
 
-| Commands                                                                                        | Default input                                                                              | Uses `[project].schema` | Default start block         |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------- | --------------------------- |
-| `validate`, `compile`, `extract`                                                                | Project source roots (minus `[discovery].excludes`)                                        | Yes                     | —                           |
-| `id check`, `id assign`, `prose check`                                                          | Project source roots (minus `[discovery].excludes`)                                        | —                       | —                           |
-| `project validate`, `project upgrade`, `watch`, `bench`, `schema check`, `catalog`, `recording` | Current directory's project                                                                | From manifest           | —                           |
-| `run`, `trace`, `coverage`, `play`                                                              | The scene's asset (every scene's for `coverage`; the project, built in memory, for `play`) | —                       | Block of the matching scene |
+| Commands                                                                                                  | Default input                                                                              | Uses `[project].schema` | Default start block         |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------- | --------------------------- |
+| `validate`, `compile`, `extract`                                                                          | Project source roots (minus `[discovery].excludes`)                                        | Yes                     | —                           |
+| `id check`, `id assign`, `prose check`                                                                    | Project source roots (minus `[discovery].excludes`)                                        | —                       | —                           |
+| `project validate`, `project upgrade`, `watch`, `bench`, `schema check`, `catalog`, `recording`, `report` | Current directory's project                                                                | From manifest           | —                           |
+| `run`, `trace`, `coverage`, `play`                                                                        | The scene's asset (every scene's for `coverage`; the project, built in memory, for `play`) | —                       | Block of the matching scene |
 
 Cross-file targets such as `src/objects.recite::objects` always resolve from the project root, so
 `recite validate .`, `recite validate src`, and `recite validate src/arrival.recite` agree.
@@ -239,8 +239,10 @@ Runs a compiled asset headlessly using a TOML fixture supplying condition values
 effect acknowledgements. Prints a readable script with `>` marking chosen replies and stable IDs on
 the right; fails with the exact missing key if the fixture omits a required input.
 
-Inside a project, the asset defaults to the one its scenes use, and the fixture to the one
-`[discovery].fixtures` selects. Where there are several, `run` lists them and asks for one.
+Inside a project, the fixture defaults to the one `[discovery].fixtures` selects. The asset and
+start block default to those of the scene the fixture names with `[dialogue] scene`. A fixture that
+names no scene uses the asset the project's scenes share. If more than one fixture or asset matches,
+`run` lists them so you can pass one.
 
 ### `recite trace [--metrics] [--block <BLOCK>] [--fixture <FIXTURE>] [ASSET]`
 
@@ -253,7 +255,8 @@ Runs all given fixtures (or `[discovery].fixtures` globs when `--fixture` is omi
 which blocks, lines, choices, and `:if`/`:else`/`:match` arms were reached—plus anything missed by
 those fixtures. Runs that fail, miss an input, or hit `--max-steps` (default 10,000) still produce a
 partial report. Without an asset, it reports every scene in `recite.project.toml`, each from its own
-start block; `--block` and `--format json` then need the project to have one scene, or an asset.
+start block with the fixtures that name that scene. Fixtures that name no scene run in every scene.
+`--block` and `--format json` then require a project with one scene, or an explicit asset.
 
 Branch arms have no stable ID and are named by source location (`src/bounty.recite:25:1#else`). Pass
 `--format json` for a fingerprinted `coverage/1` report, or `--require coverage.toml` to fail CI if
@@ -300,6 +303,24 @@ choices keep `>`, unavailable choices print their reason, condition rows print `
 action works via typed input (choice ID or index, typed condition values, Enter or `ack` for
 blocking effects).
 
+## Reviewing a change
+
+### `recite report --since <REF> [--format text|markdown|json] [PROJECT_ROOT]`
+
+Builds the project at `REF` and as it is now, then summarises the changes for a reviewer:
+
+- lines and choices added, revised or removed, matched by stable ID
+- removed IDs, whose translations and saves no longer match
+- how many save points still resume, and the blocks where saves fall back
+- new or revised lines and choices that no fixture in `[discovery].fixtures` reaches, and how many
+  branch arms the fixtures take
+- how many entries in each catalogue need translation or review
+
+`--format markdown` writes a pull request comment; see
+[Working as a team](/guides/team-workflow/#summarise-a-pull-request). The command fails only when it
+can't build the report, not on what the report shows; use the commands it draws on, such as `save
+impact --check`, as gates.
+
 ## Typical CI sequence
 
 ```bash
@@ -320,12 +341,12 @@ recite coverage build/scenes.recitec --block main --require tests/coverage.toml
 
 ### `recite project upgrade [--schema-source <TOML>] [--dry-run] [PROJECT_ROOT]`
 
-Rewrites a project's dialogue for Recite's breaking changes, and updates the translation catalogue
-entries for the lines it rewrites. Each breaking change has a migration that finds the old syntax
-itself, so a project doesn't need to record which release it was written for, and running the
-command again changes nothing. Nothing is written until every migration has worked out its changes.
-`--dry-run` lists the lines that would change without writing them. A project with errors is
-refused, unless a migration removes them.
+Rewrites a project's dialogue and fixtures for Recite's breaking changes, and updates the
+translation catalogue entries for the lines it rewrites. Each breaking change has a migration that
+finds the old syntax itself, so a project doesn't need to record which release it was written for,
+and running the command again changes nothing. Nothing is written until every migration has worked
+out its changes. `--dry-run` lists the lines that would change without writing them. A project with
+errors is refused, unless a migration removes them.
 
 Some migrations need new schema declarations. Pass `--schema-source` with the standalone TOML file
 the project's schema is exported from, and the upgrade adds the declarations to that file and
@@ -334,9 +355,10 @@ syntax. A migration also leaves a line alone when it can't rewrite it without ch
 means. Either way the line is listed with the reason, and the command still exits 0. Recorded and
 approved voice lines stay current.
 
-| Migration | Rewrites                                                                                                                            |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `inputs`  | Lines and choices that use `bind=(name:type=$value)`: `{name}` becomes `{value}`, and a plural line's count becomes `plural=value`. |
+| Migration        | Rewrites                                                                                                                                                                                                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inputs`         | Lines and choices that use `bind=(name:type=$value)`: `{name}` becomes `{value}`, and a plural line's count becomes `plural=value`.                                                                                                                            |
+| `fixture scenes` | Fixtures that name no scene get `[dialogue] scene`: the project's only scene, or the only scene where the fixture has a choice for every prompt it reaches. A fixture that could run in several scenes, or in none, is listed so you can add `scene` yourself. |
 
 ## Migration inspection
 

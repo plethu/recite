@@ -62,6 +62,18 @@ Use choice IDs rather than display text so rewording a line never breaks a fixtu
 missing a condition or choice along the path, `recite run` and `recite trace` fail and name the
 missing key instead of guessing.
 
+In a project, a fixture names its scene with the scene's `id` from `recite.project.toml`:
+
+```toml
+[dialogue]
+scene = "bounty"
+```
+
+`recite run`, `recite trace`, `recite coverage` and `recite report` then start the fixture at that
+scene's start block. A fixture that names no scene runs from every scene's start block, with a
+warning when the project has more than one. `recite project upgrade` adds `scene` to each fixture
+that runs in only one scene.
+
 A single value holds for the whole run. In some conversations the same condition is checked, or the
 same prompt reached, more than once:
 

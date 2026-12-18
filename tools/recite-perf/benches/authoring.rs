@@ -5,6 +5,8 @@ mod budget;
 mod build;
 #[path = "support/catalog.rs"]
 mod catalog;
+#[path = "support/change_report.rs"]
+mod change_report;
 #[path = "support/catalog_coverage.rs"]
 mod coverage;
 #[path = "support/format.rs"]
@@ -199,6 +201,13 @@ fn fixture_run(input: hub_fixture::Input) -> hub_fixture::Ran {
 fn project_build(input: build::Input) -> build::Built {
     black_box(build::run(input))
 }
+#[library_benchmark(teardown=change_report::validate)]
+#[bench::scenes_10(args=(10, change_report::Revision::Reworded),setup=change_report::prepare)]
+#[bench::scenes_100(args=(100, change_report::Revision::Reworded),setup=change_report::prepare)]
+#[bench::unchanged_100(args=(100, change_report::Revision::Unchanged),setup=change_report::prepare)]
+fn dialogue_change_report(input: change_report::Input) -> change_report::Compared {
+    black_box(change_report::run(input))
+}
 
-library_benchmark_group!(name=authoring_workflows;config=budget::budget(AUTHORING_INSTRUCTIONS_PERCENT);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_document_symbols,lsp_workspace_symbols,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build,prose_clean,prose_files,format_document,editor_presentation,fixture_run);
+library_benchmark_group!(name=authoring_workflows;config=budget::budget(AUTHORING_INSTRUCTIONS_PERCENT);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_document_symbols,lsp_workspace_symbols,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build,prose_clean,prose_files,format_document,editor_presentation,fixture_run,dialogue_change_report);
 main!(library_benchmark_groups = authoring_workflows);

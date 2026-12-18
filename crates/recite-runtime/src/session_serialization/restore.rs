@@ -4,7 +4,7 @@ use crate::DialogueSession;
 use crate::session::SessionPhase;
 use crate::session_snapshot::{
     CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION, DialogueSessionSnapshot, DialogueSessionSnapshotError,
-    SessionSnapshotRef, resume_anchor_snapshot, statement_range,
+    SessionSnapshotRef, SnapshotCache, resume_anchor_snapshot, statement_range,
 };
 use crate::traversal::AssetView;
 
@@ -24,6 +24,15 @@ pub fn restore_session(
     asset: &CompiledDialogue,
     snapshot: &DialogueSessionSnapshot,
 ) -> Result<DialogueSession, DialogueSessionSnapshotError> {
+    restore_with(asset, snapshot, &mut SnapshotCache::default())
+}
+
+/// [`restore_session`], taking what it derives from `asset` from `cache`.
+pub(crate) fn restore_with(
+    asset: &CompiledDialogue,
+    snapshot: &DialogueSessionSnapshot,
+    cache: &mut SnapshotCache,
+) -> Result<DialogueSession, DialogueSessionSnapshotError> {
     if snapshot.snapshot_format_version != CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION {
         return Err(DialogueSessionSnapshotError::UnsupportedFormat {
             snapshot_format_version: snapshot.snapshot_format_version,
@@ -31,7 +40,7 @@ pub fn restore_session(
     }
 
     let asset_view = AssetView::new(asset)?;
-    let compiled_payload_fingerprint = ensure_snapshot_matches_asset(asset, snapshot)?;
+    let compiled_payload_fingerprint = ensure_snapshot_matches_asset(asset, snapshot, cache)?;
 
     let current_block = BlockIndex::new(snapshot.current_block);
     let block = snapshot_reference("current block", asset_view.block_at(current_block))?;
@@ -88,7 +97,7 @@ pub fn restore_session(
         source_map_id: asset.header.source_map_id.clone(),
         schema_fingerprint: asset.header.schema_fingerprint.clone(),
         compiled_payload_fingerprint,
-        sources: asset.sources.as_slice().into(),
+        sources: asset.shared_sources(),
         current_block,
         current_range,
         next_statement,
@@ -100,7 +109,7 @@ pub fn restore_session(
         locale,
         trace_counter: snapshot.trace_counter,
     };
-    ensure_resume_fields_match(asset, &session, snapshot)?;
+    ensure_resume_fields_match(asset, &session, snapshot, cache)?;
     Ok(session)
 }
 
@@ -111,8 +120,9 @@ fn ensure_resume_fields_match(
     asset: &CompiledDialogue,
     session: &DialogueSession,
     snapshot: &DialogueSessionSnapshot,
+    cache: &mut SnapshotCache,
 ) -> Result<(), DialogueSessionSnapshotError> {
-    let expected = SessionSnapshotRef::new(asset, session)?;
+    let expected = SessionSnapshotRef::with_cache(asset, session, cache)?;
     if snapshot.block_id != expected.block_id() {
         return Err(invalid_snapshot(
             "saved block id does not match the current block",
