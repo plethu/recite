@@ -75,27 +75,44 @@ misspellings that have exactly one suggestion, writing each file at once, then r
 
 ### `recite fmt [--check] [PATHS]...`
 
-Rewrites `.recite` files in one layout: one indent for each level of nesting, one space between a
-statement's marker and its fields, no trailing spaces after statements and comments, no repeated
-blank lines between statements, and one final newline. Only whitespace changes. Prose keeps its
-text, line breaks, blank lines and trailing spaces, and comments, quoted values and condition and
-effect arguments keep their inner spacing. Line endings follow the file's first line break, LF or
-CRLF. A file with errors is reported and left untouched, because its nesting can't be trusted; the
-others are still formatted. If formatting any file would change more than its layout, nothing is
-written and the error names the file. With no paths it formats the project's sources. `--check`
-changes nothing and fails if any file needs formatting. `--format structured` lists the files it
-formatted, or with `--check` the ones it would format. The language server formats a document the
-same way.
+Formats the given paths, or the project's sources when no paths are given. It changes only
+whitespace:
 
-The project manifest sets the indent; the language server's quick fixes use it too:
+- One indent per nesting level.
+- One space between a statement's marker and its fields.
+- No trailing spaces or tabs after statements or comments.
+- Repeated blank lines between statements collapsed to one.
+- No blank lines at the start or end of a file.
+- One newline at the end of the file.
+- Consistent line endings matching the file's first line break, LF or CRLF.
+
+Prose lines keep their text, line breaks, blank lines, and trailing spaces. Only their indentation
+changes. Comments, quoted values, and condition and effect arguments keep their inner spacing. IDs
+are untouched.
+
+Files with errors are reported and left untouched because their nesting can't be trusted. Other
+files are still formatted. If formatting a file would change more than its layout, nothing is
+written and the error names the file. That would be a bug in the formatter.
+
+`--check` writes nothing and fails if any file needs formatting. Use it in CI.
+
+`--format structured` lists the formatted files, or with `--check`, the files that need formatting.
+
+The language server formats documents with the same rules, through your editor's "Format Document".
+
+Set the indent in `recite.project.toml`:
 
 ```toml
 [format]
 indent = 2 # or 4, or "tab"
 ```
 
-Each file takes the indent of the nearest manifest above it, even outside the source roots, and a
-file outside any project takes the default. If that manifest can't be read, nothing is formatted.
+The default is `2` spaces. Any other value is a manifest error. The language server's formatting and
+quick fixes use this setting too.
+
+Each file takes its indent from the nearest `recite.project.toml` above it, even if the file is
+outside the project's source roots. A file outside any project gets the default. If the nearest
+manifest can't be read (for example `indent = 3`), `recite fmt` formats nothing.
 
 ### `recite id check [--since <REF>] [--allow-removed <ID>]... [PATHS]...`
 
