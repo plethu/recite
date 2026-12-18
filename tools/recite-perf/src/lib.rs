@@ -62,6 +62,7 @@ fn expected(scope: Scope) -> BTreeSet<String> {
         )
         .chain(["ui_labels/static_1000", "ui_labels/parameters_1000"].map(str::to_owned))
         .chain(["prose_clean/clean_50", "prose_files/files_10"].map(str::to_owned))
+        .chain(["format_document/beats_100", "format_document/beats_1000"].map(str::to_owned))
         .collect();
     }
     if matches!(scope, Scope::BoundText) {
