@@ -1,7 +1,8 @@
 //! Moving dialogue typed on a header into the statement's body.
 
 use recite_compiler::authoring::{
-    AuthoringKernel, AuthoringRequest, SavedDocument, SnapshotGeneration, SourceRange,
+    AuthoringKernel, AuthoringRequest, CancellationToken, SavedDocument, SnapshotGeneration,
+    SourceRange,
 };
 use recite_core::Indent;
 
@@ -122,5 +123,30 @@ fn header_prose_plan_keeps_whitespace_the_parser_reads_as_part_of_a_value() {
     assert_eq!(
         applied.get(&key("main.recite")).map(String::as_str),
         Some(":: station\n> mood=tired\u{a0} @a2\n  The clerk looks up.\n-> END\n")
+    );
+}
+
+#[test]
+fn header_prose_is_found_only_where_a_range_touches_it() {
+    let source = ":: station\n> mood=tired The clerk looks up. @a2\n-> END\n";
+    let mut kernel = AuthoringKernel::new();
+    kernel
+        .apply(AuthoringRequest::new(
+            SnapshotGeneration::initial(),
+            [SavedDocument::new(key("main.recite"), source)],
+            [],
+        ))
+        .expect("source accepted");
+    let snapshot = kernel.snapshot();
+    let control = CancellationToken::new();
+    let query = snapshot.query(&control);
+    let found = |line| {
+        query.has_header_prose_in_range(&key("main.recite"), SourceRange::point(position(line, 1)))
+    };
+    assert!(found(2));
+    assert!(!found(1));
+    assert!(!found(3));
+    assert!(
+        !query.has_header_prose_in_range(&key("other.recite"), SourceRange::point(position(2, 1)))
     );
 }

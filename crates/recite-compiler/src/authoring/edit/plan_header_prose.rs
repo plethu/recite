@@ -21,15 +21,8 @@ pub(super) fn plan_move_header_prose_in_range(
 ) -> Result<AuthoringEditPlan, AuthoringEditError> {
     snapshot.checkpoint()?;
     let target = document(snapshot, key)?;
-    let span = target
-        .diagnostics()
-        .iter()
-        .find(|diagnostic| {
-            diagnostic.code.as_str() == HEADER_PROSE
-                && diagnostic.span.file == key.as_str()
-                && touches(&diagnostic.span, range)
-        })
-        .map(|diagnostic| diagnostic.span.clone())
+    let span = header_prose_span(target.diagnostics(), key, range)
+        .cloned()
         .ok_or_else(|| no_symbol(key, range.start()))?;
     let end = span.end.ok_or_else(|| no_symbol(key, range.start()))?;
     let source = target.source_text();
@@ -88,7 +81,32 @@ pub(super) fn plan_move_header_prose_in_range(
     )
 }
 
+/// The header-prose diagnostic's span in `key` that `range` touches, if there is one.
+fn header_prose_span<'a>(
+    diagnostics: &'a [recite_core::Diagnostic],
+    key: &DocumentKey,
+    range: SourceRange,
+) -> Option<&'a recite_core::SourceSpan> {
+    diagnostics
+        .iter()
+        .find(|diagnostic| {
+            diagnostic.code.as_str() == HEADER_PROSE
+                && diagnostic.span.file == key.as_str()
+                && touches(&diagnostic.span, range)
+        })
+        .map(|diagnostic| &diagnostic.span)
+}
+
 impl AuthoringQuery<'_> {
+    /// Whether `range` touches dialogue written on a header, which
+    /// [`Self::plan_move_header_prose_in_range`] can move. Lets a caller skip finding the
+    /// project's indent when there is nothing to move.
+    #[must_use]
+    pub fn has_header_prose_in_range(&self, key: &DocumentKey, range: SourceRange) -> bool {
+        self.document(key)
+            .is_some_and(|target| header_prose_span(target.diagnostics(), key, range).is_some())
+    }
+
     /// Plans moving header dialogue into the body for the diagnostic a range touches.
     pub fn plan_move_header_prose_in_range(
         &self,

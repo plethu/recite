@@ -4,6 +4,8 @@ mod missing_id;
 pub(crate) mod schema_capability;
 mod schema_entry;
 mod suggestion;
+#[cfg(test)]
+mod tests;
 
 use lsp_types::{
     CodeAction, CodeActionKind, CodeActionOrCommand, CodeActionParams, CodeActionResponse,
@@ -39,8 +41,9 @@ pub(crate) fn code_action(
     documents: &[CodeActionDocument<'_>],
     schema: Option<SchemaCodeActionDocument>,
     schema_summary: Option<&recite_compiler::authoring::SchemaSummary>,
-    // The requested document's project indent, or `None` when its manifest can't be read.
-    indent: Option<Indent>,
+    // Reads the requested document's project indent, or `None` when its manifest can't be read.
+    // Called only when a quick fix needs it, so most requests touch no files.
+    indent: &dyn Fn() -> Option<Indent>,
     catalog: &UiCatalog,
 ) -> Option<CodeActionResponse> {
     let document = documents
@@ -86,7 +89,9 @@ pub(crate) fn code_action(
         }));
     }
     if include_quick_fix && let Some(range) = range {
-        if let Some(indent) = indent {
+        if snapshot.has_header_prose_in_range(document.source.key, range)
+            && let Some(indent) = indent()
+        {
             actions.extend(header_prose::actions(
                 params,
                 range,
