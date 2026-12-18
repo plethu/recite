@@ -6,8 +6,8 @@ mod new_cases;
 mod prepare;
 #[path = "prepare_constructors.rs"]
 mod prepare_constructors;
-#[path = "prepare_formatter.rs"]
-mod prepare_formatter;
+#[path = "prepare_later_cases.rs"]
+mod prepare_later_cases;
 #[path = "prepare_locales.rs"]
 mod prepare_locales;
 #[path = "summaries.rs"]

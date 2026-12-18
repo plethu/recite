@@ -151,6 +151,16 @@ impl Server {
                     remember_uri(&mut self.dirty_diagnostics, params.uri);
                 }
             }
+            // Hints and colours in one document depend on the others and on the schema.
+            let fence = result.epochs.fence(None);
+            if self.epochs.matches(&fence) {
+                for message in self.refresh.requests(result.through.as_u64()) {
+                    self.enqueue(Publication {
+                        message,
+                        fence: Some(fence.clone()),
+                    })?;
+                }
+            }
         }
         Ok(())
     }

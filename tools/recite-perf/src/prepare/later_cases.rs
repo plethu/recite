@@ -1,0 +1,73 @@
+//! Cost cases that came with what they measure, so a control without it can't run them.
+use std::fs;
+use std::path::Path;
+
+const AUTHORING: &str = "tools/recite-perf/benches/authoring.rs";
+
+struct LaterCase {
+    /// The benchmark function, as it is named in the group list.
+    function: &'static str,
+    /// The support module the function uses, as `authoring.rs` declares it.
+    module: &'static str,
+    /// A source file every control that can run the case has.
+    owner: &'static str,
+}
+
+const LATER_CASES: &[LaterCase] = &[
+    LaterCase {
+        function: "format_document",
+        module: "format",
+        owner: "crates/recite-parser/src/format.rs",
+    },
+    LaterCase {
+        function: "editor_presentation",
+        module: "presentation",
+        owner: "crates/recite-compiler/src/authoring/query/presentation.rs",
+    },
+];
+
+/// Leaves out of the control each case whose owner it lacks, and names them.
+pub(super) fn adapt(control: &Path) -> Result<Vec<&'static str>, Box<dyn std::error::Error>> {
+    let authoring = control.join(AUTHORING);
+    if !authoring.is_file() {
+        return Ok(Vec::new());
+    }
+    let mut harness = fs::read_to_string(&authoring)?;
+    let mut dropped = Vec::new();
+    for case in LATER_CASES {
+        if control.join(case.owner).is_file() {
+            continue;
+        }
+        harness = without_case(&harness, case)?;
+        dropped.push(case.function);
+    }
+    if !dropped.is_empty() {
+        fs::write(&authoring, harness)?;
+    }
+    Ok(dropped)
+}
+
+/// `harness` without the case's module declaration, benchmark function and group entry. A
+/// harness already without them is returned unchanged.
+fn without_case(harness: &str, case: &LaterCase) -> Result<String, Box<dyn std::error::Error>> {
+    let declaration = format!(
+        "#[path = \"support/{}.rs\"]\nmod {};\n",
+        case.module, case.module
+    );
+    let mut adapted = harness.replacen(&declaration, "", 1);
+    let signature = format!("\nfn {}(", case.function);
+    if let Some(at) = adapted.find(&signature) {
+        // The function's attributes start after the item before it; its body ends at the first
+        // closing brace at the start of a line.
+        let start = adapted[..at].rfind("\n}\n").map_or(0, |end| end + 3);
+        let end = adapted[at..]
+            .find("\n}\n")
+            .map(|end| at + end + 3)
+            .ok_or_else(|| format!("unterminated benchmark function {}", case.function))?;
+        adapted.replace_range(start..end, "");
+    }
+    Ok(adapted.replacen(&format!(",{}", case.function), "", 1))
+}
+
+#[cfg(test)]
+mod tests;

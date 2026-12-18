@@ -241,7 +241,7 @@ impl LspWorkspace {
             .collect()
     }
 
-    fn source_document(&self, uri: &Uri) -> Option<(String, DocumentKey)> {
+    pub(super) fn source_document(&self, uri: &Uri) -> Option<(String, DocumentKey)> {
         let (partition, key, text) = if let Some(document) = self.documents.document(uri) {
             (
                 self.partition_id_for_open(document)?,

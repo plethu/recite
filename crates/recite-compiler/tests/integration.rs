@@ -40,6 +40,8 @@ mod authoring_inputs_upgrade;
 mod authoring_lifecycle;
 #[path = "authoring_navigation.rs"]
 mod authoring_navigation;
+#[path = "authoring_presentation.rs"]
+mod authoring_presentation;
 #[path = "authoring_project_upgrade.rs"]
 mod authoring_project_upgrade;
 #[path = "authoring_queries.rs"]

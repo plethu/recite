@@ -9,6 +9,7 @@ macro_rules! lsp_message_ids {
         | MsgId::LspRenameIdIncomplete
         | MsgId::LspFormatUnsafe
         | MsgId::LspFormatManifestUnreadable
+        | MsgId::LspInlayIncomingLinks
         | MsgId::LspHoverRequires
         | MsgId::LspHoverIf
         | MsgId::LspHoverSpeaker

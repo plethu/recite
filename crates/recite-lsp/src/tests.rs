@@ -17,6 +17,7 @@ mod navigation_corrections;
 mod navigation_ranges;
 mod outline;
 mod position;
+mod presentation;
 mod project_indexes;
 mod prose;
 #[path = "tests/protocol_registry/tests.rs"]

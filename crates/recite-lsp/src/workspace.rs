@@ -9,6 +9,7 @@ mod kernel_rebuild;
 mod kernel_standalone;
 mod lsp_features;
 mod outline;
+mod presentation;
 mod project_index;
 #[path = "project_refresh.rs"]
 mod project_refresh;
