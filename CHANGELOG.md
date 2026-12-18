@@ -9,21 +9,12 @@ versions before 1.0.
 ## [Unreleased]
 
 - The Writer Flatpak bundle is back.
-- `recite fmt` formats your project's sources and changes only whitespace. It cleans up indentation,
-  spacing after statement markers, trailing spaces and tabs, blank lines, and line endings. Prose
-  keeps its text and line breaks, and IDs stay untouched. Files with errors are reported and
-  skipped. Run `recite fmt --check` in CI to fail when any file needs formatting. The language
-  server formats documents with the same rules.
-- You can now set `indent` under `[format]` in `recite.project.toml` to `2`, `4`, or `"tab"` (the
-  default is `2` spaces). `recite fmt` and the language server use it, for formatting and for quick
-  fixes. Writer uses it for new beats, lines, and replies. When Writer inserts a passage after
-  another, it copies that passage's indentation instead. For library users, `ImportRequest` now has
-  an `indent` field for the sources an import writes.
-- The parser no longer silently drops lines it can't place by indentation. Previously, dialogue
-  could vanish from a file that validated without errors. After a nested statement, a line whose
-  indentation doesn't match its body is now error `RECITE_PARSE007`. Loose prose in a block body is
-  `RECITE_PARSE001`. A block header (`::`) indented inside a body starts a new block, the same as
-  one at the start of a line.
+- `recite fmt` formats `.recite` files, changing only whitespace. `--check` fails if a file needs
+  formatting. The language server formats with the same rules.
+- `[format] indent` in `recite.project.toml` sets the indent: `2` (the default), `4` or `"tab"`.
+  Formatting, quick fixes and Writer follow it.
+- The parser no longer silently drops a line it can't place by indentation. It reports
+  `RECITE_PARSE007` or `RECITE_PARSE001` instead, and an indented `::` header starts a new block.
 - A waiting prompt can be re-checked after the game's state changes, so a choice whose `requires=`
   now holds unlocks without leaving the prompt: `recheck_prompt` in the Rust runtime,
   `ReciteRequest::RecheckPrompt` in Bevy, `recheck_prompt()` in Godot, `RecheckPrompt()` in Unity,
