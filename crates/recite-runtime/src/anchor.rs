@@ -10,6 +10,6 @@ mod digest;
 mod key;
 mod position;
 
-pub(crate) use digest::{BlockDigests, DIGEST_ALGORITHM, Digest, block_digests};
-pub(crate) use key::{Landmark, Signature, StatementKey, statement_key};
+pub(crate) use digest::{BlockDigests, DIGEST_ALGORITHM, Digest, DigestCache};
+pub(crate) use key::{Landmark, Signature, StatementKey, statement_key, statement_landmark};
 pub(crate) use position::{Branch, PositionAnchor, ResumeAnchor, resume_anchor};

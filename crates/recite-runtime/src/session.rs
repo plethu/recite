@@ -50,7 +50,7 @@ pub(crate) enum SessionPhase {
 impl DialogueSession {
     pub(crate) fn new(
         header: &CompiledAssetHeader,
-        sources: &[CompiledSourceFile],
+        sources: Arc<[CompiledSourceFile]>,
         current_block: BlockIndex,
         current_range: StatementRange,
         compiled_payload_fingerprint: ContentFingerprint,
@@ -64,7 +64,7 @@ impl DialogueSession {
             source_map_id: header.source_map_id.clone(),
             schema_fingerprint: header.schema_fingerprint.clone(),
             compiled_payload_fingerprint,
-            sources: sources.into(),
+            sources,
             current_block,
             current_range,
             next_statement: current_range.start,

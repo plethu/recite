@@ -45,7 +45,7 @@ pub(crate) fn execute_runtime_fixture(
     messages: &Messages,
 ) -> Result<RuntimeExecution, CliError> {
     let mut session = open_session(asset, block, dialogue_preview)?;
-    let prompt_cardinality = PromptCardinality::new(asset)?;
+    let prompt_cardinality = PromptCardinality::new(asset);
     let mut projection = Projection {
         asset,
         prompt_cardinality: &prompt_cardinality,
@@ -106,7 +106,7 @@ pub(crate) fn execute_runtime_fixture(
 /// Projects a run into the transcript `run` prints and the document `trace` prints.
 struct Projection<'a> {
     asset: &'a CompiledDialogue,
-    prompt_cardinality: &'a PromptCardinality,
+    prompt_cardinality: &'a PromptCardinality<'a>,
     messages: &'a Messages,
     run: RunTranscript,
     trace_events: Vec<TraceEvent>,

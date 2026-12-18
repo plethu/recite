@@ -3,14 +3,15 @@ use recite_core::compiled::{
 };
 
 use crate::session_snapshot::{
-    DialogueSessionSnapshot, DialogueSessionSnapshotError, content_fingerprint_snapshot,
-    schema_fingerprint_snapshot, source_snapshot,
+    DialogueSessionSnapshot, DialogueSessionSnapshotError, SnapshotCache,
+    content_fingerprint_snapshot, schema_fingerprint_snapshot,
 };
 use crate::{AssetContentDifference, DialogueError};
 
 pub(super) fn ensure_snapshot_matches_asset(
     asset: &CompiledDialogue,
     snapshot: &DialogueSessionSnapshot,
+    cache: &mut SnapshotCache,
 ) -> Result<ContentFingerprint, DialogueSessionSnapshotError> {
     let actual_schema_fingerprint = schema_fingerprint_snapshot(&asset.header.schema_fingerprint);
     if snapshot.schema_fingerprint != actual_schema_fingerprint {
@@ -41,12 +42,7 @@ pub(super) fn ensure_snapshot_matches_asset(
     if snapshot.source_map_id != asset.header.source_map_id.as_str() {
         return asset_content_mismatch(snapshot, AssetContentDifference::SourceMap);
     }
-    let sources = asset
-        .sources
-        .iter()
-        .map(source_snapshot)
-        .collect::<Vec<_>>();
-    if snapshot.sources != sources {
+    if snapshot.sources != cache.sources(asset) {
         return asset_content_mismatch(snapshot, AssetContentDifference::SourceFingerprints);
     }
     let actual_compiled_payload_fingerprint = canonical_compiled_dialogue_fingerprint(asset)

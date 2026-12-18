@@ -77,7 +77,8 @@ pub(crate) fn run_watch_command(
         .map(|spec| Baseline::parse(spec, Path::new(".")))
         .or_else(|| Baseline::configured(discovery.manifest()))
         .map(|baseline| crate::assets::baseline(&project_root, &baseline, stderr, messages))
-        .transpose()?;
+        .transpose()?
+        .flatten();
     let mut state = WatchState::new(project_root);
     state.manifest = Some(discovery.manifest().clone());
     writeln!(
@@ -152,7 +153,7 @@ pub(crate) fn build_project_once(
 /// unreadable published asset) is printed and watching continues.
 fn report_save_impact(
     state: &WatchState,
-    baseline: Option<&save::Assets>,
+    baseline: Option<&save::DialogueBuild>,
     published: bool,
     stderr: &mut dyn Write,
     messages: &Messages,
@@ -161,8 +162,8 @@ fn report_save_impact(
     else {
         return;
     };
-    let report = save::published_assets(&state.project_root, manifest)
-        .and_then(|candidates| save::write_impact(stderr, messages, baseline, &candidates));
+    let report = save::published_dialogue(&state.project_root, manifest)
+        .and_then(|candidate| save::write_impact(stderr, messages, baseline, candidate));
     if let Err(error) = report {
         // Watch output goes to the terminal; a closed stderr has nowhere to report.
         let _ = writeln!(stderr, "{}", error.to_user_message(messages));

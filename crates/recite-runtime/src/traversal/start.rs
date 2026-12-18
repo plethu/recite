@@ -36,7 +36,7 @@ pub fn start_scene_with_options(
 
     Ok(DialogueSession::new(
         &asset.header,
-        &asset.sources,
+        asset.shared_sources(),
         block_index,
         compiled_block.statements,
         compiled_payload_fingerprint,

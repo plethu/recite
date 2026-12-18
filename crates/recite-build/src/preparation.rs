@@ -25,7 +25,13 @@ pub(super) fn prepare(
         Ok(report) => report,
         Err(error) => return classify_discovery_error(error),
     };
-    prepare_discovered_with_previous(&discovery, generation, snapshot_generation, previous)
+    prepare_discovered_with_previous(
+        &discovery,
+        generation,
+        snapshot_generation,
+        previous,
+        SourceCheck::BeforeBuild,
+    )
 }
 
 pub fn prepare_discovered(
@@ -33,14 +39,32 @@ pub fn prepare_discovered(
     generation: BuildGeneration,
     snapshot_generation: SnapshotGeneration,
 ) -> Result<ProjectBuildPreparation, ProjectBuildPreparationError> {
-    prepare_discovered_with_previous(discovery, generation, snapshot_generation, None)
+    prepare_discovered_with_previous(
+        discovery,
+        generation,
+        snapshot_generation,
+        None,
+        SourceCheck::BeforeBuild,
+    )
 }
 
-fn prepare_discovered_with_previous(
+/// When preparation lowers and validates a project's sources.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SourceCheck {
+    /// Before the request is ready, so malformed sources are rejected here.
+    BeforeBuild,
+    /// Not at all: the compile lowers and validates them anyway, so a caller that treats a
+    /// rejected preparation and a failed compile alike prepares again with
+    /// [`BeforeBuild`](Self::BeforeBuild) only when the compile fails.
+    ByBuild,
+}
+
+pub(crate) fn prepare_discovered_with_previous(
     discovery: &ProjectDiscoveryReport,
     generation: BuildGeneration,
     snapshot_generation: SnapshotGeneration,
     previous: Option<&ProjectBuildRequest>,
+    check: SourceCheck,
 ) -> Result<ProjectBuildPreparation, ProjectBuildPreparationError> {
     let discovered = discovery.manifest();
     let project_root = discovered.project_root().to_owned();
@@ -94,7 +118,10 @@ fn prepare_discovered_with_previous(
             generation,
             snapshot_generation,
         )?;
-        let validation = recite_compiler::compile::validate_build_request(&build);
+        let validation = match check {
+            SourceCheck::BeforeBuild => recite_compiler::compile::validate_build_request(&build),
+            SourceCheck::ByBuild => Vec::new(),
+        };
         captured = Some(build);
         if !validation.is_empty() {
             // Preserve the authoring diagnostic boundary for malformed sources.

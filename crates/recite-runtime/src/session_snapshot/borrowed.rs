@@ -12,7 +12,8 @@ use super::{
     block_digests_snapshot, content_fingerprint_snapshot, frame_snapshot, pending_prompt_snapshot,
     range_snapshot, schema_fingerprint_snapshot,
 };
-use crate::anchor::{BlockDigests, DIGEST_ALGORITHM, ResumeAnchor, block_digests, resume_anchor};
+use crate::anchor::{BlockDigests, DIGEST_ALGORITHM, ResumeAnchor, resume_anchor};
+use crate::session_snapshot::SnapshotCache;
 use crate::traversal::AssetView;
 use crate::{
     DialogueEffectRequest, DialogueError, DialogueSession,
@@ -62,6 +63,15 @@ impl<'a> SessionSnapshotRef<'a> {
         asset: &'a CompiledDialogue,
         session: &'a DialogueSession,
     ) -> Result<Self, DialogueError> {
+        Self::with_cache(asset, session, &mut SnapshotCache::default())
+    }
+
+    /// [`Self::new`], taking the block's digests from `cache`.
+    pub(crate) fn with_cache(
+        asset: &'a CompiledDialogue,
+        session: &'a DialogueSession,
+        cache: &mut SnapshotCache,
+    ) -> Result<Self, DialogueError> {
         let view = AssetView::new(asset)?;
         view.ensure_session_matches(session)?;
         let block = view.block_at(session.current_block)?;
@@ -78,7 +88,7 @@ impl<'a> SessionSnapshotRef<'a> {
             schema_fingerprint: schema_fingerprint_snapshot(&session.schema_fingerprint),
             sources: &session.sources,
             block_id: block.id.as_str(),
-            block_digests: block_digests(view, block)?,
+            block_digests: cache.digests(view, session.current_block)?,
             current_block: session.current_block.as_u32(),
             current_range: range_snapshot(session.current_range),
             next_statement: session.next_statement.as_u32(),

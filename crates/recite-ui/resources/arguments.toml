@@ -892,6 +892,20 @@ file = "string"
 [arguments."cli-upgrade-changed"]
 file = "string"
 
+[arguments."cli-upgrade-fixture-scene-ambiguous"]
+fixture = "string"
+scenes = "string"
+
+[arguments."cli-upgrade-fixture-scene-none"]
+fixture = "string"
+
+[arguments."cli-upgrade-fixture-scene-unchecked"]
+fixture = "string"
+
+[arguments."cli-upgrade-fixture-unreadable"]
+fixture = "string"
+reason = "string"
+
 [arguments."cli-error-schema-source-unneeded"]
 source = "string"
 
@@ -1013,6 +1027,9 @@ detail = "string"
 given = "string"
 declared = "string"
 
+[arguments."cli-warning-fixture-scene-unnamed"]
+fixture = "string"
+
 [arguments."cli-error-block-required"]
 asset = "string"
 
@@ -1063,6 +1080,11 @@ blocks = "string"
 path = "string"
 
 [arguments."cli-error-scene-unknown"]
+scene = "string"
+scenes = "string"
+
+[arguments."cli-error-fixture-scene-unknown"]
+fixture = "string"
 scene = "string"
 scenes = "string"
 
@@ -1207,6 +1229,44 @@ detail = "string"
 [arguments."cli-error-save-snapshot"]
 path = "string"
 detail = "string"
+
+[arguments."cli-report-heading"]
+since = "string"
+
+[arguments."cli-report-lines"]
+added = "integer"
+revised = "integer"
+removed = "integer"
+
+[arguments."cli-report-choices"]
+added = "integer"
+revised = "integer"
+removed = "integer"
+
+[arguments."cli-report-removed-ids"]
+ids = "string"
+
+[arguments."cli-report-saves"]
+resumed = "integer"
+total = "integer"
+
+[arguments."cli-report-fallbacks"]
+blocks = "string"
+
+[arguments."cli-report-unreached"]
+ids = "string"
+
+[arguments."cli-report-arms"]
+taken = "integer"
+total = "integer"
+
+[arguments."cli-report-more"]
+ids = "string"
+count = "integer"
+
+[arguments."cli-report-catalog"]
+catalog = "string"
+count = "integer"
 
 [arguments."cli-coverage-summary"]
 asset = "string"

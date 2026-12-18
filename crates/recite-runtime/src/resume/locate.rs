@@ -4,7 +4,7 @@ use recite_core::compiled::{
     CompiledBlock, CompiledMatchPattern, CompiledStatementKind, StatementIndex, StatementRange,
 };
 
-use crate::anchor::{StatementKey, statement_key};
+use crate::anchor::{StatementKey, statement_key, statement_landmark};
 use crate::session::{
     PendingEffect, PendingPrompt, PendingPromptChoice, SessionPhase, StatementFrame,
 };
@@ -16,6 +16,7 @@ use crate::session_snapshot::{
 };
 use crate::traversal::{AssetView, dialogue_effect_request};
 
+use super::landmarks::LandmarkSearch;
 use super::matching::{landmark_changed_kind, landmark_matches, signature_matches};
 use super::outcome::{PromptResume, ResumeFallbackReason};
 use super::relocate::landmark_from_snapshot;
@@ -35,6 +36,7 @@ pub(super) fn locate_session(
     block: &CompiledBlock,
     snapshot: &DialogueSessionSnapshot,
     structure_unchanged: bool,
+    search: &mut LandmarkSearch,
 ) -> Result<Result<LocatedPosition, ResumeFallbackReason>, DialogueSessionSnapshotError> {
     if snapshot.ended {
         let range = block.statements;
@@ -59,7 +61,7 @@ pub(super) fn locate_session(
                 "a resume frame must end at the branching statement it entered",
             ));
         }
-        let next = match locate(view, range, &frame.position)? {
+        let next = match locate(view, range, &frame.position, search)? {
             Ok(next) => next,
             Err(reason) => return Ok(Err(name_enclosing(reason, enclosing)?)),
         };
@@ -73,7 +75,7 @@ pub(super) fn locate_session(
         });
         range = child;
     }
-    let next = match locate(view, range, &anchor.position)? {
+    let next = match locate(view, range, &anchor.position, search)? {
         Ok(next) => next,
         Err(reason) => return Ok(Err(name_enclosing(reason, enclosing)?)),
     };
@@ -210,6 +212,7 @@ fn locate(
     view: AssetView<'_>,
     range: StatementRange,
     anchor: &DialoguePositionAnchorSnapshot,
+    search: &mut LandmarkSearch,
 ) -> Result<Result<StatementIndex, ResumeFallbackReason>, DialogueSessionSnapshotError> {
     let start = range.start.as_u32();
     let end = range_end(range)?.as_u32();
@@ -218,10 +221,8 @@ fn locate(
         Some(saved) => {
             let mut found = None;
             let mut changed_kind = false;
-            for index in start..end {
-                let StatementKey::Landmark(landmark) =
-                    statement_key(view, StatementIndex::new(index))?
-                else {
+            for index in search.candidates(view, start..end, saved) {
+                let Some(landmark) = statement_landmark(view, StatementIndex::new(index))? else {
                     continue;
                 };
                 changed_kind |= landmark_changed_kind(landmark, saved);

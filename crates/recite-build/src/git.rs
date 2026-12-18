@@ -10,17 +10,43 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+mod tree;
+
+pub use tree::files_at;
+pub(crate) use tree::{Tree, TreeEntry, Wanted};
+
 /// The repository root containing `anchor`, after checking `reference`
 /// names a commit there.
 pub fn repository_at(anchor: &Path, reference: &str) -> Result<PathBuf, String> {
-    let root = git_text(anchor, &["rev-parse", "--show-toplevel"], None)?
-        .trim_end()
-        .to_owned();
+    let commit = format!("{reference}^{{commit}}");
+    let found = git_text(
+        anchor,
+        &[
+            "rev-parse",
+            "--show-toplevel",
+            "--verify",
+            "--quiet",
+            &commit,
+        ],
+        None,
+    );
+    let root = match found
+        .as_deref()
+        .map(str::lines)
+        .map(|mut lines| lines.next())
+    {
+        Ok(Some(root)) => root.to_owned(),
+        // One call answers both questions when it succeeds; asking again apart tells the two
+        // failures apart.
+        _ => {
+            let root = git_text(anchor, &["rev-parse", "--show-toplevel"], None)?;
+            commit_id(Path::new(root.trim_end()), reference)?;
+            root.trim_end().to_owned()
+        }
+    };
     // `--show-toplevel` resolves symbolic links; resolve the same way so
     // `pathspec` can strip this prefix from canonical paths.
-    let root = std::fs::canonicalize(&root).unwrap_or_else(|_| PathBuf::from(root));
-    commit_id(&root, reference)?;
-    Ok(root)
+    Ok(std::fs::canonicalize(&root).unwrap_or_else(|_| PathBuf::from(root)))
 }
 
 /// The commit `reference` names in the repository containing `anchor`, so a
@@ -59,80 +85,8 @@ pub fn pathspec(root: &Path, path: &Path) -> Result<String, String> {
     Ok(relative.to_string_lossy().into_owned())
 }
 
-/// Files under `pathspecs` at `reference` whose repository path `keep`
-/// accepts, as `(repository path, contents)`. Only accepted files are read;
-/// symbolic links are skipped, since their targets are listed in their own
-/// right.
-pub fn files_at(
-    root: &Path,
-    reference: &str,
-    pathspecs: &[String],
-    keep: impl Fn(&str) -> bool,
-) -> Result<Vec<(String, Vec<u8>)>, String> {
-    let mut files = Vec::new();
-    for_each_file_at(root, reference, pathspecs, keep, |path, entry| {
-        if let TreeEntry::File(contents) = entry {
-            files.push((path.to_owned(), contents.to_vec()));
-        }
-        Ok(())
-    })?;
-    Ok(files)
-}
-
-/// A file in a revision's tree.
-pub(crate) enum TreeEntry<'a> {
-    File(&'a [u8]),
-    /// A symbolic link, with the target it stores.
-    Link(&'a str),
-}
-
-/// Passes each file under `pathspecs` at `reference` whose repository path
-/// `keep` accepts to `each`, one at a time, so only one file is held in
-/// memory. Returns how many entries were passed.
-pub(crate) fn for_each_file_at(
-    root: &Path,
-    reference: &str,
-    pathspecs: &[String],
-    keep: impl Fn(&str) -> bool,
-    mut each: impl FnMut(&str, TreeEntry<'_>) -> Result<(), String>,
-) -> Result<usize, String> {
-    let mut listing_args = vec!["ls-tree", "-r", "-z", reference, "--"];
-    listing_args.extend(pathspecs.iter().map(String::as_str));
-    let listing = git_text(root, &listing_args, None)?;
-    // Entries are `<mode> <type> <object>\t<path>`. Only blobs have contents;
-    // submodule gitlinks are not part of this repository's tree.
-    let files = listing
-        .split('\0')
-        .filter_map(|entry| {
-            let (header, path) = entry.split_once('\t')?;
-            let mut fields = header.split(' ');
-            let (mode, kind, object) = (fields.next()?, fields.next()?, fields.next()?);
-            (kind == "blob" && keep(path))
-                .then(|| (path.to_owned(), object.to_owned(), mode == SYMLINK_MODE))
-        })
-        .collect::<Vec<_>>();
-    // Objects are requested by ID, so paths may contain any character.
-    let objects = files
-        .iter()
-        .map(|(_, object, _)| object.clone())
-        .collect::<Vec<_>>();
-    cat_objects(root, &objects, |index, contents| {
-        let (path, _, link) = &files[index];
-        if *link {
-            let target = std::str::from_utf8(contents)
-                .map_err(|_| format!("the target of link {path} is not UTF-8"))?;
-            each(path, TreeEntry::Link(target))
-        } else {
-            each(path, TreeEntry::File(contents))
-        }
-    })?;
-    Ok(files.len())
-}
-
-const SYMLINK_MODE: &str = "120000";
-
 /// Streams the contents of `objects`, in order, to `each` with their index.
-fn cat_objects(
+pub(super) fn cat_objects(
     root: &Path,
     objects: &[String],
     mut each: impl FnMut(usize, &[u8]) -> Result<(), String>,
@@ -190,7 +144,11 @@ fn read_batch_object(output: &mut dyn BufRead, contents: &mut Vec<u8>) -> Result
     Ok(())
 }
 
-fn git_text(directory: &Path, args: &[&str], input: Option<&[u8]>) -> Result<String, String> {
+pub(super) fn git_text(
+    directory: &Path,
+    args: &[&str],
+    input: Option<&[u8]>,
+) -> Result<String, String> {
     String::from_utf8(git(directory, args, input)?)
         .map_err(|_| "git output is not valid UTF-8".to_owned())
 }

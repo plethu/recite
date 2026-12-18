@@ -8,6 +8,61 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- `recite report --since REF` shows a reviewer what a change does to the dialogue, in one place:
+  - lines and choices added, revised or removed
+  - removed IDs, whose translations and saves no longer match
+  - how many saves still resume, and where the rest fall back
+  - new or revised lines and choices that no fixture reaches
+  - how many entries in each translation catalogue need translation or review
+
+  `--format markdown` writes it as a pull request comment, and the team guide has a GitHub Actions
+  workflow that posts it on each pull request.
+- A fixture can name the scene it plays with `scene` under `[dialogue]`. `recite run`, `trace`,
+  `coverage` and `report` then start it at that scene's start block. A fixture that names no scene
+  still runs from every scene's start block, with a warning when the project has more than one. The
+  scene becomes required in 0.4.0: a fixture written for one scene rarely fits another, and running
+  each fixture once keeps reports quick on large projects. `recite project upgrade` adds `scene` to
+  each fixture that runs in only one scene.
+- `recite save impact --since`, `recite report` and the language server check out only the manifest,
+  the schema and the `.recite` files of a revision, so a repository that also holds the game's art
+  and audio stays quick to compare against.
+- The language server reports a save fallback once, rather than once for each scene that uses the
+  block. Grouping a removed block's fallbacks no longer grows with the square of the number of
+  scenes.
+- Checking whether a save point still resumes no longer slows down as a project gains source files
+  or as its blocks grow longer. This covers `recite save impact`, `recite report`, `recite watch`
+  and the language server. Sessions share their asset's list of source files, so starting or
+  resuming one no longer copies it.
+- `recite report` and `recite save impact --since` build the revision and the working tree at the
+  same time, and check a valid project's sources once rather than twice. When the manifest, schema
+  and sources are the same at the revision, `recite report` reports that no dialogue changed without
+  building either side. For translation counts, it extracts only the source files with added or
+  revised lines and choices, and refreshes only those catalogue entries.
+- Save impact checks a project's blocks on up to four threads, in `recite save impact`, `recite
+  report`, `recite watch` and the language server.
+- `recite compile` and `recite watch` encode a project's dialogue once for all its scenes, rather
+  than once for each scene.
+- Fixture runs in `recite run`, `trace`, `coverage` and `report` no longer slow down as the project
+  gains blocks or as a run makes more choices.
+- In `recite-build`, `build_dialogue`, `dialogue_at_revision`, `load_dialogue` and
+  `load_baseline_dialogue` build a project's dialogue once and return it as a `DialogueBuild`, with
+  every asset ID it's written under. Recite compiles all of a project's sources together, so every
+  scene's asset holds the same dialogue. Building each asset separately made large projects slow to
+  compare. `DialogueBuild::into_asset` returns the dialogue under one asset ID. `build_discovered`,
+  `project_at_revision`, `load_assets`, `load_baseline` and `CompiledAssets` are deprecated and will
+  be removed in 0.4.0.
+- For tools built on Recite's crates:
+  - `recite_build::PreparedDialogue` reads and fingerprints a project's inputs before compiling, so
+    two projects can be compared before either is built.
+  - `DialogueBuild::first_asset_missing_from` returns the first asset ID that one build writes and
+    another doesn't.
+  - `recite_config::find_project_root` finds a project's directory without reading its files.
+  - `recite_core::compiled::encode_compiled_dialogue_messagepack_under` encodes one dialogue under
+    several asset headers.
+  - In `recite_core::po`, `PoDocument::restricted_to` cuts a catalogue down to the given contexts,
+    so those entries refresh as they would in the whole catalogue.
+  - `recite_compiler::pot::extract_accepted_pot` extracts entries from sources a build has already
+    accepted, without checking them again.
 - A fixture can now list several values for a condition, or several choices for a prompt. The run
   uses the next one each time, so one fixture can test:
   - a hub that returns to its own menu

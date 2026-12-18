@@ -1,5 +1,6 @@
 //! `save`: players' saved sessions across dialogue patches.
 
+use std::collections::BTreeSet;
 use std::io::Write;
 use std::path::Path;
 
@@ -10,36 +11,39 @@ use crate::i18n::Messages;
 mod impact;
 mod inspect;
 
-pub(crate) use crate::assets::Assets;
+pub(crate) use crate::assets::DialogueBuild;
 
-/// The published scene assets of a project, as `watch` last wrote them.
-pub(crate) fn published_assets(
+/// The dialogue `watch` last published, and every scene asset ID it wrote it under. None when the
+/// project declares no scenes. A build writes the same dialogue under each asset ID, so only one
+/// asset is read.
+pub(crate) fn published_dialogue(
     project_root: &Path,
     manifest: &recite_config::ProjectManifest,
-) -> Result<Assets, CliError> {
-    manifest
+) -> Result<Option<DialogueBuild>, CliError> {
+    let mut seen = BTreeSet::new();
+    let assets = manifest
         .source()
         .manifest()
         .scenes
         .iter()
-        .map(|scene| scene.asset.as_str())
-        .collect::<std::collections::BTreeSet<_>>()
-        .into_iter()
-        .map(|asset| {
-            let dialogue = recite_build::read_compiled_asset(&project_root.join(asset))?;
-            Ok((dialogue.header.asset_id.as_str().to_owned(), dialogue))
-        })
-        .collect()
+        .filter(|scene| seen.insert(scene.asset.as_str()))
+        .map(|scene| scene.asset.clone())
+        .collect::<Vec<_>>();
+    let Some(first) = assets.first() else {
+        return Ok(None);
+    };
+    let dialogue = recite_build::read_compiled_asset(&project_root.join(first))?;
+    Ok(Some(DialogueBuild::new(dialogue, assets)))
 }
 
-/// Writes the readable save-impact report of `candidates` against `baselines`.
+/// Writes the readable save-impact report of `candidate` against `baseline`.
 pub(crate) fn write_impact(
     out: &mut dyn Write,
     messages: &Messages,
-    baselines: &Assets,
-    candidates: &Assets,
+    baseline: &DialogueBuild,
+    candidate: Option<DialogueBuild>,
 ) -> Result<(), CliError> {
-    impact::write_reports(out, messages, baselines, candidates)
+    impact::write_reports(out, messages, baseline, candidate)
 }
 
 pub(super) fn run(

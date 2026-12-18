@@ -1,15 +1,21 @@
 #![cfg(test)]
 //! Save-impact analysis classifies every save point of a shipped asset.
 
+use std::collections::BTreeSet;
+use std::fmt::Write as _;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::compiled::{
     CompiledAssetId, CompiledDialogue, CompiledMatchPattern, CompilerVersion, SchemaFingerprint,
     SourceMapId,
 };
+use recite_runtime::DialogueError;
 use recite_runtime::resume::{
-    PromptResume, ResumeFallbackReason, ResumeLevel, SavePointKind, SavePointOutcome,
-    analyze_save_impact, analyze_save_impact_until,
+    PromptResume, ResumeFallbackReason, ResumeLevel, SaveImpactReport, SavePointKind,
+    SavePointOutcome, analyze_save_impact, analyze_save_impact_until,
 };
+use recite_runtime::snapshot::DialogueSessionSnapshotError;
 
 const BASE: &str = concat!(
     ":: start default\n",
@@ -29,12 +35,18 @@ const BASE: &str = concat!(
 );
 
 fn compile(source: &str) -> CompiledDialogue {
+    compile_files("dialogue/main.recitec", &[("dialogue/a.recite", source)])
+}
+
+fn compile_files(asset: &str, files: &[(&str, &str)]) -> CompiledDialogue {
     compile_inputs(
-        [CompileInput::new("dialogue/a.recite", source)],
+        files
+            .iter()
+            .map(|(path, source)| CompileInput::new(*path, *source)),
         CompileOptions::new(
             CompilerVersion::new("0.0.1").expect("compiler"),
-            CompiledAssetId::new("dialogue/main.recitec").expect("asset id"),
-            SourceMapId::new("dialogue/main.recitec.map").expect("map id"),
+            CompiledAssetId::new(asset).expect("asset id"),
+            SourceMapId::new(format!("{asset}.map")).expect("map id"),
             SchemaFingerprint::NoSchema,
         ),
     )
@@ -73,6 +85,58 @@ fn a_stopped_analysis_returns_nothing() {
         report,
         Some(analyze_save_impact(&base, &base).expect("analyses"))
     );
+}
+
+#[test]
+fn assets_with_different_ids_are_not_compared() {
+    let other = compile_files("dialogue/other.recitec", &[("dialogue/a.recite", BASE)]);
+    assert!(matches!(
+        analyze_save_impact(&compile(BASE), &other),
+        Err(DialogueSessionSnapshotError::Runtime(
+            DialogueError::AssetMismatch { .. }
+        ))
+    ));
+}
+
+#[test]
+fn other_source_files_do_not_change_how_a_save_point_resumes() {
+    let quiet = (0..40)
+        .map(|n| {
+            (
+                format!("dialogue/q{n}.recite"),
+                format!(":: q{n}\n> @q{n}\n  Quiet.\n"),
+            )
+        })
+        .collect::<Vec<_>>();
+    let edited = BASE.replace("  Two.", "  Two, then.");
+    let alone = analyze_save_impact(&compile(BASE), &compile(&edited)).expect("analyses");
+    let among_many = analyze_save_impact(
+        &compile_files("dialogue/main.recitec", &beside(BASE, &quiet)),
+        &compile_files("dialogue/main.recitec", &beside(&edited, &quiet)),
+    )
+    .expect("analyses");
+    assert_eq!(outside_quiet(&among_many), outside_quiet(&alone));
+    // Each quiet file adds a block start and a line.
+    assert_eq!(among_many.summary().total, alone.summary().total + 40 * 2);
+}
+
+fn beside<'a>(main: &'a str, others: &'a [(String, String)]) -> Vec<(&'a str, &'a str)> {
+    std::iter::once(("dialogue/a.recite", main))
+        .chain(
+            others
+                .iter()
+                .map(|(path, source)| (path.as_str(), source.as_str())),
+        )
+        .collect()
+}
+
+fn outside_quiet(report: &SaveImpactReport) -> Vec<(SavePointKind, SavePointOutcome)> {
+    report
+        .points
+        .iter()
+        .filter(|point| !point.block_id.as_str().starts_with('q'))
+        .map(|point| (point.kind.clone(), point.outcome.clone()))
+        .collect()
 }
 
 #[test]
@@ -276,4 +340,125 @@ fn match_arms_traversal_can_never_select_are_not_save_points() {
     // line after: the repeated arms are never entered.
     assert_eq!(report.summary().total, 4);
     assert_eq!(report.fallbacks().count(), 0);
+}
+
+#[test]
+fn saved_landmarks_are_found_by_their_ids() {
+    let base = compile(concat!(
+        ":: start default\n",
+        "> @l_a\n  A.\n",
+        "> @l_b\n  B.\n",
+        "> @l_c\n  C.\n",
+        "> @l_d\n  D.\n",
+        "> @l_ask\n  Pick.\n",
+        "  ? @c_x\n    X.\n    -> END\n",
+        "  ? @c_y\n    Y.\n    -> END\n",
+    ));
+    let patched = compile(concat!(
+        ":: start default\n",
+        "> @l_b\n  B.\n",
+        "> @l_d\n  D.\n",
+        "  ? @c_d\n    On.\n    -> other\n",
+        "> @l_ask\n  Pick.\n",
+        "  ? @c_x\n    X.\n    -> END\n",
+        "> @l_again\n  Again.\n",
+        "  ? @c_y\n    Y.\n    -> END\n",
+        "\n",
+        ":: other\n",
+        "> @l_c\n  C.\n",
+        "-> END\n",
+    ));
+    let report = analyze_save_impact(&base, &patched).expect("analyses");
+    let after = |line: &str| {
+        let line = recite_core::LineId::new(line).expect("id");
+        report
+            .points
+            .iter()
+            .find(|point| point.kind == SavePointKind::AfterLine { line: line.clone() })
+            .map(|point| point.outcome.clone())
+            .expect("save point is reported")
+    };
+    let reason = |outcome: SavePointOutcome| match outcome {
+        SavePointOutcome::Fallback { reason, .. } => Some(reason),
+        _ => None,
+    };
+    assert!(matches!(
+        reason(after("l_a")),
+        Some(ResumeFallbackReason::LandmarkRemoved { .. })
+    ));
+    assert!(matches!(after("l_b"), SavePointOutcome::Resumes { .. }));
+    assert!(matches!(
+        reason(after("l_c")),
+        Some(ResumeFallbackReason::LandmarkMoved { .. })
+    ));
+    // Now a prompt's line: still here, but no longer a line to resume after.
+    assert!(matches!(
+        reason(after("l_d")),
+        Some(ResumeFallbackReason::LandmarkRemoved { .. })
+    ));
+    let prompt = report
+        .points
+        .iter()
+        .find(|point| matches!(point.kind, SavePointKind::Prompt { .. }))
+        .expect("prompt");
+    // Its line is in one prompt and one of its choices in the other.
+    assert!(matches!(
+        reason(prompt.outcome.clone()),
+        Some(ResumeFallbackReason::LandmarkAmbiguous { .. })
+    ));
+}
+
+/// Enough blocks that the analysis spreads them over several threads.
+fn many_blocks(removed: impl Fn(usize) -> bool) -> String {
+    (0..200).fold(String::new(), |mut source, block| {
+        let opening = if block == 0 { " default" } else { "" };
+        let _ = writeln!(source, ":: b{block}{opening}");
+        if !removed(block) {
+            let _ = write!(source, "> @l{block}\n  Line {block}.\n");
+        }
+        source.push_str("-> END\n\n");
+        source
+    })
+}
+
+#[test]
+fn points_of_many_blocks_come_back_in_block_order() {
+    let base = compile(&many_blocks(|_| false));
+    let report = analyze_save_impact(&base, &compile(&many_blocks(|block| block % 7 == 3)))
+        .expect("analyses");
+    let order = base
+        .blocks
+        .iter()
+        .flat_map(|block| [block.id.as_str(), block.id.as_str()])
+        .collect::<Vec<_>>();
+    assert_eq!(
+        report
+            .points
+            .iter()
+            .map(|point| point.block_id.as_str())
+            .collect::<Vec<_>>(),
+        order
+    );
+    let fallbacks = report
+        .fallbacks()
+        .map(|point| point.block_id.as_str().to_owned())
+        .collect::<Vec<_>>();
+    let removed = (0..200)
+        .filter(|block| block % 7 == 3)
+        .map(|block| format!("b{block}"))
+        .collect::<BTreeSet<_>>();
+    assert_eq!(fallbacks.iter().cloned().collect::<BTreeSet<_>>(), removed);
+    assert_eq!(fallbacks.len(), removed.len());
+}
+
+#[test]
+fn stopping_an_analysis_of_many_blocks_returns_nothing() {
+    let base = compile(&many_blocks(|_| false));
+    let checks = AtomicUsize::new(0);
+    let stopped = analyze_save_impact_until(&base, &base, || {
+        checks.fetch_add(1, Ordering::Relaxed) + 1 >= 5
+    })
+    .expect("analyses");
+    assert_eq!(stopped, None);
+    assert_eq!(checks.load(Ordering::Relaxed), 5);
 }

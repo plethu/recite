@@ -29,6 +29,12 @@ pub(crate) enum ProjectDefaultError {
     BlockAmbiguous { asset: String, blocks: Vec<String> },
     /// `--scene` named no scene of the project.
     SceneUnknown { scene: String, scenes: Vec<String> },
+    /// A fixture's `[dialogue] scene` named no scene of the project.
+    FixtureSceneUnknown {
+        fixture: String,
+        scene: String,
+        scenes: Vec<String>,
+    },
     /// A project to play declares no scenes to start from.
     NoScenes,
     /// `play` was given a dialogue source file rather than a project or compiled asset.
@@ -99,6 +105,15 @@ impl std::fmt::Display for ProjectDefaultError {
                 "recite.project.toml has no scene {scene}; its scenes are {}",
                 scenes.join(", ")
             ),
+            Self::FixtureSceneUnknown {
+                fixture,
+                scene,
+                scenes,
+            } => write!(
+                formatter,
+                "{fixture} names scene {scene}, which recite.project.toml doesn't declare; its scenes are {}",
+                scenes.join(", ")
+            ),
             Self::NoScenes => formatter.write_str(
                 "recite.project.toml declares no scenes to play; pass a compiled asset and --block",
             ),
@@ -161,6 +176,18 @@ impl ProjectDefaultError {
             Self::SceneUnknown { scene, scenes } => messages.format(
                 MsgId::CliErrorSceneUnknown,
                 [("scene", scene.clone()), ("scenes", scenes.join(", "))],
+            ),
+            Self::FixtureSceneUnknown {
+                fixture,
+                scene,
+                scenes,
+            } => messages.format(
+                MsgId::CliErrorFixtureSceneUnknown,
+                [
+                    ("fixture", fixture.clone()),
+                    ("scene", scene.clone()),
+                    ("scenes", scenes.join(", ")),
+                ],
             ),
             Self::NoScenes => messages.text(MsgId::CliErrorNoScenes),
             Self::PlaySource { path } => {

@@ -5,7 +5,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::compile::CompileInput;
-use recite_config::discover_project;
+use recite_config::{ProjectDiscoveryReport, discover_project};
 use recite_core::po::PoDocument;
 use recite_core::schema::ProjectSchema;
 
@@ -57,6 +57,16 @@ impl ProjectFiles {
     ) -> Result<Self, CliError> {
         let report = discover_project(project_root)
             .map_err(|source| CliError::ProjectDiscovery { source })?;
+        Self::from_report(&report, extra_catalogs, stderr, messages)
+    }
+
+    /// The files of a project already discovered, with the same refusals as [`Self::load`].
+    pub(super) fn from_report(
+        report: &ProjectDiscoveryReport,
+        extra_catalogs: &[PathBuf],
+        stderr: &mut dyn Write,
+        messages: &Messages,
+    ) -> Result<Self, CliError> {
         // A partial source walk would report present entries as removed.
         if !report.is_complete() {
             let diagnostics = report

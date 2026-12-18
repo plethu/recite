@@ -18,6 +18,8 @@ mod authoring_catalog_resolution;
 mod authoring_catalog_summary;
 #[path = "authoring_catalog_summary_corrections.rs"]
 mod authoring_catalog_summary_corrections;
+#[path = "authoring_changes.rs"]
+mod authoring_changes;
 #[path = "authoring_coverage.rs"]
 mod authoring_coverage;
 #[path = "authoring_edit_cancellation.rs"]

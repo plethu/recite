@@ -98,3 +98,49 @@ fn outside_a_project_run_still_needs_an_asset_and_a_fixture() {
     refused.assert_failure();
     refused.assert_stderr_contains("pass --fixture");
 }
+
+#[test]
+fn a_fixture_naming_a_scene_runs_from_that_scene() {
+    let (_temp, project) = starter();
+    let manifest = project.join("recite.project.toml");
+    let text = fs::read_to_string(&manifest).expect("manifest");
+    fs::write(
+        &manifest,
+        format!(
+            "{text}\n[[scenes]]\nid = \"supper\"\nasset = \"build/main.recitec\"\nblock = \"serve_stew\"\nparticipants = [\"innkeeper\"]\n"
+        ),
+    )
+    .expect("second scene");
+    fs::write(
+        project.join("supper.toml"),
+        "[dialogue]\nscene = \"supper\"\n",
+    )
+    .expect("fixture");
+
+    let traced = run(recite()
+        .current_dir(&project)
+        .args(["trace", "--fixture", "supper.toml"]));
+    traced.assert_success();
+    traced.assert_stdout_contains(r#""block": "serve_stew""#);
+
+    // The scene's own asset, given explicitly, still starts at the scene's block.
+    let explicit = run(recite().current_dir(&project).args([
+        "trace",
+        "--fixture",
+        "supper.toml",
+        "build/main.recitec",
+    ]));
+    explicit.assert_success();
+    explicit.assert_stdout_contains(r#""block": "serve_stew""#);
+
+    // Without the scene, two scenes start this asset, so the block is asked for.
+    fs::write(project.join("supper.toml"), "").expect("unnamed fixture");
+    let refused = run(recite().current_dir(&project).args([
+        "trace",
+        "--fixture",
+        "supper.toml",
+        "build/main.recitec",
+    ]));
+    refused.assert_failure();
+    refused.assert_stderr_contains("pass --block");
+}

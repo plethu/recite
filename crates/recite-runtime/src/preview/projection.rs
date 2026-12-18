@@ -61,10 +61,18 @@ impl<'asset> PreviewSession<'asset> {
         self.state.block = self.current_block_id_opt();
         self.state.locale = self.session.locale().cloned();
         // Choice history only appends during traversal. Restart and restore
-        // install a new projection; unchanged rows can stay shared.
-        if self.state.selected_choice_history.len() != self.session.selected_choice_history().len()
-        {
-            self.state.selected_choice_history = self.session.selected_choice_history().into();
+        // install a new projection; unchanged rows can stay shared. Earlier
+        // outputs keep their own rows, so only an unshared history grows in
+        // place.
+        let history = self.session.selected_choice_history();
+        let projected = &mut self.state.selected_choice_history;
+        if projected.len() != history.len() {
+            match Arc::get_mut(projected) {
+                Some(rows) if rows.len() < history.len() => {
+                    rows.extend_from_slice(&history[rows.len()..]);
+                }
+                _ => *projected = Arc::new(history.to_vec()),
+            }
         }
         // Deferred mutations copy shared histories, keeping earlier outputs
         // immutable. Restore also reuses the validated session allocation.

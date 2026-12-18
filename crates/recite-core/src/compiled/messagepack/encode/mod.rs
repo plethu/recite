@@ -15,6 +15,14 @@ pub(super) fn serialize_messagepack(
         .map_err(|error| super::CompiledAssetEncodeError::MessagePack(error.to_string()))
 }
 
+/// The bytes an encoding of a dialogue with `header` starts with, before its tables.
+pub(super) fn serialize_prefix(
+    header: &crate::compiled::CompiledAssetHeader,
+) -> Result<Vec<u8>, super::CompiledAssetEncodeError> {
+    rmp_serde::to_vec(&root::MsgPrefix(header))
+        .map_err(|error| super::CompiledAssetEncodeError::MessagePack(error.to_string()))
+}
+
 pub(super) fn write_messagepack(
     dialogue: &CompiledDialogue,
     writer: &mut impl std::io::Write,

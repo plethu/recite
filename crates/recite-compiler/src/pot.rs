@@ -41,26 +41,54 @@ pub fn extract_pot_with_schema(
     extract_pot_with_optional_schema(inputs, Some(schema))
 }
 
-fn extract_pot_with_optional_schema(
+/// Extract line and choice entries from sources a build has already accepted, without checking
+/// them again. Only the inputs given are read, so a caller can take the entries of some of a
+/// project's files.
+#[must_use]
+pub fn extract_accepted_pot(inputs: impl IntoIterator<Item = CompileInput>) -> PotExtractionReport {
+    match lower(inputs) {
+        Ok(source_files) => PotExtractionReport {
+            diagnostics: Vec::new(),
+            catalog: Some(collect_pot(&source_files, None)),
+        },
+        Err(diagnostics) => PotExtractionReport {
+            diagnostics,
+            catalog: None,
+        },
+    }
+}
+
+fn lower(
     inputs: impl IntoIterator<Item = CompileInput>,
-    schema: Option<&ProjectSchema>,
-) -> PotExtractionReport {
+) -> Result<Vec<SourceFile>, Vec<Diagnostic>> {
     let mut source_files = Vec::new();
     let mut diagnostics = Vec::new();
-
     for input in inputs {
         let lowered = lower_source_file(&input.path, &input.source);
         diagnostics.extend(lowered.diagnostics);
         source_files.push(lowered.source_file);
     }
-
     sort_diagnostics_by_source(&mut diagnostics);
-    if !diagnostics.is_empty() {
-        return PotExtractionReport {
-            diagnostics,
-            catalog: None,
-        };
+    if diagnostics.is_empty() {
+        Ok(source_files)
+    } else {
+        Err(diagnostics)
     }
+}
+
+fn extract_pot_with_optional_schema(
+    inputs: impl IntoIterator<Item = CompileInput>,
+    schema: Option<&ProjectSchema>,
+) -> PotExtractionReport {
+    let source_files = match lower(inputs) {
+        Ok(source_files) => source_files,
+        Err(diagnostics) => {
+            return PotExtractionReport {
+                diagnostics,
+                catalog: None,
+            };
+        }
+    };
 
     let validation = if let Some(schema) = schema {
         validate_inputs(

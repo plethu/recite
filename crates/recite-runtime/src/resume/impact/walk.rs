@@ -1,6 +1,7 @@
 //! Walk a baseline asset's reachable save points and classify each one.
 
 use std::collections::BTreeSet;
+use std::mem;
 use std::sync::Arc;
 
 use recite_core::{
@@ -15,14 +16,19 @@ use recite_core::{
 use crate::session::{
     PendingEffect, PendingPrompt, PendingPromptChoice, SessionPhase, StatementFrame,
 };
-use crate::session_snapshot::{DialogueSessionSnapshotError, snapshot_session};
+use crate::session_snapshot::{
+    DialogueSessionSnapshotError, DialogueSessionSourceSnapshot, SnapshotCache, snapshot_with,
+    source_snapshot,
+};
 use crate::traversal::{
     AssetView, dialogue_effect_request, runtime_effect_request_for_trace_counter,
 };
 use crate::{ChoiceAvailability, DialogueError, DialogueSession, DialogueSessionOptions};
 
+use super::super::landmarks::ResumeCache;
 use super::super::outcome::{ResumeOptions, SessionResume};
-use super::super::relocate::resume_session;
+use super::super::relocate::resume_in;
+use super::claims::BlockWalk;
 use super::{SavePointImpact, SavePointKind, SavePointOutcome};
 
 pub(super) struct Walker<'a> {
@@ -31,6 +37,11 @@ pub(super) struct Walker<'a> {
     candidate: &'a CompiledDialogue,
     candidate_view: AssetView<'a>,
     payload: ContentFingerprint,
+    /// The baseline's sources in snapshot form, lent to each point's snapshot in turn, so a save
+    /// point costs the same however many source files the asset has.
+    sources: Vec<DialogueSessionSourceSnapshot>,
+    baseline_cache: SnapshotCache,
+    candidate_cache: ResumeCache,
     frames: Vec<StatementFrame>,
     points: Vec<SavePointImpact>,
 }
@@ -59,18 +70,20 @@ impl<'a> Walker<'a> {
             candidate,
             candidate_view,
             payload,
+            sources: baseline.sources.iter().map(source_snapshot).collect(),
+            baseline_cache: SnapshotCache::default(),
+            candidate_cache: ResumeCache::for_many_resumes(),
             frames: Vec::new(),
             points: Vec::new(),
         }
     }
-
-    pub(super) fn into_points(self) -> Vec<SavePointImpact> {
-        self.points
-    }
 }
 
-impl Walker<'_> {
-    pub(super) fn block(&mut self, index: BlockIndex) -> Result<(), DialogueSessionSnapshotError> {
+impl BlockWalk for Walker<'_> {
+    type Point = SavePointImpact;
+    type Error = DialogueSessionSnapshotError;
+
+    fn block(&mut self, index: BlockIndex) -> Result<(), DialogueSessionSnapshotError> {
         let block = self.view.block_at(index)?;
         self.frames.clear();
         self.classify(
@@ -87,6 +100,13 @@ impl Walker<'_> {
         self.range(index, block.statements).map(|_| ())
     }
 
+    /// The points classified since the last call, in walk order.
+    fn take_points(&mut self) -> Vec<SavePointImpact> {
+        mem::take(&mut self.points)
+    }
+}
+
+impl Walker<'_> {
     /// Walks a range, returning whether traversal always leaves it before its
     /// end, so statements after the branch that holds it are unreachable.
     fn range(
@@ -254,7 +274,7 @@ impl Walker<'_> {
         let block = self.view.block_at(block_index)?;
         let mut session = DialogueSession::new(
             &self.baseline.header,
-            &self.baseline.sources,
+            self.baseline.shared_sources(),
             block_index,
             block.statements,
             self.payload.clone(),
@@ -267,8 +287,17 @@ impl Walker<'_> {
         session.previous_prompt_choices = point.prompt_choices;
         session.phase = point.phase;
         session.deferred_effects = Arc::new(Vec::new());
-        let snapshot = snapshot_session(self.baseline, &session)?;
-        let outcome = match resume_session(self.candidate, snapshot, &ResumeOptions::new())? {
+        let sources = mem::take(&mut self.sources);
+        let snapshot = snapshot_with(self.baseline, &session, sources, &mut self.baseline_cache)?;
+        let resumed = resume_in(
+            self.candidate,
+            self.candidate_view,
+            &snapshot,
+            &ResumeOptions::new(),
+            &mut self.candidate_cache,
+        );
+        self.sources = snapshot.sources;
+        let outcome = match resumed? {
             SessionResume::Resumed { report, .. } => SavePointOutcome::Resumes {
                 level: report.level,
                 prompt: report.prompt,

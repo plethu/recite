@@ -58,6 +58,14 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliUpgradeHeldCount => Some("cli-upgrade-held-count"),
         super::MsgId::CliUpgradeWouldChange => Some("cli-upgrade-would-change"),
         super::MsgId::CliUpgradeChanged => Some("cli-upgrade-changed"),
+        super::MsgId::CliUpgradeFixtureSceneAmbiguous => {
+            Some("cli-upgrade-fixture-scene-ambiguous")
+        }
+        super::MsgId::CliUpgradeFixtureSceneNone => Some("cli-upgrade-fixture-scene-none"),
+        super::MsgId::CliUpgradeFixtureSceneUnchecked => {
+            Some("cli-upgrade-fixture-scene-unchecked")
+        }
+        super::MsgId::CliUpgradeFixtureUnreadable => Some("cli-upgrade-fixture-unreadable"),
         super::MsgId::CliUpgradeInvalid => Some("cli-upgrade-invalid"),
         super::MsgId::CliErrorSchemaSourceUnneeded => Some("cli-error-schema-source-unneeded"),
         _ => None,

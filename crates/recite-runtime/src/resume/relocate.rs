@@ -7,11 +7,11 @@ use recite_core::{
     compiled::{BlockIndex, CompiledDialogue},
 };
 
-use crate::anchor::{BlockDigests, block_digests};
+use crate::anchor::BlockDigests;
 use crate::session_serialization::references::{
     choice_id, invalid_snapshot, invalid_snapshot_with_source, restore_effects, restore_locale,
 };
-use crate::session_serialization::{decode_session_snapshot_messagepack, restore_session};
+use crate::session_serialization::{decode_session_snapshot_messagepack, restore_with};
 use crate::session_snapshot::{
     CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION, DialogueBlockDigestsSnapshot,
     DialogueLandmarkSnapshot, DialogueSessionSnapshot, DialogueSessionSnapshotError,
@@ -21,6 +21,7 @@ use crate::session_snapshot::{
 use crate::traversal::AssetView;
 use crate::{DialogueEffectRequest, DialogueError, DialogueSession};
 
+use super::landmarks::ResumeCache;
 use super::locate::locate_session;
 use super::outcome::{
     PromptResume, ResumeFallback, ResumeFallbackReason, ResumeLandmark, ResumeLevel, ResumeOptions,
@@ -72,6 +73,19 @@ pub fn resume_session(
         }
         .into());
     }
+    resume_in(asset, view, &snapshot, options, &mut ResumeCache::default())
+}
+
+/// [`resume_session`] for a snapshot already known to be in the current format and to name
+/// `asset`'s ID, taking what it derives from `asset` from `cache`.
+pub(crate) fn resume_in(
+    asset: &CompiledDialogue,
+    view: AssetView<'_>,
+    snapshot: &DialogueSessionSnapshot,
+    options: &ResumeOptions,
+    cache: &mut ResumeCache,
+) -> Result<SessionResume, DialogueSessionSnapshotError> {
+    let header = &asset.header;
     let payload =
         asset
             .content_fingerprint()
@@ -86,7 +100,7 @@ pub fn resume_session(
         } else {
             PromptResume::None
         };
-        let session = restore_session(asset, &snapshot)?;
+        let session = restore_with(asset, snapshot, &mut cache.snapshot)?;
         return Ok(SessionResume::Resumed {
             session,
             report: ResumeReport {
@@ -99,17 +113,25 @@ pub fn resume_session(
         });
     }
 
-    let saved = SavedState::parse(&snapshot, block_id)?;
+    let saved = SavedState::parse(snapshot, block_id)?;
     let Some(block_index) = find_block(view, &saved.block_id)? else {
         return Ok(saved.fallback(ResumeFallbackReason::BlockRemoved, false));
     };
     let block = view.block_at(block_index)?;
-    let digests = block_digests(view, block)?;
-    let level = change_level(&snapshot.block_digests, digests);
+    let level = change_level(
+        &snapshot.block_digests,
+        cache.snapshot.digests(view, block_index)?,
+    );
     // Any structural change, such as a choice's requirement or target, means
     // saved prompt availability may no longer hold.
     let structure_unchanged = level <= ResumeLevel::TextEdited;
-    let position = match locate_session(view, block, &snapshot, structure_unchanged)? {
+    let position = match locate_session(
+        view,
+        block,
+        snapshot,
+        structure_unchanged,
+        &mut cache.landmarks,
+    )? {
         Ok(position) => position,
         Err(reason) => return Ok(saved.fallback(reason, true)),
     };
@@ -139,7 +161,7 @@ pub fn resume_session(
         source_map_id: header.source_map_id.clone(),
         schema_fingerprint: header.schema_fingerprint.clone(),
         compiled_payload_fingerprint: payload.clone(),
-        sources: asset.sources.as_slice().into(),
+        sources: asset.shared_sources(),
         current_block: block_index,
         current_range: position.current_range,
         next_statement: position.next_statement,

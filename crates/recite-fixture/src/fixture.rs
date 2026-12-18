@@ -81,6 +81,12 @@ impl RuntimeFixture {
         Ok(fixture)
     }
 
+    /// The `[dialogue].scene` the fixture runs, by its ID in `recite.project.toml`.
+    #[must_use]
+    pub fn scene(&self) -> Option<&str> {
+        self.dialogue.scene.as_deref()
+    }
+
     /// The `[dialogue].locale` the scene runs in, as written.
     #[must_use]
     pub fn locale(&self) -> Option<&str> {
@@ -97,6 +103,7 @@ impl RuntimeFixture {
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct FixtureDialogue {
+    scene: Option<String>,
     locale: Option<String>,
     #[serde(default)]
     catalogs: BTreeMap<String, Vec<PathBuf>>,

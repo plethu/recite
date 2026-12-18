@@ -15,6 +15,7 @@ pub const CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION: u16 = 1;
 mod anchor;
 mod availability_wire;
 mod borrowed;
+mod cache;
 mod conversion;
 mod effect;
 mod error;
@@ -27,6 +28,7 @@ pub use anchor::{
 };
 pub(crate) use anchor::{block_digests_snapshot, resume_anchor_snapshot};
 pub(crate) use borrowed::SessionSnapshotRef;
+pub(crate) use cache::SnapshotCache;
 pub use conversion::DialogueSessionSnapshotConversionError;
 pub(crate) use conversion::{availability_from_snapshot, availability_snapshot};
 pub(crate) use effect::EffectRequestRef;
@@ -231,7 +233,19 @@ pub fn snapshot_session(
     asset: &CompiledDialogue,
     session: &DialogueSession,
 ) -> Result<DialogueSessionSnapshot, DialogueSessionSnapshotError> {
-    let borrowed = SessionSnapshotRef::new(asset, session)?;
+    let sources = session.sources.iter().map(source_snapshot).collect();
+    snapshot_with(asset, session, sources, &mut SnapshotCache::default())
+}
+
+/// [`snapshot_session`] with the session's sources already in snapshot form and its block's
+/// digests taken from `cache`.
+pub(crate) fn snapshot_with(
+    asset: &CompiledDialogue,
+    session: &DialogueSession,
+    sources: Vec<DialogueSessionSourceSnapshot>,
+    cache: &mut SnapshotCache,
+) -> Result<DialogueSessionSnapshot, DialogueSessionSnapshotError> {
+    let borrowed = SessionSnapshotRef::with_cache(asset, session, cache)?;
     Ok(DialogueSessionSnapshot {
         snapshot_format_version: CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION,
         asset_id: session.asset_id.as_str().to_owned(),
@@ -243,7 +257,7 @@ pub fn snapshot_session(
             &session.compiled_payload_fingerprint,
         ),
         schema_fingerprint: schema_fingerprint_snapshot(&session.schema_fingerprint),
-        sources: session.sources.iter().map(source_snapshot).collect(),
+        sources,
         block_id: borrowed.block_id().to_owned(),
         block_digests: borrowed.block_digests(),
         current_block: session.current_block.as_u32(),

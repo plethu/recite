@@ -20,47 +20,80 @@ pub(super) struct InventoryItem {
 }
 
 pub(super) fn inventory(dialogue: &CompiledDialogue) -> Vec<InventoryItem> {
-    let mut walk = Walk {
-        dialogue,
-        seen: BTreeSet::new(),
-        items: Vec::new(),
-        block: 0,
-    };
-    for (index, block) in dialogue.blocks.iter().enumerate() {
-        walk.block = index;
-        walk.push(
-            CoverageUnit::Block(block.id.clone()),
-            block.source_map,
-            None,
-        );
-    }
-    for (index, block) in dialogue.blocks.iter().enumerate() {
-        walk.block = index;
-        walk.range(block.statements);
-    }
+    let mut walk = Walk::new(dialogue, Units::All);
+    walk.run();
     walk.items
+}
+
+/// The compiled address of every branch arm, in the order [`inventory`] lists them.
+pub(super) fn arms(dialogue: &CompiledDialogue) -> Vec<(StatementIndex, BranchArm)> {
+    let mut walk = Walk::new(dialogue, Units::Arms);
+    walk.run();
+    walk.arms
+}
+
+#[derive(Clone, Copy)]
+enum Units {
+    All,
+    /// Only where each branch arm is, without building any unit.
+    Arms,
 }
 
 struct Walk<'a> {
     dialogue: &'a CompiledDialogue,
+    units: Units,
     seen: BTreeSet<u32>,
     items: Vec<InventoryItem>,
+    arms: Vec<(StatementIndex, BranchArm)>,
     block: usize,
 }
 
-impl Walk<'_> {
+impl<'a> Walk<'a> {
+    fn new(dialogue: &'a CompiledDialogue, units: Units) -> Self {
+        Self {
+            dialogue,
+            units,
+            seen: BTreeSet::new(),
+            items: Vec::new(),
+            arms: Vec::new(),
+            block: 0,
+        }
+    }
+
+    fn run(&mut self) {
+        let dialogue = self.dialogue;
+        for (index, block) in dialogue.blocks.iter().enumerate() {
+            self.block = index;
+            self.push(
+                |_| CoverageUnit::Block(block.id.clone()),
+                block.source_map,
+                None,
+            );
+        }
+        for (index, block) in dialogue.blocks.iter().enumerate() {
+            self.block = index;
+            self.range(block.statements);
+        }
+    }
+
     fn push(
         &mut self,
-        unit: CoverageUnit,
+        unit: impl FnOnce(&Self) -> CoverageUnit,
         source_map: SourceMapIndex,
         arm: Option<(StatementIndex, BranchArm)>,
     ) {
-        self.items.push(InventoryItem {
-            unit,
-            block: self.block,
-            location: self.span(source_map).clone(),
-            arm,
-        });
+        match self.units {
+            Units::Arms => self.arms.extend(arm),
+            Units::All => {
+                let item = InventoryItem {
+                    unit: unit(self),
+                    block: self.block,
+                    location: self.span(source_map).clone(),
+                    arm,
+                };
+                self.items.push(item);
+            }
+        }
     }
 
     fn span(&self, source_map: SourceMapIndex) -> &SourceSpan {
@@ -88,7 +121,7 @@ impl Walk<'_> {
                 let first = choices.start.as_u32() as usize;
                 for choice in &dialogue.choices[first..first + choices.len as usize] {
                     self.push(
-                        CoverageUnit::Choice(choice.id.clone()),
+                        |_| CoverageUnit::Choice(choice.id.clone()),
                         choice.source_map,
                         None,
                     );
@@ -99,13 +132,14 @@ impl Walk<'_> {
                 else_statements,
                 ..
             } => {
-                let at = self.span(statement.source_map).clone();
                 for (arm, label, range) in [
                     (BranchArm::Then, "then", then_statements),
                     (BranchArm::Else, "else", else_statements),
                 ] {
                     self.push(
-                        CoverageUnit::Arm(ArmKey::new(&at, label)),
+                        |walk| {
+                            CoverageUnit::Arm(ArmKey::new(walk.span(statement.source_map), label))
+                        },
                         statement.source_map,
                         Some((index, arm)),
                     );
@@ -113,7 +147,6 @@ impl Walk<'_> {
                 }
             }
             CompiledStatementKind::Match { arms, .. } => {
-                let at = self.span(statement.source_map).clone();
                 let first = arms.start.as_u32();
                 for arm_index in first..first + arms.len {
                     let arm = &dialogue.match_arms[arm_index as usize];
@@ -122,7 +155,9 @@ impl Walk<'_> {
                         CompiledMatchPattern::Wildcard => "_",
                     };
                     self.push(
-                        CoverageUnit::Arm(ArmKey::new(&at, label)),
+                        |walk| {
+                            CoverageUnit::Arm(ArmKey::new(walk.span(statement.source_map), label))
+                        },
                         arm.source_map,
                         Some((index, BranchArm::Match(MatchArmIndex::new(arm_index)))),
                     );
@@ -137,6 +172,10 @@ impl Walk<'_> {
 
     fn line(&mut self, index: u32) {
         let line = &self.dialogue.lines[index as usize];
-        self.push(CoverageUnit::Line(line.id.clone()), line.source_map, None);
+        self.push(
+            |_| CoverageUnit::Line(line.id.clone()),
+            line.source_map,
+            None,
+        );
     }
 }

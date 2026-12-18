@@ -7,8 +7,9 @@
 use recite_core::{
     Value,
     compiled::{
-        CompiledBlock, CompiledChoice, CompiledChoiceEcho, CompiledDivertTarget, CompiledLine,
-        CompiledMatchPattern, CompiledStatementKind, MetadataRange, SpeakerIndex, StatementRange,
+        BlockIndex, CompiledBlock, CompiledChoice, CompiledChoiceEcho, CompiledDivertTarget,
+        CompiledLine, CompiledMatchPattern, CompiledStatementKind, MetadataRange, SpeakerIndex,
+        StatementRange,
     },
 };
 
@@ -38,7 +39,29 @@ pub(crate) struct BlockDigests {
     pub(crate) structure: Digest,
 }
 
-pub(crate) fn block_digests(
+/// The last block's digests, so saving or resuming at many points of one block computes them
+/// once.
+#[derive(Default)]
+pub(crate) struct DigestCache(Option<(BlockIndex, BlockDigests)>);
+
+impl DigestCache {
+    pub(crate) fn get(
+        &mut self,
+        asset: AssetView<'_>,
+        index: BlockIndex,
+    ) -> Result<BlockDigests, DialogueError> {
+        if let Some((cached, digests)) = self.0
+            && cached == index
+        {
+            return Ok(digests);
+        }
+        let digests = block_digests(asset, asset.block_at(index)?)?;
+        self.0 = Some((index, digests));
+        Ok(digests)
+    }
+}
+
+fn block_digests(
     asset: AssetView<'_>,
     block: &CompiledBlock,
 ) -> Result<BlockDigests, DialogueError> {

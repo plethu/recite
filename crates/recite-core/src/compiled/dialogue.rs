@@ -1,7 +1,9 @@
 use std::ops::Deref;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
-use super::{CompiledAssetEncodeError, CompiledDialoguePayload, ContentFingerprint};
+use super::{
+    CompiledAssetEncodeError, CompiledDialoguePayload, CompiledSourceFile, ContentFingerprint,
+};
 
 /// Runtime-facing compiled dialogue asset.
 ///
@@ -11,6 +13,7 @@ use super::{CompiledAssetEncodeError, CompiledDialoguePayload, ContentFingerprin
 pub struct CompiledDialogue {
     payload: CompiledDialoguePayload,
     content_fingerprint: OnceLock<Result<ContentFingerprint, CompiledAssetEncodeError>>,
+    shared_sources: OnceLock<Arc<[CompiledSourceFile]>>,
 }
 
 impl CompiledDialogue {
@@ -19,6 +22,7 @@ impl CompiledDialogue {
         Self {
             payload,
             content_fingerprint: OnceLock::new(),
+            shared_sources: OnceLock::new(),
         }
     }
 
@@ -45,6 +49,16 @@ impl CompiledDialogue {
             .as_ref()
     }
 
+    /// The source list as one shared allocation, built on first use, so every session on this
+    /// asset can hold it without copying each source.
+    #[must_use]
+    pub fn shared_sources(&self) -> Arc<[CompiledSourceFile]> {
+        Arc::clone(
+            self.shared_sources
+                .get_or_init(|| self.payload.sources.as_slice().into()),
+        )
+    }
+
     pub(super) fn prime_content_fingerprint(&self) -> Result<(), CompiledAssetEncodeError> {
         self.content_fingerprint().map(|_| ()).map_err(Clone::clone)
     }
@@ -66,6 +80,9 @@ impl Clone for CompiledDialogue {
         let cloned = Self::new(self.payload.clone());
         if let Some(fingerprint) = self.content_fingerprint.get() {
             let _ = cloned.content_fingerprint.set(fingerprint.clone());
+        }
+        if let Some(sources) = self.shared_sources.get() {
+            let _ = cloned.shared_sources.set(Arc::clone(sources));
         }
         cloned
     }

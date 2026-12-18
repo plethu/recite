@@ -69,6 +69,10 @@ fn expected(scope: Scope) -> BTreeSet<String> {
                 "editor_presentation/beats_1000",
                 "fixture_run/visits_100",
                 "fixture_run/visits_1000",
+                "dialogue_change_report/scenes_10",
+                "dialogue_change_report/scenes_100",
+                "dialogue_change_report/unchanged_100",
+                "dialogue_change_report/long_blocks_10",
             ]
             .map(str::to_owned),
         )

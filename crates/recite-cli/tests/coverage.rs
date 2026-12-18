@@ -312,9 +312,26 @@ fn inside_a_project_coverage_reports_each_scene_without_an_asset() {
     single.assert_stdout_contains("build/main.recitec from 1 fixture, starting at start");
     single.assert_stdout_contains("lines: 2 of 2 delivered");
 
-    // A second scene starts the same asset elsewhere; both are reported, one after the other.
+    // A fixture that names no scene runs once when every scene starts at the same block.
     let manifest = project.join("recite.project.toml");
     let text = std::fs::read_to_string(&manifest).expect("manifest");
+    let fixture = project.join("tests/start.toml");
+    let named = std::fs::read_to_string(&fixture).expect("fixture");
+    std::fs::write(
+        &manifest,
+        format!(
+            "{text}\n[[scenes]]\nid = \"again\"\nasset = \"build/main.recitec\"\nblock = \"start\"\nparticipants = [\"innkeeper\"]\n"
+        ),
+    )
+    .expect("a scene sharing the start block");
+    std::fs::write(&fixture, named.replace("scene = \"start\"\n", "")).expect("unnamed");
+    let shared = run(recite().current_dir(&project).arg("coverage"));
+    shared.assert_success();
+    shared.assert_stderr_not_contains("names no scene");
+    std::fs::write(&manifest, &text).expect("restored manifest");
+    std::fs::write(&fixture, &named).expect("restored fixture");
+
+    // A second scene starts the same asset elsewhere; both are reported, one after the other.
     std::fs::write(
         &manifest,
         format!(
@@ -322,10 +339,26 @@ fn inside_a_project_coverage_reports_each_scene_without_an_asset() {
         ),
     )
     .expect("second scene");
+    // The starter fixture names its scene, so it runs only there.
     let both = run(recite().current_dir(&project).arg("coverage"));
     both.assert_success();
-    both.assert_stdout_contains("starting at start");
-    both.assert_stdout_contains("starting at serve_stew");
+    both.assert_stdout_contains("build/main.recitec from 1 fixture, starting at start");
+    both.assert_stdout_contains("build/main.recitec from 0 fixtures, starting at serve_stew");
+    both.assert_stderr("");
+
+    // A fixture that names no scene runs from each, with a warning.
+    std::fs::write(&fixture, named.replace("scene = \"start\"\n", "")).expect("unnamed");
+    let unnamed = run(recite().current_dir(&project).arg("coverage"));
+    unnamed.assert_success();
+    unnamed.assert_stdout_contains("from 1 fixture, starting at serve_stew");
+    unnamed.assert_stderr_contains("tests/start.toml names no scene");
+
+    std::fs::write(&fixture, named.replace("\"start\"\n\n", "\"harbour\"\n\n")).expect("unknown");
+    let unknown = run(recite().current_dir(&project).arg("coverage"));
+    unknown.assert_failure();
+    unknown
+        .assert_stderr_contains("names scene harbour, which recite.project.toml doesn't declare");
+    std::fs::write(&fixture, &named).expect("restored");
 
     for args in [["--format", "json"], ["--block", "start"]] {
         let refused = run(recite().current_dir(&project).arg("coverage").args(args));

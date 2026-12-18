@@ -35,8 +35,8 @@ pub use project::{
     DocumentKeyError, LoadedProjectSchema, PROJECT_MANIFEST_FILE, PROJECT_MANIFEST_FORMAT_VERSION,
     ProjectDiscoveryError, ProjectDiscoveryReport, ProjectManifest, ProjectSchemaError,
     StarterProjectError, allows_unscoped_source_path, create_starter_project, discover_project,
-    discover_unscoped_sources, is_excluded_source_name, project_format, starter_files,
-    starter_slug,
+    discover_unscoped_sources, find_project_root, is_excluded_source_name, project_format,
+    starter_files, starter_slug,
 };
 #[cfg(feature = "host")]
 pub use project::{ProjectSettings, ProjectSettingsError};
