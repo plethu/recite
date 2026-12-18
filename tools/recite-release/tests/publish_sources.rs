@@ -6,10 +6,10 @@
 //! fork or a pinned revision would build from upstream once published. Forks and pins belong in
 //! crates with `publish = false`.
 
+use crate::dependency_support::cargo;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::Path;
-use std::process::Command;
 
 /// How `cargo metadata` names crates.io: its default index, or the same index by its sparse URL.
 const CRATES_IO: &[&str] = &[
@@ -133,26 +133,19 @@ fn violations(metadata: &Value) -> Vec<String> {
 #[test]
 fn published_crates_reach_only_crates_io() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
-    let output = Command::new(cargo)
-        .current_dir(root)
-        // Not `--offline`: the resolve names every platform's packages, and a build here fetches
-        // only this one's.
-        .args([
+    // Not `--offline`: the resolve names every platform's packages, and a build here fetches only
+    // this one's.
+    let output = cargo(
+        &root,
+        &[
             "metadata",
             "--format-version",
             "1",
             "--all-features",
             "--locked",
-        ])
-        .output()
-        .expect("run cargo metadata");
-    assert!(
-        output.status.success(),
-        "cargo metadata failed:\n{}",
-        String::from_utf8_lossy(&output.stderr)
+        ],
     );
-    let metadata = serde_json::from_slice(&output.stdout).expect("cargo metadata output");
+    let metadata = serde_json::from_str(&output).expect("cargo metadata output");
     let found = violations(&metadata);
     assert!(
         found.is_empty(),
