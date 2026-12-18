@@ -3,6 +3,7 @@
 //! analysis and change reports, shared by the CLI and the language server.
 
 mod checkout;
+mod prepared;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -22,6 +23,7 @@ use crate::{
     ProjectBuildEngine, ProjectBuildPreparation, ProjectBuildPreparationError, ProjectBuildRequest,
 };
 use checkout::RevisionCheckout;
+pub use prepared::PreparedDialogue;
 
 /// A project's dialogue, built once, and every asset ID the build writes it under. A project
 /// compiles all its sources together, so each scene's asset holds the same dialogue; only the
@@ -228,11 +230,7 @@ pub fn dialogue_at_revision(
     reference: &str,
     control: &BuildControl,
 ) -> Result<Option<DialogueBuild>, AssetError> {
-    let checkout = RevisionCheckout::new(project, reference)?;
-    let built = checkout
-        .discover()
-        .and_then(|discovery| build_dialogue(&discovery, control));
-    built.map_err(|error| checkout.attach(error))
+    PreparedDialogue::at_revision(project, reference, control)?.build(control)
 }
 
 pub(crate) fn build_assets(
@@ -257,32 +255,7 @@ pub fn build_dialogue(
     discovery: &ProjectDiscoveryReport,
     control: &BuildControl,
 ) -> Result<Option<DialogueBuild>, AssetError> {
-    let Some(mut request) = prepare(discovery, control, SourceCheck::ByBuild)? else {
-        return Ok(None);
-    };
-    let assets = request
-        .targets()
-        .iter()
-        .map(|target| target.asset_id().to_owned())
-        .collect::<Vec<_>>();
-    let Some(first) = assets.first() else {
-        return Ok(None);
-    };
-    // Every source is still an input, so references across scenes are still checked.
-    let selected = request.select_asset(first);
-    debug_assert!(selected, "the first target is one of the request's targets");
-    let dialogue = match crate::engine::dialogue(&request, control) {
-        Ok(dialogue) => dialogue,
-        // The sources weren't checked before the compile; preparing again checks them, so a
-        // malformed project reports what a checked preparation reports.
-        Err(BuildFailure::Diagnostics { diagnostics }) => {
-            prepare(discovery, control, SourceCheck::BeforeBuild)?;
-            return Err(rejected(discovery, diagnostics));
-        }
-        Err(failure) => return Err(build_failure(discovery, failure)),
-    };
-    checkpoint(control)?;
-    Ok(dialogue.map(|dialogue| DialogueBuild { dialogue, assets }))
+    PreparedDialogue::new(discovery, control)?.build(control)
 }
 
 /// The build request for a discovered project, or none when it declares no scenes.

@@ -84,7 +84,7 @@ struct Presented<'a> {
     speaker: Option<&'a SpeakerId>,
 }
 
-fn line_rows(dialogue: &CompiledDialogue) -> Vec<(LineId, Presented<'_>)> {
+fn line_rows(dialogue: &CompiledDialogue) -> Vec<(&LineId, Presented<'_>)> {
     dialogue
         .lines
         .iter()
@@ -98,12 +98,12 @@ fn line_rows(dialogue: &CompiledDialogue) -> Vec<(LineId, Presented<'_>)> {
                 plural: line.authored_plural_source_text.as_deref(),
                 speaker,
             };
-            (line.id.clone(), presented)
+            (&line.id, presented)
         })
         .collect()
 }
 
-fn choice_rows(dialogue: &CompiledDialogue) -> Vec<(ChoiceId, Presented<'_>)> {
+fn choice_rows(dialogue: &CompiledDialogue) -> Vec<(&ChoiceId, Presented<'_>)> {
     dialogue
         .choices
         .iter()
@@ -113,32 +113,32 @@ fn choice_rows(dialogue: &CompiledDialogue) -> Vec<(ChoiceId, Presented<'_>)> {
                 plural: None,
                 speaker: None,
             };
-            (choice.id.clone(), presented)
+            (&choice.id, presented)
         })
         .collect()
 }
 
 fn compare<Id: Clone + Ord>(
-    baseline: &[(Id, Presented<'_>)],
-    candidate: &[(Id, Presented<'_>)],
+    baseline: &[(&Id, Presented<'_>)],
+    candidate: &[(&Id, Presented<'_>)],
 ) -> Changes<Id> {
     let before = baseline
         .iter()
-        .map(|(id, row)| (id, row))
+        .map(|(id, row)| (*id, row))
         .collect::<BTreeMap<_, _>>();
-    let after = candidate.iter().map(|(id, _)| id).collect::<BTreeSet<_>>();
+    let after = candidate.iter().map(|(id, _)| *id).collect::<BTreeSet<_>>();
     let mut changes = Changes::default();
     for (id, row) in candidate {
         match before.get(id) {
-            None => changes.added.push(id.clone()),
-            Some(previous) if *previous != row => changes.revised.push(id.clone()),
+            None => changes.added.push((*id).clone()),
+            Some(previous) if *previous != row => changes.revised.push((*id).clone()),
             Some(_) => {}
         }
     }
     changes.removed = baseline
         .iter()
         .filter(|(id, _)| !after.contains(id))
-        .map(|(id, _)| id.clone())
+        .map(|(id, _)| (*id).clone())
         .collect();
     changes
 }

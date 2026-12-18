@@ -316,6 +316,9 @@ Builds the project at `REF` and as it is now, then summarises the changes for a 
   branch arms the fixtures take
 - how many entries in each catalogue need translation or review
 
+When the manifest, schema and sources are the same at `REF`, it reports that no dialogue changed
+without building either side.
+
 `--format markdown` writes a pull request comment; see
 [Working as a team](/guides/team-workflow/#summarise-a-pull-request). The command fails only when it
 can't build the report, not on what the report shows; use the commands it draws on, such as `save

@@ -34,23 +34,16 @@ pub(crate) fn baseline(
         .map_err(|error| reported(error, stderr, messages))
 }
 
-/// The dialogue of `baseline` for the project at `project`, built on another thread while
-/// `candidate` builds on this one: the two builds share nothing. Neither result is reported, so
-/// each caller keeps its own order; pass each to [`reported`].
-pub(crate) fn baseline_beside<C>(
-    project: &Path,
-    baseline: &Baseline,
-    candidate: impl FnOnce() -> Result<C, AssetError>,
-) -> (
-    Result<Option<DialogueBuild>, AssetError>,
-    Result<C, AssetError>,
-) {
+/// `baseline` and `candidate` run at once, `baseline` on another thread. Neither result is
+/// reported, so each caller keeps its own order; pass build errors to [`reported`].
+pub(crate) fn beside<B: Send, C>(
+    baseline: impl FnOnce() -> B + Send,
+    candidate: impl FnOnce() -> C,
+) -> (B, C) {
     std::thread::scope(|scope| {
-        let built = scope.spawn(|| {
-            recite_build::load_baseline_dialogue(project, baseline, &BuildControl::new())
-        });
+        let baseline = scope.spawn(baseline);
         let candidate = candidate();
-        let baseline = built
+        let baseline = baseline
             .join()
             .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
         (baseline, candidate)

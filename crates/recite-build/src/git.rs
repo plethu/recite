@@ -5,23 +5,48 @@
 //! authority. A missing revision (for example, a shallow clone without tags) is
 //! an error rather than an empty baseline.
 
-use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+mod tree;
+
+pub use tree::files_at;
+pub(crate) use tree::{Tree, TreeEntry, Wanted};
+
 /// The repository root containing `anchor`, after checking `reference`
 /// names a commit there.
 pub fn repository_at(anchor: &Path, reference: &str) -> Result<PathBuf, String> {
-    let root = git_text(anchor, &["rev-parse", "--show-toplevel"], None)?
-        .trim_end()
-        .to_owned();
+    let commit = format!("{reference}^{{commit}}");
+    let found = git_text(
+        anchor,
+        &[
+            "rev-parse",
+            "--show-toplevel",
+            "--verify",
+            "--quiet",
+            &commit,
+        ],
+        None,
+    );
+    let root = match found
+        .as_deref()
+        .map(str::lines)
+        .map(|mut lines| lines.next())
+    {
+        Ok(Some(root)) => root.to_owned(),
+        // One call answers both questions when it succeeds; asking again apart tells the two
+        // failures apart.
+        _ => {
+            let root = git_text(anchor, &["rev-parse", "--show-toplevel"], None)?;
+            commit_id(Path::new(root.trim_end()), reference)?;
+            root.trim_end().to_owned()
+        }
+    };
     // `--show-toplevel` resolves symbolic links; resolve the same way so
     // `pathspec` can strip this prefix from canonical paths.
-    let root = std::fs::canonicalize(&root).unwrap_or_else(|_| PathBuf::from(root));
-    commit_id(&root, reference)?;
-    Ok(root)
+    Ok(std::fs::canonicalize(&root).unwrap_or_else(|_| PathBuf::from(root)))
 }
 
 /// The commit `reference` names in the repository containing `anchor`, so a
@@ -60,164 +85,8 @@ pub fn pathspec(root: &Path, path: &Path) -> Result<String, String> {
     Ok(relative.to_string_lossy().into_owned())
 }
 
-/// Files under `pathspecs` at `reference` whose repository path `keep`
-/// accepts, as `(repository path, contents)`. Links themselves are skipped.
-pub fn files_at(
-    root: &Path,
-    reference: &str,
-    pathspecs: &[String],
-    keep: impl Fn(&str) -> bool,
-) -> Result<Vec<(String, Vec<u8>)>, String> {
-    let mut files = Vec::new();
-    let wanted = Wanted {
-        paths: &[],
-        keep: &keep,
-    };
-    for_each_file_at(root, reference, pathspecs, &wanted, |path, entry| {
-        if let TreeEntry::File(contents) = entry {
-            files.push((path.to_owned(), contents.to_vec()));
-        }
-        Ok(())
-    })?;
-    Ok(files)
-}
-
-/// A file in a revision's tree.
-pub(crate) enum TreeEntry<'a> {
-    File(&'a [u8]),
-    /// A symbolic link, with the target it stores.
-    Link(&'a str),
-}
-
-/// The files a caller of [`for_each_file_at`] reads.
-pub(crate) struct Wanted<'a> {
-    /// Repository paths read as written, which may lead through links to the file they name.
-    pub(crate) paths: &'a [String],
-    /// Accepts other files by their own repository path.
-    pub(crate) keep: &'a dyn Fn(&str) -> bool,
-}
-
-/// Passes each file under `pathspecs` at `reference` that `wanted` names to
-/// `each`, one at a time, so only one file is held in memory. Every link is
-/// passed, since a wanted file may be reached through a linked directory.
-/// Returns how many entries were passed.
-pub(crate) fn for_each_file_at(
-    root: &Path,
-    reference: &str,
-    pathspecs: &[String],
-    wanted: &Wanted<'_>,
-    mut each: impl FnMut(&str, TreeEntry<'_>) -> Result<(), String>,
-) -> Result<usize, String> {
-    let mut listing_args = vec!["ls-tree", "-r", "-z", reference, "--"];
-    listing_args.extend(pathspecs.iter().map(String::as_str));
-    let listing = git_text(root, &listing_args, None)?;
-    // Entries are `<mode> <type> <object>\t<path>`. Only blobs have contents;
-    // submodule gitlinks are not part of this repository's tree.
-    let (links, blobs): (Vec<_>, Vec<_>) = listing
-        .split('\0')
-        .filter_map(|entry| {
-            let (header, path) = entry.split_once('\t')?;
-            let mut fields = header.split(' ');
-            let (mode, kind, object) = (fields.next()?, fields.next()?, fields.next()?);
-            (kind == "blob").then(|| (mode == SYMLINK_MODE, path, object.to_owned()))
-        })
-        .partition(|(link, ..)| *link);
-    let link_objects = links
-        .iter()
-        .map(|(_, _, object)| object.clone())
-        .collect::<Vec<_>>();
-    let mut targets = BTreeMap::new();
-    cat_objects(root, &link_objects, |index, contents| {
-        let path = links[index].1;
-        let target = std::str::from_utf8(contents)
-            .map_err(|_| format!("the target of link {path} is not UTF-8"))?;
-        targets.insert(path, target.to_owned());
-        Ok(())
-    })?;
-    let resolved = wanted
-        .paths
-        .iter()
-        .filter_map(|path| resolve(path, &targets))
-        .collect::<BTreeSet<_>>();
-    let files = blobs
-        .into_iter()
-        .filter(|(_, path, _)| resolved.contains(*path) || (wanted.keep)(path))
-        .collect::<Vec<_>>();
-    for (path, target) in &targets {
-        each(path, TreeEntry::Link(target))?;
-    }
-    // Objects are requested by ID, so paths may contain any character.
-    let objects = files
-        .iter()
-        .map(|(_, _, object)| object.clone())
-        .collect::<Vec<_>>();
-    cat_objects(root, &objects, |index, contents| {
-        each(files[index].1, TreeEntry::File(contents))
-    })?;
-    Ok(targets.len() + files.len())
-}
-
-/// The repository path that `path` names once every link along it is followed, or none when a
-/// link leaves the repository or the links loop.
-fn resolve(path: &str, links: &BTreeMap<&str, String>) -> Option<String> {
-    // Linux's limit on links followed while resolving one path.
-    const MAX_HOPS: usize = 40;
-    let mut hops = 0;
-    let mut resolved = Vec::<String>::new();
-    let mut rest = path.split('/').rev().map(str::to_owned).collect::<Vec<_>>();
-    while let Some(part) = rest.pop() {
-        match part.as_str() {
-            "" | "." => continue,
-            ".." => {
-                resolved.pop()?;
-                continue;
-            }
-            _ => resolved.push(part),
-        }
-        let prefix = resolved.join("/");
-        if let Some(target) = links.get(prefix.as_str()) {
-            hops += 1;
-            if hops > MAX_HOPS {
-                return None;
-            }
-            // The target is a repository path, so resolution starts again from the root and
-            // follows any link along it.
-            rest.extend(
-                link_target(&prefix, target)?
-                    .split('/')
-                    .rev()
-                    .map(str::to_owned),
-            );
-            resolved.clear();
-        }
-    }
-    Some(resolved.join("/"))
-}
-
-/// The repository path a link at `link` with `target` points at, when it stays inside the
-/// repository.
-fn link_target(link: &str, target: &str) -> Option<String> {
-    if target.starts_with('/') {
-        return None;
-    }
-    let mut parts = link.split('/').collect::<Vec<_>>();
-    parts.pop();
-    for part in target.split('/') {
-        match part {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            part => parts.push(part),
-        }
-    }
-    Some(parts.join("/"))
-}
-
-const SYMLINK_MODE: &str = "120000";
-
 /// Streams the contents of `objects`, in order, to `each` with their index.
-fn cat_objects(
+pub(super) fn cat_objects(
     root: &Path,
     objects: &[String],
     mut each: impl FnMut(usize, &[u8]) -> Result<(), String>,
@@ -275,7 +144,11 @@ fn read_batch_object(output: &mut dyn BufRead, contents: &mut Vec<u8>) -> Result
     Ok(())
 }
 
-fn git_text(directory: &Path, args: &[&str], input: Option<&[u8]>) -> Result<String, String> {
+pub(super) fn git_text(
+    directory: &Path,
+    args: &[&str],
+    input: Option<&[u8]>,
+) -> Result<String, String> {
     String::from_utf8(git(directory, args, input)?)
         .map_err(|_| "git output is not valid UTF-8".to_owned())
 }

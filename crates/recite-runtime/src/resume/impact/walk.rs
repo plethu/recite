@@ -28,6 +28,7 @@ use crate::{ChoiceAvailability, DialogueError, DialogueSession, DialogueSessionO
 use super::super::landmarks::ResumeCache;
 use super::super::outcome::{ResumeOptions, SessionResume};
 use super::super::relocate::resume_in;
+use super::claims::BlockWalk;
 use super::{SavePointImpact, SavePointKind, SavePointOutcome};
 
 pub(super) struct Walker<'a> {
@@ -76,14 +77,13 @@ impl<'a> Walker<'a> {
             points: Vec::new(),
         }
     }
-
-    pub(super) fn into_points(self) -> Vec<SavePointImpact> {
-        self.points
-    }
 }
 
-impl Walker<'_> {
-    pub(super) fn block(&mut self, index: BlockIndex) -> Result<(), DialogueSessionSnapshotError> {
+impl BlockWalk for Walker<'_> {
+    type Point = SavePointImpact;
+    type Error = DialogueSessionSnapshotError;
+
+    fn block(&mut self, index: BlockIndex) -> Result<(), DialogueSessionSnapshotError> {
         let block = self.view.block_at(index)?;
         self.frames.clear();
         self.classify(
@@ -100,6 +100,13 @@ impl Walker<'_> {
         self.range(index, block.statements).map(|_| ())
     }
 
+    /// The points classified since the last call, in walk order.
+    fn take_points(&mut self) -> Vec<SavePointImpact> {
+        mem::take(&mut self.points)
+    }
+}
+
+impl Walker<'_> {
     /// Walks a range, returning whether traversal always leaves it before its
     /// end, so statements after the branch that holds it are unreachable.
     fn range(

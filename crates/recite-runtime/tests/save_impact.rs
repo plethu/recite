@@ -1,6 +1,10 @@
 #![cfg(test)]
 //! Save-impact analysis classifies every save point of a shipped asset.
 
+use std::collections::BTreeSet;
+use std::fmt::Write as _;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::compiled::{
     CompiledAssetId, CompiledDialogue, CompiledMatchPattern, CompilerVersion, SchemaFingerprint,
@@ -402,4 +406,59 @@ fn saved_landmarks_are_found_by_their_ids() {
         reason(prompt.outcome.clone()),
         Some(ResumeFallbackReason::LandmarkAmbiguous { .. })
     ));
+}
+
+/// Enough blocks that the analysis spreads them over several threads.
+fn many_blocks(removed: impl Fn(usize) -> bool) -> String {
+    (0..200).fold(String::new(), |mut source, block| {
+        let opening = if block == 0 { " default" } else { "" };
+        let _ = writeln!(source, ":: b{block}{opening}");
+        if !removed(block) {
+            let _ = write!(source, "> @l{block}\n  Line {block}.\n");
+        }
+        source.push_str("-> END\n\n");
+        source
+    })
+}
+
+#[test]
+fn points_of_many_blocks_come_back_in_block_order() {
+    let base = compile(&many_blocks(|_| false));
+    let report = analyze_save_impact(&base, &compile(&many_blocks(|block| block % 7 == 3)))
+        .expect("analyses");
+    let order = base
+        .blocks
+        .iter()
+        .flat_map(|block| [block.id.as_str(), block.id.as_str()])
+        .collect::<Vec<_>>();
+    assert_eq!(
+        report
+            .points
+            .iter()
+            .map(|point| point.block_id.as_str())
+            .collect::<Vec<_>>(),
+        order
+    );
+    let fallbacks = report
+        .fallbacks()
+        .map(|point| point.block_id.as_str().to_owned())
+        .collect::<Vec<_>>();
+    let removed = (0..200)
+        .filter(|block| block % 7 == 3)
+        .map(|block| format!("b{block}"))
+        .collect::<BTreeSet<_>>();
+    assert_eq!(fallbacks.iter().cloned().collect::<BTreeSet<_>>(), removed);
+    assert_eq!(fallbacks.len(), removed.len());
+}
+
+#[test]
+fn stopping_an_analysis_of_many_blocks_returns_nothing() {
+    let base = compile(&many_blocks(|_| false));
+    let checks = AtomicUsize::new(0);
+    let stopped = analyze_save_impact_until(&base, &base, || {
+        checks.fetch_add(1, Ordering::Relaxed) + 1 >= 5
+    })
+    .expect("analyses");
+    assert_eq!(stopped, None);
+    assert_eq!(checks.load(Ordering::Relaxed), 5);
 }

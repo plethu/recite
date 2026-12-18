@@ -44,7 +44,17 @@ impl RevisionCheckout {
         let project_spec = git::pathspec(&root, &manifest_directory).map_err(baseline_error)?;
         let in_project = |path: &str| repository_path(&Path::new(&project_spec).join(path));
         let manifest_path = in_project(PROJECT_MANIFEST_FILE);
-        let manifest = manifest_at(&root, reference, &manifest_path).map_err(baseline_error)?;
+        let (tree, manifest) = git::Tree::list(
+            &root,
+            reference,
+            std::slice::from_ref(&project_spec),
+            Some(&manifest_path),
+        )
+        .map_err(baseline_error)?;
+        // A manifest that doesn't parse is left for discovery of the checkout to report.
+        let manifest = manifest
+            .and_then(|contents| String::from_utf8(contents).ok())
+            .and_then(|source| ProjectManifest::load_str(&manifest_path, &source).manifest);
         let schema_path = manifest
             .as_ref()
             .and_then(|manifest| manifest.project.schema.as_deref())
@@ -64,12 +74,8 @@ impl RevisionCheckout {
             keep: &is_source,
         };
         // Files are written as git streams them, so only one is held in memory.
-        let written = git::for_each_file_at(
-            &root,
-            reference,
-            std::slice::from_ref(&project_spec),
-            &wanted,
-            |file, entry| {
+        let written = tree
+            .for_each(&wanted, |file, entry| {
                 let destination = directory.path().join(file);
                 if let Some(parent) = destination.parent() {
                     std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
@@ -79,9 +85,8 @@ impl RevisionCheckout {
                     git::TreeEntry::Link(target) => link(target, &destination),
                 }
                 .map_err(|error| format!("cannot write {file}: {error}"))
-            },
-        )
-        .map_err(baseline_error)?;
+            })
+            .map_err(baseline_error)?;
         if written == 0 {
             return Err(baseline_error(
                 "the project did not exist at that revision".to_owned(),
@@ -122,20 +127,6 @@ impl RevisionCheckout {
             other => other,
         }
     }
-}
-
-/// The manifest at `path` as it was at `reference`, or none when it doesn't parse; discovery of
-/// the checkout then reports why.
-fn manifest_at(
-    root: &Path,
-    reference: &str,
-    path: &str,
-) -> Result<Option<ProjectManifest>, String> {
-    let files = git::files_at(root, reference, &[path.to_owned()], |_| true)?;
-    Ok(files.into_iter().find_map(|(file, contents)| {
-        let source = String::from_utf8(contents).ok()?;
-        ProjectManifest::load_str(file, &source).manifest
-    }))
 }
 
 /// `path` as a slash-separated repository path without `.` components, so a manifest's path

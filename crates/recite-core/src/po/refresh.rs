@@ -48,11 +48,9 @@ impl PoDocument {
                 matched.insert(context);
                 continue;
             }
-            let target = targets.get(context).or_else(|| {
-                context
-                    .split_once('&')
-                    .and_then(|(base, _)| targets.get(base))
-            });
+            let target = targets
+                .get(context)
+                .or_else(|| targets.get(base_context(context)));
             let raw = &self.source[entry.range.clone()];
             let replacement = if let Some(target) = target {
                 if entry.context() == target.context() {
@@ -106,6 +104,41 @@ impl PoDocument {
         }
         Ok(Self::parse_with_path(self.source_name.clone(), source)?)
     }
+}
+
+impl PoDocument {
+    /// The catalogue with its header and only the active entries whose context, or the base of
+    /// whose variant context, is in `wanted`. Entries refresh by context alone, so refreshing
+    /// this against a template cut down to the same contexts gives each entry here the result a
+    /// full refresh gives it. A full refresh can still fail on an entry left out, such as a
+    /// plural entry whose line is no longer plural. Fails as a refresh does when the catalogue's
+    /// contexts are ambiguous.
+    pub fn restricted_to(&self, wanted: &BTreeSet<&str>) -> Result<Self, PoRefreshError> {
+        contexts(self)?;
+        let kept = |entry: &PoEntry| {
+            entry.is_header()
+                || (!entry.is_obsolete()
+                    && entry
+                        .context()
+                        .is_some_and(|context| wanted.contains(base_context(context))))
+        };
+        let mut source = String::new();
+        for entry in self.entries().iter().filter(|entry| kept(entry)) {
+            if !source.is_empty() {
+                if !source.ends_with(self.line_ending) {
+                    source.push_str(self.line_ending);
+                }
+                source.push_str(self.line_ending);
+            }
+            source.push_str(&self.source[entry.range.clone()]);
+        }
+        Ok(Self::parse_with_path(self.source_name.clone(), source)?)
+    }
+}
+
+/// The context a variant context such as `id&formal` follows when the template lacks it.
+fn base_context(context: &str) -> &str {
+    context.split_once('&').map_or(context, |(base, _)| base)
 }
 
 fn contexts(document: &PoDocument) -> Result<BTreeMap<&str, &PoEntry>, PoRefreshError> {

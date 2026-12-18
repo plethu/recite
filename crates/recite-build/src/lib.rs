@@ -14,8 +14,8 @@ mod target_identity;
 mod targets;
 
 pub use assets::{
-    AssetError, Baseline, DialogueBuild, RejectedBuild, build_dialogue, dialogue_at_revision,
-    load_baseline_dialogue, load_dialogue, read_compiled_asset,
+    AssetError, Baseline, DialogueBuild, PreparedDialogue, RejectedBuild, build_dialogue,
+    dialogue_at_revision, load_baseline_dialogue, load_dialogue, read_compiled_asset,
 };
 pub use deprecated::*;
 pub use engine::ProjectBuildEngine;

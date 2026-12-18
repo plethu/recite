@@ -213,3 +213,64 @@ fn refresh_keeping_leaves_kept_records_and_skips_kept_new_entries() {
             .any(|e| e.context() == Some("rthh7ab") && e.is_obsolete())
     );
 }
+
+#[test]
+fn a_restricted_refresh_matches_the_full_refresh_for_the_contexts_kept() {
+    let catalogue = PoDocument::parse(concat!(
+        "msgid \"\"\nmsgstr \"\"\n\"Language: fr\\n\"\n\"Plural-Forms: nplurals=2; plural=(n > 1);\\n\"\n\n",
+        "msgctxt \"same\"\nmsgid \"Same\"\nmsgstr \"Pareil\"\n\n",
+        "# Translator's note\nmsgctxt \"reworded\"\nmsgid \"Old\"\nmsgstr \"Ancien\"\n\n",
+        "msgctxt \"reworded&formal\"\nmsgid \"Old\"\nmsgstr \"Ancien, monsieur\"\n\n",
+        "#, fuzzy\nmsgctxt \"unsure\"\nmsgid \"Unsure\"\nmsgstr \"Incertain\"\n\n",
+        "msgctxt \"gone\"\nmsgid \"Gone\"\nmsgstr \"Parti\"\n\n",
+        "#~ msgctxt \"older\"\n#~ msgid \"Older\"\n#~ msgstr \"Plus vieux\"\n",
+    ))
+    .unwrap();
+    let template = PoDocument::parse(concat!(
+        "msgctxt \"same\"\nmsgid \"Same\"\nmsgstr \"\"\n\n",
+        "msgctxt \"reworded\"\nmsgid \"New\"\nmsgstr \"\"\n\n",
+        "msgctxt \"unsure\"\nmsgid \"Unsure\"\nmsgstr \"\"\n\n",
+        "msgctxt \"added\"\nmsgid \"Added\"\nmsgstr \"\"\n\n",
+        "msgctxt \"count\"\nmsgid \"One\"\nmsgid_plural \"Many\"\nmsgstr[0] \"\"\n",
+    ))
+    .unwrap();
+    let wanted = ["reworded", "unsure", "gone", "added", "count"]
+        .into_iter()
+        .collect();
+    let full = catalogue.refreshed(&template).unwrap();
+    let restricted = catalogue
+        .restricted_to(&wanted)
+        .unwrap()
+        .refreshed(&template.restricted_to(&wanted).unwrap())
+        .unwrap();
+    let summary = |document: &PoDocument| {
+        document
+            .entries()
+            .iter()
+            .filter(|entry| !entry.is_header())
+            .filter_map(|entry| {
+                let context = entry.context()?;
+                let base = context.split_once('&').map_or(context, |(base, _)| base);
+                wanted.contains(base).then(|| {
+                    (
+                        context.to_owned(),
+                        entry.is_obsolete(),
+                        entry.review_state(),
+                        entry.source_text().to_owned(),
+                        entry.translation().map(str::to_owned),
+                    )
+                })
+            })
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    assert_eq!(summary(&restricted), summary(&full));
+    assert_eq!(summary(&full).len(), 6);
+    assert!(matches!(
+        PoDocument::parse(
+            "msgctxt \"a\"\nmsgid \"A\"\nmsgstr \"\"\n\nmsgctxt \"a\"\nmsgid \"B\"\nmsgstr \"\"\n"
+        )
+        .unwrap()
+        .restricted_to(&wanted),
+        Err(PoRefreshError::AmbiguousContext(_))
+    ));
+}

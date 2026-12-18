@@ -133,3 +133,40 @@ fn assert_send_sync<T: Send + Sync>() {}
 fn compiled_dialogue_cache_is_send_and_sync() {
     assert_send_sync::<CompiledDialogue>();
 }
+
+#[test]
+fn shared_tables_encode_as_each_header_alone_would() {
+    let asset = decoded_asset();
+    let headers = [
+        "build/a.recitec",
+        "build/a much longer scene name.recitec",
+        "b.recitec",
+    ]
+    .into_iter()
+    .map(|asset_id| {
+        let mut header = asset.header.clone();
+        header.asset_id = recite_core::compiled::CompiledAssetId::new(asset_id).expect("id");
+        header.source_map_id =
+            recite_core::compiled::SourceMapId::new(format!("{asset_id}.map")).expect("id");
+        header
+    })
+    .collect::<Vec<_>>();
+    let shared =
+        recite_core::compiled::encode_compiled_dialogue_messagepack_under(&asset, &headers)
+            .expect("encodes");
+    let alone = headers
+        .iter()
+        .map(|header| {
+            let mut payload = asset.clone().into_payload();
+            payload.header = header.clone();
+            encode_compiled_dialogue_messagepack(&CompiledDialogue::new(payload)).expect("encodes")
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(shared, alone);
+    let mut unsupported = headers[0].clone();
+    unsupported.format_version = 1;
+    assert!(matches!(
+        recite_core::compiled::encode_compiled_dialogue_messagepack_under(&asset, &[unsupported]),
+        Err(recite_core::compiled::CompiledAssetEncodeError::UnsupportedFormat { .. })
+    ));
+}

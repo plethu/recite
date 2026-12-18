@@ -21,6 +21,7 @@ use recite_ui::UiArg;
 
 use crate::assets::{self, DialogueBuild};
 use recite_build::Baseline;
+use recite_compiler::authoring::BuildControl;
 
 pub(super) fn run(
     args: &SaveImpactArgs,
@@ -36,9 +37,16 @@ pub(super) fn run(
             Some(reference) => Baseline::Revision(reference.clone()),
             None => assets::configured_baseline(&args.candidate)?,
         };
-        let (baseline, candidate) = assets::baseline_beside(&args.candidate, &baseline, || {
-            recite_build::load_dialogue(&args.candidate)
-        });
+        let (baseline, candidate) = assets::beside(
+            || {
+                recite_build::load_baseline_dialogue(
+                    &args.candidate,
+                    &baseline,
+                    &BuildControl::new(),
+                )
+            },
+            || recite_build::load_dialogue(&args.candidate),
+        );
         let candidate = candidate.map_err(|error| assets::reported(error, stderr, messages))?;
         let baseline = baseline.map_err(|error| assets::reported(error, stderr, messages))?;
         (candidate, baseline)

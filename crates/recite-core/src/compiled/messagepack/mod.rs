@@ -6,8 +6,8 @@ use serde::Deserialize;
 use crate::CoreValueError;
 
 use super::{
-    COMPILED_ASSET_FORMAT_VERSION_V0, COMPILER_COMPATIBILITY_VERSION_V0, CompiledDialogue,
-    CompiledValueError,
+    COMPILED_ASSET_FORMAT_VERSION_V0, COMPILER_COMPATIBILITY_VERSION_V0, CompiledAssetHeader,
+    CompiledDialogue, CompiledValueError,
 };
 
 use probe::messagepack_asset_format_versions;
@@ -135,6 +135,32 @@ pub fn encode_compiled_dialogue_messagepack(
     }
 }
 
+/// The canonical bytes of `dialogue` under each of `headers`, each what
+/// [`encode_compiled_dialogue_messagepack`] gives the dialogue with that header. A project writes
+/// the same tables under every scene's header, so they are validated and encoded once.
+pub fn encode_compiled_dialogue_messagepack_under(
+    dialogue: &CompiledDialogue,
+    headers: &[CompiledAssetHeader],
+) -> Result<Vec<Vec<u8>>, CompiledAssetEncodeError> {
+    let encoded = encode_compiled_dialogue_messagepack(dialogue)?;
+    let tables = encoded
+        .strip_prefix(encode::serialize_prefix(&dialogue.header)?.as_slice())
+        .ok_or_else(|| {
+            CompiledAssetEncodeError::MessagePack(
+                "the encoded header is not where the tables begin".to_owned(),
+            )
+        })?;
+    headers
+        .iter()
+        .map(|header| {
+            check_format(header)?;
+            let mut bytes = encode::serialize_prefix(header)?;
+            bytes.extend_from_slice(tables);
+            Ok(bytes)
+        })
+        .collect()
+}
+
 pub(in crate::compiled) fn encode_compiled_dialogue_messagepack_uncached(
     dialogue: &CompiledDialogue,
 ) -> Result<Vec<u8>, CompiledAssetEncodeError> {
@@ -155,15 +181,20 @@ pub(in crate::compiled) fn write_compiled_dialogue_messagepack(
 pub fn validate_compiled_dialogue(
     dialogue: &CompiledDialogue,
 ) -> Result<(), CompiledAssetEncodeError> {
-    if dialogue.header.format_version != COMPILED_ASSET_FORMAT_VERSION_V0
-        || dialogue.header.compiler_compatibility_version != COMPILER_COMPATIBILITY_VERSION_V0
+    check_format(&dialogue.header)?;
+    validate_dialogue(dialogue, ValidationMode::Canonical).map_err(CompiledAssetEncodeError::from)
+}
+
+fn check_format(header: &CompiledAssetHeader) -> Result<(), CompiledAssetEncodeError> {
+    if header.format_version != COMPILED_ASSET_FORMAT_VERSION_V0
+        || header.compiler_compatibility_version != COMPILER_COMPATIBILITY_VERSION_V0
     {
         return Err(CompiledAssetEncodeError::UnsupportedFormat {
-            format_version: dialogue.header.format_version,
-            compiler_compatibility_version: dialogue.header.compiler_compatibility_version,
+            format_version: header.format_version,
+            compiler_compatibility_version: header.compiler_compatibility_version,
         });
     }
-    validate_dialogue(dialogue, ValidationMode::Canonical).map_err(CompiledAssetEncodeError::from)
+    Ok(())
 }
 
 mod encode;

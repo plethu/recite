@@ -5,10 +5,7 @@
 //! [`resume_session`](crate::resume::resume_session),
 //! so tooling reports exactly what players' saves will do.
 
-use recite_core::{
-    BlockId, ChoiceId, LineId, SourceSpan,
-    compiled::{BlockIndex, CompiledDialogue},
-};
+use recite_core::{BlockId, ChoiceId, LineId, SourceSpan, compiled::CompiledDialogue};
 
 use crate::DialogueError;
 use crate::session_snapshot::DialogueSessionSnapshotError;
@@ -16,6 +13,7 @@ use crate::traversal::AssetView;
 
 use super::outcome::{PromptResume, ResumeFallbackReason, ResumeLevel};
 
+mod claims;
 mod walk;
 use walk::Walker;
 
@@ -166,17 +164,23 @@ pub fn analyze_save_impact_until(
         })?
         .clone();
     let identical = candidate.content_fingerprint().ok() == Some(&payload);
-    let mut walker = Walker::new(baseline, baseline_view, candidate, candidate_view, payload);
-    for index in 0..baseline.blocks.len() {
-        if stop() {
-            return Ok(None);
-        }
-        walker.block(BlockIndex::new(u32::try_from(index).unwrap_or(u32::MAX)))?;
-    }
+    let walker = || {
+        Walker::new(
+            baseline,
+            baseline_view,
+            candidate,
+            candidate_view,
+            payload.clone(),
+        )
+    };
+    let blocks = baseline.blocks.len();
+    let Some(points) = claims::points(blocks, claims::available_workers(), walker, stop)? else {
+        return Ok(None);
+    };
     Ok(Some(SaveImpactReport {
         identical,
         schema_changed: baseline.header.schema_fingerprint != candidate.header.schema_fingerprint,
         compiler_changed: baseline.header.compiler_version != candidate.header.compiler_version,
-        points: walker.into_points(),
+        points,
     }))
 }

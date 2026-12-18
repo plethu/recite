@@ -9,7 +9,7 @@ use recite_core::{
     Diagnostic,
     compiled::{
         CompiledAssetHeader, CompiledDialogue, SchemaFingerprint,
-        encode_compiled_dialogue_messagepack,
+        encode_compiled_dialogue_messagepack_under,
     },
 };
 
@@ -119,31 +119,28 @@ impl BuildEngine for ProjectBuildEngine {
         let Some(dialogue) = self.compile(request, control)? else {
             return Ok(Vec::new());
         };
-        let mut payload = dialogue.into_payload();
-        let mut candidates = Vec::with_capacity(self.targets.len());
-
-        for (index, target) in self.targets.iter().enumerate() {
-            // Cancellation during compilation still completes the first candidate,
-            // matching the original boundary between whole-target operations.
-            if index != 0 && control.cancellation().is_some() {
-                break;
-            }
-            payload.header = asset_header(target.asset_id(), request.fingerprints().schema())?;
-            // Moving the tables into a fresh model resets the fingerprint cache;
-            // every target still passes complete canonical payload validation.
-            let dialogue = CompiledDialogue::new(payload);
-            let messagepack = encode_compiled_dialogue_messagepack(&dialogue).map_err(|_| {
+        let headers = self
+            .targets
+            .iter()
+            .map(|target| asset_header(target.asset_id(), request.fingerprints().schema()))
+            .collect::<Result<Vec<_>, _>>()?;
+        let encoded =
+            encode_compiled_dialogue_messagepack_under(&dialogue, &headers).map_err(|_| {
                 BuildFailure::Engine {
                     reason: BuildFailureReason::InvalidOutput,
                 }
             })?;
-            payload = dialogue.into_payload();
+        let mut candidates = Vec::with_capacity(self.targets.len());
+        for (index, (target, messagepack)) in self.targets.iter().zip(encoded).enumerate() {
+            // A build cancelled during compilation still returns its first candidate.
+            if index != 0 && control.cancellation().is_some() {
+                break;
+            }
             candidates.push(BuildCandidate::new(target.target().clone(), messagepack));
             if control.cancellation().is_some() {
                 break;
             }
         }
-
         Ok(candidates)
     }
 }

@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use recite_core::compiled::{BranchArm, CompiledDialogue, StatementIndex};
 use recite_core::{ChoiceId, LineId};
 
-use super::inventory::inventory;
+use super::inventory::arms;
 use super::{CoverageCounts, FixtureRun, Observation};
 
 /// The lines any run delivered, the choices any run selected, and how many branch arms the runs
@@ -39,9 +39,8 @@ pub fn reached(dialogue: &CompiledDialogue, runs: &[FixtureRun]) -> Reached {
             Observation::Offered(_) | Observation::EnteredBlock(_) => {}
         }
     }
-    let arms = inventory(dialogue)
+    let arms = arms(dialogue)
         .into_iter()
-        .filter_map(|item| item.arm)
         .fold(CoverageCounts::default(), |mut counts, arm| {
             counts.total += 1;
             if taken.contains(&arm) {

@@ -240,3 +240,126 @@ fn a_long_list_of_ids_is_cut_short() {
         )
     );
 }
+
+#[test]
+fn a_change_that_leaves_the_dialogue_alone_says_so() {
+    let temp = project(BASE);
+    write_project_manifest(temp.path(), &format!("# The ferry town.\n{MANIFEST}"));
+    assert_eq!(
+        report(temp.path(), "text"),
+        "Dialogue changes since main\n  No dialogue changed.\n"
+    );
+}
+
+#[test]
+fn an_untouched_broken_project_says_nothing_changed() {
+    let broken = BASE.replace("    -> town\n", "    -> nowhere\n");
+    let temp = project(&broken);
+    git(temp.path(), &["commit", "-q", "-am", "broken"]);
+    assert_eq!(
+        report(temp.path(), "text"),
+        "Dialogue changes since main\n  No dialogue changed.\n"
+    );
+    write_recite(
+        temp.path(),
+        "main.recite",
+        &format!("# Still broken.\n{broken}"),
+    );
+    run(recite()
+        .args(["report", "--since", "main"])
+        .arg(temp.path()))
+    .assert_failure()
+    .assert_stderr_contains("nowhere");
+}
+
+#[test]
+fn translations_count_changes_in_every_source_file() {
+    let temp = project(BASE);
+    let root = temp.path();
+    write_recite(
+        root,
+        "quay.recite",
+        ":: quay\n> @bell\n  A bell rings.\n-> END\n",
+    );
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "quay"]);
+    write_recite(
+        root,
+        "quay.recite",
+        ":: quay\n> @bell\n  A bell rings twice.\n> @horn\n  A horn answers.\n-> END\n",
+    );
+    let report = report(root, "text");
+    assert!(
+        report.ends_with("Translations\n  locales/fr.po: 2 entries to translate or review\n"),
+        "{report}"
+    );
+}
+
+#[test]
+fn a_project_outside_git_says_so() {
+    let temp = TempDir::new().expect("tempdir");
+    write_project_manifest(temp.path(), MANIFEST);
+    write_recite(temp.path(), "main.recite", BASE);
+    run(recite()
+        .args(["report", "--since", "main"])
+        .arg(temp.path()))
+    .assert_failure()
+    .assert_stderr_contains("not a git repository");
+}
+
+#[test]
+fn the_revision_errors_come_before_the_working_tree_errors() {
+    let temp = project(&BASE.replace("    -> town\n", "    -> nowhere\n"));
+    git(temp.path(), &["commit", "-q", "-am", "broken"]);
+    write_recite(temp.path(), "main.recite", BASE);
+    write_file(temp.path(), "schema.json", "{ not json");
+    write_project_manifest(
+        temp.path(),
+        &MANIFEST.replace(
+            "format_version = 1\n",
+            "format_version = 1\n\n[project]\nschema = \"schema.json\"\n",
+        ),
+    );
+    let mut command = recite();
+    command.args(["report", "--since", "main"]).arg(temp.path());
+    let output = run(&mut command);
+    output.assert_failure();
+    output.assert_stderr_contains("nowhere");
+    output.assert_stderr_not_contains("schema.json");
+}
+
+#[test]
+fn translations_count_past_a_catalogue_problem_with_unchanged_lines() {
+    let temp = project(BASE);
+    let root = temp.path();
+    let plural_square = CATALOG
+        .replace(
+            "\"Language: fr\\n\"\n",
+            "\"Language: fr\\n\"\n\"Plural-Forms: nplurals=2; plural=(n > 1);\\n\"\n",
+        )
+        .replace(
+            "msgstr \"La place est calme.\"\n",
+            concat!(
+                "msgid_plural \"The squares are quiet.\"\n",
+                "msgstr[0] \"La place est calme.\"\n",
+                "msgstr[1] \"Les places sont calmes.\"\n",
+            ),
+        );
+    write_file(root, "locales/fr.po", &plural_square);
+    git(root, &["commit", "-q", "-am", "plural square"]);
+    let mut status = recite();
+    status.args(["catalog", "status"]).arg(root);
+    run(&mut status)
+        .assert_failure()
+        .assert_stderr_contains("square");
+    write_recite(
+        root,
+        "main.recite",
+        &BASE.replace("The ferry docks.", "The ferry finally docks."),
+    );
+    let report = report(root, "text");
+    assert!(
+        report.ends_with("Translations\n  locales/fr.po: 1 entry to translate or review\n"),
+        "{report}"
+    );
+}

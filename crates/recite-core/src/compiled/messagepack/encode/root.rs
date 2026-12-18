@@ -5,11 +5,27 @@ use super::tags::{
     MsgAssetEncoding, MsgFingerprint, MsgInspectionEncoding, MsgMatchPattern, MsgSchemaFingerprint,
     MsgStatementKind,
 };
-use crate::compiled::CompiledDialogue;
 use crate::compiled::SpeakerIndex;
+use crate::compiled::{CompiledAssetHeader, CompiledDialogue};
 use serde::Serialize;
 
 pub(super) struct MsgDialogue<'a>(&'a CompiledDialogue);
+
+/// What an encoded dialogue starts with: its tuple's length, then its header. The tables follow.
+pub(super) struct MsgPrefix<'a>(pub(super) &'a CompiledAssetHeader);
+
+impl Serialize for MsgPrefix<'_> {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeTuple;
+        let mut tuple =
+            serializer.serialize_tuple(crate::compiled::V0_COMPILED_DIALOGUE_FIELDS as usize)?;
+        tuple.serialize_element(&MsgHeader::from(self.0))?;
+        tuple.end()
+    }
+}
 
 impl<'a> From<&'a CompiledDialogue> for MsgDialogue<'a> {
     fn from(dialogue: &'a CompiledDialogue) -> Self {
@@ -26,7 +42,7 @@ impl Serialize for MsgDialogue<'_> {
         let dialogue = self.0;
         let mut tuple =
             serializer.serialize_tuple(crate::compiled::V0_COMPILED_DIALOGUE_FIELDS as usize)?;
-        tuple.serialize_element(&MsgHeader::from(dialogue))?;
+        tuple.serialize_element(&MsgHeader::from(&dialogue.header))?;
         tuple.serialize_element(&dialogue.default_block.as_u32())?;
         tuple.serialize_element(&TableRows(dialogue.sources.iter().map(MsgSourceFile::from)))?;
         tuple.serialize_element(&TableRows(dialogue.blocks.iter().map(MsgBlock::from)))?;
@@ -95,9 +111,8 @@ struct MsgHeader<'a>(
     MsgSchemaFingerprint<'a>,
 );
 
-impl<'a> From<&'a CompiledDialogue> for MsgHeader<'a> {
-    fn from(dialogue: &'a CompiledDialogue) -> Self {
-        let header = &dialogue.header;
+impl<'a> From<&'a CompiledAssetHeader> for MsgHeader<'a> {
+    fn from(header: &'a CompiledAssetHeader) -> Self {
         Self(
             header.format_version,
             header.compiler_compatibility_version,
