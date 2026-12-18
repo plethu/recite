@@ -13,13 +13,11 @@ versions before 1.0.
   - a hub that returns to its own menu
   - a condition that changes after an effect, such as a quest's stage after the quest starts
   - a once-only option, which is gone after the first visit
-- A condition's outcome now has one name in the preview API. You used to send it as an answer, and
-  the preview's events called it a result. Now it is a result both ways, so there is one name to
-  learn instead of two:
-  - `PreviewCommand::Answer { request_id, answer }` is now `PreviewCommand::Resolve { request_id,
-    result }`
-  - `PreviewSession::answer` is now `PreviewSession::resolve`
-  - `ConditionAnswer` is now `PreviewConditionResult`. `PreviewConditionResult::from_answer` and the
+- The preview API used two names for a condition's outcome. Your code sent it as an answer, and the
+  preview's events called it a result. It is now a result everywhere, so there is one name to learn:
+  - `PreviewCommand::Answer { answer, .. }` → `PreviewCommand::Resolve { result, .. }`
+  - `PreviewSession::answer` → `PreviewSession::resolve`
+  - `ConditionAnswer` → `PreviewConditionResult`. `PreviewConditionResult::from_answer` and the
     conversion from `&ConditionAnswer` are gone, because the two are now the same type.
 
   `ConditionAnswer` still works until 0.4.0, with a warning that names the new type. `recite project
