@@ -1,6 +1,5 @@
 //! Semantic tokens and inlay hints from the compiler's highlights and editor hints.
 
-use lsp_server::{Message, Request, RequestId};
 use lsp_types::request::{InlayHintRefreshRequest, Request as _, SemanticTokensRefresh};
 use lsp_types::{
     InitializeParams, InlayHint, InlayHintKind, InlayHintLabel, Range, SemanticToken,
@@ -61,22 +60,13 @@ impl PresentationRefresh {
         }
     }
 
-    /// The requests, with IDs made unique by `serial`.
-    pub(crate) fn requests(self, serial: u64) -> impl Iterator<Item = Message> {
-        let inlay = self
-            .inlay_hints
-            .then_some((InlayHintRefreshRequest::METHOD, "inlay-hints"));
+    /// The refresh request methods the client takes.
+    pub(crate) fn methods(self) -> impl Iterator<Item = &'static str> {
+        let inlay = self.inlay_hints.then_some(InlayHintRefreshRequest::METHOD);
         let tokens = self
             .semantic_tokens
-            .then_some((SemanticTokensRefresh::METHOD, "semantic-tokens"));
-        inlay.into_iter().chain(tokens).map(move |(method, name)| {
-            Request::new(
-                RequestId::from(format!("recite-refresh-{name}-{serial}")),
-                method.to_owned(),
-                serde_json::Value::Null,
-            )
-            .into()
-        })
+            .then_some(SemanticTokensRefresh::METHOD);
+        inlay.into_iter().chain(tokens)
     }
 }
 

@@ -145,12 +145,11 @@ impl Harness {
         }
     }
 
-    /// The next message, whatever it is.
     pub(in crate::tests) fn recv_within(&self, timeout: std::time::Duration) -> Message {
         self.client
             .receiver
             .recv_timeout(timeout)
-            .unwrap_or_else(|error| panic!("timed out or failed waiting for a message: {error}"))
+            .expect("a message in time")
     }
 
     pub(in crate::tests) fn assert_no_message(&self) {
