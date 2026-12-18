@@ -43,6 +43,33 @@ fn formats_the_project_sources_and_leaves_canonical_ones_alone() {
 }
 
 #[test]
+fn each_file_takes_the_indent_of_its_own_project() {
+    let temp = TempDir::new().expect("tempdir");
+    let tabs = temp.path().join("tabs");
+    write_project_manifest(&tabs, "[format]\nindent = \"tab\"\n");
+    let tabbed = write_recite(&tabs, "src/messy.recite", MESSY);
+    let loose = write_recite(temp.path(), "loose.recite", MESSY);
+
+    run(recite().arg("fmt").arg(&tabbed).arg(&loose)).assert_success();
+    assert_eq!(
+        fs::read_to_string(&tabbed).expect("source"),
+        CANONICAL.replace("\n  ", "\n\t")
+    );
+    assert_eq!(fs::read_to_string(&loose).expect("source"), CANONICAL);
+}
+
+#[test]
+fn an_unreadable_indent_setting_formats_nothing() {
+    let temp = TempDir::new().expect("tempdir");
+    write_project_manifest(temp.path(), "[format]\nindent = 3\n");
+    let messy = write_recite(temp.path(), "src/messy.recite", MESSY);
+    let output = run(recite().arg("fmt").arg(&messy));
+    output.assert_failure();
+    output.assert_stderr_contains("2, 4 or \"tab\"");
+    assert_eq!(fs::read_to_string(&messy).expect("source"), MESSY);
+}
+
+#[test]
 fn check_lists_the_files_to_format_and_changes_nothing() {
     let temp = TempDir::new().expect("tempdir");
     let messy = write_recite(temp.path(), "messy.recite", MESSY);

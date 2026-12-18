@@ -5,7 +5,7 @@
 //! its meaning; its diagnostics already say why.
 
 use lsp_types::{Position, Range, TextEdit};
-use recite_core::source_lines;
+use recite_core::{Indent, source_lines};
 use recite_parser::{FormatError, format_source};
 
 use crate::position::PositionEncoding;
@@ -16,9 +16,10 @@ pub(crate) struct FormatterRefused;
 pub(crate) fn formatting(
     path: &str,
     text: &str,
+    indent: Indent,
     encoding: PositionEncoding,
 ) -> Result<Vec<TextEdit>, FormatterRefused> {
-    let formatted = match format_source(path, text) {
+    let formatted = match format_source(path, text, indent) {
         Ok(formatted) => formatted,
         Err(FormatError::Malformed(_)) => return Ok(Vec::new()),
         Err(_) => return Err(FormatterRefused),

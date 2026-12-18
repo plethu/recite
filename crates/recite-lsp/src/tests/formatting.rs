@@ -2,11 +2,13 @@
 
 use lsp_types::request::Formatting;
 use lsp_types::{
-    DocumentFormattingParams, FormattingOptions, Position, TextDocumentIdentifier, TextEdit,
+    CodeActionContext, CodeActionKind, CodeActionParams, DocumentFormattingParams,
+    FormattingOptions, PartialResultParams, Position, Range, TextDocumentIdentifier, TextEdit,
     WorkDoneProgressParams,
 };
+use tempfile::TempDir;
 
-use super::support::{Harness, uri};
+use super::support::{Harness, file_uri, harness_for_root, uri, write_file};
 
 // The last line has no newline and a comment outside the Basic Multilingual Plane, so its edit
 // ends at the line's length in the negotiated encoding rather than at the start of a next line.
@@ -81,6 +83,57 @@ pub(super) fn formatting_leaves_a_document_with_errors_alone() {
     let _ = harness.recv_publish_diagnostics();
 
     assert_eq!(format(&mut harness, &document), []);
+
+    harness.finish();
+}
+
+/// Opens `text` and waits for its own diagnostics, past any published for the rest of the project.
+fn open(harness: &Harness, document: &lsp_types::Uri, text: &str) {
+    harness.did_open(document.clone(), 1, text);
+    while &harness.recv_publish_diagnostics().uri != document {}
+}
+
+pub(super) fn formatting_and_quick_fixes_follow_the_project_indent() {
+    let temp = TempDir::new().unwrap_or_else(|error| panic!("tempdir: {error}"));
+    let messy = ":: start default\n> @greeting\n    Evening.\n-> END\n";
+    let on_header = ":: lamps\n> The lamps are lit. @lamps\n-> END\n";
+    write_file(
+        temp.path(),
+        "recite.project.toml",
+        "format_version = 1\n\n[format]\nindent = \"tab\"\n",
+    );
+    write_file(temp.path(), "dialogue/messy.recite", messy);
+    write_file(temp.path(), "dialogue/header.recite", on_header);
+    // One server for each document, since opening a second republishes the first's diagnostics.
+    let mut harness = harness_for_root(temp.path());
+    let document = file_uri(&temp.path().join("dialogue/messy.recite"));
+    open(&harness, &document, messy);
+    let edits = format(&mut harness, &document);
+    let utf16: fn(&str) -> usize = |line| line.encode_utf16().count();
+    assert_eq!(
+        apply(messy, &edits, utf16),
+        ":: start default\n> @greeting\n\tEvening.\n-> END\n"
+    );
+    harness.finish();
+
+    let mut harness = harness_for_root(temp.path());
+    let document = file_uri(&temp.path().join("dialogue/header.recite"));
+    open(&harness, &document, on_header);
+    let actions = harness
+        .code_action(CodeActionParams {
+            text_document: TextDocumentIdentifier { uri: document },
+            range: Range::new(Position::new(1, 2), Position::new(1, 2)),
+            context: CodeActionContext {
+                diagnostics: Vec::new(),
+                only: Some(vec![CodeActionKind::QUICKFIX]),
+                trigger_kind: None,
+            },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+        })
+        .unwrap_or_default();
+    let moved = serde_json::to_string(&actions).expect("serialisable actions");
+    assert!(moved.contains(r"> @lamps\n\tThe lamps are lit."), "{moved}");
 
     harness.finish();
 }

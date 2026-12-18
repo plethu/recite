@@ -365,6 +365,11 @@ fn formatting_leaves_a_document_with_errors_alone() {
 }
 
 #[test]
+fn formatting_and_quick_fixes_follow_the_project_indent() {
+    super::formatting::formatting_and_quick_fixes_follow_the_project_indent();
+}
+
+#[test]
 fn an_open_document_folds_and_outlines_and_symbols_span_the_project() {
     super::outline::an_open_document_folds_and_outlines_and_symbols_span_the_project();
 }

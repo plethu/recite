@@ -4,7 +4,7 @@ use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use recite_core::{StableIdGenerator, StatementHeader};
+use recite_core::{Indent, StableIdGenerator, StatementHeader};
 
 use super::{PROJECT_MANIFEST_FILE, PROJECT_MANIFEST_FORMAT_VERSION};
 
@@ -54,9 +54,11 @@ pub fn starter_files(name: &str, ids: &mut StableIdGenerator) -> [(String, Strin
         ),
         (
             scene,
+            // The starter manifest leaves `[format]` out, so the scene takes the default.
             format!(
-                ":: start default\n{}\n  This is where the scene begins.\n",
-                StatementHeader::line().id(&ids.next_id())
+                ":: start default\n{}\n{}This is where the scene begins.\n",
+                StatementHeader::line().id(&ids.next_id()),
+                Indent::default().unit()
             ),
         ),
     ]

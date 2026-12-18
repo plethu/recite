@@ -5,7 +5,7 @@
 //! comments, blank-line runs and line endings. Nesting is read from indentation the same way the
 //! parser lowers it, so the formatted file means exactly what the original did.
 
-use recite_core::Diagnostic;
+use recite_core::{Diagnostic, Indent};
 
 use crate::header::{fields_after_prefix, rest_after_field, rest_after_prefix};
 use crate::layout::{ClassifiedLine, classify_line};
@@ -15,8 +15,6 @@ use crate::source::{LogicalLine, LogicalLines};
 mod check;
 
 use check::Lowered;
-
-const INDENT: &str = "  ";
 
 /// A formatted file and the input lines it changed.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -61,13 +59,14 @@ pub enum FormatError {
     Unsafe,
 }
 
-/// Format one source file, or explain why it was left alone.
+/// Format one source file with `indent` for each level of nesting, or explain why it was left
+/// alone.
 ///
 /// # Errors
 ///
 /// [`FormatError::Malformed`] when the file has error diagnostics, and [`FormatError::Unsafe`]
 /// when the result fails the formatter's own safety check.
-pub fn format_source(path: &str, source: &str) -> Result<Formatted, FormatError> {
+pub fn format_source(path: &str, source: &str, indent: Indent) -> Result<Formatted, FormatError> {
     let before = Lowered::new(path, source);
     if !before.errors.is_empty() {
         return Err(FormatError::Malformed(before.errors));
@@ -79,7 +78,7 @@ pub fn format_source(path: &str, source: &str) -> Result<Formatted, FormatError>
         .map(|line| line.newline)
         .find(|newline| matches!(*newline, "\n" | "\r\n"))
         .unwrap_or("\n");
-    let mut output: Vec<Option<String>> = canonical_lines(&lines);
+    let mut output: Vec<Option<String>> = canonical_lines(&lines, indent);
     drop_redundant_blank_lines(&lines, &mut output);
 
     let mut text = String::with_capacity(source.len());
@@ -102,7 +101,7 @@ pub fn format_source(path: &str, source: &str) -> Result<Formatted, FormatError>
 }
 
 /// Every line re-indented and respaced, with blank lines emptied. Blank lines are `Some("")`.
-fn canonical_lines(lines: &[LogicalLine<'_>]) -> Vec<Option<String>> {
+fn canonical_lines(lines: &[LogicalLine<'_>], unit: Indent) -> Vec<Option<String>> {
     // Each open header's source indentation and canonical depth.
     let mut open: Vec<(usize, usize)> = Vec::new();
     lines
@@ -130,7 +129,7 @@ fn canonical_lines(lines: &[LogicalLine<'_>]) -> Vec<Option<String>> {
                 }
                 _ => line.trimmed_content().to_owned(),
             };
-            Some(INDENT.repeat(depth) + &content)
+            Some(unit.levels(depth) + &content)
         })
         .collect()
 }
@@ -212,7 +211,7 @@ fn within_prose(
     let depth = |index: usize| {
         output[index]
             .as_deref()
-            .map(|line| line.len() - line.trim_start_matches(' ').len())
+            .map(|line| line.len() - line.trim_start_matches([' ', '\t']).len())
     };
     prose(before) && prose(after) && depth(before) == depth(after)
 }

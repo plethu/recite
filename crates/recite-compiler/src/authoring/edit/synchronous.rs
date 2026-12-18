@@ -2,7 +2,7 @@ use super::{AuthoringEditError, AuthoringEditPlan};
 use super::{MigrationOutcome, ProjectMigration, StableIdTarget, UpgradeSchemaAccess};
 use crate::authoring::CancellationToken;
 use crate::authoring::{AuthoringSnapshot, SourceRange};
-use recite_core::{DocumentKey, SourcePosition, StableIdGenerator};
+use recite_core::{DocumentKey, Indent, SourcePosition, StableIdGenerator};
 
 /// Synchronous edit planning against a completed snapshot. Each method runs
 /// the matching [`crate::authoring::AuthoringQuery`] plan without cancellation.
@@ -21,9 +21,10 @@ impl AuthoringSnapshot {
         &self,
         key: &DocumentKey,
         range: SourceRange,
+        indent: Indent,
     ) -> Result<AuthoringEditPlan, AuthoringEditError> {
         self.query(&CancellationToken::new())
-            .plan_move_header_prose_in_range(key, range)
+            .plan_move_header_prose_in_range(key, range, indent)
     }
     pub fn plan_migration(
         &self,

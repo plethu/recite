@@ -14,7 +14,9 @@ pub(super) fn actions(
     documents: &[EditDocument<'_>],
     catalog: &UiCatalog,
 ) -> Vec<CodeActionOrCommand> {
-    let Ok(plan) = snapshot.plan_move_header_prose_in_range(document.source.key, range) else {
+    let Ok(plan) =
+        snapshot.plan_move_header_prose_in_range(document.source.key, range, document.indent)
+    else {
         return Vec::new();
     };
     let Some(edit) = project_plan(&plan, snapshot, documents) else {

@@ -75,15 +75,24 @@ misspellings that have exactly one suggestion, writing each file at once, then r
 
 ### `recite fmt [--check] [PATHS]...`
 
-Rewrites `.recite` files in one layout: two spaces for each level of nesting, one space between a
+Rewrites `.recite` files in one layout: one indent for each level of nesting, one space between a
 statement's marker and its fields, no trailing spaces after statements and comments, no repeated
-blank lines, and one final newline. Only whitespace changes. Prose keeps its text, line breaks and
-trailing spaces, quoted values and condition and effect arguments keep their spacing, and each file
-keeps its line endings. A file with errors is reported and left untouched, because its nesting can't
-be trusted; the others are still formatted. With no paths it formats the project's sources.
-`--check` changes nothing and fails if any file needs formatting. `--format structured` lists the
-files it formatted, or with `--check` the ones it would format. The language server formats a
-document the same way.
+blank lines between statements, and one final newline. Only whitespace changes. Prose keeps its
+text, line breaks, blank lines and trailing spaces, and comments, quoted values and condition and
+effect arguments keep their inner spacing. Line endings follow the file's first line break, LF or
+CRLF. A file with errors is reported and left untouched, because its nesting can't be trusted; the
+others are still formatted. If formatting any file would change more than its layout, nothing is
+written and the error names the file. With no paths it formats the project's sources. `--check`
+changes nothing and fails if any file needs formatting. `--format structured` lists the files it
+formatted, or with `--check` the ones it would format. The language server formats a document the
+same way.
+
+The project manifest sets the indent; the language server's quick fixes use it too:
+
+```toml
+[format]
+indent = 2 # or 4, or "tab"
+```
 
 ### `recite id check [--since <REF>] [--allow-removed <ID>]... [PATHS]...`
 

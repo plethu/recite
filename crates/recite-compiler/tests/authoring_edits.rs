@@ -6,7 +6,7 @@ use recite_compiler::authoring::{
     AuthoringEditError, AuthoringEditPlan, AuthoringKernel, AuthoringRequest, DocumentVersion,
     OpenDocument, SavedDocument, SnapshotGeneration, SourceEdit, SourceRange,
 };
-use recite_core::{DocumentKey, SourcePosition};
+use recite_core::{DocumentKey, Indent, SourcePosition};
 
 fn key(value: &str) -> DocumentKey {
     DocumentKey::new(value).expect("test document key is valid")
@@ -418,7 +418,11 @@ fn header_prose_plan_moves_the_words_into_the_body() {
         .expect("source accepted");
     let snapshot = kernel.snapshot();
     let line = snapshot
-        .plan_move_header_prose_in_range(&key("main.recite"), SourceRange::point(position(2, 1)))
+        .plan_move_header_prose_in_range(
+            &key("main.recite"),
+            SourceRange::point(position(2, 1)),
+            Indent::default(),
+        )
         .expect("the line header's prose is planable");
     assert!(matches!(
         line.operation(),
@@ -438,7 +442,11 @@ fn header_prose_plan_moves_the_words_into_the_body() {
     );
 
     let choice = snapshot
-        .plan_move_header_prose_in_range(&key("main.recite"), SourceRange::point(position(3, 5)))
+        .plan_move_header_prose_in_range(
+            &key("main.recite"),
+            SourceRange::point(position(3, 5)),
+            Indent::default(),
+        )
         .expect("the choice header's prose is planable");
     let applied = apply_plan(&choice, &saved_sources(&[("main.recite", source)]));
     let rewritten = applied.get(&key("main.recite")).expect("rewritten source");
@@ -449,10 +457,39 @@ fn header_prose_plan_moves_the_words_into_the_body() {
             .plan_move_header_prose_in_range(
                 &key("main.recite"),
                 SourceRange::point(position(1, 1)),
+                Indent::default(),
             )
             .is_err(),
         "a range without the diagnostic plans nothing"
     );
+}
+
+#[test]
+fn header_prose_takes_the_project_indent_only_when_the_statement_has_no_body() {
+    let source = ":: station\n> The clerk looks up. @a2\n? Ask about it. @c1\n    -> END\n";
+    let mut kernel = AuthoringKernel::new();
+    kernel
+        .apply(AuthoringRequest::new(
+            SnapshotGeneration::initial(),
+            [SavedDocument::new(key("main.recite"), source)],
+            [],
+        ))
+        .expect("source accepted");
+    let snapshot = kernel.snapshot();
+    let moved = |line| {
+        let plan = snapshot
+            .plan_move_header_prose_in_range(
+                &key("main.recite"),
+                SourceRange::point(position(line, 1)),
+                Indent::Tab,
+            )
+            .expect("planable");
+        apply_plan(&plan, &saved_sources(&[("main.recite", source)]))
+            .remove(&key("main.recite"))
+            .expect("rewritten source")
+    };
+    assert!(moved(2).contains("> @a2\n\tThe clerk looks up.\n? Ask about it. @c1\n"));
+    assert!(moved(3).contains("? @c1\n    Ask about it.\n    -> END\n"));
 }
 
 #[test]

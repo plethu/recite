@@ -63,6 +63,22 @@ fn complete_fixtures_have_deterministic_source_and_provenance() {
 }
 
 #[test]
+fn generated_sources_nest_with_the_requested_indent() {
+    let source = include_str!("../../../fixtures/import/knots.ink");
+    let files = [ImportFile::new("knots.ink", "imported.recite", source)];
+    let mut request = ImportRequest::new(SourceFamily::Ink, &files);
+    request.indent = recite_core::Indent::Tab;
+    let report = import(&request).expect("import contract");
+    assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
+    let generated = &report.files[0].source;
+    assert!(generated.contains("\n\tThe signal returns."), "{generated}");
+    assert!(
+        !generated.lines().any(|line| line.starts_with(' ')),
+        "{generated}"
+    );
+}
+
+#[test]
 fn files_imported_together_reach_each_others_blocks_and_share_one_default() {
     let files = [
         ImportFile::new(

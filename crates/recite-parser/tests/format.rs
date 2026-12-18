@@ -1,7 +1,8 @@
+use recite_core::Indent;
 use recite_parser::{FormatError, LineChange, format_source};
 
 fn formatted(source: &str) -> String {
-    format_source("scene.recite", source)
+    format_source("scene.recite", source, Indent::default())
         .unwrap_or_else(|error| panic!("{error:?}"))
         .text()
         .to_owned()
@@ -52,6 +53,25 @@ fn nesting_is_reindented_two_spaces_a_level() {
     ]
     .join("\n");
     assert_eq!(formatted(&source), expected);
+}
+
+#[test]
+fn nesting_follows_the_configured_indent() {
+    let source = ":: start default\n> @a\n  Hi.\n  ? @go\n    Go.\n    -> END\n";
+    let with = |indent| {
+        format_source("scene.recite", source, indent)
+            .expect("formats")
+            .text()
+            .to_owned()
+    };
+    assert_eq!(
+        with(Indent::FourSpaces),
+        ":: start default\n> @a\n    Hi.\n    ? @go\n        Go.\n        -> END\n"
+    );
+    assert_eq!(
+        with(Indent::Tab),
+        ":: start default\n> @a\n\tHi.\n\t? @go\n\t\tGo.\n\t\t-> END\n"
+    );
 }
 
 #[test]
@@ -192,7 +212,7 @@ fn files_without_statements_format_to_their_comments() {
 #[test]
 fn changes_name_each_rewritten_or_removed_line() {
     let source = ":: start default\n> @a\n    Hi.\n\n\n-> END";
-    let formatted = format_source("scene.recite", source).expect("formats");
+    let formatted = format_source("scene.recite", source, Indent::default()).expect("formats");
     assert_eq!(
         formatted.changes(),
         [
@@ -210,7 +230,8 @@ fn changes_name_each_rewritten_or_removed_line() {
             },
         ]
     );
-    let canonical = format_source("scene.recite", formatted.text()).expect("formats");
+    let canonical =
+        format_source("scene.recite", formatted.text(), Indent::default()).expect("formats");
     assert!(canonical.is_unchanged());
     assert_eq!(canonical.text(), formatted.text());
 }
@@ -218,7 +239,9 @@ fn changes_name_each_rewritten_or_removed_line() {
 #[test]
 fn a_file_with_errors_is_left_alone() {
     let source = ":: start default\n> @a\n    Hi.\n  -> END\n";
-    let Err(FormatError::Malformed(diagnostics)) = format_source("scene.recite", source) else {
+    let Err(FormatError::Malformed(diagnostics)) =
+        format_source("scene.recite", source, Indent::default())
+    else {
         panic!("a badly indented body must not be formatted");
     };
     let codes: Vec<&str> = diagnostics
@@ -242,7 +265,7 @@ fn a_line_the_nesting_cannot_place_is_an_error_not_a_formatter_refusal() {
         "   -> END\n",
     );
     assert!(matches!(
-        format_source("scene.recite", source),
+        format_source("scene.recite", source, Indent::default()),
         Err(FormatError::Malformed(_))
     ));
 }

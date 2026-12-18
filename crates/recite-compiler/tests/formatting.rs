@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use proptest::prelude::*;
+use recite_core::Indent;
 use recite_parser::{format_source, lower_source_file};
 use recite_testkit::{Scramble, program, scramble};
 
@@ -20,22 +21,39 @@ const CANONICAL_ROOTS: [&str; 9] = [
     "tests/godot-host",
 ];
 
-fn formatted(path: &str, source: &str) -> Result<String, TestCaseError> {
-    format_source(path, source)
+const INDENTS: [Indent; 3] = [Indent::TwoSpaces, Indent::FourSpaces, Indent::Tab];
+
+fn formatted(path: &str, source: &str, indent: Indent) -> Result<String, TestCaseError> {
+    format_source(path, source, indent)
         .map(|formatted| formatted.text().to_owned())
         .map_err(|error| TestCaseError::fail(format!("{path}: {error:?}")))
 }
 
+/// Two-space `canonical` source with each level of nesting written as `indent`.
+fn reindented(canonical: &str, indent: Indent) -> String {
+    canonical
+        .split_inclusive('\n')
+        .map(|line| {
+            let content = line.trim_start_matches(' ');
+            indent.levels((line.len() - content.len()) / 2) + content
+        })
+        .collect()
+}
+
+/// `canonical`, written with two-space nesting, is in the canonical layout for `indent` once
+/// re-indented, and formatting restores that from `scramble`.
 fn assert_canonical_and_restored(
     path: &str,
     canonical: &str,
     scramble: &Scramble,
+    indent: Indent,
 ) -> Result<(), TestCaseError> {
-    let unchanged = format_source(path, canonical)
+    let expected = reindented(canonical, indent);
+    let unchanged = format_source(path, &expected, indent)
         .map_err(|error| TestCaseError::fail(format!("{path}: {error:?}")))?;
     prop_assert!(
         unchanged.is_unchanged(),
-        "{path} is not canonical: {:?}",
+        "{path} is not canonical for {indent:?}: {:?}",
         unchanged.changes()
     );
     let scrambled = scramble.apply(canonical);
@@ -56,11 +74,12 @@ fn assert_canonical_and_restored(
         scramble
     );
     prop_assert_eq!(
-        formatted(path, &scrambled)?,
-        scramble.line_endings(canonical),
-        "{} scrambled as {:?}:\n{}",
+        formatted(path, &scrambled, indent)?,
+        scramble.line_endings(&expected),
+        "{} scrambled as {:?} for {:?}:\n{}",
         path,
         scramble,
+        indent,
         scrambled
     );
     Ok(())
@@ -97,9 +116,10 @@ proptest! {
     fn generated_programs_are_canonical_and_restored_from_any_layout(
         program in program(),
         scramble in scramble(),
+        indent in prop::sample::select(&INDENTS[..]),
     ) {
         for (path, source) in program.sources() {
-            assert_canonical_and_restored(&path, &source, &scramble)?;
+            assert_canonical_and_restored(&path, &source, &scramble, indent)?;
         }
     }
 }
@@ -142,8 +162,12 @@ fn every_canonical_source_in_the_repository_is_restored_from_a_scrambled_layout(
     for path in sources {
         let canonical = std::fs::read_to_string(&path).expect("source is UTF-8");
         let name = path.display().to_string();
-        for scramble in &scrambles {
-            if let Err(failure) = assert_canonical_and_restored(&name, &canonical, scramble) {
+        for (scramble, indent) in scrambles
+            .iter()
+            .flat_map(|scramble| INDENTS.map(|indent| (scramble, indent)))
+        {
+            if let Err(failure) = assert_canonical_and_restored(&name, &canonical, scramble, indent)
+            {
                 panic!("{failure}");
             }
         }

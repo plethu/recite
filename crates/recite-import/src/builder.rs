@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use recite_core::ast::END_DIVERT_TARGET;
 use recite_core::lexical::SPEAKER_FIELD;
-use recite_core::{SourcePosition, SourceSpan, SpeakerId, StatementHeader};
+use recite_core::{Indent, SourcePosition, SourceSpan, SpeakerId, StatementHeader};
 
 use crate::diagnostics::{ImportIssue, item};
 use crate::ids::ImportedIds;
@@ -14,6 +14,7 @@ use crate::{
 /// Generates one file's Recite source as its reader reports blocks, lines, choices and jumps.
 pub(super) struct Builder<'a> {
     index: usize,
+    indent: Indent,
     names: &'a BlockNames,
     ids: &'a mut ImportedIds,
     generated: Generated,
@@ -55,11 +56,13 @@ impl<'a> Builder<'a> {
     pub(super) fn new(
         index: usize,
         file: &ImportFile<'_>,
+        indent: Indent,
         names: &'a BlockNames,
         ids: &'a mut ImportedIds,
     ) -> Self {
         Self {
             index,
+            indent,
             names,
             ids,
             generated: Generated {
@@ -190,7 +193,8 @@ impl<'a> Builder<'a> {
             }
         }
         self.record(&provenance, "line", id, stable.as_str());
-        self.append(&format!("{}\n  {text}\n", header.id(&stable)));
+        let body = self.indent.unit();
+        self.append(&format!("{}\n{body}{text}\n", header.id(&stable)));
         self.prompt = true;
         Ok(())
     }
@@ -221,7 +225,10 @@ impl<'a> Builder<'a> {
             .assign(&self.generated.source.file, None, &provenance);
         self.record(&provenance, "choice", None, stable.as_str());
         let header = StatementHeader::choice().id(&stable);
-        self.append(&format!("  {header}\n    {text}\n    -> {target}\n"));
+        let (choice, body) = (self.indent.levels(1), self.indent.levels(2));
+        self.append(&format!(
+            "{choice}{header}\n{body}{text}\n{body}-> {target}\n"
+        ));
         self.terminal = true;
         Ok(())
     }

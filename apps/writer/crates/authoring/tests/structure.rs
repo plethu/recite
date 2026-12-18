@@ -293,6 +293,32 @@ fn seeded_documents_insert_reproducible_ids() -> Result<(), Box<dyn std::error::
 }
 
 #[test]
+fn an_inserted_passage_is_indented_as_its_neighbour() -> Result<(), Box<dyn std::error::Error>> {
+    use recite_core::DocumentKey;
+    use recite_writer_model::Document;
+    let source = ":: start default\n> @a1\n\tFirst.\n? @c1\n\tAsk.\n\t-> END\n";
+    let mut document = Document::open(DocumentKey::new("current.recite")?, source)?;
+    let mut ids = recite_core::StableIdGenerator::seeded(1);
+    let line = document.insert_after(document.revision(), "a1", &mut ids)?;
+    let reply = document.insert_after(document.revision(), "c1", &mut ids)?;
+    let text = document.source();
+    assert!(
+        text.contains(&format!("> @{line}\n\tNew dialogue.\n")),
+        "{text}"
+    );
+    assert!(
+        text.contains(&format!("? @{reply}\n\tNew choice.\n\t-> END\n")),
+        "{text}"
+    );
+    assert!(
+        document.diagnostics().is_empty(),
+        "{:?}",
+        document.diagnostics()
+    );
+    Ok(())
+}
+
+#[test]
 fn insertions_after_a_passage_keep_its_neighbours_and_kind()
 -> Result<(), Box<dyn std::error::Error>> {
     use recite_core::DocumentKey;

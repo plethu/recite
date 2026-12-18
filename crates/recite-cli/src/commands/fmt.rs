@@ -1,13 +1,16 @@
 //! `fmt`: rewriting `.recite` files in the canonical layout.
 //!
-//! The parser's formatter decides the layout, as it does for the language server. A file with
-//! errors is reported and left alone, and the rest are still formatted. Changed files are written
-//! together, so a run never leaves some of them rewritten and others not.
+//! The parser's formatter decides the layout, as it does for the language server, with the
+//! indentation each file's project asks for. A file with errors is reported and left alone, and
+//! the rest are still formatted. Changed files are written together, so a run never leaves some
+//! of them rewritten and others not.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use recite_core::Diagnostic;
+use recite_config::{ProjectDiscoveryError, discover_project};
+use recite_core::{Diagnostic, Indent};
 use recite_parser::{FormatError, format_source};
 use recite_ui::UiArg;
 
@@ -90,15 +93,25 @@ pub(super) fn run(
 /// [`CliError::FormatUnsafe`] before anything is written when the formatter refuses its own
 /// output for any file, and the usual input and write errors.
 pub(crate) fn format_files(paths: &[PathBuf], mode: FmtMode) -> Result<FmtReport, CliError> {
-    let files = collect_input_files(&paths_or_project_documents(paths)?)?;
+    let files = each_file_once(collect_input_files(&paths_or_project_documents(paths)?)?);
+    let mut indents = BTreeMap::<PathBuf, Indent>::new();
     let mut changed = Vec::new();
     let mut diagnostics = Vec::new();
     for file in &files {
+        let directory = file.parent().map_or_else(PathBuf::new, Path::to_path_buf);
+        let indent = match indents.get(&directory) {
+            Some(indent) => *indent,
+            None => {
+                let indent = project_indent(&directory)?;
+                indents.insert(directory, indent);
+                indent
+            }
+        };
         let source = std::fs::read_to_string(file).map_err(|source| CliError::Read {
             path: file.clone(),
             source,
         })?;
-        match format_source(&display_path(file), &source) {
+        match format_source(&display_path(file), &source, indent) {
             Ok(formatted) if formatted.is_unchanged() => {}
             Ok(formatted) => changed.push((file.clone(), formatted.text().to_owned())),
             Err(FormatError::Malformed(errors)) => diagnostics.extend(errors),
@@ -119,4 +132,28 @@ pub(crate) fn format_files(paths: &[PathBuf], mode: FmtMode) -> Result<FmtReport
         changed: changed.into_iter().map(|(path, _)| path).collect(),
         diagnostics,
     })
+}
+
+/// The indentation the project around `directory` asks for, or the default outside a project.
+fn project_indent(directory: &Path) -> Result<Indent, CliError> {
+    let start = if directory.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        directory
+    };
+    match discover_project(start) {
+        Ok(report) => Ok(report.manifest().source().manifest().format.indent),
+        Err(ProjectDiscoveryError::NotFound { .. }) => Ok(Indent::default()),
+        Err(source) => Err(CliError::ProjectDiscovery { source }),
+    }
+}
+
+/// `files` with each file once however many paths reach it, preferring a path that isn't a
+/// symlink, in path order.
+fn each_file_once(mut files: Vec<PathBuf>) -> Vec<PathBuf> {
+    files.sort_by_key(|file| file.is_symlink());
+    let mut seen = BTreeSet::new();
+    files.retain(|file| seen.insert(std::fs::canonicalize(file).unwrap_or_else(|_| file.clone())));
+    files.sort();
+    files
 }

@@ -11,8 +11,8 @@ use lsp_types::{
     TextDocumentEdit, TextEdit, Uri, WorkspaceEdit,
 };
 use recite_compiler::authoring::{AuthoringQuery, SourceRange};
-use recite_core::SourcePosition;
 use recite_core::schema::{SchemaSource, SchemaSourceEditPlan};
+use recite_core::{Indent, SourcePosition};
 use recite_ui::{MsgId, UiCatalog};
 
 use crate::edit_projection::EditDocument;
@@ -22,6 +22,8 @@ use crate::summary::FileSummary;
 pub(crate) struct CodeActionDocument<'a> {
     pub(crate) source: EditDocument<'a>,
     pub(crate) summary: &'a FileSummary,
+    /// What one level of nesting is written as in this document's project.
+    pub(crate) indent: Indent,
 }
 
 pub(crate) struct SchemaCodeActionDocument {

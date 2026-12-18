@@ -24,8 +24,16 @@ pub struct ProjectManifest {
     pub discovery: ProjectDiscovery,
     pub recording: ProjectRecording,
     pub prose: ProjectProse,
+    pub format: ProjectFormat,
     pub saves: ProjectSaves,
     pub scenes: Vec<ProjectScene>,
+}
+
+/// `[format]`: how tools lay out the `.recite` files they write.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
+pub struct ProjectFormat {
+    pub indent: crate::Indent,
 }
 
 /// `[saves]`: the release players' saves were taken against.

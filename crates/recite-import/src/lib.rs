@@ -21,6 +21,7 @@ pub use model::{
 use builder::Builder;
 use ids::ImportedIds;
 use names::BlockNames;
+use recite_core::Indent;
 use recite_core::schema::ProjectSchema;
 use text::TextFamily;
 
@@ -56,10 +57,12 @@ pub struct ImportRequest<'a> {
     pub files: &'a [ImportFile<'a>],
     pub mapping: Option<&'a FieldMapping>,
     pub schema: Option<&'a ProjectSchema>,
+    /// What each level of nesting is written as in the generated sources.
+    pub indent: Indent,
 }
 
 impl<'a> ImportRequest<'a> {
-    /// A request with no mapping or schema.
+    /// A request with no mapping or schema, written with the default indentation.
     #[must_use]
     pub fn new(family: SourceFamily, files: &'a [ImportFile<'a>]) -> Self {
         Self {
@@ -67,6 +70,7 @@ impl<'a> ImportRequest<'a> {
             files,
             mapping: None,
             schema: None,
+            indent: Indent::default(),
         }
     }
 }
@@ -101,7 +105,7 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
         .enumerate()
         .map(|(index, file)| {
             let mut ids = ImportedIds::default();
-            let mut builder = Builder::new(index, file, &unresolved, &mut ids);
+            let mut builder = Builder::new(index, file, request.indent, &unresolved, &mut ids);
             read(request, file, &mut builder)?;
             Ok(builder.finish()?.defined_blocks())
         })
@@ -110,7 +114,7 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
     let mut ids = ImportedIds::default();
     let mut generated = Vec::with_capacity(request.files.len());
     for (index, file) in request.files.iter().enumerate() {
-        let mut builder = Builder::new(index, file, &names, &mut ids);
+        let mut builder = Builder::new(index, file, request.indent, &names, &mut ids);
         read(request, file, &mut builder)?;
         generated.push(builder.finish()?);
     }

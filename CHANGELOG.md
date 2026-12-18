@@ -9,11 +9,18 @@ versions before 1.0.
 ## [Unreleased]
 
 - The Writer Flatpak bundle is back.
-- `recite fmt` rewrites `.recite` files in one layout: two spaces for each level of nesting, one
-  space between a statement's marker and its fields, and no trailing spaces or repeated blank lines.
-  It changes only whitespace, so prose, IDs and comments keep their words, and it leaves a file with
-  errors untouched. `fmt --check` fails when a file needs formatting, for CI. The language server
-  formats a document with the same rules.
+- `recite fmt` rewrites `.recite` files in one layout. It changes only whitespace: indentation, the
+  spacing between a statement's marker and its fields, trailing spaces after statements, repeated
+  blank lines between statements, and line endings. Prose, IDs and comments keep their words, and a
+  file with errors is left untouched. `fmt --check` fails when a file needs formatting, for CI. The
+  language server formats a document with the same rules.
+- `[format] indent` in `recite.project.toml` sets what one level of nesting is written as: `2`
+  spaces, the default, `4`, or `"tab"`. `recite fmt`, the language server and its quick fixes follow
+  it. Writer indents a new line or reply as the one beside it.
+- Some lines the nesting rules couldn't place were dropped without an error, so dialogue could
+  vanish from a file that validated cleanly. A line off its body's indentation after a nested
+  statement is now `RECITE_PARSE007`, and prose loose in a block body is `RECITE_PARSE001`. A block
+  header indented inside a body starts a new block, as one at the start of a line does.
 - A waiting prompt can be re-checked after the game's state changes, so a choice whose `requires=`
   now holds unlocks without leaving the prompt: `recheck_prompt` in the Rust runtime,
   `ReciteRequest::RecheckPrompt` in Bevy, `recheck_prompt()` in Godot, `RecheckPrompt()` in Unity,
