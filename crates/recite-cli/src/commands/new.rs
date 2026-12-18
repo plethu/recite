@@ -45,8 +45,9 @@ const SCENE: &str = "\
 -> END
 ";
 
-const FIXTURE: &str = r#"# A runtime fixture picks a choice at each prompt, so `recite run` and `recite coverage` can
-# play the scene without anyone at the keyboard. The key names the prompt's block; the value is a choice ID.
+const FIXTURE: &str = r#"# This runtime fixture lists the choice to take at each prompt. `recite run` and
+# `recite coverage` use it to run the scene without keyboard input. Each key is a prompt's block
+# name, and each value is a choice ID.
 [choices]
 start = "order_stew"
 "#;

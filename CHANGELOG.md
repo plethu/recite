@@ -13,20 +13,18 @@ versions before 1.0.
   - a hub that returns to its own menu
   - a condition that changes after an effect, such as a quest's stage after the quest starts
   - a once-only option, which is gone after the first visit
-- The preview API now calls what the game supplies for a condition a result throughout, as the
-  preview's events already did:
+- A condition's outcome now has one name in the preview API. You used to send it as an answer, and
+  the preview's events called it a result. Now it is a result both ways, so there is one name to
+  learn instead of two:
   - `PreviewCommand::Answer { request_id, answer }` is now `PreviewCommand::Resolve { request_id,
     result }`
   - `PreviewSession::answer` is now `PreviewSession::resolve`
-  - `ConditionAnswer` is now `PreviewConditionResult`, the type the preview already used to report
-    the result. `PreviewConditionResult::from_answer` and the conversion from `&ConditionAnswer` are
-    gone, because the two are now one type.
+  - `ConditionAnswer` is now `PreviewConditionResult`. `PreviewConditionResult::from_answer` and the
+    conversion from `&ConditionAnswer` are gone, because the two are now the same type.
 
-  Before, the same thing was an answer going in and a result coming out. Anyone working on the
-  runtime, fixtures or tools had to learn both names and translate between them. `ConditionAnswer`
-  keeps working, with a deprecation warning, until it is removed in 0.4.0. `recite project upgrade`
-  can't rewrite Rust code, so code that uses the other names stops compiling until you change it.
-  The compiler points to each place.
+  `ConditionAnswer` still works until 0.4.0, with a warning that names the new type. `recite project
+  upgrade` doesn't edit Rust code, so code that uses the other old names fails to compile until you
+  update it.
 - The Writer Flatpak bundle is back.
 - Editors that use the language server now colour `@id`s and the names your schema declares, even
   without Recite's syntax highlighting, so a misspelled speaker or effect stays plain. A line that

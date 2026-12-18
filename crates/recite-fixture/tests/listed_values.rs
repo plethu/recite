@@ -1,4 +1,4 @@
-//! A fixture value written as a list supplies the next entry each time it is used.
+//! A fixture value written as a list gives the run its next entry each time it is used.
 
 use std::path::Path;
 

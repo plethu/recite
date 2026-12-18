@@ -43,8 +43,8 @@ pub(super) struct Ran {
     visits: usize,
 }
 
-/// The hub compiled, and a fixture that asks about the mill and Orla in turn for `visits - 1`
-/// visits, then leaves.
+/// The hub compiled, and a fixture whose choices take the mill and Orla in turn for `visits - 1`
+/// visits, then leave.
 pub(super) fn prepare(visits: usize) -> Input {
     let report = compile_inputs(
         [CompileInput::new("scenes/hub.recite", HUB)],
