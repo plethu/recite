@@ -87,7 +87,6 @@ pub(super) fn formatting_leaves_a_document_with_errors_alone() {
     harness.finish();
 }
 
-/// Opens `text` and waits for its own diagnostics, past any published for the rest of the project.
 /// Opens `document` and returns the diagnostics first published for it.
 fn open(harness: &Harness, document: &lsp_types::Uri, text: &str) -> Vec<lsp_types::Diagnostic> {
     harness.did_open(document.clone(), 1, text);
