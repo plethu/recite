@@ -211,7 +211,7 @@ fn within_prose(
     let depth = |index: usize| {
         output[index]
             .as_deref()
-            .map(|line| line.len() - line.trim_start_matches([' ', '\t']).len())
+            .map(|line| recite_core::indentation(line).len())
     };
     prose(before) && prose(after) && depth(before) == depth(after)
 }

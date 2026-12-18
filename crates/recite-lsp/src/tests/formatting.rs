@@ -88,15 +88,40 @@ pub(super) fn formatting_leaves_a_document_with_errors_alone() {
 }
 
 /// Opens `text` and waits for its own diagnostics, past any published for the rest of the project.
-fn open(harness: &Harness, document: &lsp_types::Uri, text: &str) {
+/// Opens `document` and returns the diagnostics first published for it.
+fn open(harness: &Harness, document: &lsp_types::Uri, text: &str) -> Vec<lsp_types::Diagnostic> {
     harness.did_open(document.clone(), 1, text);
-    while &harness.recv_publish_diagnostics().uri != document {}
+    loop {
+        let published = harness.recv_publish_diagnostics();
+        if &published.uri == document {
+            return published.diagnostics;
+        }
+    }
 }
+
+/// The quick fixes offered on the second line of `document`, serialised.
+fn quick_fixes_on_second_line(harness: &mut Harness, document: lsp_types::Uri) -> String {
+    let actions = harness
+        .code_action(CodeActionParams {
+            text_document: TextDocumentIdentifier { uri: document },
+            range: Range::new(Position::new(1, 2), Position::new(1, 2)),
+            context: CodeActionContext {
+                diagnostics: Vec::new(),
+                only: Some(vec![CodeActionKind::QUICKFIX]),
+                trigger_kind: None,
+            },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+        })
+        .unwrap_or_default();
+    serde_json::to_string(&actions).expect("serialisable actions")
+}
+
+const ON_HEADER: &str = ":: lamps\n> The lamps are lit. @lamps\n-> END\n";
 
 pub(super) fn formatting_and_quick_fixes_follow_the_project_indent() {
     let temp = TempDir::new().unwrap_or_else(|error| panic!("tempdir: {error}"));
     let messy = ":: start default\n> @greeting\n    Evening.\n-> END\n";
-    let on_header = ":: lamps\n> The lamps are lit. @lamps\n-> END\n";
     write_file(
         temp.path(),
         "recite.project.toml",
@@ -104,7 +129,7 @@ pub(super) fn formatting_and_quick_fixes_follow_the_project_indent() {
     );
     // Outside the source roots, as `recite fmt scratch/` would still format it.
     write_file(temp.path(), "scratch/messy.recite", messy);
-    write_file(temp.path(), "dialogue/header.recite", on_header);
+    write_file(temp.path(), "dialogue/header.recite", ON_HEADER);
     // One server for each document, since opening a second republishes the first's diagnostics.
     let mut harness = harness_for_root(temp.path());
     let document = file_uri(&temp.path().join("scratch/messy.recite"));
@@ -119,21 +144,8 @@ pub(super) fn formatting_and_quick_fixes_follow_the_project_indent() {
 
     let mut harness = harness_for_root(temp.path());
     let document = file_uri(&temp.path().join("dialogue/header.recite"));
-    open(&harness, &document, on_header);
-    let actions = harness
-        .code_action(CodeActionParams {
-            text_document: TextDocumentIdentifier { uri: document },
-            range: Range::new(Position::new(1, 2), Position::new(1, 2)),
-            context: CodeActionContext {
-                diagnostics: Vec::new(),
-                only: Some(vec![CodeActionKind::QUICKFIX]),
-                trigger_kind: None,
-            },
-            work_done_progress_params: WorkDoneProgressParams::default(),
-            partial_result_params: PartialResultParams::default(),
-        })
-        .unwrap_or_default();
-    let moved = serde_json::to_string(&actions).expect("serialisable actions");
+    open(&harness, &document, ON_HEADER);
+    let moved = quick_fixes_on_second_line(&mut harness, document);
     assert!(moved.contains(r"> @lamps\n\tThe lamps are lit."), "{moved}");
 
     harness.finish();
@@ -161,7 +173,29 @@ pub(super) fn formatting_refuses_when_the_project_manifest_cannot_be_read() {
     );
     let error = response.response_result.expect_err("formatting is refused");
     assert_eq!(error.code, lsp_server::ErrorCode::RequestFailed as i32);
-    assert!(error.message.contains("manifest"), "{}", error.message);
+    assert!(
+        error.message.contains("recite.project.toml"),
+        "{}",
+        error.message
+    );
+    assert!(
+        error.message.contains(r#"2, 4 or "tab""#),
+        "{}",
+        error.message
+    );
+    harness.finish();
 
+    // Without a readable indent the header-prose fix isn't offered, though its diagnostic is.
+    write_file(temp.path(), "dialogue/header.recite", ON_HEADER);
+    let mut harness = harness_for_root(temp.path());
+    let document = file_uri(&temp.path().join("dialogue/header.recite"));
+    let diagnostics = open(&harness, &document, ON_HEADER);
+    assert!(
+        diagnostics.iter().any(|diagnostic| diagnostic.code
+            == Some(lsp_types::NumberOrString::String("RECITE_PARSE019".into()))),
+        "{diagnostics:?}"
+    );
+    let offered = quick_fixes_on_second_line(&mut harness, document);
+    assert!(!offered.contains("The lamps are lit."), "{offered}");
     harness.finish();
 }

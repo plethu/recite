@@ -591,6 +591,9 @@ replacement = "string"
 [arguments."lsp-code-action-prose-add-word"]
 word = "string"
 
+[arguments."lsp-format-manifest-unreadable"]
+error = "string"
+
 [arguments."writer-plural-category"]
 category = "string"
 

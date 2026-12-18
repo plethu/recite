@@ -98,3 +98,29 @@ fn header_prose_takes_the_project_indent_only_when_the_statement_has_no_body() {
     assert!(moved(2).contains("> @a2\n\tThe clerk looks up.\n? Ask about it. @c1\n"));
     assert!(moved(3).contains("? @c1\n    Ask about it.\n    -> END\n"));
 }
+
+#[test]
+fn header_prose_plan_keeps_whitespace_the_parser_reads_as_part_of_a_value() {
+    let source = ":: station\n> mood=tired\u{a0} The clerk looks up. @a2\n-> END\n";
+    let mut kernel = AuthoringKernel::new();
+    kernel
+        .apply(AuthoringRequest::new(
+            SnapshotGeneration::initial(),
+            [SavedDocument::new(key("main.recite"), source)],
+            [],
+        ))
+        .expect("source accepted");
+    let plan = kernel
+        .snapshot()
+        .plan_move_header_prose_in_range(
+            &key("main.recite"),
+            SourceRange::point(position(2, 1)),
+            Indent::default(),
+        )
+        .expect("the line header's prose is planable");
+    let applied = apply_plan(&plan, &saved_sources(&[("main.recite", source)]));
+    assert_eq!(
+        applied.get(&key("main.recite")).map(String::as_str),
+        Some(":: station\n> mood=tired\u{a0} @a2\n  The clerk looks up.\n-> END\n")
+    );
+}

@@ -665,7 +665,7 @@ lsp-rename-id-in-catalog = Stable ID `@{$id}` still keys entries in catalogue {$
 lsp-rename-id-catalog-malformed = Catalogue {$catalog} is not valid PO. Fix it before renaming stable IDs.
 lsp-rename-id-catalog-unreadable = Catalogue {$catalog} cannot be read, so stable IDs cannot be renamed safely.
 lsp-rename-id-incomplete = Stable IDs can be renamed only when the whole project and all of its catalogues are available.
-lsp-format-manifest-unreadable = The document was left unchanged: its project manifest can't be read, so its indentation isn't known. Fix the manifest's errors, then format again.
+lsp-format-manifest-unreadable = The document was left unchanged: its indentation comes from a project manifest that can't be read. { $error }
 lsp-format-unsafe = The document was left unchanged: formatting it would have changed more than its layout. This is a bug in Recite's formatter.
 lsp-hover-requires = requires=(...) keeps the choice visible and marks it unavailable when the condition is false.
 lsp-hover-if = :if structurally omits hidden dialogue content when the condition is false.

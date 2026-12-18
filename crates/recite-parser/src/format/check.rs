@@ -53,3 +53,6 @@ fn without_positions(debug: &str) -> String {
     blanked.push_str(rest);
     blanked
 }
+
+#[cfg(test)]
+mod tests;

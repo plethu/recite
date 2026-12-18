@@ -202,7 +202,7 @@ impl LspWorkspace {
             &documents,
             schema_document,
             schema_summary,
-            super::formatting::project_indent(&params.text_document.uri),
+            super::formatting::project_indent(&params.text_document.uri).ok(),
             &self.ui_catalog,
         );
         control.checkpoint().ok()?;

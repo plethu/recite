@@ -7,6 +7,8 @@ use crate::authoring::{AuthoringQuery, SourceRange};
 
 /// The parser's code for dialogue written on a header (`RECITE_PARSE019`).
 const HEADER_PROSE: &str = "RECITE_PARSE019";
+/// The only whitespace the parser reads as layout.
+const LAYOUT: [char; 2] = [' ', '\t'];
 
 /// Plans the move for the header-prose diagnostic a range touches: the words leave the header,
 /// which keeps its fields and `@id`, and become the first body line under it. They take the
@@ -48,11 +50,15 @@ pub(super) fn plan_move_header_prose_in_range(
     // Keep the header's fields separated by one space once the words leave it.
     let before = characters[..first].iter().collect::<String>();
     let after = characters[last + 1..].iter().collect::<String>();
-    let header = format!("{} {}", before.trim_end(), after.trim_start());
-    let header = header.trim_end();
+    let header = format!(
+        "{} {}",
+        before.trim_end_matches(LAYOUT),
+        after.trim_start_matches(LAYOUT)
+    );
+    let header = header.trim_end_matches(LAYOUT);
     let header_indent = indentation(content);
     let body_indent = lines
-        .find(|line| !line.trim_matches([' ', '\t']).is_empty())
+        .find(|line| !line.trim_matches(LAYOUT).is_empty())
         .map(indentation)
         .filter(|body| body.len() > header_indent.len())
         .map_or_else(
