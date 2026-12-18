@@ -9,6 +9,11 @@ versions before 1.0.
 ## [Unreleased]
 
 - The Writer Flatpak bundle is back.
+- `recite fmt` rewrites `.recite` files in one layout: two spaces for each level of nesting, one
+  space between a statement's marker and its fields, and no trailing spaces or repeated blank lines.
+  It changes only whitespace, so prose, IDs and comments keep their words, and it leaves a file with
+  errors untouched. `fmt --check` fails when a file needs formatting, for CI. The language server
+  formats a document with the same rules.
 - A waiting prompt can be re-checked after the game's state changes, so a choice whose `requires=`
   now holds unlocks without leaving the prompt: `recheck_prompt` in the Rust runtime,
   `ReciteRequest::RecheckPrompt` in Bevy, `recheck_prompt()` in Godot, `RecheckPrompt()` in Unity,

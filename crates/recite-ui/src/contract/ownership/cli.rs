@@ -19,6 +19,13 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpArgProseDryRun
         | MsgId::CliProseFixed
         | MsgId::CliProseWouldFix
+        | MsgId::CliHelpCommandFmt
+        | MsgId::CliHelpArgFmtCheck
+        | MsgId::CliFmtFormatted
+        | MsgId::CliFmtWouldFormat
+        | MsgId::CliFmtSummary
+        | MsgId::CliFmtUnformattedCheck
+        | MsgId::CliFmtAlreadyFormatted
         | MsgId::CliHelpArgOnly
         | MsgId::CliHelpArgCatalog
         | MsgId::CliHelpArgSince
@@ -327,6 +334,7 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorMissingFixtureChoice
         | MsgId::CliErrorNoInputs
         | MsgId::CliErrorNoInputsOutsideProject
+        | MsgId::CliErrorFormatUnsafe
         | MsgId::CliErrorSchemaRequired
         | MsgId::CliErrorBlockRequired
         | MsgId::CliErrorOutputRequired

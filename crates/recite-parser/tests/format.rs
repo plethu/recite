@@ -1,0 +1,189 @@
+use recite_parser::{FormatError, LineChange, format_source};
+
+fn formatted(source: &str) -> String {
+    format_source("scene.recite", source)
+        .unwrap_or_else(|error| panic!("{error:?}"))
+        .text()
+        .to_owned()
+}
+
+#[test]
+fn nesting_is_reindented_two_spaces_a_level() {
+    let source = [
+        ":: start default",
+        "    > speaker=mara @greeting",
+        "         Hello.",
+        "         ? @go",
+        "              Go on.",
+        "              -> END",
+        "    :if ready()",
+        "       -> next",
+        "    :else",
+        "       -> END",
+        "",
+        ":: next",
+        ":match mood()",
+        "    :case happy",
+        "        -> END",
+        "    :case sad",
+        "        -> END",
+        "",
+    ]
+    .join("\n");
+    let expected = [
+        ":: start default",
+        "> speaker=mara @greeting",
+        "  Hello.",
+        "  ? @go",
+        "    Go on.",
+        "    -> END",
+        ":if ready()",
+        "  -> next",
+        ":else",
+        "  -> END",
+        "",
+        ":: next",
+        ":match mood()",
+        "  :case happy",
+        "    -> END",
+        "  :case sad",
+        "    -> END",
+        "",
+    ]
+    .join("\n");
+    assert_eq!(formatted(&source), expected);
+}
+
+#[test]
+fn headers_get_single_spaces_but_quoted_values_calls_and_conditions_keep_theirs() {
+    let source = concat!(
+        "::  start   default\ttags=[dock,  \"night  watch\"]   \n",
+        ">speaker=mara    @greeting  \n",
+        "  Hello.\n",
+        "!   immediate    play_sfx(\"relay\",   -4)  \n",
+        ":if  ready()  and   seen(\"a  b\")  \n",
+        "  ->   END\n",
+        "#   A comment   keeps   its text.   \n",
+        "->END\n",
+    );
+    let expected = concat!(
+        ":: start default tags=[dock,  \"night  watch\"]\n",
+        "> speaker=mara @greeting\n",
+        "  Hello.\n",
+        "! immediate play_sfx(\"relay\",   -4)\n",
+        ":if ready()  and   seen(\"a  b\")\n",
+        "  -> END\n",
+        "#   A comment   keeps   its text.\n",
+        "-> END\n",
+    );
+    assert_eq!(formatted(source), expected);
+}
+
+#[test]
+fn prose_keeps_its_text_blank_lines_and_trailing_spaces() {
+    let source = concat!(
+        ":: start default\n",
+        "> @greeting\n",
+        "      First paragraph.  \n",
+        "\n",
+        "   \n",
+        "      Second paragraph.\n",
+        "> plural=count @plural\n",
+        "      One {count} crate.\n",
+        "      |    {count} crates.\n",
+        "-> END\n",
+    );
+    let expected = concat!(
+        ":: start default\n",
+        "> @greeting\n",
+        "  First paragraph.  \n",
+        "\n",
+        "\n",
+        "  Second paragraph.\n",
+        "> plural=count @plural\n",
+        "  One {count} crate.\n",
+        "  |    {count} crates.\n",
+        "-> END\n",
+    );
+    assert_eq!(formatted(source), expected);
+}
+
+#[test]
+fn blank_line_runs_collapse_and_the_file_ends_with_one_newline() {
+    let source = "\n\n:: start default\n> @a\n  Hi.\n\n\n\n-> next\n\n\n:: next\n-> END";
+    assert_eq!(
+        formatted(source),
+        ":: start default\n> @a\n  Hi.\n\n-> next\n\n:: next\n-> END\n"
+    );
+}
+
+#[test]
+fn a_comment_stays_in_the_body_its_indentation_puts_it_in() {
+    let source = concat!(
+        ":: start default\n",
+        "? @go\n",
+        "     Go.\n",
+        "     # inside the choice\n",
+        "     -> END\n",
+        "# after the choice\n",
+        "-> END\n",
+    );
+    let expected = concat!(
+        ":: start default\n",
+        "? @go\n",
+        "  Go.\n",
+        "  # inside the choice\n",
+        "  -> END\n",
+        "# after the choice\n",
+        "-> END\n",
+    );
+    assert_eq!(formatted(source), expected);
+}
+
+#[test]
+fn the_file_keeps_its_line_ending() {
+    let source = ":: start default\r\n> @a\r\n    Hi.\r\n-> END\r\n";
+    assert_eq!(
+        formatted(source),
+        ":: start default\r\n> @a\r\n  Hi.\r\n-> END\r\n"
+    );
+}
+
+#[test]
+fn changes_name_each_rewritten_or_removed_line() {
+    let source = ":: start default\n> @a\n    Hi.\n\n\n-> END";
+    let formatted = format_source("scene.recite", source).expect("formats");
+    assert_eq!(
+        formatted.changes(),
+        [
+            LineChange {
+                line: 2,
+                replacement: Some("  Hi.\n".to_owned()),
+            },
+            LineChange {
+                line: 4,
+                replacement: None,
+            },
+            LineChange {
+                line: 5,
+                replacement: Some("-> END\n".to_owned()),
+            },
+        ]
+    );
+    let canonical = format_source("scene.recite", formatted.text()).expect("formats");
+    assert!(canonical.is_unchanged());
+    assert_eq!(canonical.text(), formatted.text());
+}
+
+#[test]
+fn a_file_with_errors_is_left_alone() {
+    let source = ":: start default\n> @a\n    Hi.\n  -> END\n";
+    let Err(FormatError::Malformed(diagnostics)) = format_source("scene.recite", source) else {
+        panic!("a mis-indented body must not be formatted");
+    };
+    let codes: Vec<&str> = diagnostics
+        .iter()
+        .map(|diagnostic| diagnostic.code.as_str())
+        .collect();
+    assert_eq!(codes, ["RECITE_PARSE007"]);
+}

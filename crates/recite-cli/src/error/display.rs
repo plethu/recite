@@ -155,6 +155,11 @@ impl std::fmt::Display for CliError {
                 prompt_keys.join(" or ")
             ),
             Self::NoInputs => formatter.write_str("no .recite inputs found"),
+            Self::FormatUnsafe { path } => write!(
+                formatter,
+                "left {} unchanged: formatting it would have changed more than its layout. This is a bug in `recite fmt`",
+                display_path(path)
+            ),
             Self::ProjectDefault(error) => error.fmt(formatter),
             Self::StableIdBaseline { reference, detail } => write!(
                 formatter,

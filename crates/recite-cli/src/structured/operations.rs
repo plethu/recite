@@ -28,6 +28,7 @@ use super::data::{
 };
 use crate::schema_inspection::machine_path;
 
+mod fmt;
 mod import;
 
 pub(super) struct CommandFailure {
@@ -52,6 +53,12 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
             let path = args.paths.first().cloned();
             prose_check(&args).map_err(|error| {
                 CommandFailure::new(error, StructuredCommand::ProseCheck.operation(), path)
+            })
+        }
+        Command::Fmt(args) => {
+            let path = args.paths.first().cloned();
+            fmt::run(&args).map_err(|error| {
+                CommandFailure::new(error, StructuredCommand::Fmt.operation(), path)
             })
         }
         Command::Validate(args) => {

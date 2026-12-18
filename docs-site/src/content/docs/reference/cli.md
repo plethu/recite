@@ -16,16 +16,16 @@ diagnostics with stable codes; runtime and filesystem failures exit non-zero.
 Top-level commands operate on dialogue source or compiled assets; grouped commands manage IDs,
 prose, catalogues, recordings, schemas, projects, and saves:
 
-| Group       | Commands                                                                                                                          |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `id`        | `check`, `assign`, `rename`, `reassign`                                                                                           |
-| `prose`     | `check`                                                                                                                           |
-| `catalog`   | `status`, `refresh`                                                                                                               |
-| `recording` | `status`, `export`, `import`                                                                                                      |
-| `schema`    | `inspect`, `export`, `check`                                                                                                      |
-| `project`   | `validate`, `upgrade`                                                                                                             |
-| `save`      | `impact`, `inspect`                                                                                                               |
-| Top-level   | `new`, `validate`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `play`, `bench`, `import`, `explain`, `completions` |
+| Group       | Commands                                                                                                                                 |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`        | `check`, `assign`, `rename`, `reassign`                                                                                                  |
+| `prose`     | `check`                                                                                                                                  |
+| `catalog`   | `status`, `refresh`                                                                                                                      |
+| `recording` | `status`, `export`, `import`                                                                                                             |
+| `schema`    | `inspect`, `export`, `check`                                                                                                             |
+| `project`   | `validate`, `upgrade`                                                                                                                    |
+| `save`      | `impact`, `inspect`                                                                                                                      |
+| Top-level   | `new`, `validate`, `fmt`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `play`, `bench`, `import`, `explain`, `completions` |
 
 Run `recite <group>` to list its commands, or `recite <group> <command> --help` for full flag help.
 
@@ -72,6 +72,18 @@ exit 1 when any are reported (`validate` and `compile` do not run prose checks).
 misspellings that have exactly one suggestion, writing each file at once, then reports what is left;
 `--dry-run` lists those corrections without writing. See
 [checking spelling and grammar](/guides/prose-checking/).
+
+### `recite fmt [--check] [PATHS]...`
+
+Rewrites `.recite` files in one layout: two spaces for each level of nesting, one space between a
+statement's marker and its fields, no trailing spaces after statements and comments, no repeated
+blank lines, and one final newline. Only whitespace changes. Prose keeps its text, line breaks and
+trailing spaces, quoted values and condition and effect arguments keep their spacing, and each file
+keeps its line endings. A file with errors is reported and left untouched, because its nesting can't
+be trusted; the others are still formatted. With no paths it formats the project's sources.
+`--check` changes nothing and fails if any file needs formatting. `--format structured` lists the
+files it formatted, or with `--check` the ones it would format. The language server formats a
+document the same way.
 
 ### `recite id check [--since <REF>] [--allow-removed <ID>]... [PATHS]...`
 
@@ -292,6 +304,7 @@ blocking effects).
 
 ```bash
 recite validate dialogue/
+recite fmt --check dialogue/
 recite id check dialogue/ --since v1.2.0
 recite prose check dialogue/
 recite validate dialogue/ --only metadata --schema schema/recite.schema.json

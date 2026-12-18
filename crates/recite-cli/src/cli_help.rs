@@ -69,7 +69,7 @@ fn localise_command(command: &mut clap::Command, messages: &Messages) {
 const COMMAND_GROUPS: [(MsgId, &[&str]); 5] = [
     (
         MsgId::CliHelpGroupAuthoring,
-        &["new", "validate", "prose", "id", "block", "import"],
+        &["new", "validate", "prose", "fmt", "id", "block", "import"],
     ),
     (
         MsgId::CliHelpGroupBuilding,

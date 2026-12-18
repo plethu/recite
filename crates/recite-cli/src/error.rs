@@ -121,6 +121,10 @@ pub(crate) enum CliError {
         prompt_keys: Vec<String>,
     },
     NoInputs,
+    /// The formatter refused its own output for this file, so nothing was written.
+    FormatUnsafe {
+        path: PathBuf,
+    },
     /// Something a command takes from the project when it is not passed.
     ProjectDefault(ProjectDefaultError),
     StableIdBaseline {

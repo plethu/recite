@@ -78,6 +78,8 @@ mod condition_nesting;
 mod fingerprint;
 #[path = "../../../tests/support/fixtures.rs"]
 mod fixture_support;
+#[path = "formatting.rs"]
+mod formatting;
 #[path = "generated_programs.rs"]
 mod generated_programs;
 #[path = "messagepack_compile.rs"]

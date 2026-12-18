@@ -29,6 +29,7 @@ pub(crate) mod block;
 mod catalog;
 mod coverage;
 mod edit_project;
+pub(crate) mod fmt;
 mod id;
 mod new;
 mod project;
@@ -59,6 +60,7 @@ pub(crate) fn run_command(
         Command::New(args) => new::run(args, stderr, messages),
         Command::Validate(args) => validate::run(&args, stderr, messages),
         Command::Prose(command) => prose::run(command, stderr, messages),
+        Command::Fmt(args) => fmt::run(&args, stderr, messages),
         Command::Compile(args) => compile_command(&args, stderr, messages),
         Command::Extract(args) => extract_command(args, stdout, stderr, messages),
         Command::Catalog(command) => catalog::run(command, stdout, stderr, messages),

@@ -355,6 +355,16 @@ fn condition_marker_completion_and_hover_follow_parser_boundaries() {
 mod schema_capability;
 
 #[test]
+fn formatting_rewrites_changed_lines_into_the_canonical_layout() {
+    super::formatting::formatting_rewrites_changed_lines_into_the_canonical_layout();
+}
+
+#[test]
+fn formatting_leaves_a_document_with_errors_alone() {
+    super::formatting::formatting_leaves_a_document_with_errors_alone();
+}
+
+#[test]
 fn an_open_document_folds_and_outlines_and_symbols_span_the_project() {
     super::outline::an_open_document_folds_and_outlines_and_symbols_span_the_project();
 }

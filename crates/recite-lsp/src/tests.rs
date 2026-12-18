@@ -10,6 +10,7 @@ mod completion_triggers;
 mod config_registry;
 mod diagnostics;
 mod edit_projection;
+mod formatting;
 mod lifecycle;
 mod navigation;
 mod navigation_corrections;

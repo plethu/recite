@@ -16,6 +16,22 @@ cli-help-arg-prose-fix = Apply the spelling fixes that have exactly one suggesti
 cli-help-arg-prose-dry-run = With --fix, list the fixes without writing them
 cli-prose-fixed = fixed {$location}  {$from} → {$to}
 cli-prose-would-fix = would fix {$location}  {$from} → {$to}
+cli-help-command-fmt = Rewrite .recite files in the canonical layout, changing only whitespace
+cli-help-arg-fmt-check = Change nothing; fail when any file is not in the canonical layout
+cli-fmt-formatted = formatted {$path}
+cli-fmt-would-format = would format {$path}
+cli-fmt-summary = { $count ->
+        [one] formatted {$changed} of {$count} file
+       *[other] formatted {$changed} of {$count} files
+    }
+cli-fmt-unformatted-check = { $count ->
+        [one] {$count} file is not formatted; run `recite fmt` to format it
+       *[other] {$count} files are not formatted; run `recite fmt` to format them
+    }
+cli-fmt-already-formatted = { $count ->
+        [one] {$count} file, already formatted
+       *[other] {$count} files, already formatted
+    }
 cli-help-arg-only = Report only this diagnostic category; syntax errors are always reported
 cli-help-command-id-check = Report stable line and choice ID diagnostics
 cli-help-command-id-assign = Append generated stable IDs to line and choice headers that have none
@@ -604,6 +620,7 @@ cli-error-save-build = the project build failed: {$detail}
 cli-error-save-snapshot = {$path} is not a readable Recite save: {$detail}
 cli-help-arg-watch-save-baseline = After each build, report where saves from this git revision or compiled asset resume (readable output only; default: [saves] baseline in recite.project.toml)
 cli-error-no-inputs = no .recite inputs found
+cli-error-format-unsafe = left {$path} unchanged: formatting it would have changed more than its layout. This is a bug in `recite fmt`
 cli-error-no-inputs-outside-project = no paths given and no recite.project.toml found here or above; pass the .recite files or directories to read
 cli-error-schema-required = --only metadata needs a schema: pass --schema, or declare [project].schema in recite.project.toml
 cli-error-block-required = pass --block: no scene in recite.project.toml uses {$asset}

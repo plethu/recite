@@ -10,6 +10,7 @@ use crate::position::PositionEncoding;
 
 pub(crate) mod code_action;
 mod completion;
+mod formatting;
 mod hover;
 mod navigation;
 mod outline;
@@ -18,6 +19,7 @@ pub(crate) mod schema_hover;
 pub(crate) use outline::{OutlineSymbol, document_symbols, folding_ranges, workspace_symbols};
 
 pub(crate) use completion::completion;
+pub(crate) use formatting::formatting;
 
 pub(crate) use code_action::{CodeActionDocument, SchemaCodeActionDocument};
 

@@ -239,6 +239,16 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
             }
         }
         "prose" | "prose check" => prose::localise(command, messages, &path),
+        "fmt" => {
+            set_about(command, messages.text(MsgId::CliHelpCommandFmt));
+            set_arg_help(
+                command,
+                "check",
+                messages.text(MsgId::CliHelpArgFmtCheck),
+                messages,
+            );
+            localise_paths(command, messages);
+        }
         "project" | "project validate" | "project upgrade" => {
             project::localise(command, messages, &path);
         }

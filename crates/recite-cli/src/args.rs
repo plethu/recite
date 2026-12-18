@@ -29,6 +29,7 @@ pub(crate) enum Command {
     /// Spelling and grammar in dialogue prose.
     #[command(subcommand)]
     Prose(ProseCommand),
+    Fmt(FmtArgs),
     Compile(CompileArgs),
     Extract(ExtractArgs),
     /// Dialogue PO catalogues and their review state.
@@ -83,6 +84,21 @@ pub(crate) struct ProseCheckArgs {
     /// With --fix, list the fixes without writing them.
     #[arg(long, requires = "fix")]
     pub(crate) dry_run: bool,
+    pub(crate) paths: Vec<PathBuf>,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct FmtArgs {
+    /// Change nothing; fail when any file is not in the canonical layout.
+    #[arg(long)]
+    pub(crate) check: bool,
+    /// Print readable text, or one JSON record per line for editors and CI.
+    #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
+    pub(crate) format: OutputFormat,
+    /// Identifier to copy into each structured record.
+    #[arg(long)]
+    pub(crate) invocation_id: Option<String>,
+    /// Sources to format; defaults to the sources of the project here.
     pub(crate) paths: Vec<PathBuf>,
 }
 

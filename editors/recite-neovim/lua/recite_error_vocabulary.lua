@@ -45,6 +45,7 @@ return {
     ["invalid_project_root"] = true,
     ["missing_fixture_choice"] = true,
     ["no_inputs"] = true,
+    ["format_unsafe"] = true,
     ["stable_id_baseline"] = true,
     ["stable_id_edit"] = true,
     ["block_unknown"] = true,
@@ -117,5 +118,6 @@ return {
     ["resolve_project_root"] = true,
     ["validate_target"] = true,
     ["rename_block"] = true,
+    ["format"] = true,
   },
 }

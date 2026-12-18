@@ -175,6 +175,9 @@ impl CliError {
                 [("prompt_keys", prompt_keys.join(" or "))],
             ),
             Self::NoInputs => messages.text(MsgId::CliErrorNoInputs),
+            Self::FormatUnsafe { path } => {
+                messages.format(MsgId::CliErrorFormatUnsafe, [("path", display_path(path))])
+            }
             Self::ProjectDefault(error) => error.to_user_message(messages),
             Self::StableIdEdit(refusal) => refusal.to_user_message(messages),
             Self::BlockRename(refusal) => refusal.to_user_message(messages),

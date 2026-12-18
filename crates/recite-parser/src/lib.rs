@@ -32,6 +32,8 @@
 mod body;
 mod condition;
 mod diagnostics;
+mod format;
+pub use format::{FormatError, Formatted, LineChange, format_source};
 mod header;
 mod layout;
 mod lower;

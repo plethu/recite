@@ -44,6 +44,7 @@ export const errorCodes = new Set([
   "invalid_project_root",
   "missing_fixture_choice",
   "no_inputs",
+  "format_unsafe",
   "stable_id_baseline",
   "stable_id_edit",
   "block_unknown",
@@ -116,4 +117,5 @@ export const operations = new Set([
   "resolve_project_root",
   "validate_target",
   "rename_block",
+  "format",
 ]);
