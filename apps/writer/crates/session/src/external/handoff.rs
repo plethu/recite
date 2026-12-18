@@ -1,7 +1,12 @@
 //! Independently owned external application processes.
-use std::{path::PathBuf, sync::mpsc};
+use std::path::PathBuf;
+
+const LAUNCHER_STOPPED: &str = "The external application launcher stopped unexpectedly.";
+
+/// A launched external application. Its own thread reaps the process, so dropping the handoff
+/// never abandons it.
 pub struct Handoff {
-    result: mpsc::Receiver<Result<(), String>>,
+    exit: async_channel::Receiver<Result<(), String>>,
 }
 impl Handoff {
     pub fn configured(
@@ -30,23 +35,28 @@ impl Handoff {
         Self::command(command)
     }
     pub fn command(mut command: std::process::Command) -> Result<Self, String> {
-        let (send, result) = mpsc::sync_channel(1);
+        let (send, exit) = async_channel::bounded(1);
         std::thread::Builder::new().name("recite-external-editor".into()).spawn(move || {
             let status = command.status().map_err(|e| e.to_string()).and_then(|status| {
                 if status.success() { Ok(()) } else { Err(format!("The external editor exited with {status}. Check the configured editor command.")) }
             });
-            let _ = send.send(status);
+            let _ = send.send_blocking(status);
         }).map_err(|e| e.to_string())?;
-        Ok(Self { result })
+        Ok(Self { exit })
     }
-    pub fn poll(&self) -> Option<Result<(), String>> {
-        match self.result.try_recv() {
-            Ok(result) => Some(result),
-            Err(mpsc::TryRecvError::Empty) => None,
-            Err(mpsc::TryRecvError::Disconnected) => Some(Err(
-                "The external application launcher stopped unexpectedly.".into(),
-            )),
-        }
+    /// Waits for the application to exit.
+    pub async fn exited(self) -> Result<(), String> {
+        self.exit
+            .recv()
+            .await
+            .unwrap_or_else(|_| Err(LAUNCHER_STOPPED.into()))
+    }
+    /// Blocks the calling thread until the application exits; in async code, await
+    /// [`Self::exited`] instead.
+    pub fn wait(self) -> Result<(), String> {
+        self.exit
+            .recv_blocking()
+            .unwrap_or_else(|_| Err(LAUNCHER_STOPPED.into()))
     }
 }
 
