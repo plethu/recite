@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -63,12 +64,15 @@ pub(crate) fn validate_sources(
     })
 }
 
+/// The `.recite` files `paths` name, each once however many paths reach it.
 pub(crate) fn collect_input_files(paths: &[PathBuf]) -> Result<Vec<PathBuf>, CliError> {
     let mut files = Vec::new();
     for path in paths {
         collect_recite_files(path, &mut files)?;
     }
     files.sort();
+    let mut seen = BTreeSet::new();
+    files.retain(|file| seen.insert(fs::canonicalize(file).unwrap_or_else(|_| file.clone())));
 
     if files.is_empty() {
         return Err(CliError::NoInputs);

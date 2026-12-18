@@ -33,11 +33,11 @@ impl FmtMode {
 }
 
 pub(crate) struct FmtReport {
+    pub(crate) mode: FmtMode,
     pub(crate) file_count: usize,
-    /// Files rewritten in the canonical layout.
-    pub(crate) formatted: Vec<PathBuf>,
-    /// Files not in the canonical layout that `--check` left alone.
-    pub(crate) unformatted: Vec<PathBuf>,
+    /// Files not in the canonical layout: rewritten in [`FmtMode::Write`], left alone in
+    /// [`FmtMode::Check`].
+    pub(crate) changed: Vec<PathBuf>,
     /// Errors in files left alone, whose nesting can't be trusted.
     pub(crate) diagnostics: Vec<Diagnostic>,
 }
@@ -47,13 +47,12 @@ pub(super) fn run(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let mode = FmtMode::of(args);
-    let report = format_files(&args.paths, mode)?;
-    let (message, changed) = match mode {
-        FmtMode::Write => (MsgId::CliFmtFormatted, &report.formatted),
-        FmtMode::Check => (MsgId::CliFmtWouldFormat, &report.unformatted),
+    let report = format_files(&args.paths, FmtMode::of(args))?;
+    let message = match report.mode {
+        FmtMode::Write => MsgId::CliFmtFormatted,
+        FmtMode::Check => MsgId::CliFmtWouldFormat,
     };
-    for path in changed {
+    for path in &report.changed {
         let text = messages.format(message, [("path", display_path(path))]);
         writeln!(stderr, "{text}")?;
     }
@@ -61,13 +60,13 @@ pub(super) fn run(
         report_diagnostics(stderr, messages, report.diagnostics.iter())?;
         return Err(CliError::Diagnostics);
     }
-    if !report.unformatted.is_empty() {
-        let count = report.unformatted.len();
+    if report.mode == FmtMode::Check && !report.changed.is_empty() {
+        let count = report.changed.len();
         let text = messages.format(MsgId::CliFmtUnformattedCheck, [("count", count)]);
         writeln!(stderr, "{text}")?;
         return Err(CliError::Diagnostics);
     }
-    let summary = if report.formatted.is_empty() {
+    let summary = if report.changed.is_empty() {
         messages.format(
             MsgId::CliFmtAlreadyFormatted,
             [("count", report.file_count)],
@@ -76,7 +75,7 @@ pub(super) fn run(
         messages.format(
             MsgId::CliFmtSummary,
             [
-                ("changed", UiArg::from(report.formatted.len())),
+                ("changed", UiArg::from(report.changed.len())),
                 ("count", UiArg::from(report.file_count)),
             ],
         )
@@ -103,25 +102,21 @@ pub(crate) fn format_files(paths: &[PathBuf], mode: FmtMode) -> Result<FmtReport
             Ok(formatted) if formatted.is_unchanged() => {}
             Ok(formatted) => changed.push((file.clone(), formatted.text().to_owned())),
             Err(FormatError::Malformed(errors)) => diagnostics.extend(errors),
+            // `Unsafe`, and any refusal added later: the formatter doesn't trust its output.
             Err(_) => return Err(CliError::FormatUnsafe { path: file.clone() }),
         }
     }
-    let paths = changed.iter().map(|(path, _)| path.clone()).collect();
-    let (formatted, unformatted) = match mode {
-        FmtMode::Write => {
-            let writes: Vec<(&Path, &[u8])> = changed
-                .iter()
-                .map(|(path, text)| (path.as_path(), text.as_bytes()))
-                .collect();
-            write_staged_together(&writes)?;
-            (paths, Vec::new())
-        }
-        FmtMode::Check => (Vec::new(), paths),
-    };
+    if mode == FmtMode::Write {
+        let writes: Vec<(&Path, &[u8])> = changed
+            .iter()
+            .map(|(path, text)| (path.as_path(), text.as_bytes()))
+            .collect();
+        write_staged_together(&writes)?;
+    }
     Ok(FmtReport {
+        mode,
         file_count: files.len(),
-        formatted,
-        unformatted,
+        changed: changed.into_iter().map(|(path, _)| path).collect(),
         diagnostics,
     })
 }

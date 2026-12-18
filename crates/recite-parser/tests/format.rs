@@ -150,6 +150,46 @@ fn the_file_keeps_its_line_ending() {
 }
 
 #[test]
+fn a_stray_carriage_return_does_not_become_the_line_ending() {
+    let source = "# note\r:: start default\n> @a\n    Hi.\n-> END\n";
+    assert_eq!(
+        formatted(source),
+        "# note\n:: start default\n> @a\n  Hi.\n-> END\n"
+    );
+}
+
+#[test]
+fn mixed_line_endings_take_the_first_one() {
+    let source = ":: start default\r\n> @a\n    Hi.\r\n-> END\n";
+    assert_eq!(
+        formatted(source),
+        ":: start default\r\n> @a\r\n  Hi.\r\n-> END\r\n"
+    );
+}
+
+#[test]
+fn tabs_count_as_indentation_and_become_spaces() {
+    let source = ":: start default\n\t> @a\n\t \tHi.\n\t-> END\n";
+    assert_eq!(formatted(source), ":: start default\n> @a\n  Hi.\n-> END\n");
+}
+
+#[test]
+fn comments_lose_trailing_whitespace_and_blank_lines_their_spaces() {
+    let source = "# top \t\n:: start default\n   \n> @a\n  Hi.\n  # inside  \n-> END\n";
+    assert_eq!(
+        formatted(source),
+        "# top\n:: start default\n\n> @a\n  Hi.\n  # inside\n-> END\n"
+    );
+}
+
+#[test]
+fn files_without_statements_format_to_their_comments() {
+    assert_eq!(formatted(""), "");
+    assert_eq!(formatted("\n  \n\n"), "");
+    assert_eq!(formatted("  # one\n\n\n# two  \n"), "# one\n\n# two\n");
+}
+
+#[test]
 fn changes_name_each_rewritten_or_removed_line() {
     let source = ":: start default\n> @a\n    Hi.\n\n\n-> END";
     let formatted = format_source("scene.recite", source).expect("formats");
@@ -179,11 +219,30 @@ fn changes_name_each_rewritten_or_removed_line() {
 fn a_file_with_errors_is_left_alone() {
     let source = ":: start default\n> @a\n    Hi.\n  -> END\n";
     let Err(FormatError::Malformed(diagnostics)) = format_source("scene.recite", source) else {
-        panic!("a mis-indented body must not be formatted");
+        panic!("a badly indented body must not be formatted");
     };
     let codes: Vec<&str> = diagnostics
         .iter()
         .map(|diagnostic| diagnostic.code.as_str())
         .collect();
     assert_eq!(codes, ["RECITE_PARSE007"]);
+}
+
+#[test]
+fn a_line_the_nesting_cannot_place_is_an_error_not_a_formatter_refusal() {
+    let source = concat!(
+        ":: start default\n",
+        "> @a\n",
+        "  Hello.\n",
+        "  ? @c1\n",
+        "    Yes.\n",
+        "    -> END\n",
+        " ? @c2\n",
+        "   No.\n",
+        "   -> END\n",
+    );
+    assert!(matches!(
+        format_source("scene.recite", source),
+        Err(FormatError::Malformed(_))
+    ));
 }

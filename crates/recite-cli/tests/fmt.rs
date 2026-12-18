@@ -12,7 +12,7 @@ use support::*;
 
 const MESSY: &str = ":: start default\n>  @ffee6p8\n    Hello.\n\n\n->END\n";
 const CANONICAL: &str = ":: start default\n> @ffee6p8\n  Hello.\n\n-> END\n";
-const MIS_INDENTED: &str = ":: start default\n> @kq7m2xd\n    Hello.\n  -> END\n";
+const BADLY_INDENTED: &str = ":: start default\n> @kq7m2xd\n    Hello.\n  -> END\n";
 
 fn records(output: &std::process::Output) -> Vec<Value> {
     String::from_utf8_lossy(&output.stdout)
@@ -57,14 +57,27 @@ fn check_lists_the_files_to_format_and_changes_nothing() {
 }
 
 #[test]
+fn a_file_named_by_several_paths_is_formatted_once() {
+    let temp = TempDir::new().expect("tempdir");
+    let messy = write_recite(temp.path(), "messy.recite", MESSY);
+    let output =
+        run(recite()
+            .current_dir(temp.path())
+            .args(["fmt", "messy.recite", "./messy.recite", "."]));
+    output.assert_success();
+    output.assert_stderr_contains("formatted 1 of 1 file");
+    assert_eq!(fs::read_to_string(&messy).expect("source"), CANONICAL);
+}
+
+#[test]
 fn a_file_with_errors_is_reported_and_left_alone_while_the_rest_are_formatted() {
     let temp = TempDir::new().expect("tempdir");
-    let broken = write_recite(temp.path(), "broken.recite", MIS_INDENTED);
+    let broken = write_recite(temp.path(), "broken.recite", BADLY_INDENTED);
     let messy = write_recite(temp.path(), "messy.recite", MESSY);
     let output = run(recite().arg("fmt").arg(temp.path()));
     assert_diagnostic_failure(&output);
     output.assert_stderr_contains("RECITE_PARSE007");
-    assert_eq!(fs::read_to_string(&broken).expect("source"), MIS_INDENTED);
+    assert_eq!(fs::read_to_string(&broken).expect("source"), BADLY_INDENTED);
     assert_eq!(fs::read_to_string(&messy).expect("source"), CANONICAL);
 }
 

@@ -88,12 +88,12 @@ impl BodyCursor {
         }
     }
 
+    /// A block header ends every body, at any indentation, as it ends the block before it.
     pub(crate) fn is_boundary(&self, line: LogicalLine<'_>) -> bool {
+        let block_header = classify_line(line) == ClassifiedLine::Statement(StatementMarker::Block);
         match self.boundary {
-            BodyBoundary::NextBlock => {
-                classify_line(line) == ClassifiedLine::Statement(StatementMarker::Block)
-            }
-            BodyBoundary::HeaderIndent => line.indent_len() <= self.header_indent,
+            BodyBoundary::NextBlock => block_header,
+            BodyBoundary::HeaderIndent => block_header || line.indent_len() <= self.header_indent,
         }
     }
 }

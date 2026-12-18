@@ -8,10 +8,10 @@ use lsp_types::{
 
 use super::support::{Harness, uri};
 
-// The last line has no newline and a non-ASCII comment, so its edit ends at the line's length in
-// the negotiated encoding rather than at the start of a next line.
-const MESSY: &str = ":: start default\n>  @greeting\n    Évening.  \n\n\n->END\n#  café  ";
-const CANONICAL: &str = ":: start default\n> @greeting\n  Évening.  \n\n-> END\n#  café\n";
+// The last line has no newline and a comment outside the Basic Multilingual Plane, so its edit
+// ends at the line's length in the negotiated encoding rather than at the start of a next line.
+const MESSY: &str = ":: start default\n>  @greeting\n    Évening.  \n\n\n->END\n#  café 🌙  ";
+const CANONICAL: &str = ":: start default\n> @greeting\n  Évening.  \n\n-> END\n#  café 🌙\n";
 
 fn format(harness: &mut Harness, document: &lsp_types::Uri) -> Vec<TextEdit> {
     harness
@@ -47,16 +47,24 @@ fn apply(text: &str, edits: &[TextEdit], width: fn(&str) -> usize) -> String {
 
 pub(super) fn formatting_rewrites_changed_lines_into_the_canonical_layout() {
     let utf16: fn(&str) -> usize = |line| line.encode_utf16().count();
-    for (encodings, width) in [(&["utf-16"][..], utf16), (&["utf-8"][..], str::len)] {
-        let mut harness = Harness::start_offering(encodings);
+    let encodings = [(&["utf-16"][..], utf16), (&["utf-8"][..], str::len)];
+    for ((offered, width), newline) in encodings
+        .into_iter()
+        .flat_map(|encoding| ["\n", "\r\n"].map(|newline| (encoding, newline)))
+    {
+        let messy = MESSY.replace('\n', newline);
+        let mut harness = Harness::start_offering(offered);
         let document = uri("file:///workspace/dialogue/format.recite");
-        harness.did_open(document.clone(), 1, MESSY);
+        harness.did_open(document.clone(), 1, &messy);
         let _ = harness.recv_publish_diagnostics();
 
         let edits = format(&mut harness, &document);
         let lines: Vec<u32> = edits.iter().map(|edit| edit.range.start.line).collect();
         assert_eq!(lines, [1, 2, 4, 5, 6], "only changed lines are edited");
-        assert_eq!(apply(MESSY, &edits, width), CANONICAL);
+        assert_eq!(
+            apply(&messy, &edits, width),
+            CANONICAL.replace('\n', newline)
+        );
 
         harness.finish();
     }

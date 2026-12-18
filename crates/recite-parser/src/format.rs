@@ -5,13 +5,16 @@
 //! comments, blank-line runs and line endings. Nesting is read from indentation the same way the
 //! parser lowers it, so the formatted file means exactly what the original did.
 
-use recite_core::ast::{Statement, StatementKind};
-use recite_core::{Diagnostic, DiagnosticSeverity};
+use recite_core::Diagnostic;
 
 use crate::header::{fields_after_prefix, rest_after_field, rest_after_prefix};
 use crate::layout::{ClassifiedLine, classify_line};
 use crate::markers::StatementMarker;
 use crate::source::{LogicalLine, LogicalLines};
+
+mod check;
+
+use check::Lowered;
 
 const INDENT: &str = "  ";
 
@@ -53,9 +56,8 @@ pub struct LineChange {
 pub enum FormatError {
     /// The file has errors, and re-indenting broken nesting could change what it means.
     Malformed(Vec<Diagnostic>),
-    /// The output would differ from the input in more than whitespace, would nest any statement
-    /// differently, or would not parse cleanly. This is a formatter defect; nothing should be
-    /// written.
+    /// The output would differ from the input in more than layout, would lower to a different
+    /// model, or would have errors. This is a formatter defect; nothing should be written.
     Unsafe,
 }
 
@@ -71,10 +73,11 @@ pub fn format_source(path: &str, source: &str) -> Result<Formatted, FormatError>
         return Err(FormatError::Malformed(before.errors));
     }
     let lines: Vec<LogicalLine<'_>> = LogicalLines::new(source).collect();
+    // A lone carriage return breaks a line for the parser, but no tool expects it as the ending.
     let newline = lines
         .iter()
         .map(|line| line.newline)
-        .find(|newline| !newline.is_empty())
+        .find(|newline| matches!(*newline, "\n" | "\r\n"))
         .unwrap_or("\n");
     let mut output: Vec<Option<String>> = canonical_lines(&lines);
     drop_redundant_blank_lines(&lines, &mut output);
@@ -92,68 +95,10 @@ pub fn format_source(path: &str, source: &str) -> Result<Formatted, FormatError>
         }
         text.push_str(replacement.as_deref().unwrap_or_default());
     }
-    let after = Lowered::new(path, &text);
-    if !only_whitespace_differs(source, &text)
-        || !after.errors.is_empty()
-        || after.nesting != before.nesting
-    {
+    if !before.kept_by(&Lowered::new(path, &text), source, &text) {
         return Err(FormatError::Unsafe);
     }
     Ok(Formatted { text, changes })
-}
-
-/// What the formatter's safety check reads from one lowering of a file.
-struct Lowered {
-    errors: Vec<Diagnostic>,
-    nesting: Vec<Nesting>,
-}
-
-/// Each block's statements by kind, with the bodies they open, in source order.
-#[derive(Debug, PartialEq)]
-enum Nesting {
-    Block,
-    Statement(StatementKind),
-    Enter,
-    Leave,
-}
-
-impl Lowered {
-    fn new(path: &str, source: &str) -> Self {
-        let lowered = crate::lower_source_file(path, source);
-        let mut nesting = Vec::new();
-        for block in &lowered.source_file.blocks {
-            nesting.push(Nesting::Block);
-            nest(&block.statements, &mut nesting);
-        }
-        let errors = lowered
-            .diagnostics
-            .into_iter()
-            .filter(|diagnostic| diagnostic.severity == DiagnosticSeverity::Error)
-            .collect();
-        Self { errors, nesting }
-    }
-}
-
-fn nest(statements: &[Statement], nesting: &mut Vec<Nesting>) {
-    nesting.push(Nesting::Enter);
-    for statement in statements {
-        nesting.push(Nesting::Statement(statement.kind()));
-        match statement {
-            Statement::Line(line) => nest(&line.statements, nesting),
-            Statement::Choice(choice) => nest(&choice.statements, nesting),
-            Statement::If(branch) => {
-                nest(&branch.then_statements, nesting);
-                nest(&branch.else_statements, nesting);
-            }
-            Statement::Match(branch) => {
-                for arm in &branch.arms {
-                    nest(&arm.statements, nesting);
-                }
-            }
-            Statement::Divert(_) | Statement::Effect(_) | Statement::Comment(_) => {}
-        }
-    }
-    nesting.push(Nesting::Leave);
 }
 
 /// Every line re-indented and respaced, with blank lines emptied. Blank lines are `Some("")`.
@@ -209,15 +154,15 @@ fn statement(line: LogicalLine<'_>, marker: StatementMarker) -> String {
     let prefix = marker.text();
     let mut parts = vec![prefix];
     match marker {
-        StatementMarker::Comment => return trimmed.trim_end().to_owned(),
+        StatementMarker::Comment => return trim_layout(trimmed).to_owned(),
         StatementMarker::If | StatementMarker::Else | StatementMarker::Match => {
-            parts.push(rest_after_prefix(trimmed, prefix, 0).text.trim_end());
+            parts.push(trim_layout(rest_after_prefix(trimmed, prefix, 0).text));
         }
         StatementMarker::Effect => {
             let mut fields = fields_after_prefix(trimmed, prefix, 0, 0);
             if let Some(mode) = fields.next() {
                 parts.push(mode.text);
-                parts.push(rest_after_field(trimmed, mode).text.trim_end());
+                parts.push(trim_layout(rest_after_field(trimmed, mode).text));
             }
         }
         StatementMarker::Block
@@ -272,11 +217,7 @@ fn within_prose(
     prose(before) && prose(after) && depth(before) == depth(after)
 }
 
-fn only_whitespace_differs(before: &str, after: &str) -> bool {
-    let visible = |text: &str| {
-        text.chars()
-            .filter(|character| !character.is_whitespace())
-            .collect::<String>()
-    };
-    visible(before) == visible(after)
+/// `text` without trailing spaces and tabs, the only whitespace the parser reads as layout.
+fn trim_layout(text: &str) -> &str {
+    text.trim_end_matches([' ', '\t'])
 }

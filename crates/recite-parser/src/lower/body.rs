@@ -30,7 +30,9 @@ impl Lowerer<'_, '_> {
 
         while cursor.index() < self.lines.len() {
             let line = self.lines[cursor.index()];
-            let index = match cursor.step(self.path, line, emit_mixed_indent, self.diagnostics) {
+            // The syntax scan checks a line's body only up to its first nested statement.
+            let emit = emit_mixed_indent || saw_statement;
+            let index = match cursor.step(self.path, line, emit, self.diagnostics) {
                 BodyStep::Content { index } => index,
                 BodyStep::Boundary => break,
                 BodyStep::Blank => {

@@ -10,6 +10,8 @@ mod format;
 mod header_scanner;
 #[path = "interpolation.rs"]
 mod interpolation;
+#[path = "lost_lines.rs"]
+mod lost_lines;
 #[path = "parser.rs"]
 mod parser;
 #[path = "prose_body.rs"]

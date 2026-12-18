@@ -2,16 +2,21 @@
 
 use proptest::prelude::*;
 
-/// How to disturb a canonical source's layout without changing what it means: wider or narrower
-/// nesting, a shifted block body, wider gaps after markers and between plain header fields,
-/// trailing spaces after statements other than comments, longer blank-line runs, CRLF line endings
-/// and a missing final newline. Prose text and blank lines inside prose are never touched.
+/// How to disturb a canonical source's layout without changing what it means: each body nested by
+/// its own width, tabs mixed into indentation, a shifted block body, indented block headers and
+/// leading comments, wider gaps after markers and between plain header fields, trailing spaces,
+/// whitespace on blank lines, longer blank-line runs, CRLF line endings and a missing final
+/// newline. Prose text and blank lines inside prose keep their place.
 #[derive(Clone, Debug)]
 pub struct Scramble {
-    pub indent_unit: usize,
+    /// How much deeper than its header each new body goes, taken in turn and repeated.
+    pub body_steps: Vec<usize>,
     pub body_offset: usize,
+    pub header_indent: usize,
+    pub tabs: bool,
     pub gap: usize,
     pub trailing: usize,
+    pub blank_spaces: usize,
     pub extra_blank: usize,
     pub crlf: bool,
     pub final_newline: bool,
@@ -19,25 +24,40 @@ pub struct Scramble {
 
 pub fn scramble() -> impl Strategy<Value = Scramble> {
     (
-        1usize..=4,
+        prop::collection::vec(1usize..=4, 1..=4),
         0usize..=3,
+        0usize..=2,
+        any::<bool>(),
         1usize..=3,
+        0usize..=2,
         0usize..=2,
         0usize..=2,
         any::<bool>(),
         any::<bool>(),
     )
         .prop_map(
-            |(indent_unit, body_offset, gap, trailing, extra_blank, crlf, final_newline)| {
-                Scramble {
-                    indent_unit,
-                    body_offset,
-                    gap,
-                    trailing,
-                    extra_blank,
-                    crlf,
-                    final_newline,
-                }
+            |(
+                body_steps,
+                body_offset,
+                header_indent,
+                tabs,
+                gap,
+                trailing,
+                blank_spaces,
+                extra_blank,
+                crlf,
+                final_newline,
+            )| Scramble {
+                body_steps,
+                body_offset,
+                header_indent,
+                tabs,
+                gap,
+                trailing,
+                blank_spaces,
+                extra_blank,
+                crlf,
+                final_newline,
             },
         )
 }
@@ -52,44 +72,65 @@ impl Scramble {
     #[must_use]
     pub fn apply(&self, canonical: &str) -> String {
         let lines: Vec<&str> = canonical.lines().collect();
-        let mut out = vec![String::new(); self.extra_blank];
+        let blank = " ".repeat(self.blank_spaces);
+        let mut out = vec![blank.clone(); self.extra_blank];
+        let mut steps = self.body_steps.iter().copied().cycle();
+        // The scrambled indentation of each open body, outermost first.
+        let mut widths: Vec<usize> = Vec::new();
         let mut in_blocks = false;
         for (index, line) in lines.iter().enumerate() {
             let content = line.trim_start_matches(' ');
             if content.is_empty() {
-                out.push(String::new());
+                out.push(blank.clone());
                 if next_is_statement(&lines[index + 1..]) {
-                    out.extend(std::iter::repeat_n(String::new(), self.extra_blank));
+                    out.extend(std::iter::repeat_n(blank.clone(), self.extra_blank));
                 }
                 continue;
             }
             let level = (line.len() - content.len()) / 2;
             let marker = statement_marker(content);
-            if marker == Some("::") {
-                in_blocks = true;
-                out.push(self.widened("::", content));
-                continue;
-            }
-            let indent = if in_blocks {
-                self.body_offset + level * self.indent_unit
-            } else {
-                0
-            };
             let text = match marker {
-                // A comment's text keeps trailing spaces, so adding them would change it.
-                Some("#") => content.to_owned(),
                 Some(marker) => self.widened(marker, content),
                 None => content.to_owned(),
             };
-            out.push(" ".repeat(indent) + &text);
+            let indent = if marker == Some("::") {
+                in_blocks = true;
+                widths.clear();
+                self.header_indent
+            } else if in_blocks {
+                widths.truncate(level + 1);
+                while widths.len() <= level {
+                    let width = widths.last().map_or(self.body_offset, |header| {
+                        header + steps.next().unwrap_or(1)
+                    });
+                    widths.push(width);
+                }
+                widths[level]
+            } else {
+                self.header_indent
+            };
+            out.push(self.indentation(indent) + &text);
         }
-        out.extend(std::iter::repeat_n(String::new(), self.extra_blank));
+        out.extend(std::iter::repeat_n(blank, self.extra_blank));
         let newline = if self.crlf { "\r\n" } else { "\n" };
         let mut text = out.join(newline);
         if self.final_newline {
             text.push_str(newline);
         }
         text
+    }
+
+    /// `width` columns of indentation; the parser counts a tab as one column.
+    fn indentation(&self, width: usize) -> String {
+        (0..width)
+            .map(|column| {
+                if self.tabs && column % 2 == 0 {
+                    '\t'
+                } else {
+                    ' '
+                }
+            })
+            .collect()
     }
 
     /// `canonical` with this scramble's line endings, which formatting keeps.
@@ -107,6 +148,8 @@ impl Scramble {
         let gap = " ".repeat(self.gap);
         let rest = &content[marker.len()..];
         let widened = match marker {
+            // A comment's spacing after its marker is part of its text.
+            "#" => rest.to_owned(),
             // The gap after the marker, and after an effect's mode; the call keeps its spacing.
             "!" | ":if" | ":else" | ":match" => {
                 let fields = if marker == "!" { 2 } else { 1 };

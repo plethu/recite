@@ -109,24 +109,31 @@ fn every_canonical_source_in_the_repository_is_restored_from_a_scrambled_layout(
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut sources = Vec::new();
     for directory in CANONICAL_ROOTS {
+        let before = sources.len();
         collect_sources(&root.join(directory), &mut sources);
+        assert!(sources.len() > before, "no sources under {directory}");
     }
-    assert!(sources.len() > 30, "found only {} sources", sources.len());
     let scrambles = [
         Scramble {
-            indent_unit: 4,
+            body_steps: vec![4, 1, 3],
             body_offset: 2,
+            header_indent: 1,
+            tabs: true,
             gap: 3,
             trailing: 2,
+            blank_spaces: 2,
             extra_blank: 2,
             crlf: true,
             final_newline: false,
         },
         Scramble {
-            indent_unit: 1,
+            body_steps: vec![1],
             body_offset: 0,
+            header_indent: 0,
+            tabs: false,
             gap: 1,
             trailing: 1,
+            blank_spaces: 0,
             extra_blank: 1,
             crlf: false,
             final_newline: true,
@@ -144,9 +151,8 @@ fn every_canonical_source_in_the_repository_is_restored_from_a_scrambled_layout(
 }
 
 fn collect_sources(directory: &Path, sources: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(directory) else {
-        return;
-    };
+    let entries = std::fs::read_dir(directory)
+        .unwrap_or_else(|error| panic!("{}: {error}", directory.display()));
     let mut entries: Vec<PathBuf> = entries
         .map(|entry| entry.expect("listable").path())
         .collect();

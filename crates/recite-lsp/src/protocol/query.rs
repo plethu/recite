@@ -198,7 +198,15 @@ impl Query {
             Self::DocumentSymbol(p) => {
                 serde_json::to_value(workspace.document_symbols(&p.text_document.uri))
             }
-            Self::Formatting(p) => serde_json::to_value(workspace.formatting(&p.text_document.uri)),
+            Self::Formatting(p) => match workspace.formatting(&p.text_document.uri) {
+                Ok(edits) => serde_json::to_value(edits),
+                Err(message) => {
+                    return Err(QueryFailure {
+                        code: ErrorCode::RequestFailed as i32,
+                        message,
+                    });
+                }
+            },
             Self::WorkspaceSymbol(p) => {
                 serde_json::to_value(workspace.workspace_symbols_with_control(&p.query, control))
             }

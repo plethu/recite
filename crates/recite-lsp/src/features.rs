@@ -19,7 +19,7 @@ pub(crate) mod schema_hover;
 pub(crate) use outline::{OutlineSymbol, document_symbols, folding_ranges, workspace_symbols};
 
 pub(crate) use completion::completion;
-pub(crate) use formatting::formatting;
+pub(crate) use formatting::{FormatterRefused, formatting};
 
 pub(crate) use code_action::{CodeActionDocument, SchemaCodeActionDocument};
 

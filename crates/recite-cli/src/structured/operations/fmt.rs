@@ -10,18 +10,19 @@ use crate::structured::data::{
 
 pub(super) fn run(args: &FmtArgs) -> Result<StructuredOutcome, CliError> {
     let report = format_files(&args.paths, FmtMode::of(args))?;
+    let changed = report
+        .changed
+        .iter()
+        .map(|path| machine_path(path))
+        .collect();
+    let (formatted, unformatted) = match report.mode {
+        FmtMode::Write => (changed, Vec::new()),
+        FmtMode::Check => (Vec::new(), changed),
+    };
     let record = FormatRecord {
         diagnostics: diagnostic_records(&report.diagnostics)?,
-        formatted: report
-            .formatted
-            .iter()
-            .map(|path| machine_path(path))
-            .collect(),
-        unformatted: report
-            .unformatted
-            .iter()
-            .map(|path| machine_path(path))
-            .collect(),
+        formatted,
+        unformatted,
     };
     Ok(
         if record.diagnostics.is_empty() && record.unformatted.is_empty() {

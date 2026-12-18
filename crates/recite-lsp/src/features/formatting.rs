@@ -6,16 +6,25 @@
 
 use lsp_types::{Position, Range, TextEdit};
 use recite_core::source_lines;
-use recite_parser::format_source;
+use recite_parser::{FormatError, format_source};
 
 use crate::position::PositionEncoding;
 
-pub(crate) fn formatting(path: &str, text: &str, encoding: PositionEncoding) -> Vec<TextEdit> {
-    let Ok(formatted) = format_source(path, text) else {
-        return Vec::new();
+/// The formatter refused its own output, which is a formatter defect.
+pub(crate) struct FormatterRefused;
+
+pub(crate) fn formatting(
+    path: &str,
+    text: &str,
+    encoding: PositionEncoding,
+) -> Result<Vec<TextEdit>, FormatterRefused> {
+    let formatted = match format_source(path, text) {
+        Ok(formatted) => formatted,
+        Err(FormatError::Malformed(_)) => return Ok(Vec::new()),
+        Err(_) => return Err(FormatterRefused),
     };
     let lines: Vec<(&str, &str)> = source_lines(text).collect();
-    formatted
+    Ok(formatted
         .changes()
         .iter()
         .filter_map(|change| {
@@ -30,5 +39,5 @@ pub(crate) fn formatting(path: &str, text: &str, encoding: PositionEncoding) -> 
                 new_text: change.replacement.clone().unwrap_or_default(),
             })
         })
-        .collect()
+        .collect())
 }
