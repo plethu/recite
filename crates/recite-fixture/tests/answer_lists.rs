@@ -169,7 +169,7 @@ fn an_empty_list_answers_nothing_and_is_refused() {
     assert!(
         error
             .to_string()
-            .contains("a list of answers needs at least one answer"),
+            .contains("a list needs at least one entry"),
         "{error}"
     );
 }
@@ -224,9 +224,7 @@ fn an_answer_of_the_wrong_kind_says_what_was_expected() {
     )
     .expect_err("a string is not a condition answer");
     assert!(
-        error
-            .to_string()
-            .contains("an answer, or a list of answers"),
+        error.to_string().contains("a value, or a list of values"),
         "{error}"
     );
 }

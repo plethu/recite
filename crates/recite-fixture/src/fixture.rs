@@ -195,16 +195,16 @@ impl<'de, T: Deserialize<'de>> Deserialize<'de> for Answers<T> {
         D: serde::Deserializer<'de>,
     {
         #[derive(Deserialize)]
-        #[serde(untagged, expecting = "an answer, or a list of answers")]
+        #[serde(untagged, expecting = "a value, or a list of values")]
         enum Written<T> {
             One(T),
             List(Vec<T>),
         }
         match Written::deserialize(deserializer)? {
             Written::One(answer) => Ok(Self::Always(answer)),
-            Written::List(answers) if answers.is_empty() => Err(serde::de::Error::custom(
-                "a list of answers needs at least one answer",
-            )),
+            Written::List(answers) if answers.is_empty() => {
+                Err(serde::de::Error::custom("a list needs at least one entry"))
+            }
             Written::List(answers) => Ok(Self::InTurn(answers)),
         }
     }
