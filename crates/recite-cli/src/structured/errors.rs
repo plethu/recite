@@ -63,6 +63,8 @@ pub(crate) enum ErrorCode {
     MissingPath,
     InvalidProjectRoot,
     MissingFixtureChoice,
+    FixtureConditionAnswersUsedUp,
+    FixtureChoiceAnswersUsedUp,
     NoInputs,
     FormatUnsafe,
     StableIdBaseline,
@@ -153,6 +155,11 @@ pub(crate) enum ErrorOperation {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(
+    test,
+    derive(strum::EnumDiscriminants),
+    strum_discriminants(derive(strum::EnumIter))
+)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub(crate) enum ErrorDetails {
     FixtureChoice {
@@ -170,6 +177,14 @@ pub(crate) enum ErrorDetails {
     },
     MissingFixtureChoice {
         prompt_keys: Vec<String>,
+    },
+    FixtureConditionAnswersUsedUp {
+        query: String,
+        answers: usize,
+    },
+    FixtureChoiceAnswersUsedUp {
+        key: String,
+        answers: usize,
     },
     BlockingEffect {
         effect: String,

@@ -1,5 +1,5 @@
 use super::{ErrorOperation, structured_error};
-use crate::error::CliError;
+use crate::error::{CliError, FixtureAnswerError};
 use crate::i18n::{Messages, UiLocale};
 use serde_json::{Value, json};
 use std::path::Path;
@@ -123,28 +123,44 @@ fn operational_errors_preserve_specific_paths_categories_and_human_context() {
 fn fixture_failures_keep_selection_identity_and_structured_details() {
     let cases = [
         (
-            CliError::FixtureChoiceIndexOutOfRange {
+            CliError::FixtureAnswer(FixtureAnswerError::ChoiceIndexOutOfRange {
                 index: 4,
                 choice_count: 2,
                 prompt_keys: vec!["line-id".into(), "block".into()],
-            },
+            }),
             json!({"category":"fixture","code":"fixture_choice_index_out_of_range","operation":"select_fixture_choice","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"fixture_choice_index","index":4,"choice_count":2,"prompt_keys":["line-id","block"]}}),
             "fixture choice index 4 is out of range for prompt line-id|block with 2 choices; indexes are 1-based",
         ),
         (
-            CliError::FixtureChoiceNotInPrompt {
+            CliError::FixtureAnswer(FixtureAnswerError::ChoiceNotInPrompt {
                 choice: "absent".into(),
                 prompt_keys: vec!["line-id".into()],
-            },
+            }),
             json!({"category":"fixture","code":"fixture_choice_not_in_prompt","operation":"select_fixture_choice","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"fixture_choice","choice":"absent","prompt_keys":["line-id"]}}),
             "fixture choice `absent` is not in prompt line-id",
         ),
         (
-            CliError::MissingFixtureChoice {
+            CliError::FixtureAnswer(FixtureAnswerError::MissingChoice {
                 prompt_keys: vec!["line-id".into(), "block".into()],
-            },
+            }),
             json!({"category":"fixture","code":"missing_fixture_choice","operation":"select_fixture_choice","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"missing_fixture_choice","prompt_keys":["line-id","block"]}}),
             "fixture has no answer for this prompt; add a [choices] entry keyed by line-id or block, whose value is the ID of the choice to take",
+        ),
+        (
+            CliError::FixtureAnswer(FixtureAnswerError::ConditionAnswersUsedUp {
+                query: "asked(mill)".into(),
+                answers: 2,
+            }),
+            json!({"category":"fixture","code":"fixture_condition_answers_used_up","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"fixture_condition_answers_used_up","query":"asked(mill)","answers":2}}),
+            "the scene asked `asked(mill)` again, but the fixture's [conditions] only has 2 answers for it",
+        ),
+        (
+            CliError::FixtureAnswer(FixtureAnswerError::ChoiceAnswersUsedUp {
+                key: "captain_hub".into(),
+                answers: 1,
+            }),
+            json!({"category":"fixture","code":"fixture_choice_answers_used_up","operation":"select_fixture_choice","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"fixture_choice_answers_used_up","key":"captain_hub","answers":1}}),
+            "the scene reached prompt `captain_hub` again, but the fixture's [choices] only has 1 answer for it",
         ),
         (
             CliError::BlockingEffectNeedsAcknowledgement {
@@ -157,10 +173,10 @@ fn fixture_failures_keep_selection_identity_and_structured_details() {
     for (error, wire, human) in cases {
         assert_contract(&error, &wire, human);
     }
-    let ambiguous = CliError::AmbiguousFixtureChoice {
+    let ambiguous = CliError::FixtureAnswer(FixtureAnswerError::AmbiguousChoice {
         block: "start".into(),
         prompt_count: 3,
-    };
+    });
     assert_eq!(
         wire(&ambiguous),
         json!({"category":"fixture","code":"ambiguous_fixture_choice","operation":"select_fixture_choice","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"ambiguous_fixture","block":"start","prompt_count":3}})

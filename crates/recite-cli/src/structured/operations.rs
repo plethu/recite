@@ -163,10 +163,7 @@ fn runtime_failure_path(error: &CliError, inputs: &RuntimeInputs) -> std::path::
         | CliError::DialogueCatalogMissingLocale
         | CliError::DialogueCatalogSpecInvalid { .. }
         | CliError::DialogueLocaleInvalid { .. }
-        | CliError::FixtureChoiceIndexOutOfRange { .. }
-        | CliError::FixtureChoiceNotInPrompt { .. }
-        | CliError::AmbiguousFixtureChoice { .. }
-        | CliError::MissingFixtureChoice { .. } => inputs.fixture.clone(),
+        | CliError::FixtureAnswer(_) => inputs.fixture.clone(),
         _ => inputs.asset.clone(),
     }
 }

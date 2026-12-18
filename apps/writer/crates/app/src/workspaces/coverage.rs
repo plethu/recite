@@ -315,6 +315,14 @@ pub fn run_note(fixture: &str, outcome: &RunOutcome) -> Option<String> {
         RunOutcome::Failed(RunFailure::MissingCondition { query }) => {
             format!("stopped: it has no [conditions] answer for {query}")
         }
+        RunOutcome::Failed(RunFailure::ConditionAnswersUsedUp { query, answers }) => format!(
+            "stopped: the scene asked {query} again, but its [conditions] only has {} for it",
+            answer_count(*answers)
+        ),
+        RunOutcome::Failed(RunFailure::ChoiceAnswersUsedUp { key, answers }) => format!(
+            "stopped: the scene reached prompt {key} again, but its [choices] only has {} for it",
+            answer_count(*answers)
+        ),
         RunOutcome::Failed(RunFailure::MissingChoice { prompt_keys }) => format!(
             "stopped: it has no [choices] entry for {}",
             prompt_keys.join(", ")
@@ -343,4 +351,11 @@ fn grouped(count: usize) -> String {
         out.push(digit);
     }
     out
+}
+
+fn answer_count(answers: usize) -> String {
+    match answers {
+        1 => "1 answer".to_owned(),
+        answers => format!("{} answers", grouped(answers)),
+    }
 }

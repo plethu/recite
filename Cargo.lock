@@ -6052,6 +6052,7 @@ dependencies = [
  "recite-compiler",
  "recite-config",
  "recite-core",
+ "recite-fixture",
  "recite-lsp",
  "recite-parser",
  "recite-prose",

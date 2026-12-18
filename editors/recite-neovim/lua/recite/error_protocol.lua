@@ -45,6 +45,16 @@ function M.valid(value, protocol)
   if details.type == "missing_fixture_choice" then
     return keys(details, { "type", "prompt_keys" }) and unique_strings(details.prompt_keys)
   end
+  if details.type == "fixture_condition_answers_used_up" then
+    return keys(details, { "type", "query", "answers" })
+      and nonempty_string(details.query)
+      and protocol.integer_in_range(details.answers, "0", "18446744073709551615")
+  end
+  if details.type == "fixture_choice_answers_used_up" then
+    return keys(details, { "type", "key", "answers" })
+      and nonempty_string(details.key)
+      and protocol.integer_in_range(details.answers, "0", "18446744073709551615")
+  end
   if details.type == "blocking_effect" then
     return keys(details, { "type", "effect" }) and nonempty_string(details.effect)
   end

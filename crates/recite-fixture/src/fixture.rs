@@ -58,9 +58,9 @@ pub struct RuntimeFixture {
     #[serde(default)]
     dialogue: FixtureDialogue,
     #[serde(default)]
-    pub(crate) conditions: BTreeMap<String, FixtureConditionValue>,
+    pub(crate) conditions: BTreeMap<String, Answers<FixtureConditionValue>>,
     #[serde(default)]
-    pub(crate) choices: BTreeMap<String, FixtureChoice>,
+    pub(crate) choices: BTreeMap<String, Answers<FixtureChoice>>,
     #[serde(default)]
     pub(crate) effects: FixtureEffects,
     #[serde(default)]
@@ -176,6 +176,35 @@ impl FixtureInterpolationValue {
             Self::Integer { int } => ScalarValue::Integer(*int),
             Self::Float { float } => ScalarValue::Float(*float),
             Self::Boolean { r#bool } => ScalarValue::Boolean(*r#bool),
+        }
+    }
+}
+
+/// A fixture's answer to one condition query or prompt: the same every time, or one per ask.
+#[derive(Clone, Debug)]
+pub(crate) enum Answers<T> {
+    Always(T),
+    /// Each ask takes the next. Never empty.
+    InTurn(Vec<T>),
+}
+
+impl<'de, T: Deserialize<'de>> Deserialize<'de> for Answers<T> {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        #[derive(Deserialize)]
+        #[serde(untagged, expecting = "an answer, or a list of answers")]
+        enum Written<T> {
+            One(T),
+            List(Vec<T>),
+        }
+        match Written::deserialize(deserializer)? {
+            Written::One(answer) => Ok(Self::Always(answer)),
+            Written::List(answers) if answers.is_empty() => Err(serde::de::Error::custom(
+                "a list of answers needs at least one answer",
+            )),
+            Written::List(answers) => Ok(Self::InTurn(answers)),
         }
     }
 }

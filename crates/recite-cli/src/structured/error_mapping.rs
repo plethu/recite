@@ -20,6 +20,8 @@ type ErrorParts<'a> = (
 
 #[path = "error_mapping/classification.rs"]
 mod classification;
+#[path = "error_mapping/fixture_answer.rs"]
+mod fixture_answer;
 #[path = "error_mapping/project.rs"]
 mod project;
 #[path = "error_mapping/watch.rs"]
@@ -128,41 +130,6 @@ pub(crate) fn structured_error(
             fallback_operation,
             fallback_path,
         ),
-        CliError::FixtureChoiceIndexOutOfRange {
-            index,
-            choice_count,
-            prompt_keys,
-        } => fixture_details(
-            ErrorCode::FixtureChoiceIndexOutOfRange,
-            fallback_path,
-            ErrorDetails::FixtureChoiceIndex {
-                index: *index,
-                choice_count: *choice_count,
-                prompt_keys: prompt_keys.clone(),
-            },
-        ),
-        CliError::FixtureChoiceNotInPrompt {
-            choice,
-            prompt_keys,
-        } => fixture_details(
-            ErrorCode::FixtureChoiceNotInPrompt,
-            fallback_path,
-            ErrorDetails::FixtureChoice {
-                choice: choice.clone(),
-                prompt_keys: prompt_keys.clone(),
-            },
-        ),
-        CliError::AmbiguousFixtureChoice {
-            block,
-            prompt_count,
-        } => fixture_details(
-            ErrorCode::AmbiguousFixtureChoice,
-            fallback_path,
-            ErrorDetails::AmbiguousFixture {
-                block: block.clone(),
-                prompt_count: *prompt_count,
-            },
-        ),
         CliError::FixtureToml { path, .. } | CliError::CoverageRequirements { path, .. } => {
             fixture(ErrorCode::FixtureToml, ErrorOperation::LoadFixture, path)
         }
@@ -196,13 +163,9 @@ pub(crate) fn structured_error(
             ErrorOperation::ResolvePath,
             Some(path),
         ),
-        CliError::MissingFixtureChoice { prompt_keys } => fixture_details(
-            ErrorCode::MissingFixtureChoice,
-            fallback_path,
-            ErrorDetails::MissingFixtureChoice {
-                prompt_keys: prompt_keys.clone(),
-            },
-        ),
+        CliError::FixtureAnswer(error) => {
+            fixture_answer::parts(error, fallback_operation, fallback_path)
+        }
         CliError::ProjectDefault(error) => project::default(error, fallback_path),
         CliError::NoInputs => input(
             ErrorCode::NoInputs,

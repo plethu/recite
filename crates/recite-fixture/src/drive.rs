@@ -14,6 +14,7 @@ use crate::condition::condition_answer;
 use crate::error::FixtureError;
 use crate::fixture::RuntimeFixture;
 use crate::prompt::{PromptCardinality, select_fixture_choice};
+use crate::turns::Turns;
 
 /// The locale a run renders in and the catalogues that supply it.
 #[derive(Clone, Copy)]
@@ -112,6 +113,8 @@ pub fn drive<O: FixtureObserver>(
     let mut stop = None;
     let mut pending = VecDeque::new();
     let mut next = Some(Operation::Step);
+    let mut condition_turns = Turns::default();
+    let mut prompt_turns = Turns::default();
 
     loop {
         if let Some(operation) = next.take() {
@@ -150,10 +153,13 @@ pub fn drive<O: FixtureObserver>(
         next = match event {
             PreviewEvent::ConditionRequested(request) => Some(Operation::Answer(
                 request.id(),
-                condition_answer(fixture, &request)?,
+                condition_answer(fixture, &request, &mut condition_turns)?,
             )),
             PreviewEvent::Prompt(prompt) => Some(Operation::Choose(select_fixture_choice(
-                fixture, &prompt, prompts,
+                fixture,
+                &prompt,
+                prompts,
+                &mut prompt_turns,
             )?)),
             PreviewEvent::EffectRequested(effect) if effect.mode == EffectMode::Blocking => {
                 if !fixture.effects.auto_ack_blocking {

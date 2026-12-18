@@ -126,6 +126,51 @@ fn json_report_is_identical_across_runs_and_partial_when_a_run_loops() {
 }
 
 #[test]
+fn a_listed_answer_per_visit_runs_a_looping_scene_to_its_end() {
+    let temp = project();
+    write_file(
+        temp.path(),
+        "pace.toml",
+        "[conditions]\n\"has_key(player)\" = false\n\n[choices]\ngate = [\"wait\", \"wait\", \"leave\"]\n",
+    );
+    write_file(
+        temp.path(),
+        "short.toml",
+        "[conditions]\n\"has_key(player)\" = false\n\n[choices]\ngate = [\"wait\"]\n",
+    );
+
+    let output = coverage(
+        temp.path(),
+        &[
+            "--fixture",
+            "pace.toml",
+            "--fixture",
+            "short.toml",
+            "--format",
+            "json",
+        ],
+    );
+    output.assert_success();
+    let report = json(&output);
+    assert_eq!(report["runs"][0]["outcome"], "completed");
+    assert_eq!(state(&report, "choice", "leave"), "visited");
+    assert_eq!(report["runs"][1]["outcome"], "failed");
+    assert_eq!(
+        report["runs"][1]["failure"],
+        serde_json::json!({ "kind": "choice_answers_used_up", "key": "gate", "answers": 1 })
+    );
+
+    let text = coverage(temp.path(), &["--fixture", "short.toml"]);
+    assert!(
+        stdout(&text).contains(
+            "short.toml: stopped; the scene reached prompt `gate` again, but [choices] only has 1 answer for it"
+        ),
+        "{}",
+        stdout(&text)
+    );
+}
+
+#[test]
 fn adding_the_missing_answer_changes_coverage_and_meets_the_requirement() {
     let temp = project();
     write_file(

@@ -120,6 +120,8 @@ fn authoring_requires_each_schema_lsp_and_catalogue_case_with_paired_counters() 
         summary("format_document", "beats_1000"),
         summary("editor_presentation", "beats_100"),
         summary("editor_presentation", "beats_1000"),
+        summary("fixture_run", "visits_100"),
+        summary("fixture_run", "visits_1000"),
     ])
     .collect::<Vec<_>>();
     check_summaries(

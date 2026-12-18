@@ -27,6 +27,16 @@ pub enum FixtureError {
     #[error("fixture is missing condition `{query}`")]
     MissingCondition { function: String, query: String },
     #[error(
+        "the scene asked `{query}` again, but the fixture's [conditions] only has {} for it",
+        answer_count(*.answers)
+    )]
+    ConditionAnswersUsedUp { query: String, answers: usize },
+    #[error(
+        "the scene reached prompt `{key}` again, but the fixture's [choices] only has {} for it",
+        answer_count(*.answers)
+    )]
+    ChoiceAnswersUsedUp { key: String, answers: usize },
+    #[error(
         "fixture has no answer for this prompt; add a [choices] entry keyed by {}, whose value is the ID of the choice to take",
         prompt_keys.join(" or ")
     )]
@@ -62,4 +72,11 @@ pub enum FixtureError {
     Runtime(#[from] DialogueError),
     #[error(transparent)]
     Preview(#[from] PreviewError),
+}
+
+fn answer_count(answers: usize) -> String {
+    match answers {
+        1 => "1 answer".to_owned(),
+        answers => format!("{answers} answers"),
+    }
 }

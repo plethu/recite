@@ -181,15 +181,25 @@ impl RunOutcome {
     }
 }
 
-/// Why a run stopped early. The first three are answers the fixture did not supply; the run never
+/// Why a run stopped early. All but `Error` are answers the fixture did not supply; the run never
 /// invents a default for them.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RunFailure {
     MissingCondition {
         query: String,
     },
+    /// The scene asked again after the last of the fixture's answers to this query.
+    ConditionAnswersUsedUp {
+        query: String,
+        answers: usize,
+    },
     MissingChoice {
         prompt_keys: Vec<String>,
+    },
+    /// The scene reached this prompt again after the last of the fixture's choices for it.
+    ChoiceAnswersUsedUp {
+        key: String,
+        answers: usize,
     },
     UnacknowledgedEffect {
         effect: String,

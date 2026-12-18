@@ -62,6 +62,20 @@ Use choice IDs rather than display text so rewording a line never breaks a fixtu
 missing a condition or choice along the path, `recite run` and `recite trace` fail and name the
 missing key instead of guessing.
 
+A single answer holds for the whole run. When a scene comes back round, such as a hub that returns
+to its menu, give a list instead. Each time the scene asks, it takes the next answer, so a hub that
+checks `asked(mill)` on each of three visits needs three:
+
+```toml
+[conditions]
+"asked(mill)" = [false, true, true]
+
+[choices]
+captain_hub = ["ask_mill", "ask_orla", "leave"]
+```
+
+If the scene asks again after the list runs out, the run fails and names the key.
+
 ## Validate, run, and trace
 
 ```sh

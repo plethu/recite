@@ -4,18 +4,10 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::PathBuf;
 
-use serde_json::Value;
 use tempfile::TempDir;
 
 use crate::support;
 use support::*;
-
-fn records(output: &std::process::Output) -> Vec<Value> {
-    String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .map(|line| serde_json::from_str(line).expect("one JSON record per line"))
-        .collect()
-}
 
 #[test]
 fn structured_validate_is_two_records_and_keeps_diagnostics_locale_neutral() {

@@ -28,6 +28,7 @@ gungraun = "=0.20.0"
 recite-benchmarks = { path = "../../crates/recite-benchmarks" }
 recite-adapter.workspace = true
 recite-compiler.workspace = true
+recite-fixture.workspace = true
 recite-build.workspace = true
 recite-config.workspace = true
 recite-core.workspace = true

@@ -12,6 +12,7 @@ mod error;
 mod fixture;
 mod prompt;
 mod query;
+mod turns;
 
 pub use coverage::observe_coverage;
 pub use drive::{

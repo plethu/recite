@@ -1,5 +1,3 @@
-#![cfg(test)]
-
 use std::path::Path;
 
 use recite_compiler::authoring::{FixtureIdentity, Observation, RunFailure, RunOutcome};

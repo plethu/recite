@@ -9,6 +9,7 @@ impl std::fmt::Display for CliError {
         match self {
             Self::Import(error) => write!(formatter, "{error}"),
             Self::ImportInput(refusal) => refusal.fmt(formatter),
+            Self::FixtureAnswer(error) => error.fmt(formatter),
             Self::ImportJson(error) => write!(formatter, "migration JSON: {error}"),
             Self::Core(error) => write!(formatter, "{error}"),
             Self::Compile(error) => write!(formatter, "{error}"),
@@ -87,30 +88,6 @@ impl std::fmt::Display for CliError {
                 }
                 Ok(())
             }
-            Self::FixtureChoiceIndexOutOfRange {
-                index,
-                choice_count,
-                prompt_keys,
-            } => write!(
-                formatter,
-                "fixture choice index {index} is out of range for prompt {} with {choice_count} choices; indexes are 1-based",
-                prompt_keys.join("|")
-            ),
-            Self::FixtureChoiceNotInPrompt {
-                choice,
-                prompt_keys,
-            } => write!(
-                formatter,
-                "fixture choice `{choice}` is not in prompt {}",
-                prompt_keys.join("|")
-            ),
-            Self::AmbiguousFixtureChoice {
-                block,
-                prompt_count,
-            } => write!(
-                formatter,
-                "fixture block choice `{block}` is ambiguous: the block contains {prompt_count} prompts; use a line ID"
-            ),
             Self::FixtureToml { path, source } => {
                 write!(
                     formatter,
@@ -148,11 +125,6 @@ impl std::fmt::Display for CliError {
                 formatter,
                 "input project root is not a directory: {}",
                 display_path(path)
-            ),
-            Self::MissingFixtureChoice { prompt_keys } => write!(
-                formatter,
-                "fixture has no answer for this prompt; add a [choices] entry keyed by {}, whose value is the ID of the choice to take",
-                prompt_keys.join(" or ")
             ),
             Self::NoInputs => formatter.write_str("no .recite inputs found"),
             Self::FormatUnsafe { path } => write!(

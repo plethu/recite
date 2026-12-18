@@ -43,6 +43,8 @@ export const errorCodes = new Set([
   "missing_path",
   "invalid_project_root",
   "missing_fixture_choice",
+  "fixture_condition_answers_used_up",
+  "fixture_choice_answers_used_up",
   "no_inputs",
   "format_unsafe",
   "stable_id_baseline",

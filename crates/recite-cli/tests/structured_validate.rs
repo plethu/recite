@@ -1,17 +1,9 @@
 #![cfg(test)]
 
-use serde_json::Value;
 use tempfile::TempDir;
 
 use crate::support;
 use support::*;
-
-fn records(output: &std::process::Output) -> Vec<Value> {
-    String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .map(|line| serde_json::from_str(line).expect("one JSON record per line"))
-        .collect()
-}
 
 #[test]
 fn structured_validate_honours_schema_and_only_with_the_same_records_as_human_mode() {

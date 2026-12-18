@@ -3,8 +3,25 @@ use std::path::Path;
 use std::process::Command;
 
 const AUTHORING: &str = "tools/recite-perf/benches/authoring.rs";
-const FORMATTER: &str = "crates/recite-parser/src/format.rs";
-const PRESENTATION: &str = "crates/recite-compiler/src/authoring/query/presentation.rs";
+/// Each later case's benchmark function, support module and owner, in the order `prepare` reports
+/// them.
+const CASES: [(&str, &str, &str); 3] = [
+    (
+        "format_document",
+        "format",
+        "crates/recite-parser/src/format.rs",
+    ),
+    (
+        "editor_presentation",
+        "presentation",
+        "crates/recite-compiler/src/authoring/query/presentation.rs",
+    ),
+    (
+        "fixture_run",
+        "hub_fixture",
+        "crates/recite-fixture/src/turns.rs",
+    ),
+];
 
 /// Runs `prepare` and returns the cases it reports the control can't run.
 fn prepare(candidate: &Path, control: &Path) -> String {
@@ -27,19 +44,15 @@ fn a_control_without_what_a_case_measures_leaves_that_case_out() {
     let harness =
         fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("benches/authoring.rs"))
             .unwrap();
-    for (owners, reported, gone) in [
-        (
-            &[][..],
-            "format_document\neditor_presentation\n",
-            &["format_document", "editor_presentation"][..],
-        ),
-        (
-            &[FORMATTER][..],
-            "editor_presentation\n",
-            &["editor_presentation"][..],
-        ),
-        (&[FORMATTER, PRESENTATION][..], "", &[][..]),
-    ] {
+    // A control with the first `present` owners, as an older commit has them.
+    for present in 0..=CASES.len() {
+        let owners: Vec<&str> = CASES[..present].iter().map(|case| case.2).collect();
+        let gone = &CASES[present..];
+        let mut reported = String::new();
+        for (function, _, _) in gone {
+            reported.push_str(function);
+            reported.push('\n');
+        }
         let directory = tempfile::tempdir().unwrap();
         let candidate = directory.path().join("candidate");
         let control = directory.path().join("control");
@@ -52,7 +65,7 @@ fn a_control_without_what_a_case_measures_leaves_that_case_out() {
             )
             .unwrap();
         }
-        for owner in owners {
+        for owner in &owners {
             let owner = control.join(owner);
             fs::create_dir_all(owner.parent().unwrap()).unwrap();
             fs::write(owner, "").unwrap();
@@ -60,16 +73,13 @@ fn a_control_without_what_a_case_measures_leaves_that_case_out() {
         assert_eq!(prepare(&candidate, &control), reported);
         for _ in 0..2 {
             let adapted = fs::read_to_string(control.join(AUTHORING)).unwrap();
-            for function in gone {
+            for (function, module, _) in gone {
                 assert!(
                     !adapted.contains(function),
                     "{function} left in:\n{adapted}"
                 );
+                assert!(!adapted.contains(&format!("mod {module};")), "{adapted}");
             }
-            assert!(!gone.contains(&"format_document") || !adapted.contains("mod format;"));
-            assert!(
-                !gone.contains(&"editor_presentation") || !adapted.contains("mod presentation;")
-            );
             if gone.is_empty() {
                 assert_eq!(adapted, harness);
             }

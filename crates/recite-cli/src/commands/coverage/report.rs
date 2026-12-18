@@ -154,6 +154,23 @@ fn run_text(messages: &Messages, fixture: String, outcome: &RunOutcome, steps: u
             MsgId::CliCoverageRunMissingCondition,
             [fixture, ("query", UiArg::from(query.clone()))],
         ),
+        RunOutcome::Failed(RunFailure::ConditionAnswersUsedUp { query, answers }) => messages
+            .format(
+                MsgId::CliCoverageRunConditionAnswersUsedUp,
+                [
+                    fixture,
+                    ("query", UiArg::from(query.clone())),
+                    ("answers", UiArg::from(*answers)),
+                ],
+            ),
+        RunOutcome::Failed(RunFailure::ChoiceAnswersUsedUp { key, answers }) => messages.format(
+            MsgId::CliCoverageRunChoiceAnswersUsedUp,
+            [
+                fixture,
+                ("key", UiArg::from(key.clone())),
+                ("answers", UiArg::from(*answers)),
+            ],
+        ),
         RunOutcome::Failed(RunFailure::MissingChoice { prompt_keys }) => messages.format(
             MsgId::CliCoverageRunMissingChoice,
             [
@@ -288,8 +305,14 @@ fn run_json(fixture: &str, steps: usize, outcome: &RunOutcome) -> Value {
                 RunFailure::MissingCondition { query } => {
                     json!({ "kind": "missing_condition", "query": query })
                 }
+                RunFailure::ConditionAnswersUsedUp { query, answers } => {
+                    json!({ "kind": "condition_answers_used_up", "query": query, "answers": answers })
+                }
                 RunFailure::MissingChoice { prompt_keys } => {
                     json!({ "kind": "missing_choice", "prompt_keys": prompt_keys })
+                }
+                RunFailure::ChoiceAnswersUsedUp { key, answers } => {
+                    json!({ "kind": "choice_answers_used_up", "key": key, "answers": answers })
                 }
                 RunFailure::UnacknowledgedEffect { effect } => {
                     json!({ "kind": "unacknowledged_effect", "effect": effect })

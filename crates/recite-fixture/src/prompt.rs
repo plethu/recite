@@ -7,6 +7,7 @@ use recite_runtime::preview::{PreviewPrompt, PreviewPromptIdentity};
 
 use crate::error::FixtureError;
 use crate::fixture::{FixtureChoice, RuntimeFixture};
+use crate::turns::Turns;
 
 /// How many prompts each block holds, which decides whether a block ID may key its prompt's
 /// `[choices]` entry.
@@ -50,23 +51,27 @@ pub(crate) fn select_fixture_choice(
     fixture: &RuntimeFixture,
     prompt: &PreviewPrompt,
     cardinality: &PromptCardinality,
+    turns: &mut Turns,
 ) -> Result<ChoiceId, FixtureError> {
     let identity = prompt.identity();
     let block = identity.block().as_str();
     let block_prompt_count = cardinality.for_block(identity.block());
     let prompt_keys = || cardinality.fixture_keys(identity);
-    let by_line = identity
-        .line()
-        .and_then(|line| fixture.choices.get(line.as_str()));
-    let selection = match by_line {
-        Some(selection) => selection,
+    let by_line = identity.line().and_then(|line| {
+        let key = line.as_str();
+        Some((key, fixture.choices.get(key)?))
+    });
+    let (key, answers) = match by_line {
+        Some(found) => found,
         None if block_prompt_count == 1 => {
-            fixture
-                .choices
-                .get(block)
-                .ok_or_else(|| FixtureError::MissingChoice {
-                    prompt_keys: prompt_keys(),
-                })?
+            let answers =
+                fixture
+                    .choices
+                    .get(block)
+                    .ok_or_else(|| FixtureError::MissingChoice {
+                        prompt_keys: prompt_keys(),
+                    })?;
+            (block, answers)
         }
         None if fixture.choices.contains_key(block) => {
             return Err(FixtureError::AmbiguousChoice {
@@ -80,6 +85,13 @@ pub(crate) fn select_fixture_choice(
             });
         }
     };
+    let selection =
+        turns
+            .next(key, answers)
+            .map_err(|answers| FixtureError::ChoiceAnswersUsedUp {
+                key: key.to_owned(),
+                answers,
+            })?;
     choice_from(selection, prompt.choices(), prompt_keys)
 }
 
