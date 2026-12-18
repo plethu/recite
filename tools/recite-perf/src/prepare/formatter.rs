@@ -1,17 +1,19 @@
-//! The formatter's cost case came with the formatter, so a control without it has nothing to
-//! measure and keeps no baseline for the case.
+//! The formatter's cost case came with the formatter, so a control without it can't run the case.
 use std::fs;
 use std::path::Path;
 
 use super::rewrite_harness;
 
-pub(super) fn adapt(control: &Path) -> Result<(), Box<dyn std::error::Error>> {
+const CASE: &str = "format_document";
+
+/// Leaves the case out of a control that predates the formatter, and names it.
+pub(super) fn adapt(control: &Path) -> Result<Option<&'static str>, Box<dyn std::error::Error>> {
     let authoring = control.join("tools/recite-perf/benches/authoring.rs");
-    if !authoring.is_file()
-        || control.join("crates/recite-parser/src/format.rs").is_file()
-        || !fs::read_to_string(&authoring)?.contains("format::")
-    {
-        return Ok(());
+    if !authoring.is_file() || control.join("crates/recite-parser/src/format.rs").is_file() {
+        return Ok(None);
+    }
+    if !fs::read_to_string(&authoring)?.contains(CASE) {
+        return Ok(None);
     }
     rewrite_harness(
         &authoring,
@@ -33,5 +35,6 @@ pub(super) fn adapt(control: &Path) -> Result<(), Box<dyn std::error::Error>> {
             (",prose_files,format_document);", ",prose_files);", 1),
         ],
         "formatter case",
-    )
+    )?;
+    Ok(Some(CASE))
 }

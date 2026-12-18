@@ -105,7 +105,8 @@ for path in "${harness[@]}"; do
 done
 cargo build --locked --release -p recite-perf
 checker="${CARGO_TARGET_DIR:-$repo_root/target}/release/recite-perf"
-"$checker" prepare "$repo_root" "$control"
+# Cases the control is too old to run are measured on the candidate alone.
+"$checker" prepare "$repo_root" "$control" >"$evidence/new-cases"
 cp "$control/crates/recite-lsp/src/bench_support/driver.rs" "$evidence/control-lsp-driver.rs"
 cp "$control/tools/recite-perf/benches/support/completion.rs" "$evidence/control-completion.rs"
 # Preserve the base lock; resolve only the current harness's additions offline.
@@ -185,13 +186,13 @@ done
 if [[ "$scope" == pr || "$scope" == full ]]; then
   diff -u "$evidence/control-assets.json" "$evidence/candidate-assets.json"
   diff -u "$evidence/control-events.json" "$evidence/candidate-events.json"
-  "$checker" check "$scope" "$evidence/candidate-workflows.jsonl"
-  "$checker" check bound-text "$evidence/candidate-bound_text.jsonl"
+  "$checker" check "$scope" "$evidence/candidate-workflows.jsonl" --new-cases "$evidence/new-cases"
+  "$checker" check bound-text "$evidence/candidate-bound_text.jsonl" --new-cases "$evidence/new-cases"
 fi
 if [[ "$scope" != writer ]]; then
-  "$checker" check authoring "$evidence/candidate-authoring.jsonl"
+  "$checker" check authoring "$evidence/candidate-authoring.jsonl" --new-cases "$evidence/new-cases"
 fi
 if [[ "$scope" != authoring ]]; then
-  "$checker" check writer "$evidence/candidate-writer.jsonl"
+  "$checker" check writer "$evidence/candidate-writer.jsonl" --new-cases "$evidence/new-cases"
 fi
 exit "$failure"

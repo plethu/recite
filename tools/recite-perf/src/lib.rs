@@ -116,10 +116,13 @@ fn expected(scope: Scope) -> BTreeSet<String> {
 /// Reject missing/duplicate workloads, absent controls, missing counters and regressions.
 ///
 /// Gungraun intentionally creates a baseline when a requested one is missing. CI must instead
-/// require comparisons, including for a newly added workload or renamed benchmark.
+/// require comparisons, including for a newly added workload or renamed benchmark. The one
+/// exception is `new_cases`: benchmark functions the control harness left out because the control
+/// predates what they measure. Those still need the candidate's counters, with no control.
 pub fn check_summaries(
     reader: impl BufRead,
     scope: Scope,
+    new_cases: &BTreeSet<String>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut seen = BTreeSet::new();
     for line in reader.lines() {
@@ -128,7 +131,15 @@ pub fn check_summaries(
             continue;
         }
         let summary: BenchmarkSummary = serde_json::from_str(&line)?;
-        if summary.version != "7" || summary.baselines.1.as_deref() != Some("control") {
+        let pairing = if new_cases.contains(&summary.function_name) {
+            Pairing::CandidateOnly
+        } else {
+            Pairing::WithControl
+        };
+        if summary.version != "7"
+            || (pairing == Pairing::WithControl
+                && summary.baselines.1.as_deref() != Some("control"))
+        {
             return Err("comparison schema or named control differs".into());
         }
         let id = summary
@@ -139,7 +150,7 @@ pub fn check_summaries(
         if !seen.insert(key.clone()) {
             return Err(format!("duplicate workload: {key}").into());
         }
-        check_metrics(&summary).map_err(|error| format!("{key}: {error}"))?;
+        check_metrics(&summary, pairing).map_err(|error| format!("{key}: {error}"))?;
     }
     let expected = expected(scope);
     if seen != expected {
@@ -153,14 +164,33 @@ pub fn check_summaries(
     Ok(())
 }
 
-fn paired(values: &EitherOrBoth<Metric>) -> Result<(u64, u64), Box<dyn std::error::Error>> {
-    match values {
-        EitherOrBoth::Both(Metric::Int(new), Metric::Int(old)) => Ok((*new, *old)),
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Pairing {
+    WithControl,
+    CandidateOnly,
+}
+
+/// The candidate's measurement, and the control's unless the control can't run the workload.
+fn paired(
+    values: &EitherOrBoth<Metric>,
+    pairing: Pairing,
+) -> Result<(u64, Option<u64>), Box<dyn std::error::Error>> {
+    match (values, pairing) {
+        (EitherOrBoth::Both(Metric::Int(new), Metric::Int(old)), Pairing::WithControl) => {
+            Ok((*new, Some(*old)))
+        }
+        (
+            EitherOrBoth::Left(Metric::Int(new)) | EitherOrBoth::Both(Metric::Int(new), _),
+            Pairing::CandidateOnly,
+        ) => Ok((*new, None)),
         _ => Err("counter is missing its control or candidate integer measurement".into()),
     }
 }
 
-fn check_metrics(summary: &BenchmarkSummary) -> Result<(), Box<dyn std::error::Error>> {
+fn check_metrics(
+    summary: &BenchmarkSummary,
+    pairing: Pairing,
+) -> Result<(), Box<dyn std::error::Error>> {
     let mut instructions = false;
     let mut heap = false;
     for profile in &summary.profiles.0 {
@@ -183,8 +213,9 @@ fn check_metrics(summary: &BenchmarkSummary) -> Result<(), Box<dyn std::error::E
                         .get(&EventKind::Ir)
                         .ok_or("instruction counter missing")?
                         .values,
+                    pairing,
                 )?;
-                if new == 0 || old == 0 {
+                if new == 0 || old == Some(0) {
                     return Err("instruction measurement is empty".into());
                 }
                 instructions = true;
@@ -198,7 +229,10 @@ fn check_metrics(summary: &BenchmarkSummary) -> Result<(), Box<dyn std::error::E
                     DhatMetric::TotalBlocks,
                     DhatMetric::AtTGmaxBytes,
                 ] {
-                    paired(&metrics.0.get(&metric).ok_or("heap counter missing")?.values)?;
+                    paired(
+                        &metrics.0.get(&metric).ok_or("heap counter missing")?.values,
+                        pairing,
+                    )?;
                 }
                 heap = true;
             }

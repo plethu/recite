@@ -4,7 +4,8 @@ use std::process::Command;
 
 const AUTHORING: &str = "tools/recite-perf/benches/authoring.rs";
 
-fn prepare(candidate: &Path, control: &Path) {
+/// Runs `prepare` and returns the cases it reports the control can't run.
+fn prepare(candidate: &Path, control: &Path) -> String {
     let output = Command::new(env!("CARGO_BIN_EXE_recite-perf"))
         .arg("prepare")
         .arg(candidate)
@@ -16,6 +17,7 @@ fn prepare(candidate: &Path, control: &Path) {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
+    String::from_utf8(output.stdout).unwrap()
 }
 
 #[test]
@@ -42,6 +44,15 @@ fn control_formatter_adapter_drops_the_formatter_case_before_the_formatter() {
             fs::create_dir_all(owner.parent().unwrap()).unwrap();
             fs::write(owner, "pub fn format_source() {}").unwrap();
         }
+        let reported = prepare(&candidate, &control);
+        assert_eq!(
+            reported,
+            if has_formatter {
+                ""
+            } else {
+                "format_document\n"
+            }
+        );
         for _ in 0..2 {
             prepare(&candidate, &control);
             let adapted = fs::read_to_string(control.join(AUTHORING)).unwrap();

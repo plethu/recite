@@ -9,10 +9,11 @@ mod formatter;
 mod runtime_state;
 mod snapshot_errors;
 
+/// Returns the benchmark functions left out of the control because it predates what they measure.
 pub(super) fn workspace(
     candidate: &Path,
     control: &Path,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<Vec<&'static str>, Box<dyn std::error::Error>> {
     let current = fs::read_to_string(candidate.join("Cargo.toml"))?.parse::<DocumentMut>()?;
     let mut manifest = fs::read_to_string(control.join("Cargo.toml"))?.parse::<DocumentMut>()?;
     for (key, added) in [
@@ -42,8 +43,7 @@ pub(super) fn workspace(
     snapshot_errors::adapt(control)?;
     runtime_state::adapt(control)?;
     constructors::adapt(control)?;
-    formatter::adapt(control)?;
-    Ok(())
+    Ok(formatter::adapt(control)?.into_iter().collect())
 }
 
 // Catalogue methods took `&str` locales before `LocaleId` became canonical by
