@@ -8,6 +8,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::LspRenameIdCatalogUnreadable => Some("lsp-rename-id-catalog-unreadable"),
         super::MsgId::LspRenameIdIncomplete => Some("lsp-rename-id-incomplete"),
         super::MsgId::LspFormatUnsafe => Some("lsp-format-unsafe"),
+        super::MsgId::LspFormatManifestUnreadable => Some("lsp-format-manifest-unreadable"),
         super::MsgId::LspHoverRequires => Some("lsp-hover-requires"),
         super::MsgId::LspHoverIf => Some("lsp-hover-if"),
         super::MsgId::LspHoverSpeaker => Some("lsp-hover-speaker"),

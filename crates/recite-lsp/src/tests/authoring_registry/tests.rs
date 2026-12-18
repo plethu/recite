@@ -365,6 +365,11 @@ fn formatting_leaves_a_document_with_errors_alone() {
 }
 
 #[test]
+fn formatting_refuses_when_the_project_manifest_cannot_be_read() {
+    super::formatting::formatting_refuses_when_the_project_manifest_cannot_be_read();
+}
+
+#[test]
 fn formatting_and_quick_fixes_follow_the_project_indent() {
     super::formatting::formatting_and_quick_fixes_follow_the_project_indent();
 }

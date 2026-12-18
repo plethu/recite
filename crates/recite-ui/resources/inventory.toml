@@ -981,6 +981,7 @@ resource_ids = [
     "lsp-rename-id-catalog-unreadable",
     "lsp-rename-id-incomplete",
     "lsp-format-unsafe",
+    "lsp-format-manifest-unreadable",
     "lsp-hover-requires",
     "lsp-hover-if",
     "lsp-hover-speaker",

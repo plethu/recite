@@ -14,6 +14,8 @@ mod project;
 mod project_catalogs;
 #[path = "project_fixtures.rs"]
 mod project_fixtures;
+#[path = "project_format.rs"]
+mod project_format;
 #[path = "project_schema.rs"]
 mod project_schema;
 #[path = "project_settings.rs"]

@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use recite_config::{ProjectDiscoveryError, discover_project};
+use recite_config::project_format;
 use recite_core::{Diagnostic, Indent};
 use recite_parser::{FormatError, format_source};
 use recite_ui::UiArg;
@@ -102,7 +102,9 @@ pub(crate) fn format_files(paths: &[PathBuf], mode: FmtMode) -> Result<FmtReport
         let indent = match indents.get(&directory) {
             Some(indent) => *indent,
             None => {
-                let indent = project_indent(&directory)?;
+                let indent = project_format(&directory)
+                    .map_err(|source| CliError::ProjectDiscovery { source })?
+                    .indent;
                 indents.insert(directory, indent);
                 indent
             }
@@ -132,20 +134,6 @@ pub(crate) fn format_files(paths: &[PathBuf], mode: FmtMode) -> Result<FmtReport
         changed: changed.into_iter().map(|(path, _)| path).collect(),
         diagnostics,
     })
-}
-
-/// The indentation the project around `directory` asks for, or the default outside a project.
-fn project_indent(directory: &Path) -> Result<Indent, CliError> {
-    let start = if directory.as_os_str().is_empty() {
-        Path::new(".")
-    } else {
-        directory
-    };
-    match discover_project(start) {
-        Ok(report) => Ok(report.manifest().source().manifest().format.indent),
-        Err(ProjectDiscoveryError::NotFound { .. }) => Ok(Indent::default()),
-        Err(source) => Err(CliError::ProjectDiscovery { source }),
-    }
 }
 
 /// `files` with each file once however many paths reach it, preferring a path that isn't a

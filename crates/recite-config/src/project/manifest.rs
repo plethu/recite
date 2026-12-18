@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use recite_core::project::ProjectManifestSource;
+use recite_core::project::{ProjectFormat, ProjectManifestSource};
 
 use super::diagnostics::{DiscoveryDiagnostic, ProjectDiscoveryError};
 use super::enumerate::{Coverage, DiscoveredDocument, DiscoveredRoot, is_excluded_relative};
@@ -184,6 +184,16 @@ pub fn discover_project(
     path: impl AsRef<Path>,
 ) -> Result<ProjectDiscoveryReport, ProjectDiscoveryError> {
     discovery::discover_project(path)
+}
+
+/// The `[format]` settings for a source at `path`: those of the first `recite.project.toml` at or
+/// above it, read without discovering the project's files, or the defaults outside a project.
+///
+/// # Errors
+/// The same manifest errors as [`discover_project`], so tools never fall back to the defaults
+/// when a project's settings can't be read.
+pub fn project_format(path: impl AsRef<Path>) -> Result<ProjectFormat, ProjectDiscoveryError> {
+    discovery::project_format(path.as_ref())
 }
 
 #[cfg(feature = "host")]

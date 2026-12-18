@@ -23,7 +23,7 @@ pub use enumerate::{
 };
 pub use manifest::{
     PROJECT_MANIFEST_FILE, PROJECT_MANIFEST_FORMAT_VERSION, ProjectDiscoveryReport,
-    ProjectManifest, discover_project,
+    ProjectManifest, discover_project, project_format,
 };
 pub use recite_core::{DocumentKey, DocumentKeyError};
 pub use selection::DiscoveredFile;

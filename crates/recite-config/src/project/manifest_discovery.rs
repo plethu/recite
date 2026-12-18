@@ -9,11 +9,31 @@ use super::super::selection::{
 };
 use super::search::find_manifest;
 use super::{PROJECT_MANIFEST_FORMAT_VERSION, ProjectDiscoveryReport, ProjectManifest};
+use recite_core::project::{ProjectFormat, ProjectManifestSource};
 
 pub(super) fn discover_project(
     path: impl AsRef<Path>,
 ) -> Result<ProjectDiscoveryReport, ProjectDiscoveryError> {
-    let (project_root, manifest_path) = find_manifest(path.as_ref())?;
+    let (project_root, manifest_path, source_text) = read_manifest(path.as_ref())?;
+    discover_source(project_root, manifest_path, &source_text)
+}
+
+/// The `[format]` table of the first manifest at or above `path`, read without discovering the
+/// project's files.
+pub(super) fn project_format(path: &Path) -> Result<ProjectFormat, ProjectDiscoveryError> {
+    match read_manifest(path) {
+        Ok((_, manifest_path, source_text)) => Ok(load_manifest(&manifest_path, &source_text)?
+            .manifest()
+            .format
+            .clone()),
+        Err(ProjectDiscoveryError::NotFound { .. }) => Ok(ProjectFormat::default()),
+        Err(error) => Err(error),
+    }
+}
+
+/// The project root, manifest path and manifest text of the first manifest at or above `path`.
+fn read_manifest(path: &Path) -> Result<(PathBuf, PathBuf, String), ProjectDiscoveryError> {
+    let (project_root, manifest_path) = find_manifest(path)?;
     let source_text =
         std::fs::read(&manifest_path).map_err(|error| ProjectDiscoveryError::Read {
             path: manifest_path.clone(),
@@ -23,14 +43,14 @@ pub(super) fn discover_project(
         String::from_utf8(source_text).map_err(|_| ProjectDiscoveryError::NonUtf8 {
             path: manifest_path.clone(),
         })?;
-    discover_source(project_root, manifest_path, &source_text)
+    Ok((project_root, manifest_path, source_text))
 }
 
-pub(in crate::project) fn discover_source(
-    project_root: PathBuf,
-    manifest_path: PathBuf,
+/// A manifest parsed and checked for a supported `format_version`.
+fn load_manifest(
+    manifest_path: &Path,
     source_text: &str,
-) -> Result<ProjectDiscoveryReport, ProjectDiscoveryError> {
+) -> Result<ProjectManifestSource, ProjectDiscoveryError> {
     let loaded = recite_core::project::ProjectManifest::load_str_with_spans(
         manifest_path.to_string_lossy().into_owned(),
         source_text,
@@ -38,7 +58,7 @@ pub(in crate::project) fn discover_source(
     let source = loaded
         .source
         .ok_or_else(|| ProjectDiscoveryError::Malformed {
-            path: manifest_path.clone(),
+            path: manifest_path.to_owned(),
             detail: loaded
                 .diagnostics
                 .first()
@@ -46,23 +66,27 @@ pub(in crate::project) fn discover_source(
                 .unwrap_or_else(|| "manifest parser returned no source".to_owned()),
             diagnostics: loaded.diagnostics,
         })?;
-    let manifest = source.manifest();
-    match manifest.format_version {
-        Some(PROJECT_MANIFEST_FORMAT_VERSION) => {}
-        Some(found) => {
-            return Err(ProjectDiscoveryError::UnsupportedFormatVersion {
-                path: manifest_path,
-                found,
-                expected: PROJECT_MANIFEST_FORMAT_VERSION,
-            });
-        }
-        None => {
-            return Err(ProjectDiscoveryError::MissingFormatVersion {
-                path: manifest_path,
-                expected: PROJECT_MANIFEST_FORMAT_VERSION,
-            });
-        }
+    match source.manifest().format_version {
+        Some(PROJECT_MANIFEST_FORMAT_VERSION) => Ok(source),
+        Some(found) => Err(ProjectDiscoveryError::UnsupportedFormatVersion {
+            path: manifest_path.to_owned(),
+            found,
+            expected: PROJECT_MANIFEST_FORMAT_VERSION,
+        }),
+        None => Err(ProjectDiscoveryError::MissingFormatVersion {
+            path: manifest_path.to_owned(),
+            expected: PROJECT_MANIFEST_FORMAT_VERSION,
+        }),
     }
+}
+
+pub(in crate::project) fn discover_source(
+    project_root: PathBuf,
+    manifest_path: PathBuf,
+    source_text: &str,
+) -> Result<ProjectDiscoveryReport, ProjectDiscoveryError> {
+    let source = load_manifest(&manifest_path, source_text)?;
+    let manifest = source.manifest();
 
     let mut roots = Vec::new();
     for (index, relative) in manifest.discovery.source_roots.iter().enumerate() {

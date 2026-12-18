@@ -100,13 +100,14 @@ pub(super) fn formatting_and_quick_fixes_follow_the_project_indent() {
     write_file(
         temp.path(),
         "recite.project.toml",
-        "format_version = 1\n\n[format]\nindent = \"tab\"\n",
+        "format_version = 1\n\n[discovery]\nsource_roots = [\"dialogue\"]\n\n[format]\nindent = \"tab\"\n",
     );
-    write_file(temp.path(), "dialogue/messy.recite", messy);
+    // Outside the source roots, as `recite fmt scratch/` would still format it.
+    write_file(temp.path(), "scratch/messy.recite", messy);
     write_file(temp.path(), "dialogue/header.recite", on_header);
     // One server for each document, since opening a second republishes the first's diagnostics.
     let mut harness = harness_for_root(temp.path());
-    let document = file_uri(&temp.path().join("dialogue/messy.recite"));
+    let document = file_uri(&temp.path().join("scratch/messy.recite"));
     open(&harness, &document, messy);
     let edits = format(&mut harness, &document);
     let utf16: fn(&str) -> usize = |line| line.encode_utf16().count();
@@ -134,6 +135,33 @@ pub(super) fn formatting_and_quick_fixes_follow_the_project_indent() {
         .unwrap_or_default();
     let moved = serde_json::to_string(&actions).expect("serialisable actions");
     assert!(moved.contains(r"> @lamps\n\tThe lamps are lit."), "{moved}");
+
+    harness.finish();
+}
+
+pub(super) fn formatting_refuses_when_the_project_manifest_cannot_be_read() {
+    let temp = TempDir::new().unwrap_or_else(|error| panic!("tempdir: {error}"));
+    let messy = ":: start default\n> @greeting\n    Evening.\n-> END\n";
+    write_file(
+        temp.path(),
+        "recite.project.toml",
+        "format_version = 1\n\n[format]\nindent = 3\n",
+    );
+    write_file(temp.path(), "dialogue/messy.recite", messy);
+    let mut harness = harness_for_root(temp.path());
+    let document = file_uri(&temp.path().join("dialogue/messy.recite"));
+    open(&harness, &document, messy);
+
+    let response = harness.raw_request_response(
+        <Formatting as lsp_types::request::Request>::METHOD,
+        serde_json::json!({
+            "textDocument": { "uri": document.as_str() },
+            "options": { "tabSize": 4, "insertSpaces": true },
+        }),
+    );
+    let error = response.response_result.expect_err("formatting is refused");
+    assert_eq!(error.code, lsp_server::ErrorCode::RequestFailed as i32);
+    assert!(error.message.contains("manifest"), "{}", error.message);
 
     harness.finish();
 }

@@ -94,6 +94,9 @@ The project manifest sets the indent; the language server's quick fixes use it t
 indent = 2 # or 4, or "tab"
 ```
 
+Each file takes the indent of the nearest manifest above it, even outside the source roots, and a
+file outside any project takes the default. If that manifest can't be read, nothing is formatted.
+
 ### `recite id check [--since <REF>] [--allow-removed <ID>]... [PATHS]...`
 
 Checks for missing, malformed, or duplicate line and choice IDs. With `--since`, fails if any ID

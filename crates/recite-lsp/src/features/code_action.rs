@@ -22,8 +22,6 @@ use crate::summary::FileSummary;
 pub(crate) struct CodeActionDocument<'a> {
     pub(crate) source: EditDocument<'a>,
     pub(crate) summary: &'a FileSummary,
-    /// What one level of nesting is written as in this document's project.
-    pub(crate) indent: Indent,
 }
 
 pub(crate) struct SchemaCodeActionDocument {
@@ -41,6 +39,8 @@ pub(crate) fn code_action(
     documents: &[CodeActionDocument<'_>],
     schema: Option<SchemaCodeActionDocument>,
     schema_summary: Option<&recite_compiler::authoring::SchemaSummary>,
+    // The requested document's project indent, or `None` when its manifest can't be read.
+    indent: Option<Indent>,
     catalog: &UiCatalog,
 ) -> Option<CodeActionResponse> {
     let document = documents
@@ -86,14 +86,17 @@ pub(crate) fn code_action(
         }));
     }
     if include_quick_fix && let Some(range) = range {
-        actions.extend(header_prose::actions(
-            params,
-            range,
-            document,
-            snapshot,
-            &edit_documents,
-            catalog,
-        ));
+        if let Some(indent) = indent {
+            actions.extend(header_prose::actions(
+                params,
+                range,
+                document,
+                indent,
+                snapshot,
+                &edit_documents,
+                catalog,
+            ));
+        }
         actions.extend(suggestion::actions(
             params,
             range,

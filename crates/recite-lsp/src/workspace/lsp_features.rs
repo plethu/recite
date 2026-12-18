@@ -202,6 +202,7 @@ impl LspWorkspace {
             &documents,
             schema_document,
             schema_summary,
+            super::formatting::project_indent(&params.text_document.uri),
             &self.ui_catalog,
         );
         control.checkpoint().ok()?;
@@ -281,7 +282,6 @@ impl LspWorkspace {
         let Some(compiler_snapshot) = self.partition(partition).map(|p| p.kernel.snapshot()) else {
             return Vec::new();
         };
-        let indent = self.indent_for_partition(partition);
         self.snapshot
             .summaries()
             .iter()
@@ -307,7 +307,6 @@ impl LspWorkspace {
                         encoding: self.encoding,
                     },
                     summary,
-                    indent,
                 })
             })
             .collect()

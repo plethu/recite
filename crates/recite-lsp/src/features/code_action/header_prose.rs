@@ -1,6 +1,7 @@
 //! Quick fix for dialogue typed on a header: the kernel moves it into the statement's body.
 use lsp_types::{CodeAction, CodeActionKind, CodeActionOrCommand, CodeActionParams};
 use recite_compiler::authoring::{AuthoringQuery, SourceRange};
+use recite_core::Indent;
 use recite_ui::{MsgId, UiCatalog};
 
 use super::CodeActionDocument;
@@ -10,12 +11,12 @@ pub(super) fn actions(
     params: &CodeActionParams,
     range: SourceRange,
     document: &CodeActionDocument<'_>,
+    indent: Indent,
     snapshot: &AuthoringQuery<'_>,
     documents: &[EditDocument<'_>],
     catalog: &UiCatalog,
 ) -> Vec<CodeActionOrCommand> {
-    let Ok(plan) =
-        snapshot.plan_move_header_prose_in_range(document.source.key, range, document.indent)
+    let Ok(plan) = snapshot.plan_move_header_prose_in_range(document.source.key, range, indent)
     else {
         return Vec::new();
     };
