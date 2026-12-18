@@ -12,7 +12,7 @@ fn codes(source: &str) -> Vec<String> {
 }
 
 #[test]
-fn a_mis_indented_line_after_a_nested_statement_is_reported() {
+fn a_badly_indented_line_after_a_nested_statement_is_reported() {
     let source = concat!(
         ":: start default\n",
         "> @a\n",
