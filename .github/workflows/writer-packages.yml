@@ -90,8 +90,8 @@ jobs:
           name: writer-notices
           path: target/notices/recite-writer
       - name: Install SDK in disposable container
-        # The image's runtime stays as pinned: updating it in place fails across the container's
-        # overlay layers, so only missing refs are installed.
+        # Updating the image's runtime in place fails on the x86_64 runner with "Invalid cross-device
+        # link", so only missing refs are installed and the image's runtime stays as pinned.
         run: |
           flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --system --noninteractive flathub org.gnome.Platform//51 org.gnome.Sdk//51 org.freedesktop.Sdk.Extension.rust-stable//26.08
