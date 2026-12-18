@@ -48,10 +48,10 @@ pub use edit::{
 pub use input::{AuthoringRequest, DocumentVersion, OpenDocument, SavedDocument};
 pub use query::{
     BlockTarget, ClauseKind, CompletionCandidate, CompletionCandidateDetail,
-    CompletionCandidateKind, CompletionItem, CompletionSite, CompletionSiteKind, HoverInfo,
-    MetadataValueDetail, NavigationResult, QueryClass, QueryResult, QueryUnavailableReason,
-    SemanticFact, SemanticSymbolKind, SymbolIdentity, SymbolKind, SymbolLocation,
-    SymbolQueryOptions, SymbolRole,
+    CompletionCandidateKind, CompletionItem, CompletionSite, CompletionSiteKind, EditorHint,
+    Highlight, HighlightKind, HoverInfo, MetadataValueDetail, NavigationResult, QueryClass,
+    QueryResult, QueryUnavailableReason, SemanticFact, SemanticSymbolKind, SymbolIdentity,
+    SymbolKind, SymbolLocation, SymbolQueryOptions, SymbolRole,
 };
 pub use recording::{
     ImportPlan, ImportRefusal, RecordingEntry, RecordingItem, RecordingState, RowRefusal,

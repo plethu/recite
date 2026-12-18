@@ -667,6 +667,10 @@ lsp-rename-id-catalog-unreadable = Catalogue {$catalog} cannot be read, so stabl
 lsp-rename-id-incomplete = Stable IDs can be renamed only when the whole project and all of its catalogues are available.
 lsp-format-manifest-unreadable = Can't format this document: { $error }
 lsp-format-unsafe = Can't format this document: the result would change more than whitespace. This is a bug in Recite.
+lsp-inlay-incoming-links = { $count ->
+        [one] ← { $count } incoming link
+       *[other] ← { $count } incoming links
+    }
 lsp-hover-requires = requires=(...) keeps the choice visible and marks it unavailable when the condition is false.
 lsp-hover-if = :if structurally omits hidden dialogue content when the condition is false.
 lsp-hover-speaker = Recite speaker `{$name}`.

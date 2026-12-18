@@ -380,6 +380,16 @@ fn an_open_document_folds_and_outlines_and_symbols_span_the_project() {
 }
 
 #[test]
+fn semantic_tokens_and_inlay_hints_come_from_the_schema_and_the_project() {
+    super::presentation::semantic_tokens_and_inlay_hints_come_from_the_schema_and_the_project();
+}
+
+#[test]
+fn clients_that_can_refresh_are_asked_to_after_each_analysis() {
+    super::presentation::clients_that_can_refresh_are_asked_to_after_each_analysis();
+}
+
+#[test]
 fn colons_and_arrows_complete_targets_but_not_punctuation() {
     super::completion_triggers::colons_and_arrows_complete_targets_but_not_punctuation();
 }

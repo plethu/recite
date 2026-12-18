@@ -982,6 +982,7 @@ resource_ids = [
     "lsp-rename-id-incomplete",
     "lsp-format-unsafe",
     "lsp-format-manifest-unreadable",
+    "lsp-inlay-incoming-links",
     "lsp-hover-requires",
     "lsp-hover-if",
     "lsp-hover-speaker",

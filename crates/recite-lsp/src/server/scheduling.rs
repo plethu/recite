@@ -4,7 +4,7 @@ use super::{
     workers::{AnalysisJob, AnalysisResult, QueryJob, QueryResult},
 };
 use crate::protocol::{remember_uri, response};
-use lsp_server::Notification;
+use lsp_server::{Notification, Request};
 use lsp_types::notification::{Notification as _, PublishDiagnostics};
 use recite_compiler::authoring::CancellationToken;
 use std::sync::Arc;
@@ -149,6 +149,19 @@ impl Server {
                     })?;
                 } else {
                     remember_uri(&mut self.dirty_diagnostics, params.uri);
+                }
+            }
+            // Hints and colours in one document depend on the others and on the schema.
+            let fence = result.epochs.fence(None);
+            if self.epochs.matches(&fence) {
+                for method in self.refresh.methods() {
+                    let id = format!("{method}#{}", result.through.as_u64());
+                    let request =
+                        Request::new(id.into(), method.to_owned(), serde_json::Value::Null);
+                    self.enqueue(Publication {
+                        message: request.into(),
+                        fence: Some(fence.clone()),
+                    })?;
                 }
             }
         }

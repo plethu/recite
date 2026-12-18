@@ -594,6 +594,9 @@ word = "string"
 [arguments."lsp-format-manifest-unreadable"]
 error = "string"
 
+[arguments."lsp-inlay-incoming-links"]
+count = "integer"
+
 [arguments."writer-plural-category"]
 category = "string"
 

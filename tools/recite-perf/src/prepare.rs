@@ -5,7 +5,7 @@ use std::path::Path;
 use toml_edit::{Array, DocumentMut, Item};
 
 mod constructors;
-mod formatter;
+mod later_cases;
 mod runtime_state;
 mod snapshot_errors;
 
@@ -43,7 +43,7 @@ pub(super) fn workspace(
     snapshot_errors::adapt(control)?;
     runtime_state::adapt(control)?;
     constructors::adapt(control)?;
-    Ok(formatter::adapt(control)?.into_iter().collect())
+    later_cases::adapt(control)
 }
 
 // Catalogue methods took `&str` locales before `LocaleId` became canonical by

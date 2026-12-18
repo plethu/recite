@@ -13,6 +13,8 @@ mod format;
 mod lsp;
 #[path = "support/lsp_change.rs"]
 mod lsp_change_support;
+#[path = "support/presentation.rs"]
+mod presentation;
 #[path = "support/prose.rs"]
 mod prose;
 #[path = "support/schema.rs"]
@@ -177,6 +179,12 @@ fn prose_files(input: prose::Input) -> (prose::Input, Vec<Vec<recite_prose::Pros
 fn format_document(input: format::Input) -> (format::Input, recite_parser::Formatted) {
     black_box(format::format(input))
 }
+#[library_benchmark(teardown=presentation::validate)]
+#[bench::beats_100(args=(100),setup=presentation::prepare)]
+#[bench::beats_1000(args=(1_000),setup=presentation::prepare)]
+fn editor_presentation(input: presentation::Input) -> presentation::Presented {
+    black_box(presentation::present(input))
+}
 #[library_benchmark(teardown=build::validate)]
 #[bench::files_40(args=(40),setup=build::prepare)]
 #[bench::files_400(args=(400),setup=build::prepare)]
@@ -184,5 +192,5 @@ fn project_build(input: build::Input) -> build::Built {
     black_box(build::run(input))
 }
 
-library_benchmark_group!(name=authoring_workflows;config=budget::budget(AUTHORING_INSTRUCTIONS_PERCENT);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_document_symbols,lsp_workspace_symbols,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build,prose_clean,prose_files,format_document);
+library_benchmark_group!(name=authoring_workflows;config=budget::budget(AUTHORING_INSTRUCTIONS_PERCENT);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_document_symbols,lsp_workspace_symbols,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build,prose_clean,prose_files,format_document,editor_presentation);
 main!(library_benchmark_groups = authoring_workflows);

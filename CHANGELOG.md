@@ -9,6 +9,10 @@ versions before 1.0.
 ## [Unreleased]
 
 - The Writer Flatpak bundle is back.
+- Editors that use the language server now colour `@id`s and the names your schema declares, even
+  without Recite's syntax highlighting, so a misspelled speaker or effect stays plain. A line that
+  doesn't name a speaker shows who says it. Each block shows how many links lead to it, which makes
+  a block nothing reaches easy to spot.
 - `recite fmt` formats `.recite` files, changing only whitespace. `--check` fails if a file needs
   formatting. The language server formats with the same rules.
 - `[format] indent` in `recite.project.toml` sets the indent: `2` (the default), `4` or `"tab"`.

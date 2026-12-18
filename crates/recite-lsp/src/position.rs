@@ -154,12 +154,12 @@ pub(crate) fn source_range_to_lsp(
     range: SourceRange,
     encoding: PositionEncoding,
 ) -> Option<Range> {
-    let start = exact_source_position_to_lsp(text, range.start(), encoding)?;
-    let end = exact_source_position_to_lsp(text, range.end(), encoding)?;
+    let start = source_position_to_lsp(text, range.start(), encoding)?;
+    let end = source_position_to_lsp(text, range.end(), encoding)?;
     (start <= end).then_some(Range { start, end })
 }
 
-fn exact_source_position_to_lsp(
+pub(crate) fn source_position_to_lsp(
     text: &SourceLineIndex,
     position: SourcePosition,
     encoding: PositionEncoding,

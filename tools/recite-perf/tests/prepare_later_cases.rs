@@ -3,6 +3,8 @@ use std::path::Path;
 use std::process::Command;
 
 const AUTHORING: &str = "tools/recite-perf/benches/authoring.rs";
+const FORMATTER: &str = "crates/recite-parser/src/format.rs";
+const PRESENTATION: &str = "crates/recite-compiler/src/authoring/query/presentation.rs";
 
 /// Runs `prepare` and returns the cases it reports the control can't run.
 fn prepare(candidate: &Path, control: &Path) -> String {
@@ -21,12 +23,23 @@ fn prepare(candidate: &Path, control: &Path) -> String {
 }
 
 #[test]
-fn control_formatter_adapter_drops_the_formatter_case_before_the_formatter() {
+fn a_control_without_what_a_case_measures_leaves_that_case_out() {
     let harness =
         fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("benches/authoring.rs"))
             .unwrap();
-    assert!(harness.contains("format_document"));
-    for has_formatter in [false, true] {
+    for (owners, reported, gone) in [
+        (
+            &[][..],
+            "format_document\neditor_presentation\n",
+            &["format_document", "editor_presentation"][..],
+        ),
+        (
+            &[FORMATTER][..],
+            "editor_presentation\n",
+            &["editor_presentation"][..],
+        ),
+        (&[FORMATTER, PRESENTATION][..], "", &[][..]),
+    ] {
         let directory = tempfile::tempdir().unwrap();
         let candidate = directory.path().join("candidate");
         let control = directory.path().join("control");
@@ -39,34 +52,35 @@ fn control_formatter_adapter_drops_the_formatter_case_before_the_formatter() {
             )
             .unwrap();
         }
-        if has_formatter {
-            let owner = control.join("crates/recite-parser/src/format.rs");
+        for owner in owners {
+            let owner = control.join(owner);
             fs::create_dir_all(owner.parent().unwrap()).unwrap();
-            fs::write(owner, "pub fn format_source() {}").unwrap();
+            fs::write(owner, "").unwrap();
         }
-        let reported = prepare(&candidate, &control);
-        assert_eq!(
-            reported,
-            if has_formatter {
-                ""
-            } else {
-                "format_document\n"
-            }
-        );
+        assert_eq!(prepare(&candidate, &control), reported);
         for _ in 0..2 {
-            prepare(&candidate, &control);
             let adapted = fs::read_to_string(control.join(AUTHORING)).unwrap();
-            if has_formatter {
-                assert_eq!(adapted, harness);
-            } else {
-                assert!(!adapted.contains("format_document"), "{adapted}");
-                assert!(!adapted.contains("mod format;"), "{adapted}");
-                assert!(adapted.contains(",prose_files);"), "{adapted}");
+            for function in gone {
+                assert!(
+                    !adapted.contains(function),
+                    "{function} left in:\n{adapted}"
+                );
             }
+            assert!(!gone.contains(&"format_document") || !adapted.contains("mod format;"));
+            assert!(
+                !gone.contains(&"editor_presentation") || !adapted.contains("mod presentation;")
+            );
+            if gone.is_empty() {
+                assert_eq!(adapted, harness);
+            }
+            assert!(adapted.contains(",prose_files"), "{adapted}");
+            assert!(adapted.contains("fn prose_files("), "{adapted}");
+            assert!(adapted.contains("fn project_build("), "{adapted}");
             assert_eq!(
                 fs::read_to_string(candidate.join(AUTHORING)).unwrap(),
                 harness
             );
+            prepare(&candidate, &control);
         }
     }
 }

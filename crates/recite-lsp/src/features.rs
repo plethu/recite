@@ -14,9 +14,13 @@ mod formatting;
 mod hover;
 mod navigation;
 mod outline;
+mod presentation;
 pub(crate) mod schema_hover;
 
 pub(crate) use outline::{OutlineSymbol, document_symbols, folding_ranges, workspace_symbols};
+pub(crate) use presentation::{
+    PresentationRefresh, inlay_hints, semantic_tokens, semantic_tokens_legend,
+};
 
 pub(crate) use completion::completion;
 pub(crate) use formatting::{FormatterRefused, formatting};

@@ -21,6 +21,7 @@ mod save_impact;
 mod scheduling;
 mod trace;
 mod workers;
+use crate::features::PresentationRefresh;
 use crate::protocol::{Documents, Update};
 #[allow(unused_imports, reason = "test harness reexports protocol seams")]
 pub(crate) use bootstrap::run_connection_with_user_config;
@@ -51,6 +52,7 @@ struct Server {
     output: VecDeque<Publication>,
     dirty_diagnostics: Vec<Uri>,
     save_impact: save_impact::SaveImpactState,
+    refresh: PresentationRefresh,
     shutdown_requested: bool,
     exit_received: bool,
 }
@@ -62,6 +64,7 @@ struct Publication {
 impl Server {
     fn new(connection: Connection, params: InitializeParams, catalog: UiCatalog) -> Self {
         let encoding = crate::position::PositionEncoding::negotiate(&params);
+        let refresh = PresentationRefresh::negotiate(&params);
         Self {
             connection,
             workers: Workers::start(params, catalog),
@@ -81,6 +84,7 @@ impl Server {
             output: VecDeque::new(),
             dirty_diagnostics: Vec::new(),
             save_impact: save_impact::SaveImpactState::default(),
+            refresh,
             shutdown_requested: false,
             exit_received: false,
         }

@@ -2,13 +2,13 @@ use crate::workspace::LspWorkspace;
 use lsp_server::{ErrorCode, Request, RequestId, Response};
 use lsp_types::request::{
     CodeActionRequest, Completion, DocumentSymbolRequest, FoldingRangeRequest, Formatting,
-    GotoDefinition, HoverRequest, PrepareRenameRequest, References, Rename, Request as _,
-    WorkspaceSymbolRequest,
+    GotoDefinition, HoverRequest, InlayHintRequest, PrepareRenameRequest, References, Rename,
+    Request as _, SemanticTokensFullRequest, WorkspaceSymbolRequest,
 };
 use lsp_types::{
     CodeActionParams, CompletionParams, DocumentFormattingParams, DocumentSymbolParams,
-    FoldingRangeParams, GotoDefinitionParams, HoverParams, ReferenceParams, RenameParams,
-    TextDocumentPositionParams, WorkspaceSymbolParams,
+    FoldingRangeParams, GotoDefinitionParams, HoverParams, InlayHintParams, ReferenceParams,
+    RenameParams, SemanticTokensParams, TextDocumentPositionParams, WorkspaceSymbolParams,
 };
 use recite_compiler::authoring::CancellationToken;
 
@@ -62,6 +62,8 @@ pub(crate) enum Query {
     DocumentSymbol(DocumentSymbolParams),
     Formatting(DocumentFormattingParams),
     WorkspaceSymbol(WorkspaceSymbolParams),
+    SemanticTokens(SemanticTokensParams),
+    InlayHint(InlayHintParams),
 }
 
 impl Query {
@@ -101,6 +103,12 @@ impl Query {
             WorkspaceSymbolRequest::METHOD => request
                 .extract(WorkspaceSymbolRequest::METHOD)
                 .map(|(_, p)| Self::WorkspaceSymbol(p)),
+            SemanticTokensFullRequest::METHOD => request
+                .extract(SemanticTokensFullRequest::METHOD)
+                .map(|(_, p)| Self::SemanticTokens(p)),
+            InlayHintRequest::METHOD => request
+                .extract(InlayHintRequest::METHOD)
+                .map(|(_, p)| Self::InlayHint(p)),
             _ => {
                 return Err(Box::new(Response::new_err(
                     id,
@@ -132,6 +140,8 @@ impl Query {
             Self::FoldingRange(p) => &p.text_document.uri,
             Self::DocumentSymbol(p) => &p.text_document.uri,
             Self::Formatting(p) => &p.text_document.uri,
+            Self::SemanticTokens(p) => &p.text_document.uri,
+            Self::InlayHint(p) => &p.text_document.uri,
             Self::WorkspaceSymbol(_) => return None,
         })
     }
@@ -210,6 +220,14 @@ impl Query {
             Self::WorkspaceSymbol(p) => {
                 serde_json::to_value(workspace.workspace_symbols_with_control(&p.query, control))
             }
+            Self::SemanticTokens(p) => serde_json::to_value(
+                workspace.semantic_tokens_with_control(&p.text_document.uri, control),
+            ),
+            Self::InlayHint(p) => serde_json::to_value(workspace.inlay_hints_with_control(
+                &p.text_document.uri,
+                p.range,
+                control,
+            )),
         };
         control.checkpoint().map_err(QueryFailure::internal)?;
         result.map_err(QueryFailure::internal)
