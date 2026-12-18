@@ -2,7 +2,7 @@ use recite_ui::{UiArg, UiArgs};
 
 use crate::i18n::{Messages, MsgId};
 
-/// A fixture that could not answer what the scene asked.
+/// A fixture with no usable value or choice for a condition or prompt the run reached.
 #[derive(Debug)]
 pub(crate) enum FixtureAnswerError {
     ChoiceIndexOutOfRange {
@@ -21,12 +21,12 @@ pub(crate) enum FixtureAnswerError {
     MissingChoice {
         prompt_keys: Vec<String>,
     },
-    /// The scene asked a condition again after the last of the fixture's answers to it.
+    /// A condition was checked again after the last value the fixture listed for it.
     ConditionAnswersUsedUp {
         query: String,
         answers: usize,
     },
-    /// The scene reached a prompt again after the last of the fixture's choices for it.
+    /// A prompt was reached again after the last choice the fixture listed for it.
     ChoiceAnswersUsedUp {
         key: String,
         answers: usize,
@@ -67,13 +67,13 @@ impl std::fmt::Display for FixtureAnswerError {
             ),
             Self::ConditionAnswersUsedUp { query, answers } => write!(
                 formatter,
-                "the scene asked `{query}` again, but the fixture's [conditions] only has {} for it",
-                answer_count(*answers)
+                "condition `{query}` was checked again, but the fixture's [conditions] lists only {} for it",
+                counted(*answers, "value")
             ),
             Self::ChoiceAnswersUsedUp { key, answers } => write!(
                 formatter,
-                "the scene reached prompt `{key}` again, but the fixture's [choices] only has {} for it",
-                answer_count(*answers)
+                "prompt `{key}` was reached again, but the fixture's [choices] lists only {} for it",
+                counted(*answers, "choice")
             ),
         }
     }
@@ -136,10 +136,11 @@ impl FixtureAnswerError {
     }
 }
 
-fn answer_count(answers: usize) -> String {
-    if answers == 1 {
-        "1 answer".to_owned()
+/// `count` of `noun`, as "1 value" or "2 values".
+fn counted(count: usize, noun: &str) -> String {
+    if count == 1 {
+        format!("1 {noun}")
     } else {
-        format!("{answers} answers")
+        format!("{count} {noun}s")
     }
 }

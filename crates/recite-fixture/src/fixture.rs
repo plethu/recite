@@ -180,11 +180,12 @@ impl FixtureInterpolationValue {
     }
 }
 
-/// A fixture's answer to one condition query or prompt: the same every time, or one per ask.
+/// A fixture's value for one condition query, or choice for one prompt: the same every time, or
+/// one for each time it is checked or reached.
 #[derive(Clone, Debug)]
 pub(crate) enum Answers<T> {
     Always(T),
-    /// Each ask takes the next. Never empty.
+    /// Each check or visit uses the next. Never empty.
     InTurn(Vec<T>),
 }
 

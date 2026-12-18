@@ -2,14 +2,14 @@ use std::collections::BTreeMap;
 
 use crate::fixture::Answers;
 
-/// How far a run has got through each listed answer, so each ask takes the next one.
+/// How far a run has got through each list, so each check or visit uses the next entry.
 #[derive(Debug, Default)]
 pub(crate) struct Turns {
     taken: BTreeMap<String, usize>,
 }
 
 impl Turns {
-    /// The answer to this ask of `key`. A used-up list gives back how many answers it held.
+    /// The entry for this use of `key`. A used-up list gives back how many entries it held.
     pub(crate) fn next<'a, T>(
         &mut self,
         key: &str,

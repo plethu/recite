@@ -8,9 +8,13 @@ versions before 1.0.
 
 ## [Unreleased]
 
-- A fixture can now test a conversation that comes back round, such as a hub that returns to its
-  menu. Give a list of answers for a condition or a prompt, and the scene takes the next one each
-  time it asks.
+- One fixture can now test a whole conversation where the same condition is checked, or the same
+  prompt reached, more than once:
+  - a hub that returns to its own menu
+  - a condition that changes after an effect, such as a quest's stage after the quest starts
+  - a once-only option, which is gone after the first visit
+
+  Give a list of values or choice IDs, and the run uses the next one each time.
 - The Writer Flatpak bundle is back.
 - Editors that use the language server now colour `@id`s and the names your schema declares, even
   without Recite's syntax highlighting, so a misspelled speaker or effect stays plain. A line that

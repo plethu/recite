@@ -181,14 +181,14 @@ impl RunOutcome {
     }
 }
 
-/// Why a run stopped early. All but `Error` are answers the fixture did not supply; the run never
+/// Why a run stopped early. All but `Error` are values or choices the fixture did not supply; the run never
 /// invents a default for them.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RunFailure {
     MissingCondition {
         query: String,
     },
-    /// The scene asked again after the last of the fixture's answers to this query.
+    /// The query was checked again after the last value the fixture listed for it.
     ConditionAnswersUsedUp {
         query: String,
         answers: usize,
@@ -196,7 +196,7 @@ pub enum RunFailure {
     MissingChoice {
         prompt_keys: Vec<String>,
     },
-    /// The scene reached this prompt again after the last of the fixture's choices for it.
+    /// The prompt was reached again after the last choice the fixture listed for it.
     ChoiceAnswersUsedUp {
         key: String,
         answers: usize,

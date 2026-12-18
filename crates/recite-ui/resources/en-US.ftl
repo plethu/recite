@@ -174,13 +174,13 @@ cli-coverage-run-completed = {"  "}{$fixture}: completed in {$steps} steps
 cli-coverage-run-stopped = {"  "}{$fixture}: stopped at the limit of {$limit} steps
 cli-coverage-run-missing-condition = {"  "}{$fixture}: stopped; no [conditions] answer for `{$query}`
 cli-coverage-run-missing-choice = {"  "}{$fixture}: stopped; no [choices] entry for prompt {$prompt_keys}
-cli-coverage-run-condition-answers-used-up = {"  "}{$fixture}: stopped; the scene asked `{$query}` again, but [conditions] only has { $answers ->
-        [one] {$answers} answer
-       *[other] {$answers} answers
+cli-coverage-run-condition-answers-used-up = {"  "}{$fixture}: stopped; condition `{$query}` was checked again, but [conditions] lists only { $answers ->
+        [one] {$answers} value
+       *[other] {$answers} values
     } for it
-cli-coverage-run-choice-answers-used-up = {"  "}{$fixture}: stopped; the scene reached prompt `{$key}` again, but [choices] only has { $answers ->
-        [one] {$answers} answer
-       *[other] {$answers} answers
+cli-coverage-run-choice-answers-used-up = {"  "}{$fixture}: stopped; prompt `{$key}` was reached again, but [choices] lists only { $answers ->
+        [one] {$answers} choice
+       *[other] {$answers} choices
     } for it
 cli-coverage-run-unacknowledged-effect = {"  "}{$fixture}: stopped at blocking effect `{$effect}`; set [effects] auto_ack_blocking to continue
 cli-coverage-run-error = {"  "}{$fixture}: failed: {$message}
@@ -561,13 +561,13 @@ cli-error-coverage-requirements = failed to parse coverage requirements {$path}:
 cli-error-recording-locale = no catalogue declares Language `{$locale}`; add one to [discovery].catalogs
 cli-error-recording-sidecar = recording sidecar {$sidecar} is invalid: {$detail}
 cli-error-recording-handoff = handoff {$file} is invalid: {$detail}
-cli-error-fixture-condition-answers-used-up = the scene asked `{$query}` again, but the fixture's [conditions] only has { $answers ->
-        [one] {$answers} answer
-       *[other] {$answers} answers
+cli-error-fixture-condition-answers-used-up = condition `{$query}` was checked again, but the fixture's [conditions] lists only { $answers ->
+        [one] {$answers} value
+       *[other] {$answers} values
     } for it
-cli-error-fixture-choice-answers-used-up = the scene reached prompt `{$key}` again, but the fixture's [choices] only has { $answers ->
-        [one] {$answers} answer
-       *[other] {$answers} answers
+cli-error-fixture-choice-answers-used-up = prompt `{$key}` was reached again, but the fixture's [choices] lists only { $answers ->
+        [one] {$answers} choice
+       *[other] {$answers} choices
     } for it
 cli-error-missing-fixture-choice = fixture has no answer for this prompt; add a [choices] entry keyed by {$prompt_keys}, whose value is the ID of the choice to take
 cli-help-command-save = Players' saved sessions across dialogue patches

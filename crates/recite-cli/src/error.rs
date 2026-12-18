@@ -36,7 +36,7 @@ pub(crate) use stable_id_edit::StableIdEditError;
 pub(crate) enum CliError {
     Import(recite_import::ImportError),
     ImportInput(ImportInputError),
-    /// The fixture could not answer what the scene asked.
+    /// The fixture had no usable value or choice for a condition or prompt the run reached.
     FixtureAnswer(FixtureAnswerError),
     ImportJson(serde_json::Error),
     Core(recite_core::CoreValueError),

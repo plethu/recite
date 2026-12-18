@@ -1,4 +1,4 @@
-//! The structured error for a fixture that could not answer what the scene asked.
+//! The structured error for a fixture with no usable value or choice for a condition or prompt.
 use std::path::Path;
 
 use super::{ErrorCategory, ErrorCode, ErrorDetails, ErrorOperation, ErrorParts, fixture_details};

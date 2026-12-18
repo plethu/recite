@@ -152,7 +152,7 @@ fn fixture_failures_keep_selection_identity_and_structured_details() {
                 answers: 2,
             }),
             json!({"category":"fixture","code":"fixture_condition_answers_used_up","operation":"validate","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"fixture_condition_answers_used_up","query":"asked(mill)","answers":2}}),
-            "the scene asked `asked(mill)` again, but the fixture's [conditions] only has 2 answers for it",
+            "condition `asked(mill)` was checked again, but the fixture's [conditions] lists only 2 values for it",
         ),
         (
             CliError::FixtureAnswer(FixtureAnswerError::ChoiceAnswersUsedUp {
@@ -160,7 +160,7 @@ fn fixture_failures_keep_selection_identity_and_structured_details() {
                 answers: 1,
             }),
             json!({"category":"fixture","code":"fixture_choice_answers_used_up","operation":"select_fixture_choice","path":{"encoding":"utf8","value":"fallback.recite"},"details":{"type":"fixture_choice_answers_used_up","key":"captain_hub","answers":1}}),
-            "the scene reached prompt `captain_hub` again, but the fixture's [choices] only has 1 answer for it",
+            "prompt `captain_hub` was reached again, but the fixture's [choices] lists only 1 choice for it",
         ),
         (
             CliError::BlockingEffectNeedsAcknowledgement {

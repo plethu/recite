@@ -163,7 +163,7 @@ fn a_listed_answer_per_visit_runs_a_looping_scene_to_its_end() {
     let text = coverage(temp.path(), &["--fixture", "short.toml"]);
     assert!(
         stdout(&text).contains(
-            "short.toml: stopped; the scene reached prompt `gate` again, but [choices] only has 1 answer for it"
+            "short.toml: stopped; prompt `gate` was reached again, but [choices] lists only 1 choice for it"
         ),
         "{}",
         stdout(&text)

@@ -27,13 +27,13 @@ pub enum FixtureError {
     #[error("fixture is missing condition `{query}`")]
     MissingCondition { function: String, query: String },
     #[error(
-        "the scene asked `{query}` again, but the fixture's [conditions] only has {} for it",
-        answer_count(*.answers)
+        "condition `{query}` was checked again, but the fixture's [conditions] lists only {} for it",
+        counted(*.answers, "value")
     )]
     ConditionAnswersUsedUp { query: String, answers: usize },
     #[error(
-        "the scene reached prompt `{key}` again, but the fixture's [choices] only has {} for it",
-        answer_count(*.answers)
+        "prompt `{key}` was reached again, but the fixture's [choices] lists only {} for it",
+        counted(*.answers, "choice")
     )]
     ChoiceAnswersUsedUp { key: String, answers: usize },
     #[error(
@@ -74,9 +74,11 @@ pub enum FixtureError {
     Preview(#[from] PreviewError),
 }
 
-fn answer_count(answers: usize) -> String {
-    match answers {
-        1 => "1 answer".to_owned(),
-        answers => format!("{answers} answers"),
+/// `count` of `noun`, as "1 value" or "2 values".
+fn counted(count: usize, noun: &str) -> String {
+    if count == 1 {
+        format!("1 {noun}")
+    } else {
+        format!("{count} {noun}s")
     }
 }

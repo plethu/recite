@@ -316,14 +316,14 @@ pub fn run_note(fixture: &str, outcome: &RunOutcome) -> Option<String> {
             format!("stopped: it has no [conditions] answer for {query}")
         }
         RunOutcome::Failed(RunFailure::ConditionAnswersUsedUp { query, answers }) => format!(
-            "stopped: the scene asked {query} again, but the fixture's [conditions] only has {} for \
-             it; add one for each time the scene asks",
-            answer_count(*answers)
+            "stopped: condition {query} was checked again, but the fixture's [conditions] lists only \
+             {} for it; add a value for each check",
+            counted(*answers, "value")
         ),
         RunOutcome::Failed(RunFailure::ChoiceAnswersUsedUp { key, answers }) => format!(
-            "stopped: the scene reached prompt {key} again, but the fixture's [choices] only has {} \
-             for it; add one for each time the scene comes back",
-            answer_count(*answers)
+            "stopped: prompt {key} was reached again, but the fixture's [choices] lists only {} for \
+             it; add a choice for each visit",
+            counted(*answers, "choice")
         ),
         RunOutcome::Failed(RunFailure::MissingChoice { prompt_keys }) => format!(
             "stopped: it has no [choices] entry for {}",
@@ -355,9 +355,10 @@ fn grouped(count: usize) -> String {
     out
 }
 
-fn answer_count(answers: usize) -> String {
-    match answers {
-        1 => "1 answer".to_owned(),
-        answers => format!("{} answers", grouped(answers)),
+/// `count` of `noun`, as "1 value" or "2 values".
+fn counted(count: usize, noun: &str) -> String {
+    match count {
+        1 => format!("1 {noun}"),
+        count => format!("{} {noun}s", grouped(count)),
     }
 }
