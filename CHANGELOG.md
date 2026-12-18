@@ -8,13 +8,11 @@ versions before 1.0.
 
 ## [Unreleased]
 
-- One fixture can now test a whole conversation where the same condition is checked, or the same
-  prompt reached, more than once:
+- A fixture can now list several values for a condition, or several choices for a prompt. The run
+  uses the next one each time, so one fixture can test:
   - a hub that returns to its own menu
   - a condition that changes after an effect, such as a quest's stage after the quest starts
   - a once-only option, which is gone after the first visit
-
-  Give a list of values or choice IDs, and the run uses the next one each time.
 - The Writer Flatpak bundle is back.
 - Editors that use the language server now colour `@id`s and the names your schema declares, even
   without Recite's syntax highlighting, so a misspelled speaker or effect stays plain. A line that
