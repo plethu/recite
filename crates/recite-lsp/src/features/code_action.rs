@@ -4,6 +4,8 @@ mod missing_id;
 pub(crate) mod schema_capability;
 mod schema_entry;
 mod suggestion;
+#[cfg(test)]
+mod tests;
 
 use lsp_types::{
     CodeAction, CodeActionKind, CodeActionOrCommand, CodeActionParams, CodeActionResponse,

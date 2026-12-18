@@ -103,8 +103,8 @@ impl AuthoringQuery<'_> {
     /// project's indent when there is nothing to move.
     #[must_use]
     pub fn has_header_prose_in_range(&self, key: &DocumentKey, range: SourceRange) -> bool {
-        document(self, key)
-            .is_ok_and(|target| header_prose_span(target.diagnostics(), key, range).is_some())
+        self.document(key)
+            .is_some_and(|target| header_prose_span(target.diagnostics(), key, range).is_some())
     }
 
     /// Plans moving header dialogue into the body for the diagnostic a range touches.
