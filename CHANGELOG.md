@@ -8,6 +8,7 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- The Writer Flatpak bundle is back.
 - A waiting prompt can be re-checked after the game's state changes, so a choice whose `requires=`
   now holds unlocks without leaving the prompt: `recheck_prompt` in the Rust runtime,
   `ReciteRequest::RecheckPrompt` in Bevy, `recheck_prompt()` in Godot, `RecheckPrompt()` in Unity,
