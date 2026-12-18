@@ -318,8 +318,9 @@ fn a_stopped_fixture_says_what_it_lacks() {
         )
         .as_deref(),
         Some(
-            "hub.toml stopped: the scene reached prompt captain_hub again, but its [choices] only \
-             has 3 answers for it. Items it would have reached may be listed as not reached."
+            "hub.toml stopped: the scene reached prompt captain_hub again, but the fixture's \
+             [choices] only has 3 answers for it; add one for each time the scene comes back. Items \
+             it would have reached may be listed as not reached."
         )
     );
     assert_eq!(run_note("dock.toml", &RunOutcome::Completed), None);

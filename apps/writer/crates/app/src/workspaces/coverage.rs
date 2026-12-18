@@ -316,11 +316,13 @@ pub fn run_note(fixture: &str, outcome: &RunOutcome) -> Option<String> {
             format!("stopped: it has no [conditions] answer for {query}")
         }
         RunOutcome::Failed(RunFailure::ConditionAnswersUsedUp { query, answers }) => format!(
-            "stopped: the scene asked {query} again, but its [conditions] only has {} for it",
+            "stopped: the scene asked {query} again, but the fixture's [conditions] only has {} for \
+             it; add one for each time the scene asks",
             answer_count(*answers)
         ),
         RunOutcome::Failed(RunFailure::ChoiceAnswersUsedUp { key, answers }) => format!(
-            "stopped: the scene reached prompt {key} again, but its [choices] only has {} for it",
+            "stopped: the scene reached prompt {key} again, but the fixture's [choices] only has {} \
+             for it; add one for each time the scene comes back",
             answer_count(*answers)
         ),
         RunOutcome::Failed(RunFailure::MissingChoice { prompt_keys }) => format!(
