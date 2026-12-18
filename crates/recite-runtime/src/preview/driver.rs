@@ -1,7 +1,7 @@
 use super::PreviewSession;
 use super::condition::{Operation, PendingOperation, ReplayContext};
 use super::model::{
-    ConditionAnswer, PreviewConditionRequest, PreviewConditionRequestId, PreviewError,
+    PreviewConditionRequest, PreviewConditionRequestId, PreviewConditionResult, PreviewError,
     PreviewEvent, PreviewInputs, PreviewOutput, PreviewStatus,
 };
 use super::projection::new_deferred_events;
@@ -20,7 +20,7 @@ impl<'asset> PreviewSession<'asset> {
         let prior_status = self.state.status.clone();
         self.run_trial(Trial {
             operation,
-            answers: Vec::new(),
+            results: Vec::new(),
             requests: Vec::new(),
             inputs,
             prior_status,
@@ -29,10 +29,10 @@ impl<'asset> PreviewSession<'asset> {
         })
     }
 
-    pub(super) fn answer_pending(
+    pub(super) fn resolve_pending(
         &mut self,
         request_id: PreviewConditionRequestId,
-        answer: ConditionAnswer,
+        result: PreviewConditionResult,
         inputs: PreviewInputs<'_>,
     ) -> PreviewOutput {
         let Some(pending) = self.pending.as_ref() else {
@@ -53,7 +53,7 @@ impl<'asset> PreviewSession<'asset> {
                 actual: request_id,
             });
         }
-        if let ConditionAnswer::Value(value) = &answer
+        if let PreviewConditionResult::Value(value) = &result
             && value.kind() != request.query.expected_type()
         {
             return self.error(PreviewError::ConditionResultTypeMismatch {
@@ -64,16 +64,16 @@ impl<'asset> PreviewSession<'asset> {
         }
 
         let request = request.clone();
-        // Rejected answers leave the pending operation available for retry.
+        // Rejected results leave the pending operation available for retry.
         // Once validated, replay owns it instead of cloning its requests.
         let Some(pending) = self.pending.take() else {
             return self.error(PreviewError::ConditionNotPending);
         };
         let mut events = vec![PreviewEvent::ConditionResult {
             request,
-            result: super::model::PreviewConditionResult::from_answer(&answer),
+            result: result.clone(),
         }];
-        if let ConditionAnswer::Failed { reason } = answer {
+        if let PreviewConditionResult::Failed { reason } = result {
             self.pending = None;
             self.state.status = pending.prior_status;
             events.push(PreviewEvent::Error(PreviewError::ConditionFailed {
@@ -83,11 +83,11 @@ impl<'asset> PreviewSession<'asset> {
             return self.append_events(events);
         }
 
-        let mut answers = pending.answers;
-        answers.push(answer);
+        let mut results = pending.results;
+        results.push(result);
         self.run_trial(Trial {
             operation: pending.operation,
-            answers,
+            results,
             requests: pending.requests,
             inputs,
             prior_status: pending.prior_status,
@@ -99,7 +99,7 @@ impl<'asset> PreviewSession<'asset> {
     fn run_trial(&mut self, trial: Trial<'_>) -> PreviewOutput {
         let Trial {
             operation,
-            answers,
+            results,
             mut requests,
             inputs,
             prior_status,
@@ -120,7 +120,7 @@ impl<'asset> PreviewSession<'asset> {
         }
 
         let previous_deferred = self.session.deferred_effects().len();
-        let context = ReplayContext::new(&answers, &requests);
+        let context = ReplayContext::new(&results, &requests);
         let result = super::trial::traverse(
             &mut self.session,
             &mut self.state.deferred_effects,
@@ -135,16 +135,16 @@ impl<'asset> PreviewSession<'asset> {
                 error @ PreviewError::Runtime(DialogueError::UnhandledConditionEnumVariant {
                     ..
                 }),
-            )) if !answers.is_empty() => {
-                // Earlier answers already passed their match during the trial
-                // that requested the latest one, so only the newest answer can
+            )) if !results.is_empty() => {
+                // Earlier results already passed their match during the trial
+                // that requested the latest one, so only the newest result can
                 // be outside the enum. Drop it and keep its request pending so
-                // the host can answer again.
-                let mut answers = answers;
-                answers.pop();
+                // the host can resolve it again.
+                let mut results = results;
+                results.pop();
                 self.pending = Some(PendingOperation {
                     operation,
-                    answers,
+                    results,
                     requests,
                     prior_status,
                     input_revision: inputs.revision,
@@ -189,7 +189,7 @@ impl<'asset> PreviewSession<'asset> {
                 };
                 self.pending = Some(PendingOperation {
                     operation,
-                    answers,
+                    results,
                     requests,
                     prior_status,
                     input_revision: inputs.revision,

@@ -20,8 +20,8 @@ type ErrorParts<'a> = (
 
 #[path = "error_mapping/classification.rs"]
 mod classification;
-#[path = "error_mapping/fixture_answer.rs"]
-mod fixture_answer;
+#[path = "error_mapping/fixture_supply.rs"]
+mod fixture_supply;
 #[path = "error_mapping/project.rs"]
 mod project;
 #[path = "error_mapping/watch.rs"]
@@ -163,8 +163,8 @@ pub(crate) fn structured_error(
             ErrorOperation::ResolvePath,
             Some(path),
         ),
-        CliError::FixtureAnswer(error) => {
-            fixture_answer::parts(error, fallback_operation, fallback_path)
+        CliError::FixtureSupply(error) => {
+            fixture_supply::parts(error, fallback_operation, fallback_path)
         }
         CliError::ProjectDefault(error) => project::default(error, fallback_path),
         CliError::NoInputs => input(

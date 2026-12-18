@@ -7,8 +7,8 @@ use recite_runtime::{
     ConditionValue, DialogueError,
     localisation::{LocaleError, LocaleProvider, PluralResolution, TextDomain},
     preview::{
-        ConditionAnswer, PreviewConditionResult, PreviewError, PreviewEvent, PreviewInputs,
-        PreviewOptions, PreviewSession, PreviewStatus,
+        PreviewConditionResult, PreviewError, PreviewEvent, PreviewInputs, PreviewOptions,
+        PreviewSession, PreviewStatus,
     },
 };
 
@@ -103,7 +103,7 @@ fn restart_is_explicit_and_changed_payload_is_not_swapped_silently() {
 }
 
 #[test]
-fn condition_answer_replays_transactionally_and_rejects_wrong_id_or_type() {
+fn condition_result_replays_transactionally_and_rejects_wrong_id_or_type() {
     let asset = asset(concat!(
         ":: start default\n",
         ":if trusts(player)\n",
@@ -118,9 +118,9 @@ fn condition_answer_replays_transactionally_and_rejects_wrong_id_or_type() {
         events => panic!("expected one condition request, got {events:?}"),
     };
     let before = preview.session().clone();
-    let wrong = preview.answer(
+    let wrong = preview.resolve(
         (request.id().get() + 1).into(),
-        ConditionAnswer::Value(ConditionValue::Bool(true)),
+        PreviewConditionResult::Value(ConditionValue::Bool(true)),
         PreviewInputs::new(),
     );
     assert!(matches!(
@@ -130,9 +130,9 @@ fn condition_answer_replays_transactionally_and_rejects_wrong_id_or_type() {
         )]
     ));
     assert_eq!(*preview.session(), before);
-    let wrong_type = preview.answer(
+    let wrong_type = preview.resolve(
         request.id(),
-        ConditionAnswer::Value(ConditionValue::EnumVariant("ready".to_owned())),
+        PreviewConditionResult::Value(ConditionValue::EnumVariant("ready".to_owned())),
         PreviewInputs::new(),
     );
     assert!(matches!(
@@ -142,9 +142,9 @@ fn condition_answer_replays_transactionally_and_rejects_wrong_id_or_type() {
         )]
     ));
     assert_eq!(*preview.session(), before);
-    let line = preview.answer(
+    let line = preview.resolve(
         request.id(),
-        ConditionAnswer::Value(ConditionValue::Bool(true)),
+        PreviewConditionResult::Value(ConditionValue::Bool(true)),
         PreviewInputs::new(),
     );
     assert!(matches!(
@@ -179,9 +179,9 @@ fn changed_input_revision_refuses_replay_without_mutating_session() {
         event => panic!("expected request, got {event:?}"),
     };
     let before = preview.session().clone();
-    let output = preview.answer(
+    let output = preview.resolve(
         request.id(),
-        ConditionAnswer::Value(ConditionValue::Bool(true)),
+        PreviewConditionResult::Value(ConditionValue::Bool(true)),
         PreviewInputs::new()
             .with_locale_provider(&changed_provider)
             .with_revision(2),
@@ -212,9 +212,9 @@ fn sequential_conditions_and_short_circuit_replay_in_source_order() {
         event => panic!("expected first request, got {event:?}"),
     };
     assert_eq!(first_request.query().function(), "trusts");
-    let second = preview.answer(
+    let second = preview.resolve(
         first_request.id(),
-        ConditionAnswer::Value(ConditionValue::Bool(true)),
+        PreviewConditionResult::Value(ConditionValue::Bool(true)),
         PreviewInputs::new().with_revision(7),
     );
     let second_request = match &second.events()[1] {
@@ -222,9 +222,9 @@ fn sequential_conditions_and_short_circuit_replay_in_source_order() {
         event => panic!("expected second request, got {event:?}"),
     };
     assert_eq!(second_request.query().function(), "has_key");
-    let line = preview.answer(
+    let line = preview.resolve(
         second_request.id(),
-        ConditionAnswer::Value(ConditionValue::Bool(false)),
+        PreviewConditionResult::Value(ConditionValue::Bool(false)),
         PreviewInputs::new().with_revision(7),
     );
     assert!(matches!(line.events().last(), Some(PreviewEvent::Line(_))));
@@ -232,7 +232,7 @@ fn sequential_conditions_and_short_circuit_replay_in_source_order() {
 }
 
 #[test]
-fn availability_answer_is_in_prompt_projection_and_locked_choice_cannot_advance() {
+fn availability_result_is_in_prompt_projection_and_locked_choice_cannot_advance() {
     let asset = asset(concat!(
         ":: start default\n",
         "> @w3xnt5r\n  Choose.\n",
@@ -251,9 +251,9 @@ fn availability_answer_is_in_prompt_projection_and_locked_choice_cannot_advance(
         request.prompt().map(|prompt| prompt.choices().len()),
         Some(2)
     );
-    let prompt = preview.answer(
+    let prompt = preview.resolve(
         request.id(),
-        ConditionAnswer::Value(ConditionValue::Bool(false)),
+        PreviewConditionResult::Value(ConditionValue::Bool(false)),
         PreviewInputs::new().with_revision(3),
     );
     let locked = match prompt.events().last() {
@@ -324,9 +324,9 @@ fn successful_enum_condition_replay_is_typed_and_deterministic() {
         request.query().expected_type(),
         recite_runtime::ConditionExpectedType::Enum
     );
-    let output = preview.answer(
+    let output = preview.resolve(
         request.id(),
-        ConditionAnswer::Value(ConditionValue::EnumVariant("ready".to_owned())),
+        PreviewConditionResult::Value(ConditionValue::EnumVariant("ready".to_owned())),
         PreviewInputs::new(),
     );
     assert!(matches!(
@@ -339,7 +339,7 @@ fn successful_enum_condition_replay_is_typed_and_deterministic() {
 }
 
 #[test]
-fn unhandled_enum_answer_keeps_its_request_pending_for_another_answer() {
+fn unhandled_enum_value_keeps_its_request_pending_for_another_result() {
     let asset = asset(concat!(
         ":: start default\n",
         ":if trusts(player)\n",
@@ -356,9 +356,9 @@ fn unhandled_enum_answer_keeps_its_request_pending_for_another_answer() {
         events => panic!("expected trust query, got {events:?}"),
     };
     let mood = match preview
-        .answer(
+        .resolve(
             trusts.id(),
-            ConditionAnswer::Value(ConditionValue::Bool(true)),
+            PreviewConditionResult::Value(ConditionValue::Bool(true)),
             PreviewInputs::new(),
         )
         .events()
@@ -371,9 +371,9 @@ fn unhandled_enum_answer_keeps_its_request_pending_for_another_answer() {
     };
     let before = preview.session().clone();
 
-    let rejected = preview.answer(
+    let rejected = preview.resolve(
         mood.id(),
-        ConditionAnswer::Value(ConditionValue::EnumVariant("1".to_owned())),
+        PreviewConditionResult::Value(ConditionValue::EnumVariant("1".to_owned())),
         PreviewInputs::new(),
     );
 
@@ -393,9 +393,9 @@ fn unhandled_enum_answer_keeps_its_request_pending_for_another_answer() {
         PreviewStatus::WaitingForCondition { request } if request.id() == mood.id()
     ));
 
-    let retried = preview.answer(
+    let retried = preview.resolve(
         mood.id(),
-        ConditionAnswer::Value(ConditionValue::EnumVariant("tired".to_owned())),
+        PreviewConditionResult::Value(ConditionValue::EnumVariant("tired".to_owned())),
         PreviewInputs::new(),
     );
     assert!(matches!(

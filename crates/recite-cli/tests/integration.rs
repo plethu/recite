@@ -37,8 +37,8 @@ mod dialogue_private_locale;
 mod documented_examples;
 #[path = "explain.rs"]
 mod explain;
-#[path = "fixture_answer_lists.rs"]
-mod fixture_answer_lists;
+#[path = "fixture_lists.rs"]
+mod fixture_lists;
 #[path = "fmt.rs"]
 mod fmt;
 #[path = "help.rs"]

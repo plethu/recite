@@ -130,14 +130,14 @@ const errorDetailsSchema = v.variant("type", [
   }),
   v.strictObject({ type: v.literal("missing_fixture_choice"), prompt_keys: uniqueStrings }),
   v.strictObject({
-    type: v.literal("fixture_condition_answers_used_up"),
+    type: v.literal("fixture_condition_values_used_up"),
     query: nonemptyString,
-    answers: unsignedInteger,
+    listed: unsignedInteger,
   }),
   v.strictObject({
-    type: v.literal("fixture_choice_answers_used_up"),
+    type: v.literal("fixture_choices_used_up"),
     key: nonemptyString,
-    answers: unsignedInteger,
+    listed: unsignedInteger,
   }),
   v.strictObject({ type: v.literal("blocking_effect"), effect: nonemptyString }),
   v.strictObject({ type: v.literal("locale"), field: nonemptyString, locale: nonemptyString }),

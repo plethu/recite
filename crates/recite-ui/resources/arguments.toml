@@ -338,13 +338,13 @@ detail = "string"
 id = "string"
 reference = "string"
 
-[arguments."cli-error-fixture-condition-answers-used-up"]
+[arguments."cli-error-fixture-condition-values-used-up"]
 query = "string"
-answers = "integer"
+listed = "integer"
 
-[arguments."cli-error-fixture-choice-answers-used-up"]
+[arguments."cli-error-fixture-choices-used-up"]
 key = "string"
-answers = "integer"
+listed = "integer"
 
 [arguments."cli-error-missing-fixture-choice"]
 prompt_keys = "string"
@@ -1225,15 +1225,15 @@ limit = "integer"
 fixture = "string"
 query = "string"
 
-[arguments."cli-coverage-run-condition-answers-used-up"]
+[arguments."cli-coverage-run-condition-values-used-up"]
 fixture = "string"
 query = "string"
-answers = "integer"
+listed = "integer"
 
-[arguments."cli-coverage-run-choice-answers-used-up"]
+[arguments."cli-coverage-run-choices-used-up"]
 fixture = "string"
 key = "string"
-answers = "integer"
+listed = "integer"
 
 [arguments."cli-coverage-run-missing-choice"]
 fixture = "string"

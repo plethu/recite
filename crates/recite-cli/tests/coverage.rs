@@ -126,7 +126,7 @@ fn json_report_is_identical_across_runs_and_partial_when_a_run_loops() {
 }
 
 #[test]
-fn a_listed_answer_per_visit_runs_a_looping_scene_to_its_end() {
+fn a_listed_value_per_visit_runs_a_looping_scene_to_its_end() {
     let temp = project();
     write_file(
         temp.path(),
@@ -157,7 +157,7 @@ fn a_listed_answer_per_visit_runs_a_looping_scene_to_its_end() {
     assert_eq!(report["runs"][1]["outcome"], "failed");
     assert_eq!(
         report["runs"][1]["failure"],
-        serde_json::json!({ "kind": "choice_answers_used_up", "key": "gate", "answers": 1 })
+        serde_json::json!({ "kind": "choices_used_up", "key": "gate", "listed": 1 })
     );
 
     let text = coverage(temp.path(), &["--fixture", "short.toml"]);
@@ -171,7 +171,7 @@ fn a_listed_answer_per_visit_runs_a_looping_scene_to_its_end() {
 }
 
 #[test]
-fn adding_the_missing_answer_changes_coverage_and_meets_the_requirement() {
+fn adding_the_missing_value_changes_coverage_and_meets_the_requirement() {
     let temp = project();
     write_file(
         temp.path(),

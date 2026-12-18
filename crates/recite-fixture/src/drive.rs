@@ -5,12 +5,12 @@ use recite_core::compiled::CompiledDialogue;
 use recite_core::{ChoiceId, EffectId, LocaleId};
 use recite_runtime::localisation::LocaleProvider;
 use recite_runtime::preview::{
-    ConditionAnswer, PreviewConditionRequestId, PreviewEvent, PreviewInputRevision, PreviewInputs,
-    PreviewOptions, PreviewSession, PreviewTrace,
+    PreviewConditionRequestId, PreviewConditionResult, PreviewEvent, PreviewInputRevision,
+    PreviewInputs, PreviewOptions, PreviewSession, PreviewTrace,
 };
 use recite_runtime::{DialogueSession, EffectAck, EffectMode};
 
-use crate::condition::condition_answer;
+use crate::condition::condition_result;
 use crate::error::FixtureError;
 use crate::fixture::RuntimeFixture;
 use crate::prompt::{PromptCardinality, select_fixture_choice};
@@ -98,8 +98,8 @@ impl<E> From<FixtureError> for DriveError<E> {
     }
 }
 
-/// Runs the scene to its end, answering conditions, prompts and blocking effects from the
-/// fixture. A missing answer ends the run; nothing is invented in its place. When the observer
+/// Runs the scene to its end, resolving conditions, prompts and blocking effects from the
+/// fixture. A missing value or choice ends the run; nothing is invented in its place. When the observer
 /// stops the run, the events already produced are still observed.
 pub fn drive<O: FixtureObserver>(
     session: &mut PreviewSession<'_>,
@@ -123,7 +123,7 @@ pub fn drive<O: FixtureObserver>(
             }
             let output = match operation {
                 Operation::Step => session.step(inputs),
-                Operation::Answer(request, answer) => session.answer(request, answer, inputs),
+                Operation::Resolve(request, result) => session.resolve(request, result, inputs),
                 Operation::Choose(choice) => {
                     choice_in_flight = true;
                     session.choose(choice, inputs)
@@ -151,9 +151,9 @@ pub fn drive<O: FixtureObserver>(
                 .map_err(DriveError::Observer)?;
         }
         next = match event {
-            PreviewEvent::ConditionRequested(request) => Some(Operation::Answer(
+            PreviewEvent::ConditionRequested(request) => Some(Operation::Resolve(
                 request.id(),
-                condition_answer(fixture, &request, &mut condition_turns)?,
+                condition_result(fixture, &request, &mut condition_turns)?,
             )),
             PreviewEvent::Prompt(prompt) => Some(Operation::Choose(select_fixture_choice(
                 fixture,
@@ -203,7 +203,7 @@ pub fn drive<O: FixtureObserver>(
 /// The next thing the driver asks of the preview session.
 enum Operation {
     Step,
-    Answer(PreviewConditionRequestId, ConditionAnswer),
+    Resolve(PreviewConditionRequestId, PreviewConditionResult),
     Choose(ChoiceId),
     Acknowledge(EffectId),
 }

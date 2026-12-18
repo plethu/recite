@@ -1,9 +1,10 @@
-//! Runtime fixtures: the answers a game would give, written down so a scene can run without one.
+//! Runtime fixtures: the condition values and choices a game would supply, written down so a scene
+//! can run without one.
 //!
-//! A fixture answers condition queries, picks choices at prompts and acknowledges blocking
-//! effects. [`drive`] runs a preview session to its end with those answers and reports each event
-//! to a [`FixtureObserver`]; a question the fixture does not answer ends the run, because a
-//! guessed answer would make a trace or coverage claim the fixture never made.
+//! A fixture supplies a value for each condition query, picks a choice at each prompt and
+//! acknowledges blocking effects. [`drive`] runs a preview session to its end with them and reports
+//! each event to a [`FixtureObserver`]; a query or prompt the fixture leaves out ends the run,
+//! because a guessed value would make a trace or coverage claim the fixture never made.
 
 mod condition;
 mod coverage;

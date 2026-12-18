@@ -16,14 +16,14 @@ use serde::{Deserialize, Serialize};
 /// sets, as a game compares a stat: `skill_at_least(3)` holds when the level is 3 or more.
 const LEVEL_SUFFIX: &str = "_at_least";
 
-/// How the reader answers a condition.
+/// The control the reader sets a condition with.
 #[derive(Clone, Copy, Debug)]
-pub(crate) enum Question {
+pub(crate) enum Control {
     Toggle,
     Level,
 }
 
-impl Question {
+impl Control {
     fn for_condition(name: &str, definition: &ConditionDefinition) -> Option<Self> {
         if definition.returns != ConditionReturnType::Bool {
             return None;
@@ -38,59 +38,59 @@ impl Question {
     }
 }
 
-/// The reader's answer to one condition: yes or no, or a level.
+/// The reader's value for one condition: yes or no, or a level.
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(untagged)]
-pub(crate) enum Answer {
+pub(crate) enum ReaderValue {
     Toggle(bool),
     Level(i64),
 }
 
-/// A condition the reader can answer, as the page lists it. A level names the stat it sets: the
+/// A condition the reader can set, as the page lists it. A level names the stat it sets: the
 /// condition's name without its suffix.
 #[derive(Serialize)]
-pub(crate) struct Asked<'a> {
+pub(crate) struct Listed<'a> {
     name: &'a str,
     #[serde(flatten)]
-    question: Shown<'a>,
+    control: Shown<'a>,
 }
 
 #[derive(Serialize)]
-#[serde(tag = "question", rename_all = "snake_case")]
+#[serde(tag = "control", rename_all = "snake_case")]
 enum Shown<'a> {
     Toggle,
     Level { stat: &'a str },
 }
 
-/// The game's side of the preview: an answer for each condition the reader can set, and the text
+/// The game's side of the preview: a value for each condition the reader can set, and the text
 /// the scene's bound values read as.
 #[derive(Default)]
-pub(crate) struct Answers {
-    questions: BTreeMap<String, Question>,
-    answers: BTreeMap<String, Answer>,
+pub(crate) struct GameState {
+    controls: BTreeMap<String, Control>,
+    conditions: BTreeMap<String, ReaderValue>,
     texts: BTreeSet<String>,
     values: BTreeMap<String, String>,
 }
 
-impl Answers {
-    /// The conditions a checkbox or a slider can answer. The reader's earlier answers carry over.
+impl GameState {
+    /// The conditions a checkbox or a slider can set. The reader's earlier values carry over.
     pub(crate) fn for_schema(schema: &ProjectSchema, previous: Self) -> Self {
-        let questions = schema
+        let controls = schema
             .conditions
             .iter()
             .filter_map(|(name, definition)| {
-                Question::for_condition(name, definition).map(|question| (name.clone(), question))
+                Control::for_condition(name, definition).map(|control| (name.clone(), control))
             })
             .collect();
         Self {
-            questions,
-            answers: previous.answers,
+            controls,
+            conditions: previous.conditions,
             texts: BTreeSet::new(),
             values: previous.values,
         }
     }
 
-    /// The text values the compiled scene binds: the ones a text field can answer.
+    /// The text values the compiled scene binds: the ones a text field can set.
     pub(crate) fn bind(&mut self, dialogue: &CompiledDialogue) {
         let lines = dialogue
             .lines
@@ -108,14 +108,14 @@ impl Answers {
             .collect();
     }
 
-    pub(crate) fn questions(&self) -> Vec<Asked<'_>> {
-        self.questions
+    pub(crate) fn controls(&self) -> Vec<Listed<'_>> {
+        self.controls
             .iter()
-            .map(|(name, question)| Asked {
+            .map(|(name, control)| Listed {
                 name,
-                question: match question {
-                    Question::Toggle => Shown::Toggle,
-                    Question::Level => Shown::Level {
+                control: match control {
+                    Control::Toggle => Shown::Toggle,
+                    Control::Level => Shown::Level {
                         stat: name.trim_suffix(LEVEL_SUFFIX),
                     },
                 },
@@ -127,8 +127,8 @@ impl Answers {
         self.texts.iter().cloned().collect()
     }
 
-    pub(crate) fn set_answers(&mut self, answers: BTreeMap<String, Answer>) {
-        self.answers = answers;
+    pub(crate) fn set_conditions(&mut self, conditions: BTreeMap<String, ReaderValue>) {
+        self.conditions = conditions;
     }
 
     pub(crate) fn set_values(&mut self, values: BTreeMap<String, String>) {
@@ -136,31 +136,31 @@ impl Answers {
     }
 }
 
-impl DialogueContext for Answers {
+impl DialogueContext for GameState {
     fn evaluate_condition(
         &self,
         query: ConditionQuery<'_>,
     ) -> Result<ConditionValue, ConditionEvaluationError> {
         let name = query.function();
-        let answer = self.answers.get(name).copied();
-        let holds = match self.questions.get(name) {
-            Some(Question::Toggle) => matches!(answer, Some(Answer::Toggle(true))),
-            Some(Question::Level) => {
+        let value = self.conditions.get(name).copied();
+        let holds = match self.controls.get(name) {
+            Some(Control::Toggle) => matches!(value, Some(ReaderValue::Toggle(true))),
+            Some(Control::Level) => {
                 let Some(ConditionArgument::Integer(least)) = query.arguments().iter().next()
                 else {
                     return Err(ConditionEvaluationError::new(format!(
                         "`{name}` needs a whole number to compare with."
                     )));
                 };
-                let level = match answer {
-                    Some(Answer::Level(level)) => level,
+                let level = match value {
+                    Some(ReaderValue::Level(level)) => level,
                     _ => 0,
                 };
                 level >= least
             }
             None => {
                 return Err(ConditionEvaluationError::new(format!(
-                    "The preview answers yes-or-no conditions with no arguments, and \
+                    "The preview evaluates yes-or-no conditions with no arguments, and \
                      `…{LEVEL_SUFFIX}` conditions with one whole number, not `{name}`."
                 )));
             }
@@ -169,7 +169,7 @@ impl DialogueContext for Answers {
     }
 }
 
-impl InterpolationValueProvider for Answers {
+impl InterpolationValueProvider for GameState {
     /// A text value the reader left out reads as empty; any other kind stays missing.
     fn lookup_value(&self, name: &str) -> Result<Option<ScalarValue>, LocaleError> {
         Ok(self

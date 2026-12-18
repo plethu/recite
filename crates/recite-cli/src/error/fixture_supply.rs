@@ -4,7 +4,7 @@ use crate::i18n::{Messages, MsgId};
 
 /// A fixture with no usable value or choice for a condition or prompt the run reached.
 #[derive(Debug)]
-pub(crate) enum FixtureAnswerError {
+pub(crate) enum FixtureSupplyError {
     ChoiceIndexOutOfRange {
         index: usize,
         choice_count: usize,
@@ -22,18 +22,18 @@ pub(crate) enum FixtureAnswerError {
         prompt_keys: Vec<String>,
     },
     /// A condition was checked again after the last value the fixture listed for it.
-    ConditionAnswersUsedUp {
+    ConditionValuesUsedUp {
         query: String,
-        answers: usize,
+        listed: usize,
     },
     /// A prompt was reached again after the last choice the fixture listed for it.
-    ChoiceAnswersUsedUp {
+    ChoicesUsedUp {
         key: String,
-        answers: usize,
+        listed: usize,
     },
 }
 
-impl std::fmt::Display for FixtureAnswerError {
+impl std::fmt::Display for FixtureSupplyError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::ChoiceIndexOutOfRange {
@@ -62,24 +62,24 @@ impl std::fmt::Display for FixtureAnswerError {
             ),
             Self::MissingChoice { prompt_keys } => write!(
                 formatter,
-                "fixture has no answer for this prompt; add a [choices] entry keyed by {}, whose value is the ID of the choice to take",
+                "fixture has no choice for this prompt; add a [choices] entry keyed by {}, whose value is the ID of the choice to take",
                 prompt_keys.join(" or ")
             ),
-            Self::ConditionAnswersUsedUp { query, answers } => write!(
+            Self::ConditionValuesUsedUp { query, listed } => write!(
                 formatter,
                 "condition `{query}` was checked again, but the fixture's [conditions] lists only {} for it",
-                counted(*answers, "value")
+                counted(*listed, "value")
             ),
-            Self::ChoiceAnswersUsedUp { key, answers } => write!(
+            Self::ChoicesUsedUp { key, listed } => write!(
                 formatter,
                 "prompt `{key}` was reached again, but the fixture's [choices] lists only {} for it",
-                counted(*answers, "choice")
+                counted(*listed, "choice")
             ),
         }
     }
 }
 
-impl FixtureAnswerError {
+impl FixtureSupplyError {
     pub(crate) fn to_user_message(&self, messages: &Messages) -> String {
         match self {
             Self::ChoiceIndexOutOfRange {
@@ -118,18 +118,18 @@ impl FixtureAnswerError {
                 MsgId::CliErrorMissingFixtureChoice,
                 [("prompt_keys", prompt_keys.join(" or "))],
             ),
-            Self::ConditionAnswersUsedUp { query, answers } => messages.format(
-                MsgId::CliErrorFixtureConditionAnswersUsedUp,
+            Self::ConditionValuesUsedUp { query, listed } => messages.format(
+                MsgId::CliErrorFixtureConditionValuesUsedUp,
                 [
                     ("query", UiArg::from(query.clone())),
-                    ("answers", UiArg::from(*answers)),
+                    ("listed", UiArg::from(*listed)),
                 ],
             ),
-            Self::ChoiceAnswersUsedUp { key, answers } => messages.format(
-                MsgId::CliErrorFixtureChoiceAnswersUsedUp,
+            Self::ChoicesUsedUp { key, listed } => messages.format(
+                MsgId::CliErrorFixtureChoicesUsedUp,
                 [
                     ("key", UiArg::from(key.clone())),
-                    ("answers", UiArg::from(*answers)),
+                    ("listed", UiArg::from(*listed)),
                 ],
             ),
         }

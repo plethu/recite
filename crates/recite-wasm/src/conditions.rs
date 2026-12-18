@@ -10,7 +10,7 @@ use wasm_bindgen::{JsCast, JsValue};
 
 use crate::session::to_js;
 
-/// Answers conditions by calling the game's JavaScript handlers. A handler receives the tagged
+/// Evaluates conditions by calling the game's JavaScript handlers. A handler receives the tagged
 /// arguments and returns a boolean, or the name of a schema enum variant; throwing fails the
 /// evaluation with the thrown message.
 pub(crate) struct JsConditions<'a> {

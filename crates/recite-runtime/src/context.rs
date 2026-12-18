@@ -85,7 +85,7 @@ pub struct ConditionQuery<'a> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum QueryResult<'a> {
     Bool,
-    /// The arms of the `:case` match the answer selects from.
+    /// The arms of the `:case` match the value selects from.
     Enum(&'a [CompiledMatchArm]),
 }
 
@@ -150,7 +150,7 @@ impl<'a> ConditionQuery<'a> {
     }
 }
 
-/// The variants a match's arms name, which is also what an unhandled answer is told it may use.
+/// The variants a match's arms name, which is also what an unhandled value is told it may use.
 pub(crate) fn named_variants(arms: &[CompiledMatchArm]) -> impl Iterator<Item = &str> {
     arms.iter().filter_map(|arm| match &arm.pattern {
         CompiledMatchPattern::Variant(variant) => Some(variant.as_str()),

@@ -12,7 +12,8 @@ use recite_runtime::{
         PluralTranslation, TextDomain,
     },
     preview::{
-        ConditionAnswer, PreviewError, PreviewEvent, PreviewInputs, PreviewOptions, PreviewSession,
+        PreviewConditionResult, PreviewError, PreviewEvent, PreviewInputs, PreviewOptions,
+        PreviewSession,
     },
 };
 
@@ -220,14 +221,14 @@ fn identical_sessions_have_identical_expected_trace_for_condition_replay() {
         event => panic!("expected condition request, got {event:?}"),
     };
     assert_eq!(left_request, right_request);
-    let left_line = left.answer(
+    let left_line = left.resolve(
         left_request.id(),
-        ConditionAnswer::Value(ConditionValue::Bool(true)),
+        PreviewConditionResult::Value(ConditionValue::Bool(true)),
         PreviewInputs::new(),
     );
-    let right_line = right.answer(
+    let right_line = right.resolve(
         right_request.id(),
-        ConditionAnswer::Value(ConditionValue::Bool(true)),
+        PreviewConditionResult::Value(ConditionValue::Bool(true)),
         PreviewInputs::new(),
     );
     assert!(matches!(

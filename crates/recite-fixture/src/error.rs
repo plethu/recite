@@ -28,16 +28,16 @@ pub enum FixtureError {
     MissingCondition { function: String, query: String },
     #[error(
         "condition `{query}` was checked again, but the fixture's [conditions] lists only {} for it",
-        counted(*.answers, "value")
+        counted(*.listed, "value")
     )]
-    ConditionAnswersUsedUp { query: String, answers: usize },
+    ConditionValuesUsedUp { query: String, listed: usize },
     #[error(
         "prompt `{key}` was reached again, but the fixture's [choices] lists only {} for it",
-        counted(*.answers, "choice")
+        counted(*.listed, "choice")
     )]
-    ChoiceAnswersUsedUp { key: String, answers: usize },
+    ChoicesUsedUp { key: String, listed: usize },
     #[error(
-        "fixture has no answer for this prompt; add a [choices] entry keyed by {}, whose value is the ID of the choice to take",
+        "fixture has no choice for this prompt; add a [choices] entry keyed by {}, whose value is the ID of the choice to take",
         prompt_keys.join(" or ")
     )]
     MissingChoice { prompt_keys: Vec<String> },

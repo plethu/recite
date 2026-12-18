@@ -4,9 +4,9 @@ use recite_core::{ChoiceId, compiled::CompiledDialogue};
 use recite_runtime::{
     DialogueError, EffectAck, EffectMode,
     preview::{
-        ConditionAnswer, PreviewCommand, PreviewConditionRequest, PreviewConditionResult,
-        PreviewError, PreviewEvent, PreviewInputRevision, PreviewInputs, PreviewOptions,
-        PreviewPrompt, PreviewSession,
+        PreviewCommand, PreviewConditionRequest, PreviewConditionResult, PreviewError,
+        PreviewEvent, PreviewInputRevision, PreviewInputs, PreviewOptions, PreviewPrompt,
+        PreviewSession,
     },
 };
 
@@ -55,8 +55,8 @@ pub(super) fn run_preview<U: PreviewPlayUi>(
         match event {
             PreviewEvent::ConditionRequested(request) => {
                 let output = loop {
-                    let answer = match ui.condition(&request) {
-                        Ok(answer) => answer,
+                    let result = match ui.condition(&request) {
+                        Ok(result) => result,
                         Err(CliError::PlayInvalidInput(message)) => {
                             ui.invalid_input(message)?;
                             continue;
@@ -64,9 +64,9 @@ pub(super) fn run_preview<U: PreviewPlayUi>(
                         Err(error) => return Err(error),
                     };
                     let output = session.dispatch(
-                        PreviewCommand::Answer {
+                        PreviewCommand::Resolve {
                             request_id: request.id(),
-                            answer,
+                            result,
                         },
                         inputs,
                     );
@@ -202,7 +202,7 @@ fn enqueue_events(
 fn preview_inputs(preview: Option<DialogueTraversalPreview<'_>>) -> PreviewInputs<'_> {
     // Play owns one immutable invocation: catalog contents and any future host
     // inputs are held behind this revision for the duration of the session.
-    // PreviewSession enforces the revision when a condition answer replays a
+    // PreviewSession enforces the revision when a condition result replays a
     // suspended operation; it cannot detect mutation hidden behind a reused
     // provider reference, which remains the caller's honesty boundary.
     let inputs = PreviewInputs::new().with_revision(PreviewInputRevision::new(0));
@@ -241,8 +241,10 @@ pub(super) trait PreviewPlayUi {
     fn line(&mut self, line: &recite_runtime::DialogueLine) -> Result<(), CliError>;
     fn choice(&mut self, prompt: &PreviewPrompt) -> Result<ChoiceId, CliError>;
     fn selected_choice(&mut self, choice_id: &ChoiceId) -> Result<(), CliError>;
-    fn condition(&mut self, request: &PreviewConditionRequest)
-    -> Result<ConditionAnswer, CliError>;
+    fn condition(
+        &mut self,
+        request: &PreviewConditionRequest,
+    ) -> Result<PreviewConditionResult, CliError>;
     fn condition_result(
         &mut self,
         request: &PreviewConditionRequest,

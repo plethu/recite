@@ -3,7 +3,7 @@ use std::io::{IsTerminal, Read, Write};
 use recite_core::{ChoiceId, EffectId, compiled::CompiledDialogue};
 use recite_runtime::{
     DialogueEffectRequest, DialogueLine,
-    preview::{ConditionAnswer, PreviewConditionRequest, PreviewConditionResult, PreviewPrompt},
+    preview::{PreviewConditionRequest, PreviewConditionResult, PreviewPrompt},
 };
 use unicode_width::UnicodeWidthStr;
 
@@ -158,7 +158,7 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PreviewPlayUi for PlainPlayUi<'_, R, W
     fn condition(
         &mut self,
         request: &PreviewConditionRequest,
-    ) -> Result<ConditionAnswer, CliError> {
+    ) -> Result<PreviewConditionResult, CliError> {
         self.read_condition(request)
     }
 

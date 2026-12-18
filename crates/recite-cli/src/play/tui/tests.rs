@@ -130,7 +130,7 @@ fn tui_shared_preview_loop_projects_real_events_and_unavailable_focus() {
     assert!(ui.state.transcript.iter().any(|entry| {
         entry.kind == TuiTranscriptKind::Choice && entry.id.as_deref() == Some("go")
     }));
-    assert_eq!(ui.condition_answers.get("trusts(player)"), Some(&false));
+    assert_eq!(ui.condition_values.get("trusts(player)"), Some(&false));
     assert!(
         ui.state
             .transcript

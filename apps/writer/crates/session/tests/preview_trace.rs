@@ -104,7 +104,7 @@ fn typed_arguments_and_pending_versus_committed_choices_remain_distinct() {
     ] {
         assert!(arguments.contains(&(kind.into(), value.into())));
     }
-    model.answer_preview(ConditionValue::Bool(true)).unwrap();
+    model.resolve_preview(ConditionValue::Bool(true)).unwrap();
     model.advance_preview(None).unwrap();
     model.advance_preview(Some(0)).unwrap();
     let trace = model.preview_trace().unwrap();
@@ -113,7 +113,7 @@ fn typed_arguments_and_pending_versus_committed_choices_remain_distinct() {
         .collect();
     assert!(captions.contains(&"Choice accepted; traversal pending"));
     assert!(!captions.contains(&"Choice selected"));
-    model.answer_preview(ConditionValue::Bool(true)).unwrap();
+    model.resolve_preview(ConditionValue::Bool(true)).unwrap();
     model.advance_preview(None).unwrap();
     assert_eq!(
         effect(model.preview_page().unwrap().effects.first().unwrap()),

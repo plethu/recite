@@ -13,11 +13,12 @@ pub(super) fn fields(error: &PreviewError) -> Vec<Field<'_>> {
             reason_fields("Asset revision failed", reason)
         }
         PreviewError::ConditionPending => {
-            reason_fields("Condition pending", "Waiting for a condition answer")
+            reason_fields("Condition pending", "Waiting for a condition value")
         }
-        PreviewError::ConditionNotPending => {
-            reason_fields("No condition pending", "There is no condition to answer")
-        }
+        PreviewError::ConditionNotPending => reason_fields(
+            "No condition pending",
+            "The preview isn't waiting for a condition value",
+        ),
         PreviewError::ConditionRequestMismatch { expected, actual } => vec![
             Field::text("Error", "Condition request mismatch"),
             Field::display("Expected request", expected),
@@ -50,9 +51,10 @@ pub(super) fn fields(error: &PreviewError) -> Vec<Field<'_>> {
             "Condition request overflow",
             "The condition request counter is exhausted",
         ),
-        PreviewError::SnapshotPendingCondition => {
-            reason_fields("Snapshot unavailable", "Answer the pending condition first")
-        }
+        PreviewError::SnapshotPendingCondition => reason_fields(
+            "Snapshot unavailable",
+            "Give the pending condition a value first",
+        ),
         PreviewError::SnapshotEncodeFailed { reason } => {
             reason_fields("Snapshot encoding failed", reason)
         }

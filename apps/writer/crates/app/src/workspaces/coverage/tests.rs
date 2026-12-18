@@ -311,9 +311,9 @@ fn a_stopped_fixture_says_what_it_lacks() {
     assert_eq!(
         run_note(
             "hub.toml",
-            &RunOutcome::Failed(RunFailure::ChoiceAnswersUsedUp {
+            &RunOutcome::Failed(RunFailure::ChoicesUsedUp {
                 key: "captain_hub".into(),
-                answers: 3,
+                listed: 3,
             }),
         )
         .as_deref(),

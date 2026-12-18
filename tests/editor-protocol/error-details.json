@@ -29,14 +29,14 @@
     ]
   },
   {
-    "type": "fixture_condition_answers_used_up",
+    "type": "fixture_condition_values_used_up",
     "query": "asked(mill)",
-    "answers": 2
+    "listed": 2
   },
   {
-    "type": "fixture_choice_answers_used_up",
+    "type": "fixture_choices_used_up",
     "key": "captain_hub",
-    "answers": 1
+    "listed": 1
   },
   {
     "type": "blocking_effect",

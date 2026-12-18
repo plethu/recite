@@ -1,4 +1,4 @@
-//! A fixture run through a hub that returns to its own menu, one listed answer per visit.
+//! A fixture run through a hub that returns to its own menu, one listed value per visit.
 use std::fmt::Write as _;
 use std::path::Path;
 

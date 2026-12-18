@@ -2,15 +2,15 @@
 use std::path::Path;
 
 use super::{ErrorCategory, ErrorCode, ErrorDetails, ErrorOperation, ErrorParts, fixture_details};
-use crate::error::FixtureAnswerError;
+use crate::error::FixtureSupplyError;
 
 pub(super) fn parts<'a>(
-    error: &FixtureAnswerError,
+    error: &FixtureSupplyError,
     fallback_operation: ErrorOperation,
     fallback_path: Option<&'a Path>,
 ) -> ErrorParts<'a> {
     match error {
-        FixtureAnswerError::ChoiceIndexOutOfRange {
+        FixtureSupplyError::ChoiceIndexOutOfRange {
             index,
             choice_count,
             prompt_keys,
@@ -23,7 +23,7 @@ pub(super) fn parts<'a>(
                 prompt_keys: prompt_keys.clone(),
             },
         ),
-        FixtureAnswerError::ChoiceNotInPrompt {
+        FixtureSupplyError::ChoiceNotInPrompt {
             choice,
             prompt_keys,
         } => fixture_details(
@@ -34,7 +34,7 @@ pub(super) fn parts<'a>(
                 prompt_keys: prompt_keys.clone(),
             },
         ),
-        FixtureAnswerError::AmbiguousChoice {
+        FixtureSupplyError::AmbiguousChoice {
             block,
             prompt_count,
         } => fixture_details(
@@ -45,30 +45,30 @@ pub(super) fn parts<'a>(
                 prompt_count: *prompt_count,
             },
         ),
-        FixtureAnswerError::MissingChoice { prompt_keys } => fixture_details(
+        FixtureSupplyError::MissingChoice { prompt_keys } => fixture_details(
             ErrorCode::MissingFixtureChoice,
             fallback_path,
             ErrorDetails::MissingFixtureChoice {
                 prompt_keys: prompt_keys.clone(),
             },
         ),
-        FixtureAnswerError::ConditionAnswersUsedUp { query, answers } => (
+        FixtureSupplyError::ConditionValuesUsedUp { query, listed } => (
             ErrorCategory::Fixture,
-            ErrorCode::FixtureConditionAnswersUsedUp,
+            ErrorCode::FixtureConditionValuesUsedUp,
             fallback_operation,
             fallback_path,
             None,
-            Some(ErrorDetails::FixtureConditionAnswersUsedUp {
+            Some(ErrorDetails::FixtureConditionValuesUsedUp {
                 query: query.clone(),
-                answers: *answers,
+                listed: *listed,
             }),
         ),
-        FixtureAnswerError::ChoiceAnswersUsedUp { key, answers } => fixture_details(
-            ErrorCode::FixtureChoiceAnswersUsedUp,
+        FixtureSupplyError::ChoicesUsedUp { key, listed } => fixture_details(
+            ErrorCode::FixtureChoicesUsedUp,
             fallback_path,
-            ErrorDetails::FixtureChoiceAnswersUsedUp {
+            ErrorDetails::FixtureChoicesUsedUp {
                 key: key.clone(),
-                answers: *answers,
+                listed: *listed,
             },
         ),
     }

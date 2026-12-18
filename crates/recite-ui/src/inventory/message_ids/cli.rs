@@ -66,12 +66,10 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliCoverageRunStopped => Some("cli-coverage-run-stopped"),
         super::MsgId::CliCoverageRunMissingCondition => Some("cli-coverage-run-missing-condition"),
         super::MsgId::CliCoverageRunMissingChoice => Some("cli-coverage-run-missing-choice"),
-        super::MsgId::CliCoverageRunConditionAnswersUsedUp => {
-            Some("cli-coverage-run-condition-answers-used-up")
+        super::MsgId::CliCoverageRunConditionValuesUsedUp => {
+            Some("cli-coverage-run-condition-values-used-up")
         }
-        super::MsgId::CliCoverageRunChoiceAnswersUsedUp => {
-            Some("cli-coverage-run-choice-answers-used-up")
-        }
+        super::MsgId::CliCoverageRunChoicesUsedUp => Some("cli-coverage-run-choices-used-up"),
         super::MsgId::CliCoverageRunUnacknowledgedEffect => {
             Some("cli-coverage-run-unacknowledged-effect")
         }
@@ -342,12 +340,10 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliErrorRecordingSidecar => Some("cli-error-recording-sidecar"),
         super::MsgId::CliErrorRecordingHandoff => Some("cli-error-recording-handoff"),
         super::MsgId::CliErrorMissingFixtureChoice => Some("cli-error-missing-fixture-choice"),
-        super::MsgId::CliErrorFixtureConditionAnswersUsedUp => {
-            Some("cli-error-fixture-condition-answers-used-up")
+        super::MsgId::CliErrorFixtureConditionValuesUsedUp => {
+            Some("cli-error-fixture-condition-values-used-up")
         }
-        super::MsgId::CliErrorFixtureChoiceAnswersUsedUp => {
-            Some("cli-error-fixture-choice-answers-used-up")
-        }
+        super::MsgId::CliErrorFixtureChoicesUsedUp => Some("cli-error-fixture-choices-used-up"),
         super::MsgId::CliErrorNoInputs => Some("cli-error-no-inputs"),
         super::MsgId::CliErrorNoInputsOutsideProject => Some("cli-error-no-inputs-outside-project"),
         super::MsgId::CliErrorFormatUnsafe => Some("cli-error-format-unsafe"),

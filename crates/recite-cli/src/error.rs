@@ -7,7 +7,7 @@ use std::path::PathBuf;
 mod block_rename;
 mod conversions;
 mod display;
-mod fixture_answer;
+mod fixture_supply;
 mod import_input;
 mod localisation;
 mod project_defaults;
@@ -16,7 +16,7 @@ mod stable_id_edit;
 mod user_message;
 
 pub(crate) use block_rename::BlockRenameError;
-pub(crate) use fixture_answer::FixtureAnswerError;
+pub(crate) use fixture_supply::FixtureSupplyError;
 pub(crate) use import_input::ImportInputError;
 
 /// Why `project upgrade` refused a `--schema-source`.
@@ -37,7 +37,7 @@ pub(crate) enum CliError {
     Import(recite_import::ImportError),
     ImportInput(ImportInputError),
     /// The fixture had no usable value or choice for a condition or prompt the run reached.
-    FixtureAnswer(FixtureAnswerError),
+    FixtureSupply(FixtureSupplyError),
     ImportJson(serde_json::Error),
     Core(recite_core::CoreValueError),
     Compile(recite_compiler::compile::CompileError),

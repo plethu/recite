@@ -1,7 +1,8 @@
 use std::hint::black_box;
 
 use recite_runtime::preview::{
-    ConditionAnswer, PreviewEvent, PreviewOutput, PreviewPrompt, PreviewSession, PreviewStatus,
+    PreviewConditionResult, PreviewEvent, PreviewOutput, PreviewPrompt, PreviewSession,
+    PreviewStatus,
 };
 
 use crate::preview::{PreviewProject, PreviewTraversalShape};
@@ -17,10 +18,10 @@ impl PreviewProject {
             for event in output.events() {
                 match event {
                     PreviewEvent::ConditionRequested(request) => {
-                        let answer = self
+                        let value = self
                             .runtime_fixture
-                            .preview_condition_answer(request.query())?;
-                        output = answer_condition(&mut preview, request.id(), answer, self)?;
+                            .preview_condition_result(request.query())?;
+                        output = resolve_condition(&mut preview, request.id(), value, self)?;
                         progressed = true;
                         break;
                     }
@@ -62,10 +63,10 @@ impl PreviewProject {
             for event in output.events() {
                 match event {
                     PreviewEvent::ConditionRequested(request) => {
-                        let answer = self
+                        let value = self
                             .runtime_fixture
-                            .preview_condition_answer(request.query())?;
-                        output = answer_condition(&mut preview, request.id(), answer, self)?;
+                            .preview_condition_result(request.query())?;
+                        output = resolve_condition(&mut preview, request.id(), value, self)?;
                         progressed = true;
                         break;
                     }
@@ -169,10 +170,10 @@ impl PreviewProject {
             for event in output.events() {
                 match event {
                     PreviewEvent::ConditionRequested(request) => {
-                        let answer = self
+                        let value = self
                             .runtime_fixture
-                            .preview_condition_answer(request.query())?;
-                        output = answer_condition(preview, request.id(), answer, self)?;
+                            .preview_condition_result(request.query())?;
+                        output = resolve_condition(preview, request.id(), value, self)?;
                         progressed = true;
                         break;
                     }
@@ -218,7 +219,7 @@ fn initial_output(
         }
         PreviewStatus::Ended => Err(error("preview was already ended")),
         PreviewStatus::WaitingForCondition { .. } => Err(error(
-            "preview cannot drive a session with an unanswered condition",
+            "preview cannot drive a session with an unresolved condition",
         )),
         _ => Err(error(
             "preview status is not supported by the benchmark driver",
@@ -226,13 +227,17 @@ fn initial_output(
     }
 }
 
-fn answer_condition(
+fn resolve_condition(
     preview: &mut PreviewSession<'_>,
     request_id: recite_runtime::preview::PreviewConditionRequestId,
-    answer: recite_runtime::ConditionValue,
+    value: recite_runtime::ConditionValue,
     project: &PreviewProject,
 ) -> BenchmarkResult<recite_runtime::preview::PreviewOutput> {
-    Ok(preview.answer(request_id, ConditionAnswer::Value(answer), project.inputs()))
+    Ok(preview.resolve(
+        request_id,
+        PreviewConditionResult::Value(value),
+        project.inputs(),
+    ))
 }
 
 fn acknowledge_blocking(

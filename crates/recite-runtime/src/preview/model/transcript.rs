@@ -2,7 +2,7 @@ use recite_core::{BlockId, ChoiceId, EffectId, LocaleId, compiled::CompiledAsset
 
 use crate::{DialogueEffectRequest, DialogueLine, EffectAck};
 
-use super::{ConditionAnswer, PreviewConditionResult, PreviewEvent, PreviewPrompt};
+use super::{PreviewEvent, PreviewPrompt};
 
 /// User-facing transcript projection. Condition control traffic, tentative
 /// choice acceptance, and runtime errors remain in [`crate::preview::PreviewTrace`]
@@ -90,11 +90,5 @@ impl PreviewTranscript {
     #[must_use]
     pub fn events(&self) -> &[PreviewTranscriptEvent] {
         &self.events
-    }
-}
-
-impl From<&ConditionAnswer> for PreviewConditionResult {
-    fn from(answer: &ConditionAnswer) -> Self {
-        Self::from_answer(answer)
     }
 }

@@ -9,7 +9,7 @@ impl std::fmt::Display for CliError {
         match self {
             Self::Import(error) => write!(formatter, "{error}"),
             Self::ImportInput(refusal) => refusal.fmt(formatter),
-            Self::FixtureAnswer(error) => error.fmt(formatter),
+            Self::FixtureSupply(error) => error.fmt(formatter),
             Self::ImportJson(error) => write!(formatter, "migration JSON: {error}"),
             Self::Core(error) => write!(formatter, "{error}"),
             Self::Compile(error) => write!(formatter, "{error}"),

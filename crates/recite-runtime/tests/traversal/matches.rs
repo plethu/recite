@@ -402,7 +402,7 @@ fn a_variant_arm_after_the_wildcard_in_an_older_asset_is_still_selected() {
     }
 }
 
-/// Answers every condition with its first named variant, keeping what each query offered.
+/// Evaluates every condition to its first named variant, keeping what each query offered.
 #[derive(Default)]
 struct OfferedVariants(RefCell<Vec<(Vec<String>, bool)>>);
 

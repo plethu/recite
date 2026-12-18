@@ -87,7 +87,7 @@ impl Ink {
         self.sgr("1;36", text)
     }
 
-    /// Mint: a result, such as a condition's answer or an effect's mode.
+    /// Mint: a result, such as a condition's value or an effect's mode.
     pub(crate) fn mint(self, text: impl Display) -> String {
         self.sgr("32", text)
     }

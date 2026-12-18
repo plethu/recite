@@ -2,7 +2,7 @@ use recite_core::{ChoiceId, EffectId};
 
 use crate::EffectAck;
 
-use super::PreviewConditionRequestId;
+use super::{PreviewConditionRequestId, PreviewConditionResult};
 
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq)]
@@ -11,20 +11,14 @@ pub enum PreviewCommand {
     Choose {
         choice_id: ChoiceId,
     },
-    Answer {
+    /// Resolves the pending condition request with the host's result.
+    Resolve {
         request_id: PreviewConditionRequestId,
-        answer: ConditionAnswer,
+        result: PreviewConditionResult,
     },
     Acknowledge {
         effect_id: EffectId,
         ack: EffectAck,
     },
     Restart,
-}
-
-#[non_exhaustive]
-#[derive(Clone, Debug, PartialEq)]
-pub enum ConditionAnswer {
-    Value(crate::ConditionValue),
-    Failed { reason: String },
 }

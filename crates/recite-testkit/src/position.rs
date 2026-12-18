@@ -94,7 +94,7 @@ impl ReferenceProgram {
     /// presents it again.
     pub fn resume_at<'a>(
         &'a self,
-        answers: &'a crate::Answers,
+        host: &'a crate::HostState,
         block_id: &str,
         levels: &[RangePosition],
         pending: bool,
@@ -110,7 +110,7 @@ impl ReferenceProgram {
                 .find(|index| index < next)
                 .ok_or("no statement before a pending position")?;
         }
-        Ok(OracleSession::at(self, answers, located, deferred))
+        Ok(OracleSession::at(self, host, located, deferred))
     }
 
     /// The history before a position, innermost first, back to the latest

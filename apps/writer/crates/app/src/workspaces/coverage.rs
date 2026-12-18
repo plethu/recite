@@ -313,17 +313,17 @@ pub fn run_note(fixture: &str, outcome: &RunOutcome) -> Option<String> {
             grouped(*limit)
         ),
         RunOutcome::Failed(RunFailure::MissingCondition { query }) => {
-            format!("stopped: it has no [conditions] answer for {query}")
+            format!("stopped: it has no [conditions] value for {query}")
         }
-        RunOutcome::Failed(RunFailure::ConditionAnswersUsedUp { query, answers }) => format!(
+        RunOutcome::Failed(RunFailure::ConditionValuesUsedUp { query, listed }) => format!(
             "stopped: condition {query} was checked again, but the fixture's [conditions] lists only \
              {} for it; add a value for each check",
-            counted(*answers, "value")
+            counted(*listed, "value")
         ),
-        RunOutcome::Failed(RunFailure::ChoiceAnswersUsedUp { key, answers }) => format!(
+        RunOutcome::Failed(RunFailure::ChoicesUsedUp { key, listed }) => format!(
             "stopped: prompt {key} was reached again, but the fixture's [choices] lists only {} for \
              it; add a choice for each visit",
-            counted(*answers, "choice")
+            counted(*listed, "choice")
         ),
         RunOutcome::Failed(RunFailure::MissingChoice { prompt_keys }) => format!(
             "stopped: it has no [choices] entry for {}",

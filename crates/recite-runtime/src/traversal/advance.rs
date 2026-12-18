@@ -270,7 +270,7 @@ fn select_match_arm(
     }
 
     // With a schema the compiler rejects a non-exhaustive match, so an
-    // unhandled variant is a host answer outside the enum, not a bad asset.
+    // unhandled variant is a host value outside the enum, not a bad asset.
     wildcard_range.ok_or_else(|| DialogueError::UnhandledConditionEnumVariant {
         function: function.to_owned(),
         variant,

@@ -1,4 +1,4 @@
-//! A fixture answer written as a list answers each ask in turn.
+//! A fixture value written as a list supplies the next entry each time it is used.
 
 use std::path::Path;
 
@@ -33,7 +33,7 @@ const HUB: &str = concat!(
     "    -> END\n",
 );
 
-/// A desk the player can come back to, with a once-only question. Each pass asks `asked(mill)`
+/// A desk the player can come back to, with a once-only question. Each pass checks `asked(mill)`
 /// twice: once for the greeting and once for the question's guard.
 const DESK: &str = concat!(
     ":: desk default\n",
@@ -103,7 +103,7 @@ fn delivered(observations: &[Observation]) -> Vec<&str> {
 }
 
 #[test]
-fn a_hub_runs_to_its_end_taking_one_listed_answer_per_ask() {
+fn a_hub_runs_to_its_end_taking_the_next_entry_each_time() {
     let (outcome, observations) = run(concat!(
         "[conditions]\n",
         "\"greeted()\" = [false, true, true]\n",
@@ -119,7 +119,7 @@ fn a_hub_runs_to_its_end_taking_one_listed_answer_per_ask() {
 }
 
 #[test]
-fn a_single_answer_still_answers_every_ask() {
+fn a_single_value_holds_for_the_whole_run() {
     let (outcome, observations) = run(concat!(
         "[conditions]\n",
         "\"greeted()\" = true\n",
@@ -131,7 +131,7 @@ fn a_single_answer_still_answers_every_ask() {
 }
 
 #[test]
-fn an_ask_past_the_end_of_a_list_stops_the_run_and_names_the_key() {
+fn running_past_the_end_of_a_list_stops_the_run_and_names_the_key() {
     let (outcome, observations) = run(concat!(
         "[conditions]\n",
         "\"greeted()\" = true\n",
@@ -140,9 +140,9 @@ fn an_ask_past_the_end_of_a_list_stops_the_run_and_names_the_key() {
     ));
     assert_eq!(
         outcome,
-        RunOutcome::Failed(RunFailure::ChoiceAnswersUsedUp {
+        RunOutcome::Failed(RunFailure::ChoicesUsedUp {
             key: "menu".to_owned(),
-            answers: 2,
+            listed: 2,
         })
     );
     assert!(!observations.contains(&Observation::Selected(ChoiceId::new("leave").expect("id"))));
@@ -155,15 +155,15 @@ fn an_ask_past_the_end_of_a_list_stops_the_run_and_names_the_key() {
     ));
     assert_eq!(
         outcome,
-        RunOutcome::Failed(RunFailure::ConditionAnswersUsedUp {
+        RunOutcome::Failed(RunFailure::ConditionValuesUsedUp {
             query: "greeted()".to_owned(),
-            answers: 1,
+            listed: 1,
         })
     );
 }
 
 #[test]
-fn an_empty_list_answers_nothing_and_is_refused() {
+fn an_empty_list_is_refused() {
     let error = RuntimeFixture::parse(Path::new("fixtures/hub.toml"), "[choices]\nmenu = []\n")
         .expect_err("an empty list is refused");
     assert!(
@@ -175,7 +175,7 @@ fn an_empty_list_answers_nothing_and_is_refused() {
 }
 
 #[test]
-fn every_ask_takes_the_next_answer_even_within_one_pass() {
+fn every_check_takes_the_next_entry_even_within_one_pass() {
     let (outcome, observations) = run_scene(
         DESK,
         "desk",
@@ -190,7 +190,7 @@ fn every_ask_takes_the_next_answer_even_within_one_pass() {
     assert_eq!(selected(&observations), ["ask_mill", "bye"]);
     assert_eq!(delivered(&observations), ["offer", "back", "offer"]);
 
-    // One answer per pass gives the guard the second visit's answer during the first.
+    // One entry per pass gives the guard the second visit's value during the first.
     let (outcome, _) = run_scene(
         DESK,
         "desk",
@@ -217,12 +217,12 @@ fn a_list_of_choice_numbers_picks_by_position_each_time() {
 }
 
 #[test]
-fn an_answer_of_the_wrong_kind_says_what_was_expected() {
+fn a_value_of_the_wrong_kind_says_what_was_expected() {
     let error = RuntimeFixture::parse(
         Path::new("fixtures/hub.toml"),
         "[conditions]\n\"greeted()\" = \"yes\"\n",
     )
-    .expect_err("a string is not a condition answer");
+    .expect_err("a string is not a condition value");
     assert!(
         error.to_string().contains("a value, or a list of values"),
         "{error}"

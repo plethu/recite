@@ -25,4 +25,4 @@ rule:
     not:
       has:
         field: field
-        regex: '^(\w*page|place|whole|tools|expanded|\w*open|child|child_id|recovery_details|context_details|keyboard|mode|query|path|import|variant|locale|include_drafts|answer|selected|filter|pinned|sender|runtime|viewport|width|height|available|content|actions)$'
+        regex: '^(\w*page|place|whole|tools|expanded|\w*open|child|child_id|recovery_details|context_details|keyboard|mode|query|path|import|variant|locale|include_drafts|enum_value|selected|filter|pinned|sender|runtime|viewport|width|height|available|content|actions)$'

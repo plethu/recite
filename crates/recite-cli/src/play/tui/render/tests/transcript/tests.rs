@@ -278,7 +278,7 @@ fn tui_render_footer_uses_effective_help_mode() {
             selected: true,
             interaction: TuiInteractionState::new(PromptMode::Insert).with_help(true),
         },
-        status: "answer> ".to_owned(),
+        status: "value> ".to_owned(),
         key_hints: KeyHints::Contextual,
         keymap: Keymap::Standard,
         ..TuiState::default()
@@ -311,7 +311,7 @@ fn tui_render_condition_prompt_uses_selectable_boolean_rows() {
     assert!(content.contains("(y)es"));
     assert!(content.contains("> (n)o"));
     assert!(!content.contains("Condition"));
-    assert!(!content.contains("answer     "));
+    assert!(!content.contains("value     "));
     assert!(!content.contains("Enter selects | y/n | ? help"));
 }
 

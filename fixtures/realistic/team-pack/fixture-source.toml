@@ -1,4 +1,4 @@
-# Answers the game would supply on the source-language lantern path.
+# Values the game would supply on the source-language lantern path.
 [conditions]
 "has_cargo(lantern)" = true
 "trust_of(clerk)" = { enum = "friendly" }

@@ -53,7 +53,7 @@ fn mounted_preview_inputs_and_trace_preserve_the_old_run_until_a_valid_restart()
     // Preview fills the pane: no workspace is chosen, and Try scene reports itself pressed.
     assert!(mounted.is_toggled("Script", false));
     assert!(mounted.is_toggled("Try scene", true));
-    mounted.activate("Answer true");
+    mounted.activate("Use true");
     assert_eq!(
         mounted.state().session.model().preview_page().unwrap().text,
         "2 billets"
@@ -146,7 +146,7 @@ fn mounted_preview_inputs_and_trace_preserve_the_old_run_until_a_valid_restart()
         Place::List { page: 0 }
     ));
     mounted.settle();
-    mounted.activate("Answer true");
+    mounted.activate("Use true");
     assert_eq!(
         mounted.state().session.model().preview_page().unwrap().text,
         "1 billet"

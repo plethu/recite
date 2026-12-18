@@ -55,7 +55,7 @@ impl TuiPalette {
         self.color(self.accessible(Color::Magenta, Color::LightMagenta))
     }
 
-    /// A result: a condition's answer.
+    /// A result: a condition's value.
     pub(crate) fn mint(self) -> Style {
         self.color(self.accessible(Color::Green, Color::LightGreen))
     }

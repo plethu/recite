@@ -74,7 +74,6 @@ pub(super) const fn clients(id: MsgId) -> &'static [Client] {
         | MsgId::WriterTrue
         | MsgId::WriterFalse
         | MsgId::WriterConditionInput
-        | MsgId::WriterConditionAnswer
         | MsgId::WriterAcknowledge
         | MsgId::WriterEffectFailed
         | MsgId::WriterPreviewTrace

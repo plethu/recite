@@ -29,17 +29,17 @@ fn choices(prompt: &Value) -> Vec<(&str, bool)> {
         .collect()
 }
 
-/// The conditions the reader can answer, as the page receives them.
-fn asked(host: &Playground) -> TestResult<Vec<Value>> {
+/// The conditions the reader can set, as the page receives them.
+fn listed(host: &Playground) -> TestResult<Vec<Value>> {
     Ok(serde_json::from_str(&host.conditions()?)?)
 }
 
 fn toggle(name: &str) -> Value {
-    json!({ "name": name, "question": "toggle" })
+    json!({ "name": name, "control": "toggle" })
 }
 
 fn level(name: &str, stat: &str) -> Value {
-    json!({ "name": name, "question": "level", "stat": stat })
+    json!({ "name": name, "control": "level", "stat": stat })
 }
 
 /// Advance past lines to the next prompt, effect or end, returning the lines' IDs on the way.
@@ -55,7 +55,7 @@ fn until_stop(host: &mut Playground, mut event: Value) -> TestResult<(Vec<String
 #[test]
 fn real_scene_compiles_and_choice_paths_are_runtime_owned() -> TestResult {
     let mut host = Playground::new();
-    host.answer(r#"{"kettle_full": true}"#)?;
+    host.set_conditions(r#"{"kettle_full": true}"#)?;
     host.fill(r#"{"name": "Allie"}"#)?;
     let first = output(host.run(SCENE, SCHEMA))?;
     assert_eq!(first["line"]["speaker"], "angel");
@@ -96,32 +96,32 @@ fn real_scene_compiles_and_choice_paths_are_runtime_owned() -> TestResult {
 }
 
 #[test]
-fn the_reader_answers_the_schemas_conditions() -> TestResult {
+fn the_reader_sets_the_schemas_conditions() -> TestResult {
     let mut host = Playground::new();
-    assert_eq!(asked(&host)?, Vec::<Value>::new());
+    assert_eq!(listed(&host)?, Vec::<Value>::new());
     let first = output(host.run(SCENE, SCHEMA))?;
     assert_eq!(
-        asked(&host)?,
+        listed(&host)?,
         [
             toggle("kettle_full"),
             level("yuri_alignment_at_least", "yuri_alignment"),
         ]
     );
-    let (_, unanswered) = until_stop(&mut host, first)?;
+    let (_, unset) = until_stop(&mut host, first)?;
     assert_eq!(
-        choices(&unanswered),
+        choices(&unset),
         [("bed", true), ("kettle", false), ("kiss", false)]
     );
     assert!(host.select("kettle").is_err());
 
-    host.answer(r#"{"kettle_full": true}"#)?;
+    host.set_conditions(r#"{"kettle_full": true}"#)?;
     let first = output(host.run(SCENE, SCHEMA))?;
-    let (_, answered) = until_stop(&mut host, first)?;
+    let (_, set) = until_stop(&mut host, first)?;
     assert_eq!(
-        choices(&answered),
+        choices(&set),
         [("bed", true), ("kettle", true), ("kiss", false)]
     );
-    assert!(host.answer("not json").is_err());
+    assert!(host.set_conditions("not json").is_err());
     Ok(())
 }
 
@@ -185,21 +185,21 @@ fn every_example_plays_to_the_end() -> TestResult {
                 .to_string(),
         )?;
         let mut event = output(host.run(&scene, &schema))?;
-        // Every condition answers yes, and every level is full, so locked choices open too.
-        let yes: Map<String, Value> = asked(&host)?
+        // Every condition is yes, and every level is full, so locked choices open too.
+        let yes: Map<String, Value> = listed(&host)?
             .into_iter()
-            .map(|asked| {
-                let answer = match asked["question"].as_str() {
+            .map(|control| {
+                let value = match control["control"].as_str() {
                     Some("level") => json!(100),
                     _ => json!(true),
                 };
                 (
-                    asked["name"].as_str().unwrap_or_default().to_owned(),
-                    answer,
+                    control["name"].as_str().unwrap_or_default().to_owned(),
+                    value,
                 )
             })
             .collect();
-        host.answer(&Value::Object(yes).to_string())?;
+        host.set_conditions(&Value::Object(yes).to_string())?;
         for _ in 0..100 {
             event = match event["kind"].as_str() {
                 Some("line") => {
@@ -233,7 +233,7 @@ fn every_example_plays_to_the_end() -> TestResult {
 }
 
 #[test]
-fn only_yes_or_no_conditions_without_arguments_are_answered() -> TestResult {
+fn only_yes_or_no_conditions_without_arguments_can_be_set() -> TestResult {
     let schema = r#"schema_version = 1
 
 [producer]
@@ -251,7 +251,7 @@ values = ["calm", "cross"]
     let mut host = Playground::new();
     let scene = ":: start default\n:if has_power()\n  -> END\n:else\n  -> END\n";
     assert_eq!(output(host.run(scene, schema))?["kind"], "end");
-    assert_eq!(asked(&host)?, [toggle("has_power")]);
+    assert_eq!(listed(&host)?, [toggle("has_power")]);
     let asks_mood =
         ":: start default\n:match mood()\n  :case calm\n    -> END\n  :case _\n    -> END\n";
     let failed = host.run(asks_mood, schema);
@@ -391,14 +391,14 @@ params = [{ name = "level", type = "int" }]
     let mut host = Playground::new();
     let prompt = output(host.run(scene, schema))?;
     assert_eq!(
-        asked(&host)?,
+        listed(&host)?,
         [level("trust_at_least", "trust")],
         "only an `…_at_least` name says how its number compares"
     );
     assert_eq!(choices(&prompt), [("trusted", false), ("leave", true)]);
 
     for (level, available) in [(2, false), (3, true), (100, true)] {
-        host.answer(&json!({ "trust_at_least": level }).to_string())?;
+        host.set_conditions(&json!({ "trust_at_least": level }).to_string())?;
         let rechecked = output(host.recheck())?;
         assert_eq!(
             choices(&rechecked),
@@ -418,9 +418,9 @@ fn full_yuri_alignment_unlocks_the_kiss() -> TestResult {
     assert_eq!(kiss["text"], "【YURI ALIGNMENT】 You two should just kiss.");
     assert_eq!(kiss["available"], false);
 
-    host.answer(r#"{"yuri_alignment_at_least": 99}"#)?;
+    host.set_conditions(r#"{"yuri_alignment_at_least": 99}"#)?;
     assert_eq!(choices(&output(host.recheck())?)[2], ("kiss", false));
-    host.answer(r#"{"yuri_alignment_at_least": 100}"#)?;
+    host.set_conditions(r#"{"yuri_alignment_at_least": 100}"#)?;
     assert_eq!(choices(&output(host.recheck())?)[2], ("kiss", true));
 
     let chosen = output(host.select("kiss"))?;

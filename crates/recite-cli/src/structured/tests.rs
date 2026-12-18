@@ -116,18 +116,16 @@ fn detail_sample(kind: ErrorDetailsDiscriminants) -> ErrorDetails {
         ErrorDetailsDiscriminants::MissingFixtureChoice => {
             ErrorDetails::MissingFixtureChoice { prompt_keys }
         }
-        ErrorDetailsDiscriminants::FixtureConditionAnswersUsedUp => {
-            ErrorDetails::FixtureConditionAnswersUsedUp {
+        ErrorDetailsDiscriminants::FixtureConditionValuesUsedUp => {
+            ErrorDetails::FixtureConditionValuesUsedUp {
                 query: "asked(mill)".to_owned(),
-                answers: 2,
+                listed: 2,
             }
         }
-        ErrorDetailsDiscriminants::FixtureChoiceAnswersUsedUp => {
-            ErrorDetails::FixtureChoiceAnswersUsedUp {
-                key: "captain_hub".to_owned(),
-                answers: 1,
-            }
-        }
+        ErrorDetailsDiscriminants::FixtureChoicesUsedUp => ErrorDetails::FixtureChoicesUsedUp {
+            key: "captain_hub".to_owned(),
+            listed: 1,
+        },
         ErrorDetailsDiscriminants::BlockingEffect => ErrorDetails::BlockingEffect {
             effect: "wait".to_owned(),
         },

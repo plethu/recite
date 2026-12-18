@@ -63,8 +63,8 @@ pub(crate) enum ErrorCode {
     MissingPath,
     InvalidProjectRoot,
     MissingFixtureChoice,
-    FixtureConditionAnswersUsedUp,
-    FixtureChoiceAnswersUsedUp,
+    FixtureConditionValuesUsedUp,
+    FixtureChoicesUsedUp,
     NoInputs,
     FormatUnsafe,
     StableIdBaseline,
@@ -178,13 +178,13 @@ pub(crate) enum ErrorDetails {
     MissingFixtureChoice {
         prompt_keys: Vec<String>,
     },
-    FixtureConditionAnswersUsedUp {
+    FixtureConditionValuesUsedUp {
         query: String,
-        answers: usize,
+        listed: usize,
     },
-    FixtureChoiceAnswersUsedUp {
+    FixtureChoicesUsedUp {
         key: String,
-        answers: usize,
+        listed: usize,
     },
     BlockingEffect {
         effect: String,

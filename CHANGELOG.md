@@ -13,6 +13,20 @@ versions before 1.0.
   - a hub that returns to its own menu
   - a condition that changes after an effect, such as a quest's stage after the quest starts
   - a once-only option, which is gone after the first visit
+- The preview API now calls what the game supplies for a condition a result throughout, as the
+  preview's events already did:
+  - `PreviewCommand::Answer { request_id, answer }` is now `PreviewCommand::Resolve { request_id,
+    result }`
+  - `PreviewSession::answer` is now `PreviewSession::resolve`
+  - `ConditionAnswer` is now `PreviewConditionResult`, the type the preview already used to report
+    the result. `PreviewConditionResult::from_answer` and the conversion from `&ConditionAnswer` are
+    gone, because the two are now one type.
+
+  Before, the same thing was an answer going in and a result coming out. Anyone working on the
+  runtime, fixtures or tools had to learn both names and translate between them. `ConditionAnswer`
+  keeps working, with a deprecation warning, until it is removed in 0.4.0. `recite project upgrade`
+  can't rewrite Rust code, so code that uses the other names stops compiling until you change it.
+  The compiler points to each place.
 - The Writer Flatpak bundle is back.
 - Editors that use the language server now colour `@id`s and the names your schema declares, even
   without Recite's syntax highlighting, so a misspelled speaker or effect stays plain. A line that
@@ -28,9 +42,10 @@ versions before 1.0.
   now holds unlocks without leaving the prompt: `recheck_prompt` in the Rust runtime,
   `ReciteRequest::RecheckPrompt` in Bevy, `recheck_prompt()` in Godot, `RecheckPrompt()` in Unity,
   `recheckPrompt()` in JavaScript and `recite_session_recheck_prompt` in the C ABI, whose version
-  moves to 0.10. The playground re-checks when you change an answer while a prompt waits.
-- The playground answers a condition named `…_at_least` that takes one whole number with a 0–100
-  slider, as a game would compare a stat. The angel and the devil now have a third reply to unlock.
+  moves to 0.10. The playground re-checks the open prompt when you change a condition.
+- For a condition named `…_at_least` that takes one whole number, the playground shows a 0–100
+  slider. The condition holds when the slider is at or above that number, like a stat check. The
+  angel and the devil now have a third reply to unlock.
 - You can now declare the values the game supplies under `[inputs]` in a schema, each as `string`,
   `int`, `float` or `bool`. A placeholder such as `{gold}` reads the matching input, so a line
   doesn't need `bind=`. In a project with a schema, any undeclared placeholder is an error. With

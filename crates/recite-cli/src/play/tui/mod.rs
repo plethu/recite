@@ -54,9 +54,9 @@ struct TuiPlayUi<'a, B: Backend> {
     state: TuiState,
     settings: TuiSettings,
     messages: Messages,
-    /// Remembers the last displayed boolean answer for prompt ergonomics only.
+    /// Remembers the last displayed boolean value for prompt ergonomics only.
     /// PreviewSession remains the sole condition/traversal authority.
-    condition_answers: BTreeMap<String, bool>,
+    condition_values: BTreeMap<String, bool>,
     input_intents: VecDeque<TuiIntent>,
 }
 
@@ -78,7 +78,7 @@ impl<'a, B: Backend<Error: Send + Sync + 'static>> TuiPlayUi<'a, B> {
             state,
             settings,
             messages,
-            condition_answers: BTreeMap::new(),
+            condition_values: BTreeMap::new(),
             input_intents: intents.into_iter().collect(),
         }
     }

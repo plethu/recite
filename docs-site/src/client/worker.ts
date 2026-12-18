@@ -1,5 +1,5 @@
 import init, { Playground } from "./generated/recite_playground.js";
-import type { Command, Output, Question, Request, Response } from "./protocol.ts";
+import type { Command, ConditionControl, Output, Request, Response } from "./protocol.ts";
 
 // Only the Worker messaging API is used; no DOM or game-side callbacks.
 const scope = self as unknown as Pick<Worker, "onmessage" | "postMessage">;
@@ -38,7 +38,7 @@ scope.onmessage = async ({ data }: MessageEvent<Request>) => {
     }
     if (!host) throw new Error("Run a scene first.");
     scope.postMessage({ id, kind: "executing" } satisfies Response);
-    host.answer(JSON.stringify(conditions));
+    host.set_conditions(JSON.stringify(conditions));
     host.fill(JSON.stringify(values));
     response =
       command.kind === "run"
@@ -46,7 +46,7 @@ scope.onmessage = async ({ data }: MessageEvent<Request>) => {
             id,
             kind: "started",
             output: decode(host.run(command.scene, command.schema)),
-            conditions: JSON.parse(host.conditions()) as Question[],
+            conditions: JSON.parse(host.conditions()) as ConditionControl[],
             values: host.values(),
           }
         : { id, kind: "output", output: decode(step(host, command)) };

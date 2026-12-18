@@ -78,7 +78,7 @@ fn a_complete_fixture_records_what_the_run_reached() {
 }
 
 #[test]
-fn a_missing_answer_ends_the_run_without_inventing_one() {
+fn a_missing_value_ends_the_run_without_inventing_one() {
     assert_eq!(
         run("").expect("run"),
         RunOutcome::Failed(RunFailure::MissingCondition {

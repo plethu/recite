@@ -1,9 +1,9 @@
 use super::*;
 
-/// The game state behind the `level_ok` condition, and the buffer its answer is encoded into.
+/// The game state behind the `level_ok` condition, and the buffer its value is encoded into.
 struct Level {
     reached: bool,
-    answer: [u8; 32],
+    encoded: [u8; 32],
 }
 
 unsafe extern "C" fn level_ok(
@@ -12,20 +12,20 @@ unsafe extern "C" fn level_ok(
 ) -> ReciteConditionResult {
     let level = unsafe { &mut *userdata.cast::<Level>() };
     #[derive(serde::Serialize)]
-    struct Answer {
+    struct Encoded {
         kind: &'static str,
         value: bool,
     }
-    let bytes = rmp_serde::to_vec_named(&Answer {
+    let bytes = rmp_serde::to_vec_named(&Encoded {
         kind: "bool",
         value: level.reached,
     })
     .unwrap_or_default();
-    let len = bytes.len().min(level.answer.len());
-    level.answer[..len].copy_from_slice(&bytes[..len]);
+    let len = bytes.len().min(level.encoded.len());
+    level.encoded[..len].copy_from_slice(&bytes[..len]);
     ReciteConditionResult {
         ok: 1,
-        value_msgpack: level.answer.as_ptr(),
+        value_msgpack: level.encoded.as_ptr(),
         value_len: len,
         error_message: std::ptr::null(),
     }
@@ -77,7 +77,7 @@ fn recheck_prompt_applies_conditions_changed_after_the_prompt_arrived() {
     );
     let mut state = Level {
         reached: false,
-        answer: [0; 32],
+        encoded: [0; 32],
     };
     // The game changes the state through the same pointer the handler reads.
     let level = &raw mut state;

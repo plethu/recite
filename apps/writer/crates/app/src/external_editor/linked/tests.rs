@@ -1,7 +1,9 @@
 use super::*;
 use crate::test_support as support;
+use recite_writer_session::external::Handoff;
 use recite_writer_session::location::Location;
 use recite_writer_session::project::save::sequence::Work;
+use std::time::Duration;
 use tokio::sync::mpsc as async_mpsc;
 
 fn source_location() -> Location {
@@ -184,6 +186,18 @@ fn process_start_completes_the_route_before_exit_and_worker_cancellation_prevent
             cancelled.store(true, atomic::Ordering::Release);
             request.finish_link(Err("too late".into()));
             assert!(waiting.try_recv().is_err());
+            // The editor would otherwise outlive the test still holding its output.
+            assert_eq!(editor_exit(&handoff), Some(Ok(())));
         }
     }
+}
+
+fn editor_exit(handoff: &Handoff) -> Option<Result<(), String>> {
+    for _ in 0..2000 {
+        if let Some(result) = handoff.poll() {
+            return Some(result);
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    None
 }

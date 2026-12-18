@@ -105,13 +105,13 @@ impl Session {
             Self::Working { .. } | Self::Recovering { .. } => Err(FileError::ProjectActionPending),
         }
     }
-    pub fn answer_preview(&mut self, value: ConditionValue) -> Result<(), FileError> {
+    pub fn resolve_preview(&mut self, value: ConditionValue) -> Result<(), FileError> {
         match self {
             Self::Project(project) => project
                 .current_mut()
-                .answer_preview(value)
+                .resolve_preview(value)
                 .map_err(FileError::from),
-            Self::Examples { model, .. } => model.answer_preview(value).map_err(FileError::from),
+            Self::Examples { model, .. } => model.resolve_preview(value).map_err(FileError::from),
             Self::Working { .. } | Self::Recovering { .. } => Err(FileError::ProjectActionPending),
         }
     }

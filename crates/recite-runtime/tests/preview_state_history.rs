@@ -4,7 +4,7 @@ use recite_core::ChoiceId;
 use recite_runtime::{
     ConditionValue,
     preview::{
-        ConditionAnswer, PreviewCommand, PreviewEvent, PreviewInputs, PreviewOptions,
+        PreviewCommand, PreviewConditionResult, PreviewEvent, PreviewInputs, PreviewOptions,
         PreviewSession,
     },
 };
@@ -25,9 +25,9 @@ fn earlier_preview_outputs_and_snapshots_survive_appends_restart_and_restore()
             _ => None,
         })
         .ok_or("missing opening condition")?;
-    let first = preview.answer(
+    let first = preview.resolve(
         request,
-        ConditionAnswer::Value(ConditionValue::Bool(true)),
+        PreviewConditionResult::Value(ConditionValue::Bool(true)),
         PreviewInputs::new(),
     );
     let snapshot = preview.snapshot()?;
@@ -48,9 +48,9 @@ fn earlier_preview_outputs_and_snapshots_survive_appends_restart_and_restore()
         preview.session().selected_choice_history().is_empty(),
         "suspended selection is not committed"
     );
-    let second = preview.answer(
+    let second = preview.resolve(
         request,
-        ConditionAnswer::Value(ConditionValue::Bool(true)),
+        PreviewConditionResult::Value(ConditionValue::Bool(true)),
         PreviewInputs::new(),
     );
     assert_eq!(second.state().selected_choice_history().len(), 1);
@@ -81,22 +81,22 @@ fn deferred_effects_before_suspension_commit_once_and_failed_replay_discards_the
     let mut preview = PreviewSession::new(&asset, None, PreviewOptions::new())?;
     let initial = preview.session().clone();
     let first = requested(&preview.step(PreviewInputs::new()));
-    let wrong = preview.answer(
+    let wrong = preview.resolve(
         first,
-        ConditionAnswer::Value(ConditionValue::EnumVariant("wrong".to_owned())),
+        PreviewConditionResult::Value(ConditionValue::EnumVariant("wrong".to_owned())),
         PreviewInputs::new(),
     );
     assert!(matches!(wrong.events(), [PreviewEvent::Error(_)]));
     assert_eq!(preview.session(), &initial);
-    let second = requested(&preview.answer(
+    let second = requested(&preview.resolve(
         first,
-        ConditionAnswer::Value(ConditionValue::Bool(true)),
+        PreviewConditionResult::Value(ConditionValue::Bool(true)),
         PreviewInputs::new(),
     ));
     assert_eq!(preview.session(), &initial);
-    let failed = preview.answer(
+    let failed = preview.resolve(
         second,
-        ConditionAnswer::Failed {
+        PreviewConditionResult::Failed {
             reason: "host refused".to_owned(),
         },
         PreviewInputs::new(),
@@ -111,14 +111,14 @@ fn deferred_effects_before_suspension_commit_once_and_failed_replay_discards_the
     assert_eq!(preview.state().deferred_effects(), []);
 
     let first = requested(&preview.step(PreviewInputs::new()));
-    let second = requested(&preview.answer(
+    let second = requested(&preview.resolve(
         first,
-        ConditionAnswer::Value(ConditionValue::Bool(true)),
+        PreviewConditionResult::Value(ConditionValue::Bool(true)),
         PreviewInputs::new(),
     ));
-    let completed = preview.answer(
+    let completed = preview.resolve(
         second,
-        ConditionAnswer::Value(ConditionValue::Bool(true)),
+        PreviewConditionResult::Value(ConditionValue::Bool(true)),
         PreviewInputs::new(),
     );
     assert_eq!(preview.session().deferred_effects().len(), 2);
@@ -150,7 +150,7 @@ fn requested(
 }
 
 #[test]
-fn rejected_and_failed_answers_preserve_nonempty_history_for_retry_and_restore()
+fn rejected_and_failed_results_preserve_nonempty_history_for_retry_and_restore()
 -> Result<(), Box<dyn std::error::Error>> {
     let asset = preview_support::asset(include_str!(
         "../../../fixtures/recite/valid/benchmarks/session_deferred.recite"
@@ -158,16 +158,16 @@ fn rejected_and_failed_answers_preserve_nonempty_history_for_retry_and_restore()
     let choice = ChoiceId::new("ffee6p8")?;
     let mut preview = PreviewSession::new(&asset, None, PreviewOptions::new())?;
     let opening = requested(&preview.step(PreviewInputs::new()));
-    preview.answer(
+    preview.resolve(
         opening,
-        ConditionAnswer::Value(ConditionValue::Bool(true)),
+        PreviewConditionResult::Value(ConditionValue::Bool(true)),
         PreviewInputs::new(),
     );
     for _ in 0..4 {
         let pending = requested(&preview.choose(choice.clone(), PreviewInputs::new()));
-        preview.answer(
+        preview.resolve(
             pending,
-            ConditionAnswer::Value(ConditionValue::Bool(true)),
+            PreviewConditionResult::Value(ConditionValue::Bool(true)),
             PreviewInputs::new(),
         );
     }
@@ -176,16 +176,16 @@ fn rejected_and_failed_answers_preserve_nonempty_history_for_retry_and_restore()
     let saved_copy = saved.clone();
     let bytes = saved.encode()?;
     let pending = requested(&preview.choose(choice.clone(), PreviewInputs::new()));
-    let rejected = preview.answer(
+    let rejected = preview.resolve(
         pending,
-        ConditionAnswer::Value(ConditionValue::EnumVariant("wrong".to_owned())),
+        PreviewConditionResult::Value(ConditionValue::EnumVariant("wrong".to_owned())),
         PreviewInputs::new(),
     );
     assert!(matches!(rejected.events(), [PreviewEvent::Error(_)]));
     assert_eq!(preview.session(), &before);
-    let failed = preview.answer(
+    let failed = preview.resolve(
         pending,
-        ConditionAnswer::Failed {
+        PreviewConditionResult::Failed {
             reason: "retry later".to_owned(),
         },
         PreviewInputs::new(),
@@ -201,9 +201,9 @@ fn rejected_and_failed_answers_preserve_nonempty_history_for_retry_and_restore()
     );
     assert_eq!(failed.state().deferred_effects(), before.deferred_effects());
     let pending = requested(&preview.choose(choice, PreviewInputs::new()));
-    let completed = preview.answer(
+    let completed = preview.resolve(
         pending,
-        ConditionAnswer::Value(ConditionValue::Bool(true)),
+        PreviewConditionResult::Value(ConditionValue::Bool(true)),
         PreviewInputs::new(),
     );
     assert_eq!(completed.state().selected_choice_history().len(), 5);

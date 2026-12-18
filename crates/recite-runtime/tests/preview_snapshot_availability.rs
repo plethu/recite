@@ -2,7 +2,9 @@ use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::schema::load_schema_manifest_str;
 use recite_runtime::{
     ConditionValue,
-    preview::{ConditionAnswer, PreviewEvent, PreviewInputs, PreviewOptions, PreviewSession},
+    preview::{
+        PreviewConditionResult, PreviewEvent, PreviewInputs, PreviewOptions, PreviewSession,
+    },
 };
 
 #[test]
@@ -15,9 +17,9 @@ fn hidden_choice_and_reason_tree_survive_prompt_snapshot_restore() -> Result<(),
         [PreviewEvent::ConditionRequested(request)] => request.clone(),
         events => return Err(format!("expected availability query, got {events:?}")),
     };
-    let after_hidden = source.answer(
+    let after_hidden = source.resolve(
         request.id(),
-        ConditionAnswer::Value(ConditionValue::Bool(false)),
+        PreviewConditionResult::Value(ConditionValue::Bool(false)),
         PreviewInputs::new(),
     );
     let request = match after_hidden.events() {
@@ -27,9 +29,9 @@ fn hidden_choice_and_reason_tree_survive_prompt_snapshot_restore() -> Result<(),
         ] => request.clone(),
         events => return Err(format!("expected visible-choice query, got {events:?}")),
     };
-    let output = source.answer(
+    let output = source.resolve(
         request.id(),
-        ConditionAnswer::Value(ConditionValue::Bool(false)),
+        PreviewConditionResult::Value(ConditionValue::Bool(false)),
         PreviewInputs::new(),
     );
     if !matches!(

@@ -24,7 +24,7 @@ const OUTPUT_TYPES: &str = include_str!("../types/output.d.ts");
 const SESSION_TYPES: &str = r#"
 /** A restored save's report, and its output when it resumed. */
 export type Restored = { report: RestoreReport, output?: OutputBatch };
-/** Answers a condition: a boolean, or the name of a schema enum variant. Throw to fail it. */
+/** Evaluates a condition: a boolean, or the name of a schema enum variant. Throw to fail it. */
 export type ConditionHandler = (args: Array<TaggedValue>) => boolean | string;
 /** Values `{name}` placeholders read. Whole numbers read as integers. */
 export type InterpolationValues = Record<string, string | number | bigint | boolean>;

@@ -61,17 +61,17 @@ pub(crate) fn select_fixture_choice(
         let key = line.as_str();
         Some((key, fixture.choices.get(key)?))
     });
-    let (key, answers) = match by_line {
+    let (key, supplied) = match by_line {
         Some(found) => found,
         None if block_prompt_count == 1 => {
-            let answers =
+            let supplied =
                 fixture
                     .choices
                     .get(block)
                     .ok_or_else(|| FixtureError::MissingChoice {
                         prompt_keys: prompt_keys(),
                     })?;
-            (block, answers)
+            (block, supplied)
         }
         None if fixture.choices.contains_key(block) => {
             return Err(FixtureError::AmbiguousChoice {
@@ -85,13 +85,12 @@ pub(crate) fn select_fixture_choice(
             });
         }
     };
-    let selection =
-        turns
-            .next(key, answers)
-            .map_err(|answers| FixtureError::ChoiceAnswersUsedUp {
-                key: key.to_owned(),
-                answers,
-            })?;
+    let selection = turns
+        .next(key, supplied)
+        .map_err(|listed| FixtureError::ChoicesUsedUp {
+            key: key.to_owned(),
+            listed,
+        })?;
     choice_from(selection, prompt.choices(), prompt_keys)
 }
 

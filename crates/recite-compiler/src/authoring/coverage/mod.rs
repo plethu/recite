@@ -147,7 +147,7 @@ pub struct FixtureRun {
     pub fixture: FixtureIdentity,
     pub observations: Vec<Observation>,
     pub outcome: RunOutcome,
-    /// Runtime operations performed: steps, condition answers, choices and acknowledgements.
+    /// Runtime operations performed: steps, condition results, choices and acknowledgements.
     pub steps: usize,
 }
 
@@ -189,22 +189,22 @@ pub enum RunFailure {
         query: String,
     },
     /// The query was checked again after the last value the fixture listed for it.
-    ConditionAnswersUsedUp {
+    ConditionValuesUsedUp {
         query: String,
-        answers: usize,
+        listed: usize,
     },
     MissingChoice {
         prompt_keys: Vec<String>,
     },
     /// The prompt was reached again after the last choice the fixture listed for it.
-    ChoiceAnswersUsedUp {
+    ChoicesUsedUp {
         key: String,
-        answers: usize,
+        listed: usize,
     },
     UnacknowledgedEffect {
         effect: String,
     },
-    /// The runtime, or a fixture answer it could not use, reported an error.
+    /// The runtime, or a fixture value it could not use, reported an error.
     Error {
         message: String,
     },

@@ -4,7 +4,7 @@ use proptest::prelude::*;
 use recite_compiler::authoring::{MigrationOutcome, ProjectTexts, UpgradeSchema, upgrade_project};
 use recite_core::DocumentKey;
 use recite_runtime::start_scene;
-use recite_testkit::{answers, drive, program};
+use recite_testkit::{drive, host_states, program};
 
 use super::support::{MAX_STEPS, RuntimeDialogue, compile_sources, failure, schema};
 
@@ -35,7 +35,7 @@ fn upgraded(sources: &[(String, String)]) -> Result<Vec<(String, String)>, TestC
 
 proptest! {
     #[test]
-    fn upgrading_keeps_every_observation(program in program(), answers in answers()) {
+    fn upgrading_keeps_every_observation(program in program(), host in host_states()) {
         let sources = program.sources();
         let upgraded = upgraded(&sources)?;
         prop_assert!(
@@ -47,14 +47,14 @@ proptest! {
         let after = compile_sources(&upgraded)?;
         let session = start_scene(&before, None).map_err(failure)?;
         let expected = drive(
-            &mut RuntimeDialogue::new(&before, session, &answers, Vec::new()),
-            &answers,
+            &mut RuntimeDialogue::new(&before, session, &host, Vec::new()),
+            &host,
             MAX_STEPS,
         );
         let session = start_scene(&after, None).map_err(failure)?;
         let actual = drive(
-            &mut RuntimeDialogue::new(&after, session, &answers, Vec::new()),
-            &answers,
+            &mut RuntimeDialogue::new(&after, session, &host, Vec::new()),
+            &host,
             MAX_STEPS,
         );
         prop_assert_eq!(actual, expected);

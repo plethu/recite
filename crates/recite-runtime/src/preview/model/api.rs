@@ -4,7 +4,7 @@ mod ids;
 mod inputs;
 mod prompt;
 
-pub use command::{ConditionAnswer, PreviewCommand};
+pub use command::PreviewCommand;
 pub use condition::{PreviewConditionQuery, PreviewConditionRequest, PreviewConditionResult};
 pub use ids::{PreviewConditionRequestId, PreviewInputRevision};
 pub use inputs::{PreviewInputs, PreviewOptions};

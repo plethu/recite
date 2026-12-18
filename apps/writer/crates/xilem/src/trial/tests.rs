@@ -164,7 +164,7 @@ fn native_preview_actions_play_choices_conditions_effects_and_keep_authoring_und
     let writer = open(&directory).unwrap();
     let mut mounted = mount_writer(writer);
     install(mounted.state_mut()).unwrap();
-    mounted.click(&["Continue preview", "Choose the branch", "Answer true"]);
+    mounted.click(&["Continue preview", "Choose the branch", "Use true"]);
     assert_eq!(
         mounted.state().session.model().preview_page().unwrap().text,
         "Yes."
@@ -202,13 +202,9 @@ fn enum_condition_and_effect_failure_use_the_existing_runtime_contract() {
     let directory = project(source).unwrap();
     let mut writer = open(&directory).unwrap();
     install(&mut writer).unwrap();
-    writer.trial.answer = "calm".into();
+    writer.trial.enum_value = "calm".into();
     let mut mounted = mount_writer(writer);
-    mounted.click(&[
-        "Answer condition",
-        "Continue preview",
-        "Report effect failure",
-    ]);
+    mounted.click(&["Use value", "Continue preview", "Report effect failure"]);
     assert!(
         mounted
             .state()

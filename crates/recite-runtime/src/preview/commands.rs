@@ -3,7 +3,7 @@ use recite_core::{ChoiceId, EffectId};
 use super::PreviewSession;
 use super::condition::Operation;
 use super::model::{
-    ConditionAnswer, PreviewCommand, PreviewConditionRequestId, PreviewInputs, PreviewOutput,
+    PreviewCommand, PreviewConditionRequestId, PreviewConditionResult, PreviewInputs, PreviewOutput,
 };
 use crate::EffectAck;
 
@@ -20,14 +20,14 @@ impl<'asset> PreviewSession<'asset> {
         self.run_operation(Operation::Choose { choice_id, prompt }, inputs)
     }
 
-    /// Supplies the answer for the exact condition request currently pending.
-    pub fn answer(
+    /// Resolves the exact condition request currently pending with the host's result.
+    pub fn resolve(
         &mut self,
         request_id: PreviewConditionRequestId,
-        answer: ConditionAnswer,
+        result: PreviewConditionResult,
         inputs: PreviewInputs<'_>,
     ) -> PreviewOutput {
-        self.dispatch(PreviewCommand::Answer { request_id, answer }, inputs)
+        self.dispatch(PreviewCommand::Resolve { request_id, result }, inputs)
     }
 
     /// Acknowledges the exact pending blocking effect.
@@ -47,8 +47,8 @@ impl<'asset> PreviewSession<'asset> {
         match command {
             PreviewCommand::Advance => self.step(inputs),
             PreviewCommand::Choose { choice_id } => self.choose(choice_id, inputs),
-            PreviewCommand::Answer { request_id, answer } => {
-                self.answer_pending(request_id, answer, inputs)
+            PreviewCommand::Resolve { request_id, result } => {
+                self.resolve_pending(request_id, result, inputs)
             }
             PreviewCommand::Acknowledge { effect_id, ack } => {
                 self.acknowledge_pending(effect_id, ack)

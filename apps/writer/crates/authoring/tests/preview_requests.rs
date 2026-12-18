@@ -1,7 +1,7 @@
 use recite_writer_model::{ConditionValue, Document, EffectAck, Preview};
 
 #[test]
-fn pending_condition_can_be_answered_without_recompiling_the_trial()
+fn pending_condition_can_be_resolved_without_recompiling_the_trial()
 -> Result<(), Box<dyn std::error::Error>> {
     let document = Document::new(
         ":: start default\n:if trusts(player)\n  > @w3xnt5r\n    Yes.\n:else\n  > @rbgkhpf\n    No.\n-> END\n",
@@ -11,10 +11,10 @@ fn pending_condition_can_be_answered_without_recompiling_the_trial()
     let request = page.condition.ok_or("condition request")?;
     assert!(
         preview
-            .answer(&request, ConditionValue::EnumVariant("wrong".into()))
+            .resolve(&request, ConditionValue::EnumVariant("wrong".into()))
             .is_err()
     );
-    let page = preview.answer(&request, ConditionValue::Bool(true))?;
+    let page = preview.resolve(&request, ConditionValue::Bool(true))?;
     assert_eq!(page.text, "Yes.");
     assert!(page.condition.is_none());
     assert!(preview.advance(None)?.ended);

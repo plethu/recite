@@ -24,7 +24,7 @@ const HUB: &str = concat!(
 const CHOICES: &str = "[choices]\ncaptain_hub = [\"ask_mill\", \"ask_orla\", \"leave\"]\n";
 
 #[test]
-fn the_testing_guide_hub_runs_to_its_end_with_one_answer_per_ask() {
+fn the_testing_guide_hub_runs_to_its_end_with_one_entry_per_check() {
     let temp = TempDir::new().expect("tempdir");
     let source = write_recite(temp.path(), "hub.recite", HUB);
     let asset = compile_project_asset(temp.path(), &source, "hub.recitec", None);
@@ -69,10 +69,10 @@ fn a_used_up_list_is_a_fixture_error_naming_the_query() {
     let records = records(&output);
     let error = &records.last().expect("an error record")["error"];
     assert_eq!(error["category"], "fixture");
-    assert_eq!(error["code"], "fixture_condition_answers_used_up");
+    assert_eq!(error["code"], "fixture_condition_values_used_up");
     assert_eq!(error["path"]["value"], fixture.to_string_lossy().as_ref());
     assert_eq!(
         error["details"],
-        serde_json::json!({"type": "fixture_condition_answers_used_up", "query": "asked(mill)", "answers": 2})
+        serde_json::json!({"type": "fixture_condition_values_used_up", "query": "asked(mill)", "listed": 2})
     );
 }

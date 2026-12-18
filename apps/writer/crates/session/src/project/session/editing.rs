@@ -34,8 +34,8 @@ impl DocumentSessionMut<'_> {
     pub fn advance_preview(&mut self, choice: Option<usize>) -> Result<(), WorkbenchError> {
         self.model.advance_preview(choice)
     }
-    pub fn answer_preview(&mut self, value: ConditionValue) -> Result<(), WorkbenchError> {
-        self.model.answer_preview(value)
+    pub fn resolve_preview(&mut self, value: ConditionValue) -> Result<(), WorkbenchError> {
+        self.model.resolve_preview(value)
     }
     pub fn acknowledge_preview(&mut self, ack: EffectAck) -> Result<(), WorkbenchError> {
         self.model.acknowledge_preview(ack)
