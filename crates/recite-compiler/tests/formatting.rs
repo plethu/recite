@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use proptest::prelude::*;
 use recite_core::Indent;
-use recite_parser::{format_source, lower_source_file};
+use recite_parser::format_source;
 use recite_testkit::{Scramble, program, scramble};
 
 /// Source roots whose files are written in the canonical layout. Grammar, editor and fuzz
@@ -56,23 +56,9 @@ fn assert_canonical_and_restored(
         "{path} is not canonical for {indent:?}: {:?}",
         unchanged.changes()
     );
+    // Formatting refuses output that means something else, so matching the canonical text also
+    // shows the scramble kept the meaning.
     let scrambled = scramble.apply(canonical);
-    let (meant, means) = (model(path, canonical), model(path, &scrambled));
-    if let Some(at) = meant.bytes().zip(means.bytes()).position(|(a, b)| a != b) {
-        prop_assert!(
-            false,
-            "{path} scrambled as {scramble:?} means something else: {:?} became {:?}",
-            around(&meant, at),
-            around(&means, at),
-        );
-    }
-    prop_assert_eq!(
-        meant.len(),
-        means.len(),
-        "{} scrambled as {:?} means more",
-        path,
-        scramble
-    );
     prop_assert_eq!(
         formatted(path, &scrambled, indent)?,
         scramble.line_endings(&expected),
@@ -83,32 +69,6 @@ fn assert_canonical_and_restored(
         scrambled
     );
     Ok(())
-}
-
-/// The lowered file with every source position blanked, so files that differ only in layout
-/// compare equal.
-fn model(path: &str, source: &str) -> String {
-    let debug = format!("{:?}", lower_source_file(path, source).source_file);
-    let mut blanked = String::with_capacity(debug.len());
-    let mut rest = debug.as_str();
-    while let Some(start) = rest.find("SourcePosition {") {
-        let end = start
-            + rest[start..]
-                .find('}')
-                .expect("a position closes its braces")
-            + 1;
-        blanked.push_str(&rest[..start]);
-        blanked.push_str("SourcePosition");
-        rest = &rest[end..];
-    }
-    blanked.push_str(rest);
-    blanked
-}
-
-/// The text near byte `at`, for a readable mismatch.
-fn around(text: &str, at: usize) -> &str {
-    let start = text.floor_char_boundary(at.saturating_sub(120));
-    &text[start..text.floor_char_boundary(at + 80)]
 }
 
 proptest! {

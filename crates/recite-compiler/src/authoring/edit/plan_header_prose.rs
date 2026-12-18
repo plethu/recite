@@ -1,5 +1,5 @@
 //! Moves dialogue an author typed on a line or choice header into that statement's body.
-use recite_core::{DocumentKey, Indent, SourcePosition, source_lines};
+use recite_core::{DocumentKey, Indent, SourcePosition, indentation, source_lines};
 
 use super::helpers::{document, make_plan, no_symbol};
 use super::{AuthoringEditError, AuthoringEditOperation, AuthoringEditPlan, SourceEdit};
@@ -52,7 +52,7 @@ pub(super) fn plan_move_header_prose_in_range(
     let header = header.trim_end();
     let header_indent = indentation(content);
     let body_indent = lines
-        .find(|line| !line.trim().is_empty())
+        .find(|line| !line.trim_matches([' ', '\t']).is_empty())
         .map(indentation)
         .filter(|body| body.len() > header_indent.len())
         .map_or_else(
@@ -92,11 +92,6 @@ impl AuthoringQuery<'_> {
     ) -> Result<AuthoringEditPlan, AuthoringEditError> {
         plan_move_header_prose_in_range(self, key, range, indent)
     }
-}
-
-/// The spaces and tabs a line starts with, which the parser reads as its nesting.
-fn indentation(line: &str) -> &str {
-    &line[..line.len() - line.trim_start_matches([' ', '\t']).len()]
 }
 
 fn touches(span: &recite_core::SourceSpan, range: SourceRange) -> bool {

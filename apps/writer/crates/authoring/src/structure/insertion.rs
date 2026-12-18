@@ -27,10 +27,7 @@ impl Document {
             insertion = insertion.max(line_end(source, line));
         }
         let header_start = line_start(source, usize::try_from(target.header_line).unwrap_or(1));
-        let indent: String = source[header_start..]
-            .chars()
-            .take_while(|c| *c == ' ' || *c == '\t')
-            .collect();
+        let indent = recite_core::indentation(&source[header_start..]);
         // The new passage's body is laid out as its neighbour's is.
         let body = &target.indentation;
         let newline = if source.contains("\r\n") {

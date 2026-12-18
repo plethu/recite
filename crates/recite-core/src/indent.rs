@@ -33,6 +33,12 @@ impl Indent {
     }
 }
 
+/// The spaces and tabs `line` starts with, which the parser reads as its nesting.
+#[must_use]
+pub fn indentation(line: &str) -> &str {
+    &line[..line.len() - line.trim_start_matches([' ', '\t']).len()]
+}
+
 const EXPECTED: &str = "2, 4 or \"tab\"";
 
 /// Reads `indent = 2`, `indent = 4` or `indent = "tab"`.
