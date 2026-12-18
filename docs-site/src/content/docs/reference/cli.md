@@ -16,16 +16,16 @@ diagnostics with stable codes; runtime and filesystem failures exit non-zero.
 Top-level commands operate on dialogue source or compiled assets; grouped commands manage IDs,
 prose, catalogues, recordings, schemas, projects, and saves:
 
-| Group       | Commands                                                                                                                          |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `id`        | `check`, `assign`, `rename`, `reassign`                                                                                           |
-| `prose`     | `check`                                                                                                                           |
-| `catalog`   | `status`, `refresh`                                                                                                               |
-| `recording` | `status`, `export`, `import`                                                                                                      |
-| `schema`    | `inspect`, `export`, `check`                                                                                                      |
-| `project`   | `validate`, `upgrade`                                                                                                             |
-| `save`      | `impact`, `inspect`                                                                                                               |
-| Top-level   | `new`, `validate`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `play`, `bench`, `import`, `explain`, `completions` |
+| Group       | Commands                                                                                                                                 |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`        | `check`, `assign`, `rename`, `reassign`                                                                                                  |
+| `prose`     | `check`                                                                                                                                  |
+| `catalog`   | `status`, `refresh`                                                                                                                      |
+| `recording` | `status`, `export`, `import`                                                                                                             |
+| `schema`    | `inspect`, `export`, `check`                                                                                                             |
+| `project`   | `validate`, `upgrade`                                                                                                                    |
+| `save`      | `impact`, `inspect`                                                                                                                      |
+| Top-level   | `new`, `validate`, `fmt`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `play`, `bench`, `import`, `explain`, `completions` |
 
 Run `recite <group>` to list its commands, or `recite <group> <command> --help` for full flag help.
 
@@ -72,6 +72,17 @@ exit 1 when any are reported (`validate` and `compile` do not run prose checks).
 misspellings that have exactly one suggestion, writing each file at once, then reports what is left;
 `--dry-run` lists those corrections without writing. See
 [checking spelling and grammar](/guides/prose-checking/).
+
+### `recite fmt [--check] [PATHS]...`
+
+Formats `.recite` files, or the project's sources when no paths are given. Only whitespace changes,
+so prose, comments and IDs keep their text. Files with errors are skipped. `--check` writes nothing
+and fails if any file needs formatting. The indent comes from the nearest `recite.project.toml`:
+
+```toml
+[format]
+indent = 2 # or 4, or "tab"
+```
 
 ### `recite id check [--since <REF>] [--allow-removed <ID>]... [PATHS]...`
 
@@ -292,6 +303,7 @@ blocking effects).
 
 ```bash
 recite validate dialogue/
+recite fmt --check dialogue/
 recite id check dialogue/ --since v1.2.0
 recite prose check dialogue/
 recite validate dialogue/ --only metadata --schema schema/recite.schema.json

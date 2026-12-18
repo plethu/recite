@@ -8,7 +8,7 @@ use recite_core::{
     ast::{Comment, Statement},
 };
 
-use crate::diagnostics::{misplaced_case, misplaced_else};
+use crate::diagnostics::{expected_statement_or_prose, misplaced_case, misplaced_else};
 use crate::layout::{ClassifiedLine, classify_line};
 use crate::markers::StatementMarker;
 use crate::source::{LogicalLine, span_for_line};
@@ -70,7 +70,14 @@ impl Lowerer<'_, '_> {
             | ClassifiedLine::Blank
             | ClassifiedLine::Error => (None, index + 1),
             ClassifiedLine::Prose => {
+                let line = self.lines[index];
                 super::mark_all(self.recovery);
+                self.diagnostics
+                    .push(expected_statement_or_prose(span_for_line(
+                        self.path,
+                        line.number,
+                        line.indent_len() + 1,
+                    )));
                 (None, index + 1)
             }
         }
@@ -81,7 +88,7 @@ impl Lowerer<'_, '_> {
         let trimmed = line.trimmed_content();
         let text = trimmed
             .trim_prefix(StatementMarker::Comment.text())
-            .trim_start_matches([' ', '\t']);
+            .trim_matches([' ', '\t']);
 
         Comment::new(text, span_for_line(self.path, line.number, indent + 1))
     }

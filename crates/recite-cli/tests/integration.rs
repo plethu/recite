@@ -37,6 +37,8 @@ mod dialogue_private_locale;
 mod documented_examples;
 #[path = "explain.rs"]
 mod explain;
+#[path = "fmt.rs"]
+mod fmt;
 #[path = "help.rs"]
 mod help;
 #[path = "migration.rs"]

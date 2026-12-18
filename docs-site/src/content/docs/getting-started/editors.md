@@ -5,8 +5,8 @@ description: Set up Recite in VS Code, VSCodium, Neovim, Zed, Helix, or any edit
 
 Recite's language server, `recite-lsp`, brings diagnostics, completion, hover, go-to-definition,
 references, version-safe rename, stable-ID quick fixes, an outline of each file's blocks, lines and
-choices, folding, and project-wide search for blocks and `@id`s to any editor or IDE that speaks the
-Language Server Protocol. Install `recite` and `recite-lsp` first from the
+choices, folding, document formatting, and project-wide search for blocks and `@id`s to any editor
+or IDE that speaks the Language Server Protocol. Install `recite` and `recite-lsp` first from the
 [install guide](/getting-started/install/).
 
 Writer, the standalone desktop app, needs no editor setup; its downloads are on the

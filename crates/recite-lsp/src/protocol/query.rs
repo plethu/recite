@@ -1,13 +1,14 @@
 use crate::workspace::LspWorkspace;
 use lsp_server::{ErrorCode, Request, RequestId, Response};
 use lsp_types::request::{
-    CodeActionRequest, Completion, DocumentSymbolRequest, FoldingRangeRequest, GotoDefinition,
-    HoverRequest, PrepareRenameRequest, References, Rename, Request as _, WorkspaceSymbolRequest,
+    CodeActionRequest, Completion, DocumentSymbolRequest, FoldingRangeRequest, Formatting,
+    GotoDefinition, HoverRequest, PrepareRenameRequest, References, Rename, Request as _,
+    WorkspaceSymbolRequest,
 };
 use lsp_types::{
-    CodeActionParams, CompletionParams, DocumentSymbolParams, FoldingRangeParams,
-    GotoDefinitionParams, HoverParams, ReferenceParams, RenameParams, TextDocumentPositionParams,
-    WorkspaceSymbolParams,
+    CodeActionParams, CompletionParams, DocumentFormattingParams, DocumentSymbolParams,
+    FoldingRangeParams, GotoDefinitionParams, HoverParams, ReferenceParams, RenameParams,
+    TextDocumentPositionParams, WorkspaceSymbolParams,
 };
 use recite_compiler::authoring::CancellationToken;
 
@@ -59,6 +60,7 @@ pub(crate) enum Query {
     CodeAction(CodeActionParams),
     FoldingRange(FoldingRangeParams),
     DocumentSymbol(DocumentSymbolParams),
+    Formatting(DocumentFormattingParams),
     WorkspaceSymbol(WorkspaceSymbolParams),
 }
 
@@ -93,6 +95,9 @@ impl Query {
             DocumentSymbolRequest::METHOD => request
                 .extract(DocumentSymbolRequest::METHOD)
                 .map(|(_, p)| Self::DocumentSymbol(p)),
+            Formatting::METHOD => request
+                .extract(Formatting::METHOD)
+                .map(|(_, p)| Self::Formatting(p)),
             WorkspaceSymbolRequest::METHOD => request
                 .extract(WorkspaceSymbolRequest::METHOD)
                 .map(|(_, p)| Self::WorkspaceSymbol(p)),
@@ -126,6 +131,7 @@ impl Query {
             Self::CodeAction(p) => &p.text_document.uri,
             Self::FoldingRange(p) => &p.text_document.uri,
             Self::DocumentSymbol(p) => &p.text_document.uri,
+            Self::Formatting(p) => &p.text_document.uri,
             Self::WorkspaceSymbol(_) => return None,
         })
     }
@@ -192,6 +198,15 @@ impl Query {
             Self::DocumentSymbol(p) => {
                 serde_json::to_value(workspace.document_symbols(&p.text_document.uri))
             }
+            Self::Formatting(p) => match workspace.formatting(&p.text_document.uri) {
+                Ok(edits) => serde_json::to_value(edits),
+                Err(message) => {
+                    return Err(QueryFailure {
+                        code: ErrorCode::RequestFailed as i32,
+                        message,
+                    });
+                }
+            },
             Self::WorkspaceSymbol(p) => {
                 serde_json::to_value(workspace.workspace_symbols_with_control(&p.query, control))
             }

@@ -58,6 +58,7 @@ impl WriterExample {
             ProjectContext {
                 documents: vec![],
                 schema: Some(schema),
+                ..Default::default()
             },
         )?;
         Workbench::from_document(document, None)

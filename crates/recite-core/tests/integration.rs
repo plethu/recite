@@ -48,6 +48,8 @@ mod pot_format;
 mod producer_identity;
 #[path = "project_diagnostics.rs"]
 mod project_diagnostics;
+#[path = "project_format.rs"]
+mod project_format;
 #[path = "project_freshness_diagnostics.rs"]
 mod project_freshness_diagnostics;
 #[path = "project_spans.rs"]

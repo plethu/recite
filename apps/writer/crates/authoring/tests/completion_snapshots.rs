@@ -59,6 +59,7 @@ fn context_identity_invalidates_same_byte_queries_without_a_revision_change()
             ":: sibling\n-> END\n",
         )],
         schema: None,
+        ..Default::default()
     })?;
     assert!(!snapshot.is_current(&document));
     assert!(!snapshot.same_analysis(&document.completion_snapshot()));

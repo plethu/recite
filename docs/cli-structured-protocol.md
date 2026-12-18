@@ -5,6 +5,7 @@ Recite's non-interactive commands support an opt-in machine-output boundary:
 ```text
 recite validate [--schema SCHEMA] [--only markup|metadata] --format structured [--invocation-id ID] PATHS...
 recite prose check --format structured [--invocation-id ID] PATHS...
+recite fmt [--check] --format structured [--invocation-id ID] [PATHS...]
 recite compile --output OUTPUT --format structured [--invocation-id ID] PATHS...
 recite extract --format structured [--output OUTPUT] [--invocation-id ID] PATHS...
 recite schema export --schema SCHEMA --output OUTPUT [--producer-kind KIND --producer-id ID] --format structured [--invocation-id ID]
@@ -15,7 +16,7 @@ recite block rename --format structured [--invocation-id ID] BLOCK NEW_NAME [PAT
 recite import --format structured [--invocation-id ID] INPUTS... --from FAMILY [--output DIR]
 ```
 
-The `command` field in every record is the command path as typed: `validate`, `prose check`,
+The `command` field in every record is the command path as typed: `validate`, `prose check`, `fmt`,
 `compile`, `extract`, `schema export`, `run`, `trace`, `watch`, `block rename` or `import`.
 
 The default output format remains the existing human CLI surface. `watch` is a streaming lifecycle
@@ -49,23 +50,28 @@ existing process and presentation behaviour.
 The data object is selected by command, and its shape is coupled to the result status. A successful
 `validate` contains typed `diagnostics`. `prose check` contains `diagnostics` and `fixes`; each fix
 has the `diagnostic` index it resolves, its `file`, UTF-8 `start_byte` and `end_byte`, and the
-`replacement` text, and any prose finding makes the status `content_diagnostics`. A successful
-`compile` contains diagnostics and required `artifact` metadata; a compile with content diagnostics
-contains diagnostics and no artifact. A successful `extract` contains diagnostics and exactly one of
-artifact metadata (when `--output` is supplied) or typed `entries`; an extract with content
-diagnostics contains diagnostics only. A successful `schema export` contains diagnostics and
-required `artifact` metadata; invalid schema input returns content diagnostics without an artifact
-and preserves any existing output. `run` and `trace` return the deterministic runtime `trace` model;
-they do not return localised human run lines. A successful `block rename` contains the old name in
-`from`, the new one in `to`, and the machine paths of every file it rewrote in `edited`; a refusal
-is a `command.error` with operation `rename_block` and code `block_unknown`, `block_ambiguous`,
-`block_name_taken`, `block_name_invalid`, `block_unchanged` or `block_name_shared`, and project
-diagnostics that stop the rename are returned as content diagnostics. A successful `import` contains
-the import `report` and, when `--output` wrote one, the `project` folder's machine path; an invalid
-import, or a partial one written without `--accept-partial`, returns its `report` as content
-diagnostics, and an invalid `--schema` returns that schema's `diagnostics`. The protocol does not
-add redundant `valid`, `compiled`, or `extracted` booleans: `status` and the command-specific data
-shape identify the outcome.
+`replacement` text, and any prose finding makes the status `content_diagnostics`. `fmt` contains
+`diagnostics` from files it left alone because they have errors, the machine paths of the files it
+rewrote in `formatted`, and with `--check` the files it would rewrite in `unformatted`; any
+diagnostic or unformatted file makes the status `content_diagnostics`. When the formatter refuses
+its own output for a file, the result is a `command.error` with operation `format` and code
+`format_unsafe`, and nothing is written. A successful `compile` contains diagnostics and required
+`artifact` metadata; a compile with content diagnostics contains diagnostics and no artifact. A
+successful `extract` contains diagnostics and exactly one of artifact metadata (when `--output` is
+supplied) or typed `entries`; an extract with content diagnostics contains diagnostics only. A
+successful `schema export` contains diagnostics and required `artifact` metadata; invalid schema
+input returns content diagnostics without an artifact and preserves any existing output. `run` and
+`trace` return the deterministic runtime `trace` model; they do not return localised human run
+lines. A successful `block rename` contains the old name in `from`, the new one in `to`, and the
+machine paths of every file it rewrote in `edited`; a refusal is a `command.error` with operation
+`rename_block` and code `block_unknown`, `block_ambiguous`, `block_name_taken`,
+`block_name_invalid`, `block_unchanged` or `block_name_shared`, and project diagnostics that stop
+the rename are returned as content diagnostics. A successful `import` contains the import `report`
+and, when `--output` wrote one, the `project` folder's machine path; an invalid import, or a partial
+one written without `--accept-partial`, returns its `report` as content diagnostics, and an invalid
+`--schema` returns that schema's `diagnostics`. The protocol does not add redundant `valid`,
+`compiled`, or `extracted` booleans: `status` and the command-specific data shape identify the
+outcome.
 
 Artifact metadata contains an exact machine path projection and `size_bytes`. It never contains
 artifact bytes. Paths use `utf8` when representable and an exact platform byte or wide-unit encoding

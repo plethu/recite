@@ -40,6 +40,7 @@ fn a_blank_scene_in_an_existing_project_does_not_add_another_default()
                 ":: start default\n-> END\n",
             )],
             schema: None,
+            ..Default::default()
         },
     )?;
     document.add_beat(
@@ -68,6 +69,7 @@ fn creation_supplies_a_missing_default_even_when_other_beats_already_exist()
                     ":: sibling\n-> END\n",
                 )],
                 schema: None,
+                ..Default::default()
             },
         )?;
         document.add_beat(
@@ -216,6 +218,7 @@ fn generated_beat_names_respect_other_project_documents() -> Result<(), Box<dyn 
     let context = ProjectContext {
         documents: vec![SavedDocument::new(DocumentKey::new("other.recite")?, other)],
         schema: None,
+        ..Default::default()
     };
     let document = Document::in_project(
         DocumentKey::new("current.recite")?,
@@ -260,6 +263,7 @@ fn inserted_anchor_avoids_ids_in_other_documents() -> Result<(), Box<dyn std::er
             format!(":: elsewhere\n> @{first}\n  Existing.\n-> END\n"),
         )],
         schema: None,
+        ..Default::default()
     })?;
     let second = document.add_line(
         document.revision(),
@@ -289,6 +293,58 @@ fn seeded_documents_insert_reproducible_ids() -> Result<(), Box<dyn std::error::
     let (first, second, source) = insert()?;
     assert_ne!(first, second);
     assert_eq!(insert()?, (first, second, source));
+    Ok(())
+}
+
+#[test]
+fn new_beats_lines_and_replies_take_the_project_indent() -> Result<(), Box<dyn std::error::Error>> {
+    use recite_core::{DocumentKey, Indent};
+    use recite_writer_model::{Document, ProjectContext};
+    let context = ProjectContext {
+        indent: Indent::Tab,
+        ..ProjectContext::default()
+    };
+    let source = ":: start default\n> @a1\n\tFirst.\n-> END\n";
+    let mut document = Document::in_project(DocumentKey::new("current.recite")?, source, context)?;
+    let mut ids = recite_core::StableIdGenerator::seeded(1);
+    document.add_line(document.revision(), "start", &mut ids)?;
+    document.add_choice(document.revision(), "start", &mut ids)?;
+    document.add_beat(document.revision(), &mut ids)?;
+    let text = document.source();
+    assert_eq!(text.matches("\n\tNew dialogue.\n").count(), 2, "{text}");
+    assert!(text.contains("\n\tNew choice.\n\t-> END\n"), "{text}");
+    assert!(!text.lines().any(|line| line.starts_with(' ')), "{text}");
+    assert!(
+        document.diagnostics().is_empty(),
+        "{:?}",
+        document.diagnostics()
+    );
+    Ok(())
+}
+
+#[test]
+fn an_inserted_passage_is_indented_as_its_neighbour() -> Result<(), Box<dyn std::error::Error>> {
+    use recite_core::DocumentKey;
+    use recite_writer_model::Document;
+    let source = ":: start default\n> @a1\n\tFirst.\n? @c1\n\tAsk.\n\t-> END\n";
+    let mut document = Document::open(DocumentKey::new("current.recite")?, source)?;
+    let mut ids = recite_core::StableIdGenerator::seeded(1);
+    let line = document.insert_after(document.revision(), "a1", &mut ids)?;
+    let reply = document.insert_after(document.revision(), "c1", &mut ids)?;
+    let text = document.source();
+    assert!(
+        text.contains(&format!("> @{line}\n\tNew dialogue.\n")),
+        "{text}"
+    );
+    assert!(
+        text.contains(&format!("? @{reply}\n\tNew choice.\n\t-> END\n")),
+        "{text}"
+    );
+    assert!(
+        document.diagnostics().is_empty(),
+        "{:?}",
+        document.diagnostics()
+    );
     Ok(())
 }
 
@@ -364,6 +420,7 @@ fn speaker_context(speakers: &str) -> Result<recite_writer_model::ProjectContext
     Ok(recite_writer_model::ProjectContext {
         documents: Vec::new(),
         schema: Some(report.schema.ok_or("schema")?),
+        ..Default::default()
     })
 }
 

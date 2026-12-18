@@ -13,6 +13,7 @@ fn context(value: &str) -> Result<ProjectContext, Box<dyn std::error::Error>> {
             source(value),
         )],
         schema: None,
+        ..Default::default()
     })
 }
 #[test]
@@ -87,6 +88,7 @@ fn duplicate_binding_values_preserve_the_first_source_order_definition()
         ProjectContext {
             documents: vec![SavedDocument::new(DocumentKey::new("a.recite")?, first)],
             schema: None,
+            ..Default::default()
         },
     )?;
     let original = document.preview_bindings();
@@ -112,12 +114,14 @@ fn sibling_bindings_and_shadowed_saved_inputs_stay_independent()
         ProjectContext {
             documents: vec![SavedDocument::new(key.clone(), source("saved"))],
             schema: None,
+            ..Default::default()
         },
     )?;
     let original = document.preview_bindings();
     document.refresh_project(ProjectContext {
         documents: vec![SavedDocument::new(key.clone(), source("changed_saved"))],
         schema: None,
+        ..Default::default()
     })?;
     assert!(Arc::ptr_eq(&original, &document.preview_bindings()));
     let sibling = document.open_sibling_with_control(
@@ -126,6 +130,7 @@ fn sibling_bindings_and_shadowed_saved_inputs_stay_independent()
         ProjectContext {
             documents: vec![SavedDocument::new(key, source("saved"))],
             schema: None,
+            ..Default::default()
         },
         &CancellationToken::new(),
     )?;
@@ -198,6 +203,7 @@ fn input_placeholders_take_their_types_from_the_project_schema()
     document.refresh_project(ProjectContext {
         documents: Vec::new(),
         schema: Some(schema),
+        ..Default::default()
     })?;
     assert_eq!(
         types(&document),

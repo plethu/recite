@@ -32,6 +32,7 @@ recite-build.workspace = true
 recite-config.workspace = true
 recite-core.workspace = true
 recite-lsp = { workspace = true, features = ["bench-support"] }
+recite-parser.workspace = true
 recite-prose = { workspace = true, features = ["harper"] }
 recite-runtime.workspace = true
 recite-ui.workspace = true

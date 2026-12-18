@@ -70,7 +70,7 @@ impl<'a> Iterator for LogicalLines<'a> {
 }
 
 pub(crate) fn indent_len(content: &str) -> usize {
-    content.len() - content.trim_start_matches([' ', '\t']).len()
+    recite_core::indentation(content).len()
 }
 
 pub(crate) fn span_for_line(path: &str, line: u32, column: usize) -> SourceSpan {

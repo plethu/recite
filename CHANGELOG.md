@@ -9,6 +9,12 @@ versions before 1.0.
 ## [Unreleased]
 
 - The Writer Flatpak bundle is back.
+- `recite fmt` formats `.recite` files, changing only whitespace. `--check` fails if a file needs
+  formatting. The language server formats with the same rules.
+- `[format] indent` in `recite.project.toml` sets the indent: `2` (the default), `4` or `"tab"`.
+  Formatting, quick fixes and Writer follow it.
+- The parser no longer silently drops a line it can't place by indentation. It reports
+  `RECITE_PARSE007` or `RECITE_PARSE001` instead, and an indented `::` header starts a new block.
 - A waiting prompt can be re-checked after the game's state changes, so a choice whose `requires=`
   now holds unlocks without leaving the prompt: `recheck_prompt` in the Rust runtime,
   `ReciteRequest::RecheckPrompt` in Bevy, `recheck_prompt()` in Godot, `RecheckPrompt()` in Unity,

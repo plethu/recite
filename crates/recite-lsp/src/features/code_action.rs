@@ -11,8 +11,8 @@ use lsp_types::{
     TextDocumentEdit, TextEdit, Uri, WorkspaceEdit,
 };
 use recite_compiler::authoring::{AuthoringQuery, SourceRange};
-use recite_core::SourcePosition;
 use recite_core::schema::{SchemaSource, SchemaSourceEditPlan};
+use recite_core::{Indent, SourcePosition};
 use recite_ui::{MsgId, UiCatalog};
 
 use crate::edit_projection::EditDocument;
@@ -39,6 +39,8 @@ pub(crate) fn code_action(
     documents: &[CodeActionDocument<'_>],
     schema: Option<SchemaCodeActionDocument>,
     schema_summary: Option<&recite_compiler::authoring::SchemaSummary>,
+    // The requested document's project indent, or `None` when its manifest can't be read.
+    indent: Option<Indent>,
     catalog: &UiCatalog,
 ) -> Option<CodeActionResponse> {
     let document = documents
@@ -84,14 +86,17 @@ pub(crate) fn code_action(
         }));
     }
     if include_quick_fix && let Some(range) = range {
-        actions.extend(header_prose::actions(
-            params,
-            range,
-            document,
-            snapshot,
-            &edit_documents,
-            catalog,
-        ));
+        if let Some(indent) = indent {
+            actions.extend(header_prose::actions(
+                params,
+                range,
+                document,
+                indent,
+                snapshot,
+                &edit_documents,
+                catalog,
+            ));
+        }
         actions.extend(suggestion::actions(
             params,
             range,

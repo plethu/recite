@@ -43,6 +43,7 @@ fn prepare(per_document: usize, accepted: bool) -> CompletionWorkload {
         ProjectContext {
             documents: documents.clone(),
             schema: None,
+            ..Default::default()
         },
     )
     .unwrap_or_else(|error| panic!("valid authoring document: {error}"));

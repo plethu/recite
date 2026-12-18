@@ -20,6 +20,7 @@ use crate::args::{
 pub(crate) enum StructuredCommand {
     Validate,
     ProseCheck,
+    Fmt,
     Compile,
     Extract,
     SchemaExport,
@@ -36,6 +37,7 @@ impl StructuredCommand {
         match self {
             Self::Validate => "validate",
             Self::ProseCheck => "prose check",
+            Self::Fmt => "fmt",
             Self::Compile => "compile",
             Self::Extract => "extract",
             Self::SchemaExport => "schema export",
@@ -53,6 +55,7 @@ impl StructuredCommand {
         match self {
             Self::Validate => ErrorOperation::Validate,
             Self::ProseCheck => ErrorOperation::CheckProse,
+            Self::Fmt => ErrorOperation::Format,
             Self::Compile => ErrorOperation::Compile,
             Self::Extract => ErrorOperation::Extract,
             Self::SchemaExport => ErrorOperation::ExportSchema,
@@ -96,6 +99,7 @@ impl Command {
                 args.format,
                 &args.invocation_id,
             ),
+            Self::Fmt(args) => (StructuredCommand::Fmt, args.format, &args.invocation_id),
             Self::Compile(args) => (StructuredCommand::Compile, args.format, &args.invocation_id),
             Self::Extract(args) => (StructuredCommand::Extract, args.format, &args.invocation_id),
             Self::Schema(SchemaCommand::Export(args)) => (

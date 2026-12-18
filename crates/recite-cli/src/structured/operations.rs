@@ -5,10 +5,9 @@ use recite_core::schema::ProjectSchema;
 
 use crate::args::{
     BlockCommand, Command, CompileArgs, ExportSchemaArgs, ExtractArgs, IdCommand, ProjectCommand,
-    ProseCheckArgs, ProseCommand, RenameBlockArgs, RuntimeArgs, SchemaCommand, ValidateArgs,
+    ProseCommand, RenameBlockArgs, RuntimeArgs, SchemaCommand, ValidateArgs,
 };
 use crate::commands::block::{RenameOutcome, rename as rename_block};
-use crate::commands::prose::check_prose;
 use crate::error::{CliError, ProjectDefaultError};
 use crate::fs::{
     LooseKeys, SourceSet, compile_options, load_schema, reject_output_input_alias,
@@ -23,12 +22,14 @@ use super::command::StructuredCommand;
 use super::errors::ErrorOperation;
 
 use super::data::{
-    CatalogEntry, ContentDiagnosticData, ProseFixRecord, StructuredOutcome, SuccessData,
-    artifact_metadata, diagnostic_records,
+    CatalogEntry, ContentDiagnosticData, StructuredOutcome, SuccessData, artifact_metadata,
+    diagnostic_records,
 };
 use crate::schema_inspection::machine_path;
 
+mod fmt;
 mod import;
+mod prose;
 
 pub(super) struct CommandFailure {
     pub(super) error: Box<CliError>,
@@ -50,8 +51,14 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
     match command {
         Command::Prose(ProseCommand::Check(args)) => {
             let path = args.paths.first().cloned();
-            prose_check(&args).map_err(|error| {
+            prose::check(&args).map_err(|error| {
                 CommandFailure::new(error, StructuredCommand::ProseCheck.operation(), path)
+            })
+        }
+        Command::Fmt(args) => {
+            let path = args.paths.first().cloned();
+            fmt::run(&args).map_err(|error| {
+                CommandFailure::new(error, StructuredCommand::Fmt.operation(), path)
             })
         }
         Command::Validate(args) => {
@@ -129,30 +136,6 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
             None,
         )),
     }
-}
-
-fn prose_check(args: &ProseCheckArgs) -> Result<StructuredOutcome, CliError> {
-    let report = check_prose(&args.paths)?;
-    let diagnostics = diagnostic_records(&report.diagnostics)?;
-    let fixes = report
-        .fixes
-        .into_iter()
-        .map(|(diagnostic, file, edit)| ProseFixRecord {
-            diagnostic,
-            file,
-            start_byte: edit.range.start,
-            end_byte: edit.range.end,
-            replacement: edit.replacement,
-        })
-        .collect();
-    Ok(if diagnostics.is_empty() {
-        StructuredOutcome::success(SuccessData::ProseCheck { diagnostics, fixes })
-    } else {
-        StructuredOutcome::content_diagnostics(ContentDiagnosticData::ProseCheck {
-            diagnostics,
-            fixes,
-        })
-    })
 }
 
 fn export_schema(args: &ExportSchemaArgs) -> Result<StructuredOutcome, CliError> {

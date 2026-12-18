@@ -156,6 +156,8 @@ struct RawProjectManifest {
     #[serde(default)]
     prose: RawProjectProse,
     #[serde(default)]
+    format: RawProjectFormat,
+    #[serde(default)]
     saves: RawProjectSaves,
     #[serde(default)]
     scenes: Vec<RawProjectScene>,
@@ -166,6 +168,13 @@ struct RawProjectManifest {
 struct RawProjectRecording {
     #[serde(default)]
     direction: Vec<String>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawProjectFormat {
+    #[serde(default)]
+    indent: crate::Indent,
 }
 
 #[derive(Default, Deserialize)]
@@ -236,6 +245,9 @@ impl RawProjectManifest {
                 ignore_ids: self.prose.ignore_ids,
                 metadata_keys: self.prose.metadata_keys,
                 speaker_names: self.prose.speaker_names.unwrap_or(true),
+            },
+            format: super::ProjectFormat {
+                indent: self.format.indent,
             },
             saves: super::ProjectSaves {
                 baseline: self.saves.baseline,

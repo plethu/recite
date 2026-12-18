@@ -209,6 +209,9 @@ pub(crate) fn structured_error(
             ErrorOperation::CollectInputs,
             fallback_path,
         ),
+        CliError::FormatUnsafe { path } => {
+            internal(ErrorCode::FormatUnsafe, ErrorOperation::Format, Some(path))
+        }
         CliError::StableIdBaseline { .. } => input(
             ErrorCode::StableIdBaseline,
             ErrorOperation::Validate,

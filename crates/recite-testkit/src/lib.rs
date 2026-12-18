@@ -9,6 +9,7 @@
 //! This crate is not published.
 
 mod answers;
+mod layout;
 mod model_check;
 mod normalize;
 mod observation;
@@ -21,6 +22,7 @@ mod save_points;
 mod strategy;
 
 pub use answers::{Answer, Answers, answers};
+pub use layout::{Scramble, scramble};
 pub use observation::{
     Action, ChoiceObservation, Dialogue, EffectObservation, LineObservation, Observation, Outcome,
     Rejection, Step, drive,

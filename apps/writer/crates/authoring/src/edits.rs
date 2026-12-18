@@ -207,10 +207,13 @@ impl Document {
         // An existing continuation becomes the new reply's target, preserving its
         // destination and comment rather than leaving an unreachable appended choice.
         let header = StatementHeader::choice();
+        let body = self.indent().unit();
         let addition = if divert.is_some() {
-            format!("{prefix}{header}{newline}  New choice.{newline}  ")
+            format!("{prefix}{header}{newline}{body}New choice.{newline}{body}")
         } else {
-            format!("{prefix}{header}{newline}  New choice.{newline}  -> END{newline}{newline}")
+            format!(
+                "{prefix}{header}{newline}{body}New choice.{newline}{body}-> END{newline}{newline}"
+            )
         };
         let mut next = self.source().to_owned();
         next.insert_str(insertion, &addition);

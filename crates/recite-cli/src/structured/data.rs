@@ -77,6 +77,7 @@ pub(super) enum SuccessData {
         diagnostics: Vec<DiagnosticRecord>,
         fixes: Vec<ProseFixRecord>,
     },
+    Format(FormatRecord),
     Compile {
         diagnostics: Vec<DiagnosticRecord>,
         artifact: ArtifactMetadata,
@@ -121,6 +122,8 @@ pub(super) enum ContentDiagnosticData {
         diagnostics: Vec<DiagnosticRecord>,
         fixes: Vec<ProseFixRecord>,
     },
+    /// Files with errors were left alone, or `--check` found files to format.
+    Format(FormatRecord),
     Compile {
         diagnostics: Vec<DiagnosticRecord>,
     },
@@ -141,6 +144,16 @@ pub(super) enum ContentDiagnosticData {
     Import {
         report: Box<ImportReport>,
     },
+}
+
+#[derive(Serialize)]
+pub(super) struct FormatRecord {
+    /// Errors in files that were left alone.
+    pub(super) diagnostics: Vec<DiagnosticRecord>,
+    /// Files rewritten in the canonical layout.
+    pub(super) formatted: Vec<MachinePathProjection>,
+    /// Files not in the canonical layout that `--check` left alone.
+    pub(super) unformatted: Vec<MachinePathProjection>,
 }
 
 #[derive(Clone, Copy, Debug, Serialize)]

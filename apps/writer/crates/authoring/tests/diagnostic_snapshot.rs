@@ -18,6 +18,7 @@ fn diagnostic_views_preserve_source_order_and_retained_reports_across_edits()
         ProjectContext {
             documents: vec![other],
             schema: None,
+            ..Default::default()
         },
     )?;
     let snapshot = document.diagnostic_snapshot();

@@ -64,6 +64,7 @@ pub(crate) enum ErrorCode {
     InvalidProjectRoot,
     MissingFixtureChoice,
     NoInputs,
+    FormatUnsafe,
     StableIdBaseline,
     StableIdEdit,
     BlockUnknown,
@@ -146,6 +147,7 @@ pub(crate) enum ErrorOperation {
     ValidateTarget,
     ExportSchema,
     RenameBlock,
+    Format,
     Import,
     Dispatch,
 }

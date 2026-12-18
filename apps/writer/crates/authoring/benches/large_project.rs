@@ -167,6 +167,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ProjectContext {
                 documents: inputs.clone(),
                 schema: None,
+                ..Default::default()
             },
         )
     })?;

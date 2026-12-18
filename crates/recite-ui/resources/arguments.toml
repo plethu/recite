@@ -591,6 +591,9 @@ replacement = "string"
 [arguments."lsp-code-action-prose-add-word"]
 word = "string"
 
+[arguments."lsp-format-manifest-unreadable"]
+error = "string"
+
 [arguments."writer-plural-category"]
 category = "string"
 
@@ -1017,6 +1020,25 @@ to = "string"
 location = "string"
 from = "string"
 to = "string"
+
+[arguments."cli-fmt-formatted"]
+path = "string"
+
+[arguments."cli-fmt-would-format"]
+path = "string"
+
+[arguments."cli-fmt-summary"]
+changed = "integer"
+count = "integer"
+
+[arguments."cli-fmt-unformatted-check"]
+count = "integer"
+
+[arguments."cli-fmt-already-formatted"]
+count = "integer"
+
+[arguments."cli-error-format-unsafe"]
+path = "string"
 
 [arguments."cli-error-block-unused"]
 asset = "string"

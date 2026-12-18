@@ -43,6 +43,7 @@ pub fn load(report: &recite_config::ProjectDiscoveryReport) -> Result<ProjectCon
             .map(|document| SavedDocument::new(document.key().clone(), document.text()))
             .collect(),
         schema,
+        indent: manifest.source().manifest().format.indent,
     })
 }
 

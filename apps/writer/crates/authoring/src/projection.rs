@@ -183,11 +183,7 @@ fn prose_range(
         .find(|token| token.kind() == ReciteSyntaxKind::Text)
         .ok_or(EditError::Position)?;
     let end = usize::from(last_token.text_range().end());
-    let indentation = header
-        .chars()
-        .take_while(|c| *c == ' ' || *c == '\t')
-        .collect();
-    Ok((start..end, indentation))
+    Ok((start..end, recite_core::indentation(header).to_owned()))
 }
 
 pub(crate) fn offset(source: &str, position: SourcePosition) -> Result<usize, EditError> {

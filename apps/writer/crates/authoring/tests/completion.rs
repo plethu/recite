@@ -36,6 +36,7 @@ fn draft_queries_match_fresh_project_analysis_without_mutating_accepted_state()
             ":: other\n-> END\n",
         )],
         schema: None,
+        ..Default::default()
     };
     let document = Document::in_project(key.clone(), source, context.clone())?;
     let before = document.source_snapshot();

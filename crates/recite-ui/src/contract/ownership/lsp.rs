@@ -7,6 +7,8 @@ macro_rules! lsp_message_ids {
         | MsgId::LspRenameIdCatalogMalformed
         | MsgId::LspRenameIdCatalogUnreadable
         | MsgId::LspRenameIdIncomplete
+        | MsgId::LspFormatUnsafe
+        | MsgId::LspFormatManifestUnreadable
         | MsgId::LspHoverRequires
         | MsgId::LspHoverIf
         | MsgId::LspHoverSpeaker

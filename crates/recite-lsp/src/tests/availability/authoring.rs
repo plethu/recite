@@ -21,6 +21,7 @@ pub(super) fn initialize_advertises_completion_and_hover() {
     assert!(result.capabilities.definition_provider.is_some());
     assert!(result.capabilities.references_provider.is_some());
     assert!(result.capabilities.rename_provider.is_some());
+    assert!(result.capabilities.document_formatting_provider.is_some());
 
     harness.finish();
 }

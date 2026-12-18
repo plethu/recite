@@ -18,6 +18,7 @@ fn extraction_covers_project_with_current_overlay_and_context()
             ),
         ],
         schema: None,
+        ..Default::default()
     };
     let document = Document::in_project(DocumentKey::new("z.recite")?, source, context)?;
     let report = document.extract_catalogue();
@@ -67,6 +68,7 @@ fn example_schema_text_is_included() -> Result<(), Box<dyn std::error::Error>> {
         ProjectContext {
             documents: vec![],
             schema: Some(schema),
+            ..Default::default()
         },
     )?;
     let report = document.extract_catalogue();
