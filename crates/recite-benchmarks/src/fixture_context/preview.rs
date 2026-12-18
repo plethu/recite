@@ -5,7 +5,7 @@ use crate::{BenchmarkResult, error};
 use super::RuntimeFixture;
 
 impl RuntimeFixture {
-    pub fn preview_condition_result(
+    pub fn preview_condition_value(
         &self,
         query: &PreviewConditionQuery,
     ) -> BenchmarkResult<ConditionValue> {

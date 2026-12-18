@@ -20,7 +20,7 @@ impl PreviewProject {
                     PreviewEvent::ConditionRequested(request) => {
                         let value = self
                             .runtime_fixture
-                            .preview_condition_result(request.query())?;
+                            .preview_condition_value(request.query())?;
                         output = resolve_condition(&mut preview, request.id(), value, self)?;
                         progressed = true;
                         break;
@@ -65,7 +65,7 @@ impl PreviewProject {
                     PreviewEvent::ConditionRequested(request) => {
                         let value = self
                             .runtime_fixture
-                            .preview_condition_result(request.query())?;
+                            .preview_condition_value(request.query())?;
                         output = resolve_condition(&mut preview, request.id(), value, self)?;
                         progressed = true;
                         break;
@@ -172,7 +172,7 @@ impl PreviewProject {
                     PreviewEvent::ConditionRequested(request) => {
                         let value = self
                             .runtime_fixture
-                            .preview_condition_result(request.query())?;
+                            .preview_condition_value(request.query())?;
                         output = resolve_condition(preview, request.id(), value, self)?;
                         progressed = true;
                         break;

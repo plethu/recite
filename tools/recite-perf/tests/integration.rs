@@ -10,6 +10,8 @@ mod prepare_constructors;
 mod prepare_later_cases;
 #[path = "prepare_locales.rs"]
 mod prepare_locales;
+#[path = "prepare_preview_resolve.rs"]
+mod prepare_preview_resolve;
 #[path = "summaries.rs"]
 mod summaries;
 #[path = "support/mod.rs"]
