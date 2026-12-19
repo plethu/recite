@@ -68,24 +68,26 @@ run = "just editor zed fmt --check"
 extends = "cached-check"
 run = "just quality _fmt"
 
-# Include tracked discovery and the separately installed analyzer.
+# Include tracked discovery and the separately installed analyzer, read from its manifest: starting
+# PowerShell for its version can pass the 30-second limit on a cache input while the gate compiles.
 [tasks."check:fmt-other".cache]
 enabled = true
 command_inputs = [
     "git ls-files -z '*justfile' '*.just' '*.gd'",
-    '''pwsh -NoProfile -Command '$ErrorActionPreference="Stop"; Import-Module ./target/quality/powershell/PSScriptAnalyzer/$env:RECITE_PSSA_VERSION/PSScriptAnalyzer.psd1; (Get-Module PSScriptAnalyzer).Version.ToString()' ''',
+    "cat target/quality/powershell/PSScriptAnalyzer/$RECITE_PSSA_VERSION/PSScriptAnalyzer.psd1",
 ]
 
 [tasks."check:lint-other"]
 extends = "cached-check"
 run = "just quality _lint"
 
-# Include tracked discovery and the separately installed analyzer.
+# Include tracked discovery and the separately installed analyzer, read from its manifest: starting
+# PowerShell for its version can pass the 30-second limit on a cache input while the gate compiles.
 [tasks."check:lint-other".cache]
 enabled = true
 command_inputs = [
     "git ls-files -z '*justfile' '*.just' '*.gd'",
-    '''pwsh -NoProfile -Command '$ErrorActionPreference="Stop"; Import-Module ./target/quality/powershell/PSScriptAnalyzer/$env:RECITE_PSSA_VERSION/PSScriptAnalyzer.psd1; (Get-Module PSScriptAnalyzer).Version.ToString()' ''',
+    "cat target/quality/powershell/PSScriptAnalyzer/$RECITE_PSSA_VERSION/PSScriptAnalyzer.psd1",
 ]
 
 [tasks."check:spelling"]
