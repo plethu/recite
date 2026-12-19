@@ -36,6 +36,7 @@ bench = ["dep:recite-benchmarks"]
 clap.workspace = true
 clap_complete.workspace = true
 crossterm.workspace = true
+fontique.workspace = true
 hex.workspace = true
 # PDF writing for `export --format script`.
 krilla.workspace = true
@@ -75,6 +76,10 @@ unicode-width.workspace = true
 recite-benchmarks = { path = "../recite-benchmarks" }
 strum = { version = "=0.28.0", features = ["derive"] }
 wait-timeout = "0.2.1"
+
+[package.metadata.cargo-machete]
+# Named only to load fontconfig at run time for parley.
+ignored = ["fontique"]
 
 [lints]
 workspace = true

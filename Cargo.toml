@@ -113,6 +113,9 @@ hex = "0.4.3"
 harper-core = { version = "3.2.0", default-features = false, features = ["concurrent"] }
 krilla = { version = "0.8.2", default-features = false }
 parley = "0.14.0"
+# Loads fontconfig when the PDF script first needs a system font, so building needs no fontconfig
+# headers and running needs no fontconfig library.
+fontique = { version = "0.14.0", default-features = false, features = ["fontconfig-dlopen"] }
 insta = { version = "1.47.2", default-features = false }
 language-tags = "0.3.2"
 memchr = "2.8.0"
