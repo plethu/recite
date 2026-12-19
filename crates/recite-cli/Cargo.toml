@@ -17,6 +17,10 @@ autotests = false
 # build. Homebrew installs the completions directory under `share/recite`.
 include = ["../../target/notices/recite/THIRD-PARTY-NOTICES.md", "../../target/completions/"]
 
+[package.metadata.cargo-machete]
+# Named only to load fontconfig at run time for parley.
+ignored = ["fontique"]
+
 [lib]
 name = "recite_cli"
 
@@ -76,10 +80,6 @@ unicode-width.workspace = true
 recite-benchmarks = { path = "../recite-benchmarks" }
 strum = { version = "=0.28.0", features = ["derive"] }
 wait-timeout = "0.2.1"
-
-[package.metadata.cargo-machete]
-# Named only to load fontconfig at run time for parley.
-ignored = ["fontique"]
 
 [lints]
 workspace = true
