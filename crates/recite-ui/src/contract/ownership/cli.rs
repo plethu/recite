@@ -134,6 +134,7 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpGroupBuilding
         | MsgId::CliHelpGroupLocalisation
         | MsgId::CliHelpGroupRunning
+        | MsgId::CliHelpGroupScripts
         | MsgId::CliHelpGroupHelp
         | MsgId::CliSuccessOk
         | MsgId::CliNoteLabel
@@ -300,7 +301,7 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorCatalogRefresh
         | MsgId::CliErrorCatalogChanged
         | MsgId::CliErrorCoverageRequirements
-        | MsgId::CliErrorRecordingLocale
+        | MsgId::CliErrorCatalogLocale
         | MsgId::CliErrorRecordingSidecar
         | MsgId::CliErrorRecordingHandoff
         | MsgId::CliErrorMissingFixtureChoice

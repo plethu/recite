@@ -17,6 +17,7 @@ png = "0.18"
 recite-core.workspace = true
 recite-compiler.workspace = true
 recite-config = { path = "../../../../crates/recite-config" }
+recite-fonts.workspace = true
 recite-runtime.workspace = true
 recite-writer-app.workspace = true
 recite-writer-model.workspace = true

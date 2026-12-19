@@ -5,6 +5,7 @@
 #
 # Measured 11 December 2026 on x86_64-unknown-linux-gnu, dist profile with symbols stripped:
 # recite 30,652,008 and recite-lsp 23,784,792 bytes. Measured again on 12 December, once
-# `recite bench` moved behind a feature: recite 27,597,648 bytes.
-x86_64-unknown-linux-gnu recite 30357413
+# `recite bench` moved behind a feature: recite 27,597,648 bytes. Measured again on 19 December,
+# once `recite export` set PDFs in the bundled fonts: recite 35,091,736 bytes.
+x86_64-unknown-linux-gnu recite 38600910
 x86_64-unknown-linux-gnu recite-lsp 26163271

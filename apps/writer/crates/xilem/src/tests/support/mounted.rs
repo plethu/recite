@@ -12,7 +12,6 @@ use masonry::{
     testing::TestHarnessParams,
 };
 use recite_config::WriterConfig;
-use recite_writer_session::typography::BUNDLED_FONTS;
 use std::sync::Arc;
 use xilem::WidgetView;
 pub(crate) use xilem::testing::{Query, ViewHarness};
@@ -68,10 +67,10 @@ pub(crate) fn mount_with<S: Themed + 'static, L: Logic<S>>(
     let mut mounted = ViewHarness::with_params(state, logic, params);
     let harness = mounted.harness_mut();
     harness.set_default_properties(theme.properties);
-    for (_, bytes) in BUNDLED_FONTS {
+    for face in recite_fonts::ALL {
         harness
             .render_root()
-            .register_fonts(Blob::new(Arc::new(bytes.to_vec())));
+            .register_fonts(Blob::new(Arc::new(face.data.to_vec())));
     }
     // An app delivers the actions its first layout raises, such as a resize observer's, before
     // anyone can type; left queued, they would reach the view with the first input.

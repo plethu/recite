@@ -376,6 +376,7 @@ fn incomplete_test_locale_is_not_a_support_claim_but_falls_back() {
         catalog.format(MsgId::PlayStart, &args),
         "recite play  asset asset-1  block start"
     );
+    assert_eq!(catalog.locale(), "en-US");
 }
 
 #[test]

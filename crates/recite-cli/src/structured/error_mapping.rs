@@ -216,6 +216,22 @@ pub(crate) fn structured_error(
             Some(related),
             None,
         ),
+        CliError::ExportOutput { output } => (
+            ErrorCategory::Input,
+            ErrorCode::Write,
+            ErrorOperation::WriteOutput,
+            Some(output),
+            None,
+            None,
+        ),
+        CliError::ExportPdf { .. } => (
+            ErrorCategory::Internal,
+            ErrorCode::Write,
+            ErrorOperation::WriteOutput,
+            None,
+            None,
+            None,
+        ),
         CliError::PlayEof { .. } => {
             unsupported(ErrorCode::PlayEof, fallback_operation, fallback_path)
         }

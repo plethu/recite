@@ -84,6 +84,8 @@ mod neovim_message_ids;
 mod report_message_ids;
 #[path = "inventory/message_ids/save.rs"]
 mod save_message_ids;
+#[path = "inventory/message_ids/script.rs"]
+mod script_message_ids;
 #[path = "inventory/message_ids/tui.rs"]
 mod tui_message_ids;
 #[path = "inventory/message_ids/vscode.rs"]

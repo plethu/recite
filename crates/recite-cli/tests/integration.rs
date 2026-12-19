@@ -85,6 +85,8 @@ mod scale_stress;
 mod schema_export;
 #[path = "schema_inspection.rs"]
 mod schema_inspection;
+#[path = "script_export.rs"]
+mod script_export;
 #[path = "structured_command.rs"]
 mod structured_command;
 #[path = "structured_validate.rs"]

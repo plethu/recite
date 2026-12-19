@@ -1,9 +1,9 @@
-# Writer fonts
+# Recite fonts
 
-Writer embeds these OFL 1.1 families with `include_bytes!` and registers them at launch from the
-shared inventory and fallback chains in `crates/session/src/typography.rs`. Both native adapters
-register that inventory, so these families resolve without system fonts. Each family's licence is
-`OFL.txt` in its folder; packages install them under `licenses/fonts/`.
+`recite-fonts` embeds these OFL 1.1 families with `include_bytes!`. Writer registers all of them at
+launch, with the fallback chains in `apps/writer/crates/session/src/typography.rs`; `recite export`
+sets PDF scripts in Literata, IBM Plex Sans and Mono with the Fraunces display cut for titles. Each
+family's licence is `OFL.txt` in its folder; packages install them under `licenses/fonts/`.
 
 | file                                                                          | registered as      | version | source                                                         | axes                                  |
 | ----------------------------------------------------------------------------- | ------------------ | ------- | -------------------------------------------------------------- | ------------------------------------- |

@@ -34,6 +34,11 @@ const LATER_CASES: &[LaterCase] = &[
         module: "change_report",
         owner: "crates/recite-compiler/src/authoring/coverage/reached.rs",
     },
+    LaterCase {
+        function: "dialogue_script",
+        module: "script",
+        owner: "crates/recite-compiler/src/authoring/script/stats/loops.rs",
+    },
 ];
 
 /// Leaves out of the control each case whose owner it lacks, and names them.

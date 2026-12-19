@@ -48,7 +48,7 @@ pub(super) fn changes(
     for locale in languages {
         let catalog = locale
             .as_deref()
-            .and_then(|locale| project.recording_catalog(locale));
+            .and_then(|locale| project.catalog_for(locale));
         let stored = StoredSidecar::read(&project.root, locale.as_deref())?;
         if stored.source.is_none() {
             continue;

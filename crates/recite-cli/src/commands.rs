@@ -29,6 +29,7 @@ pub(crate) mod block;
 mod catalog;
 mod coverage;
 mod edit_project;
+mod export;
 pub(crate) mod fmt;
 mod id;
 mod new;
@@ -39,6 +40,8 @@ mod recording;
 mod report;
 pub(crate) mod save;
 mod schema;
+mod script_project;
+mod stats;
 mod validate;
 #[cfg(feature = "bench")]
 use bench::bench_command;
@@ -77,6 +80,8 @@ pub(crate) fn run_command(
         Command::Trace(args) => trace_command(&args, stdout, messages),
         Command::Coverage(args) => coverage::run(&args, stdout, stderr, messages),
         Command::Report(args) => report::run(&args, stdout, stderr, messages),
+        Command::Export(args) => export::run(&args, stdout, stderr, messages),
+        Command::Stats(args) => stats::run(&args, stdout, stderr, messages),
         Command::Play(args) => run_play_command(args, stdout, stderr),
         Command::Bench(args) => bench_command(args, stdout),
         Command::Completions(args) => {

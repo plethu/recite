@@ -21,10 +21,7 @@ fn root(widget: NewWidget<impl Widget>) -> RenderRoot {
             size: (400, 150).into(),
             scale_factor: 1.,
             test_font: Some(Blob::new(Arc::new(
-                include_bytes!(
-                    "../../../../../../assets/fonts/ibm-plex-mono/IBMPlexMono-Regular.ttf"
-                )
-                .to_vec(),
+                recite_fonts::IBM_PLEX_MONO.data.to_vec(),
             ))),
         },
     );
@@ -61,10 +58,7 @@ fn mounted(writer: &crate::Writer, active: usize) -> (RenderRoot, WidgetId) {
             size: (900, 500).into(),
             scale_factor: 1.,
             test_font: Some(Blob::new(Arc::new(
-                include_bytes!(
-                    "../../../../../../assets/fonts/ibm-plex-mono/IBMPlexMono-Regular.ttf"
-                )
-                .to_vec(),
+                recite_fonts::IBM_PLEX_MONO.data.to_vec(),
             ))),
         },
     );

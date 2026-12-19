@@ -9,6 +9,7 @@ mod input_state;
 mod query;
 mod recording;
 mod schema_summary;
+mod script;
 mod snapshot;
 mod state;
 mod summary;
@@ -75,6 +76,11 @@ pub use schema_summary::{
     SchemaFreshnessSnapshotIdentity, SchemaFreshnessUnavailableReason, SchemaOwnership,
     SchemaSourceSummary, SchemaSummary, SchemaSummaryBuildError, SchemaSummaryEvidence,
     SchemaSummaryEvidenceBuilder, SchemaSummaryEvidenceError, SchemaTypeSummary, SpeakerSummary,
+};
+pub use script::{
+    READ_ALOUD_WORDS_PER_MINUTE, Script, ScriptArm, ScriptBlock, ScriptChoice, ScriptEntry,
+    ScriptLine, ScriptLocation, ScriptSources, ScriptSpeaker, ScriptStats, ScriptTarget,
+    SpeakerWords, Stretch, WordCount, Wording, WordingLanguage, script,
 };
 pub use snapshot::{
     AnalysisDelta, AuthoringSnapshot, CatalogSnapshot, DiagnosticCollection, DiagnosticIter,

@@ -1,0 +1,15 @@
+[package]
+name = "recite-fonts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The OFL type families Recite's tools embed. Internal to Recite's tools, with no API stability promise."
+readme.workspace = true
+repository.workspace = true
+license = "(MIT OR Apache-2.0) AND OFL-1.1"
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lints]
+workspace = true

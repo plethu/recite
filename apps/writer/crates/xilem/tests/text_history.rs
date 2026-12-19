@@ -14,9 +14,7 @@ fn area(text: &str) -> TestHarness<TextArea<true>> {
     harness.edit_root_widget(|mut widget| {
         let (fonts, _) = widget.ctx.text_contexts();
         let registered = fonts.collection.register_fonts(
-            masonry::peniko::Blob::new(std::sync::Arc::new(
-                include_bytes!("../../../assets/fonts/literata/Literata-Variable.ttf").to_vec(),
-            )),
+            masonry::peniko::Blob::new(std::sync::Arc::new(recite_fonts::LITERATA.data.to_vec())),
             None,
         );
         fonts.collection.set_generic_families(

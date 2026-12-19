@@ -13,6 +13,7 @@ members = [
     "crates/recite-ffi",
     "crates/recite-fixture",
     "crates/recite-fixturegen",
+    "crates/recite-fonts",
     "crates/recite-godot",
     "crates/recite-import",
     "crates/recite-wasm",
@@ -110,6 +111,8 @@ hex = "0.4.3"
 # Offline Apache-2.0 spelling and grammar engine behind the default `prose` features.
 # Threaded (`concurrent`) so editor workers can share one checker; no thesaurus.
 harper-core = { version = "3.2.0", default-features = false, features = ["concurrent"] }
+krilla = { version = "0.8.2", default-features = false }
+parley = "0.14.0"
 insta = { version = "1.47.2", default-features = false }
 language-tags = "0.3.2"
 memchr = "2.8.0"
@@ -130,6 +133,7 @@ recite-parser = { path = "crates/recite-parser", version = "0.3.1" }
 recite-prose = { path = "crates/recite-prose", version = "=0.3.1", default-features = false }
 recite-runtime = { path = "crates/recite-runtime", version = "0.3.1" }
 recite-testkit = { path = "crates/recite-testkit" }
+recite-fonts = { path = "crates/recite-fonts", version = "=0.3.1" }
 recite-ui = { path = "crates/recite-ui", version = "=0.3.1" }
 rmp-serde = "1.3.1"
 rpds = "1.2.1"
@@ -147,6 +151,7 @@ unicase = "=2.7.0"
 unicode-ident = "1.0.22"
 # Unicode normalization for conservative case-insensitive output identities.
 unicode-normalization = "0.1.25"
+unicode-segmentation = "1.14.0"
 unicode-width = "0.2.0"
 wasm-bindgen = "=0.2.128"
 

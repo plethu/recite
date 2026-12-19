@@ -147,6 +147,12 @@ impl std::fmt::Display for CliError {
                 display_path(input),
                 display_path(output)
             ),
+            Self::ExportOutput { output } => write!(
+                formatter,
+                "can't tell what to write from {}; name it .md, .html or .pdf",
+                display_path(output)
+            ),
+            Self::ExportPdf { reason } => write!(formatter, "couldn't write the PDF: {reason}"),
             Self::PlayEof { field } => {
                 write!(formatter, "reached EOF while reading {field}")
             }

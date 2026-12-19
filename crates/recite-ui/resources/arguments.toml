@@ -1012,7 +1012,7 @@ sidecar = "string"
 [arguments."cli-recording-import-applied"]
 sidecar = "string"
 
-[arguments."cli-error-recording-locale"]
+[arguments."cli-error-catalog-locale"]
 locale = "string"
 
 [arguments."cli-error-recording-sidecar"]
@@ -1267,6 +1267,72 @@ count = "integer"
 [arguments."cli-report-catalog"]
 catalog = "string"
 count = "integer"
+
+[arguments."cli-script-language"]
+locale = "string"
+
+[arguments."cli-script-if"]
+condition = "string"
+
+[arguments."cli-script-case"]
+condition = "string"
+case = "string"
+
+[arguments."cli-script-case-other"]
+condition = "string"
+
+[arguments."cli-script-requires"]
+condition = "string"
+
+[arguments."cli-script-continued"]
+name = "string"
+
+[arguments."cli-script-effect"]
+mode = "string"
+call = "string"
+
+[arguments."cli-export-written"]
+output = "string"
+
+[arguments."cli-stats-total"]
+words = "integer"
+lines = "integer"
+time = "string"
+pace = "integer"
+
+[arguments."cli-stats-speaker"]
+speaker = "string"
+words = "integer"
+lines = "integer"
+time = "string"
+
+[arguments."cli-stats-choices"]
+words = "integer"
+count = "integer"
+
+[arguments."cli-stats-stretch"]
+first = "string"
+last = "string"
+block = "string"
+lines = "integer"
+words = "integer"
+time = "string"
+
+[arguments."cli-stats-minutes"]
+minutes = "integer"
+seconds = "integer"
+
+[arguments."cli-stats-seconds"]
+seconds = "integer"
+
+[arguments."cli-error-block-unknown"]
+block = "string"
+
+[arguments."cli-error-export-output"]
+output = "string"
+
+[arguments."cli-error-export-pdf"]
+reason = "string"
 
 [arguments."cli-coverage-summary"]
 asset = "string"

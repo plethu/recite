@@ -4,14 +4,16 @@ use std::collections::BTreeSet;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use recite_compiler::compile::CompileInput;
+use recite_compiler::compile::{CompileInput, CompileRequest};
 use recite_config::{ProjectDiscoveryReport, discover_project};
+use recite_core::compiled::CompiledDialogue;
 use recite_core::po::PoDocument;
+use recite_core::project::ProjectScene;
 use recite_core::schema::ProjectSchema;
 
 use crate::diagnostics::report_diagnostics;
 use crate::error::{CliError, LocalisationError};
-use crate::fs::display_path;
+use crate::fs::{compile_options, display_path};
 use crate::i18n::Messages;
 
 /// One dialogue PO catalogue as read from disk.
@@ -43,6 +45,9 @@ pub(super) struct ProjectFiles {
     pub(super) schema_path: Option<PathBuf>,
     pub(super) documents: Vec<(String, String)>,
     pub(super) direction: Vec<String>,
+    /// The language `[prose]` checks the source in, when the manifest names one.
+    pub(super) source_language: Option<String>,
+    pub(super) scenes: Vec<ProjectScene>,
     pub(super) catalogs: Vec<CatalogFile>,
 }
 
@@ -105,6 +110,8 @@ impl ProjectFiles {
             })
             .collect();
         let direction = manifest.source().manifest().recording.direction.clone();
+        let source_language = manifest.source().manifest().prose.language.clone();
+        let scenes = manifest.source().manifest().scenes.clone();
 
         let mut paths = report
             .catalogs()
@@ -147,15 +154,42 @@ impl ProjectFiles {
             schema_path,
             documents,
             direction,
+            source_language,
+            scenes,
             catalogs,
         })
     }
 
-    /// The catalogue a recording language reads: the first that names the language.
-    pub(super) fn recording_catalog(&self, locale: &str) -> Option<&CatalogFile> {
+    /// The catalogue of a dialogue language: the first that names it.
+    pub(super) fn catalog_for(&self, locale: &str) -> Option<&CatalogFile> {
         self.catalogs
             .iter()
             .find(|catalog| catalog.locale().as_deref() == Some(locale))
+    }
+
+    /// The catalogue for a locale, refusing one that no catalogue declares.
+    pub(super) fn require_catalog(&self, locale: &str) -> Result<&PoDocument, CliError> {
+        self.catalog_for(locale)
+            .map(|catalog| &catalog.document)
+            .ok_or_else(|| {
+                CliError::Localisation(LocalisationError::CatalogLocale {
+                    locale: locale.to_owned(),
+                })
+            })
+    }
+
+    /// Compiles the sources against the schema, reporting diagnostics and refusing a project that
+    /// doesn't compile.
+    pub(super) fn compile(
+        &self,
+        asset: &str,
+        stderr: &mut dyn Write,
+        messages: &Messages,
+    ) -> Result<CompiledDialogue, CliError> {
+        let options = compile_options(asset, self.schema.as_ref())?;
+        let report = CompileRequest::new(self.inputs(), options, self.schema.as_ref()).asset()?;
+        report_diagnostics(stderr, messages, report.diagnostics.iter())?;
+        Ok(report.asset.ok_or(CliError::Diagnostics)?.dialogue)
     }
 
     /// Each language a catalogue names, once, in catalogue order.

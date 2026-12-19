@@ -62,6 +62,8 @@ mod authoring_schema_producer_contract;
 mod authoring_schema_queries;
 #[path = "authoring_schema_summary.rs"]
 mod authoring_schema_summary;
+#[path = "authoring_script.rs"]
+mod authoring_script;
 #[path = "authoring_snapshot.rs"]
 mod authoring_snapshot;
 #[path = "authoring_source_queries.rs"]

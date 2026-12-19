@@ -9,7 +9,7 @@ pub(crate) enum LocalisationError {
     CatalogMalformed { catalog: String, detail: String },
     CatalogRefresh { catalog: String, detail: String },
     CatalogChanged { catalog: String },
-    RecordingLocale { locale: String },
+    CatalogLocale { locale: String },
     RecordingSidecar { sidecar: String, detail: String },
     RecordingHandoff { file: String, detail: String },
 }
@@ -27,7 +27,7 @@ impl fmt::Display for LocalisationError {
                 formatter,
                 "catalogue {catalog} changed during the refresh; run the refresh again"
             ),
-            Self::RecordingLocale { locale } => write!(
+            Self::CatalogLocale { locale } => write!(
                 formatter,
                 "no catalogue declares Language `{locale}`; add one to [discovery].catalogs"
             ),
@@ -59,8 +59,8 @@ impl LocalisationError {
                 MsgId::CliErrorCatalogChanged,
                 [("catalog", catalog.clone())],
             ),
-            Self::RecordingLocale { locale } => {
-                messages.format(MsgId::CliErrorRecordingLocale, [("locale", locale.clone())])
+            Self::CatalogLocale { locale } => {
+                messages.format(MsgId::CliErrorCatalogLocale, [("locale", locale.clone())])
             }
             Self::RecordingSidecar { sidecar, detail } => messages.format(
                 MsgId::CliErrorRecordingSidecar,

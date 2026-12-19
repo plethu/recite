@@ -10,7 +10,6 @@ use std::path::{Path, PathBuf};
 use recite_compiler::authoring::{
     RecordingEntry, RecordingItem, RecordingState, handoff_rows, recording_items, recording_report,
 };
-use recite_compiler::compile::CompileRequest;
 use recite_core::recording::{HandoffRow, RecordingSidecar};
 use serde_json::json;
 
@@ -18,9 +17,8 @@ use crate::args::{
     ExportState, HandoffFormat, RecordingCommand, RecordingExportArgs, RecordingStatusArgs,
     ReportFormat,
 };
-use crate::diagnostics::report_diagnostics;
 use crate::error::{CliError, LocalisationError};
-use crate::fs::{compile_options, display_path, write_staged};
+use crate::fs::{display_path, write_staged};
 use crate::i18n::{Messages, MsgId};
 use crate::ink::Ink;
 use recite_ui::UiArg;
@@ -63,23 +61,10 @@ impl Recording {
         messages: &Messages,
     ) -> Result<Self, CliError> {
         let files = ProjectFiles::load(project_root, &[], stderr, messages)?;
-        let options = compile_options("recording.recitec", files.schema.as_ref())?;
-        let report = CompileRequest::new(files.inputs(), options, files.schema.as_ref()).asset()?;
-        report_diagnostics(stderr, messages, report.diagnostics.iter())?;
-        let dialogue = report.asset.ok_or(CliError::Diagnostics)?.dialogue;
-        let catalog = match locale {
-            None => None,
-            Some(locale) => Some(
-                &files
-                    .recording_catalog(locale)
-                    .ok_or_else(|| {
-                        CliError::Localisation(LocalisationError::RecordingLocale {
-                            locale: locale.to_owned(),
-                        })
-                    })?
-                    .document,
-            ),
-        };
+        let dialogue = files.compile("recording.recitec", stderr, messages)?;
+        let catalog = locale
+            .map(|locale| files.require_catalog(locale))
+            .transpose()?;
         let items = recording_items(&dialogue, &files.direction, catalog);
 
         let stored = StoredSidecar::read(&files.root, locale)?;

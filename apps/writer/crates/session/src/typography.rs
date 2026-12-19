@@ -1,6 +1,4 @@
 //! Authored local font fallback chains shared by native Writer adapters.
-mod embedded;
-pub use embedded::BUNDLED_FONTS;
 /// Font fallbacks stay local. Both adapters register the bundled OFL faces before
 /// falling back to the system's families for scripts those faces do not cover.
 pub const FONT_UI: &[&str] = &[

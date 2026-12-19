@@ -102,6 +102,11 @@ exceptions = [
     { crate = "encase_derive_impl", allow = [
         "MIT-0",
     ] },
+    # The type families Writer and the CLI's PDF export embed; each family's OFL text ships in
+    # the notices and Writer's packages.
+    { crate = "recite-fonts", allow = [
+        "OFL-1.1",
+    ] },
 ]
 
 [sources]

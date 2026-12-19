@@ -25,8 +25,8 @@ own lockfile for the pinned toolkit forks. Creating a PO catalogue needs GNU get
 `PATH`), and so does the full test gate.
 
 Writer bundles Latin, Cyrillic and Greek faces; other scripts use system fonts (on Linux, the Noto
-families listed in [`assets/fonts/FONTS.md`](assets/fonts/FONTS.md)). Right-to-left text is shaped
-within a line, but paragraphs are laid out left to right.
+families listed in [`FONTS.md`](../../crates/recite-fonts/fonts/FONTS.md)). Right-to-left text is
+shaped within a line, but paragraphs are laid out left to right.
 
 ## Crates
 

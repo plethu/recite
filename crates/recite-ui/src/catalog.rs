@@ -172,6 +172,16 @@ impl UiCatalog {
     pub fn requested_locale(&self) -> &LanguageIdentifier {
         &self.requested
     }
+
+    /// The locale the text comes from: the first in the fallback chain with resources. A locale's
+    /// resources load whole or not at all, so every message shares it.
+    #[must_use]
+    pub fn locale(&self) -> &str {
+        self.fallback_keys
+            .iter()
+            .find(|key| self.bundles.contains_key(key.as_str()))
+            .map_or(DEFAULT_LOCALE, String::as_str)
+    }
 }
 
 fn langid(value: &str) -> LanguageIdentifier {

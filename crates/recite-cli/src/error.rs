@@ -127,6 +127,14 @@ pub(crate) enum CliError {
         output: PathBuf,
         input: PathBuf,
     },
+    /// `export --output` names a file whose extension picks no format.
+    ExportOutput {
+        output: PathBuf,
+    },
+    /// The script couldn't be written as a PDF.
+    ExportPdf {
+        reason: String,
+    },
     PlayEof {
         field: &'static str,
     },

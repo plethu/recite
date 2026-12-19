@@ -9,7 +9,7 @@ mod slot;
 mod view;
 mod welcome;
 pub(crate) use recite_writer_app::shell::*;
-use recite_writer_session::{startup::LaunchOptions, typography::BUNDLED_FONTS};
+use recite_writer_session::startup::LaunchOptions;
 use std::ops::{Deref, DerefMut};
 use xilem::winit::dpi;
 use xilem::winit::error;
@@ -84,9 +84,9 @@ pub(super) fn application(
         )
     })
     .with_default_properties(defaults);
-    BUNDLED_FONTS
+    recite_fonts::ALL
         .iter()
-        .fold(application, |app, (_, bytes)| app.with_font(bytes.to_vec()))
+        .fold(application, |app, face| app.with_font(face.data.to_vec()))
 }
 
 #[cfg(test)]

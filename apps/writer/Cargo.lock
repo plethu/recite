@@ -6110,6 +6110,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "unicode-segmentation",
 ]
 
 [[package]]
@@ -6161,6 +6162,10 @@ dependencies = [
  "thiserror 2.0.21",
  "toml 1.2.3+spec-1.1.0",
 ]
+
+[[package]]
+name = "recite-fonts"
+version = "0.3.1"
 
 [[package]]
 name = "recite-parser"
@@ -6222,6 +6227,7 @@ dependencies = [
  "recite-compiler",
  "recite-config",
  "recite-core",
+ "recite-fonts",
  "recite-runtime",
  "recite-writer-app",
  "recite-writer-model",

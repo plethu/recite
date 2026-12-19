@@ -80,6 +80,11 @@ pub(super) fn default<'a>(
             ErrorOperation::DiscoverProject,
             fallback_path,
         ),
+        ProjectDefaultError::BlockUnknown { .. } => input(
+            ErrorCode::BlockUnknown,
+            ErrorOperation::DiscoverProject,
+            fallback_path,
+        ),
         ProjectDefaultError::SchemaFreshPair
         | ProjectDefaultError::SchemaFreshNoSchema
         | ProjectDefaultError::SchemaFreshNoProducer
