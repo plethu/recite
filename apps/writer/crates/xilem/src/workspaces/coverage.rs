@@ -12,7 +12,7 @@ use crate::presentation::tokens::size;
 use crate::presentation::{Type, control_inset, paragraph, print, space, text_button};
 use recite_compiler::authoring::CoverageUnit;
 use recite_writer_app::workspaces::coverage::{
-    Outcome, gap_context, gap_words, gaps_heading, run_note, summary, unreadable_note,
+    Outcome, gap_context, gap_words, gaps_heading, not_run_note, run_note, summary,
 };
 use recite_writer_model::FixtureCoverage;
 use xilem::accessibility::Accessibility;
@@ -208,14 +208,15 @@ fn report(
         .runs()
         .zip(fixtures)
         .filter_map(|((outcome, _), fixture)| {
-            run_note(&fixture.path, outcome).map(|note| (note, fixture.path.clone()))
+            run_note(&fixture.path, outcome)
+                .map(|(label, note)| (label, note, fixture.path.clone()))
         })
-        .map(|(note, fixture)| slip(writer, "Stopped early", note, fixture, width))
-        .chain(coverage.unreadable.iter().map(|(fixture, error)| {
+        .map(|(label, note, fixture)| slip(writer, label, note, fixture, width))
+        .chain(coverage.not_run.iter().map(|(fixture, problem)| {
             slip(
                 writer,
-                "Unreadable",
-                unreadable_note(&fixture.key, error),
+                "Did not run",
+                not_run_note(&fixture.key, problem),
                 fixture.key.clone(),
                 width,
             )

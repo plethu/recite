@@ -53,7 +53,7 @@ pub(super) fn write_text(
             run_text(messages, fixture(index), outcome, steps)
         )?;
     }
-    if !report.is_complete() {
+    if !report.runs().all(|(outcome, _)| outcome.reached_end()) {
         writeln!(stdout, "{}", messages.text(MsgId::CliCoveragePartial))?;
     }
     for (kind, message) in KINDS {

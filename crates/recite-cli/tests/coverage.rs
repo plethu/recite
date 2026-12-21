@@ -177,7 +177,7 @@ fn a_reply_per_visit_runs_a_looping_scene_to_its_end() {
     let text = coverage(temp.path(), &["--fixture", "short.toml"]);
     assert!(
         stdout(&text).contains(
-            "short.toml: stopped; at gate.recite:2 the next reply should be one of `unlock`, `wait`, \
+            "short.toml: at gate.recite:2 the next reply should be one of `unlock`, `wait`, \
              `leave`; the prompt was reached again, but the fixture lists only 1 reply for it"
         ),
         "{}",

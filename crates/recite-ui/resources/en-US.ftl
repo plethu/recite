@@ -188,7 +188,7 @@ cli-coverage-run-choices-used-up = {"  "}{$fixture}: stopped; prompt `{$key}` wa
         [one] {$listed} choice
        *[other] {$listed} choices
     } for it
-cli-coverage-run-reply = {"  "}{$fixture}: stopped; {$reason}
+cli-coverage-run-reply = {"  "}{$fixture}: {$reason}
 cli-coverage-run-unacknowledged-effect = {"  "}{$fixture}: stopped at blocking effect `{$effect}`; set [effects] auto_ack_blocking to continue
 cli-coverage-run-error = {"  "}{$fixture}: failed: {$message}
 cli-coverage-partial = partial: not every run reached the end of the scene

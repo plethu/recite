@@ -122,7 +122,8 @@ pub(super) fn navigated<V: WidgetView<App, Widget = Passthrough>>(stage: &mut St
     stage.warnings.push("navigation did not finish".into());
 }
 
-/// Two scenes to start from and, with `fixtures`, a hub fixture that leaves and one that stops at the hub.
+/// Two scenes to start from and, with `fixtures`, two for the hub, one leaving and one stopping
+/// there, and one for the harbour.
 pub(super) fn coverage_project(path: &Path, fixtures: bool) {
     let manifest = fs::read_to_string(path.join("recite.project.toml")).expect("sample manifest");
     let discovery = if fixtures {
@@ -143,14 +144,19 @@ pub(super) fn coverage_project(path: &Path, fixtures: bool) {
         fs::create_dir(path.join("fixtures")).expect("fixtures folder");
         fs::write(
             path.join("fixtures/leave.toml"),
-            "[dialogue]\nchoices = [\"leave_desk\"]\n",
+            "[dialogue]\nscene = \"relay\"\nchoices = [\"leave_desk\"]\n",
         )
         .expect("leaving fixture");
         fs::write(
             path.join("fixtures/history.toml"),
-            "[dialogue]\nchoices = [\"ask_station\", \"ask_names\"]\n",
+            "[dialogue]\nscene = \"relay\"\nchoices = [\"ask_station\", \"ask_names\"]\n",
         )
         .expect("stopping fixture");
+        fs::write(
+            path.join("fixtures/harbour.toml"),
+            "[dialogue]\nscene = \"harbour\"\n",
+        )
+        .expect("harbour fixture");
     }
 }
 

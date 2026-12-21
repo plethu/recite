@@ -183,6 +183,15 @@ impl RunOutcome {
     pub fn is_completed(&self) -> bool {
         matches!(self, Self::Completed)
     }
+
+    /// Whether the scene ended, even with replies the fixture never used.
+    #[must_use]
+    pub fn reached_end(&self) -> bool {
+        matches!(
+            self,
+            Self::Completed | Self::Failed(RunFailure::Reply(ReplyFailure::LeftOver { .. }))
+        )
+    }
 }
 
 /// Why a run stopped early. All but `Error` are values or choices the fixture did not supply; the run never

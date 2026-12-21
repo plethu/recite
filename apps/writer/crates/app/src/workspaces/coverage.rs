@@ -299,12 +299,12 @@ pub fn summary(coverage: &FixtureCoverage) -> String {
 }
 
 /// Why a fixture could not run, as a sentence.
-pub fn unreadable_note(fixture: &str, error: impl std::fmt::Display) -> String {
-    format!("{fixture} could not be read, so it did not run: {error}")
+pub fn not_run_note(fixture: &str, problem: impl std::fmt::Display) -> String {
+    format!("{fixture} did not run: {problem}")
 }
 
-/// Why a fixture stopped before the end, as a sentence, or nothing when it ran through.
-pub fn run_note(fixture: &str, outcome: &RunOutcome) -> Option<String> {
+/// What was wrong with a fixture's run, as a label and a sentence; nothing when it ran through.
+pub fn run_note(fixture: &str, outcome: &RunOutcome) -> Option<(&'static str, String)> {
     let why = match outcome {
         RunOutcome::Completed => return None,
         RunOutcome::StoppedAtLimit { limit } => format!(
@@ -320,6 +320,9 @@ pub fn run_note(fixture: &str, outcome: &RunOutcome) -> Option<String> {
              {} for it; add a value for each check",
             counted(*listed, "value")
         ),
+        RunOutcome::Failed(RunFailure::Reply(failure)) if outcome.reached_end() => {
+            return Some(("Replies left over", format!("{fixture}: {failure}.")));
+        }
         RunOutcome::Failed(RunFailure::Reply(failure)) => format!("stopped: {failure}"),
         RunOutcome::Failed(RunFailure::ChoicesUsedUp { key, listed }) => format!(
             "stopped: prompt {key} was reached again, but the fixture's [choices] lists only {} for \
@@ -335,8 +338,9 @@ pub fn run_note(fixture: &str, outcome: &RunOutcome) -> Option<String> {
         ),
         RunOutcome::Failed(RunFailure::Error { message }) => format!("failed: {message}"),
     };
-    Some(format!(
-        "{fixture} {why}. Items it would have reached may be listed as not reached."
+    Some((
+        "Stopped early",
+        format!("{fixture} {why}. Items it would have reached may be listed as not reached."),
     ))
 }
 

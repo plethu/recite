@@ -2,6 +2,8 @@
 use super::*;
 use crate::navigation::{Target, worker::Job};
 use crate::test_support as support;
+use recite_compiler::authoring::ReplyFailure;
+use recite_core::ChoiceId;
 use recite_writer_model::{EditOperation, ProjectFixture, Workbench};
 use std::fs;
 use tokio::{
@@ -189,8 +191,8 @@ fn coverage_lists_what_the_project_fixtures_miss_from_the_first_scene() {
 #[test]
 fn an_unreadable_fixture_says_it_did_not_run() {
     assert_eq!(
-        unreadable_note("fixtures/broken.toml", "expected `=`"),
-        "fixtures/broken.toml could not be read, so it did not run: expected `=`"
+        not_run_note("fixtures/broken.toml", "expected `=`"),
+        "fixtures/broken.toml did not run: expected `=`"
     );
 }
 
@@ -250,7 +252,7 @@ fn an_unentered_beat_says_what_it_stands_for() {
         .unwrap()
         .coverage_request()
         .unwrap()
-        .run("start", &fixtures)
+        .run("start", &[], &fixtures)
         .unwrap();
     let cellar = coverage
         .gaps
@@ -287,9 +289,15 @@ fn coverage_without_fixtures_says_where_they_go() {
 
 #[test]
 fn a_stopped_fixture_says_what_it_lacks() {
-    let note = run_note(
+    let stopped = |fixture, outcome: RunOutcome| {
+        run_note(fixture, &outcome).map(|(label, note)| {
+            assert_eq!(label, "Stopped early");
+            note
+        })
+    };
+    let note = stopped(
         "fixtures/dock.toml",
-        &RunOutcome::Failed(RunFailure::MissingChoice {
+        RunOutcome::Failed(RunFailure::MissingChoice {
             prompt_keys: vec!["ffee6p8".into()],
         }),
     );
@@ -301,16 +309,16 @@ fn a_stopped_fixture_says_what_it_lacks() {
         )
     );
     assert_eq!(
-        run_note("loop.toml", &RunOutcome::StoppedAtLimit { limit: 10_000 }).as_deref(),
+        stopped("loop.toml", RunOutcome::StoppedAtLimit { limit: 10_000 }).as_deref(),
         Some(
             "loop.toml stopped after 10,000 steps without reaching the end; check whether its \
              choices lead round a loop. Items it would have reached may be listed as not reached."
         )
     );
     assert_eq!(
-        run_note(
+        stopped(
             "hub.toml",
-            &RunOutcome::Failed(RunFailure::ChoicesUsedUp {
+            RunOutcome::Failed(RunFailure::ChoicesUsedUp {
                 key: "captain_hub".into(),
                 listed: 3,
             }),
@@ -322,7 +330,17 @@ fn a_stopped_fixture_says_what_it_lacks() {
              may be listed as not reached."
         )
     );
-    assert_eq!(run_note("dock.toml", &RunOutcome::Completed), None);
+    assert_eq!(stopped("dock.toml", RunOutcome::Completed), None);
+    let left_over = RunOutcome::Failed(RunFailure::Reply(ReplyFailure::LeftOver {
+        replies: vec![ChoiceId::new("rthh7ab").unwrap()],
+    }));
+    assert_eq!(
+        run_note("dock.toml", &left_over),
+        Some((
+            "Replies left over",
+            "dock.toml: the scene ended before the fixture used `rthh7ab`.".into()
+        ))
+    );
 }
 
 #[test]
