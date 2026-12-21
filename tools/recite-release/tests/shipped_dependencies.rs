@@ -16,7 +16,6 @@ const SHIPPED: &[Shipped] = &[
             "recite-config",
             "recite-core",
             "recite-fixture",
-            "recite-fonts",
             "recite-import",
             "recite-parser",
             "recite-prose",

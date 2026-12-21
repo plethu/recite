@@ -1,9 +1,8 @@
 //! `recite export --format script`: the dialogue as a script for table reads and recording
-//! sessions, in Markdown, HTML or PDF.
+//! sessions, in Markdown or HTML.
 
 mod html;
 mod markdown;
-mod pdf;
 mod rows;
 
 use std::io::Write;
@@ -21,7 +20,6 @@ use super::script_project::ProjectScript;
 enum Medium {
     Markdown,
     Html,
-    Pdf,
 }
 
 impl Medium {
@@ -33,7 +31,6 @@ impl Medium {
         match extension.as_deref() {
             Some("md" | "markdown") => Ok(Self::Markdown),
             Some("html" | "htm") => Ok(Self::Html),
-            Some("pdf") => Ok(Self::Pdf),
             _ => Err(CliError::ExportOutput {
                 output: output.to_owned(),
             }),
@@ -60,11 +57,10 @@ pub(super) fn run(
         return Ok(());
     };
     let contents = match medium {
-        Medium::Markdown => markdown::render(&document).into_bytes(),
-        Medium::Html => html::render(&document).into_bytes(),
-        Medium::Pdf => pdf::render(&document, messages)?,
+        Medium::Markdown => markdown::render(&document),
+        Medium::Html => html::render(&document),
     };
-    write_staged(output, &contents)?;
+    write_staged(output, contents.as_bytes())?;
     writeln!(
         stderr,
         "{}",

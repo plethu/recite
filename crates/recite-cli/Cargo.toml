@@ -17,10 +17,6 @@ autotests = false
 # build. Homebrew installs the completions directory under `share/recite`.
 include = ["../../target/notices/recite/THIRD-PARTY-NOTICES.md", "../../target/completions/"]
 
-[package.metadata.cargo-machete]
-# Named only to load fontconfig at run time for parley.
-ignored = ["fontique"]
-
 [lib]
 name = "recite_cli"
 
@@ -40,13 +36,8 @@ bench = ["dep:recite-benchmarks"]
 clap.workspace = true
 clap_complete.workspace = true
 crossterm.workspace = true
-fontique.workspace = true
 hex.workspace = true
-# PDF writing for `export --format script`.
-krilla.workspace = true
 notify.workspace = true
-# Text layout for the PDF script, with system fonts for scripts the bundled faces lack.
-parley.workspace = true
 ratatui.workspace = true
 recite-adapter.workspace = true
 recite-benchmarks = { path = "../recite-benchmarks", version = "=0.3.1", optional = true }
@@ -55,7 +46,6 @@ recite-compiler.workspace = true
 recite-config = { workspace = true, features = ["host"] }
 recite-core.workspace = true
 recite-fixture.workspace = true
-recite-fonts.workspace = true
 recite-import.workspace = true
 recite-parser.workspace = true
 recite-prose.workspace = true

@@ -14,7 +14,6 @@ const WRITER: Shipped = Shipped {
         "recite-config",
         "recite-core",
         "recite-fixture",
-        "recite-fonts",
         "recite-parser",
         "recite-prose",
         "recite-runtime",

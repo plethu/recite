@@ -215,62 +215,6 @@ fn html_is_written_where_the_output_says_and_links_each_choice_to_its_block() {
     assert!(html.contains("needs not wanted()"), "{html}");
 }
 
-fn export_pdf(root: &Path, name: &str, args: &[&str]) -> Vec<u8> {
-    let output = root.join(name);
-    recite()
-        .arg("export")
-        .args(args)
-        .arg("-o")
-        .arg(&output)
-        .arg(root)
-        .assert_success();
-    std::fs::read(&output).expect("pdf written")
-}
-
-fn has(pdf: &[u8], needle: &str) -> bool {
-    pdf.windows(needle.len())
-        .any(|window| window == needle.as_bytes())
-}
-
-#[test]
-fn pdf_is_tagged_with_an_outline_and_the_same_every_time() {
-    let temp = project();
-    let pdf = export_pdf(temp.path(), "script.pdf", &[]);
-
-    assert!(pdf.starts_with(b"%PDF-"), "not a PDF");
-    assert!(has(&pdf, "/StructTreeRoot"), "untagged");
-    assert!(has(&pdf, "/Outlines"), "no bookmarks");
-    assert!(
-        !has(&pdf, "pdfuaid:part"),
-        "claims PDF/UA without a language"
-    );
-    assert_eq!(pdf, export_pdf(temp.path(), "again.pdf", &[]));
-}
-
-#[test]
-fn pdf_ua_is_claimed_only_when_every_language_is_known() {
-    let temp = project();
-    let pdf = export_pdf(temp.path(), "fr.pdf", &["--locale", "fr"]);
-    assert!(
-        has(&pdf, "/Lang (fr)") || has(&pdf, "/Lang(fr)"),
-        "no language"
-    );
-    // Its untranslated lines are in a source language the project doesn't name.
-    assert!(!has(&pdf, "pdfuaid:part"), "claims PDF/UA");
-
-    write_project_manifest(
-        temp.path(),
-        &format!("{MANIFEST}\n[prose]\nlanguage = \"en-GB\"\n"),
-    );
-    for (name, args) in [
-        ("source.pdf", &[][..]),
-        ("named.pdf", &["--locale", "fr"][..]),
-    ] {
-        let pdf = export_pdf(temp.path(), name, args);
-        assert!(has(&pdf, "pdfuaid:part>1<"), "{name} claims no PDF/UA");
-    }
-}
-
 #[test]
 fn html_declares_each_language_where_it_changes() {
     let temp = project();
@@ -363,12 +307,12 @@ fn refuses_an_unknown_block_scene_or_output_kind() {
         scene.contains("has no scene cellar; its scenes are bounty, market"),
         "{scene}"
     );
-    let kind = refused(&["export", "-o", "script.docx"]);
+    let kind = refused(&["export", "-o", "script.pdf"]);
     assert!(
-        kind.contains("can't tell what to write from script.docx"),
+        kind.contains("can't tell what to write from script.pdf"),
         "{kind}"
     );
-    assert!(!Path::new("script.docx").exists());
+    assert!(!Path::new("script.pdf").exists());
 }
 
 #[test]

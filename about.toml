@@ -16,7 +16,3 @@ accepted = [
 ]
 ignore-build-dependencies = true
 ignore-dev-dependencies = true
-
-# The embedded type families; `.cargo/deny.toml` approves OFL-1.1 for this crate alone.
-[recite-fonts]
-accepted = ["OFL-1.1"]

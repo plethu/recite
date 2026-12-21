@@ -1284,9 +1284,6 @@ condition = "string"
 [arguments."cli-script-requires"]
 condition = "string"
 
-[arguments."cli-script-continued"]
-name = "string"
-
 [arguments."cli-script-effect"]
 mode = "string"
 call = "string"
@@ -1330,9 +1327,6 @@ block = "string"
 
 [arguments."cli-error-export-output"]
 output = "string"
-
-[arguments."cli-error-export-pdf"]
-reason = "string"
 
 [arguments."cli-coverage-summary"]
 asset = "string"

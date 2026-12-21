@@ -131,10 +131,6 @@ pub(crate) enum CliError {
     ExportOutput {
         output: PathBuf,
     },
-    /// The script couldn't be written as a PDF.
-    ExportPdf {
-        reason: String,
-    },
     PlayEof {
         field: &'static str,
     },

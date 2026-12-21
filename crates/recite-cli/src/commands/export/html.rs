@@ -69,12 +69,12 @@ pub(super) fn render(document: &Document) -> String {
             } => {
                 let class = match voice {
                     Voice::Unspoken => "line unspoken",
-                    Voice::Speaker(_) | Voice::Continuing(_) => "line",
+                    Voice::Speaker(_) | Voice::Continuing => "line",
                 };
                 let _ = write!(out, "<div class=\"{class}\"{}>", depth_style(*depth));
                 let mut label = match voice {
                     Voice::Speaker(speaker) => escape(speaker),
-                    Voice::Continuing(_) | Voice::Unspoken => String::new(),
+                    Voice::Continuing | Voice::Unspoken => String::new(),
                 };
                 if let Some(direction) = direction {
                     let _ = write!(

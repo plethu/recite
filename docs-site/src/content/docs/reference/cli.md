@@ -307,31 +307,19 @@ blocking effects).
 
 ### `recite export [PROJECT_ROOT] [-o <OUTPUT>] [--locale <LOCALE>] [--scene <SCENE>]... [--block <BLOCK>]...`
 
-Writes the dialogue as a script for table reads and recording sessions. Each block lists its lines
-with their speaker, direction and ID, its branch conditions and effects, and numbered choices that
-show where each leads. The output's extension picks the format: `.md`, `.html` or `.pdf`. Without
-`-o`, Markdown goes to standard output.
+Writes a project's dialogue as a readable script for table reads and recording sessions. The output
+file's extension picks the format: `.md` or `.html`. Without `-o`, it prints Markdown. For a PDF,
+print the HTML from a browser.
 
-`--locale` writes a translation; lines and choices it lacks keep the source text, marked
-untranslated. `--scene` selects the blocks a scene can reach and `--block` selects single blocks;
-both can be repeated and combined.
-
-In every format each choice links to the block it leads to. The HTML is one file with its styles
-inside and follows the reader's light or dark theme. The PDF is A4, set in Recite's bundled fonts,
-with a bookmark for each block. Text in writing systems those fonts don't cover falls back to the
-system's fonts.
-
-HTML and PDF mark the language of the script, of untranslated lines and of Recite's own cues, so a
-screen reader reads each in its own voice. The source's language comes from `[prose].language` in
-the manifest. The PDF is tagged for screen readers, and declares PDF/UA when every language in it is
-known.
+`--locale` writes a translation. Untranslated text stays in the source language and is marked.
+`--scene` limits the script to blocks a scene can reach, and `--block` to single blocks. Both can be
+repeated.
 
 ### `recite stats [PROJECT_ROOT] [--locale <LOCALE>] [--scene <SCENE>]... [--block <BLOCK>]... [OPTIONS]`
 
-Counts lines and words per speaker, and the player's choices and their words. Estimates reading time
-and lists the longest stretches without a choice. `--pace` sets the pace in words a minute (by
-default 183, an average pace reading aloud). `--longest` sets how many stretches to list (by default
-5). `--format json` writes the same report as JSON.
+Counts words per speaker and in the player's choices, estimates reading time and lists the longest
+stretches without a choice. `--pace` sets the reading speed in words a minute (default 183) and
+`--longest` how many stretches to list (default 5). `--format json` writes JSON.
 
 ## Reviewing a change
 

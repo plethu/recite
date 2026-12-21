@@ -1,5 +1,5 @@
 use super::{super::Type, super::Typeset, prose};
-use recite_writer_session::typography::FONT_UI;
+use recite_writer_session::typography::{BUNDLED_FONTS, FONT_UI};
 use std::sync::Arc;
 use xilem::masonry::{accesskit::Role, peniko::Blob, testing::TestHarnessParams};
 use xilem::testing::ViewHarness;
@@ -13,11 +13,11 @@ fn families<V: WidgetView<()>>(mut content: impl FnMut() -> V) -> Vec<String> {
         move |_: &mut ()| view::flex_col((content(),)),
         TestHarnessParams::DEFAULT.with_size((400, 200)),
     );
-    for face in recite_fonts::ALL {
+    for (_, bytes) in BUNDLED_FONTS {
         mounted
             .harness_mut()
             .render_root()
-            .register_fonts(Blob::new(Arc::new(face.data.to_vec())));
+            .register_fonts(Blob::new(Arc::new(bytes.to_vec())));
     }
     mounted.settle();
     let tree = mounted.harness().access_tree();

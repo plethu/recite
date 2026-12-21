@@ -1,5 +1,5 @@
-//! A script laid out as rows to print, with its cues worded in the reader's language. Markdown,
-//! HTML and PDF each draw these rows, so the three read alike.
+//! A script laid out as rows to print, with its cues worded in the reader's language. Markdown and
+//! HTML both draw these rows, so the two read alike.
 
 use std::collections::BTreeSet;
 use std::mem;
@@ -21,26 +21,6 @@ pub(super) struct Document {
     pub(super) language: Option<String>,
     pub(super) languages: Languages,
     pub(super) rows: Vec<Row>,
-}
-
-impl Document {
-    /// Whether every piece of text has a known language, which tagged formats can then declare.
-    pub(super) fn languages_known(&self) -> bool {
-        self.languages.words.is_some()
-            && (self.languages.source.is_some()
-                || !self.rows.iter().any(|row| {
-                    matches!(
-                        row,
-                        Row::Line {
-                            untranslated: Some(_),
-                            ..
-                        } | Row::Choice {
-                            untranslated: Some(_),
-                            ..
-                        }
-                    )
-                }))
-    }
 }
 
 /// The languages a script's text is in, as BCP 47 tags.
@@ -120,9 +100,8 @@ impl Row {
 /// Who speaks a line.
 pub(super) enum Voice {
     Speaker(String),
-    /// The same speaker as the line before, in one speech, which prints the name only where a
-    /// page breaks the speech.
-    Continuing(String),
+    /// The same speaker as the line before, in one speech.
+    Continuing,
     /// No one: narration or other unspoken text.
     Unspoken,
 }
@@ -132,14 +111,6 @@ pub(super) enum Target {
     /// A block this script leaves out, so nothing to link to.
     Omitted(String),
     End(String),
-}
-
-impl Target {
-    pub(super) fn label(&self) -> &str {
-        match self {
-            Self::Block(id) | Self::Omitted(id) | Self::End(id) => id,
-        }
-    }
 }
 
 pub(super) fn document(project: &ProjectScript, messages: &Messages) -> Document {
@@ -323,7 +294,7 @@ fn merge_speeches(rows: &mut [Row]) {
             .as_ref()
             .is_some_and(|(at, previous)| at == depth && *previous == name && direction.is_none());
         if continues {
-            *voice = Voice::Continuing(name.clone());
+            *voice = Voice::Continuing;
         }
         speaking = Some((*depth, name));
     }

@@ -81,10 +81,10 @@ impl<S: 'static, V: WidgetView<S>> Stage<S, V> {
         let mut mounted = ViewHarness::with_params(state, make, params);
         let harness = mounted.harness_mut();
         harness.set_default_properties(initial.properties.clone());
-        for face in recite_fonts::ALL {
+        for (_, bytes) in recite_writer_session::typography::BUNDLED_FONTS {
             harness
                 .render_root()
-                .register_fonts(Blob::new(Arc::new(face.data.to_vec())));
+                .register_fonts(Blob::new(Arc::new(bytes.to_vec())));
         }
         let mut stage = Self {
             mounted,

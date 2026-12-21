@@ -157,9 +157,6 @@ impl CliError {
                 MsgId::CliErrorExportOutput,
                 [("output", display_path(output))],
             ),
-            Self::ExportPdf { reason } => {
-                messages.format(MsgId::CliErrorExportPdf, [("reason", reason.clone())])
-            }
             Self::OutputOverwritesInput { output, input } => messages.format(
                 MsgId::CliErrorOutputOverwritesInput,
                 [

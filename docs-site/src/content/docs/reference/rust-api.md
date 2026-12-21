@@ -79,10 +79,9 @@ they implement rather than a stable Rust API:
 - `recite` and `recite-lsp`: the [CLI](/reference/cli/) and language server.
 - `recite-ffi`: the C ABI (versioned independently).
 - `recite-godot`: the [Godot GDExtension](/adapters/godot/).
-- `recite-ui`, `recite-import`, `recite-fixture`, `recite-prose`, `recite-fonts`,
-  `recite-benchmarks`, and `recite-fixturegen`: internal support crates for Recite's interface text,
-  migration, runtime fixtures, prose checking, the fonts its tools embed and `recite bench`. They're
-  published so the tools install from crates.io, and the tools depend on them at the exact release
-  version.
+- `recite-ui`, `recite-import`, `recite-fixture`, `recite-prose`, `recite-benchmarks`, and
+  `recite-fixturegen`: internal support crates for Recite's interface text, migration, runtime
+  fixtures, prose checking and `recite bench`. They're published so the tools install from
+  crates.io, and the tools depend on them at the exact release version.
 - `recite-playground`, `recite-testkit`, `recite-perf`, and `recite-release`: workspace-only, not
   published.

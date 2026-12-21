@@ -19,7 +19,6 @@ macro_rules! script_message_ids {
         | MsgId::CliScriptCase
         | MsgId::CliScriptCaseOther
         | MsgId::CliScriptRequires
-        | MsgId::CliScriptContinued
         | MsgId::CliScriptEnd
         | MsgId::CliScriptEffect
         | MsgId::CliExportWritten
@@ -35,6 +34,5 @@ macro_rules! script_message_ids {
         | MsgId::CliStatsSeconds
         | MsgId::CliErrorBlockUnknown
         | MsgId::CliErrorExportOutput
-        | MsgId::CliErrorExportPdf
     };
 }

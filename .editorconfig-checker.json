@@ -18,7 +18,7 @@
     "^editors/recite-tree-sitter/test/corpus/directive-boundaries\\.txt$",
     "^apps/writer/design/baseline/",
     "^apps/writer/packaging/flatpak/cargo-sources\\.json$",
-    "^crates/recite-fonts/fonts/[^/]+/OFL\\.txt$",
+    "^apps/writer/assets/fonts/[^/]+/OFL\\.txt$",
     "^docs-site/public/fonts/licenses/[^/]+-OFL\\.txt$"
   ],
   "AllowedContentTypes": [],

@@ -19,7 +19,6 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliScriptCase => Some("cli-script-case"),
         super::MsgId::CliScriptCaseOther => Some("cli-script-case-other"),
         super::MsgId::CliScriptRequires => Some("cli-script-requires"),
-        super::MsgId::CliScriptContinued => Some("cli-script-continued"),
         super::MsgId::CliScriptEnd => Some("cli-script-end"),
         super::MsgId::CliScriptEffect => Some("cli-script-effect"),
         super::MsgId::CliExportWritten => Some("cli-export-written"),
@@ -35,7 +34,6 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliStatsSeconds => Some("cli-stats-seconds"),
         super::MsgId::CliErrorBlockUnknown => Some("cli-error-block-unknown"),
         super::MsgId::CliErrorExportOutput => Some("cli-error-export-output"),
-        super::MsgId::CliErrorExportPdf => Some("cli-error-export-pdf"),
         _ => None,
     }
 }

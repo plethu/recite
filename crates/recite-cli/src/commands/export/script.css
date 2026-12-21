@@ -218,14 +218,26 @@ a.target {
   }
 }
 
+@page {
+  margin: 2cm;
+
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font: 0.75rem ui-monospace, monospace;
+  }
+}
+
 @media print {
   :root {
     color-scheme: light;
+    --paper: white;
   }
 
   main {
     max-inline-size: none;
     padding: 0;
+    /* Browsers leave backgrounds out of print, and the branch rules are one. */
+    print-color-adjust: exact;
   }
 
   .line,

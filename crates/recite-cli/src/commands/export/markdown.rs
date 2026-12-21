@@ -40,7 +40,7 @@ pub(super) fn render(document: &Document) -> String {
                 }
                 let text = match voice {
                     Voice::Unspoken => format!("*{}*", escape(text)),
-                    Voice::Speaker(_) | Voice::Continuing(_) => escape(text),
+                    Voice::Speaker(_) | Voice::Continuing => escape(text),
                 };
                 let _ = write!(said, "{text}{} `{id}`", aside(untranslated.as_deref()));
                 said
