@@ -108,14 +108,12 @@ Select a locale, catalogue, and placeholder values in a runtime fixture:
 ```toml title="tests/customs-fr.toml"
 [dialogue]
 locale = "fr"
+choices = ["declare_nothing"]
 [dialogue.catalogs]
 fr = ["../locales/fr.po"]
 
 [interpolation_values]
 name = { string = "Sora" }
-
-[choices]
-desk = "declare_nothing"
 ```
 
 Catalogue paths are relative to the fixture. Run or trace the compiled scene to check translated

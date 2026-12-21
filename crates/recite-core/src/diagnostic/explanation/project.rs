@@ -67,23 +67,23 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
     DiagnosticExplanation::new(
         "RECITE_PROJECT009",
         DiagnosticCategory::Project,
-        "A fixture lists a choice ID that no choice in the project's dialogue has.",
+        "A fixture lists a choice ID that doesn't exist in the project's dialogue.",
         &[
             "The choice was deleted, or its ID was changed without `recite id rename`.",
-            "The ID is misspelt, or it is a line's.",
+            "The ID is misspelt, or it's a line ID.",
         ],
-        &["Correct the ID, or run `recite play --record` with the fixture to choose again."],
+        &["Correct the ID, or run `recite play --record` on the fixture to choose again."],
     ),
     DiagnosticExplanation::new(
         "RECITE_PROJECT010",
         DiagnosticCategory::Project,
         "A fixture lists a choice that its scene never reaches.",
         &[
-            "The fixture's `scene` names a different scene from the one it was written for.",
-            "A jump that led to the choice's block was removed or now goes elsewhere.",
+            "The fixture's `scene` names the wrong scene.",
+            "A jump to the choice's block was removed or now goes elsewhere.",
         ],
         &[
-            "Correct the fixture's `scene`, or run `recite play --record` with the fixture to choose again.",
+            "Correct the fixture's `scene`, or run `recite play --record` on the fixture to choose again.",
         ],
     ),
 ];

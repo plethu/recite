@@ -32,6 +32,28 @@ versions before 1.0.
   scene becomes required in 0.4.0: a fixture written for one scene rarely fits another, and running
   each fixture once keeps reports quick on large projects. `recite project upgrade` adds `scene` to
   each fixture that runs in only one scene.
+- Fixtures now list the choices to take in play order, as `choices` under `[dialogue]`:
+
+  ```toml
+  [dialogue]
+  scene = "bounty"
+  choices = ["ask_mill", "ask_orla", "leave"]
+  ```
+
+  This replaces the `[choices]` table keyed by line or block ID. It couldn't tell apart two prompts
+  in one block, and a hub meant counting visits yourself. The new list reads like the conversation.
+  A run now fails if the next choice isn't on offer, or if any are left over at the end. `recite
+  project upgrade` converts existing fixtures. The old table still works, with a warning, until
+  0.4.0.
+- `recite play --record tests/bounty.toml` saves what you choose as a fixture once the scene ends.
+  If the fixture already exists, it plays what it can and asks you for the rest.
+- `recite project validate` now checks fixtures too, without running them. A project that passed
+  before can now fail, if a fixture lists a choice that the dialogue doesn't have or that its scene
+  can't reach.
+- The language server now works in fixtures. It completes choices by ID or wording, shows what each
+  one says, and reports the same errors as `recite project validate`.
+- Renaming a choice, in an editor or with `recite id rename`, also updates the project's fixtures.
+  In VS Code, you no longer need to open every affected file first.
 - `recite save impact --since`, `recite report` and the language server check out only the manifest,
   the schema and the `.recite` files of a revision, so a repository that also holds the game's art
   and audio stays quick to compare against.
@@ -72,11 +94,9 @@ versions before 1.0.
     so those entries refresh as they would in the whole catalogue.
   - `recite_compiler::pot::extract_accepted_pot` extracts entries from sources a build has already
     accepted, without checking them again.
-- A fixture can now list several values for a condition, or several choices for a prompt. The run
-  uses the next one each time, so one fixture can test:
-  - a hub that returns to its own menu
-  - a condition that changes after an effect, such as a quest's stage after the quest starts
-  - a once-only option, which is gone after the first visit
+- A fixture can now list several values for a condition. The run uses the next one each time the
+  condition is checked, so one fixture can test a condition that changes after an effect, such as a
+  quest's stage after the quest starts.
 - Cleaned up and aligned some confusing naming in the
   [preview API](https://docs.rs/recite-runtime/latest/recite_runtime/preview/) as follows:
   - `PreviewCommand::Answer { answer, .. }` → `PreviewCommand::Resolve { result, .. }`

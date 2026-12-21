@@ -160,6 +160,6 @@ fn a_play_that_stops_early_leaves_the_fixture_alone() {
     let before = fs::read_to_string(&fixture).expect("fixture");
     let stopped = record(temp.path(), "n\n");
     stopped.assert_failure();
-    stopped.assert_stderr_contains("tests/gate.toml was not written");
+    stopped.assert_stderr_contains("tests/gate.toml wasn't written");
     assert_eq!(fs::read_to_string(&fixture).expect("fixture"), before);
 }

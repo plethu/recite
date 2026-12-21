@@ -43,24 +43,34 @@ them if they lack a mirror shield, and starts the quest once they accept.
 -> END
 ```
 
-A runtime fixture supplies the condition values, choice IDs, and blocking-effect acknowledgements
-for a headless run:
+A runtime fixture supplies the choices, condition values, and blocking-effect acknowledgements for a
+headless run:
 
 ```toml title="tests/bounty-equipped.toml"
+[dialogue]
+choices = ["bounty_accept"]
+
 [conditions]
 "quest_stage(mill_basilisk)" = { enum = "open" }
 "has_item(mirror_shield)" = true
-
-[choices]
-bounty_desk = "bounty_accept"
 
 [effects]
 auto_ack_blocking = true
 ```
 
-Use choice IDs rather than display text so rewording a line never breaks a fixture. If a fixture is
-missing a condition or choice along the path, `recite run` and `recite trace` fail and name the
-missing key instead of guessing.
+`choices` lists choice IDs in play order. Because it uses IDs, rewording a line never breaks a
+fixture. `recite run` and `recite trace` fail if a condition or choice is missing, if the next
+choice isn't on offer, or if any are left over at the end. The error names the condition, or the
+prompt and the choices it offers.
+
+You don't have to write a fixture by hand. Play the scene, and Recite saves what you chose:
+
+```sh
+recite play --record tests/bounty-equipped.toml
+```
+
+If the fixture already exists, `--record` plays what it can and asks you for the rest. It's the
+quickest way to update a fixture after the scene changes.
 
 In a project, a fixture names its scene with the scene's `id` from `recite.project.toml`:
 
@@ -74,26 +84,27 @@ scene's start block. A fixture that names no scene runs from every scene's start
 warning when the project has more than one. `recite project upgrade` adds `scene` to each fixture
 that runs in only one scene.
 
-A single value holds for the whole run. In some conversations the same condition is checked, or the
-same prompt reached, more than once:
+A single condition value holds for the whole run. Some conditions change along the way:
 
-- a hub that returns to its own menu
-- a condition that changes after an effect, such as `quest_stage(mill_basilisk)` after
+- one that an effect changes, such as `quest_stage(mill_basilisk)` after
   `start_quest(mill_basilisk)`
-- a once-only option, which is gone after the first visit
+- one behind a once-only option, which is gone after the first visit
 
-For these, give a list. The run uses the next entry each time the condition is checked or the prompt
-is reached, so a hub where `asked(mill)` is checked on each of three visits needs three values:
+For these, give a list. The run uses the next value each time the condition is checked, so a hub
+that checks `asked(mill)` on each of three visits needs three:
 
 ```toml
+[dialogue]
+choices = ["ask_mill", "ask_orla", "leave"]
+
 [conditions]
 "asked(mill)" = [false, true, true]
-
-[choices]
-captain_hub = ["ask_mill", "ask_orla", "leave"]
 ```
 
-If a list runs out, the run fails and names the key.
+If the values run out, the run fails and names the condition.
+
+Before 0.3.2, fixtures used a `[choices]` table keyed by line or block ID. It still works, with a
+warning, until 0.4.0. `recite project upgrade` converts it.
 
 ## Validate, run, and trace
 
@@ -104,6 +115,10 @@ recite run build/dialogue.recitec --block bounty_desk --fixture tests/bounty-equ
 recite trace build/dialogue.recitec --block bounty_desk --fixture tests/bounty-equipped.toml
 recite project validate --fresh .
 ```
+
+`recite project validate` also checks the fixtures selected by `[discovery].fixtures`, without
+running them. It fails if a fixture lists a choice that the dialogue doesn't have or that its scene
+can't reach.
 
 `recite run` prints the transcript, including every condition query and emitted effect:
 
@@ -164,12 +179,12 @@ Add a second fixture for the unarmed branch and list the paths CI must keep cove
 `coverage.toml`:
 
 ```toml title="tests/bounty-unarmed.toml"
+[dialogue]
+choices = ["bounty_accept"]
+
 [conditions]
 "quest_stage(mill_basilisk)" = { enum = "open" }
 "has_item(mirror_shield)" = false
-
-[choices]
-bounty_desk = "bounty_accept"
 
 [effects]
 auto_ack_blocking = true

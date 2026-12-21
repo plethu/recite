@@ -431,7 +431,7 @@ fn fixtures_in_a_project_without_scenes_are_left_alone() {
         .args(["project", "upgrade"]));
     upgraded.assert_success();
     upgraded.assert_stderr_contains(
-        "tests/ferry.toml still keys its choices by prompt, as recite.project.toml declares no scene",
+        "tests/ferry.toml still uses the old [choices] table because recite.project.toml has no scene",
     );
     assert_eq!(read(&temp, "tests/ferry.toml"), fixture);
 }
@@ -536,7 +536,7 @@ fn keyed_choices_become_a_list_in_the_order_the_scene_plays_them() {
     assert_eq!(read(&temp, "tests/haggler.toml"), haggler);
     upgraded.assert_stderr_contains("still going after 10000 steps");
     assert_eq!(read(&temp, "tests/unsure.toml"), unsure);
-    upgraded.assert_stderr_contains("tests/unsure.toml still keys its choices by prompt");
+    upgraded.assert_stderr_contains("tests/unsure.toml still uses the old [choices] table");
     upgraded.assert_stderr_contains("fixture is missing condition `asked(price)`");
 
     let again = run(recite()

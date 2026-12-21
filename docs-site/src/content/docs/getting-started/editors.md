@@ -7,8 +7,13 @@ Recite's language server, `recite-lsp`, brings diagnostics, completion, hover, g
 references, version-safe rename, stable-ID quick fixes, an outline of each file's blocks, lines and
 choices, folding, document formatting, and project-wide search for blocks and `@id`s to any editor
 or IDE that speaks the Language Server Protocol. It also colours the names your schema declares.
-Hints show who speaks each line and how many links lead to each block. Install `recite` and
-`recite-lsp` first from the [install guide](/getting-started/install/).
+Hints show who speaks each line and how many links lead to each block.
+
+In a [fixture](/guides/testing-dialogue/) selected by `[discovery].fixtures`, the server completes
+choices by ID or wording, shows what each one says, and reports any that don't exist or that the
+scene can't reach. Find references and rename cover dialogue and fixtures together.
+
+Install `recite` and `recite-lsp` first from the [install guide](/getting-started/install/).
 
 Writer, the standalone desktop app, needs no editor setup; its downloads are on the
 [install page](/getting-started/install/#writer).
@@ -45,8 +50,9 @@ when needed:
 ```
 
 Use **Recite: Rename block or stable ID** (`recite.renameBlock`) from the command palette to rename
-a block or `@id` across files and PO catalogues safely. Native `F2` rename is intentionally disabled
-because VS Code's `WorkspaceEdit` drops the server's document-version checks before applying.
+a block or `@id` across files, PO catalogues and fixtures safely. Native `F2` rename is
+intentionally disabled because VS Code's `WorkspaceEdit` drops the server's document-version checks
+before applying.
 
 ## Neovim
 
@@ -107,6 +113,17 @@ requires Rust with the `wasm32-wasip2` target.
 }
 ```
 
+Zed also starts `recite-lsp` for TOML files to support fixtures. The server ignores all other TOML.
+To keep it out of your other projects, turn it off in your user settings:
+
+```json title="settings.json"
+{
+  "languages": {
+    "TOML": { "language_servers": ["!recite-lsp", "..."] }
+  }
+}
+```
+
 The extension also provides static tasks for `validate`, `extract`, `compile` (to a sibling
 `.recitec`), and `watch`, using `recite` from `PATH`.
 
@@ -117,6 +134,9 @@ Merge the `[language-server.recite-lsp]`, `[[language]]`, and `[[grammar]]` tabl
 file—its `use-grammars` table only enables `recite`), and copy
 `editors/helix/runtime/queries/recite/highlights.scm` into
 `~/.config/helix/runtime/queries/recite/highlights.scm`.
+
+The `[[language]]` table for `toml` starts `recite-lsp` for fixtures. Put it in the project's
+`.helix/languages.toml` instead if you don't want the server in your other TOML files.
 
 Then fetch and build the Tree-sitter grammar:
 
@@ -131,6 +151,7 @@ intended project root directly if you keep nested projects in one repository.
 ## Any other LSP editor
 
 Register `recite-lsp` as the language server for `.recite` files over standard input and output,
-using the directory containing `recite.project.toml` as the workspace root. Editors that highlight
-with Tree-sitter can use the grammar in
+using the directory containing `recite.project.toml` as the workspace root. Register it for TOML
+files too if you want help in fixtures. Editors that highlight with Tree-sitter can use the grammar
+in
 [`editors/recite-tree-sitter`](https://github.com/plethu/recite/tree/main/editors/recite-tree-sitter).

@@ -31,12 +31,13 @@ cp /absolute/path/to/recite/editors/helix/languages.toml "$config_file"
 cp /absolute/path/to/recite/editors/helix/runtime/queries/recite/highlights.scm "$query_file"
 ```
 
-If `languages.toml` already exists, stop and merge these three tables into it:
-`[language-server.recite-lsp]`, the `[[language]]` entry, and the `[[grammar]]` entry. Preserve the
-existing `use-grammars` policy; if it uses an `only` list, add `recite` to it rather than replacing
-the list with `recite` alone. The query is Recite-specific, but still inspect any existing query
-file before replacing it. For a project-local setup, make the same guarded merge in
-`.helix/languages.toml` and set `HELIX_RUNTIME` to a runtime directory containing the query.
+If `languages.toml` already exists, stop and merge these tables into it:
+`[language-server.recite-lsp]`, both `[[language]]` entries, and the `[[grammar]]` entry. The `toml`
+entry starts the server for fixtures; add `recite-lsp` to your own list of TOML servers if you have
+one. Preserve the existing `use-grammars` policy; if it uses an `only` list, add `recite` to it
+rather than replacing the list with `recite` alone. The query is Recite-specific, but still inspect
+any existing query file before replacing it. For a project-local setup, make the same guarded merge
+in `.helix/languages.toml` and set `HELIX_RUNTIME` to a runtime directory containing the query.
 
 The configured command is `recite-lsp`, resolved through `PATH`. For a checkout-local development
 binary, change `command` to an absolute path such as

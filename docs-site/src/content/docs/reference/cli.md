@@ -100,26 +100,26 @@ Leaves all files untouched if syntax errors or malformed IDs exist. `--dry-run` 
 ### `recite id rename <ID|PATH:LINE> <NEW_ID> [PATHS]... [--catalog <PATH>]...`
 
 Renames a stable ID and its matching PO `msgctxt` entries (`old_id` and `old_id&variant`, including
-obsolete `#~` and previous `#|` entries) in one edit. Select duplicates by `PATH:LINE`. Refuses
-malformed IDs, IDs containing `&`, `:`, or `/`, or IDs already in use, leaving all files untouched
-on failure. After a release, acknowledge the old ID with `--allow-removed` in `id check --since`.
+obsolete `#~` and previous `#|` entries) in one edit, and in any project fixtures that list it.
+Select duplicates by `PATH:LINE`. Refuses malformed IDs, IDs containing `&`, `:`, or `/`, or IDs
+already in use, leaving all files untouched on failure. After a release, acknowledge the old ID with
+`--allow-removed` in `id check --since`.
 
 ### `recite id reassign <ID|PATH:LINE> [PATHS]... [--catalog <PATH>]...`
 
-Assigns a freshly generated stable ID with the same safety checks and catalogue updates as `id
-rename`. Useful for resolving a duplicate ID across branches: pass `PATH:LINE` to update only the
-duplicate header while leaving existing catalogue entries on the original.
+Assigns a freshly generated stable ID with the same safety checks, catalogue updates and fixture
+updates as `id rename`. Useful for resolving a duplicate ID across branches: pass `PATH:LINE` to
+update only the duplicate header while leaving existing catalogue entries on the original.
 
 ### `recite block rename <BLOCK|FILE::BLOCK> <NEW_NAME> [PATHS]...`
 
 Renames a block, a beat of a scene, as an editor's rename does: the `::` header and every divert to
 it, but never prose that happens to contain the name. In a project it also renames the block where
-`recite.project.toml` starts a scene and the `[choices]` key in a runtime fixture that holds its
-choice. Name the file as `FILE::BLOCK` when more than one defines the block. Refuses a name that's
-taken, isn't a valid block name, or is unchanged, and a shared name the manifest or a fixture
-mentions, leaving every file untouched. Coverage requirement files passed with `--require` aren't
-part of the project, so update a block named there by hand. `--format structured` reports the files
-it rewrote.
+`recite.project.toml` starts a scene and where an older fixture's `[choices]` table names it. Name
+the file as `FILE::BLOCK` when more than one defines the block. Refuses a name that's taken, isn't a
+valid block name, or is unchanged, and a shared name the manifest or a fixture mentions, leaving
+every file untouched. Coverage requirement files passed with `--require` aren't part of the project,
+so update a block named there by hand. `--format structured` reports the files it rewrote.
 
 ## Schema
 
@@ -235,9 +235,10 @@ missing audio files. Writes `recording/<locale>.toml` (or `recording/source.toml
 
 ### `recite run [--block <BLOCK>] [--fixture <FIXTURE>] [ASSET]`
 
-Runs a compiled asset headlessly using a TOML fixture supplying condition values, choice IDs, and
+Runs a compiled asset headlessly using a TOML fixture supplying choice IDs, condition values, and
 effect acknowledgements. Prints a readable script with `>` marking chosen replies and stable IDs on
-the right; fails with the exact missing key if the fixture omits a required input.
+the right. Fails if the fixture is missing an input, if the next choice isn't on offer, or if any
+are left over at the end, and says where.
 
 Inside a project, the fixture defaults to the one `[discovery].fixtures` selects. The asset and
 start block default to those of the scene the fixture names with `[dialogue] scene`. A fixture that
@@ -274,6 +275,9 @@ arms = ["src/bounty.recite:25:1#else"]
 Interactive playback for writers. Builds a project folder in memory (or loads a `.recitec` asset)
 without writing files. Supports `--scene`, `--block`, `--keymap standard|vim`, `--locale`, and
 repeatable `--catalog LOCALE=PATH`.
+
+`--record <FIXTURE>` saves your choices and condition values as a fixture once the scene reaches
+END. If the fixture exists, it plays what it can and asks you for the rest.
 
 When the scene reaches END, press `r` to play it again from the block it started at, or Enter or `q`
 to quit. The line-based player asks only when someone is typing; with piped input it ends as before.
@@ -376,10 +380,11 @@ syntax. A migration also leaves a line alone when it can't rewrite it without ch
 means. Either way the line is listed with the reason, and the command still exits 0. Recorded and
 approved voice lines stay current.
 
-| Migration        | Rewrites                                                                                                                                                                                                                                                       |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `inputs`         | Lines and choices that use `bind=(name:type=$value)`: `{name}` becomes `{value}`, and a plural line's count becomes `plural=value`.                                                                                                                            |
-| `fixture scenes` | Fixtures that name no scene get `[dialogue] scene`: the project's only scene, or the only scene where the fixture has a choice for every prompt it reaches. A fixture that could run in several scenes, or in none, is listed so you can add `scene` yourself. |
+| Migration         | Rewrites                                                                                                                                                                                                                                                       |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inputs`          | Lines and choices that use `bind=(name:type=$value)`: `{name}` becomes `{value}`, and a plural line's count becomes `plural=value`.                                                                                                                            |
+| `fixture scenes`  | Fixtures that name no scene get `[dialogue] scene`: the project's only scene, or the only scene where the fixture has a choice for every prompt it reaches. A fixture that could run in several scenes, or in none, is listed so you can add `scene` yourself. |
+| `fixture choices` | The `[choices]` table in a fixture becomes a list in play order, `choices` under `[dialogue]`. A fixture that doesn't play to the end is reported with the reason, so you can finish it with `recite play --record`.                                           |
 
 ## Migration inspection
 

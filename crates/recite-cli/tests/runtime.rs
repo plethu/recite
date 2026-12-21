@@ -99,7 +99,7 @@ auto_ack_blocking = true
         .arg(&index_fixture));
     index_output
         .assert_success()
-        .assert_stderr_contains("fixture-index.toml keys its choices by prompt");
+        .assert_stderr_contains("fixture-index.toml uses the old [choices] table");
     index_output.assert_run_selected("rkj778k");
     index_output.assert_stdout_contains("Helped.  ntz2ny0");
 

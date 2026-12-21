@@ -169,7 +169,7 @@ fn rename_and_reassign_follow_a_choice_into_the_fixtures_that_list_it() {
         .current_dir(temp.path())
         .args(["id", "rename", "ask_room", "take_room"])
         .assert_success()
-        .assert_stderr_contains("updated 2 fixtures that list it\n");
+        .assert_stderr_contains("updated 2 fixtures\n");
     assert_eq!(
         read(&temp, "tests/listed.toml"),
         "# ask_room is the short way\n[dialogue]\nchoices = [\"take_room\"]\n"
@@ -184,7 +184,7 @@ fn rename_and_reassign_follow_a_choice_into_the_fixtures_that_list_it() {
         .current_dir(temp.path())
         .args(["id", "reassign", "take_room"])
         .assert_success()
-        .assert_stderr_contains("updated 2 fixtures that list it\n");
+        .assert_stderr_contains("updated 2 fixtures\n");
     let fixture = read(&temp, "tests/listed.toml");
     let id = fixture
         .split('"')
