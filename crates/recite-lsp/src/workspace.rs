@@ -15,6 +15,7 @@ mod project_index;
 mod project_refresh;
 mod prose;
 mod query_index;
+#[cfg(feature = "stdio")]
 mod save_impact;
 mod schema_index;
 mod schema_lifecycle;
@@ -68,7 +69,9 @@ pub(crate) struct LspWorkspace {
     /// Shared across workspace clones so checkers and findings are reused.
     prose: std::sync::Arc<prose::ProseService>,
     /// Save-impact findings by canonical project root, from the save-impact worker.
-    save_impact: std::sync::Arc<BTreeMap<std::path::PathBuf, crate::save_impact::ProjectImpact>>,
+    #[cfg(feature = "stdio")]
+    save_impact:
+        std::sync::Arc<BTreeMap<std::path::PathBuf, recite_build::save_impact::ProjectImpact>>,
 }
 
 impl LspWorkspace {

@@ -32,7 +32,6 @@ recite-config.workspace = true
 recite-core.workspace = true
 recite-parser.workspace = true
 recite-prose.workspace = true
-recite-runtime = { workspace = true, optional = true }
 recite-ui.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -63,7 +62,6 @@ prose = ["recite-prose/harper"]
 stdio = [
     "dep:crossbeam-channel",
     "dep:recite-build",
-    "dep:recite-runtime",
     "dep:tracing",
     "dep:tracing-subscriber",
     "recite-config/host",

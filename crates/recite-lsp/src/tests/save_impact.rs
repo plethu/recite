@@ -11,7 +11,7 @@ use tempfile::TempDir;
 use recite_compiler::authoring::BuildControl;
 
 use super::support::{Harness, file_uri, full_change, harness_for_root, write_file};
-use crate::save_impact::{ImpactAnalyzer, Interrupted, Trigger};
+use recite_build::save_impact::{ImpactAnalyzer, Interrupted, Trigger};
 
 const MANIFEST: &str = concat!(
     "format_version = 1\n\n",

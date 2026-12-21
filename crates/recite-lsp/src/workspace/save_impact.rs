@@ -6,7 +6,6 @@ use recite_core::Diagnostic;
 use super::{DiagnosticRefresh, DocumentDiagnostics, LspWorkspace};
 use crate::paths::{file_path_to_uri, uri_to_file_path};
 
-#[cfg(feature = "stdio")]
 mod merge;
 
 impl LspWorkspace {

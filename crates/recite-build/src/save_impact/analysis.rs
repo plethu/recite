@@ -2,13 +2,13 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use recite_build::{AssetError, Baseline, DialogueBuild};
 use recite_compiler::authoring::BuildControl;
 use recite_config::{PROJECT_MANIFEST_FILE, discover_project};
 use recite_core::project::ProjectManifest;
 use recite_runtime::resume::analyze_save_impact_until;
 
 use super::{ImpactBatch, ProjectImpact, Trigger};
+use crate::{AssetError, Baseline, DialogueBuild};
 
 mod placement;
 use placement::Groups;
@@ -21,7 +21,7 @@ impl ProjectImpact {
 
 /// Analyzes projects, keeping each baseline revision's build between runs.
 #[derive(Default)]
-pub(crate) struct ImpactAnalyzer {
+pub struct ImpactAnalyzer {
     /// Builds by project root and commit, so a moved branch is rebuilt. None when the project
     /// declared no scenes at that commit.
     revisions: BTreeMap<(PathBuf, String), Option<Arc<DialogueBuild>>>,
@@ -32,10 +32,10 @@ pub(crate) struct ImpactAnalyzer {
 
 /// The analysis was interrupted; nothing it found is kept.
 #[derive(Debug, Eq, PartialEq)]
-pub(crate) struct Interrupted;
+pub struct Interrupted;
 
 impl ImpactAnalyzer {
-    pub(crate) fn run(
+    pub fn run(
         &mut self,
         paths: &[(PathBuf, Trigger)],
         control: &BuildControl,
@@ -104,7 +104,7 @@ impl ImpactAnalyzer {
             discover_project(root).map_err(|error| Failure::Warning(error.to_string()))?;
         // Content with errors has no build to compare; the editor already
         // shows those errors.
-        let candidate = match recite_build::build_dialogue(&discovery, control) {
+        let candidate = match crate::build_dialogue(&discovery, control) {
             Ok(candidate) => candidate,
             Err(AssetError::Rejected(_)) => return Ok(()),
             Err(error) => return Err(Failure::build(error, "save impact")),
@@ -154,21 +154,18 @@ impl ImpactAnalyzer {
         control: &BuildControl,
     ) -> Result<Option<Arc<DialogueBuild>>, AssetError> {
         let Baseline::Revision(reference) = baseline else {
-            return Ok(
-                recite_build::load_baseline_dialogue(root, baseline, control)?.map(Arc::new),
-            );
+            return Ok(crate::load_baseline_dialogue(root, baseline, control)?.map(Arc::new));
         };
-        let commit = recite_build::git::commit_id(root, reference).map_err(|detail| {
-            AssetError::Revision {
+        let commit =
+            crate::git::commit_id(root, reference).map_err(|detail| AssetError::Revision {
                 reference: reference.clone(),
                 detail,
-            }
-        })?;
+            })?;
         let key = (root.to_owned(), commit);
         if let Some(build) = self.revisions.get(&key) {
             return Ok(build.clone());
         }
-        let build = recite_build::load_baseline_dialogue(root, baseline, control)?.map(Arc::new);
+        let build = crate::load_baseline_dialogue(root, baseline, control)?.map(Arc::new);
         // Keep only the current commit of each project.
         self.revisions.retain(|(cached, _), _| cached != root);
         self.revisions.insert(key, build.clone());

@@ -1,5 +1,3 @@
-#[cfg(feature = "stdio")]
-use crate::save_impact::{ImpactBatch, Trigger};
 use crate::workspace::{DiagnosticRefresh, LspWorkspace, WorkspaceChangeResult};
 use lsp_server::Notification;
 use lsp_types::notification::{
@@ -10,6 +8,8 @@ use lsp_types::{
     DidChangeTextDocumentParams, DidChangeWatchedFilesParams, DidCloseTextDocumentParams,
     DidOpenTextDocumentParams, DidSaveTextDocumentParams, Uri,
 };
+#[cfg(feature = "stdio")]
+use recite_build::save_impact::{ImpactBatch, Trigger};
 
 #[derive(Clone)]
 pub(crate) enum Update {

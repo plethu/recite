@@ -17,6 +17,7 @@ atomic-write-file.workspace = true
 recite-compiler.workspace = true
 recite-config.workspace = true
 recite-core.workspace = true
+recite-runtime.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
 
