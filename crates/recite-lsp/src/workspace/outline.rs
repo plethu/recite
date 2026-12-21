@@ -9,15 +9,13 @@ use crate::features::{self, OutlineSymbol};
 impl LspWorkspace {
     /// The open document's foldable blocks, branches and long lines and choices.
     pub(crate) fn folding_ranges(&self, uri: &Uri) -> Option<Vec<FoldingRange>> {
-        Some(features::folding_ranges(
-            self.documents.document(uri)?.text(),
-        ))
+        Some(features::folding_ranges(self.open_dialogue(uri)?.text()))
     }
 
     /// The open document's blocks, with their lines and choices beneath.
     pub(crate) fn document_symbols(&self, uri: &Uri) -> Option<Vec<OutlineSymbol>> {
         Some(features::document_symbols(
-            self.documents.document(uri)?.text(),
+            self.open_dialogue(uri)?.text(),
             self.encoding,
         ))
     }

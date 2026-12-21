@@ -78,6 +78,18 @@ impl Widget for Decor {
         _: LenReq,
         cross: Option<Length>,
     ) -> Length {
+        // A parent that offers more room than a child of fixed width takes can't see that width
+        // through this wrapper, and would measure the child's words as wrapping later than they do.
+        let context = ctx.context_size();
+        let cross = cross.map(|space| {
+            ctx.compute_length(
+                &mut self.child,
+                LenDef::Fixed(space),
+                context,
+                axis.cross(),
+                None,
+            )
+        });
         ctx.redirect_measurement(&mut self.child, axis, cross)
     }
     fn measure_baselines(

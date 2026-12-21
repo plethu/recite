@@ -1,4 +1,5 @@
 use super::*;
+use crate::play::preview::run_preview;
 use std::io::{self, Cursor, Read};
 
 use recite_compiler::compile::{CompileInput, compile_inputs};

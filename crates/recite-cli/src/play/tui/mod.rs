@@ -15,7 +15,7 @@ use crate::error::CliError;
 use crate::i18n::Messages;
 use crate::tui::{PromptMode, TuiIntent, TuiSettings, enter_terminal, map_key, restore_terminal};
 
-use super::preview::run_preview;
+use super::record::{Recording, run_play};
 use render::render_tui;
 use state::{TuiState, TuiTranscriptEntry, TuiTranscriptKind};
 
@@ -29,15 +29,16 @@ pub(super) fn run_tui_stdio(
     asset: &CompiledDialogue,
     block: &str,
     settings: TuiSettings,
-    messages: Messages,
+    messages: &Messages,
     dialogue_preview: Option<DialogueTraversalPreview<'_>>,
+    recording: Option<&mut Recording<'_>>,
 ) -> Result<(), CliError> {
     let mut restore_guard = enter_terminal()?;
     let stdout = io::stdout();
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
     let mut ui = TuiPlayUi::new(&mut terminal, settings, messages, std::iter::empty());
-    let result = run_preview(asset, block, dialogue_preview, &mut ui);
+    let result = run_play(asset, block, dialogue_preview, recording, &mut ui);
     let restore_result = restore_terminal(&mut terminal);
     if restore_result.is_ok() {
         restore_guard.disarm();
@@ -53,7 +54,7 @@ struct TuiPlayUi<'a, B: Backend> {
     terminal: &'a mut Terminal<B>,
     state: TuiState,
     settings: TuiSettings,
-    messages: Messages,
+    messages: &'a Messages,
     /// Remembers the last displayed boolean value for prompt ergonomics only.
     /// PreviewSession remains the sole condition/traversal authority.
     condition_values: BTreeMap<String, bool>,
@@ -64,7 +65,7 @@ impl<'a, B: Backend<Error: Send + Sync + 'static>> TuiPlayUi<'a, B> {
     fn new(
         terminal: &'a mut Terminal<B>,
         settings: TuiSettings,
-        messages: Messages,
+        messages: &'a Messages,
         intents: impl IntoIterator<Item = TuiIntent>,
     ) -> Self {
         let state = TuiState {
@@ -100,7 +101,7 @@ impl<'a, B: Backend<Error: Send + Sync + 'static>> TuiPlayUi<'a, B> {
 
     fn render(&mut self) -> Result<(), CliError> {
         let state = &self.state;
-        let messages = &self.messages;
+        let messages = self.messages;
         self.terminal
             .draw(|frame| render_tui(frame, state, messages))
             .map_err(io::Error::other)?;

@@ -63,3 +63,13 @@ pub(crate) fn resolve_project_path(project_root: &Path, path: &str) -> PathBuf {
         project_root.join(path)
     }
 }
+
+/// Whether two paths name one file, which may not be built yet.
+pub(crate) fn same_file(left: &Path, right: &Path) -> bool {
+    let key = |path: &Path| {
+        std::fs::canonicalize(path)
+            .or_else(|_| std::path::absolute(path))
+            .ok()
+    };
+    left == right || key(left) == key(right)
+}

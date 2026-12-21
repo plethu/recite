@@ -86,6 +86,7 @@ impl From<recite_fixture::FixtureError> for CliError {
             FixtureError::ConditionValuesUsedUp { query, listed } => {
                 Self::FixtureSupply(FixtureSupplyError::ConditionValuesUsedUp { query, listed })
             }
+            FixtureError::Reply(failure) => Self::FixtureSupply(FixtureSupplyError::Reply(failure)),
             FixtureError::MissingChoice { prompt_keys } => {
                 Self::FixtureSupply(FixtureSupplyError::MissingChoice { prompt_keys })
             }

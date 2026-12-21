@@ -41,11 +41,15 @@ impl<R: ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
     /// Recorded only where the terminal did not already show the answer.
     pub(super) fn write_selected_choice(&mut self, choice_id: &ChoiceId) -> Result<(), CliError> {
         if !self.terminal.echoes_input {
-            let label = self.messages.text(MsgId::RunLabelChoose);
-            self.row(Row::kind(label, choice_id.as_str(), String::new()))?;
+            self.write_choice(choice_id)?;
         }
         self.end_turn();
         Ok(())
+    }
+
+    pub(super) fn write_choice(&mut self, choice_id: &ChoiceId) -> Result<(), CliError> {
+        let label = self.messages.text(MsgId::RunLabelChoose);
+        self.row(Row::kind(label, choice_id.as_str(), String::new()))
     }
 
     pub(super) fn write_condition_result(
@@ -53,12 +57,20 @@ impl<R: ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
         request: &PreviewConditionRequest,
         result: &PreviewConditionResult,
     ) -> Result<(), CliError> {
-        let PreviewConditionResult::Value(value) = result else {
-            return Ok(());
-        };
         if self.terminal.echoes_input {
             return Ok(());
         }
+        self.write_condition(request, result)
+    }
+
+    pub(super) fn write_condition(
+        &mut self,
+        request: &PreviewConditionRequest,
+        result: &PreviewConditionResult,
+    ) -> Result<(), CliError> {
+        let PreviewConditionResult::Value(value) = result else {
+            return Ok(());
+        };
         let result = match value {
             recite_runtime::ConditionValue::Bool(value) => value.to_string(),
             recite_runtime::ConditionValue::EnumVariant(value) => value.clone(),

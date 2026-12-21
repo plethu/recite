@@ -3,9 +3,14 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use recite_runtime::DialogueError;
+
 use crate::args::RuntimeArgs;
 use crate::error::{CliError, ProjectDefaultError};
-use crate::fs::{display_path, named_scene, project_fixtures, project_scenes, start_block};
+use crate::fs::{
+    display_path, named_scene, project_fixtures, project_scenes, same_file, start_block,
+};
+use crate::i18n::{Messages, MsgId};
 
 /// The compiled asset, start block and fixture of one run.
 pub(crate) struct RuntimeInputs {
@@ -55,14 +60,27 @@ impl RuntimeInputs {
     }
 }
 
-/// Whether two paths name one file, which may not be built yet.
-fn same_file(left: &Path, right: &Path) -> bool {
-    let key = |path: &Path| {
-        std::fs::canonicalize(path)
-            .or_else(|_| std::path::absolute(path))
-            .ok()
-    };
-    left == right || key(left) == key(right)
+/// How to repair a fixture that left the run short of an answer. `play` finds the scene by the
+/// name the fixture gives it, so a fixture that names none gets no hint.
+pub(crate) fn recording_hint(
+    args: &RuntimeArgs,
+    error: &CliError,
+    messages: &Messages,
+) -> Option<String> {
+    let unanswered = matches!(
+        error,
+        CliError::FixtureSupply(_)
+            | CliError::Runtime(DialogueError::ConditionEvaluationFailed { .. })
+    );
+    if !unanswered {
+        return None;
+    }
+    let fixture = RuntimeInputs::resolve(args).ok()?.fixture;
+    recite_fixture::load_fixture(&fixture).ok()?.scene()?;
+    Some(messages.format(
+        MsgId::CliFixtureRecordHint,
+        [("fixture", display_path(&fixture))],
+    ))
 }
 
 /// The one compiled asset the project's scenes use.

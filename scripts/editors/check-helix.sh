@@ -79,6 +79,10 @@ for key, expected in {
     if language.get(key) != expected:
         raise SystemExit(f"recite language {key} drifted: {language.get(key)!r}")
 
+toml = [entry for entry in document.get("language", []) if entry.get("name") == "toml"]
+if toml != [{"name": "toml", "language-servers": ["taplo", "tombi", "recite-lsp"]}]:
+    raise SystemExit(f"toml language drifted: {toml!r}")
+
 grammars = [entry for entry in document.get("grammar", []) if entry.get("name") == "recite"]
 if len(grammars) != 1:
     raise SystemExit("languages.toml must contain exactly one recite grammar")

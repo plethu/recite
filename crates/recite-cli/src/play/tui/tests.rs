@@ -1,5 +1,6 @@
 use crate::i18n::{Messages, UiLocale};
 use crate::play::preview::run_preview;
+use crate::play::record::{FixtureFile, Recording, run_play};
 use crate::tui::{Keymap, PromptMode, TextBuffer, TuiInteractionState};
 use ratatui::{Terminal, backend::TestBackend};
 use recite_compiler::compile::{CompileInput, compile_inputs};
@@ -122,7 +123,7 @@ fn tui_shared_preview_loop_projects_real_events_and_unavailable_focus() {
     let mut ui = TuiPlayUi::new(
         &mut terminal,
         crate::tui::TuiSettings::default(),
-        messages,
+        &messages,
         intents,
     );
     run_preview(&asset, "start", None, &mut ui).expect("shared preview loop");
@@ -184,7 +185,7 @@ fn r_on_the_finished_screen_plays_the_scene_again() {
     let mut ui = TuiPlayUi::new(
         &mut terminal,
         crate::tui::TuiSettings::default(),
-        messages,
+        &messages,
         intents,
     );
     run_preview(&asset, "start", None, &mut ui).expect("play again, then quit");
@@ -199,4 +200,59 @@ fn r_on_the_finished_screen_plays_the_scene_again() {
         .collect::<Vec<_>>();
     assert_eq!(choices, ["leave"]);
     assert!(matches!(ui.state.prompt, TuiPrompt::Finished { .. }));
+}
+
+#[test]
+fn a_replayed_choice_shows_its_prompt_before_the_player_is_asked() {
+    let asset = asset(concat!(
+        ":: start default\n",
+        "> @intro\n",
+        "  Choose.\n",
+        "  ? @stay\n",
+        "    Stay.\n",
+        "    -> start\n",
+        "  ? @leave\n",
+        "    Leave.\n",
+        "    -> END\n",
+    ));
+    let messages = Messages::load(&UiLocale::default()).expect("messages");
+    let folder = tempfile::tempdir().expect("tempdir");
+    let path = folder.path().join("start.toml");
+    std::fs::write(&path, "[dialogue]\nchoices = [\"stay\"]\n").expect("fixture");
+    let file = FixtureFile::open(path.clone()).expect("fixture");
+    let mut recording = Recording::new(&file, None, &asset);
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).expect("test terminal");
+    let intents = [
+        crate::tui::TuiIntent::MoveNext,
+        crate::tui::TuiIntent::Submit,
+        crate::tui::TuiIntent::Submit,
+    ];
+    let mut ui = TuiPlayUi::new(
+        &mut terminal,
+        crate::tui::TuiSettings::default(),
+        &messages,
+        intents,
+    );
+    run_play(&asset, "start", None, Some(&mut recording), &mut ui).expect("recorded play");
+
+    let shown = ui
+        .state
+        .transcript
+        .iter()
+        .map(|entry| (entry.kind, entry.text.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        shown,
+        [
+            (TuiTranscriptKind::Prompt, "Choose."),
+            (TuiTranscriptKind::Choice, "Stay."),
+            (TuiTranscriptKind::Prompt, "Choose."),
+            (TuiTranscriptKind::Choice, "Leave."),
+            (TuiTranscriptKind::End, ""),
+        ]
+    );
+    assert_eq!(
+        std::fs::read_to_string(&path).expect("fixture"),
+        "[dialogue]\nchoices = [\"stay\", \"leave\"]\n"
+    );
 }

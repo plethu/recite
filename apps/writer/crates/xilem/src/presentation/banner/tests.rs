@@ -5,10 +5,10 @@
 )]
 use super::*;
 use crate::presentation::label;
-use crate::tests::support::mounted::{Drive, Logic, ViewHarness, mount};
+use crate::tests::support::mounted::{Drive, Logic, Themed, ViewHarness, mount};
 use recite_config::WriterConfig;
 use xilem::core::one_of::Either;
-use xilem::masonry::{core::WidgetId, kurbo::Rect, widgets::Passthrough};
+use xilem::masonry::{core::WidgetId, kurbo::Rect, properties::LineBreaking, widgets::Passthrough};
 use xilem::view::{Label, flex_col, text_button};
 
 const WIDTH: f64 = 600.;
@@ -28,7 +28,7 @@ fn view(_: &mut ()) -> impl WidgetView<(), Widget = Passthrough> + use<> {
 }
 
 /// The window rectangle of `id`'s border box.
-fn bounds(mounted: &ViewHarness<(), impl Logic<()>>, id: WidgetId) -> Rect {
+fn bounds<S: Themed + 'static>(mounted: &ViewHarness<S, impl Logic<S>>, id: WidgetId) -> Rect {
     let widget = mounted.harness().get_widget_with_id(id);
     widget
         .ctx()
@@ -133,4 +133,42 @@ fn a_stacked_lead_in_shares_the_message_s_baseline() {
         baseline("SOURCE NEEDS REPAIR"),
         baseline("Accepted source · Saved")
     );
+}
+
+#[test]
+fn a_stacked_action_stays_inside_the_slip_at_every_width() {
+    fn stacked(width: &mut i32) -> impl WidgetView<i32, Widget = Passthrough> + use<> {
+        let palette = crate::presentation::palette(&WriterConfig::default());
+        crate::keyed::keyed(
+            (),
+            flex_col((banner(
+                &palette,
+                (1., "Replies left over"),
+                (
+                    label(1., "over.toml reached the end without using ask_station")
+                        .prop(LineBreaking::WordWrap),
+                    flex_row((text_button("Open", |_: &mut i32| {}),)),
+                ),
+                true,
+                f64::from(*width),
+            ),)),
+        )
+    }
+    let mut mounted = mount(300, stacked);
+    let action = mounted.id("Open");
+    for width in 300..700 {
+        *mounted.state_mut() = width;
+        mounted.settle();
+        let slip = {
+            let root = mounted.root_widget();
+            bounds(&mounted, root.children()[0].children()[0].id())
+        };
+        let action = bounds(&mounted, action);
+        assert!(
+            action.y1 + STOCK <= slip.y1,
+            "at {width}px the action ends at {} in a slip ending at {}",
+            action.y1,
+            slip.y1
+        );
+    }
 }

@@ -7,7 +7,7 @@ use crate::dialogue_locale::LoadedDialoguePreview;
 use crate::error::{CliError, ProjectDefaultError};
 use crate::fs::{
     LooseKeys, SourceSet, compile_options, load_optional_schema, project_here_or,
-    reject_output_input_alias, warn_schema_choice, write_staged,
+    reject_output_input_alias, warn_keyed_choices, warn_schema_choice, write_staged,
 };
 use crate::i18n::{Messages, MsgId};
 use crate::ink::Ink;
@@ -76,8 +76,8 @@ pub(crate) fn run_command(
         Command::Save(command) => save::run(command, stdout, stderr, messages),
         Command::Explain(args) => explain_command(&args, stdout, messages),
         Command::Watch(args) => run_watch_command(args, stderr, messages),
-        Command::Run(args) => runtime_command(&args, RuntimeOutput::Run, stdout, messages),
-        Command::Trace(args) => trace_command(&args, stdout, messages),
+        Command::Run(args) => runtime_command(&args, RuntimeOutput::Run, stdout, stderr, messages),
+        Command::Trace(args) => trace_command(&args, stdout, stderr, messages),
         Command::Coverage(args) => coverage::run(&args, stdout, stderr, messages),
         Command::Report(args) => report::run(&args, stdout, stderr, messages),
         Command::Export(args) => export::run(&args, stdout, stderr, messages),
@@ -278,6 +278,7 @@ fn runtime_command(
     args: &RuntimeArgs,
     output: RuntimeOutput,
     stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
     runtime_command_with_options(
@@ -285,6 +286,7 @@ fn runtime_command(
         output,
         RuntimeFixtureOptions::default(),
         stdout,
+        stderr,
         messages,
     )
 }
@@ -292,6 +294,7 @@ fn runtime_command(
 fn trace_command(
     args: &TraceArgs,
     stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
     runtime_command_with_options(
@@ -301,6 +304,7 @@ fn trace_command(
             metrics: args.metrics,
         },
         stdout,
+        stderr,
         messages,
     )
 }
@@ -310,11 +314,13 @@ fn runtime_command_with_options(
     output: RuntimeOutput,
     options: RuntimeFixtureOptions,
     stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
     let inputs = RuntimeInputs::resolve(args)?;
     let asset = load_compiled_asset(&inputs.asset)?;
     let fixture = recite_fixture::load_fixture(&inputs.fixture)?;
+    warn_keyed_choices(&inputs.fixture, &fixture, stderr, messages)?;
     let dialogue_preview = dialogue_preview_from_fixture(&fixture)?
         .map(LoadedDialoguePreview::load)
         .transpose()?;

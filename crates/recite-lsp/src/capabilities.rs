@@ -27,8 +27,13 @@ pub(crate) fn initialize_result(params: &InitializeParams) -> InitializeResult {
             completion_provider: Some(CompletionOptions {
                 resolve_provider: Some(false),
                 // `:` and `>` complete `file.recite::` and `->` targets; elsewhere the server
-                // answers them with nothing, so prose punctuation opens no list.
-                trigger_characters: Some(["(", "=", ":", ">", "{"].map(ToOwned::to_owned).to_vec()),
+                // answers them with nothing, so prose punctuation opens no list. `"` opens a
+                // choice in a fixture.
+                trigger_characters: Some(
+                    ["(", "=", ":", ">", "{", "\""]
+                        .map(ToOwned::to_owned)
+                        .to_vec(),
+                ),
                 ..CompletionOptions::default()
             }),
             hover_provider: Some(HoverProviderCapability::Simple(true)),

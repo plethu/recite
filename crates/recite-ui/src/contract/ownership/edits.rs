@@ -17,6 +17,7 @@ macro_rules! edit_message_ids {
         | MsgId::CliHelpArgNewId
         | MsgId::CliHelpArgIdPaths
         | MsgId::CliIdsRenamed
+        | MsgId::CliIdsRenamedFixtures
         | MsgId::CliIdsReassignedDuplicate
         | MsgId::CliIdsNoCatalogs
         | MsgId::CliErrorStableIdBaseline
@@ -60,6 +61,9 @@ macro_rules! edit_message_ids {
         | MsgId::CliUpgradeFixtureSceneNone
         | MsgId::CliUpgradeFixtureSceneUnchecked
         | MsgId::CliUpgradeFixtureUnreadable
+        | MsgId::CliUpgradeFixtureChoicesKeyed
+        | MsgId::CliUpgradeFixtureChoicesNoScene
+        | MsgId::CliUpgradeFixtureLoops
         | MsgId::CliUpgradeInvalid
         | MsgId::CliErrorSchemaSourceUnneeded
     };

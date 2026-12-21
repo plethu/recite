@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use recite_core::{BlockId, LineId};
+use recite_core::BlockId;
 use recite_core::{ChoiceId, LocaleId};
 use recite_runtime::{
     ConditionArgument, ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueContext,
@@ -14,7 +14,7 @@ pub struct RuntimeFixture {
     locale: LocaleId,
     catalogs: BTreeMap<String, Vec<String>>,
     conditions: BTreeMap<String, ConditionValue>,
-    choices: BTreeMap<String, ChoiceId>,
+    choices: Vec<ChoiceId>,
     anchors: RuntimeAnchors,
     auto_ack_blocking: bool,
 }
@@ -28,10 +28,12 @@ impl RuntimeFixture {
         for (key, value) in raw.conditions {
             conditions.insert(key, value.into_condition_value());
         }
-        let mut choices = BTreeMap::new();
-        for (line, choice) in raw.choices {
-            choices.insert(line, ChoiceId::new(choice)?);
-        }
+        let choices = raw
+            .dialogue
+            .choices
+            .into_iter()
+            .map(ChoiceId::new)
+            .collect::<Result<_, _>>()?;
         Ok(Self {
             locale,
             catalogs: raw.dialogue.catalogs,
@@ -58,19 +60,7 @@ impl RuntimeFixture {
     }
 
     pub fn choice_ids(&self) -> impl Iterator<Item = &ChoiceId> {
-        self.choices.values()
-    }
-
-    pub fn choice_for_line(&self, line_id: &str) -> BenchmarkResult<ChoiceId> {
-        self.choices.get(line_id).cloned().ok_or_else(|| {
-            error(format!(
-                "runtime fixture has no choice for line `{line_id}`"
-            ))
-        })
-    }
-
-    pub fn choice_anchor_line(&self) -> &LineId {
-        &self.anchors.choice_anchor_line
+        self.choices.iter()
     }
 
     pub fn first_line_block(&self) -> &BlockId {
@@ -119,8 +109,6 @@ struct RawRuntimeFixture {
     #[serde(default)]
     conditions: BTreeMap<String, RawConditionValue>,
     #[serde(default)]
-    choices: BTreeMap<String, String>,
-    #[serde(default)]
     anchors: RawRuntimeAnchors,
     #[serde(default)]
     effects: RawEffectsFixture,
@@ -129,6 +117,8 @@ struct RawRuntimeFixture {
 #[derive(Debug, Deserialize)]
 struct RawDialogueFixture {
     locale: String,
+    #[serde(default)]
+    choices: Vec<String>,
     #[serde(default)]
     catalogs: BTreeMap<String, Vec<String>>,
 }
@@ -141,8 +131,6 @@ struct RawEffectsFixture {
 
 #[derive(Debug, Deserialize)]
 struct RawRuntimeAnchors {
-    #[serde(default = "default_choice_anchor_line")]
-    choice_anchor_line: String,
     #[serde(default = "default_first_line_block")]
     first_line_block: String,
     #[serde(default = "default_first_prompt_block")]
@@ -154,7 +142,6 @@ struct RawRuntimeAnchors {
 impl Default for RawRuntimeAnchors {
     fn default() -> Self {
         Self {
-            choice_anchor_line: default_choice_anchor_line(),
             first_line_block: default_first_line_block(),
             first_prompt_block: default_first_prompt_block(),
             deferred_effect_block: default_deferred_effect_block(),
@@ -164,7 +151,6 @@ impl Default for RawRuntimeAnchors {
 
 #[derive(Clone, Debug)]
 struct RuntimeAnchors {
-    choice_anchor_line: LineId,
     first_line_block: BlockId,
     first_prompt_block: BlockId,
     deferred_effect_block: BlockId,
@@ -175,16 +161,11 @@ impl TryFrom<RawRuntimeAnchors> for RuntimeAnchors {
 
     fn try_from(raw: RawRuntimeAnchors) -> Result<Self, Self::Error> {
         Ok(Self {
-            choice_anchor_line: LineId::new(raw.choice_anchor_line)?,
             first_line_block: BlockId::new(raw.first_line_block)?,
             first_prompt_block: BlockId::new(raw.first_prompt_block)?,
             deferred_effect_block: BlockId::new(raw.deferred_effect_block)?,
         })
     }
-}
-
-fn default_choice_anchor_line() -> String {
-    "line_00000_000".to_owned()
 }
 
 fn default_first_line_block() -> String {

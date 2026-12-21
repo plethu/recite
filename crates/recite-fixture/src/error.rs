@@ -1,7 +1,9 @@
 use std::io;
 use std::path::PathBuf;
 
-use recite_core::CoreValueError;
+use recite_compiler::authoring::ReplyFailure;
+use recite_core::diagnostic_contracts::{arguments, project};
+use recite_core::{CoreValueError, Diagnostic, SourceLineIndex, SourcePosition, SourceSpan};
 use recite_runtime::DialogueError;
 use recite_runtime::preview::PreviewError;
 
@@ -21,6 +23,25 @@ pub enum FixtureLoadError {
     },
 }
 
+impl FixtureLoadError {
+    #[must_use]
+    pub fn diagnostic(&self, file: &str, source: &str) -> Diagnostic {
+        let (detail, at) = match self {
+            Self::Read { source, .. } => (source.to_string(), None),
+            Self::Toml { source: error, .. } => (error.message().to_owned(), error.span()),
+        };
+        let lines = SourceLineIndex::new(source);
+        let start = at
+            .and_then(|at| lines.position_for_byte_offset(at.start))
+            .unwrap_or(SourcePosition::START);
+        project::MALFORMED_FIXTURE.error(
+            format!("the fixture can't be read: {detail}"),
+            SourceSpan::point(file.to_owned(), start),
+            arguments::Detail { detail },
+        )
+    }
+}
+
 /// Why a fixture run could not reach the end of the scene.
 #[derive(Debug, thiserror::Error)]
 pub enum FixtureError {
@@ -31,6 +52,8 @@ pub enum FixtureError {
         counted(*.listed, "value")
     )]
     ConditionValuesUsedUp { query: String, listed: usize },
+    #[error("{0}")]
+    Reply(Box<ReplyFailure>),
     #[error(
         "prompt `{key}` was reached again, but the fixture's [choices] lists only {} for it",
         counted(*.listed, "choice")
@@ -72,6 +95,12 @@ pub enum FixtureError {
     Runtime(#[from] DialogueError),
     #[error(transparent)]
     Preview(#[from] PreviewError),
+}
+
+impl From<ReplyFailure> for FixtureError {
+    fn from(failure: ReplyFailure) -> Self {
+        Self::Reply(Box::new(failure))
+    }
 }
 
 /// `count` of `noun`, as "1 value" or "2 values".

@@ -186,9 +186,19 @@ impl FixtureGenerator {
         let mut fixture = String::new();
         append_line(
             &mut fixture,
-            format_args!(
-                "[dialogue]\nlocale = \"en-US\"\n[dialogue.catalogs]\nen-US = [\"locales/en-US.po\"]\n"
-            ),
+            format_args!("[dialogue]\nlocale = \"en-US\"\nchoices = ["),
+        );
+        for block in 0..self.profile.blocks {
+            if self.block_has_choices(block) {
+                append_line(
+                    &mut fixture,
+                    format_args!("    \"{}\",", self.entry_id(EntryKind::Choice, block, 0)?),
+                );
+            }
+        }
+        append_line(
+            &mut fixture,
+            format_args!("]\n[dialogue.catalogs]\nen-US = [\"locales/en-US.po\"]\n"),
         );
         append_line(&mut fixture, format_args!("[conditions]"));
         for index in 0..64 {
@@ -207,27 +217,7 @@ impl FixtureGenerator {
         );
         append_line(
             &mut fixture,
-            format_args!(
-                "[anchors]\nchoice_anchor_line = \"{}\"\n",
-                self.entry_id(EntryKind::Line, 0, 0)?
-            ),
-        );
-        append_line(&mut fixture, format_args!("[choices]"));
-        for block in 0..self.profile.blocks {
-            if self.block_has_choices(block) {
-                append_line(
-                    &mut fixture,
-                    format_args!(
-                        "\"{}\" = \"{}\"",
-                        self.entry_id(EntryKind::Line, block, 0)?,
-                        self.entry_id(EntryKind::Choice, block, 0)?
-                    ),
-                );
-            }
-        }
-        append_line(
-            &mut fixture,
-            format_args!("\n[effects]\nauto_ack_blocking = true"),
+            format_args!("[effects]\nauto_ack_blocking = true"),
         );
         self.insert_text("runtime-fixture.toml", fixture);
         Ok(())

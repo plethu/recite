@@ -125,6 +125,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliHelpArgAssetRun => Some("cli-help-arg-asset-run"),
         super::MsgId::CliHelpArgAssetPlay => Some("cli-help-arg-asset-play"),
         super::MsgId::CliHelpArgScene => Some("cli-help-arg-scene"),
+        super::MsgId::CliHelpArgPlayRecord => Some("cli-help-arg-play-record"),
         super::MsgId::CliHelpArgBlock => Some("cli-help-arg-block"),
         super::MsgId::CliHelpArgBlockProject => Some("cli-help-arg-block-project"),
         super::MsgId::CliHelpArgFixture => Some("cli-help-arg-fixture"),
@@ -198,6 +199,8 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::PlayErrorChoiceUnavailableReason => {
             Some("play-error-choice-unavailable-reason")
         }
+        super::MsgId::PlayRecorded => Some("play-recorded"),
+        super::MsgId::PlayRecordUnfinished => Some("play-record-unfinished"),
         super::MsgId::RunEffect => Some("run-effect"),
         super::MsgId::RunLabelEffect => Some("run-label-effect"),
         super::MsgId::RunLabelCondition => Some("run-label-condition"),
@@ -317,6 +320,14 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
             Some("cli-error-fixture-condition-values-used-up")
         }
         super::MsgId::CliErrorFixtureChoicesUsedUp => Some("cli-error-fixture-choices-used-up"),
+        super::MsgId::CliFixtureReplyNotOffered => Some("cli-fixture-reply-not-offered"),
+        super::MsgId::CliFixtureReplyUnknown => Some("cli-fixture-reply-unknown"),
+        super::MsgId::CliFixtureReplyUnavailable => Some("cli-fixture-reply-unavailable"),
+        super::MsgId::CliFixtureRepliesEnded => Some("cli-fixture-replies-ended"),
+        super::MsgId::CliFixtureRepliesUsedUp => Some("cli-fixture-replies-used-up"),
+        super::MsgId::CliFixtureRepliesLeftOver => Some("cli-fixture-replies-left-over"),
+        super::MsgId::CliFixtureRepliesDropped => Some("cli-fixture-replies-dropped"),
+        super::MsgId::CliFixtureRecordHint => Some("cli-fixture-record-hint"),
         super::MsgId::CliErrorNoInputs => Some("cli-error-no-inputs"),
         super::MsgId::CliErrorNoInputsOutsideProject => Some("cli-error-no-inputs-outside-project"),
         super::MsgId::CliErrorFormatUnsafe => Some("cli-error-format-unsafe"),
@@ -335,6 +346,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliErrorBlockAmbiguous => Some("cli-error-block-ambiguous"),
         super::MsgId::CliErrorSceneUnknown => Some("cli-error-scene-unknown"),
         super::MsgId::CliErrorFixtureSceneUnknown => Some("cli-error-fixture-scene-unknown"),
+        super::MsgId::CliErrorRecordOtherScene => Some("cli-error-record-other-scene"),
         super::MsgId::CliErrorNoScenes => Some("cli-error-no-scenes"),
         super::MsgId::CliErrorPlaySource => Some("cli-error-play-source"),
         super::MsgId::CliErrorSceneNeedsProject => Some("cli-error-scene-needs-project"),
@@ -344,6 +356,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliErrorSchemaProducer => Some("cli-error-schema-producer"),
         super::MsgId::CliWarningSchemaDiffers => Some("cli-warning-schema-differs"),
         super::MsgId::CliWarningFixtureSceneUnnamed => Some("cli-warning-fixture-scene-unnamed"),
+        super::MsgId::CliWarningFixtureChoicesKeyed => Some("cli-warning-fixture-choices-keyed"),
         super::MsgId::CliErrorOutputOverwritesInput => Some("cli-error-output-overwrites-input"),
         super::MsgId::CliErrorBlockingEffect => Some("cli-error-blocking-effect"),
         super::MsgId::CliErrorBenchJson => Some("cli-error-bench-json"),

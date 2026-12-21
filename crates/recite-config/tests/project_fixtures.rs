@@ -46,6 +46,20 @@ fn declared_globs_select_sorted_unique_toml_files_when_asked() {
             .collect::<Vec<_>>(),
         ["fixtures/dock.toml", "fixtures/night/home.toml"]
     );
+    let root = report.manifest().project_root();
+    let key = |relative: &str| report.manifest().fixture_key(&root.join(relative));
+    assert_eq!(
+        key("fixtures/night/unsaved.toml").as_deref(),
+        Some("fixtures/night/unsaved.toml")
+    );
+    for unselected in [
+        "fixtures/notes.md",
+        "fixtures/drafts/wip.toml",
+        "other/stray.toml",
+        "fixtures/nested/recite.project.toml",
+    ] {
+        assert_eq!(key(unselected), None, "{unselected}");
+    }
 }
 
 #[test]

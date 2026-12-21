@@ -17,7 +17,7 @@ mod structure;
 mod workbench;
 
 pub use coverage::{
-    CoverageFailure, CoverageRequest, FixtureCoverage, Gap, Inside, ProjectFixture,
+    CoverageFailure, CoverageRequest, FixtureCoverage, FixtureProblem, Gap, Inside, ProjectFixture,
 };
 pub use document::{
     AnalysisStamp, CompletionSnapshot, DiagnosticSnapshot, Document, EditError, EditOperation,

@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use lsp_types::{TextDocumentContentChangeEvent, Uri};
 
+use crate::paths::is_toml_path;
 use crate::summary::OpenFileIdentity;
 
 #[derive(Clone, Debug)]
@@ -26,6 +27,13 @@ impl OpenDocument {
 
     pub(crate) fn text(&self) -> &str {
         &self.text
+    }
+
+    pub(crate) fn is_toml(&self) -> bool {
+        self.identity
+            .saved_path
+            .as_deref()
+            .is_some_and(is_toml_path)
     }
 }
 

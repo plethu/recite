@@ -1,6 +1,7 @@
 mod config;
 mod diagnostic_refresh;
 mod document_keys;
+mod fixture;
 mod formatting;
 mod kernel;
 #[path = "workspace/kernel_rebuild.rs"]

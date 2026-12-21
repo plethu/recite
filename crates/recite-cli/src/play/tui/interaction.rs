@@ -107,7 +107,7 @@ impl<B: Backend<Error: Send + Sync + 'static>> TuiPlayUi<'_, B> {
                 TuiIntent::Submit => {
                     let input = prompt_input(&ui.state.prompt).trim().to_owned();
                     if !input.is_empty() {
-                        return ChoiceSelection::parse(&input, &ui.messages)
+                        return ChoiceSelection::parse(&input, ui.messages)
                             .map(PromptAction::Return);
                     }
                     if let Some(id) = selected_choice_id(&ui.state.prompt) {
@@ -193,7 +193,7 @@ impl<B: Backend<Error: Send + Sync + 'static>> TuiPlayUi<'_, B> {
             match intent {
                 TuiIntent::Submit => {
                     let input = prompt_input(&ui.state.prompt);
-                    match enum_condition_variant(input, &ui.messages) {
+                    match enum_condition_variant(input, ui.messages) {
                         Ok(value) => return Ok(PromptAction::Return(value)),
                         Err(CliError::PlayInvalidInput(message)) => {
                             ui.state.status = ui

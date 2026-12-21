@@ -1,10 +1,11 @@
 //! The coverage sheet: what the project's fixtures reach from one scene, at one revision.
 use super::*;
-use recite_compiler::authoring::{
-    CoverageKind, CoverageState, CoverageUnit, RunFailure, RunOutcome,
-};
+use recite_compiler::authoring::{CoverageKind, CoverageState, CoverageUnit};
 use recite_writer_model::{DocumentVersion, FixtureCoverage, Gap, Inside};
 use recite_writer_session::location::{Location, Screen as LinkedScreen};
+
+mod notes;
+pub use notes::{not_run_note, run_note};
 
 /// A manifest scene: where a coverage run starts.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -268,10 +269,14 @@ pub fn gaps_heading(gaps: &[Gap]) -> String {
 
 /// "a", "a and b", "a, b and c".
 fn listed(parts: &[String]) -> String {
+    joined(parts, "and")
+}
+
+fn joined(parts: &[String], conjunction: &str) -> String {
     match parts {
         [] => String::new(),
         [only] => only.clone(),
-        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+        [rest @ .., last] => format!("{} {conjunction} {last}", rest.join(", ")),
     }
 }
 
@@ -298,67 +303,5 @@ pub fn summary(coverage: &FixtureCoverage) -> String {
     parts.join(" · ")
 }
 
-/// Why a fixture could not run, as a sentence.
-pub fn unreadable_note(fixture: &str, error: impl std::fmt::Display) -> String {
-    format!("{fixture} could not be read, so it did not run: {error}")
-}
-
-/// Why a fixture stopped before the end, as a sentence, or nothing when it ran through.
-pub fn run_note(fixture: &str, outcome: &RunOutcome) -> Option<String> {
-    let why = match outcome {
-        RunOutcome::Completed => return None,
-        RunOutcome::StoppedAtLimit { limit } => format!(
-            "stopped after {} steps without reaching the end; check whether its [choices] lead \
-             round a loop",
-            grouped(*limit)
-        ),
-        RunOutcome::Failed(RunFailure::MissingCondition { query }) => {
-            format!("stopped: it has no [conditions] value for {query}")
-        }
-        RunOutcome::Failed(RunFailure::ConditionValuesUsedUp { query, listed }) => format!(
-            "stopped: condition {query} was checked again, but the fixture's [conditions] lists only \
-             {} for it; add a value for each check",
-            counted(*listed, "value")
-        ),
-        RunOutcome::Failed(RunFailure::ChoicesUsedUp { key, listed }) => format!(
-            "stopped: prompt {key} was reached again, but the fixture's [choices] lists only {} for \
-             it; add a choice for each visit",
-            counted(*listed, "choice")
-        ),
-        RunOutcome::Failed(RunFailure::MissingChoice { prompt_keys }) => format!(
-            "stopped: it has no [choices] entry for {}",
-            prompt_keys.join(", ")
-        ),
-        RunOutcome::Failed(RunFailure::UnacknowledgedEffect { effect }) => format!(
-            "stopped at the blocking effect {effect}; set [effects] auto_ack_blocking to go on"
-        ),
-        RunOutcome::Failed(RunFailure::Error { message }) => format!("failed: {message}"),
-    };
-    Some(format!(
-        "{fixture} {why}. Items it would have reached may be listed as not reached."
-    ))
-}
-
 #[cfg(test)]
 mod tests;
-
-/// A count with its thousands grouped, as 10,000.
-fn grouped(count: usize) -> String {
-    let digits = count.to_string();
-    let mut out = String::new();
-    for (index, digit) in digits.chars().enumerate() {
-        if index > 0 && (digits.len() - index).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(digit);
-    }
-    out
-}
-
-/// `count` of `noun`, as "1 value" or "2 values".
-fn counted(count: usize, noun: &str) -> String {
-    match count {
-        1 => format!("1 {noun}"),
-        count => format!("{} {noun}s", grouped(count)),
-    }
-}

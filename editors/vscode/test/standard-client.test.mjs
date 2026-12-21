@@ -61,10 +61,11 @@ test("standard client delegates synchronization and language features to the lib
     args: ["--stdio"],
     options: { cwd: "/project", shell: false },
   });
-  assert.deepEqual(
-    implementation.options.documentSelector.map((entry) => entry.scheme),
-    ["file", "untitled"],
-  );
+  assert.deepEqual(implementation.options.documentSelector, [
+    { scheme: "file", language: "recite" },
+    { scheme: "untitled", language: "recite" },
+    { scheme: "file", pattern: "**/*.toml" },
+  ]);
   assert.equal(implementation.options.workspaceFolder.uri.toString(), "file:///project");
   assert.equal(api.registeredProviders.length, 0);
   assert.equal(implementation.options.middleware.provideRenameEdits(), undefined);

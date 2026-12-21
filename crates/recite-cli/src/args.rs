@@ -290,7 +290,7 @@ pub(crate) struct ExtractArgs {
     pub(crate) paths: Vec<PathBuf>,
 }
 
-#[derive(Debug, Args)]
+#[derive(Clone, Debug, Args)]
 pub(crate) struct RuntimeArgs {
     pub(crate) asset: Option<PathBuf>,
     #[arg(long)]

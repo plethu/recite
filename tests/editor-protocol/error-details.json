@@ -39,6 +39,53 @@
     "listed": 1
   },
   {
+    "type": "fixture_reply_not_offered",
+    "prompt": {
+      "file": "src/bounty.recite",
+      "line": 14,
+      "choices": [
+        "accept",
+        "later"
+      ]
+    },
+    "reply": "leave",
+    "offered_at": {
+      "file": "src/bounty.recite",
+      "line": 22
+    }
+  },
+  {
+    "type": "fixture_reply_unavailable",
+    "prompt": {
+      "file": "src/bounty.recite",
+      "line": 14,
+      "choices": [
+        "accept",
+        "later"
+      ]
+    },
+    "reply": "accept"
+  },
+  {
+    "type": "fixture_replies_used_up",
+    "prompt": {
+      "file": "src/bounty.recite",
+      "line": 14,
+      "choices": [
+        "accept",
+        "later"
+      ]
+    },
+    "listed": 1
+  },
+  {
+    "type": "fixture_replies_left_over",
+    "replies": [
+      "leave",
+      "leave"
+    ]
+  },
+  {
     "type": "blocking_effect",
     "effect": "wait"
   },

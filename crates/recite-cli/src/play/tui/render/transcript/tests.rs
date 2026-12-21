@@ -99,3 +99,38 @@ fn fixed_viewport_does_not_visit_retained_history_prefix() {
         assert_eq!(visits.get(), 0);
     }
 }
+
+#[test]
+fn an_event_wider_than_the_screen_wraps_so_the_last_entry_still_shows() {
+    let messages = Messages::load(&crate::i18n::UiLocale::default()).unwrap();
+    let choice = TuiTranscriptEntry {
+        speaker: None,
+        kind: TuiTranscriptKind::Choice,
+        id: Some("follow_archive".into()),
+        text: "Follow the clock variance through the radiocomputer tables.".into(),
+    };
+    let end = TuiTranscriptEntry {
+        speaker: None,
+        kind: TuiTranscriptKind::End,
+        id: None,
+        text: String::new(),
+    };
+    let entries = [choice, end];
+    let text = render_transcript(entries.iter(), 40, 5, &messages, TuiPalette::default());
+    let rows = text
+        .lines
+        .iter()
+        .map(|line| line.to_string())
+        .collect::<Vec<_>>();
+    assert!(text.lines.iter().all(|line| line.width() <= 40), "{rows:?}");
+    assert_eq!(
+        rows,
+        [
+            "choice Follow the clock   follow_archive",
+            "       variance through",
+            "       the radiocomputer",
+            "       tables.",
+            "end",
+        ]
+    );
+}

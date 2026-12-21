@@ -14,6 +14,7 @@ macro_rules! report_message_ids {
         | MsgId::CliCoverageRunMissingChoice
         | MsgId::CliCoverageRunConditionValuesUsedUp
         | MsgId::CliCoverageRunChoicesUsedUp
+        | MsgId::CliCoverageRunReply
         | MsgId::CliCoverageRunUnacknowledgedEffect
         | MsgId::CliCoverageRunError
         | MsgId::CliCoveragePartial

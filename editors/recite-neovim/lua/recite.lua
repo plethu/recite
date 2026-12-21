@@ -89,7 +89,17 @@ local function start_treesitter(bufnr)
 end
 
 local function attach(bufnr)
-  start_treesitter(bufnr)
+  local filetype = vim.bo[bufnr].filetype
+  if filetype == "toml" then
+    -- A fixture, if anything: the server ignores other TOML, but needn't run outside a project.
+    if not find_marker_root(containing_directory(bufnr), { "recite.project.toml" }) then
+      return
+    end
+  elseif filetype == "recite" then
+    start_treesitter(bufnr)
+  else
+    return
+  end
   if state.config.lsp.autostart then
     M.start(bufnr)
   end
@@ -249,7 +259,7 @@ function M.setup(options)
   state.augroup = vim.api.nvim_create_augroup("recite_editor", { clear = true })
   vim.api.nvim_create_autocmd("FileType", {
     group = state.augroup,
-    pattern = "recite",
+    pattern = { "recite", "toml" },
     callback = function(args)
       attach(args.buf)
     end,
@@ -264,10 +274,9 @@ function M.setup(options)
   })
 
   -- `setup` is also safe to call from an init.lua after a buffer already
-  -- exists.  Only existing Recite buffers are attached; no other filetype is
-  -- touched.
+  -- exists.
   for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_valid(bufnr) and vim.bo[bufnr].filetype == "recite" then
+    if vim.api.nvim_buf_is_valid(bufnr) then
       attach(bufnr)
     end
   end

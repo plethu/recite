@@ -112,7 +112,7 @@ fn preview_projection_keeps_choice_before_followup_condition() {
     let fixture = write_file(
         temp.path(),
         "runtime-fixture.toml",
-        "[conditions]\n\"trusts(player)\" = true\n\n[choices]\nffee6p8 = \"rthh7ab\"\n",
+        "[dialogue]\nchoices = [\"rthh7ab\"]\n\n[conditions]\n\"trusts(player)\" = true\n",
     );
     let output = run(recite()
         .arg("trace")
@@ -136,7 +136,7 @@ fn preview_projection_keeps_choice_before_followup_condition() {
 }
 
 #[test]
-fn multi_prompt_trace_exposes_only_line_fixture_keys_and_missing_selection_is_distinct() {
+fn multi_prompt_trace_exposes_only_line_fixture_keys_and_a_missing_reply_names_the_choices() {
     let temp = TempDir::new().expect("tempdir");
     let source = write_recite(
         temp.path(),
@@ -159,7 +159,7 @@ fn multi_prompt_trace_exposes_only_line_fixture_keys_and_missing_selection_is_di
     let fixture = write_file(
         temp.path(),
         "runtime-fixture.toml",
-        "[choices]\nz0g6c80 = \"yes\"\nh2zyg2g = \"wx4me54\"\n",
+        "[dialogue]\nchoices = [\"yes\"]\n",
     );
     let output = run(recite()
         .arg("trace")
@@ -189,7 +189,7 @@ fn multi_prompt_trace_exposes_only_line_fixture_keys_and_missing_selection_is_di
         .arg("start")
         .arg("--fixture")
         .arg(&missing_fixture));
-    output
-        .assert_failure()
-        .assert_stderr_contains("add a [choices] entry keyed by z0g6c80");
+    output.assert_failure().assert_stderr_contains(
+        "the next reply should be one of `yes`, but the fixture lists no more",
+    );
 }

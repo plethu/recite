@@ -166,7 +166,7 @@ async function record(
     const settle = async (): Promise<boolean> => {
       const started = Date.now();
       await Bun.sleep(SETTLE_MS);
-      while (!exited && Date.now() - lastOutput < SETTLE_MS) {
+      while (!exited && (chunks.length === 0 || Date.now() - lastOutput < SETTLE_MS)) {
         if (Date.now() - started > STEP_TIMEOUT_MS) {
           return false;
         }

@@ -4,6 +4,7 @@ mod changes;
 mod coverage;
 mod edit;
 mod engine;
+mod fixture;
 mod input;
 mod input_state;
 mod query;
@@ -39,8 +40,8 @@ pub use changes::{Changes, DialogueChanges};
 pub use coverage::{
     ArmKey, COVERAGE_REPORT_VERSION, CatalogueIdentity, CoverageCounts, CoverageError,
     CoverageIdentity, CoverageItem, CoverageKind, CoverageReport, CoverageState, CoverageUnit,
-    FixtureIdentity, FixtureRun, Observation, Reached, RunFailure, RunOutcome, UnmetReason,
-    UnmetRequirement, coverage_report, reached,
+    FixtureIdentity, FixtureRun, Observation, PromptSite, Reached, ReplyFailure, RunFailure,
+    RunOutcome, UnmetReason, UnmetRequirement, coverage_report, quoted, reached,
 };
 pub use edit::{
     AuthoringEditError, AuthoringEditOperation, AuthoringEditPlan, EditPrecondition, HeldStatement,
@@ -49,6 +50,7 @@ pub use edit::{
     StableIdOccurrence, StableIdRefusal, StableIdTarget, UpgradeSchema, UpgradeSchemaAccess,
     upgrade_project,
 };
+pub use fixture::{FixtureChecker, FixtureSource, OfferedChoice, WrittenId};
 pub use input::{AuthoringRequest, DocumentVersion, OpenDocument, SavedDocument};
 pub use query::{
     BlockTarget, ClauseKind, CompletionCandidate, CompletionCandidateDetail,

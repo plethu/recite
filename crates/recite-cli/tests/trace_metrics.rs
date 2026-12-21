@@ -41,12 +41,12 @@ fn trace_metrics_are_opt_in_and_run_rejects_metrics_flag() {
     let fixture = write_file(
         temp.path(),
         "fixture.toml",
-        r#"[conditions]
+        r#"[dialogue]
+choices = ["help"]
+
+[conditions]
 "trusts(player)" = true
 "has_bonus(player)" = false
-
-[choices]
-intro = "help"
 
 [effects]
 auto_ack_blocking = true

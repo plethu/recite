@@ -25,6 +25,8 @@ pub(crate) struct PlayArgs {
     pub(crate) scene: Option<String>,
     #[arg(long)]
     pub(crate) block: Option<String>,
+    #[arg(long, value_name = "FIXTURE")]
+    pub(crate) record: Option<PathBuf>,
     #[arg(long, value_enum, default_value_t = PlayUi::Auto)]
     pub(crate) ui: PlayUi,
     #[arg(long, value_enum)]

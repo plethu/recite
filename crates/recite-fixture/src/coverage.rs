@@ -65,6 +65,7 @@ fn run_failure(error: FixtureError) -> RunFailure {
         FixtureError::ConditionValuesUsedUp { query, listed } => {
             RunFailure::ConditionValuesUsedUp { query, listed }
         }
+        FixtureError::Reply(failure) => RunFailure::Reply(*failure),
         FixtureError::MissingChoice { prompt_keys } => RunFailure::MissingChoice { prompt_keys },
         FixtureError::ChoicesUsedUp { key, listed } => RunFailure::ChoicesUsedUp { key, listed },
         FixtureError::UnacknowledgedEffect { effect } => {

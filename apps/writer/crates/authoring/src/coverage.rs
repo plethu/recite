@@ -13,6 +13,7 @@ use recite_core::BlockId;
 use recite_core::compiled::{
     CompiledDialogue, CompiledDivertTarget, CompiledStatementKind, StatementRange,
 };
+use recite_core::project::ProjectScene;
 use recite_fixture::{FixtureError, FixtureLoadError, load_identified_fixture, observe_coverage};
 
 use crate::preview::compile_snapshot;
@@ -34,13 +35,13 @@ pub struct CoverageRequest {
     source: PreviewRequest,
 }
 
-/// One coverage run: the report over the fixtures that loaded, and those that did not.
+/// One coverage run: the report over the scene's fixtures, and those that could not run.
 pub struct FixtureCoverage {
     pub revision: DocumentVersion,
     pub report: CoverageReport,
     /// Every item no run visited that the scene can reach, in source order.
     pub gaps: Vec<Gap>,
-    pub unreadable: Vec<(ProjectFixture, FixtureLoadError)>,
+    pub not_run: Vec<(ProjectFixture, FixtureProblem)>,
     reachable: BTreeSet<BlockId>,
 }
 
@@ -80,6 +81,14 @@ pub struct Inside {
 }
 
 #[derive(Debug, thiserror::Error)]
+pub enum FixtureProblem {
+    #[error(transparent)]
+    Load(#[from] FixtureLoadError),
+    #[error("recite.project.toml has no scene named {0}")]
+    UnknownScene(String),
+}
+
+#[derive(Debug, thiserror::Error)]
 pub enum CoverageFailure {
     #[error(transparent)]
     Compile(#[from] PreviewError),
@@ -106,11 +115,13 @@ impl CoverageRequest {
         self.source.revision()
     }
 
-    /// Compiles the captured revision and runs each fixture from `block`. Fixtures that cannot
-    /// be read are set aside rather than failing the others.
+    /// Compiles the captured revision and runs the fixtures from `block`, leaving out those that
+    /// name one of `scenes` starting elsewhere. Fixtures that cannot run are set aside rather than
+    /// failing the others.
     pub fn run(
         &self,
         block: &str,
+        scenes: &[ProjectScene],
         fixtures: &[ProjectFixture],
     ) -> Result<FixtureCoverage, CoverageFailure> {
         let (dialogue, _) = compile_snapshot(&self.source)?;
@@ -119,15 +130,26 @@ impl CoverageRequest {
             .filter(|id| dialogue.blocks.iter().any(|candidate| &candidate.id == id))
             .ok_or_else(|| CoverageFailure::UnknownBlock(block.to_owned()))?;
         let mut runs = Vec::<FixtureRun>::new();
-        let mut unreadable = Vec::new();
+        let mut not_run = Vec::new();
         for fixture in fixtures {
             let (loaded, mut identity) = match load_identified_fixture(&fixture.path) {
                 Ok(loaded) => loaded,
                 Err(error) => {
-                    unreadable.push((fixture.clone(), error));
+                    not_run.push((fixture.clone(), error.into()));
                     continue;
                 }
             };
+            if let Some(id) = loaded.scene() {
+                match scenes.iter().find(|scene| scene.id == id) {
+                    Some(scene) if scene.block == block => {}
+                    Some(_) => continue,
+                    None => {
+                        let problem = FixtureProblem::UnknownScene(id.to_owned());
+                        not_run.push((fixture.clone(), problem));
+                        continue;
+                    }
+                }
+            }
             identity.path.clone_from(&fixture.key);
             // Lines, choices and arms do not depend on the locale, so a fixture's catalogues
             // are recorded in its identity but the run uses the source text.
@@ -141,7 +163,7 @@ impl CoverageRequest {
             revision: self.revision(),
             gaps: gaps(&dialogue, &reachable, &report),
             report,
-            unreadable,
+            not_run,
             reachable,
         })
     }

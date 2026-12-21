@@ -575,7 +575,7 @@
       "id": "tools.coverage--light",
       "group": "Workspaces",
       "title": "Coverage",
-      "intent": "What the project's fixtures never reach from the chosen scene, each opening its line; one hub fixture runs until the step limit.",
+      "intent": "What the project's fixtures never reach from the chosen scene, each opening its line; one fixture stops because it lists too few replies.",
       "variant": "light",
       "kind": "still",
       "strip": null,
@@ -648,6 +648,27 @@
           "caption": "Coverage, everything reached",
           "file": "frames/tools.coverage.reached--light--00.webp",
           "a11y": "a11y/tools.coverage.reached--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "tools.coverage.problems--light",
+      "group": "Workspaces",
+      "title": "Coverage, fixtures with problems",
+      "intent": "Beside the hub fixture that stops, one whose scene ends with replies left over and one naming a scene the project lacks.",
+      "variant": "light",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "tools.coverage.problems--light--00",
+          "caption": "Coverage, fixtures with problems",
+          "file": "frames/tools.coverage.problems--light--00.webp",
+          "a11y": "a11y/tools.coverage.problems--light--00.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -2581,7 +2602,7 @@
       "id": "tools.coverage--dark",
       "group": "Workspaces",
       "title": "Coverage",
-      "intent": "What the project's fixtures never reach from the chosen scene, each opening its line; one hub fixture runs until the step limit.",
+      "intent": "What the project's fixtures never reach from the chosen scene, each opening its line; one fixture stops because it lists too few replies.",
       "variant": "dark",
       "kind": "still",
       "strip": null,
@@ -2654,6 +2675,27 @@
           "caption": "Coverage, everything reached",
           "file": "frames/tools.coverage.reached--dark--00.webp",
           "a11y": "a11y/tools.coverage.reached--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "tools.coverage.problems--dark",
+      "group": "Workspaces",
+      "title": "Coverage, fixtures with problems",
+      "intent": "Beside the hub fixture that stops, one whose scene ends with replies left over and one naming a scene the project lacks.",
+      "variant": "dark",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "tools.coverage.problems--dark--00",
+          "caption": "Coverage, fixtures with problems",
+          "file": "frames/tools.coverage.problems--dark--00.webp",
+          "a11y": "a11y/tools.coverage.problems--dark--00.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -4451,7 +4493,7 @@
       "id": "tools.coverage--mono",
       "group": "Workspaces",
       "title": "Coverage",
-      "intent": "What the project's fixtures never reach from the chosen scene, each opening its line; one hub fixture runs until the step limit.",
+      "intent": "What the project's fixtures never reach from the chosen scene, each opening its line; one fixture stops because it lists too few replies.",
       "variant": "mono",
       "kind": "still",
       "strip": null,
@@ -4503,6 +4545,27 @@
           "caption": "Coverage, out of date",
           "file": "frames/tools.coverage.stale--mono--00.webp",
           "a11y": "a11y/tools.coverage.stale--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "tools.coverage.problems--mono",
+      "group": "Workspaces",
+      "title": "Coverage, fixtures with problems",
+      "intent": "Beside the hub fixture that stops, one whose scene ends with replies left over and one naming a scene the project lacks.",
+      "variant": "mono",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "tools.coverage.problems--mono--00",
+          "caption": "Coverage, fixtures with problems",
+          "file": "frames/tools.coverage.problems--mono--00.webp",
+          "a11y": "a11y/tools.coverage.problems--mono--00.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],
@@ -5951,7 +6014,7 @@
       "id": "tools.coverage--min",
       "group": "Workspaces",
       "title": "Coverage",
-      "intent": "What the project's fixtures never reach from the chosen scene, each opening its line; one hub fixture runs until the step limit.",
+      "intent": "What the project's fixtures never reach from the chosen scene, each opening its line; one fixture stops because it lists too few replies.",
       "variant": "min",
       "kind": "still",
       "strip": null,
@@ -6003,6 +6066,27 @@
           "caption": "Coverage, out of date",
           "file": "frames/tools.coverage.stale--min--00.webp",
           "a11y": "a11y/tools.coverage.stale--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "tools.coverage.problems--min",
+      "group": "Workspaces",
+      "title": "Coverage, fixtures with problems",
+      "intent": "Beside the hub fixture that stops, one whose scene ends with replies left over and one naming a scene the project lacks.",
+      "variant": "min",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "tools.coverage.problems--min--00",
+          "caption": "Coverage, fixtures with problems",
+          "file": "frames/tools.coverage.problems--min--00.webp",
+          "a11y": "a11y/tools.coverage.problems--min--00.json",
           "size": "900x650",
           "scale": 1.0,
           "warnings": [],
@@ -7168,7 +7252,7 @@
       "id": "tools.coverage--ui200",
       "group": "Workspaces",
       "title": "Coverage",
-      "intent": "What the project's fixtures never reach from the chosen scene, each opening its line; one hub fixture runs until the step limit.",
+      "intent": "What the project's fixtures never reach from the chosen scene, each opening its line; one fixture stops because it lists too few replies.",
       "variant": "ui200",
       "kind": "still",
       "strip": null,
@@ -7220,6 +7304,27 @@
           "caption": "Coverage, out of date",
           "file": "frames/tools.coverage.stale--ui200--00.webp",
           "a11y": "a11y/tools.coverage.stale--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "tools.coverage.problems--ui200",
+      "group": "Workspaces",
+      "title": "Coverage, fixtures with problems",
+      "intent": "Beside the hub fixture that stops, one whose scene ends with replies left over and one naming a scene the project lacks.",
+      "variant": "ui200",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "tools.coverage.problems--ui200--00",
+          "caption": "Coverage, fixtures with problems",
+          "file": "frames/tools.coverage.problems--ui200--00.webp",
+          "a11y": "a11y/tools.coverage.problems--ui200--00.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],

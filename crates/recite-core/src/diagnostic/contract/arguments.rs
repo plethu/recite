@@ -60,6 +60,8 @@ pub struct BlockCountLandmark { block: String, count: usize, landmark: String }
 pub struct BlockCountLanguages { block: String, count: usize, languages: String }
 pub struct BlockId { block_id: String }
 pub struct Character { character: String }
+pub struct ChoiceId { choice_id: String }
+pub struct ChoiceIdSceneId { choice_id: String, scene_id: String }
 pub struct ChoiceIdStatementKind { choice_id: String, statement_kind: String }
 pub struct Condition { condition: String }
 pub struct ConditionArgument { condition: String, argument: String }

@@ -280,6 +280,33 @@ fn cases() -> Vec<Case> {
             "scene 'intro' participant 'narrator' is not present in compiled asset 'dialogue.msgpack'",
         ),
         case(
+            "RECITE_PROJECT009",
+            "diagnostic-project-009",
+            [("choice_id", string("accept"))],
+            "the dialogue has no choice 'accept'",
+        ),
+        case(
+            "RECITE_PROJECT010",
+            "diagnostic-project-010",
+            [
+                ("choice_id", string("accept")),
+                ("scene_id", string("intro")),
+            ],
+            "scene 'intro' never reaches choice 'accept'",
+        ),
+        case(
+            "RECITE_PROJECT011",
+            "diagnostic-project-011",
+            [("detail", string("unclosed array"))],
+            "the fixture can't be read: unclosed array",
+        ),
+        case(
+            "RECITE_PROJECT012",
+            "diagnostic-project-012",
+            [("scene_id", string("intro"))],
+            "recite.project.toml has no scene 'intro'",
+        ),
+        case(
             "RECITE_FRESH001",
             "diagnostic-fresh-001",
             [
@@ -327,7 +354,7 @@ fn every_remaining_resource_preserves_its_compatibility_message() {
     let catalog =
         UiCatalog::load_default().unwrap_or_else(|error| panic!("default catalog: {error}"));
     let cases = cases();
-    assert_eq!(cases.len(), 37);
+    assert_eq!(cases.len(), 41);
     for case in cases {
         let expected = case.expected.clone();
         assert_eq!(render(&catalog, case), expected);

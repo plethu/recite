@@ -12,7 +12,7 @@ use crate::presentation::tokens::size;
 use crate::presentation::{Type, control_inset, paragraph, print, space, text_button};
 use recite_compiler::authoring::CoverageUnit;
 use recite_writer_app::workspaces::coverage::{
-    Outcome, gap_context, gap_words, gaps_heading, run_note, summary, unreadable_note,
+    Outcome, gap_context, gap_words, gaps_heading, not_run_note, run_note, summary,
 };
 use recite_writer_model::FixtureCoverage;
 use xilem::accessibility::Accessibility;
@@ -204,25 +204,35 @@ fn report(
     let scale = writer.ui_scale();
     let report = &coverage.report;
     let fixtures = &report.identity().fixtures;
-    let notes = report
+    let problems = report
         .runs()
         .zip(fixtures)
         .filter_map(|((outcome, _), fixture)| {
-            run_note(&fixture.path, outcome).map(|note| (note, fixture.path.clone()))
+            run_note(&fixture.path, outcome)
+                .map(|(label, note)| (label, note, fixture.path.clone()))
         })
-        .map(|(note, fixture)| slip(writer, "Stopped early", note, fixture, width))
-        .chain(coverage.unreadable.iter().map(|(fixture, error)| {
-            slip(
-                writer,
-                "Unreadable",
-                unreadable_note(&fixture.key, error),
+        .chain(coverage.not_run.iter().map(|(fixture, problem)| {
+            (
+                "Did not run",
+                not_run_note(&fixture.key, problem),
                 fixture.key.clone(),
-                width,
             )
         }))
         .collect::<Vec<_>>();
+    let above = problems
+        .iter()
+        .map(|(label, note, _)| slip_height(label, note, width / f64::from(scale)))
+        .sum::<f64>()
+        + if writer.coverage_is_stale() {
+            STALE
+        } else {
+            0.
+        };
+    let slips = problems
+        .into_iter()
+        .map(|(label, note, fixture)| slip(writer, label, note, fixture, width))
+        .collect::<Vec<_>>();
     let gaps = coverage.gaps.len();
-    let slips = notes.len() + usize::from(writer.coverage_is_stale());
     flex_col((
         print::section_heading(
             scale,
@@ -233,15 +243,22 @@ fn report(
             },
         ),
         print::meta(scale, summary(coverage)).color(writer.palette.muted),
-        notes,
+        slips,
         if gaps == 0 {
             Either::A(paragraph(
                 scale,
-                "The fixtures reach every beat, line, reply and branch this scene leads to.",
+                format!(
+                    "The {} every beat, line, reply and branch this scene leads to.",
+                    if fixtures.len() == 1 {
+                        "fixture reaches"
+                    } else {
+                        "fixtures reach"
+                    }
+                ),
                 width.min(measure(scale)),
             ))
         } else {
-            Either::B(gap_list(writer, gaps, slips, width))
+            Either::B(gap_list(writer, gaps, above, width))
         },
     ))
     .cross_axis_alignment(CrossAxisAlignment::Start)
@@ -251,22 +268,35 @@ fn report(
 /// A gap row holds its words over its context, two lines and the underscore's room tall.
 const PITCH: f64 = size::ROW + 18.;
 
-/// What one slip or banner above the list takes from its height, with the gap after it. The
-/// master chrome already leaves room for the first.
-const SLIP: f64 = 64.;
+/// The banner for an out-of-date list, on one line, and the gap after it.
+const STALE: f64 = 61.;
+
+/// About how tall a slip is with the gap after it, from how many lines its note takes in a slip
+/// `width` wide, both before the UI scale.
+fn slip_height(label: &str, note: &str, width: f64) -> f64 {
+    const FRAME_AND_ACTION: f64 = 57.;
+    const CAPS_ADVANCE: f64 = 7.6;
+    const NOTE_ADVANCE: f64 = 7.;
+    let label = size::count(label.chars().count()) * CAPS_ADVANCE;
+    let measure = (width - 2. * space::KINDS - label - space::SIBLINGS).max(NOTE_ADVANCE);
+    let lines = (size::count(note.chars().count()) * NOTE_ADVANCE / measure).ceil();
+    FRAME_AND_ACTION + lines * f64::from(Type::Control.metrics().1) + space::TEXT
+}
 
 fn gap_list(
     writer: &Writer,
     count: usize,
-    slips: usize,
+    above: f64,
     width: f64,
 ) -> impl WidgetView<Writer> + use<> {
     let scale = f64::from(writer.ui_scale());
     // Only the rows in view are mounted; the list keeps the sheet's height below the summary and
     // any slips, so the sheet itself does not scroll as well.
-    let chrome = size::MASTER_CHROME + SLIP * size::count(slips.saturating_sub(1)) + 8.;
-    let fitting = size::fitting(writer.viewport.height / scale - chrome, PITCH).max(4);
-    let lines = size::count(count.min(fitting)) * PITCH * scale;
+    let chrome = size::MASTER_CHROME + above + 8.;
+    // A list with more below ends halfway down a row, since it draws no scrollbar to say so.
+    let room = writer.viewport.height / scale - chrome;
+    let cut = size::count(size::fitting(room - PITCH / 2., PITCH).max(4)) + 0.5;
+    let lines = size::count(count).min(cut) * PITCH * scale;
     virtual_scroll(count, move |writer: &mut Writer, position| {
         gap_row(writer, position, width)
     })

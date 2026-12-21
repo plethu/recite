@@ -37,6 +37,12 @@ pub(crate) enum ProjectDefaultError {
         scene: String,
         scenes: Vec<String>,
     },
+    /// `play --record` would give a fixture's scene the replies of a play from another block.
+    RecordOtherScene {
+        fixture: String,
+        scene: String,
+        block: String,
+    },
     /// A project to play declares no scenes to start from.
     NoScenes,
     /// `play` was given a dialogue source file rather than a project or compiled asset.
@@ -117,6 +123,14 @@ impl std::fmt::Display for ProjectDefaultError {
                 "{fixture} names scene {scene}, which recite.project.toml doesn't declare; its scenes are {}",
                 scenes.join(", ")
             ),
+            Self::RecordOtherScene {
+                fixture,
+                scene,
+                block,
+            } => write!(
+                formatter,
+                "{fixture} is for scene {scene}, which doesn't start at block {block}; record to another fixture or play without --block"
+            ),
             Self::NoScenes => formatter.write_str(
                 "recite.project.toml declares no scenes to play; pass a compiled asset and --block",
             ),
@@ -193,6 +207,18 @@ impl ProjectDefaultError {
                     ("fixture", fixture.clone()),
                     ("scene", scene.clone()),
                     ("scenes", scenes.join(", ")),
+                ],
+            ),
+            Self::RecordOtherScene {
+                fixture,
+                scene,
+                block,
+            } => messages.format(
+                MsgId::CliErrorRecordOtherScene,
+                [
+                    ("fixture", fixture.clone()),
+                    ("scene", scene.clone()),
+                    ("block", block.clone()),
                 ],
             ),
             Self::NoScenes => messages.text(MsgId::CliErrorNoScenes),

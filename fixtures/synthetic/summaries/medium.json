@@ -30,8 +30,8 @@
     },
     {
       "path": "runtime-fixture.toml",
-      "bytes": 21016,
-      "blake3": "1656df3c9c5ea6779ce42cea133b3145f9e8062aa3e07d0df928c3417c15ff74"
+      "bytes": 13970,
+      "blake3": "0863178dd5f01495807a861b825dcd6af668b45775d64e975a3e95bd27fb1a9a"
     },
     {
       "path": "schema/synthetic.schema.json",
@@ -89,5 +89,5 @@
       "blake3": "5dd1e78d0484ed11ff82e58040bdef6ea5aa39af1ee7fa8ad56099a1c437d91c"
     }
   ],
-  "summary_hash": "397a80355cab6e80699422f5279ee9a1a543b2ca0340edb2894b8cffc7149775"
+  "summary_hash": "89e7a70ca51d8fda4b80890bc4cd942518c4148a10a0c2be6bcefeb181d79b05"
 }

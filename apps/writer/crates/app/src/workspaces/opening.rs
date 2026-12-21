@@ -211,17 +211,7 @@ fn coverage_run(
 ) -> Prepared {
     let found = recite_config::discover_project(&root).map(|report| {
         let manifest = report.manifest();
-        let scenes = manifest
-            .source()
-            .manifest()
-            .scenes
-            .iter()
-            .map(|scene| coverage::Scene {
-                id: scene.id.clone(),
-                name: scene.name().to_owned(),
-                block: scene.block.clone(),
-            })
-            .collect::<Vec<_>>();
+        let scenes = manifest.source().manifest().scenes.clone();
         let fixtures = manifest
             .discover_fixtures()
             .0
@@ -244,6 +234,14 @@ fn coverage_run(
             };
         }
     };
+    let choices = scenes
+        .iter()
+        .map(|scene| coverage::Scene {
+            id: scene.id.clone(),
+            name: scene.name().to_owned(),
+            block: scene.block.clone(),
+        })
+        .collect();
     let chosen = scene
         .as_deref()
         .and_then(|id| scenes.iter().find(|candidate| candidate.id == id))
@@ -252,7 +250,7 @@ fn coverage_run(
     let outcome = match &chosen {
         None => coverage::Outcome::NoScenes,
         Some(_) if fixtures.is_empty() => coverage::Outcome::NoFixtures,
-        Some(chosen) => match request.run(&chosen.block, &fixtures) {
+        Some(chosen) => match request.run(&chosen.block, &scenes, &fixtures) {
             Ok(coverage) => coverage::Outcome::Ran(Box::new(coverage)),
             Err(error) => coverage::Outcome::Failed(error.to_string()),
         },
@@ -260,7 +258,7 @@ fn coverage_run(
     Prepared::Coverage {
         root,
         scene: chosen.map(|chosen| chosen.id),
-        scenes,
+        scenes: choices,
         outcome,
     }
 }

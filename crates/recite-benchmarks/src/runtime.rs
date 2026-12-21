@@ -124,7 +124,10 @@ impl<'a> TraversalDriver<'a> {
     pub fn choose_first(&self, session: &mut DialogueSession) -> BenchmarkResult<DialogueEvent> {
         let choice = self
             .fixture
-            .choice_for_line(self.fixture.choice_anchor_line().as_str())?;
+            .choice_ids()
+            .next()
+            .cloned()
+            .ok_or_else(|| error("runtime fixture lists no choices"))?;
         choose(self.asset, session, choice, self.fixture).map_err(Into::into)
     }
 
@@ -196,6 +199,7 @@ impl<'a> TraversalDriver<'a> {
         let mut events = 0;
         let mut session = self.start_scene()?;
         let mut current_event = None;
+        let mut replies = self.fixture.choice_ids();
         loop {
             let event = match current_event.take() {
                 Some(event) => event,
@@ -203,12 +207,11 @@ impl<'a> TraversalDriver<'a> {
             };
             events += 1;
             match event {
-                DialogueEvent::Prompt { line, .. } => {
-                    let line_id = line
-                        .as_ref()
-                        .map(|line| line.id.as_str())
-                        .ok_or_else(|| error("benchmark prompt did not include a line"))?;
-                    let choice = self.fixture.choice_for_line(line_id)?;
+                DialogueEvent::Prompt { .. } => {
+                    let choice = replies
+                        .next()
+                        .cloned()
+                        .ok_or_else(|| error("runtime fixture lists too few choices"))?;
                     let selected = choose(self.asset, &mut session, choice, self.fixture)?;
                     current_event = Some(selected);
                 }

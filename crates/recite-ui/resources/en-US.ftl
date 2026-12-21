@@ -65,6 +65,7 @@ cli-help-arg-producer-id = Stable engine registration or resource ID, independen
 cli-help-arg-asset-run = MessagePack .recitec asset to run; defaults to the one asset the scenes in recite.project.toml use
 cli-help-arg-asset-play = Project folder or compiled .recitec asset to play; defaults to the project here, built in memory
 cli-help-arg-scene = Project scene to play; defaults to the first scene in recite.project.toml
+cli-help-arg-play-record = Save this play as a fixture; if the file exists, it answers what it can and asks you for the rest
 cli-help-arg-block = Block ID to start from
 cli-help-arg-block-project = Block to start from; defaults to the block of the project scene that uses this asset
 cli-help-arg-fixture = TOML fixture with conditions, choices, and effect options; defaults to the one fixture [discovery].fixtures selects
@@ -141,6 +142,10 @@ cli-ids-renamed = renamed `@{$from}` to `@{$to}` and { $count ->
         [one] { $count } catalogue context
        *[other] { $count } catalogue contexts
     }
+cli-ids-renamed-fixtures = updated { $count ->
+        [one] { $count } fixture
+       *[other] { $count } fixtures
+    }
 cli-ids-reassigned-duplicate = reassigned one header from duplicated `@{$from}` to `@{$to}`; catalogues stay with the remaining header
 cli-ids-no-catalogs = no dialogue catalogues are configured; add [discovery].catalogs to recite.project.toml or pass --catalog
 cli-help-command-catalog = Check and refresh dialogue PO catalogues against current source
@@ -183,6 +188,7 @@ cli-coverage-run-choices-used-up = {"  "}{$fixture}: stopped; prompt `{$key}` wa
         [one] {$listed} choice
        *[other] {$listed} choices
     } for it
+cli-coverage-run-reply = {"  "}{$fixture}: {$reason}
 cli-coverage-run-unacknowledged-effect = {"  "}{$fixture}: stopped at blocking effect `{$effect}`; set [effects] auto_ack_blocking to continue
 cli-coverage-run-error = {"  "}{$fixture}: failed: {$message}
 cli-coverage-partial = partial: not every run reached the end of the scene
@@ -441,6 +447,8 @@ play-error-choice-id-invalid = invalid choice ID `{$id}`: {$error}
 play-error-choice-id-unavailable = choice ID `{$id}` is not available here
 play-error-choice-unavailable = choice `{$id}` is unavailable
 play-error-choice-unavailable-reason = choice `{$id}` is unavailable: {$reason}
+play-recorded = recorded {$fixture}
+play-record-unfinished = {$fixture} wasn't written because the scene didn't reach END
 run-effect = {$function}{$args}
 
 run-label-effect = effect
@@ -629,8 +637,11 @@ cli-upgrade-would-change = would change {$file}
 cli-upgrade-changed = changed {$file}
 cli-upgrade-fixture-scene-ambiguous = {$fixture} could run in more than one scene ({$scenes}); add `scene` under `[dialogue]` to choose one
 cli-upgrade-fixture-scene-none = {$fixture} reaches a prompt with no matching choice in every scene; add `scene` under `[dialogue]` to set its scene
-cli-upgrade-fixture-scene-unchecked = Skipped {$fixture} because the dialogue has errors; fix them and run `recite project upgrade` again, or add `scene` under `[dialogue]`
+cli-upgrade-fixture-scene-unchecked = Skipped {$fixture} because the dialogue has errors; fix them and run `recite project upgrade` again
 cli-upgrade-fixture-unreadable = Skipped {$fixture} because it cannot be read: {$reason}
+cli-upgrade-fixture-choices-keyed = {$fixture} still uses the old [choices] table because it doesn't play to END: {$reason}. Run `recite play --record {$fixture}` to finish it
+cli-upgrade-fixture-choices-no-scene = {$fixture} still uses the old [choices] table because recite.project.toml has no scene to play it in
+cli-upgrade-fixture-loops = still going after {$steps} steps
 cli-upgrade-invalid = the upgrade would leave these errors in the rewritten files, so nothing was written; this is a fault in Recite, so please report it
 cli-error-schema-source-unneeded = the project names no schema, so its lines need no declarations; leave out --schema-source {$source}
 cli-error-catalog-malformed = catalogue {$catalog} is not valid PO: {$detail}
@@ -648,6 +659,17 @@ cli-error-fixture-choices-used-up = prompt `{$key}` was reached again, but the f
         [one] {$listed} choice
        *[other] {$listed} choices
     } for it
+cli-fixture-reply-not-offered = at {$at} the next reply should be one of {$choices}; the fixture lists `{$reply}`, which belongs to the prompt at {$offered_at}
+cli-fixture-reply-unknown = at {$at} the next reply should be one of {$choices}; the fixture lists `{$reply}`, which the dialogue doesn't have
+cli-fixture-reply-unavailable = at {$at} the fixture lists `{$reply}`, which isn't available on this visit
+cli-fixture-replies-ended = at {$at} the next reply should be one of {$choices}, but the fixture lists no more
+cli-fixture-replies-used-up = at {$at} the next reply should be one of {$choices}; the prompt was reached again, but the fixture lists only { $listed ->
+        [one] {$listed} reply
+       *[other] {$listed} replies
+    } for it
+cli-fixture-replies-left-over = the scene ended before the fixture used {$replies}
+cli-fixture-replies-dropped = {$fixture} lists {$replies}, which the scene never reaches, so the new list leaves them out
+cli-fixture-record-hint = `recite play --record {$fixture}` plays what it can, asks you for the rest and saves the fixture
 cli-error-missing-fixture-choice = fixture has no choice for this prompt; add a [choices] entry keyed by {$prompt_keys}, whose value is the ID of the choice to take
 cli-help-command-save = Players' saved sessions across dialogue patches
 cli-help-command-save-impact = Show where players' saves resume after a dialogue patch, and which fall back
@@ -730,6 +752,7 @@ cli-help-arg-coverage-asset = Compiled .recitec asset to report; defaults to eve
 cli-error-block-unused = pass --block: no scene in recite.project.toml uses {$asset}; its scenes use {$used}
 cli-error-scene-unknown = recite.project.toml has no scene {$scene}; its scenes are {$scenes}
 cli-error-fixture-scene-unknown = {$fixture} names scene {$scene}, which recite.project.toml doesn't declare; its scenes are {$scenes}
+cli-error-record-other-scene = {$fixture} is for scene {$scene}, which doesn't start at block {$block}; record to another fixture or play without --block
 cli-error-play-source = {$path} is dialogue source; play its project folder, or compile it to a .recitec first
 cli-error-no-scenes = recite.project.toml declares no scenes to play; pass a compiled asset and --block
 cli-error-scene-needs-project = --scene picks a project scene; pass the project folder rather than a compiled asset
@@ -740,6 +763,7 @@ cli-error-schema-fresh-no-producer = no recite.producer.toml registers a schema 
 cli-error-schema-producer = the schema producer could not export a schema: {$detail}
 cli-warning-schema-differs = warning: --schema {$given} is not the project schema {$declared}; checking against {$given}
 cli-warning-fixture-scene-unnamed = warning: {$fixture} names no scene and runs from every scene's start block; add `scene` under `[dialogue]` or run `recite project upgrade` before it becomes required in 0.4.0
+cli-warning-fixture-choices-keyed = warning: {$fixture} uses the old [choices] table, which 0.4.0 removes; run `recite project upgrade` to list its choices in play order under `[dialogue]`
 cli-error-output-overwrites-input = refusing to overwrite input {$input} with output {$output}
 cli-error-blocking-effect = blocking effect `{$effect}` requires [effects].auto_ack_blocking = true in the fixture
 cli-error-bench-json = failed to read or write benchmark JSON: {$error}
@@ -761,6 +785,7 @@ lsp-rename-id-in-use = Stable ID `@{$id}` is already used by a line or choice.
 lsp-rename-id-in-catalog = Stable ID `@{$id}` still keys entries in catalogue {$catalog}. Remove or rename those entries first.
 lsp-rename-id-catalog-malformed = Catalogue {$catalog} is not valid PO. Fix it before renaming stable IDs.
 lsp-rename-id-catalog-unreadable = Catalogue {$catalog} cannot be read, so stable IDs cannot be renamed safely.
+lsp-rename-id-fixture-unreadable = One of the project's fixtures cannot be read, so stable IDs cannot be renamed safely.
 lsp-rename-id-incomplete = Stable IDs can be renamed only when the whole project and all of its catalogues are available.
 lsp-format-manifest-unreadable = Can't format this document: { $error }
 lsp-format-unsafe = Can't format this document: the result would change more than whitespace. This is a bug in Recite.
@@ -782,6 +807,8 @@ lsp-hover-presentation-projector = presentation projector `{$name}` with {$input
 lsp-hover-presentation-output = presentation output `{$name}` from projector `{$projector}` -> {$target} {$kind}.
 lsp-hover-presentation-label = presentation label `{$name}` with {$count} placeholder bindings.
 lsp-hover-block = Recite block `{$name}` in the current project index.
+lsp-hover-fixture-choice = "{$text}", in block `{$block}` of {$file}.
+lsp-hover-fixture-reply = "{$text}", answering "{$line}" in block `{$block}` of {$file}.
 lsp-hover-registry = Recite registry `{$name}`.{$detail}
 lsp-hover-metadata-domain = Recite metadata domain `{$name}`.{$detail}
 lsp-hover-availability-reason = Availability reason '{$name}'.{$detail}

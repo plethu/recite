@@ -1,4 +1,9 @@
-import { is, prepareRenameSchema, renameEditSchema } from "./schemas/index.js";
+import {
+  is,
+  prepareRenameSchema,
+  renameEditSchema,
+  savedDocumentChangeSchema,
+} from "./schemas/index.js";
 import { errorMessage } from "./errors.ts";
 import type { HostApi, UserInterface, EditorOptions, StandardClient } from "./types.ts";
 import { lspWorkspaceEditToVscode, workspaceEditStatus } from "./lsp-features.ts";
@@ -74,7 +79,7 @@ export class RenameCommand {
     const position = editor?.selection?.active;
     if (
       !document ||
-      document.languageId !== "recite" ||
+      !(document.languageId === "recite" || document.uri?.path?.endsWith(".toml")) ||
       !position ||
       !Number.isInteger(position.line) ||
       !Number.isInteger(position.character)
@@ -164,15 +169,18 @@ export class RenameCommand {
     if (!current()) return this.stale();
 
     // Rename is intentionally narrower than a general WorkspaceEdit: it must
-    // contain at least one versioned document change. The conversion helper
-    // then requires every affected document to be open at that exact version.
+    // contain at least one document change. The conversion helper then requires
+    // every affected document to be open at an exact version, so files the
+    // server read from disk are opened first.
     if (!is(renameEditSchema, result)) {
       this.userInterface.renameInvalid();
       return false;
     }
     let edit;
     try {
-      edit = lspWorkspaceEditToVscode(this.api, result, this.getOpenDocument);
+      const documentChanges = await this.openSavedDocuments(result.documentChanges);
+      if (!current()) return this.stale();
+      edit = lspWorkspaceEditToVscode(this.api, { documentChanges }, this.getOpenDocument);
     } catch {
       edit = undefined;
     }
@@ -203,6 +211,28 @@ export class RenameCommand {
       return false;
     }
     return applied;
+  }
+
+  /**
+   * Gives each change to a saved file the version VS Code opens that file at. The server also names
+   * the files it read and left alone, which stay closed.
+   */
+  async openSavedDocuments(changes: unknown[]) {
+    const versioned = [];
+    for (const change of changes) {
+      if (!is(savedDocumentChangeSchema, change)) {
+        versioned.push(change);
+        continue;
+      }
+      if (change.edits.length === 0) continue;
+      const document = await this.api.workspace.openTextDocument(
+        this.api.Uri.parse(change.textDocument.uri),
+      );
+      // Unsaved text is not what the server read, so the change stays unversioned and is refused.
+      const version = document.isDirty ? null : document.version;
+      versioned.push({ ...change, textDocument: { ...change.textDocument, version } });
+    }
+    return versioned;
   }
 
   isCurrent(

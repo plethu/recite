@@ -244,6 +244,20 @@ assert_true(
   "rename request mutated the buffer"
 )
 
+vim.cmd("edit " .. escaped(project .. "/fixture.toml"))
+wait_for(function()
+  clients = vim.lsp.get_clients({ bufnr = 0, name = "recite-lsp" })
+  return #clients > 0
+end, "recite-lsp did not attach to a TOML file in a project")
+assert_true(clients[1].id == client.id, "a fixture did not share its dialogue's language server")
+vim.cmd("edit " .. escaped(vim.fn.tempname() .. ".toml"))
+assert_true(vim.bo.filetype == "toml", ".toml file did not get the toml filetype")
+vim.wait(100)
+assert_true(
+  #vim.lsp.get_clients({ bufnr = 0, name = "recite-lsp" }) == 0,
+  "recite-lsp attached to a TOML file outside any project"
+)
+
 local missing = vim.env.RECITE_MISSING_PROJECT .. "/missing.recite"
 vim.cmd("edit " .. escaped(missing))
 wait_for(function()

@@ -1,8 +1,11 @@
 //! The structured error for a fixture with no usable value or choice for a condition or prompt.
 use std::path::Path;
 
+use recite_compiler::authoring::ReplyFailure;
+
 use super::{ErrorCategory, ErrorCode, ErrorDetails, ErrorOperation, ErrorParts, fixture_details};
 use crate::error::FixtureSupplyError;
+use crate::structured::errors::ids;
 
 pub(super) fn parts<'a>(
     error: &FixtureSupplyError,
@@ -10,6 +13,10 @@ pub(super) fn parts<'a>(
     fallback_path: Option<&'a Path>,
 ) -> ErrorParts<'a> {
     match error {
+        FixtureSupplyError::Reply(failure) => {
+            let (code, details) = reply(failure);
+            fixture_details(code, fallback_path, details)
+        }
         FixtureSupplyError::ChoiceIndexOutOfRange {
             index,
             choice_count,
@@ -69,6 +76,43 @@ pub(super) fn parts<'a>(
             ErrorDetails::FixtureChoicesUsedUp {
                 key: key.clone(),
                 listed: *listed,
+            },
+        ),
+    }
+}
+
+fn reply(failure: &ReplyFailure) -> (ErrorCode, ErrorDetails) {
+    match failure {
+        ReplyFailure::NotOffered {
+            prompt,
+            reply,
+            offered_at,
+        } => (
+            ErrorCode::FixtureReplyNotOffered,
+            ErrorDetails::FixtureReplyNotOffered {
+                prompt: prompt.into(),
+                reply: reply.as_str().to_owned(),
+                offered_at: offered_at.as_ref().map(Into::into),
+            },
+        ),
+        ReplyFailure::Unavailable { prompt, reply } => (
+            ErrorCode::FixtureReplyUnavailable,
+            ErrorDetails::FixtureReplyUnavailable {
+                prompt: prompt.into(),
+                reply: reply.as_str().to_owned(),
+            },
+        ),
+        ReplyFailure::UsedUp { prompt, listed } => (
+            ErrorCode::FixtureRepliesUsedUp,
+            ErrorDetails::FixtureRepliesUsedUp {
+                prompt: prompt.into(),
+                listed: *listed,
+            },
+        ),
+        ReplyFailure::LeftOver { replies } => (
+            ErrorCode::FixtureRepliesLeftOver,
+            ErrorDetails::FixtureRepliesLeftOver {
+                replies: ids(replies),
             },
         ),
     }

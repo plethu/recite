@@ -119,12 +119,13 @@ A game, or a test, runs the compiled asset. Rebuild it at the path the manifest 
 recite compile
 ```
 
-The fixture in `tests/start.toml` supplies the choice for the scene's prompt. The key names the
-block, and the value is the ID of the choice to take:
+The fixture in `tests/start.toml` names the scene to run and lists the IDs of the choices to take,
+in play order:
 
 ```toml
-[choices]
-start = "order_stew"
+[dialogue]
+scene = "start"
+choices = ["order_stew"]
 ```
 
 ```bash
@@ -144,9 +145,9 @@ end        end of the conversation
 With nothing named, `run` plays the scene's asset with the project's one fixture. Once a project has
 several, name the ones you want: `recite run build/main.recitec --fixture tests/start.toml`. A
 speaker's name appears when the speaker changes. The same fixture gives the same run every time. If
-a fixture is missing a choice or condition for a prompt, `run` fails and names the key it needs.
-`recite trace` prints the run as structured JSON for snapshot tests and CI, and `recite coverage`
-reports which lines and choices the project's fixtures reach:
+a fixture is missing a choice or condition, `run` fails and names the prompt or condition. `recite
+trace` prints the run as structured JSON for snapshot tests and CI, and `recite coverage` reports
+which lines and choices the project's fixtures reach:
 
 ```bash
 recite coverage

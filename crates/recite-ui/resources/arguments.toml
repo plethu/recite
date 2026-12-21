@@ -813,6 +813,9 @@ path = "string"
 first = "string"
 second = "string"
 
+[arguments."cli-ids-renamed-fixtures"]
+count = "integer"
+
 [arguments."cli-ids-renamed"]
 from = "string"
 to = "string"
@@ -1110,6 +1113,11 @@ path = "string"
 [arguments."cli-error-scene-unknown"]
 scene = "string"
 scenes = "string"
+
+[arguments."cli-error-record-other-scene"]
+fixture = "string"
+scene = "string"
+block = "string"
 
 [arguments."cli-error-fixture-scene-unknown"]
 fixture = "string"
@@ -1438,3 +1446,71 @@ key = "string"
 [arguments."cli-error-coverage-requirements"]
 path = "string"
 source = "string"
+
+[arguments."cli-fixture-replies-left-over"]
+replies = "string"
+
+[arguments."cli-fixture-replies-used-up"]
+at = "string"
+choices = "string"
+listed = "integer"
+
+[arguments."cli-fixture-reply-unavailable"]
+at = "string"
+reply = "string"
+
+[arguments."cli-fixture-reply-unknown"]
+at = "string"
+choices = "string"
+reply = "string"
+
+[arguments."cli-fixture-reply-not-offered"]
+at = "string"
+choices = "string"
+reply = "string"
+offered_at = "string"
+
+[arguments."cli-warning-fixture-choices-keyed"]
+fixture = "string"
+
+[arguments."cli-coverage-run-reply"]
+fixture = "string"
+reason = "string"
+
+[arguments."cli-fixture-replies-ended"]
+at = "string"
+choices = "string"
+
+[arguments."play-recorded"]
+fixture = "string"
+
+[arguments."play-record-unfinished"]
+fixture = "string"
+
+[arguments."cli-fixture-replies-dropped"]
+fixture = "string"
+replies = "string"
+
+[arguments."cli-upgrade-fixture-choices-keyed"]
+fixture = "string"
+reason = "string"
+
+[arguments."cli-upgrade-fixture-choices-no-scene"]
+fixture = "string"
+
+[arguments."cli-upgrade-fixture-loops"]
+steps = "integer"
+
+[arguments."cli-fixture-record-hint"]
+fixture = "string"
+
+[arguments."lsp-hover-fixture-choice"]
+text = "string"
+block = "string"
+file = "string"
+
+[arguments."lsp-hover-fixture-reply"]
+text = "string"
+line = "string"
+block = "string"
+file = "string"

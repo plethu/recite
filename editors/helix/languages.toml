@@ -25,6 +25,11 @@ language-servers = ["recite-lsp"]
 grammar = "recite"
 indent = { tab-width = 2, unit = "  " }
 
+# Fixtures are TOML. The server ignores every other TOML file.
+[[language]]
+name = "toml"
+language-servers = ["taplo", "tombi", "recite-lsp"]
+
 [[grammar]]
 name = "recite"
 source = { git = "https://github.com/plethu/recite", rev = "2fa765b64a7c02532166b1472c21cd794c0886c1", subpath = "editors/recite-tree-sitter" }

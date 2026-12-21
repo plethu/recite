@@ -6,6 +6,7 @@ macro_rules! lsp_message_ids {
         | MsgId::LspRenameIdInCatalog
         | MsgId::LspRenameIdCatalogMalformed
         | MsgId::LspRenameIdCatalogUnreadable
+        | MsgId::LspRenameIdFixtureUnreadable
         | MsgId::LspRenameIdIncomplete
         | MsgId::LspFormatUnsafe
         | MsgId::LspFormatManifestUnreadable
@@ -24,6 +25,8 @@ macro_rules! lsp_message_ids {
         | MsgId::LspHoverPresentationOutput
         | MsgId::LspHoverPresentationLabel
         | MsgId::LspHoverBlock
+        | MsgId::LspHoverFixtureChoice
+        | MsgId::LspHoverFixtureReply
         | MsgId::LspHoverRegistry
         | MsgId::LspHoverMetadataDomain
         | MsgId::LspHoverAvailabilityReason

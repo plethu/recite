@@ -32,6 +32,8 @@ mod authoring_edit_query_sites;
 mod authoring_edit_refusals;
 #[path = "authoring_edits.rs"]
 mod authoring_edits;
+#[path = "authoring_fixture.rs"]
+mod authoring_fixture;
 #[path = "authoring_incremental_validation.rs"]
 mod authoring_incremental_validation;
 #[path = "authoring_input_equality.rs"]

@@ -21,7 +21,7 @@ const HUB: &str = concat!(
     "    -> END\n",
 );
 
-const CHOICES: &str = "[choices]\ncaptain_hub = [\"ask_mill\", \"ask_orla\", \"leave\"]\n";
+const DIALOGUE: &str = "[dialogue]\nchoices = [\"ask_mill\", \"ask_orla\", \"leave\"]\n";
 
 #[test]
 fn the_testing_guide_hub_runs_to_its_end_with_one_entry_per_check() {
@@ -31,7 +31,7 @@ fn the_testing_guide_hub_runs_to_its_end_with_one_entry_per_check() {
     let fixture = write_file(
         temp.path(),
         "hub.toml",
-        &format!("[conditions]\n\"asked(mill)\" = [false, true, true]\n\n{CHOICES}"),
+        &format!("{DIALOGUE}\n[conditions]\n\"asked(mill)\" = [false, true, true]\n"),
     );
 
     let output = run(recite()
@@ -53,7 +53,7 @@ fn a_used_up_list_is_a_fixture_error_naming_the_query() {
     let fixture = write_file(
         temp.path(),
         "short.toml",
-        &format!("[conditions]\n\"asked(mill)\" = [false, true]\n\n{CHOICES}"),
+        &format!("{DIALOGUE}\n[conditions]\n\"asked(mill)\" = [false, true]\n"),
     );
 
     let output = run(recite()

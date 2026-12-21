@@ -42,7 +42,7 @@ const BASE: &str = concat!(
 );
 
 /// The fixture always goes into town, where it is dry, so it never reaches the harbour or the rain.
-const FIXTURE: &str = "[conditions]\n\"raining()\" = false\n\n[choices]\nask = \"town\"\n";
+const FIXTURE: &str = "[dialogue]\nchoices = [\"town\"]\n\n[conditions]\n\"raining()\" = false\n";
 
 const CATALOG: &str = concat!(
     "msgid \"\"\n",

@@ -16,7 +16,7 @@ mod stable_id_edit;
 mod user_message;
 
 pub(crate) use block_rename::BlockRenameError;
-pub(crate) use fixture_supply::FixtureSupplyError;
+pub(crate) use fixture_supply::{FixtureSupplyError, reply_failure_text};
 pub(crate) use import_input::ImportInputError;
 
 /// Why `project upgrade` refused a `--schema-source`.

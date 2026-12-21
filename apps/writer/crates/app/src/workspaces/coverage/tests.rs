@@ -2,6 +2,8 @@
 use super::*;
 use crate::navigation::{Target, worker::Job};
 use crate::test_support as support;
+use recite_compiler::authoring::{PromptSite, ReplyFailure, RunFailure, RunOutcome};
+use recite_core::{ChoiceId, SourcePosition, SourceSpan};
 use recite_writer_model::{EditOperation, ProjectFixture, Workbench};
 use std::fs;
 use tokio::{
@@ -189,8 +191,8 @@ fn coverage_lists_what_the_project_fixtures_miss_from_the_first_scene() {
 #[test]
 fn an_unreadable_fixture_says_it_did_not_run() {
     assert_eq!(
-        unreadable_note("fixtures/broken.toml", "expected `=`"),
-        "fixtures/broken.toml could not be read, so it did not run: expected `=`"
+        not_run_note("fixtures/broken.toml", "expected `=`"),
+        "fixtures/broken.toml did not run: expected `=`."
     );
 }
 
@@ -250,7 +252,7 @@ fn an_unentered_beat_says_what_it_stands_for() {
         .unwrap()
         .coverage_request()
         .unwrap()
-        .run("start", &fixtures)
+        .run("start", &[], &fixtures)
         .unwrap();
     let cellar = coverage
         .gaps
@@ -287,9 +289,15 @@ fn coverage_without_fixtures_says_where_they_go() {
 
 #[test]
 fn a_stopped_fixture_says_what_it_lacks() {
-    let note = run_note(
+    let stopped = |fixture, outcome: RunOutcome| {
+        run_note(fixture, &outcome).map(|(label, note)| {
+            assert_eq!(label, "Stopped early");
+            note
+        })
+    };
+    let note = stopped(
         "fixtures/dock.toml",
-        &RunOutcome::Failed(RunFailure::MissingChoice {
+        RunOutcome::Failed(RunFailure::MissingChoice {
             prompt_keys: vec!["ffee6p8".into()],
         }),
     );
@@ -301,17 +309,16 @@ fn a_stopped_fixture_says_what_it_lacks() {
         )
     );
     assert_eq!(
-        run_note("loop.toml", &RunOutcome::StoppedAtLimit { limit: 10_000 }).as_deref(),
+        stopped("loop.toml", RunOutcome::StoppedAtLimit { limit: 10_000 }).as_deref(),
         Some(
             "loop.toml stopped after 10,000 steps without reaching the end; check whether its \
-             [choices] lead round a loop. Items it would have reached may be listed as not \
-             reached."
+             choices lead round a loop. Items it would have reached may be listed as not reached."
         )
     );
     assert_eq!(
-        run_note(
+        stopped(
             "hub.toml",
-            &RunOutcome::Failed(RunFailure::ChoicesUsedUp {
+            RunOutcome::Failed(RunFailure::ChoicesUsedUp {
                 key: "captain_hub".into(),
                 listed: 3,
             }),
@@ -323,7 +330,89 @@ fn a_stopped_fixture_says_what_it_lacks() {
              may be listed as not reached."
         )
     );
-    assert_eq!(run_note("dock.toml", &RunOutcome::Completed), None);
+    assert_eq!(stopped("dock.toml", RunOutcome::Completed), None);
+    let left_over = RunOutcome::Failed(RunFailure::Reply(ReplyFailure::LeftOver {
+        replies: vec![ChoiceId::new("rthh7ab").unwrap()],
+    }));
+    assert_eq!(
+        run_note("dock.toml", &left_over),
+        Some((
+            "Replies left over",
+            "dock.toml reached the end without using rthh7ab; remove it, or check the replies \
+             before it."
+                .into()
+        ))
+    );
+}
+
+#[test]
+fn a_fixture_with_the_wrong_replies_says_where_and_what_to_list() {
+    let id = |id| ChoiceId::new(id).unwrap();
+    let at = |file: &str, line| {
+        let start = SourcePosition::new(line, 1).unwrap();
+        SourceSpan::new(file, start, None)
+    };
+    let prompt = || PromptSite {
+        location: at("hub.recite", 57),
+        choices: vec![id("ask"), id("wait"), id("leave")],
+    };
+    let not_offered = |offered_at| ReplyFailure::NotOffered {
+        prompt: prompt(),
+        reply: id("board"),
+        offered_at,
+    };
+    for (failure, expected) in [
+        (
+            not_offered(Some(at("hub.recite", 20))),
+            "the prompt at line 57 of hub.recite offers ask, wait or leave, but the fixture lists \
+             board, which belongs to the prompt at line 20",
+        ),
+        (
+            not_offered(Some(at("dock.recite", 4))),
+            "the prompt at line 57 of hub.recite offers ask, wait or leave, but the fixture lists \
+             board, which belongs to the prompt at line 4 of dock.recite",
+        ),
+        (
+            not_offered(None),
+            "the prompt at line 57 of hub.recite offers ask, wait or leave, but the fixture lists \
+             board, which the dialogue doesn't have",
+        ),
+        (
+            ReplyFailure::Unavailable {
+                prompt: prompt(),
+                reply: id("wait"),
+            },
+            "the fixture lists wait for the prompt at line 57 of hub.recite, but it isn't \
+             available on this visit",
+        ),
+        (
+            ReplyFailure::UsedUp {
+                prompt: prompt(),
+                listed: 0,
+            },
+            "the fixture has no reply left for the prompt at line 57 of hub.recite; add ask, wait \
+             or leave",
+        ),
+        (
+            ReplyFailure::UsedUp {
+                prompt: prompt(),
+                listed: 1,
+            },
+            "the prompt at line 57 of hub.recite was reached again, but the fixture lists only 1 \
+             reply for it; add ask, wait or leave",
+        ),
+    ] {
+        assert_eq!(
+            run_note("hub.toml", &RunOutcome::Failed(RunFailure::Reply(failure))),
+            Some((
+                "Stopped early",
+                format!(
+                    "hub.toml stopped: {expected}. Items it would have reached may be listed as \
+                     not reached."
+                )
+            ))
+        );
+    }
 }
 
 #[test]

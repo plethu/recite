@@ -75,6 +75,7 @@ fn trigger_starts_a_target(
     let target = match trigger {
         Some(":") => "::",
         Some(">") => "->",
+        Some("\"") => return false,
         _ => return true,
     };
     let line = usize::try_from(cursor.line().saturating_sub(1))

@@ -59,6 +59,25 @@ pub(crate) fn warn_unnamed_scene(
     Ok(())
 }
 
+pub(crate) fn warn_keyed_choices(
+    path: &Path,
+    fixture: &RuntimeFixture,
+    stderr: &mut dyn Write,
+    messages: &Messages,
+) -> Result<(), CliError> {
+    if fixture.keys_replies_by_prompt() {
+        writeln!(
+            stderr,
+            "{}",
+            messages.format(
+                MsgId::CliWarningFixtureChoicesKeyed,
+                [("fixture", display_path(path))]
+            )
+        )?;
+    }
+    Ok(())
+}
+
 /// The scene the fixture at `path` names, with its asset and start block, in the project around
 /// the fixture. None when the fixture names none.
 pub(crate) fn named_scene(path: &Path) -> Result<Option<Scene>, CliError> {

@@ -64,4 +64,45 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
             "Declare the participant in the manifest and schema, or recompile the asset from the current participant contract.",
         ],
     ),
+    DiagnosticExplanation::new(
+        "RECITE_PROJECT009",
+        DiagnosticCategory::Project,
+        "A fixture lists a choice ID that doesn't exist in the project's dialogue.",
+        &[
+            "The choice was deleted, or its ID was changed without `recite id rename`.",
+            "The ID is misspelt, or it's a line ID.",
+        ],
+        &["Correct the ID, or run `recite play --record` on the fixture to choose again."],
+    ),
+    DiagnosticExplanation::new(
+        "RECITE_PROJECT010",
+        DiagnosticCategory::Project,
+        "A fixture lists a choice that its scene never reaches.",
+        &[
+            "The fixture's `scene` names the wrong scene.",
+            "A jump to the choice's block was removed or now goes elsewhere.",
+        ],
+        &[
+            "Correct the fixture's `scene`, or run `recite play --record` on the fixture to choose again.",
+        ],
+    ),
+    DiagnosticExplanation::new(
+        "RECITE_PROJECT011",
+        DiagnosticCategory::Project,
+        "A fixture can't be read, so Recite can't run it.",
+        &[
+            "The file isn't valid UTF-8 or TOML, or has an unknown key or invalid value.",
+            "It lists replies both under `[dialogue]` and in a `[choices]` table.",
+        ],
+        &[
+            "Fix the error in the message; if the fixture has both reply lists, delete the `[choices]` table.",
+        ],
+    ),
+    DiagnosticExplanation::new(
+        "RECITE_PROJECT012",
+        DiagnosticCategory::Project,
+        "A fixture names a scene that `recite.project.toml` doesn't declare.",
+        &["The scene was renamed or removed, or its ID is misspelt."],
+        &["Set the fixture's `scene` to a scene ID in `recite.project.toml`."],
+    ),
 ];

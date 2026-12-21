@@ -1,15 +1,18 @@
 use std::path::Path;
 
 use recite_compiler::authoring::{
-    AuthoringKernel, AuthoringRequest, SavedDocument, SnapshotGeneration,
+    AuthoringKernel, AuthoringRequest, AuthoringSnapshot, CancellationToken, FixtureSource,
+    SavedDocument, SnapshotGeneration,
 };
-use recite_config::discover_project;
+use recite_config::{ProjectDiscoveryReport, ProjectManifest, discover_project};
 use recite_core::{
     Diagnostic,
     compiled::SchemaFingerprint,
     project::validate_project_manifest_source,
     schema::{ProjectSchema, SchemaLoadReport},
 };
+
+use recite_fixture::{FixtureLoadError, RuntimeFixture};
 
 use super::project_freshness::validate_project_asset_freshness;
 use crate::error::CliError;
@@ -66,10 +69,9 @@ fn validate_project_with_mode(
 
     if matches!(mode, ProjectValidationMode::Authoring) {
         diagnostics.extend(validate_project_sources(
-            report.documents(),
+            &report,
             loaded_schema.schema.as_ref(),
             loaded_schema.diagnostics.is_empty(),
-            report.is_complete(),
         )?);
     }
 
@@ -91,12 +93,12 @@ fn validate_project_with_mode(
 }
 
 fn validate_project_sources(
-    documents: &[recite_config::DiscoveredDocument],
+    report: &ProjectDiscoveryReport,
     schema: Option<&ProjectSchema>,
     schema_is_valid: bool,
-    project_complete: bool,
 ) -> Result<Vec<Diagnostic>, CliError> {
-    let saved_documents = documents
+    let saved_documents = report
+        .documents()
         .iter()
         .map(|document| SavedDocument::new(document.key().clone(), document.text().to_owned()));
     let mut kernel = match (schema, schema_is_valid) {
@@ -120,7 +122,7 @@ fn validate_project_sources(
         saved_documents,
         std::iter::empty(),
     );
-    if project_complete {
+    if report.is_complete() {
         kernel.apply(request)
     } else {
         kernel.apply_with_incomplete_project(request)
@@ -133,5 +135,49 @@ fn validate_project_sources(
         )
     })?;
 
-    Ok(kernel.snapshot().diagnostics().iter().cloned().collect())
+    let mut diagnostics = kernel
+        .snapshot()
+        .diagnostics()
+        .iter()
+        .cloned()
+        .collect::<Vec<_>>();
+    diagnostics.extend(validate_project_fixtures(
+        report.manifest(),
+        kernel.snapshot(),
+    )?);
+    Ok(diagnostics)
+}
+
+fn validate_project_fixtures(
+    manifest: &ProjectManifest,
+    dialogue: &AuthoringSnapshot,
+) -> Result<Vec<Diagnostic>, CliError> {
+    let (fixtures, unreadable) = manifest.discover_fixtures();
+    let mut diagnostics = unreadable
+        .iter()
+        .map(recite_config::DiscoveryDiagnostic::as_core_diagnostic)
+        .collect::<Vec<_>>();
+    let control = CancellationToken::new();
+    let dialogue = dialogue.query(&control);
+    let mut checker = dialogue.fixture_checker();
+    let scenes = &manifest.source().manifest().scenes;
+    for file in fixtures {
+        let key = file.key().as_str();
+        let path = file.path();
+        let text = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(source) => {
+                let path = path.to_owned();
+                diagnostics.push(FixtureLoadError::Read { path, source }.diagnostic(key, ""));
+                continue;
+            }
+        };
+        if let Err(error) = RuntimeFixture::parse(path, &text) {
+            diagnostics.push(error.diagnostic(key, &text));
+        }
+        if let Some(checker) = &mut checker {
+            diagnostics.extend(checker.check(key, &FixtureSource::read(text), scenes));
+        }
+    }
+    Ok(diagnostics)
 }

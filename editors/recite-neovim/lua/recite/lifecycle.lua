@@ -27,7 +27,7 @@ local function new(options)
       if
         vim.api.nvim_buf_is_valid(bufnr)
         and vim.bo[bufnr].buflisted
-        and vim.bo[bufnr].filetype == "recite"
+        and vim.tbl_contains({ "recite", "toml" }, vim.bo[bufnr].filetype)
       then
         buffers[#buffers + 1] = bufnr
       else

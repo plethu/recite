@@ -150,3 +150,46 @@ fn reassign_repairs_one_side_of_a_duplicate() {
     assert_eq!(read(&temp, "dialogue/scene.recite"), SCENE);
     assert_eq!(read(&temp, "locales/fr.po"), FRENCH);
 }
+
+#[test]
+fn rename_and_reassign_follow_a_choice_into_the_fixtures_that_list_it() {
+    let temp = project();
+    write_project_manifest(
+        temp.path(),
+        "[discovery]\ncatalogs = [\"locales/*.po\"]\nfixtures = [\"tests/*.toml\"]\n",
+    );
+    let listed = "# ask_room is the short way\n[dialogue]\nchoices = [\"ask_room\"]\n";
+    let keyed = "[choices]\nask_room = \"ask_room\"\n";
+    let other = "[dialogue]\nchoices = []\n";
+    write_file(temp.path(), "tests/listed.toml", listed);
+    write_file(temp.path(), "tests/keyed.toml", keyed);
+    write_file(temp.path(), "tests/other.toml", other);
+
+    recite()
+        .current_dir(temp.path())
+        .args(["id", "rename", "ask_room", "take_room"])
+        .assert_success()
+        .assert_stderr_contains("updated 2 fixtures\n");
+    assert_eq!(
+        read(&temp, "tests/listed.toml"),
+        "# ask_room is the short way\n[dialogue]\nchoices = [\"take_room\"]\n"
+    );
+    assert_eq!(
+        read(&temp, "tests/keyed.toml"),
+        "[choices]\nask_room = \"take_room\"\n"
+    );
+    assert_eq!(read(&temp, "tests/other.toml"), other);
+
+    recite()
+        .current_dir(temp.path())
+        .args(["id", "reassign", "take_room"])
+        .assert_success()
+        .assert_stderr_contains("updated 2 fixtures\n");
+    let fixture = read(&temp, "tests/listed.toml");
+    let id = fixture
+        .split('"')
+        .nth(1)
+        .expect("the fixture's only choice");
+    assert_ne!(id, "take_room");
+    assert!(read(&temp, "dialogue/scene.recite").contains(&format!("? @{id}\n")));
+}

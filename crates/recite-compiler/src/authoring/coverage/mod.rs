@@ -7,6 +7,7 @@
 
 mod inventory;
 mod reached;
+mod reply;
 mod report;
 
 use std::fmt;
@@ -17,6 +18,7 @@ use recite_core::compiled::{
 use recite_core::{BlockId, ChoiceId, LineId, SourceSpan};
 
 pub use reached::{Reached, reached};
+pub use reply::{PromptSite, ReplyFailure, quoted};
 pub use report::{CoverageError, CoverageReport, coverage_report};
 
 pub const COVERAGE_REPORT_VERSION: &str = "coverage/1";
@@ -181,6 +183,15 @@ impl RunOutcome {
     pub fn is_completed(&self) -> bool {
         matches!(self, Self::Completed)
     }
+
+    /// Whether the scene ended, even with replies the fixture never used.
+    #[must_use]
+    pub fn reached_end(&self) -> bool {
+        matches!(
+            self,
+            Self::Completed | Self::Failed(RunFailure::Reply(ReplyFailure::LeftOver { .. }))
+        )
+    }
 }
 
 /// Why a run stopped early. All but `Error` are values or choices the fixture did not supply; the run never
@@ -195,6 +206,7 @@ pub enum RunFailure {
         query: String,
         listed: usize,
     },
+    Reply(ReplyFailure),
     MissingChoice {
         prompt_keys: Vec<String>,
     },

@@ -1,5 +1,6 @@
 use recite_compiler::authoring::{CoverageKind, CoverageState, RunOutcome};
-use recite_writer_model::{CoverageFailure, ProjectFixture, Workbench};
+use recite_core::project::ProjectManifest;
+use recite_writer_model::{CoverageFailure, FixtureProblem, ProjectFixture, Workbench};
 
 const SCENE: &str = concat!(
     ":: start default\n",
@@ -41,21 +42,21 @@ fn coverage_runs_project_fixtures_against_the_current_revision() {
         fixture(
             dir.path(),
             "dock.toml",
-            "[choices]\nffee6p8 = \"rthh7ab\"\n",
+            "[dialogue]\nchoices = [\"rthh7ab\"]\n",
         )
         .unwrap(),
-        fixture(dir.path(), "broken.toml", "[choices\n").unwrap(),
+        fixture(dir.path(), "broken.toml", "[dialogue\n").unwrap(),
     ];
 
     let coverage = model
         .coverage_request()
         .unwrap()
-        .run("start", &fixtures)
+        .run("start", &[], &fixtures)
         .unwrap();
 
     assert_eq!(coverage.revision, model.document().revision());
-    assert_eq!(coverage.unreadable.len(), 1);
-    assert_eq!(coverage.unreadable[0].0.key, "broken.toml");
+    assert_eq!(coverage.not_run.len(), 1);
+    assert_eq!(coverage.not_run[0].0.key, "broken.toml");
     let runs = coverage.report.runs().collect::<Vec<_>>();
     assert_eq!(runs.len(), 1);
     assert_eq!(runs[0].0, &RunOutcome::Completed);
@@ -99,8 +100,55 @@ fn an_unknown_start_block_is_reported() {
     let failure = model
         .coverage_request()
         .unwrap()
-        .run("vault", &[])
+        .run("vault", &[], &[])
         .err()
         .unwrap();
     assert!(matches!(failure, CoverageFailure::UnknownBlock(block) if block == "vault"));
+}
+
+#[test]
+fn a_fixture_runs_only_from_the_scene_it_names() {
+    let dir = tempfile::tempdir().unwrap();
+    let model = Workbench::new(SCENE).unwrap();
+    let scenes = ProjectManifest::load_str(
+        "recite.project.toml",
+        "format_version = 1\n\
+         [[scenes]]\nid = \"arrival\"\nasset = \"a.recitec\"\nblock = \"start\"\n\
+         [[scenes]]\nid = \"attic\"\nasset = \"a.recitec\"\nblock = \"attic\"\n",
+    )
+    .manifest
+    .unwrap()
+    .scenes;
+    let fixtures = [
+        ("any.toml", "[dialogue]\nchoices = [\"kq3mz8a\"]\n"),
+        ("attic.toml", "[dialogue]\nscene = \"attic\"\n"),
+        (
+            "dock.toml",
+            "[dialogue]\nscene = \"arrival\"\nchoices = [\"rthh7ab\"]\n",
+        ),
+        ("gone.toml", "[dialogue]\nscene = \"cellar\"\n"),
+    ]
+    .map(|(key, source)| fixture(dir.path(), key, source).unwrap());
+
+    let coverage = model
+        .coverage_request()
+        .unwrap()
+        .run("start", &scenes, &fixtures)
+        .unwrap();
+
+    let ran = coverage.report.identity().fixtures.iter();
+    assert_eq!(
+        ran.map(|fixture| fixture.path.as_str()).collect::<Vec<_>>(),
+        ["any.toml", "dock.toml"]
+    );
+    assert!(
+        coverage
+            .report
+            .runs()
+            .all(|(outcome, _)| outcome.is_completed())
+    );
+    assert!(matches!(
+        coverage.not_run.as_slice(),
+        [(fixture, FixtureProblem::UnknownScene(id))] if fixture.key == "gone.toml" && id == "cellar"
+    ));
 }

@@ -265,15 +265,15 @@ fs.writeFileSync(destination, fs.readFileSync(source, "utf8").replace(
 ));
 EOF
 cat >"$workspace/scratch/runtime-fixture.toml" <<'EOF'
-[choices]
-start = 1
+[dialogue]
+choices = ["ask_work"]
 
 [effects]
 auto_ack_blocking = true
 EOF
 cat >"$workspace/scratch/runtime-invalid.toml" <<'EOF'
-[choices]
-start = 0
+[dialogue]
+choices = ["absent"]
 EOF
 cat >"$workspace/recite.project.toml" <<'EOF'
 format_version = 1

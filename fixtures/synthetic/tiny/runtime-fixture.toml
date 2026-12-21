@@ -1,5 +1,12 @@
 [dialogue]
 locale = "en-US"
+choices = [
+    "choice_00000_000",
+    "choice_00002_000",
+    "choice_00004_000",
+    "choice_00006_000",
+    "choice_00008_000",
+]
 [dialogue.catalogs]
 en-US = ["locales/en-US.po"]
 
@@ -70,16 +77,6 @@ en-US = ["locales/en-US.po"]
 "flag(\"flag_63\")" = true
 "counter_gte(\"counter_00\", 2)" = true
 "relationship(speaker_00, speaker_01)" = { enum = "active" }
-
-[anchors]
-choice_anchor_line = "line_00000_000"
-
-[choices]
-"line_00000_000" = "choice_00000_000"
-"line_00002_000" = "choice_00002_000"
-"line_00004_000" = "choice_00004_000"
-"line_00006_000" = "choice_00006_000"
-"line_00008_000" = "choice_00008_000"
 
 [effects]
 auto_ack_blocking = true

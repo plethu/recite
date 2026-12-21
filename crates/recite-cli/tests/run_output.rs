@@ -23,7 +23,7 @@ fn run_separates_an_unavailable_choice_marker_from_its_text() -> Result<(), Box<
     let fixture = temp.path().join("fixture.toml");
     fs::write(
         &fixture,
-        "[conditions]\n\"ready()\" = false\n\n[choices]\nh0hekng = \"vs56zr5\"\n",
+        "[dialogue]\nchoices = [\"vs56zr5\"]\n\n[conditions]\n\"ready()\" = false\n",
     )?;
     let run = Command::new(env!("CARGO_BIN_EXE_recite"))
         .args(["run", "--block", "start", "--fixture"])

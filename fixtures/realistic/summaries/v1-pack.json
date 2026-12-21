@@ -12,7 +12,7 @@
     "effects": 8,
     "conditions": 7
   },
-  "bytes": 12926,
+  "bytes": 12832,
   "files": [
     {
       "path": "locales/en-US.po",
@@ -26,8 +26,8 @@
     },
     {
       "path": "runtime-fixture.toml",
-      "bytes": 706,
-      "blake3": "be31ed73fac754846064d08c34992c203f8816021a6ecb9ebf6ffbbd420c812f"
+      "bytes": 612,
+      "blake3": "f1c12a7b08a45a55cd6c61ab45b9e0e16a88b999dcfff8661e210f582115853d"
     },
     {
       "path": "schema/realistic.schema.json",

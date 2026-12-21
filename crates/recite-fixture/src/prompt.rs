@@ -7,7 +7,7 @@ use recite_runtime::DialogueChoice;
 use recite_runtime::preview::{PreviewPrompt, PreviewPromptIdentity};
 
 use crate::error::FixtureError;
-use crate::fixture::{FixtureChoice, RuntimeFixture};
+use crate::fixture::{FixtureChoice, Supplied};
 use crate::turns::Turns;
 
 /// How many prompts a block holds, which decides whether a block ID may key its prompt's
@@ -26,6 +26,10 @@ impl<'a> PromptCardinality<'a> {
             asset,
             counted: RefCell::new(BTreeMap::new()),
         }
+    }
+
+    pub(crate) fn asset(&self) -> &'a CompiledDialogue {
+        self.asset
     }
 
     fn for_block(&self, block: &BlockId) -> Result<usize, FixtureError> {
@@ -70,33 +74,29 @@ fn keys_for(identity: &PreviewPromptIdentity, block_prompt_count: usize) -> Vec<
     keys
 }
 
-pub(crate) fn select_fixture_choice(
-    fixture: &RuntimeFixture,
+pub(crate) fn select_keyed_choice<'f>(
+    supplied: &'f BTreeMap<String, Supplied<FixtureChoice>>,
     prompt: &PreviewPrompt,
     cardinality: &PromptCardinality,
     turns: &mut Turns,
-) -> Result<ChoiceId, FixtureError> {
+) -> Result<(&'f str, ChoiceId), FixtureError> {
     let identity = prompt.identity();
     let block = identity.block().as_str();
     let block_prompt_count = cardinality.for_block(identity.block())?;
     let prompt_keys = || keys_for(identity, block_prompt_count);
-    let by_line = identity.line().and_then(|line| {
-        let key = line.as_str();
-        Some((key, fixture.choices.get(key)?))
-    });
-    let (key, supplied) = match by_line {
+    let by_line = identity
+        .line()
+        .and_then(|line| supplied.get_key_value(line.as_str()));
+    let (key, choice) = match by_line {
         Some(found) => found,
         None if block_prompt_count == 1 => {
-            let supplied =
-                fixture
-                    .choices
-                    .get(block)
-                    .ok_or_else(|| FixtureError::MissingChoice {
-                        prompt_keys: prompt_keys(),
-                    })?;
-            (block, supplied)
+            supplied
+                .get_key_value(block)
+                .ok_or_else(|| FixtureError::MissingChoice {
+                    prompt_keys: prompt_keys(),
+                })?
         }
-        None if fixture.choices.contains_key(block) => {
+        None if supplied.contains_key(block) => {
             return Err(FixtureError::AmbiguousChoice {
                 block: block.to_owned(),
                 prompt_count: block_prompt_count,
@@ -109,12 +109,12 @@ pub(crate) fn select_fixture_choice(
         }
     };
     let selection = turns
-        .next(key, supplied)
+        .next(key, choice)
         .map_err(|listed| FixtureError::ChoicesUsedUp {
             key: key.to_owned(),
             listed,
         })?;
-    choice_from(selection, prompt.choices(), prompt_keys)
+    Ok((key, choice_from(selection, prompt.choices(), prompt_keys)?))
 }
 
 fn choice_from(

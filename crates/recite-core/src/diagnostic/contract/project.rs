@@ -1,6 +1,6 @@
 use super::arguments::{
-    AssetSource, AssetVersion, Detail, SceneId, SceneIdAsset, SceneIdAssetDetail, SceneIdBlock,
-    SceneIdParticipant, SceneIdParticipantAsset,
+    AssetSource, AssetVersion, ChoiceId, ChoiceIdSceneId, Detail, SceneId, SceneIdAsset,
+    SceneIdAssetDetail, SceneIdBlock, SceneIdParticipant, SceneIdParticipantAsset, Suggestion,
 };
 
 diagnostic_contracts! {
@@ -17,8 +17,16 @@ diagnostic_contracts! {
         UNKNOWN_PARTICIPANT: SceneIdParticipant = ("RECITE_PROJECT008", "diagnostic-project-008");
         COMPILED_ASSET_PARTICIPANT: SceneIdParticipantAsset =
             ("RECITE_PROJECT008", "diagnostic-project-008-compiled-asset");
+        UNKNOWN_FIXTURE_CHOICE: ChoiceId = ("RECITE_PROJECT009", "diagnostic-project-009");
+        FIXTURE_CHOICE_OUTSIDE_SCENE: ChoiceIdSceneId =
+            ("RECITE_PROJECT010", "diagnostic-project-010");
+        MALFORMED_FIXTURE: Detail = ("RECITE_PROJECT011", "diagnostic-project-011");
+        UNKNOWN_FIXTURE_SCENE: SceneId = ("RECITE_PROJECT012", "diagnostic-project-012");
     }
     auxiliary {
         DUPLICATE_SCENE_RELATED: () = "diagnostic-project-002-related";
+        UNKNOWN_FIXTURE_CHOICE_SUGGESTION: Suggestion = "diagnostic-project-009-help-suggestion";
+        FIXTURE_CHOICE_RELATED: () = "diagnostic-project-010-related";
+        UNKNOWN_FIXTURE_SCENE_SUGGESTION: Suggestion = "diagnostic-project-012-help-suggestion";
     }
 }

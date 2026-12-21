@@ -84,6 +84,20 @@ pub(super) fn enumerate_selected(
     found.into_iter().collect()
 }
 
+pub(super) fn selects(
+    pattern: &GlobPattern,
+    suffix: &str,
+    excludes: &[GlobPattern],
+    relative: &str,
+) -> bool {
+    // A project manifest is configuration, never a selected file, even under `**/*.toml`.
+    let is_manifest = relative.rsplit('/').next() == Some(PROJECT_MANIFEST_FILE);
+    relative.ends_with(suffix)
+        && !is_manifest
+        && pattern.matches(relative)
+        && !is_excluded_relative(relative, excludes)
+}
+
 /// Leading pattern components without wildcards, as a relative directory.
 fn literal_prefix(pattern: &str) -> PathBuf {
     literal_base(pattern).split('/').collect()
@@ -152,12 +166,7 @@ impl Walk<'_> {
                 .push(DiscoveryDiagnostic::NonUtf8Path { path });
             return;
         };
-        // A project manifest is configuration, never a selected file, even under `**/*.toml`.
-        if !relative.ends_with(self.suffix)
-            || path.file_name() == Some(PROJECT_MANIFEST_FILE.as_ref())
-            || !self.pattern.matches(&relative)
-            || is_excluded_relative(&relative, self.excludes)
-        {
+        if !selects(self.pattern, self.suffix, self.excludes, &relative) {
             return;
         }
         let canonical = match std::fs::canonicalize(&path) {

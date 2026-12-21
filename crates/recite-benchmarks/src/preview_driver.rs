@@ -1,5 +1,6 @@
 use std::hint::black_box;
 
+use recite_core::ChoiceId;
 use recite_runtime::preview::{
     PreviewConditionResult, PreviewEvent, PreviewOutput, PreviewPrompt, PreviewSession,
     PreviewStatus,
@@ -56,7 +57,7 @@ impl PreviewProject {
             PreviewStatus::WaitingForChoice { prompt } => prompt.clone(),
             _ => return Err(error("preview did not reach its first choice")),
         };
-        let choice_id = self.choice_for_prompt(&prompt)?;
+        let choice_id = next_reply(&mut self.runtime_fixture.choice_ids(), &prompt)?;
         let mut output = preview.choose(choice_id, self.inputs());
         loop {
             let mut progressed = false;
@@ -147,23 +148,13 @@ impl PreviewProject {
         Ok(black_box(event_count))
     }
 
-    fn choice_for_prompt(&self, prompt: &PreviewPrompt) -> BenchmarkResult<recite_core::ChoiceId> {
-        if let Some(line) = prompt.line() {
-            return self.runtime_fixture.choice_for_line(line.id.as_str());
-        }
-        prompt
-            .choices()
-            .first()
-            .map(|choice| choice.id.clone())
-            .ok_or_else(|| error("preview prompt has no selectable choices"))
-    }
-
     fn drive_to_end(
         &self,
         preview: &mut PreviewSession<'_>,
         mut visit: impl FnMut(&PreviewOutput),
     ) -> BenchmarkResult<()> {
         let mut output = initial_output(preview, self)?;
+        let mut replies = self.runtime_fixture.choice_ids();
         loop {
             visit(&output);
             let mut progressed = false;
@@ -178,7 +169,7 @@ impl PreviewProject {
                         break;
                     }
                     PreviewEvent::Prompt(prompt) => {
-                        let choice_id = self.choice_for_prompt(prompt)?;
+                        let choice_id = next_reply(&mut replies, prompt)?;
                         output = preview.choose(choice_id, self.inputs());
                         progressed = true;
                         break;
@@ -211,7 +202,7 @@ fn initial_output(
     match preview.state().status() {
         PreviewStatus::Ready => Ok(preview.step(project.inputs())),
         PreviewStatus::WaitingForChoice { prompt } => {
-            let choice = project.choice_for_prompt(prompt)?;
+            let choice = next_reply(&mut project.runtime_fixture.choice_ids(), prompt)?;
             Ok(preview.choose(choice, project.inputs()))
         }
         PreviewStatus::WaitingForEffect { effect } => {
@@ -245,4 +236,15 @@ fn acknowledge_blocking(
     effect_id: recite_core::EffectId,
 ) -> BenchmarkResult<recite_runtime::preview::PreviewOutput> {
     Ok(preview.acknowledge(effect_id, recite_runtime::EffectAck::Completed))
+}
+
+/// The next listed choice that `prompt` offers. A restored session starts part-way down the list.
+fn next_reply<'a>(
+    replies: &mut impl Iterator<Item = &'a ChoiceId>,
+    prompt: &PreviewPrompt,
+) -> BenchmarkResult<ChoiceId> {
+    replies
+        .find(|reply| prompt.choices().iter().any(|choice| choice.id == **reply))
+        .cloned()
+        .ok_or_else(|| error("runtime fixture lists no choice for the preview prompt"))
 }

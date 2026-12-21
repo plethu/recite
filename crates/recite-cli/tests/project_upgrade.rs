@@ -396,13 +396,16 @@ fn each_fixture_gets_the_one_scene_it_runs_in() {
     upgraded.assert_stderr_contains("Skipped tests/broken.toml because it cannot be read");
     assert_eq!(
         read(&temp, "tests/ferry.toml"),
-        "[dialogue]\nscene = \"harbour\"\n\n[choices]\nharbour = \"board\"\n"
+        "[dialogue]\nscene = \"harbour\"\nchoices = [\"board\"]\n"
     );
     assert_eq!(
         read(&temp, "tests/either.toml"),
         "[choices]\nharbour = \"wait\"\nmarket = \"buy\"\n"
     );
-    assert_eq!(read(&temp, "tests/named.toml"), named);
+    assert_eq!(
+        read(&temp, "tests/named.toml"),
+        "[dialogue]\nscene = \"market\"\nchoices = [\"leave\"]\n"
+    );
 
     // The fixtures that are placed now run without a warning.
     fs::remove_file(temp.path().join("tests/broken.toml")).expect("removes");
@@ -427,7 +430,9 @@ fn fixtures_in_a_project_without_scenes_are_left_alone() {
         .current_dir(temp.path())
         .args(["project", "upgrade"]));
     upgraded.assert_success();
-    upgraded.assert_stderr_not_contains("tests/ferry.toml");
+    upgraded.assert_stderr_contains(
+        "tests/ferry.toml still uses the old [choices] table because recite.project.toml has no scene",
+    );
     assert_eq!(read(&temp, "tests/ferry.toml"), fixture);
 }
 
@@ -437,17 +442,19 @@ fn a_fixture_in_a_one_scene_project_gets_that_scene() {
     run(recite().current_dir(temp.path()).args(["new", "story"])).assert_success();
     let project = temp.path().join("story");
     let fixture = project.join("tests/start.toml");
-    let named = fs::read_to_string(&fixture).expect("fixture");
-    let unnamed = named.replace("[dialogue]\nscene = \"start\"\n\n", "");
-    fs::write(&fixture, &unnamed).expect("unnamed fixture");
-
-    let dry = run(recite()
-        .current_dir(&project)
-        .args(["project", "upgrade", "--dry-run"]));
-    dry.assert_success();
-    dry.assert_stderr_contains("would change tests/start.toml");
-    assert_eq!(fs::read_to_string(&fixture).expect("fixture"), unnamed);
-
-    run(recite().current_dir(&project).args(["project", "upgrade"])).assert_success();
-    assert_eq!(fs::read_to_string(&fixture).expect("fixture"), named);
+    let described =
+        "# `recite run` and `recite coverage` use it to run the scene without keyboard input.";
+    let earlier = format!(
+        "{described} Each key\n# under [choices] is a prompt's block name, and each value is a choice ID.\n[dialogue]\nscene = \"start\"\n\n[choices]\nstart = \"order_stew\"\n"
+    );
+    let upgraded =
+        format!("{described}\n[dialogue]\nscene = \"start\"\nchoices = [\"order_stew\"]\n");
+    for ending in ["\n", "\r\n"] {
+        fs::write(&fixture, earlier.replace('\n', ending)).expect("the earlier starter fixture");
+        run(recite().current_dir(&project).args(["project", "upgrade"])).assert_success();
+        assert_eq!(
+            fs::read_to_string(&fixture).expect("fixture"),
+            upgraded.replace('\n', ending)
+        );
+    }
 }

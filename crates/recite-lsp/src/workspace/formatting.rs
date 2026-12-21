@@ -13,7 +13,7 @@ impl LspWorkspace {
     /// Edits that put the open document in the canonical layout, `None` when it isn't open, or
     /// the message to show when the layout can't be decided or the formatter refuses its output.
     pub(crate) fn formatting(&self, uri: &Uri) -> Result<Option<Vec<TextEdit>>, String> {
-        let Some(document) = self.documents.document(uri) else {
+        let Some(document) = self.open_dialogue(uri) else {
             return Ok(None);
         };
         let indent = project_indent(uri).map_err(|error| {

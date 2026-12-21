@@ -134,6 +134,78 @@ describe("rename rejects an unversioned or closed sibling before apply", () => {
   }
 });
 
+describe("rename edits a file the server read from disk", () => {
+  const saved = (isDirty) => {
+    const h = harness();
+    h.documents.splice(1, 1);
+    h.api.workspace.openTextDocument = async (uri) => {
+      assert.equal(uri.toString(), h.sibling.uri.toString());
+      const opened = { ...h.sibling, isDirty };
+      h.documents.push(opened);
+      return opened;
+    };
+    h.client.request = async (method) => {
+      if (method === "textDocument/prepareRename") return { defaultBehavior: true };
+      const edit = workspaceEdit(h.primary, h.sibling);
+      edit.documentChanges[1].textDocument.version = null;
+      return edit;
+    };
+    return h;
+  };
+
+  test("by opening it at its saved text", async () => {
+    const h = saved(false);
+    const command = new RenameCommand(h.api, h.ui, () => h.client);
+    assert.equal(await command.execute(), true);
+    assert.equal(h.applied[0].replacements.length, 2);
+  });
+
+  test("leaving closed the files it doesn't change", async () => {
+    const h = saved(false);
+    const { request } = h.client;
+    h.client.request = async (method) => {
+      const edit = await request(method);
+      if (method === "textDocument/rename") {
+        const untouched = { uri: "file:///workspace/untouched.recite", version: null };
+        edit.documentChanges.push({ textDocument: untouched, edits: [] });
+      }
+      return edit;
+    };
+    const command = new RenameCommand(h.api, h.ui, () => h.client);
+    assert.equal(await command.execute(), true);
+    assert.equal(h.applied[0].replacements.length, 2);
+  });
+
+  test("but not over unsaved text", async () => {
+    const h = saved(true);
+    const command = new RenameCommand(h.api, h.ui, () => h.client);
+    assert.equal(await command.execute(), false);
+    assert.deepEqual(h.applied, []);
+    assert.deepEqual(h.messages, ["unavailable"]);
+  });
+});
+
+describe("rename starts from a dialogue or a fixture", () => {
+  for (const [path, languageId, accepted] of [
+    ["/tests/start.toml", "plaintext", true],
+    ["/tests/start.toml", "toml", true],
+    ["/notes.md", "markdown", false],
+  ]) {
+    test(`${path} as ${languageId}`, async () => {
+      const h = harness();
+      h.primary.languageId = languageId;
+      h.primary.uri.path = path;
+      h.client.request = async (method) =>
+        method === "textDocument/prepareRename"
+          ? { defaultBehavior: true }
+          : workspaceEdit(h.primary, h.sibling);
+      const command = new RenameCommand(h.api, h.ui, () => h.client);
+      assert.equal(await command.execute(), accepted);
+      assert.deepEqual(h.messages, accepted ? [] : ["document"]);
+    });
+  }
+});
+
 test("rename rejects mixed top-level changes even when documentChanges is valid", async () => {
   const h = harness();
   h.documents.splice(1, 1);

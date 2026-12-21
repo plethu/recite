@@ -10,11 +10,10 @@ use recite_runtime::preview::{
 };
 use recite_runtime::{DialogueSession, EffectAck, EffectMode};
 
-use crate::condition::condition_result;
+use crate::answers::Answers;
 use crate::error::FixtureError;
 use crate::fixture::RuntimeFixture;
-use crate::prompt::{PromptCardinality, select_fixture_choice};
-use crate::turns::Turns;
+use crate::prompt::PromptCardinality;
 
 /// The locale a run renders in and the catalogues that supply it.
 #[derive(Clone, Copy)]
@@ -108,13 +107,27 @@ pub fn drive<O: FixtureObserver>(
     prompts: &PromptCardinality<'_>,
     observer: &mut O,
 ) -> Result<RunEnd<O::Stop>, DriveError<O::Error>> {
+    drive_with(
+        session,
+        &mut Answers::new(fixture),
+        inputs,
+        prompts,
+        observer,
+    )
+}
+
+pub(crate) fn drive_with<O: FixtureObserver>(
+    session: &mut PreviewSession<'_>,
+    answers: &mut Answers<'_>,
+    inputs: PreviewInputs<'_>,
+    prompts: &PromptCardinality<'_>,
+    observer: &mut O,
+) -> Result<RunEnd<O::Stop>, DriveError<O::Error>> {
     let mut choice_in_flight = false;
     let mut deferred_condition_events = Vec::new();
     let mut stop = None;
     let mut pending = VecDeque::new();
     let mut next = Some(Operation::Step);
-    let mut condition_turns = Turns::default();
-    let mut prompt_turns = Turns::default();
 
     loop {
         if let Some(operation) = next.take() {
@@ -153,16 +166,13 @@ pub fn drive<O: FixtureObserver>(
         next = match event {
             PreviewEvent::ConditionRequested(request) => Some(Operation::Resolve(
                 request.id(),
-                condition_result(fixture, &request, &mut condition_turns)?,
+                answers.condition(&request)?,
             )),
-            PreviewEvent::Prompt(prompt) => Some(Operation::Choose(select_fixture_choice(
-                fixture,
-                &prompt,
-                prompts,
-                &mut prompt_turns,
-            )?)),
+            PreviewEvent::Prompt(prompt) => {
+                Some(Operation::Choose(answers.reply(&prompt, prompts)?))
+            }
             PreviewEvent::EffectRequested(effect) if effect.mode == EffectMode::Blocking => {
-                if !fixture.effects.auto_ack_blocking {
+                if !answers.acknowledges_blocking() {
                     return Err(FixtureError::UnacknowledgedEffect {
                         effect: effect.id.as_str().to_owned(),
                     }
@@ -170,7 +180,10 @@ pub fn drive<O: FixtureObserver>(
                 }
                 Some(Operation::Acknowledge(effect.id))
             }
-            PreviewEvent::End { .. } => return Ok(RunEnd::Ended),
+            PreviewEvent::End { .. } => {
+                answers.finish()?;
+                return Ok(RunEnd::Ended);
+            }
             PreviewEvent::ChoiceSelected { .. } => {
                 choice_in_flight = false;
                 for condition in std::mem::take(&mut deferred_condition_events) {
