@@ -4,21 +4,22 @@ description: Install the Godot 4 addon and run dialogue through native Resources
 ---
 
 Recite's Godot addon imports compiled `.recitec` files as `ReciteDialogueResource` and runs sessions
-through `ReciteDialogueNode`. The verified target is Godot `4.6.3` on Linux x86_64; other platforms
-need a matching GDExtension build and entry in `recite.gdextension`.
+through `ReciteDialogueNode`. It's tested with Godot `4.6.3` on Linux x86_64, and the release addon
+also carries libraries for Linux on Arm, macOS and Windows.
 
 ## Install
 
-Build the release GDExtension archive from a Recite checkout (`RECITE_GODOT_PROFILE=debug` for a
-debug build):
+Download `recite-godot-addon-*.zip` from the
+[latest release](https://github.com/plethu/recite/releases/latest). To build the addon from a Recite
+checkout instead (`RECITE_GODOT_PROFILE=debug` for a debug build):
 
 ```sh
 scripts/engines/package-godot-addon.sh
 ```
 
-Extract `recite-godot-addon.tar.gz`, copy `addons/recite` into your Godot project, and enable
-**Recite** under **Project Settings → Plugins**. The archive also includes a playable
-`examples/basic-dialogue` project.
+Extract the archive, copy `addons/recite` into your Godot project, and enable **Recite** under
+**Project Settings → Plugins**. The archive also includes a playable `examples/basic-dialogue`
+project.
 
 ## Run a scene
 

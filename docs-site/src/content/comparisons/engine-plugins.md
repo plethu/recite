@@ -7,9 +7,10 @@ order: 5
   [Dialogue Manager](https://dialogue.nathanhoad.net/), [Dialogic](https://docs.dialogic.pro/) and
   [Clyde](https://github.com/viniciusgerevini/clyde) for Godot, or
   [Dialogue System for Unity](https://www.pixelcrushers.com/dialogue_system/manual2x/html/getting_started.html).
-  The same scripts run in Bevy, Godot, Unity and anything that can call Rust or C.
-- Recite handles dialogue and leaves UI, quests, sequencing and saves to the systems you already
-  have.
+  The same scripts run in Bevy, Godot, Unity, JavaScript, Rust and
+  [anything that can call C](/adapters/c/).
+- Recite handles dialogue and leaves UI, quests and sequencing to the systems you already have. It
+  hands your save system the conversation's position to store.
 - Scripts ask your game for what they need and request changes by name, checked before you build,
   instead of reading and changing engine state directly.
 

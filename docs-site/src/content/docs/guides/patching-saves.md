@@ -163,8 +163,8 @@ build/dialogue.recitec`. In CI, add `--check`, which fails while any save point 
 fallback is intended, acknowledge its block with `--allow-fallback pit_entry`. `--format json`
 writes every save point with its outcome.
 
-Name the release once in `recite.project.toml`, and `save impact`, `watch`, and the editor all
-compare against it:
+Name the release once in `recite.project.toml`, and `save impact`, `watch`, Writer and the language
+server all compare against it:
 
 ```toml title="recite.project.toml"
 [saves]
@@ -175,11 +175,11 @@ The baseline is a git revision or a compiled asset path relative to the project.
 `recite save impact --check .` needs no `--since`, and `recite watch .` prints the same report after
 each rebuild. `--baseline` and `--since` still override it for one run.
 
-The language server reads it too. Each time you save, it builds the project in the background and
-marks the header of every block whose saves would fall back with a `RECITE_SAVE001` information
-diagnostic, naming how many save points fall back and why. A removed block is reported on the
-manifest's scene. Keystrokes never wait for this build, and nothing is shown while the project has
-errors.
+Writer and the language server read it too. Each time you save, they build the project in the
+background and mark every block where saves would fall back, showing how many save points fall back
+and why. The language server reports `RECITE_SAVE001` on each of those blocks, and on the manifest's
+scene for a removed block. In Writer, you can name the release under **Players' saves** in Project
+settings.
 
 ## Restore saves in your game
 

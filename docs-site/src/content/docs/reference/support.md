@@ -32,7 +32,9 @@ GitHub. Supported engine versions are listed with the [engine adapters](/adapter
 ## Known limits
 
 - **Unreal adapter:** an adapter is planned ([#602](https://github.com/plethu/recite/issues/602));
-  until then, Unreal games can use the C API directly.
+  until then, Unreal games can use the [C API](/adapters/c/) directly.
+- **Godot and Unity platforms:** releases carry libraries for Linux, macOS and Windows, but the
+  adapters are tested in their engines only on Linux x86_64.
 - **No shipped games yet:** Recite hasn't shipped in a commercial game. I'm writing one with it, the
   sprawling social-sim JRPG it started from.
 - **Unsigned Writer downloads:** macOS and Windows warn on first launch until Writer's releases are

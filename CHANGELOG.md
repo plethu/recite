@@ -8,6 +8,9 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- Writer and the language server mark text that needs translating as you write. In Project settings,
+  you can name the release players have, and Writer marks where an edit would make their saves lose
+  their place.
 - `recite-bevy` can now play more than one dialogue at once, such as barks during the main
   conversation. Each extra one is a `ReciteSession` component on its own entity.
 - `recite export` writes a project's dialogue as a Markdown or HTML script for table reads and
