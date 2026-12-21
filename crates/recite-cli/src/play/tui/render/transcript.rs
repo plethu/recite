@@ -87,7 +87,7 @@ fn render_transcript_entry<'a>(
                 spans.push(Span::raw(" "));
                 spans.push(Span::raw(entry.text.as_str()));
             }
-            vec![Line::from(spans)]
+            fit(spans, width)
         }
         TuiTranscriptKind::Choice if !entry.text.is_empty() => {
             spans.push(Span::raw(" "));
@@ -96,7 +96,7 @@ fn render_transcript_entry<'a>(
                 spans.push(Span::raw("  "));
                 spans.push(Span::styled(id.to_owned(), palette.navy()));
             }
-            vec![Line::from(spans)]
+            fit(spans, width)
         }
         TuiTranscriptKind::Condition | TuiTranscriptKind::Choice => {
             if let Some(id) = entry.id.as_deref() {
@@ -113,14 +113,14 @@ fn render_transcript_entry<'a>(
                 spans.push(Span::raw(" -> "));
                 spans.push(Span::styled(entry.text.as_str(), palette.mint()));
             }
-            vec![Line::from(spans)]
+            fit(spans, width)
         }
         TuiTranscriptKind::End => {
             if !entry.text.is_empty() {
                 spans.push(Span::raw(" "));
                 spans.push(Span::raw(entry.text.as_str()));
             }
-            vec![Line::from(spans)]
+            fit(spans, width)
         }
         TuiTranscriptKind::Line | TuiTranscriptKind::Prompt => {
             // The ID sits at the right of the words, as it does for every line and choice.
@@ -134,6 +134,45 @@ fn render_transcript_entry<'a>(
             lines
         }
     }
+}
+
+/// `spans` as rows no wider than `width`, broken between words and indented under the text after
+/// the label, since the transcript counts one row for each line it keeps.
+fn fit<'a>(spans: Vec<Span<'a>>, width: usize) -> Vec<Line<'a>> {
+    let line = Line::from(spans);
+    if line.width() <= width {
+        return vec![line];
+    }
+    let indent = line.spans.first().map_or(0, |label| label.width() + 1);
+    let indent = if indent * 2 > width { 0 } else { indent };
+    let mut rows = Vec::new();
+    let mut row = Vec::new();
+    let mut used = 0;
+    let mut spaces = 0;
+    for span in &line.spans {
+        for (index, word) in span.content.split(' ').enumerate() {
+            spaces += usize::from(index > 0);
+            if word.is_empty() {
+                continue;
+            }
+            let wanted = word.width();
+            if used > indent && used + spaces + wanted > width {
+                rows.push(Line::from(std::mem::take(&mut row)));
+                row.push(Span::raw(" ".repeat(indent)));
+                used = indent;
+                spaces = 0;
+            }
+            if used > 0 && spaces > 0 {
+                row.push(Span::raw(" ".repeat(spaces)));
+                used += spaces;
+            }
+            row.push(Span::styled(word.to_owned(), span.style));
+            used += wanted;
+            spaces = 0;
+        }
+    }
+    rows.push(Line::from(row));
+    rows
 }
 
 /// A speech's words under a plum gutter, with the line's ID at the right of the first row, as a
