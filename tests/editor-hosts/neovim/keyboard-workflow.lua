@@ -198,7 +198,7 @@ local run_result = structured_user_command(
 local run_trace = run_result.terminal.data.trace
 assert_true(
   type(run_trace) == "table"
-    and run_trace.asset_id == runtime_asset
+    and run_trace.asset_id == "build/dialogue.recitec"
     and run_trace.block == "work"
     and type(run_trace.events) == "table"
     and #run_trace.events >= 2,
