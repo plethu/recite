@@ -35,24 +35,30 @@ const SCENE: &str = concat!(
 );
 
 const UNLOCK: &str = concat!(
+    "[dialogue]\n",
+    "choices = [\"unlock\"]\n",
+    "\n",
     "[conditions]\n",
     "\"has_key(player)\" = true\n",
-    "\n",
-    "[choices]\n",
-    "gate = \"unlock\"\n",
     "\n",
     "[effects]\n",
     "auto_ack_blocking = true\n",
 );
 
-const WAIT: &str = "[conditions]\n\"has_key(player)\" = false\n\n[choices]\ngate = \"wait\"\n";
+/// More waits than the 40 steps these reports are limited to.
+fn waits() -> String {
+    format!(
+        "[dialogue]\nchoices = [{}]\n\n[conditions]\n\"has_key(player)\" = false\n",
+        "\"wait\", ".repeat(40)
+    )
+}
 
 fn project() -> TempDir {
     let temp = TempDir::new().expect("tempdir");
     let source = write_recite(temp.path(), "gate.recite", SCENE);
     compile_project_asset(temp.path(), &source, "gate.recitec", None);
     write_file(temp.path(), "unlock.toml", UNLOCK);
-    write_file(temp.path(), "wait.toml", WAIT);
+    write_file(temp.path(), "wait.toml", &waits());
     temp
 }
 
@@ -126,17 +132,17 @@ fn json_report_is_identical_across_runs_and_partial_when_a_run_loops() {
 }
 
 #[test]
-fn a_listed_value_per_visit_runs_a_looping_scene_to_its_end() {
+fn a_reply_per_visit_runs_a_looping_scene_to_its_end() {
     let temp = project();
     write_file(
         temp.path(),
         "pace.toml",
-        "[conditions]\n\"has_key(player)\" = false\n\n[choices]\ngate = [\"wait\", \"wait\", \"leave\"]\n",
+        "[conditions]\n\"has_key(player)\" = false\n[dialogue]\nchoices = [\"wait\", \"wait\", \"leave\"]\n",
     );
     write_file(
         temp.path(),
         "short.toml",
-        "[conditions]\n\"has_key(player)\" = false\n\n[choices]\ngate = [\"wait\"]\n",
+        "[conditions]\n\"has_key(player)\" = false\n[dialogue]\nchoices = [\"wait\"]\n",
     );
 
     let output = coverage(
@@ -157,13 +163,22 @@ fn a_listed_value_per_visit_runs_a_looping_scene_to_its_end() {
     assert_eq!(report["runs"][1]["outcome"], "failed");
     assert_eq!(
         report["runs"][1]["failure"],
-        serde_json::json!({ "kind": "choices_used_up", "key": "gate", "listed": 1 })
+        serde_json::json!({
+            "kind": "replies_used_up",
+            "prompt": {
+                "file": "gate.recite",
+                "line": 2,
+                "choices": ["unlock", "wait", "leave"],
+            },
+            "listed": 1,
+        })
     );
 
     let text = coverage(temp.path(), &["--fixture", "short.toml"]);
     assert!(
         stdout(&text).contains(
-            "short.toml: stopped; prompt `gate` was reached again, but [choices] lists only 1 choice for it"
+            "short.toml: stopped; at gate.recite:2 the next reply should be one of `unlock`, `wait`, \
+             `leave`; the prompt was reached again, but the fixture lists only 1 reply for it"
         ),
         "{}",
         stdout(&text)
@@ -351,9 +366,14 @@ fn inside_a_project_coverage_reports_each_scene_without_an_asset() {
     let unnamed = run(recite().current_dir(&project).arg("coverage"));
     unnamed.assert_success();
     unnamed.assert_stdout_contains("from 1 fixture, starting at serve_stew");
+    unnamed.assert_stdout_contains("the scene ended before the fixture used `order_stew`");
     unnamed.assert_stderr_contains("tests/start.toml names no scene");
 
-    std::fs::write(&fixture, named.replace("\"start\"\n\n", "\"harbour\"\n\n")).expect("unknown");
+    std::fs::write(
+        &fixture,
+        named.replace("scene = \"start\"", "scene = \"harbour\""),
+    )
+    .expect("unknown");
     let unknown = run(recite().current_dir(&project).arg("coverage"));
     unknown.assert_failure();
     unknown

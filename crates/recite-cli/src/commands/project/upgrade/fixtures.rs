@@ -106,11 +106,11 @@ fn runnable<'a>(
     let mut runnable = Vec::new();
     for scene in scenes {
         let run = fixture.observe(dialogue, &scene.block, COVERAGE_MAX_STEPS)?;
-        let missing_choice = matches!(
+        let unanswered = matches!(
             run.outcome,
-            RunOutcome::Failed(RunFailure::MissingChoice { .. })
+            RunOutcome::Failed(RunFailure::MissingChoice { .. } | RunFailure::Reply(_))
         );
-        if !missing_choice {
+        if !unanswered {
             runnable.push(scene);
         }
     }
@@ -138,10 +138,17 @@ fn with_scene(path: &Path, shown: String, scene: &str) -> Result<Change, CliErro
     if !headed {
         place_first(root, "dialogue");
     }
-    root.get_mut("dialogue")
+    let dialogue = root
+        .get_mut("dialogue")
         .and_then(toml_edit::Item::as_table_like_mut)
-        .ok_or_else(|| malformed("`dialogue` is not a table".to_owned()))?
-        .insert("scene", toml_edit::value(scene));
+        .ok_or_else(|| malformed("`dialogue` is not a table".to_owned()))?;
+    dialogue.insert("scene", toml_edit::value(scene));
+    if let Some(table) = root
+        .get_mut("dialogue")
+        .and_then(toml_edit::Item::as_table_mut)
+    {
+        table.sort_values_by(|left, _, right, _| (right == "scene").cmp(&(left == "scene")));
+    }
     Ok(Change::new(
         path.to_owned(),
         shown,

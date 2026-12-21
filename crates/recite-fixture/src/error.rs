@@ -1,6 +1,7 @@
 use std::io;
 use std::path::PathBuf;
 
+use recite_compiler::authoring::ReplyFailure;
 use recite_core::CoreValueError;
 use recite_runtime::DialogueError;
 use recite_runtime::preview::PreviewError;
@@ -31,6 +32,8 @@ pub enum FixtureError {
         counted(*.listed, "value")
     )]
     ConditionValuesUsedUp { query: String, listed: usize },
+    #[error("{0}")]
+    Reply(Box<ReplyFailure>),
     #[error(
         "prompt `{key}` was reached again, but the fixture's [choices] lists only {} for it",
         counted(*.listed, "choice")
@@ -72,6 +75,12 @@ pub enum FixtureError {
     Runtime(#[from] DialogueError),
     #[error(transparent)]
     Preview(#[from] PreviewError),
+}
+
+impl From<ReplyFailure> for FixtureError {
+    fn from(failure: ReplyFailure) -> Self {
+        Self::Reply(Box::new(failure))
+    }
 }
 
 /// `count` of `noun`, as "1 value" or "2 values".

@@ -59,21 +59,20 @@ fn run_trace_and_play_plain_preview_dialogue_locale_catalogs() {
         temp.path(),
         "fixture.toml",
         r#"[dialogue]
+choices = ["help"]
 locale = "fr-FR"
 
 [dialogue.catalogs]
 "fr-FR" = ["locale/fr-FR.po"]
 
-[choices]
-"intro" = "help"
 "#,
     );
 
     let default_fixture = write_file(
         temp.path(),
         "default.toml",
-        r#"[choices]
-"intro" = "help"
+        r#"[dialogue]
+choices = ["help"]
 "#,
     );
     let default_run = run(recite()

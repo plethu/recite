@@ -260,7 +260,7 @@ fn structured_rejects_fixture_choices_with_typed_details() {
     let fixture = write_file(
         temp.path(),
         "invalid-choice.toml",
-        "[choices]\nffee6p8 = \"not-a-choice\"\n",
+        "[dialogue]\nchoices = [\"not-a-choice\"]\n",
     );
 
     let output = run(recite()
@@ -280,14 +280,21 @@ fn structured_rejects_fixture_choices_with_typed_details() {
     assert_eq!(records.len(), 2);
     assert_eq!(records[1]["event"], "command.error");
     assert_eq!(records[1]["error"]["category"], "fixture");
-    assert_eq!(records[1]["error"]["code"], "fixture_choice_not_in_prompt");
+    assert_eq!(records[1]["error"]["code"], "fixture_reply_not_offered");
     assert_eq!(records[1]["error"]["operation"], "select_fixture_choice");
     assert_eq!(
         records[1]["error"]["path"]["value"],
         fixture.to_string_lossy().as_ref()
     );
-    assert_eq!(records[1]["error"]["details"]["type"], "fixture_choice");
-    assert_eq!(records[1]["error"]["details"]["choice"], "not-a-choice");
+    assert_eq!(
+        records[1]["error"]["details"]["type"],
+        "fixture_reply_not_offered"
+    );
+    assert_eq!(records[1]["error"]["details"]["reply"], "not-a-choice");
+    assert_eq!(
+        records[1]["error"]["details"]["offered_at"],
+        serde_json::Value::Null
+    );
 }
 
 #[test]

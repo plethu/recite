@@ -183,6 +183,7 @@ cli-coverage-run-choices-used-up = {"  "}{$fixture}: stopped; prompt `{$key}` wa
         [one] {$listed} choice
        *[other] {$listed} choices
     } for it
+cli-coverage-run-reply = {"  "}{$fixture}: stopped; {$reason}
 cli-coverage-run-unacknowledged-effect = {"  "}{$fixture}: stopped at blocking effect `{$effect}`; set [effects] auto_ack_blocking to continue
 cli-coverage-run-error = {"  "}{$fixture}: failed: {$message}
 cli-coverage-partial = partial: not every run reached the end of the scene
@@ -648,6 +649,15 @@ cli-error-fixture-choices-used-up = prompt `{$key}` was reached again, but the f
         [one] {$listed} choice
        *[other] {$listed} choices
     } for it
+cli-fixture-reply-not-offered = at {$at} the next reply should be one of {$choices}; the fixture lists `{$reply}`, which belongs to the prompt at {$offered_at}
+cli-fixture-reply-unknown = at {$at} the next reply should be one of {$choices}; the fixture lists `{$reply}`, which the dialogue doesn't have
+cli-fixture-reply-unavailable = at {$at} the fixture lists `{$reply}`, which isn't available on this visit
+cli-fixture-replies-ended = at {$at} the next reply should be one of {$choices}, but the fixture lists no more
+cli-fixture-replies-used-up = at {$at} the next reply should be one of {$choices}; the prompt was reached again, but the fixture lists only { $listed ->
+        [one] {$listed} reply
+       *[other] {$listed} replies
+    } for it
+cli-fixture-replies-left-over = the scene ended before the fixture used {$replies}
 cli-error-missing-fixture-choice = fixture has no choice for this prompt; add a [choices] entry keyed by {$prompt_keys}, whose value is the ID of the choice to take
 cli-help-command-save = Players' saved sessions across dialogue patches
 cli-help-command-save-impact = Show where players' saves resume after a dialogue patch, and which fall back
@@ -740,6 +750,7 @@ cli-error-schema-fresh-no-producer = no recite.producer.toml registers a schema 
 cli-error-schema-producer = the schema producer could not export a schema: {$detail}
 cli-warning-schema-differs = warning: --schema {$given} is not the project schema {$declared}; checking against {$given}
 cli-warning-fixture-scene-unnamed = warning: {$fixture} names no scene and runs from every scene's start block; add `scene` under `[dialogue]` or run `recite project upgrade` before it becomes required in 0.4.0
+cli-warning-fixture-choices-keyed = warning: {$fixture} keys its choices by prompt, which 0.4.0 removes; run `recite project upgrade` to list them in play order under `[dialogue]`
 cli-error-output-overwrites-input = refusing to overwrite input {$input} with output {$output}
 cli-error-blocking-effect = blocking effect `{$effect}` requires [effects].auto_ack_blocking = true in the fixture
 cli-error-bench-json = failed to read or write benchmark JSON: {$error}

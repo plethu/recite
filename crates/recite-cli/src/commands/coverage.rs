@@ -15,7 +15,7 @@ use serde::Deserialize;
 use crate::args::{CoverageArgs, ReportFormat};
 use crate::dialogue_locale::LoadedDialoguePreview;
 use crate::error::{CliError, ProjectDefaultError};
-use crate::fs::{Scene, fixture_scene, project_here_or, warn_unnamed_scene};
+use crate::fs::{Scene, fixture_scene, project_here_or, warn_keyed_choices, warn_unnamed_scene};
 use crate::i18n::Messages;
 use crate::runtime_fixture::{dialogue_preview_from_fixture, load_compiled_asset};
 use recite_core::project::ProjectScene;
@@ -101,6 +101,7 @@ impl SceneFixture {
         messages: &Messages,
     ) -> Result<Self, CliError> {
         let loaded = LoadedFixture::load(path)?;
+        warn_keyed_choices(path, loaded.fixture(), stderr, messages)?;
         let scene = if scenes.is_empty() {
             None
         } else {

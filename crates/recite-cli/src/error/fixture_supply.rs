@@ -1,3 +1,4 @@
+use recite_compiler::authoring::{ReplyFailure, quoted};
 use recite_ui::{UiArg, UiArgs};
 
 use crate::i18n::{Messages, MsgId};
@@ -5,6 +6,7 @@ use crate::i18n::{Messages, MsgId};
 /// A fixture with no usable value or choice for a condition or prompt the run reached.
 #[derive(Debug)]
 pub(crate) enum FixtureSupplyError {
+    Reply(Box<ReplyFailure>),
     ChoiceIndexOutOfRange {
         index: usize,
         choice_count: usize,
@@ -36,6 +38,7 @@ pub(crate) enum FixtureSupplyError {
 impl std::fmt::Display for FixtureSupplyError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::Reply(failure) => failure.fmt(formatter),
             Self::ChoiceIndexOutOfRange {
                 index,
                 choice_count,
@@ -82,6 +85,7 @@ impl std::fmt::Display for FixtureSupplyError {
 impl FixtureSupplyError {
     pub(crate) fn to_user_message(&self, messages: &Messages) -> String {
         match self {
+            Self::Reply(failure) => reply_failure_text(failure, messages),
             Self::ChoiceIndexOutOfRange {
                 index,
                 choice_count,
@@ -133,6 +137,57 @@ impl FixtureSupplyError {
                 ],
             ),
         }
+    }
+}
+
+pub(crate) fn reply_failure_text(failure: &ReplyFailure, messages: &Messages) -> String {
+    let text = |value: String| UiArg::from(value);
+    match failure {
+        ReplyFailure::NotOffered {
+            prompt,
+            reply,
+            offered_at,
+        } => {
+            let mut args = UiArgs::from([
+                ("at".to_owned(), text(prompt.at())),
+                ("choices".to_owned(), text(prompt.offers())),
+                ("reply".to_owned(), text(reply.to_string())),
+            ]);
+            let Some(offered_at) = offered_at else {
+                return messages.format_args(MsgId::CliFixtureReplyUnknown, &args);
+            };
+            args.insert(
+                "offered_at".to_owned(),
+                text(ReplyFailure::elsewhere(prompt, offered_at)),
+            );
+            messages.format_args(MsgId::CliFixtureReplyNotOffered, &args)
+        }
+        ReplyFailure::Unavailable { prompt, reply } => messages.format(
+            MsgId::CliFixtureReplyUnavailable,
+            [
+                ("at", text(prompt.at())),
+                ("reply", text(reply.to_string())),
+            ],
+        ),
+        ReplyFailure::UsedUp { prompt, listed: 0 } => messages.format(
+            MsgId::CliFixtureRepliesEnded,
+            [
+                ("at", text(prompt.at())),
+                ("choices", text(prompt.offers())),
+            ],
+        ),
+        ReplyFailure::UsedUp { prompt, listed } => messages.format(
+            MsgId::CliFixtureRepliesUsedUp,
+            [
+                ("at", text(prompt.at())),
+                ("choices", text(prompt.offers())),
+                ("listed", UiArg::from(*listed)),
+            ],
+        ),
+        ReplyFailure::LeftOver { replies } => messages.format(
+            MsgId::CliFixtureRepliesLeftOver,
+            [("replies", quoted(replies))],
+        ),
     }
 }
 

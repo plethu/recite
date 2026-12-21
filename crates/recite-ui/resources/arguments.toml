@@ -1438,3 +1438,37 @@ key = "string"
 [arguments."cli-error-coverage-requirements"]
 path = "string"
 source = "string"
+
+[arguments."cli-fixture-replies-left-over"]
+replies = "string"
+
+[arguments."cli-fixture-replies-used-up"]
+at = "string"
+choices = "string"
+listed = "integer"
+
+[arguments."cli-fixture-reply-unavailable"]
+at = "string"
+reply = "string"
+
+[arguments."cli-fixture-reply-unknown"]
+at = "string"
+choices = "string"
+reply = "string"
+
+[arguments."cli-fixture-reply-not-offered"]
+at = "string"
+choices = "string"
+reply = "string"
+offered_at = "string"
+
+[arguments."cli-warning-fixture-choices-keyed"]
+fixture = "string"
+
+[arguments."cli-coverage-run-reply"]
+fixture = "string"
+reason = "string"
+
+[arguments."cli-fixture-replies-ended"]
+at = "string"
+choices = "string"

@@ -86,7 +86,7 @@ fn a_missing_value_ends_the_run_without_inventing_one() {
         })
     );
     assert_eq!(
-        run("[conditions]\n\"ready()\" = true\n").expect("run"),
+        run("[conditions]\n\"ready()\" = true\n[choices]\n").expect("run"),
         RunOutcome::Failed(RunFailure::MissingChoice {
             prompt_keys: vec!["ask".to_owned(), "start".to_owned()]
         })

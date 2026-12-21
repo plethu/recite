@@ -307,6 +307,12 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorMissingFixtureChoice
         | MsgId::CliErrorFixtureConditionValuesUsedUp
         | MsgId::CliErrorFixtureChoicesUsedUp
+        | MsgId::CliFixtureReplyNotOffered
+        | MsgId::CliFixtureReplyUnknown
+        | MsgId::CliFixtureReplyUnavailable
+        | MsgId::CliFixtureRepliesEnded
+        | MsgId::CliFixtureRepliesUsedUp
+        | MsgId::CliFixtureRepliesLeftOver
         | MsgId::CliErrorNoInputs
         | MsgId::CliErrorNoInputsOutsideProject
         | MsgId::CliErrorFormatUnsafe
@@ -332,6 +338,7 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorSchemaProducer
         | MsgId::CliWarningSchemaDiffers
         | MsgId::CliWarningFixtureSceneUnnamed
+        | MsgId::CliWarningFixtureChoicesKeyed
         | MsgId::CliErrorOutputOverwritesInput
         | MsgId::CliErrorBlockingEffect
         | MsgId::CliErrorBenchJson

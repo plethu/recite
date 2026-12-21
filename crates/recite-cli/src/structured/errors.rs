@@ -1,3 +1,5 @@
+use recite_compiler::authoring::PromptSite;
+use recite_core::{ChoiceId, SourceSpan};
 use serde::Serialize;
 
 #[derive(Serialize)]
@@ -65,6 +67,10 @@ pub(crate) enum ErrorCode {
     MissingFixtureChoice,
     FixtureConditionValuesUsedUp,
     FixtureChoicesUsedUp,
+    FixtureReplyNotOffered,
+    FixtureReplyUnavailable,
+    FixtureRepliesUsedUp,
+    FixtureRepliesLeftOver,
     NoInputs,
     FormatUnsafe,
     StableIdBaseline,
@@ -186,6 +192,22 @@ pub(crate) enum ErrorDetails {
         key: String,
         listed: usize,
     },
+    FixtureReplyNotOffered {
+        prompt: PromptDetails,
+        reply: String,
+        offered_at: Option<LineDetails>,
+    },
+    FixtureReplyUnavailable {
+        prompt: PromptDetails,
+        reply: String,
+    },
+    FixtureRepliesUsedUp {
+        prompt: PromptDetails,
+        listed: usize,
+    },
+    FixtureRepliesLeftOver {
+        replies: Vec<String>,
+    },
     BlockingEffect {
         effect: String,
     },
@@ -203,6 +225,44 @@ pub(crate) enum ErrorDetails {
         kind: &'static str,
         target: String,
     },
+}
+
+#[derive(Serialize)]
+pub(crate) struct LineDetails {
+    pub(crate) file: String,
+    pub(crate) line: u32,
+}
+
+impl From<&SourceSpan> for LineDetails {
+    fn from(span: &SourceSpan) -> Self {
+        Self {
+            file: span.file.clone(),
+            line: span.start.line(),
+        }
+    }
+}
+
+#[derive(Serialize)]
+pub(crate) struct PromptDetails {
+    #[serde(flatten)]
+    pub(crate) at: LineDetails,
+    pub(crate) choices: Vec<String>,
+}
+
+impl From<&PromptSite> for PromptDetails {
+    fn from(prompt: &PromptSite) -> Self {
+        Self {
+            at: LineDetails::from(&prompt.location),
+            choices: ids(&prompt.choices),
+        }
+    }
+}
+
+pub(crate) fn ids(choices: &[ChoiceId]) -> Vec<String> {
+    choices
+        .iter()
+        .map(|choice| choice.as_str().to_owned())
+        .collect()
 }
 
 #[derive(Serialize)]

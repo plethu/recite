@@ -317,6 +317,12 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
             Some("cli-error-fixture-condition-values-used-up")
         }
         super::MsgId::CliErrorFixtureChoicesUsedUp => Some("cli-error-fixture-choices-used-up"),
+        super::MsgId::CliFixtureReplyNotOffered => Some("cli-fixture-reply-not-offered"),
+        super::MsgId::CliFixtureReplyUnknown => Some("cli-fixture-reply-unknown"),
+        super::MsgId::CliFixtureReplyUnavailable => Some("cli-fixture-reply-unavailable"),
+        super::MsgId::CliFixtureRepliesEnded => Some("cli-fixture-replies-ended"),
+        super::MsgId::CliFixtureRepliesUsedUp => Some("cli-fixture-replies-used-up"),
+        super::MsgId::CliFixtureRepliesLeftOver => Some("cli-fixture-replies-left-over"),
         super::MsgId::CliErrorNoInputs => Some("cli-error-no-inputs"),
         super::MsgId::CliErrorNoInputsOutsideProject => Some("cli-error-no-inputs-outside-project"),
         super::MsgId::CliErrorFormatUnsafe => Some("cli-error-format-unsafe"),
@@ -344,6 +350,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliErrorSchemaProducer => Some("cli-error-schema-producer"),
         super::MsgId::CliWarningSchemaDiffers => Some("cli-warning-schema-differs"),
         super::MsgId::CliWarningFixtureSceneUnnamed => Some("cli-warning-fixture-scene-unnamed"),
+        super::MsgId::CliWarningFixtureChoicesKeyed => Some("cli-warning-fixture-choices-keyed"),
         super::MsgId::CliErrorOutputOverwritesInput => Some("cli-error-output-overwrites-input"),
         super::MsgId::CliErrorBlockingEffect => Some("cli-error-blocking-effect"),
         super::MsgId::CliErrorBenchJson => Some("cli-error-bench-json"),

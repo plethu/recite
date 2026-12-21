@@ -2,6 +2,17 @@
 local M = {}
 local vocabulary = require("recite_error_vocabulary")
 
+local function source_line(value, protocol, more)
+  return protocol.object(value)
+    and protocol.keys(value, vim.list_extend({ "file", "line" }, more or {}))
+    and protocol.nonempty_string(value.file)
+    and protocol.integer_in_range(value.line, "0", "18446744073709551615")
+end
+
+local function fixture_prompt(value, protocol)
+  return source_line(value, protocol, { "choices" }) and protocol.unique_strings(value.choices)
+end
+
 function M.valid(value, protocol)
   local object = protocol.object
   local keys = protocol.keys
@@ -54,6 +65,27 @@ function M.valid(value, protocol)
     return keys(details, { "type", "key", "listed" })
       and nonempty_string(details.key)
       and protocol.integer_in_range(details.listed, "0", "18446744073709551615")
+  end
+  if details.type == "fixture_reply_not_offered" then
+    return keys(details, { "type", "prompt", "reply", "offered_at" })
+      and fixture_prompt(details.prompt, protocol)
+      and nonempty_string(details.reply)
+      and (details.offered_at == vim.NIL or source_line(details.offered_at, protocol))
+  end
+  if details.type == "fixture_reply_unavailable" then
+    return keys(details, { "type", "prompt", "reply" })
+      and fixture_prompt(details.prompt, protocol)
+      and nonempty_string(details.reply)
+  end
+  if details.type == "fixture_replies_used_up" then
+    return keys(details, { "type", "prompt", "listed" })
+      and fixture_prompt(details.prompt, protocol)
+      and protocol.integer_in_range(details.listed, "0", "18446744073709551615")
+  end
+  if details.type == "fixture_replies_left_over" then
+    return keys(details, { "type", "replies" })
+      and protocol.array(details.replies)
+      and protocol.every(details.replies, nonempty_string)
   end
   if details.type == "blocking_effect" then
     return keys(details, { "type", "effect" }) and nonempty_string(details.effect)

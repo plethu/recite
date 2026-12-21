@@ -122,7 +122,7 @@ pub(super) fn navigated<V: WidgetView<App, Widget = Passthrough>>(stage: &mut St
     stage.warnings.push("navigation did not finish".into());
 }
 
-/// Two scenes to start from and, with `fixtures`, a hub fixture that leaves and one that circles.
+/// Two scenes to start from and, with `fixtures`, a hub fixture that leaves and one that stops at the hub.
 pub(super) fn coverage_project(path: &Path, fixtures: bool) {
     let manifest = fs::read_to_string(path.join("recite.project.toml")).expect("sample manifest");
     let discovery = if fixtures {
@@ -143,14 +143,14 @@ pub(super) fn coverage_project(path: &Path, fixtures: bool) {
         fs::create_dir(path.join("fixtures")).expect("fixtures folder");
         fs::write(
             path.join("fixtures/leave.toml"),
-            "[choices]\nrelay_desk = \"leave_desk\"\n",
+            "[dialogue]\nchoices = [\"leave_desk\"]\n",
         )
         .expect("leaving fixture");
         fs::write(
             path.join("fixtures/history.toml"),
-            "[choices]\nrelay_desk = \"ask_station\"\nstation_history = \"ask_names\"\n",
+            "[dialogue]\nchoices = [\"ask_station\", \"ask_names\"]\n",
         )
-        .expect("circling fixture");
+        .expect("stopping fixture");
     }
 }
 

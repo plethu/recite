@@ -304,8 +304,7 @@ fn a_stopped_fixture_says_what_it_lacks() {
         run_note("loop.toml", &RunOutcome::StoppedAtLimit { limit: 10_000 }).as_deref(),
         Some(
             "loop.toml stopped after 10,000 steps without reaching the end; check whether its \
-             [choices] lead round a loop. Items it would have reached may be listed as not \
-             reached."
+             choices lead round a loop. Items it would have reached may be listed as not reached."
         )
     );
     assert_eq!(

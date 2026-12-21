@@ -41,10 +41,10 @@ fn coverage_runs_project_fixtures_against_the_current_revision() {
         fixture(
             dir.path(),
             "dock.toml",
-            "[choices]\nffee6p8 = \"rthh7ab\"\n",
+            "[dialogue]\nchoices = [\"rthh7ab\"]\n",
         )
         .unwrap(),
-        fixture(dir.path(), "broken.toml", "[choices\n").unwrap(),
+        fixture(dir.path(), "broken.toml", "[dialogue\n").unwrap(),
     ];
 
     let coverage = model

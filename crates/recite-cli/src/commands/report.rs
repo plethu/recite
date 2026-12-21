@@ -22,7 +22,7 @@ use recite_runtime::resume::analyze_save_impact;
 use crate::args::{COVERAGE_MAX_STEPS, ChangeReportFormat, ReportArgs};
 use crate::assets::{self, DialogueBuild};
 use crate::error::CliError;
-use crate::fs::{fixture_scene, warn_unnamed_scene};
+use crate::fs::{fixture_scene, warn_keyed_choices, warn_unnamed_scene};
 use crate::i18n::Messages;
 
 use super::catalog;
@@ -249,6 +249,7 @@ fn reach(
     let mut runs = Vec::new();
     for path in &fixtures.paths {
         let fixture = LoadedFixture::load(path)?;
+        warn_keyed_choices(path, fixture.fixture(), stderr, messages)?;
         let blocks = match fixture_scene(&fixtures.scenes, path, fixture.fixture())? {
             Some(scene) => BTreeSet::from([scene.block.as_str()]),
             None => {

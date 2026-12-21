@@ -13,7 +13,8 @@ use recite_runtime::{DialogueSession, EffectAck, EffectMode};
 use crate::condition::condition_result;
 use crate::error::FixtureError;
 use crate::fixture::RuntimeFixture;
-use crate::prompt::{PromptCardinality, select_fixture_choice};
+use crate::prompt::PromptCardinality;
+use crate::reply::RepliesLeft;
 use crate::turns::Turns;
 
 /// The locale a run renders in and the catalogues that supply it.
@@ -114,7 +115,7 @@ pub fn drive<O: FixtureObserver>(
     let mut pending = VecDeque::new();
     let mut next = Some(Operation::Step);
     let mut condition_turns = Turns::default();
-    let mut prompt_turns = Turns::default();
+    let mut replies = RepliesLeft::new(&fixture.replies);
 
     loop {
         if let Some(operation) = next.take() {
@@ -155,12 +156,9 @@ pub fn drive<O: FixtureObserver>(
                 request.id(),
                 condition_result(fixture, &request, &mut condition_turns)?,
             )),
-            PreviewEvent::Prompt(prompt) => Some(Operation::Choose(select_fixture_choice(
-                fixture,
-                &prompt,
-                prompts,
-                &mut prompt_turns,
-            )?)),
+            PreviewEvent::Prompt(prompt) => {
+                Some(Operation::Choose(replies.next(&prompt, prompts)?))
+            }
             PreviewEvent::EffectRequested(effect) if effect.mode == EffectMode::Blocking => {
                 if !fixture.effects.auto_ack_blocking {
                     return Err(FixtureError::UnacknowledgedEffect {
@@ -170,7 +168,10 @@ pub fn drive<O: FixtureObserver>(
                 }
                 Some(Operation::Acknowledge(effect.id))
             }
-            PreviewEvent::End { .. } => return Ok(RunEnd::Ended),
+            PreviewEvent::End { .. } => {
+                replies.finish()?;
+                return Ok(RunEnd::Ended);
+            }
             PreviewEvent::ChoiceSelected { .. } => {
                 choice_in_flight = false;
                 for condition in std::mem::take(&mut deferred_condition_events) {

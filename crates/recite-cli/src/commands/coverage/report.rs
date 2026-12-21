@@ -5,16 +5,18 @@ use std::path::Path;
 
 use recite_compiler::authoring::{
     COVERAGE_REPORT_VERSION, CoverageCounts, CoverageItem, CoverageKind, CoverageReport,
-    CoverageState, CoverageUnit, RunFailure, RunOutcome, UnmetReason, UnmetRequirement,
+    CoverageState, CoverageUnit, ReplyFailure, RunFailure, RunOutcome, UnmetReason,
+    UnmetRequirement,
 };
 use recite_core::SourceSpan;
 use recite_core::compiled::{ContentFingerprint, SchemaFingerprint};
 use recite_ui::UiArg;
 use serde_json::{Value, json};
 
-use crate::error::CliError;
+use crate::error::{CliError, reply_failure_text};
 use crate::fs::display_path;
 use crate::i18n::{Messages, MsgId};
+use crate::structured::errors::{LineDetails, PromptDetails, ids};
 
 const KINDS: [(CoverageKind, MsgId); 4] = [
     (CoverageKind::Block, MsgId::CliCoverageBlocks),
@@ -170,6 +172,13 @@ fn run_text(messages: &Messages, fixture: String, outcome: &RunOutcome, steps: u
                 ("listed", UiArg::from(*listed)),
             ],
         ),
+        RunOutcome::Failed(RunFailure::Reply(failure)) => messages.format(
+            MsgId::CliCoverageRunReply,
+            [
+                fixture,
+                ("reason", UiArg::from(reply_failure_text(failure, messages))),
+            ],
+        ),
         RunOutcome::Failed(RunFailure::MissingChoice { prompt_keys }) => messages.format(
             MsgId::CliCoverageRunMissingChoice,
             [
@@ -307,6 +316,7 @@ fn run_json(fixture: &str, steps: usize, outcome: &RunOutcome) -> Value {
                 RunFailure::ConditionValuesUsedUp { query, listed } => {
                     json!({ "kind": "condition_values_used_up", "query": query, "listed": listed })
                 }
+                RunFailure::Reply(failure) => reply_json(failure),
                 RunFailure::MissingChoice { prompt_keys } => {
                     json!({ "kind": "missing_choice", "prompt_keys": prompt_keys })
                 }
@@ -321,6 +331,35 @@ fn run_json(fixture: &str, steps: usize, outcome: &RunOutcome) -> Value {
         }
     }
     run
+}
+
+fn reply_json(failure: &ReplyFailure) -> Value {
+    match failure {
+        ReplyFailure::NotOffered {
+            prompt,
+            reply,
+            offered_at,
+        } => json!({
+            "kind": "reply_not_offered",
+            "prompt": PromptDetails::from(prompt),
+            "reply": reply.as_str(),
+            "offered_at": offered_at.as_ref().map(LineDetails::from),
+        }),
+        ReplyFailure::Unavailable { prompt, reply } => json!({
+            "kind": "reply_unavailable",
+            "prompt": PromptDetails::from(prompt),
+            "reply": reply.as_str(),
+        }),
+        ReplyFailure::UsedUp { prompt, listed } => json!({
+            "kind": "replies_used_up",
+            "prompt": PromptDetails::from(prompt),
+            "listed": listed,
+        }),
+        ReplyFailure::LeftOver { replies } => json!({
+            "kind": "replies_left_over",
+            "replies": ids(replies),
+        }),
+    }
 }
 
 fn counts_json(counts: CoverageCounts) -> Value {

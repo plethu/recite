@@ -39,8 +39,8 @@ pub use changes::{Changes, DialogueChanges};
 pub use coverage::{
     ArmKey, COVERAGE_REPORT_VERSION, CatalogueIdentity, CoverageCounts, CoverageError,
     CoverageIdentity, CoverageItem, CoverageKind, CoverageReport, CoverageState, CoverageUnit,
-    FixtureIdentity, FixtureRun, Observation, Reached, RunFailure, RunOutcome, UnmetReason,
-    UnmetRequirement, coverage_report, reached,
+    FixtureIdentity, FixtureRun, Observation, PromptSite, Reached, ReplyFailure, RunFailure,
+    RunOutcome, UnmetReason, UnmetRequirement, coverage_report, quoted, reached,
 };
 pub use edit::{
     AuthoringEditError, AuthoringEditOperation, AuthoringEditPlan, EditPrecondition, HeldStatement,

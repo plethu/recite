@@ -438,7 +438,7 @@ fn a_fixture_in_a_one_scene_project_gets_that_scene() {
     let project = temp.path().join("story");
     let fixture = project.join("tests/start.toml");
     let named = fs::read_to_string(&fixture).expect("fixture");
-    let unnamed = named.replace("[dialogue]\nscene = \"start\"\n\n", "");
+    let unnamed = named.replace("scene = \"start\"\n", "");
     fs::write(&fixture, &unnamed).expect("unnamed fixture");
 
     let dry = run(recite()

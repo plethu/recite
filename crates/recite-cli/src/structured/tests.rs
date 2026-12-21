@@ -1,6 +1,7 @@
 use super::StructuredCommand;
 use super::errors::{
-    ErrorCategory, ErrorCode, ErrorDetails, ErrorDetailsDiscriminants, ErrorOperation,
+    ErrorCategory, ErrorCode, ErrorDetails, ErrorDetailsDiscriminants, ErrorOperation, LineDetails,
+    PromptDetails,
 };
 use crate::args::Cli;
 use clap::CommandFactory;
@@ -97,6 +98,16 @@ fn error_vocabulary_projections_are_current() {
 }
 
 /// One value of each kind of error detail, for the editors' tests to check that they accept it.
+fn prompt_sample() -> PromptDetails {
+    PromptDetails {
+        at: LineDetails {
+            file: "src/bounty.recite".to_owned(),
+            line: 14,
+        },
+        choices: vec!["accept".to_owned(), "later".to_owned()],
+    }
+}
+
 fn detail_sample(kind: ErrorDetailsDiscriminants) -> ErrorDetails {
     let prompt_keys = vec!["line-id".to_owned(), "block".to_owned()];
     match kind {
@@ -125,6 +136,27 @@ fn detail_sample(kind: ErrorDetailsDiscriminants) -> ErrorDetails {
         ErrorDetailsDiscriminants::FixtureChoicesUsedUp => ErrorDetails::FixtureChoicesUsedUp {
             key: "captain_hub".to_owned(),
             listed: 1,
+        },
+        ErrorDetailsDiscriminants::FixtureReplyNotOffered => ErrorDetails::FixtureReplyNotOffered {
+            prompt: prompt_sample(),
+            reply: "leave".to_owned(),
+            offered_at: Some(LineDetails {
+                file: "src/bounty.recite".to_owned(),
+                line: 22,
+            }),
+        },
+        ErrorDetailsDiscriminants::FixtureReplyUnavailable => {
+            ErrorDetails::FixtureReplyUnavailable {
+                prompt: prompt_sample(),
+                reply: "accept".to_owned(),
+            }
+        }
+        ErrorDetailsDiscriminants::FixtureRepliesUsedUp => ErrorDetails::FixtureRepliesUsedUp {
+            prompt: prompt_sample(),
+            listed: 1,
+        },
+        ErrorDetailsDiscriminants::FixtureRepliesLeftOver => ErrorDetails::FixtureRepliesLeftOver {
+            replies: vec!["leave".to_owned(), "leave".to_owned()],
         },
         ErrorDetailsDiscriminants::BlockingEffect => ErrorDetails::BlockingEffect {
             effect: "wait".to_owned(),

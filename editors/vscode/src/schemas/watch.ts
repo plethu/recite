@@ -111,6 +111,8 @@ const restartGuidanceSchema = v.strictObject({
   type: v.literal("host_policy_required"),
   decision: v.literal("unspecified"),
 });
+const sourceLineEntries = { file: nonemptyString, line: unsignedInteger };
+const fixturePromptSchema = v.strictObject({ ...sourceLineEntries, choices: uniqueStrings });
 const errorDetailsSchema = v.variant("type", [
   v.strictObject({
     type: v.literal("fixture_choice"),
@@ -138,6 +140,26 @@ const errorDetailsSchema = v.variant("type", [
     type: v.literal("fixture_choices_used_up"),
     key: nonemptyString,
     listed: unsignedInteger,
+  }),
+  v.strictObject({
+    type: v.literal("fixture_reply_not_offered"),
+    prompt: fixturePromptSchema,
+    reply: nonemptyString,
+    offered_at: v.nullable(v.strictObject(sourceLineEntries)),
+  }),
+  v.strictObject({
+    type: v.literal("fixture_reply_unavailable"),
+    prompt: fixturePromptSchema,
+    reply: nonemptyString,
+  }),
+  v.strictObject({
+    type: v.literal("fixture_replies_used_up"),
+    prompt: fixturePromptSchema,
+    listed: unsignedInteger,
+  }),
+  v.strictObject({
+    type: v.literal("fixture_replies_left_over"),
+    replies: v.array(nonemptyString),
   }),
   v.strictObject({ type: v.literal("blocking_effect"), effect: nonemptyString }),
   v.strictObject({ type: v.literal("locale"), field: nonemptyString, locale: nonemptyString }),

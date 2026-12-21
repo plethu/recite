@@ -75,7 +75,7 @@ pub(super) fn prepare(scenes: usize, lines: usize, revision: Revision) -> Input 
     let fixtures = (0..scenes)
         .map(|scene| {
             let text = format!(
-                "[dialogue]\nscene = \"scene_{scene}\"\n\n[conditions]\n\"lit()\" = true\n\n[choices]\ns{scene}_ask = \"s{scene}_stay\"\n"
+                "[dialogue]\nscene = \"scene_{scene}\"\nchoices = [\"s{scene}_stay\"]\n\n[conditions]\n\"lit()\" = true\n"
             );
             let path = format!("tests/scene_{scene}.toml");
             let fixture = RuntimeFixture::parse(Path::new(&path), &text)

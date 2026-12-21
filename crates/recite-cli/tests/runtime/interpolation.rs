@@ -122,6 +122,7 @@ fn trace_exposes_structured_choice_availability_reasons() {
         temp.path(),
         "fixture.toml",
         r#"[dialogue]
+choices = ["leave"]
 locale = "fr-FR"
 
 [dialogue.catalogs]
@@ -130,8 +131,6 @@ locale = "fr-FR"
 [conditions]
 "trust_gte(hazel, rhea, 3)" = false
 
-[choices]
-intro = "leave"
 "#,
     );
 

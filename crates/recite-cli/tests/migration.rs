@@ -116,7 +116,7 @@ fn files_imported_together_become_one_project_that_plays() {
     let answers = write_file(
         temp.path(),
         "answers.toml",
-        &format!("[choices]\nStart = \"{choice}\"\n"),
+        &format!("[dialogue]\nchoices = [\"{choice}\"]\n"),
     );
     run(recite()
         .arg("run")

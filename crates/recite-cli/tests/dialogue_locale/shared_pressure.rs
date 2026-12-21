@@ -47,14 +47,12 @@ fn shared_language_pressure_fixture_exercises_locale_fallback_and_interpolation(
         temp.path(),
         "fixture.toml",
         r#"[dialogue]
+choices = ["ask_news"]
 locale = "fr-CA"
 
 [dialogue.catalogs]
 "fr-CA" = ["locale/fr-CA.po"]
 fr = ["locale/fr.po"]
-
-[choices]
-"bt20t3f" = "ask_news"
 
 [interpolation_values]
 traveller_name = { string = "Mara" }

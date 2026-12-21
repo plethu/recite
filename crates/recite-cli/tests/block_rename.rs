@@ -45,17 +45,25 @@ fn renames_the_header_and_its_diverts_but_not_prose_that_shares_the_word() {
 #[test]
 fn renaming_a_scene_start_updates_the_manifest_and_fixtures() {
     let (_temp, project) = starter();
+    let listed = project.join("tests/start.toml");
+    let before = read(&listed);
+    let keyed = project.join("tests/keyed.toml");
+    fs::write(
+        &keyed,
+        "# Orders the stew.\n[dialogue]\nscene = \"start\"\n\n[choices]\nstart = \"order_stew\"\n",
+    )
+    .expect("keyed fixture");
     run(recite()
         .current_dir(&project)
         .args(["block", "rename", "start", "arrival"]))
     .assert_success();
     assert!(read(&project.join("src/main.recite")).starts_with(":: arrival default"));
     assert!(read(&project.join("recite.project.toml")).contains("block = \"arrival\""));
-    let fixture = read(&project.join("tests/start.toml"));
-    assert!(fixture.contains("arrival = \"order_stew\""), "{fixture}");
-    assert!(!fixture.contains("start = "), "{fixture}");
-    // The comments the starter wrote stay.
-    assert!(fixture.starts_with("# This runtime fixture runs the `start` scene"));
+    assert_eq!(read(&listed), before);
+    assert_eq!(
+        read(&keyed),
+        "# Orders the stew.\n[dialogue]\nscene = \"start\"\n\n[choices]\narrival = \"order_stew\"\n"
+    );
 
     run(recite()
         .current_dir(&project)
@@ -63,13 +71,15 @@ fn renaming_a_scene_start_updates_the_manifest_and_fixtures() {
         .args(["-o", "build/main.recitec"]))
     .assert_success();
     run(recite().current_dir(&project).args(["project", "validate"])).assert_success();
-    run(recite().current_dir(&project).args([
-        "run",
-        "build/main.recitec",
-        "--fixture",
-        "tests/start.toml",
-    ]))
-    .assert_success();
+    for fixture in ["tests/start.toml", "tests/keyed.toml"] {
+        run(recite().current_dir(&project).args([
+            "run",
+            "build/main.recitec",
+            "--fixture",
+            fixture,
+        ]))
+        .assert_success();
+    }
 }
 
 #[test]

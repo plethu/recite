@@ -73,7 +73,7 @@ pub(super) fn prepare(visits: usize) -> Input {
         let _ = write!(topics, "\"{topic}\", ");
     }
     let source = format!(
-        "[conditions]\n\"greeted()\" = [{greeted}]\n\n[choices]\nmenu = [{topics}\"leave\"]\n"
+        "[dialogue]\nchoices = [{topics}\"leave\"]\n\n[conditions]\n\"greeted()\" = [{greeted}]\n"
     );
     let fixture = RuntimeFixture::parse(Path::new("fixtures/hub.toml"), &source)
         .unwrap_or_else(|error| panic!("fixture: {error}"));

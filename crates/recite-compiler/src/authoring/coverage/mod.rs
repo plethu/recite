@@ -7,6 +7,7 @@
 
 mod inventory;
 mod reached;
+mod reply;
 mod report;
 
 use std::fmt;
@@ -17,6 +18,7 @@ use recite_core::compiled::{
 use recite_core::{BlockId, ChoiceId, LineId, SourceSpan};
 
 pub use reached::{Reached, reached};
+pub use reply::{PromptSite, ReplyFailure, quoted};
 pub use report::{CoverageError, CoverageReport, coverage_report};
 
 pub const COVERAGE_REPORT_VERSION: &str = "coverage/1";
@@ -195,6 +197,8 @@ pub enum RunFailure {
         query: String,
         listed: usize,
     },
+    /// The fixture's `[dialogue] choices` don't match the prompts the run reached.
+    Reply(ReplyFailure),
     MissingChoice {
         prompt_keys: Vec<String>,
     },

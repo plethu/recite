@@ -308,7 +308,7 @@ pub fn run_note(fixture: &str, outcome: &RunOutcome) -> Option<String> {
     let why = match outcome {
         RunOutcome::Completed => return None,
         RunOutcome::StoppedAtLimit { limit } => format!(
-            "stopped after {} steps without reaching the end; check whether its [choices] lead \
+            "stopped after {} steps without reaching the end; check whether its choices lead \
              round a loop",
             grouped(*limit)
         ),
@@ -320,6 +320,7 @@ pub fn run_note(fixture: &str, outcome: &RunOutcome) -> Option<String> {
              {} for it; add a value for each check",
             counted(*listed, "value")
         ),
+        RunOutcome::Failed(RunFailure::Reply(failure)) => format!("stopped: {failure}"),
         RunOutcome::Failed(RunFailure::ChoicesUsedUp { key, listed }) => format!(
             "stopped: prompt {key} was reached again, but the fixture's [choices] lists only {} for \
              it; add a choice for each visit",

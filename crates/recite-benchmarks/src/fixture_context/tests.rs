@@ -1,3 +1,4 @@
+use recite_core::ChoiceId;
 use recite_runtime::ConditionArgument;
 
 use super::{RuntimeFixture, format_argument};
@@ -8,13 +9,12 @@ fn loads_fixture_values() -> Result<(), Box<dyn std::error::Error>> {
         r#"
         [dialogue]
         locale = "en-US"
+        choices = ["choice_00000_000"]
         [dialogue.catalogs]
         en-US = ["locales/en-US.po"]
         [conditions]
         "flag(\"flag_00\")" = true
         "relationship(speaker_00, speaker_01)" = { enum = "active" }
-        [choices]
-        line_00000_000 = "choice_00000_000"
         [effects]
         auto_ack_blocking = true
         "#,
@@ -22,8 +22,11 @@ fn loads_fixture_values() -> Result<(), Box<dyn std::error::Error>> {
 
     assert_eq!(fixture.locale().as_str(), "en-US");
     assert_eq!(
-        fixture.choice_for_line("line_00000_000")?.as_str(),
-        "choice_00000_000"
+        fixture
+            .choice_ids()
+            .map(ChoiceId::as_str)
+            .collect::<Vec<_>>(),
+        ["choice_00000_000"]
     );
     assert!(fixture.auto_ack_blocking());
     Ok(())

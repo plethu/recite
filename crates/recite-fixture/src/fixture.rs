@@ -3,12 +3,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::authoring::{CatalogueIdentity, FixtureIdentity};
+use recite_core::ChoiceId;
 use recite_core::ScalarValue;
 use recite_core::compiled::canonical_source_fingerprint;
 use recite_runtime::localisation::{InterpolationValueProvider, LocaleError};
 use serde::Deserialize;
 
 use crate::error::FixtureLoadError;
+use crate::reply::Replies;
 
 pub fn load_fixture(path: &Path) -> Result<RuntimeFixture, FixtureLoadError> {
     RuntimeFixture::parse(path, &read_text(path)?)
@@ -53,20 +55,62 @@ fn portable_path(path: &Path) -> String {
 }
 
 #[derive(Debug, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "FixtureFile")]
 pub struct RuntimeFixture {
+    dialogue: FixtureDialogue,
+    pub(crate) conditions: BTreeMap<String, Supplied<FixtureConditionValue>>,
+    pub(crate) replies: Replies,
+    pub(crate) effects: FixtureEffects,
+    pub(crate) interpolation_values: FixtureInterpolationValues,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FixtureFile {
     #[serde(default)]
     dialogue: FixtureDialogue,
     #[serde(default)]
-    pub(crate) conditions: BTreeMap<String, Supplied<FixtureConditionValue>>,
+    conditions: BTreeMap<String, Supplied<FixtureConditionValue>>,
+    choices: Option<BTreeMap<String, Supplied<FixtureChoice>>>,
     #[serde(default)]
-    pub(crate) choices: BTreeMap<String, Supplied<FixtureChoice>>,
+    effects: FixtureEffects,
     #[serde(default)]
-    pub(crate) effects: FixtureEffects,
-    #[serde(default)]
-    pub(crate) interpolation_values: FixtureInterpolationValues,
+    interpolation_values: FixtureInterpolationValues,
     #[serde(default, rename = "anchors")]
     _anchors: BTreeMap<String, String>,
+}
+
+impl TryFrom<FixtureFile> for RuntimeFixture {
+    type Error = String;
+
+    fn try_from(mut file: FixtureFile) -> Result<Self, String> {
+        let replies = match (file.dialogue.choices.take(), file.choices) {
+            (Some(_), Some(_)) => {
+                return Err(
+                    "`choices` under [dialogue] replaces the [choices] table; keep only one"
+                        .to_owned(),
+                );
+            }
+            (Some(listed), None) => Replies::InPlayOrder(
+                listed
+                    .into_iter()
+                    .map(|reply| {
+                        ChoiceId::new(&*reply)
+                            .map_err(|error| format!("`{reply}` in `choices`: {error}"))
+                    })
+                    .collect::<Result<_, _>>()?,
+            ),
+            (None, Some(keyed)) => Replies::ByPrompt(keyed),
+            (None, None) => Replies::default(),
+        };
+        Ok(Self {
+            dialogue: file.dialogue,
+            conditions: file.conditions,
+            replies,
+            effects: file.effects,
+            interpolation_values: file.interpolation_values,
+        })
+    }
 }
 
 impl RuntimeFixture {
@@ -93,6 +137,13 @@ impl RuntimeFixture {
         self.dialogue.locale.as_deref()
     }
 
+    /// Whether the fixture gives its replies in the `[choices]` table that `[dialogue] choices`
+    /// replaces.
+    #[must_use]
+    pub fn keys_replies_by_prompt(&self) -> bool {
+        matches!(self.replies, Replies::ByPrompt(_))
+    }
+
     /// `[dialogue.catalogs]`: catalogue paths by locale, as written.
     #[must_use]
     pub fn catalogues(&self) -> &BTreeMap<String, Vec<PathBuf>> {
@@ -104,6 +155,7 @@ impl RuntimeFixture {
 #[serde(deny_unknown_fields)]
 struct FixtureDialogue {
     scene: Option<String>,
+    choices: Option<Vec<String>>,
     locale: Option<String>,
     #[serde(default)]
     catalogs: BTreeMap<String, Vec<PathBuf>>,

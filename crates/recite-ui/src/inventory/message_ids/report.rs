@@ -16,6 +16,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
             Some("cli-coverage-run-condition-values-used-up")
         }
         super::MsgId::CliCoverageRunChoicesUsedUp => Some("cli-coverage-run-choices-used-up"),
+        super::MsgId::CliCoverageRunReply => Some("cli-coverage-run-reply"),
         super::MsgId::CliCoverageRunUnacknowledgedEffect => {
             Some("cli-coverage-run-unacknowledged-effect")
         }

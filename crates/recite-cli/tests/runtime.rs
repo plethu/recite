@@ -46,12 +46,12 @@ fn run_and_trace_execute_fixture_choices_conditions_and_effect_acknowledgement()
     let fixture = write_file(
         temp.path(),
         "fixture.toml",
-        r#"[conditions]
+        r#"[dialogue]
+choices = ["rkj778k"]
+
+[conditions]
 "trusts(player)" = true
 "has_bonus(player)" = false
-
-[choices]
-h3nt0d7 = "rkj778k"
 
 [effects]
 auto_ack_blocking = true
@@ -97,7 +97,9 @@ auto_ack_blocking = true
         .arg("start")
         .arg("--fixture")
         .arg(&index_fixture));
-    index_output.assert_success().assert_stderr("");
+    index_output
+        .assert_success()
+        .assert_stderr_contains("fixture-index.toml keys its choices by prompt");
     index_output.assert_run_selected("rkj778k");
     index_output.assert_stdout_contains("Helped.  ntz2ny0");
 
@@ -194,8 +196,8 @@ fn run_reports_fixture_and_blocking_acknowledgement_failures() {
     let no_ack_fixture = write_file(
         temp.path(),
         "no-ack.toml",
-        r#"[choices]
-h7btn6w = "kg216b7"
+        r#"[dialogue]
+choices = ["kg216b7"]
 "#,
     );
 
@@ -212,8 +214,8 @@ h7btn6w = "kg216b7"
     let unknown_field_fixture = write_file(
         temp.path(),
         "unknown-field.toml",
-        r#"[choices]
-h7btn6w = "kg216b7"
+        r#"[dialogue]
+choices = ["kg216b7"]
 
 [effects]
 auto_ack_blocking = true
@@ -297,11 +299,12 @@ fn trace_preserves_typed_literal_availability_reason_args() {
     let fixture = write_file(
         temp.path(),
         "fixture.toml",
-        r#"[conditions]
+        r#"[dialogue]
+choices = ["vs56zr5"]
+
+[conditions]
 "can_answer()" = false
 
-[choices]
-h0hekng = "vs56zr5"
 "#,
     );
 
@@ -365,11 +368,12 @@ fn run_trace_and_play_plain_execute_match_conditions() {
     let fixture = write_file(
         temp.path(),
         "fixture.toml",
-        r#"[conditions]
+        r#"[dialogue]
+choices = ["rest"]
+
+[conditions]
 "thread_stage(thread)" = { enum = "tired" }
 
-[choices]
-tired_line = "rest"
 "#,
     );
 
@@ -639,8 +643,8 @@ locale = "not a locale"
     let fixture = write_file(
         temp.path(),
         "fixture.toml",
-        r#"[choices]
-dqqhcve = "g2mnzyz"
+        r#"[dialogue]
+choices = ["g2mnzyz"]
 "#,
     );
     let output = run(recite()
