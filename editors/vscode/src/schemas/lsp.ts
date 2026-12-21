@@ -33,6 +33,7 @@ export const renameEditSchema = v.pipe(
 /** A change to a file the server read from disk, which LSP marks with a null version. */
 export const savedDocumentChangeSchema = v.looseObject({
   textDocument: v.looseObject({ uri: v.pipe(v.string(), v.nonEmpty()), version: v.null() }),
+  edits: v.array(v.unknown()),
 });
 export const commandPathSchema = v.object({ fsPath: v.string() });
 export const codeActionInputSchema = v.object({

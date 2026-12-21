@@ -213,7 +213,10 @@ export class RenameCommand {
     return applied;
   }
 
-  /** Gives each change to a saved file the version VS Code opens that file at. */
+  /**
+   * Gives each change to a saved file the version VS Code opens that file at. The server also names
+   * the files it read and left alone, which stay closed.
+   */
   async openSavedDocuments(changes: unknown[]) {
     const versioned = [];
     for (const change of changes) {
@@ -221,6 +224,7 @@ export class RenameCommand {
         versioned.push(change);
         continue;
       }
+      if (change.edits.length === 0) continue;
       const document = await this.api.workspace.openTextDocument(
         this.api.Uri.parse(change.textDocument.uri),
       );

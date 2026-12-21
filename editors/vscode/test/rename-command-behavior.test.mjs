@@ -160,6 +160,22 @@ describe("rename edits a file the server read from disk", () => {
     assert.equal(h.applied[0].replacements.length, 2);
   });
 
+  test("leaving closed the files it doesn't change", async () => {
+    const h = saved(false);
+    const { request } = h.client;
+    h.client.request = async (method) => {
+      const edit = await request(method);
+      if (method === "textDocument/rename") {
+        const untouched = { uri: "file:///workspace/untouched.recite", version: null };
+        edit.documentChanges.push({ textDocument: untouched, edits: [] });
+      }
+      return edit;
+    };
+    const command = new RenameCommand(h.api, h.ui, () => h.client);
+    assert.equal(await command.execute(), true);
+    assert.equal(h.applied[0].replacements.length, 2);
+  });
+
   test("but not over unsaved text", async () => {
     const h = saved(true);
     const command = new RenameCommand(h.api, h.ui, () => h.client);
