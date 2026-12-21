@@ -1103,6 +1103,78 @@
       ]
     },
     {
+      "id": "script.findings--light",
+      "group": "Script",
+      "title": "Script, beats to check",
+      "intent": "Text its translations lack and a beat where players' saves lose their place: the register mark beside the beat, in the scene list and on the map, counted apart from problems.",
+      "variant": "light",
+      "kind": "sequence",
+      "strip": "strips/script.findings--light.webp",
+      "frames": [
+        {
+          "name": "script.findings--light--00",
+          "caption": "Two beats to check",
+          "file": "frames/script.findings--light--00.webp",
+          "a11y": "a11y/script.findings--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.findings--light--01",
+          "caption": "A beat to check, selected",
+          "file": "frames/script.findings--light--01.webp",
+          "a11y": "a11y/script.findings--light--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.findings--light--02",
+          "caption": "The same beats on the map",
+          "file": "frames/script.findings--light--02.webp",
+          "a11y": "a11y/script.findings--light--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "project.release--light",
+      "group": "Project",
+      "title": "Project settings, naming a release",
+      "intent": "The offer to compare players' saves with a release, and the reviewed change before it is applied.",
+      "variant": "light",
+      "kind": "sequence",
+      "strip": "strips/project.release--light.webp",
+      "frames": [
+        {
+          "name": "project.release--light--00",
+          "caption": "No release named",
+          "file": "frames/project.release--light--00.webp",
+          "a11y": "a11y/project.release--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "project.release--light--01",
+          "caption": "The change to review",
+          "file": "frames/project.release--light--01.webp",
+          "a11y": "a11y/project.release--light--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "preview.configure--light",
       "group": "Workspaces",
       "title": "Configure preview slip",
@@ -3037,6 +3109,78 @@
       ]
     },
     {
+      "id": "script.findings--dark",
+      "group": "Script",
+      "title": "Script, beats to check",
+      "intent": "Text its translations lack and a beat where players' saves lose their place: the register mark beside the beat, in the scene list and on the map, counted apart from problems.",
+      "variant": "dark",
+      "kind": "sequence",
+      "strip": "strips/script.findings--dark.webp",
+      "frames": [
+        {
+          "name": "script.findings--dark--00",
+          "caption": "Two beats to check",
+          "file": "frames/script.findings--dark--00.webp",
+          "a11y": "a11y/script.findings--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.findings--dark--01",
+          "caption": "A beat to check, selected",
+          "file": "frames/script.findings--dark--01.webp",
+          "a11y": "a11y/script.findings--dark--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.findings--dark--02",
+          "caption": "The same beats on the map",
+          "file": "frames/script.findings--dark--02.webp",
+          "a11y": "a11y/script.findings--dark--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "project.release--dark",
+      "group": "Project",
+      "title": "Project settings, naming a release",
+      "intent": "The offer to compare players' saves with a release, and the reviewed change before it is applied.",
+      "variant": "dark",
+      "kind": "sequence",
+      "strip": "strips/project.release--dark.webp",
+      "frames": [
+        {
+          "name": "project.release--dark--00",
+          "caption": "No release named",
+          "file": "frames/project.release--dark--00.webp",
+          "a11y": "a11y/project.release--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "project.release--dark--01",
+          "caption": "The change to review",
+          "file": "frames/project.release--dark--01.webp",
+          "a11y": "a11y/project.release--dark--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "preview.configure--dark",
       "group": "Workspaces",
       "title": "Configure preview slip",
@@ -4751,6 +4895,78 @@
       ]
     },
     {
+      "id": "script.findings--mono",
+      "group": "Script",
+      "title": "Script, beats to check",
+      "intent": "Text its translations lack and a beat where players' saves lose their place: the register mark beside the beat, in the scene list and on the map, counted apart from problems.",
+      "variant": "mono",
+      "kind": "sequence",
+      "strip": "strips/script.findings--mono.webp",
+      "frames": [
+        {
+          "name": "script.findings--mono--00",
+          "caption": "Two beats to check",
+          "file": "frames/script.findings--mono--00.webp",
+          "a11y": "a11y/script.findings--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.findings--mono--01",
+          "caption": "A beat to check, selected",
+          "file": "frames/script.findings--mono--01.webp",
+          "a11y": "a11y/script.findings--mono--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.findings--mono--02",
+          "caption": "The same beats on the map",
+          "file": "frames/script.findings--mono--02.webp",
+          "a11y": "a11y/script.findings--mono--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "project.release--mono",
+      "group": "Project",
+      "title": "Project settings, naming a release",
+      "intent": "The offer to compare players' saves with a release, and the reviewed change before it is applied.",
+      "variant": "mono",
+      "kind": "sequence",
+      "strip": "strips/project.release--mono.webp",
+      "frames": [
+        {
+          "name": "project.release--mono--00",
+          "caption": "No release named",
+          "file": "frames/project.release--mono--00.webp",
+          "a11y": "a11y/project.release--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "project.release--mono--01",
+          "caption": "The change to review",
+          "file": "frames/project.release--mono--01.webp",
+          "a11y": "a11y/project.release--mono--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "preview.configure--mono",
       "group": "Workspaces",
       "title": "Configure preview slip",
@@ -6179,6 +6395,78 @@
       ]
     },
     {
+      "id": "script.findings--min",
+      "group": "Script",
+      "title": "Script, beats to check",
+      "intent": "Text its translations lack and a beat where players' saves lose their place: the register mark beside the beat, in the scene list and on the map, counted apart from problems.",
+      "variant": "min",
+      "kind": "sequence",
+      "strip": "strips/script.findings--min.webp",
+      "frames": [
+        {
+          "name": "script.findings--min--00",
+          "caption": "Two beats to check",
+          "file": "frames/script.findings--min--00.webp",
+          "a11y": "a11y/script.findings--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.findings--min--01",
+          "caption": "A beat to check, selected",
+          "file": "frames/script.findings--min--01.webp",
+          "a11y": "a11y/script.findings--min--01.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.findings--min--02",
+          "caption": "The same beats on the map",
+          "file": "frames/script.findings--min--02.webp",
+          "a11y": "a11y/script.findings--min--02.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "project.release--min",
+      "group": "Project",
+      "title": "Project settings, naming a release",
+      "intent": "The offer to compare players' saves with a release, and the reviewed change before it is applied.",
+      "variant": "min",
+      "kind": "sequence",
+      "strip": "strips/project.release--min.webp",
+      "frames": [
+        {
+          "name": "project.release--min--00",
+          "caption": "No release named",
+          "file": "frames/project.release--min--00.webp",
+          "a11y": "a11y/project.release--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "project.release--min--01",
+          "caption": "The change to review",
+          "file": "frames/project.release--min--01.webp",
+          "a11y": "a11y/project.release--min--01.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "preview.configure--min",
       "group": "Workspaces",
       "title": "Configure preview slip",
@@ -7316,6 +7604,78 @@
           "caption": "Quay previewed",
           "file": "frames/preview.speaker-names-long--ui200--00.webp",
           "a11y": "a11y/preview.speaker-names-long--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.findings--ui200",
+      "group": "Script",
+      "title": "Script, beats to check",
+      "intent": "Text its translations lack and a beat where players' saves lose their place: the register mark beside the beat, in the scene list and on the map, counted apart from problems.",
+      "variant": "ui200",
+      "kind": "sequence",
+      "strip": "strips/script.findings--ui200.webp",
+      "frames": [
+        {
+          "name": "script.findings--ui200--00",
+          "caption": "Two beats to check",
+          "file": "frames/script.findings--ui200--00.webp",
+          "a11y": "a11y/script.findings--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.findings--ui200--01",
+          "caption": "A beat to check, selected",
+          "file": "frames/script.findings--ui200--01.webp",
+          "a11y": "a11y/script.findings--ui200--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.findings--ui200--02",
+          "caption": "The same beats on the map",
+          "file": "frames/script.findings--ui200--02.webp",
+          "a11y": "a11y/script.findings--ui200--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "project.release--ui200",
+      "group": "Project",
+      "title": "Project settings, naming a release",
+      "intent": "The offer to compare players' saves with a release, and the reviewed change before it is applied.",
+      "variant": "ui200",
+      "kind": "sequence",
+      "strip": "strips/project.release--ui200.webp",
+      "frames": [
+        {
+          "name": "project.release--ui200--00",
+          "caption": "No release named",
+          "file": "frames/project.release--ui200--00.webp",
+          "a11y": "a11y/project.release--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "project.release--ui200--01",
+          "caption": "The change to review",
+          "file": "frames/project.release--ui200--01.webp",
+          "a11y": "a11y/project.release--ui200--01.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],

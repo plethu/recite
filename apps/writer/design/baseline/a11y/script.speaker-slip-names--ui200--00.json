@@ -35,7 +35,7 @@
 {"role":"ScrollView","label":"Script","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[25.0,231.0,1175.0,687.0],"text":[64.0,79.0]},
 {"role":"Heading","label":"post","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[265.0,263.0,1145.0,335.0],"text":[64.0,79.0]},
 {"role":"Label","label":null,"value":"post","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[265.0,263.0,1145.0,335.0],"text":[64.0,79.0]},
-{"role":"Button","label":"Problem in post","value":null,"interactive":true,"focusable":false,"focused":false,"disabled":true,"bounds":[216.0,378.0,240.0,402.0],"text":null},
+{"role":"Button","label":"Problem in post","value":null,"interactive":true,"focusable":false,"focused":false,"disabled":true,"bounds":[192.0,366.0,240.0,414.0],"text":null},
 {"role":"Heading","label":"post","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[240.0,360.0,384.0,420.0],"text":[44.0,66.0]},
 {"role":"Label","label":null,"value":"post","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[265.0,362.0,359.0,418.0],"text":[44.0,66.0]},
 {"role":"Button","label":"Rename beat","value":null,"interactive":true,"focusable":false,"focused":false,"disabled":true,"bounds":[951.0,359.0,1013.0,421.0],"text":null},
