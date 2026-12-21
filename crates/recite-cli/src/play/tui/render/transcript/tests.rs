@@ -116,7 +116,7 @@ fn an_event_wider_than_the_screen_wraps_so_the_last_entry_still_shows() {
         text: String::new(),
     };
     let entries = [choice, end];
-    let text = render_transcript(entries.iter(), 40, 3, &messages, TuiPalette::default());
+    let text = render_transcript(entries.iter(), 40, 5, &messages, TuiPalette::default());
     let rows = text
         .lines
         .iter()
@@ -126,8 +126,10 @@ fn an_event_wider_than_the_screen_wraps_so_the_last_entry_still_shows() {
     assert_eq!(
         rows,
         [
-            "       the radiocomputer tables.",
-            "       follow_archive",
+            "choice Follow the clock   follow_archive",
+            "       variance through",
+            "       the radiocomputer",
+            "       tables.",
             "end",
         ]
     );

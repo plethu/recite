@@ -90,13 +90,7 @@ fn render_transcript_entry<'a>(
             fit(spans, width)
         }
         TuiTranscriptKind::Choice if !entry.text.is_empty() => {
-            spans.push(Span::raw(" "));
-            spans.push(Span::raw(entry.text.as_str()));
-            if let Some(id) = entry.id.as_deref() {
-                spans.push(Span::raw("  "));
-                spans.push(Span::styled(id.to_owned(), palette.navy()));
-            }
-            fit(spans, width)
+            choice_rows(spans, &entry.text, entry.id.as_deref(), width, palette)
         }
         TuiTranscriptKind::Condition | TuiTranscriptKind::Choice => {
             if let Some(id) = entry.id.as_deref() {
@@ -173,6 +167,34 @@ fn fit<'a>(spans: Vec<Span<'a>>, width: usize) -> Vec<Line<'a>> {
     }
     rows.push(Line::from(row));
     rows
+}
+
+/// A chosen reply after its label, with its ID after the words, or at the right of the first row
+/// when the words wrap.
+fn choice_rows<'a>(
+    mut label: Vec<Span<'a>>,
+    text: &'a str,
+    id: Option<&str>,
+    width: usize,
+    palette: TuiPalette,
+) -> Vec<Line<'a>> {
+    let indent = label.iter().map(Span::width).sum::<usize>() + 1;
+    let id_room = id.map_or(0, |id| id.width() + 2);
+    let measure = width.saturating_sub(indent + id_room).max(8);
+    let mut wrapped = wrap_display(text, measure).into_iter();
+    let first = wrapped.next().unwrap_or_default();
+    let fill = if wrapped.len() == 0 {
+        2
+    } else {
+        (measure + 2).saturating_sub(first.width())
+    };
+    label.extend([Span::raw(" "), Span::raw(first)]);
+    if let Some(id) = id {
+        label.push(Span::raw(" ".repeat(fill)));
+        label.push(Span::styled(id.to_owned(), palette.navy()));
+    }
+    let hanging = wrapped.map(|row| Line::from(format!("{}{row}", " ".repeat(indent))));
+    std::iter::once(Line::from(label)).chain(hanging).collect()
 }
 
 /// A speech's words under a plum gutter, with the line's ID at the right of the first row, as a
