@@ -1,5 +1,7 @@
 use super::*;
+use crate::localisation::EntryKey;
 use crate::test_support::{open, save};
+use crate::workspaces::tests::ToolDriver;
 use recite_writer_model::View;
 use std::error::Error;
 use std::fs;
@@ -218,5 +220,39 @@ fn a_project_with_neither_setting_asks_for_no_checks() -> Result<(), Box<dyn Err
     bound.writer.check_project_if_needed();
     assert!(bound.translations.try_recv().is_err());
     assert!(bound.saves.try_recv().is_err());
+    Ok(())
+}
+
+#[test]
+fn translating_a_line_in_writer_clears_its_beat() -> Result<(), Box<dyn Error>> {
+    let directory = project(
+        CATALOGS,
+        "msgctxt \"arrive\"\nmsgid \"The ferry docks.\"\nmsgstr \"\"\n",
+    )?;
+    fs::write(
+        directory.path().join("scene.recite"),
+        ":: start default\n> @arrive\n  The ferry docks.\n-> END\n",
+    )?;
+    let mut bound = Bound::open(&directory)?;
+    bound.settle();
+    assert_eq!(bound.beats(FindingKind::Translation), ["start"]);
+
+    let mut driver = ToolDriver::new(&mut bound.writer);
+    let writer = &mut bound.writer;
+    writer.open_localisation();
+    writer.localisation.path = directory.path().join("fr.po").display().to_string();
+    writer.open_catalogue_path();
+    driver.finish(writer);
+    let key = EntryKey {
+        catalogue: writer.localisation.slot.identity().ok_or("open")?.clone(),
+        id: writer.localisation.queue.rows[0].id,
+    };
+    writer.inspect_translation(&key);
+    driver.finish(writer);
+    writer.update_translation(&key, 0, "Le ferry accoste.".into());
+    writer.save_translation_drafts();
+    driver.finish(writer);
+    bound.settle();
+    assert_eq!(bound.writer.findings(), []);
     Ok(())
 }

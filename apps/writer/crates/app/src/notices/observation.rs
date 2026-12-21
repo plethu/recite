@@ -22,6 +22,7 @@ impl Writer {
             Event::Catalogue(scope, changes)
                 if self.localisation.watch_scope().as_ref() == Some(&scope) =>
             {
+                self.recheck_translations();
                 if changes.affected.contains(scope.path()) {
                     self.notices.pending.catalogue = true;
                 }

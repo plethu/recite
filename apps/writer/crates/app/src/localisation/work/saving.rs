@@ -153,6 +153,7 @@ impl Writer {
         let after = std::mem::take(&mut self.localisation.after_save);
         match result {
             Ok(()) => {
+                self.recheck_translations();
                 self.catalogue_feedback(if self.localisation.dirty() { "Saved translations; newer translation drafts remain open." } else { "Translations saved." });
                 if let AfterSave::Sources { scope, after } = after { self.resume_source_save(scope, after); }
             }
