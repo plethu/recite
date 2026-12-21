@@ -1114,6 +1114,11 @@ path = "string"
 scene = "string"
 scenes = "string"
 
+[arguments."cli-error-record-other-scene"]
+fixture = "string"
+scene = "string"
+block = "string"
+
 [arguments."cli-error-fixture-scene-unknown"]
 fixture = "string"
 scene = "string"

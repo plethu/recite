@@ -41,6 +41,7 @@ pub(crate) enum RepliesLeft<'f> {
         choices: &'f BTreeMap<String, Supplied<FixtureChoice>>,
         turns: Turns,
         reached: BTreeSet<&'f str>,
+        repeats: bool,
     },
 }
 
@@ -52,8 +53,17 @@ impl<'f> RepliesLeft<'f> {
                 choices,
                 turns: Turns::default(),
                 reached: BTreeSet::new(),
+                repeats: true,
             },
         }
+    }
+
+    pub(crate) fn once_each(replies: &'f Replies) -> Self {
+        let mut left = Self::new(replies);
+        if let Self::ByPrompt { repeats, .. } = &mut left {
+            *repeats = false;
+        }
+        left
     }
 
     pub(crate) fn next(
@@ -66,9 +76,16 @@ impl<'f> RepliesLeft<'f> {
                 choices,
                 turns,
                 reached,
+                repeats,
             } => {
                 let (key, reply) = select_keyed_choice(choices, prompt, prompts, turns)?;
-                reached.insert(key);
+                let again = !reached.insert(key);
+                if again && !*repeats && matches!(choices.get(key), Some(Supplied::Always(_))) {
+                    return Err(FixtureError::ChoicesUsedUp {
+                        key: key.to_owned(),
+                        listed: 1,
+                    });
+                }
                 Ok(reply)
             }
             Self::InPlayOrder { listed, taken } => {
@@ -78,6 +95,7 @@ impl<'f> RepliesLeft<'f> {
             }
         }
     }
+
     pub(crate) fn unused(&self) -> Vec<String> {
         match self {
             Self::InPlayOrder { listed, taken } => {
@@ -87,6 +105,7 @@ impl<'f> RepliesLeft<'f> {
                 choices,
                 turns,
                 reached,
+                ..
             } => choices
                 .iter()
                 .flat_map(|(key, supplied)| {

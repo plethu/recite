@@ -752,6 +752,7 @@ cli-help-arg-coverage-asset = Compiled .recitec asset to report; defaults to eve
 cli-error-block-unused = pass --block: no scene in recite.project.toml uses {$asset}; its scenes use {$used}
 cli-error-scene-unknown = recite.project.toml has no scene {$scene}; its scenes are {$scenes}
 cli-error-fixture-scene-unknown = {$fixture} names scene {$scene}, which recite.project.toml doesn't declare; its scenes are {$scenes}
+cli-error-record-other-scene = {$fixture} is for scene {$scene}, which doesn't start at block {$block}; record to another fixture
 cli-error-play-source = {$path} is dialogue source; play its project folder, or compile it to a .recitec first
 cli-error-no-scenes = recite.project.toml declares no scenes to play; pass a compiled asset and --block
 cli-error-scene-needs-project = --scene picks a project scene; pass the project folder rather than a compiled asset

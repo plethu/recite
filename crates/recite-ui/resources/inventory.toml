@@ -1030,6 +1030,7 @@ resource_ids = [
     "cli-error-block-ambiguous",
     "cli-error-scene-unknown",
     "cli-error-fixture-scene-unknown",
+    "cli-error-record-other-scene",
     "cli-error-no-scenes",
     "cli-error-play-source",
     "cli-error-scene-needs-project",

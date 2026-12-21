@@ -346,6 +346,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliErrorBlockAmbiguous => Some("cli-error-block-ambiguous"),
         super::MsgId::CliErrorSceneUnknown => Some("cli-error-scene-unknown"),
         super::MsgId::CliErrorFixtureSceneUnknown => Some("cli-error-fixture-scene-unknown"),
+        super::MsgId::CliErrorRecordOtherScene => Some("cli-error-record-other-scene"),
         super::MsgId::CliErrorNoScenes => Some("cli-error-no-scenes"),
         super::MsgId::CliErrorPlaySource => Some("cli-error-play-source"),
         super::MsgId::CliErrorSceneNeedsProject => Some("cli-error-scene-needs-project"),

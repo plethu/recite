@@ -1,5 +1,5 @@
 use std::io::{self, IsTerminal, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use recite_config::discover_project;
 use recite_core::compiled::CompiledDialogue;
@@ -36,9 +36,13 @@ pub(crate) fn run_play_command(
         .scene
         .as_deref()
         .or_else(|| fixture.and_then(RuntimeFixture::scene));
-    let target = args.target.as_deref().unwrap_or(Path::new("."));
+    let target = match (args.target, &file) {
+        (Some(target), _) => target,
+        (None, Some(file)) => file.project()?,
+        (None, None) => PathBuf::from("."),
+    };
     let (asset, block, scene) = if target.is_dir() {
-        play_project(target, scene, args.block, stderr, &messages)?
+        play_project(&target, scene, args.block, stderr, &messages)?
     } else if args.scene.is_some() {
         return Err(ProjectDefaultError::SceneNeedsProject.into());
     } else if target
@@ -46,17 +50,22 @@ pub(crate) fn run_play_command(
         .is_some_and(|extension| extension == "recite")
     {
         return Err(ProjectDefaultError::PlaySource {
-            path: crate::fs::display_path(target),
+            path: crate::fs::display_path(&target),
         }
         .into());
     } else {
-        let asset = load_compiled_asset(target)?;
+        let asset = load_compiled_asset(&target)?;
         (
             asset,
-            crate::fs::start_block(target, args.block.as_deref())?,
+            crate::fs::start_block(&target, args.block.as_deref())?,
             None,
         )
     };
+    if let Some(file) = &file
+        && scene.is_none()
+    {
+        file.check_scene(target.is_file().then_some(&target), &block)?;
+    }
     let dialogue_preview = match dialogue_preview_from_play_args(args.locale, args.catalog)? {
         Some(chosen) => Some(chosen),
         None => fixture
@@ -104,7 +113,7 @@ pub(crate) fn run_play_command(
 }
 
 /// Builds the project in memory and starts its chosen scene, the first one by default. A block other
-/// than the scene's own is no longer that scene, so it goes unnamed.
+/// than the scene's own names whichever scene does start there.
 fn play_project(
     root: &Path,
     scene: Option<&str>,
@@ -133,7 +142,13 @@ fn play_project(
             reason: format!("the project build produced no {}", chosen.asset),
         })?;
     Ok(match block {
-        Some(block) => (asset, block, None),
+        Some(block) => {
+            let named = std::iter::once(&chosen)
+                .chain(scenes)
+                .find(|scene| scene.block == block && scene.asset == chosen.asset)
+                .map(|scene| scene.id.clone());
+            (asset, block, named)
+        }
         None => (asset, chosen.block, Some(chosen.id)),
     })
 }

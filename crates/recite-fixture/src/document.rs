@@ -1,6 +1,6 @@
 //! Writing answers into a fixture file, keeping the comments and layout around them.
 
-use std::fmt;
+use std::fmt::{self, Write as _};
 use std::path::Path;
 
 use recite_core::ChoiceId;
@@ -12,11 +12,14 @@ use crate::error::FixtureLoadError;
 use crate::fixture::RuntimeFixture;
 
 const LINE_WIDTH: usize = 100;
+const BYTE_ORDER_MARK: char = '\u{feff}';
 
 #[derive(Debug)]
 pub struct FixtureDocument {
     fixture: RuntimeFixture,
     toml: DocumentMut,
+    marked: bool,
+    carriage_returns: bool,
 }
 
 impl FixtureDocument {
@@ -28,7 +31,12 @@ impl FixtureDocument {
                 path: path.to_owned(),
                 source: toml::de::Error::custom(error),
             })?;
-        Ok(Self { fixture, toml })
+        Ok(Self {
+            fixture,
+            toml,
+            marked: source.starts_with(BYTE_ORDER_MARK),
+            carriage_returns: source.contains("\r\n"),
+        })
     }
 
     pub fn name_scene(&mut self, scene: &str) {
@@ -38,7 +46,15 @@ impl FixtureDocument {
     }
 
     pub fn list_replies(&mut self, replies: &[ChoiceId]) {
-        if !self.fixture.replies.lists(replies) && !replies.is_empty() {
+        if replies.is_empty() {
+            if let Some(dialogue) = self
+                .toml
+                .get_mut("dialogue")
+                .and_then(Item::as_table_like_mut)
+            {
+                dialogue.remove("choices");
+            }
+        } else if !self.fixture.replies.lists(replies) {
             self.set_dialogue("choices", value(list(replies)));
         }
         // Removed only now, as the table may have headed the file and handed over its comment.
@@ -114,7 +130,15 @@ impl FixtureDocument {
 
 impl fmt::Display for FixtureDocument {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.toml.fmt(formatter)
+        let text = self.toml.to_string();
+        if self.marked && !text.starts_with(BYTE_ORDER_MARK) {
+            formatter.write_char(BYTE_ORDER_MARK)?;
+        }
+        if self.carriage_returns {
+            // The parser reads every line ending as a plain newline.
+            return formatter.write_str(&text.replace('\n', "\r\n"));
+        }
+        formatter.write_str(&text)
     }
 }
 

@@ -73,6 +73,7 @@ pub(super) fn default<'a>(
         | ProjectDefaultError::BlockAmbiguous { .. }
         | ProjectDefaultError::SceneUnknown { .. }
         | ProjectDefaultError::FixtureSceneUnknown { .. }
+        | ProjectDefaultError::RecordOtherScene { .. }
         | ProjectDefaultError::NoScenes
         | ProjectDefaultError::PlaySource { .. }
         | ProjectDefaultError::SceneNeedsProject => input(

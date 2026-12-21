@@ -2,8 +2,9 @@
 
 use std::fs;
 use std::io::{self, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use recite_config::{ProjectDiscoveryError, find_project_root};
 use recite_core::{ChoiceId, EffectId, compiled::CompiledDialogue};
 use recite_fixture::{Answers, FixtureDocument, FixtureError, PromptCardinality, RuntimeFixture};
 use recite_runtime::ConditionValue;
@@ -13,31 +14,63 @@ use recite_runtime::preview::{
 use recite_runtime::{DialogueEffectRequest, DialogueLine};
 
 use crate::dialogue_locale::DialogueTraversalPreview;
-use crate::error::CliError;
-use crate::fs::{display_path, write_staged};
+use crate::error::{CliError, ProjectDefaultError};
+use crate::fs::{display_path, named_scene, same_file, write_staged};
 use crate::i18n::{Messages, MsgId};
 
 use super::preview::{AtEnd, PreviewPlayUi, run_preview, run_preview_with};
 
 pub(super) struct FixtureFile {
     path: PathBuf,
-    source: String,
     fixture: RuntimeFixture,
 }
 
 impl FixtureFile {
     pub(super) fn open(path: PathBuf) -> Result<Self, CliError> {
-        let source = match fs::read_to_string(&path) {
-            Ok(source) => source,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => String::new(),
-            Err(source) => return Err(CliError::Read { path, source }),
+        let fixture = RuntimeFixture::parse(&path, &saved_text(&path)?)?;
+        Ok(Self { path, fixture })
+    }
+
+    /// The project folder to play when none is given: the fixture's own, or the one here for a
+    /// fixture kept outside any project.
+    pub(super) fn project(&self) -> Result<PathBuf, CliError> {
+        let folder = self
+            .path
+            .ancestors()
+            .skip(1)
+            .find(|folder| folder.is_dir())
+            .unwrap_or(Path::new("."));
+        match find_project_root(folder) {
+            Ok(root) => Ok(root),
+            Err(ProjectDiscoveryError::NotFound { .. }) => Ok(PathBuf::from(".")),
+            Err(source) => Err(CliError::ProjectDiscovery { source }),
+        }
+    }
+
+    /// Refuses a play from `block` that would leave its replies under a scene starting elsewhere.
+    /// Without an `asset`, none of the project's scenes starts there.
+    pub(super) fn check_scene(&self, asset: Option<&Path>, block: &str) -> Result<(), CliError> {
+        let Some(scene) = self.fixture.scene() else {
+            return Ok(());
         };
-        let fixture = RuntimeFixture::parse(&path, &source)?;
-        Ok(Self {
-            path,
-            source,
-            fixture,
-        })
+        if let Some(asset) = asset {
+            match named_scene(&self.path) {
+                Ok(Some(named)) if named.block == block && same_file(&named.asset, asset) => {
+                    return Ok(());
+                }
+                Err(CliError::ProjectDiscovery {
+                    source: ProjectDiscoveryError::NotFound { .. },
+                }) => return Ok(()),
+                Err(error) => return Err(error),
+                Ok(_) => {}
+            }
+        }
+        Err(ProjectDefaultError::RecordOtherScene {
+            fixture: display_path(&self.path),
+            scene: scene.to_owned(),
+            block: block.to_owned(),
+        }
+        .into())
     }
 
     pub(super) fn fixture(&self) -> &RuntimeFixture {
@@ -45,7 +78,8 @@ impl FixtureFile {
     }
 
     fn write(&self, scene: Option<&str>, take: &Take) -> Result<(), CliError> {
-        let mut document = FixtureDocument::parse(&self.path, &self.source)?;
+        // Read again, as the file may have been edited during the play.
+        let mut document = FixtureDocument::parse(&self.path, &saved_text(&self.path)?)?;
         if let Some(scene) = scene {
             document.name_scene(scene);
         }
@@ -63,6 +97,17 @@ impl FixtureFile {
             })?;
         }
         write_staged(&self.path, document.to_string().as_bytes())
+    }
+}
+
+fn saved_text(path: &Path) -> Result<String, CliError> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(text),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(String::new()),
+        Err(source) => Err(CliError::Read {
+            path: path.to_owned(),
+            source,
+        }),
     }
 }
 
@@ -114,7 +159,7 @@ impl<'f> Recording<'f> {
         Self {
             file,
             scene,
-            replay: Some(Answers::new(&file.fixture)),
+            replay: Some(Answers::once_each(&file.fixture)),
             prompts: PromptCardinality::new(asset),
             take: Take::default(),
             asked: None,

@@ -24,6 +24,16 @@ impl<'f> Answers<'f> {
         }
     }
 
+    /// As [`new`](Self::new), but a `[choices]` value written once answers only one visit to its
+    /// prompt, since repeating it could keep a play going round a loop for good.
+    #[must_use]
+    pub fn once_each(fixture: &'f RuntimeFixture) -> Self {
+        Self {
+            replies: RepliesLeft::once_each(&fixture.replies),
+            ..Self::new(fixture)
+        }
+    }
+
     pub fn condition(
         &mut self,
         request: &PreviewConditionRequest,

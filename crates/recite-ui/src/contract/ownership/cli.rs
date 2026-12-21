@@ -334,6 +334,7 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorBlockAmbiguous
         | MsgId::CliErrorSceneUnknown
         | MsgId::CliErrorFixtureSceneUnknown
+        | MsgId::CliErrorRecordOtherScene
         | MsgId::CliErrorNoScenes
         | MsgId::CliErrorPlaySource
         | MsgId::CliErrorSceneNeedsProject

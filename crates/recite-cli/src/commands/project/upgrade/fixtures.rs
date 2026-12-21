@@ -135,7 +135,12 @@ impl<'a> FixtureUpgrader<'a> {
         let listed = keyed && self.list_replies(&shown, &loaded, scene, &mut document)?;
         let mut after = document.to_string();
         if listed {
-            after = after.replace(KEYED_STARTER_COMMENT, "");
+            for comment in [
+                KEYED_STARTER_COMMENT,
+                &KEYED_STARTER_COMMENT.replace('\n', "\r\n"),
+            ] {
+                after = after.replace(comment, "");
+            }
         }
         Ok((after != before).then(|| Change::new(path.to_owned(), shown, before, after)))
     }

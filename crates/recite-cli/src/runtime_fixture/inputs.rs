@@ -7,7 +7,9 @@ use recite_runtime::DialogueError;
 
 use crate::args::RuntimeArgs;
 use crate::error::{CliError, ProjectDefaultError};
-use crate::fs::{display_path, named_scene, project_fixtures, project_scenes, start_block};
+use crate::fs::{
+    display_path, named_scene, project_fixtures, project_scenes, same_file, start_block,
+};
 use crate::i18n::{Messages, MsgId};
 
 /// The compiled asset, start block and fixture of one run.
@@ -79,16 +81,6 @@ pub(crate) fn recording_hint(
         MsgId::CliFixtureRecordHint,
         [("fixture", display_path(&fixture))],
     ))
-}
-
-/// Whether two paths name one file, which may not be built yet.
-fn same_file(left: &Path, right: &Path) -> bool {
-    let key = |path: &Path| {
-        std::fs::canonicalize(path)
-            .or_else(|_| std::path::absolute(path))
-            .ok()
-    };
-    left == right || key(left) == key(right)
 }
 
 /// The one compiled asset the project's scenes use.
