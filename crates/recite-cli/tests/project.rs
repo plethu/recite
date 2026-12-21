@@ -413,12 +413,12 @@ fn validate_project_reports_fixture_choices_no_run_could_take() {
     write_file(
         temp.path(),
         "tests/bad.toml",
-        "[dialogue]\nchoices = [\"acept\", \"light\"]\n",
+        "[dialogue]\nchoices = [\"axcept\", \"light\"]\n",
     );
     let reported = validate();
     reported.assert_failure();
     reported.assert_stderr_contains("tests/bad.toml:2:13");
-    reported.assert_stderr_contains("the dialogue has no choice 'acept'");
+    reported.assert_stderr_contains("the dialogue has no choice 'axcept'");
     reported.assert_stderr_contains("did you mean `accept`?");
     reported.assert_stderr_contains("scene 'start' never reaches choice 'light'");
     reported.assert_stderr_not_contains("tests/good.toml");
@@ -453,14 +453,14 @@ fn validate_project_reports_fixtures_nothing_could_run() {
     write_file(
         temp.path(),
         "tests/b_both.toml",
-        "[dialogue]\nchoices = [\"acept\"]\n\n[choices]\nstart = \"accept\"\n",
+        "[dialogue]\nchoices = [\"axcept\"]\n\n[choices]\nstart = \"accept\"\n",
     );
     write_file(
         temp.path(),
         "tests/c_scene.toml",
         "[dialogue]\nscene = \"strt\"\nchoices = [\"accept\"]\n",
     );
-    std::fs::write(temp.path().join("tests/d_latin1.toml"), b"# caf\xe9\n").expect("fixture");
+    std::fs::write(temp.path().join("tests/d_latin1.toml"), b"# \xe9t\xe9\n").expect("fixture");
 
     let reported = run(recite()
         .current_dir(temp.path())
@@ -476,7 +476,7 @@ fn validate_project_reports_fixtures_nothing_could_run() {
     at("the fixture can't be read: unclosed array");
     at("tests/b_both.toml:1:1");
     at("`choices` under [dialogue] replaces the [choices] table; keep only one");
-    at("the dialogue has no choice 'acept'");
+    at("the dialogue has no choice 'axcept'");
     at("tests/c_scene.toml:2:10");
     at("recite.project.toml has no scene 'strt'");
     at("did you mean `start`?");

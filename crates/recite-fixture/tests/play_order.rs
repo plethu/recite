@@ -95,9 +95,9 @@ fn a_reply_for_another_prompt_names_both() {
          the fixture lists `done`, which belongs to the prompt at :7"
     );
     assert_eq!(
-        failure(true, r#"["acept"]"#).to_string(),
+        failure(true, r#"["axcept"]"#).to_string(),
         "at src/desk.recite:14 the next reply should be one of `accept`, `later`; \
-         the fixture lists `acept`, which the dialogue doesn't have"
+         the fixture lists `axcept`, which the dialogue doesn't have"
     );
 }
 

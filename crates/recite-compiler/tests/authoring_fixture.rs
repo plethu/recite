@@ -154,7 +154,7 @@ fn a_choice_its_scene_never_reaches_is_reported() {
 fn choices_keyed_by_prompt_are_checked_too() {
     let diagnostics = check(
         &harbour(),
-        "[choices]\nharbour = [\"mill\", 2]\nmill = \"bakc\"\n",
+        "[choices]\nharbour = [\"mill\", 2]\nmill = \"bakk\"\n",
     );
     assert_eq!(found(&diagnostics), [("RECITE_PROJECT009", 3, 9, Some(12))]);
 }
@@ -246,7 +246,7 @@ fn a_choice_is_shown_with_the_line_it_answers() {
 fn a_scene_the_project_does_not_declare_is_reported() {
     let diagnostics = check(
         &harbour(),
-        "[dialogue]\nscene = \"arival\"\nchoices = [\"light\"]\n",
+        "[dialogue]\nscene = \"arrivl\"\nchoices = [\"light\"]\n",
     );
     assert_eq!(
         found(&diagnostics),

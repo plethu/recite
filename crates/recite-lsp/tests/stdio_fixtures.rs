@@ -111,7 +111,7 @@ fn a_choice_no_run_could_take_is_reported_where_it_is_listed() {
     let mut project = Project::start(&[]);
     let diagnostics = project.open(
         "tests/desk.toml",
-        "[dialogue]\nchoices = [\"wiat\", \"light\", \"wait\"]\n",
+        "[dialogue]\nchoices = [\"wayt\", \"light\", \"wait\"]\n",
     );
     let reported = diagnostics.as_array().expect("diagnostics");
     assert_eq!(reported.len(), 2, "{diagnostics}");
@@ -129,7 +129,7 @@ fn a_choice_no_run_could_take_is_reported_where_it_is_listed() {
         "desk.recite",
         &SCENE
             .replace("-> END", "-> cellar")
-            .replace("@wait", "@wiat"),
+            .replace("@wait", "@wayt"),
     );
     let messages = project.harness.barrier(&fixture);
     let after = messages
