@@ -67,7 +67,7 @@ impl AuthoringQuery<'_> {
     }
 
     /// The document lowered again from its text, since the summary keeps no syntax tree.
-    fn lowered(&self, key: &DocumentKey) -> Option<SourceFile> {
+    pub(in crate::authoring) fn lowered(&self, key: &DocumentKey) -> Option<SourceFile> {
         let document = self.document(key)?;
         self.checkpoint().ok()?;
         Some(recite_parser::lower_source_file(key.as_str(), document.source_text()).source_file)

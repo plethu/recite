@@ -142,6 +142,10 @@ cli-ids-renamed = renamed `@{$from}` to `@{$to}` and { $count ->
         [one] { $count } catalogue context
        *[other] { $count } catalogue contexts
     }
+cli-ids-renamed-fixtures = updated { $count ->
+        [one] { $count } fixture that lists it
+       *[other] { $count } fixtures that list it
+    }
 cli-ids-reassigned-duplicate = reassigned one header from duplicated `@{$from}` to `@{$to}`; catalogues stay with the remaining header
 cli-ids-no-catalogs = no dialogue catalogues are configured; add [discovery].catalogs to recite.project.toml or pass --catalog
 cli-help-command-catalog = Check and refresh dialogue PO catalogues against current source

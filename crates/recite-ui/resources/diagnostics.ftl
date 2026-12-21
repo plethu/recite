@@ -357,7 +357,7 @@ diagnostic-fresh-004 = compiled asset '{$asset}' is out of date: { $count ->
     }
 diagnostic-fresh-003 = compiled asset '{$asset}' uses compiler compatibility version {$version}, expected {$expected}
 
-# RECITE_PROJECT001-008
+# RECITE_PROJECT001-010
 diagnostic-project-001 = malformed project manifest: {$detail}
 diagnostic-project-002 = duplicate scene id '{$scene_id}'
 diagnostic-project-002-related = first scene with this id
@@ -369,6 +369,10 @@ diagnostic-project-007 = compiled asset '{$asset}' uses unsupported format versi
 diagnostic-project-007-malformed = scene '{$scene_id}' references malformed compiled asset '{$asset}': {$detail}
 diagnostic-project-008 = scene '{$scene_id}' references unknown participant '{$participant}'
 diagnostic-project-008-compiled-asset = scene '{$scene_id}' participant '{$participant}' is not present in compiled asset '{$asset}'
+diagnostic-project-009 = the dialogue has no choice '{$choice_id}'
+diagnostic-project-009-help-suggestion = did you mean `{$suggestion}`?
+diagnostic-project-010 = scene '{$scene_id}' never reaches choice '{$choice_id}'
+diagnostic-project-010-related = the choice is here
 
 # RECITE_CONFIG101-117
 diagnostic-config-101 = project manifest not found: {$detail}
@@ -636,6 +640,18 @@ diagnostic-project-007-remediation-001 = Recompile the asset from source with th
 diagnostic-project-008-meaning = A project participant reference does not match the declared participant contract.
 diagnostic-project-008-cause-001 = The scene manifest omits the participant, or the compiled asset and schema participant sets differ.
 diagnostic-project-008-remediation-001 = Declare the participant in the manifest and schema, or recompile the asset from the current participant contract.
+
+# RECITE_PROJECT009
+diagnostic-project-009-meaning = A fixture lists a choice ID that no choice in the project's dialogue has.
+diagnostic-project-009-cause-001 = The choice was deleted, or its ID was changed without `recite id rename`.
+diagnostic-project-009-cause-002 = The ID is misspelt, or it is a line's.
+diagnostic-project-009-remediation-001 = Correct the ID, or run `recite play --record` with the fixture to choose again.
+
+# RECITE_PROJECT010
+diagnostic-project-010-meaning = A fixture lists a choice that its scene never reaches.
+diagnostic-project-010-cause-001 = The fixture's `scene` names a different scene from the one it was written for.
+diagnostic-project-010-cause-002 = A jump that led to the choice's block was removed or now goes elsewhere.
+diagnostic-project-010-remediation-001 = Correct the fixture's `scene`, or run `recite play --record` with the fixture to choose again.
 
 # RECITE_PROSE001
 diagnostic-prose-001-meaning = A word in dialogue or choice prose is not in the prose dictionary.

@@ -6,11 +6,13 @@
 //! proven unused against all of them.
 
 use std::io::Write;
+use std::path::PathBuf;
 
 use recite_compiler::authoring::{
-    AuthoringEditError, AuthoringEditOperation, AuthoringKernel, AuthoringRequest, StableIdRefusal,
-    StableIdTarget,
+    AuthoringEditError, AuthoringEditOperation, AuthoringKernel, AuthoringRequest, FixtureSource,
+    StableIdRefusal, StableIdTarget,
 };
+use recite_config::ProjectManifest;
 use recite_core::StableId;
 
 use crate::args::IdProjectArgs;
@@ -61,10 +63,19 @@ pub(super) fn run(
             catalog_edits += 1;
         }
     }
+    let fixtures = match (plan.operation(), &project.report) {
+        (AuthoringEditOperation::RenameStableId { from, to }, Some(report)) => {
+            renamed_fixtures(report.manifest(), from, to)?
+        }
+        _ => Vec::new(),
+    };
     for (key, text) in plan.apply(snapshot).map_err(|_| CliError::Diagnostics)? {
         if let Some(path) = project.path(&key) {
             write_staged(path, text.as_bytes())?;
         }
+    }
+    for (path, text) in &fixtures {
+        write_staged(path, text.as_bytes())?;
     }
     match plan.operation() {
         AuthoringEditOperation::ReassignDuplicateStableId { from, to } => writeln!(
@@ -88,6 +99,16 @@ pub(super) fn run(
                     ]
                 )
             )?;
+            if !fixtures.is_empty() {
+                writeln!(
+                    stderr,
+                    "{}",
+                    messages.format(
+                        MsgId::CliIdsRenamedFixtures,
+                        [("count", UiArg::from(fixtures.len()))]
+                    )
+                )?;
+            }
             if project.catalogs.is_empty() {
                 crate::diagnostics::report_note(
                     stderr,
@@ -99,6 +120,26 @@ pub(super) fn run(
         _ => {}
     }
     Ok(())
+}
+
+fn renamed_fixtures(
+    manifest: &ProjectManifest,
+    from: &StableId,
+    to: &StableId,
+) -> Result<Vec<(PathBuf, String)>, CliError> {
+    let (fixtures, _) = manifest.discover_fixtures();
+    let mut renamed = Vec::new();
+    for fixture in fixtures {
+        let path = fixture.path().to_owned();
+        let text = std::fs::read_to_string(&path).map_err(|source| CliError::Read {
+            path: path.clone(),
+            source,
+        })?;
+        if let Some(text) = FixtureSource::read(text).renamed(from.as_str(), to.as_str()) {
+            renamed.push((path, text));
+        }
+    }
+    Ok(renamed)
 }
 
 /// Stable-ID targets and refusals, spelled against the project's paths.

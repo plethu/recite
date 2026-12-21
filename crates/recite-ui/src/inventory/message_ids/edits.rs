@@ -17,6 +17,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliHelpArgNewId => Some("cli-help-arg-new-id"),
         super::MsgId::CliHelpArgIdPaths => Some("cli-help-arg-id-paths"),
         super::MsgId::CliIdsRenamed => Some("cli-ids-renamed"),
+        super::MsgId::CliIdsRenamedFixtures => Some("cli-ids-renamed-fixtures"),
         super::MsgId::CliIdsReassignedDuplicate => Some("cli-ids-reassigned-duplicate"),
         super::MsgId::CliIdsNoCatalogs => Some("cli-ids-no-catalogs"),
         super::MsgId::CliErrorStableIdBaseline => Some("cli-error-stable-id-baseline"),

@@ -375,3 +375,55 @@ fn writer_starter_project_passes_validate_project() {
         "{again:?}"
     );
 }
+
+#[test]
+fn validate_project_reports_fixture_choices_no_run_could_take() {
+    let temp = TempDir::new().expect("tempdir");
+    write_project_manifest(
+        temp.path(),
+        concat!(
+            "[discovery]\nfixtures = [\"tests/*.toml\"]\n\n",
+            "[[scenes]]\nid = \"start\"\nasset = \"build/scene.recitec\"\nblock = \"start\"\n",
+            "participants = [\"hazel\"]\n",
+        ),
+    );
+    write_recite(
+        temp.path(),
+        "scene.recite",
+        concat!(
+            ":: start default speaker=hazel\n",
+            "? @accept\n  I'll go.\n  -> END\n",
+            ":: cellar speaker=hazel\n",
+            "? @light\n  Light a match.\n  -> END\n",
+        ),
+    );
+    run(recite().current_dir(temp.path()).arg("compile")).assert_success();
+    let validate = || {
+        run(recite()
+            .current_dir(temp.path())
+            .args(["project", "validate"]))
+    };
+    write_file(
+        temp.path(),
+        "tests/good.toml",
+        "[dialogue]\nchoices = [\"accept\"]\n",
+    );
+    validate().assert_success();
+
+    write_file(
+        temp.path(),
+        "tests/bad.toml",
+        "[dialogue]\nchoices = [\"acept\", \"light\"]\n",
+    );
+    let reported = validate();
+    reported.assert_failure();
+    reported.assert_stderr_contains("tests/bad.toml:2:13");
+    reported.assert_stderr_contains("the dialogue has no choice 'acept'");
+    reported.assert_stderr_contains("did you mean `accept`?");
+    reported.assert_stderr_contains("scene 'start' never reaches choice 'light'");
+    reported.assert_stderr_not_contains("tests/good.toml");
+    run(recite()
+        .current_dir(temp.path())
+        .args(["project", "validate", "--fresh"]))
+    .assert_success();
+}

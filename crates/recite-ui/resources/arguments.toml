@@ -813,6 +813,9 @@ path = "string"
 first = "string"
 second = "string"
 
+[arguments."cli-ids-renamed-fixtures"]
+count = "integer"
+
 [arguments."cli-ids-renamed"]
 from = "string"
 to = "string"

@@ -4,6 +4,7 @@ mod changes;
 mod coverage;
 mod edit;
 mod engine;
+mod fixture;
 mod input;
 mod input_state;
 mod query;
@@ -49,6 +50,7 @@ pub use edit::{
     StableIdOccurrence, StableIdRefusal, StableIdTarget, UpgradeSchema, UpgradeSchemaAccess,
     upgrade_project,
 };
+pub use fixture::{FixtureSource, OfferedChoice, WrittenChoice};
 pub use input::{AuthoringRequest, DocumentVersion, OpenDocument, SavedDocument};
 pub use query::{
     BlockTarget, ClauseKind, CompletionCandidate, CompletionCandidateDetail,
