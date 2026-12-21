@@ -199,7 +199,11 @@ fn a_release_is_checked_reviewed_and_then_applied() {
         "{:?}",
         writer.workspaces.settings.feedback
     );
-    assert!(writer.workspaces.settings.preview_open);
+    let review = writer.project_settings().unwrap().reviewed_release();
+    assert_eq!(
+        review.map(|review| (review.release.as_str(), review.added.as_str())),
+        Some(("v1", "[saves]\nbaseline = \"v1\""))
+    );
     assert_eq!(fs::read_to_string(&manifest).unwrap(), original);
     writer.apply_project_settings();
     super::super::tests::finish(&mut writer, &mut jobs);

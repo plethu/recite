@@ -13,6 +13,7 @@ const EXTREMES: &[&str] = &[
     "script.speaker-slip-names",
     "script.empty-beat",
     "script.findings",
+    "project.release",
     "script.galley",
     "script.draft",
     "script.small-type",

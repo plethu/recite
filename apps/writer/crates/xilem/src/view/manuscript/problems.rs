@@ -23,26 +23,42 @@ pub(super) fn problems(state: &Writer) -> impl WidgetView<Writer> + use<> {
     .gap(space::SIBLINGS.px())
 }
 
-/// What saves lose beyond the scene's beats, then the first findings about them, each with the
-/// register mark its beat carries.
+/// The selected beat's findings, what saves lose beyond the scene's beats, then the other beats'
+/// findings: the first few, each with the register mark its beat carries, and how many are left.
 pub(super) fn findings(state: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
     let scale = state.ui_scale();
+    let glyph = GLYPH * f64::from(scale);
+    let width = state.script_width() - glyph - space::SIBLINGS;
     let notices = state.save_impact_notices().iter();
-    let findings = state.findings().iter().map(|finding| &finding.text);
-    let rows = notices
-        .chain(findings)
+    let (here, elsewhere): (Vec<_>, Vec<_>) = state
+        .findings()
+        .iter()
+        .partition(|finding| state.reading.selected.as_ref() == Some(&finding.beat));
+    let left = (here.len() + notices.len() + elsewhere.len()).saturating_sub(LISTED);
+    let rows = here
+        .iter()
+        .map(|finding| &finding.text)
+        .chain(notices)
+        .chain(elsewhere.iter().map(|finding| &finding.text))
         .take(LISTED)
         .map(|text| {
             flex_row((
-                register_glyph(GLYPH * f64::from(scale), state.palette.muted),
-                paragraph(scale, text.clone(), state.script_width()).flex(1.),
+                register_glyph(glyph, state.palette.muted),
+                paragraph(scale, text.clone(), width),
             ))
             .cross_axis_alignment(CrossAxisAlignment::Start)
             .gap(space::SIBLINGS.px())
         })
         .collect::<Vec<_>>();
     (!rows.is_empty()).then(|| {
-        flex_col(rows)
+        let more = (left > 0).then(|| {
+            print::meta(
+                scale,
+                format(MsgId::WriterFindingMore, [("count", UiArg::from(left))]),
+            )
+            .color(state.palette.muted)
+        });
+        flex_col((rows, more))
             .cross_axis_alignment(CrossAxisAlignment::Start)
             .gap(space::SIBLINGS.px())
     })

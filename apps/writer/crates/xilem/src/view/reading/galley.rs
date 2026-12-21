@@ -239,6 +239,7 @@ fn heading(
                 renaming_here.then(|| rename::caption(state)),
                 problem.map(|message| {
                     wedge(
+                        page.target(),
                         format!("Problem in {name}"),
                         message,
                         (state.palette.error, state.palette.accent),
@@ -247,6 +248,7 @@ fn heading(
                 }),
                 (!found.is_empty()).then(|| {
                     register(
+                        page.target(),
                         format(MsgId::WriterFindingMark, [("beat", name.as_str())]),
                         found,
                         (state.palette.muted, state.palette.accent),

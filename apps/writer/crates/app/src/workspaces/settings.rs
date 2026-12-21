@@ -11,6 +11,8 @@ pub struct Panel {
     pub import: String,
     /// The release typed into the saves section.
     pub release: String,
+    /// Whether the last action named a release, so its report belongs in that section.
+    pub naming_release: bool,
     pub artifact: Option<PathBuf>,
     pub feedback: Vec<String>,
     pub feedback_page: usize,

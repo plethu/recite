@@ -10,13 +10,15 @@ use xilem::{
 
 pub(crate) struct WedgeView<F> {
     sign: Sign,
+    side: f64,
     name: ArcStr,
     description: ArcStr,
     inks: (Color, Color),
     press: F,
 }
-/// A wedge named `name` describing `description` in the error ink, with a focus ring in `ring`.
+/// A wedge `side` square, named `name` describing `description`, in the error ink, with a focus ring in `ring`.
 pub(crate) fn wedge<S: 'static, F: Fn(&mut S) + Send + Sync + 'static>(
+    side: f64,
     name: impl Into<ArcStr>,
     description: impl Into<ArcStr>,
     (ink, ring): (Color, Color),
@@ -24,15 +26,17 @@ pub(crate) fn wedge<S: 'static, F: Fn(&mut S) + Send + Sync + 'static>(
 ) -> WedgeView<F> {
     WedgeView {
         sign: Sign::Problem,
+        side,
         name: name.into(),
         description: description.into(),
         inks: (ink, ring),
         press,
     }
 }
-/// A register mark named `name` describing `description`: the wedge's counterpart for a finding
+/// A register mark `side` square, named `name` describing `description`: the wedge's counterpart for a finding
 /// that is not a mistake.
 pub(crate) fn register<S: 'static, F: Fn(&mut S) + Send + Sync + 'static>(
+    side: f64,
     name: impl Into<ArcStr>,
     description: impl Into<ArcStr>,
     inks: (Color, Color),
@@ -40,7 +44,7 @@ pub(crate) fn register<S: 'static, F: Fn(&mut S) + Send + Sync + 'static>(
 ) -> WedgeView<F> {
     WedgeView {
         sign: Sign::Finding,
-        ..wedge(name, description, inks, press)
+        ..wedge(side, name, description, inks, press)
     }
 }
 impl<F> ViewMarker for WedgeView<F> {}
@@ -50,6 +54,7 @@ impl<S: 'static, F: Fn(&mut S) + Send + Sync + 'static> View<S, (), ViewCtx> for
     fn build(&self, ctx: &mut ViewCtx, _: &mut S) -> (Self::Element, ()) {
         let widget = Wedge::new(
             self.sign,
+            self.side,
             self.name.clone(),
             self.description.clone(),
             self.inks,
@@ -64,9 +69,14 @@ impl<S: 'static, F: Fn(&mut S) + Send + Sync + 'static> View<S, (), ViewCtx> for
         mut element: Mut<'_, Self::Element>,
         _: &mut S,
     ) {
-        if old.name != self.name || old.description != self.description || old.inks != self.inks {
+        if old.side != self.side
+            || old.name != self.name
+            || old.description != self.description
+            || old.inks != self.inks
+        {
             Wedge::set(
                 &mut element,
+                self.side,
                 self.name.clone(),
                 self.description.clone(),
                 self.inks,

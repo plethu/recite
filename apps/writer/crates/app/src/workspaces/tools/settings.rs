@@ -26,6 +26,7 @@ impl Writer {
         if self.project_action_blocked() {
             return;
         }
+        self.workspaces.settings.naming_release = matches!(action, SettingsAction::CompareSaves(_));
         let result = self
             .session
             .project_mut()
@@ -151,8 +152,6 @@ impl Writer {
             prepared.receipt.operation(),
             SettingsOperation::CompareSaves
         );
-        // The change is Writer's own, so it is shown before it can be applied.
-        self.workspaces.settings.preview_open |= named;
         let message = if named {
             "Release added to the settings. Ready to Apply."
         } else if accepted == SettingsAccepted::Reloaded {

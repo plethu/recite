@@ -118,7 +118,7 @@ pub(super) fn card(state: &Writer, scene: &Scene, index: usize) -> impl WidgetVi
         },
     )
     .disabled(disabled)
-    .accessible_label(state.card_name(scene, index, &title))
+    .accessible_label(state.card_name(scene, index, &name))
     .prop(properties::Dimensions::fixed(width.px(), HEIGHT.px()))
     .padding(Padding::all(space::TEXT.px()))
     .background_color(Color::TRANSPARENT)

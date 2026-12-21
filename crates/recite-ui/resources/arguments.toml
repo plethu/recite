@@ -648,6 +648,22 @@ beat = "string"
 [arguments."writer-finding-count"]
 count = "integer"
 
+[arguments."writer-finding-saves"]
+beat = "string"
+release = "string"
+cause = "string"
+
+[arguments."writer-finding-translation"]
+beat = "string"
+count = "integer"
+languages = "string"
+
+[arguments."writer-finding-more"]
+count = "integer"
+
+[arguments."writer-release-change"]
+release = "string"
+
 [arguments."writer-release-set"]
 release = "string"
 

@@ -78,11 +78,25 @@ impl SettingsWork {
                     return Err(FileError::SettingsSource);
                 }
                 let source = read_regular(&path)?;
-                self.reviewed(Some(path), source)
+                self.reviewed(Some(path), source, None)
             }
             SettingsAction::CompareSaves(release) => {
                 saves::require_release(&self.root, release)?;
-                self.reviewed(None, saves::compare_with(self.draft(), release)?)
+                let source = saves::compare_with(self.draft(), release)?;
+                match &self.expected.review {
+                    // An imported draft keeps its own review, which now names the release too.
+                    Some(review) if review.release.is_none() => {
+                        self.reviewed(review.path.clone(), source, None)
+                    }
+                    _ => {
+                        let saved = self.expected.owner.last_known().source();
+                        let review = ReleaseReview {
+                            release: release.clone(),
+                            added: saves::added(saved, &source),
+                        };
+                        self.reviewed(None, source, Some(review))
+                    }
+                }
             }
         }
     }
@@ -93,7 +107,12 @@ impl SettingsWork {
             None => self.expected.owner.last_known().source(),
         }
     }
-    fn reviewed(&self, path: Option<PathBuf>, source: String) -> Result<Arc<Snapshot>, FileError> {
+    fn reviewed(
+        &self,
+        path: Option<PathBuf>,
+        source: String,
+        release: Option<ReleaseReview>,
+    ) -> Result<Arc<Snapshot>, FileError> {
         let report = self
             .expected
             .owner
@@ -103,6 +122,7 @@ impl SettingsWork {
         let review = Review {
             path,
             source: source.into(),
+            release,
             schema: report.manifest().source().manifest().project.schema.clone(),
             documents: report
                 .documents()

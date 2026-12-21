@@ -1,4 +1,4 @@
-//! The error wedge: a 24px target that names a problem and carries its diagnostic as the
+//! The error wedge: a target that names a problem and carries its diagnostic as the
 //! accessible description, so a screen reader hears what is wrong before acting on it. Where a
 //! problem is repeated in a row, card or message, the same widget paints the error sign instead.
 //!
@@ -24,9 +24,7 @@ use xilem::{
 };
 
 use super::GLYPH;
-
-/// A wedge's side: the least target size.
-pub(crate) const SIDE: f64 = 24.;
+use crate::presentation::tokens::size::TARGET;
 
 /// What a wedge stands for, which decides its shape.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,40 +42,49 @@ pub(crate) struct Wedge {
     description: ArcStr,
     ink: Color,
     ring: Color,
-    /// The side of a decorative wedge, which repeats a problem inside a control that already says
-    /// so; `None` for the focusable 24px control.
-    glyph: Option<f64>,
+    side: f64,
+    /// A decorative wedge repeats a problem inside a control that already says so.
+    decorative: bool,
 }
 impl Wedge {
-    pub fn new(sign: Sign, name: ArcStr, description: ArcStr, (ink, ring): (Color, Color)) -> Self {
+    /// The focusable control, `side` square.
+    pub fn new(
+        sign: Sign,
+        side: f64,
+        name: ArcStr,
+        description: ArcStr,
+        (ink, ring): (Color, Color),
+    ) -> Self {
         Self {
             sign,
             name,
             description,
             ink,
             ring,
-            glyph: None,
+            side,
+            decorative: false,
         }
     }
     /// A decorative wedge `side` square in `ink`: neither focusable nor read aloud.
     pub fn glyph(sign: Sign, side: f64, ink: Color) -> Self {
         Self {
-            glyph: Some(side),
-            ..Self::new(sign, ArcStr::from(""), ArcStr::from(""), (ink, ink))
+            decorative: true,
+            ..Self::new(sign, side, ArcStr::from(""), ArcStr::from(""), (ink, ink))
         }
     }
     /// Whether this is the focusable control rather than a decorative glyph.
     pub fn is_control(&self) -> bool {
-        self.glyph.is_none()
+        !self.decorative
     }
     /// Resize and re-ink a decorative wedge.
     pub fn set_glyph(this: &mut WidgetMut<'_, Self>, side: f64, ink: Color) {
-        this.widget.glyph = Some(side);
+        this.widget.side = side;
         (this.widget.ink, this.widget.ring) = (ink, ink);
         this.ctx.request_layout();
     }
     pub fn set(
         this: &mut WidgetMut<'_, Self>,
+        side: f64,
         name: ArcStr,
         description: ArcStr,
         inks: (Color, Color),
@@ -85,8 +92,9 @@ impl Wedge {
         this.widget.name = name;
         this.widget.description = description;
         (this.widget.ink, this.widget.ring) = inks;
+        this.widget.side = side;
         this.ctx.request_accessibility_update();
-        this.ctx.request_paint_only();
+        this.ctx.request_layout();
     }
 }
 /// A register mark `side` square: a circle whose crosshair reaches past it.
@@ -111,7 +119,7 @@ impl Widget for Wedge {
         _: &mut PropertiesMut<'_>,
         event: &PointerEvent,
     ) {
-        if self.glyph.is_some() {
+        if self.decorative {
             return;
         }
         match event {
@@ -163,23 +171,24 @@ impl Widget for Wedge {
         _: LenReq,
         _: Option<Length>,
     ) -> Length {
-        self.glyph.unwrap_or(SIDE).px()
+        self.side.px()
     }
     fn layout(&mut self, _: &mut LayoutCtx<'_>, _: &PropertiesRef<'_>, _: Size) {}
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let edge = ctx.border_box();
+        let zoom = self.side / TARGET;
         if self.sign == Sign::Finding {
-            paint_register(
-                painter,
-                edge.center(),
-                self.glyph.unwrap_or(GLYPH),
-                self.ink,
-            );
-        } else if let Some(side) = self.glyph {
+            let side = if self.decorative {
+                self.side
+            } else {
+                GLYPH * zoom
+            };
+            paint_register(painter, edge.center(), side, self.ink);
+        } else if self.decorative {
             // The repeated mark is the standard error sign, a circled exclamation mark, so it
             // never reads as a disclosure or play arrow.
-            let weight = (side / 10.).max(1.5);
-            let (centre, radius) = (edge.center(), side / 2. - weight / 2.);
+            let weight = (self.side / 10.).max(1.5);
+            let (centre, radius) = (edge.center(), self.side / 2. - weight / 2.);
             painter
                 .stroke(Circle::new(centre, radius), &Stroke::new(weight), self.ink)
                 .draw();
@@ -199,13 +208,13 @@ impl Widget for Wedge {
         } else {
             // A wedge pointing into the text: a filled triangle in the error ink.
             let mut wedge = BezPath::new();
-            wedge.move_to((edge.x0 + 7., edge.y0 + 6.));
-            wedge.line_to((edge.x1 - 6., edge.y0 + edge.height() / 2.));
-            wedge.line_to((edge.x0 + 7., edge.y1 - 6.));
+            wedge.move_to((edge.x0 + 7. * zoom, edge.y0 + 6. * zoom));
+            wedge.line_to((edge.x1 - 6. * zoom, edge.y0 + edge.height() / 2.));
+            wedge.line_to((edge.x0 + 7. * zoom, edge.y1 - 6. * zoom));
             wedge.close_path();
             painter.fill(wedge, self.ink).draw();
         }
-        if self.glyph.is_some() {
+        if self.decorative {
             return;
         }
         if ctx.is_focus_target() {
@@ -219,14 +228,14 @@ impl Widget for Wedge {
         }
     }
     fn accessibility_role(&self) -> Role {
-        if self.glyph.is_some() {
+        if self.decorative {
             Role::GenericContainer
         } else {
             Role::Button
         }
     }
     fn accessibility(&mut self, _: &mut AccessCtx<'_>, _: &PropertiesRef<'_>, node: &mut Node) {
-        if self.glyph.is_some() {
+        if self.decorative {
             node.set_hidden();
             return;
         }
@@ -238,6 +247,6 @@ impl Widget for Wedge {
         ChildrenIds::new()
     }
     fn accepts_focus(&self) -> bool {
-        self.glyph.is_none()
+        !self.decorative
     }
 }

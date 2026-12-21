@@ -3,6 +3,7 @@
 //!
 //! Translations are checked as the open document changes. Save impact needs a whole build of the
 //! saved project, so it runs once per save, and a newer save stops an older run.
+mod wording;
 use crate::Writer;
 use crate::source_check::{self, SourceCheck};
 use recite_core::Diagnostic;
@@ -215,7 +216,10 @@ impl Writer {
                 .iter()
                 .filter_map(|project| project.manifest.as_ref())
                 .flat_map(|manifest| &manifest.diagnostics)
-                .map(messages::diagnostic);
+                .map(|removed| match wording::block(removed) {
+                    Some(beat) => wording::saves(beat, &checked.saved.baseline, removed),
+                    None => messages::diagnostic(removed),
+                });
             impact.notices = compared.warnings.into_iter().chain(removed).collect();
             impact.found = compared.found;
             self.list_findings();
@@ -265,7 +269,7 @@ impl Writer {
                 findings.push(Finding {
                     beat: beat.to_string(),
                     kind: FindingKind::Translation,
-                    text: messages::diagnostic(diagnostic),
+                    text: wording::translation(beat.as_str(), diagnostic),
                 });
             }
         }
@@ -286,6 +290,7 @@ impl Writer {
         } else {
             Vec::new()
         };
+        let release = self.saves_baseline().unwrap_or_default();
         let document = self.session.model().document();
         let saves = self
             .save_impact
@@ -296,7 +301,7 @@ impl Writer {
             .map(|finding| Finding {
                 beat: finding.block.clone(),
                 kind: FindingKind::Saves,
-                text: messages::diagnostic(&finding.diagnostic),
+                text: wording::saves(&finding.block, release, &finding.diagnostic),
             });
         let blocks = document.block_summaries();
         let positions = blocks
@@ -309,6 +314,8 @@ impl Writer {
             .filter_map(|finding| Some((*positions.get(finding.beat.as_str())?, finding)))
             .collect::<Vec<_>>();
         listed.sort_by_key(|(position, _)| *position);
+        // Several save points in a beat can be lost for one reason.
+        listed.dedup();
         let listed = listed
             .into_iter()
             .map(|(_, finding)| finding)

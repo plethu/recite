@@ -63,6 +63,12 @@ pub(in crate::tests::gallery) fn findings(record: &mut Recorder, variant: Varian
                 variant,
             );
             stage.shot(record, "Two beats to check");
+            stage.act(|app| {
+                if let Some(writer) = app.writer.as_mut() {
+                    writer.edit_beat(1);
+                }
+            });
+            stage.shot(record, "A beat to check, selected");
             command(&mut stage, WriterCommand::Map);
             stage.shot(record, "The same beats on the map");
         },
