@@ -1,12 +1,15 @@
 //! Readable beat cards compose a native selection button and a contextual move grip.
 use super::*;
 use crate::app::keyboard::{RenamesBeat, ReturnFocus, SlipAnchor};
-use crate::presentation::marks::{DOT, Dot, DotAt, GLYPH, Marks, Ticks, marked, wedge_glyph};
+use crate::presentation::marks::{
+    DOT, Dot, DotAt, GLYPH, Marks, Ticks, marked, register_glyph, wedge_glyph,
+};
 use crate::presentation::sheet_text::one_line;
 use crate::presentation::{Icon, SMALL, Type, excerpt, mark, print};
 use crate::presentation::{group, space};
 use crate::workspaces::rename::inline::{self as rename, Place, Target};
 use recite_writer_app::map::actions::Press;
+use recite_writer_session::messages::{MsgId, format};
 use recite_writer_session::typography::FONT_UI;
 use xilem::accessibility::Accessibility as _;
 use xilem::core::one_of::Either;
@@ -41,8 +44,11 @@ pub(super) fn card(state: &Writer, scene: &Scene, index: usize) -> impl WidgetVi
         .beat_problems()
         .iter()
         .any(|(beat, _)| beat == &block.id);
+    let found = !problem && state.has_finding(&block.id);
     let name = if problem {
         format!("Error: {title}")
+    } else if found {
+        format(MsgId::WriterFindingRow, [("beat", title.as_str())])
     } else {
         title.clone()
     };
@@ -60,9 +66,14 @@ pub(super) fn card(state: &Writer, scene: &Scene, index: usize) -> impl WidgetVi
         .font(print::font(FONT_UI))
         .weight(FontWeight::SEMI_BOLD)
         .text_size(TITLE.max(TITLE_FLOOR / zoom));
-    let heading = if problem {
+    let glyph = if problem {
+        Some(wedge_glyph(GLYPH, state.palette.error))
+    } else {
+        found.then(|| register_glyph(GLYPH, state.palette.muted))
+    };
+    let heading = if let Some(glyph) = glyph {
         Either::A(
-            flex_row((heading, wedge_glyph(GLYPH, state.palette.error)))
+            flex_row((heading, glyph))
                 .cross_axis_alignment(CrossAxisAlignment::Center)
                 .gap(space::UNIT.px()),
         )

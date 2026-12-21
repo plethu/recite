@@ -7,11 +7,13 @@ use crate::Writer;
 use crate::source_check::{self, SourceCheck};
 use recite_core::Diagnostic;
 use recite_writer_session::checks::{
-    BuildControl, Configuration, ImpactAnalyzer, ImpactBatch, Interrupted, ProjectImpact,
-    TranslationChecker, Trigger,
+    BuildControl, Configuration, ImpactAnalyzer, Interrupted, ProjectImpact, TranslationChecker,
+    Trigger,
 };
 use recite_writer_session::messages;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::sync::Arc;
 use tokio::sync::mpsc::UnboundedSender;
 
 pub type Translations = SourceCheck<Configuration, Vec<Diagnostic>>;
@@ -30,6 +32,7 @@ impl TranslationRequest {
 #[derive(Clone, Debug, PartialEq)]
 struct Saved {
     root: PathBuf,
+    baseline: String,
     revision: u64,
 }
 
@@ -48,9 +51,14 @@ pub struct SaveImpactRequest {
     control: BuildControl,
 }
 
+struct Compared {
+    found: Option<ProjectImpact>,
+    warnings: Vec<String>,
+}
+
 pub struct SaveImpactChecked {
     saved: Saved,
-    result: Result<ImpactBatch, Interrupted>,
+    result: Result<Compared, Interrupted>,
 }
 
 impl std::fmt::Debug for SaveImpactChecked {
@@ -65,9 +73,16 @@ impl std::fmt::Debug for SaveImpactChecked {
 impl SaveImpactRequest {
     /// Run on a worker; `analyzer` keeps the release's build between runs.
     pub fn execute(self, analyzer: &mut ImpactAnalyzer) -> SaveImpactChecked {
-        let paths = [(self.saved.root.clone(), Trigger::Saved)];
+        let root = &self.saved.root;
+        let result = analyzer
+            .run(&[(root.clone(), Trigger::Saved)], &self.control)
+            .map(|batch| Compared {
+                // The batch leaves out unchanged findings, which a project opened again needs.
+                found: analyzer.findings(root).cloned(),
+                warnings: batch.warnings,
+            });
         SaveImpactChecked {
-            result: analyzer.run(&paths, &self.control),
+            result,
             saved: self.saved,
         }
     }
@@ -103,6 +118,16 @@ pub struct Finding {
     pub text: String,
 }
 
+/// The open scene's findings, kept because every view of a beat asks for them.
+#[derive(Default)]
+pub struct Findings {
+    key: String,
+    source: Option<Arc<str>>,
+    translations: Vec<Finding>,
+    listed: Vec<Finding>,
+    beats: BTreeSet<String>,
+}
+
 impl Writer {
     /// Start any check the last message made out of date. Frontends call this after every native
     /// message.
@@ -110,28 +135,48 @@ impl Writer {
         if self.session.checked_out() {
             return;
         }
+        let checked = (
+            self.translations.is_idle(),
+            self.save_impact.found.is_some(),
+        );
+        self.request_project_checks();
+        let document = self.session.model().document();
+        let listed = self.findings.source.as_deref();
+        if !listed.is_some_and(|source| std::ptr::eq(source, document.source()))
+            || self.findings.key != document.key().as_str()
+            || checked
+                != (
+                    self.translations.is_idle(),
+                    self.save_impact.found.is_some(),
+                )
+        {
+            self.list_findings();
+        }
+    }
+
+    fn request_project_checks(&mut self) {
         let files = self.session.project().map(|project| project.files());
         let checks = files.map(|files| files.checks());
         self.translations.request_if_needed(
             checks.filter(|checks| checks.is_translated()),
             self.session.model().document(),
         );
-        let saved = files
-            .filter(|files| files.checks().saves_baseline().is_some() && !files.saving)
-            .map(|files| Saved {
-                root: files.root().to_owned(),
-                revision: files.saved_revision(),
-            });
+        let baseline = checks.and_then(|checks| checks.saves_baseline());
         let impact = &mut self.save_impact;
-        let Some(saved) = saved else {
-            // A save in progress keeps the last findings; a project with no release has none.
-            if files.is_none_or(|files| files.checks().saves_baseline().is_none()) {
-                impact.stop();
-                impact.requested = None;
-                impact.found = None;
-                impact.warnings.clear();
-            }
+        let Some((files, baseline)) = files.zip(baseline) else {
+            impact.stop();
+            impact.requested = None;
+            impact.found = None;
+            impact.warnings.clear();
             return;
+        };
+        if files.saving {
+            return;
+        }
+        let saved = Saved {
+            root: files.root().to_owned(),
+            baseline: baseline.to_owned(),
+            revision: files.saved_revision(),
         };
         if impact.requested.as_ref() == Some(&saved) {
             return;
@@ -153,6 +198,7 @@ impl Writer {
 
     pub fn accept_translations(&mut self, checked: TranslationsChecked) {
         self.translations.accept(checked);
+        self.list_findings();
     }
 
     /// Keep a run's findings. One a newer save stopped has none, and that save asked again.
@@ -162,13 +208,10 @@ impl Writer {
             return;
         }
         impact.running = None;
-        let Ok(batch) = checked.result else {
-            return;
-        };
-        impact.warnings = batch.warnings;
-        // The analyzer only lists a project whose findings changed.
-        if let Some(project) = batch.projects.into_iter().next() {
-            impact.found = Some(project);
+        if let Ok(compared) = checked.result {
+            impact.found = compared.found;
+            impact.warnings = compared.warnings;
+            self.list_findings();
         }
     }
 
@@ -182,46 +225,94 @@ impl Writer {
         &self.save_impact.warnings
     }
 
+    /// The release whose saves the project is compared with, if it names one.
+    pub fn saves_baseline(&self) -> Option<&str> {
+        self.session.project()?.files().checks().saves_baseline()
+    }
+
     /// Findings about the open scene's beats, in source order, saves before translations.
-    pub fn findings(&self) -> Vec<Finding> {
+    pub fn findings(&self) -> &[Finding] {
+        &self.findings.listed
+    }
+
+    pub fn has_finding(&self, beat: &str) -> bool {
+        self.findings.beats.contains(beat)
+    }
+
+    pub fn beats_with_findings(&self) -> usize {
+        self.findings.beats.len()
+    }
+
+    /// The beat each translation finding is in, while the source it was checked against is open.
+    fn translation_findings(&self) -> Option<Vec<Finding>> {
         let document = self.session.model().document();
-        let blocks = document.block_summaries();
-        let position = |beat: &str| blocks.iter().position(|block| block.id().as_str() == beat);
+        let checked = self.translations.current(document)?;
+        let headers = document
+            .block_summaries()
+            .iter()
+            .map(|block| (block.span().start.line(), block.id()))
+            .collect::<BTreeMap<_, _>>();
+        let mut findings = Vec::with_capacity(checked.outcome.len());
+        for diagnostic in &checked.outcome {
+            if let Some(beat) = headers.get(&diagnostic.span.start.line()) {
+                findings.push(Finding {
+                    beat: beat.to_string(),
+                    kind: FindingKind::Translation,
+                    text: messages::diagnostic(diagnostic),
+                });
+            }
+        }
+        Some(findings)
+    }
+
+    /// List the findings for the open scene as it now reads.
+    fn list_findings(&mut self) {
+        let document = self.session.model().document();
         let key = document.key().as_str();
+        let translations = if self.translations.is_idle() {
+            Vec::new()
+        } else if let Some(current) = self.translation_findings() {
+            current
+        } else if self.findings.key == key {
+            // Until the edited text is checked, its beats keep the marks they had.
+            std::mem::take(&mut self.findings.translations)
+        } else {
+            Vec::new()
+        };
+        let document = self.session.model().document();
         let saves = self
             .save_impact
             .found
             .iter()
             .flat_map(|project| project.sources.values().flatten())
             .filter(|finding| finding.diagnostic.span.file == key)
-            .map(|finding| {
-                (
-                    FindingKind::Saves,
-                    finding.block.clone(),
-                    &finding.diagnostic,
-                )
+            .map(|finding| Finding {
+                beat: finding.block.clone(),
+                kind: FindingKind::Saves,
+                text: messages::diagnostic(&finding.diagnostic),
             });
-        let translations = self
-            .translations
-            .current(document)
-            .into_iter()
-            .flat_map(|checked| &checked.outcome)
-            .filter_map(|diagnostic| {
-                Some((
-                    FindingKind::Translation,
-                    self.beat_at(&diagnostic.span)?,
-                    diagnostic,
-                ))
-            });
-        let mut findings = saves
-            .chain(translations)
-            .filter_map(|(kind, beat, diagnostic)| {
-                let text = messages::diagnostic(diagnostic);
-                Some((position(&beat)?, Finding { beat, kind, text }))
-            })
+        let blocks = document.block_summaries();
+        let positions = blocks
+            .iter()
+            .enumerate()
+            .map(|(position, block)| (block.id().as_str(), position))
+            .collect::<BTreeMap<_, _>>();
+        let mut listed = saves
+            .chain(translations.iter().cloned())
+            .filter_map(|finding| Some((*positions.get(finding.beat.as_str())?, finding)))
             .collect::<Vec<_>>();
-        findings.sort_by_key(|(position, _)| *position);
-        findings.into_iter().map(|(_, finding)| finding).collect()
+        listed.sort_by_key(|(position, _)| *position);
+        let listed = listed
+            .into_iter()
+            .map(|(_, finding)| finding)
+            .collect::<Vec<_>>();
+        self.findings = Findings {
+            key: key.to_owned(),
+            source: Some(document.source_snapshot()),
+            beats: listed.iter().map(|finding| finding.beat.clone()).collect(),
+            translations,
+            listed,
+        };
     }
 }
 

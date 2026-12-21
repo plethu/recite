@@ -4,10 +4,11 @@
 use super::*;
 use crate::app::keyboard::{RenamesBeat, ReturnFocus, SlipAnchor};
 use crate::presentation::double_click::double_click;
-use crate::presentation::marks::{GLYPH, underscored, wedge_glyph};
+use crate::presentation::marks::{GLYPH, register_glyph, underscored, wedge_glyph};
 use crate::presentation::tokens::size;
 use crate::workspaces::rename::inline::{self as rename, Place, Target};
 use recite_compiler::authoring::BlockDefinitionSummary;
+use recite_writer_session::messages::{MsgId, format};
 use xilem::accessibility::Accessibility;
 use xilem::core::MessageResult;
 use xilem::masonry::layout::UnitPoint;
@@ -223,6 +224,8 @@ fn beat_row(state: &Writer, rows: &Rows<'_>, beat: &Beat) -> impl WidgetView<Wri
         if beat.end { " · end" } else { "" }
     );
     let problem = rows.problems.iter().any(|(beat, _)| beat == &id);
+    let found = !problem && state.has_finding(&id);
+    let noted = format(MsgId::WriterFindingRow, [("beat", text.as_str())]);
     let target = Target {
         beat: id.clone(),
         place: Place::Outline,
@@ -233,6 +236,8 @@ fn beat_row(state: &Writer, rows: &Rows<'_>, beat: &Beat) -> impl WidgetView<Wri
     let words = one_line(
         if problem {
             format!("{text} · error")
+        } else if found {
+            noted.clone()
         } else {
             text.clone()
         },
@@ -251,6 +256,7 @@ fn beat_row(state: &Writer, rows: &Rows<'_>, beat: &Beat) -> impl WidgetView<Wri
                 flex_row((
                     underscored(&state.palette, current, f64::from(scale), words).flex(1.),
                     problem.then(|| wedge_glyph(GLYPH, state.palette.error)),
+                    found.then(|| register_glyph(GLYPH, state.palette.muted)),
                 ))
                 .cross_axis_alignment(CrossAxisAlignment::Center)
                 .gap(space::UNIT.px())
@@ -262,6 +268,8 @@ fn beat_row(state: &Writer, rows: &Rows<'_>, beat: &Beat) -> impl WidgetView<Wri
             .prop(ReturnFocus(returning))
             .accessible_label(if problem {
                 format!("Error: {text}")
+            } else if found {
+                noted
             } else {
                 text
             }),

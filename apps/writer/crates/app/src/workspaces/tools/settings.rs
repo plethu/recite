@@ -48,6 +48,13 @@ impl Writer {
             self.project_settings_action(SettingsAction::ImportDraft(path.into()));
         }
     }
+    /// Review a manifest that compares players' saves with the release typed in.
+    pub fn compare_saves_with_release(&mut self) {
+        let release = self.workspaces.settings.release().to_owned();
+        if !release.is_empty() {
+            self.project_settings_action(SettingsAction::CompareSaves(release));
+        }
+    }
     pub fn apply_project_settings(&mut self) {
         if self.project_action_blocked() {
             return;
@@ -140,7 +147,15 @@ impl Writer {
             self.refresh_project_context();
             return Ok(());
         }
-        let message = if accepted == SettingsAccepted::Reloaded {
+        let named = matches!(
+            prepared.receipt.operation(),
+            SettingsOperation::CompareSaves
+        );
+        // The change is Writer's own, so it is shown before it can be applied.
+        self.workspaces.settings.preview_open |= named;
+        let message = if named {
+            "Release added to the settings. Ready to Apply."
+        } else if accepted == SettingsAccepted::Reloaded {
             "Saved project settings reloaded. Export a draft to edit them."
         } else if self
             .project_settings()

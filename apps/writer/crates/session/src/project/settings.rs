@@ -54,7 +54,8 @@ impl Baseline {
     }
 }
 struct Review {
-    path: PathBuf,
+    /// The imported draft; `None` for a change Writer made itself.
+    path: Option<PathBuf>,
     source: Arc<str>,
     schema: Option<String>,
     documents: BTreeSet<PathBuf>,
@@ -67,12 +68,15 @@ pub struct Session {
 pub enum SettingsAction {
     ExportDraft,
     ImportDraft(PathBuf),
+    /// Compare players' saves with this git revision or compiled file.
+    CompareSaves(String),
     Reload,
 }
 #[derive(Clone, Copy)]
 pub enum SettingsOperation {
     Export,
     Import,
+    CompareSaves,
     Reload,
 }
 impl SettingsAction {
@@ -80,6 +84,7 @@ impl SettingsAction {
         match self {
             Self::ExportDraft => SettingsOperation::Export,
             Self::ImportDraft(_) => SettingsOperation::Import,
+            Self::CompareSaves(_) => SettingsOperation::CompareSaves,
             Self::Reload => SettingsOperation::Reload,
         }
     }
@@ -158,7 +163,7 @@ impl Session {
         self.snapshot
             .review
             .as_ref()
-            .map(|review| review.path.as_path())
+            .and_then(|review| review.path.as_deref())
     }
     pub fn reviewed_source(&self) -> Option<&str> {
         self.snapshot

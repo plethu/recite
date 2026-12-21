@@ -66,6 +66,7 @@ pub struct Writer {
     pub prose: prose::Prose,
     pub translations: checks::Translations,
     pub save_impact: checks::SaveImpact,
+    pub findings: checks::Findings,
     pub viewport: kurbo::Size,
     pub(crate) document_menu: attention::DocumentMenu,
     /// Whether the shell's Settings sheet hangs over this window, whose toolbar Workspace control
@@ -141,6 +142,7 @@ impl Writer {
             prose: Default::default(),
             translations: Default::default(),
             save_impact: Default::default(),
+            findings: Default::default(),
             viewport: kurbo::Size::new(1280., 800.),
             document_menu: Default::default(),
             reading_context: reading_context::Context::default(),

@@ -113,7 +113,7 @@ impl Writer {
         self.attention.request_problem_focus();
     }
     /// The beat of the open scene that `span` is in: the last to start at or before its line.
-    pub(crate) fn beat_at(&self, span: &recite_core::SourceSpan) -> Option<String> {
+    fn beat_at(&self, span: &recite_core::SourceSpan) -> Option<String> {
         self.session
             .model()
             .document()

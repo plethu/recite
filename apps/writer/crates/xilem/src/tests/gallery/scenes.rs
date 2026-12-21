@@ -4,6 +4,7 @@
 //! a new baseline. Add a scene when a surface or state ships; reviewers cannot judge what is absent.
 mod coverage;
 mod declarations;
+mod findings;
 mod in_place;
 mod nearby;
 mod plural;
@@ -11,6 +12,7 @@ mod prose;
 mod speakers;
 mod stills;
 mod transitions;
+pub(super) use findings::findings;
 pub(super) use in_place::in_place;
 pub(super) use prose::prose;
 pub(super) use speakers::speakers;

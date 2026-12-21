@@ -639,6 +639,18 @@ detail = "string"
 [arguments."writer-prose-count"]
 count = "integer"
 
+[arguments."writer-finding-mark"]
+beat = "string"
+
+[arguments."writer-finding-row"]
+beat = "string"
+
+[arguments."writer-finding-count"]
+count = "integer"
+
+[arguments."writer-release-set"]
+release = "string"
+
 [arguments."lsp-code-action-add-condition"]
 name = "string"
 

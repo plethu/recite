@@ -6,6 +6,7 @@
 #![recursion_limit = "256"]
 mod app;
 mod attention;
+mod checks;
 mod editor_work;
 mod external_editor;
 mod keyed;

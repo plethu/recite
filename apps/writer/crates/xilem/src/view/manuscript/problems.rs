@@ -1,6 +1,7 @@
 //! The first problems under the manuscript. A prose finding offers its replacements and, for a
 //! spelling, adding the word to the project dictionary, as the language server's quick fixes do.
 use super::*;
+use crate::presentation::marks::{GLYPH, register_glyph};
 use recite_writer_app::prose::{Problem, ProseProblem};
 use recite_writer_session::messages::{MsgId, UiArg, format};
 use recite_writer_session::prose::ProseFindingKind;
@@ -19,6 +20,30 @@ pub(super) fn problems(state: &Writer) -> impl WidgetView<Writer> + use<> {
             .map(|problem| row(state, &problem))
             .collect::<Vec<_>>(),
     )
+    .gap(space::SIBLINGS.px())
+}
+
+/// The first findings about the scene's beats, each with the register mark its beat carries, and
+/// why players' saves could not be compared, if they couldn't.
+pub(super) fn findings(state: &Writer) -> impl WidgetView<Writer> + use<> {
+    let scale = state.ui_scale();
+    let warnings = state.save_impact_warnings().iter().cloned();
+    let findings = state.findings().iter().map(|finding| finding.text.clone());
+    flex_col(
+        findings
+            .chain(warnings)
+            .take(LISTED)
+            .map(|text| {
+                flex_row((
+                    register_glyph(GLYPH * f64::from(scale), state.palette.muted),
+                    paragraph(scale, text, state.script_width()).flex(1.),
+                ))
+                .cross_axis_alignment(CrossAxisAlignment::Start)
+                .gap(space::SIBLINGS.px())
+            })
+            .collect::<Vec<_>>(),
+    )
+    .cross_axis_alignment(CrossAxisAlignment::Start)
     .gap(space::SIBLINGS.px())
 }
 

@@ -99,9 +99,9 @@ impl Bound {
     fn beats(&self, kind: FindingKind) -> Vec<String> {
         self.writer
             .findings()
-            .into_iter()
+            .iter()
             .filter(|finding| finding.kind == kind)
-            .map(|finding| finding.beat)
+            .map(|finding| finding.beat.clone())
             .collect()
     }
 }
@@ -125,6 +125,14 @@ fn a_saved_edit_marks_the_beat_whose_saves_fall_back() -> Result<(), Box<dyn Err
     assert!(findings[0].text.starts_with("1 save point in block `town`"));
     // It is not a problem with the scene.
     assert_eq!(bound.writer.beat_problems(), []);
+
+    // A project opened again has its findings though nothing changed since they were last sent.
+    let analyzer = std::mem::take(&mut bound.analyzer);
+    drop(bound);
+    let mut bound = Bound::open(&directory)?;
+    bound.analyzer = analyzer;
+    bound.settle();
+    assert_eq!(bound.beats(FindingKind::Saves), ["town"]);
 
     // Text moving above it does not move it to another beat.
     bound.edit(
@@ -167,6 +175,14 @@ fn untranslated_text_marks_its_beat_as_it_is_written() -> Result<(), Box<dyn Err
     bound.edit("The square is quiet.", "The square is loud.")?;
     bound.settle();
     assert_eq!(bound.beats(FindingKind::Translation), ["town"]);
+    bound.edit("  The ferry docks.\n", "  The ferry docks.\n\n")?;
+    bound.writer.check_project_if_needed();
+    assert_eq!(
+        bound.beats(FindingKind::Translation),
+        ["town"],
+        "the mark stays while the edited text is checked"
+    );
+    bound.settle();
 
     // The catalogue catches up without the scene changing.
     fs::write(

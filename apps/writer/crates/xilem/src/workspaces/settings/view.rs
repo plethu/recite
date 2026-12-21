@@ -10,6 +10,7 @@ use crate::{
     presentation::{label, paragraph, text_button},
 };
 use preview::preview;
+use recite_writer_session::messages::{self, MsgId, format};
 use recite_writer_session::project::settings::SettingsAction;
 use xilem::{
     WidgetView,
@@ -40,6 +41,7 @@ pub(in crate::workspaces) fn panel(writer: &Writer) -> impl WidgetView<Writer> +
             )
         }),
         state(writer),
+        (!reload).then(|| saves(writer)),
         reload.then(|| baseline(writer)),
         feedback(writer),
         actions(writer),
@@ -188,6 +190,40 @@ fn import(writer: &Writer) -> impl WidgetView<Writer> + use<> {
             Writer::import_project_settings,
         )
         .disabled(blocked || panel.import_path().is_empty()),
+    ))
+    .cross_axis_alignment(CrossAxisAlignment::Start)
+    .gap(space::SIBLINGS.px())
+}
+/// Names the release players' saves are compared with, or offers to.
+fn saves(writer: &Writer) -> impl WidgetView<Writer> + use<> {
+    let panel = &writer.workspaces.settings;
+    let blocked = writer.project_action_blocked();
+    let scale = writer.ui_scale();
+    let field = messages::text(MsgId::WriterReleaseField);
+    flex_col((
+        section_heading(scale, messages::text(MsgId::WriterReleaseHeading)),
+        paragraph(
+            scale,
+            match writer.saves_baseline() {
+                Some(release) => format(MsgId::WriterReleaseSet, [("release", release)]),
+                None => messages::text(MsgId::WriterReleaseOffer),
+            },
+            writer.page_width().min(size::MEASURE),
+        ),
+        label(scale, field.clone()),
+        text_input(panel.release.clone(), |writer: &mut Writer, release| {
+            writer.workspaces.settings.release = release
+        })
+        .typeset(Type::Body, scale)
+        .disabled(blocked)
+        .width(writer.page_width().min(size::MEASURE).px())
+        .prop(AccessibleLabel::new(field)),
+        text_button(
+            scale,
+            messages::text(MsgId::WriterReleaseReview),
+            Writer::compare_saves_with_release,
+        )
+        .disabled(blocked || panel.release().is_empty()),
     ))
     .cross_axis_alignment(CrossAxisAlignment::Start)
     .gap(space::SIBLINGS.px())

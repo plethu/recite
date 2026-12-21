@@ -159,3 +159,50 @@ pub fn stale_import_conflict_and_worker_failure_preserve_the_review_without_savi
             .is_some()
     );
 }
+
+#[test]
+fn a_release_is_checked_reviewed_and_then_applied() {
+    let (directory, mut writer, mut jobs) = fixture();
+    let manifest = directory.path().join("recite.project.toml");
+    let original = fs::read_to_string(&manifest).unwrap();
+    let review = |writer: &mut Writer, jobs: &mut _, release: &str| {
+        writer.workspaces.settings.release = release.into();
+        writer.compare_saves_with_release();
+        super::super::tests::finish(writer, jobs);
+    };
+    review(&mut writer, &mut jobs, "v9");
+    assert_eq!(writer.project_settings().unwrap().reviewed_source(), None);
+    let feedback = writer.workspaces.settings.feedback.concat();
+    assert!(feedback.contains("`v9`"), "{feedback}");
+
+    for args in [
+        &["init", "-q"][..],
+        &["add", "-A"],
+        &["commit", "-q", "-m", "release"],
+        &["tag", "v1"],
+    ] {
+        let status = std::process::Command::new("git")
+            .arg("-C")
+            .arg(directory.path())
+            .args(["-c", "user.name=Recite"])
+            .args(["-c", "user.email=recite@example.invalid"])
+            .args(["-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"])
+            .args(args)
+            .status()
+            .unwrap();
+        assert!(status.success(), "git {args:?}");
+    }
+    review(&mut writer, &mut jobs, " v1 ");
+    let reviewed = writer.project_settings().unwrap().reviewed_source();
+    assert!(
+        reviewed.is_some_and(|source| source.contains("[saves]\nbaseline = \"v1\"")),
+        "{:?}",
+        writer.workspaces.settings.feedback
+    );
+    assert!(writer.workspaces.settings.preview_open);
+    assert_eq!(fs::read_to_string(&manifest).unwrap(), original);
+    writer.apply_project_settings();
+    super::super::tests::finish(&mut writer, &mut jobs);
+    assert!(fs::read_to_string(&manifest).unwrap().contains("\"v1\""));
+    assert_eq!(writer.saves_baseline(), Some("v1"));
+}

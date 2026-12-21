@@ -79,6 +79,11 @@ impl<C> Request<C> {
 }
 
 impl<C: PartialEq, O> SourceCheck<C, O> {
+    /// Whether nothing has been asked for, as without a configuration.
+    pub(crate) fn is_idle(&self) -> bool {
+        self.requested.is_none() && self.checked.is_none()
+    }
+
     /// Ask for `document` to be checked when it, or `configuration`, changed since the last
     /// request. Without a configuration nothing is checked and earlier answers go.
     pub(crate) fn request_if_needed(

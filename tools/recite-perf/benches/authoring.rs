@@ -29,6 +29,8 @@ mod schema_workspace;
 mod script;
 #[path = "support/ui.rs"]
 mod ui;
+#[path = "support/untranslated.rs"]
+mod untranslated;
 use gungraun::{library_benchmark, library_benchmark_group, main};
 use lsp_types::{CompletionResponse, GotoDefinitionResponse, Location, PublishDiagnosticsParams};
 use recite_core::schema::{
@@ -218,5 +220,14 @@ fn dialogue_script(input: script::Input) -> script::Read {
     black_box(script::run(input))
 }
 
-library_benchmark_group!(name=authoring_workflows;config=budget::budget(AUTHORING_INSTRUCTIONS_PERCENT);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_document_symbols,lsp_workspace_symbols,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build,prose_clean,prose_files,format_document,editor_presentation,fixture_run,dialogue_change_report,dialogue_script);
+#[library_benchmark(teardown=untranslated::validate)]
+#[bench::blocks_100(args=(100,10),setup=untranslated::prepare)]
+#[bench::blocks_1000(args=(1_000,10),setup=untranslated::prepare)]
+fn untranslated_text(
+    input: untranslated::Input,
+) -> (untranslated::Input, Vec<recite_core::Diagnostic>) {
+    black_box(untranslated::run(input))
+}
+
+library_benchmark_group!(name=authoring_workflows;config=budget::budget(AUTHORING_INSTRUCTIONS_PERCENT);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_document_symbols,lsp_workspace_symbols,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build,prose_clean,prose_files,format_document,editor_presentation,fixture_run,dialogue_change_report,dialogue_script,untranslated_text);
 main!(library_benchmark_groups = authoring_workflows);

@@ -1,4 +1,4 @@
-use super::wedge::{SIDE, Wedge, WedgePress};
+use super::wedge::{SIDE, Sign, Wedge, WedgePress};
 use super::*;
 use crate::tests::support;
 use xilem::masonry::{
@@ -12,6 +12,7 @@ use xilem::masonry::{
 #[test]
 fn the_error_wedge_is_a_24px_named_target_carrying_its_problem_as_the_description() {
     let wedge = NewWidget::new(Wedge::new(
+        Sign::Problem,
         "Problem in Relay Desk".into(),
         "unknown block reference `nowhere`".into(),
         (Color::from_rgb8(137, 51, 48), Color::from_rgb8(104, 62, 98)),

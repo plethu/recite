@@ -1,14 +1,14 @@
 //! Printer's marks: one family, painted around the work and never on its words, the same in the
 //! galley, the lists and on map cards. They differ in shape as well as ink, so they hold without
 //! hue: crop marks at the corners of the current beat, a halftone dot for unsaved work ("halftone
-//! means not yet fixed"), an ink underscore under a selected row's words, and a focusable error
-//! wedge for a problem. None of them takes layout room, input or an accessible name.
+//! means not yet fixed"), an ink underscore under a selected row's words, a focusable error wedge
+//! for a problem, and a register mark for text its translations or players' saves no longer match. None of them takes layout room, input or an accessible name.
 #[cfg(test)]
 mod tests;
 mod wedge;
 use super::material::{Decorated, Decoration};
 use recite_writer_session::palette::Palette;
-pub(crate) use wedge::{Wedge, wedge, wedge_glyph};
+pub(crate) use wedge::{Wedge, register, register_glyph, wedge, wedge_glyph};
 use xilem::{
     WidgetView,
     masonry::{

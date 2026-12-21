@@ -381,6 +381,14 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::WriterProseSpelling => Some("writer-prose-spelling"),
         super::MsgId::WriterProseNote => Some("writer-prose-note"),
         super::MsgId::WriterProseCount => Some("writer-prose-count"),
+        super::MsgId::WriterFindingMark => Some("writer-finding-mark"),
+        super::MsgId::WriterFindingRow => Some("writer-finding-row"),
+        super::MsgId::WriterFindingCount => Some("writer-finding-count"),
+        super::MsgId::WriterReleaseHeading => Some("writer-release-heading"),
+        super::MsgId::WriterReleaseOffer => Some("writer-release-offer"),
+        super::MsgId::WriterReleaseField => Some("writer-release-field"),
+        super::MsgId::WriterReleaseReview => Some("writer-release-review"),
+        super::MsgId::WriterReleaseSet => Some("writer-release-set"),
         _ => None,
     }
 }

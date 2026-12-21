@@ -13,6 +13,14 @@ macro_rules! writer_prose_message_ids {
         | MsgId::WriterProseSpelling
         | MsgId::WriterProseNote
         | MsgId::WriterProseCount
+        | MsgId::WriterFindingMark
+        | MsgId::WriterFindingRow
+        | MsgId::WriterFindingCount
+        | MsgId::WriterReleaseHeading
+        | MsgId::WriterReleaseOffer
+        | MsgId::WriterReleaseField
+        | MsgId::WriterReleaseReview
+        | MsgId::WriterReleaseSet
     };
 }
 

@@ -1,4 +1,5 @@
 use super::*;
+mod saves;
 use crate::{read_regular, sync_directory};
 use std::io::Write;
 impl SettingsWork {
@@ -55,18 +56,11 @@ impl SettingsWork {
                 Ok(session.snapshot.clone())
             }
             SettingsAction::ExportDraft => {
-                let source = self
-                    .expected
-                    .review
-                    .as_ref()
-                    .map_or(self.expected.owner.last_known().source(), |review| {
-                        review.source.as_ref()
-                    });
                 let mut artifact = tempfile::Builder::new()
                     .prefix(".recite-project-settings-")
                     .suffix(".toml")
                     .tempfile_in(&self.root)?;
-                artifact.write_all(source.as_bytes())?;
+                artifact.write_all(self.draft().as_bytes())?;
                 artifact.as_file().sync_all()?;
                 let (_, path) = artifact.keep().map_err(|error| error.error)?;
                 *exported = Some(path.clone());
@@ -84,30 +78,44 @@ impl SettingsWork {
                     return Err(FileError::SettingsSource);
                 }
                 let source = read_regular(&path)?;
-                let report = self
-                    .expected
-                    .owner
-                    .last_known()
-                    .validate_preserving_documents(&source, &self.documents)
-                    .map_err(settings_error)?;
-                let review = Review {
-                    path,
-                    source: source.into(),
-                    schema: report.manifest().source().manifest().project.schema.clone(),
-                    documents: report
-                        .documents()
-                        .iter()
-                        .map(|document| document.path().to_owned())
-                        .collect(),
-                };
-                Ok(Arc::new(Snapshot {
-                    owner: self.expected.owner.clone(),
-                    schema: self.expected.schema.clone(),
-                    artifact: self.expected.artifact.clone(),
-                    review: Some(Arc::new(review)),
-                }))
+                self.reviewed(Some(path), source)
+            }
+            SettingsAction::CompareSaves(release) => {
+                saves::require_release(&self.root, release)?;
+                self.reviewed(None, saves::compare_with(self.draft(), release)?)
             }
         }
+    }
+    /// The settings an edit starts from: the review waiting to be applied, or the saved manifest.
+    fn draft(&self) -> &str {
+        match &self.expected.review {
+            Some(review) => &review.source,
+            None => self.expected.owner.last_known().source(),
+        }
+    }
+    fn reviewed(&self, path: Option<PathBuf>, source: String) -> Result<Arc<Snapshot>, FileError> {
+        let report = self
+            .expected
+            .owner
+            .last_known()
+            .validate_preserving_documents(&source, &self.documents)
+            .map_err(settings_error)?;
+        let review = Review {
+            path,
+            source: source.into(),
+            schema: report.manifest().source().manifest().project.schema.clone(),
+            documents: report
+                .documents()
+                .iter()
+                .map(|document| document.path().to_owned())
+                .collect(),
+        };
+        Ok(Arc::new(Snapshot {
+            owner: self.expected.owner.clone(),
+            schema: self.expected.schema.clone(),
+            artifact: self.expected.artifact.clone(),
+            review: Some(Arc::new(review)),
+        }))
     }
 }
 impl SettingsReceipt {

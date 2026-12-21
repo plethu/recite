@@ -6303,6 +6303,7 @@ dependencies = [
  "similar",
  "tempfile",
  "thiserror 2.0.21",
+ "toml_edit",
  "unic-langid",
  "url",
  "wait-timeout",

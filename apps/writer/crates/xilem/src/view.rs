@@ -123,6 +123,8 @@ pub(super) fn writer(state: &Writer) -> impl WidgetView<Writer, Widget: Sized> +
             crate::workspaces::jobs(state),
             crate::notices::worker(),
             crate::prose::worker(),
+            crate::checks::translations(),
+            crate::checks::save_impact(),
         ),
     )
 }

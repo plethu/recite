@@ -1,8 +1,12 @@
 //! The error wedge: a 24px target that names a problem and carries its diagnostic as the
 //! accessible description, so a screen reader hears what is wrong before acting on it. Where a
 //! problem is repeated in a row, card or message, the same widget paints the error sign instead.
+//!
+//! The register mark is its counterpart for a finding that is not a mistake: the circle and
+//! crosshair that show whether two plates line up, for text its translations or players' saves no
+//! longer line up with. It differs from the wedge in shape as well as ink.
 mod view;
-pub(crate) use view::{wedge, wedge_glyph};
+pub(crate) use view::{register, register_glyph, wedge, wedge_glyph};
 use xilem::{
     masonry::{
         accesskit::{Action, Node, Role},
@@ -13,19 +17,29 @@ use xilem::{
             keyboard::{Key, NamedKey},
         },
         imaging::Painter,
-        kurbo::{Axis, BezPath, Cap, Circle, Line, Size, Stroke},
+        kurbo::{Axis, BezPath, Cap, Circle, Line, Point, Size, Stroke},
         layout::{AsUnit, LenReq, Length},
     },
     peniko::Color,
 };
 
+use super::GLYPH;
+
 /// A wedge's side: the least target size.
 pub(crate) const SIDE: f64 = 24.;
+
+/// What a wedge stands for, which decides its shape.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Sign {
+    Problem,
+    Finding,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct WedgePress;
 
 pub(crate) struct Wedge {
+    sign: Sign,
     name: ArcStr,
     description: ArcStr,
     ink: Color,
@@ -35,8 +49,9 @@ pub(crate) struct Wedge {
     glyph: Option<f64>,
 }
 impl Wedge {
-    pub fn new(name: ArcStr, description: ArcStr, (ink, ring): (Color, Color)) -> Self {
+    pub fn new(sign: Sign, name: ArcStr, description: ArcStr, (ink, ring): (Color, Color)) -> Self {
         Self {
+            sign,
             name,
             description,
             ink,
@@ -45,10 +60,10 @@ impl Wedge {
         }
     }
     /// A decorative wedge `side` square in `ink`: neither focusable nor read aloud.
-    pub fn glyph(side: f64, ink: Color) -> Self {
+    pub fn glyph(sign: Sign, side: f64, ink: Color) -> Self {
         Self {
             glyph: Some(side),
-            ..Self::new(ArcStr::from(""), ArcStr::from(""), (ink, ink))
+            ..Self::new(sign, ArcStr::from(""), ArcStr::from(""), (ink, ink))
         }
     }
     /// Whether this is the focusable control rather than a decorative glyph.
@@ -74,6 +89,20 @@ impl Wedge {
         this.ctx.request_paint_only();
     }
 }
+/// A register mark `side` square: a circle whose crosshair reaches past it.
+fn paint_register(painter: &mut Painter<'_>, centre: Point, side: f64, ink: Color) {
+    let weight = (side / 10.).max(1.5);
+    let stroke = Stroke::new(weight);
+    let arm = side / 2.;
+    painter
+        .stroke(Circle::new(centre, arm * 0.55), &stroke, ink)
+        .draw();
+    for (x, y) in [(arm, 0.), (0., arm)] {
+        let hair = Line::new((centre.x - x, centre.y - y), (centre.x + x, centre.y + y));
+        painter.stroke(hair, &stroke, ink).draw();
+    }
+}
+
 impl Widget for Wedge {
     type Action = WedgePress;
     fn on_pointer_event(
@@ -139,7 +168,14 @@ impl Widget for Wedge {
     fn layout(&mut self, _: &mut LayoutCtx<'_>, _: &PropertiesRef<'_>, _: Size) {}
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let edge = ctx.border_box();
-        if let Some(side) = self.glyph {
+        if self.sign == Sign::Finding {
+            paint_register(
+                painter,
+                edge.center(),
+                self.glyph.unwrap_or(GLYPH),
+                self.ink,
+            );
+        } else if let Some(side) = self.glyph {
             // The repeated mark is the standard error sign, a circled exclamation mark, so it
             // never reads as a disclosure or play arrow.
             let weight = (side / 10.).max(1.5);
@@ -160,15 +196,18 @@ impl Widget for Wedge {
                     self.ink,
                 )
                 .draw();
+        } else {
+            // A wedge pointing into the text: a filled triangle in the error ink.
+            let mut wedge = BezPath::new();
+            wedge.move_to((edge.x0 + 7., edge.y0 + 6.));
+            wedge.line_to((edge.x1 - 6., edge.y0 + edge.height() / 2.));
+            wedge.line_to((edge.x0 + 7., edge.y1 - 6.));
+            wedge.close_path();
+            painter.fill(wedge, self.ink).draw();
+        }
+        if self.glyph.is_some() {
             return;
         }
-        // A wedge pointing into the text: a filled triangle in the error ink.
-        let mut wedge = BezPath::new();
-        wedge.move_to((edge.x0 + 7., edge.y0 + 6.));
-        wedge.line_to((edge.x1 - 6., edge.y0 + edge.height() / 2.));
-        wedge.line_to((edge.x0 + 7., edge.y1 - 6.));
-        wedge.close_path();
-        painter.fill(wedge, self.ink).draw();
         if ctx.is_focus_target() {
             painter
                 .stroke(edge.inset(-1.), &Stroke::new(2.), self.ring)

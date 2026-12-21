@@ -1469,6 +1469,17 @@ writer-prose-count = { $count ->
     [one] {$count} spelling or grammar note
    *[other] {$count} spelling and grammar notes
 }
+writer-finding-mark = Check {$beat}
+writer-finding-row = {$beat} · check
+writer-finding-count = { $count ->
+    [one] {$count} beat to check
+   *[other] {$count} beats to check
+}
+writer-release-heading = Players’ saves
+writer-release-offer = Name the release your players have, and Writer marks the beats where their saves would lose their place.
+writer-release-field = Git tag or compiled file
+writer-release-review = Review this change
+writer-release-set = Saves are compared with {$release}.
 
 cli-import-file = {$input} becomes {$output}: { $blocks ->
         [one] {$blocks} block

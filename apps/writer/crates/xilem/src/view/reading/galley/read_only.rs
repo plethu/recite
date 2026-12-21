@@ -13,7 +13,7 @@ pub(super) fn read_only(
     grid: &Grid,
     index: usize,
     total: usize,
-    problems: &[(String, String)],
+    marks: super::BeatMarks<'_>,
 ) -> impl WidgetView<Writer> + use<> {
     let rows = state.reading.beat_rows(index).cloned().unwrap_or_default();
     let shown = rows.len().min(PAGE);
@@ -26,7 +26,7 @@ pub(super) fn read_only(
         .collect::<Vec<_>>();
     flex_col((
         (index != state.reading.galley().start).then(|| rule(state, grid)),
-        heading(state, grid, index, total, problems),
+        heading(state, grid, index, total, marks),
         sized_box(
             flex_col(lines)
                 .cross_axis_alignment(CrossAxisAlignment::Start)
