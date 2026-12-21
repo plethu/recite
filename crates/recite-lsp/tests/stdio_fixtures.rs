@@ -104,6 +104,7 @@ fn a_scene_the_project_does_not_declare_is_reported() {
     assert_eq!(reported.len(), 1, "{diagnostics}");
     assert_eq!(reported[0]["code"], "RECITE_PROJECT012");
     assert_eq!(reported[0]["range"], range(1, 9, 13));
+    project.harness.finish();
 }
 
 #[test]
@@ -138,6 +139,7 @@ fn a_choice_no_run_could_take_is_reported_where_it_is_listed() {
         .expect("the fixture is checked again when its dialogue changes");
     assert_eq!(after["params"]["diagnostics"][0]["range"], range(1, 29, 33));
     assert_eq!(after["params"]["diagnostics"][1], Value::Null);
+    project.harness.finish();
 }
 
 #[test]
@@ -176,6 +178,7 @@ fn completion_offers_the_scenes_choices_by_id_and_wording() {
         &json!({ "context": { "triggerKind": 2, "triggerCharacter": "\"" } }),
     );
     assert_eq!(quote_in_prose, Value::Null);
+    project.harness.finish();
 }
 
 #[test]
@@ -220,6 +223,7 @@ fn hints_and_hover_say_what_an_id_stands_for() {
         opening["contents"]["value"],
         "\"Light a match.\", in block `cellar` of elsewhere.recite."
     );
+    project.harness.finish();
 }
 
 #[test]
@@ -253,6 +257,7 @@ fn definition_and_references_join_a_choice_and_the_fixtures_that_list_it() {
             assert_eq!(found, json!(expected), "{path}");
         }
     }
+    project.harness.finish();
 }
 
 #[test]
@@ -313,6 +318,7 @@ fn renaming_a_choice_from_either_side_edits_the_dialogue_and_the_fixtures() {
             "{path}"
         );
     }
+    project.harness.finish();
 }
 
 #[test]
@@ -342,6 +348,7 @@ fn a_toml_file_is_never_read_as_dialogue() {
         );
         assert_eq!(formatted, Value::Null, "{path}");
     }
+    project.harness.finish();
 }
 
 #[test]
@@ -364,4 +371,5 @@ fn an_open_manifest_keeps_its_own_diagnostics() {
     assert_ne!(reported, json!([]));
     harness.did_open(&manifest, 1, broken);
     assert_eq!(harness.diagnostics(&manifest)["diagnostics"], reported);
+    harness.finish();
 }
