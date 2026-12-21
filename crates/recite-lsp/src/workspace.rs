@@ -24,6 +24,7 @@ mod stable_id_rename;
 #[cfg(any(test, feature = "bench-support"))]
 mod synchronous_queries;
 mod transaction;
+mod translation;
 mod ui;
 
 #[cfg(test)]
@@ -68,6 +69,7 @@ pub(crate) struct LspWorkspace {
     pub(crate) encoding: crate::position::PositionEncoding,
     /// Shared across workspace clones so checkers and findings are reused.
     prose: std::sync::Arc<prose::ProseService>,
+    translation: std::sync::Arc<translation::TranslationService>,
     /// Save-impact findings by canonical project root, from the save-impact worker.
     #[cfg(feature = "stdio")]
     save_impact:

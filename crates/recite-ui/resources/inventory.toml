@@ -1253,6 +1253,7 @@ diagnostic_presentation_ids = [
     "diagnostic-schema-002",
     "diagnostic-schema-003",
     "diagnostic-schema-004",
+    "diagnostic-translation-001",
     "diagnostic-validate-005",
     "diagnostic-validate-006",
     "diagnostic-validate-007",

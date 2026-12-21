@@ -74,6 +74,11 @@ fn prose_diagnostics_are_opt_in_per_project() {
 }
 
 #[test]
+fn a_new_line_needs_translating_until_its_catalogue_has_it() {
+    super::translation::a_new_line_needs_translating_until_its_catalogue_has_it();
+}
+
+#[test]
 fn save_fallback_appears_and_clears_as_saves_move() {
     super::save_impact::save_fallback_appears_and_clears_as_saves_move();
 }

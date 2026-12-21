@@ -26,6 +26,7 @@ mod save_impact;
 mod stable_id_rename;
 mod support;
 mod sync;
+mod translation;
 
 mod paths {
     use std::path::{Path, PathBuf};

@@ -1,6 +1,6 @@
 use super::{
     DiagnosticAuxiliaryPresentationContract, DiagnosticPresentationContract, compiler, config,
-    freshness, import, parser, po, project, prose, save, schema,
+    freshness, import, parser, po, project, prose, save, schema, translation,
 };
 
 mod lookup;
@@ -31,6 +31,7 @@ pub fn migrated_diagnostic_presentation_contracts()
         .chain(import::contracts())
         .chain(prose::contracts())
         .chain(save::contracts())
+        .chain(translation::contracts())
 }
 
 /// Structured contracts for related-span and help presentations emitted by
@@ -39,5 +40,7 @@ pub fn migrated_diagnostic_presentation_contracts()
 /// own.
 pub fn migrated_diagnostic_auxiliary_presentation_contracts()
 -> impl Iterator<Item = &'static DiagnosticAuxiliaryPresentationContract> {
-    compiler::auxiliary_contracts().chain(project::auxiliary_contracts())
+    compiler::auxiliary_contracts()
+        .chain(project::auxiliary_contracts())
+        .chain(translation::auxiliary_contracts())
 }

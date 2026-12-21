@@ -18,6 +18,7 @@ pub enum DiagnosticCategory {
     Prose,
     Save,
     Schema,
+    Translation,
     Validation,
     Unknown,
 }
@@ -36,6 +37,7 @@ impl DiagnosticCategory {
             Self::Prose => "prose",
             Self::Save => "save",
             Self::Schema => "schema",
+            Self::Translation => "translation",
             Self::Validation => "validation",
             Self::Unknown => "unknown",
         }
@@ -181,6 +183,8 @@ const fn diagnostic_category(value: &[u8]) -> DiagnosticCategory {
         DiagnosticCategory::Freshness
     } else if starts_with(value, b"RECITE_SCHEMA") {
         DiagnosticCategory::Schema
+    } else if starts_with(value, b"RECITE_TRANSLATION") {
+        DiagnosticCategory::Translation
     } else if starts_with(value, b"RECITE_VALIDATE") {
         validation_category(value)
     } else {

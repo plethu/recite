@@ -57,6 +57,7 @@ impl LspWorkspace {
             ui_catalog,
             encoding,
             prose: std::sync::Arc::default(),
+            translation: std::sync::Arc::default(),
             #[cfg(feature = "stdio")]
             save_impact: std::sync::Arc::default(),
         };

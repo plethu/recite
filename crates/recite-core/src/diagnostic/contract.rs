@@ -83,6 +83,7 @@ pub mod prose;
 mod registry;
 pub mod save;
 pub mod schema;
+pub mod translation;
 mod typed;
 
 pub use registry::{

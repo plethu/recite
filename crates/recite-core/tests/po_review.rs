@@ -55,3 +55,75 @@ fn review_state_follows_translation_fuzzy_flag_and_previous_source()
     assert!(SourceChanged.needs_attention());
     Ok(())
 }
+
+/// Every way a catalogue entry can stand against the source, checked against a real refresh.
+#[test]
+fn status_without_a_refresh_matches_a_refreshed_catalogue() -> Result<(), Box<dyn std::error::Error>>
+{
+    use recite_core::po::{PoAttention, PoReviewState, PoStatusIndex};
+    let entry = |context: &str, source: &str, translation: &str| {
+        format!("msgctxt \"{context}\"\nmsgid \"{source}\"\nmsgstr \"{translation}\"\n\n")
+    };
+    let template = PoDocument::parse(
+        [
+            "same", "edited", "blank", "fuzzy", "stale", "variant", "new",
+        ]
+        .map(|context| entry(context, "Hello", ""))
+        .concat(),
+    )?;
+    let catalog = PoDocument::parse(
+        [
+            entry("same", "Hello", "Bonjour"),
+            entry("same&formal", "Hi", "Bonjour"),
+            entry("edited", "Hi", "Salut"),
+            entry("blank", "Hi", ""),
+            format!("#, fuzzy\n{}", entry("fuzzy", "Hello", "Salut")),
+            format!(
+                "#, fuzzy\n#| msgid \"Hey\"\n{}",
+                entry("stale", "Hello", "Salut")
+            ),
+            entry("variant&formal", "Hello", "Bonjour"),
+            entry("removed", "Hello", "Bonjour"),
+        ]
+        .concat(),
+    )?;
+
+    let refreshed = catalog.refreshed(&template)?;
+    let mut expected: Vec<_> = refreshed
+        .entries()
+        .iter()
+        .filter(|entry| !entry.is_obsolete())
+        .filter_map(|entry| {
+            let context = entry.context()?;
+            let known = catalog
+                .entries()
+                .iter()
+                .any(|entry| entry.context() == Some(context));
+            let attention = if known {
+                PoAttention::Review(entry.review_state())
+            } else {
+                PoAttention::Missing
+            };
+            Some((context, attention))
+        })
+        .collect();
+    let index = PoStatusIndex::new(catalog.clone())?;
+    let mut found: Vec<_> = template
+        .entries()
+        .iter()
+        .flat_map(|entry| {
+            index.attention(
+                entry.context().unwrap_or_default(),
+                entry.source_text(),
+                entry.plural_source_text(),
+            )
+        })
+        .collect();
+    expected.sort_unstable();
+    found.sort_unstable();
+    assert_eq!(found, expected);
+    assert!(found.contains(&("edited", PoAttention::Review(PoReviewState::SourceChanged))));
+    assert!(found.contains(&("variant", PoAttention::Missing)));
+    assert_eq!(found.len(), 9);
+    Ok(())
+}

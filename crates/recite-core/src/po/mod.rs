@@ -14,6 +14,7 @@ mod placeholder_rename;
 mod pot;
 mod refresh;
 mod review;
+mod status;
 mod updates;
 // Browser hosts use in-memory PO parsing; there is no filesystem to write.
 #[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
@@ -29,6 +30,7 @@ pub use parser::{
 pub use pot::{PotDocument, PotEntry, PotReference};
 pub use refresh::PoRefreshError;
 pub use review::PoReviewState;
+pub use status::{PoAttention, PoStatusIndex};
 #[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
 pub use write::{PoIoError, PoWriteError};
 

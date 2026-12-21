@@ -95,6 +95,7 @@ impl LspWorkspace {
                 |doc| doc.diagnostics().to_vec(),
             );
         diagnostics.extend(self.prose_diagnostics(document));
+        diagnostics.extend(self.translation_diagnostics(document));
         #[cfg(feature = "stdio")]
         diagnostics.extend(
             self.save_impact_diagnostics(&document.identity().uri)
