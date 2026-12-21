@@ -9,6 +9,10 @@ pub(crate) struct Turns {
 }
 
 impl Turns {
+    pub(crate) fn taken(&self, key: &str) -> usize {
+        self.taken.get(key).copied().unwrap_or_default()
+    }
+
     /// The entry for this use of `key`. A used-up list gives back how many entries it held.
     pub(crate) fn next<'a, T>(
         &mut self,

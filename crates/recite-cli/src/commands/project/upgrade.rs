@@ -70,7 +70,7 @@ pub(super) fn run(
     let mut changes = files::changes(&project, &upgrade, &keyed, schema_source, stderr, messages)?;
     let discovery = recite_config::discover_project(&args.project_root)
         .map_err(|source| CliError::ProjectDiscovery { source })?;
-    let (fixture_changes, unplaced) = fixtures::changes(&project, &discovery, &upgrade)?;
+    let (fixture_changes, notes) = fixtures::changes(&project, &discovery, &upgrade, messages)?;
     changes.extend(fixture_changes);
     if !args.dry_run {
         files::write(&changes)?;
@@ -85,7 +85,7 @@ pub(super) fn run(
             MigrationOutcome::Inputs(inputs) => inputs::report(inputs, report, stderr, messages)?,
         };
     }
-    reported |= fixtures::report(&unplaced, stderr, messages)?;
+    reported |= fixtures::report(&notes, stderr, messages)?;
     if !reported && changes.is_empty() {
         writeln!(stderr, "{}", messages.text(MsgId::CliUpgradeNothing))?;
     }

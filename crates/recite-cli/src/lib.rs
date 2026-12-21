@@ -93,6 +93,11 @@ pub fn run(args: impl IntoIterator<Item = OsString>) -> ExitCode {
         color && io::stderr().is_terminal(),
         stderr_columns,
     );
+    let fixture_run = match &cli.command {
+        Command::Run(args) => Some(args.clone()),
+        Command::Trace(args) => Some(args.runtime.clone()),
+        _ => None,
+    };
     let result = commands::run_command(cli.command, &mut stdout, &mut stderr, &error_messages);
 
     match result {
@@ -102,6 +107,11 @@ pub fn run(args: impl IntoIterator<Item = OsString>) -> ExitCode {
         Err(error) => {
             let message = error.to_user_message(&error_messages);
             let _ = writeln!(stderr, "error: {message}");
+            if let Some(hint) = fixture_run
+                .and_then(|args| runtime_fixture::recording_hint(&args, &error, &error_messages))
+            {
+                let _ = writeln!(stderr, "{hint}");
+            }
             ExitCode::from(1)
         }
     }

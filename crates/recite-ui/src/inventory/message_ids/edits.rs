@@ -66,6 +66,11 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
             Some("cli-upgrade-fixture-scene-unchecked")
         }
         super::MsgId::CliUpgradeFixtureUnreadable => Some("cli-upgrade-fixture-unreadable"),
+        super::MsgId::CliUpgradeFixtureChoicesKeyed => Some("cli-upgrade-fixture-choices-keyed"),
+        super::MsgId::CliUpgradeFixtureChoicesNoScene => {
+            Some("cli-upgrade-fixture-choices-no-scene")
+        }
+        super::MsgId::CliUpgradeFixtureLoops => Some("cli-upgrade-fixture-loops"),
         super::MsgId::CliUpgradeInvalid => Some("cli-upgrade-invalid"),
         super::MsgId::CliErrorSchemaSourceUnneeded => Some("cli-error-schema-source-unneeded"),
         _ => None,

@@ -396,13 +396,16 @@ fn each_fixture_gets_the_one_scene_it_runs_in() {
     upgraded.assert_stderr_contains("Skipped tests/broken.toml because it cannot be read");
     assert_eq!(
         read(&temp, "tests/ferry.toml"),
-        "[dialogue]\nscene = \"harbour\"\n\n[choices]\nharbour = \"board\"\n"
+        "[dialogue]\nscene = \"harbour\"\nchoices = [\"board\"]\n"
     );
     assert_eq!(
         read(&temp, "tests/either.toml"),
         "[choices]\nharbour = \"wait\"\nmarket = \"buy\"\n"
     );
-    assert_eq!(read(&temp, "tests/named.toml"), named);
+    assert_eq!(
+        read(&temp, "tests/named.toml"),
+        "[dialogue]\nscene = \"market\"\nchoices = [\"leave\"]\n"
+    );
 
     // The fixtures that are placed now run without a warning.
     fs::remove_file(temp.path().join("tests/broken.toml")).expect("removes");
@@ -427,7 +430,9 @@ fn fixtures_in_a_project_without_scenes_are_left_alone() {
         .current_dir(temp.path())
         .args(["project", "upgrade"]));
     upgraded.assert_success();
-    upgraded.assert_stderr_not_contains("tests/ferry.toml");
+    upgraded.assert_stderr_contains(
+        "tests/ferry.toml still keys its choices by prompt, as recite.project.toml declares no scene",
+    );
     assert_eq!(read(&temp, "tests/ferry.toml"), fixture);
 }
 
@@ -450,4 +455,115 @@ fn a_fixture_in_a_one_scene_project_gets_that_scene() {
 
     run(recite().current_dir(&project).args(["project", "upgrade"])).assert_success();
     assert_eq!(fs::read_to_string(&fixture).expect("fixture"), named);
+}
+
+const FERRY: &str = concat!(
+    ":: hub default\n",
+    "> @ask\n",
+    "  Well?\n",
+    "  ? requires=(not asked(price)) @price\n",
+    "    How much?\n",
+    "    -> hub\n",
+    "  ? @board\n",
+    "    Take me across.\n",
+    "    -> crossing\n",
+    ":: crossing\n",
+    ":if storm()\n",
+    "  > @choppy\n",
+    "    Sit or stand?\n",
+    "    ? @sit\n",
+    "      Sit.\n",
+    "      -> END\n",
+    "-> END\n",
+);
+
+#[test]
+fn keyed_choices_become_a_list_in_the_order_the_scene_plays_them() {
+    let temp = TempDir::new().expect("tempdir");
+    write_project_manifest(
+        temp.path(),
+        concat!(
+            "[discovery]\nfixtures = [\"tests/*.toml\"]\n\n",
+            "[[scenes]]\nid = \"ferry\"\nasset = \"build/ferry.recitec\"\nblock = \"hub\"\n",
+            "participants = [\"ferryman\"]\n",
+        ),
+    );
+    write_recite(temp.path(), "dialogue/ferry.recite", FERRY);
+    write_file(
+        temp.path(),
+        "tests/calm.toml",
+        concat!(
+            "# Asks first.\n",
+            "[conditions]\n",
+            "\"asked(price)\" = [false, true]\n",
+            "\"storm()\" = false\n",
+            "\n",
+            "# The hub comes round twice.\n",
+            "[choices]\n",
+            "choppy = \"sit\"\n",
+            "hub = [1, \"board\"] # then off\n",
+        ),
+    );
+    let haggler = concat!(
+        "[dialogue]\nscene = \"ferry\"\n\n",
+        "[conditions]\n\"asked(price)\" = false\n\n",
+        "[choices]\nhub = \"price\"\n",
+    );
+    write_file(temp.path(), "tests/haggler.toml", haggler);
+    let unsure = "[dialogue]\nscene = \"ferry\"\n\n[choices]\nhub = \"board\"\n";
+    write_file(temp.path(), "tests/unsure.toml", unsure);
+
+    let upgraded = run(recite()
+        .current_dir(temp.path())
+        .args(["project", "upgrade"]));
+    upgraded.assert_success();
+    assert_eq!(
+        read(&temp, "tests/calm.toml"),
+        concat!(
+            "# Asks first.\n",
+            "[dialogue]\n",
+            "scene = \"ferry\"\n",
+            "# The hub comes round twice.\n",
+            "# then off\n",
+            "choices = [\"price\", \"board\"]\n",
+            "\n",
+            "[conditions]\n",
+            "\"asked(price)\" = [false, true]\n",
+            "\"storm()\" = false\n",
+        )
+    );
+    upgraded.assert_stderr_contains("tests/calm.toml lists sit, which the scene never reaches");
+    assert_eq!(read(&temp, "tests/haggler.toml"), haggler);
+    upgraded.assert_stderr_contains("still going after 10000 steps");
+    assert_eq!(read(&temp, "tests/unsure.toml"), unsure);
+    upgraded.assert_stderr_contains("tests/unsure.toml still keys its choices by prompt");
+    upgraded.assert_stderr_contains("fixture is missing condition `asked(price)`");
+
+    let again = run(recite()
+        .current_dir(temp.path())
+        .args(["project", "upgrade"]));
+    again.assert_stderr_not_contains("tests/calm.toml");
+}
+
+#[test]
+fn the_starter_fixture_stops_describing_keys_it_no_longer_has() {
+    let temp = TempDir::new().expect("tempdir");
+    run(recite().current_dir(temp.path()).args(["new", "story"])).assert_success();
+    let project = temp.path().join("story");
+    let fixture = project.join("tests/start.toml");
+    let described =
+        "# `recite run` and `recite coverage` use it to run the scene without keyboard input.";
+    let listed = "[dialogue]\nscene = \"start\"\nchoices = [\"order_stew\"]\n";
+    fs::write(
+        &fixture,
+        format!(
+            "{described} Each key\n# under [choices] is a prompt's block name, and each value is a choice ID.\n[dialogue]\nscene = \"start\"\n\n[choices]\nstart = \"order_stew\"\n"
+        ),
+    )
+    .expect("the earlier starter fixture");
+    run(recite().current_dir(&project).args(["project", "upgrade"])).assert_success();
+    assert_eq!(
+        fs::read_to_string(&fixture).expect("fixture"),
+        format!("{described}\n{listed}")
+    );
 }

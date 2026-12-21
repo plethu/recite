@@ -105,6 +105,7 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpArgAssetRun
         | MsgId::CliHelpArgAssetPlay
         | MsgId::CliHelpArgScene
+        | MsgId::CliHelpArgPlayRecord
         | MsgId::CliHelpArgBlock
         | MsgId::CliHelpArgBlockProject
         | MsgId::CliHelpArgFixture
@@ -250,6 +251,8 @@ macro_rules! cli_message_ids {
         | MsgId::PlayErrorChoiceIdUnavailable
         | MsgId::PlayErrorChoiceUnavailable
         | MsgId::PlayErrorChoiceUnavailableReason
+        | MsgId::PlayRecorded
+        | MsgId::PlayRecordUnfinished
         | MsgId::CliErrorPlayEof
         | MsgId::CliErrorPlayInvalidInput
         | MsgId::CliErrorPlayInterrupted
@@ -313,6 +316,8 @@ macro_rules! cli_message_ids {
         | MsgId::CliFixtureRepliesEnded
         | MsgId::CliFixtureRepliesUsedUp
         | MsgId::CliFixtureRepliesLeftOver
+        | MsgId::CliFixtureRepliesDropped
+        | MsgId::CliFixtureRecordHint
         | MsgId::CliErrorNoInputs
         | MsgId::CliErrorNoInputsOutsideProject
         | MsgId::CliErrorFormatUnsafe

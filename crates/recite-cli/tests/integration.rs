@@ -49,6 +49,8 @@ mod migration;
 mod new_project;
 #[path = "play_project.rs"]
 mod play_project;
+#[path = "play_record.rs"]
+mod play_record;
 #[path = "preview_driver.rs"]
 mod preview_driver;
 #[path = "preview_errors.rs"]

@@ -60,6 +60,9 @@ macro_rules! edit_message_ids {
         | MsgId::CliUpgradeFixtureSceneNone
         | MsgId::CliUpgradeFixtureSceneUnchecked
         | MsgId::CliUpgradeFixtureUnreadable
+        | MsgId::CliUpgradeFixtureChoicesKeyed
+        | MsgId::CliUpgradeFixtureChoicesNoScene
+        | MsgId::CliUpgradeFixtureLoops
         | MsgId::CliUpgradeInvalid
         | MsgId::CliErrorSchemaSourceUnneeded
     };

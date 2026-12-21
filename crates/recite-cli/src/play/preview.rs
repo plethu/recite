@@ -24,10 +24,20 @@ pub(super) fn run_preview<U: PreviewPlayUi>(
     dialogue_preview: Option<DialogueTraversalPreview<'_>>,
     ui: &mut U,
 ) -> Result<(), CliError> {
+    let inputs = preview_inputs(dialogue_preview);
+    run_preview_with(asset, block, dialogue_preview, inputs, ui)
+}
+
+pub(super) fn run_preview_with<U: PreviewPlayUi>(
+    asset: &CompiledDialogue,
+    block: &str,
+    dialogue_preview: Option<DialogueTraversalPreview<'_>>,
+    inputs: PreviewInputs<'_>,
+    ui: &mut U,
+) -> Result<(), CliError> {
     let options = dialogue_preview.map_or_else(PreviewOptions::new, |preview| {
         PreviewOptions::new().with_locale(preview.locale().clone())
     });
-    let inputs = preview_inputs(dialogue_preview);
     ui.start(asset, block)?;
     let mut session =
         PreviewSession::new(asset, Some(block), options).map_err(CliError::Runtime)?;
@@ -240,11 +250,27 @@ pub(super) trait PreviewPlayUi {
     fn start(&mut self, asset: &CompiledDialogue, block: &str) -> Result<(), CliError>;
     fn line(&mut self, line: &recite_runtime::DialogueLine) -> Result<(), CliError>;
     fn choice(&mut self, prompt: &PreviewPrompt) -> Result<ChoiceId, CliError>;
+    /// Shows a prompt a recording answers itself; `selected_choice` follows.
+    fn replayed_choice(
+        &mut self,
+        _prompt: &PreviewPrompt,
+        _choice_id: &ChoiceId,
+    ) -> Result<(), CliError> {
+        Ok(())
+    }
     fn selected_choice(&mut self, choice_id: &ChoiceId) -> Result<(), CliError>;
     fn condition(
         &mut self,
         request: &PreviewConditionRequest,
     ) -> Result<PreviewConditionResult, CliError>;
+    /// Shows a condition a recording answers itself; `condition_result` follows.
+    fn replayed_condition(
+        &mut self,
+        _request: &PreviewConditionRequest,
+        _result: &PreviewConditionResult,
+    ) -> Result<(), CliError> {
+        Ok(())
+    }
     fn condition_result(
         &mut self,
         request: &PreviewConditionRequest,

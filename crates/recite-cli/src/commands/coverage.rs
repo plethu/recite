@@ -19,7 +19,7 @@ use crate::fs::{Scene, fixture_scene, project_here_or, warn_keyed_choices, warn_
 use crate::i18n::Messages;
 use crate::runtime_fixture::{dialogue_preview_from_fixture, load_compiled_asset};
 use recite_core::project::ProjectScene;
-use recite_fixture::RuntimeFixture;
+use recite_fixture::{PlayedReplies, RuntimeFixture};
 
 pub(super) fn run(
     args: &CoverageArgs,
@@ -176,6 +176,24 @@ impl LoadedFixture {
 
     pub(in crate::commands) fn fixture(&self) -> &RuntimeFixture {
         &self.fixture
+    }
+
+    /// The replies the fixture gives running from `block`; none when it never reaches END.
+    pub(in crate::commands) fn played_replies(
+        &self,
+        asset: &CompiledDialogue,
+        block: &str,
+        max_steps: u32,
+    ) -> Result<Option<PlayedReplies>, CliError> {
+        Ok(recite_fixture::played_replies(
+            asset,
+            block,
+            &self.fixture,
+            self.preview
+                .as_ref()
+                .map(LoadedDialoguePreview::traversal_preview),
+            max_steps as usize,
+        )?)
     }
 
     /// What the fixture reaches running from `block`, stopping after `max_steps`.

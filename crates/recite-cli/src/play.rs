@@ -8,8 +8,10 @@ use crate::args::{PlayArgs, PlayUi};
 use crate::dialogue_locale::{LoadedDialoguePreview, dialogue_preview_from_play_args};
 use crate::error::{CliError, ProjectDefaultError};
 use crate::i18n::{Messages, MsgId};
-use crate::runtime_fixture::load_compiled_asset;
+use crate::runtime_fixture::{dialogue_preview_from_fixture, load_compiled_asset};
 use crate::tui::TuiSettings;
+use recite_fixture::RuntimeFixture;
+use record::{FixtureFile, Recording};
 
 mod choice_selection;
 mod plain;
@@ -18,6 +20,7 @@ mod plain_input;
 mod plain_output;
 mod plain_ui;
 mod preview;
+mod record;
 mod tui;
 
 pub(crate) fn run_play_command(
@@ -27,9 +30,15 @@ pub(crate) fn run_play_command(
 ) -> Result<(), CliError> {
     let settings = TuiSettings::load(args.keymap)?;
     let messages = Messages::load(&settings.locale)?;
+    let file = args.record.map(FixtureFile::open).transpose()?;
+    let fixture = file.as_ref().map(FixtureFile::fixture);
+    let scene = args
+        .scene
+        .as_deref()
+        .or_else(|| fixture.and_then(RuntimeFixture::scene));
     let target = args.target.as_deref().unwrap_or(Path::new("."));
-    let (asset, block) = if target.is_dir() {
-        play_project(target, args.scene.as_deref(), args.block, stderr, &messages)?
+    let (asset, block, scene) = if target.is_dir() {
+        play_project(target, scene, args.block, stderr, &messages)?
     } else if args.scene.is_some() {
         return Err(ProjectDefaultError::SceneNeedsProject.into());
     } else if target
@@ -45,36 +54,64 @@ pub(crate) fn run_play_command(
         (
             asset,
             crate::fs::start_block(target, args.block.as_deref())?,
+            None,
         )
     };
-    let dialogue_preview = dialogue_preview_from_play_args(args.locale, args.catalog)?
+    let dialogue_preview = match dialogue_preview_from_play_args(args.locale, args.catalog)? {
+        Some(chosen) => Some(chosen),
+        None => fixture
+            .map(dialogue_preview_from_fixture)
+            .transpose()?
+            .flatten(),
+    };
+    let dialogue_preview = dialogue_preview
         .map(LoadedDialoguePreview::load)
         .transpose()?;
     let dialogue_preview = dialogue_preview
         .as_ref()
         .map(LoadedDialoguePreview::traversal_preview);
-    match resolve_ui(args.ui)? {
-        ResolvedUi::Plain => {
-            plain::run_plain_stdio(&asset, &block, stdout, &messages, dialogue_preview)
-        }
+    let mut recording = file
+        .as_ref()
+        .map(|file| Recording::new(file, scene, &asset));
+    let played = match resolve_ui(args.ui)? {
+        ResolvedUi::Plain => plain::run_plain_stdio(
+            &asset,
+            &block,
+            stdout,
+            &messages,
+            dialogue_preview,
+            recording.as_mut(),
+        ),
         ResolvedUi::Tui => {
             if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
                 return Err(CliError::PlayTuiRequiresTerminal);
             }
             writeln!(stderr, "{}", messages.text(MsgId::PlayTuiStarting))?;
-            tui::run_tui_stdio(&asset, &block, settings, messages, dialogue_preview)
+            tui::run_tui_stdio(
+                &asset,
+                &block,
+                settings,
+                &messages,
+                dialogue_preview,
+                recording.as_mut(),
+            )
         }
+    };
+    if let Some(recording) = recording {
+        recording.report(stderr, &messages)?;
     }
+    played
 }
 
-/// Builds the project in memory and starts its chosen scene, the first one by default.
+/// Builds the project in memory and starts its chosen scene, the first one by default. A block other
+/// than the scene's own is no longer that scene, so it goes unnamed.
 fn play_project(
     root: &Path,
     scene: Option<&str>,
     block: Option<String>,
     stderr: &mut dyn Write,
     messages: &Messages,
-) -> Result<(CompiledDialogue, String), CliError> {
+) -> Result<(CompiledDialogue, String, Option<String>), CliError> {
     let discovery =
         discover_project(root).map_err(|source| CliError::ProjectDiscovery { source })?;
     let scenes = &discovery.manifest().source().manifest().scenes;
@@ -87,15 +124,18 @@ fn play_project(
         })?,
         None => scenes.first().ok_or(ProjectDefaultError::NoScenes)?,
     };
-    let (asset_id, start) = (chosen.asset.clone(), chosen.block.clone());
+    let chosen = chosen.clone();
     let asset = crate::assets::build(&discovery, stderr, messages)?
-        .map(|build| build.into_asset(&asset_id))
+        .map(|build| build.into_asset(&chosen.asset))
         .transpose()?
         .flatten()
         .ok_or_else(|| CliError::MalformedCompiledAsset {
-            reason: format!("the project build produced no {asset_id}"),
+            reason: format!("the project build produced no {}", chosen.asset),
         })?;
-    Ok((asset, block.unwrap_or(start)))
+    Ok(match block {
+        Some(block) => (asset, block, None),
+        None => (asset, chosen.block, Some(chosen.id)),
+    })
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

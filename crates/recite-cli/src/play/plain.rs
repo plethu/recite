@@ -7,7 +7,7 @@ use crate::error::CliError;
 use crate::i18n::Messages;
 
 use super::plain_ui::{PlainPlayUi, PlainTerminal};
-use super::preview::run_preview;
+use super::record::{Recording, run_play};
 
 pub(super) fn run_plain_stdio(
     asset: &CompiledDialogue,
@@ -15,10 +15,11 @@ pub(super) fn run_plain_stdio(
     stdout: &mut dyn Write,
     messages: &Messages,
     dialogue_preview: Option<DialogueTraversalPreview<'_>>,
+    recording: Option<&mut Recording<'_>>,
 ) -> Result<(), CliError> {
     let mut stdin = io::stdin().lock();
     let mut ui = PlainPlayUi::new(&mut stdin, stdout, messages, asset, PlainTerminal::detect());
-    run_preview(asset, block, dialogue_preview, &mut ui)
+    run_play(asset, block, dialogue_preview, recording, &mut ui)
 }
 
 #[cfg(test)]

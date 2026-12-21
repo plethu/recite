@@ -151,6 +151,18 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PreviewPlayUi for PlainPlayUi<'_, R, W
         self.read_choice(prompt)
     }
 
+    fn replayed_choice(
+        &mut self,
+        prompt: &PreviewPrompt,
+        choice_id: &ChoiceId,
+    ) -> Result<(), CliError> {
+        self.write_prompt(prompt)?;
+        if self.terminal.echoes_input {
+            self.write_choice(choice_id)?;
+        }
+        Ok(())
+    }
+
     fn selected_choice(&mut self, choice_id: &ChoiceId) -> Result<(), CliError> {
         self.write_selected_choice(choice_id)
     }
@@ -160,6 +172,17 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PreviewPlayUi for PlainPlayUi<'_, R, W
         request: &PreviewConditionRequest,
     ) -> Result<PreviewConditionResult, CliError> {
         self.read_condition(request)
+    }
+
+    fn replayed_condition(
+        &mut self,
+        request: &PreviewConditionRequest,
+        result: &PreviewConditionResult,
+    ) -> Result<(), CliError> {
+        if self.terminal.echoes_input {
+            self.write_condition(request, result)?;
+        }
+        Ok(())
     }
 
     fn condition_result(

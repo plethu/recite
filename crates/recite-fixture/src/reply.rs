@@ -1,6 +1,6 @@
 //! The replies a fixture gives, and a run's progress through them.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use recite_compiler::authoring::{PromptSite, ReplyFailure};
 use recite_core::ChoiceId;
@@ -20,6 +20,12 @@ pub(crate) enum Replies {
     ByPrompt(BTreeMap<String, Supplied<FixtureChoice>>),
 }
 
+impl Replies {
+    pub(crate) fn lists(&self, replies: &[ChoiceId]) -> bool {
+        matches!(self, Self::InPlayOrder(listed) if listed == replies)
+    }
+}
+
 impl Default for Replies {
     fn default() -> Self {
         Self::InPlayOrder(Vec::new())
@@ -34,6 +40,7 @@ pub(crate) enum RepliesLeft<'f> {
     ByPrompt {
         choices: &'f BTreeMap<String, Supplied<FixtureChoice>>,
         turns: Turns,
+        reached: BTreeSet<&'f str>,
     },
 }
 
@@ -44,6 +51,7 @@ impl<'f> RepliesLeft<'f> {
             Replies::ByPrompt(choices) => Self::ByPrompt {
                 choices,
                 turns: Turns::default(),
+                reached: BTreeSet::new(),
             },
         }
     }
@@ -54,8 +62,14 @@ impl<'f> RepliesLeft<'f> {
         prompts: &PromptCardinality<'_>,
     ) -> Result<ChoiceId, FixtureError> {
         match self {
-            Self::ByPrompt { choices, turns } => {
-                select_keyed_choice(choices, prompt, prompts, turns)
+            Self::ByPrompt {
+                choices,
+                turns,
+                reached,
+            } => {
+                let (key, reply) = select_keyed_choice(choices, prompt, prompts, turns)?;
+                reached.insert(key);
+                Ok(reply)
             }
             Self::InPlayOrder { listed, taken } => {
                 let reply = take(listed, *taken, prompt, prompts.asset())?;
@@ -64,6 +78,32 @@ impl<'f> RepliesLeft<'f> {
             }
         }
     }
+    pub(crate) fn unused(&self) -> Vec<String> {
+        match self {
+            Self::InPlayOrder { listed, taken } => {
+                listed[*taken..].iter().map(ToString::to_string).collect()
+            }
+            Self::ByPrompt {
+                choices,
+                turns,
+                reached,
+            } => choices
+                .iter()
+                .flat_map(|(key, supplied)| {
+                    let left = match supplied {
+                        Supplied::Always(_) if reached.contains(key.as_str()) => &[],
+                        Supplied::Always(choice) => std::slice::from_ref(choice),
+                        Supplied::InTurn(list) => &list[turns.taken(key)..],
+                    };
+                    left.iter().map(move |choice| match choice {
+                        FixtureChoice::Id(id) => id.clone(),
+                        FixtureChoice::Index(index) => format!("{key} = {index}"),
+                    })
+                })
+                .collect(),
+        }
+    }
+
     pub(crate) fn finish(&self) -> Result<(), FixtureError> {
         match self {
             Self::InPlayOrder { listed, taken } if *taken < listed.len() => {

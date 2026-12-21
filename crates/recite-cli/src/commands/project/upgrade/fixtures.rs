@@ -1,12 +1,14 @@
-//! Fixtures that name no scene get the one they run: the project's only scene, or the one scene
-//! where the fixture runs without reaching a prompt it has no choice for.
+//! Fixtures gain the scene they run and list their replies in play order, as a run gives them.
 
 use std::io::Write;
 use std::path::Path;
 
 use recite_compiler::authoring::{ProjectUpgrade, RunFailure, RunOutcome};
 use recite_config::ProjectDiscoveryReport;
+use recite_core::compiled::CompiledDialogue;
 use recite_core::project::ProjectScene;
+use recite_fixture::FixtureDocument;
+use recite_ui::UiArg;
 
 use super::files::Change;
 use super::recordings::compiled;
@@ -14,93 +16,233 @@ use crate::args::COVERAGE_MAX_STEPS;
 use crate::commands::coverage::LoadedFixture;
 use crate::commands::project_files::ProjectFiles;
 use crate::error::CliError;
-use crate::fs::display_path;
+use crate::fs::{display_path, fixture_scene};
 use crate::i18n::{Messages, MsgId};
 
-/// A fixture the upgrade could not give a scene, for the report.
-pub(super) enum Unplaced {
+/// What `recite new` once wrote about the `[choices]` table in its fixture.
+const KEYED_STARTER_COMMENT: &str =
+    " Each key\n# under [choices] is a prompt's block name, and each value is a choice ID.";
+
+pub(super) enum Note {
     /// More than one scene runs it without a missing choice.
     Ambiguous {
         fixture: String,
         scenes: Vec<String>,
     },
     /// Every scene stops it at a missing choice.
-    Nowhere { fixture: String },
+    Nowhere {
+        fixture: String,
+    },
     /// The upgraded dialogue doesn't compile, so no scene could run it.
-    Unchecked { fixture: String },
+    Unchecked {
+        fixture: String,
+    },
     /// The fixture, or a catalogue it reads, could not be loaded.
-    Unreadable { fixture: String, reason: String },
+    Unreadable {
+        fixture: String,
+        reason: String,
+    },
+    /// Its scene doesn't play to the end, so the order of its choices isn't known.
+    Unplayed {
+        fixture: String,
+        reason: String,
+    },
+    NoScene {
+        fixture: String,
+    },
+    Dropped {
+        fixture: String,
+        replies: Vec<String>,
+    },
 }
 
-/// The fixture files that gain a scene, and the fixtures left for the author to place.
 pub(super) fn changes(
     project: &ProjectFiles,
     discovery: &ProjectDiscoveryReport,
     upgrade: &ProjectUpgrade,
-) -> Result<(Vec<Change>, Vec<Unplaced>), CliError> {
+    messages: &Messages,
+) -> Result<(Vec<Change>, Vec<Note>), CliError> {
     let manifest = discovery.manifest();
-    let scenes = &manifest.source().manifest().scenes;
-    let mut changes = Vec::new();
-    let mut unplaced = Vec::new();
-    if scenes.is_empty() {
-        return Ok((changes, unplaced));
-    }
     let (fixtures, _) = manifest.discover_fixtures();
-    let mut dialogue = None;
-    for fixture in fixtures.iter().map(|fixture| fixture.path()) {
-        let shown = display_path(fixture.trim_prefix(&project.root));
-        let unreadable = |reason: String| Unplaced::Unreadable {
-            fixture: shown.clone(),
-            reason,
-        };
-        match recite_fixture::load_fixture(fixture) {
-            Ok(parsed) if parsed.scene().is_some() => continue,
-            Ok(_) => {}
+    let mut upgrader = FixtureUpgrader {
+        project,
+        upgrade,
+        scenes: &manifest.source().manifest().scenes,
+        messages,
+        dialogue: None,
+        notes: Vec::new(),
+    };
+    let mut changes = Vec::new();
+    for fixture in &fixtures {
+        changes.extend(upgrader.fixture(fixture.path())?);
+    }
+    Ok((changes, upgrader.notes))
+}
+
+struct FixtureUpgrader<'a> {
+    project: &'a ProjectFiles,
+    upgrade: &'a ProjectUpgrade,
+    scenes: &'a [ProjectScene],
+    messages: &'a Messages,
+    dialogue: Option<Option<CompiledDialogue>>,
+    notes: Vec<Note>,
+}
+
+impl<'a> FixtureUpgrader<'a> {
+    fn fixture(&mut self, path: &Path) -> Result<Option<Change>, CliError> {
+        let shown = display_path(path.trim_prefix(&self.project.root));
+        let parsed = match recite_fixture::load_fixture(path) {
+            Ok(parsed) => parsed,
             Err(error) => {
-                unplaced.push(unreadable(error.to_string()));
-                continue;
+                self.unreadable(shown, &error);
+                return Ok(None);
             }
-        }
-        let candidates = if let [scene] = scenes.as_slice() {
-            vec![scene]
-        } else {
-            if dialogue.is_none() {
-                let schema = upgrade
-                    .schema_source
-                    .as_ref()
-                    .map(|source| source.schema())
-                    .or(project.schema.as_ref());
-                dialogue = Some(compiled(&upgrade.texts.sources, schema)?);
-            }
-            let Some(Some(dialogue)) = &dialogue else {
-                unplaced.push(Unplaced::Unchecked { fixture: shown });
-                continue;
-            };
-            let loaded = match LoadedFixture::load(fixture) {
-                Ok(loaded) => loaded,
-                Err(error) => {
-                    unplaced.push(unreadable(error.to_string()));
-                    continue;
-                }
-            };
-            runnable(&loaded, dialogue, scenes)?
         };
+        let keyed = parsed.keys_replies_by_prompt();
+        if parsed.scene().is_some() && !keyed {
+            return Ok(None);
+        }
+        if self.scenes.is_empty() {
+            if keyed {
+                self.notes.push(Note::NoScene { fixture: shown });
+            }
+            return Ok(None);
+        }
+        let loaded = match LoadedFixture::load(path) {
+            Ok(loaded) => loaded,
+            Err(error) => {
+                self.unreadable(shown, &error);
+                return Ok(None);
+            }
+        };
+        let scene = match fixture_scene(self.scenes, path, loaded.fixture()) {
+            Ok(Some(scene)) => scene,
+            Ok(None) => match self.place(&shown, &loaded)? {
+                Some(scene) => scene,
+                None => return Ok(None),
+            },
+            Err(error) => {
+                self.unplayed(shown, &error);
+                return Ok(None);
+            }
+        };
+        let before = std::fs::read_to_string(path).map_err(|source| CliError::Read {
+            path: path.to_owned(),
+            source,
+        })?;
+        let mut document = FixtureDocument::parse(path, &before)?;
+        document.name_scene(&scene.id);
+        let listed = keyed && self.list_replies(&shown, &loaded, scene, &mut document)?;
+        let mut after = document.to_string();
+        if listed {
+            after = after.replace(KEYED_STARTER_COMMENT, "");
+        }
+        Ok((after != before).then(|| Change::new(path.to_owned(), shown, before, after)))
+    }
+
+    /// The project's only scene, or the one scene the fixture runs in.
+    fn place(
+        &mut self,
+        shown: &str,
+        fixture: &LoadedFixture,
+    ) -> Result<Option<&'a ProjectScene>, CliError> {
+        let scenes = self.scenes;
+        if let [scene] = scenes {
+            return Ok(Some(scene));
+        }
+        let Some(dialogue) = self.dialogue()? else {
+            self.notes.push(Note::Unchecked {
+                fixture: shown.to_owned(),
+            });
+            return Ok(None);
+        };
+        let candidates = runnable(fixture, dialogue, scenes)?;
         match candidates.as_slice() {
-            [scene] => changes.push(with_scene(fixture, shown, &scene.id)?),
-            [] => unplaced.push(Unplaced::Nowhere { fixture: shown }),
-            _ => unplaced.push(Unplaced::Ambiguous {
-                fixture: shown,
+            [scene] => return Ok(Some(scene)),
+            [] => self.notes.push(Note::Nowhere {
+                fixture: shown.to_owned(),
+            }),
+            _ => self.notes.push(Note::Ambiguous {
+                fixture: shown.to_owned(),
                 scenes: candidates.iter().map(|scene| scene.id.clone()).collect(),
             }),
         }
+        Ok(None)
     }
-    Ok((changes, unplaced))
+
+    fn list_replies(
+        &mut self,
+        shown: &str,
+        fixture: &LoadedFixture,
+        scene: &ProjectScene,
+        document: &mut FixtureDocument,
+    ) -> Result<bool, CliError> {
+        let Some(dialogue) = self.dialogue()? else {
+            self.notes.push(Note::Unchecked {
+                fixture: shown.to_owned(),
+            });
+            return Ok(false);
+        };
+        let replies = match fixture.played_replies(dialogue, &scene.block, COVERAGE_MAX_STEPS) {
+            Ok(Some(replies)) => replies,
+            Ok(None) => {
+                let reason = self.messages.format(
+                    MsgId::CliUpgradeFixtureLoops,
+                    [("steps", UiArg::from(COVERAGE_MAX_STEPS))],
+                );
+                self.notes.push(Note::Unplayed {
+                    fixture: shown.to_owned(),
+                    reason,
+                });
+                return Ok(false);
+            }
+            Err(error) => {
+                self.unplayed(shown.to_owned(), &error);
+                return Ok(false);
+            }
+        };
+        document.list_replies(&replies.played);
+        if !replies.unused.is_empty() {
+            self.notes.push(Note::Dropped {
+                fixture: shown.to_owned(),
+                replies: replies.unused,
+            });
+        }
+        Ok(true)
+    }
+
+    fn dialogue(&mut self) -> Result<Option<&CompiledDialogue>, CliError> {
+        if self.dialogue.is_none() {
+            let schema = self
+                .upgrade
+                .schema_source
+                .as_ref()
+                .map(|source| source.schema())
+                .or(self.project.schema.as_ref());
+            self.dialogue = Some(compiled(&self.upgrade.texts.sources, schema)?);
+        }
+        Ok(self.dialogue.as_ref().and_then(Option::as_ref))
+    }
+
+    fn unreadable(&mut self, fixture: String, error: &dyn std::fmt::Display) {
+        self.notes.push(Note::Unreadable {
+            fixture,
+            reason: error.to_string(),
+        });
+    }
+
+    fn unplayed(&mut self, fixture: String, error: &CliError) {
+        self.notes.push(Note::Unplayed {
+            fixture,
+            reason: error.to_user_message(self.messages),
+        });
+    }
 }
 
 /// The scenes where `fixture` runs without stopping at a prompt it has no choice for.
 fn runnable<'a>(
     fixture: &LoadedFixture,
-    dialogue: &recite_core::compiled::CompiledDialogue,
+    dialogue: &CompiledDialogue,
     scenes: &'a [ProjectScene],
 ) -> Result<Vec<&'a ProjectScene>, CliError> {
     let mut runnable = Vec::new();
@@ -117,103 +259,46 @@ fn runnable<'a>(
     Ok(runnable)
 }
 
-/// The fixture at `path` with `scene` written under `[dialogue]`.
-fn with_scene(path: &Path, shown: String, scene: &str) -> Result<Change, CliError> {
-    let before = std::fs::read_to_string(path).map_err(|source| CliError::Read {
-        path: path.to_owned(),
-        source,
-    })?;
-    let malformed = |detail: String| CliError::Read {
-        path: path.to_owned(),
-        source: std::io::Error::new(std::io::ErrorKind::InvalidData, detail),
-    };
-    let mut document = before
-        .parse::<toml_edit::DocumentMut>()
-        .map_err(|error| malformed(error.to_string()))?;
-    let root = document.as_table_mut();
-    let headed = root
-        .get("dialogue")
-        .and_then(toml_edit::Item::as_table)
-        .is_some_and(|table| !table.is_implicit());
-    if !headed {
-        place_first(root, "dialogue");
-    }
-    let dialogue = root
-        .get_mut("dialogue")
-        .and_then(toml_edit::Item::as_table_like_mut)
-        .ok_or_else(|| malformed("`dialogue` is not a table".to_owned()))?;
-    dialogue.insert("scene", toml_edit::value(scene));
-    if let Some(table) = root
-        .get_mut("dialogue")
-        .and_then(toml_edit::Item::as_table_mut)
-    {
-        table.sort_values_by(|left, _, right, _| (right == "scene").cmp(&(left == "scene")));
-    }
-    Ok(Change::new(
-        path.to_owned(),
-        shown,
-        before,
-        document.to_string(),
-    ))
-}
-
-/// Gives `root` a `[key]` table in the place of its first table, which hands over the comments
-/// above it, as they introduce the file.
-fn place_first(root: &mut toml_edit::Table, key: &str) {
-    let first = root
-        .iter_mut()
-        .filter_map(|(_, item)| item.as_table_mut())
-        .filter(|table| table.position().is_some())
-        .min_by_key(|table| table.position());
-    let (position, leading) = match first {
-        Some(first) => {
-            let leading = first
-                .decor()
-                .prefix()
-                .and_then(toml_edit::RawString::as_str)
-                .unwrap_or_default()
-                .to_owned();
-            first.decor_mut().set_prefix("\n");
-            (first.position().map(|position| position - 1), leading)
-        }
-        None => (Some(-1), String::new()),
-    };
-    let table = root
-        .entry(key)
-        .or_insert_with(|| toml_edit::Item::Table(toml_edit::Table::new()));
-    if let Some(table) = table.as_table_mut() {
-        table.set_implicit(false);
-        table.set_position(position);
-        table.decor_mut().set_prefix(leading);
-    }
-}
-
-/// Names each fixture left without a scene; whether there were any.
 pub(super) fn report(
-    unplaced: &[Unplaced],
+    notes: &[Note],
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<bool, CliError> {
-    for fixture in unplaced {
-        let line = match fixture {
-            Unplaced::Ambiguous { fixture, scenes } => messages.format(
+    for note in notes {
+        let line = match note {
+            Note::Ambiguous { fixture, scenes } => messages.format(
                 MsgId::CliUpgradeFixtureSceneAmbiguous,
                 [("fixture", fixture.clone()), ("scenes", scenes.join(", "))],
             ),
-            Unplaced::Nowhere { fixture } => messages.format(
+            Note::Nowhere { fixture } => messages.format(
                 MsgId::CliUpgradeFixtureSceneNone,
                 [("fixture", fixture.clone())],
             ),
-            Unplaced::Unchecked { fixture } => messages.format(
+            Note::Unchecked { fixture } => messages.format(
                 MsgId::CliUpgradeFixtureSceneUnchecked,
                 [("fixture", fixture.clone())],
             ),
-            Unplaced::Unreadable { fixture, reason } => messages.format(
+            Note::Unreadable { fixture, reason } => messages.format(
                 MsgId::CliUpgradeFixtureUnreadable,
                 [("fixture", fixture.clone()), ("reason", reason.clone())],
+            ),
+            Note::Unplayed { fixture, reason } => messages.format(
+                MsgId::CliUpgradeFixtureChoicesKeyed,
+                [("fixture", fixture.clone()), ("reason", reason.clone())],
+            ),
+            Note::NoScene { fixture } => messages.format(
+                MsgId::CliUpgradeFixtureChoicesNoScene,
+                [("fixture", fixture.clone())],
+            ),
+            Note::Dropped { fixture, replies } => messages.format(
+                MsgId::CliFixtureRepliesDropped,
+                [
+                    ("fixture", fixture.clone()),
+                    ("replies", replies.join(", ")),
+                ],
             ),
         };
         writeln!(stderr, "{line}")?;
     }
-    Ok(!unplaced.is_empty())
+    Ok(!notes.is_empty())
 }

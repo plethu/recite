@@ -74,29 +74,27 @@ fn keys_for(identity: &PreviewPromptIdentity, block_prompt_count: usize) -> Vec<
     keys
 }
 
-pub(crate) fn select_keyed_choice(
-    supplied: &BTreeMap<String, Supplied<FixtureChoice>>,
+pub(crate) fn select_keyed_choice<'f>(
+    supplied: &'f BTreeMap<String, Supplied<FixtureChoice>>,
     prompt: &PreviewPrompt,
     cardinality: &PromptCardinality,
     turns: &mut Turns,
-) -> Result<ChoiceId, FixtureError> {
+) -> Result<(&'f str, ChoiceId), FixtureError> {
     let identity = prompt.identity();
     let block = identity.block().as_str();
     let block_prompt_count = cardinality.for_block(identity.block())?;
     let prompt_keys = || keys_for(identity, block_prompt_count);
-    let by_line = identity.line().and_then(|line| {
-        let key = line.as_str();
-        Some((key, supplied.get(key)?))
-    });
+    let by_line = identity
+        .line()
+        .and_then(|line| supplied.get_key_value(line.as_str()));
     let (key, choice) = match by_line {
         Some(found) => found,
         None if block_prompt_count == 1 => {
-            let choice = supplied
-                .get(block)
+            supplied
+                .get_key_value(block)
                 .ok_or_else(|| FixtureError::MissingChoice {
                     prompt_keys: prompt_keys(),
-                })?;
-            (block, choice)
+                })?
         }
         None if supplied.contains_key(block) => {
             return Err(FixtureError::AmbiguousChoice {
@@ -116,7 +114,7 @@ pub(crate) fn select_keyed_choice(
             key: key.to_owned(),
             listed,
         })?;
-    choice_from(selection, prompt.choices(), prompt_keys)
+    Ok((key, choice_from(selection, prompt.choices(), prompt_keys)?))
 }
 
 fn choice_from(

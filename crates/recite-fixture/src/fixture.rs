@@ -6,6 +6,7 @@ use recite_compiler::authoring::{CatalogueIdentity, FixtureIdentity};
 use recite_core::ChoiceId;
 use recite_core::ScalarValue;
 use recite_core::compiled::canonical_source_fingerprint;
+use recite_runtime::ConditionValue;
 use recite_runtime::localisation::{InterpolationValueProvider, LocaleError};
 use serde::Deserialize;
 
@@ -269,11 +270,35 @@ impl<'de, T: Deserialize<'de>> Deserialize<'de> for Supplied<T> {
     }
 }
 
+impl Supplied<FixtureConditionValue> {
+    pub(crate) fn gives(&self, answers: &[ConditionValue]) -> bool {
+        match self {
+            Self::Always(value) => answers.iter().all(|answer| value.value() == *answer),
+            Self::InTurn(list) => {
+                answers.len() <= list.len()
+                    && answers
+                        .iter()
+                        .zip(list)
+                        .all(|(answer, value)| value.value() == *answer)
+            }
+        }
+    }
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(untagged)]
 pub(crate) enum FixtureConditionValue {
     Bool(bool),
     Enum { r#enum: String },
+}
+
+impl FixtureConditionValue {
+    pub(crate) fn value(&self) -> ConditionValue {
+        match self {
+            Self::Bool(value) => ConditionValue::Bool(*value),
+            Self::Enum { r#enum } => ConditionValue::EnumVariant(r#enum.clone()),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]

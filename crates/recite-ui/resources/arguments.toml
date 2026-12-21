@@ -1472,3 +1472,26 @@ reason = "string"
 [arguments."cli-fixture-replies-ended"]
 at = "string"
 choices = "string"
+
+[arguments."play-recorded"]
+fixture = "string"
+
+[arguments."play-record-unfinished"]
+fixture = "string"
+
+[arguments."cli-fixture-replies-dropped"]
+fixture = "string"
+replies = "string"
+
+[arguments."cli-upgrade-fixture-choices-keyed"]
+fixture = "string"
+reason = "string"
+
+[arguments."cli-upgrade-fixture-choices-no-scene"]
+fixture = "string"
+
+[arguments."cli-upgrade-fixture-loops"]
+steps = "integer"
+
+[arguments."cli-fixture-record-hint"]
+fixture = "string"

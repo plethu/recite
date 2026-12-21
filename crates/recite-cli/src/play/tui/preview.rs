@@ -65,7 +65,7 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> PreviewPlayUi
     for TuiPlayUi<'_, B>
 {
     fn messages(&self) -> &Messages {
-        &self.messages
+        self.messages
     }
 
     fn start(&mut self, asset: &CompiledDialogue, block: &str) -> Result<(), CliError> {
@@ -96,7 +96,16 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> PreviewPlayUi
     fn choice(&mut self, prompt: &PreviewPrompt) -> Result<ChoiceId, CliError> {
         self.prepare_choice_prompt(prompt);
         let selection = self.read_choice_selection()?;
-        resolve_choice(&self.messages, selection, prompt)
+        resolve_choice(self.messages, selection, prompt)
+    }
+
+    fn replayed_choice(
+        &mut self,
+        prompt: &PreviewPrompt,
+        _choice_id: &ChoiceId,
+    ) -> Result<(), CliError> {
+        self.prepare_choice_prompt(prompt);
+        Ok(())
     }
 
     fn selected_choice(&mut self, choice_id: &ChoiceId) -> Result<(), CliError> {

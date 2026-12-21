@@ -1,8 +1,7 @@
-use recite_runtime::ConditionValue;
 use recite_runtime::preview::{PreviewConditionRequest, PreviewConditionResult};
 
 use crate::error::FixtureError;
-use crate::fixture::{FixtureConditionValue, RuntimeFixture};
+use crate::fixture::RuntimeFixture;
 use crate::query::condition_query;
 use crate::turns::Turns;
 
@@ -20,8 +19,7 @@ pub(crate) fn condition_result(
         });
     };
     let value = match turns.next(&query, supplied) {
-        Ok(FixtureConditionValue::Bool(value)) => ConditionValue::Bool(*value),
-        Ok(FixtureConditionValue::Enum { r#enum }) => ConditionValue::EnumVariant(r#enum.clone()),
+        Ok(value) => value.value(),
         Err(listed) => {
             return Err(FixtureError::ConditionValuesUsedUp { query, listed });
         }

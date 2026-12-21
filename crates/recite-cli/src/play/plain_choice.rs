@@ -33,7 +33,7 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
         }
     }
 
-    fn write_prompt(&mut self, prompt: &PreviewPrompt) -> Result<(), CliError> {
+    pub(super) fn write_prompt(&mut self, prompt: &PreviewPrompt) -> Result<(), CliError> {
         if let Some(line) = prompt.line() {
             self.write_line(line)?;
         }

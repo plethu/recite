@@ -341,6 +341,7 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
             for (id, message) in [
                 ("target", MsgId::CliHelpArgAssetPlay),
                 ("scene", MsgId::CliHelpArgScene),
+                ("record", MsgId::CliHelpArgPlayRecord),
                 ("block", MsgId::CliHelpArgBlockProject),
                 ("ui", MsgId::CliHelpArgUi),
                 ("keymap", MsgId::CliHelpArgKeymap),
