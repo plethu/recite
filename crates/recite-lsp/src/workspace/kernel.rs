@@ -82,9 +82,10 @@ impl LspWorkspace {
     }
 
     pub(crate) fn publish_open_document(&self, document: &OpenDocument) -> DiagnosticRefresh {
-        let mut diagnostics = self
-            .partition_id_for_open(document)
-            .and_then(|id| self.partitions.get(&id))
+        let partition = self.partition_id_for_open(document);
+        let mut diagnostics = partition
+            .as_deref()
+            .and_then(|id| self.partitions.get(id))
             .and_then(|partition| {
                 document_key_for_open(document)
                     .filter(|key| partition.open_owners.get(key) == Some(&document.identity().uri))
@@ -95,7 +96,9 @@ impl LspWorkspace {
                 |doc| doc.diagnostics().to_vec(),
             );
         diagnostics.extend(self.prose_diagnostics(document));
-        diagnostics.extend(self.translation_diagnostics(document));
+        if let Some(partition) = &partition {
+            diagnostics.extend(self.translation_diagnostics(document, partition));
+        }
         #[cfg(feature = "stdio")]
         diagnostics.extend(
             self.save_impact_diagnostics(&document.identity().uri)

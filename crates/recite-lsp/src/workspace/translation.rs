@@ -4,7 +4,7 @@
 //! once, until one of them changes, and keeps each document's findings until its text does.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use recite_compiler::authoring::{TranslationCatalog, untranslated_blocks};
@@ -23,8 +23,8 @@ type Catalogs = Arc<Vec<TranslationCatalog>>;
 /// Shared across workspace clones so catalogues and findings are reused.
 #[derive(Debug, Default)]
 pub(super) struct TranslationService {
-    /// Catalogues by project root.
-    catalogs: Mutex<BTreeMap<PathBuf, Catalogs>>,
+    /// Catalogues by partition.
+    catalogs: Mutex<BTreeMap<String, Catalogs>>,
     /// Findings by document URI.
     findings: Mutex<BTreeMap<String, Cached>>,
 }
@@ -37,13 +37,18 @@ struct Cached {
 }
 
 impl TranslationService {
-    /// The project's catalogues. One that can't be read or parsed is left out: `recite catalog
-    /// status` says what is wrong with it.
-    fn catalogs(&self, manifest: &ProjectManifest) -> Catalogs {
+    /// The catalogues of `partition`, whose manifest is only looked up to read them. One that can't
+    /// be read or parsed is left out: `recite catalog status` says what is wrong with it.
+    fn catalogs<'a>(
+        &self,
+        partition: &str,
+        manifest: impl FnOnce() -> Option<&'a ProjectManifest>,
+    ) -> Option<Catalogs> {
         let mut projects = self.catalogs.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(catalogs) = projects.get(manifest.project_root()) {
-            return Arc::clone(catalogs);
+        if let Some(catalogs) = projects.get(partition) {
+            return Some(Arc::clone(catalogs));
         }
+        let manifest = manifest()?;
         let (files, _) = manifest.discover_catalogs();
         let catalogs = Arc::new(
             files
@@ -55,8 +60,8 @@ impl TranslationService {
                 })
                 .collect(),
         );
-        projects.insert(manifest.project_root().to_owned(), Arc::clone(&catalogs));
-        catalogs
+        projects.insert(partition.to_owned(), Arc::clone(&catalogs));
+        Some(catalogs)
     }
 
     fn findings(&self, uri: &str, key: &str, text: &str, catalogs: Catalogs) -> Vec<Diagnostic> {
@@ -96,17 +101,17 @@ impl TranslationService {
 }
 
 impl LspWorkspace {
-    pub(super) fn translation_diagnostics(&self, document: &OpenDocument) -> Vec<Diagnostic> {
-        let Some(manifest) = self
-            .partition_id_for_open(document)
-            .and_then(|partition| self.saved.manifest_for_partition(&partition))
-        else {
+    pub(super) fn translation_diagnostics(
+        &self,
+        document: &OpenDocument,
+        partition: &str,
+    ) -> Vec<Diagnostic> {
+        let catalogs = self
+            .translation
+            .catalogs(partition, || self.saved.manifest_for_partition(partition));
+        let Some(catalogs) = catalogs.filter(|catalogs| !catalogs.is_empty()) else {
             return Vec::new();
         };
-        let catalogs = self.translation.catalogs(manifest);
-        if catalogs.is_empty() {
-            return Vec::new();
-        }
         let Some(key) = document_key_for_open(document) else {
             return Vec::new();
         };
