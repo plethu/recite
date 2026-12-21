@@ -4,7 +4,7 @@ use recite_core::ast::{Choice, Line, Statement};
 use recite_core::{BlockId, DocumentKey, SourceSpan};
 
 use super::super::{AuthoringQuery, StableIdKind};
-use super::check::reachable_blocks;
+use super::check::BlockLinks;
 
 /// A choice as the dialogue offers it, for tools that show one by more than its ID.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -25,7 +25,8 @@ impl AuthoringQuery<'_> {
     /// source order.
     #[must_use]
     pub fn choices_from(&self, start: Option<&str>) -> Vec<OfferedChoice> {
-        let reached = start.and_then(|start| reachable_blocks(self, start));
+        let links = BlockLinks::new(self);
+        let reached = start.and_then(|start| links.reachable_from(start));
         self.offered(|block, _| {
             reached
                 .as_ref()

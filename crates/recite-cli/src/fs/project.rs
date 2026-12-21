@@ -157,6 +157,9 @@ fn validate_project_fixtures(
         .collect::<Vec<_>>();
     let control = CancellationToken::new();
     let dialogue = dialogue.query(&control);
+    let Some(mut checker) = dialogue.fixture_checker() else {
+        return Ok(diagnostics);
+    };
     let scenes = &manifest.source().manifest().scenes;
     for file in fixtures {
         let text = std::fs::read_to_string(file.path()).map_err(|source| CliError::Read {
@@ -164,11 +167,7 @@ fn validate_project_fixtures(
             source,
         })?;
         let fixture = FixtureSource::read(text);
-        diagnostics.extend(dialogue.fixture_diagnostics(
-            file.key().as_str(),
-            &fixture,
-            fixture.scene_in(scenes),
-        ));
+        diagnostics.extend(checker.check(file.key().as_str(), &fixture, fixture.scene_in(scenes)));
     }
     Ok(diagnostics)
 }

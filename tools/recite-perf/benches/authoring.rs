@@ -9,6 +9,8 @@ mod catalog;
 mod change_report;
 #[path = "support/catalog_coverage.rs"]
 mod coverage;
+#[path = "support/fixture_check.rs"]
+mod fixture_check;
 #[path = "support/format.rs"]
 mod format;
 #[path = "support/hub_fixture.rs"]
@@ -228,6 +230,14 @@ fn untranslated_text(
 ) -> (untranslated::Input, Vec<recite_core::Diagnostic>) {
     black_box(untranslated::run(input))
 }
+#[library_benchmark(teardown=fixture_check::validate)]
+#[bench::scenes_100(args=(100),setup=fixture_check::prepare)]
+#[bench::scenes_1000(args=(1_000),setup=fixture_check::prepare)]
+fn fixture_choices(
+    input: fixture_check::Input,
+) -> (fixture_check::Input, Vec<recite_core::Diagnostic>) {
+    black_box(fixture_check::run(input))
+}
 
-library_benchmark_group!(name=authoring_workflows;config=budget::budget(AUTHORING_INSTRUCTIONS_PERCENT);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_document_symbols,lsp_workspace_symbols,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build,prose_clean,prose_files,format_document,editor_presentation,fixture_run,dialogue_change_report,dialogue_script,untranslated_text);
+library_benchmark_group!(name=authoring_workflows;config=budget::budget(AUTHORING_INSTRUCTIONS_PERCENT);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_document_symbols,lsp_workspace_symbols,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build,prose_clean,prose_files,format_document,editor_presentation,fixture_run,dialogue_change_report,dialogue_script,untranslated_text,fixture_choices);
 main!(library_benchmark_groups = authoring_workflows);

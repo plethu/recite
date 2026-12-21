@@ -102,7 +102,9 @@ impl LspWorkspace {
             .kernel
             .snapshot()
             .query(&self.control)
-            .fixture_diagnostics(&fixture.key, &fixture.source, fixture.scene())
+            .fixture_checker()
+            .map(|mut checker| checker.check(&fixture.key, &fixture.source, fixture.scene()))
+            .unwrap_or_default()
     }
 
     pub(super) fn fixture_completion(

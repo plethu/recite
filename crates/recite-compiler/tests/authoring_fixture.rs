@@ -87,7 +87,9 @@ fn check(kernel: &AuthoringKernel, fixture: &str) -> Vec<Diagnostic> {
     kernel
         .snapshot()
         .query(&CancellationToken::new())
-        .fixture_diagnostics("tests/a.toml", &fixture, fixture.scene_in(&scenes))
+        .fixture_checker()
+        .map(|mut checker| checker.check("tests/a.toml", &fixture, fixture.scene_in(&scenes)))
+        .unwrap_or_default()
 }
 
 fn found(diagnostics: &[Diagnostic]) -> Vec<(&str, u32, u32, Option<u32>)> {

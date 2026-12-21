@@ -8,6 +8,8 @@ mod prepare;
 mod prepare_constructors;
 #[path = "prepare_later_cases.rs"]
 mod prepare_later_cases;
+#[path = "prepare_listed_choices.rs"]
+mod prepare_listed_choices;
 #[path = "prepare_locales.rs"]
 mod prepare_locales;
 #[path = "prepare_preview_resolve.rs"]
