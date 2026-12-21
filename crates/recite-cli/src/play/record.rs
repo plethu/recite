@@ -48,8 +48,6 @@ impl FixtureFile {
     }
 
     /// Refuses a play of another scene than the fixture's, which would move the fixture to it.
-    /// `played` is the project scene the play starts, and `asset` the compiled asset played
-    /// outside a project.
     pub(super) fn check_scene(
         &self,
         asset: Option<&Path>,

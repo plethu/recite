@@ -93,13 +93,10 @@ auto_ack_blocking = true
     let index_output = run(recite()
         .arg("run")
         .arg(&asset)
-        .arg("--block")
-        .arg("start")
-        .arg("--fixture")
+        .args(["--block", "start", "--fixture"])
         .arg(&index_fixture));
-    index_output
-        .assert_success()
-        .assert_stderr_contains("fixture-index.toml uses the old [choices] table");
+    index_output.assert_success();
+    index_output.assert_stderr_contains("fixture-index.toml uses the old [choices] table");
     index_output.assert_run_selected("rkj778k");
     index_output.assert_stdout_contains("Helped.  ntz2ny0");
 
@@ -304,7 +301,6 @@ choices = ["vs56zr5"]
 
 [conditions]
 "can_answer()" = false
-
 "#,
     );
 
@@ -373,7 +369,6 @@ choices = ["rest"]
 
 [conditions]
 "thread_stage(thread)" = { enum = "tired" }
-
 "#,
     );
 

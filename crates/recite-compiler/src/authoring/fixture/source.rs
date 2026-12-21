@@ -63,7 +63,6 @@ impl FixtureSource {
         &self.lines
     }
 
-    /// The `[dialogue] scene` written in the fixture.
     #[must_use]
     pub const fn scene(&self) -> Option<&WrittenId> {
         self.scene.as_ref()
@@ -136,7 +135,7 @@ fn unquoted(text: &str, span: Range<usize>) -> Range<usize> {
         .find(|quote| written.starts_with(quote) && (quote.len() == 1 || written.len() >= 6))
         .unwrap_or_default();
     let inner = &written[quote.len()..];
-    let inner = inner.strip_suffix(quote).unwrap_or(inner);
+    let inner = inner.trim_suffix(quote);
     let start = span.start + quote.len();
     start..start + inner.len()
 }
