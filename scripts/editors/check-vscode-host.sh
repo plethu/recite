@@ -240,13 +240,12 @@ vsix_hash="$(hash_file "$vsix")"
 workspace="$run_root/workspace"
 mkdir -p "$workspace/dialogue" "$workspace/scratch" "$workspace/compiled"
 cp "$repo_root/fixtures/recite/valid/core_language_spike.recite" "$workspace/dialogue/main.recite"
-cp "$repo_root/fixtures/recite/valid/language_pressure.recite" "$workspace/dialogue/pressure.recite"
-node - "$workspace/dialogue/main.recite" "$workspace/dialogue/cross-file.recite" <<'EOF'
-const fs = require("node:fs");
-const [source, destination] = process.argv.slice(2);
-fs.writeFileSync(destination, fs.readFileSync(source, "utf8").replace(
-  "-> work", "-> dialogue/pressure.recite::letters"
-));
+# A project has one default block, which main.recite holds.
+sed '1s/ default / /' "$repo_root/fixtures/recite/valid/language_pressure.recite" \
+  >"$workspace/dialogue/pressure.recite"
+cat >"$workspace/dialogue/cross-file.recite" <<'EOF'
+:: cross_file
+-> dialogue/pressure.recite::letters
 EOF
 cp "$repo_root/fixtures/recite/invalid/parser_marker_leading_prose.recite" "$workspace/scratch/invalid.recite"
 cp "$repo_root/fixtures/recite/invalid/parser_marker_leading_prose.recite" "$workspace/scratch/overlay.recite"
@@ -257,12 +256,12 @@ const file = process.argv[2];
 const source = fs.readFileSync(file, "utf8").replace("-> East", "-> 😀East");
 fs.writeFileSync(file, source.replaceAll("\n", "\r\n"));
 EOF
-node - "$workspace/dialogue/main.recite" "$workspace/dialogue/repair.recite" <<'EOF'
-const fs = require("node:fs");
-const [source, destination] = process.argv.slice(2);
-fs.writeFileSync(destination, fs.readFileSync(source, "utf8").replace(
-  "> speaker=hazel mood=calm mood=alert @cm3myr8", ">"
-));
+cat >"$workspace/dialogue/repair.recite" <<'EOF'
+:: repair
+# The next line has no ID.
+>
+  Say something.
+-> END
 EOF
 cat >"$workspace/scratch/runtime-fixture.toml" <<'EOF'
 [dialogue]
