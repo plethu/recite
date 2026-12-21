@@ -89,18 +89,20 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
     DiagnosticExplanation::new(
         "RECITE_PROJECT011",
         DiagnosticCategory::Project,
-        "A fixture can't be read, so nothing runs it.",
+        "A fixture can't be read, so Recite can't run it.",
         &[
-            "The file isn't valid TOML, or has a key or value fixtures don't have.",
+            "The file isn't valid UTF-8 or TOML, or has an unknown key or invalid value.",
             "It lists replies both under `[dialogue]` and in a `[choices]` table.",
         ],
-        &["Fix what the message describes; with both lists, delete the `[choices]` table."],
+        &[
+            "Fix the error in the message; if the fixture has both reply lists, delete the `[choices]` table.",
+        ],
     ),
     DiagnosticExplanation::new(
         "RECITE_PROJECT012",
         DiagnosticCategory::Project,
         "A fixture names a scene that `recite.project.toml` doesn't declare.",
         &["The scene was renamed or removed, or its ID is misspelt."],
-        &["Set the fixture's `scene` to one of the project's scene IDs."],
+        &["Set the fixture's `scene` to a scene ID in `recite.project.toml`."],
     ),
 ];

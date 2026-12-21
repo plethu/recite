@@ -300,7 +300,7 @@ pub fn summary(coverage: &FixtureCoverage) -> String {
 
 /// Why a fixture could not run, as a sentence.
 pub fn not_run_note(fixture: &str, problem: impl std::fmt::Display) -> String {
-    format!("{fixture} did not run: {problem}")
+    format!("{fixture} did not run: {problem}.")
 }
 
 /// What was wrong with a fixture's run, as a label and a sentence; nothing when it ran through.

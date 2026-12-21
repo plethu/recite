@@ -152,10 +152,10 @@ compile options produce byte-identical output.
 
 ### `recite project validate [--fresh] [PROJECT_ROOT]`
 
-Validates `recite.project.toml`, its referenced `.recitec` assets, its dialogue, and the fixtures
-`[discovery].fixtures` selects, without running them. `--fresh` checks only the manifest and that
-compiled assets match current source fingerprints, schema fingerprint, and compiler version—wire it
-into CI to catch stale builds.
+Validates `recite.project.toml`, its referenced `.recitec` assets, the dialogue sources, and the
+fixtures selected by `[discovery].fixtures` (without running them). With `--fresh`, it checks only
+the manifest and whether compiled assets match current source fingerprints, schema fingerprint, and
+compiler version. Use it in CI to catch stale builds.
 
 ### `recite watch [--baseline <REF|ASSET>] [PROJECT_ROOT]`
 
@@ -279,8 +279,8 @@ repeatable `--catalog LOCALE=PATH`.
 
 `--record <FIXTURE>` saves your choices and condition values as a fixture once the scene reaches
 END. If the fixture exists, it plays what it can and asks you for the rest. Without a `PATH`, it
-plays the project the fixture is in. A fixture for one scene can't be recorded from another scene's
-`--block`.
+plays the project the fixture is in rather than the current directory. It refuses to record a
+fixture if `--block` isn't where the fixture's scene starts.
 
 When the scene reaches END, press `r` to play it again from the block it started at, or Enter or `q`
 to quit. The line-based player asks only when someone is typing; with piped input it ends as before.

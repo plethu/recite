@@ -129,7 +129,7 @@ impl std::fmt::Display for ProjectDefaultError {
                 block,
             } => write!(
                 formatter,
-                "{fixture} is for scene {scene}, which doesn't start at block {block}; record to another fixture"
+                "{fixture} is for scene {scene}, which doesn't start at block {block}; record to another fixture or play without --block"
             ),
             Self::NoScenes => formatter.write_str(
                 "recite.project.toml declares no scenes to play; pass a compiled asset and --block",

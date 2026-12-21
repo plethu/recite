@@ -48,8 +48,8 @@ versions before 1.0.
 - `recite play --record tests/bounty.toml` saves what you choose as a fixture once the scene ends.
   If the fixture already exists, it plays what it can and asks you for the rest.
 - `recite project validate` now checks fixtures too, without running them. A project that passed
-  before can now fail, if a fixture can't be read, names a scene the project doesn't have, or lists
-  a choice that the dialogue doesn't have or that its scene can't reach.
+  before will fail if a fixture can't be read, names a scene the project doesn't declare, or lists a
+  choice that isn't in the dialogue or can't be reached from its scene.
 - The language server now works in fixtures. It completes choices by ID or wording, shows what each
   one says, and reports the same errors as `recite project validate`.
 - Renaming a choice, in an editor or with `recite id rename`, also updates the project's fixtures.

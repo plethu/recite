@@ -117,9 +117,9 @@ recite project validate --fresh .
 ```
 
 Without `--fresh`, `recite project validate` also checks the dialogue and the fixtures selected by
-`[discovery].fixtures`, without running them. It fails if a fixture can't be read, names a scene the
-project doesn't have, or lists a choice that the dialogue doesn't have or that its scene can't
-reach.
+`[discovery].fixtures` (without running them). It fails if a fixture can't be read, names a scene
+the project doesn't declare, or lists a choice that isn't in the dialogue or can't be reached from
+its scene.
 
 `recite run` prints the transcript, including every condition query and emitted effect:
 

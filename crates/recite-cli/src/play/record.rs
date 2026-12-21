@@ -47,12 +47,21 @@ impl FixtureFile {
         }
     }
 
-    /// Refuses a play from `block` that would leave its replies under a scene starting elsewhere.
-    /// Without an `asset`, none of the project's scenes starts there.
-    pub(super) fn check_scene(&self, asset: Option<&Path>, block: &str) -> Result<(), CliError> {
+    /// Refuses a play of another scene than the fixture's, which would move the fixture to it.
+    /// `played` is the project scene the play starts, and `asset` the compiled asset played
+    /// outside a project.
+    pub(super) fn check_scene(
+        &self,
+        asset: Option<&Path>,
+        block: &str,
+        played: Option<&str>,
+    ) -> Result<(), CliError> {
         let Some(scene) = self.fixture.scene() else {
             return Ok(());
         };
+        if played == Some(scene) {
+            return Ok(());
+        }
         if let Some(asset) = asset {
             match named_scene(&self.path) {
                 Ok(Some(named)) if named.block == block && same_file(&named.asset, asset) => {

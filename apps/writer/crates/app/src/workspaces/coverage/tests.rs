@@ -192,7 +192,7 @@ fn coverage_lists_what_the_project_fixtures_miss_from_the_first_scene() {
 fn an_unreadable_fixture_says_it_did_not_run() {
     assert_eq!(
         not_run_note("fixtures/broken.toml", "expected `=`"),
-        "fixtures/broken.toml did not run: expected `=`"
+        "fixtures/broken.toml did not run: expected `=`."
     );
 }
 

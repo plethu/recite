@@ -62,9 +62,10 @@ pub(crate) fn run_play_command(
         )
     };
     if let Some(file) = &file
-        && scene.is_none()
+        && args.scene.is_none()
     {
-        file.check_scene(target.is_file().then_some(&target), &block)?;
+        let asset = target.is_file().then_some(target.as_path());
+        file.check_scene(asset, &block, scene.as_deref())?;
     }
     let dialogue_preview = match dialogue_preview_from_play_args(args.locale, args.catalog)? {
         Some(chosen) => Some(chosen),

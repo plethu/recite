@@ -261,6 +261,24 @@ fn a_scene_keeps_its_replies_when_another_block_is_played() {
         );
         fs::write(&fixture, &before).expect("fixture");
     }
+
+    write_project_manifest(
+        temp.path(),
+        &format!(
+            "{MANIFEST}\n[[scenes]]\nid = \"yard\"\nasset = \"build/gate.recitec\"\nblock = \"yard\"\nparticipants = [\"guard\"]\n"
+        ),
+    );
+    let args = ["--block", "yard", "--record", "tests/gate.toml"];
+    let refused = record_with(temp.path(), &args, "\nasleep\n");
+    refused.assert_failure();
+    refused.assert_stderr_contains("tests/gate.toml is for scene arrival");
+    let args = ["--scene", "yard", "--record", "tests/gate.toml"];
+    record_with(temp.path(), &args, "\nasleep\n").assert_success();
+    let recorded = fs::read_to_string(&fixture).expect("fixture");
+    assert!(
+        recorded.starts_with("[dialogue]\nscene = \"yard\"\n\n"),
+        "{recorded}"
+    );
 }
 
 #[test]

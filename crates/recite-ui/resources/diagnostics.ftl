@@ -657,15 +657,15 @@ diagnostic-project-010-cause-002 = A jump to the choice's block was removed or n
 diagnostic-project-010-remediation-001 = Correct the fixture's `scene`, or run `recite play --record` on the fixture to choose again.
 
 # RECITE_PROJECT011
-diagnostic-project-011-meaning = A fixture can't be read, so nothing runs it.
-diagnostic-project-011-cause-001 = The file isn't valid TOML, or has a key or value fixtures don't have.
+diagnostic-project-011-meaning = A fixture can't be read, so Recite can't run it.
+diagnostic-project-011-cause-001 = The file isn't valid UTF-8 or TOML, or has an unknown key or invalid value.
 diagnostic-project-011-cause-002 = It lists replies both under `[dialogue]` and in a `[choices]` table.
-diagnostic-project-011-remediation-001 = Fix what the message describes; with both lists, delete the `[choices]` table.
+diagnostic-project-011-remediation-001 = Fix the error in the message; if the fixture has both reply lists, delete the `[choices]` table.
 
 # RECITE_PROJECT012
 diagnostic-project-012-meaning = A fixture names a scene that `recite.project.toml` doesn't declare.
 diagnostic-project-012-cause-001 = The scene was renamed or removed, or its ID is misspelt.
-diagnostic-project-012-remediation-001 = Set the fixture's `scene` to one of the project's scene IDs.
+diagnostic-project-012-remediation-001 = Set the fixture's `scene` to a scene ID in `recite.project.toml`.
 
 # RECITE_PROSE001
 diagnostic-prose-001-meaning = A word in dialogue or choice prose is not in the prose dictionary.
