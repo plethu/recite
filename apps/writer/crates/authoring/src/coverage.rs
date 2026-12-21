@@ -84,7 +84,7 @@ pub struct Inside {
 pub enum FixtureProblem {
     #[error(transparent)]
     Load(#[from] FixtureLoadError),
-    #[error("recite.project.toml has no scene `{0}`")]
+    #[error("recite.project.toml has no scene named {0}")]
     UnknownScene(String),
 }
 

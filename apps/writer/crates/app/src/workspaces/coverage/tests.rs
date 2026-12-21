@@ -2,8 +2,8 @@
 use super::*;
 use crate::navigation::{Target, worker::Job};
 use crate::test_support as support;
-use recite_compiler::authoring::ReplyFailure;
-use recite_core::ChoiceId;
+use recite_compiler::authoring::{PromptSite, ReplyFailure, RunFailure, RunOutcome};
+use recite_core::{ChoiceId, SourcePosition, SourceSpan};
 use recite_writer_model::{EditOperation, ProjectFixture, Workbench};
 use std::fs;
 use tokio::{
@@ -338,9 +338,79 @@ fn a_stopped_fixture_says_what_it_lacks() {
         run_note("dock.toml", &left_over),
         Some((
             "Replies left over",
-            "dock.toml: the scene ended before the fixture used `rthh7ab`.".into()
+            "dock.toml reached the end without using rthh7ab.".into()
         ))
     );
+}
+
+#[test]
+fn a_fixture_with_the_wrong_replies_says_where_and_what_to_list() {
+    let id = |id| ChoiceId::new(id).unwrap();
+    let at = |file: &str, line| {
+        let start = SourcePosition::new(line, 1).unwrap();
+        SourceSpan::new(file, start, None)
+    };
+    let prompt = || PromptSite {
+        location: at("hub.recite", 57),
+        choices: vec![id("ask"), id("wait"), id("leave")],
+    };
+    let not_offered = |offered_at| ReplyFailure::NotOffered {
+        prompt: prompt(),
+        reply: id("board"),
+        offered_at,
+    };
+    for (failure, expected) in [
+        (
+            not_offered(Some(at("hub.recite", 20))),
+            "the prompt at line 57 of hub.recite offers ask, wait or leave, but the fixture lists \
+             board, which belongs to the prompt at line 20",
+        ),
+        (
+            not_offered(Some(at("dock.recite", 4))),
+            "the prompt at line 57 of hub.recite offers ask, wait or leave, but the fixture lists \
+             board, which belongs to the prompt at line 4 of dock.recite",
+        ),
+        (
+            not_offered(None),
+            "the prompt at line 57 of hub.recite offers ask, wait or leave, but the fixture lists \
+             board, which the dialogue doesn't have",
+        ),
+        (
+            ReplyFailure::Unavailable {
+                prompt: prompt(),
+                reply: id("wait"),
+            },
+            "the fixture lists wait for the prompt at line 57 of hub.recite, but it isn't \
+             available on this visit",
+        ),
+        (
+            ReplyFailure::UsedUp {
+                prompt: prompt(),
+                listed: 0,
+            },
+            "the fixture has no reply left for the prompt at line 57 of hub.recite; add ask, wait \
+             or leave",
+        ),
+        (
+            ReplyFailure::UsedUp {
+                prompt: prompt(),
+                listed: 1,
+            },
+            "the prompt at line 57 of hub.recite was reached again, but the fixture lists only 1 \
+             reply for it; add ask, wait or leave",
+        ),
+    ] {
+        assert_eq!(
+            run_note("hub.toml", &RunOutcome::Failed(RunFailure::Reply(failure))),
+            Some((
+                "Stopped early",
+                format!(
+                    "hub.toml stopped: {expected}. Items it would have reached may be listed as \
+                     not reached."
+                )
+            ))
+        );
+    }
 }
 
 #[test]
