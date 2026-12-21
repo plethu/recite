@@ -1,8 +1,8 @@
 # Recite for Bevy 0.20
 
-`recite-bevy` loads validated `.recitec` assets through Bevy's asset server and drives one dialogue
-session in a `ReciteOwner` resource. Its default feature set uses Bevy's app, ECS, and asset APIs
-without a renderer, window, audio, or UI.
+`recite-bevy` loads validated `.recitec` assets through Bevy's asset server and drives a dialogue
+session in the `ReciteOwner` resource, and any others as `ReciteSession` components. Its default
+feature set uses Bevy's app, ECS, and asset APIs without a renderer, window, audio, or UI.
 
 Add `AssetPlugin` before `RecitePlugin` in a headless `App`; normal Bevy `DefaultPlugins` already
 include the asset plugin. Send ordered `ReciteRequest` messages, then read `ReciteOutput` messages
