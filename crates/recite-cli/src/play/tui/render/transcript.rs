@@ -169,8 +169,7 @@ fn fit<'a>(spans: Vec<Span<'a>>, width: usize) -> Vec<Line<'a>> {
     rows
 }
 
-/// A chosen reply after its label, with its ID after the words, or at the right of the first row
-/// when the words wrap.
+/// A chosen reply after its label, with its ID at the right of the first row.
 fn choice_rows<'a>(
     mut label: Vec<Span<'a>>,
     text: &'a str,
@@ -183,11 +182,7 @@ fn choice_rows<'a>(
     let measure = width.saturating_sub(indent + id_room).max(8);
     let mut wrapped = wrap_display(text, measure).into_iter();
     let first = wrapped.next().unwrap_or_default();
-    let fill = if wrapped.len() == 0 {
-        2
-    } else {
-        (measure + 2).saturating_sub(first.width())
-    };
+    let fill = (measure + 2).saturating_sub(first.width());
     label.extend([Span::raw(" "), Span::raw(first)]);
     if let Some(id) = id {
         label.push(Span::raw(" ".repeat(fill)));
