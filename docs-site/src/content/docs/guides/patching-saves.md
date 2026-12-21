@@ -176,10 +176,9 @@ The baseline is a git revision or a compiled asset path relative to the project.
 each rebuild. `--baseline` and `--since` still override it for one run.
 
 Writer and the language server read it too. Each time you save, they build the project in the
-background and mark every block where saves would fall back, showing how many save points fall back
-and why. The language server reports `RECITE_SAVE001` on each of those blocks, and on the manifest's
-scene for a removed block. In Writer, you can name the release under **Players' saves** in Project
-settings.
+background, mark every block where saves would fall back, and say why. The language server reports
+`RECITE_SAVE001` on each of those blocks, and on the manifest's scene for a removed block. In
+Writer, you can name the release under **Players' saves** in Project settings.
 
 ## Restore saves in your game
 
