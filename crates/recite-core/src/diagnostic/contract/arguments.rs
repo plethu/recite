@@ -57,6 +57,7 @@ pub struct AssetVersion { asset: String, version: u16 }
 pub struct AssetVersionExpected { asset: String, version: u16, expected: u16 }
 pub struct BlockCount { block: String, count: usize }
 pub struct BlockCountLandmark { block: String, count: usize, landmark: String }
+pub struct BlockCountLanguages { block: String, count: usize, languages: String }
 pub struct BlockId { block_id: String }
 pub struct Character { character: String }
 pub struct ChoiceIdStatementKind { choice_id: String, statement_kind: String }
@@ -104,6 +105,7 @@ pub struct Keyword { keyword: String }
 pub struct Kind { kind: String }
 pub struct KindName { kind: String, name: String }
 pub struct Limit { limit: usize }
+pub struct Languages { languages: String }
 pub struct Line { line: String }
 pub struct LineId { line_id: String }
 pub struct LineIdStatementKind { line_id: String, statement_kind: String }

@@ -13,6 +13,7 @@ mod script;
 mod snapshot;
 mod state;
 mod summary;
+mod translation;
 
 pub use build::{
     AffectedInput, AffectedInputReason, BuildAuthority, BuildAuthorityError, BuildAuthorityFence,
@@ -98,3 +99,4 @@ pub use crate::control::{
 };
 
 pub use query::AuthoringQuery;
+pub use translation::{TranslationCatalog, untranslated_blocks};

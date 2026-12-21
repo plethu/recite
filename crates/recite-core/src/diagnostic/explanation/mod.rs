@@ -14,6 +14,7 @@ mod prose;
 mod save;
 mod schema;
 mod text;
+mod translation;
 mod validation;
 
 #[derive(Clone, Debug, Eq, PartialEq, Hash)]
@@ -153,6 +154,7 @@ const GROUPS: &[&[DiagnosticExplanation]] = &[
     save::EXPLANATIONS,
     schema::EXPLANATIONS,
     text::EXPLANATIONS,
+    translation::EXPLANATIONS,
     validation::EXPLANATIONS,
 ];
 

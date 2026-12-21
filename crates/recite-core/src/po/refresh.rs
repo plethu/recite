@@ -137,11 +137,11 @@ impl PoDocument {
 }
 
 /// The context a variant context such as `id&formal` follows when the template lacks it.
-fn base_context(context: &str) -> &str {
+pub(super) fn base_context(context: &str) -> &str {
     context.split_once('&').map_or(context, |(base, _)| base)
 }
 
-fn contexts(document: &PoDocument) -> Result<BTreeMap<&str, &PoEntry>, PoRefreshError> {
+pub(super) fn contexts(document: &PoDocument) -> Result<BTreeMap<&str, &PoEntry>, PoRefreshError> {
     let mut entries = BTreeMap::new();
     for entry in document
         .entries()

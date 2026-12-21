@@ -9,6 +9,8 @@ pub enum FileError {
     ProjectActionPending,
     #[error("A save is still finishing. Keep editing, or wait for it before changing files.")]
     SavePending,
+    #[error("Saves can't be compared with `{release}`. {reason}")]
+    SavesRelease { release: String, reason: String },
     #[error("Could not save {path}: {error}")]
     Saving {
         path: std::path::PathBuf,

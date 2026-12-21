@@ -167,6 +167,12 @@ pub(crate) fn collect_pot<'a>(
     PotDocument { entries }
 }
 
+pub(crate) fn block_entries(source_file: &SourceFile, block: &Block) -> Vec<PotEntry> {
+    let mut entries = Vec::new();
+    extract_block_entries(&mut entries, source_file, block);
+    entries
+}
+
 fn extract_block_entries(entries: &mut Vec<PotEntry>, source_file: &SourceFile, block: &Block) {
     for statement in &block.statements {
         extract_statement_entries(

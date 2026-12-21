@@ -12,7 +12,9 @@ use std::path::{Path, PathBuf};
 use recite_compiler::compile::CompileInput;
 use recite_compiler::pot::{extract_accepted_pot, extract_pot, extract_pot_with_schema};
 use recite_config::ProjectDiscoveryReport;
-use recite_core::po::{PoDocument, PoEntry, PoRefreshError, PoReviewState, PotDocument};
+use recite_core::po::{
+    PoAttention, PoDocument, PoEntry, PoRefreshError, PoReviewState, PotDocument,
+};
 use serde_json::json;
 
 use crate::args::{CatalogCommand, CatalogProjectArgs, CatalogStatusArgs, ReportFormat};
@@ -37,33 +39,23 @@ pub(super) fn run(
     }
 }
 
-/// What a person still has to do for one entry after a refresh.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Attention {
-    /// The current source has the entry but the catalogue does not yet.
-    Missing,
-    Review(PoReviewState),
+pub(super) const fn attention_key(attention: PoAttention) -> &'static str {
+    match attention {
+        PoAttention::Missing => "missing",
+        PoAttention::Review(PoReviewState::Untranslated) => "untranslated",
+        PoAttention::Review(PoReviewState::SourceChanged) => "source_changed",
+        PoAttention::Review(PoReviewState::Reviewed) => "reviewed",
+        PoAttention::Review(_) => "needs_review",
+    }
 }
 
-impl Attention {
-    pub(super) const fn key(self) -> &'static str {
-        match self {
-            Self::Missing => "missing",
-            Self::Review(PoReviewState::Untranslated) => "untranslated",
-            Self::Review(PoReviewState::SourceChanged) => "source_changed",
-            Self::Review(PoReviewState::Reviewed) => "reviewed",
-            Self::Review(_) => "needs_review",
-        }
-    }
-
-    pub(super) fn label(self, messages: &Messages) -> String {
-        messages.text(match self {
-            Self::Missing => MsgId::CliCatalogStateMissing,
-            Self::Review(PoReviewState::Untranslated) => MsgId::CliCatalogStateUntranslated,
-            Self::Review(PoReviewState::SourceChanged) => MsgId::CliCatalogStateSourceChanged,
-            Self::Review(_) => MsgId::CliCatalogStateNeedsReview,
-        })
-    }
+pub(super) fn attention_label(attention: PoAttention, messages: &Messages) -> String {
+    messages.text(match attention {
+        PoAttention::Missing => MsgId::CliCatalogStateMissing,
+        PoAttention::Review(PoReviewState::Untranslated) => MsgId::CliCatalogStateUntranslated,
+        PoAttention::Review(PoReviewState::SourceChanged) => MsgId::CliCatalogStateSourceChanged,
+        PoAttention::Review(_) => MsgId::CliCatalogStateNeedsReview,
+    })
 }
 
 struct Project {
@@ -132,11 +124,11 @@ fn refresh_error(catalog: &Catalog, error: &PoRefreshError) -> CliError {
 }
 
 /// What an entry of a refreshed catalogue needs, given the contexts the catalogue had before.
-fn attention(before: &BTreeSet<&str>, context: &str, entry: &PoEntry) -> Attention {
+fn attention(before: &BTreeSet<&str>, context: &str, entry: &PoEntry) -> PoAttention {
     if before.contains(context) {
-        Attention::Review(entry.review_state())
+        PoAttention::Review(entry.review_state())
     } else {
-        Attention::Missing
+        PoAttention::Missing
     }
 }
 
@@ -150,7 +142,7 @@ fn active(document: &PoDocument) -> impl Iterator<Item = (&str, &PoEntry)> {
 
 pub(super) struct Item {
     pub(super) context: String,
-    pub(super) attention: Attention,
+    pub(super) attention: PoAttention,
     pub(super) reference: Option<String>,
 }
 
@@ -186,7 +178,7 @@ fn catalog_status(project: &Project, catalog: &Catalog) -> Result<Status, CliErr
     let mut items = Vec::new();
     for (context, entry) in active(&refreshed) {
         let attention = attention(&before, context, entry);
-        if attention == Attention::Review(PoReviewState::Reviewed) {
+        if !attention.needs_attention() {
             reviewed += 1;
             continue;
         }
@@ -250,9 +242,7 @@ pub(super) fn pending(
                 .map(|(context, _)| context)
                 .collect::<BTreeSet<_>>();
             let entries = active(&refreshed)
-                .filter(|(context, entry)| {
-                    attention(&before, context, entry) != Attention::Review(PoReviewState::Reviewed)
-                })
+                .filter(|(context, entry)| attention(&before, context, entry).needs_attention())
                 .count();
             Ok((catalog.display.clone(), entries))
         })

@@ -70,6 +70,8 @@ mod authoring_snapshot;
 mod authoring_source_queries;
 #[path = "authoring_stable_id_rename.rs"]
 mod authoring_stable_id_rename;
+#[path = "authoring_translation.rs"]
+mod authoring_translation;
 #[path = "captured_compile.rs"]
 mod captured_compile;
 #[path = "support/catalog_resolution.rs"]

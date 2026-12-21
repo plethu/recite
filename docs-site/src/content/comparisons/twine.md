@@ -3,7 +3,7 @@ title: "Twine"
 order: 4
 ---
 
-- Recite scenes run inside your game or app, which keeps the story's state, rather than as a
+- Recite scenes run inside your game or app, and the story's state lives there too, rather than in a
   standalone web page with its own variables as in [Twine](https://twinery.org/).
 - Built-in IDs, standard translation files and checks against your game are ready when a story needs
   voice recording, other languages or saves that survive updates.

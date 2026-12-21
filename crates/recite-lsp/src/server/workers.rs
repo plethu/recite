@@ -3,12 +3,10 @@ use super::{QuerySerial, UpdateRevision};
 use crate::protocol::{
     AnalysisError, Query, QueryFailure, Update, apply, publication, remember_uri, startup_uris,
 };
-use crate::{
-    save_impact::{ImpactAnalyzer, ImpactBatch, Interrupted, Trigger},
-    workspace::{LspWorkspace, WorkspaceConfig},
-};
+use crate::workspace::{LspWorkspace, WorkspaceConfig};
 use crossbeam_channel::{Receiver, bounded};
 use lsp_types::{InitializeParams, PublishDiagnosticsParams, Uri};
+use recite_build::save_impact::{ImpactAnalyzer, ImpactBatch, Interrupted, Trigger};
 use recite_compiler::authoring::{BuildControl, CancellationToken};
 use recite_ui::UiCatalog;
 use std::{

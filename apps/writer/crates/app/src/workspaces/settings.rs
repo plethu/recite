@@ -9,6 +9,8 @@ pub struct Panel {
     pub page: usize,
     pub preview_open: bool,
     pub import: String,
+    pub release: String,
+    pub naming_release: bool,
     pub artifact: Option<PathBuf>,
     pub feedback: Vec<String>,
     pub feedback_page: usize,
@@ -34,6 +36,12 @@ impl Panel {
     }
     pub fn set_import_path(&mut self, path: String) {
         self.import = path;
+    }
+    pub fn set_release(&mut self, release: String) {
+        self.release = release;
+    }
+    pub fn release(&self) -> &str {
+        self.release.trim()
     }
     pub fn artifact(&self) -> Option<&std::path::Path> {
         self.artifact.as_deref()

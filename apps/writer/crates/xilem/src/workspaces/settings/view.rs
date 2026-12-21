@@ -7,14 +7,20 @@ mod preview;
 use super::*;
 use crate::{
     attention::{Pane, PaneEntry, Region},
-    presentation::{label, paragraph, text_button},
+    presentation::{label, paragraph, source_text, text_button},
 };
 use preview::preview;
+use recite_writer_session::messages::{self, MsgId, format};
 use recite_writer_session::project::settings::SettingsAction;
 use xilem::{
     WidgetView,
-    masonry::{kurbo::Axis, layout::AsUnit, properties::AccessibleLabel},
-    style::Style,
+    masonry::{
+        core::ArcStr,
+        kurbo::Axis,
+        layout::AsUnit,
+        properties::{AccessibleDescription, AccessibleLabel},
+    },
+    style::{Padding, Style},
     view::{CrossAxisAlignment, flex_col, flex_row, sized_box, text_input},
 };
 
@@ -32,6 +38,8 @@ pub(in crate::workspaces) fn panel(writer: &Writer) -> impl WidgetView<Writer> +
                 writer.page_width(),
             )
         }),
+        (!reload).then(|| saves(writer)),
+        section(scale, "Edit as TOML"),
         (!reload).then(|| {
             paragraph(
                 scale,
@@ -41,7 +49,7 @@ pub(in crate::workspaces) fn panel(writer: &Writer) -> impl WidgetView<Writer> +
         }),
         state(writer),
         reload.then(|| baseline(writer)),
-        feedback(writer),
+        (reload || !writer.workspaces.settings.naming_release).then(|| feedback(writer)),
         actions(writer),
         import(writer),
         preview(writer),
@@ -51,11 +59,18 @@ pub(in crate::workspaces) fn panel(writer: &Writer) -> impl WidgetView<Writer> +
     .gap(space::TEXT.px())
     .prop(Region(Some(Pane::Settings)))
 }
+fn section<T: Into<ArcStr>>(scale: f32, text: T) -> impl WidgetView<Writer> + use<T> {
+    sized_box(section_heading(scale, text.into()))
+        .padding(Padding::top((space::REGIONS - space::TEXT).px()))
+}
+fn draft_reviewed(session: &Session) -> bool {
+    session.reviewed_source().is_some() && session.reviewed_release().is_none()
+}
 fn state(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
     let session = writer.project_settings()?;
     let message = if session.requires_reload() {
         "Saved settings need confirmation. Inspect the manifest, then Reload saved settings."
-    } else if session.reviewed_source().is_some() {
+    } else if draft_reviewed(session) {
         "3 · Review ready. Apply writes these exact contents; another Import replaces the review."
     } else if session.artifact().is_some() {
         "2 · Open the exported draft in your editor, then Import it for review."
@@ -69,7 +84,7 @@ fn actions(writer: &Writer) -> impl WidgetView<Writer> + use<> {
     let session = writer.project_settings();
     let busy = session.is_some_and(Session::busy);
     let reload = session.is_some_and(Session::requires_reload);
-    let reviewed = session.is_some_and(|session| session.reviewed_source().is_some());
+    let reviewed = session.is_some_and(draft_reviewed);
     let scale = writer.ui_scale();
     flex_col((
         flex_row((
@@ -91,21 +106,14 @@ fn actions(writer: &Writer) -> impl WidgetView<Writer> + use<> {
                         || writer.workspaces.settings.artifact.is_none(),
                 )
             }),
-            session
-                .filter(|session| session.reviewed_source().is_some() && !session.requires_reload())
-                .map(|_| {
-                    text_button(
-                        scale,
-                        "Apply reviewed settings",
-                        Writer::apply_project_settings,
-                    )
-                    .disabled(
-                        blocked
-                            || session.is_none_or(|session| {
-                                session.reviewed_source().is_none() || session.requires_reload()
-                            }),
-                    )
-                }),
+            (reviewed && !reload).then(|| {
+                text_button(
+                    scale,
+                    "Apply reviewed settings",
+                    Writer::apply_project_settings,
+                )
+                .disabled(blocked)
+            }),
         ))
         .direction(if writer.page_width() < 600. * f64::from(scale) {
             Axis::Vertical
@@ -136,14 +144,13 @@ fn actions(writer: &Writer) -> impl WidgetView<Writer> + use<> {
     ))
     .cross_axis_alignment(CrossAxisAlignment::Start)
     .gap(space::SIBLINGS.px())
-    .prop(PaneEntry(!reload))
 }
 fn baseline(writer: &Writer) -> impl WidgetView<Writer> + use<> {
     let scale = writer.ui_scale();
     let blocked = writer.project_action_blocked();
     let session = writer.project_settings();
     flex_col((
-        section_heading(scale, "Saved manifest and recovery"),
+        section(scale, "Saved manifest and recovery"),
         flex_row((
             text_button(
                 scale,
@@ -191,6 +198,73 @@ fn import(writer: &Writer) -> impl WidgetView<Writer> + use<> {
     ))
     .cross_axis_alignment(CrossAxisAlignment::Start)
     .gap(space::SIBLINGS.px())
+}
+fn saves(writer: &Writer) -> impl WidgetView<Writer> + use<> {
+    let panel = &writer.workspaces.settings;
+    let blocked = writer.project_action_blocked();
+    let scale = writer.ui_scale();
+    let field = messages::text(MsgId::WriterReleaseField);
+    let help = messages::text(MsgId::WriterReleaseHelp);
+    let measure = writer.page_width().min(size::MEASURE);
+    let reviewed = writer
+        .project_settings()
+        .and_then(Session::reviewed_release)
+        .map(|review| {
+            (
+                paragraph(
+                    scale,
+                    format(
+                        MsgId::WriterReleaseChange,
+                        [("release", review.release.as_str())],
+                    ),
+                    measure,
+                ),
+                sized_box(source_text(14. * scale, review.added.clone()))
+                    .width(measure.px())
+                    .padding(space::TEXT.px())
+                    .background_color(writer.palette.inset),
+                text_button(
+                    scale,
+                    messages::text(MsgId::WriterReleaseApply),
+                    Writer::apply_project_settings,
+                )
+                .disabled(blocked),
+            )
+        });
+    flex_col((
+        section(scale, messages::text(MsgId::WriterReleaseHeading)),
+        paragraph(
+            scale,
+            match writer.saves_baseline() {
+                Some(release) => format(MsgId::WriterReleaseSet, [("release", release)]),
+                None => messages::text(MsgId::WriterReleaseOffer),
+            },
+            measure,
+        ),
+        label(scale, field.clone()),
+        paragraph(scale, help.clone(), measure),
+        text_input(panel.release.clone(), |writer: &mut Writer, release| {
+            writer.workspaces.settings.set_release(release)
+        })
+        .typeset(Type::Body, scale)
+        .disabled(blocked)
+        .width(measure.px())
+        .prop(AccessibleLabel::new(field))
+        .prop(AccessibleDescription {
+            description: Some(help.into()),
+        }),
+        text_button(
+            scale,
+            messages::text(MsgId::WriterReleaseReview),
+            Writer::compare_saves_with_release,
+        )
+        .disabled(blocked || panel.release().is_empty()),
+        panel.naming_release.then(|| feedback(writer)),
+        reviewed,
+    ))
+    .cross_axis_alignment(CrossAxisAlignment::Start)
+    .gap(space::SIBLINGS.px())
+    .prop(PaneEntry(true))
 }
 fn feedback(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
     let panel = &writer.workspaces.settings;

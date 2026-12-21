@@ -31,6 +31,7 @@ pub struct PreparedRefresh {
     manifest: String,
     schema: Option<String>,
     prose: Option<Arc<crate::prose::Configuration>>,
+    checks: Arc<crate::checks::Configuration>,
     retired_declarations: Option<crate::declarations::Session>,
 }
 impl ProjectFiles {
@@ -96,6 +97,8 @@ impl ProjectFiles {
         std::mem::swap(&mut self.paths, &mut prepared.paths);
         std::mem::swap(&mut self.names, &mut prepared.names);
         std::mem::swap(&mut self.prose, &mut prepared.prose);
+        std::mem::swap(&mut self.checks, &mut prepared.checks);
+        self.saves.advance();
         self.configuration_change = None;
         Ok(())
     }
@@ -191,6 +194,7 @@ impl RefreshRequest {
             manifest: report.manifest().source().source_text(),
             schema: report.manifest().source().manifest().project.schema.clone(),
             prose: crate::prose::Configuration::capture(&report),
+            checks: crate::checks::Configuration::capture(&report),
             retired_declarations: None,
         })
     }

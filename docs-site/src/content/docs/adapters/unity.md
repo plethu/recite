@@ -5,14 +5,15 @@ description: Install and use the Unity GameObject adapter.
 
 Recite's Unity Package Manager package targets Unity `6.7+` (`6000.7.0b2` tested with IL2CPP, plus
 an experimental CoreCLR player check) with best-effort compatibility on Unity `2022.3`
-(`2022.3.62f3` tested with Mono). The current bundle ships a Linux x86_64 native plugin
-(`librecite_ffi.so`); other platforms need a matching `recite-ffi` build and `PluginImporter` setup.
-The package has no Entities dependency.
+(`2022.3.62f3` tested with Mono). The release package carries native plugins for Linux x86_64, macOS
+and Windows, and is tested on Linux. It has no Entities dependency.
 
 ## Install
 
-Build the UPM tarball from a Recite checkout and add it via Unity Package Manager's **Add package
-from tarball**:
+Download `com.recite.dialogue-*.tgz` from the
+[latest release](https://github.com/plethu/recite/releases/latest) and add it with Unity Package
+Manager's **Add package from tarball**. To build it from a Recite checkout instead, with a plugin
+for Linux only:
 
 ```sh
 CARGO_TARGET_DIR=/path/on/disk/recite-target scripts/engines/unity/build-upm.sh

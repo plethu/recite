@@ -38,6 +38,7 @@ struct Snapshot {
     paths: Vec<PathBuf>,
     names: BTreeMap<PathBuf, String>,
     prose: Option<Arc<crate::prose::Configuration>>,
+    checks: Arc<crate::checks::Configuration>,
     model: Workbench,
     documents: Vec<ProjectDocument>,
 }
@@ -100,6 +101,8 @@ impl ProjectFiles {
         std::mem::swap(&mut self.paths, &mut next.paths);
         std::mem::swap(&mut self.names, &mut next.names);
         std::mem::swap(&mut self.prose, &mut next.prose);
+        std::mem::swap(&mut self.checks, &mut next.checks);
+        self.saves.advance();
         prepared.cleanup = Some(cleanup);
         Ok(())
     }
@@ -217,6 +220,7 @@ impl ReloadRequest {
                 paths,
                 names,
                 prose: crate::prose::Configuration::capture(&report),
+                checks: crate::checks::Configuration::capture(&report),
                 model,
                 documents,
             },

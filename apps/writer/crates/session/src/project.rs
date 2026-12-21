@@ -28,6 +28,15 @@ use std::path::{Path, PathBuf};
 
 pub use crate::{FileError, read_regular};
 
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct SavedRevision(u64);
+
+impl SavedRevision {
+    fn advance(&mut self) {
+        self.0 += 1;
+    }
+}
+
 pub struct ProjectFiles {
     pub saving: bool,
     manifest: manifest::ManifestDraft,
@@ -46,6 +55,8 @@ pub struct ProjectFiles {
     saved: std::sync::Arc<str>,
     root: PathBuf,
     prose: Option<std::sync::Arc<crate::prose::Configuration>>,
+    checks: std::sync::Arc<crate::checks::Configuration>,
+    saves: SavedRevision,
     context: std::sync::Arc<ProjectContext>,
     search: std::sync::Arc<recite_writer_model::SearchIndex>,
     recovery: RecoveryStore,
@@ -69,6 +80,12 @@ impl ProjectFiles {
     /// The project's `[prose]` configuration, present only when it enables checking.
     pub fn prose(&self) -> Option<&std::sync::Arc<crate::prose::Configuration>> {
         self.prose.as_ref()
+    }
+    pub fn checks(&self) -> &std::sync::Arc<crate::checks::Configuration> {
+        &self.checks
+    }
+    pub const fn saved_revision(&self) -> SavedRevision {
+        self.saves
     }
     pub fn open_with_control(path: &Path, control: &dyn WorkControl) -> Result<Self, FileError> {
         Self::open_requested_with_control(path, None, control)
@@ -118,6 +135,7 @@ impl ProjectFiles {
             .map(|d| (d.path().to_owned(), d.key().as_str().to_owned()))
             .collect();
         let prose = crate::prose::Configuration::capture(&report);
+        let checks = crate::checks::Configuration::capture(&report);
         let manifest = manifest::ManifestDraft::open(&root)?;
         let watch = crate::external::Watch::new(&root);
         control.checkpoint()?;
@@ -143,6 +161,8 @@ impl ProjectFiles {
             search,
             root,
             prose,
+            checks,
+            saves: SavedRevision::default(),
         })
     }
 

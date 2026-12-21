@@ -31,7 +31,6 @@ pub(crate) mod features;
 mod paths;
 mod position;
 mod protocol;
-mod save_impact;
 #[cfg(feature = "stdio")]
 mod server;
 mod session;

@@ -7,7 +7,7 @@
 
 use super::{Server, ServerError};
 use crate::protocol::Update;
-use crate::save_impact::{ImpactBatch, Interrupted, Trigger};
+use recite_build::save_impact::{ImpactBatch, Interrupted, Trigger};
 use recite_compiler::authoring::BuildControl;
 use std::{
     path::PathBuf,

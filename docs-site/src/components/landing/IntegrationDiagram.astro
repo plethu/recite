@@ -15,8 +15,8 @@ import { text } from "../../content/messages.ts";
       </figcaption>
       <div class="plate-body">
         <div class="diag-node diag-node-dashed">
-          <p class="diag-title-muted">No pre-engine contract</p>
-          <p class="diag-detail">broken targets &amp; missing handlers surface in playtesting</p>
+          <p class="diag-title-muted">{text("landing.boundary.typical.contract")}</p>
+          <p class="diag-detail">{text("landing.boundary.typical.contract.detail")}</p>
         </div>
 
         <div class="diag-v-connector" aria-hidden="true">
@@ -27,8 +27,8 @@ import { text } from "../../content/messages.ts";
         </div>
 
         <div class="diag-node diag-node-muted">
-          <p class="diag-title">Dialogue script</p>
-          <p class="diag-detail">owns variables · calls engine functions · runs inline code</p>
+          <p class="diag-title">{text("landing.boundary.typical.script")}</p>
+          <p class="diag-detail">{text("landing.boundary.typical.script.detail")}</p>
         </div>
 
         <div class="diag-tangled">
@@ -49,15 +49,21 @@ import { text } from "../../content/messages.ts";
             <path d="M 204 98 L 210 108 L 216 98 z" class="arrow-muted" />
           </svg>
           <ul class="diag-tangled-chips">
-            <li class="diag-chip diag-chip-muted">mutates globals</li>
-            <li class="diag-chip diag-chip-muted">triggers UI &amp; audio</li>
-            <li class="diag-chip diag-chip-muted">untyped engine calls</li>
+            <li class="diag-chip diag-chip-muted">
+              {text("landing.boundary.typical.chip.globals")}
+            </li>
+            <li class="diag-chip diag-chip-muted">
+              {text("landing.boundary.typical.chip.engine")}
+            </li>
+            <li class="diag-chip diag-chip-muted">
+              {text("landing.boundary.typical.chip.untyped")}
+            </li>
           </ul>
         </div>
 
         <div class="diag-node diag-node-muted">
-          <p class="diag-title">Game engine</p>
-          <p class="diag-detail">state · UI · audio · inventory · saves (coupled to script)</p>
+          <p class="diag-title">{text("landing.boundary.typical.game")}</p>
+          <p class="diag-detail">{text("landing.boundary.typical.game.detail")}</p>
         </div>
       </div>
     </figure>
@@ -70,8 +76,8 @@ import { text } from "../../content/messages.ts";
       <div class="plate-body">
         <div class="diag-ci-row">
           <div class="diag-node diag-node-well">
-            <p class="diag-mono-plum">.recite</p>
-            <p class="diag-detail">+ schema.json</p>
+            <p class="diag-mono-plum">{text("landing.boundary.recite.source")}</p>
+            <p class="diag-detail">{text("landing.boundary.recite.source.detail")}</p>
           </div>
 
           <span class="diag-h-arrow" aria-hidden="true">
@@ -83,8 +89,8 @@ import { text } from "../../content/messages.ts";
           </span>
 
           <div class="diag-node diag-node-stamp">
-            <p class="diag-title-plum">CI &amp; compiler</p>
-            <p class="diag-detail-ink">schema · IDs · PO · fixtures · saves</p>
+            <p class="diag-title-plum">{text("landing.boundary.recite.compiler")}</p>
+            <p class="diag-detail-ink">{text("landing.boundary.recite.compiler.detail")}</p>
           </div>
 
           <span class="diag-h-arrow" aria-hidden="true">
@@ -96,8 +102,8 @@ import { text } from "../../content/messages.ts";
           </span>
 
           <div class="diag-node diag-node-asset">
-            <p class="diag-mono-ink">.recitec</p>
-            <p class="diag-mono-teal">checked</p>
+            <p class="diag-mono-ink">{text("landing.boundary.recite.asset")}</p>
+            <p class="diag-mono-teal">{text("landing.boundary.recite.asset.detail")}</p>
           </div>
         </div>
 
@@ -110,8 +116,8 @@ import { text } from "../../content/messages.ts";
         </div>
 
         <div class="diag-node diag-node-stamp">
-          <p class="diag-title-plum">Recite runtime</p>
-          <p class="diag-detail">pure deterministic traversal · zero game state</p>
+          <p class="diag-title-plum">{text("landing.boundary.recite.runtime")}</p>
+          <p class="diag-detail">{text("landing.boundary.recite.runtime.detail")}</p>
         </div>
 
         <div class="diag-lanes">
@@ -127,11 +133,11 @@ import { text } from "../../content/messages.ts";
               <path d="M 10 68 L 10 11" class="edge-plum-flow" />
               <path d="M 5 13 L 10 3 L 15 13 z" class="arrow-plum" />
             </svg>
-            <span class="diag-chip diag-chip-plum">condition values · choice ID</span>
+            <span class="diag-chip diag-chip-plum">{text("landing.boundary.recite.up")}</span>
           </div>
 
           <div class="diag-lane">
-            <span class="diag-chip diag-chip-teal">lines · choices · effects · save</span>
+            <span class="diag-chip diag-chip-teal">{text("landing.boundary.recite.down")}</span>
             <svg
               class="diag-lane-arrow"
               viewBox="0 0 20 68"
@@ -147,8 +153,8 @@ import { text } from "../../content/messages.ts";
         </div>
 
         <div class="diag-node diag-node-game">
-          <p class="diag-title">Your game</p>
-          <p class="diag-detail">Bevy · Godot · Unity · Rust · C — state, UI, effects, saves</p>
+          <p class="diag-title">{text("landing.boundary.recite.game")}</p>
+          <p class="diag-detail">{text("landing.boundary.recite.game.detail")}</p>
         </div>
       </div>
     </figure>

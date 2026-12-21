@@ -1,5 +1,3 @@
-#[cfg(feature = "stdio")]
-use crate::save_impact::{ImpactBatch, Trigger};
 use crate::workspace::{DiagnosticRefresh, LspWorkspace, WorkspaceChangeResult};
 use lsp_server::Notification;
 use lsp_types::notification::{
@@ -10,6 +8,8 @@ use lsp_types::{
     DidChangeTextDocumentParams, DidChangeWatchedFilesParams, DidCloseTextDocumentParams,
     DidOpenTextDocumentParams, DidSaveTextDocumentParams, Uri,
 };
+#[cfg(feature = "stdio")]
+use recite_build::save_impact::{ImpactBatch, Trigger};
 
 #[derive(Clone)]
 pub(crate) enum Update {
@@ -103,6 +103,7 @@ impl Update {
                 _ => Vec::new(),
             },
             Self::Save(p) => {
+                workspace.catalog_file_changed(&p.text_document.uri);
                 if let Some(refresh) = workspace.save_schema(&p.text_document.uri) {
                     vec![refresh]
                 } else {
@@ -113,7 +114,10 @@ impl Update {
             Self::Watch(p) => p
                 .changes
                 .iter()
-                .flat_map(|event| workspace.refresh_watched_uri(&event.uri))
+                .flat_map(|event| {
+                    workspace.catalog_file_changed(&event.uri);
+                    workspace.refresh_watched_uri(&event.uri)
+                })
                 .collect(),
             #[cfg(feature = "stdio")]
             Self::SaveImpact(batch) => {

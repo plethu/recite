@@ -14,7 +14,7 @@ use recite_runtime::resume::{
     ResumeFallbackReason, ResumeLandmark, SavePointImpact, SavePointOutcome,
 };
 
-use super::super::{ManifestImpact, ProjectImpact};
+use super::super::{BlockImpact, ManifestImpact, ProjectImpact};
 
 /// Fallback save points counted by where they are reported and why.
 #[derive(Default)]
@@ -86,11 +86,10 @@ impl Groups {
                 Place::Source(span) => {
                     let path = root.join(&span.file);
                     let path = std::fs::canonicalize(&path).unwrap_or(path);
-                    impact
-                        .sources
-                        .entry(path)
-                        .or_default()
-                        .push(group.diagnostic(span.clone()));
+                    impact.sources.entry(path).or_default().push(BlockImpact {
+                        block: group.block.clone(),
+                        diagnostic: group.diagnostic(span.clone()),
+                    });
                 }
                 Place::Scenes(assets) => {
                     for asset in assets {

@@ -112,6 +112,7 @@ mod value;
 pub mod diagnostic_contracts {
     pub use crate::diagnostic::contract::{
         arguments, compiler, config, freshness, import, parser, po, project, prose, save, schema,
+        translation,
     };
 }
 

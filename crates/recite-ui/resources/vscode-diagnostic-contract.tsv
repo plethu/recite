@@ -485,6 +485,9 @@ diagnostic-save-001-statements-changed-start	block	string
 diagnostic-save-001-statements-changed-start	count	integer
 diagnostic-save-001-branch-removed	block	string
 diagnostic-save-001-branch-removed	count	integer
+diagnostic-translation-001	block	string
+diagnostic-translation-001	count	integer
+diagnostic-translation-001	languages	string
 diagnostic-validate-012-help
 diagnostic-validate-013-related
 diagnostic-validate-013-help
@@ -544,6 +547,7 @@ diagnostic-validate-010-help
 diagnostic-validate-011-related
 diagnostic-validate-011-help
 diagnostic-project-002-related
+diagnostic-translation-001-related	languages	string
 diagnostic-fresh-001-meaning
 diagnostic-fresh-001-cause-001
 diagnostic-fresh-001-remediation-001
@@ -715,6 +719,10 @@ diagnostic-schema-003-remediation-001
 diagnostic-schema-004-meaning
 diagnostic-schema-004-cause-001
 diagnostic-schema-004-remediation-001
+diagnostic-translation-001-meaning
+diagnostic-translation-001-cause-001
+diagnostic-translation-001-cause-002
+diagnostic-translation-001-remediation-001
 diagnostic-validate-005-meaning
 diagnostic-validate-005-cause-001
 diagnostic-validate-005-remediation-001

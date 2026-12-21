@@ -1,6 +1,6 @@
 ---
 title: Engine adapters
-description: Use Recite dialogue in Bevy, Godot, Unity or JavaScript.
+description: Use Recite dialogue in Bevy, Godot, Unity, JavaScript or anything that can call C.
 ---
 
 Recite compiles dialogue to `.recitec` assets. Each adapter loads those assets, runs deterministic
@@ -37,6 +37,7 @@ handling, and save files to you.
 | **Godot**      | Godot `4.6.3` (Linux x86_64 GDExtension)                             | Editor reimport       | **Project → Tools → Export Recite Schema** | [Godot](/adapters/godot/)           |
 | **Unity**      | Unity `6000.7.0b2` (IL2CPP) &amp; `2022.3.62f3` (Mono), Linux x86_64 | Editor reimport       | **Tools &gt; Recite &gt; Export Schema**   | [Unity](/adapters/unity/)           |
 | **JavaScript** | Node `24.18`, Bun `1.4.3`, workerd; Chromium, Firefox and WebKit     | Load the new bytes    | Write the schema by hand                   | [JavaScript](/adapters/javascript/) |
+| **C**          | Any host that can call a C library                                   | Load the new bytes    | Write the schema by hand                   | [C](/adapters/c/)                   |
 
 ## Shared lifecycle rules
 
@@ -52,7 +53,8 @@ Every adapter follows the same revision and compatibility contract:
   scene reaches the prompt. If your game's state changes while the prompt is on screen, for example
   when it applies an immediate effect that arrived with the prompt, re-check the prompt to get it
   back with the choices your game allows now: `ReciteRequest::RecheckPrompt` in Bevy,
-  `recheck_prompt()` in Godot, `RecheckPrompt()` in Unity and `recheckPrompt()` in JavaScript.
+  `recheck_prompt()` in Godot, `RecheckPrompt()` in Unity, `recheckPrompt()` in JavaScript and
+  `recite_session_recheck_prompt` in C.
 - **Source freshness lives in the CLI.** Compiled bytes alone cannot tell whether `.recite` source
   or schema files changed on disk—run `recite project validate --fresh` in your authoring project or
   CI.

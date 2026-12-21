@@ -42,6 +42,7 @@ impl ProjectFiles {
             std::sync::Arc::make_mut(&mut self.context).documents[index] =
                 recite_compiler::authoring::SavedDocument::from_shared(key.clone(), source.clone());
         }
+        self.saves.advance();
         let document = recite_compiler::authoring::SavedDocument::from_shared(key, source.clone());
         Ok(Some(document))
     }

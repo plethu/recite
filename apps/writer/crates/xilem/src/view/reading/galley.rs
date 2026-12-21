@@ -9,14 +9,16 @@ use crate::keyed::column;
 use crate::presentation::control_inset;
 use crate::presentation::grid::{DESTINATION_GUTTER, GUTTER, Grid};
 use crate::presentation::group::heading as heading_role;
-use crate::presentation::marks::{Dot, Marks, Ticks, marked, wedge};
+use crate::presentation::marks::{Dot, Marks, Ticks, marked, register, wedge};
 use crate::presentation::row::named_row;
 use crate::presentation::sheet_text::sheet_text;
 use crate::presentation::tokens::size;
 use crate::presentation::{Icon, print};
 use crate::workspaces::rename::inline::{self as rename, Place};
+use recite_writer_app::checks::Finding;
 use recite_writer_app::reading::PAGE;
 use recite_writer_model::PassageKind;
+use recite_writer_session::messages::{MsgId, format};
 use xilem::masonry::{
     core::{Property, UsesProperty},
     properties::LineBreaking,
@@ -40,6 +42,8 @@ impl Property for SelectedBeat {
 }
 impl UsesProperty<SelectedBeat> for Flex {}
 
+type BeatMarks<'a> = (&'a [(String, String)], &'a [Finding]);
+
 /// Half the space between beats: the rule sits midway in the 48px.
 const HALF_BEAT: f64 = space::BEATS / 2.;
 
@@ -57,14 +61,15 @@ pub(super) fn galley<V: WidgetView<Writer>>(
         .map(|position| position.ordinal() - 1);
     let total = state.reading.script().map_or(0, <[_]>::len);
     let problems = state.beat_problems();
+    let findings = state.findings();
     let before = range
         .clone()
         .filter(|index| selected.is_some_and(|selected| *index < selected))
-        .map(|index| keyed_beat(state, &grid, index, total, &problems))
+        .map(|index| keyed_beat(state, &grid, index, total, (&problems, findings)))
         .collect::<Vec<_>>();
     let after = range
         .filter(|index| selected.is_none_or(|selected| *index > selected))
-        .map(|index| keyed_beat(state, &grid, index, total, &problems))
+        .map(|index| keyed_beat(state, &grid, index, total, (&problems, findings)))
         .collect::<Vec<_>>();
     let first = before.is_empty();
     flex_col((
@@ -75,7 +80,7 @@ pub(super) fn galley<V: WidgetView<Writer>>(
         marked(
             crop(state, &grid, selected.is_some()),
             flex_col((
-                selected.map(|index| heading(state, &grid, index, total, &problems)),
+                selected.map(|index| heading(state, &grid, index, total, (&problems, findings))),
                 body,
             ))
             .cross_axis_alignment(CrossAxisAlignment::Start)
@@ -94,11 +99,11 @@ fn keyed_beat(
     grid: &Grid,
     index: usize,
     total: usize,
-    problems: &[(String, String)],
+    marks: BeatMarks<'_>,
 ) -> (String, Box<AnyWidgetView<Writer>>) {
     (
         beat_id(state, index),
-        read_only(state, grid, index, total, problems).boxed(),
+        read_only(state, grid, index, total, marks).boxed(),
     )
 }
 
@@ -162,16 +167,23 @@ fn heading(
     grid: &Grid,
     index: usize,
     total: usize,
-    problems: &[(String, String)],
+    marks: BeatMarks<'_>,
 ) -> impl WidgetView<Writer> + use<> {
     let id = beat_id(state, index);
     let name = id.clone();
     let selected = state.reading.selected.as_deref() == Some(id.as_str());
     let blocked = state.phase() != Phase::Writing || state.navigation.busy() || state.work.busy();
+    let (problems, findings) = marks;
     let problem = problems
         .iter()
         .find(|(beat, _)| beat == &id)
         .map(|(_, message)| message.clone());
+    let found = findings
+        .iter()
+        .filter(|finding| problem.is_none() && finding.beat == id)
+        .map(|finding| finding.text.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
     // Set with the manuscript: in the lines' own face, a step above them, zoomed with them.
     let page = Page::of(state);
     let sheet = page.beat();
@@ -225,9 +237,19 @@ fn heading(
                 renaming_here.then(|| rename::caption(state)),
                 problem.map(|message| {
                     wedge(
+                        page.target(),
                         format!("Problem in {name}"),
                         message,
                         (state.palette.error, state.palette.accent),
+                        move |state: &mut Writer| state.edit_beat(index),
+                    )
+                }),
+                (!found.is_empty()).then(|| {
+                    register(
+                        page.target(),
+                        format(MsgId::WriterFindingMark, [("beat", name.as_str())]),
+                        found,
+                        (state.palette.muted, state.palette.accent),
                         move |state: &mut Writer| state.edit_beat(index),
                     )
                 }),

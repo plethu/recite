@@ -2,11 +2,11 @@
 
 use std::io::Write;
 
-use recite_core::po::PoReviewState;
+use recite_core::po::{PoAttention, PoReviewState};
 use recite_ui::UiArg;
 use serde_json::json;
 
-use super::{Attention, Catalog, Status};
+use super::{Catalog, Status, attention_key, attention_label};
 use crate::error::CliError;
 use crate::i18n::{Messages, MsgId};
 
@@ -43,7 +43,7 @@ pub(super) fn write_text(
             messages.format(
                 MsgId::CliCatalogEntry,
                 [
-                    ("state", item.attention.label(messages)),
+                    ("state", attention_label(item.attention, messages)),
                     ("context", item.context.clone()),
                     ("reference", item.reference.clone().unwrap_or_default()),
                 ],
@@ -54,11 +54,11 @@ pub(super) fn write_text(
 }
 
 pub(super) fn json_status(catalog: &Catalog, status: &Status) -> serde_json::Value {
-    let count = |attention: Attention| {
+    let count = |attention: PoAttention| {
         status
             .items
             .iter()
-            .filter(|item| item.attention.key() == attention.key())
+            .filter(|item| attention_key(item.attention) == attention_key(attention))
             .count()
     };
     json!({
@@ -67,15 +67,15 @@ pub(super) fn json_status(catalog: &Catalog, status: &Status) -> serde_json::Val
         "refresh_needed": status.refresh_needed,
         "counts": {
             "reviewed": status.reviewed,
-            "missing": count(Attention::Missing),
-            "untranslated": count(Attention::Review(PoReviewState::Untranslated)),
-            "needs_review": count(Attention::Review(PoReviewState::NeedsReview)),
-            "source_changed": count(Attention::Review(PoReviewState::SourceChanged)),
+            "missing": count(PoAttention::Missing),
+            "untranslated": count(PoAttention::Review(PoReviewState::Untranslated)),
+            "needs_review": count(PoAttention::Review(PoReviewState::NeedsReview)),
+            "source_changed": count(PoAttention::Review(PoReviewState::SourceChanged)),
             "removed_from_source": status.removed,
         },
         "attention": status.items.iter().map(|item| json!({
             "context": item.context,
-            "state": item.attention.key(),
+            "state": attention_key(item.attention),
             "reference": item.reference,
         })).collect::<Vec<_>>(),
     })

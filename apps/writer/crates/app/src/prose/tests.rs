@@ -223,7 +223,7 @@ fn closed_workers_and_unrequested_results_change_nothing() -> Result<(), Box<dyn
     let (_directory, mut writer, mut requests) = writer(PROSE)?;
     writer.check_prose_if_needed();
     let checked = requests.try_recv()?.execute(&mut Checker::default());
-    assert!(format!("{checked:?}").contains("ProseChecked"));
+    assert!(format!("{checked:?}").contains("Checked"));
     // A result that arrives after its request was withdrawn is dropped.
     writer.prose.requested = None;
     writer.accept_prose(checked);
@@ -259,7 +259,7 @@ fn a_project_that_stops_checking_prose_drops_its_findings() -> Result<(), Box<dy
     let (_enabled, mut checking, mut requests) = writer(PROSE)?;
     checking.check_prose_if_needed();
     let request = requests.try_recv()?;
-    let stamp = super::Stamp {
+    let stamp = crate::source_check::Stamp {
         configuration: request.configuration.clone(),
         source: request.source.clone(),
     };

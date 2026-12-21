@@ -1,6 +1,7 @@
 //! The first problems under the manuscript. A prose finding offers its replacements and, for a
 //! spelling, adding the word to the project dictionary, as the language server's quick fixes do.
 use super::*;
+use crate::presentation::marks::{GLYPH, register_glyph};
 use recite_writer_app::prose::{Problem, ProseProblem};
 use recite_writer_session::messages::{MsgId, UiArg, format};
 use recite_writer_session::prose::ProseFindingKind;
@@ -20,6 +21,45 @@ pub(super) fn problems(state: &Writer) -> impl WidgetView<Writer> + use<> {
             .collect::<Vec<_>>(),
     )
     .gap(space::SIBLINGS.px())
+}
+
+pub(super) fn findings(state: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
+    let scale = state.ui_scale();
+    let glyph = GLYPH * f64::from(scale);
+    let width = state.script_width() - glyph - space::SIBLINGS;
+    let notices = state.save_impact_notices().iter();
+    let (here, elsewhere): (Vec<_>, Vec<_>) = state
+        .findings()
+        .iter()
+        .partition(|finding| state.reading.selected.as_ref() == Some(&finding.beat));
+    let left = (here.len() + notices.len() + elsewhere.len()).saturating_sub(LISTED);
+    let rows = here
+        .iter()
+        .map(|finding| &finding.text)
+        .chain(notices)
+        .chain(elsewhere.iter().map(|finding| &finding.text))
+        .take(LISTED)
+        .map(|text| {
+            flex_row((
+                register_glyph(glyph, state.palette.muted),
+                paragraph(scale, text.clone(), width),
+            ))
+            .cross_axis_alignment(CrossAxisAlignment::Start)
+            .gap(space::SIBLINGS.px())
+        })
+        .collect::<Vec<_>>();
+    (!rows.is_empty()).then(|| {
+        let more = (left > 0).then(|| {
+            print::meta(
+                scale,
+                format(MsgId::WriterFindingMore, [("count", UiArg::from(left))]),
+            )
+            .color(state.palette.muted)
+        });
+        flex_col((rows, more))
+            .cross_axis_alignment(CrossAxisAlignment::Start)
+            .gap(space::SIBLINGS.px())
+    })
 }
 
 /// A prose finding reads as plain wording, not the checker's message and rule name.

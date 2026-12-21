@@ -15,6 +15,7 @@ mod project_index;
 mod project_refresh;
 mod prose;
 mod query_index;
+#[cfg(feature = "stdio")]
 mod save_impact;
 mod schema_index;
 mod schema_lifecycle;
@@ -23,6 +24,7 @@ mod stable_id_rename;
 #[cfg(any(test, feature = "bench-support"))]
 mod synchronous_queries;
 mod transaction;
+mod translation;
 mod ui;
 
 #[cfg(test)]
@@ -67,8 +69,11 @@ pub(crate) struct LspWorkspace {
     pub(crate) encoding: crate::position::PositionEncoding,
     /// Shared across workspace clones so checkers and findings are reused.
     prose: std::sync::Arc<prose::ProseService>,
+    translation: std::sync::Arc<translation::TranslationService>,
     /// Save-impact findings by canonical project root, from the save-impact worker.
-    save_impact: std::sync::Arc<BTreeMap<std::path::PathBuf, crate::save_impact::ProjectImpact>>,
+    #[cfg(feature = "stdio")]
+    save_impact:
+        std::sync::Arc<BTreeMap<std::path::PathBuf, recite_build::save_impact::ProjectImpact>>,
 }
 
 impl LspWorkspace {

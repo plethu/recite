@@ -6,7 +6,7 @@ use lsp_types::Uri;
 
 use super::super::LspWorkspace;
 use crate::paths::file_path_to_uri;
-use crate::save_impact::{ImpactBatch, ProjectImpact};
+use recite_build::save_impact::{ImpactBatch, ProjectImpact};
 
 impl LspWorkspace {
     /// Replaces each analyzed project's findings, returning the URIs whose

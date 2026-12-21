@@ -26,6 +26,7 @@ impl Writer {
         if self.project_action_blocked() {
             return;
         }
+        self.workspaces.settings.naming_release = matches!(action, SettingsAction::CompareSaves(_));
         let result = self
             .session
             .project_mut()
@@ -46,6 +47,12 @@ impl Writer {
         let path = self.workspaces.settings.import_path();
         if !path.is_empty() {
             self.project_settings_action(SettingsAction::ImportDraft(path.into()));
+        }
+    }
+    pub fn compare_saves_with_release(&mut self) {
+        let release = self.workspaces.settings.release().to_owned();
+        if !release.is_empty() {
+            self.project_settings_action(SettingsAction::CompareSaves(release));
         }
     }
     pub fn apply_project_settings(&mut self) {
@@ -140,7 +147,13 @@ impl Writer {
             self.refresh_project_context();
             return Ok(());
         }
-        let message = if accepted == SettingsAccepted::Reloaded {
+        let named = matches!(
+            prepared.receipt.operation(),
+            SettingsOperation::CompareSaves
+        );
+        let message = if named {
+            "The release is ready to apply."
+        } else if accepted == SettingsAccepted::Reloaded {
             "Saved project settings reloaded. Export a draft to edit them."
         } else if self
             .project_settings()

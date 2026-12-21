@@ -13,6 +13,20 @@ macro_rules! writer_prose_message_ids {
         | MsgId::WriterProseSpelling
         | MsgId::WriterProseNote
         | MsgId::WriterProseCount
+        | MsgId::WriterFindingMark
+        | MsgId::WriterFindingRow
+        | MsgId::WriterFindingCount
+        | MsgId::WriterFindingSaves
+        | MsgId::WriterFindingTranslation
+        | MsgId::WriterFindingMore
+        | MsgId::WriterReleaseHeading
+        | MsgId::WriterReleaseOffer
+        | MsgId::WriterReleaseField
+        | MsgId::WriterReleaseReview
+        | MsgId::WriterReleaseSet
+        | MsgId::WriterReleaseHelp
+        | MsgId::WriterReleaseChange
+        | MsgId::WriterReleaseApply
     };
 }
 

@@ -57,6 +57,8 @@ impl LspWorkspace {
             ui_catalog,
             encoding,
             prose: std::sync::Arc::default(),
+            translation: std::sync::Arc::default(),
+            #[cfg(feature = "stdio")]
             save_impact: std::sync::Arc::default(),
         };
         workspace.rebuild_for_documents_with_schemas(saved, documents, &schemas)?;
@@ -111,12 +113,16 @@ impl LspWorkspace {
     }
 
     pub(crate) fn project_diagnostics_all(&self) -> Vec<DiagnosticRefresh> {
+        #[cfg(feature = "stdio")]
         let with_impact = self
             .save_impact
             .values()
             .filter_map(|impact| Some(&impact.manifest.as_ref()?.path))
             .collect::<BTreeSet<_>>();
-        self.saved
+        #[cfg(not(feature = "stdio"))]
+        let with_impact = BTreeSet::<&std::path::PathBuf>::new();
+        let discovered = self
+            .saved
             .manifest_diagnostics()
             .values()
             .filter(|entry| !with_impact.contains(&entry.path))
@@ -128,8 +134,9 @@ impl LspWorkspace {
                     diagnostics: entry.diagnostics.clone(),
                     generation: self.generation,
                 }))
-            })
-            .chain(self.save_impact_manifests())
-            .collect()
+            });
+        #[cfg(feature = "stdio")]
+        let discovered = discovered.chain(self.save_impact_manifests());
+        discovered.collect()
     }
 }

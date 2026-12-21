@@ -20,3 +20,18 @@ pub fn format<const N: usize, V: Into<recite_ui::UiArg>>(
         Err(error) => format!("[UI text unavailable: {error}]"),
     })
 }
+pub fn diagnostic(diagnostic: &recite_core::Diagnostic) -> String {
+    MESSAGES
+        .with(|catalogue| {
+            let record = diagnostic.record().ok()?;
+            Some(
+                catalogue
+                    .as_ref()
+                    .ok()?
+                    .render_diagnostic(&record)
+                    .ok()?
+                    .primary_text,
+            )
+        })
+        .unwrap_or_else(|| diagnostic.message.clone())
+}

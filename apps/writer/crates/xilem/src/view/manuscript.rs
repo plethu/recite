@@ -33,6 +33,7 @@ pub(super) fn manuscript(state: &Writer, surface: &Surface<'_>) -> impl WidgetVi
         (!galley(state, surface) && repair.is_none())
             .then(|| retained(actions(state), !state.attention.is_focused())),
         problems::problems(state),
+        problems::findings(state),
         (repair.is_none()
             && !matches!(
                 surface,

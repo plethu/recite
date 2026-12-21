@@ -53,9 +53,15 @@ impl Baseline {
         }
     }
 }
+#[derive(Clone, Debug, PartialEq)]
+pub struct ReleaseReview {
+    pub release: String,
+    pub added: String,
+}
 struct Review {
-    path: PathBuf,
+    path: Option<PathBuf>,
     source: Arc<str>,
+    release: Option<ReleaseReview>,
     schema: Option<String>,
     documents: BTreeSet<PathBuf>,
 }
@@ -67,12 +73,14 @@ pub struct Session {
 pub enum SettingsAction {
     ExportDraft,
     ImportDraft(PathBuf),
+    CompareSaves(String),
     Reload,
 }
 #[derive(Clone, Copy)]
 pub enum SettingsOperation {
     Export,
     Import,
+    CompareSaves,
     Reload,
 }
 impl SettingsAction {
@@ -80,6 +88,7 @@ impl SettingsAction {
         match self {
             Self::ExportDraft => SettingsOperation::Export,
             Self::ImportDraft(_) => SettingsOperation::Import,
+            Self::CompareSaves(_) => SettingsOperation::CompareSaves,
             Self::Reload => SettingsOperation::Reload,
         }
     }
@@ -158,13 +167,16 @@ impl Session {
         self.snapshot
             .review
             .as_ref()
-            .map(|review| review.path.as_path())
+            .and_then(|review| review.path.as_deref())
     }
     pub fn reviewed_source(&self) -> Option<&str> {
         self.snapshot
             .review
             .as_ref()
             .map(|review| review.source.as_ref())
+    }
+    pub fn reviewed_release(&self) -> Option<&ReleaseReview> {
+        self.snapshot.review.as_ref()?.release.as_ref()
     }
     fn prepare(
         &mut self,

@@ -1,5 +1,6 @@
-use super::wedge::{SIDE, Wedge, WedgePress};
+use super::wedge::{Sign, Wedge, WedgePress};
 use super::*;
+use crate::presentation::tokens::size::TARGET;
 use crate::tests::support;
 use xilem::masonry::{
     accesskit::{Action, ActionRequest, Role, TreeId},
@@ -12,6 +13,8 @@ use xilem::masonry::{
 #[test]
 fn the_error_wedge_is_a_24px_named_target_carrying_its_problem_as_the_description() {
     let wedge = NewWidget::new(Wedge::new(
+        Sign::Problem,
+        TARGET,
         "Problem in Relay Desk".into(),
         "unknown block reference `nowhere`".into(),
         (Color::from_rgb8(137, 51, 48), Color::from_rgb8(104, 62, 98)),
@@ -27,7 +30,7 @@ fn the_error_wedge_is_a_24px_named_target_carrying_its_problem_as_the_descriptio
         Some("unknown block reference `nowhere`")
     );
     let size = harness.get_widget_with_id(id).ctx().border_box().size();
-    assert!(size.width >= SIDE && size.height >= SIDE);
+    assert!(size.width >= TARGET && size.height >= TARGET);
     harness.process_access_event(ActionRequest {
         action: Action::Click,
         target_tree: TreeId::ROOT,

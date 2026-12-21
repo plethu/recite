@@ -8,6 +8,7 @@ impl Writer {
         }
         match output.event {
             Event::Sources(changes) => {
+                self.recheck_translations();
                 if let Some(scope) = self.localisation.watch_scope()
                     && changes.affected.contains(scope.path())
                 {
@@ -21,6 +22,7 @@ impl Writer {
             Event::Catalogue(scope, changes)
                 if self.localisation.watch_scope().as_ref() == Some(&scope) =>
             {
+                self.recheck_translations();
                 if changes.affected.contains(scope.path()) {
                     self.notices.pending.catalogue = true;
                 }

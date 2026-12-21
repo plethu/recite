@@ -432,6 +432,11 @@ diagnostic-save-001-branch-removed = { $count ->
     [one] {$count} save point in block `{$block}` from the baseline release falls back
    *[other] {$count} save points in block `{$block}` from the baseline release fall back
 }: the `if` or `match` branch it was inside no longer exists
+diagnostic-translation-001 = { $count ->
+    [one] {$count} line or choice in block `{$block}` needs translating
+   *[other] {$count} lines or choices in block `{$block}` need translating
+}: {$languages}
+diagnostic-translation-001-related = needs translating: {$languages}
 
 # RECITE_FRESH001
 diagnostic-fresh-001-meaning = A compiled asset was built from an older version of the project's sources.
@@ -674,6 +679,12 @@ diagnostic-save-001-cause-002 = The stable ID a save point is located by was rem
 diagnostic-save-001-cause-003 = The block was removed or renamed.
 diagnostic-save-001-remediation-001 = Keep the edit if the fallback is intended, and acknowledge the block with `recite save impact --check --allow-fallback BLOCK` in CI.
 diagnostic-save-001-remediation-002 = Otherwise restore the statement or stable ID, or add a stable ID next to the save point so saves can relocate.
+
+# RECITE_TRANSLATION001
+diagnostic-translation-001-meaning = Lines or choices in this block have no translation in one of the project's catalogues, or one made from earlier wording.
+diagnostic-translation-001-cause-001 = The line or choice is new and the catalogue has not been refreshed or translated since.
+diagnostic-translation-001-cause-002 = Its wording changed after it was translated.
+diagnostic-translation-001-remediation-001 = Run `recite catalog refresh`, then translate or review the entries in the catalogue.
 
 # RECITE_SCHEMA001
 diagnostic-schema-001-meaning = A schema manifest has a malformed shape.

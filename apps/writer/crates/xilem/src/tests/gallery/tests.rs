@@ -12,6 +12,8 @@ const EXTREMES: &[&str] = &[
     "script.speaker-names-long",
     "script.speaker-slip-names",
     "script.empty-beat",
+    "script.findings",
+    "project.release",
     "script.galley",
     "script.draft",
     "script.small-type",
@@ -73,6 +75,7 @@ fn capture_gallery() {
         scenes::stills(&mut record, variant);
         scenes::speakers(&mut record, variant);
         scenes::prose(&mut record, variant);
+        scenes::findings(&mut record, variant);
         scenes::in_place(&mut record, variant);
         if full {
             scenes::transitions(&mut record, variant, &settings);
