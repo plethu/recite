@@ -66,7 +66,7 @@ fn localise_command(command: &mut clap::Command, messages: &Messages) {
 
 /// Top-level commands grouped as on the documentation's CLI page. Clap prints one subcommand
 /// heading, so the groups are rendered into the template and the flat list is hidden.
-const COMMAND_GROUPS: [(MsgId, &[&str]); 5] = [
+const COMMAND_GROUPS: [(MsgId, &[&str]); 6] = [
     (
         MsgId::CliHelpGroupAuthoring,
         &["new", "validate", "prose", "fmt", "id", "block", "import"],
@@ -83,6 +83,7 @@ const COMMAND_GROUPS: [(MsgId, &[&str]); 5] = [
         MsgId::CliHelpGroupRunning,
         &["run", "trace", "coverage", "report", "play", "bench"],
     ),
+    (MsgId::CliHelpGroupScripts, &["export", "stats"]),
     (MsgId::CliHelpGroupHelp, &["explain", "completions", "help"]),
 ];
 

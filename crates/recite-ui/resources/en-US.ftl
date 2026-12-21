@@ -98,6 +98,7 @@ cli-help-group-authoring = Authoring checks
 cli-help-group-building = Building
 cli-help-group-localisation = Localisation
 cli-help-group-running = Running
+cli-help-group-scripts = Scripts
 cli-help-group-help = Help
 cli-success-ok = ok
 cli-note-label = note
@@ -219,6 +220,62 @@ cli-report-catalog = {$catalog}: {$count ->
     [one] {$count} entry
    *[other] {$count} entries
 } to translate or review
+cli-help-command-export = Write the dialogue as a script to read
+cli-help-arg-export-format = What to write: a script, for table reads and recording sessions
+cli-help-arg-export-output = Write here; a .md or .html name picks the format. Without it, Markdown goes to standard output
+cli-help-arg-script-locale = Dialogue locale to write in; omit it for the source language
+cli-help-arg-script-scene = Only the blocks this scene can reach. Repeatable
+cli-help-arg-script-block = Only this block. Repeatable
+cli-help-command-stats = Count words per speaker and find the longest stretches without a choice
+cli-help-arg-stats-pace = Words a minute for reading times; defaults to an average pace reading aloud
+cli-help-arg-stats-longest = How many of the longest stretches to list
+cli-help-arg-stats-format = Print readable text or JSON
+cli-script-language = Language: {$locale}
+cli-script-untranslated = untranslated
+cli-script-if = If {$condition}
+cli-script-otherwise = Otherwise
+cli-script-case = If {$condition} is {$case}
+cli-script-case-other = If {$condition} is anything else
+cli-script-requires = needs {$condition}
+cli-script-end = End
+cli-script-effect = {$mode} effect {$call}
+cli-export-written = wrote {$output}
+cli-stats-total = {$words ->
+    [one] {$words} word
+   *[other] {$words} words
+} in {$lines ->
+    [one] {$lines} line or choice
+   *[other] {$lines} lines and choices
+}, about {$time} read aloud at {$pace} words a minute
+cli-stats-speakers-heading = Speakers
+cli-stats-speaker = {"  "}{$speaker}: {$words ->
+    [one] {$words} word
+   *[other] {$words} words
+} in {$lines ->
+    [one] {$lines} line
+   *[other] {$lines} lines
+}, about {$time}
+cli-stats-no-speaker = no speaker
+cli-stats-choices = {"  "}player choices: {$words ->
+    [one] {$words} word
+   *[other] {$words} words
+} in {$count ->
+    [one] {$count} choice
+   *[other] {$count} choices
+}
+cli-stats-stretches-heading = Longest stretches without a choice
+cli-stats-stretch = {"  "}{$first} to {$last}, from {$block}: {$lines ->
+    [one] {$lines} line
+   *[other] {$lines} lines
+}, {$words ->
+    [one] {$words} word
+   *[other] {$words} words
+}, about {$time}
+cli-stats-no-stretches = {"  "}none: every conversation starts with a choice
+cli-stats-minutes = {$minutes} min {$seconds} s
+cli-stats-seconds = {$seconds} s
+cli-error-block-unknown = the project has no block {$block}
+cli-error-export-output = can't tell what to write from {$output}; name it .md or .html
 cli-help-command-recording = Report, export and import recording handoffs
 cli-help-command-recording-status = Report which lines need recording, are recorded, or changed since they were recorded
 cli-help-command-recording-export = Export a recording script for selected lines as CSV or JSON
@@ -580,7 +637,7 @@ cli-error-catalog-malformed = catalogue {$catalog} is not valid PO: {$detail}
 cli-error-catalog-refresh = cannot refresh catalogue {$catalog}: {$detail}
 cli-error-catalog-changed = catalogue {$catalog} changed during the refresh; run the refresh again
 cli-error-coverage-requirements = failed to parse coverage requirements {$path}: {$source}
-cli-error-recording-locale = no catalogue declares Language `{$locale}`; add one to [discovery].catalogs
+cli-error-catalog-locale = no catalogue declares Language `{$locale}`; add one to [discovery].catalogs
 cli-error-recording-sidecar = recording sidecar {$sidecar} is invalid: {$detail}
 cli-error-recording-handoff = handoff {$file} is invalid: {$detail}
 cli-error-fixture-condition-values-used-up = condition `{$query}` was checked again, but the fixture's [conditions] lists only { $listed ->

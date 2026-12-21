@@ -153,6 +153,10 @@ impl CliError {
                 MsgId::CliErrorStableIdBaseline,
                 [("reference", reference.clone()), ("detail", detail.clone())],
             ),
+            Self::ExportOutput { output } => messages.format(
+                MsgId::CliErrorExportOutput,
+                [("output", display_path(output))],
+            ),
             Self::OutputOverwritesInput { output, input } => messages.format(
                 MsgId::CliErrorOutputOverwritesInput,
                 [

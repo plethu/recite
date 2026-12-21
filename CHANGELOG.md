@@ -8,6 +8,10 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- `recite export` writes a project's dialogue as a Markdown or HTML script for table reads and
+  recording sessions. `--locale` writes a translation.
+- `recite stats` counts words per speaker and in the player's choices, estimates reading time and
+  lists the longest stretches without a choice.
 - `recite report --since REF` shows a reviewer what a change does to the dialogue, in one place:
   - lines and choices added, revised or removed
   - removed IDs, whose translations and saves no longer match

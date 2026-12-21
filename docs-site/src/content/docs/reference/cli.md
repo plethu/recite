@@ -16,16 +16,16 @@ diagnostics with stable codes; runtime and filesystem failures exit non-zero.
 Top-level commands operate on dialogue source or compiled assets; grouped commands manage IDs,
 prose, catalogues, recordings, schemas, projects, and saves:
 
-| Group       | Commands                                                                                                                                           |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`        | `check`, `assign`, `rename`, `reassign`                                                                                                            |
-| `prose`     | `check`                                                                                                                                            |
-| `catalog`   | `status`, `refresh`                                                                                                                                |
-| `recording` | `status`, `export`, `import`                                                                                                                       |
-| `schema`    | `inspect`, `export`, `check`                                                                                                                       |
-| `project`   | `validate`, `upgrade`                                                                                                                              |
-| `save`      | `impact`, `inspect`                                                                                                                                |
-| Top-level   | `new`, `validate`, `fmt`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `report`, `play`, `bench`, `import`, `explain`, `completions` |
+| Group       | Commands                                                                                                                                                              |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`        | `check`, `assign`, `rename`, `reassign`                                                                                                                               |
+| `prose`     | `check`                                                                                                                                                               |
+| `catalog`   | `status`, `refresh`                                                                                                                                                   |
+| `recording` | `status`, `export`, `import`                                                                                                                                          |
+| `schema`    | `inspect`, `export`, `check`                                                                                                                                          |
+| `project`   | `validate`, `upgrade`                                                                                                                                                 |
+| `save`      | `impact`, `inspect`                                                                                                                                                   |
+| Top-level   | `new`, `validate`, `fmt`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `report`, `export`, `stats`, `play`, `bench`, `import`, `explain`, `completions` |
 
 Run `recite <group>` to list its commands, or `recite <group> <command> --help` for full flag help.
 
@@ -302,6 +302,24 @@ show_unavailable_choices = true
 choices keep `>`, unavailable choices print their reason, condition rows print `yes`/`no`, and every
 action works via typed input (choice ID or index, typed condition values, Enter or `ack` for
 blocking effects).
+
+## Scripts
+
+### `recite export [PROJECT_ROOT] [-o <OUTPUT>] [--locale <LOCALE>] [--scene <SCENE>]... [--block <BLOCK>]...`
+
+Writes a project's dialogue as a readable script for table reads and recording sessions. The output
+file's extension picks the format: `.md` or `.html`. Without `-o`, it prints Markdown. For a PDF,
+print the HTML from a browser.
+
+`--locale` writes a translation. Untranslated text stays in the source language and is marked.
+`--scene` limits the script to blocks a scene can reach, and `--block` to single blocks. Both can be
+repeated.
+
+### `recite stats [PROJECT_ROOT] [--locale <LOCALE>] [--scene <SCENE>]... [--block <BLOCK>]... [OPTIONS]`
+
+Counts words per speaker and in the player's choices, estimates reading time and lists the longest
+stretches without a choice. `--pace` sets the reading speed in words a minute (default 183) and
+`--longest` how many stretches to list (default 5). `--format json` writes JSON.
 
 ## Reviewing a change
 

@@ -129,6 +129,8 @@ impl Command {
             | Self::Catalog(_)
             | Self::Coverage(_)
             | Self::Report(_)
+            | Self::Export(_)
+            | Self::Stats(_)
             | Self::Recording(_)
             | Self::Schema(SchemaCommand::Inspect(_) | SchemaCommand::Check(_))
             | Self::Project(ProjectCommand::Validate(_) | ProjectCommand::Upgrade(_))

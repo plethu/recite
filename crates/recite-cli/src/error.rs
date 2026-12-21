@@ -127,6 +127,10 @@ pub(crate) enum CliError {
         output: PathBuf,
         input: PathBuf,
     },
+    /// `export --output` names a file whose extension picks no format.
+    ExportOutput {
+        output: PathBuf,
+    },
     PlayEof {
         field: &'static str,
     },

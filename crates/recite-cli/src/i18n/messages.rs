@@ -37,6 +37,11 @@ impl Messages {
             .map_err(|error| error.to_string())
     }
 
+    /// The BCP 47 tag of the language the messages are in.
+    pub(crate) fn locale(&self) -> &str {
+        self.catalog.locale()
+    }
+
     pub(crate) fn text(&self, id: MsgId) -> String {
         self.catalog.text(id)
     }

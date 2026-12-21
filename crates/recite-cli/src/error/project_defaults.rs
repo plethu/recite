@@ -29,6 +29,8 @@ pub(crate) enum ProjectDefaultError {
     BlockAmbiguous { asset: String, blocks: Vec<String> },
     /// `--scene` named no scene of the project.
     SceneUnknown { scene: String, scenes: Vec<String> },
+    /// `--block` named no block of the project.
+    BlockUnknown { block: String },
     /// A fixture's `[dialogue] scene` named no scene of the project.
     FixtureSceneUnknown {
         fixture: String,
@@ -105,6 +107,7 @@ impl std::fmt::Display for ProjectDefaultError {
                 "recite.project.toml has no scene {scene}; its scenes are {}",
                 scenes.join(", ")
             ),
+            Self::BlockUnknown { block } => write!(formatter, "the project has no block {block}"),
             Self::FixtureSceneUnknown {
                 fixture,
                 scene,
@@ -177,6 +180,9 @@ impl ProjectDefaultError {
                 MsgId::CliErrorSceneUnknown,
                 [("scene", scene.clone()), ("scenes", scenes.join(", "))],
             ),
+            Self::BlockUnknown { block } => {
+                messages.format(MsgId::CliErrorBlockUnknown, [("block", block.clone())])
+            }
             Self::FixtureSceneUnknown {
                 fixture,
                 scene,

@@ -62,7 +62,7 @@ pub fn recording_items(
                 .iter()
                 .filter_map(|key| {
                     let entry = metadata.iter().find(|entry| &entry.key == key)?;
-                    Some((key.clone(), value_text(&entry.value)))
+                    Some((key.clone(), metadata_text(&entry.value)))
                 })
                 .collect::<Vec<_>>();
             let span = &dialogue.source_maps[line.source_map.as_u32() as usize].span;
@@ -120,7 +120,8 @@ fn collect_lines(dialogue: &CompiledDialogue, range: StatementRange, lines: &mut
     }
 }
 
-fn value_text(value: &Value) -> String {
+/// A metadata value as an author would write it, with array items joined by commas.
+pub(super) fn metadata_text(value: &Value) -> String {
     fn scalar(value: &ScalarValue) -> String {
         match value {
             ScalarValue::String(text) => text.clone(),

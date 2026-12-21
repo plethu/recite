@@ -4,7 +4,9 @@ use clap::{Args, Parser, Subcommand};
 
 mod edits;
 mod localisation;
+mod play;
 mod save;
+mod script;
 pub(crate) use edits::{
     AssignIdsArgs, BlockCommand, CheckIdsArgs, IdCommand, IdProjectArgs, RenameBlockArgs,
 };
@@ -12,8 +14,10 @@ pub(crate) use localisation::{
     CatalogCommand, CatalogProjectArgs, CatalogStatusArgs, ExportState, HandoffFormat,
     RecordingCommand, RecordingExportArgs, RecordingImportArgs, RecordingStatusArgs, ReportFormat,
 };
+pub(crate) use play::{PlayArgs, PlayKeymap, PlayUi};
 use recite_core::DiagnosticCategory;
 pub(crate) use save::{SaveCommand, SaveImpactArgs, SaveInspectArgs};
+pub(crate) use script::{ExportArgs, ExportFormat, ScriptSelectionArgs, StatsArgs};
 
 #[derive(Debug, Parser)]
 #[command(name = "recite", version)]
@@ -59,6 +63,8 @@ pub(crate) enum Command {
     Trace(TraceArgs),
     Coverage(CoverageArgs),
     Report(ReportArgs),
+    Export(ExportArgs),
+    Stats(StatsArgs),
     Play(PlayArgs),
     Bench(BenchArgs),
     Completions(CompletionsArgs),
@@ -342,37 +348,6 @@ pub(crate) enum ChangeReportFormat {
     Text,
     Markdown,
     Json,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
-pub(crate) enum PlayUi {
-    Auto,
-    Tui,
-    Plain,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
-pub(crate) enum PlayKeymap {
-    Standard,
-    Vim,
-}
-
-#[derive(Debug, Args)]
-pub(crate) struct PlayArgs {
-    #[arg(value_name = "PATH")]
-    pub(crate) target: Option<PathBuf>,
-    #[arg(long)]
-    pub(crate) scene: Option<String>,
-    #[arg(long)]
-    pub(crate) block: Option<String>,
-    #[arg(long, value_enum, default_value_t = PlayUi::Auto)]
-    pub(crate) ui: PlayUi,
-    #[arg(long, value_enum)]
-    pub(crate) keymap: Option<PlayKeymap>,
-    #[arg(long)]
-    pub(crate) locale: Option<String>,
-    #[arg(long)]
-    pub(crate) catalog: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]

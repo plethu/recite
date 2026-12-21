@@ -126,6 +126,8 @@ fn authoring_requires_each_schema_lsp_and_catalogue_case_with_paired_counters() 
         summary("dialogue_change_report", "scenes_100"),
         summary("dialogue_change_report", "unchanged_100"),
         summary("dialogue_change_report", "long_blocks_10"),
+        summary("dialogue_script", "blocks_100"),
+        summary("dialogue_script", "blocks_1000"),
     ])
     .collect::<Vec<_>>();
     check_summaries(

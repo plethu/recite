@@ -14,6 +14,9 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
     if let Some(key) = super::report_message_ids::key(id) {
         return Some(key);
     }
+    if let Some(key) = super::script_message_ids::key(id) {
+        return Some(key);
+    }
     match id {
         super::MsgId::CliHelpAbout => Some("cli-help-about"),
         super::MsgId::CliHelpUsageHeading => Some("cli-help-usage-heading"),
@@ -151,6 +154,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliHelpGroupBuilding => Some("cli-help-group-building"),
         super::MsgId::CliHelpGroupLocalisation => Some("cli-help-group-localisation"),
         super::MsgId::CliHelpGroupRunning => Some("cli-help-group-running"),
+        super::MsgId::CliHelpGroupScripts => Some("cli-help-group-scripts"),
         super::MsgId::CliHelpGroupHelp => Some("cli-help-group-help"),
         super::MsgId::CliSuccessOk => Some("cli-success-ok"),
         super::MsgId::CliNoteLabel => Some("cli-note-label"),
@@ -305,7 +309,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliErrorCatalogRefresh => Some("cli-error-catalog-refresh"),
         super::MsgId::CliErrorCatalogChanged => Some("cli-error-catalog-changed"),
         super::MsgId::CliErrorCoverageRequirements => Some("cli-error-coverage-requirements"),
-        super::MsgId::CliErrorRecordingLocale => Some("cli-error-recording-locale"),
+        super::MsgId::CliErrorCatalogLocale => Some("cli-error-catalog-locale"),
         super::MsgId::CliErrorRecordingSidecar => Some("cli-error-recording-sidecar"),
         super::MsgId::CliErrorRecordingHandoff => Some("cli-error-recording-handoff"),
         super::MsgId::CliErrorMissingFixtureChoice => Some("cli-error-missing-fixture-choice"),

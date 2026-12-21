@@ -7,6 +7,7 @@ mod project;
 mod prose;
 mod recording;
 mod save;
+mod script;
 
 use args::{
     localise_paths, localise_project_schema, localise_runtime_args, localise_schema, set_about,
@@ -334,6 +335,7 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
                 set_arg_help(command, id, messages.text(message), messages);
             }
         }
+        "export" | "stats" => script::localise(command, messages, &path),
         "play" => {
             set_about(command, messages.text(MsgId::CliHelpCommandPlay));
             for (id, message) in [
