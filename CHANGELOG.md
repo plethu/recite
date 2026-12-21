@@ -8,10 +8,8 @@ versions before 1.0.
 
 ## [Unreleased]
 
-- `recite-bevy` can play any number of dialogue sessions at once, so background barks can run during
-  the main conversation. Spawn a `ReciteSession` on an entity and drive it with
-  `ReciteSessionRequest` and `ReciteSessionOutput`. `ReciteOwner`, `ReciteRequest` and
-  `ReciteOutput` work as before.
+- `recite-bevy` can now play more than one dialogue at once, such as barks during the main
+  conversation. Each extra one is a `ReciteSession` component on its own entity.
 - `recite export` writes a project's dialogue as a Markdown or HTML script for table reads and
   recording sessions. `--locale` writes a translation.
 - `recite stats` counts words per speaker and in the player's choices, estimates reading time and

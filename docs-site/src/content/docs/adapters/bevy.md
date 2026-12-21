@@ -128,21 +128,24 @@ fn handle_outputs(
 
 ### Core resources and messages
 
-| Type                  | Role                                                                                                                                                                   |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ReciteOwner`         | Singleton resource owning the main conversation's session.                                                                                                             |
-| `ReciteRequest`       | `Start(ReciteStart)` (or `ReciteRequest::start(handle)`), `SelectChoice(ChoiceId)`, `RecheckPrompt`, `AcknowledgeEffect`, `Snapshot`, `Restore(ReciteRestore)`, `End`. |
-| `ReciteOutput`        | Ordered response with monotonic sequence (`Dialogue`, `Snapshot`, `Resumed`, `ResumeFallback`, `Error`).                                                               |
-| `ReciteConditions`    | Pure read-only condition callbacks (`(&World, &ConditionQuery) -> Result<ConditionValue, ConditionEvaluationError>`).                                                  |
-| `ReciteCatalog`       | Optional gettext PO catalogues (`ReciteCatalog.0.import_po(locale, path, text)`), borrowed on every step.                                                              |
-| `ReciteInterpolation` | Caller-owned placeholder values (kept separate from serialised saves).                                                                                                 |
-| `ReciteAssetStatus`   | Emits `ReciteAssetImport::Accepted` or `Rejected` with content fingerprints and retained revisions.                                                                    |
+| Type                                          | Role                                                                                                                                                                            |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ReciteOwner`                                 | Singleton resource owning the main conversation's session.                                                                                                                      |
+| `ReciteRequest`                               | `Start(ReciteStart)` (or `ReciteRequest::start(handle)`), `SelectChoice(ChoiceId)`, `RecheckPrompt`, `AcknowledgeEffect`, `Snapshot`, `Restore(ReciteRestore)`, `End`.          |
+| `ReciteOutput`                                | Ordered response with monotonic sequence (`Dialogue`, `Snapshot`, `Resumed`, `ResumeFallback`, `Error`).                                                                        |
+| `ReciteConditions`                            | Pure read-only condition callbacks (`(&World, &ConditionQuery) -> Result<ConditionValue, ConditionEvaluationError>`). `register_with_session` also passes the session's entity. |
+| `ReciteCatalog`                               | Optional gettext PO catalogues (`ReciteCatalog.0.import_po(locale, path, text)`), borrowed on every step.                                                                       |
+| `ReciteInterpolation`                         | Caller-owned placeholder values (kept separate from serialised saves).                                                                                                          |
+| `ReciteAssetStatus`                           | Emits `ReciteAssetImport::Accepted` or `Rejected` with content fingerprints and retained revisions.                                                                             |
+| `ReciteSession`                               | Component holding an extra session.                                                                                                                                             |
+| `ReciteSessionRequest`, `ReciteSessionOutput` | A `ReciteRequest` for, or output from, the session on the named entity.                                                                                                         |
+| `ReciteSessionMissing`                        | Hands back a request whose entity has no session.                                                                                                                               |
+| `ReciteSessionInterpolation`                  | Component holding a session's own placeholder values, used before `ReciteInterpolation`.                                                                                        |
 
 ### More than one session at a time
 
-`ReciteOwner`, `ReciteRequest` and `ReciteOutput` handle the main conversation. To play other
-dialogue at the same time, such as background barks, spawn a `ReciteSession` on its own entity and
-drive it with `ReciteSessionRequest` and `ReciteSessionOutput`, which both name that entity.
+To play barks or other dialogue during the main conversation, spawn a `ReciteSession` on its own
+entity:
 
 ```rust
 use bevy_asset::Handle;
@@ -158,6 +161,7 @@ fn bark(commands: &mut Commands, speaker: Entity, dialogue: Handle<ReciteDialogu
         .spawn((ReciteSession::default(), ChildOf(speaker)))
         .id();
     let start = ReciteRequest::start(dialogue);
+    // A `MessageWriter` could send this before the entity exists.
     commands.write_message(ReciteSessionRequest::new(session, start));
 }
 
@@ -188,17 +192,9 @@ fn handle_barks(
 }
 ```
 
-Send the first request with `commands.write_message` so it can't arrive before the entity exists.
-Two sessions playing the same dialogue emit the same effect IDs, so acknowledge an effect on the
-session its output names. A child of the speaker despawns with them, and a request to an entity with
-no session comes back as a `ReciteSessionMissing` message.
-
-A `ReciteSessionInterpolation` component supplies a session's own placeholder values; names it lacks
-come from `ReciteInterpolation`. `ReciteConditions::register_with_session` gives a condition handler
-the session's entity, or `None` for the main conversation.
-
-To save a session, call `ReciteSession::snapshot()` and store it under your own ID, because entity
-IDs change between runs. To load, spawn a new session and send it `Restore`.
+Two sessions can share effect IDs, so acknowledge each effect on the session its output names. Save
+each session with `ReciteSession::snapshot()` under an ID of your own, since entity IDs change
+between runs.
 
 ### Saving and restoring
 

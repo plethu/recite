@@ -5,8 +5,8 @@ use recite_runtime::{EffectAck, resume::ResumeOptions};
 
 use crate::ReciteDialogueAsset;
 
-/// What to do with one session: the one [`ReciteOwner`](crate::ReciteOwner) holds when sent on its
-/// own, or an entity's when sent in a [`ReciteSessionRequest`](crate::ReciteSessionRequest).
+/// Ordered commands for the main conversation's session, or for another in a
+/// [`ReciteSessionRequest`](crate::ReciteSessionRequest).
 #[derive(Message, Clone, Debug)]
 #[non_exhaustive]
 pub enum ReciteRequest {

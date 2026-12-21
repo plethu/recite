@@ -2,7 +2,7 @@
 //!
 //! Add [`RecitePlugin`] after Bevy's `AssetPlugin`. Send [`ReciteRequest`] messages in order and
 //! read [`ReciteOutput`] messages after [`ReciteSet::ProcessRequests`]; the [`ReciteOwner`]
-//! resource holds that session. To play more than one at a time, spawn a [`ReciteSession`] for each.
+//! resource holds that session. For more at once, spawn a [`ReciteSession`] for each.
 //! The adapter never executes game-side effects.
 
 mod asset;

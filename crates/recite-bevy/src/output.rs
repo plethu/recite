@@ -18,7 +18,7 @@ pub struct ReciteOutput {
     pub value: ReciteOutputValue,
 }
 
-/// One observed result of a [`ReciteSession`](crate::ReciteSession), numbered within that session.
+/// One result of a [`ReciteSession`](crate::ReciteSession), numbered within that session.
 #[derive(Message, Clone, Debug)]
 #[non_exhaustive]
 pub struct ReciteSessionOutput {
@@ -27,9 +27,8 @@ pub struct ReciteSessionOutput {
     pub value: ReciteOutputValue,
 }
 
-/// A request that named an entity with no [`ReciteSession`](crate::ReciteSession), handed back
-/// unapplied. Either the session despawned after the request was sent, or the request arrived before
-/// it spawned; [`ReciteSession`](crate::ReciteSession) says how to avoid the second.
+/// Hands back a request whose entity has no [`ReciteSession`](crate::ReciteSession), because it has
+/// despawned or hasn't spawned yet.
 #[derive(Message, Clone, Debug)]
 #[non_exhaustive]
 pub struct ReciteSessionMissing {

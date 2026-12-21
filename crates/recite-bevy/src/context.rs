@@ -42,10 +42,9 @@ impl ReciteConditions {
         self.register_with_session(name, move |world, _, query| handler(world, query));
     }
 
-    /// Registers a handler whose answer depends on who is asking. It also receives the
-    /// [`ReciteSession`](crate::ReciteSession) entity, or `None` for
-    /// [`ReciteOwner`](crate::ReciteOwner)'s session. The session itself reads as idle while the
-    /// handler runs.
+    /// Like [`register`](Self::register), but the handler also receives the
+    /// [`ReciteSession`](crate::ReciteSession)'s entity, or `None` for the main conversation. That
+    /// session reads as idle while the handler runs.
     pub fn register_with_session(
         &mut self,
         name: impl Into<String>,
@@ -123,7 +122,7 @@ pub struct ReciteCatalog(pub ReciteDialogueCatalog);
 #[derive(Resource, Default)]
 pub struct ReciteInterpolation(pub InterpolationValues);
 
-/// Interpolation values for one [`ReciteSession`](crate::ReciteSession), on the same entity. A name
-/// it lacks falls back to [`ReciteInterpolation`].
+/// A [`ReciteSession`](crate::ReciteSession)'s own interpolation values, on the same entity. They're
+/// used before [`ReciteInterpolation`].
 #[derive(Component, Default)]
 pub struct ReciteSessionInterpolation(pub InterpolationValues);

@@ -14,8 +14,7 @@ mod state;
 pub use request::{ReciteRequest, ReciteRestore, ReciteStart};
 use state::SessionState;
 
-/// The session that plain [`ReciteRequest`] messages drive, for a game with one conversation at a
-/// time. For more, spawn a [`ReciteSession`] for each.
+/// The main conversation's session, driven by [`ReciteRequest`] messages.
 #[derive(Resource, Debug, Default)]
 pub struct ReciteOwner(SessionState);
 
@@ -31,13 +30,11 @@ impl ReciteOwner {
     }
 }
 
-/// A session of its own, for dialogue that runs alongside the main conversation, such as barks.
+/// An extra session, such as a bark, driven by [`ReciteSessionRequest`] messages. Spawn it as a child
+/// of its speaker to despawn it with them.
 ///
-/// Spawn it on its own entity, then send it a [`ReciteSessionRequest`]. Make it a child of whoever
-/// speaks and it despawns with them; on the speaker's own entity it would limit them to one.
-///
-/// Send the first request with `Commands::write_message`, from the system that spawns the session.
-/// One sent with a `MessageWriter` can arrive before the entity exists.
+/// Send the first request with `Commands::write_message`: a `MessageWriter` could send it before the
+/// entity exists.
 #[derive(Component, Debug, Default)]
 pub struct ReciteSession(SessionState);
 
@@ -52,17 +49,15 @@ impl ReciteSession {
         self.0.active_revision()
     }
 
-    /// The bytes [`ReciteRequest::Snapshot`] emits, for a system that saves every session at once.
-    /// Entity IDs change between runs, so store each snapshot under an ID the game owns.
+    /// The bytes [`ReciteRequest::Snapshot`] emits. Store them under an ID of your own, since entity
+    /// IDs change between runs.
     pub fn snapshot(&self) -> Result<Vec<u8>, AdapterError> {
         self.0.snapshot()
     }
 }
 
-/// A request for the [`ReciteSession`] on `session`.
-///
-/// Effect IDs are unique only within a session, so two sessions playing the same dialogue emit the
-/// same ones. Acknowledge an effect on the session its output names.
+/// A request for the [`ReciteSession`] on `session`. Two sessions can share effect IDs, so
+/// acknowledge each effect on the session its output names.
 #[derive(Message, Clone, Debug)]
 #[non_exhaustive]
 pub struct ReciteSessionRequest {
