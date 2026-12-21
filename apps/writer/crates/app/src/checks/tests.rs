@@ -1,0 +1,190 @@
+use super::*;
+use crate::test_support::{open, save};
+use recite_writer_model::View;
+use std::error::Error;
+use std::fs;
+use std::process::Command;
+use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+
+const RELEASED: &str = ":: start default\n> @arrive\n  The ferry docks.\n-> town\n\n:: town\n> @square\n  The square is quiet.\n! blocking open_map(town)\n> @fold\n  You fold the map.\n-> END\n";
+const SAVES: &str = "[saves]\nbaseline = \"v1\"\n";
+const CATALOGS: &str = "[discovery]\ncatalogs = [\"*.po\"]\n";
+
+fn project(settings: &str, catalogue: &str) -> Result<tempfile::TempDir, Box<dyn Error>> {
+    let directory = tempfile::tempdir()?;
+    let root = directory.path();
+    fs::write(
+        root.join("recite.project.toml"),
+        format!(
+            "format_version = 1\n{settings}[[scenes]]\nid = \"harbour\"\nasset = \"build/dialogue.recitec\"\nblock = \"start\"\nparticipants = [\"narrator\"]\n"
+        ),
+    )?;
+    fs::write(root.join("scene.recite"), RELEASED)?;
+    fs::write(root.join("fr.po"), catalogue)?;
+    Ok(directory)
+}
+
+fn release(directory: &tempfile::TempDir) -> Result<(), Box<dyn Error>> {
+    for args in [
+        &["init", "-q"][..],
+        &["add", "recite.project.toml", "scene.recite"],
+        &["commit", "-q", "-m", "release"],
+        &["tag", "v1"],
+    ] {
+        let status = Command::new("git")
+            .arg("-C")
+            .arg(directory.path())
+            .args(["-c", "user.name=Recite"])
+            .args(["-c", "user.email=recite@example.invalid"])
+            .args(["-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"])
+            .args(args)
+            .status()?;
+        assert!(status.success(), "git {args:?}");
+    }
+    Ok(())
+}
+
+/// A Writer bound to both workers' channels, as the frontend binds them.
+struct Bound {
+    writer: Writer,
+    translations: UnboundedReceiver<TranslationRequest>,
+    saves: UnboundedReceiver<SaveImpactRequest>,
+    checker: TranslationChecker,
+    analyzer: ImpactAnalyzer,
+}
+
+impl Bound {
+    fn open(directory: &tempfile::TempDir) -> Result<Self, Box<dyn Error>> {
+        let mut writer = open(directory)?;
+        let (sender, translations) = unbounded_channel();
+        writer.translations.sender = Some(sender);
+        let (sender, saves) = unbounded_channel();
+        writer.save_impact.sender = Some(sender);
+        Ok(Self {
+            writer,
+            translations,
+            saves,
+            checker: TranslationChecker::default(),
+            analyzer: ImpactAnalyzer::default(),
+        })
+    }
+
+    /// Run everything the workers have been asked for; returns how many save checks ran.
+    fn settle(&mut self) -> usize {
+        self.writer.check_project_if_needed();
+        while let Ok(request) = self.translations.try_recv() {
+            self.writer
+                .accept_translations(request.compare(&mut self.checker));
+        }
+        let mut ran = 0;
+        while let Ok(request) = self.saves.try_recv() {
+            self.writer
+                .accept_save_impact(request.execute(&mut self.analyzer));
+            ran += 1;
+        }
+        ran
+    }
+
+    fn edit(&mut self, from: &str, to: &str) -> Result<(), Box<dyn Error>> {
+        let document = self.writer.session.model().document();
+        let source = document.source().replace(from, to);
+        self.writer.session.edit(|model| {
+            model.select(View::Source)?;
+            model.set_draft(source);
+            model.apply()
+        })?;
+        Ok(())
+    }
+
+    fn beats(&self, kind: FindingKind) -> Vec<String> {
+        self.writer
+            .findings()
+            .into_iter()
+            .filter(|finding| finding.kind == kind)
+            .map(|finding| finding.beat)
+            .collect()
+    }
+}
+
+#[test]
+fn a_saved_edit_marks_the_beat_whose_saves_fall_back() -> Result<(), Box<dyn Error>> {
+    let directory = project(SAVES, "")?;
+    release(&directory)?;
+    let mut bound = Bound::open(&directory)?;
+    bound.settle();
+    assert_eq!(bound.writer.findings(), []);
+
+    bound.edit("open_map(town)", "open_map(harbour)")?;
+    assert_eq!(bound.settle(), 0, "only saved files are compared");
+    save(&mut bound.writer)?;
+    assert_eq!(bound.settle(), 1);
+    let findings = bound.writer.findings();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0].beat, "town");
+    assert_eq!(findings[0].kind, FindingKind::Saves);
+    assert!(findings[0].text.starts_with("1 save point in block `town`"));
+    // It is not a problem with the scene.
+    assert_eq!(bound.writer.beat_problems(), []);
+
+    // Text moving above it does not move it to another beat.
+    bound.edit(
+        "  The ferry docks.\n",
+        "  The ferry docks.\n> @wait\n  You wait.\n",
+    )?;
+    bound.settle();
+    assert_eq!(bound.beats(FindingKind::Saves), ["town"]);
+    Ok(())
+}
+
+#[test]
+fn a_release_that_is_missing_is_explained() -> Result<(), Box<dyn Error>> {
+    let directory = project(SAVES, "")?;
+    let mut bound = Bound::open(&directory)?;
+    bound.settle();
+    assert_eq!(bound.writer.findings(), []);
+    let [warning] = bound.writer.save_impact_warnings() else {
+        panic!("one warning");
+    };
+    assert!(warning.contains("`v1`"), "{warning}");
+    Ok(())
+}
+
+#[test]
+fn untranslated_text_marks_its_beat_as_it_is_written() -> Result<(), Box<dyn Error>> {
+    let entry =
+        |id: &str, text: &str| format!("msgctxt \"{id}\"\nmsgid \"{text}\"\nmsgstr \"x\"\n\n");
+    let translated = [
+        entry("arrive", "The ferry docks."),
+        entry("square", "The square is quiet."),
+        entry("fold", "You fold the map."),
+    ]
+    .concat();
+    let directory = project(CATALOGS, &translated)?;
+    let mut bound = Bound::open(&directory)?;
+    bound.settle();
+    assert_eq!(bound.writer.findings(), []);
+
+    bound.edit("The square is quiet.", "The square is loud.")?;
+    bound.settle();
+    assert_eq!(bound.beats(FindingKind::Translation), ["town"]);
+
+    // The catalogue catches up without the scene changing.
+    fs::write(
+        directory.path().join("fr.po"),
+        translated.replace("The square is quiet.", "The square is loud.") + "# checked\n",
+    )?;
+    bound.writer.recheck_translations();
+    bound.settle();
+    assert_eq!(bound.writer.findings(), []);
+    Ok(())
+}
+
+#[test]
+fn a_project_with_neither_setting_asks_for_no_checks() -> Result<(), Box<dyn Error>> {
+    let directory = project("", "")?;
+    let mut bound = Bound::open(&directory)?;
+    bound.writer.check_project_if_needed();
+    assert!(bound.translations.try_recv().is_err());
+    assert!(bound.saves.try_recv().is_err());
+    Ok(())
+}

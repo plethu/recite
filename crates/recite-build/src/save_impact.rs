@@ -28,10 +28,17 @@ pub enum Trigger {
 pub struct ProjectImpact {
     /// Canonical project root.
     pub root: PathBuf,
-    /// Diagnostics on block headers, by canonical source path.
-    pub sources: BTreeMap<PathBuf, Vec<Diagnostic>>,
+    /// Findings on block headers, by canonical source path.
+    pub sources: BTreeMap<PathBuf, Vec<BlockImpact>>,
     /// Diagnostics for removed blocks, on the manifest.
     pub manifest: Option<ManifestImpact>,
+}
+
+/// Why some saves in one block fall back. The block outlives the span in text edited since.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BlockImpact {
+    pub block: String,
+    pub diagnostic: Diagnostic,
 }
 
 #[derive(Clone, Debug, PartialEq)]

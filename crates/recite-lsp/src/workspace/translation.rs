@@ -67,7 +67,7 @@ impl TranslationService {
         {
             return cached.findings.clone();
         }
-        let findings = untranslated_blocks(key, text, &catalogs);
+        let findings = untranslated_blocks(key, text, catalogs.iter());
         if documents.len() >= MAX_CACHED_DOCUMENTS {
             documents.clear();
         }

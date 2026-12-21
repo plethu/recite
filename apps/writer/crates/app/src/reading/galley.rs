@@ -112,11 +112,23 @@ impl Writer {
         }
         self.attention.request_problem_focus();
     }
+    /// The beat of the open scene that `span` is in: the last to start at or before its line.
+    pub(crate) fn beat_at(&self, span: &recite_core::SourceSpan) -> Option<String> {
+        self.session
+            .model()
+            .document()
+            .block_summaries()
+            .iter()
+            .filter(|block| {
+                block.span().file == span.file && block.span().start.line() <= span.start.line()
+            })
+            .max_by_key(|block| block.span().start.line())
+            .map(|block| block.id().to_string())
+    }
     /// The first problem in each beat of the open scene, by beat id, in source order. A problem
     /// belongs to the last beat that starts at or before its line. Prose findings are notes, not
     /// problems: they are listed under the manuscript but never mark a beat.
     pub fn beat_problems(&self) -> Vec<(String, String)> {
-        let blocks = self.session.model().document().block_summaries();
         let all = self.problems();
         let mut problems: Vec<(String, String)> = Vec::new();
         for diagnostic in all
@@ -124,17 +136,9 @@ impl Writer {
             .filter(|problem| problem.prose.is_none())
             .map(|problem| problem.diagnostic)
         {
-            let line = diagnostic.span.start.line();
-            let Some(block) = blocks
-                .iter()
-                .filter(|block| {
-                    block.span().file == diagnostic.span.file && block.span().start.line() <= line
-                })
-                .max_by_key(|block| block.span().start.line())
-            else {
+            let Some(id) = self.beat_at(&diagnostic.span) else {
                 continue;
             };
-            let id = block.id().to_string();
             if problems.iter().all(|(beat, _)| beat != &id) {
                 problems.push((id, diagnostic.message.clone()));
             }

@@ -46,6 +46,9 @@ pub struct ProjectFiles {
     saved: std::sync::Arc<str>,
     root: PathBuf,
     prose: Option<std::sync::Arc<crate::prose::Configuration>>,
+    checks: std::sync::Arc<crate::checks::Configuration>,
+    /// Counts what has changed in the project's saved files, for checks that read them.
+    saves: u64,
     context: std::sync::Arc<ProjectContext>,
     search: std::sync::Arc<recite_writer_model::SearchIndex>,
     recovery: RecoveryStore,
@@ -69,6 +72,13 @@ impl ProjectFiles {
     /// The project's `[prose]` configuration, present only when it enables checking.
     pub fn prose(&self) -> Option<&std::sync::Arc<crate::prose::Configuration>> {
         self.prose.as_ref()
+    }
+    pub fn checks(&self) -> &std::sync::Arc<crate::checks::Configuration> {
+        &self.checks
+    }
+    /// Changes whenever a document is saved or the project is read again.
+    pub const fn saved_revision(&self) -> u64 {
+        self.saves
     }
     pub fn open_with_control(path: &Path, control: &dyn WorkControl) -> Result<Self, FileError> {
         Self::open_requested_with_control(path, None, control)
@@ -118,6 +128,7 @@ impl ProjectFiles {
             .map(|d| (d.path().to_owned(), d.key().as_str().to_owned()))
             .collect();
         let prose = crate::prose::Configuration::capture(&report);
+        let checks = crate::checks::Configuration::capture(&report);
         let manifest = manifest::ManifestDraft::open(&root)?;
         let watch = crate::external::Watch::new(&root);
         control.checkpoint()?;
@@ -143,6 +154,8 @@ impl ProjectFiles {
             search,
             root,
             prose,
+            checks,
+            saves: 0,
         })
     }
 

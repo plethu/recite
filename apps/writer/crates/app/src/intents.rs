@@ -43,6 +43,7 @@ impl Writer {
         self.resume_external_notices();
         self.resume_linked_editor();
         self.check_prose_if_needed();
+        self.check_project_if_needed();
     }
 }
 

@@ -25,6 +25,7 @@ pub mod messages;
 pub mod navigation;
 pub mod prose;
 
+pub mod checks;
 pub mod choices;
 pub mod localisation;
 pub mod names;

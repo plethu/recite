@@ -61,11 +61,12 @@ impl TranslationCatalog {
 
 /// One finding on the header of each block with text that some of `catalogs` lack.
 #[must_use]
-pub fn untranslated_blocks(
+pub fn untranslated_blocks<'a>(
     key: &str,
     source: &str,
-    catalogs: &[TranslationCatalog],
+    catalogs: impl IntoIterator<Item = &'a TranslationCatalog>,
 ) -> Vec<Diagnostic> {
+    let catalogs = catalogs.into_iter().collect::<Vec<_>>();
     if catalogs.is_empty() {
         return Vec::new();
     }

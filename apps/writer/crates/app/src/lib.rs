@@ -3,6 +3,7 @@
 //! The native frontend renders this state and forwards input to it. Nothing here depends on a
 //! GUI toolkit, so a frontend can change without moving authoring behaviour.
 pub mod attention;
+pub mod checks;
 mod closing;
 mod host;
 pub use host::Host;
@@ -25,6 +26,7 @@ pub mod routes;
 pub mod rules;
 pub mod session;
 pub mod shell;
+mod source_check;
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_support;
 pub mod trial;
@@ -62,6 +64,8 @@ pub struct Writer {
     pub localisation: localisation::Localisation,
     pub notices: notices::Notices,
     pub prose: prose::Prose,
+    pub translations: checks::Translations,
+    pub save_impact: checks::SaveImpact,
     pub viewport: kurbo::Size,
     pub(crate) document_menu: attention::DocumentMenu,
     /// Whether the shell's Settings sheet hangs over this window, whose toolbar Workspace control
@@ -135,6 +139,8 @@ impl Writer {
             localisation: Default::default(),
             notices: Default::default(),
             prose: Default::default(),
+            translations: Default::default(),
+            save_impact: Default::default(),
             viewport: kurbo::Size::new(1280., 800.),
             document_menu: Default::default(),
             reading_context: reading_context::Context::default(),

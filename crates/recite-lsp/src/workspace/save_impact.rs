@@ -19,6 +19,7 @@ impl LspWorkspace {
             .values()
             .filter_map(move |impact| impact.sources.get(path.as_ref()?))
             .flatten()
+            .map(|finding| &finding.diagnostic)
     }
 
     /// Manifests with removed-block findings, merged with any discovery

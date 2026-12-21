@@ -8,6 +8,7 @@ impl Writer {
         }
         match output.event {
             Event::Sources(changes) => {
+                self.recheck_translations();
                 if let Some(scope) = self.localisation.watch_scope()
                     && changes.affected.contains(scope.path())
                 {

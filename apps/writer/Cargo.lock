@@ -6093,6 +6093,7 @@ dependencies = [
  "recite-compiler",
  "recite-config",
  "recite-core",
+ "recite-runtime",
  "tempfile",
  "thiserror 2.0.21",
  "unicase",
