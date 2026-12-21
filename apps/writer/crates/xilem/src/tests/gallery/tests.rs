@@ -50,6 +50,7 @@ const EXTREMES: &[&str] = &[
     "tools.coverage",
     "tools.coverage.opened",
     "tools.coverage.stale",
+    "tools.coverage.problems",
     "tools.coverage.none",
     "tools.disk",
     "tools.updates",

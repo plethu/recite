@@ -2,12 +2,13 @@
 use super::*;
 
 pub(super) fn coverage(record: &mut Recorder, variant: Variant) {
-    for (id, title, intent, fixtures, after) in [
+    for (id, title, intent, fixtures, extra, after) in [
         (
             "tools.coverage",
             "Coverage",
             "What the project's fixtures never reach from the chosen scene, each opening its line; one hub fixture runs until the step limit.",
             true,
+            NO_EXTRA,
             Coverage::Ran,
         ),
         (
@@ -15,6 +16,7 @@ pub(super) fn coverage(record: &mut Recorder, variant: Variant) {
             "Coverage, after opening a gap",
             "Back from the script: the row last opened keeps its mark and takes focus.",
             true,
+            NO_EXTRA,
             Coverage::Opened,
         ),
         (
@@ -22,6 +24,7 @@ pub(super) fn coverage(record: &mut Recorder, variant: Variant) {
             "Coverage, out of date",
             "The list after the script changed beneath it, with the banner that runs it again.",
             true,
+            NO_EXTRA,
             Coverage::Stale,
         ),
         (
@@ -29,13 +32,29 @@ pub(super) fn coverage(record: &mut Recorder, variant: Variant) {
             "Coverage, everything reached",
             "A scene whose every beat, line and reply the fixtures reach.",
             true,
+            NO_EXTRA,
             Coverage::Reached,
+        ),
+        (
+            "tools.coverage.problems",
+            "Coverage, fixtures with problems",
+            "Beside the hub fixture that stops, one whose scene ends with replies left over and one naming a scene the project lacks.",
+            true,
+            &[
+                (
+                    "fixtures/over.toml",
+                    "[dialogue]\nscene = \"relay\"\nchoices = [\"leave_desk\", \"ask_station\"]\n",
+                ),
+                ("fixtures/cellar.toml", "[dialogue]\nscene = \"cellar\"\n"),
+            ],
+            Coverage::Ran,
         ),
         (
             "tools.coverage.none",
             "Coverage, no fixtures",
             "Empty state: scenes to start from but no fixtures selected in the project file.",
             false,
+            NO_EXTRA,
             Coverage::Ran,
         ),
     ] {
@@ -49,6 +68,9 @@ pub(super) fn coverage(record: &mut Recorder, variant: Variant) {
             |record| {
                 let directory = sample();
                 coverage_project(directory.path(), fixtures);
+                for (file, text) in extra {
+                    fs::write(directory.path().join(file), text).expect("extra fixture");
+                }
                 let mut stage = stage(
                     App::with_writer(open(directory.path(), "relay_hub.recite")),
                     variant,
@@ -159,6 +181,8 @@ pub(super) fn coverage_project(path: &Path, fixtures: bool) {
         .expect("harbour fixture");
     }
 }
+
+const NO_EXTRA: &[(&str, &str)] = &[];
 
 /// What a coverage scene does after the first run.
 #[derive(Clone, Copy)]
