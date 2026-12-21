@@ -145,7 +145,6 @@ impl<'a> FixtureUpgrader<'a> {
         Ok((after != before).then(|| Change::new(path.to_owned(), shown, before, after)))
     }
 
-    /// The project's only scene, or the one scene the fixture runs in.
     fn place(
         &mut self,
         shown: &str,

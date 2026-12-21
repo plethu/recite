@@ -135,8 +135,6 @@ fn a_stacked_lead_in_shares_the_message_s_baseline() {
     );
 }
 
-/// A wrapping message takes the height it is drawn at, at every width, so its action never
-/// overlaps it.
 #[test]
 fn a_stacked_action_stays_inside_the_slip_at_every_width() {
     fn stacked(width: &mut i32) -> impl WidgetView<i32, Widget = Passthrough> + use<> {

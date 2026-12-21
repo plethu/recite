@@ -24,7 +24,6 @@ pub enum FixtureLoadError {
 }
 
 impl FixtureLoadError {
-    /// The error as a diagnostic on `file`, whose text is `source`.
     #[must_use]
     pub fn diagnostic(&self, file: &str, source: &str) -> Diagnostic {
         let (detail, at) = match self {

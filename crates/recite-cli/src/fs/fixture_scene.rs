@@ -59,7 +59,6 @@ pub(crate) fn warn_unnamed_scene(
     Ok(())
 }
 
-/// Warns that the fixture at `path` still keys its choices by prompt.
 pub(crate) fn warn_keyed_choices(
     path: &Path,
     fixture: &RuntimeFixture,

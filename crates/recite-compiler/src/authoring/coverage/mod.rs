@@ -206,7 +206,6 @@ pub enum RunFailure {
         query: String,
         listed: usize,
     },
-    /// The fixture's `[dialogue] choices` don't match the prompts the run reached.
     Reply(ReplyFailure),
     MissingChoice {
         prompt_keys: Vec<String>,
