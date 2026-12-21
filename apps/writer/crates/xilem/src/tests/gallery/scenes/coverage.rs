@@ -6,7 +6,7 @@ pub(super) fn coverage(record: &mut Recorder, variant: Variant) {
         (
             "tools.coverage",
             "Coverage",
-            "What the project's fixtures never reach from the chosen scene, each opening its line; one hub fixture runs until the step limit.",
+            "What the project's fixtures never reach from the chosen scene, each opening its line; one fixture stops because it lists too few replies.",
             true,
             NO_EXTRA,
             Coverage::Ran,

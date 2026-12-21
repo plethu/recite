@@ -338,7 +338,9 @@ fn a_stopped_fixture_says_what_it_lacks() {
         run_note("dock.toml", &left_over),
         Some((
             "Replies left over",
-            "dock.toml reached the end without using rthh7ab.".into()
+            "dock.toml reached the end without using rthh7ab; remove it, or check the replies \
+             before it."
+                .into()
         ))
     );
 }
