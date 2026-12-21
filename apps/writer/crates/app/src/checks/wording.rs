@@ -1,11 +1,9 @@
-//! Findings in a writer's words, where the command line and editors speak of blocks and save points.
 use recite_core::{Diagnostic, DiagnosticArgumentValue};
 use recite_writer_session::localisation::setup::languages;
 use recite_writer_session::messages::{self, MsgId, UiArg, format};
 
 const SAVE_CAUSES: &str = "diagnostic-save-001-";
 
-/// What players who saved in `beat` in `release` lose, and why.
 pub(super) fn saves(beat: &str, release: &str, diagnostic: &Diagnostic) -> String {
     let cause = diagnostic
         .presentation
@@ -18,7 +16,6 @@ pub(super) fn saves(beat: &str, release: &str, diagnostic: &Diagnostic) -> Strin
     )
 }
 
-/// How much of `beat` some catalogues lack, naming their languages.
 pub(super) fn translation(beat: &str, diagnostic: &Diagnostic) -> String {
     let arguments = diagnostic
         .presentation
@@ -47,7 +44,6 @@ pub(super) fn translation(beat: &str, diagnostic: &Diagnostic) -> String {
     )
 }
 
-/// The beat a finding with nothing left to mark is about.
 pub(super) fn block(diagnostic: &Diagnostic) -> Option<&str> {
     match diagnostic.presentation.as_ref()?.arguments().get("block")? {
         DiagnosticArgumentValue::String(block) => Some(block),

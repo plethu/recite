@@ -9,9 +9,7 @@ pub struct Panel {
     pub page: usize,
     pub preview_open: bool,
     pub import: String,
-    /// The release typed into the saves section.
     pub release: String,
-    /// Whether the last action named a release, so its report belongs in that section.
     pub naming_release: bool,
     pub artifact: Option<PathBuf>,
     pub feedback: Vec<String>,

@@ -1,4 +1,3 @@
-//! Native glue over `recite_writer_app::checks`: each check runs on its own worker, one at a time.
 use super::Writer;
 use recite_writer_app::checks::{
     SaveImpactChecked, SaveImpactRequest, TranslationRequest, TranslationsChecked,
@@ -48,8 +47,6 @@ pub(crate) fn save_impact() -> impl View<Writer, (), ViewCtx, Element = NoElemen
     )
 }
 
-/// Answer the newest request with `check`, which keeps `S` between them. A check that panics
-/// answers nothing and starts afresh.
 async fn serve<Q, A, S>(
     proxy: MessageProxy<A>,
     mut requests: UnboundedReceiver<Q>,

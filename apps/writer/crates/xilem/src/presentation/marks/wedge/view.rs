@@ -16,7 +16,6 @@ pub(crate) struct WedgeView<F> {
     inks: (Color, Color),
     press: F,
 }
-/// A wedge `side` square, named `name` describing `description`, in the error ink, with a focus ring in `ring`.
 pub(crate) fn wedge<S: 'static, F: Fn(&mut S) + Send + Sync + 'static>(
     side: f64,
     name: impl Into<ArcStr>,
@@ -33,8 +32,6 @@ pub(crate) fn wedge<S: 'static, F: Fn(&mut S) + Send + Sync + 'static>(
         press,
     }
 }
-/// A register mark `side` square, named `name` describing `description`: the wedge's counterpart for a finding
-/// that is not a mistake.
 pub(crate) fn register<S: 'static, F: Fn(&mut S) + Send + Sync + 'static>(
     side: f64,
     name: impl Into<ArcStr>,
@@ -111,7 +108,6 @@ pub(crate) fn wedge_glyph(side: f64, ink: Color) -> GlyphView {
         ink,
     }
 }
-/// A decorative register mark, for a row or card whose words already say there is a finding.
 pub(crate) fn register_glyph(side: f64, ink: Color) -> GlyphView {
     GlyphView {
         sign: Sign::Finding,

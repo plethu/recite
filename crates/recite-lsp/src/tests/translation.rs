@@ -40,7 +40,6 @@ fn project(root: &Path) {
     );
 }
 
-/// The translation findings of the next publication for `uri`.
 fn next_findings(harness: &Harness, uri: &Uri) -> Vec<Diagnostic> {
     loop {
         let published = harness.recv_publish_diagnostics_within(Duration::from_secs(120));
@@ -67,7 +66,6 @@ pub(super) fn a_new_line_needs_translating_until_its_catalogue_has_it() {
     harness.did_open(uri.clone(), 1, ONE_LINE);
     assert_eq!(next_findings(&harness, &uri), []);
 
-    // Typed, not saved.
     harness.did_change(uri.clone(), 2, vec![full_change(TWO_LINES)]);
     let findings = next_findings(&harness, &uri);
     let [finding] = &findings[..] else {

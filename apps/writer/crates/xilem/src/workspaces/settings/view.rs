@@ -59,12 +59,10 @@ pub(in crate::workspaces) fn panel(writer: &Writer) -> impl WidgetView<Writer> +
     .gap(space::TEXT.px())
     .prop(Region(Some(Pane::Settings)))
 }
-/// A section's heading, set apart from the section above it.
 fn section<T: Into<ArcStr>>(scale: f32, text: T) -> impl WidgetView<Writer> + use<T> {
     sized_box(section_heading(scale, text.into()))
         .padding(Padding::top((space::REGIONS - space::TEXT).px()))
 }
-/// Whether an imported draft waits to be applied. Naming a release is reviewed in its own section.
 fn draft_reviewed(session: &Session) -> bool {
     session.reviewed_source().is_some() && session.reviewed_release().is_none()
 }
@@ -201,7 +199,6 @@ fn import(writer: &Writer) -> impl WidgetView<Writer> + use<> {
     .cross_axis_alignment(CrossAxisAlignment::Start)
     .gap(space::SIBLINGS.px())
 }
-/// Names the release players' saves are compared with, or offers to.
 fn saves(writer: &Writer) -> impl WidgetView<Writer> + use<> {
     let panel = &writer.workspaces.settings;
     let blocked = writer.project_action_blocked();

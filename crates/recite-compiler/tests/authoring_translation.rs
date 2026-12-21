@@ -1,4 +1,3 @@
-//! Which blocks are reported as needing translation, and for whom.
 use std::fmt::Write as _;
 
 use recite_compiler::authoring::{TranslationCatalog, untranslated_blocks};

@@ -1,10 +1,6 @@
 //! The error wedge: a target that names a problem and carries its diagnostic as the
 //! accessible description, so a screen reader hears what is wrong before acting on it. Where a
 //! problem is repeated in a row, card or message, the same widget paints the error sign instead.
-//!
-//! The register mark is its counterpart for a finding that is not a mistake: the circle and
-//! crosshair that show whether two plates line up, for text its translations or players' saves no
-//! longer line up with. It differs from the wedge in shape as well as ink.
 mod view;
 pub(crate) use view::{register, register_glyph, wedge, wedge_glyph};
 use xilem::{
@@ -26,7 +22,6 @@ use xilem::{
 use super::GLYPH;
 use crate::presentation::tokens::size::TARGET;
 
-/// What a wedge stands for, which decides its shape.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Sign {
     Problem,
@@ -43,11 +38,9 @@ pub(crate) struct Wedge {
     ink: Color,
     ring: Color,
     side: f64,
-    /// A decorative wedge repeats a problem inside a control that already says so.
     decorative: bool,
 }
 impl Wedge {
-    /// The focusable control, `side` square.
     pub fn new(
         sign: Sign,
         side: f64,
@@ -97,7 +90,6 @@ impl Wedge {
         this.ctx.request_layout();
     }
 }
-/// A register mark `side` square: a circle whose crosshair reaches past it.
 fn paint_register(painter: &mut Painter<'_>, centre: Point, side: f64, ink: Color) {
     let weight = (side / 10.).max(1.5);
     let stroke = Stroke::new(weight);

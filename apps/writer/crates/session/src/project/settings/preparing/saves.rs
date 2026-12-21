@@ -1,11 +1,9 @@
-//! The `[saves] baseline` a project's saves are compared with.
 use crate::FileError;
 use recite_build::{Baseline, load_baseline_dialogue};
 use recite_compiler::authoring::BuildControl;
 use std::path::Path;
 use toml_edit::{DocumentMut, Item, Table, TomlError, value};
 
-/// Refuse a release the comparison could not use.
 pub(super) fn require_release(root: &Path, release: &str) -> Result<(), FileError> {
     let baseline = Baseline::parse(release, root);
     let reason = match load_baseline_dialogue(root, &baseline, &BuildControl::new()) {
@@ -19,7 +17,6 @@ pub(super) fn require_release(root: &Path, release: &str) -> Result<(), FileErro
     })
 }
 
-/// `manifest` naming `release`, otherwise as it was written.
 pub(super) fn compare_with(manifest: &str, release: &str) -> Result<String, FileError> {
     let mut document = manifest
         .parse::<DocumentMut>()
@@ -30,7 +27,6 @@ pub(super) fn compare_with(manifest: &str, release: &str) -> Result<String, File
     Ok(document.to_string())
 }
 
-/// The lines of `named` that `saved` lacks.
 pub(super) fn added(saved: &str, named: &str) -> String {
     named
         .lines()

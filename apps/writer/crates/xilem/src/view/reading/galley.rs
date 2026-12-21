@@ -42,7 +42,6 @@ impl Property for SelectedBeat {
 }
 impl UsesProperty<SelectedBeat> for Flex {}
 
-/// The open scene's problems and findings, by beat.
 type BeatMarks<'a> = (&'a [(String, String)], &'a [Finding]);
 
 /// Half the space between beats: the rule sits midway in the 48px.
@@ -179,7 +178,6 @@ fn heading(
         .iter()
         .find(|(beat, _)| beat == &id)
         .map(|(_, message)| message.clone());
-    // One mark at a time: a problem is mended first.
     let found = findings
         .iter()
         .filter(|finding| problem.is_none() && finding.beat == id)

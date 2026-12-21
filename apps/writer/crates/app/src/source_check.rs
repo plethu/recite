@@ -1,13 +1,7 @@
-//! A background check of the open document's text that keeps only the newest answer.
-//!
-//! The accepted source is compared with the one last sent. When it changed, the frontend's worker
-//! is asked to check it off the UI thread. Each request carries a generation, and a result counts
-//! only while the document still holds the text it was checked against.
 use recite_writer_model::Document;
 use std::sync::Arc;
 use tokio::sync::mpsc::UnboundedSender;
 
-/// Which check a result belongs to. Each request is newer than the last.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct CheckGeneration(u64);
 
@@ -17,7 +11,6 @@ impl CheckGeneration {
     }
 }
 
-/// A check configured by `C` that answers with `O`.
 pub struct SourceCheck<C, O> {
     pub sender: Option<UnboundedSender<Request<C>>>,
     generation: CheckGeneration,
@@ -36,13 +29,11 @@ impl<C, O> Default for SourceCheck<C, O> {
     }
 }
 
-/// What the latest request covered.
 pub(crate) struct Stamp<C> {
     pub(crate) configuration: Arc<C>,
     pub(crate) source: Arc<str>,
 }
 
-/// One document source to check.
 pub struct Request<C> {
     generation: CheckGeneration,
     pub(crate) configuration: Arc<C>,
@@ -50,7 +41,6 @@ pub struct Request<C> {
     pub(crate) source: Arc<str>,
 }
 
-/// A checked source and its outcome.
 pub struct Checked<C, O> {
     pub(crate) generation: CheckGeneration,
     pub(crate) configuration: Arc<C>,
@@ -79,13 +69,10 @@ impl<C> Request<C> {
 }
 
 impl<C: PartialEq, O> SourceCheck<C, O> {
-    /// Whether nothing has been asked for, as without a configuration.
     pub(crate) fn is_idle(&self) -> bool {
         self.requested.is_none() && self.checked.is_none()
     }
 
-    /// Ask for `document` to be checked when it, or `configuration`, changed since the last
-    /// request. Without a configuration nothing is checked and earlier answers go.
     pub(crate) fn request_if_needed(
         &mut self,
         configuration: Option<&Arc<C>>,
@@ -106,7 +93,7 @@ impl<C: PartialEq, O> SourceCheck<C, O> {
             if std::ptr::eq(stamp.source.as_ref(), document.source()) {
                 return;
             }
-            // The same text in a new allocation, as after a save, keeps its findings.
+            // Saving moves unchanged text to a new allocation.
             if stamp.source.as_ref() == document.source() {
                 stamp.source = document.source_snapshot();
                 if let Some(checked) = &mut self.checked
@@ -137,13 +124,11 @@ impl<C: PartialEq, O> SourceCheck<C, O> {
         }
     }
 
-    /// Keep a worker's result when it answers the newest request.
     pub(crate) fn accept(&mut self, mut checked: Checked<C, O>) {
         let Some(stamp) = &self.requested else {
             return;
         };
         if checked.generation == self.generation {
-            // The request's text may have moved to a new allocation while it was checked.
             if !Arc::ptr_eq(&checked.source, &stamp.source) && checked.source == stamp.source {
                 checked.source = stamp.source.clone();
             }
@@ -151,7 +136,6 @@ impl<C: PartialEq, O> SourceCheck<C, O> {
         }
     }
 
-    /// The newest result, while the document still holds the source it checked.
     pub(crate) fn current(&self, document: &Document) -> Option<&Checked<C, O>> {
         self.checked.as_ref().filter(|checked| {
             checked.generation == self.generation
@@ -159,7 +143,6 @@ impl<C: PartialEq, O> SourceCheck<C, O> {
         })
     }
 
-    /// Check again at the next request even though the source is unchanged.
     pub(crate) fn forget_request(&mut self) {
         self.requested = None;
     }

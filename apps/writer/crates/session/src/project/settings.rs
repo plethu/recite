@@ -53,15 +53,12 @@ impl Baseline {
         }
     }
 }
-/// A reviewed change that only names the release players' saves are compared with.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ReleaseReview {
     pub release: String,
-    /// The lines it adds to the saved manifest.
     pub added: String,
 }
 struct Review {
-    /// The imported draft; `None` for a change Writer made itself.
     path: Option<PathBuf>,
     source: Arc<str>,
     release: Option<ReleaseReview>,
@@ -76,7 +73,6 @@ pub struct Session {
 pub enum SettingsAction {
     ExportDraft,
     ImportDraft(PathBuf),
-    /// Compare players' saves with this git revision or compiled file.
     CompareSaves(String),
     Reload,
 }
@@ -179,7 +175,6 @@ impl Session {
             .as_ref()
             .map(|review| review.source.as_ref())
     }
-    /// The change waiting to be applied, when all it does is name a release.
     pub fn reviewed_release(&self) -> Option<&ReleaseReview> {
         self.snapshot.review.as_ref()?.release.as_ref()
     }

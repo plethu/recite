@@ -56,7 +56,6 @@ fn review_state_follows_translation_fuzzy_flag_and_previous_source()
     Ok(())
 }
 
-/// Every way a catalogue entry can stand against the source, checked against a real refresh.
 #[test]
 fn status_without_a_refresh_matches_a_refreshed_catalogue() -> Result<(), Box<dyn std::error::Error>>
 {

@@ -28,7 +28,6 @@ use std::path::{Path, PathBuf};
 
 pub use crate::{FileError, read_regular};
 
-/// Which saved state of the project's files something was worked out from.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct SavedRevision(u64);
 
@@ -57,7 +56,6 @@ pub struct ProjectFiles {
     root: PathBuf,
     prose: Option<std::sync::Arc<crate::prose::Configuration>>,
     checks: std::sync::Arc<crate::checks::Configuration>,
-    /// Counts what has changed in the project's saved files, for checks that read them.
     saves: SavedRevision,
     context: std::sync::Arc<ProjectContext>,
     search: std::sync::Arc<recite_writer_model::SearchIndex>,
@@ -86,7 +84,6 @@ impl ProjectFiles {
     pub fn checks(&self) -> &std::sync::Arc<crate::checks::Configuration> {
         &self.checks
     }
-    /// Changes whenever a document is saved or the project is read again.
     pub const fn saved_revision(&self) -> SavedRevision {
         self.saves
     }

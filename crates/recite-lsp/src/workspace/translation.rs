@@ -1,8 +1,3 @@
-//! Untranslated text in open documents, for projects with dialogue catalogues.
-//!
-//! The compiler crate decides what needs translating. This module reads a project's catalogues
-//! once, until one of them changes, and keeps each document's findings until its text does.
-
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -20,12 +15,9 @@ const MAX_CACHED_DOCUMENTS: usize = 256;
 
 type Catalogs = Arc<Vec<TranslationCatalog>>;
 
-/// Shared across workspace clones so catalogues and findings are reused.
 #[derive(Debug, Default)]
 pub(super) struct TranslationService {
-    /// Catalogues by partition.
     catalogs: Mutex<BTreeMap<String, Catalogs>>,
-    /// Findings by document URI.
     findings: Mutex<BTreeMap<String, Cached>>,
 }
 
@@ -37,8 +29,7 @@ struct Cached {
 }
 
 impl TranslationService {
-    /// The catalogues of `partition`, whose manifest is only looked up to read them. One that can't
-    /// be read or parsed is left out: `recite catalog status` says what is wrong with it.
+    /// Skips unreadable catalogues; `recite catalog status` reports them.
     fn catalogs<'a>(
         &self,
         partition: &str,
@@ -87,7 +78,6 @@ impl TranslationService {
         findings
     }
 
-    /// Reads catalogues again after `path` changed, if it could be or select one.
     pub(super) fn file_changed(&self, path: &Path) {
         // Without an extension it may be a folder, whose event stands for everything inside it.
         let catalog = path.extension().is_none_or(|extension| extension == "po");
@@ -123,7 +113,6 @@ impl LspWorkspace {
         )
     }
 
-    /// Catalogues are read again for the next publication when `uri` is one or selects them.
     pub(crate) fn catalog_file_changed(&self, uri: &lsp_types::Uri) {
         if let Some(path) = crate::paths::uri_to_file_path(uri) {
             self.translation.file_changed(&path);

@@ -46,7 +46,6 @@ fn release(directory: &tempfile::TempDir) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// A Writer bound to both workers' channels, as the frontend binds them.
 struct Bound {
     writer: Writer,
     translations: UnboundedReceiver<TranslationRequest>,
@@ -71,7 +70,6 @@ impl Bound {
         })
     }
 
-    /// Run everything the workers have been asked for; returns how many save checks ran.
     fn settle(&mut self) -> usize {
         self.writer.check_project_if_needed();
         while let Ok(request) = self.translations.try_recv() {
@@ -128,10 +126,8 @@ fn a_saved_edit_marks_the_beat_whose_saves_fall_back() -> Result<(), Box<dyn Err
         findings[0].text,
         "town: some players who saved here in v1 will lose their place because something before where they saved was added, removed or edited."
     );
-    // It is not a problem with the scene.
     assert_eq!(bound.writer.beat_problems(), []);
 
-    // A project opened again has its findings though nothing changed since they were last sent.
     let analyzer = std::mem::take(&mut bound.analyzer);
     drop(bound);
     let mut bound = Bound::open(&directory)?;
@@ -139,7 +135,6 @@ fn a_saved_edit_marks_the_beat_whose_saves_fall_back() -> Result<(), Box<dyn Err
     bound.settle();
     assert_eq!(bound.beats(FindingKind::Saves), ["town"]);
 
-    // Text moving above it does not move it to another beat.
     bound.edit(
         "  The ferry docks.\n",
         "  The ferry docks.\n> @wait\n  You wait.\n",
@@ -208,7 +203,6 @@ fn untranslated_text_marks_its_beat_as_it_is_written() -> Result<(), Box<dyn Err
     );
     bound.settle();
 
-    // The catalogue catches up without the scene changing.
     fs::write(
         directory.path().join("fr.po"),
         translated.replace("The square is quiet.", "The square is loud.") + "# checked\n",

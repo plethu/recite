@@ -35,7 +35,6 @@ pub struct ImpactAnalyzer {
 pub struct Interrupted;
 
 impl ImpactAnalyzer {
-    /// All findings of the project at `root` from its last complete run, changed or not.
     pub fn findings(&self, root: &Path) -> Option<&ProjectImpact> {
         self.analyzed.get(&manifest_directory(root)?)
     }

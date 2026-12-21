@@ -84,7 +84,6 @@ impl SettingsWork {
                 saves::require_release(&self.root, release)?;
                 let source = saves::compare_with(self.draft(), release)?;
                 match &self.expected.review {
-                    // An imported draft keeps its own review, which now names the release too.
                     Some(review) if review.release.is_none() => {
                         self.reviewed(review.path.clone(), source, None)
                     }
@@ -100,7 +99,6 @@ impl SettingsWork {
             }
         }
     }
-    /// The settings an edit starts from: the review waiting to be applied, or the saved manifest.
     fn draft(&self) -> &str {
         match &self.expected.review {
             Some(review) => &review.source,

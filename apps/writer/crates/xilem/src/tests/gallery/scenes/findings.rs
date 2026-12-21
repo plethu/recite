@@ -1,4 +1,3 @@
-//! Findings that aren't mistakes: text a catalogue lacks and blocks where players' saves fall back.
 use super::*;
 use std::process::Command;
 
@@ -19,8 +18,6 @@ fn git(directory: &Path, args: &[&str]) {
     assert!(status.success(), "git {args:?}");
 }
 
-/// A project released as `v1`, then edited: a removed line in `crossing` and a reworded one in
-/// `landing`.
 fn released() -> tempfile::TempDir {
     // Project settings shows the folder, so its name has to be the same in every capture.
     let directory = tempfile::Builder::new()

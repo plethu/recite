@@ -20,7 +20,6 @@ pub fn format<const N: usize, V: Into<recite_ui::UiArg>>(
         Err(error) => format!("[UI text unavailable: {error}]"),
     })
 }
-/// A finding in the words the command line and editors use for it.
 pub fn diagnostic(diagnostic: &recite_core::Diagnostic) -> String {
     MESSAGES
         .with(|catalogue| {

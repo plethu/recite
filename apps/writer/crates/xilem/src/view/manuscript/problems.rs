@@ -23,8 +23,6 @@ pub(super) fn problems(state: &Writer) -> impl WidgetView<Writer> + use<> {
     .gap(space::SIBLINGS.px())
 }
 
-/// The selected beat's findings, what saves lose beyond the scene's beats, then the other beats'
-/// findings: the first few, each with the register mark its beat carries, and how many are left.
 pub(super) fn findings(state: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
     let scale = state.ui_scale();
     let glyph = GLYPH * f64::from(scale);

@@ -49,7 +49,6 @@ impl Writer {
             self.project_settings_action(SettingsAction::ImportDraft(path.into()));
         }
     }
-    /// Review a manifest that compares players' saves with the release typed in.
     pub fn compare_saves_with_release(&mut self) {
         let release = self.workspaces.settings.release().to_owned();
         if !release.is_empty() {

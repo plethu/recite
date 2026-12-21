@@ -39,7 +39,6 @@ pub(super) fn run(
     }
 }
 
-/// The name of a state in JSON output.
 pub(super) const fn attention_key(attention: PoAttention) -> &'static str {
     match attention {
         PoAttention::Missing => "missing",

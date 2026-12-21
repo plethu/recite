@@ -1,8 +1,3 @@
-//! What a project's background checks need: which catalogues to compare the dialogue with, and
-//! which release its players' saves come from.
-//!
-//! The compiler and build crates own both checks, as they do for the command line and the language
-//! server.
 use recite_compiler::authoring::{TranslationCatalog, untranslated_blocks};
 use recite_config::{ProjectDiscoveryReport, ProjectManifest};
 use recite_core::Diagnostic;
@@ -16,7 +11,6 @@ pub use recite_build::save_impact::{
 };
 pub use recite_compiler::authoring::BuildControl;
 
-/// The manifest as it was when the project was last read.
 #[derive(Debug)]
 pub struct Configuration(ProjectManifest);
 
@@ -33,33 +27,28 @@ impl Configuration {
     pub fn root(&self) -> &Path {
         self.0.project_root()
     }
-    /// Whether the project selects any dialogue catalogues.
     pub fn is_translated(&self) -> bool {
         !self.0.source().manifest().discovery.catalogs.is_empty()
     }
-    /// The release players' saves are compared with, as the manifest names it.
     pub fn saves_baseline(&self) -> Option<&str> {
         self.0.source().manifest().saves.baseline.as_deref()
     }
 }
 
-/// A catalogue file as last read, so an unchanged one is not parsed again.
 struct Read {
     path: PathBuf,
     modified: Option<SystemTime>,
     length: u64,
-    /// `None` when it can't be read as a catalogue, which `recite catalog status` explains.
+    /// `None` when unreadable; `recite catalog status` says why.
     catalog: Option<TranslationCatalog>,
 }
 
-/// The catalogues of the project last checked. One worker owns it.
 #[derive(Default)]
 pub struct TranslationChecker {
     files: Vec<Read>,
 }
 
 impl TranslationChecker {
-    /// Blocks of `source` with text its project's catalogues lack, as their files are now.
     pub fn check(
         &mut self,
         configuration: &Configuration,

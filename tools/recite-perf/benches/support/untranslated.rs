@@ -1,5 +1,4 @@
-//! What an editor checks after each change to a translated scene: its text against three
-//! catalogues. Reading the catalogues is untimed.
+//! Reading the catalogues is untimed.
 use std::fmt::Write as _;
 
 use recite_compiler::authoring::{TranslationCatalog, untranslated_blocks};
@@ -7,7 +6,6 @@ use recite_core::Diagnostic;
 use recite_core::po::{PoDocument, PoStatusIndex};
 
 const LANGUAGES: [&str; 3] = ["cy", "fr", "ja"];
-/// One block in this many has a line the last language lacks.
 const LACKING: usize = 10;
 
 pub(super) struct Input {
@@ -16,7 +14,6 @@ pub(super) struct Input {
     blocks: usize,
 }
 
-/// `blocks` blocks of `lines` lines.
 pub(super) fn prepare(blocks: usize, lines: usize) -> Input {
     let mut source = String::new();
     let mut catalogs =

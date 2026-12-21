@@ -1,7 +1,4 @@
 //! Prose findings for the open document in projects with `[prose] enabled`.
-//!
-//! A project without `[prose]` captures no configuration, so nothing is sent and no checker is
-//! built.
 mod fixes;
 mod problems;
 use crate::Writer;

@@ -1,8 +1,4 @@
-//! Findings that aren't mistakes in the scene: text its catalogues don't translate, and blocks
-//! where players' saves fall back.
-//!
-//! Translations are checked as the open document changes. Save impact needs a whole build of the
-//! saved project, so it runs once per save, and a newer save stops an older run.
+//! Save impact builds the whole saved project, so it runs once per save, not per edit.
 mod wording;
 use crate::Writer;
 use crate::source_check::{self, SourceCheck};
@@ -23,14 +19,12 @@ pub type TranslationRequest = source_check::Request<Configuration>;
 pub type TranslationsChecked = source_check::Checked<Configuration, Vec<Diagnostic>>;
 
 impl TranslationRequest {
-    /// Run on a worker; `checker` keeps the catalogues it has read.
     pub fn compare(self, checker: &mut TranslationChecker) -> TranslationsChecked {
         let findings = checker.check(&self.configuration, &self.key, &self.source);
         self.answered(findings)
     }
 }
 
-/// The saved files a save check covers.
 #[derive(Clone, Debug, PartialEq)]
 struct Saved {
     root: PathBuf,
@@ -44,8 +38,6 @@ pub struct SaveImpact {
     requested: Option<Saved>,
     running: Option<BuildControl>,
     found: Option<ProjectImpact>,
-    /// What saves lose that no beat can be marked for: removed beats, and a comparison that could
-    /// not be made, as when the release no longer exists.
     notices: Vec<String>,
 }
 
@@ -74,7 +66,6 @@ impl std::fmt::Debug for SaveImpactChecked {
 }
 
 impl SaveImpactRequest {
-    /// Run on a worker; `analyzer` keeps the release's build between runs.
     pub fn execute(self, analyzer: &mut ImpactAnalyzer) -> SaveImpactChecked {
         let root = &self.saved.root;
         let result = analyzer
@@ -107,13 +98,10 @@ impl SaveImpact {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FindingKind {
-    /// Players' saves would lose their place here.
     Saves,
-    /// Some catalogue has no current translation of text here.
     Translation,
 }
 
-/// One finding about a beat of the open scene.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Finding {
     pub beat: String,
@@ -121,7 +109,6 @@ pub struct Finding {
     pub text: String,
 }
 
-/// The open scene's findings, kept because every view of a beat asks for them.
 #[derive(Default)]
 pub struct Findings {
     key: String,
@@ -132,8 +119,7 @@ pub struct Findings {
 }
 
 impl Writer {
-    /// Start any check the last message made out of date. Frontends call this after every native
-    /// message.
+    /// Frontends call this after every native message.
     pub fn check_project_if_needed(&mut self) {
         if self.session.checked_out() {
             return;
@@ -204,7 +190,6 @@ impl Writer {
         self.list_findings();
     }
 
-    /// Keep a run's findings. One a newer save stopped has none, and that save asked again.
     pub fn accept_save_impact(&mut self, checked: SaveImpactChecked) {
         let impact = &mut self.save_impact;
         if impact.requested.as_ref() != Some(&checked.saved) {
@@ -227,22 +212,18 @@ impl Writer {
         }
     }
 
-    /// Check translations again although the text is unchanged, as after a catalogue is saved.
     pub(crate) fn recheck_translations(&mut self) {
         self.translations.forget_request();
     }
 
-    /// Removed beats whose saves fall back, and why saves could not be compared, if they couldn't.
     pub fn save_impact_notices(&self) -> &[String] {
         &self.save_impact.notices
     }
 
-    /// The release whose saves the project is compared with, if it names one.
     pub fn saves_baseline(&self) -> Option<&str> {
         self.session.project()?.files().checks().saves_baseline()
     }
 
-    /// Findings about the open scene's beats, in source order, saves before translations.
     pub fn findings(&self) -> &[Finding] {
         &self.findings.listed
     }
@@ -255,7 +236,6 @@ impl Writer {
         self.findings.beats.len()
     }
 
-    /// The beat each translation finding is in, while the source it was checked against is open.
     fn translation_findings(&self) -> Option<Vec<Finding>> {
         let document = self.session.model().document();
         let checked = self.translations.current(document)?;
@@ -277,7 +257,6 @@ impl Writer {
         Some(findings)
     }
 
-    /// List the findings for the open scene as it now reads.
     fn list_findings(&mut self) {
         let document = self.session.model().document();
         let key = document.key().as_str();
@@ -286,7 +265,6 @@ impl Writer {
         } else if let Some(current) = self.translation_findings() {
             current
         } else if self.findings.key == key {
-            // Until the edited text is checked, its beats keep the marks they had.
             std::mem::take(&mut self.findings.translations)
         } else {
             Vec::new()
@@ -315,7 +293,7 @@ impl Writer {
             .filter_map(|finding| Some((*positions.get(finding.beat.as_str())?, finding)))
             .collect::<Vec<_>>();
         listed.sort_by_key(|(position, _)| *position);
-        // Several save points in a beat can be lost for one reason.
+        // The build groups lost save points by line, which the wording leaves out.
         listed.dedup();
         let listed = listed
             .into_iter()

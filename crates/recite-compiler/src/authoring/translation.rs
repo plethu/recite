@@ -1,7 +1,4 @@
-//! Lines and choices a project's catalogues don't translate, or translate from earlier wording.
-//!
-//! These are kept out of a snapshot's own diagnostics: writing a line is never an error because
-//! nobody has translated it yet.
+//! Kept out of a snapshot's own diagnostics: a line nobody has translated yet is not an error.
 
 use std::collections::BTreeSet;
 
@@ -12,10 +9,8 @@ use recite_core::{Diagnostic, DiagnosticSeverity, SourcePosition, SourceSpan};
 
 use crate::pot::block_entries;
 
-/// Entries a finding points to. The rest are only counted.
 const POINTED_TO: usize = 10;
 
-/// One dialogue catalogue, under the name its findings give it.
 #[derive(Clone, Debug)]
 pub struct TranslationCatalog {
     language: String,
@@ -23,7 +18,6 @@ pub struct TranslationCatalog {
 }
 
 impl TranslationCatalog {
-    /// Names the catalogue by its `Language` header, or by `file` when it has none.
     #[must_use]
     pub fn new(file: &str, status: PoStatusIndex) -> Self {
         let language = status
@@ -38,8 +32,7 @@ impl TranslationCatalog {
         Self { language, status }
     }
 
-    /// Whether `entry` has no translation, or one made from earlier wording. A translation still
-    /// waiting for review is the translator's business, so it doesn't count.
+    /// A translation waiting for review is the translator's business, so it doesn't count.
     fn lacks(&self, entry: &PotEntry) -> bool {
         self.status
             .attention(
@@ -59,7 +52,6 @@ impl TranslationCatalog {
     }
 }
 
-/// One finding on the header of each block with text that some of `catalogs` lack.
 #[must_use]
 pub fn untranslated_blocks<'a>(
     key: &str,
