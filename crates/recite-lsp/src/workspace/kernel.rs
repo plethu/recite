@@ -53,7 +53,12 @@ impl LspWorkspace {
             .identity()
             .saved_path
             .as_deref()
-            .and_then(|path| self.saved.partition_for_open_path(path))
+            .and_then(|path| {
+                self.saved.partition_for_open_path(path).or_else(|| {
+                    let (manifest, _) = self.saved.fixture_owner(path)?;
+                    Some(crate::paths::stable_path_identity(manifest.project_root()))
+                })
+            })
             .or_else(|| Some("standalone".to_owned()))
     }
 
@@ -92,7 +97,13 @@ impl LspWorkspace {
                     .and_then(|key| partition.kernel.snapshot().document(&key))
             })
             .map_or_else(
-                || self.standalone_open_diagnostics(document),
+                || {
+                    if document.is_toml() {
+                        self.fixture_diagnostics(document)
+                    } else {
+                        self.standalone_open_diagnostics(document)
+                    }
+                },
                 |doc| doc.diagnostics().to_vec(),
             );
         diagnostics.extend(self.prose_diagnostics(document));

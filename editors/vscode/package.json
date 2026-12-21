@@ -127,6 +127,7 @@
   },
   "activationEvents": [
     "onLanguage:recite",
+    "workspaceContains:**/recite.project.toml",
     "onCommand:recite.validate",
     "onCommand:recite.compile",
     "onCommand:recite.extract",

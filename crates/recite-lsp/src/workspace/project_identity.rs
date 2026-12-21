@@ -1,7 +1,9 @@
 use std::path::Path;
 
+use recite_config::ProjectManifest;
+
 use super::{SavedProjectIndex, WorkspaceDiscoveryState};
-use crate::paths::{project_relative_path, stable_path_identity};
+use crate::paths::{is_toml_path, project_relative_path, stable_path_identity};
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) struct ProjectIdentity {
@@ -76,6 +78,9 @@ impl SavedProjectIndex {
     }
 
     pub(crate) fn path_scope(&self, path: &Path) -> PathScope {
+        if is_toml_path(path) {
+            return PathScope::Excluded;
+        }
         if let Some(identity) = self.valid_manifest_identity(path) {
             return PathScope::Project(identity.key);
         }
@@ -96,6 +101,23 @@ impl SavedProjectIndex {
                 }
             }
         }
+    }
+
+    /// The innermost project whose `[discovery].fixtures` selects `path`, with the key it gives it.
+    pub(crate) fn fixture_owner(&self, path: &Path) -> Option<(&ProjectManifest, String)> {
+        if !is_toml_path(path) {
+            return None;
+        }
+        self.discoveries()
+            .iter()
+            .filter_map(|discovery| match &discovery.state {
+                WorkspaceDiscoveryState::Manifest(report) => {
+                    let manifest = report.manifest();
+                    Some((manifest, manifest.fixture_key(path)?))
+                }
+                _ => None,
+            })
+            .max_by_key(|(manifest, _)| manifest.project_root().components().count())
     }
 
     fn valid_manifest_identity(&self, path: &Path) -> Option<ProjectIdentity> {

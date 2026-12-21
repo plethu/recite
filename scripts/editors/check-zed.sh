@@ -103,7 +103,7 @@ if grammar != {
 }:
     fail(f"Zed grammar source/pin drifted: {grammar!r}")
 language_server = manifest.get("language_servers", {}).get("recite-lsp")
-if language_server != {"name": "Recite Language Server", "languages": ["Recite"]}:
+if language_server != {"name": "Recite Language Server", "languages": ["Recite", "TOML"]}:
     fail(f"Zed language-server registration drifted: {language_server!r}")
 
 with (extension / "Cargo.toml").open("rb") as handle:

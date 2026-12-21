@@ -5,7 +5,10 @@ use recite_core::project::{ProjectFormat, ProjectManifestSource};
 use super::diagnostics::{DiscoveryDiagnostic, ProjectDiscoveryError};
 use super::enumerate::{Coverage, DiscoveredDocument, DiscoveredRoot, is_excluded_relative};
 use super::glob::GlobPattern;
-use super::selection::{CATALOG_SUFFIX, DiscoveredFile, FIXTURE_SUFFIX, enumerate_selected};
+use super::project_relative_key;
+use super::selection::{
+    CATALOG_SUFFIX, DiscoveredFile, FIXTURE_SUFFIX, enumerate_selected, selects,
+};
 
 #[path = "manifest_discovery.rs"]
 mod discovery;
@@ -101,6 +104,17 @@ impl ProjectManifest {
             &mut diagnostics,
         );
         (fixtures, diagnostics)
+    }
+
+    /// The project-relative key of a canonical path `[discovery].fixtures` selects, whether or not
+    /// the file has been saved yet.
+    #[must_use]
+    pub fn fixture_key(&self, path: &Path) -> Option<String> {
+        let relative = project_relative_key(&self.project_root, path)?;
+        self.fixtures
+            .iter()
+            .any(|(_, pattern)| selects(pattern, FIXTURE_SUFFIX, &self.exclude_patterns, &relative))
+            .then_some(relative)
     }
 
     /// Whether a canonical path is an eligible source path under this

@@ -27,6 +27,9 @@ impl LspWorkspace {
     ) -> Option<Vec<InlayHint>> {
         control.checkpoint().ok()?;
         self.documents.document(uri)?;
+        if let Some(fixture) = self.open_fixture(uri) {
+            return self.fixture_inlay_hints(&fixture, range, control);
+        }
         let (partition, key) = self.source_document(uri)?;
         let query = self.partition(&partition)?.kernel.snapshot().query(control);
         features::inlay_hints(&query, &key, range, &self.ui_catalog, self.encoding)

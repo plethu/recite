@@ -72,6 +72,11 @@ impl LspWorkspace {
             }
             SchemaRefreshOutcome::NotSchema => {}
         }
+        let project = || {
+            self.project_diagnostics_all()
+                .into_iter()
+                .find(|refresh| matches!(refresh, DiagnosticRefresh::Publish(d) if &d.uri == uri))
+        };
         if let Some(document) = self.documents.document(uri) {
             if self.is_schema_document_uri(uri) {
                 return DiagnosticRefresh::Clear {
@@ -80,13 +85,10 @@ impl LspWorkspace {
                     generation: self.generation,
                 };
             }
-            return self.publish_open_document(document);
+            let manifest = document.is_toml().then(project).flatten();
+            return manifest.unwrap_or_else(|| self.publish_open_document(document));
         }
-        if let Some(refresh) = self
-            .project_diagnostics_all()
-            .into_iter()
-            .find(|refresh| matches!(refresh, DiagnosticRefresh::Publish(d) if &d.uri == uri))
-        {
+        if let Some(refresh) = project() {
             return refresh;
         }
         if let Some(document) = self.saved.document_by_uri(uri)

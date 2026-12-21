@@ -51,6 +51,9 @@ export class ReciteStandardClient extends EventEmitter {
       documentSelector: [
         { scheme: "file", language: "recite" },
         { scheme: "untitled", language: "recite" },
+        // Fixtures. VS Code has no TOML language of its own, so match the file rather than an ID
+        // another extension may contribute; the server ignores every other TOML file.
+        { scheme: "file", pattern: "**/*.toml" },
       ],
       diagnosticCollectionName: "recite",
       workspaceFolder:

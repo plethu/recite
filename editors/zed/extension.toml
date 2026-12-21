@@ -13,4 +13,4 @@ path = "editors/recite-tree-sitter"
 
 [language_servers.recite-lsp]
 name = "Recite Language Server"
-languages = ["Recite"]
+languages = ["Recite", "TOML"]

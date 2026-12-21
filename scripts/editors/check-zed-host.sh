@@ -576,7 +576,7 @@ if manifest.get("id") != "recite" or manifest.get("name") != "Recite":
 grammar = manifest.get("grammars", {}).get("recite", {})
 if grammar.get("rev") != sys.argv[2]:
     raise SystemExit(f"installed extension grammar revision drifted: {grammar!r}")
-if "Recite" not in manifest.get("language_servers", {}).get("recite-lsp", {}).get("languages", []):
+if manifest.get("language_servers", {}).get("recite-lsp", {}).get("languages") != ["Recite", "TOML"]:
     raise SystemExit("installed extension index lacks Recite language-server registration")
 PY
 do

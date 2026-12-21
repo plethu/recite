@@ -2,9 +2,8 @@ use lsp_types::{
     CodeActionParams, CodeActionResponse, CompletionResponse, GotoDefinitionResponse, Hover,
     Location, Position, PrepareRenameResponse, Uri, WorkspaceEdit,
 };
-use recite_compiler::authoring::CancellationToken;
-use recite_compiler::authoring::DocumentLayer;
-use recite_core::DocumentKey;
+use recite_compiler::authoring::{CancellationToken, DocumentLayer, StableIdTarget};
+use recite_core::{DocumentKey, StableId};
 
 use super::{
     LspWorkspace, RenameRefusal, document_key_for_identity, document_key_for_open,
@@ -26,6 +25,9 @@ impl LspWorkspace {
     ) -> Option<CompletionResponse> {
         control.checkpoint().ok()?;
         self.documents.document(uri)?;
+        if let Some(fixture) = self.open_fixture(uri) {
+            return self.fixture_completion(&fixture, position, control);
+        }
         let (partition, key) = self.source_document(uri)?;
         let kernel = self.partition(&partition)?.kernel.snapshot().query(control);
         features::completion(
@@ -49,6 +51,9 @@ impl LspWorkspace {
     ) -> Option<Hover> {
         control.checkpoint().ok()?;
         self.documents.document(uri)?;
+        if let Some(fixture) = self.open_fixture(uri) {
+            return self.fixture_hover(&fixture, position, control);
+        }
         let (partition, key) = self.source_document(uri)?;
         let kernel = self.partition(&partition)?.kernel.snapshot().query(control);
         features::hover(
@@ -70,6 +75,9 @@ impl LspWorkspace {
         control: &CancellationToken,
     ) -> Option<GotoDefinitionResponse> {
         control.checkpoint().ok()?;
+        if let Some(fixture) = self.open_fixture(uri) {
+            return self.fixture_definition(&fixture, position, control);
+        }
         let (partition, key) = self.source_document(uri)?;
         let source = self
             .partition(&partition)?
@@ -96,6 +104,15 @@ impl LspWorkspace {
         control: &CancellationToken,
     ) -> Option<Vec<Location>> {
         control.checkpoint().ok()?;
+        if let Some(fixture) = self.open_fixture(uri) {
+            let id = fixture.choice_at(position, self.encoding)?.id.clone();
+            return self.stable_id_references(
+                &fixture.partition,
+                &StableIdTarget::Id(StableId::new(id).ok()?),
+                include_declaration,
+                control,
+            );
+        }
         let (partition, key) = self.source_document(uri)?;
         let source = self
             .partition(&partition)?
@@ -113,6 +130,14 @@ impl LspWorkspace {
             |key| self.uri_for_document_key(&partition, key),
             self.encoding,
         )
+        .or_else(|| {
+            self.stable_id_references(
+                &partition,
+                &StableIdTarget::position(key.clone(), position),
+                include_declaration,
+                control,
+            )
+        })
     }
 
     pub(crate) fn prepare_rename_with_control(
@@ -122,6 +147,9 @@ impl LspWorkspace {
         control: &CancellationToken,
     ) -> Option<PrepareRenameResponse> {
         control.checkpoint().ok()?;
+        if let Some(fixture) = self.open_fixture(uri) {
+            return self.prepare_fixture_rename(&fixture, position, control);
+        }
         let (partition, key) = self.source_document(uri)?;
         let source = self
             .partition(&partition)?
@@ -153,6 +181,22 @@ impl LspWorkspace {
         if control.checkpoint().is_err() {
             return Ok(None);
         }
+        if let Some(fixture) = self.open_fixture(uri) {
+            return match fixture
+                .choice_at(position, self.encoding)
+                .and_then(|choice| StableId::new(choice.id.clone()).ok())
+            {
+                Some(id) => self
+                    .stable_id_rename(
+                        &fixture.partition,
+                        &StableIdTarget::Id(id),
+                        new_name,
+                        control,
+                    )
+                    .unwrap_or(Ok(None)),
+                None => Ok(None),
+            };
+        }
         let Some((partition, key)) = self.source_document(uri) else {
             return Ok(None);
         };
@@ -167,7 +211,12 @@ impl LspWorkspace {
         else {
             return Ok(None);
         };
-        if let Some(result) = self.stable_id_rename(&partition, &key, position, new_name, control) {
+        if let Some(result) = self.stable_id_rename(
+            &partition,
+            &StableIdTarget::position(key.clone(), position),
+            new_name,
+            control,
+        ) {
             return result;
         }
         let documents = self.navigation_documents(&partition);
@@ -215,6 +264,12 @@ impl LspWorkspace {
             None if prose.is_empty() => None,
             None => Some(prose),
         }
+    }
+
+    pub(super) fn open_dialogue(&self, uri: &Uri) -> Option<&OpenDocument> {
+        self.documents
+            .document(uri)
+            .filter(|document| !document.is_toml())
     }
 
     pub(super) fn navigation_documents(

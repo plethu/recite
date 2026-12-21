@@ -12,6 +12,8 @@ mod stdio_cancellation;
 mod stdio_diagnostic_capacity;
 #[path = "stdio_failed_workspace.rs"]
 mod stdio_failed_workspace;
+#[path = "stdio_fixtures.rs"]
+mod stdio_fixtures;
 #[path = "stdio_incremental_sync.rs"]
 mod stdio_incremental_sync;
 #[path = "stdio_lifecycle.rs"]

@@ -5,10 +5,11 @@
 //! `[discovery].catalogs` and reads them only for this request, preferring an
 //! open editor buffer so the edit is guarded by the version the client holds.
 
-use lsp_types::{PrepareRenameResponse, Uri, WorkspaceEdit};
+use lsp_types::{DocumentChanges, PrepareRenameResponse, Uri, WorkspaceEdit};
 use recite_compiler::authoring::{
-    AuthoringEditError, AuthoringKernel, CancellationToken, OpenDocument as KernelOpenDocument,
-    SavedDocument as KernelSavedDocument, StableIdRefusal, StableIdTarget,
+    AuthoringEditError, AuthoringEditOperation, AuthoringKernel, CancellationToken,
+    OpenDocument as KernelOpenDocument, SavedDocument as KernelSavedDocument, StableIdRefusal,
+    StableIdTarget,
 };
 use recite_core::{DocumentKey, SourcePosition};
 use recite_ui::MsgId;
@@ -54,28 +55,26 @@ impl LspWorkspace {
         })
     }
 
-    /// Plans a stable-ID rename at `position`. `None` means the position is
-    /// not on a stable ID, so the caller may try another rename.
+    /// Plans renaming the stable ID `target` selects. `None` means it selects
+    /// none, so the caller may try another rename.
     pub(super) fn stable_id_rename(
         &self,
         partition: &str,
-        key: &DocumentKey,
-        position: SourcePosition,
+        target: &StableIdTarget,
         new_name: &str,
         control: &CancellationToken,
     ) -> Option<Result<Option<WorkspaceEdit>, RenameRefusal>> {
         let partition_state = self.partition(partition)?;
-        let target = StableIdTarget::position(key.clone(), position);
         partition_state
             .kernel
             .snapshot()
             .query(control)
-            .stable_id_occurrence(&target)
+            .stable_id_occurrence(target)
             .ok()?;
         Some(self.plan_stable_id_rename(
             partition,
             &partition_state.kernel,
-            &target,
+            target,
             new_name,
             control,
         ))
@@ -129,7 +128,17 @@ impl LspWorkspace {
                 encoding: self.encoding,
             });
         }
-        Ok(project_plan(&plan, &query, &documents))
+        let Some(mut edit) = project_plan(&plan, &query, &documents) else {
+            return Ok(None);
+        };
+        if let (
+            AuthoringEditOperation::RenameStableId { from, to },
+            Some(DocumentChanges::Edits(edits)),
+        ) = (plan.operation(), &mut edit.document_changes)
+        {
+            edits.extend(self.fixture_renames(partition, from, to)?);
+        }
+        Ok(Some(edit))
     }
 
     fn load_catalogs(&self, partition: &str) -> Result<Vec<LoadedCatalog>, RenameRefusal> {
@@ -197,7 +206,11 @@ impl LspWorkspace {
         }
     }
 
-    fn refusal<const N: usize>(&self, id: MsgId, args: [(&str, String); N]) -> RenameRefusal {
+    pub(super) fn refusal<const N: usize>(
+        &self,
+        id: MsgId,
+        args: [(&str, String); N],
+    ) -> RenameRefusal {
         RenameRefusal {
             message: self.ui_catalog.format_pairs(id, args),
         }

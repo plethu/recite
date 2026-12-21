@@ -1498,3 +1498,14 @@ steps = "integer"
 
 [arguments."cli-fixture-record-hint"]
 fixture = "string"
+
+[arguments."lsp-hover-fixture-choice"]
+text = "string"
+block = "string"
+file = "string"
+
+[arguments."lsp-hover-fixture-reply"]
+text = "string"
+line = "string"
+block = "string"
+file = "string"
