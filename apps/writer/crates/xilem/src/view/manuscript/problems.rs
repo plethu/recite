@@ -23,28 +23,29 @@ pub(super) fn problems(state: &Writer) -> impl WidgetView<Writer> + use<> {
     .gap(space::SIBLINGS.px())
 }
 
-/// The first findings about the scene's beats, each with the register mark its beat carries, and
-/// why players' saves could not be compared, if they couldn't.
-pub(super) fn findings(state: &Writer) -> impl WidgetView<Writer> + use<> {
+/// What saves lose beyond the scene's beats, then the first findings about them, each with the
+/// register mark its beat carries.
+pub(super) fn findings(state: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
     let scale = state.ui_scale();
-    let warnings = state.save_impact_warnings().iter().cloned();
-    let findings = state.findings().iter().map(|finding| finding.text.clone());
-    flex_col(
-        findings
-            .chain(warnings)
-            .take(LISTED)
-            .map(|text| {
-                flex_row((
-                    register_glyph(GLYPH * f64::from(scale), state.palette.muted),
-                    paragraph(scale, text, state.script_width()).flex(1.),
-                ))
-                .cross_axis_alignment(CrossAxisAlignment::Start)
-                .gap(space::SIBLINGS.px())
-            })
-            .collect::<Vec<_>>(),
-    )
-    .cross_axis_alignment(CrossAxisAlignment::Start)
-    .gap(space::SIBLINGS.px())
+    let notices = state.save_impact_notices().iter();
+    let findings = state.findings().iter().map(|finding| &finding.text);
+    let rows = notices
+        .chain(findings)
+        .take(LISTED)
+        .map(|text| {
+            flex_row((
+                register_glyph(GLYPH * f64::from(scale), state.palette.muted),
+                paragraph(scale, text.clone(), state.script_width()).flex(1.),
+            ))
+            .cross_axis_alignment(CrossAxisAlignment::Start)
+            .gap(space::SIBLINGS.px())
+        })
+        .collect::<Vec<_>>();
+    (!rows.is_empty()).then(|| {
+        flex_col(rows)
+            .cross_axis_alignment(CrossAxisAlignment::Start)
+            .gap(space::SIBLINGS.px())
+    })
 }
 
 /// A prose finding reads as plain wording, not the checker's message and rule name.

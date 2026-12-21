@@ -42,8 +42,9 @@ pub struct SaveImpact {
     requested: Option<Saved>,
     running: Option<BuildControl>,
     found: Option<ProjectImpact>,
-    /// Why saves could not be compared, such as a release that no longer exists.
-    warnings: Vec<String>,
+    /// What saves lose that no beat can be marked for: removed beats, and a comparison that could
+    /// not be made, as when the release no longer exists.
+    notices: Vec<String>,
 }
 
 pub struct SaveImpactRequest {
@@ -167,7 +168,7 @@ impl Writer {
             impact.stop();
             impact.requested = None;
             impact.found = None;
-            impact.warnings.clear();
+            impact.notices.clear();
             return;
         };
         if files.saving {
@@ -209,8 +210,14 @@ impl Writer {
         }
         impact.running = None;
         if let Ok(compared) = checked.result {
+            let removed = compared
+                .found
+                .iter()
+                .filter_map(|project| project.manifest.as_ref())
+                .flat_map(|manifest| &manifest.diagnostics)
+                .map(messages::diagnostic);
+            impact.notices = compared.warnings.into_iter().chain(removed).collect();
             impact.found = compared.found;
-            impact.warnings = compared.warnings;
             self.list_findings();
         }
     }
@@ -220,9 +227,9 @@ impl Writer {
         self.translations.forget_request();
     }
 
-    /// Why players' saves could not be compared with the project's release.
-    pub fn save_impact_warnings(&self) -> &[String] {
-        &self.save_impact.warnings
+    /// Removed beats whose saves fall back, and why saves could not be compared, if they couldn't.
+    pub fn save_impact_notices(&self) -> &[String] {
+        &self.save_impact.notices
     }
 
     /// The release whose saves the project is compared with, if it names one.

@@ -33,6 +33,8 @@ pub(in crate::workspaces) fn panel(writer: &Writer) -> impl WidgetView<Writer> +
                 writer.page_width(),
             )
         }),
+        (!reload).then(|| saves(writer)),
+        section_heading(scale, "Edit as TOML"),
         (!reload).then(|| {
             paragraph(
                 scale,
@@ -41,7 +43,6 @@ pub(in crate::workspaces) fn panel(writer: &Writer) -> impl WidgetView<Writer> +
             )
         }),
         state(writer),
-        (!reload).then(|| saves(writer)),
         reload.then(|| baseline(writer)),
         feedback(writer),
         actions(writer),

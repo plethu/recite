@@ -22,7 +22,12 @@ fn git(directory: &Path, args: &[&str]) {
 /// A project released as `v1`, then edited: a removed line in `crossing` and a reworded one in
 /// `landing`.
 fn released() -> tempfile::TempDir {
-    let directory = tempfile::tempdir().expect("released project folder");
+    // Project settings shows the folder, so its name has to be the same in every capture.
+    let directory = tempfile::Builder::new()
+        .prefix("recite-gallery-harbour")
+        .rand_bytes(0)
+        .tempdir()
+        .expect("released project folder");
     let path = directory.path();
     let write = |name: &str, text: &str| fs::write(path.join(name), text).expect("project file");
     write("recite.project.toml", MANIFEST);

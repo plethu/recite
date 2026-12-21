@@ -145,12 +145,28 @@ fn a_saved_edit_marks_the_beat_whose_saves_fall_back() -> Result<(), Box<dyn Err
 }
 
 #[test]
+fn a_removed_beat_is_reported_though_nothing_is_left_to_mark() -> Result<(), Box<dyn Error>> {
+    let directory = project(SAVES, "")?;
+    release(&directory)?;
+    let kept = RELEASED.split(":: town").next().unwrap_or_default();
+    let kept = kept.replace("-> town", "-> END");
+    fs::write(directory.path().join("scene.recite"), kept)?;
+    let mut bound = Bound::open(&directory)?;
+    bound.settle();
+    let [notice] = bound.writer.save_impact_notices() else {
+        panic!("one notice: {:?}", bound.writer.save_impact_notices());
+    };
+    assert!(notice.contains("`town`"), "{notice}");
+    Ok(())
+}
+
+#[test]
 fn a_release_that_is_missing_is_explained() -> Result<(), Box<dyn Error>> {
     let directory = project(SAVES, "")?;
     let mut bound = Bound::open(&directory)?;
     bound.settle();
     assert_eq!(bound.writer.findings(), []);
-    let [warning] = bound.writer.save_impact_warnings() else {
+    let [warning] = bound.writer.save_impact_notices() else {
         panic!("one warning");
     };
     assert!(warning.contains("`v1`"), "{warning}");
