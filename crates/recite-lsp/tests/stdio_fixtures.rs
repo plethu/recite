@@ -94,6 +94,19 @@ fn range(line: u32, start: u32, end: u32) -> Value {
 }
 
 #[test]
+fn a_scene_the_project_does_not_declare_is_reported() {
+    let mut project = Project::start(&[]);
+    let diagnostics = project.open(
+        "tests/desk.toml",
+        "[dialogue]\nscene = \"dsek\"\nchoices = [\"wait\"]\n",
+    );
+    let reported = diagnostics.as_array().expect("diagnostics");
+    assert_eq!(reported.len(), 1, "{diagnostics}");
+    assert_eq!(reported[0]["code"], "RECITE_PROJECT012");
+    assert_eq!(reported[0]["range"], range(1, 9, 13));
+}
+
+#[test]
 fn a_choice_no_run_could_take_is_reported_where_it_is_listed() {
     let mut project = Project::start(&[]);
     let diagnostics = project.open(

@@ -8,7 +8,7 @@ use recite_core::project::ProjectScene;
 use recite_core::{BlockId, Diagnostic, SourcePosition, SourceSpan};
 
 use super::super::{AuthoringQuery, SourceRange, StableIdKind, StableIdSummary};
-use super::FixtureSource;
+use super::{FixtureSource, WrittenId};
 use crate::validation::Names;
 
 /// Checks fixtures against one state of the dialogue, reading that dialogue once however many
@@ -48,17 +48,24 @@ impl AuthoringQuery<'_> {
 }
 
 impl FixtureChecker<'_> {
-    /// The choices listed in `fixture` that no run of `scene` could take. `file` is the name its
-    /// diagnostics carry.
+    /// The scene `fixture` names when `scenes` has no such scene, and the choices it lists that
+    /// no run of its scene could take. `file` is the name its diagnostics carry.
     #[must_use]
     pub fn check(
         &mut self,
         file: &str,
         fixture: &FixtureSource,
-        scene: Option<&ProjectScene>,
+        scenes: &[ProjectScene],
     ) -> Vec<Diagnostic> {
+        let mut diagnostics = Vec::new();
+        let scene = fixture.scene_in(scenes);
+        if let Some(named) = fixture.scene()
+            && scene.is_none()
+        {
+            diagnostics.push(unknown_scene(file, named, scenes));
+        }
         if fixture.choices().is_empty() {
-            return Vec::new();
+            return diagnostics;
         }
         if let Some(scene) = scene
             && !self.reached.contains_key(&scene.block)
@@ -69,7 +76,6 @@ impl FixtureChecker<'_> {
         let reached =
             scene.and_then(|scene| Some((scene, self.reached.get(&scene.block)?.as_ref()?)));
         let mut names = None;
-        let mut diagnostics = Vec::new();
         for choice in fixture
             .choices()
             .iter()
@@ -138,6 +144,25 @@ fn span(file: &str, range: SourceRange) -> SourceSpan {
     let last = range.end().column().checked_sub(1);
     let end = last.and_then(|column| SourcePosition::new(range.end().line(), column).ok());
     SourceSpan::new(file, range.start(), end)
+}
+
+fn unknown_scene(file: &str, named: &WrittenId, scenes: &[ProjectScene]) -> Diagnostic {
+    let diagnostic = project::UNKNOWN_FIXTURE_SCENE.error(
+        format!("recite.project.toml has no scene `{}`", named.id),
+        span(file, named.range),
+        arguments::SceneId {
+            scene_id: named.id.clone(),
+        },
+    );
+    let names = Names::new(scenes.iter().map(|scene| scene.id.as_str()));
+    match names.closest(&named.id) {
+        Some(closest) => diagnostic.with_help_presentation(
+            project::UNKNOWN_FIXTURE_SCENE_SUGGESTION.presentation(arguments::Suggestion {
+                suggestion: closest.to_owned(),
+            }),
+        ),
+        None => diagnostic,
+    }
 }
 
 fn unknown_choice(id: &str, span: SourceSpan, closest: Option<&str>) -> Diagnostic {

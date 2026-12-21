@@ -72,7 +72,7 @@ pub(super) fn run(input: Input) -> (Input, Vec<Diagnostic>) {
     let mut found = Vec::new();
     for text in &input.fixtures {
         let fixture = FixtureSource::read(text.as_str());
-        found.extend(checker.check("fixture.toml", &fixture, fixture.scene_in(&input.scenes)));
+        found.extend(checker.check("fixture.toml", &fixture, &input.scenes));
     }
     drop(checker);
     (input, found)

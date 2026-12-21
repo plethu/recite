@@ -2,7 +2,8 @@ use std::io;
 use std::path::PathBuf;
 
 use recite_compiler::authoring::ReplyFailure;
-use recite_core::CoreValueError;
+use recite_core::diagnostic_contracts::{arguments, project};
+use recite_core::{CoreValueError, Diagnostic, SourceLineIndex, SourcePosition, SourceSpan};
 use recite_runtime::DialogueError;
 use recite_runtime::preview::PreviewError;
 
@@ -20,6 +21,26 @@ pub enum FixtureLoadError {
         #[source]
         source: toml::de::Error,
     },
+}
+
+impl FixtureLoadError {
+    /// The error as a diagnostic on `file`, whose text is `source`.
+    #[must_use]
+    pub fn diagnostic(&self, file: &str, source: &str) -> Diagnostic {
+        let (detail, at) = match self {
+            Self::Read { source, .. } => (source.to_string(), None),
+            Self::Toml { source: error, .. } => (error.message().to_owned(), error.span()),
+        };
+        let lines = SourceLineIndex::new(source);
+        let start = at
+            .and_then(|at| lines.position_for_byte_offset(at.start))
+            .unwrap_or(SourcePosition::START);
+        project::MALFORMED_FIXTURE.error(
+            format!("the fixture can't be read: {detail}"),
+            SourceSpan::point(file.to_owned(), start),
+            arguments::Detail { detail },
+        )
+    }
 }
 
 /// Why a fixture run could not reach the end of the scene.

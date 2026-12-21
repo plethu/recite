@@ -88,7 +88,7 @@ fn check(kernel: &AuthoringKernel, fixture: &str) -> Vec<Diagnostic> {
         .snapshot()
         .query(&CancellationToken::new())
         .fixture_checker()
-        .map(|mut checker| checker.check("tests/a.toml", &fixture, fixture.scene_in(&scenes)))
+        .map(|mut checker| checker.check("tests/a.toml", &fixture, &scenes))
         .unwrap_or_default()
 }
 
@@ -240,4 +240,25 @@ fn a_choice_is_shown_with_the_line_it_answers() {
     assert_eq!(ids(Some("harbour")), ["wake", "mill", "back"]);
     assert_eq!(ids(Some("cellar")), ["light"]);
     assert_eq!(ids(None), ["wake", "light", "mill", "back"]);
+}
+
+#[test]
+fn a_scene_the_project_does_not_declare_is_reported() {
+    let diagnostics = check(
+        &harbour(),
+        "[dialogue]\nscene = \"arival\"\nchoices = [\"light\"]\n",
+    );
+    assert_eq!(
+        found(&diagnostics),
+        [("RECITE_PROJECT012", 2, 10, Some(15))]
+    );
+    let help = diagnostics[0]
+        .help_presentation
+        .as_ref()
+        .expect("a close scene ID");
+    assert_eq!(help.id().as_str(), "diagnostic-project-012-help-suggestion");
+
+    let broken = kernel(&[("harbour.recite", ":: harbour\n? requires=(late( @mill\n")]);
+    let diagnostics = check(&broken, "[dialogue]\nscene = \"cellar\"\n");
+    assert_eq!(found(&diagnostics), []);
 }

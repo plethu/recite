@@ -295,6 +295,18 @@ fn cases() -> Vec<Case> {
             "scene 'intro' never reaches choice 'accept'",
         ),
         case(
+            "RECITE_PROJECT011",
+            "diagnostic-project-011",
+            [("detail", string("unclosed array"))],
+            "the fixture can't be read: unclosed array",
+        ),
+        case(
+            "RECITE_PROJECT012",
+            "diagnostic-project-012",
+            [("scene_id", string("intro"))],
+            "recite.project.toml has no scene 'intro'",
+        ),
+        case(
             "RECITE_FRESH001",
             "diagnostic-fresh-001",
             [
@@ -342,7 +354,7 @@ fn every_remaining_resource_preserves_its_compatibility_message() {
     let catalog =
         UiCatalog::load_default().unwrap_or_else(|error| panic!("default catalog: {error}"));
     let cases = cases();
-    assert_eq!(cases.len(), 39);
+    assert_eq!(cases.len(), 41);
     for case in cases {
         let expected = case.expected.clone();
         assert_eq!(render(&catalog, case), expected);

@@ -209,6 +209,14 @@ fn project_and_freshness_contracts_match_producer_shapes() {
             ("scene_id", DiagnosticArgumentType::String),
         ]
     );
+    assert_eq!(
+        signature("RECITE_PROJECT011", "diagnostic-project-011"),
+        [("detail", DiagnosticArgumentType::String)]
+    );
+    assert_eq!(
+        signature("RECITE_PROJECT012", "diagnostic-project-012"),
+        [("scene_id", DiagnosticArgumentType::String)]
+    );
     assert!(
         auxiliary_contract_for(&DiagnosticPresentationId::new_static(
             "diagnostic-project-002-related"
@@ -285,13 +293,15 @@ fn every_remaining_signature_accepts_valid_and_rejects_invalid_arguments() {
                     | "RECITE_PROJECT008"
                     | "RECITE_PROJECT009"
                     | "RECITE_PROJECT010"
+                    | "RECITE_PROJECT011"
+                    | "RECITE_PROJECT012"
                     | "RECITE_FRESH001"
                     | "RECITE_FRESH002"
                     | "RECITE_FRESH003"
             )
         })
         .collect::<Vec<_>>();
-    assert_eq!(contracts.len(), 38);
+    assert_eq!(contracts.len(), 40);
 
     for contract in contracts {
         let valid = contract

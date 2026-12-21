@@ -357,7 +357,7 @@ diagnostic-fresh-004 = compiled asset '{$asset}' is out of date: { $count ->
     }
 diagnostic-fresh-003 = compiled asset '{$asset}' uses compiler compatibility version {$version}, expected {$expected}
 
-# RECITE_PROJECT001-010
+# RECITE_PROJECT001-012
 diagnostic-project-001 = malformed project manifest: {$detail}
 diagnostic-project-002 = duplicate scene id '{$scene_id}'
 diagnostic-project-002-related = first scene with this id
@@ -373,6 +373,9 @@ diagnostic-project-009 = the dialogue has no choice '{$choice_id}'
 diagnostic-project-009-help-suggestion = did you mean `{$suggestion}`?
 diagnostic-project-010 = scene '{$scene_id}' never reaches choice '{$choice_id}'
 diagnostic-project-010-related = the choice is here
+diagnostic-project-011 = the fixture can't be read: {$detail}
+diagnostic-project-012 = recite.project.toml has no scene '{$scene_id}'
+diagnostic-project-012-help-suggestion = did you mean `{$suggestion}`?
 
 # RECITE_CONFIG101-117
 diagnostic-config-101 = project manifest not found: {$detail}
@@ -652,6 +655,17 @@ diagnostic-project-010-meaning = A fixture lists a choice that its scene never r
 diagnostic-project-010-cause-001 = The fixture's `scene` names the wrong scene.
 diagnostic-project-010-cause-002 = A jump to the choice's block was removed or now goes elsewhere.
 diagnostic-project-010-remediation-001 = Correct the fixture's `scene`, or run `recite play --record` on the fixture to choose again.
+
+# RECITE_PROJECT011
+diagnostic-project-011-meaning = A fixture can't be read, so nothing runs it.
+diagnostic-project-011-cause-001 = The file isn't valid TOML, or has a key or value fixtures don't have.
+diagnostic-project-011-cause-002 = It lists replies both under `[dialogue]` and in a `[choices]` table.
+diagnostic-project-011-remediation-001 = Fix what the message describes; with both lists, delete the `[choices]` table.
+
+# RECITE_PROJECT012
+diagnostic-project-012-meaning = A fixture names a scene that `recite.project.toml` doesn't declare.
+diagnostic-project-012-cause-001 = The scene was renamed or removed, or its ID is misspelt.
+diagnostic-project-012-remediation-001 = Set the fixture's `scene` to one of the project's scene IDs.
 
 # RECITE_PROSE001
 diagnostic-prose-001-meaning = A word in dialogue or choice prose is not in the prose dictionary.

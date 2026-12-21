@@ -11,7 +11,7 @@ use lsp_types::{
 };
 use recite_compiler::authoring::{
     AuthoringQuery, CancellationToken, FixtureSource, OfferedChoice, SourceRange, StableIdTarget,
-    WrittenChoice,
+    WrittenId,
 };
 use recite_config::ProjectManifest;
 use recite_core::project::ProjectScene;
@@ -37,7 +37,7 @@ impl OpenFixture<'_> {
         &self,
         position: Position,
         encoding: PositionEncoding,
-    ) -> Option<&WrittenChoice> {
+    ) -> Option<&WrittenId> {
         let position =
             indexed_lsp_position_to_source(self.source.source_index(), position, encoding)?;
         self.source
@@ -103,7 +103,10 @@ impl LspWorkspace {
             .snapshot()
             .query(&self.control)
             .fixture_checker()
-            .map(|mut checker| checker.check(&fixture.key, &fixture.source, fixture.scene()))
+            .map(|mut checker| {
+                let scenes = &fixture.manifest.source().manifest().scenes;
+                checker.check(&fixture.key, &fixture.source, scenes)
+            })
             .unwrap_or_default()
     }
 

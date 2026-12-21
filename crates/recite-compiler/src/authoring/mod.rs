@@ -50,7 +50,7 @@ pub use edit::{
     StableIdOccurrence, StableIdRefusal, StableIdTarget, UpgradeSchema, UpgradeSchemaAccess,
     upgrade_project,
 };
-pub use fixture::{FixtureChecker, FixtureSource, OfferedChoice, WrittenChoice};
+pub use fixture::{FixtureChecker, FixtureSource, OfferedChoice, WrittenId};
 pub use input::{AuthoringRequest, DocumentVersion, OpenDocument, SavedDocument};
 pub use query::{
     BlockTarget, ClauseKind, CompletionCandidate, CompletionCandidateDetail,

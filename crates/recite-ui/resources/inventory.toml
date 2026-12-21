@@ -1279,6 +1279,8 @@ diagnostic_presentation_ids = [
     "diagnostic-project-008",
     "diagnostic-project-009",
     "diagnostic-project-010",
+    "diagnostic-project-011",
+    "diagnostic-project-012",
     "diagnostic-prose-001",
     "diagnostic-prose-002",
     "diagnostic-prose-003",

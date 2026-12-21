@@ -116,9 +116,10 @@ recite trace build/dialogue.recitec --block bounty_desk --fixture tests/bounty-e
 recite project validate --fresh .
 ```
 
-`recite project validate` also checks the fixtures selected by `[discovery].fixtures`, without
-running them. It fails if a fixture lists a choice that the dialogue doesn't have or that its scene
-can't reach.
+Without `--fresh`, `recite project validate` also checks the dialogue and the fixtures selected by
+`[discovery].fixtures`, without running them. It fails if a fixture can't be read, names a scene the
+project doesn't have, or lists a choice that the dialogue doesn't have or that its scene can't
+reach.
 
 `recite run` prints the transcript, including every condition query and emitted effect:
 

@@ -7,4 +7,4 @@ mod source;
 
 pub use check::FixtureChecker;
 pub use choices::OfferedChoice;
-pub use source::{FixtureSource, WrittenChoice};
+pub use source::{FixtureSource, WrittenId};

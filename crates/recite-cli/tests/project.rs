@@ -427,3 +427,59 @@ fn validate_project_reports_fixture_choices_no_run_could_take() {
         .args(["project", "validate", "--fresh"]))
     .assert_success();
 }
+
+#[test]
+fn validate_project_reports_fixtures_nothing_could_run() {
+    let temp = TempDir::new().expect("tempdir");
+    write_project_manifest(
+        temp.path(),
+        concat!(
+            "[discovery]\nfixtures = [\"tests/*.toml\"]\n\n",
+            "[[scenes]]\nid = \"start\"\nasset = \"build/scene.recitec\"\nblock = \"start\"\n",
+            "participants = [\"hazel\"]\n",
+        ),
+    );
+    write_recite(
+        temp.path(),
+        "scene.recite",
+        ":: start default speaker=hazel\n? @accept\n  I'll go.\n  -> END\n",
+    );
+    run(recite().current_dir(temp.path()).arg("compile")).assert_success();
+    write_file(
+        temp.path(),
+        "tests/a_open.toml",
+        "[dialogue]\nchoices = [\"accept\"\n",
+    );
+    write_file(
+        temp.path(),
+        "tests/b_both.toml",
+        "[dialogue]\nchoices = [\"acept\"]\n\n[choices]\nstart = \"accept\"\n",
+    );
+    write_file(
+        temp.path(),
+        "tests/c_scene.toml",
+        "[dialogue]\nscene = \"strt\"\nchoices = [\"accept\"]\n",
+    );
+    std::fs::write(temp.path().join("tests/d_latin1.toml"), b"# caf\xe9\n").expect("fixture");
+
+    let reported = run(recite()
+        .current_dir(temp.path())
+        .args(["project", "validate"]));
+    reported.assert_failure();
+    let stderr = stderr(&reported);
+    let at = |needle: &str| {
+        stderr
+            .find(needle)
+            .unwrap_or_else(|| panic!("{needle} in {stderr}"))
+    };
+    at("tests/a_open.toml:2:");
+    at("the fixture can't be read: unclosed array");
+    at("tests/b_both.toml:1:1");
+    at("`choices` under [dialogue] replaces the [choices] table; keep only one");
+    at("the dialogue has no choice 'acept'");
+    at("tests/c_scene.toml:2:10");
+    at("recite.project.toml has no scene 'strt'");
+    at("did you mean `start`?");
+    at("tests/d_latin1.toml:1:1");
+    at("the fixture can't be read: stream did not contain valid UTF-8");
+}

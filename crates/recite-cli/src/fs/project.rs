@@ -12,6 +12,8 @@ use recite_core::{
     schema::{ProjectSchema, SchemaLoadReport},
 };
 
+use recite_fixture::{FixtureLoadError, RuntimeFixture};
+
 use super::project_freshness::validate_project_asset_freshness;
 use crate::error::CliError;
 
@@ -157,17 +159,25 @@ fn validate_project_fixtures(
         .collect::<Vec<_>>();
     let control = CancellationToken::new();
     let dialogue = dialogue.query(&control);
-    let Some(mut checker) = dialogue.fixture_checker() else {
-        return Ok(diagnostics);
-    };
+    let mut checker = dialogue.fixture_checker();
     let scenes = &manifest.source().manifest().scenes;
     for file in fixtures {
-        let text = std::fs::read_to_string(file.path()).map_err(|source| CliError::Read {
-            path: file.path().to_owned(),
-            source,
-        })?;
-        let fixture = FixtureSource::read(text);
-        diagnostics.extend(checker.check(file.key().as_str(), &fixture, fixture.scene_in(scenes)));
+        let key = file.key().as_str();
+        let path = file.path();
+        let text = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(source) => {
+                let path = path.to_owned();
+                diagnostics.push(FixtureLoadError::Read { path, source }.diagnostic(key, ""));
+                continue;
+            }
+        };
+        if let Err(error) = RuntimeFixture::parse(path, &text) {
+            diagnostics.push(error.diagnostic(key, &text));
+        }
+        if let Some(checker) = &mut checker {
+            diagnostics.extend(checker.check(key, &FixtureSource::read(text), scenes));
+        }
     }
     Ok(diagnostics)
 }

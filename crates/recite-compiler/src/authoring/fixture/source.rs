@@ -12,13 +12,13 @@ use super::super::edit::SourceRange;
 /// author is halfway through a string, gives what can still be read.
 #[derive(Clone, Debug)]
 pub struct FixtureSource {
-    scene: Option<String>,
-    choices: Vec<WrittenChoice>,
+    scene: Option<WrittenId>,
+    choices: Vec<WrittenId>,
     lines: SourceLineIndex,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct WrittenChoice {
+pub struct WrittenId {
     pub id: String,
     /// The ID between its quotes.
     pub range: SourceRange,
@@ -39,9 +39,13 @@ impl FixtureSource {
             collect(keyed, &lines, &mut choices);
         }
         choices.sort_by_key(|choice| choice.range.start());
-        let scene = dialogue
-            .and_then(|dialogue| dialogue.get("scene")?.get_ref().as_str())
-            .map(str::to_owned);
+        let mut scene = Vec::new();
+        if let Some(named) = dialogue.and_then(|dialogue| dialogue.get("scene"))
+            && named.get_ref().is_str()
+        {
+            collect(named, &lines, &mut scene);
+        }
+        let scene = scene.pop();
         Self {
             scene,
             choices,
@@ -50,13 +54,19 @@ impl FixtureSource {
     }
 
     #[must_use]
-    pub fn choices(&self) -> &[WrittenChoice] {
+    pub fn choices(&self) -> &[WrittenId] {
         &self.choices
     }
 
     #[must_use]
     pub const fn source_index(&self) -> &SourceLineIndex {
         &self.lines
+    }
+
+    /// The `[dialogue] scene` written in the fixture.
+    #[must_use]
+    pub const fn scene(&self) -> Option<&WrittenId> {
+        self.scene.as_ref()
     }
 
     /// The scene the fixture runs: the one it names, or a project's only one.
@@ -66,7 +76,7 @@ impl FixtureSource {
         scenes: &'scenes [ProjectScene],
     ) -> Option<&'scenes ProjectScene> {
         match (&self.scene, scenes) {
-            (Some(named), _) => scenes.iter().find(|scene| scene.id == *named),
+            (Some(named), _) => scenes.iter().find(|scene| scene.id == named.id),
             (None, [only]) => Some(only),
             (None, _) => None,
         }
@@ -95,11 +105,7 @@ fn table<'table, 'text>(file: &'table DeTable<'text>, key: &str) -> Option<&'tab
     file.get(key)?.get_ref().as_table()
 }
 
-fn collect(
-    value: &Spanned<DeValue<'_>>,
-    lines: &SourceLineIndex,
-    choices: &mut Vec<WrittenChoice>,
-) {
+fn collect(value: &Spanned<DeValue<'_>>, lines: &SourceLineIndex, choices: &mut Vec<WrittenId>) {
     match value.get_ref() {
         DeValue::String(id) => {
             let inner = unquoted(lines.source(), value.span());
@@ -107,7 +113,7 @@ fn collect(
                 lines.position_for_byte_offset(inner.start),
                 lines.position_for_byte_offset(inner.end),
             ) {
-                choices.push(WrittenChoice {
+                choices.push(WrittenId {
                     id: id.clone().into_owned(),
                     range: SourceRange::new(start, end),
                 });
