@@ -4,10 +4,10 @@ use bevy_ecs::schedule::{IntoScheduleConfigs, SystemSet};
 
 use crate::asset::{AssetCache, failed_assets, refresh_assets};
 use crate::context::{ReciteCatalog, ReciteConditions, ReciteInterpolation};
-use crate::session::{RequestCursor, process_requests};
+use crate::session::{RequestCursors, process_requests};
 use crate::{
     ReciteAssetStatus, ReciteDialogueAsset, ReciteDialogueLoader, ReciteOutput, ReciteOwner,
-    ReciteRequest,
+    ReciteRequest, ReciteSessionMissing, ReciteSessionOutput, ReciteSessionRequest,
 };
 
 /// Public schedule boundaries. Prepare game state before `ProcessRequests`,
@@ -19,7 +19,7 @@ pub enum ReciteSet {
     Output,
 }
 
-/// Bevy asset, message, and single-session resource integration.
+/// Bevy asset, message and session integration.
 pub struct RecitePlugin;
 
 impl Plugin for RecitePlugin {
@@ -31,9 +31,12 @@ impl Plugin for RecitePlugin {
             .init_resource::<ReciteConditions>()
             .init_resource::<ReciteCatalog>()
             .init_resource::<ReciteInterpolation>()
-            .init_resource::<RequestCursor>()
+            .init_resource::<RequestCursors>()
             .add_message::<ReciteRequest>()
             .add_message::<ReciteOutput>()
+            .add_message::<ReciteSessionRequest>()
+            .add_message::<ReciteSessionOutput>()
+            .add_message::<ReciteSessionMissing>()
             .add_message::<ReciteAssetStatus>()
             .configure_sets(
                 Update,

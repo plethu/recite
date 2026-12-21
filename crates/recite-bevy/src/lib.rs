@@ -1,8 +1,8 @@
 //! Bevy 0.20 companion for Recite compiled dialogue.
 //!
-//! Add [`RecitePlugin`] after Bevy's `AssetPlugin`. A single [`ReciteOwner`]
-//! resource owns one session. Send [`ReciteRequest`] messages in order and read
-//! [`ReciteOutput`] messages after [`ReciteSet::ProcessRequests`].
+//! Add [`RecitePlugin`] after Bevy's `AssetPlugin`. Send [`ReciteRequest`] messages in order and
+//! read [`ReciteOutput`] messages after [`ReciteSet::ProcessRequests`]; the [`ReciteOwner`]
+//! resource holds that session. To play more than one at a time, spawn a [`ReciteSession`] for each.
 //! The adapter never executes game-side effects.
 
 mod asset;
@@ -16,12 +16,18 @@ pub use asset::{
     ReciteAssetFreshness, ReciteAssetImport, ReciteAssetStatus, ReciteDialogueAsset,
     ReciteDialogueLoadError, ReciteDialogueLoader, ReciteRevision,
 };
-pub use context::{ReciteCatalog, ReciteConditions, ReciteInterpolation};
-pub use output::{OutputSequence, ReciteOutput, ReciteOutputValue};
+pub use context::{
+    ReciteCatalog, ReciteConditions, ReciteInterpolation, ReciteSessionInterpolation,
+};
+pub use output::{
+    OutputSequence, ReciteOutput, ReciteOutputValue, ReciteSessionMissing, ReciteSessionOutput,
+};
 pub use plugin::{RecitePlugin, ReciteSet};
 pub use schema::{
     ConditionBuilder, EffectBuilder, ReciteEnum, ReciteSchema, ReciteType, SchemaRegistrationError,
 };
-pub use session::{ReciteOwner, ReciteRequest, ReciteRestore, ReciteStart};
+pub use session::{
+    ReciteOwner, ReciteRequest, ReciteRestore, ReciteSession, ReciteSessionRequest, ReciteStart,
+};
 
 pub use recite_adapter::{AdapterError, AdapterErrorKind, ReciteDialogueCatalog};

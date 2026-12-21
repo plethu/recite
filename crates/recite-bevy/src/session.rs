@@ -1,270 +1,158 @@
-use bevy_asset::{AssetId, Handle};
+use bevy_ecs::component::Component;
+use bevy_ecs::entity::Entity;
 use bevy_ecs::message::{Message, MessageCursor, Messages};
 use bevy_ecs::resource::Resource;
-use bevy_ecs::world::World;
-use recite_adapter::{AdapterError, AdapterErrorKind, RestoreOutcome, SessionDriver, StartRequest};
-use recite_core::{ChoiceId, EffectId, LocaleId};
-use recite_runtime::{DialogueSessionOptions, EffectAck, LocaleResolution, resume::ResumeOptions};
+use bevy_ecs::world::{Mut, World};
+use recite_adapter::AdapterError;
 
-use crate::ReciteDialogueAsset;
-use crate::asset::{AssetCache, CachedRevision, ReciteRevision};
-use crate::context::{ReciteCatalog, ReciteInterpolation, WorldContext};
-use crate::output::{ReciteOutput, ReciteOutputValue};
+use crate::asset::ReciteRevision;
+use crate::output::{ReciteOutput, ReciteSessionMissing, ReciteSessionOutput};
 
-/// Ordered commands for the single resource-owned session.
-#[derive(Message, Clone, Debug)]
-#[non_exhaustive]
-pub enum ReciteRequest {
-    Start(ReciteStart),
-    SelectChoice(ChoiceId),
-    /// Checks the waiting prompt's conditions again, for after the game changes state the prompt
-    /// may depend on, and emits the prompt with the availability they give now.
-    RecheckPrompt,
-    AcknowledgeEffect {
-        effect: EffectId,
-        ack: EffectAck,
-    },
-    Snapshot,
-    /// Emits [`ReciteOutputValue::Resumed`] or [`ReciteOutputValue::ResumeFallback`].
-    Restore(ReciteRestore),
-    End,
-}
+mod request;
+mod state;
 
-/// Starts a dialogue asset.
-#[derive(Clone, Debug)]
-#[non_exhaustive]
-pub struct ReciteStart {
-    pub asset: Handle<ReciteDialogueAsset>,
-    pub block_id: Option<String>,
-    pub locale: Option<LocaleId>,
-    pub variant: Option<String>,
-}
+pub use request::{ReciteRequest, ReciteRestore, ReciteStart};
+use state::SessionState;
 
-impl ReciteStart {
-    /// Starts `asset` at its default block, with no locale or variant override.
-    #[must_use]
-    pub fn new(asset: Handle<ReciteDialogueAsset>) -> Self {
-        Self {
-            asset,
-            block_id: None,
-            locale: None,
-            variant: None,
-        }
-    }
-}
-
-/// Restores a save against the asset's current revision, which may be a patched revision of the
-/// one it was saved against.
-#[derive(Clone, Debug)]
-#[non_exhaustive]
-pub struct ReciteRestore {
-    pub asset: Handle<ReciteDialogueAsset>,
-    pub snapshot: Vec<u8>,
-    pub variant: Option<String>,
-    pub options: ResumeOptions,
-}
-
-impl ReciteRestore {
-    /// Restores `snapshot` with no variant override and the default resume options.
-    #[must_use]
-    pub fn new(asset: Handle<ReciteDialogueAsset>, snapshot: Vec<u8>) -> Self {
-        Self {
-            asset,
-            snapshot,
-            variant: None,
-            options: ResumeOptions::default(),
-        }
-    }
-}
-
-impl ReciteRequest {
-    /// Starts `asset` at its default block, with no locale or variant override.
-    #[must_use]
-    pub fn start(asset: Handle<ReciteDialogueAsset>) -> Self {
-        Self::Start(ReciteStart::new(asset))
-    }
-
-    fn handle_id(&self) -> Option<AssetId<ReciteDialogueAsset>> {
-        match self {
-            Self::Start(ReciteStart { asset, .. }) | Self::Restore(ReciteRestore { asset, .. }) => {
-                Some(asset.id())
-            }
-            _ => None,
-        }
-    }
-}
-
-/// One Bevy resource owns one Recite session and its immutable compiled
-/// revision. Bevy entity IDs and handles never enter runtime snapshots.
+/// The session that plain [`ReciteRequest`] messages drive, for a game with one conversation at a
+/// time. For more, spawn a [`ReciteSession`] for each.
 #[derive(Resource, Debug, Default)]
-pub struct ReciteOwner {
-    driver: SessionDriver,
-    variant: Option<String>,
-    active_revision: Option<ReciteRevision>,
-    next_sequence: crate::OutputSequence,
-}
+pub struct ReciteOwner(SessionState);
 
 impl ReciteOwner {
     #[must_use]
     pub fn has_active_session(&self) -> bool {
-        self.driver.has_active_session()
+        self.0.has_active_session()
     }
 
     #[must_use]
     pub fn active_revision(&self) -> Option<&ReciteRevision> {
-        self.active_revision.as_ref()
+        self.0.active_revision()
+    }
+}
+
+/// A session of its own, for dialogue that runs alongside the main conversation, such as barks.
+///
+/// Spawn it on its own entity, then send it a [`ReciteSessionRequest`]. Make it a child of whoever
+/// speaks and it despawns with them; on the speaker's own entity it would limit them to one.
+///
+/// Send the first request with `Commands::write_message`, from the system that spawns the session.
+/// One sent with a `MessageWriter` can arrive before the entity exists.
+#[derive(Component, Debug, Default)]
+pub struct ReciteSession(SessionState);
+
+impl ReciteSession {
+    #[must_use]
+    pub fn has_active_session(&self) -> bool {
+        self.0.has_active_session()
+    }
+
+    #[must_use]
+    pub fn active_revision(&self) -> Option<&ReciteRevision> {
+        self.0.active_revision()
+    }
+
+    /// The bytes [`ReciteRequest::Snapshot`] emits, for a system that saves every session at once.
+    /// Entity IDs change between runs, so store each snapshot under an ID the game owns.
+    pub fn snapshot(&self) -> Result<Vec<u8>, AdapterError> {
+        self.0.snapshot()
+    }
+}
+
+/// A request for the [`ReciteSession`] on `session`.
+///
+/// Effect IDs are unique only within a session, so two sessions playing the same dialogue emit the
+/// same ones. Acknowledge an effect on the session its output names.
+#[derive(Message, Clone, Debug)]
+#[non_exhaustive]
+pub struct ReciteSessionRequest {
+    pub session: Entity,
+    pub request: ReciteRequest,
+}
+
+impl ReciteSessionRequest {
+    #[must_use]
+    pub fn new(session: Entity, request: ReciteRequest) -> Self {
+        Self { session, request }
     }
 }
 
 #[derive(Resource, Default)]
-pub(crate) struct RequestCursor(MessageCursor<ReciteRequest>);
+pub(crate) struct RequestCursors {
+    owner: MessageCursor<ReciteRequest>,
+    sessions: MessageCursor<ReciteSessionRequest>,
+}
 
+/// Applies the owner's requests, then every other session's, each in the order they were sent.
 pub(crate) fn process_requests(world: &mut World) {
-    let requests =
-        world.resource_scope(|world, mut cursor: bevy_ecs::world::Mut<RequestCursor>| {
-            cursor
-                .0
-                .read(world.resource::<Messages<ReciteRequest>>())
-                .cloned()
-                .collect::<Vec<_>>()
-        });
-    if requests.is_empty() {
-        return;
-    }
-    world.resource_scope(|world, mut owner: bevy_ecs::world::Mut<ReciteOwner>| {
-        for request in requests {
-            let handle_id = request.handle_id();
-            let value = match apply_request(world, &mut owner, request) {
-                Ok(value) => value,
-                Err(error) => ReciteOutputValue::Error { error, handle_id },
-            };
-            let sequence = owner.next_sequence;
-            owner.next_sequence.advance();
-            world.write_message(ReciteOutput { sequence, value });
-        }
-    });
-}
-
-fn apply_request(
-    world: &World,
-    owner: &mut ReciteOwner,
-    request: ReciteRequest,
-) -> Result<ReciteOutputValue, AdapterError> {
-    match request {
-        ReciteRequest::Start(ReciteStart {
-            asset,
-            block_id,
-            locale,
-            variant,
-        }) => {
-            if owner.driver.has_active_session() {
-                return Err(AdapterError::new(AdapterErrorKind::SessionAlreadyActive));
-            }
-            let current = current_asset(world, asset.id())?;
-            let mut options = DialogueSessionOptions::new();
-            if let Some(locale) = locale {
-                options = options.with_locale(locale);
-            }
-            let mut request = StartRequest::new(&current.dialogue);
-            request.block_id = block_id.as_deref();
-            request.options = options;
-            let context = WorldContext { world };
-            let resolution = resolution(world, variant.as_deref());
-            let events = owner.driver.start(request, &context, resolution)?;
-            owner.active_revision = Some(current.revision);
-            owner.variant = variant;
-            Ok(ReciteOutputValue::Dialogue(events))
-        }
-        ReciteRequest::SelectChoice(choice) => {
-            let context = WorldContext { world };
-            let resolution = resolution(world, owner.variant.as_deref());
-            let events = owner.driver.select_choice(choice, &context, resolution)?;
-            Ok(ReciteOutputValue::Dialogue(events))
-        }
-        ReciteRequest::RecheckPrompt => {
-            let context = WorldContext { world };
-            let resolution = resolution(world, owner.variant.as_deref());
-            let events = owner.driver.recheck_prompt(&context, resolution)?;
-            Ok(ReciteOutputValue::Dialogue(events))
-        }
-        ReciteRequest::AcknowledgeEffect { effect, ack } => {
-            let context = WorldContext { world };
-            let resolution = resolution(world, owner.variant.as_deref());
-            let events = owner
-                .driver
-                .acknowledge_effect(effect, ack, &context, resolution)?;
-            Ok(ReciteOutputValue::Dialogue(events))
-        }
-        ReciteRequest::Snapshot => Ok(ReciteOutputValue::Snapshot(owner.driver.snapshot()?)),
-        ReciteRequest::Restore(ReciteRestore {
-            asset,
-            snapshot,
-            variant,
-            options,
-        }) => {
-            if owner.driver.has_active_session() {
-                return Err(AdapterError::new(AdapterErrorKind::SessionAlreadyActive));
-            }
-            let current = current_asset(world, asset.id())?;
-            let context = WorldContext { world };
-            let resolution = resolution(world, variant.as_deref());
-            match owner.driver.restore(
-                &current.dialogue,
-                &snapshot,
-                &options,
-                &context,
-                resolution,
-            )? {
-                RestoreOutcome::Resumed { report, output } => {
-                    owner.active_revision = Some(current.revision);
-                    owner.variant = variant;
-                    Ok(ReciteOutputValue::Resumed {
-                        report,
-                        events: output,
-                    })
-                }
-                RestoreOutcome::Fallback(fallback) => {
-                    Ok(ReciteOutputValue::ResumeFallback(fallback))
-                }
-                _ => Err(AdapterError::with_detail(
-                    AdapterErrorKind::SaveLoadIncompatibility,
-                    "unsupported restore outcome",
-                )),
-            }
-        }
-        ReciteRequest::End => {
-            owner.driver.end_session()?;
-            owner.active_revision = None;
-            owner.variant = None;
-            Ok(ReciteOutputValue::Ended)
-        }
-    }
-}
-
-fn current_asset(
-    world: &World,
-    id: AssetId<ReciteDialogueAsset>,
-) -> Result<CachedRevision, AdapterError> {
-    world
-        .resource::<AssetCache>()
-        .get(id)
-        .cloned()
-        .ok_or_else(|| {
-            AdapterError::with_detail(
-                AdapterErrorKind::AssetLoadOrDecode,
-                format!("compiled asset handle {id:?} has no accepted revision"),
+    let (owner_requests, session_requests) =
+        world.resource_scope(|world, mut cursors: Mut<RequestCursors>| {
+            (
+                unread(world, &mut cursors.owner),
+                unread(world, &mut cursors.sessions),
             )
-        })
+        });
+    if !owner_requests.is_empty() {
+        world.resource_scope(|world, mut owner: Mut<ReciteOwner>| {
+            for request in owner_requests {
+                let (sequence, value) = owner.0.answer(world, None, request);
+                world.write_message(ReciteOutput { sequence, value });
+            }
+        });
+    }
+    for request in session_requests {
+        answer_session(world, request);
+    }
 }
 
-fn resolution<'a>(world: &'a World, variant: Option<&'a str>) -> LocaleResolution<'a> {
-    let catalog = world.resource::<ReciteCatalog>();
-    let values = world.resource::<ReciteInterpolation>();
-    let mut resolution = LocaleResolution::new()
-        .with_provider(&catalog.0)
-        .with_values(&values.0);
-    if let Some(variant) = variant {
-        resolution = resolution.with_variant(variant);
+fn unread<M: Message + Clone>(world: &World, cursor: &mut MessageCursor<M>) -> Vec<M> {
+    cursor
+        .read(world.resource::<Messages<M>>())
+        .cloned()
+        .collect()
+}
+
+/// A session's state out of its component, so that condition handlers can read the whole world.
+/// Dropping it puts the state back, even when a handler panics.
+struct Detached<'w> {
+    world: &'w mut World,
+    session: Entity,
+    state: SessionState,
+}
+
+impl<'w> Detached<'w> {
+    /// `None` when `session` has no [`ReciteSession`].
+    fn take(world: &'w mut World, session: Entity) -> Option<Self> {
+        let state = std::mem::take(&mut world.get_mut::<ReciteSession>(session)?.0);
+        Some(Self {
+            world,
+            session,
+            state,
+        })
     }
-    resolution
+}
+
+impl Drop for Detached<'_> {
+    fn drop(&mut self) {
+        if let Some(mut component) = self.world.get_mut::<ReciteSession>(self.session) {
+            component.0 = std::mem::take(&mut self.state);
+        }
+    }
+}
+
+fn answer_session(world: &mut World, request: ReciteSessionRequest) {
+    let ReciteSessionRequest { session, request } = request;
+    let Some(mut detached) = Detached::take(world, session) else {
+        world.write_message(ReciteSessionMissing { session, request });
+        return;
+    };
+    let (sequence, value) = detached
+        .state
+        .answer(detached.world, Some(session), request);
+    drop(detached);
+    world.write_message(ReciteSessionOutput {
+        session,
+        sequence,
+        value,
+    });
 }

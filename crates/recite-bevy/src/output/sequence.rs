@@ -1,4 +1,4 @@
-/// Order of outputs observed by one adapter owner; independent of asset revisions.
+/// Order of outputs observed from one session; independent of asset revisions.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct OutputSequence(u64);
 impl OutputSequence {

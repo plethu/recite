@@ -8,5 +8,7 @@ mod conformance;
 mod native_asset;
 #[path = "schema_producer.rs"]
 mod schema_producer;
+#[path = "sessions.rs"]
+mod sessions;
 #[path = "workflow_project.rs"]
 mod workflow_project;
