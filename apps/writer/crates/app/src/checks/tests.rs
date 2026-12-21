@@ -126,7 +126,7 @@ fn a_saved_edit_marks_the_beat_whose_saves_fall_back() -> Result<(), Box<dyn Err
     assert_eq!(findings[0].kind, FindingKind::Saves);
     assert_eq!(
         findings[0].text,
-        "town: some players who saved here in v1 will lose their place, because something before the point they saved at was added, removed or edited."
+        "town: some players who saved here in v1 will lose their place because something before where they saved was added, removed or edited."
     );
     // It is not a problem with the scene.
     assert_eq!(bound.writer.beat_problems(), []);
@@ -163,7 +163,7 @@ fn a_removed_beat_is_reported_though_nothing_is_left_to_mark() -> Result<(), Box
     };
     assert_eq!(
         notice,
-        "town: some players who saved here in v1 will lose their place, because the beat was removed or renamed."
+        "town: some players who saved here in v1 will lose their place because the beat was removed or renamed."
     );
     Ok(())
 }

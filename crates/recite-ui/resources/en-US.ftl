@@ -1475,13 +1475,13 @@ writer-finding-count = { $count ->
     [one] {$count} beat to check
    *[other] {$count} beats to check
 }
-writer-finding-saves = {$beat}: some players who saved here in {$release} will lose their place, because { $cause ->
+writer-finding-saves = {$beat}: some players who saved here in {$release} will lose their place because { $cause ->
     [block-removed] the beat was removed or renamed
     [landmark-removed] a line or reply was removed
     [landmark-moved] a line or reply moved to another beat or condition
-    [landmark-ambiguous] replies that were offered together are now split up
-    [branch-removed] the condition they were inside was removed
-   *[other] something before the point they saved at was added, removed or edited
+    [landmark-ambiguous] replies offered together are now split up
+    [branch-removed] the condition they were in was removed
+   *[other] something before where they saved was added, removed or edited
 }.
 writer-finding-translation = {$beat}: { $count ->
     [one] {$count} line or reply needs
@@ -1492,12 +1492,12 @@ writer-finding-more = { $count ->
    *[other] {$count} more to check
 }
 writer-release-heading = Players’ saves
-writer-release-offer = Name the release your players have, and Writer marks the beats where their saves would lose their place.
+writer-release-offer = Enter the release your players have, and Writer marks the beats where they would lose their place.
 writer-release-field = Git tag or compiled file
 writer-release-help = For example, v1. If you’re not sure, ask whoever builds your game.
-writer-release-review = Review this change
-writer-release-change = This adds {$release} to the project settings:
-writer-release-apply = Apply this change
+writer-release-review = Review change
+writer-release-change = This sets the release to {$release}:
+writer-release-apply = Apply change
 writer-release-set = Saves are compared with {$release}.
 
 cli-import-file = {$input} becomes {$output}: { $blocks ->

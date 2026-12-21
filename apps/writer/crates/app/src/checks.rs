@@ -12,6 +12,7 @@ use recite_writer_session::checks::{
     Trigger,
 };
 use recite_writer_session::messages;
+use recite_writer_session::project::SavedRevision;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -34,7 +35,7 @@ impl TranslationRequest {
 struct Saved {
     root: PathBuf,
     baseline: String,
-    revision: u64,
+    revision: SavedRevision,
 }
 
 #[derive(Default)]

@@ -102,7 +102,7 @@ impl ProjectFiles {
         std::mem::swap(&mut self.names, &mut next.names);
         std::mem::swap(&mut self.prose, &mut next.prose);
         std::mem::swap(&mut self.checks, &mut next.checks);
-        self.saves += 1;
+        self.saves.advance();
         prepared.cleanup = Some(cleanup);
         Ok(())
     }

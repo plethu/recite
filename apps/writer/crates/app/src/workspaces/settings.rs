@@ -39,6 +39,9 @@ impl Panel {
     pub fn set_import_path(&mut self, path: String) {
         self.import = path;
     }
+    pub fn set_release(&mut self, release: String) {
+        self.release = release;
+    }
     pub fn release(&self) -> &str {
         self.release.trim()
     }

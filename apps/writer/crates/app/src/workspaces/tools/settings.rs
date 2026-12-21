@@ -153,7 +153,7 @@ impl Writer {
             SettingsOperation::CompareSaves
         );
         let message = if named {
-            "Release added to the settings. Ready to Apply."
+            "The release is ready to apply."
         } else if accepted == SettingsAccepted::Reloaded {
             "Saved project settings reloaded. Export a draft to edit them."
         } else if self

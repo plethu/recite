@@ -98,7 +98,7 @@ impl ProjectFiles {
         std::mem::swap(&mut self.names, &mut prepared.names);
         std::mem::swap(&mut self.prose, &mut prepared.prose);
         std::mem::swap(&mut self.checks, &mut prepared.checks);
-        self.saves += 1;
+        self.saves.advance();
         self.configuration_change = None;
         Ok(())
     }

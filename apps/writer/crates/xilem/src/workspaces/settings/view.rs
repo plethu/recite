@@ -247,7 +247,7 @@ fn saves(writer: &Writer) -> impl WidgetView<Writer> + use<> {
         label(scale, field.clone()),
         paragraph(scale, help.clone(), measure),
         text_input(panel.release.clone(), |writer: &mut Writer, release| {
-            writer.workspaces.settings.release = release
+            writer.workspaces.settings.set_release(release)
         })
         .typeset(Type::Body, scale)
         .disabled(blocked)
