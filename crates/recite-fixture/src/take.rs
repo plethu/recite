@@ -1,0 +1,73 @@
+//! What one play answered, to be written down as a fixture.
+
+use recite_core::ChoiceId;
+use recite_runtime::ConditionValue;
+use recite_runtime::preview::{PreviewConditionResult, PreviewEvent};
+
+use crate::query::condition_query;
+
+#[derive(Debug, Default, PartialEq)]
+pub struct Take {
+    pub(crate) conditions: Vec<(String, Vec<ConditionValue>)>,
+    pub(crate) replies: Vec<ChoiceId>,
+    pub(crate) acknowledged: bool,
+}
+
+impl Take {
+    /// The answers behind a preview's `events`, since its last restart.
+    #[must_use]
+    pub fn of_run(events: &[PreviewEvent]) -> Self {
+        let mut take = Self::default();
+        let mut unsettled = Vec::new();
+        let mut just_answered = false;
+        for event in events {
+            match event {
+                PreviewEvent::ConditionResult {
+                    request,
+                    result: PreviewConditionResult::Value(value),
+                } => unsettled.push((condition_query(request), value.clone())),
+                // An error straight after an answer abandons the step, which then asks for every
+                // answer again. After a request, only the refused answer is asked for again.
+                PreviewEvent::Error(_) if just_answered => unsettled.clear(),
+                PreviewEvent::Restarted { .. } => {
+                    take = Self::default();
+                    unsettled.clear();
+                }
+                PreviewEvent::ChoiceSelected { choice_id, .. } => take.reply(choice_id.clone()),
+                PreviewEvent::EffectAcknowledged { .. } => take.acknowledge(),
+                PreviewEvent::Line(_)
+                | PreviewEvent::Prompt(_)
+                | PreviewEvent::EffectRequested(_)
+                | PreviewEvent::End { .. } => {
+                    for (query, value) in unsettled.drain(..) {
+                        take.answer(query, value);
+                    }
+                }
+                _ => {}
+            }
+            just_answered = matches!(event, PreviewEvent::ConditionResult { .. });
+        }
+        take
+    }
+
+    pub fn reply(&mut self, choice: ChoiceId) {
+        self.replies.push(choice);
+    }
+
+    pub fn answer(&mut self, query: String, value: ConditionValue) {
+        match self.conditions.iter_mut().find(|(key, _)| *key == query) {
+            Some((_, answers)) => answers.push(value),
+            None => self.conditions.push((query, vec![value])),
+        }
+    }
+
+    pub fn retract(&mut self, query: &str) {
+        if let Some((_, answers)) = self.conditions.iter_mut().find(|(key, _)| key == query) {
+            answers.pop();
+        }
+    }
+
+    pub fn acknowledge(&mut self) {
+        self.acknowledged = true;
+    }
+}

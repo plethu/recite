@@ -330,7 +330,7 @@ fn rename_in<V: WidgetView<App, Widget = Passthrough>>(
 
 /// Settle until the preview has finished preparing, which can outlast a quiet interval on a busy
 /// machine.
-fn prepared<V: WidgetView<App, Widget = Passthrough>>(stage: &mut Stage<App, V>) {
+pub(super) fn prepared<V: WidgetView<App, Widget = Passthrough>>(stage: &mut Stage<App, V>) {
     for _ in 0..200 {
         if stage
             .state()

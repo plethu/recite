@@ -307,3 +307,6 @@ mod review;
 
 #[path = "tests/recovery/tests.rs"]
 mod recovery;
+
+#[path = "tests/fixture/tests.rs"]
+mod fixture;

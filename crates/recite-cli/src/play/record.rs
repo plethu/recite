@@ -6,8 +6,9 @@ use std::path::{Path, PathBuf};
 
 use recite_config::{ProjectDiscoveryError, find_project_root};
 use recite_core::{ChoiceId, EffectId, compiled::CompiledDialogue};
-use recite_fixture::{Answers, FixtureDocument, FixtureError, PromptCardinality, RuntimeFixture};
-use recite_runtime::ConditionValue;
+use recite_fixture::{
+    Answers, FixtureDocument, FixtureError, PromptCardinality, RuntimeFixture, Take,
+};
 use recite_runtime::preview::{
     PreviewConditionRequest, PreviewConditionRequestId, PreviewConditionResult, PreviewPrompt,
 };
@@ -90,13 +91,7 @@ impl FixtureFile {
         if let Some(scene) = scene {
             document.name_scene(scene);
         }
-        document.list_replies(&take.replies);
-        for (query, answers) in &take.conditions {
-            document.answer_condition(query, answers);
-        }
-        if take.acknowledged {
-            document.acknowledge_blocking();
-        }
+        document.record(take);
         if let Some(folder) = self.path.parent() {
             fs::create_dir_all(folder).map_err(|source| CliError::Write {
                 path: folder.to_owned(),
@@ -115,28 +110,6 @@ fn saved_text(path: &Path) -> Result<String, CliError> {
             path: path.to_owned(),
             source,
         }),
-    }
-}
-
-#[derive(Default)]
-struct Take {
-    conditions: Vec<(String, Vec<ConditionValue>)>,
-    replies: Vec<ChoiceId>,
-    acknowledged: bool,
-}
-
-impl Take {
-    fn answer(&mut self, query: String, value: ConditionValue) {
-        match self.conditions.iter_mut().find(|(key, _)| *key == query) {
-            Some((_, answers)) => answers.push(value),
-            None => self.conditions.push((query, vec![value])),
-        }
-    }
-
-    fn retract(&mut self, query: &str) {
-        if let Some((_, answers)) = self.conditions.iter_mut().find(|(key, _)| key == query) {
-            answers.pop();
-        }
     }
 }
 
@@ -270,7 +243,7 @@ impl<U: PreviewPlayUi> PreviewPlayUi for RecordingUi<'_, '_, U> {
             }
             None => self.ui.choice(prompt)?,
         };
-        self.recording.take.replies.push(reply.clone());
+        self.recording.take.reply(reply.clone());
         Ok(reply)
     }
 
@@ -327,7 +300,7 @@ impl<U: PreviewPlayUi> PreviewPlayUi for RecordingUi<'_, '_, U> {
     }
 
     fn acknowledge(&mut self, effect: &DialogueEffectRequest) -> Result<(), CliError> {
-        self.recording.take.acknowledged = true;
+        self.recording.take.acknowledge();
         let replayed = self.recording.replay.as_ref();
         if replayed.is_some_and(Answers::acknowledges_blocking) {
             return Ok(());

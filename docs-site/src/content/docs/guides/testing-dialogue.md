@@ -72,6 +72,9 @@ recite play --record tests/bounty-equipped.toml
 If the fixture already exists, `--record` plays what it can and asks you for the rest. It's the
 quickest way to update a fixture after the scene changes.
 
+In Writer, preview a scene from its first beat. When the conversation ends, choose **Save run as
+fixture**.
+
 In a project, a fixture names its scene with the scene's `id` from `recite.project.toml`:
 
 ```toml

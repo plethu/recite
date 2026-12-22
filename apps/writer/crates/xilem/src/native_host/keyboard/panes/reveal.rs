@@ -20,9 +20,24 @@ pub(super) fn reveal_entry(root: &mut RenderRoot, entry: Entry) -> bool {
             });
         }
         reveal_focused(root);
+        select_proposal(root, entry.focus);
         return true;
     }
     false
+}
+fn select_proposal(root: &mut RenderRoot, focused: WidgetId) {
+    let control = focused_control(root, focused);
+    let proposed = root
+        .get_widget(control)
+        .and_then(|widget| widget.downcast::<TextInput>())
+        .is_some_and(|input| input.get_prop::<EntrySelects>().0);
+    if proposed {
+        root.edit_widget(focused, |mut widget| {
+            let mut area = widget.downcast::<TextArea<true>>();
+            let end = area.widget.text().to_string().len();
+            TextArea::select_byte_range(&mut area, 0, end);
+        });
+    }
 }
 /// Explicit passage navigation gives the editor context without changing ordinary tabbing.
 pub(in crate::native_host::keyboard) fn reveal_editor(root: &mut RenderRoot, id: WidgetId) {

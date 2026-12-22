@@ -80,6 +80,12 @@ impl Writer {
                 Err(error) => Err(error),
             },
             Ok(Value::CatalogueFinished(finished)) => self.finish_catalogue_tool(finished),
+            Ok(Value::Fixture(completed)) => {
+                if let Some(completed) = completed.take() {
+                    self.accept_run_fixture(completed);
+                }
+                Ok(())
+            }
             Err(error) => Err(error.clone()),
         };
         if let Err(error) = result {

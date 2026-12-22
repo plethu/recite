@@ -1,6 +1,8 @@
 //! Native pane geometry and focus history stay outside product commands.
 use super::*;
-use crate::attention::{EntryContext, EntrySkip, Pane, PaneEntry, PaneMotion, PaneRequest, Region};
+use crate::attention::{
+    EntryContext, EntrySelects, EntrySkip, Pane, PaneEntry, PaneMotion, PaneRequest, Region,
+};
 use crate::workspaces::Screen;
 mod reveal;
 use reveal::reveal_entry;
