@@ -70,6 +70,10 @@ Each call that moves the scene on writes one batch of lines, choices and effects
 `recite_session_snapshot` returns bytes for your save data, and `recite_session_prepare_resume`
 restores them, even into a patched scene. See [Patching a shipped game](/guides/patching-saves/).
 
+To test edits without restarting a conversation, load the rebuilt asset and call
+`recite_session_reload`. The session continues from the same line using the new asset, and you get
+back the current lines and choices to redraw.
+
 The header documents each function. The
 [C ABI design](https://github.com/plethu/recite/blob/main/docs/c-abi-boundary-design.md) covers the
 MessagePack payloads, translations and error codes.

@@ -114,6 +114,15 @@ cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite -- 
 cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite -- \
   compile --output "$tmpdir/dialogue/runtime_changed.recitec" \
   "$repo_root/fixtures/recite/valid/adapter_conformance/runtime_surface_changed.recite"
+# The compiled asset ID follows the output path, so both revisions compile to the same one.
+sed 's/The signal clears\./The signal fades./' \
+  "$repo_root/examples/godot/basic-dialogue/dialogue/basic.recite" >"$tmpdir/live.recite"
+cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite -- \
+  compile --output "$tmpdir/dialogue/live.recitec" "$tmpdir/live.recite"
+mv "$tmpdir/dialogue/live.recitec" "$tmpdir/dialogue/live_rebuilt.bin"
+cp "$repo_root/examples/godot/basic-dialogue/dialogue/basic.recite" "$tmpdir/live.recite"
+cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite -- \
+  compile --output "$tmpdir/dialogue/live.recitec" "$tmpdir/live.recite"
 cat >"$tmpdir/schema_a.toml" <<'EOF'
 schema_version = 1
 [producer]

@@ -36,8 +36,8 @@ pub use session::{
     RECITE_RESUME_LEVEL_UNCHANGED_BLOCK, recite_session_acknowledge_effect, recite_session_begin,
     recite_session_choose, recite_session_clear_locale_provider, recite_session_create,
     recite_session_free, recite_session_prepare_restore, recite_session_prepare_resume,
-    recite_session_recheck_prompt, recite_session_register_condition, recite_session_restore,
-    recite_session_resume, recite_session_set_interpolation_values,
+    recite_session_recheck_prompt, recite_session_register_condition, recite_session_reload,
+    recite_session_restore, recite_session_resume, recite_session_set_interpolation_values,
     recite_session_set_locale_provider, recite_session_set_locale_variant, recite_session_snapshot,
     recite_session_start,
 };

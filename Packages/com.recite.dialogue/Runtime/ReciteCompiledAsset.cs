@@ -34,6 +34,20 @@ namespace Recite.Unity
         public string SchemaFingerprintAlgorithm => schemaFingerprintAlgorithm;
         public byte[] SchemaFingerprintDigest => schemaFingerprintDigest == null ? null : (byte[])schemaFingerprintDigest.Clone();
 
+#if UNITY_EDITOR
+        internal static event Action<ReciteCompiledAsset> Reimported;
+
+        internal static void NotifyReimported(ReciteCompiledAsset asset)
+        {
+            if (Reimported == null) return;
+            foreach (Action<ReciteCompiledAsset> listener in Reimported.GetInvocationList())
+            {
+                try { listener(asset); }
+                catch (Exception error) { Debug.LogException(error); }
+            }
+        }
+#endif
+
         public ReciteDialogueAsset ToDialogueAsset()
         {
             if (compiledBytes == null || compiledBytes.Length == 0)

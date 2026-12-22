@@ -3,9 +3,11 @@
 //! format shared by both.
 mod convert;
 mod model;
+mod reload;
 mod restore;
 mod tagged_value;
 
 pub use model::{HostEffect, HostOutputBatch};
+pub use reload::HostReloadReport;
 pub use restore::{HostRestoreFallback, HostRestoreReport};
 pub use tagged_value::TaggedValue;

@@ -77,6 +77,29 @@ namespace Recite.Unity.Native
                     RequiredNullableString(root, "locale")));
         }
 
+        internal static string DecodeReloadFallbackReason(byte[] bytes)
+        {
+            var reader = new ReciteMessagePackReader(bytes);
+            var root = reader.ReadMap();
+            reader.EnsureEnd();
+            var version = RequiredUInt16(root, "report_format_version");
+            if (version != 0)
+            {
+                throw new FormatException("unsupported Recite reload report format version: " + version);
+            }
+
+            switch (RequiredString(root, "outcome"))
+            {
+                case "unchanged":
+                case "reloaded":
+                    return null;
+                case "fallback":
+                    return RequiredString(root, "reason");
+                default:
+                    throw new FormatException("unknown Recite reload outcome");
+            }
+        }
+
         internal sealed class ResumeReportPayload
         {
             internal ResumeReportPayload(ReciteResumeReport report, ReciteResumeFallback fallback)

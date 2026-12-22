@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use recite_adapter::resume_names::parse_resume_level;
-use recite_adapter::{RestoreOutcome, SessionDriver, StartRequest};
-use recite_core::{ChoiceId, EffectId, LocaleId};
+use recite_adapter::{ReloadOutcome, ReloadRequest, RestoreOutcome, SessionDriver, StartRequest};
+use recite_core::{ChoiceId, EffectId, LineId, LocaleId};
 use recite_runtime::{
     ConditionEvaluationError, ConditionEvaluationErrorKind, ConditionQuery, ConditionValue,
     DialogueContext, DialogueSessionOptions, EffectAck, LocaleResolution,
@@ -225,6 +225,26 @@ impl ReciteDialogueDriver {
             self.locale_variant = variant;
         }
         Ok(outcome)
+    }
+
+    /// Continues the running session using `asset`, a rebuilt revision of the one it plays, and returns
+    /// the lines in `shown_lines` and the waiting prompt as they read now.
+    pub fn reload(
+        &mut self,
+        asset: &ReciteDialogueAsset,
+        shown_lines: &[LineId],
+    ) -> AdapterResult<ReloadOutcome<Vec<ReciteOutput>>> {
+        let context = GodotContext {
+            conditions: &self.conditions,
+        };
+        let resolution = locale_resolution(
+            &self.interpolation_values,
+            self.locale_catalog.as_ref(),
+            self.locale_variant.as_deref(),
+        );
+        let mut request = ReloadRequest::new(asset.loaded());
+        request.shown_lines = shown_lines;
+        self.driver.reload(request, &context, resolution)
     }
 
     #[must_use]

@@ -12,6 +12,7 @@ func _ready() -> void:
 	recite = ReciteDialogueNode.new()
 	add_child(recite)
 	recite.output.connect(_on_recite_output)
+	recite.reloaded.connect(_on_recite_reloaded)
 	recite.adapter_error.connect(_on_recite_error)
 
 	var root := VBoxContainer.new()
@@ -44,7 +45,16 @@ func _ready() -> void:
 
 
 func _on_recite_output(output: ReciteOutput) -> void:
-	var data := output.data()
+	_show_output(output.data())
+
+
+func _on_recite_reloaded(outputs: Array) -> void:
+	transcript.clear()
+	for data in outputs:
+		_show_output(data)
+
+
+func _show_output(data: Dictionary) -> void:
 	match data.get("kind", ""):
 		"line":
 			var line: Dictionary = data["line"]

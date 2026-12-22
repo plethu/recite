@@ -62,7 +62,7 @@ impl ReciteOperationResult {
     }
 
     #[func]
-    fn is_ok(&self) -> bool {
+    pub(crate) fn is_ok(&self) -> bool {
         self.ok
     }
 

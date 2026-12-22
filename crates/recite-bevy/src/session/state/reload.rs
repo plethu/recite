@@ -71,7 +71,7 @@ impl SessionState {
             .is_some_and(|current| Some(&current.revision) != tried)
     }
 
-    /// Moves the session onto its asset's current revision. `None` when it has nothing to report.
+    /// Continues the session using its asset's current revision. `None` when it has nothing to report.
     pub(in crate::session) fn reload(
         &mut self,
         world: &World,

@@ -1,4 +1,4 @@
-//! Move the active session onto a rebuilt revision of its asset.
+//! Continue the active session using a rebuilt revision of its asset.
 
 use recite_core::{BlockId, LineId};
 use recite_runtime::{
@@ -61,7 +61,7 @@ pub struct ReloadFallback {
 }
 
 impl SessionDriver {
-    /// Moves the active session onto a rebuilt revision of the asset it plays. On an error it keeps
+    /// Continues the active session using a rebuilt revision of its asset. On an error it keeps
     /// playing the old one.
     ///
     /// Output repeats line and choice IDs the host has seen, so replace their text rather than
@@ -75,7 +75,7 @@ impl SessionDriver {
         collapse(self.reload_with(request, context, resolution, Ok::<_, !>))
     }
 
-    /// [`reload`](Self::reload), moving the session only after `encode` succeeds.
+    /// [`reload`](Self::reload), switching assets only after `encode` succeeds.
     pub fn reload_with<T, E>(
         &mut self,
         request: ReloadRequest<'_>,

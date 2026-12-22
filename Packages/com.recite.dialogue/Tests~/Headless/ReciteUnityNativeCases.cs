@@ -11,6 +11,7 @@ internal static class ReciteUnityNativeCases
     {
         InspectCanonicalAssetInfo();
         RetainActiveRevisionAcrossCandidateUpdate();
+        ReloadRunningSession();
         PoLocaleModeTransitions();
         PreservePluralMetadataFromNativePo();
         ManagedContractErrors();
@@ -160,6 +161,37 @@ internal static class ReciteUnityNativeCases
             service.Start(newAsset);
             Assert(ByteArraysEqual(service.ActiveAssetInfo.ContentFingerprint.Digest,
                 newInfo.ContentFingerprint.Digest), "next session did not take new revision");
+        }
+    }
+
+    private static void ReloadRunningSession()
+    {
+        var oldBytes = File.ReadAllBytes(Environment.GetEnvironmentVariable("RECITE_UNITY_REVISION_OLD"));
+        var newAsset = new ReciteDialogueAsset(
+            File.ReadAllBytes(Environment.GetEnvironmentVariable("RECITE_UNITY_REVISION_NEW")));
+        using (var service = new ReciteDialogueService())
+        {
+            ExpectStatus(() => service.Reload(newAsset, Array.Empty<string>()), ReciteStatus.NoActiveSession);
+            service.RegisterCondition("has_key", _ => false);
+            var opening = service.Start(new ReciteDialogueAsset(oldBytes));
+            var shown = new[] { FindLine(opening).Id };
+            var oldDigest = service.ActiveAssetInfo.ContentFingerprint.Digest;
+
+            var same = service.Reload(new ReciteDialogueAsset(oldBytes), shown);
+            Assert(same.Batch == null && same.FallbackReason == null, "an unchanged asset moved the session");
+            var plural = new ReciteDialogueAsset(
+                File.ReadAllBytes(Environment.GetEnvironmentVariable("RECITE_UNITY_PLURAL_ASSET")));
+            ExpectStatus(() => service.Reload(plural, shown), ReciteStatus.StaleOrIncompatible);
+            Assert(ByteArraysEqual(service.ActiveAssetInfo.ContentFingerprint.Digest, oldDigest),
+                "a refused reload changed the active asset");
+
+            var moved = service.Reload(newAsset, shown);
+            Assert(FindLine(moved.Batch).Text == "The relay stirs.", "reload kept the old line text");
+            var prompt = FindPrompt(moved.Batch);
+            Assert(prompt != null, "reload lost the waiting prompt");
+            Assert(ByteArraysEqual(service.ActiveAssetInfo.ContentFingerprint.Digest,
+                ReciteAssetInfo.Inspect(newAsset).ContentFingerprint.Digest), "reload kept the old asset active");
+            Assert(FindEffect(service.SelectChoice(prompt.Choices[0].Id)) != null, "reloaded session did not play on");
         }
     }
 

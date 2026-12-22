@@ -5,7 +5,7 @@ using UnityEngine.Events;
 
 namespace Recite.Unity.GameObjects
 {
-    public sealed class ReciteDialogueRunner : MonoBehaviour
+    public sealed partial class ReciteDialogueRunner : MonoBehaviour
     {
         private ReciteDialogueService service;
         private readonly Queue<ReciteOutputBatch> pendingOutput = new Queue<ReciteOutputBatch>();
@@ -36,6 +36,9 @@ namespace Recite.Unity.GameObjects
         [SerializeField]
         private ReciteErrorEvent error = new ReciteErrorEvent();
 
+        [SerializeField]
+        private ReciteReloadedEvent reloaded = new ReciteReloadedEvent();
+
         public ReciteDialogueService Service => service ?? throw new InvalidOperationException("ReciteDialogueRunner is not awake yet");
         public ReciteOutputEvent Output => output;
         public ReciteErrorEvent Error => error;
@@ -45,6 +48,12 @@ namespace Recite.Unity.GameObjects
         /// asset. No session is active; the fallback carries the saved block and effects.
         /// </summary>
         public ReciteResumeFallbackEvent ResumeFallback => resumeFallback;
+
+        /// <summary>
+        /// Raised in the Editor when the running dialogue is rebuilt, with the lines and prompt on
+        /// screen as they read now. Replace the text of the same IDs.
+        /// </summary>
+        public ReciteReloadedEvent Reloaded => reloaded;
 
         public ReciteResumeLevel MaxResumeLevel { get => maxResumeLevel; set => maxResumeLevel = value; }
 
@@ -67,7 +76,9 @@ namespace Recite.Unity.GameObjects
             try
             {
                 var asset = compiledAsset.ToDialogueAsset();
-                Emit(Service.Start(asset, string.IsNullOrEmpty(startBlock) ? null : startBlock, string.IsNullOrEmpty(locale) ? null : locale, string.IsNullOrEmpty(localeVariant) ? null : localeVariant));
+                var batch = Service.Start(asset, string.IsNullOrEmpty(startBlock) ? null : startBlock, string.IsNullOrEmpty(locale) ? null : locale, string.IsNullOrEmpty(localeVariant) ? null : localeVariant);
+                ForgetLines();
+                Emit(batch);
             }
             catch (ReciteAdapterException ex)
             {
@@ -150,6 +161,7 @@ namespace Recite.Unity.GameObjects
                     string.IsNullOrEmpty(localeVariant) ? null : localeVariant);
                 if (result.IsResumed)
                 {
+                    ForgetLines();
                     Emit(result.Batch);
                 }
                 else
@@ -163,9 +175,66 @@ namespace Recite.Unity.GameObjects
             }
         }
 
+#if UNITY_EDITOR
+        private readonly List<string> shownLineIds = new List<string>();
+
+        private void OnEnable()
+        {
+            ReciteCompiledAsset.Reimported += Reload;
+        }
+
+        private void Reload(ReciteCompiledAsset asset)
+        {
+            if (service == null || service.ActiveAssetInfo?.AssetId != asset.AssetId) return;
+            try
+            {
+                var result = service.Reload(asset.ToDialogueAsset(), shownLineIds);
+                if (result.Batch != null)
+                {
+                    reloaded.Invoke(result.Batch);
+                }
+                else if (result.FallbackReason != null)
+                {
+                    Debug.LogWarning("Recite kept the running dialogue on its old version (" +
+                        result.FallbackReason + "). Start it again to play the new one.", this);
+                }
+            }
+            catch (ReciteAdapterException ex)
+            {
+                EmitError(ex);
+            }
+        }
+
+        partial void ForgetLines()
+        {
+            shownLineIds.Clear();
+        }
+
+        partial void RememberLines(ReciteOutputBatch batch)
+        {
+            var cleared = false;
+            foreach (var item in batch.Events)
+            {
+                if (!(item is ReciteLineOutput line)) continue;
+                if (!cleared) shownLineIds.Clear();
+                cleared = true;
+                shownLineIds.Add(line.Line.Id);
+            }
+        }
+#endif
+
+        // Only the Editor implements these, so players compile the calls away.
+        partial void ForgetLines();
+
+        partial void RememberLines(ReciteOutputBatch batch);
+
         // Unity calls OnDisable on scene exit and before script/domain reload.
         private void OnDisable()
         {
+#if UNITY_EDITOR
+            ReciteCompiledAsset.Reimported -= Reload;
+#endif
+            ForgetLines();
             pendingOutput.Clear();
             service?.End();
         }
@@ -178,6 +247,7 @@ namespace Recite.Unity.GameObjects
 
         private void Emit(ReciteOutputBatch batch)
         {
+            RememberLines(batch);
             pendingOutput.Enqueue(batch);
             if (emitting) return;
             emitting = true;
@@ -205,6 +275,11 @@ namespace Recite.Unity.GameObjects
 
         [Serializable]
         public sealed class ReciteOutputEvent : UnityEvent<ReciteOutput>
+        {
+        }
+
+        [Serializable]
+        public sealed class ReciteReloadedEvent : UnityEvent<ReciteOutputBatch>
         {
         }
 

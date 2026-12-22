@@ -724,6 +724,29 @@ ReciteStatus recite_session_register_condition(uint64_t session_handle,
                                                void *userdata);
 
 /**
+ * Continues a running session from the same line using a rebuilt revision of its asset.
+ *
+ * `shown_line_ids` holds the `shown_line_count` line IDs the host is showing, each a UTF-8
+ * NUL-terminated string. It may be null when the count is zero.
+ *
+ * On success, `*report_out` receives a MessagePack named-map report whose `outcome` is
+ * `unchanged`, `reloaded` or `fallback`. For `reloaded`, `*batch_out` receives those lines and the
+ * waiting prompt as they read now: replace the text of the same IDs. Effects are never emitted
+ * again. Otherwise `*batch_out` is empty and the session keeps playing the revision it had, as it
+ * does when the call fails. Free both buffers with `recite_buffer_free`.
+ *
+ * # Safety
+ * Both output pointers must be valid and non-null. `shown_line_ids` must be valid for
+ * `shown_line_count` pointers, each to a NUL-terminated string.
+ */
+ReciteStatus recite_session_reload(uint64_t session_handle,
+                                   uint64_t asset_handle,
+                                   const char *const *shown_line_ids,
+                                   size_t shown_line_count,
+                                   ReciteBuffer *report_out,
+                                   ReciteBuffer *batch_out);
+
+/**
  * Restores and begins a checkpoint needing no host configuration.
  * Use prepare_restore, the session setters, then begin when resumption needs
  * condition handlers, interpolation values, a catalogue or locale provider.

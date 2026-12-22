@@ -22,6 +22,8 @@ mod localisation;
 mod prepared_restore;
 #[path = "reentry.rs"]
 mod reentry;
+#[path = "reload.rs"]
+mod reload;
 #[path = "resume.rs"]
 mod resume;
 #[path = "snapshots.rs"]

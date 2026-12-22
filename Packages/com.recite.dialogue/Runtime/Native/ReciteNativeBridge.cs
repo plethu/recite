@@ -244,6 +244,10 @@ namespace Recite.Unity.Native
         [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "recite_session_recheck_prompt")]
         internal static extern ReciteStatus SessionRecheckPrompt(ulong sessionHandle, out ReciteBuffer batch);
 
+        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "recite_session_reload")]
+        internal static extern ReciteStatus SessionReload(ulong sessionHandle, ulong assetHandle, IntPtr[] shownLineIds,
+            UIntPtr shownLineCount, out ReciteBuffer report, out ReciteBuffer batch);
+
         [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "recite_session_acknowledge_effect")]
         internal static extern ReciteStatus SessionAcknowledgeEffect(ulong sessionHandle, byte[] effectRequestId, byte ackCompleted, byte[] failureReason, out ReciteBuffer batch);
 

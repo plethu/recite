@@ -292,6 +292,38 @@ namespace Recite.Unity
             }
         }
 
+        /// <summary>
+        /// Continues the running session from the same line using a rebuilt revision of its asset.
+        /// <see cref="GameObjects.ReciteDialogueRunner"/> does this for you in the Editor. When it
+        /// throws, the session keeps playing the asset it had.
+        /// </summary>
+        /// <param name="shownLineIds">The lines on screen, to get back as they read now.</param>
+        public ReciteReloadResult Reload(ReciteDialogueAsset asset, IReadOnlyList<string> shownLineIds)
+        {
+            ThrowIfDisposed();
+            if (shownLineIds == null)
+            {
+                throw new ArgumentNullException(nameof(shownLineIds));
+            }
+
+            ReciteNativeBridge.ReciteBuffer report;
+            ReciteNativeBridge.ReciteBuffer batch;
+            try
+            {
+                native.Reload(asset, shownLineIds, out report, out batch);
+            }
+            finally
+            {
+                conditions.ReleaseBorrowedResults();
+            }
+
+            var hasBatch = batch.Data != IntPtr.Zero;
+            var batchBytes = ReciteNativeBridge.CopyAndFree(ref batch);
+            var fallbackReason = OutputDecoder.DecodeReloadFallbackReason(ref report);
+            return new ReciteReloadResult(
+                hasBatch ? OutputDecoder.DecodeBatchBytes(batchBytes) : null, fallbackReason);
+        }
+
         private ReciteOutputBatch ConfigureAndBegin()
         {
             SetNativeInterpolationValues();

@@ -4,7 +4,8 @@ description: Try source diagnostics, watch builds, and a new dialogue revision i
 ---
 
 An edit becomes playable after Recite compiles it and the engine imports the result. New sessions
-pick up the rebuilt asset. In Bevy debug builds, running conversations do too.
+pick up the rebuilt asset. In Bevy debug builds and the Godot and Unity editors, running
+conversations do too.
 
 <figure class="doc-diagram">
   <figcaption>Edit, import, and session lifecycle</figcaption>
@@ -29,7 +30,7 @@ pick up the rebuilt asset. In Bevy debug builds, running conversations do too.
     <div class="doc-node doc-node-box">
       <strong>4. Sessions</strong>
       <span class="d-accent">Next session: uses new revision</span>
-      <span>Active session: stays pinned to old (moves in Bevy debug builds)</span>
+      <span>Active session: keeps old revision in shipped games</span>
     </div>
   </div>
 </figure>

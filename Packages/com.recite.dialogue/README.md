@@ -101,11 +101,12 @@ Build dialogue with the CLI or `recite watch`, then let Unity import the resulti
 `ScriptedImporter` validates compiled bytes through native Recite before publishing
 `ReciteCompiledAsset`. It stores a last-valid copy under `Library/Recite/CompiledCache/<asset
 GUID>.recitec`. A failed candidate logs an import error and republishes the validated last-good
-bytes with `IsUsingRetainedRevision`, `ImportStatus`, and `ImportMessage` exposed. An existing
-active session keeps its original revision; the next start uses the latest valid available revision.
-A successful reimport clears the retained status. This cache is derived local state: deleting
-`Library` loses the last-good fallback and requires a valid source rebuild. If writing the cache
-fails, the import fails rather than claiming a durable last-good revision.
+bytes with `IsUsingRetainedRevision`, `ImportStatus`, and `ImportMessage` exposed. In Play Mode,
+`ReciteDialogueRunner` then continues its conversation from the same line using the new revision,
+and raises `Reloaded` with the current lines and choices. A successful reimport clears the retained
+status. This cache is derived local state: deleting `Library` loses the last-good fallback and
+requires a valid source rebuild. If writing the cache fails, the import fails rather than claiming a
+durable last-good revision.
 
 ## Upgrading old scenes
 
