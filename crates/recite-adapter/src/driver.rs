@@ -3,15 +3,17 @@ use std::collections::BTreeSet;
 use recite_core::{ChoiceId, EffectId};
 use recite_runtime::{
     DialogueContext, DialogueError, DialogueEvent, DialogueSession, DialogueSessionOptions,
-    EffectAck, LocaleResolution, SessionTraversal, snapshot::encode_session_messagepack,
+    EffectAck, LocaleResolution, SessionTraversal, ShownLine, snapshot::encode_session_messagepack,
     start_scene_with_options,
 };
 
 use crate::{AdapterError, AdapterErrorKind, AdapterResult, LoadedDialogue};
 
 mod drain;
+mod reload;
 mod restore;
-use drain::{drain_after_event, drain_from_next};
+use drain::{Drained, drain_after_event, drain_from_next};
+pub use reload::{ReloadFallback, ReloadOutcome};
 pub use restore::{PreparedRestore, RestoreOutcome};
 
 /// Distinguishes traversal errors from a host's fallible output encoding.
@@ -76,6 +78,8 @@ pub struct SessionDriver {
     /// reseed only latest-prompt IDs and selected IDs retained by the snapshot,
     /// not unselected IDs from older prompts.
     observed_choices: BTreeSet<ChoiceId>,
+    /// The latest batch's lines, or an earlier batch's if it had none.
+    shown_lines: Vec<ShownLine>,
 }
 
 impl SessionDriver {
@@ -105,7 +109,7 @@ impl SessionDriver {
         }
         let session =
             start_scene_with_options(request.asset.dialogue(), request.block_id, request.options)?;
-        self.observed_choices.clear();
+        self.clear_presented();
         self.active = Some(SessionState::Prepared(ActiveSession {
             asset: request.asset.clone(),
             session,
@@ -159,7 +163,7 @@ impl SessionDriver {
         let result = self.begin_with(context, resolution, encode);
         if result.is_err() {
             self.active = None;
-            self.observed_choices.clear();
+            self.clear_presented();
         }
         result
     }
@@ -245,7 +249,7 @@ impl SessionDriver {
     pub fn end_session(&mut self) -> AdapterResult<()> {
         let result = self.active.take().map(|_| ()).ok_or_else(no_active);
         if result.is_ok() {
-            self.observed_choices.clear();
+            self.clear_presented();
         }
         result
     }
@@ -264,31 +268,43 @@ impl SessionDriver {
         let state = self.active.as_mut().ok_or_else(no_active)?;
         let (SessionState::Prepared(active) | SessionState::Begun(active)) = state;
         let asset = active.asset.dialogue();
-        let (output, observed) = active.session.try_traverse(|trial| {
+        let (output, observed, lines) = active.session.try_traverse(|trial| {
             let first_event = first(asset, trial, resolution)?;
-            let events = match first_event {
+            let Drained { events, lines } = match first_event {
                 Some(event) => drain_after_event(asset, trial, context, resolution, event)?,
                 None => drain_from_next(asset, trial, context, resolution)?,
             };
-            let observed = events
-                .iter()
-                .filter_map(|event| match event {
-                    DialogueEvent::Prompt { choices, .. } => {
-                        Some(choices.iter().map(|choice| choice.id.clone()))
-                    }
-                    _ => None,
-                })
-                .flatten()
-                .collect::<BTreeSet<_>>();
+            let observed = prompt_choices(&events);
             let output = encode(events).map_err(DriverError::Output)?;
-            Ok::<_, DriverError<E>>((output, observed))
+            Ok::<_, DriverError<E>>((output, observed, lines))
         })?;
         let old = self.active.take().ok_or_else(no_active)?;
         let (SessionState::Prepared(active) | SessionState::Begun(active)) = old;
         self.active = Some(SessionState::Begun(active));
         self.observed_choices.extend(observed);
+        if !lines.is_empty() {
+            self.shown_lines = lines;
+        }
         Ok(output)
     }
+
+    fn clear_presented(&mut self) {
+        self.observed_choices.clear();
+        self.shown_lines.clear();
+    }
+}
+
+fn prompt_choices(events: &[DialogueEvent]) -> BTreeSet<ChoiceId> {
+    events
+        .iter()
+        .filter_map(|event| match event {
+            DialogueEvent::Prompt { choices, .. } => {
+                Some(choices.iter().map(|choice| choice.id.clone()))
+            }
+            _ => None,
+        })
+        .flatten()
+        .collect()
 }
 
 fn classify_choice_error(error: DialogueError, previously_observed: bool) -> AdapterError {

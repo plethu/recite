@@ -12,6 +12,7 @@ use crate::session_snapshot::DialogueSessionSnapshotError;
 use crate::traversal::AssetView;
 
 use super::outcome::{PromptResume, ResumeFallbackReason, ResumeLevel};
+use super::relocate::ensure_same_asset_id;
 
 mod claims;
 mod walk;
@@ -145,18 +146,7 @@ pub fn analyze_save_impact_until(
 ) -> Result<Option<SaveImpactReport>, DialogueSessionSnapshotError> {
     let baseline_view = AssetView::new(baseline)?;
     let candidate_view = AssetView::new(candidate)?;
-    let (expected, actual) = (&baseline.header, &candidate.header);
-    if expected.asset_id != actual.asset_id {
-        return Err(DialogueError::AssetMismatch {
-            expected_asset_id: expected.asset_id.as_str().to_owned(),
-            actual_asset_id: actual.asset_id.as_str().to_owned(),
-            expected_format_version: expected.format_version,
-            actual_format_version: actual.format_version,
-            expected_compiler_compatibility_version: expected.compiler_compatibility_version,
-            actual_compiler_compatibility_version: actual.compiler_compatibility_version,
-        }
-        .into());
-    }
+    ensure_same_asset_id(&baseline.header, &candidate.header)?;
     let payload = baseline
         .content_fingerprint()
         .map_err(|error| DialogueError::MalformedCompiledAsset {

@@ -12,6 +12,8 @@ mod drain_limits;
 mod driver;
 #[path = "history_rollback.rs"]
 mod history_rollback;
+#[path = "reload.rs"]
+mod reload;
 #[path = "restore_across_patches.rs"]
 mod restore_across_patches;
 #[path = "support/mod.rs"]

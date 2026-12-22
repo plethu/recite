@@ -22,7 +22,7 @@ pub use context::{
 pub use output::{
     OutputSequence, ReciteOutput, ReciteOutputValue, ReciteSessionMissing, ReciteSessionOutput,
 };
-pub use plugin::{RecitePlugin, ReciteSet};
+pub use plugin::{RecitePlugin, ReciteReloadPlugin, ReciteSet};
 pub use schema::{
     ConditionBuilder, EffectBuilder, ReciteEnum, ReciteSchema, ReciteType, SchemaRegistrationError,
 };
@@ -30,4 +30,4 @@ pub use session::{
     ReciteOwner, ReciteRequest, ReciteRestore, ReciteSession, ReciteSessionRequest, ReciteStart,
 };
 
-pub use recite_adapter::{AdapterError, AdapterErrorKind, ReciteDialogueCatalog};
+pub use recite_adapter::{AdapterError, AdapterErrorKind, ReciteDialogueCatalog, ReloadFallback};

@@ -4,7 +4,7 @@ use bevy_ecs::schedule::{IntoScheduleConfigs, SystemSet};
 
 use crate::asset::{AssetCache, failed_assets, refresh_assets};
 use crate::context::{ReciteCatalog, ReciteConditions, ReciteInterpolation};
-use crate::session::{RequestCursors, process_requests};
+use crate::session::{RequestCursors, process_requests, reload_sessions};
 use crate::{
     ReciteAssetStatus, ReciteDialogueAsset, ReciteDialogueLoader, ReciteOutput, ReciteOwner,
     ReciteRequest, ReciteSessionMissing, ReciteSessionOutput, ReciteSessionRequest,
@@ -54,5 +54,22 @@ impl Plugin for RecitePlugin {
                     .in_set(ReciteSet::PrepareContext),
             )
             .add_systems(Update, process_requests.in_set(ReciteSet::ProcessRequests));
+    }
+}
+
+/// Switches running conversations to a reloaded dialogue asset at the same point.
+///
+/// Add this after [`RecitePlugin`] in development builds. Keep the asset's handle, because Bevy
+/// drops assets with no handles.
+pub struct ReciteReloadPlugin;
+
+impl Plugin for ReciteReloadPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(
+            Update,
+            reload_sessions
+                .after(process_requests)
+                .in_set(ReciteSet::ProcessRequests),
+        );
     }
 }

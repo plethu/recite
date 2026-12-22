@@ -1,8 +1,10 @@
 use bevy_asset::AssetId;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::world::World;
-use recite_adapter::{AdapterError, AdapterErrorKind, RestoreOutcome, SessionDriver, StartRequest};
-use recite_runtime::DialogueSessionOptions;
+use recite_adapter::{
+    AdapterError, AdapterErrorKind, ReloadOutcome, RestoreOutcome, SessionDriver, StartRequest,
+};
+use recite_runtime::{DialogueSessionOptions, resume::ResumeOptions};
 
 use super::request::{ReciteRequest, ReciteRestore, ReciteStart};
 use crate::ReciteDialogueAsset;
@@ -15,9 +17,32 @@ use crate::output::{OutputSequence, ReciteOutputValue};
 #[derive(Debug, Default)]
 pub(super) struct SessionState {
     driver: SessionDriver,
-    variant: Option<String>,
-    active_revision: Option<ReciteRevision>,
+    playing: Option<Playing>,
     next_sequence: OutputSequence,
+}
+
+#[derive(Debug)]
+struct Playing {
+    asset: AssetId<ReciteDialogueAsset>,
+    revision: ReciteRevision,
+    /// The latest revision a reload tried, so that each is tried once.
+    offered: ReciteRevision,
+    variant: Option<String>,
+}
+
+impl Playing {
+    fn new(
+        asset: AssetId<ReciteDialogueAsset>,
+        revision: ReciteRevision,
+        variant: Option<String>,
+    ) -> Self {
+        Self {
+            asset,
+            offered: revision.clone(),
+            revision,
+            variant,
+        }
+    }
 }
 
 impl SessionState {
@@ -26,7 +51,7 @@ impl SessionState {
     }
 
     pub(super) fn active_revision(&self) -> Option<&ReciteRevision> {
-        self.active_revision.as_ref()
+        self.playing.as_ref().map(|playing| &playing.revision)
     }
 
     pub(super) fn snapshot(&self) -> Result<Vec<u8>, AdapterError> {
@@ -44,9 +69,63 @@ impl SessionState {
         let value = self
             .apply(&SessionHost { world, entity }, request)
             .unwrap_or_else(|error| ReciteOutputValue::Error { error, handle_id });
+        (self.number(), value)
+    }
+
+    /// Whether the session has yet to try its asset's current revision.
+    pub(super) fn is_behind(&self, world: &World) -> bool {
+        self.playing.as_ref().is_some_and(|playing| {
+            world
+                .resource::<AssetCache>()
+                .get(playing.asset)
+                .is_some_and(|current| current.revision != playing.offered)
+        })
+    }
+
+    /// Moves the session onto its asset's current revision. `None` when it has nothing to report.
+    pub(super) fn reload(
+        &mut self,
+        world: &World,
+        entity: Option<Entity>,
+    ) -> Option<(OutputSequence, ReciteOutputValue)> {
+        let playing = self.playing.as_mut()?;
+        let asset = playing.asset;
+        let current = world.resource::<AssetCache>().get(asset)?;
+        playing.offered = current.revision.clone();
+        let host = SessionHost { world, entity };
+        let resolution = host.resolution(playing.variant.as_deref());
+        let outcome =
+            self.driver
+                .reload(&current.dialogue, &ResumeOptions::new(), &host, resolution);
+        let value = match outcome {
+            Ok(ReloadOutcome::Unchanged) => return None,
+            Ok(ReloadOutcome::Reloaded { report, output }) => {
+                playing.revision = current.revision.clone();
+                ReciteOutputValue::Reloaded {
+                    report,
+                    events: output,
+                }
+            }
+            Ok(ReloadOutcome::Fallback(fallback)) => ReciteOutputValue::ReloadFallback(fallback),
+            Ok(_) => ReciteOutputValue::Error {
+                error: AdapterError::with_detail(
+                    AdapterErrorKind::StaleOrIncompatibleAsset,
+                    "unsupported reload outcome",
+                ),
+                handle_id: Some(asset),
+            },
+            Err(error) => ReciteOutputValue::Error {
+                error,
+                handle_id: Some(asset),
+            },
+        };
+        Some((self.number(), value))
+    }
+
+    fn number(&mut self) -> OutputSequence {
         let sequence = self.next_sequence;
         self.next_sequence.advance();
-        (sequence, value)
+        sequence
     }
 
     fn apply(
@@ -74,22 +153,21 @@ impl SessionState {
                 request.options = options;
                 let resolution = host.resolution(variant.as_deref());
                 let events = self.driver.start(request, host, resolution)?;
-                self.active_revision = Some(current.revision);
-                self.variant = variant;
+                self.playing = Some(Playing::new(asset.id(), current.revision, variant));
                 Ok(ReciteOutputValue::Dialogue(events))
             }
             ReciteRequest::SelectChoice(choice) => {
-                let resolution = host.resolution(self.variant.as_deref());
+                let resolution = host.resolution(variant(self.playing.as_ref()));
                 let events = self.driver.select_choice(choice, host, resolution)?;
                 Ok(ReciteOutputValue::Dialogue(events))
             }
             ReciteRequest::RecheckPrompt => {
-                let resolution = host.resolution(self.variant.as_deref());
+                let resolution = host.resolution(variant(self.playing.as_ref()));
                 let events = self.driver.recheck_prompt(host, resolution)?;
                 Ok(ReciteOutputValue::Dialogue(events))
             }
             ReciteRequest::AcknowledgeEffect { effect, ack } => {
-                let resolution = host.resolution(self.variant.as_deref());
+                let resolution = host.resolution(variant(self.playing.as_ref()));
                 let events = self
                     .driver
                     .acknowledge_effect(effect, ack, host, resolution)?;
@@ -115,8 +193,7 @@ impl SessionState {
                     resolution,
                 )? {
                     RestoreOutcome::Resumed { report, output } => {
-                        self.active_revision = Some(current.revision);
-                        self.variant = variant;
+                        self.playing = Some(Playing::new(asset.id(), current.revision, variant));
                         Ok(ReciteOutputValue::Resumed {
                             report,
                             events: output,
@@ -133,12 +210,15 @@ impl SessionState {
             }
             ReciteRequest::End => {
                 self.driver.end_session()?;
-                self.active_revision = None;
-                self.variant = None;
+                self.playing = None;
                 Ok(ReciteOutputValue::Ended)
             }
         }
     }
+}
+
+fn variant(playing: Option<&Playing>) -> Option<&str> {
+    playing?.variant.as_deref()
 }
 
 fn current_asset(

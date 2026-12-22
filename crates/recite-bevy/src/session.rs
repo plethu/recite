@@ -8,9 +8,11 @@ use recite_adapter::AdapterError;
 use crate::asset::ReciteRevision;
 use crate::output::{ReciteOutput, ReciteSessionMissing, ReciteSessionOutput};
 
+mod reload;
 mod request;
 mod state;
 
+pub(crate) use reload::reload_sessions;
 pub use request::{ReciteRequest, ReciteRestore, ReciteStart};
 use state::SessionState;
 

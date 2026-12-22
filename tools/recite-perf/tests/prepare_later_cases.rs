@@ -5,7 +5,7 @@ use std::process::Command;
 const AUTHORING: &str = "tools/recite-perf/benches/authoring.rs";
 /// Each later case's benchmark function, support module and owner, in the order `prepare` reports
 /// them.
-const CASES: [(&str, &str, &str); 8] = [
+const CASES: [(&str, &str, &str); 9] = [
     (
         "format_document",
         "format",
@@ -45,6 +45,11 @@ const CASES: [(&str, &str, &str); 8] = [
         "scene_reach",
         "scene_paths",
         "crates/recite-compiler/src/authoring/coverage/paths.rs",
+    ),
+    (
+        "session_reload",
+        "session_moves",
+        "crates/recite-adapter/src/driver/reload.rs",
     ),
 ];
 

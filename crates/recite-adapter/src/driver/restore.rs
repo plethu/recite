@@ -64,7 +64,7 @@ impl SessionDriver {
             Ok(output) => Ok(RestoreOutcome::Resumed { report, output }),
             Err(error) => {
                 self.active = None;
-                self.observed_choices.clear();
+                self.clear_presented();
                 Err(error)
             }
         }
@@ -103,6 +103,7 @@ impl SessionDriver {
         if session.is_ended() {
             return Err(no_active());
         }
+        self.shown_lines.clear();
         self.observed_choices = session
             .previous_prompt_choices()
             .iter()

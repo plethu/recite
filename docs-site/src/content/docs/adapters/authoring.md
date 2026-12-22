@@ -4,7 +4,9 @@ description: Try source diagnostics, watch builds, and a new dialogue revision i
 ---
 
 An edit becomes playable after Recite compiles it and the engine imports the result. Running
-conversations keep the revision they started with; new sessions pick up the rebuilt asset.
+conversations keep the version they started with, so start a new one to see the edit. In
+[Bevy](/adapters/bevy/#reload-dialogue-while-playing), you can switch running conversations to the
+rebuilt asset at the same point.
 
 <figure class="doc-diagram">
   <figcaption>Edit, import, and session lifecycle</figcaption>
@@ -29,7 +31,7 @@ conversations keep the revision they started with; new sessions pick up the rebu
     <div class="doc-node doc-node-box">
       <strong>4. Sessions</strong>
       <span class="d-accent">Next session: uses new revision</span>
-      <span>Active session: stays pinned to old</span>
+      <span>Active session: stays pinned to old by default</span>
     </div>
   </div>
 </figure>

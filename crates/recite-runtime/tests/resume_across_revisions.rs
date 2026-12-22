@@ -26,6 +26,8 @@ use recite_runtime::{
 mod added_statements;
 #[path = "resume_across_revisions/invalid_saves.rs"]
 mod invalid_saves;
+#[path = "resume_across_revisions/live_reload.rs"]
+mod live_reload;
 #[path = "resume_across_revisions/support.rs"]
 mod support;
 use support::*;

@@ -8,6 +8,7 @@ mod flow;
 mod interpolation;
 mod output;
 mod recheck;
+mod shown;
 mod start;
 mod trace;
 
@@ -19,5 +20,6 @@ pub(crate) use self::effect::runtime_effect_request_for_trace_counter;
 pub use self::output::LocaleResolution;
 pub(crate) use self::output::dialogue_effect_request;
 pub use self::recheck::{recheck_prompt, recheck_prompt_with};
+pub use self::shown::{ShownLine, render_shown_lines};
 pub use self::start::{start_scene, start_scene_with_options};
 pub use self::trace::{DialogueTrace, LocalizedLookupTrace, PluralLineTrace, TraversalStep};

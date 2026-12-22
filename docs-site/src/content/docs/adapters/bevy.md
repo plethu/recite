@@ -132,7 +132,7 @@ fn handle_outputs(
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ReciteOwner`                                 | Singleton resource owning the main conversation's session.                                                                                                                      |
 | `ReciteRequest`                               | `Start(ReciteStart)` (or `ReciteRequest::start(handle)`), `SelectChoice(ChoiceId)`, `RecheckPrompt`, `AcknowledgeEffect`, `Snapshot`, `Restore(ReciteRestore)`, `End`.          |
-| `ReciteOutput`                                | Ordered response with monotonic sequence (`Dialogue`, `Snapshot`, `Resumed`, `ResumeFallback`, `Error`).                                                                        |
+| `ReciteOutput`                                | Ordered response with monotonic sequence (`Dialogue`, `Snapshot`, `Resumed`, `ResumeFallback`, `Reloaded`, `ReloadFallback`, `Error`).                                          |
 | `ReciteConditions`                            | Pure read-only condition callbacks (`(&World, &ConditionQuery) -> Result<ConditionValue, ConditionEvaluationError>`). `register_with_session` also passes the session's entity. |
 | `ReciteCatalog`                               | Optional gettext PO catalogues (`ReciteCatalog.0.import_po(locale, path, text)`), borrowed on every step.                                                                       |
 | `ReciteInterpolation`                         | Caller-owned placeholder values (kept separate from serialised saves).                                                                                                          |
@@ -210,6 +210,26 @@ requests.write(ReciteRequest::Restore(restore));
 Restore emits `ReciteOutputValue::Resumed { report, events }` or
 `ReciteOutputValue::ResumeFallback(fallback)`. See
 [Patching a shipped game](/guides/patching-saves/).
+
+### Reload dialogue while playing
+
+You can reload dialogue into running conversations at the same point. Add `ReciteReloadPlugin` after
+`RecitePlugin` in development builds:
+
+```rust
+app.add_plugins(RecitePlugin);
+#[cfg(debug_assertions)]
+app.add_plugins(ReciteReloadPlugin);
+```
+
+Enable Bevy's `file_watcher` feature to reload changed files automatically, or call
+`AssetServer::reload(path)`.
+
+When a conversation switches, Recite emits `ReciteOutputValue::Reloaded { report, events }`. Match
+the updated lines and choices in `events` by ID to replace what's on screen. If an edit removed the
+current point, Recite emits `ReciteOutputValue::ReloadFallback(fallback)` and the conversation keeps
+the old version. The same goes for `ReciteOutputValue::Error`, for example when a new line needs a
+value your game doesn't supply. Effects still in progress aren't requested again.
 
 ## Schema export and refresh
 
