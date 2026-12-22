@@ -5,11 +5,12 @@ use std::path::Path;
 
 use recite_compiler::authoring::{
     CoverageItem, CoverageKind, CoverageReport, CoverageState, CoverageUnit, RunFailure,
-    RunOutcome, ScenePaths, UnmetReason, UnmetRequirement,
+    RunOutcome, ScenePaths,
 };
 use recite_core::SourceSpan;
 use recite_ui::UiArg;
 
+use super::overall::Unmet;
 use crate::error::{CliError, reply_failure_text};
 use crate::fs::display_path;
 use crate::i18n::{Messages, MsgId};
@@ -26,8 +27,7 @@ pub(super) fn write_text(
     messages: &Messages,
     asset: &Path,
     report: &CoverageReport,
-    paths: &ScenePaths<'_>,
-    unmet: Option<&[UnmetRequirement]>,
+    paths: &ScenePaths<'_, '_>,
 ) -> Result<(), CliError> {
     let identity = report.identity();
     let fixture = |index: usize| identity.fixtures[index].path.clone();
@@ -99,12 +99,35 @@ pub(super) fn write_text(
             [("block", identity.entry_block.to_string())],
         ),
         outermost,
-    )?;
+    )
+}
 
-    match unmet {
-        Some(unmet) if !unmet.is_empty() => write_unmet(stdout, messages, &fixture, paths, unmet),
-        _ => Ok(()),
+/// The blocks none of a project's scenes can enter.
+pub(super) fn write_unentered(
+    stdout: &mut dyn Write,
+    messages: &Messages,
+    blocks: &[(&CoverageUnit, &SourceSpan)],
+) -> Result<(), CliError> {
+    if blocks.is_empty() {
+        return Ok(());
     }
+    writeln!(stdout)?;
+    writeln!(
+        stdout,
+        "{}",
+        messages.text(MsgId::CliCoverageUnenteredHeading)
+    )?;
+    for (block, location) in blocks {
+        let line = messages.format(
+            MsgId::CliCoverageUnreachableBlock,
+            [
+                ("key", key_text(block)),
+                ("location", location_text(location)),
+            ],
+        );
+        writeln!(stdout, "{line}")?;
+    }
+    Ok(())
 }
 
 fn write_items<'a>(
@@ -134,39 +157,27 @@ fn write_items<'a>(
     Ok(())
 }
 
-fn write_unmet(
+pub(super) fn write_unmet(
     stdout: &mut dyn Write,
     messages: &Messages,
-    fixture: &dyn Fn(usize) -> String,
-    paths: &ScenePaths<'_>,
-    unmet: &[UnmetRequirement],
+    unmet: &[(&CoverageUnit, &Unmet)],
 ) -> Result<(), CliError> {
+    if unmet.is_empty() {
+        return Ok(());
+    }
     writeln!(stdout)?;
     writeln!(stdout, "{}", messages.text(MsgId::CliCoverageUnmetHeading))?;
-    for requirement in unmet {
-        let unit = [
-            ("kind", kind_text(messages, &requirement.unit)),
-            ("key", key_text(&requirement.unit)),
-        ];
-        let line = match &requirement.reason {
-            UnmetReason::NotInDialogue => messages.format(MsgId::CliCoverageUnmetUnknown, unit),
-            UnmetReason::NotVisited { .. } if !paths.reaches(&requirement.unit) => {
-                messages.format(MsgId::CliCoverageUnmetUnreachable, unit)
-            }
-            UnmetReason::NotVisited {
-                entered_block_by, ..
-            } if entered_block_by.is_empty() => messages.format(MsgId::CliCoverageUnmetNoRun, unit),
-            UnmetReason::NotVisited {
-                entered_block_by, ..
-            } => {
-                let fixtures = entered_block_by
-                    .iter()
-                    .map(|index| fixture(*index))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                let [kind, key] = unit;
-                messages.format(MsgId::CliCoverageUnmet, [kind, key, ("fixtures", fixtures)])
-            }
+    for (unit, reason) in unmet {
+        let kind = ("kind", kind_text(messages, unit));
+        let key = ("key", key_text(unit));
+        let line = match reason {
+            Unmet::NotInDialogue => messages.format(MsgId::CliCoverageUnmetUnknown, [kind, key]),
+            Unmet::Unreachable => messages.format(MsgId::CliCoverageUnmetUnreachable, [kind, key]),
+            Unmet::NoRun => messages.format(MsgId::CliCoverageUnmetNoRun, [kind, key]),
+            Unmet::EnteredBy(fixtures) => messages.format(
+                MsgId::CliCoverageUnmet,
+                [kind, key, ("fixtures", fixtures.join(", "))],
+            ),
         };
         writeln!(stdout, "{line}")?;
     }

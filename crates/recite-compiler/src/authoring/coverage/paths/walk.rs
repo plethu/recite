@@ -61,7 +61,7 @@ impl Walked {
 struct Walk<'a> {
     dialogue: &'a CompiledDialogue,
     conditions: &'a Conditions<'a>,
-    layout: Layout,
+    layout: &'a Layout,
     found: Walked,
     /// Where an event has left play.
     arrivals: Vec<Point>,
@@ -76,12 +76,14 @@ struct Walk<'a> {
 pub(super) fn walk(
     dialogue: &CompiledDialogue,
     conditions: &Conditions<'_>,
+    layout: &Layout,
     entry: BlockIndex,
 ) -> (Point, Walked) {
+    conditions.start_scene();
     let mut walk = Walk {
         dialogue,
         conditions,
-        layout: Layout::new(dialogue),
+        layout,
         found: Walked::default(),
         arrivals: Vec::new(),
         merged: BTreeSet::new(),

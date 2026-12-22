@@ -1,5 +1,7 @@
 //! What one play answered, to be written down as a fixture.
 
+use std::collections::BTreeMap;
+
 use recite_core::ChoiceId;
 use recite_runtime::ConditionValue;
 use recite_runtime::preview::{PreviewConditionResult, PreviewEvent};
@@ -9,6 +11,7 @@ use crate::query::condition_query;
 #[derive(Debug, Default, PartialEq)]
 pub struct Take {
     pub(crate) conditions: Vec<(String, Vec<ConditionValue>)>,
+    positions: BTreeMap<String, usize>,
     pub(crate) replies: Vec<ChoiceId>,
     pub(crate) acknowledged: bool,
 }
@@ -66,15 +69,17 @@ impl Take {
     }
 
     pub fn answer(&mut self, query: String, value: ConditionValue) {
-        match self.conditions.iter_mut().find(|(key, _)| *key == query) {
-            Some((_, answers)) => answers.push(value),
-            None => self.conditions.push((query, vec![value])),
+        if let Some(position) = self.positions.get(&query) {
+            self.conditions[*position].1.push(value);
+        } else {
+            self.positions.insert(query.clone(), self.conditions.len());
+            self.conditions.push((query, vec![value]));
         }
     }
 
     pub fn retract(&mut self, query: &str) {
-        if let Some((_, answers)) = self.conditions.iter_mut().find(|(key, _)| key == query) {
-            answers.pop();
+        if let Some(position) = self.positions.get(query) {
+            self.conditions[*position].1.pop();
         }
     }
 

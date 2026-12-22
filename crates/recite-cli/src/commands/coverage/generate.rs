@@ -24,7 +24,7 @@ impl Missing {
     pub(super) fn new(
         scene: &Scene,
         starters: Vec<StarterFixture>,
-        paths: &ScenePaths<'_>,
+        paths: &ScenePaths<'_, '_>,
         report: &CoverageReport,
     ) -> Self {
         let reached = starters
@@ -66,7 +66,7 @@ pub(super) fn write(
                 continue;
             };
             let (key, path) = unused(manifest, &missing.scene, target)?;
-            write_new(&path, starter.document.to_string().as_bytes())?;
+            write_new(&path, starter.text.as_bytes())?;
             let wrote = messages.format(
                 MsgId::CliCoverageStarter,
                 [

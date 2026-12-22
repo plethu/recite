@@ -31,63 +31,66 @@ pub struct PlayLeg<'a> {
     pub choice: Option<ChoiceId>,
 }
 
-impl<'a> ScenePaths<'a> {
-    /// Plays that between them reach each of `units` that some play can reach and then end. Each
-    /// goes on for as long as there's a way to another.
+impl<'a> ScenePaths<'_, 'a> {
+    /// Plays that between them reach each of `units` that some play can reach and then end, worked
+    /// out one at a time. Each goes on for as long as there's a way to another.
     pub fn plays<'u>(
         &self,
         units: impl IntoIterator<Item = &'u CoverageUnit>,
-    ) -> Vec<ScenePlay<'a>> {
+    ) -> impl Iterator<Item = ScenePlay<'a>> {
         let planner = Planner::new(self);
         let mut wanted = units
             .into_iter()
-            .filter_map(|unit| self.places.get(unit))
-            .copied()
+            .filter_map(|unit| self.whole.units.get(unit))
+            .map(|index| self.whole.items[*index].place)
             .collect::<BTreeSet<_>>();
-        let mut plays = Vec::new();
-        while let Some(legs) = planner.play(&wanted) {
-            let mut reached = Vec::new();
-            let mut take = |place: Place| {
-                if wanted.remove(&place) {
-                    reached.push(place);
-                }
-            };
-            take(Place::Block(self.entry));
-            let legs = legs
-                .into_iter()
-                .map(|leg| {
-                    let mut places = self.walked.places(leg).collect::<Vec<_>>();
-                    places.reverse();
-                    places.iter().copied().for_each(&mut take);
-                    self.leg(&places)
-                })
-                .collect::<Option<Vec<_>>>();
-            let Some(legs) = legs else {
-                break;
-            };
-            plays.push(ScenePlay {
-                reaches: reached
-                    .iter()
-                    .filter_map(|place| self.item(*place))
-                    .map(|item| item.unit.clone())
-                    .collect(),
-                legs,
-            });
-        }
-        plays
+        std::iter::from_fn(move || {
+            let legs = planner.play(&wanted)?;
+            self.play(&legs, &mut wanted)
+        })
+    }
+
+    /// The play that goes by `legs`, which takes what it reaches out of `wanted`.
+    fn play(&self, legs: &[&Leg], wanted: &mut BTreeSet<Place>) -> Option<ScenePlay<'a>> {
+        let mut reached = Vec::new();
+        let mut take = |place: Place| {
+            if wanted.remove(&place) {
+                reached.push(place);
+            }
+        };
+        take(Place::Block(self.entry));
+        let legs = legs
+            .iter()
+            .map(|leg| {
+                let mut places = self.walked.places(leg).collect::<Vec<_>>();
+                places.reverse();
+                places.iter().copied().for_each(&mut take);
+                self.leg(&places)
+            })
+            .collect::<Option<Vec<_>>>()?;
+        Some(ScenePlay {
+            reaches: reached
+                .iter()
+                .filter_map(|place| self.whole.item(*place))
+                .map(|item| item.unit.clone())
+                .collect(),
+            legs,
+        })
     }
 
     fn leg(&self, places: &[Place]) -> Option<PlayLeg<'a>> {
         let needs = places
             .iter()
-            .filter_map(|place| self.conditions.need(*place))
+            .filter_map(|place| self.whole.conditions.need(*place))
             .collect::<Vec<_>>();
         Some(PlayLeg {
-            answers: self.conditions.answers(&needs)?,
+            answers: self.whole.conditions.answers(&needs)?,
             choice: places.iter().find_map(|place| match place {
-                Place::Choice(choice) => {
-                    Some(self.dialogue.choices[choice.as_u32() as usize].id.clone())
-                }
+                Place::Choice(choice) => Some(
+                    self.whole.dialogue.choices[choice.as_u32() as usize]
+                        .id
+                        .clone(),
+                ),
                 _ => None,
             }),
         })
@@ -103,7 +106,7 @@ struct Planner<'p> {
 }
 
 impl<'p> Planner<'p> {
-    fn new(paths: &'p ScenePaths<'_>) -> Self {
+    fn new(paths: &'p ScenePaths<'_, '_>) -> Self {
         let mut arriving = BTreeMap::<_, Vec<_>>::new();
         for leg in &paths.walked.legs {
             arriving.entry(leg.to).or_default().push(leg);

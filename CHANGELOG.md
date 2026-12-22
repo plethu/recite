@@ -52,6 +52,11 @@ versions before 1.0.
   warns when a branch never runs, a choice is never available, a scene can't end, or a loop never
   pauses for the game, and says why.
 - `recite coverage --generate-missing` writes fixtures that reach what yours miss.
+- In a project with more than one scene, `recite coverage` now limits each scene's report to the
+  blocks it can reach. Blocks that no scene can reach are listed once at the end. An item in the
+  `--require` file now passes if any scene's fixtures visit it, rather than having to be visited in
+  every scene. Large projects finish much sooner, because the whole project is no longer worked
+  through again for each scene.
 - `recite project validate` now checks fixtures too, without running them. A project that passed
   before will fail if a fixture can't be read, names a scene the project doesn't declare, or lists a
   choice that isn't in the dialogue or can't be reached from its scene.

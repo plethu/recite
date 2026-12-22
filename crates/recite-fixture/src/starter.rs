@@ -29,7 +29,7 @@ use crate::take::Take;
 pub struct StarterFixture {
     /// Everything it reaches that nothing before it did, in play order.
     pub reaches: Vec<CoverageUnit>,
-    pub document: FixtureDocument,
+    pub text: String,
 }
 
 impl StarterFixture {
@@ -48,7 +48,7 @@ pub fn starter_fixtures(
     asset: &CompiledDialogue,
     entry: &BlockId,
     scene: Option<&str>,
-    paths: &ScenePaths<'_>,
+    paths: &ScenePaths<'_, '_>,
     report: &CoverageReport,
 ) -> Result<Vec<StarterFixture>, FixtureError> {
     let missing = report
@@ -58,10 +58,9 @@ pub fn starter_fixtures(
         .map(|item| &item.unit);
     paths
         .plays(missing)
-        .into_iter()
         .map(|play| {
             Ok(StarterFixture {
-                document: record(asset, entry, scene, &play)?,
+                text: record(asset, entry, scene, &play)?.to_string(),
                 reaches: play.reaches,
             })
         })

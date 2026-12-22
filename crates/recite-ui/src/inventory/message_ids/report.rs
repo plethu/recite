@@ -31,6 +31,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliCoverageArms => Some("cli-coverage-arms"),
         super::MsgId::CliCoverageUnobservedHeading => Some("cli-coverage-unobserved-heading"),
         super::MsgId::CliCoverageUnreachableHeading => Some("cli-coverage-unreachable-heading"),
+        super::MsgId::CliCoverageUnenteredHeading => Some("cli-coverage-unentered-heading"),
         super::MsgId::CliCoverageItem => Some("cli-coverage-item"),
         super::MsgId::CliCoverageItemOffered => Some("cli-coverage-item-offered"),
         super::MsgId::CliCoverageKindBlock => Some("cli-coverage-kind-block"),

@@ -12,7 +12,7 @@ use crate::structured::errors::{LineDetails, PromptDetails, ids};
 
 pub(super) fn json(
     report: &CoverageReport,
-    paths: &ScenePaths<'_>,
+    paths: &ScenePaths<'_, '_>,
     findings: &[DiagnosticRecord],
     unmet: Option<&[UnmetRequirement]>,
 ) -> Value {

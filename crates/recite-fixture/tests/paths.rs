@@ -6,7 +6,7 @@ use std::path::Path;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use recite_compiler::authoring::{
-    CoverageState, FixtureIdentity, FixtureRun, Observation, RunOutcome, ScenePaths,
+    CoverageState, DialoguePaths, FixtureIdentity, FixtureRun, Observation, RunOutcome,
     coverage_report,
 };
 use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
@@ -192,14 +192,15 @@ fn a_condition_asked_for_in_two_ways_is_answered_in_both() {
     .expect("valid")
     .dialogue;
     let entry = asset.blocks[0].id.clone();
-    let paths = ScenePaths::new(&asset, &entry, None).expect("paths");
+    let whole = DialoguePaths::new(&asset, None);
+    let paths = whole.scene(&entry).expect("paths");
     let report = coverage_report(&asset, &entry, &[]).expect("report");
     let runs = starter_fixtures(&asset, &entry, None, &paths, &report)
         .expect("starters")
         .iter()
         .map(|starter| {
-            let text = starter.document.to_string();
-            let fixture = RuntimeFixture::parse(Path::new("starter.toml"), &text).expect("parses");
+            let text = &starter.text;
+            let fixture = RuntimeFixture::parse(Path::new("starter.toml"), text).expect("parses");
             observe_coverage(
                 &asset,
                 entry.as_str(),
@@ -230,7 +231,8 @@ proptest! {
         let schema = schema();
         let asset = compile(&program, &schema);
         let entry = asset.blocks[asset.default_block.as_u32() as usize].id.clone();
-        let paths = ScenePaths::new(&asset, &entry, Some(&schema)).expect("paths");
+        let whole = DialoguePaths::new(&asset, Some(&schema));
+        let paths = whole.scene(&entry).expect("paths");
         let run = observe(&asset, &entry, &hosts);
         let report = coverage_report(&asset, &entry, &[run]).expect("report");
         for item in report.items().iter().filter(|item| item.state == CoverageState::Visited) {
@@ -243,14 +245,15 @@ proptest! {
         let schema = schema();
         let asset = compile(&program, &schema);
         let entry = asset.blocks[asset.default_block.as_u32() as usize].id.clone();
-        let paths = ScenePaths::new(&asset, &entry, Some(&schema)).expect("paths");
+        let whole = DialoguePaths::new(&asset, Some(&schema));
+        let paths = whole.scene(&entry).expect("paths");
         let report = coverage_report(&asset, &entry, &[]).expect("report");
         let starters = starter_fixtures(&asset, &entry, None, &paths, &report)
             .map_err(|error| TestCaseError::fail(format!("{error:?}")))?;
         let mut reached = BTreeSet::new();
         for starter in &starters {
-            let text = starter.document.to_string();
-            let fixture = RuntimeFixture::parse(Path::new("starter.toml"), &text)
+            let text = &starter.text;
+            let fixture = RuntimeFixture::parse(Path::new("starter.toml"), text)
                 .expect("starter parses");
             let run = observe_coverage(&asset, entry.as_str(), &fixture, identity(), None, usize::MAX)
                 .expect("scene starts");
@@ -270,7 +273,7 @@ proptest! {
         let can_end = !paths
             .findings(&report)
             .iter()
-            .any(|finding| finding.code.as_str() == "RECITE_PROJECT015");
+            .any(|finding| finding.diagnostic.code.as_str() == "RECITE_PROJECT015");
         // A fixture can't ask for a waiting prompt to be checked again, which can free a choice its
         // own branch rules out.
         let choices_stay_open = asset

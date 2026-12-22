@@ -245,6 +245,8 @@ fn fixture_choices(
 #[bench::topics_100(args=(100),setup=scene_paths::hub)]
 #[bench::optional_250(args=(250),setup=scene_paths::optional)]
 #[bench::optional_1000(args=(1_000),setup=scene_paths::optional)]
+#[bench::scenes_10(args=(10),setup=scene_paths::separate)]
+#[bench::scenes_100(args=(100),setup=scene_paths::separate)]
 fn scene_reach(input: scene_paths::Input) -> scene_paths::Explored {
     black_box(scene_paths::run(input))
 }

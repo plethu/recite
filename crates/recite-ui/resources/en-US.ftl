@@ -199,6 +199,7 @@ cli-coverage-choices = choices: {$visited} of {$total} selected, {$offered} more
 cli-coverage-arms = branch arms: {$visited} of {$total} taken; arms are named by source location and move when the source above them changes
 cli-coverage-unobserved-heading = not reached by these fixtures:
 cli-coverage-unreachable-heading = can't be reached from {$block}, whatever the game's state:
+cli-coverage-unentered-heading = can't be reached from any scene:
 cli-coverage-unreachable-block = {"  "}block {$key} at {$location}, and everything in it
 cli-coverage-item = {"  "}{$kind} {$key} at {$location}
 cli-coverage-item-offered = {"  "}{$kind} {$key} at {$location}, offered but not selected

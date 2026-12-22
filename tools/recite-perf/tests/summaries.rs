@@ -136,6 +136,8 @@ fn authoring_requires_each_schema_lsp_and_catalogue_case_with_paired_counters() 
         summary("scene_reach", "topics_100"),
         summary("scene_reach", "optional_250"),
         summary("scene_reach", "optional_1000"),
+        summary("scene_reach", "scenes_10"),
+        summary("scene_reach", "scenes_100"),
     ])
     .collect::<Vec<_>>();
     check_summaries(

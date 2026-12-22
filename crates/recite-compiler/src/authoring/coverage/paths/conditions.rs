@@ -123,6 +123,10 @@ impl<'a> Conditions<'a> {
         self.needs.push(need);
     }
 
+    pub(super) fn start_scene(&self) {
+        self.solver.start_scene();
+    }
+
     pub(super) fn need(&self, place: Place) -> Option<NeedId> {
         self.numbers.get(&place).copied()
     }

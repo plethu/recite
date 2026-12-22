@@ -39,10 +39,10 @@ pub use catalog_summary::{
 pub use changes::{Changes, DialogueChanges};
 pub use coverage::{
     ArmKey, COVERAGE_REPORT_VERSION, CatalogueIdentity, CoverageCounts, CoverageError,
-    CoverageIdentity, CoverageItem, CoverageKind, CoverageReport, CoverageState, CoverageUnit,
-    FixtureIdentity, FixtureRun, Observation, PlayAnswer, PlayLeg, PromptSite, Reached,
-    ReplyFailure, RunFailure, RunOutcome, ScenePaths, ScenePlay, UnmetReason, UnmetRequirement,
-    coverage_report, quoted, reached,
+    CoverageIdentity, CoverageItem, CoverageKind, CoverageReport, CoverageScope, CoverageState,
+    CoverageUnit, DialoguePaths, FixtureIdentity, FixtureRun, Observation, PlayAnswer, PlayLeg,
+    PromptSite, Reached, ReplyFailure, RunFailure, RunOutcome, SceneFinding, ScenePaths, ScenePlay,
+    UnmetReason, UnmetRequirement, coverage_report, quoted, reached,
 };
 pub use edit::{
     AuthoringEditError, AuthoringEditOperation, AuthoringEditPlan, EditPrecondition, HeldStatement,

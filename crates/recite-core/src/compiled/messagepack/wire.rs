@@ -92,7 +92,7 @@ impl TryFrom<MsgDialogue> for CompiledDialogue {
 }
 
 #[derive(Deserialize)]
-struct MsgHeader(
+pub(super) struct MsgHeader(
     u16,
     u16,
     MsgAssetEncoding,

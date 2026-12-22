@@ -450,6 +450,7 @@ resource_ids = [
     "cli-coverage-arms",
     "cli-coverage-unobserved-heading",
     "cli-coverage-unreachable-heading",
+    "cli-coverage-unentered-heading",
     "cli-coverage-unreachable-block",
     "cli-coverage-item",
     "cli-coverage-item-offered",

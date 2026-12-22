@@ -25,6 +25,8 @@ mod condition_nesting;
 mod coverage;
 #[path = "coverage_proofs.rs"]
 mod coverage_proofs;
+#[path = "coverage_scenes.rs"]
+mod coverage_scenes;
 #[path = "dialogue_locale.rs"]
 mod dialogue_locale;
 #[path = "dialogue_locale_errors.rs"]

@@ -22,6 +22,8 @@ mod authoring_catalog_summary_corrections;
 mod authoring_changes;
 #[path = "authoring_coverage.rs"]
 mod authoring_coverage;
+#[path = "authoring_dialogue_paths.rs"]
+mod authoring_dialogue_paths;
 #[path = "authoring_edit_cancellation.rs"]
 mod authoring_edit_cancellation;
 #[path = "authoring_edit_edges.rs"]

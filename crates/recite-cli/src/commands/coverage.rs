@@ -1,7 +1,9 @@
 //! `coverage`: which dialogue a set of runtime fixtures reached.
 
+mod asset;
 mod generate;
 mod json;
+mod overall;
 mod report;
 mod requirements;
 
@@ -9,12 +11,14 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::authoring::{
-    CoverageError, CoverageUnit, FixtureIdentity, FixtureRun, ScenePaths, coverage_report,
+    CoverageError, CoverageScope, CoverageUnit, DialoguePaths, FixtureIdentity, FixtureRun,
 };
 use recite_core::BlockId;
 use recite_core::compiled::CompiledDialogue;
 
+use asset::SharedAsset;
 use generate::Missing;
+use overall::{Overall, Unmet};
 
 use crate::args::{CoverageArgs, ReportFormat};
 use crate::diagnostics::{diagnostic_records, report_diagnostics_in};
@@ -24,7 +28,7 @@ use crate::fs::{
     Scene, fixture_scene, load_schema, project_here_or, warn_keyed_choices, warn_unnamed_scene,
 };
 use crate::i18n::Messages;
-use crate::runtime_fixture::{dialogue_preview_from_fixture, load_compiled_asset};
+use crate::runtime_fixture::dialogue_preview_from_fixture;
 use recite_config::{ProjectDiscoveryReport, discover_project};
 use recite_core::project::ProjectScene;
 use recite_core::schema::ProjectSchema;
@@ -57,32 +61,58 @@ pub(super) fn run(
             .as_deref()
             .map(requirements::load)
             .transpose()?,
+        scope: if scenes.len() > 1 {
+            CoverageScope::Scene
+        } else {
+            CoverageScope::Dialogue
+        },
         messages,
     };
     let fixtures = fixture_paths(&scenes[0].asset, args)?
         .iter()
         .map(|path| SceneFixture::load(path, &project_scenes, stderr, messages))
         .collect::<Result<Vec<_>, _>>()?;
-    let mut unmet = false;
+    let mut overall = Overall::new(context.required.clone().unwrap_or_default());
     let mut missing = Vec::new();
-    for (index, scene) in scenes.iter().enumerate() {
-        if index > 0 {
-            writeln!(stdout)?;
+    let mut upcoming = scenes.iter().enumerate().peekable();
+    while let Some(first) = upcoming.next() {
+        let asset = SharedAsset::load(&first.1.asset)?;
+        let paths = DialoguePaths::new(asset.dialogue(), context.schema.as_ref());
+        overall.add_dialogue(&paths);
+        let mut next = Some(first);
+        while let Some((index, scene)) = next {
+            if index > 0 {
+                writeln!(stdout)?;
+            }
+            let fixtures = fixtures
+                .iter()
+                .filter(|fixture| fixture.runs(scene))
+                .map(|fixture| &fixture.loaded)
+                .collect::<Vec<_>>();
+            let starters = context.report(
+                scene,
+                asset.dialogue(),
+                &paths,
+                &fixtures,
+                &mut overall,
+                stdout,
+            )?;
+            missing.extend(starters);
+            next = upcoming.next_if(|(_, scene)| asset.matches(&scene.asset));
         }
-        let fixtures = fixtures
-            .iter()
-            .filter(|fixture| fixture.runs(scene))
-            .map(|fixture| &fixture.loaded)
-            .collect::<Vec<_>>();
-        unmet |= context.report(scene, &fixtures, &mut missing, stdout, stderr)?;
+    }
+    let unmet = overall.unmet();
+    if args.format == ReportFormat::Text {
+        context.conclude(&overall, &unmet, stdout, stderr)?;
     }
     if let (true, Some(project)) = (args.generate_missing, &context.project) {
         generate::write(project.manifest(), &missing, stderr, messages)?;
     }
-    if unmet {
-        return Err(CliError::Diagnostics);
+    if unmet.is_empty() {
+        Ok(())
+    } else {
+        Err(CliError::Diagnostics)
     }
-    Ok(())
 }
 
 /// The scenes of the project here, each from its own start block, with the project's scene
@@ -149,71 +179,81 @@ struct Context<'a> {
     project: Option<ProjectDiscoveryReport>,
     schema: Option<ProjectSchema>,
     required: Option<Vec<CoverageUnit>>,
+    scope: CoverageScope,
     messages: &'a Messages,
 }
 
 impl Context<'_> {
-    /// Reports one scene's coverage; whether it left a required unit unmet.
+    /// Reports one scene's coverage, and what its fixtures miss when that was asked for.
     fn report(
         &self,
         scene: &Scene,
+        dialogue: &CompiledDialogue,
+        paths: &DialoguePaths<'_>,
         fixtures: &[&LoadedFixture],
-        missing: &mut Vec<Missing>,
+        overall: &mut Overall,
         stdout: &mut dyn Write,
-        stderr: &mut dyn Write,
-    ) -> Result<bool, CliError> {
-        let asset = load_compiled_asset(&scene.asset)?;
+    ) -> Result<Option<Missing>, CliError> {
         let runs = fixtures
             .iter()
-            .map(|fixture| fixture.observe(&asset, &scene.block, self.args.max_steps))
+            .map(|fixture| fixture.observe(dialogue, &scene.block, self.args.max_steps))
             .collect::<Result<Vec<_>, _>>()?;
         let entry = BlockId::new(&scene.block)?;
         let malformed = |error: CoverageError| CliError::MalformedCompiledAsset {
             reason: error.to_string(),
         };
-        let report = coverage_report(&asset, &entry, &runs).map_err(malformed)?;
-        let paths = ScenePaths::new(&asset, &entry, self.schema.as_ref()).map_err(malformed)?;
-        let unmet = self.required.as_ref().map(|units| report.unmet(units));
+        let paths = paths.scene(&entry).map_err(malformed)?;
+        let report = paths.report(&runs, self.scope).map_err(malformed)?;
         let findings = paths.findings(&report);
 
         match self.args.format {
             ReportFormat::Text => {
-                report::write_text(
-                    stdout,
-                    self.messages,
-                    &scene.asset,
-                    &report,
-                    &paths,
-                    unmet.as_deref(),
-                )?;
-                if !findings.is_empty() {
-                    let root = self
-                        .project
-                        .as_ref()
-                        .map(|project| project.manifest().project_root());
-                    writeln!(stderr)?;
-                    report_diagnostics_in(stderr, self.messages, findings.iter(), root)?;
-                }
+                report::write_text(stdout, self.messages, &scene.asset, &report, &paths)?;
             }
             ReportFormat::Json => {
-                let findings = diagnostic_records(&findings)?;
+                let unmet = self.required.as_ref().map(|units| report.unmet(units));
+                let findings = diagnostic_records(findings.iter().map(|found| &found.diagnostic))?;
                 let document = json::json(&report, &paths, &findings, unmet.as_deref());
                 serde_json::to_writer_pretty(&mut *stdout, &document)
                     .map_err(|error| CliError::Io(error.into()))?;
                 writeln!(stdout)?;
             }
         }
-        if self.args.generate_missing {
-            let starters = starter_fixtures(
-                &asset,
-                &entry,
-                scene.ids.first().map(String::as_str),
-                &paths,
-                &report,
-            )?;
-            missing.push(Missing::new(scene, starters, &paths, &report));
+        overall.add_scene(&paths, &report, findings);
+        if !self.args.generate_missing {
+            return Ok(None);
         }
-        Ok(unmet.is_some_and(|unmet| !unmet.is_empty()))
+        let starters = starter_fixtures(
+            dialogue,
+            &entry,
+            scene.ids.first().map(String::as_str),
+            &paths,
+            &report,
+        )?;
+        Ok(Some(Missing::new(scene, starters, &paths, &report)))
+    }
+
+    fn conclude(
+        &self,
+        overall: &Overall,
+        unmet: &[(&CoverageUnit, &Unmet)],
+        stdout: &mut dyn Write,
+        stderr: &mut dyn Write,
+    ) -> Result<(), CliError> {
+        if self.scope == CoverageScope::Scene {
+            report::write_unentered(stdout, self.messages, &overall.unentered())?;
+        }
+        report::write_unmet(stdout, self.messages, unmet)?;
+        let findings = overall.findings();
+        if !findings.is_empty() {
+            let root = self
+                .project
+                .as_ref()
+                .map(|project| project.manifest().project_root());
+            writeln!(stderr)?;
+            report_diagnostics_in(stderr, self.messages, findings.iter(), root)?;
+        }
+        Ok(())
     }
 }
 

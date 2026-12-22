@@ -1,5 +1,6 @@
 //! What a scene's paths prove, as diagnostics that show their reasoning.
 
+use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
 use recite_core::compiled::BlockIndex;
@@ -8,13 +9,13 @@ use recite_core::{Diagnostic, DiagnosticSeverity, SourceSpan};
 
 use super::super::inventory::Place;
 use super::super::{CoverageReport, CoverageState};
-use super::ScenePaths;
+use super::{SceneFinding, ScenePaths};
 
-impl ScenePaths<'_> {
+impl ScenePaths<'_, '_> {
     /// What the scene can never do, in source order. A branch or choice that a run in `report`
     /// did take is left out: its fixture has the game change its mind between two events.
     #[must_use]
-    pub fn findings(&self, report: &CoverageReport) -> Vec<Diagnostic> {
+    pub fn findings(&self, report: &CoverageReport) -> Vec<SceneFinding> {
         let visited = report
             .items()
             .iter()
@@ -22,26 +23,37 @@ impl ScenePaths<'_> {
             .map(|item| &item.unit)
             .collect::<BTreeSet<_>>();
         let mut findings = self
-            .items
-            .iter()
+            .walked
+            .blocked
+            .keys()
+            .filter_map(|place| self.whole.item(*place))
             .filter(|item| !visited.contains(&item.unit))
-            .filter_map(|item| self.blocked(item.place, &item.location))
-            .chain(self.endless())
-            .chain(self.silent_loops())
+            .filter_map(|item| {
+                Some(SceneFinding {
+                    unit: Some(item.unit.clone()),
+                    diagnostic: self.blocked(item.place, &item.location)?,
+                })
+            })
+            .chain(
+                self.endless()
+                    .chain(self.silent_loops())
+                    .map(|diagnostic| SceneFinding {
+                        unit: None,
+                        diagnostic,
+                    }),
+            )
             .collect::<Vec<_>>();
-        findings.sort_by(|left, right| {
-            let position = |span: &SourceSpan| (span.start.line(), span.start.column());
-            (left.span.file.as_str(), position(&left.span))
-                .cmp(&(right.span.file.as_str(), position(&right.span)))
-        });
+        findings.sort_by(|left, right| source_order(&left.diagnostic.span, &right.diagnostic.span));
         findings
     }
 
     fn blocked(&self, place: Place, location: &SourceSpan) -> Option<Diagnostic> {
         let conflict = self.walked.blocked.get(&place)?;
-        let condition = self.conditions.text(place)?;
+        let condition = self.whole.conditions.text(place)?;
         if let Place::Choice(choice) = place {
-            let choice_id = self.dialogue.choices[choice.as_u32() as usize].id.as_str();
+            let choice_id = self.whole.dialogue.choices[choice.as_u32() as usize]
+                .id
+                .as_str();
             return Some(project::CHOICE_NEVER_AVAILABLE.diagnostic(
                 DiagnosticSeverity::Warning,
                 format!("choice `{choice_id}` is never available: `{condition}` can't be true"),
@@ -59,13 +71,13 @@ impl ScenePaths<'_> {
             arguments::Condition { condition },
         );
         let finding = finding.with_related_presentations(conflict.iter().filter_map(|other| {
-            let condition = self.conditions.text(*other)?;
+            let condition = self.whole.conditions.text(*other)?;
             Some(
                 project::BRANCH_NEVER_RUNS_RELATED
                     .related(self.location(*other)?, arguments::Condition { condition }),
             )
         }));
-        Some(match self.conditions.exhausted(place) {
+        Some(match self.whole.conditions.exhausted(place) {
             Some(function) => finding.with_help_presentation(
                 project::BRANCH_NEVER_RUNS_SCHEMA.presentation(arguments::Function {
                     function: function.to_owned(),
@@ -127,7 +139,7 @@ impl ScenePaths<'_> {
                 arguments::BlockId { block_id },
             );
             let holding = found.places.iter().filter_map(|place| {
-                let condition = self.conditions.text(*place)?;
+                let condition = self.whole.conditions.text(*place)?;
                 Some(
                     project::SILENT_LOOP_RELATED
                         .related(self.location(*place)?, arguments::Condition { condition }),
@@ -138,12 +150,17 @@ impl ScenePaths<'_> {
     }
 
     fn block(&self, block: BlockIndex) -> (String, SourceSpan) {
-        let row = &self.dialogue.blocks[block.as_u32() as usize];
-        let location = &self.dialogue.source_maps[row.source_map.as_u32() as usize].span;
+        let row = &self.whole.dialogue.blocks[block.as_u32() as usize];
+        let location = &self.whole.dialogue.source_maps[row.source_map.as_u32() as usize].span;
         (row.id.as_str().to_owned(), location.clone())
     }
 
     fn location(&self, place: Place) -> Option<SourceSpan> {
-        self.item(place).map(|item| item.location.clone())
+        self.whole.item(place).map(|item| item.location.clone())
     }
+}
+
+fn source_order(left: &SourceSpan, right: &SourceSpan) -> Ordering {
+    let position = |span: &SourceSpan| (span.start.line(), span.start.column());
+    (left.file.as_str(), position(left)).cmp(&(right.file.as_str(), position(right)))
 }

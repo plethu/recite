@@ -54,6 +54,11 @@ impl<'a> Solver<'a> {
         }
     }
 
+    /// Gives the next scene its whole allowance.
+    pub(super) fn start_scene(&self) {
+        self.left.set(SCENE_LIMIT);
+    }
+
     pub(super) fn call(&mut self, call: &'a CompiledConditionCall) -> CallId {
         // Text tells `0.0` from `-0.0`, and equality tells `1` from `1.0`.
         let same_text = self

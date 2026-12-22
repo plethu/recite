@@ -1,7 +1,7 @@
 //! Dialogue coverage from deterministic fixture runs.
 //!
 //! Coverage is relative to the fixtures that ran. An unobserved item is one no run reached;
-//! [`ScenePaths`] says whether any could. Callers drive the runtime with each fixture and hand
+//! [`DialoguePaths`] says whether any could. Callers drive the runtime with each fixture and hand
 //! over what the run observed; this module owns the units, their states and the report identity
 //! that tells a reader when a saved report no longer describes the current inputs.
 
@@ -18,7 +18,9 @@ use recite_core::compiled::{
 };
 use recite_core::{BlockId, ChoiceId, LineId, SourceSpan};
 
-pub use paths::{PlayAnswer, PlayLeg, ScenePaths, ScenePlay};
+pub use paths::{
+    CoverageScope, DialoguePaths, PlayAnswer, PlayLeg, SceneFinding, ScenePaths, ScenePlay,
+};
 pub use reached::{Reached, reached};
 pub use reply::{PromptSite, ReplyFailure, quoted};
 pub use report::{CoverageError, CoverageReport, coverage_report};

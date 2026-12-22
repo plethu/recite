@@ -3,8 +3,8 @@
 use std::fmt::Write as _;
 
 use recite_compiler::authoring::{
-    CoverageUnit, FixtureIdentity, FixtureRun, Observation, PlayAnswer, RunOutcome, ScenePaths,
-    coverage_report,
+    CoverageUnit, DialoguePaths, FixtureIdentity, FixtureRun, Observation, PlayAnswer, RunOutcome,
+    ScenePaths, coverage_report,
 };
 use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::compiled::{
@@ -48,13 +48,17 @@ fn line(id: &str) -> CoverageUnit {
     CoverageUnit::Line(LineId::new(id).expect("line id"))
 }
 
-fn paths<'a>(dialogue: &'a CompiledDialogue, schema: Option<&'a ProjectSchema>) -> ScenePaths<'a> {
-    ScenePaths::new(dialogue, &entry(), schema).expect("paths")
+fn follow<'p, 'a>(whole: &'p DialoguePaths<'a>) -> ScenePaths<'p, 'a> {
+    whole.scene(&entry()).expect("paths")
 }
 
-fn findings(paths: &ScenePaths<'_>, dialogue: &CompiledDialogue) -> Vec<String> {
+fn findings(paths: &ScenePaths<'_, '_>, dialogue: &CompiledDialogue) -> Vec<String> {
     let report = coverage_report(dialogue, &entry(), &[]).expect("report");
-    paths.findings(&report).iter().map(summary).collect()
+    paths
+        .findings(&report)
+        .iter()
+        .map(|found| summary(&found.diagnostic))
+        .collect()
 }
 
 /// `<code>:<line> <message>`, then the line and condition behind each reason given.
@@ -102,7 +106,8 @@ fn a_branch_an_earlier_one_rules_out_is_proved_dead_with_the_reason() {
         ),
         None,
     );
-    let paths = paths(&dialogue, None);
+    let whole = DialoguePaths::new(&dialogue, None);
+    let paths = follow(&whole);
     assert_eq!(
         findings(&paths, &dialogue),
         [
@@ -130,7 +135,7 @@ fn a_condition_may_change_once_the_game_handles_an_event() {
     ] {
         let dialogue = compile(&scene(between), None);
         assert_eq!(
-            paths(&dialogue, None).reaches(&line("in")),
+            follow(&DialoguePaths::new(&dialogue, None)).reaches(&line("in")),
             reachable,
             "{between}"
         );
@@ -157,7 +162,8 @@ fn a_choice_is_ruled_out_by_its_own_requirement_alone() {
         ),
         None,
     );
-    let paths = paths(&dialogue, None);
+    let whole = DialoguePaths::new(&dialogue, None);
+    let paths = follow(&whole);
     let choice = |id: &str| CoverageUnit::Choice(ChoiceId::new(id).expect("choice id"));
     assert_eq!(
         findings(&paths, &dialogue),
@@ -166,10 +172,10 @@ fn a_choice_is_ruled_out_by_its_own_requirement_alone() {
     assert!(!paths.reaches(&choice("never")));
     assert!(paths.reaches(&choice("later")));
     assert!(
-        paths.plays([&choice("later")]).is_empty(),
+        paths.plays([&choice("later")]).count() == 0,
         "only checking the waiting prompt again frees it"
     );
-    assert_eq!(paths.plays([&choice("now")]).len(), 1);
+    assert_eq!(paths.plays([&choice("now")]).count(), 1);
 }
 
 #[test]
@@ -191,18 +197,20 @@ fn a_wildcard_is_dead_only_when_the_dialogue_was_compiled_with_the_schema_that_c
         .schema
         .expect("schema");
     let checked = compile(source, Some(&schema));
-    let closed = paths(&checked, Some(&schema));
+    let whole = DialoguePaths::new(&checked, Some(&schema));
+    let closed = follow(&whole);
     assert_eq!(
         findings(&closed, &checked),
         ["013:9 this branch never runs: `weather() != fog, clear` can't be true here"]
     );
     assert!(!closed.reaches(&line("odd")));
 
-    assert!(paths(&checked, None).reaches(&line("odd")));
+    assert!(follow(&DialoguePaths::new(&checked, None)).reaches(&line("odd")));
     let unchecked = compile(source, None);
-    let open = paths(&unchecked, Some(&schema));
+    let whole = DialoguePaths::new(&unchecked, Some(&schema));
+    let open = follow(&whole);
     assert!(open.reaches(&line("odd")));
-    let plays = open.plays([&line("odd")]);
+    let plays = open.plays([&line("odd")]).collect::<Vec<_>>();
     assert_eq!(
         plays[0].legs[0].answers[0].1,
         PlayAnswer::Variant("other".to_owned())
@@ -233,13 +241,14 @@ fn a_scene_that_cannot_end_is_reported_where_it_is_entered() {
         ),
         None,
     );
-    let paths = paths(&dialogue, None);
+    let whole = DialoguePaths::new(&dialogue, None);
+    let paths = follow(&whole);
     assert_eq!(
         findings(&paths, &dialogue),
         ["015:10 the scene can't end once it enters block `maze`"]
     );
     assert!(paths.reaches(&line("still")));
-    assert_eq!(paths.plays([&line("still")]), []);
+    assert_eq!(paths.plays([&line("still")]).count(), 0);
 }
 
 #[test]
@@ -263,7 +272,7 @@ fn a_loop_without_an_event_is_reported_once_with_what_keeps_it_going() {
         None,
     );
     assert_eq!(
-        findings(&paths(&dialogue, None), &dialogue),
+        findings(&follow(&DialoguePaths::new(&dialogue, None)), &dialogue),
         [concat!(
             "016:5 block `wait` can repeat without pausing for the game",
             " <- 6 not ready() <- 10 not late()"
@@ -293,7 +302,8 @@ fn a_scene_too_tangled_to_follow_exactly_proves_less_and_never_wrongly() {
         "  Last.\n",
     ));
     let dialogue = compile(&source, None);
-    let paths = paths(&dialogue, None);
+    let whole = DialoguePaths::new(&dialogue, None);
+    let paths = follow(&whole);
     for id in ["both", "clash", "last"] {
         assert!(paths.reaches(&line(id)), "{id}");
     }
@@ -332,8 +342,16 @@ fn a_branch_a_fixture_took_anyway_is_not_called_dead() {
         steps: 1,
     };
     let report = coverage_report(&dialogue, &entry(), &[run]).expect("report");
-    assert_eq!(paths(&dialogue, None).findings(&report), []);
-    assert_eq!(findings(&paths(&dialogue, None), &dialogue).len(), 1);
+    assert_eq!(
+        follow(&DialoguePaths::new(&dialogue, None))
+            .findings(&report)
+            .len(),
+        0
+    );
+    assert_eq!(
+        findings(&follow(&DialoguePaths::new(&dialogue, None)), &dialogue).len(),
+        1
+    );
 }
 
 #[test]
@@ -353,7 +371,10 @@ fn one_play_reaches_all_it_can_before_another_starts() {
         .iter()
         .map(|item| &item.unit)
         .collect::<Vec<_>>();
-    let plays = paths(&dialogue, None).plays(units.iter().copied());
+    let whole = DialoguePaths::new(&dialogue, None);
+    let plays = follow(&whole)
+        .plays(units.iter().copied())
+        .collect::<Vec<_>>();
     assert_eq!(plays.len(), 2);
     assert_eq!(
         plays.iter().map(|play| play.reaches.len()).sum::<usize>(),
@@ -400,7 +421,7 @@ fn a_loop_or_endless_block_is_reported_only_when_play_is_known_to_enter_it() {
                 format!(":: start default\n{gate}> @last\n  Last.\n-> END\n:: trap\n{trap}");
             let dialogue = compile(&source, None);
             assert_eq!(
-                findings(&paths(&dialogue, None), &dialogue),
+                findings(&follow(&DialoguePaths::new(&dialogue, None)), &dialogue),
                 [""; 0],
                 "{source}"
             );
@@ -421,7 +442,10 @@ fn lines_that_can_each_be_skipped_share_a_play() {
         .iter()
         .map(|item| &item.unit)
         .collect::<Vec<_>>();
-    let plays = paths(&dialogue, None).plays(units.iter().copied());
+    let whole = DialoguePaths::new(&dialogue, None);
+    let plays = follow(&whole)
+        .plays(units.iter().copied())
+        .collect::<Vec<_>>();
     assert!(plays.len() <= 3, "{} plays", plays.len());
     assert_eq!(
         plays.iter().map(|play| play.reaches.len()).sum::<usize>(),
@@ -441,7 +465,7 @@ fn a_match_with_only_a_wildcard_gives_no_reason() {
         None,
     );
     assert_eq!(
-        findings(&paths(&dialogue, None), &dialogue),
+        findings(&follow(&DialoguePaths::new(&dialogue, None)), &dialogue),
         [
             "015:1 the scene can't end once it enters block `start`",
             "016:1 block `start` can repeat without pausing for the game",

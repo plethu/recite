@@ -25,6 +25,7 @@ macro_rules! report_message_ids {
         | MsgId::CliCoverageArms
         | MsgId::CliCoverageUnobservedHeading
         | MsgId::CliCoverageUnreachableHeading
+        | MsgId::CliCoverageUnenteredHeading
         | MsgId::CliCoverageItem
         | MsgId::CliCoverageItemOffered
         | MsgId::CliCoverageKindBlock
