@@ -11,7 +11,7 @@ use crate::condition::FfiContext;
 use crate::error::{ReciteStatus, set_last_error};
 use crate::output::{encode_batch, encode_batch_output};
 
-/// Moves a running session onto a rebuilt revision of the asset it plays.
+/// Continues a running session from the same line using a rebuilt revision of its asset.
 ///
 /// `shown_line_ids` holds the `shown_line_count` line IDs the host is showing, each a UTF-8
 /// NUL-terminated string. It may be null when the count is zero.

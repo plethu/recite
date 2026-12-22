@@ -213,10 +213,10 @@ Restore emits `ReciteOutputValue::Resumed { report, events }` or
 
 ### Reloading a running session
 
-In debug builds, running sessions move onto a reloaded `.recitec` automatically. When
-`ReciteOutputValue::Reloaded` arrives, replace the text on screen with the lines and choices in its
-`events`, which keep their IDs. If your edit removed the session's place, it keeps playing the old
-version.
+In debug builds, when Bevy reloads a `.recitec`, Recite continues any running conversation from the
+same line using the new file. It sends `ReciteOutputValue::Reloaded` with the current lines and
+choices in `events`. Use their IDs to replace the text on screen. If Recite can't find the same spot
+in the new file, the conversation continues with the old text until you start it again.
 
 ## Schema export and refresh
 

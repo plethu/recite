@@ -49,7 +49,7 @@ pub enum ReciteOutputValue {
     /// A save could not resume in the current revision and no session is
     /// active. The fallback returns the saved block and effects.
     ResumeFallback(Box<ResumeFallback>),
-    /// The session moved onto its asset's new revision, which only builds with debug assertions do.
+    /// The session continues using its asset's new revision. Only builds with debug assertions do this.
     /// `events` is what the player is already
     /// looking at as it reads now, so replace the text of the lines and choices with the same IDs.
     Reloaded {

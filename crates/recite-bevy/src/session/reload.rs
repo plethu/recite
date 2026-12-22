@@ -1,4 +1,4 @@
-//! Move running sessions onto reloaded assets.
+//! Continue running sessions using their reloaded assets.
 
 use bevy_ecs::change_detection::{DetectChanges, Tick};
 use bevy_ecs::entity::Entity;

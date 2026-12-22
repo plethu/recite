@@ -1,4 +1,4 @@
-//! Move a running conversation onto its rebuilt asset while the game runs from the Godot editor.
+//! Continue a running conversation using its rebuilt asset while the game runs from the Godot editor.
 
 use std::fs;
 use std::path::PathBuf;

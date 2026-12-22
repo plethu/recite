@@ -75,10 +75,10 @@ For saves, call `recite.snapshot()` and persist the bytes beside your game save.
 
 ### Reloading a running session
 
-When you run the game from the Godot editor, a running session moves onto a rebuilt `.recitec`
-automatically. Connect `reloaded` and replace the text on screen with the lines and choices it
-passes, which keep their IDs. If your edit removed the session's place, it keeps playing the old
-version.
+When you run the game from the Godot editor, `ReciteDialogueNode` checks for a rebuilt `.recitec`,
+loads it, and continues the conversation from the same line. It then emits `reloaded` with the
+current lines and choices. Use their IDs to replace the text on screen. If Recite can't find the
+same spot in the new file, the conversation continues with the old text until you start it again.
 
 ## Localisation
 

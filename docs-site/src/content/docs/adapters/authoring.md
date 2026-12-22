@@ -30,7 +30,7 @@ conversations do too.
     <div class="doc-node doc-node-box">
       <strong>4. Sessions</strong>
       <span class="d-accent">Next session: uses new revision</span>
-      <span>Active session: stays pinned to old (moves while developing)</span>
+      <span>Active session: keeps old revision in shipped games</span>
     </div>
   </div>
 </figure>

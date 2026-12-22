@@ -227,7 +227,7 @@ impl ReciteDialogueDriver {
         Ok(outcome)
     }
 
-    /// Moves the running session onto `asset`, a rebuilt revision of the one it plays, and returns
+    /// Continues the running session using `asset`, a rebuilt revision of the one it plays, and returns
     /// the lines in `shown_lines` and the waiting prompt as they read now.
     pub fn reload(
         &mut self,

@@ -9,7 +9,7 @@ include the asset plugin. Send ordered `ReciteRequest` messages, then read `Reci
 after `ReciteSet::ProcessRequests`. Register pure condition handlers in `ReciteConditions`; execute
 emitted effect requests in game systems and acknowledge blocking requests by their stable ID.
 
-In debug builds, running sessions move onto a reloaded asset. In release builds, they keep the
+In debug builds, running sessions switch to a reloaded asset. In release builds, they keep the
 revision they started with. A failed asset load keeps the last accepted cache entry and emits a
 typed `ReciteAssetImport::Rejected` status with the attempted path and retained revision. Recite
 compiled asset IDs, choice IDs, and effect IDs remain independent of Bevy `AssetId` and `Entity`

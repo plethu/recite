@@ -16,8 +16,8 @@ namespace Recite.Unity
         public ReciteOutputBatch Batch { get; }
 
         /// <summary>
-        /// Why the session couldn't move, as in <see cref="ReciteResumeFallback.Reason"/>. Null when
-        /// it moved or already played this asset.
+        /// Why the session kept its old asset, as in <see cref="ReciteResumeFallback.Reason"/>. Null when
+        /// it switched assets or already used this one.
         /// </summary>
         public string FallbackReason { get; }
     }

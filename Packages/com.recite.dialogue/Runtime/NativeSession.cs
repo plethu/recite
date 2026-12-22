@@ -39,7 +39,7 @@ namespace Recite.Unity
         }
 
         /// <summary>
-        /// Moves the session onto <paramref name="asset"/>. The batch is empty when it kept its own.
+        /// Continues the session using <paramref name="asset"/>. The batch is empty when it kept its own.
         /// </summary>
         internal void Reload(ReciteDialogueAsset asset, IReadOnlyList<string> shownLineIds,
             out ReciteNativeBridge.ReciteBuffer report, out ReciteNativeBridge.ReciteBuffer batch)

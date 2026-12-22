@@ -293,7 +293,7 @@ namespace Recite.Unity
         }
 
         /// <summary>
-        /// Moves the running session onto a rebuilt revision of its asset, at the same point.
+        /// Continues the running session from the same line using a rebuilt revision of its asset.
         /// <see cref="GameObjects.ReciteDialogueRunner"/> does this for you in the Editor. When it
         /// throws, the session keeps playing the asset it had.
         /// </summary>

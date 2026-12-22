@@ -76,10 +76,11 @@ Save sessions with `Snapshot()` and resume against the current asset using
 
 ### Reloading a running session
 
-In Play Mode, `ReciteDialogueRunner` moves a running session onto a reimported `.recitec`
-automatically. Listen to `Reloaded` and replace the text on screen with the lines and choices it
-passes, which keep their IDs. If your edit removed the session's place, it keeps playing the old
-version. If you drive `ReciteDialogueService` yourself, call its `Reload`.
+In Play Mode, when Unity reimports a `.recitec`, `ReciteDialogueRunner` loads it and continues the
+conversation from the same line. It then raises `Reloaded` with the current lines and choices. Use
+their IDs to replace the text on screen. If Recite can't find the same spot in the new file, the
+conversation continues with the old text until you start it again. If you use
+`ReciteDialogueService` directly, call its `Reload`.
 
 ## Localisation
 
