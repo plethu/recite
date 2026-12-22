@@ -1,14 +1,11 @@
 //! Moving waiting sessions onto a rebuilt project, one passage of which was edited.
 use std::fmt::Write as _;
 
-use recite_adapter::{LoadedDialogue, ReloadOutcome, SessionDriver, StartRequest};
+use recite_adapter::{LoadedDialogue, ReloadOutcome, ReloadRequest, SessionDriver, StartRequest};
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
-use recite_core::ChoiceId;
 use recite_core::compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId};
-use recite_runtime::{
-    DialogueEvent, EmptyDialogueContext, LocaleResolution,
-    resume::{ResumeLevel, ResumeOptions},
-};
+use recite_core::{ChoiceId, LineId};
+use recite_runtime::{DialogueEvent, EmptyDialogueContext, LocaleResolution, resume::ResumeLevel};
 
 const SESSIONS: usize = 64;
 const VISITS: usize = 32;
@@ -87,15 +84,13 @@ pub(super) fn run(input: Input) -> Moved {
         mut sessions,
         rebuilt,
     } = input;
+    let shown = [must(LineId::new("hail"))];
     let outcomes = sessions
         .iter_mut()
         .map(|session| {
-            must(session.reload(
-                &rebuilt,
-                &ResumeOptions::new(),
-                &EmptyDialogueContext,
-                LocaleResolution::new(),
-            ))
+            let mut request = ReloadRequest::new(&rebuilt);
+            request.shown_lines = &shown;
+            must(session.reload(request, &EmptyDialogueContext, LocaleResolution::new()))
         })
         .collect();
     (sessions, rebuilt, outcomes)

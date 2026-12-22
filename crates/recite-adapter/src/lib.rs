@@ -19,7 +19,7 @@ pub mod resume_names;
 pub use asset::LoadedDialogue;
 pub use catalog::ReciteDialogueCatalog;
 pub use driver::{
-    DriverError, PreparedRestore, ReloadFallback, ReloadOutcome, RestoreOutcome, SessionDriver,
-    StartRequest,
+    DriverError, PreparedRestore, ReloadFallback, ReloadOutcome, ReloadRequest, RestoreOutcome,
+    SessionDriver, StartRequest,
 };
 pub use error::{AdapterError, AdapterErrorKind, AdapterResult};

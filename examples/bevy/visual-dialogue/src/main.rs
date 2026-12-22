@@ -185,7 +185,7 @@ fn add_scene(
 }
 
 /// Starts the conversation once the plugin has accepted the scene, which it reports a frame after
-/// the asset arrives. Later acceptances are reloads, which apply to the next session.
+/// the asset arrives. Later acceptances are reloads, which the running session moves to.
 fn start(
     mut statuses: MessageReader<ReciteAssetStatus>,
     scene: Option<Res<Scene>>,

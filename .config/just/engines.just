@@ -34,6 +34,9 @@ workflow:
 # its own workspace so other builds don't compile Bevy's renderer.
 bevy:
     cargo nextest run --locked -p recite-bevy
+    # Release builds leave reloading out.
+    cargo test --locked -p recite-bevy --test integration \
+        --config 'profile.dev.package.recite-bevy.debug-assertions=false'
     scripts/engines/check-bevy-package.sh
     cargo fmt --manifest-path examples/bevy/visual-dialogue/Cargo.toml -- --check
     cargo clippy --locked --manifest-path examples/bevy/visual-dialogue/Cargo.toml --all-targets -- -D warnings

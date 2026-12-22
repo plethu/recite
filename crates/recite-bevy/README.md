@@ -9,13 +9,12 @@ include the asset plugin. Send ordered `ReciteRequest` messages, then read `Reci
 after `ReciteSet::ProcessRequests`. Register pure condition handlers in `ReciteConditions`; execute
 emitted effect requests in game systems and acknowledge blocking requests by their stable ID.
 
-The refresh policy is `reload_for_next_session_only`: accepted new compiled assets enter the Bevy
-cache, while an active session retains its original compiled revision. Add `ReciteReloadPlugin` to
-move active sessions onto each new revision instead. A failed asset load keeps the last accepted
-cache entry and emits a typed `ReciteAssetImport::Rejected` status with the attempted path and
-retained revision. Recite compiled asset IDs, choice IDs, and effect IDs remain independent of Bevy
-`AssetId` and `Entity` values. Source/schema freshness cannot be determined from compiled bytes
-alone; run `recite project validate --fresh` in the authoring project.
+In debug builds, running sessions move onto a reloaded asset. In release builds, they keep the
+revision they started with. A failed asset load keeps the last accepted cache entry and emits a
+typed `ReciteAssetImport::Rejected` status with the attempted path and retained revision. Recite
+compiled asset IDs, choice IDs, and effect IDs remain independent of Bevy `AssetId` and `Entity`
+values. Source/schema freshness cannot be determined from compiled bytes alone; run `recite project
+validate --fresh` in the authoring project.
 
 The Rust schema producer supports fallible typed builders and the `recite_schema!` declaration
 macro. Export native declarations with `ReciteSchema::export_json_with_producer` and a stable
@@ -48,8 +47,7 @@ distribution bundle carries both full licence texts. This check does not publish
 When updating, keep `recite-bevy` and the other Recite crates on the same compatible release. Keep
 Bevy on the version named above until this adapter declares support for another version. Re-export
 the host schema, rebuild the `.recitec` assets, and run `recite project validate --fresh
-<project-root>` before loading them. An active session keeps the compiled revision it started with;
-start a new session after an accepted import, or add `ReciteReloadPlugin`, to use rebuilt content.
+<project-root>` before loading them. In a release build, start a new session to use rebuilt content.
 Preserve authored line, choice, and effect IDs when editing source, and run `recite save impact
 --since <release>` to see which saves resume after the upgrade and which fall back.
 

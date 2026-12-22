@@ -49,8 +49,8 @@ pub enum ReciteOutputValue {
     /// A save could not resume in the current revision and no session is
     /// active. The fallback returns the saved block and effects.
     ResumeFallback(Box<ResumeFallback>),
-    /// The session moved onto its asset's new revision, with
-    /// [`ReciteReloadPlugin`](crate::ReciteReloadPlugin). `events` is what the player is already
+    /// The session moved onto its asset's new revision, which only builds with debug assertions do.
+    /// `events` is what the player is already
     /// looking at as it reads now, so replace the text of the lines and choices with the same IDs.
     Reloaded {
         report: ResumeReport,

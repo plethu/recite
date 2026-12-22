@@ -35,7 +35,8 @@ fn compiled(source: &str, asset_id: &str) -> Result<Vec<u8>, Box<dyn std::error:
 }
 
 #[test]
-fn accepted_refresh_only_affects_next_session() -> Result<(), Box<dyn std::error::Error>> {
+fn a_refresh_reaches_the_running_session_only_in_debug_builds()
+-> Result<(), Box<dyn std::error::Error>> {
     let old = ":: start default\n? @ffee6p8\n  Go.\n  -> later\n:: later\n> @rthh7ab\n  Old text.\n-> END\n";
     let new = old.replace("Old text.", "New text.");
     let mut app = app();
@@ -66,10 +67,16 @@ fn accepted_refresh_only_affects_next_session() -> Result<(), Box<dyn std::error
     assert!(observed.iter().any(|status| matches!(&status.import,
         ReciteAssetImport::Accepted { revision } if revision == &candidate_revision)));
     assert_ne!(active_before.fingerprint, candidate_revision.fingerprint);
+    let (playing, text) = if cfg!(debug_assertions) {
+        (&candidate_revision, "New text.")
+    } else {
+        (&active_before, "Old text.")
+    };
     assert_eq!(
         app.world().resource::<ReciteOwner>().active_revision(),
-        Some(&active_before)
+        Some(playing)
     );
+    outputs(&app, &mut cursor);
 
     request(
         &mut app,
@@ -77,7 +84,7 @@ fn accepted_refresh_only_affects_next_session() -> Result<(), Box<dyn std::error
     );
     let active = outputs(&app, &mut cursor);
     assert!(
-        matches!(&active[0].value, ReciteOutputValue::Dialogue(events) if events.iter().any(|event| matches!(event, DialogueEvent::Line(line) if line.text == "Old text.")))
+        matches!(&active[0].value, ReciteOutputValue::Dialogue(events) if events.iter().any(|event| matches!(event, DialogueEvent::Line(line) if line.text == text)))
     );
     request(&mut app, ReciteRequest::End);
     outputs(&app, &mut cursor);

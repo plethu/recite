@@ -13,8 +13,7 @@ versions before 1.0.
   their place.
 - `recite-bevy` can now play more than one dialogue at once, such as barks during the main
   conversation. Each extra one is a `ReciteSession` component on its own entity.
-- `recite-bevy` can now reload dialogue in a running conversation without losing its place. Add
-  `ReciteReloadPlugin` after `RecitePlugin` in development builds.
+- In Bevy debug builds, dialogue edits now show up in a running conversation without restarting it.
 - `recite export` writes a project's dialogue as a Markdown or HTML script for table reads and
   recording sessions. `--locale` writes a translation.
 - `recite stats` counts words per speaker and in the player's choices, estimates reading time and

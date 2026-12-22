@@ -5,13 +5,13 @@ use std::cell::Cell;
 
 use recite_adapter::{
     AdapterErrorKind, DriverError, LoadedDialogue, ReciteDialogueCatalog, ReloadOutcome,
-    SessionDriver, StartRequest,
+    ReloadRequest, SessionDriver, StartRequest,
 };
-use recite_core::{ChoiceId, LocaleId};
+use recite_core::{ChoiceId, LineId, LocaleId};
 use recite_runtime::{
     ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueEvent,
     DialogueSessionOptions, EffectAck, LocaleResolution,
-    resume::{PromptResume, ResumeFallbackReason, ResumeLevel, ResumeOptions, ResumeReport},
+    resume::{PromptResume, ResumeFallbackReason, ResumeLevel, ResumeReport},
 };
 
 use crate::support::asset;
@@ -60,9 +60,19 @@ fn choose(driver: &mut SessionDriver, choice: &str) -> Result<Vec<DialogueEvent>
         .map_err(|error| error.to_string())
 }
 
-fn reload(driver: &mut SessionDriver, asset: &LoadedDialogue) -> ReloadOutcome<Vec<DialogueEvent>> {
+fn reload(
+    driver: &mut SessionDriver,
+    asset: &LoadedDialogue,
+    shown: &[&str],
+) -> ReloadOutcome<Vec<DialogueEvent>> {
+    let shown: Vec<_> = shown
+        .iter()
+        .map(|line| LineId::new(*line).expect("line"))
+        .collect();
+    let mut request = ReloadRequest::new(asset);
+    request.shown_lines = &shown;
     driver
-        .reload(asset, &ResumeOptions::new(), &yes, LocaleResolution::new())
+        .reload(request, &yes, LocaleResolution::new())
         .expect("reloads")
 }
 
@@ -108,7 +118,7 @@ fn what_is_on_screen_comes_back_as_it_reads_now() -> TestResult {
             .replace("  A friend.", "  Only me."),
     )?;
 
-    let (report, output) = moved(reload(&mut driver, &edited));
+    let (report, output) = moved(reload(&mut driver, &edited, &["halt", "who"]));
 
     assert_eq!(report.level, ResumeLevel::TextEdited);
     assert_eq!(report.prompt, PromptResume::Kept);
@@ -121,7 +131,10 @@ fn what_is_on_screen_comes_back_as_it_reads_now() -> TestResult {
             "? Nobody."
         ]
     );
-    assert_eq!(reload(&mut driver, &edited), ReloadOutcome::Unchanged);
+    assert_eq!(
+        reload(&mut driver, &edited, &["halt", "who"]),
+        ReloadOutcome::Unchanged
+    );
     Ok(())
 }
 
@@ -129,13 +142,13 @@ fn what_is_on_screen_comes_back_as_it_reads_now() -> TestResult {
 fn lines_since_removed_are_left_out_and_return_when_restored() -> TestResult {
     let mut driver = started(SCENE)?;
     let without = asset(&SCENE.replace("> @halt\n  Halt.\n", ""))?;
-    let (_, output) = moved(reload(&mut driver, &without));
+    let (_, output) = moved(reload(&mut driver, &without, &["halt", "who"]));
     assert_eq!(
         read(&output),
         ["guard: Who goes there?", "? A friend.", "? Nobody."]
     );
 
-    let (_, output) = moved(reload(&mut driver, &asset(SCENE)?));
+    let (_, output) = moved(reload(&mut driver, &asset(SCENE)?, &["halt", "who"]));
     assert_eq!(read(&output)[0], "guard: Halt.");
     Ok(())
 }
@@ -151,7 +164,7 @@ fn a_line_is_found_again_after_its_block_is_renamed() -> TestResult {
             )
             .replace("  Halt.", "  Stop!"),
     )?;
-    let (report, output) = moved(reload(&mut driver, &renamed));
+    let (report, output) = moved(reload(&mut driver, &renamed, &["halt", "who"]));
     assert_eq!(report.level, ResumeLevel::UnchangedBlock);
     assert_eq!(read(&output)[0], "captain: Stop!");
     Ok(())
@@ -187,7 +200,10 @@ fn a_nested_prompt_comes_back_in_the_sessions_language() -> TestResult {
     driver.start(request, &yes, resolution)?;
 
     let edited = asset(&source.replace("You're soaked.", "Look at you, soaked."))?;
-    let outcome = driver.reload(&edited, &ResumeOptions::new(), &yes, resolution)?;
+    let shown = [LineId::new("wet")?];
+    let mut request = ReloadRequest::new(&edited);
+    request.shown_lines = &shown;
+    let outcome = driver.reload(request, &yes, resolution)?;
 
     assert_eq!(
         read(&moved(outcome).1),
@@ -209,7 +225,7 @@ fn a_blocking_effect_keeps_waiting_and_plays_on_in_the_new_revision() -> TestRes
             .replace("  Through you go.", "  Mind your head."),
     )?;
 
-    let (report, output) = moved(reload(&mut driver, &edited));
+    let (report, output) = moved(reload(&mut driver, &edited, &["up"]));
 
     assert_eq!(report.prompt, PromptResume::None);
     assert_eq!(read(&output), ["-: Heave!"]);
@@ -237,8 +253,7 @@ fn a_changed_prompt_asks_the_game_again_and_offers_its_new_choices() -> TestResu
     };
 
     let outcome = driver.reload(
-        &edited,
-        &ResumeOptions::new(),
+        ReloadRequest::new(&edited),
         &context,
         LocaleResolution::new(),
     )?;
@@ -258,7 +273,7 @@ fn a_removed_place_keeps_the_old_revision_playing_until_one_fits() -> TestResult
             .replace("-> gate", "-> portcullis"),
     )?;
 
-    let ReloadOutcome::Fallback(fallback) = reload(&mut driver, &renamed) else {
+    let ReloadOutcome::Fallback(fallback) = reload(&mut driver, &renamed, &["halt", "who"]) else {
         panic!("the block is gone");
     };
 
@@ -269,7 +284,7 @@ fn a_removed_place_keeps_the_old_revision_playing_until_one_fits() -> TestResult
         Some(base.content_identity())
     );
     let edited = asset(&SCENE.replace("  Up it goes.", "  Heave!"))?;
-    moved(reload(&mut driver, &edited));
+    moved(reload(&mut driver, &edited, &["halt", "who"]));
     assert_eq!(read(&choose(&mut driver, "friend")?)[0], "-: Heave!");
     Ok(())
 }
@@ -282,21 +297,18 @@ fn a_reload_that_fails_changes_nothing() -> TestResult {
         "> @halt\n  Halt.",
         "> bind=(name:string=$name) @halt\n  Halt, {name}.",
     ))?;
+    let shown = [LineId::new("halt")?];
+    let mut request = ReloadRequest::new(&unanswered);
+    request.shown_lines = &shown;
     let error = driver
-        .reload(
-            &unanswered,
-            &ResumeOptions::new(),
-            &yes,
-            LocaleResolution::new(),
-        )
+        .reload(request, &yes, LocaleResolution::new())
         .expect_err("the game supplies no name");
     assert_eq!(error.kind(), AdapterErrorKind::Localisation);
     assert_eq!(driver.snapshot()?, before);
 
     let edited = asset(&SCENE.replace("  Halt.", "  Stop!"))?;
     let refused = driver.reload_with(
-        &edited,
-        &ResumeOptions::new(),
+        ReloadRequest::new(&edited),
         &yes,
         LocaleResolution::new(),
         |_| Err::<(), _>("full"),
@@ -311,22 +323,17 @@ fn sessions_with_nothing_to_show_stay_quiet() -> TestResult {
     let edited = asset(&SCENE.replace("  Halt.", "  Stop!"))?;
     let mut idle = SessionDriver::new();
     let error = idle
-        .reload(
-            &edited,
-            &ResumeOptions::new(),
-            &yes,
-            LocaleResolution::new(),
-        )
+        .reload(ReloadRequest::new(&edited), &yes, LocaleResolution::new())
         .expect_err("no session");
     assert_eq!(error.kind(), AdapterErrorKind::NoActiveSession);
 
     let mut ended = started(SCENE)?;
     choose(&mut ended, "nobody")?;
-    assert_eq!(reload(&mut ended, &edited), ReloadOutcome::Unchanged);
+    assert_eq!(reload(&mut ended, &edited, &[]), ReloadOutcome::Unchanged);
 
     let mut prepared = SessionDriver::new();
     prepared.prepare(StartRequest::new(&asset(SCENE)?))?;
-    assert_eq!(moved(reload(&mut prepared, &edited)).1, []);
+    assert_eq!(moved(reload(&mut prepared, &edited, &[])).1, []);
     assert!(prepared.is_prepared());
     let events = prepared.begin(&yes, LocaleResolution::new())?;
     assert_eq!(read(&events)[0], "guard: Stop!");

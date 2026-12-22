@@ -211,25 +211,12 @@ Restore emits `ReciteOutputValue::Resumed { report, events }` or
 `ReciteOutputValue::ResumeFallback(fallback)`. See
 [Patching a shipped game](/guides/patching-saves/).
 
-### Reload dialogue while playing
+### Reloading a running session
 
-You can reload dialogue into running conversations at the same point. Add `ReciteReloadPlugin` after
-`RecitePlugin` in development builds:
-
-```rust
-app.add_plugins(RecitePlugin);
-#[cfg(debug_assertions)]
-app.add_plugins(ReciteReloadPlugin);
-```
-
-Enable Bevy's `file_watcher` feature to reload changed files automatically, or call
-`AssetServer::reload(path)`.
-
-When a conversation switches, Recite emits `ReciteOutputValue::Reloaded { report, events }`. Match
-the updated lines and choices in `events` by ID to replace what's on screen. If an edit removed the
-current point, Recite emits `ReciteOutputValue::ReloadFallback(fallback)` and the conversation keeps
-the old version. The same goes for `ReciteOutputValue::Error`, for example when a new line needs a
-value your game doesn't supply. Effects still in progress aren't requested again.
+In debug builds, running sessions move onto a reloaded `.recitec` automatically. When
+`ReciteOutputValue::Reloaded` arrives, replace the text on screen with the lines and choices in its
+`events`, which keep their IDs. If your edit removed the session's place, it keeps playing the old
+version.
 
 ## Schema export and refresh
 

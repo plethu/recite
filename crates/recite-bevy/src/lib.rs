@@ -22,7 +22,7 @@ pub use context::{
 pub use output::{
     OutputSequence, ReciteOutput, ReciteOutputValue, ReciteSessionMissing, ReciteSessionOutput,
 };
-pub use plugin::{RecitePlugin, ReciteReloadPlugin, ReciteSet};
+pub use plugin::{RecitePlugin, ReciteSet};
 pub use schema::{
     ConditionBuilder, EffectBuilder, ReciteEnum, ReciteSchema, ReciteType, SchemaRegistrationError,
 };

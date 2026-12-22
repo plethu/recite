@@ -1,12 +1,12 @@
 //! Render lines a host is already showing again, from a rebuilt asset.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 
 use recite_core::{
-    BlockId, LineId, LocaleId,
+    LineId,
     compiled::{
-        CompiledBlock, CompiledDialogue, CompiledStatementKind, LineIndex, SpeakerIndex,
-        StatementIndex, StatementRange,
+        CompiledDialogue, CompiledStatementKind, LineIndex, StatementIndex, StatementRange,
     },
 };
 
@@ -15,73 +15,40 @@ use crate::{DialogueError, DialogueLine, DialogueSession};
 use super::AssetView;
 use super::output::{LocaleLookup, LocaleResolution, dialogue_line};
 
-/// A line a host is showing, and the block to look for it in first.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ShownLine {
-    block: BlockId,
-    line: LineId,
-}
-
-impl ShownLine {
-    /// Records `line`, which `session` has just emitted while playing `asset`.
-    pub fn new(
-        asset: &CompiledDialogue,
-        session: &DialogueSession,
-        line: &DialogueLine,
-    ) -> Result<Self, DialogueError> {
-        let block = AssetView::new(asset)?.block_at(session.current_block)?;
-        Ok(Self {
-            block: block.id.clone(),
-            line: line.id.clone(),
-        })
-    }
-}
-
-/// Renders `shown` as the lines read in `asset`, in the same order. A line no longer there is
-/// left out.
+/// Renders the lines `shown` as they read in `asset`, in the same order and in the locale of
+/// `session`, which plays it. A line no longer there is left out.
 pub fn render_shown_lines(
     asset: &CompiledDialogue,
-    shown: &[ShownLine],
-    locale: Option<&LocaleId>,
+    session: &DialogueSession,
+    shown: &[LineId],
     resolution: LocaleResolution<'_>,
 ) -> Result<Vec<DialogueLine>, DialogueError> {
     let view = AssetView::new(asset)?;
-    let locale = LocaleLookup::from_resolution(locale, resolution);
-    let hinted: BTreeSet<&BlockId> = shown.iter().map(|shown| &shown.block).collect();
+    let locale = LocaleLookup::from_resolution(session.locale(), resolution);
+    let mut missing: BTreeSet<&LineId> = shown
+        .iter()
+        .filter(|line| view.has_line(line.as_str()))
+        .collect();
     let mut found = BTreeMap::new();
-    for id in hinted {
-        match view.lookup_block(id.as_str()) {
-            Ok(index) => find_lines(view, view.block_at(index)?, &mut found)?,
-            Err(DialogueError::UnknownBlock { .. }) => {}
-            Err(error) => return Err(error),
+    // Most lines on screen come from the session's own block.
+    let blocks = iter::once(view.block_at(session.current_block)?).chain(&asset.blocks);
+    for block in blocks {
+        if missing.is_empty() {
+            break;
         }
-    }
-    let moved =
-        |shown: &ShownLine| !found.contains_key(&shown.line) && view.has_line(shown.line.as_str());
-    if shown.iter().any(moved) {
-        for block in &asset.blocks {
-            find_lines(view, block, &mut found)?;
-        }
+        for_each_line(view, block.statements, &mut |line| {
+            let id = &view.line_at(line)?.id;
+            if missing.remove(id) {
+                found.insert(id, (line, block.default_speaker));
+            }
+            Ok(())
+        })?;
     }
     shown
         .iter()
-        .filter_map(|shown| found.get(&shown.line))
+        .filter_map(|line| found.get(line))
         .map(|(line, default_speaker)| dialogue_line(view, *line, *default_speaker, locale))
         .collect()
-}
-
-/// Each line by its ID, with its block's default speaker.
-type FoundLines<'a> = BTreeMap<&'a LineId, (LineIndex, Option<SpeakerIndex>)>;
-
-fn find_lines<'a>(
-    view: AssetView<'a>,
-    block: &CompiledBlock,
-    found: &mut FoundLines<'a>,
-) -> Result<(), DialogueError> {
-    for_each_line(view, block.statements, &mut |line| {
-        found.insert(&view.line_at(line)?.id, (line, block.default_speaker));
-        Ok(())
-    })
 }
 
 fn for_each_line(

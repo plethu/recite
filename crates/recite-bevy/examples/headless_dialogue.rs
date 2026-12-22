@@ -232,7 +232,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // The authoring loop rebuilds changed source, then Bevy accepts that new
-    // revision for the next session. Active sessions retain their prior bytes.
+    // revision. This conversation has ended, so the next one plays it.
     let changed = source.replace("Welcome.", "Welcome back.");
     let refreshed = compile(&changed, &schema)?;
     app.world_mut()

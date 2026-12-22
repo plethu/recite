@@ -1,6 +1,6 @@
 //! Move the active session onto a rebuilt revision of its asset.
 
-use recite_core::BlockId;
+use recite_core::{BlockId, LineId};
 use recite_runtime::{
     DialogueContext, DialogueEvent, LocaleResolution, render_shown_lines,
     resume::{
@@ -14,6 +14,27 @@ use super::{
 };
 use crate::{AdapterError, AdapterErrorKind, AdapterResult, LoadedDialogue};
 
+/// A rebuilt revision for the active session, and what the host is showing of the old one.
+#[non_exhaustive]
+pub struct ReloadRequest<'a> {
+    pub asset: &'a LoadedDialogue,
+    /// Lines to return as they read now, besides the waiting prompt.
+    pub shown_lines: &'a [LineId],
+    /// How far the session may move.
+    pub options: ResumeOptions,
+}
+
+impl<'a> ReloadRequest<'a> {
+    #[must_use]
+    pub fn new(asset: &'a LoadedDialogue) -> Self {
+        Self {
+            asset,
+            shown_lines: &[],
+            options: ResumeOptions::new(),
+        }
+    }
+}
+
 /// What reloading the active session's asset did to it.
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq)]
@@ -21,7 +42,7 @@ pub enum ReloadOutcome<T> {
     /// The session already plays this revision, or has ended.
     Unchanged,
     /// The session plays the new revision from the same point. `output` is what the host is
-    /// already showing, as it reads now: the latest lines, then the waiting prompt.
+    /// already showing, as it reads now: the request's lines, then the waiting prompt.
     Reloaded { report: ResumeReport, output: T },
     /// The session's place isn't in the new revision, so it keeps playing the old one.
     Fallback(ReloadFallback),
@@ -40,30 +61,33 @@ pub struct ReloadFallback {
 }
 
 impl SessionDriver {
-    /// Moves the active session onto `asset`, a rebuilt revision of the one it plays. `options`
-    /// bounds how far it may move. On an error the session keeps playing the old revision.
+    /// Moves the active session onto a rebuilt revision of the asset it plays. On an error it keeps
+    /// playing the old one.
     ///
     /// Output repeats line and choice IDs the host has seen, so replace their text rather than
     /// adding to it. Lines since removed are left out. Effects are never emitted again.
     pub fn reload(
         &mut self,
-        asset: &LoadedDialogue,
-        options: &ResumeOptions,
+        request: ReloadRequest<'_>,
         context: &dyn DialogueContext,
         resolution: LocaleResolution<'_>,
     ) -> AdapterResult<ReloadOutcome<Vec<DialogueEvent>>> {
-        collapse(self.reload_with(asset, options, context, resolution, Ok::<_, !>))
+        collapse(self.reload_with(request, context, resolution, Ok::<_, !>))
     }
 
     /// [`reload`](Self::reload), moving the session only after `encode` succeeds.
     pub fn reload_with<T, E>(
         &mut self,
-        asset: &LoadedDialogue,
-        options: &ResumeOptions,
+        request: ReloadRequest<'_>,
         context: &dyn DialogueContext,
         resolution: LocaleResolution<'_>,
         encode: impl FnOnce(Vec<DialogueEvent>) -> Result<T, E>,
     ) -> Result<ReloadOutcome<T>, DriverError<E>> {
+        let ReloadRequest {
+            asset,
+            shown_lines,
+            options,
+        } = request;
         let state = self.active.as_ref().ok_or_else(no_active)?;
         let active = state.active();
         if active.session.is_ended()
@@ -75,7 +99,7 @@ impl SessionDriver {
             active.asset.dialogue(),
             &active.session,
             asset.dialogue(),
-            options,
+            &options,
         )
         .map_err(AdapterError::from)?;
         let (mut session, report) = match resumed {
@@ -98,13 +122,8 @@ impl SessionDriver {
         let begun = matches!(state, SessionState::Begun(_));
         let mut events = Vec::new();
         if begun {
-            let lines = render_shown_lines(
-                asset.dialogue(),
-                &self.shown_lines,
-                session.locale(),
-                resolution,
-            )
-            .map_err(AdapterError::from)?;
+            let lines = render_shown_lines(asset.dialogue(), &session, shown_lines, resolution)
+                .map_err(AdapterError::from)?;
             events.extend(lines.into_iter().map(DialogueEvent::Line));
             if report.prompt != PromptResume::None {
                 let prompt =

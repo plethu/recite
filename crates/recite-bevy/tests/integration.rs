@@ -7,6 +7,7 @@ mod conformance;
 #[path = "native_asset.rs"]
 mod native_asset;
 #[path = "reload.rs"]
+#[cfg(debug_assertions)]
 mod reload;
 #[path = "schema_producer.rs"]
 mod schema_producer;

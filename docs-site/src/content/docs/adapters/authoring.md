@@ -3,10 +3,8 @@ title: Edit and refresh dialogue
 description: Try source diagnostics, watch builds, and a new dialogue revision in your engine.
 ---
 
-An edit becomes playable after Recite compiles it and the engine imports the result. Running
-conversations keep the version they started with, so start a new one to see the edit. In
-[Bevy](/adapters/bevy/#reload-dialogue-while-playing), you can switch running conversations to the
-rebuilt asset at the same point.
+An edit becomes playable after Recite compiles it and the engine imports the result. New sessions
+pick up the rebuilt asset. In Bevy debug builds, running conversations do too.
 
 <figure class="doc-diagram">
   <figcaption>Edit, import, and session lifecycle</figcaption>
@@ -31,7 +29,7 @@ rebuilt asset at the same point.
     <div class="doc-node doc-node-box">
       <strong>4. Sessions</strong>
       <span class="d-accent">Next session: uses new revision</span>
-      <span>Active session: stays pinned to old by default</span>
+      <span>Active session: stays pinned to old (moves in Bevy debug builds)</span>
     </div>
   </div>
 </figure>

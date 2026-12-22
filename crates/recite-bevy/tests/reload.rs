@@ -1,4 +1,4 @@
-//! `ReciteReloadPlugin` moves running sessions when their asset is reloaded.
+//! Running sessions move when their asset is reloaded.
 
 use std::fs;
 use std::time::Duration;
@@ -14,7 +14,7 @@ use bevy_ecs::system::Res;
 use bevy_ecs::world::Ref;
 use recite_bevy::{
     AdapterErrorKind, ReciteAssetImport, ReciteAssetStatus, ReciteDialogueAsset, ReciteOutput,
-    ReciteOutputValue, ReciteOwner, RecitePlugin, ReciteReloadPlugin, ReciteRequest, ReciteSession,
+    ReciteOutputValue, ReciteOwner, RecitePlugin, ReciteRequest, ReciteSession,
     ReciteSessionOutput, ReciteSessionRequest, ReciteSet,
 };
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
@@ -60,12 +60,9 @@ fn asset(source: &str) -> ReciteDialogueAsset {
     ReciteDialogueAsset::from_bytes(&compiled(source)).expect("loads")
 }
 
-fn app(reloads: bool) -> (App, Handle<ReciteDialogueAsset>) {
+fn app() -> (App, Handle<ReciteDialogueAsset>) {
     let mut app = App::new();
     app.add_plugins((AssetPlugin::default(), RecitePlugin));
-    if reloads {
-        app.add_plugins(ReciteReloadPlugin);
-    }
     let handle = app
         .world_mut()
         .resource_mut::<Assets<ReciteDialogueAsset>>()
@@ -131,7 +128,7 @@ fn text(events: &[DialogueEvent]) -> Vec<&str> {
 
 #[test]
 fn every_running_session_moves_once_and_plays_on() {
-    let (mut app, handle) = app(true);
+    let (mut app, handle) = app();
     start(&mut app, &handle);
     let bark = start_session(&mut app, &handle);
 
@@ -168,7 +165,7 @@ fn every_running_session_moves_once_and_plays_on() {
 
 #[test]
 fn a_choice_made_in_the_same_frame_applies_to_what_the_player_saw() {
-    let (mut app, handle) = app(true);
+    let (mut app, handle) = app();
     start(&mut app, &handle);
     let edited = SCENE.replace("? @cash\n  Cash.", "? @card\n  Card.");
     app.world_mut()
@@ -189,7 +186,7 @@ fn a_choice_made_in_the_same_frame_applies_to_what_the_player_saw() {
 
 #[test]
 fn a_session_whose_place_is_gone_says_so_once_and_plays_on() {
-    let (mut app, handle) = app(true);
+    let (mut app, handle) = app();
     start(&mut app, &handle);
 
     rebuild(&mut app, &handle, &SCENE.replace(":: start", ":: opening"));
@@ -213,7 +210,7 @@ fn a_session_whose_place_is_gone_says_so_once_and_plays_on() {
 
 #[test]
 fn an_error_names_the_asset_and_the_next_revision_is_tried() {
-    let (mut app, handle) = app(true);
+    let (mut app, handle) = app();
     start(&mut app, &handle);
     let unanswered = SCENE.replace(
         "> @ready\n  It's ready.",
@@ -238,7 +235,7 @@ fn an_error_names_the_asset_and_the_next_revision_is_tried() {
 
 #[test]
 fn only_sessions_on_a_changed_asset_are_touched() {
-    let (mut app, handle) = app(true);
+    let (mut app, handle) = app();
     let other = app
         .world_mut()
         .resource_mut::<Assets<ReciteDialogueAsset>>()
@@ -274,7 +271,7 @@ fn an_edit_made_while_recite_is_paused_arrives_when_it_resumes() {
     #[derive(Resource)]
     struct Paused(bool);
 
-    let (mut app, handle) = app(true);
+    let (mut app, handle) = app();
     app.insert_resource(Paused(false)).configure_sets(
         Update,
         ReciteSet::ProcessRequests.run_if(|paused: Res<Paused>| !paused.0),
@@ -299,18 +296,6 @@ fn an_edit_made_while_recite_is_paused_arrives_when_it_resumes() {
 }
 
 #[test]
-fn without_the_plugin_a_session_keeps_its_revision() {
-    let (mut app, handle) = app(false);
-    start(&mut app, &handle);
-    rebuild(&mut app, &handle, &SCENE.replace("Ta.", "Cheers."));
-    assert!(drain::<ReciteOutput>(&mut app).is_empty());
-    assert_eq!(
-        app.world().resource::<ReciteOwner>().active_revision(),
-        Some(asset(SCENE).revision())
-    );
-}
-
-#[test]
 fn a_rejected_file_leaves_the_session_playing_until_a_good_one_arrives() {
     let temp = TempDir::new().expect("folder");
     let path = temp.path().join("till.recitec");
@@ -323,7 +308,6 @@ fn a_rejected_file_leaves_the_session_playing_until_a_good_one_arrives() {
             ..Default::default()
         },
         RecitePlugin,
-        ReciteReloadPlugin,
     ));
     let handle = app
         .world()

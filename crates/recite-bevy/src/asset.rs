@@ -118,10 +118,7 @@ pub struct ReciteAssetStatus {
 }
 
 #[derive(Resource, Default)]
-pub(crate) struct AssetCache {
-    revisions: BTreeMap<AssetId<ReciteDialogueAsset>, CachedRevision>,
-    imports: u64,
-}
+pub(crate) struct AssetCache(BTreeMap<AssetId<ReciteDialogueAsset>, CachedRevision>);
 
 #[derive(Clone)]
 pub(crate) struct CachedRevision {
@@ -131,12 +128,7 @@ pub(crate) struct CachedRevision {
 
 impl AssetCache {
     pub(crate) fn get(&self, id: AssetId<ReciteDialogueAsset>) -> Option<&CachedRevision> {
-        self.revisions.get(&id)
-    }
-
-    /// How many imports have been accepted, for noticing a new one.
-    pub(crate) fn imports(&self) -> u64 {
-        self.imports
+        self.0.get(&id)
     }
 }
 
@@ -156,7 +148,7 @@ pub(crate) fn refresh_assets(
             | AssetEvent::Modified { id }
             | AssetEvent::LoadedWithDependencies { id } => id,
             AssetEvent::Removed { id } | AssetEvent::Unused { id } => {
-                cache.revisions.remove(&id);
+                cache.0.remove(&id);
                 statuses.write(ReciteAssetStatus {
                     handle_id: id,
                     import: ReciteAssetImport::Removed,
@@ -168,8 +160,7 @@ pub(crate) fn refresh_assets(
         };
         if let Some(asset) = assets.get(id) {
             let revision = asset.revision.clone();
-            cache.imports += 1;
-            cache.revisions.insert(
+            cache.0.insert(
                 id,
                 CachedRevision {
                     dialogue: asset.dialogue.clone(),
