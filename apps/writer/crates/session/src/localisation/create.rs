@@ -9,7 +9,6 @@ use recite_core::po::{PoDiagnosticKind, PoDocument, PoEdit};
 use std::fmt::Write as _;
 use std::{
     fs,
-    io::Write,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::mpsc,
@@ -182,27 +181,13 @@ fn normalise(mut document: PoDocument, locale: &TargetLocale) -> Result<PoDocume
 }
 
 pub fn persist(document: &PoDocument, path: &Path) -> Result<Catalogue, String> {
-    let parent = path
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
-    fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    let mut temporary = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
-    temporary
-        .write_all(document.as_bytes())
-        .map_err(|e| e.to_string())?;
-    temporary.as_file().sync_all().map_err(|e| e.to_string())?;
-    temporary.persist_noclobber(path).map_err(|e| {
-        if e.error.kind() == std::io::ErrorKind::AlreadyExists {
+    crate::files::create_new(path, document.as_bytes()).map_err(|error| {
+        if error.kind() == std::io::ErrorKind::AlreadyExists {
             wording(MsgId::WriterCatalogueExists)
         } else {
-            e.error.to_string()
+            error.to_string()
         }
     })?;
-    #[cfg(unix)]
-    if let Ok(directory) = fs::File::open(parent) {
-        let _ = directory.sync_all();
-    }
     Catalogue::open_recoverable(path).map_err(|error| format!(
         "Created {}. Opening its recovery state failed: {error}. Open that file after resolving recovery; creation will not overwrite it.",
         path.display(),

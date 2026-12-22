@@ -109,7 +109,12 @@ pub(super) fn playback(
         page.ended.then(|| {
             prose_column(
                 grid,
-                print::meta(scale, "Conversation ended").color(state.palette.muted),
+                flex_col((
+                    print::meta(scale, "Conversation ended").color(state.palette.muted),
+                    fixture::save(state, measure),
+                ))
+                .cross_axis_alignment(CrossAxisAlignment::Start)
+                .gap(space::TEXT.px()),
             )
         }),
     ))

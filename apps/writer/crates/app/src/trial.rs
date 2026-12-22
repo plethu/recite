@@ -14,6 +14,7 @@ use std::{
 use tokio::sync::mpsc::UnboundedSender;
 
 pub mod captions;
+pub mod fixture;
 mod inputs;
 pub use inputs::{InputsAnchor, Review, Settings, VALUE_PAGE};
 pub mod preparation;
@@ -33,6 +34,7 @@ pub struct Trial {
     pub effect_page: usize,
     pub trace: Browser,
     pub context_details: bool,
+    pub fixture: Option<fixture::RunFixture>,
 }
 
 /// A preview or preparation the worker drops off the UI thread.
@@ -69,6 +71,7 @@ impl Trial {
             effect_page: 0,
             trace: Default::default(),
             context_details: false,
+            fixture: None,
         }
     }
 }
@@ -191,6 +194,7 @@ impl Writer {
                     self.trial.effect_page = 0;
                     self.trial.trace.restart();
                     self.trial.context_details = false;
+                    self.trial.fixture = None;
                     self.trial.status.clear();
                     previous.map(|preview| Retired::Preview(Box::new(preview)))
                 }

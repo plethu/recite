@@ -5,6 +5,7 @@ mod job;
 pub mod project;
 pub mod settings;
 pub use super::{Phase, Writer, declarations::Row};
+use crate::trial::fixture;
 pub use project::Action as ProjectAction;
 pub use project::ExternalAction;
 use recite_writer_session::{
@@ -50,6 +51,7 @@ pub enum Work {
     SettingsPublish(Box<SettingsPublication>),
     Project(Box<project::Work>),
     Catalogue(Box<crate::localisation::Work>),
+    Fixture(Box<fixture::Work>),
 }
 pub enum Value {
     Started(GenerationStarted),
@@ -68,6 +70,7 @@ pub enum Value {
     Project(Box<project::Completed>),
     Catalogue(Box<crate::localisation::Completed>),
     CatalogueFinished(Box<crate::localisation::Finished>),
+    Fixture(Option<fixture::Completed>),
 }
 pub struct Completed {
     pub request: Arc<Request>,
@@ -222,7 +225,7 @@ impl Writer {
             }
         }
     }
-    fn submit_tool(&mut self, work: Work) {
+    pub(crate) fn submit_tool(&mut self, work: Work) {
         let Some(root) = self.session.project_root() else {
             return;
         };
@@ -248,6 +251,7 @@ impl Writer {
             Work::Project(_) => {
                 "Preparing the project operation… Editing is paused until its result returns."
             }
+            Work::Fixture(_) => "Preparing the fixture… You can keep writing.",
             Work::Catalogue(_) => "Preparing the catalogue… Your source manuscript remains open.",
         }
         .into();

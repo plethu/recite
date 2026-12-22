@@ -2,7 +2,7 @@
 use super::{Workbench, WorkbenchError};
 use crate::{
     PreparedPreview, Preview, PreviewPage, PreviewProvenance, PreviewRequest, PreviewSetup,
-    PreviewTurn,
+    PreviewTurn, RecordedRun,
 };
 
 /// The most turns a transcript keeps; the oldest give way first.
@@ -45,6 +45,11 @@ impl Workbench {
     }
     pub fn preview_page(&self) -> Option<&PreviewPage> {
         self.page.as_ref()
+    }
+    /// What the preview answered, once it has reached the end of the conversation.
+    pub fn recorded_run(&self) -> Option<RecordedRun> {
+        self.page.as_ref().filter(|page| page.ended)?;
+        self.preview.as_ref()?.recorded()
     }
     /// The running preview's earlier pages, oldest first, each with the reply chosen after it.
     pub fn preview_transcript(&self) -> &[PreviewTurn] {

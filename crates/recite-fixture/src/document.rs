@@ -3,18 +3,19 @@
 use std::fmt::{self, Write as _};
 use std::path::Path;
 
-use recite_core::ChoiceId;
+use recite_core::{ChoiceId, ScalarValue};
 use recite_runtime::ConditionValue;
 use serde::de::Error as _;
 use toml_edit::{Array, DocumentMut, Item, RawString, Table, Value, value};
 
 use crate::error::FixtureLoadError;
 use crate::fixture::RuntimeFixture;
+use crate::take::Take;
 
 const LINE_WIDTH: usize = 100;
 const BYTE_ORDER_MARK: char = '\u{feff}';
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct FixtureDocument {
     fixture: RuntimeFixture,
     toml: DocumentMut,
@@ -37,6 +38,16 @@ impl FixtureDocument {
             marked: source.starts_with(BYTE_ORDER_MARK),
             carriage_returns: source.contains("\r\n"),
         })
+    }
+
+    pub fn record(&mut self, take: &Take) {
+        self.list_replies(&take.replies);
+        for (query, answers) in &take.conditions {
+            self.answer_condition(query, answers);
+        }
+        if take.acknowledged {
+            self.acknowledge_blocking();
+        }
     }
 
     pub fn name_scene(&mut self, scene: &str) {
@@ -96,6 +107,17 @@ impl FixtureDocument {
         if !self.fixture.effects.auto_ack_blocking {
             self.set("effects", "auto_ack_blocking", value(true));
         }
+    }
+
+    pub fn give_value(&mut self, name: &str, scalar: &ScalarValue) {
+        let (kind, scalar) = match scalar {
+            ScalarValue::String(value) => ("string", Value::from(value.as_str())),
+            ScalarValue::Integer(value) => ("int", Value::from(*value)),
+            ScalarValue::Float(value) => ("float", Value::from(*value)),
+            ScalarValue::Boolean(value) => ("bool", Value::from(*value)),
+        };
+        let tagged = Value::InlineTable([(kind, scalar)].into_iter().collect());
+        self.set("interpolation_values", name, Item::Value(tagged));
     }
 
     fn set_dialogue(&mut self, key: &str, item: Item) {

@@ -1,9 +1,9 @@
 use super::*;
-use crate::attention::{EntryContext, PaneEntry};
+use crate::attention::{EntryContext, EntrySelects, PaneEntry};
 use xilem::masonry::{
     core::{WidgetId, keyboard as text_key},
     kurbo::Rect,
-    widgets::{Label, Portal},
+    widgets::{Label, Portal, TextArea},
 };
 
 const RETURN: WidgetTag<Button> = WidgetTag::named("preview-return");
@@ -75,6 +75,30 @@ fn diagnostic_review_prefers_disclosure_and_tab_reaches_current_inputs() {
         ..Default::default()
     }));
     assert_eq!(root.focused_widget(), Some(input));
+}
+
+#[test]
+fn entering_a_proposed_name_selects_it_so_typing_replaces_it() {
+    let (mut root, _signals) = mounted();
+    let pane = root.get_subwindow_root(0).children()[0].children()[0].children()[1].id();
+    let body = Flex::column().with_fixed(
+        NewWidget::new(TextInput::new("arrival"))
+            .with_tag(VALUE)
+            .with_props(EntrySelects(true)),
+    );
+    root.edit_widget(pane, |mut widget| {
+        widget.insert_prop(Region(Some(Pane::Preview)));
+        SizedBox::set_child(&mut widget.downcast::<SizedBox>(), NewWidget::new(body));
+    });
+    assert!(panes::focus_pane(&mut root, Pane::Preview));
+    root.handle_text_event(core::TextEvent::ClipboardPaste("leaving".into()));
+    let area = field(&root, VALUE);
+    let text = root.get_widget(area).and_then(|widget| {
+        widget
+            .downcast::<TextArea<true>>()
+            .map(|area| area.text().to_string())
+    });
+    assert_eq!(text.as_deref(), Some("leaving"));
 }
 
 #[test]

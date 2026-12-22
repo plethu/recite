@@ -29,6 +29,8 @@ const EXTREMES: &[&str] = &[
     "preview.configure-preparing",
     "preview.configure-apply",
     "preview.review-inputs",
+    "preview.fixture-name",
+    "preview.fixture-advice",
     "preview.speaker-names-long",
     "script.disk-changed",
     "script.build-result",
@@ -78,6 +80,7 @@ fn capture_gallery() {
         scenes::prose(&mut record, variant);
         scenes::findings(&mut record, variant);
         scenes::in_place(&mut record, variant);
+        scenes::run_fixture(&mut record, variant, &settings);
         if full {
             scenes::transitions(&mut record, variant, &settings);
         } else if variant.id == "mono" {

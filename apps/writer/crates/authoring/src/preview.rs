@@ -3,7 +3,9 @@ mod catalogue;
 mod setup;
 pub use setup::PreviewSetup;
 mod provenance;
+mod recorded;
 pub use provenance::{CatalogueRevision, PreviewCatalogue, PreviewProvenance};
+pub use recorded::RecordedRun;
 
 use recite_compiler::compile::{CompileError, CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
@@ -71,6 +73,7 @@ pub struct PreviewTurn {
 /// The compiled asset remains fixed until an explicit new preview is started.
 pub struct Preview {
     session: OwnedPreview,
+    block: Option<String>,
     revision: DocumentVersion,
     catalogues: catalogue::TrialCatalogues,
     values: recite_runtime::localisation::InterpolationValues,
@@ -142,6 +145,7 @@ impl Preview {
             session: OwnedPreview::try_new(asset, |asset| {
                 PreviewSession::new(asset, block, trial_options)
             })?,
+            block: block.map(str::to_owned),
             revision,
             catalogues,
             values: setup.values,

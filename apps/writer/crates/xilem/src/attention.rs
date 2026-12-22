@@ -60,6 +60,16 @@ impl core::Property for EntryContext {
         &NONE
     }
 }
+/// A field whose text pane entry selects, so typing replaces a proposal.
+#[derive(Clone, Copy, Default, PartialEq)]
+pub struct EntrySelects(pub bool);
+impl core::UsesProperty<EntrySelects> for widgets::TextInput {}
+impl core::Property for EntrySelects {
+    fn static_default() -> &'static Self {
+        static NONE: EntrySelects = EntrySelects(false);
+        &NONE
+    }
+}
 impl core::UsesProperty<PaneEntry> for widgets::Flex {}
 impl core::Property for PaneEntry {
     fn static_default() -> &'static Self {

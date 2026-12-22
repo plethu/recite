@@ -1465,6 +1465,119 @@
       ]
     },
     {
+      "id": "preview.fixture-name--light",
+      "group": "Workspaces",
+      "title": "Preview, naming a run's fixture",
+      "intent": "A finished run being saved: the name field takes focus under the end of the transcript, and a name already taken is refused under it.",
+      "variant": "light",
+      "kind": "sequence",
+      "strip": "strips/preview.fixture-name--light.webp",
+      "frames": [
+        {
+          "name": "preview.fixture-name--light--00",
+          "caption": "Naming the fixture",
+          "file": "frames/preview.fixture-name--light--00.webp",
+          "a11y": "a11y/preview.fixture-name--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "preview.fixture-name--light--01",
+          "caption": "Name taken",
+          "file": "frames/preview.fixture-name--light--01.webp",
+          "a11y": "a11y/preview.fixture-name--light--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.fixture-advice--light",
+      "group": "Workspaces",
+      "title": "Preview, a run that needs the project file",
+      "intent": "A fixture coverage won't run yet, then a run that starts at no scene: each says what the project file needs.",
+      "variant": "light",
+      "kind": "sequence",
+      "strip": "strips/preview.fixture-advice--light.webp",
+      "frames": [
+        {
+          "name": "preview.fixture-advice--light--00",
+          "caption": "Saved, not selected",
+          "file": "frames/preview.fixture-advice--light--00.webp",
+          "a11y": "a11y/preview.fixture-advice--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "preview.fixture-advice--light--01",
+          "caption": "No scene starts here",
+          "file": "frames/preview.fixture-advice--light--01.webp",
+          "a11y": "a11y/preview.fixture-advice--light--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "flow.save-fixture--light",
+      "group": "Transitions",
+      "title": "Saving a run as a fixture",
+      "intent": "The end of a run, its fixture named, a name already taken refused, then saved.",
+      "variant": "light",
+      "kind": "sequence",
+      "strip": "strips/flow.save-fixture--light.webp",
+      "frames": [
+        {
+          "name": "flow.save-fixture--light--00",
+          "caption": "Run ended",
+          "file": "frames/flow.save-fixture--light--00.webp",
+          "a11y": "a11y/flow.save-fixture--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.save-fixture--light--01",
+          "caption": "Name proposed",
+          "file": "frames/flow.save-fixture--light--01.webp",
+          "a11y": "a11y/flow.save-fixture--light--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.save-fixture--light--02",
+          "caption": "Name taken",
+          "file": "frames/flow.save-fixture--light--02.webp",
+          "a11y": "a11y/flow.save-fixture--light--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.save-fixture--light--03",
+          "caption": "Saved",
+          "file": "frames/flow.save-fixture--light--03.webp",
+          "a11y": "a11y/flow.save-fixture--light--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "flow.examples--light",
       "group": "Transitions",
       "title": "Welcome to examples",
@@ -3492,6 +3605,119 @@
       ]
     },
     {
+      "id": "preview.fixture-name--dark",
+      "group": "Workspaces",
+      "title": "Preview, naming a run's fixture",
+      "intent": "A finished run being saved: the name field takes focus under the end of the transcript, and a name already taken is refused under it.",
+      "variant": "dark",
+      "kind": "sequence",
+      "strip": "strips/preview.fixture-name--dark.webp",
+      "frames": [
+        {
+          "name": "preview.fixture-name--dark--00",
+          "caption": "Naming the fixture",
+          "file": "frames/preview.fixture-name--dark--00.webp",
+          "a11y": "a11y/preview.fixture-name--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "preview.fixture-name--dark--01",
+          "caption": "Name taken",
+          "file": "frames/preview.fixture-name--dark--01.webp",
+          "a11y": "a11y/preview.fixture-name--dark--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.fixture-advice--dark",
+      "group": "Workspaces",
+      "title": "Preview, a run that needs the project file",
+      "intent": "A fixture coverage won't run yet, then a run that starts at no scene: each says what the project file needs.",
+      "variant": "dark",
+      "kind": "sequence",
+      "strip": "strips/preview.fixture-advice--dark.webp",
+      "frames": [
+        {
+          "name": "preview.fixture-advice--dark--00",
+          "caption": "Saved, not selected",
+          "file": "frames/preview.fixture-advice--dark--00.webp",
+          "a11y": "a11y/preview.fixture-advice--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "preview.fixture-advice--dark--01",
+          "caption": "No scene starts here",
+          "file": "frames/preview.fixture-advice--dark--01.webp",
+          "a11y": "a11y/preview.fixture-advice--dark--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "flow.save-fixture--dark",
+      "group": "Transitions",
+      "title": "Saving a run as a fixture",
+      "intent": "The end of a run, its fixture named, a name already taken refused, then saved.",
+      "variant": "dark",
+      "kind": "sequence",
+      "strip": "strips/flow.save-fixture--dark.webp",
+      "frames": [
+        {
+          "name": "flow.save-fixture--dark--00",
+          "caption": "Run ended",
+          "file": "frames/flow.save-fixture--dark--00.webp",
+          "a11y": "a11y/flow.save-fixture--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.save-fixture--dark--01",
+          "caption": "Name proposed",
+          "file": "frames/flow.save-fixture--dark--01.webp",
+          "a11y": "a11y/flow.save-fixture--dark--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.save-fixture--dark--02",
+          "caption": "Name taken",
+          "file": "frames/flow.save-fixture--dark--02.webp",
+          "a11y": "a11y/flow.save-fixture--dark--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "flow.save-fixture--dark--03",
+          "caption": "Saved",
+          "file": "frames/flow.save-fixture--dark--03.webp",
+          "a11y": "a11y/flow.save-fixture--dark--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "flow.examples--dark",
       "group": "Transitions",
       "title": "Welcome to examples",
@@ -5299,6 +5525,68 @@
       ]
     },
     {
+      "id": "preview.fixture-name--mono",
+      "group": "Workspaces",
+      "title": "Preview, naming a run's fixture",
+      "intent": "A finished run being saved: the name field takes focus under the end of the transcript, and a name already taken is refused under it.",
+      "variant": "mono",
+      "kind": "sequence",
+      "strip": "strips/preview.fixture-name--mono.webp",
+      "frames": [
+        {
+          "name": "preview.fixture-name--mono--00",
+          "caption": "Naming the fixture",
+          "file": "frames/preview.fixture-name--mono--00.webp",
+          "a11y": "a11y/preview.fixture-name--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "preview.fixture-name--mono--01",
+          "caption": "Name taken",
+          "file": "frames/preview.fixture-name--mono--01.webp",
+          "a11y": "a11y/preview.fixture-name--mono--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.fixture-advice--mono",
+      "group": "Workspaces",
+      "title": "Preview, a run that needs the project file",
+      "intent": "A fixture coverage won't run yet, then a run that starts at no scene: each says what the project file needs.",
+      "variant": "mono",
+      "kind": "sequence",
+      "strip": "strips/preview.fixture-advice--mono.webp",
+      "frames": [
+        {
+          "name": "preview.fixture-advice--mono--00",
+          "caption": "Saved, not selected",
+          "file": "frames/preview.fixture-advice--mono--00.webp",
+          "a11y": "a11y/preview.fixture-advice--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "preview.fixture-advice--mono--01",
+          "caption": "No scene starts here",
+          "file": "frames/preview.fixture-advice--mono--01.webp",
+          "a11y": "a11y/preview.fixture-advice--mono--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "flow.tab-walk--mono",
       "group": "Transitions",
       "title": "Keyboard traversal",
@@ -6820,6 +7108,68 @@
       ]
     },
     {
+      "id": "preview.fixture-name--min",
+      "group": "Workspaces",
+      "title": "Preview, naming a run's fixture",
+      "intent": "A finished run being saved: the name field takes focus under the end of the transcript, and a name already taken is refused under it.",
+      "variant": "min",
+      "kind": "sequence",
+      "strip": "strips/preview.fixture-name--min.webp",
+      "frames": [
+        {
+          "name": "preview.fixture-name--min--00",
+          "caption": "Naming the fixture",
+          "file": "frames/preview.fixture-name--min--00.webp",
+          "a11y": "a11y/preview.fixture-name--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "preview.fixture-name--min--01",
+          "caption": "Name taken",
+          "file": "frames/preview.fixture-name--min--01.webp",
+          "a11y": "a11y/preview.fixture-name--min--01.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.fixture-advice--min",
+      "group": "Workspaces",
+      "title": "Preview, a run that needs the project file",
+      "intent": "A fixture coverage won't run yet, then a run that starts at no scene: each says what the project file needs.",
+      "variant": "min",
+      "kind": "sequence",
+      "strip": "strips/preview.fixture-advice--min.webp",
+      "frames": [
+        {
+          "name": "preview.fixture-advice--min--00",
+          "caption": "Saved, not selected",
+          "file": "frames/preview.fixture-advice--min--00.webp",
+          "a11y": "a11y/preview.fixture-advice--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "preview.fixture-advice--min--01",
+          "caption": "No scene starts here",
+          "file": "frames/preview.fixture-advice--min--01.webp",
+          "a11y": "a11y/preview.fixture-advice--min--01.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "start.welcome--ui200",
       "group": "Start",
       "title": "Welcome, no project",
@@ -8050,6 +8400,68 @@
           "caption": "Destination",
           "file": "frames/script.choices--ui200--01.webp",
           "a11y": "a11y/script.choices--ui200--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.fixture-name--ui200",
+      "group": "Workspaces",
+      "title": "Preview, naming a run's fixture",
+      "intent": "A finished run being saved: the name field takes focus under the end of the transcript, and a name already taken is refused under it.",
+      "variant": "ui200",
+      "kind": "sequence",
+      "strip": "strips/preview.fixture-name--ui200.webp",
+      "frames": [
+        {
+          "name": "preview.fixture-name--ui200--00",
+          "caption": "Naming the fixture",
+          "file": "frames/preview.fixture-name--ui200--00.webp",
+          "a11y": "a11y/preview.fixture-name--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "preview.fixture-name--ui200--01",
+          "caption": "Name taken",
+          "file": "frames/preview.fixture-name--ui200--01.webp",
+          "a11y": "a11y/preview.fixture-name--ui200--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "preview.fixture-advice--ui200",
+      "group": "Workspaces",
+      "title": "Preview, a run that needs the project file",
+      "intent": "A fixture coverage won't run yet, then a run that starts at no scene: each says what the project file needs.",
+      "variant": "ui200",
+      "kind": "sequence",
+      "strip": "strips/preview.fixture-advice--ui200.webp",
+      "frames": [
+        {
+          "name": "preview.fixture-advice--ui200--00",
+          "caption": "Saved, not selected",
+          "file": "frames/preview.fixture-advice--ui200--00.webp",
+          "a11y": "a11y/preview.fixture-advice--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "preview.fixture-advice--ui200--01",
+          "caption": "No scene starts here",
+          "file": "frames/preview.fixture-advice--ui200--01.webp",
+          "a11y": "a11y/preview.fixture-advice--ui200--01.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],

@@ -26,6 +26,25 @@ pub fn export_recovery(
     Ok(path)
 }
 
+/// Writes a new file whole, and its folder when missing. Fails with `AlreadyExists` rather than
+/// replace a file.
+pub fn create_new(path: &Path, contents: &[u8]) -> io::Result<()> {
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    fs::create_dir_all(parent)?;
+    let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
+    temporary.write_all(contents)?;
+    temporary.as_file().sync_all()?;
+    temporary
+        .persist_noclobber(path)
+        .map_err(|error| error.error)?;
+    // The file is in place, so a failed folder sync must not report that nothing was created.
+    let _ = sync_directory(parent);
+    Ok(())
+}
+
 /// How long a save waits on the editor lock before reporting another holder, as a count of short
 /// pauses. A process spawned anywhere in Writer, such as an external editor, holds a copy of every
 /// open descriptor until it starts its own program, and with it the lock; that lasts well under

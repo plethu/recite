@@ -7,7 +7,7 @@ use super::enumerate::{Coverage, DiscoveredDocument, DiscoveredRoot, is_excluded
 use super::glob::GlobPattern;
 use super::project_relative_key;
 use super::selection::{
-    CATALOG_SUFFIX, DiscoveredFile, FIXTURE_SUFFIX, enumerate_selected, selects,
+    CATALOG_SUFFIX, DiscoveredFile, FIXTURE_SUFFIX, enumerate_selected, literal_base, selects,
 };
 
 #[path = "manifest_discovery.rs"]
@@ -104,6 +104,17 @@ impl ProjectManifest {
             &mut diagnostics,
         );
         (fixtures, diagnostics)
+    }
+
+    /// The folder each `[discovery].fixtures` pattern looks under, in declaration order.
+    #[must_use]
+    pub fn fixture_folders(&self) -> Vec<String> {
+        self.fixtures
+            .iter()
+            .map(|(pattern, _)| {
+                literal_base(pattern.rsplit_once('/').map_or("", |(folder, _)| folder))
+            })
+            .collect()
     }
 
     /// The project-relative key of a canonical path `[discovery].fixtures` selects, whether or not

@@ -30,6 +30,7 @@ pub mod choices;
 pub mod localisation;
 pub mod names;
 
+pub mod fixtures;
 pub mod preview;
 
 pub mod startup;

@@ -19,6 +19,7 @@ use xilem::view::{GridExt, GridTrackSize, grid as grid_view, zstack};
 mod context;
 mod controls;
 mod feedback;
+mod fixture;
 mod inputs;
 mod playback;
 mod rows;
@@ -175,6 +176,8 @@ fn running(
     .cross_axis_alignment(CrossAxisAlignment::Start)
     .gap(space::TEXT.px())
     .prop(PaneEntry(
-        !state.configuring_trial() && state.unfinished_trial_edit().is_none(),
+        !state.configuring_trial()
+            && state.unfinished_trial_edit().is_none()
+            && !state.offers_run_fixture(),
     ))
 }
