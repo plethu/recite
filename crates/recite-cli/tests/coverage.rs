@@ -126,9 +126,13 @@ fn json_report_is_identical_across_runs_and_partial_when_a_run_loops() {
     assert_eq!(state(&report, "line", "slipped"), "unobserved");
     assert_eq!(state(&report, "arm", "gate.recite:15:1#else"), "unobserved");
     assert!(
-        !stdout(&first).contains("unreachable"),
-        "coverage never claims reachability"
+        report["items"]
+            .as_array()
+            .expect("items")
+            .iter()
+            .all(|item| item["reachable"] == true)
     );
+    assert_eq!(report["diagnostics"], serde_json::json!([]));
 }
 
 #[test]

@@ -6,22 +6,29 @@ use recite_core::{ScalarValue, Value};
 use super::super::recording::metadata_text;
 
 /// A condition as written in source: calls joined by `and`, `or` and `not`.
-pub(super) fn expression_text(expression: &CompiledConditionExpression) -> String {
-    fn operand(expression: &CompiledConditionExpression) -> String {
-        match expression {
-            CompiledConditionExpression::And(_) | CompiledConditionExpression::Or(_) => {
-                format!("({})", expression_text(expression))
-            }
-            _ => expression_text(expression),
-        }
-    }
+pub(in crate::authoring) fn expression_text(expression: &CompiledConditionExpression) -> String {
     match expression {
         CompiledConditionExpression::Call(call) => call_text(&call.function, &call.args),
         CompiledConditionExpression::And(operands) => join(operands, " and ", operand),
         CompiledConditionExpression::Or(operands) => join(operands, " or ", operand),
-        CompiledConditionExpression::Not(operand_expression) => {
-            format!("not {}", operand(operand_expression))
+        CompiledConditionExpression::Not(negated) => format!("not {}", operand(negated)),
+    }
+}
+
+/// The opposite of `expression`, without doubling a `not`.
+pub(in crate::authoring) fn negated_text(expression: &CompiledConditionExpression) -> String {
+    match expression {
+        CompiledConditionExpression::Not(negated) => expression_text(negated),
+        _ => format!("not {}", operand(expression)),
+    }
+}
+
+fn operand(expression: &CompiledConditionExpression) -> String {
+    match expression {
+        CompiledConditionExpression::And(_) | CompiledConditionExpression::Or(_) => {
+            format!("({})", expression_text(expression))
         }
+        _ => expression_text(expression),
     }
 }
 
@@ -37,7 +44,7 @@ fn join(
         .join(separator)
 }
 
-pub(super) fn call_text(function: &str, args: &[CompiledArgument]) -> String {
+pub(in crate::authoring) fn call_text(function: &str, args: &[CompiledArgument]) -> String {
     let args = args
         .iter()
         .map(|argument| match argument {

@@ -17,6 +17,7 @@ mod prompt;
 mod query;
 mod replay;
 mod reply;
+mod starter;
 mod take;
 mod turns;
 
@@ -31,4 +32,5 @@ pub use fixture::{RuntimeFixture, load_fixture, load_identified_fixture};
 pub use prompt::PromptCardinality;
 pub use query::{condition_query, format_argument, format_condition_query};
 pub use replay::{PlayedReplies, played_replies};
+pub use starter::{StarterFixture, starter_fixtures};
 pub use take::Take;

@@ -357,7 +357,7 @@ diagnostic-fresh-004 = compiled asset '{$asset}' is out of date: { $count ->
     }
 diagnostic-fresh-003 = compiled asset '{$asset}' uses compiler compatibility version {$version}, expected {$expected}
 
-# RECITE_PROJECT001-012
+# RECITE_PROJECT001-016
 diagnostic-project-001 = malformed project manifest: {$detail}
 diagnostic-project-002 = duplicate scene id '{$scene_id}'
 diagnostic-project-002-related = first scene with this id
@@ -376,6 +376,13 @@ diagnostic-project-010-related = the choice is here
 diagnostic-project-011 = the fixture can't be read: {$detail}
 diagnostic-project-012 = recite.project.toml has no scene '{$scene_id}'
 diagnostic-project-012-help-suggestion = did you mean `{$suggestion}`?
+diagnostic-project-013 = this branch never runs: `{$condition}` can't be true here
+diagnostic-project-013-related = an earlier check only leads here when `{$condition}` is true
+diagnostic-project-013-help-schema = the schema gives `{$function}` no other variant
+diagnostic-project-014 = choice '{$choice_id}' is never available: `{$condition}` can't be true
+diagnostic-project-015 = the scene can't end once it enters block '{$block_id}'
+diagnostic-project-016 = block '{$block_id}' can repeat without pausing for the game
+diagnostic-project-016-related = it repeats while `{$condition}` is true
 
 # RECITE_CONFIG101-117
 diagnostic-config-101 = project manifest not found: {$detail}
@@ -666,6 +673,30 @@ diagnostic-project-011-remediation-001 = Fix the error in the message; if the fi
 diagnostic-project-012-meaning = A fixture names a scene that `recite.project.toml` doesn't declare.
 diagnostic-project-012-cause-001 = The scene was renamed or removed, or its ID is misspelt.
 diagnostic-project-012-remediation-001 = Set the fixture's `scene` to a scene ID in `recite.project.toml`.
+
+# RECITE_PROJECT013
+diagnostic-project-013-meaning = A branch of an `:if` or `:match` can never run, whatever the game's state.
+diagnostic-project-013-cause-001 = An earlier branch already settled the condition, and the scene doesn't pause between them, so the game can't change its answer.
+diagnostic-project-013-cause-002 = The condition contradicts itself.
+diagnostic-project-013-cause-003 = A `:case _` follows cases for every variant the schema lists.
+diagnostic-project-013-remediation-001 = Correct the condition, or remove the branch.
+diagnostic-project-013-remediation-002 = If the game is meant to change its answer in between, move the branch after a line, a choice, or an immediate or blocking effect.
+
+# RECITE_PROJECT014
+diagnostic-project-014-meaning = A choice can never be picked, because its `requires=` contradicts itself.
+diagnostic-project-014-cause-001 = The requirement asks for a condition to be both true and false.
+diagnostic-project-014-remediation-001 = Correct the requirement, or remove the choice.
+
+# RECITE_PROJECT015
+diagnostic-project-015-meaning = Once the scene enters this block, no choice or condition leads to END.
+diagnostic-project-015-cause-001 = Every jump from the block leads back to it, or to another block that does.
+diagnostic-project-015-cause-002 = The scene is meant to repeat until the game stops it.
+diagnostic-project-015-remediation-001 = Add a choice or branch that leads to END. If the game stops the scene, no change is needed.
+
+# RECITE_PROJECT016
+diagnostic-project-016-meaning = The scene can come back to a block without pausing for the game on the way. The game can't change its answers in between, so the block repeats until the runtime stops it with an error.
+diagnostic-project-016-cause-001 = A block jumps back to itself, or to a block that jumps back to it, to wait for a condition.
+diagnostic-project-016-remediation-001 = Put a line, a choice, or an immediate or blocking effect inside the loop, or jump out of it. A deferred effect doesn't pause the scene.
 
 # RECITE_PROSE001
 diagnostic-prose-001-meaning = A word in dialogue or choice prose is not in the prose dictionary.

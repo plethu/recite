@@ -14,23 +14,45 @@ pub(crate) enum ProjectDefaultError {
     /// No `--fixture`, and the project selects no fixtures.
     FixturesRequired,
     /// No `--fixture` for `run` or `trace`, and the project selects several.
-    FixtureAmbiguous { fixtures: Vec<String> },
+    FixtureAmbiguous {
+        fixtures: Vec<String>,
+    },
     /// No compiled asset, and there is no project here or it declares no scenes.
     AssetRequired,
     /// No compiled asset for `run` or `trace`, and the project's scenes use several.
-    SceneAmbiguous { assets: Vec<String> },
+    SceneAmbiguous {
+        assets: Vec<String>,
+    },
     /// `coverage` got no asset but `--block` or `--format json`, which need one of several scenes.
     CoverageSceneRequired,
+    /// `coverage --generate-missing` would write a fixture that the project never runs.
+    CoverageFixturePattern {
+        fixture: String,
+    },
+    CoverageFixturesRequired,
     /// No `--block` and no single project scene that uses the asset.
-    BlockRequired { asset: String },
+    BlockRequired {
+        asset: String,
+    },
     /// No `--block`, and the project's scenes all use other assets.
-    BlockUnused { asset: String, used: Vec<String> },
+    BlockUnused {
+        asset: String,
+        used: Vec<String>,
+    },
     /// No `--block`, and several project scenes start the asset at different blocks.
-    BlockAmbiguous { asset: String, blocks: Vec<String> },
+    BlockAmbiguous {
+        asset: String,
+        blocks: Vec<String>,
+    },
     /// `--scene` named no scene of the project.
-    SceneUnknown { scene: String, scenes: Vec<String> },
+    SceneUnknown {
+        scene: String,
+        scenes: Vec<String>,
+    },
     /// `--block` named no block of the project.
-    BlockUnknown { block: String },
+    BlockUnknown {
+        block: String,
+    },
     /// A fixture's `[dialogue] scene` named no scene of the project.
     FixtureSceneUnknown {
         fixture: String,
@@ -46,7 +68,9 @@ pub(crate) enum ProjectDefaultError {
     /// A project to play declares no scenes to start from.
     NoScenes,
     /// `play` was given a dialogue source file rather than a project or compiled asset.
-    PlaySource { path: String },
+    PlaySource {
+        path: String,
+    },
     /// `--scene` was given with a compiled asset rather than a project.
     SceneNeedsProject,
     /// `schema check` was given only one of `--expected` and `--actual`.
@@ -56,7 +80,9 @@ pub(crate) enum ProjectDefaultError {
     /// `schema check` in a project with no registered producer.
     SchemaFreshNoProducer,
     /// The registered producer failed to export a schema to compare.
-    SchemaProducer { detail: String },
+    SchemaProducer {
+        detail: String,
+    },
 }
 
 impl From<ProjectDefaultError> for super::CliError {
@@ -95,6 +121,13 @@ impl std::fmt::Display for ProjectDefaultError {
                 formatter,
                 "pass one scene's compiled asset: recite.project.toml has scenes in {}",
                 assets.join(", ")
+            ),
+            Self::CoverageFixturesRequired => formatter.write_str(
+                "no fixtures to run: pass --fixture, select some with [discovery].fixtures in recite.project.toml, or generate some with --generate-missing",
+            ),
+            Self::CoverageFixturePattern { fixture } => write!(
+                formatter,
+                "[discovery].fixtures in recite.project.toml doesn't select {fixture}, so the project would never run it; add a pattern that does"
             ),
             Self::CoverageSceneRequired => formatter.write_str(
                 "pass one scene's compiled asset: --block and --format json report a single scene, and recite.project.toml declares several",
@@ -181,6 +214,13 @@ impl ProjectDefaultError {
             Self::SceneAmbiguous { assets } => messages.format(
                 MsgId::CliErrorSceneAmbiguous,
                 [("assets", assets.join(", "))],
+            ),
+            Self::CoverageFixturesRequired => {
+                messages.text(MsgId::CliErrorCoverageFixturesRequired)
+            }
+            Self::CoverageFixturePattern { fixture } => messages.format(
+                MsgId::CliErrorCoverageFixturePattern,
+                [("fixture", fixture.clone())],
             ),
             Self::CoverageSceneRequired => messages.text(MsgId::CliErrorCoverageSceneRequired),
             Self::BlockRequired { asset } => {

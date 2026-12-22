@@ -200,6 +200,11 @@ diagnostic-project-010	choice_id	string
 diagnostic-project-010	scene_id	string
 diagnostic-project-011	detail	string
 diagnostic-project-012	scene_id	string
+diagnostic-project-013	condition	string
+diagnostic-project-014	choice_id	string
+diagnostic-project-014	condition	string
+diagnostic-project-015	block_id	string
+diagnostic-project-016	block_id	string
 diagnostic-fresh-001	asset	string
 diagnostic-fresh-001	count	integer
 diagnostic-fresh-001	sources	string
@@ -555,6 +560,9 @@ diagnostic-project-002-related
 diagnostic-project-009-help-suggestion	suggestion	string
 diagnostic-project-010-related
 diagnostic-project-012-help-suggestion	suggestion	string
+diagnostic-project-013-related	condition	string
+diagnostic-project-013-help-schema	function	string
+diagnostic-project-016-related	condition	string
 diagnostic-translation-001-related	languages	string
 diagnostic-fresh-001-meaning
 diagnostic-fresh-001-cause-001
@@ -701,6 +709,22 @@ diagnostic-project-011-remediation-001
 diagnostic-project-012-meaning
 diagnostic-project-012-cause-001
 diagnostic-project-012-remediation-001
+diagnostic-project-013-meaning
+diagnostic-project-013-cause-001
+diagnostic-project-013-cause-002
+diagnostic-project-013-cause-003
+diagnostic-project-013-remediation-001
+diagnostic-project-013-remediation-002
+diagnostic-project-014-meaning
+diagnostic-project-014-cause-001
+diagnostic-project-014-remediation-001
+diagnostic-project-015-meaning
+diagnostic-project-015-cause-001
+diagnostic-project-015-cause-002
+diagnostic-project-015-remediation-001
+diagnostic-project-016-meaning
+diagnostic-project-016-cause-001
+diagnostic-project-016-remediation-001
 diagnostic-prose-001-meaning
 diagnostic-prose-001-cause-001
 diagnostic-prose-001-cause-002

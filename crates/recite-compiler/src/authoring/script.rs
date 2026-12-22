@@ -4,7 +4,7 @@
 //! Built from a compiled asset, so it shows what the game plays. Callers own rendering and I/O.
 
 mod builder;
-mod conditions;
+pub(super) mod conditions;
 mod stats;
 mod translations;
 

@@ -69,6 +69,8 @@ pub(super) fn default<'a>(
         | ProjectDefaultError::AssetRequired
         | ProjectDefaultError::SceneAmbiguous { .. }
         | ProjectDefaultError::CoverageSceneRequired
+        | ProjectDefaultError::CoverageFixturesRequired
+        | ProjectDefaultError::CoverageFixturePattern { .. }
         | ProjectDefaultError::BlockUnused { .. }
         | ProjectDefaultError::BlockAmbiguous { .. }
         | ProjectDefaultError::SceneUnknown { .. }

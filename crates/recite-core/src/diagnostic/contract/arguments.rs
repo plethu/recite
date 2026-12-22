@@ -61,6 +61,7 @@ pub struct BlockCountLanguages { block: String, count: usize, languages: String 
 pub struct BlockId { block_id: String }
 pub struct Character { character: String }
 pub struct ChoiceId { choice_id: String }
+pub struct ChoiceIdCondition { choice_id: String, condition: String }
 pub struct ChoiceIdSceneId { choice_id: String, scene_id: String }
 pub struct ChoiceIdStatementKind { choice_id: String, statement_kind: String }
 pub struct Condition { condition: String }

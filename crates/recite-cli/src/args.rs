@@ -328,6 +328,8 @@ pub(crate) struct CoverageArgs {
     pub(crate) require: Option<PathBuf>,
     #[arg(long, default_value_t = COVERAGE_MAX_STEPS, value_parser = clap::value_parser!(u32).range(1..))]
     pub(crate) max_steps: u32,
+    #[arg(long, conflicts_with_all = ["asset", "block", "fixture"])]
+    pub(crate) generate_missing: bool,
     #[arg(long, value_enum, default_value_t = ReportFormat::Text)]
     pub(crate) format: ReportFormat,
 }

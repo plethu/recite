@@ -22,6 +22,8 @@ mod authoring_catalog_summary_corrections;
 mod authoring_changes;
 #[path = "authoring_coverage.rs"]
 mod authoring_coverage;
+#[path = "authoring_dialogue_paths.rs"]
+mod authoring_dialogue_paths;
 #[path = "authoring_edit_cancellation.rs"]
 mod authoring_edit_cancellation;
 #[path = "authoring_edit_edges.rs"]
@@ -54,6 +56,8 @@ mod authoring_queries;
 mod authoring_recording;
 #[path = "authoring_recovery.rs"]
 mod authoring_recovery;
+#[path = "authoring_scene_paths.rs"]
+mod authoring_scene_paths;
 #[path = "authoring_schema_evidence.rs"]
 mod authoring_schema_evidence;
 #[path = "authoring_schema_freshness.rs"]

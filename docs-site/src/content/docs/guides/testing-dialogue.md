@@ -220,9 +220,42 @@ not reached by these fixtures:
   line @bounty_pending at src/bounty.recite:19:5
 ```
 
-Coverage measures only the paths exercised by your fixtures; an unreached line may still be
-reachable under other game conditions. Pass `--require` with a list of must-cover IDs or blocks so
-CI fails if a refactor drops coverage of a critical path.
+Pass `--require` with a list of IDs or blocks that must be covered, so CI fails if a refactor leaves
+a critical path uncovered.
+
+### Writing the missing fixtures
+
+Pass `--generate-missing` to write fixtures for reachable dialogue you haven't covered yet:
+
+```sh
+recite coverage --generate-missing
+```
+
+```text
+wrote tests/bounty_pending.toml to reach line @bounty_pending
+wrote tests/bounty_done.toml to reach line @bounty_done
+wrote tests/bounty_later.toml to reach choice @bounty_later
+wrote tests/bounty_warn.toml to reach line @bounty_warn
+```
+
+Existing files are never overwritten. Interpolated values in written fixtures are placeholders, so
+replace any you care about.
+
+### Dialogue nothing can reach
+
+When dialogue can never be reached, `recite coverage` lists it separately and warns why:
+
+```text
+warning[RECITE_PROJECT013]: this branch never runs: `has_item(mirror_shield)` can't be true here
+   --> src/bounty.recite:29:3
+   |
+29 |   :if has_item(mirror_shield)
+   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = related: an earlier check only leads here when `not has_item(mirror_shield)` is true (src/bounty.recite:25:1)
+```
+
+`recite coverage` warns only about what it can prove. The game's answers can change only while the
+scene is paused.
 
 ## Save compatibility
 

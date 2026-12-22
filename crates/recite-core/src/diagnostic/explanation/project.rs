@@ -105,4 +105,48 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
         &["The scene was renamed or removed, or its ID is misspelt."],
         &["Set the fixture's `scene` to a scene ID in `recite.project.toml`."],
     ),
+    DiagnosticExplanation::new(
+        "RECITE_PROJECT013",
+        DiagnosticCategory::Project,
+        "A branch of an `:if` or `:match` can never run, whatever the game's state.",
+        &[
+            "An earlier branch already settled the condition, and the scene doesn't pause between them, so the game can't change its answer.",
+            "The condition contradicts itself.",
+            "A `:case _` follows cases for every variant the schema lists.",
+        ],
+        &[
+            "Correct the condition, or remove the branch.",
+            "If the game is meant to change its answer in between, move the branch after a line, a choice, or an immediate or blocking effect.",
+        ],
+    ),
+    DiagnosticExplanation::new(
+        "RECITE_PROJECT014",
+        DiagnosticCategory::Project,
+        "A choice can never be picked, because its `requires=` contradicts itself.",
+        &["The requirement asks for a condition to be both true and false."],
+        &["Correct the requirement, or remove the choice."],
+    ),
+    DiagnosticExplanation::new(
+        "RECITE_PROJECT015",
+        DiagnosticCategory::Project,
+        "Once the scene enters this block, no choice or condition leads to END.",
+        &[
+            "Every jump from the block leads back to it, or to another block that does.",
+            "The scene is meant to repeat until the game stops it.",
+        ],
+        &[
+            "Add a choice or branch that leads to END. If the game stops the scene, no change is needed.",
+        ],
+    ),
+    DiagnosticExplanation::new(
+        "RECITE_PROJECT016",
+        DiagnosticCategory::Project,
+        "The scene can come back to a block without pausing for the game on the way. The game can't change its answers in between, so the block repeats until the runtime stops it with an error.",
+        &[
+            "A block jumps back to itself, or to a block that jumps back to it, to wait for a condition.",
+        ],
+        &[
+            "Put a line, a choice, or an immediate or blocking effect inside the loop, or jump out of it. A deferred effect doesn't pause the scene.",
+        ],
+    ),
 ];

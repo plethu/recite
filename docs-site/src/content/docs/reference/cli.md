@@ -258,7 +258,9 @@ which blocks, lines, choices, and `:if`/`:else`/`:match` arms were reached—plu
 those fixtures. Runs that fail, miss an input, or hit `--max-steps` (default 10,000) still produce a
 partial report. Without an asset, it reports every scene in `recite.project.toml`, each from its own
 start block with the fixtures that name that scene. Fixtures that name no scene run in every scene.
-`--block` and `--format json` then require a project with one scene, or an explicit asset.
+Each scene reports only the blocks it can reach. Blocks no scene can reach appear at the end. A
+`--require` item passes if any scene's fixtures visit it. `--block` and `--format json` then require
+a project with one scene, or an explicit asset.
 
 Branch arms have no stable ID and are named by source location (`src/bounty.recite:25:1#else`). Pass
 `--format json` for a fingerprinted `coverage/1` report, or `--require coverage.toml` to fail CI if
@@ -270,6 +272,13 @@ lines = ["bounty_warn"]
 choices = ["bounty_accept"]
 arms = ["src/bounty.recite:25:1#else"]
 ```
+
+Unreachable items are listed separately, with warnings on stderr saying why. In JSON, each item has
+`reachable` and warnings are in `diagnostics`. Warnings do not change the exit code.
+
+`--generate-missing` writes fixtures for reachable uncovered items into the folder
+`[discovery].fixtures` selects from. It never overwrites existing files. It requires a project and
+cannot be used with an asset, `--block` or `--fixture`.
 
 ### `recite play [OPTIONS] [--scene <SCENE>] [--block <BLOCK>] [PATH]`
 

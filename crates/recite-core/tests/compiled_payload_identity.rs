@@ -163,6 +163,14 @@ fn shared_tables_encode_as_each_header_alone_would() {
         })
         .collect::<Vec<_>>();
     assert_eq!(shared, alone);
+    let split = shared
+        .iter()
+        .map(|bytes| {
+            recite_core::compiled::split_compiled_dialogue_messagepack(bytes).expect("splits")
+        })
+        .collect::<Vec<_>>();
+    assert!(split.iter().map(|(header, _)| header).eq(&headers));
+    assert!(split.iter().all(|(_, tables)| *tables == split[0].1));
     let mut unsupported = headers[0].clone();
     unsupported.format_version = 1;
     assert!(matches!(

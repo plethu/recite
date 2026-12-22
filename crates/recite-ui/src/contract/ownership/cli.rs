@@ -330,6 +330,8 @@ macro_rules! cli_message_ids {
         | MsgId::CliErrorSceneAmbiguous
         | MsgId::CliErrorFixtureAmbiguous
         | MsgId::CliErrorCoverageSceneRequired
+        | MsgId::CliErrorCoverageFixturesRequired
+        | MsgId::CliErrorCoverageFixturePattern
         | MsgId::CliErrorBlockUnused
         | MsgId::CliErrorBlockAmbiguous
         | MsgId::CliErrorSceneUnknown

@@ -27,7 +27,14 @@ pub(crate) fn report_diagnostics_in<'a>(
     diagnostics: impl Iterator<Item = &'a Diagnostic>,
     root: Option<&std::path::Path>,
 ) -> Result<usize, CliError> {
-    let records = diagnostics
+    write_records(writer, messages, &diagnostic_records(diagnostics)?, root)
+}
+
+pub(crate) fn diagnostic_records<'a>(
+    diagnostics: impl IntoIterator<Item = &'a Diagnostic>,
+) -> Result<Vec<DiagnosticRecord>, CliError> {
+    diagnostics
+        .into_iter()
         .map(|diagnostic| {
             diagnostic
                 .record()
@@ -35,8 +42,7 @@ pub(crate) fn report_diagnostics_in<'a>(
                     source: source.to_string(),
                 })
         })
-        .collect::<Result<Vec<_>, _>>()?;
-    write_records(writer, messages, &records, root)
+        .collect()
 }
 
 /// Like [`report_diagnostics`], for diagnostics already in their record form.

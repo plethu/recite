@@ -12,7 +12,7 @@ use super::{
 
 use probe::messagepack_asset_format_versions;
 use validate::{ValidationMode, validate_dialogue};
-use wire::MsgDialogue;
+use wire::{MsgDialogue, MsgHeader};
 
 /// Error returned when encoding a compiled dialogue into canonical v0 bytes.
 #[non_exhaustive]
@@ -80,16 +80,7 @@ impl std::error::Error for CompiledAssetDecodeError {}
 pub fn decode_compiled_dialogue_messagepack(
     bytes: &[u8],
 ) -> Result<CompiledDialogue, CompiledAssetDecodeError> {
-    if let Some((format_version, compiler_compatibility_version)) =
-        messagepack_asset_format_versions(bytes)
-        && (format_version != COMPILED_ASSET_FORMAT_VERSION_V0
-            || compiler_compatibility_version != COMPILER_COMPATIBILITY_VERSION_V0)
-    {
-        return Err(CompiledAssetDecodeError::UnsupportedFormat {
-            format_version,
-            compiler_compatibility_version,
-        });
-    }
+    check_encoded_format(bytes)?;
 
     let mut cursor = Cursor::new(bytes);
     let mut deserializer = rmp_serde::Deserializer::new(&mut cursor);
@@ -112,6 +103,36 @@ pub fn decode_compiled_dialogue_messagepack(
         .prime_content_fingerprint()
         .map_err(|error| malformed(error.to_string()))?;
     Ok(dialogue)
+}
+
+/// The header of an encoded asset, and the bytes of the tables after it. A project writes the same
+/// tables under every scene's header, so assets with equal tables hold the same dialogue. The
+/// tables aren't checked.
+pub fn split_compiled_dialogue_messagepack(
+    bytes: &[u8],
+) -> Result<(CompiledAssetHeader, &[u8]), CompiledAssetDecodeError> {
+    check_encoded_format(bytes)?;
+    let (_, start) = messagepack_array_len(bytes)
+        .ok_or_else(|| malformed("the asset isn't a MessagePack array".to_owned()))?;
+    let mut rest = &bytes[start..];
+    let header = MsgHeader::deserialize(&mut rmp_serde::Deserializer::new(&mut rest))
+        .map_err(|error| malformed(error.to_string()))?;
+    Ok((header.try_into()?, rest))
+}
+
+fn check_encoded_format(bytes: &[u8]) -> Result<(), CompiledAssetDecodeError> {
+    match messagepack_asset_format_versions(bytes) {
+        Some((format_version, compiler_compatibility_version))
+            if format_version != COMPILED_ASSET_FORMAT_VERSION_V0
+                || compiler_compatibility_version != COMPILER_COMPATIBILITY_VERSION_V0 =>
+        {
+            Err(CompiledAssetDecodeError::UnsupportedFormat {
+                format_version,
+                compiler_compatibility_version,
+            })
+        }
+        _ => Ok(()),
+    }
 }
 
 /// Encode a compiled dialogue using the canonical v0 wire contract.

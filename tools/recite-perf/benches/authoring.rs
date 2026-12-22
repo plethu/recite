@@ -23,6 +23,8 @@ mod lsp_change_support;
 mod presentation;
 #[path = "support/prose.rs"]
 mod prose;
+#[path = "support/scene_paths.rs"]
+mod scene_paths;
 #[path = "support/schema.rs"]
 mod schema;
 #[path = "support/schema_workspace.rs"]
@@ -238,6 +240,16 @@ fn fixture_choices(
 ) -> (fixture_check::Input, Vec<recite_core::Diagnostic>) {
     black_box(fixture_check::run(input))
 }
+#[library_benchmark(teardown=scene_paths::validate)]
+#[bench::topics_10(args=(10),setup=scene_paths::hub)]
+#[bench::topics_100(args=(100),setup=scene_paths::hub)]
+#[bench::optional_250(args=(250),setup=scene_paths::optional)]
+#[bench::optional_1000(args=(1_000),setup=scene_paths::optional)]
+#[bench::scenes_10(args=(10),setup=scene_paths::separate)]
+#[bench::scenes_100(args=(100),setup=scene_paths::separate)]
+fn scene_reach(input: scene_paths::Input) -> scene_paths::Explored {
+    black_box(scene_paths::run(input))
+}
 
-library_benchmark_group!(name=authoring_workflows;config=budget::budget(AUTHORING_INSTRUCTIONS_PERCENT);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_document_symbols,lsp_workspace_symbols,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build,prose_clean,prose_files,format_document,editor_presentation,fixture_run,dialogue_change_report,dialogue_script,untranslated_text,fixture_choices);
+library_benchmark_group!(name=authoring_workflows;config=budget::budget(AUTHORING_INSTRUCTIONS_PERCENT);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_document_symbols,lsp_workspace_symbols,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build,prose_clean,prose_files,format_document,editor_presentation,fixture_run,dialogue_change_report,dialogue_script,untranslated_text,fixture_choices,scene_reach);
 main!(library_benchmark_groups = authoring_workflows);

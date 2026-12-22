@@ -6,6 +6,7 @@ macro_rules! report_message_ids {
         | MsgId::CliHelpArgCoverageFixture
         | MsgId::CliHelpArgCoverageRequire
         | MsgId::CliHelpArgCoverageMaxSteps
+        | MsgId::CliHelpArgCoverageGenerateMissing
         | MsgId::CliHelpArgCoverageFormat
         | MsgId::CliCoverageSummary
         | MsgId::CliCoverageRunCompleted
@@ -23,6 +24,8 @@ macro_rules! report_message_ids {
         | MsgId::CliCoverageChoices
         | MsgId::CliCoverageArms
         | MsgId::CliCoverageUnobservedHeading
+        | MsgId::CliCoverageUnreachableHeading
+        | MsgId::CliCoverageUnenteredHeading
         | MsgId::CliCoverageItem
         | MsgId::CliCoverageItemOffered
         | MsgId::CliCoverageKindBlock
@@ -33,6 +36,11 @@ macro_rules! report_message_ids {
         | MsgId::CliCoverageUnmet
         | MsgId::CliCoverageUnmetNoRun
         | MsgId::CliCoverageUnmetUnknown
+        | MsgId::CliCoverageUnmetUnreachable
+        | MsgId::CliCoverageStarter
+        | MsgId::CliCoverageStarterStuck
+        | MsgId::CliCoverageUnreachableBlock
+        | MsgId::CliCoverageStarterNone
         | MsgId::CliHelpCommandReport
         | MsgId::CliHelpArgReportSince
         | MsgId::CliHelpArgReportFormat

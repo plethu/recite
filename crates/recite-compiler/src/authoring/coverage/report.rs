@@ -1,11 +1,12 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use recite_core::BlockId;
 use recite_core::compiled::{
-    BranchArm, CompiledDialogue, StatementIndex, canonical_compiled_dialogue_fingerprint,
+    BlockIndex, BranchArm, CompiledDialogue, StatementIndex,
+    canonical_compiled_dialogue_fingerprint,
 };
 
-use super::inventory::inventory;
+use super::inventory::{InventoryItem, Place, inventory};
 use super::{
     CoverageCounts, CoverageIdentity, CoverageItem, CoverageKind, CoverageState, CoverageUnit,
     FixtureRun, Observation, RunOutcome, UnmetReason, UnmetRequirement,
@@ -35,19 +36,36 @@ pub fn coverage_report(
     entry_block: &BlockId,
     runs: &[FixtureRun],
 ) -> Result<CoverageReport, CoverageError> {
-    let entry = dialogue
-        .blocks
-        .iter()
-        .position(|block| &block.id == entry_block)
-        .ok_or_else(|| CoverageError::UnknownEntryBlock(entry_block.clone()))?;
+    let entry = entry_index(dialogue, entry_block)?;
+    report_on(dialogue, entry, runs, &inventory(dialogue))
+}
+
+pub(super) fn entry_index(
+    dialogue: &CompiledDialogue,
+    entry_block: &BlockId,
+) -> Result<BlockIndex, CoverageError> {
+    let lookup = dialogue.block_lookup.as_slice();
+    lookup
+        .binary_search_by(|entry| entry.id.as_str().cmp(entry_block.as_str()))
+        .map(|found| lookup[found].index)
+        .map_err(|_| CoverageError::UnknownEntryBlock(entry_block.clone()))
+}
+
+/// Aggregates runs from `entry` into a report on `items` alone.
+pub(super) fn report_on<'i>(
+    dialogue: &CompiledDialogue,
+    entry: BlockIndex,
+    runs: &[FixtureRun],
+    items: impl IntoIterator<Item = &'i InventoryItem>,
+) -> Result<CoverageReport, CoverageError> {
     let asset_fingerprint = canonical_compiled_dialogue_fingerprint(dialogue)
         .map_err(|error| CoverageError::Fingerprint(error.to_string()))?;
-
+    let entry = entry.as_u32() as usize;
     let observed = runs
         .iter()
         .map(|run| RunObservations::new(entry, &run.observations))
         .collect::<Vec<_>>();
-    let items = inventory(dialogue)
+    let items = items
         .into_iter()
         .map(|item| {
             let runs_where = |test: &dyn Fn(&RunObservations) -> bool| {
@@ -59,7 +77,10 @@ pub fn coverage_report(
                 CoverageUnit::Block(_) => run.entered.contains(&item.block),
                 CoverageUnit::Line(id) => run.lines.contains(id.as_str()),
                 CoverageUnit::Choice(id) => run.selected.contains(id.as_str()),
-                CoverageUnit::Arm(_) => item.arm.is_some_and(|arm| run.arms.contains(&arm)),
+                CoverageUnit::Arm(_) => matches!(
+                    item.place,
+                    Place::Arm(statement, arm) if run.arms.contains(&(statement, arm))
+                ),
             });
             let offered = match &item.unit {
                 CoverageUnit::Choice(id) => runs_where(&|run| run.offered.contains(id.as_str())),
@@ -73,9 +94,9 @@ pub fn coverage_report(
                 (CoverageState::Unobserved, Vec::new())
             };
             CoverageItem {
-                unit: item.unit,
+                unit: item.unit.clone(),
                 block: dialogue.blocks[item.block].id.clone(),
-                location: item.location,
+                location: item.location.clone(),
                 state,
                 observed_by,
             }
@@ -86,7 +107,7 @@ pub fn coverage_report(
         asset_id: dialogue.header.asset_id.as_str().to_owned(),
         asset_fingerprint,
         schema_fingerprint: dialogue.header.schema_fingerprint.clone(),
-        entry_block: entry_block.clone(),
+        entry_block: dialogue.blocks[entry].id.clone(),
         fixtures: runs.iter().map(|run| run.fixture.clone()).collect(),
     };
     Ok(CoverageReport {
@@ -152,10 +173,15 @@ impl CoverageReport {
     /// selected, not only offered.
     #[must_use]
     pub fn unmet(&self, required: &[CoverageUnit]) -> Vec<UnmetRequirement> {
+        let items = self
+            .items
+            .iter()
+            .map(|item| (&item.unit, item))
+            .collect::<BTreeMap<_, _>>();
         required
             .iter()
             .filter_map(|unit| {
-                let Some(item) = self.items.iter().find(|item| &item.unit == unit) else {
+                let Some(item) = items.get(unit) else {
                     return Some(UnmetRequirement {
                         unit: unit.clone(),
                         reason: UnmetReason::NotInDialogue,
