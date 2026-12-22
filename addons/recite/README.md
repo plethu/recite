@@ -14,13 +14,15 @@ GDExtension; other platforms require a corresponding native build and library en
 
 The editor imports `.recitec` files as `ReciteDialogueResource`. Build them with `recite compile`;
 load a source path through `ResourceLoader.load()` or reference it from another Godot Resource.
-`ReciteDialogueNode` owns a session and emits structured `output` and `adapter_error` signals. Asset
-refreshes apply to the next session. A rejected import reports a structured load error and leaves a
-previously loaded Resource revision intact. A clean project with no prior valid import cannot use an
-invalid compiled file. Compiled-only imports cannot tell whether source or schema files are fresh;
-call `node.asset_state(asset)` to compare the active and available content identities. The editor
-keeps a derived `.lastgood` byte cache alongside its imported `.res`; clearing Godot's `.godot`
-import directory clears this fallback, so the source must import cleanly again.
+`ReciteDialogueNode` owns a session and emits structured `output`, `reloaded` and `adapter_error`
+signals. When you run from the Godot editor, rebuilt dialogue also reaches the running session;
+`reloaded` passes the lines and choices on screen as they read now. A rejected import reports a
+structured load error and leaves a previously loaded Resource revision intact. A clean project with
+no prior valid import cannot use an invalid compiled file. Compiled-only imports cannot tell whether
+source or schema files are fresh; call `node.asset_state(asset)` to compare the active and available
+content identities. The editor keeps a derived `.lastgood` byte cache alongside its imported `.res`;
+clearing Godot's `.godot` import directory clears this fallback, so the source must import cleanly
+again.
 
 Condition callables return a Boolean for Boolean conditions, a string for enum conditions, or a
 `ReciteConditionFailure` object with its `message` property set to report a game-query failure. The

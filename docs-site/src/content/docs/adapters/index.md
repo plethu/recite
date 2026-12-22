@@ -44,8 +44,8 @@ handling, and save files to you.
 Every adapter follows the same revision and compatibility contract:
 
 - **Active sessions stay pinned by default.** Rebuilding and reimporting a `.recitec` file makes the
-  new revision available to the *next* session. Bevy debug builds also move running sessions onto
-  it.
+  new revision available to the *next* session. Bevy debug builds and the Godot and Unity editors
+  also move running sessions onto it.
 - **Failed imports keep the last valid asset.** A malformed `.recitec` reports a structured error
   and leaves the previous valid revision usable.
 - **Identity is content-based.** Moving or renaming a `.recitec` file does not break saves; changing

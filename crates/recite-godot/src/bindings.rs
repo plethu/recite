@@ -1,31 +1,34 @@
+use std::collections::VecDeque;
+
 use godot::builtin::{Callable, GString, PackedByteArray, VarArray, VarDictionary, Variant};
-use godot::classes::{INode, Node};
+use godot::classes::{INode, Node, Timer};
 use godot::prelude::*;
+use recite_adapter::RestoreOutcome;
 use recite_core::LocaleId;
-use recite_runtime::{ConditionExpectedType, ConditionValue};
 
 use crate::adapter::{
-    AdapterError, AdapterErrorKind, AdapterResult, ConditionCall, ReciteDialogueDriver,
+    AdapterError, AdapterErrorKind, AdapterResult, ReciteDialogueDriver,
     ReciteOutput as AdapterOutput,
 };
-use crate::binding_types::{
-    ReciteAdapterError, ReciteConditionFailure, ReciteOperationResult, ReciteOutputObject,
-};
+use crate::binding_types::{ReciteAdapterError, ReciteOperationResult, ReciteOutputObject};
 use crate::catalog_resource::ReciteDialogueCatalogResource;
+use crate::condition_callable::evaluate_callable_condition;
 use crate::convert::{
     error_dictionary, fallback_dictionary, interpolation_values, output_dictionary,
     resumed_dictionary,
 };
 use crate::dialogue_resource::ReciteDialogueResource;
-use recite_adapter::RestoreOutcome;
+use crate::live_reload::LiveReload;
 
 #[derive(GodotClass)]
 #[class(init, base=Node)]
 pub struct ReciteDialogueNode {
     base: Base<Node>,
-    driver: ReciteDialogueDriver,
+    pub(crate) driver: ReciteDialogueDriver,
     pending_outputs: VecDeque<VarDictionary>,
     emitting_outputs: bool,
+    pub(crate) live: Option<LiveReload>,
+    pub(crate) live_timer: Option<Gd<Timer>>,
 }
 
 #[godot_api]
@@ -35,6 +38,11 @@ impl INode for ReciteDialogueNode {}
 impl ReciteDialogueNode {
     #[signal]
     fn output(output: Gd<ReciteOutputObject>);
+
+    /// When the game runs from the Godot editor and the running dialogue is rebuilt: the lines and
+    /// prompt on screen as they read now. Replace the text of the same IDs.
+    #[signal]
+    fn reloaded(outputs: VarArray);
 
     #[signal]
     fn adapter_error(error: Gd<ReciteAdapterError>);
@@ -57,7 +65,8 @@ impl ReciteDialogueNode {
         locale: GString,
         variant: GString,
     ) -> Gd<ReciteOperationResult> {
-        let asset = match asset.bind().cloned_asset() {
+        let resource = asset;
+        let asset = match resource.bind().cloned_asset() {
             Ok(asset) => asset,
             Err(error) => return self.emit_error_result(error),
         };
@@ -73,6 +82,9 @@ impl ReciteDialogueNode {
             locale.as_ref(),
             variant.as_deref(),
         );
+        if result.is_ok() {
+            self.watch_for_rebuilds(resource);
+        }
         self.apply_driver_result(result)
     }
 
@@ -184,7 +196,8 @@ impl ReciteDialogueNode {
         variant: GString,
         max_level: GString,
     ) -> Gd<ReciteOperationResult> {
-        let asset = match asset.bind().cloned_asset() {
+        let resource = asset;
+        let asset = match resource.bind().cloned_asset() {
             Ok(asset) => asset,
             Err(error) => return self.emit_error_result(error),
         };
@@ -198,6 +211,7 @@ impl ReciteDialogueNode {
         );
         match result {
             Ok(RestoreOutcome::Resumed { report, output }) => {
+                self.watch_for_rebuilds(resource);
                 let outputs = self.emit_outputs(output);
                 ReciteOperationResult::restored(outputs, resumed_dictionary(&report))
             }
@@ -238,7 +252,11 @@ impl ReciteDialogueNode {
 
     #[func]
     fn changed_asset_policy(&self) -> GString {
-        GString::from("reload_for_next_session_only")
+        GString::from(if self.live.is_some() {
+            "reload_running_session"
+        } else {
+            "reload_for_next_session_only"
+        })
     }
 
     #[func]
@@ -266,7 +284,7 @@ impl ReciteDialogueNode {
                 && available_identity.is_some()
                 && active_identity != available_identity,
         );
-        state.set("changed_asset_policy", "reload_for_next_session_only");
+        state.set("changed_asset_policy", &self.changed_asset_policy());
         state
     }
 
@@ -305,6 +323,9 @@ impl ReciteDialogueNode {
     }
 
     fn emit_outputs(&mut self, outputs: Vec<AdapterOutput>) -> VarArray {
+        if let Some(live) = &mut self.live {
+            live.follow(&outputs);
+        }
         let mut result_outputs = VarArray::new();
         for output in outputs {
             let data = output_dictionary(&output);
@@ -314,6 +335,15 @@ impl ReciteDialogueNode {
         }
         self.drain_outputs();
         result_outputs
+    }
+
+    pub(crate) fn emit_reloaded(&mut self, outputs: &[AdapterOutput]) {
+        let mut reloaded = VarArray::new();
+        for output in outputs {
+            reloaded.push(&output_dictionary(output).to_variant());
+        }
+        self.base_mut()
+            .emit_signal("reloaded", &[reloaded.to_variant()]);
     }
 
     fn drain_outputs(&mut self) {
@@ -329,7 +359,7 @@ impl ReciteDialogueNode {
         self.emitting_outputs = false;
     }
 
-    fn emit_error_result(&mut self, error: AdapterError) -> Gd<ReciteOperationResult> {
+    pub(crate) fn emit_error_result(&mut self, error: AdapterError) -> Gd<ReciteOperationResult> {
         let error_object = ReciteAdapterError::new(error.clone());
         self.base_mut()
             .emit_signal("adapter_error", &[error_object.to_variant()]);
@@ -348,53 +378,3 @@ pub(crate) fn catalog_result(result: AdapterResult<()>) -> Gd<ReciteOperationRes
         Err(error) => ReciteOperationResult::failure(error),
     }
 }
-
-fn evaluate_callable_condition(
-    callable: &Callable,
-    call: ConditionCall<'_>,
-) -> AdapterResult<ConditionValue> {
-    if !callable.is_valid() {
-        return Err(AdapterError::new(AdapterErrorKind::MissingConditionHandler));
-    }
-
-    let query = condition_query_dictionary(call);
-    let result = callable.call(&[query.to_variant()]);
-    if let Ok(failure) = result.try_to::<Gd<ReciteConditionFailure>>() {
-        return Err(AdapterError::with_detail(
-            AdapterErrorKind::ConditionEvaluationFailed,
-            failure.bind().reason(),
-        ));
-    }
-    match call.expected_type() {
-        ConditionExpectedType::Bool => result.try_to::<bool>().map(ConditionValue::Bool),
-        ConditionExpectedType::Enum => result
-            .try_to::<GString>()
-            .map(|value| ConditionValue::EnumVariant(value.to_string())),
-    }
-    .map_err(|error| {
-        AdapterError::with_detail(
-            AdapterErrorKind::InvalidConditionResult,
-            format!("condition callable returned an incompatible value: {error}"),
-        )
-    })
-}
-
-fn condition_query_dictionary(call: ConditionCall<'_>) -> VarDictionary {
-    let mut dictionary = VarDictionary::new();
-    dictionary.set("function", call.function());
-    dictionary.set(
-        "expected_type",
-        match call.expected_type() {
-            ConditionExpectedType::Bool => "bool",
-            ConditionExpectedType::Enum => "enum",
-        },
-    );
-    let mut args = VarArray::new();
-    for arg in call.arguments() {
-        let value = crate::convert::argument_dictionary(&arg);
-        args.push(&value.to_variant());
-    }
-    dictionary.set("args", &args.to_variant());
-    dictionary
-}
-use std::collections::VecDeque;

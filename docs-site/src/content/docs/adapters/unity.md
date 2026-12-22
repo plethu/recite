@@ -74,6 +74,13 @@ Save sessions with `Snapshot()` and resume against the current asset using
 `ReciteDialogueRunner.Restore` (configured with **Max Resume Level** and **Resume Fallback**) or
 `ReciteDialogueService.Resume`. See [Patching a shipped game](/guides/patching-saves/).
 
+### Reloading a running session
+
+In Play Mode, `ReciteDialogueRunner` moves a running session onto a reimported `.recitec`
+automatically. Listen to `Reloaded` and replace the text on screen with the lines and choices it
+passes, which keep their IDs. If your edit removed the session's place, it keeps playing the old
+version. If you drive `ReciteDialogueService` yourself, call its `Reload`.
+
 ## Localisation
 
 Pass PO bytes via `SetPoCatalog` before `Start`. Recite validates gettext plural rules, entries, and

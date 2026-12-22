@@ -15,6 +15,9 @@ pub struct ReciteDialogueResource {
     compiled_bytes: PackedByteArray,
     #[var(usage_flags = [STORAGE])]
     last_error: VarDictionary,
+    /// Where a load call last read the asset, empty for bytes. Unset when Godot loaded it, which
+    /// leaves the file in the resource's own path.
+    loaded_from: Option<GString>,
 }
 
 #[godot_api]
@@ -34,12 +37,20 @@ impl ReciteDialogueResource {
             return ReciteOperationResult::failure(error);
         }
 
-        self.load_from_rust_bytes(bytes.as_slice())
+        let result = self.load_from_rust_bytes(bytes.as_slice());
+        if result.bind().is_ok() {
+            self.loaded_from = Some(path);
+        }
+        result
     }
 
     #[func]
     fn load_from_bytes(&mut self, bytes: PackedByteArray) -> Gd<ReciteOperationResult> {
-        self.load_from_rust_bytes(bytes.as_slice())
+        let result = self.load_from_rust_bytes(bytes.as_slice());
+        if result.bind().is_ok() {
+            self.loaded_from = Some(GString::new());
+        }
+        result
     }
 
     #[func]
@@ -92,9 +103,7 @@ impl ReciteDialogueResource {
     fn load_from_rust_bytes(&mut self, bytes: &[u8]) -> Gd<ReciteOperationResult> {
         match ReciteDialogueAsset::load_from_bytes(bytes) {
             Ok(asset) => {
-                self.asset = Some(asset);
-                self.compiled_bytes = PackedByteArray::from(bytes);
-                self.last_error = VarDictionary::new();
+                self.adopt(bytes, asset);
                 ReciteOperationResult::success(VarArray::new())
             }
             Err(error) => {
@@ -102,6 +111,21 @@ impl ReciteDialogueResource {
                 ReciteOperationResult::failure(error)
             }
         }
+    }
+
+    pub(crate) fn adopt(&mut self, bytes: &[u8], asset: ReciteDialogueAsset) {
+        self.asset = Some(asset);
+        self.compiled_bytes = PackedByteArray::from(bytes);
+        self.last_error = VarDictionary::new();
+    }
+
+    /// The `.recitec` file this came from, if it came from one.
+    pub(crate) fn compiled_file(&self) -> Option<GString> {
+        let path = self
+            .loaded_from
+            .clone()
+            .unwrap_or_else(|| self.base().get_path());
+        path.to_string().ends_with(".recitec").then_some(path)
     }
 
     pub(crate) fn cloned_asset(&self) -> AdapterResult<ReciteDialogueAsset> {

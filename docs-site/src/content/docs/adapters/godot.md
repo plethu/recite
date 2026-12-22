@@ -73,6 +73,13 @@ For saves, call `recite.snapshot()` and persist the bytes beside your game save.
 `result.restore_outcome()` (`resumed` or `fallback`). See
 [Patching a shipped game](/guides/patching-saves/).
 
+### Reloading a running session
+
+When you run the game from the Godot editor, a running session moves onto a rebuilt `.recitec`
+automatically. Connect `reloaded` and replace the text on screen with the lines and choices it
+passes, which keep their IDs. If your edit removed the session's place, it keeps playing the old
+version.
+
 ## Localisation
 
 Store translations in a `ReciteDialogueCatalogResource` (which survives Godot `.tres` save/load) and

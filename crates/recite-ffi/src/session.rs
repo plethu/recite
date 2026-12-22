@@ -21,6 +21,7 @@ mod create;
 mod effect;
 mod locale;
 mod prepare_restore;
+mod reload;
 mod restore;
 mod resume;
 mod snapshot;
@@ -36,6 +37,7 @@ pub use locale::{
     recite_session_set_locale_variant,
 };
 pub use prepare_restore::recite_session_prepare_restore;
+pub use reload::recite_session_reload;
 pub use restore::recite_session_restore;
 pub use resume::{
     RECITE_RESUME_LEVEL_EXACT, RECITE_RESUME_LEVEL_RELOCATED, RECITE_RESUME_LEVEL_TEXT_EDITED,

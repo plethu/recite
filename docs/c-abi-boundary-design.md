@@ -315,6 +315,15 @@ Use the prepared lifecycle above to restore host conditions, interpolation value
 configuration before traversal begins. Pending-effect reconciliation remains the game's
 responsibility.
 
+## Live Reload
+
+`recite_session_reload` writes a report with `report_format_version = 0` and an `outcome`:
+
+- `reloaded` has `level`, `block_id` and `prompt` (`none`, `kept` or `reevaluated`). The batch holds
+  the shown lines and waiting prompt.
+- `fallback` has `reason`, `block_id` and `block_available`. The batch is empty.
+- `unchanged` has no other fields. The batch is empty.
+
 ## Schema Manifest and Projection
 
 Schema production and presentation projection are outside the v1 FFI surface. Host build/editor

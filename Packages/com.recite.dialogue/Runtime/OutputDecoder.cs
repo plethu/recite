@@ -22,6 +22,12 @@ namespace Recite.Unity
             return Decode(() => ReciteMessagePack.DecodeResumeReport(bytes));
         }
 
+        internal static string DecodeReloadFallbackReason(ref ReciteNativeBridge.ReciteBuffer report)
+        {
+            var bytes = ReciteNativeBridge.CopyAndFree(ref report);
+            return Decode(() => ReciteMessagePack.DecodeReloadFallbackReason(bytes));
+        }
+
         private static T Decode<T>(Func<T> decode)
         {
             try
