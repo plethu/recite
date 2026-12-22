@@ -48,13 +48,10 @@ versions before 1.0.
 - `recite play --record tests/bounty.toml` saves what you choose as a fixture once the scene ends.
   If the fixture already exists, it plays what it can and asks you for the rest.
 - When a Writer preview ends, you can save what you chose as a fixture.
-- `recite coverage` now separates what your fixtures miss from what can't be reached at all. It
-  warns when a branch never runs, a choice is never available, a scene can't end, or a loop never
-  pauses for the game, and says why.
-- `recite coverage --generate-missing` writes fixtures that reach what yours miss.
-- `recite coverage` finishes much sooner on projects with many scenes, and each scene's report
-  covers only the blocks that scene can reach. A `--require` item now passes if any scene's fixtures
-  visit it.
+- `recite coverage` reports unreachable dialogue and says why. `--generate-missing` writes fixtures
+  for reachable dialogue you haven't covered.
+- In multi-scene projects, `recite coverage` is faster, and each scene's report lists only blocks it
+  can reach. A `--require` item now passes if any scene's fixtures visit it.
 - `recite project validate` now checks fixtures too, without running them. A project that passed
   before will fail if a fixture can't be read, names a scene the project doesn't declare, or lists a
   choice that isn't in the dialogue or can't be reached from its scene.
