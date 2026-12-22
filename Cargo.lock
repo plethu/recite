@@ -5952,9 +5952,11 @@ dependencies = [
 name = "recite-fixture"
 version = "0.3.1"
 dependencies = [
+ "proptest",
  "recite-compiler",
  "recite-core",
  "recite-runtime",
+ "recite-testkit",
  "serde",
  "serde_json",
  "thiserror 2.0.21",

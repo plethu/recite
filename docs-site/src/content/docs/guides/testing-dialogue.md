@@ -220,9 +220,49 @@ not reached by these fixtures:
   line @bounty_pending at src/bounty.recite:19:5
 ```
 
-Coverage measures only the paths exercised by your fixtures; an unreached line may still be
-reachable under other game conditions. Pass `--require` with a list of must-cover IDs or blocks so
-CI fails if a refactor drops coverage of a critical path.
+Pass `--require` with a list of IDs or blocks that must be covered, so CI fails if a refactor leaves
+a critical path uncovered.
+
+### Writing the missing fixtures
+
+`--generate-missing` writes the fixtures your project lacks. It works out what the game would have
+to answer to reach each missing part and still get to END, and plays the scene to check:
+
+```sh
+recite coverage --generate-missing
+```
+
+```text
+wrote tests/bounty_pending.toml to reach line @bounty_pending
+wrote tests/bounty_done.toml to reach line @bounty_done
+wrote tests/bounty_later.toml to reach choice @bounty_later
+wrote tests/bounty_warn.toml to reach line @bounty_warn
+```
+
+It needs a project, puts the fixtures in the folder `[discovery].fixtures` selects from, and never
+overwrites a file. If it finds no way through a part to END, it says so instead. Interpolated values
+are placeholders, such as `1` or `text`, so replace any you care about.
+
+### Dialogue nothing can reach
+
+Some dialogue can't be reached whatever the game's state. `recite coverage` lists it separately and
+says why. Here, someone checks for the shield again inside the `:else` for not having it:
+
+```text
+warning[RECITE_PROJECT013]: this branch never runs: `has_item(mirror_shield)` can't be true here
+   --> src/bounty.recite:29:3
+   |
+29 |   :if has_item(mirror_shield)
+   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = related: an earlier check only leads here when `not has_item(mirror_shield)` is true (src/bounty.recite:25:1)
+```
+
+It also warns about a choice whose `requires=` contradicts itself, a block the scene can never end
+from, and a loop that repeats without pausing for the game.
+
+Coverage only warns about what it can prove. The game can only change its answers while the scene is
+paused: at a line, a choice, or an immediate or blocking effect. Between those, a condition keeps
+the answer it gave. A scene with too many paths to follow in full may get fewer warnings.
 
 ## Save compatibility
 

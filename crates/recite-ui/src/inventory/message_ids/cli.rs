@@ -342,6 +342,10 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliErrorSceneAmbiguous => Some("cli-error-scene-ambiguous"),
         super::MsgId::CliErrorFixtureAmbiguous => Some("cli-error-fixture-ambiguous"),
         super::MsgId::CliErrorCoverageSceneRequired => Some("cli-error-coverage-scene-required"),
+        super::MsgId::CliErrorCoverageFixturesRequired => {
+            Some("cli-error-coverage-fixtures-required")
+        }
+        super::MsgId::CliErrorCoverageFixturePattern => Some("cli-error-coverage-fixture-pattern"),
         super::MsgId::CliErrorBlockUnused => Some("cli-error-block-unused"),
         super::MsgId::CliErrorBlockAmbiguous => Some("cli-error-block-ambiguous"),
         super::MsgId::CliErrorSceneUnknown => Some("cli-error-scene-unknown"),

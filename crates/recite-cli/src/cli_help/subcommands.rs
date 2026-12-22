@@ -315,6 +315,7 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
                 ("fixture", MsgId::CliHelpArgCoverageFixture),
                 ("require", MsgId::CliHelpArgCoverageRequire),
                 ("max_steps", MsgId::CliHelpArgCoverageMaxSteps),
+                ("generate_missing", MsgId::CliHelpArgCoverageGenerateMissing),
                 ("format", MsgId::CliHelpArgCoverageFormat),
             ] {
                 set_arg_help(command, id, messages.text(message), messages);

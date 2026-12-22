@@ -50,6 +50,17 @@ impl Take {
         take
     }
 
+    /// Keeps one value for each condition that was always answered the same.
+    #[must_use]
+    pub(crate) fn settled(mut self) -> Self {
+        for (_, answers) in &mut self.conditions {
+            if answers.iter().all(|answer| Some(answer) == answers.first()) {
+                answers.truncate(1);
+            }
+        }
+        self
+    }
+
     pub fn reply(&mut self, choice: ChoiceId) {
         self.replies.push(choice);
     }

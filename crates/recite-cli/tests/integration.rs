@@ -23,6 +23,8 @@ mod completions;
 mod condition_nesting;
 #[path = "coverage.rs"]
 mod coverage;
+#[path = "coverage_proofs.rs"]
+mod coverage_proofs;
 #[path = "dialogue_locale.rs"]
 mod dialogue_locale;
 #[path = "dialogue_locale_errors.rs"]

@@ -132,6 +132,10 @@ fn authoring_requires_each_schema_lsp_and_catalogue_case_with_paired_counters() 
         summary("untranslated_text", "blocks_1000"),
         summary("fixture_choices", "scenes_100"),
         summary("fixture_choices", "scenes_1000"),
+        summary("scene_reach", "topics_10"),
+        summary("scene_reach", "topics_100"),
+        summary("scene_reach", "optional_250"),
+        summary("scene_reach", "optional_1000"),
     ])
     .collect::<Vec<_>>();
     check_summaries(

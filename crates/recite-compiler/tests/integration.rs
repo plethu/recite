@@ -54,6 +54,8 @@ mod authoring_queries;
 mod authoring_recording;
 #[path = "authoring_recovery.rs"]
 mod authoring_recovery;
+#[path = "authoring_scene_paths.rs"]
+mod authoring_scene_paths;
 #[path = "authoring_schema_evidence.rs"]
 mod authoring_schema_evidence;
 #[path = "authoring_schema_freshness.rs"]

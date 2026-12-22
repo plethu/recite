@@ -5,7 +5,7 @@ use recite_core::compiled::{
     BranchArm, CompiledDialogue, StatementIndex, canonical_compiled_dialogue_fingerprint,
 };
 
-use super::inventory::inventory;
+use super::inventory::{Place, inventory};
 use super::{
     CoverageCounts, CoverageIdentity, CoverageItem, CoverageKind, CoverageState, CoverageUnit,
     FixtureRun, Observation, RunOutcome, UnmetReason, UnmetRequirement,
@@ -59,7 +59,10 @@ pub fn coverage_report(
                 CoverageUnit::Block(_) => run.entered.contains(&item.block),
                 CoverageUnit::Line(id) => run.lines.contains(id.as_str()),
                 CoverageUnit::Choice(id) => run.selected.contains(id.as_str()),
-                CoverageUnit::Arm(_) => item.arm.is_some_and(|arm| run.arms.contains(&arm)),
+                CoverageUnit::Arm(_) => matches!(
+                    item.place,
+                    Place::Arm(statement, arm) if run.arms.contains(&(statement, arm))
+                ),
             });
             let offered = match &item.unit {
                 CoverageUnit::Choice(id) => runs_where(&|run| run.offered.contains(id.as_str())),

@@ -4,8 +4,8 @@ use std::collections::BTreeSet;
 
 use recite_core::SourceSpan;
 use recite_core::compiled::{
-    BranchArm, CompiledDialogue, CompiledMatchPattern, CompiledStatementKind, MatchArmIndex,
-    SourceMapIndex, StatementIndex, StatementRange,
+    BlockIndex, BranchArm, ChoiceIndex, CompiledDialogue, CompiledMatchPattern,
+    CompiledStatementKind, MatchArmIndex, SourceMapIndex, StatementIndex, StatementRange,
 };
 
 use super::{ArmKey, CoverageUnit};
@@ -15,8 +15,16 @@ pub(super) struct InventoryItem {
     pub(super) unit: CoverageUnit,
     pub(super) block: usize,
     pub(super) location: SourceSpan,
-    /// The compiled address of a branch arm, which runs report instead of the location key.
-    pub(super) arm: Option<(StatementIndex, BranchArm)>,
+    pub(super) place: Place,
+}
+
+/// A unit's compiled address, which play passes through.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub(super) enum Place {
+    Block(BlockIndex),
+    Statement(StatementIndex),
+    Choice(ChoiceIndex),
+    Arm(StatementIndex, BranchArm),
 }
 
 pub(super) fn inventory(dialogue: &CompiledDialogue) -> Vec<InventoryItem> {
@@ -62,12 +70,12 @@ impl<'a> Walk<'a> {
 
     fn run(&mut self) {
         let dialogue = self.dialogue;
-        for (index, block) in dialogue.blocks.iter().enumerate() {
-            self.block = index;
+        for (index, block) in (0..).zip(&dialogue.blocks) {
+            self.block = index as usize;
             self.push(
                 |_| CoverageUnit::Block(block.id.clone()),
                 block.source_map,
-                None,
+                Place::Block(BlockIndex::new(index)),
             );
         }
         for (index, block) in dialogue.blocks.iter().enumerate() {
@@ -80,16 +88,20 @@ impl<'a> Walk<'a> {
         &mut self,
         unit: impl FnOnce(&Self) -> CoverageUnit,
         source_map: SourceMapIndex,
-        arm: Option<(StatementIndex, BranchArm)>,
+        place: Place,
     ) {
         match self.units {
-            Units::Arms => self.arms.extend(arm),
+            Units::Arms => {
+                if let Place::Arm(statement, arm) = place {
+                    self.arms.push((statement, arm));
+                }
+            }
             Units::All => {
                 let item = InventoryItem {
                     unit: unit(self),
                     block: self.block,
                     location: self.span(source_map).clone(),
-                    arm,
+                    place,
                 };
                 self.items.push(item);
             }
@@ -113,17 +125,18 @@ impl<'a> Walk<'a> {
         let dialogue = self.dialogue;
         let statement = &dialogue.statements[index.as_u32() as usize];
         match &statement.kind {
-            CompiledStatementKind::Line(line) => self.line(line.as_u32()),
+            CompiledStatementKind::Line(line) => self.line(line.as_u32(), index),
             CompiledStatementKind::Prompt { line, choices } => {
                 if let Some(line) = line {
-                    self.line(line.as_u32());
+                    self.line(line.as_u32(), index);
                 }
-                let first = choices.start.as_u32() as usize;
-                for choice in &dialogue.choices[first..first + choices.len as usize] {
+                let first = choices.start.as_u32();
+                for choice_index in first..first + choices.len {
+                    let choice = &dialogue.choices[choice_index as usize];
                     self.push(
                         |_| CoverageUnit::Choice(choice.id.clone()),
                         choice.source_map,
-                        None,
+                        Place::Choice(ChoiceIndex::new(choice_index)),
                     );
                 }
             }
@@ -141,7 +154,7 @@ impl<'a> Walk<'a> {
                             CoverageUnit::Arm(ArmKey::new(walk.span(statement.source_map), label))
                         },
                         statement.source_map,
-                        Some((index, arm)),
+                        Place::Arm(index, arm),
                     );
                     self.range(*range);
                 }
@@ -159,7 +172,7 @@ impl<'a> Walk<'a> {
                             CoverageUnit::Arm(ArmKey::new(walk.span(statement.source_map), label))
                         },
                         arm.source_map,
-                        Some((index, BranchArm::Match(MatchArmIndex::new(arm_index)))),
+                        Place::Arm(index, BranchArm::Match(MatchArmIndex::new(arm_index))),
                     );
                     self.range(arm.statements);
                 }
@@ -170,12 +183,12 @@ impl<'a> Walk<'a> {
         }
     }
 
-    fn line(&mut self, index: u32) {
+    fn line(&mut self, index: u32, statement: StatementIndex) {
         let line = &self.dialogue.lines[index as usize];
         self.push(
             |_| CoverageUnit::Line(line.id.clone()),
             line.source_map,
-            None,
+            Place::Statement(statement),
         );
     }
 }

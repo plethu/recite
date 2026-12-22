@@ -307,6 +307,33 @@ fn cases() -> Vec<Case> {
             "recite.project.toml has no scene 'intro'",
         ),
         case(
+            "RECITE_PROJECT013",
+            "diagnostic-project-013",
+            [("condition", string("not ready()"))],
+            "this branch never runs: `not ready()` can't be true here",
+        ),
+        case(
+            "RECITE_PROJECT014",
+            "diagnostic-project-014",
+            [
+                ("choice_id", string("accept")),
+                ("condition", string("ready() and not ready()")),
+            ],
+            "choice 'accept' is never available: `ready() and not ready()` can't be true",
+        ),
+        case(
+            "RECITE_PROJECT015",
+            "diagnostic-project-015",
+            [("block_id", string("hub"))],
+            "the scene can't end once it enters block 'hub'",
+        ),
+        case(
+            "RECITE_PROJECT016",
+            "diagnostic-project-016",
+            [("block_id", string("hub"))],
+            "block 'hub' can repeat without pausing for the game",
+        ),
+        case(
             "RECITE_FRESH001",
             "diagnostic-fresh-001",
             [
@@ -354,7 +381,7 @@ fn every_remaining_resource_preserves_its_compatibility_message() {
     let catalog =
         UiCatalog::load_default().unwrap_or_else(|error| panic!("default catalog: {error}"));
     let cases = cases();
-    assert_eq!(cases.len(), 41);
+    assert_eq!(cases.len(), 45);
     for case in cases {
         let expected = case.expected.clone();
         assert_eq!(render(&catalog, case), expected);

@@ -271,6 +271,14 @@ choices = ["bounty_accept"]
 arms = ["src/bounty.recite:25:1#else"]
 ```
 
+What no fixture could ever reach is listed on its own, with a warning on stderr that says why. In
+JSON, each item has `reachable` and the warnings are in `diagnostics`. Warnings don't change the
+exit code.
+
+`--generate-missing` writes fixtures for the missing parts that can be reached, in the folder
+`[discovery].fixtures` selects from. It never overwrites a file. It needs a project, and doesn't
+take an asset, `--block` or `--fixture`.
+
 ### `recite play [OPTIONS] [--scene <SCENE>] [--block <BLOCK>] [PATH]`
 
 Interactive playback for writers. Builds a project folder in memory (or loads a `.recitec` asset)

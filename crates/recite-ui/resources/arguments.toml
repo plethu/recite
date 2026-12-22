@@ -1443,6 +1443,29 @@ key = "string"
 kind = "string"
 key = "string"
 
+[arguments."cli-coverage-unmet-unreachable"]
+kind = "string"
+key = "string"
+
+[arguments."cli-coverage-unreachable-heading"]
+block = "string"
+
+[arguments."cli-coverage-starter"]
+fixture = "string"
+kind = "string"
+key = "string"
+
+[arguments."cli-coverage-starter-stuck"]
+kind = "string"
+key = "string"
+
+[arguments."cli-coverage-unreachable-block"]
+key = "string"
+location = "string"
+
+[arguments."cli-error-coverage-fixture-pattern"]
+fixture = "string"
+
 [arguments."cli-error-coverage-requirements"]
 path = "string"
 source = "string"

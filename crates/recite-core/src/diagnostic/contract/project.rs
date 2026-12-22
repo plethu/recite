@@ -1,6 +1,7 @@
 use super::arguments::{
-    AssetSource, AssetVersion, ChoiceId, ChoiceIdSceneId, Detail, SceneId, SceneIdAsset,
-    SceneIdAssetDetail, SceneIdBlock, SceneIdParticipant, SceneIdParticipantAsset, Suggestion,
+    AssetSource, AssetVersion, BlockId, ChoiceId, ChoiceIdCondition, ChoiceIdSceneId, Condition,
+    Detail, Function, SceneId, SceneIdAsset, SceneIdAssetDetail, SceneIdBlock, SceneIdParticipant,
+    SceneIdParticipantAsset, Suggestion,
 };
 
 diagnostic_contracts! {
@@ -22,11 +23,19 @@ diagnostic_contracts! {
             ("RECITE_PROJECT010", "diagnostic-project-010");
         MALFORMED_FIXTURE: Detail = ("RECITE_PROJECT011", "diagnostic-project-011");
         UNKNOWN_FIXTURE_SCENE: SceneId = ("RECITE_PROJECT012", "diagnostic-project-012");
+        BRANCH_NEVER_RUNS: Condition = ("RECITE_PROJECT013", "diagnostic-project-013");
+        CHOICE_NEVER_AVAILABLE: ChoiceIdCondition =
+            ("RECITE_PROJECT014", "diagnostic-project-014");
+        SCENE_CANNOT_END: BlockId = ("RECITE_PROJECT015", "diagnostic-project-015");
+        SILENT_LOOP: BlockId = ("RECITE_PROJECT016", "diagnostic-project-016");
     }
     auxiliary {
         DUPLICATE_SCENE_RELATED: () = "diagnostic-project-002-related";
         UNKNOWN_FIXTURE_CHOICE_SUGGESTION: Suggestion = "diagnostic-project-009-help-suggestion";
         FIXTURE_CHOICE_RELATED: () = "diagnostic-project-010-related";
         UNKNOWN_FIXTURE_SCENE_SUGGESTION: Suggestion = "diagnostic-project-012-help-suggestion";
+        BRANCH_NEVER_RUNS_RELATED: Condition = "diagnostic-project-013-related";
+        BRANCH_NEVER_RUNS_SCHEMA: Function = "diagnostic-project-013-help-schema";
+        SILENT_LOOP_RELATED: Condition = "diagnostic-project-016-related";
     }
 }

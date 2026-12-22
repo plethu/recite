@@ -1,25 +1,34 @@
 //! `coverage`: which dialogue a set of runtime fixtures reached.
 
+mod generate;
+mod json;
 mod report;
+mod requirements;
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::authoring::{
-    ArmKey, CoverageUnit, FixtureIdentity, FixtureRun, coverage_report,
+    CoverageError, CoverageUnit, FixtureIdentity, FixtureRun, ScenePaths, coverage_report,
 };
+use recite_core::BlockId;
 use recite_core::compiled::CompiledDialogue;
-use recite_core::{BlockId, ChoiceId, LineId};
-use serde::Deserialize;
+
+use generate::Missing;
 
 use crate::args::{CoverageArgs, ReportFormat};
+use crate::diagnostics::{diagnostic_records, report_diagnostics_in};
 use crate::dialogue_locale::LoadedDialoguePreview;
 use crate::error::{CliError, ProjectDefaultError};
-use crate::fs::{Scene, fixture_scene, project_here_or, warn_keyed_choices, warn_unnamed_scene};
+use crate::fs::{
+    Scene, fixture_scene, load_schema, project_here_or, warn_keyed_choices, warn_unnamed_scene,
+};
 use crate::i18n::Messages;
 use crate::runtime_fixture::{dialogue_preview_from_fixture, load_compiled_asset};
+use recite_config::{ProjectDiscoveryReport, discover_project};
 use recite_core::project::ProjectScene;
-use recite_fixture::{PlayedReplies, RuntimeFixture};
+use recite_core::schema::ProjectSchema;
+use recite_fixture::{PlayedReplies, RuntimeFixture, starter_fixtures};
 
 pub(super) fn run(
     args: &CoverageArgs,
@@ -38,12 +47,24 @@ pub(super) fn run(
         }
         None => project_scenes(args)?,
     };
-    let fixtures = fixture_paths(&scenes[0].asset, &args.fixture)?
+    let project = project_around(&scenes[0].asset);
+    let context = Context {
+        args,
+        schema: project.as_ref().and_then(declared_schema),
+        project,
+        required: args
+            .require
+            .as_deref()
+            .map(requirements::load)
+            .transpose()?,
+        messages,
+    };
+    let fixtures = fixture_paths(&scenes[0].asset, args)?
         .iter()
         .map(|path| SceneFixture::load(path, &project_scenes, stderr, messages))
         .collect::<Result<Vec<_>, _>>()?;
-    let required = args.require.as_deref().map(load_requirements).transpose()?;
     let mut unmet = false;
+    let mut missing = Vec::new();
     for (index, scene) in scenes.iter().enumerate() {
         if index > 0 {
             writeln!(stdout)?;
@@ -53,7 +74,10 @@ pub(super) fn run(
             .filter(|fixture| fixture.runs(scene))
             .map(|fixture| &fixture.loaded)
             .collect::<Vec<_>>();
-        unmet |= report_scene(args, scene, &fixtures, required.as_ref(), stdout, messages)?;
+        unmet |= context.report(scene, &fixtures, &mut missing, stdout, stderr)?;
+    }
+    if let (true, Some(project)) = (args.generate_missing, &context.project) {
+        generate::write(project.manifest(), &missing, stderr, messages)?;
     }
     if unmet {
         return Err(CliError::Diagnostics);
@@ -120,38 +144,94 @@ impl SceneFixture {
     }
 }
 
-/// Reports one scene's coverage; whether it left a required unit unmet.
-fn report_scene(
-    args: &CoverageArgs,
-    scene: &Scene,
-    fixtures: &[&LoadedFixture],
-    required: Option<&Vec<CoverageUnit>>,
-    stdout: &mut dyn Write,
-    messages: &Messages,
-) -> Result<bool, CliError> {
-    let asset = load_compiled_asset(&scene.asset)?;
-    let runs = fixtures
-        .iter()
-        .map(|fixture| fixture.observe(&asset, &scene.block, args.max_steps))
-        .collect::<Result<Vec<_>, _>>()?;
-    let report = coverage_report(&asset, &BlockId::new(&scene.block)?, &runs).map_err(|error| {
-        CliError::MalformedCompiledAsset {
-            reason: error.to_string(),
-        }
-    })?;
-    let unmet = required.map(|required| report.unmet(required));
+struct Context<'a> {
+    args: &'a CoverageArgs,
+    project: Option<ProjectDiscoveryReport>,
+    schema: Option<ProjectSchema>,
+    required: Option<Vec<CoverageUnit>>,
+    messages: &'a Messages,
+}
 
-    match args.format {
-        ReportFormat::Text => {
-            report::write_text(stdout, messages, &scene.asset, &report, unmet.as_deref())?;
+impl Context<'_> {
+    /// Reports one scene's coverage; whether it left a required unit unmet.
+    fn report(
+        &self,
+        scene: &Scene,
+        fixtures: &[&LoadedFixture],
+        missing: &mut Vec<Missing>,
+        stdout: &mut dyn Write,
+        stderr: &mut dyn Write,
+    ) -> Result<bool, CliError> {
+        let asset = load_compiled_asset(&scene.asset)?;
+        let runs = fixtures
+            .iter()
+            .map(|fixture| fixture.observe(&asset, &scene.block, self.args.max_steps))
+            .collect::<Result<Vec<_>, _>>()?;
+        let entry = BlockId::new(&scene.block)?;
+        let malformed = |error: CoverageError| CliError::MalformedCompiledAsset {
+            reason: error.to_string(),
+        };
+        let report = coverage_report(&asset, &entry, &runs).map_err(malformed)?;
+        let paths = ScenePaths::new(&asset, &entry, self.schema.as_ref()).map_err(malformed)?;
+        let unmet = self.required.as_ref().map(|units| report.unmet(units));
+        let findings = paths.findings(&report);
+
+        match self.args.format {
+            ReportFormat::Text => {
+                report::write_text(
+                    stdout,
+                    self.messages,
+                    &scene.asset,
+                    &report,
+                    &paths,
+                    unmet.as_deref(),
+                )?;
+                if !findings.is_empty() {
+                    let root = self
+                        .project
+                        .as_ref()
+                        .map(|project| project.manifest().project_root());
+                    writeln!(stderr)?;
+                    report_diagnostics_in(stderr, self.messages, findings.iter(), root)?;
+                }
+            }
+            ReportFormat::Json => {
+                let findings = diagnostic_records(&findings)?;
+                let document = json::json(&report, &paths, &findings, unmet.as_deref());
+                serde_json::to_writer_pretty(&mut *stdout, &document)
+                    .map_err(|error| CliError::Io(error.into()))?;
+                writeln!(stdout)?;
+            }
         }
-        ReportFormat::Json => {
-            serde_json::to_writer_pretty(&mut *stdout, &report::json(&report, unmet.as_deref()))
-                .map_err(|error| CliError::Io(error.into()))?;
-            writeln!(stdout)?;
+        if self.args.generate_missing {
+            let starters = starter_fixtures(
+                &asset,
+                &entry,
+                scene.ids.first().map(String::as_str),
+                &paths,
+                &report,
+            )?;
+            missing.push(Missing::new(scene, starters, &paths, &report));
         }
+        Ok(unmet.is_some_and(|unmet| !unmet.is_empty()))
     }
-    Ok(unmet.is_some_and(|unmet| !unmet.is_empty()))
+}
+
+/// The project `asset` belongs to. Without one, or its schema, coverage only proves less.
+fn project_around(asset: &Path) -> Option<ProjectDiscoveryReport> {
+    let folder = asset
+        .parent()
+        .filter(|folder| !folder.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    discover_project(folder).ok()
+}
+
+fn declared_schema(project: &ProjectDiscoveryReport) -> Option<ProjectSchema> {
+    let manifest = project.manifest();
+    let key = manifest.schema_key().ok()??;
+    load_schema(&manifest.project_root().join(key.as_str()))
+        .ok()?
+        .schema
 }
 
 /// A fixture read once, to run from as many blocks as it needs.
@@ -216,53 +296,20 @@ impl LoadedFixture {
     }
 }
 
-fn fixture_paths(asset: &Path, explicit: &[PathBuf]) -> Result<Vec<PathBuf>, CliError> {
-    if explicit.is_empty() {
-        crate::fs::project_fixtures(asset)
-    } else {
-        Ok(explicit.to_vec())
+fn fixture_paths(asset: &Path, args: &CoverageArgs) -> Result<Vec<PathBuf>, CliError> {
+    if !args.fixture.is_empty() {
+        return Ok(args.fixture.clone());
     }
-}
-
-/// The units a project requires its fixtures to visit. There is deliberately no percentage gate.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Requirements {
-    #[serde(default)]
-    blocks: Vec<String>,
-    #[serde(default)]
-    lines: Vec<String>,
-    #[serde(default)]
-    choices: Vec<String>,
-    #[serde(default)]
-    arms: Vec<String>,
-}
-
-fn load_requirements(path: &Path) -> Result<Vec<CoverageUnit>, CliError> {
-    let source = std::fs::read_to_string(path).map_err(|source| CliError::Read {
-        path: path.to_owned(),
-        source,
-    })?;
-    let requirements: Requirements =
-        toml::from_str(&source).map_err(|source| CliError::CoverageRequirements {
-            path: path.to_owned(),
-            source,
-        })?;
-    let mut units = Vec::new();
-    for block in requirements.blocks {
-        units.push(CoverageUnit::Block(BlockId::new(block)?));
+    match crate::fs::project_fixtures(asset) {
+        Err(CliError::ProjectDefault(ProjectDefaultError::FixturesRequired))
+            if args.asset.is_none() =>
+        {
+            if args.generate_missing {
+                Ok(Vec::new())
+            } else {
+                Err(ProjectDefaultError::CoverageFixturesRequired.into())
+            }
+        }
+        paths => paths,
     }
-    for line in requirements.lines {
-        units.push(CoverageUnit::Line(LineId::new(line)?));
-    }
-    for choice in requirements.choices {
-        units.push(CoverageUnit::Choice(ChoiceId::new(choice)?));
-    }
-    units.extend(
-        requirements
-            .arms
-            .iter()
-            .map(|arm| CoverageUnit::Arm(ArmKey::parse(arm))),
-    );
-    Ok(units)
 }
