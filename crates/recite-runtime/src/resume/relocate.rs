@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use recite_core::{
     BlockId, ChoiceId,
-    compiled::{BlockIndex, CompiledDialogue},
+    compiled::{BlockIndex, CompiledAssetHeader, CompiledDialogue},
 };
 
 use crate::anchor::BlockDigests;
@@ -74,6 +74,23 @@ pub fn resume_session(
         .into());
     }
     resume_in(asset, view, &snapshot, options, &mut ResumeCache::default())
+}
+
+pub(super) fn ensure_same_asset_id(
+    expected: &CompiledAssetHeader,
+    actual: &CompiledAssetHeader,
+) -> Result<(), DialogueError> {
+    if expected.asset_id == actual.asset_id {
+        return Ok(());
+    }
+    Err(DialogueError::AssetMismatch {
+        expected_asset_id: expected.asset_id.as_str().to_owned(),
+        actual_asset_id: actual.asset_id.as_str().to_owned(),
+        expected_format_version: expected.format_version,
+        actual_format_version: actual.format_version,
+        expected_compiler_compatibility_version: expected.compiler_compatibility_version,
+        actual_compiler_compatibility_version: actual.compiler_compatibility_version,
+    })
 }
 
 /// [`resume_session`] for a snapshot already known to be in the current format and to name

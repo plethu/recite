@@ -18,11 +18,11 @@ use crate::traversal::AssetView;
 
 mod encoding;
 
-pub(crate) use encoding::{arguments_digest, call_digest, condition_digest};
 use encoding::{
-    write_bindings, write_interpolation_mode, write_len, write_optional_str, write_scalar,
-    write_str, write_tag, write_u32,
+    Encoding, write_bindings, write_interpolation_mode, write_len, write_optional_str,
+    write_scalar, write_str, write_tag, write_u32,
 };
+pub(crate) use encoding::{arguments_digest, call_digest, condition_digest};
 
 pub(crate) const DIGEST_LEN: usize = blake3::OUT_LEN;
 pub(crate) type Digest = [u8; DIGEST_LEN];
@@ -67,8 +67,8 @@ fn block_digests(
 ) -> Result<BlockDigests, DialogueError> {
     let mut writer = BlockWriter {
         asset,
-        content: blake3::Hasher::new(),
-        structure: blake3::Hasher::new(),
+        content: Encoding::default(),
+        structure: Encoding::default(),
     };
     writer.structural_tag(b"block");
     writer.structural_str(block.id.as_str());
@@ -76,15 +76,15 @@ fn block_digests(
     writer.metadata(block.metadata)?;
     writer.statements(block.statements)?;
     Ok(BlockDigests {
-        content: *writer.content.finalize().as_bytes(),
-        structure: *writer.structure.finalize().as_bytes(),
+        content: writer.content.digest(),
+        structure: writer.structure.digest(),
     })
 }
 
 struct BlockWriter<'a> {
     asset: AssetView<'a>,
-    content: blake3::Hasher,
-    structure: blake3::Hasher,
+    content: Encoding,
+    structure: Encoding,
 }
 
 impl BlockWriter<'_> {

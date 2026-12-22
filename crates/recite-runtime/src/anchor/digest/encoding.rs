@@ -11,110 +11,140 @@ use recite_core::{
 
 use super::Digest;
 
+/// Hashes in blocks this long, because the hasher is slow over a few bytes at a time.
+const BUFFERED: usize = 1024;
+
+pub(super) struct Encoding {
+    hasher: blake3::Hasher,
+    buffer: [u8; BUFFERED],
+    filled: usize,
+}
+
+impl Default for Encoding {
+    fn default() -> Self {
+        Self {
+            hasher: blake3::Hasher::new(),
+            buffer: [0; BUFFERED],
+            filled: 0,
+        }
+    }
+}
+
+impl Encoding {
+    pub(super) fn update(&mut self, bytes: &[u8]) {
+        if bytes.len() > BUFFERED - self.filled {
+            self.hasher.update(&self.buffer[..self.filled]);
+            self.filled = 0;
+        }
+        if bytes.len() > BUFFERED {
+            self.hasher.update(bytes);
+            return;
+        }
+        let end = self.filled + bytes.len();
+        self.buffer[self.filled..end].copy_from_slice(bytes);
+        self.filled = end;
+    }
+
+    pub(super) fn digest(mut self) -> Digest {
+        self.hasher.update(&self.buffer[..self.filled]);
+        *self.hasher.finalize().as_bytes()
+    }
+}
+
 pub(crate) fn condition_digest(condition: &CompiledConditionExpression) -> Digest {
-    let mut hasher = blake3::Hasher::new();
-    write_condition(&mut hasher, condition);
-    *hasher.finalize().as_bytes()
+    let mut encoding = Encoding::default();
+    write_condition(&mut encoding, condition);
+    encoding.digest()
 }
 
 pub(crate) fn call_digest(function: &str, arguments: &[CompiledArgument]) -> Digest {
-    let mut hasher = blake3::Hasher::new();
-    write_call(&mut hasher, function, arguments);
-    *hasher.finalize().as_bytes()
+    let mut encoding = Encoding::default();
+    write_call(&mut encoding, function, arguments);
+    encoding.digest()
 }
 
 pub(crate) fn arguments_digest(arguments: &[CompiledArgument]) -> Digest {
-    let mut hasher = blake3::Hasher::new();
-    write_arguments(&mut hasher, arguments);
-    *hasher.finalize().as_bytes()
+    let mut encoding = Encoding::default();
+    write_arguments(&mut encoding, arguments);
+    encoding.digest()
 }
 
-pub(super) fn write_condition(
-    hasher: &mut blake3::Hasher,
-    condition: &CompiledConditionExpression,
-) {
+pub(super) fn write_condition(encoding: &mut Encoding, condition: &CompiledConditionExpression) {
     match condition {
         CompiledConditionExpression::Call(call) => {
-            write_tag(hasher, b"call");
-            write_call(hasher, &call.function, &call.args);
+            write_tag(encoding, b"call");
+            write_call(encoding, &call.function, &call.args);
         }
         CompiledConditionExpression::And(terms) => {
-            write_tag(hasher, b"and");
-            write_len(hasher, terms.len());
+            write_tag(encoding, b"and");
+            write_len(encoding, terms.len());
             for term in terms {
-                write_condition(hasher, term);
+                write_condition(encoding, term);
             }
         }
         CompiledConditionExpression::Or(terms) => {
-            write_tag(hasher, b"or");
-            write_len(hasher, terms.len());
+            write_tag(encoding, b"or");
+            write_len(encoding, terms.len());
             for term in terms {
-                write_condition(hasher, term);
+                write_condition(encoding, term);
             }
         }
         CompiledConditionExpression::Not(term) => {
-            write_tag(hasher, b"not");
-            write_condition(hasher, term);
+            write_tag(encoding, b"not");
+            write_condition(encoding, term);
         }
     }
 }
 
-pub(super) fn write_call(
-    hasher: &mut blake3::Hasher,
-    function: &str,
-    arguments: &[CompiledArgument],
-) {
-    write_str(hasher, function);
-    write_arguments(hasher, arguments);
+pub(super) fn write_call(encoding: &mut Encoding, function: &str, arguments: &[CompiledArgument]) {
+    write_str(encoding, function);
+    write_arguments(encoding, arguments);
 }
 
-pub(super) fn write_arguments(hasher: &mut blake3::Hasher, arguments: &[CompiledArgument]) {
-    write_len(hasher, arguments.len());
+pub(super) fn write_arguments(encoding: &mut Encoding, arguments: &[CompiledArgument]) {
+    write_len(encoding, arguments.len());
     for argument in arguments {
         match argument {
             CompiledArgument::Identifier(identifier) => {
-                write_tag(hasher, b"identifier");
-                write_str(hasher, identifier);
+                write_tag(encoding, b"identifier");
+                write_str(encoding, identifier);
             }
             CompiledArgument::Value(value) => {
-                write_tag(hasher, b"value");
-                write_scalar(hasher, value);
+                write_tag(encoding, b"value");
+                write_scalar(encoding, value);
             }
         }
     }
 }
 
-pub(super) fn write_scalar(hasher: &mut blake3::Hasher, value: &ScalarValue) {
+pub(super) fn write_scalar(encoding: &mut Encoding, value: &ScalarValue) {
     match value {
         ScalarValue::String(value) => {
-            write_tag(hasher, b"string");
-            write_str(hasher, value);
+            write_tag(encoding, b"string");
+            write_str(encoding, value);
         }
         ScalarValue::Integer(value) => {
-            write_tag(hasher, b"integer");
-            hasher.update(&value.to_le_bytes());
+            write_tag(encoding, b"integer");
+            encoding.update(&value.to_le_bytes());
         }
         ScalarValue::Float(value) => {
-            write_tag(hasher, b"float");
-            hasher.update(&value.to_bits().to_le_bytes());
+            write_tag(encoding, b"float");
+            encoding.update(&value.to_bits().to_le_bytes());
         }
         ScalarValue::Boolean(value) => {
-            write_tag(hasher, b"boolean");
-            hasher.update(&[u8::from(*value)]);
+            write_tag(encoding, b"boolean");
+            encoding.update(&[u8::from(*value)]);
         }
     }
 }
 
-pub(super) fn write_bindings(
-    hasher: &mut blake3::Hasher,
-    bindings: &[CompiledInterpolationBinding],
-) {
-    write_len(hasher, bindings.len());
+pub(super) fn write_bindings(encoding: &mut Encoding, bindings: &[CompiledInterpolationBinding]) {
+    write_len(encoding, bindings.len());
     for binding in bindings {
-        write_str(hasher, &binding.name);
-        write_str(hasher, &binding.value);
+        write_str(encoding, &binding.name);
+        write_str(encoding, &binding.value);
         write_tag(
-            hasher,
+            encoding,
             match binding.value_type {
                 InterpolationType::String => b"string",
                 InterpolationType::Integer => b"integer",
@@ -125,12 +155,9 @@ pub(super) fn write_bindings(
     }
 }
 
-pub(super) fn write_interpolation_mode(
-    hasher: &mut blake3::Hasher,
-    mode: CompiledInterpolationMode,
-) {
+pub(super) fn write_interpolation_mode(encoding: &mut Encoding, mode: CompiledInterpolationMode) {
     write_tag(
-        hasher,
+        encoding,
         match mode {
             CompiledInterpolationMode::Current => b"current",
             CompiledInterpolationMode::Legacy => b"legacy",
@@ -138,33 +165,36 @@ pub(super) fn write_interpolation_mode(
     );
 }
 
-pub(super) fn write_optional_str(hasher: &mut blake3::Hasher, value: Option<&str>) {
+pub(super) fn write_optional_str(encoding: &mut Encoding, value: Option<&str>) {
     match value {
         Some(value) => {
-            write_tag(hasher, b"some");
-            write_str(hasher, value);
+            write_tag(encoding, b"some");
+            write_str(encoding, value);
         }
-        None => write_tag(hasher, b"none"),
+        None => write_tag(encoding, b"none"),
     }
 }
 
-pub(super) fn write_tag(hasher: &mut blake3::Hasher, tag: &[u8]) {
-    write_bytes(hasher, tag);
+pub(super) fn write_tag(encoding: &mut Encoding, tag: &[u8]) {
+    write_bytes(encoding, tag);
 }
 
-pub(super) fn write_str(hasher: &mut blake3::Hasher, value: &str) {
-    write_bytes(hasher, value.as_bytes());
+pub(super) fn write_str(encoding: &mut Encoding, value: &str) {
+    write_bytes(encoding, value.as_bytes());
 }
 
-pub(super) fn write_bytes(hasher: &mut blake3::Hasher, bytes: &[u8]) {
-    write_len(hasher, bytes.len());
-    hasher.update(bytes);
+pub(super) fn write_bytes(encoding: &mut Encoding, bytes: &[u8]) {
+    write_len(encoding, bytes.len());
+    encoding.update(bytes);
 }
 
-pub(super) fn write_u32(hasher: &mut blake3::Hasher, value: u32) {
-    hasher.update(&value.to_le_bytes());
+pub(super) fn write_u32(encoding: &mut Encoding, value: u32) {
+    encoding.update(&value.to_le_bytes());
 }
 
-pub(super) fn write_len(hasher: &mut blake3::Hasher, len: usize) {
-    hasher.update(&(len as u64).to_le_bytes());
+pub(super) fn write_len(encoding: &mut Encoding, len: usize) {
+    encoding.update(&(len as u64).to_le_bytes());
 }
+
+#[cfg(test)]
+mod tests;

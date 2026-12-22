@@ -30,4 +30,4 @@ pub use session::{
     ReciteOwner, ReciteRequest, ReciteRestore, ReciteSession, ReciteSessionRequest, ReciteStart,
 };
 
-pub use recite_adapter::{AdapterError, AdapterErrorKind, ReciteDialogueCatalog};
+pub use recite_adapter::{AdapterError, AdapterErrorKind, ReciteDialogueCatalog, ReloadFallback};

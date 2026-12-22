@@ -10,6 +10,9 @@ use crate::asset::{AssetCache, CachedRevision, ReciteRevision};
 use crate::context::SessionHost;
 use crate::output::{OutputSequence, ReciteOutputValue};
 
+#[cfg(debug_assertions)]
+mod reload;
+
 /// One session and the compiled revision it plays, whether a resource or an entity holds it. Bevy
 /// entity IDs and handles never enter its snapshots.
 #[derive(Debug, Default)]
@@ -18,6 +21,8 @@ pub(super) struct SessionState {
     variant: Option<String>,
     active_revision: Option<ReciteRevision>,
     next_sequence: OutputSequence,
+    #[cfg(debug_assertions)]
+    reloading: reload::Reloading,
 }
 
 impl SessionState {
@@ -44,9 +49,15 @@ impl SessionState {
         let value = self
             .apply(&SessionHost { world, entity }, request)
             .unwrap_or_else(|error| ReciteOutputValue::Error { error, handle_id });
+        #[cfg(debug_assertions)]
+        self.reloading.follow(handle_id, &value);
+        (self.number(), value)
+    }
+
+    fn number(&mut self) -> OutputSequence {
         let sequence = self.next_sequence;
         self.next_sequence.advance();
-        (sequence, value)
+        sequence
     }
 
     fn apply(

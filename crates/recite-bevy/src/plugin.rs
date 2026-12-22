@@ -4,6 +4,8 @@ use bevy_ecs::schedule::{IntoScheduleConfigs, SystemSet};
 
 use crate::asset::{AssetCache, failed_assets, refresh_assets};
 use crate::context::{ReciteCatalog, ReciteConditions, ReciteInterpolation};
+#[cfg(debug_assertions)]
+use crate::session::reload_sessions;
 use crate::session::{RequestCursors, process_requests};
 use crate::{
     ReciteAssetStatus, ReciteDialogueAsset, ReciteDialogueLoader, ReciteOutput, ReciteOwner,
@@ -19,7 +21,8 @@ pub enum ReciteSet {
     Output,
 }
 
-/// Bevy asset, message and session integration.
+/// Bevy asset, message and session integration. In builds with debug assertions, running sessions
+/// move to a reloaded asset.
 pub struct RecitePlugin;
 
 impl Plugin for RecitePlugin {
@@ -54,5 +57,13 @@ impl Plugin for RecitePlugin {
                     .in_set(ReciteSet::PrepareContext),
             )
             .add_systems(Update, process_requests.in_set(ReciteSet::ProcessRequests));
+        // Shipped dialogue doesn't change under a player, so release builds leave this out.
+        #[cfg(debug_assertions)]
+        app.add_systems(
+            Update,
+            reload_sessions
+                .after(process_requests)
+                .in_set(ReciteSet::ProcessRequests),
+        );
     }
 }

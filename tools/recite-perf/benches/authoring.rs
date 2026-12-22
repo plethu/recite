@@ -31,6 +31,8 @@ mod schema;
 mod schema_workspace;
 #[path = "support/script.rs"]
 mod script;
+#[path = "support/session_moves.rs"]
+mod session_moves;
 #[path = "support/ui.rs"]
 mod ui;
 #[path = "support/untranslated.rs"]
@@ -250,6 +252,12 @@ fn fixture_choices(
 fn scene_reach(input: scene_paths::Input) -> scene_paths::Explored {
     black_box(scene_paths::run(input))
 }
+#[library_benchmark(teardown=session_moves::validate)]
+#[bench::files_40(args=(40),setup=session_moves::prepare)]
+#[bench::files_400(args=(400),setup=session_moves::prepare)]
+fn session_reload(input: session_moves::Input) -> session_moves::Moved {
+    black_box(session_moves::run(input))
+}
 
-library_benchmark_group!(name=authoring_workflows;config=budget::budget(AUTHORING_INSTRUCTIONS_PERCENT);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_document_symbols,lsp_workspace_symbols,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build,prose_clean,prose_files,format_document,editor_presentation,fixture_run,dialogue_change_report,dialogue_script,untranslated_text,fixture_choices,scene_reach);
+library_benchmark_group!(name=authoring_workflows;config=budget::budget(AUTHORING_INSTRUCTIONS_PERCENT);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_document_symbols,lsp_workspace_symbols,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build,prose_clean,prose_files,format_document,editor_presentation,fixture_run,dialogue_change_report,dialogue_script,untranslated_text,fixture_choices,scene_reach,session_reload);
 main!(library_benchmark_groups = authoring_workflows);

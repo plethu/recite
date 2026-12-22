@@ -12,6 +12,7 @@ mod landmarks;
 mod locate;
 mod matching;
 mod outcome;
+mod reload;
 mod relocate;
 
 pub use impact::{
@@ -22,4 +23,5 @@ pub use outcome::{
     PromptResume, ResumeFallback, ResumeFallbackReason, ResumeLandmark, ResumeLevel, ResumeOptions,
     ResumeReport, SessionResume,
 };
+pub use reload::reload_session;
 pub use relocate::{resume_session, resume_session_messagepack};

@@ -1,7 +1,7 @@
 use bevy_asset::AssetId;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::message::Message;
-use recite_adapter::AdapterError;
+use recite_adapter::{AdapterError, ReloadFallback};
 use recite_runtime::DialogueEvent;
 use recite_runtime::resume::{ResumeFallback, ResumeReport};
 
@@ -49,6 +49,15 @@ pub enum ReciteOutputValue {
     /// A save could not resume in the current revision and no session is
     /// active. The fallback returns the saved block and effects.
     ResumeFallback(Box<ResumeFallback>),
+    /// The session moved onto its asset's new revision, which only builds with debug assertions do.
+    /// `events` is what the player is already
+    /// looking at as it reads now, so replace the text of the lines and choices with the same IDs.
+    Reloaded {
+        report: ResumeReport,
+        events: Vec<DialogueEvent>,
+    },
+    /// The session's place isn't in its asset's new revision, so it keeps playing the old one.
+    ReloadFallback(ReloadFallback),
     Snapshot(Vec<u8>),
     Ended,
     Error {

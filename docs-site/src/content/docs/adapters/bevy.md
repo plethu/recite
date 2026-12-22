@@ -132,7 +132,7 @@ fn handle_outputs(
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ReciteOwner`                                 | Singleton resource owning the main conversation's session.                                                                                                                      |
 | `ReciteRequest`                               | `Start(ReciteStart)` (or `ReciteRequest::start(handle)`), `SelectChoice(ChoiceId)`, `RecheckPrompt`, `AcknowledgeEffect`, `Snapshot`, `Restore(ReciteRestore)`, `End`.          |
-| `ReciteOutput`                                | Ordered response with monotonic sequence (`Dialogue`, `Snapshot`, `Resumed`, `ResumeFallback`, `Error`).                                                                        |
+| `ReciteOutput`                                | Ordered response with monotonic sequence (`Dialogue`, `Snapshot`, `Resumed`, `ResumeFallback`, `Reloaded`, `ReloadFallback`, `Error`).                                          |
 | `ReciteConditions`                            | Pure read-only condition callbacks (`(&World, &ConditionQuery) -> Result<ConditionValue, ConditionEvaluationError>`). `register_with_session` also passes the session's entity. |
 | `ReciteCatalog`                               | Optional gettext PO catalogues (`ReciteCatalog.0.import_po(locale, path, text)`), borrowed on every step.                                                                       |
 | `ReciteInterpolation`                         | Caller-owned placeholder values (kept separate from serialised saves).                                                                                                          |
@@ -210,6 +210,13 @@ requests.write(ReciteRequest::Restore(restore));
 Restore emits `ReciteOutputValue::Resumed { report, events }` or
 `ReciteOutputValue::ResumeFallback(fallback)`. See
 [Patching a shipped game](/guides/patching-saves/).
+
+### Reloading a running session
+
+In debug builds, running sessions move onto a reloaded `.recitec` automatically. When
+`ReciteOutputValue::Reloaded` arrives, replace the text on screen with the lines and choices in its
+`events`, which keep their IDs. If your edit removed the session's place, it keeps playing the old
+version.
 
 ## Schema export and refresh
 

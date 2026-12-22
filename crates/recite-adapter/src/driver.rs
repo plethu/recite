@@ -10,8 +10,10 @@ use recite_runtime::{
 use crate::{AdapterError, AdapterErrorKind, AdapterResult, LoadedDialogue};
 
 mod drain;
+mod reload;
 mod restore;
 use drain::{drain_after_event, drain_from_next};
+pub use reload::{ReloadFallback, ReloadOutcome, ReloadRequest};
 pub use restore::{PreparedRestore, RestoreOutcome};
 
 /// Distinguishes traversal errors from a host's fallible output encoding.
@@ -270,16 +272,7 @@ impl SessionDriver {
                 Some(event) => drain_after_event(asset, trial, context, resolution, event)?,
                 None => drain_from_next(asset, trial, context, resolution)?,
             };
-            let observed = events
-                .iter()
-                .filter_map(|event| match event {
-                    DialogueEvent::Prompt { choices, .. } => {
-                        Some(choices.iter().map(|choice| choice.id.clone()))
-                    }
-                    _ => None,
-                })
-                .flatten()
-                .collect::<BTreeSet<_>>();
+            let observed = prompt_choices(&events);
             let output = encode(events).map_err(DriverError::Output)?;
             Ok::<_, DriverError<E>>((output, observed))
         })?;
@@ -289,6 +282,19 @@ impl SessionDriver {
         self.observed_choices.extend(observed);
         Ok(output)
     }
+}
+
+fn prompt_choices(events: &[DialogueEvent]) -> BTreeSet<ChoiceId> {
+    events
+        .iter()
+        .filter_map(|event| match event {
+            DialogueEvent::Prompt { choices, .. } => {
+                Some(choices.iter().map(|choice| choice.id.clone()))
+            }
+            _ => None,
+        })
+        .flatten()
+        .collect()
 }
 
 fn classify_choice_error(error: DialogueError, previously_observed: bool) -> AdapterError {
