@@ -20,6 +20,8 @@ valid:
   - "struct Summary { exact: usize, fallback: usize, deferred: usize }"
   - "struct Reach { arms_taken: usize, pages_visited: Option<usize> }"
   - "enum Notice { Read(usize), BlocksRead(usize) }"
+  - "struct Cursor { next: usize, lines_expected: usize }"
+  - "enum Notice { Next(usize), LinesExpected(usize) }"
 invalid:
   - "fn input(&self, player: usize) {}"
   - "fn seat(local: Option<usize>) {}"
@@ -49,3 +51,6 @@ invalid:
   - "struct Change { entry_edited: Option<usize> }"
   - "enum Notice { BlockRead(usize) }"
   - "enum Notice { PageVisited(usize) }"
+  - "struct Queue { choice_next: usize }"
+  - "fn check(block_expected: usize, block_actual: usize) {}"
+  - "enum Notice { ChoiceNext(usize) }"

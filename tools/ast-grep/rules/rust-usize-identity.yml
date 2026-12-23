@@ -28,7 +28,7 @@ note: |
 
 utils:
   counting-name:
-    regex: "[^su]s$|(^|_|#|&)(len|length|count|size|capacity|index|idx|offset|width|height|depth|limit|max|min|maximum|minimum|expected|actual|cap|total|budget|position|start|end|cursor|line|column|row|stride|rank|radius|degree|threshold|next|mtu|indent|byte|line_number|longest)$|^&?([a-z_]*[^su]s_)?(required|found|used|remaining|attempted|removed|added|filled|saved|taken|listed|allocated|skipped|written|read|visited|upgraded|relocated|edited)$|^(exact|fallback|unchanged_block|offered_only|already_present|deferred|immediate|blocking)$|^bytes_|^(r#)?[a-z][a-z0-9]?$|^_"
+    regex: "[^su]s$|(^|_|#|&)(len|length|count|size|capacity|index|idx|offset|width|height|depth|limit|max|min|maximum|minimum|cap|total|budget|position|start|end|cursor|line|column|row|stride|rank|radius|degree|threshold|mtu|indent|byte|line_number|longest)$|^&?([a-z_]*[^su]s_)?(expected|actual|required|found|used|remaining|next|attempted|removed|added|filled|saved|taken|listed|allocated|skipped|written|read|visited|upgraded|relocated|edited)$|^(exact|fallback|unchanged_block|offered_only|already_present|deferred|immediate|blocking)$|^bytes_|^(r#)?[a-z][a-z0-9]?$|^_"
 
 rule:
   any:
@@ -55,7 +55,7 @@ rule:
         - not:
             has:
               field: name
-              regex: "[^su]s$|(Len|Length|Count|Size|Capacity|Index|Idx|Offset|Width|Height|Depth|Limit|Max|Min|Maximum|Minimum|Expected|Actual|Cap|Total|Budget|Position|Start|End|Cursor|Line|Column|Row|Stride|Rank|Radius|Degree|Threshold|Next|Mtu|TooLarge|TooLong|TooMany|Indent|Byte|LineNumber|Longest)$|^([A-Za-z]*[^su]s)?(Required|Found|Used|Remaining|Attempted|Removed|Added|Filled|Saved|Taken|Listed|Allocated|Skipped|Written|Read|Visited|Upgraded|Relocated|Edited)$"
+              regex: "[^su]s$|(Len|Length|Count|Size|Capacity|Index|Idx|Offset|Width|Height|Depth|Limit|Max|Min|Maximum|Minimum|Cap|Total|Budget|Position|Start|End|Cursor|Line|Column|Row|Stride|Rank|Radius|Degree|Threshold|Mtu|TooLarge|TooLong|TooMany|Indent|Byte|LineNumber|Longest)$|^([A-Za-z]*[^su]s)?(Expected|Actual|Required|Found|Used|Remaining|Next|Attempted|Removed|Added|Filled|Saved|Taken|Listed|Allocated|Skipped|Written|Read|Visited|Upgraded|Relocated|Edited)$"
     - kind: function_type
       has:
         kind: parameters
