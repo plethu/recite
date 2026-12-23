@@ -94,7 +94,7 @@ impl ShapedText {
             self.shaped.push(shaped);
             return self.shaped.len() - 1;
         }
-        let active = self.active;
+        let active = self.active_index;
         let index = (0..self.shaped.len())
             .filter(|index| *index != active)
             .min_by_key(|index| self.shaped[*index].last_used)

@@ -11,7 +11,7 @@ use recite_compiler::authoring::{
 };
 use recite_core::BlockId;
 use recite_core::compiled::{
-    CompiledDialogue, CompiledDivertTarget, CompiledStatementKind, StatementRange,
+    BlockIndex, CompiledDialogue, CompiledDivertTarget, CompiledStatementKind, StatementRange,
 };
 use recite_core::project::ProjectScene;
 use recite_fixture::{FixtureError, FixtureLoadError, load_identified_fixture, observe_coverage};
@@ -230,14 +230,15 @@ fn position(gap: &Gap) -> (&str, u32, u32) {
 /// conditions say.
 fn reachable(dialogue: &CompiledDialogue, entry: &BlockId) -> BTreeSet<BlockId> {
     let mut found = BTreeSet::new();
-    let mut pending = dialogue
-        .blocks
-        .iter()
-        .position(|block| &block.id == entry)
+    let mut pending = (0..)
+        .map(BlockIndex::new)
+        .zip(&dialogue.blocks)
+        .find(|(_, block)| &block.id == entry)
+        .map(|(index, _)| index)
         .into_iter()
         .collect::<Vec<_>>();
     while let Some(index) = pending.pop() {
-        let block = &dialogue.blocks[index];
+        let block = &dialogue.blocks[index.as_u32() as usize];
         if !found.insert(block.id.clone()) {
             continue;
         }
@@ -256,12 +257,12 @@ fn reachable(dialogue: &CompiledDialogue, entry: &BlockId) -> BTreeSet<BlockId> 
 fn exits(
     dialogue: &CompiledDialogue,
     statement: &CompiledStatementKind,
-    blocks: &mut Vec<usize>,
+    blocks: &mut Vec<BlockIndex>,
     ranges: &mut Vec<StatementRange>,
 ) {
     let mut divert = |target: &CompiledDivertTarget| {
         if let CompiledDivertTarget::Block(target) = target {
-            blocks.push(target.as_u32() as usize);
+            blocks.push(*target);
         }
     };
     match statement {

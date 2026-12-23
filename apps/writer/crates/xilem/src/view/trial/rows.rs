@@ -7,6 +7,8 @@ use crate::presentation::control_style::{ControlStyle, styled};
 use crate::presentation::row::named_row;
 use crate::presentation::sheet_text::sheet_text;
 use crate::presentation::{FACE, Icon, SMALL, Sheet, mark};
+use recite_writer_app::reading::ReplyNumber;
+use recite_writer_model::OfferedChoice;
 
 /// A numbered reply as the galley sets one: the number in the margin column, "REPLIES" beside
 /// the first, and the text on the measure. The whole row is the reply's button, its number its
@@ -20,7 +22,7 @@ pub(super) fn reply(
 ) -> impl WidgetView<Writer> + use<> {
     let page = Page::of(state);
     let inset = control_inset(state.ui_scale());
-    let number = index + 1;
+    let number = ReplyNumber::at(index);
     let margin = (grid.margin > 0.).then(|| {
         let narrowed = Grid {
             margin: (grid.margin - inset).max(0.),
@@ -60,7 +62,7 @@ pub(super) fn reply(
             ))
             .cross_axis_alignment(CrossAxisAlignment::FirstBaseline)
             .gap(gap.px()),
-            move |state: &mut Writer| state.choose_preview(index),
+            move |state: &mut Writer| state.choose_preview(OfferedChoice::new(index)),
             disabled,
         )
         // The first reply takes focus when a step's Continue or chosen reply goes away.

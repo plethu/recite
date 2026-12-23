@@ -11,7 +11,7 @@ use crate::presentation::print;
 use crate::presentation::space;
 use crate::presentation::tokens::size;
 use crate::presentation::{Page, Sheet, Type};
-use crate::reading::{Content, Row};
+use crate::reading::{Content, Row, RowIndex};
 use recite_core::DocumentKey;
 use recite_writer_model::{AnalysisStamp, RouteOwner};
 mod controls;
@@ -27,7 +27,7 @@ use xilem::{AnyWidgetView, masonry::kurbo::Axis, style::Padding};
 #[derive(Clone, PartialEq)]
 enum RowIdentity {
     Passage(DocumentKey, String),
-    Structural(AnalysisStamp, usize),
+    Structural(AnalysisStamp, RowIndex),
 }
 
 pub(super) fn empty(state: &Writer) -> impl WidgetView<Writer> + use<> {
@@ -66,7 +66,7 @@ pub(super) fn block(state: &Writer, id: &str, rows: &[Row]) -> impl WidgetView<W
                 ),
                 _ => RowIdentity::Structural(
                     state.session.model().document().analysis_stamp(),
-                    index,
+                    RowIndex::new(index),
                 ),
             };
             (

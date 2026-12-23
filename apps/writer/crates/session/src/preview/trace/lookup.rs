@@ -1,4 +1,5 @@
 use super::Field;
+use recite_core::po::PluralArm;
 use recite_runtime::{
     LocalizedLookupTrace, PluralLineTrace,
     localisation::{LocaleLookupOutcome, PluralResolutionOutcome, TextDomain},
@@ -84,11 +85,15 @@ pub(super) fn plural<'a>(
         7 => Field::optional("Matched key", matched.map(|m| m.key.as_str())),
         8 => Field::text(
             "Matched plural form",
-            plural_form(outcome.matched_arm(lookup.selected_arm)),
+            plural_form(outcome.matched_arm(lookup.selected_arm).map(PluralArm::new)),
         ),
         9 => Field::text(
             "Source fallback form",
-            plural_form(outcome.source_fallback_arm(lookup.selected_arm)),
+            plural_form(
+                outcome
+                    .source_fallback_arm(lookup.selected_arm)
+                    .map(PluralArm::new),
+            ),
         ),
         10 => Field::display("Lookup attempts", lookup.resolution.attempts.len()),
         index => {
@@ -109,7 +114,7 @@ pub(super) fn plural<'a>(
                 ),
                 3 => Field::text(
                     format!("Attempt {} · Plural form", index / 5 + 1),
-                    plural_form(attempt.selected_arm),
+                    plural_form(attempt.selected_arm.map(PluralArm::new)),
                 ),
                 _ => Field::text(
                     format!("Attempt {} · Outcome", index / 5 + 1),
@@ -125,6 +130,6 @@ pub(super) fn plural<'a>(
     })
 }
 /// Shows a one-based plural form, or "None".
-fn plural_form(arm: Option<usize>) -> String {
-    arm.map_or_else(|| "None".into(), |arm| (arm + 1).to_string())
+fn plural_form(arm: Option<PluralArm>) -> String {
+    arm.map_or_else(|| "None".into(), |arm| (arm.index() + 1).to_string())
 }

@@ -63,17 +63,17 @@ fn connection_list(
 ) -> impl WidgetView<Writer> + use<> {
     const PAGE: usize = 4;
     let list = scene.connections.list(direction);
-    let indices = &list.indices;
+    let links = &list.links;
     let page = list.page;
     let heading = direction.label();
-    let pages = indices.len().div_ceil(PAGE).max(1);
-    let page = page.min(pages - 1);
-    let rows = indices
+    let pages = links.len().div_ceil(PAGE).max(1);
+    let page = page.within(pages);
+    let rows = links
         .iter()
-        .skip(page * PAGE)
+        .skip(page.first_item(PAGE))
         .take(PAGE)
         .map(|index| {
-            let link = &scene.projection.graph.links[*index];
+            let link = scene.projection.graph.link(*index);
             let target = direction.target(link);
             let id = target.to_owned();
             sized_box(
@@ -113,11 +113,11 @@ fn connection_list(
         })
         .collect::<Vec<_>>();
     flex_col((
-        label(state.ui_scale(), format!("{heading} · {}", indices.len())),
+        label(state.ui_scale(), format!("{heading} · {}", links.len())),
         flex_col(rows)
             .cross_axis_alignment(CrossAxisAlignment::Start)
             .gap(space::SIBLINGS.px()),
-        indices.is_empty().then(|| label(state.ui_scale(), "None")),
+        links.is_empty().then(|| label(state.ui_scale(), "None")),
         (pages > 1).then(|| {
             flex_row((
                 text_button(
@@ -125,21 +125,21 @@ fn connection_list(
                     format!("Previous {heading} connections"),
                     move |state: &mut Writer| {
                         if let Some(scene) = state.map_scene_mut() {
-                            scene.connections.list_mut(direction).page = page.saturating_sub(1);
+                            scene.connections.list_mut(direction).page = page.previous();
                         }
                     },
                 )
-                .disabled(page == 0),
+                .disabled(page.is_first()),
                 text_button(
                     state.ui_scale(),
                     format!("Next {heading} connections"),
                     move |state: &mut Writer| {
                         if let Some(scene) = state.map_scene_mut() {
-                            scene.connections.list_mut(direction).page = (page + 1).min(pages - 1);
+                            scene.connections.list_mut(direction).page = page.next().within(pages);
                         }
                     },
                 )
-                .disabled(page + 1 >= pages),
+                .disabled(page.is_last_of(pages)),
             ))
             .gap(space::SIBLINGS.px())
         }),

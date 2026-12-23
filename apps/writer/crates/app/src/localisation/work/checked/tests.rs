@@ -1,13 +1,17 @@
 use super::*;
 use crate::localisation::tests::{fixture, form, key};
-use recite_core::po::PoDocument;
+use recite_core::po::{PluralArm, PoDocument};
 use std::fs;
 
 #[test]
 fn failed_post_discard_recovery_fence_prevents_close_until_retry() {
     let (directory, mut writer, _driver) = fixture();
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Discard on explicit request.".into());
+    writer.update_translation(
+        &key,
+        PluralArm::FIRST,
+        "Discard on explicit request.".into(),
+    );
     let recovery = directory.path().join("fr.po.recite-editor-recovery.json");
     let checkout = writer.localisation.slot.checkout(Some(key.id)).unwrap();
     writer.phase = Phase::Closing;
@@ -40,7 +44,7 @@ fn failed_post_discard_recovery_fence_prevents_close_until_retry() {
 fn caught_panic_closes_using_the_last_admitted_recovery_without_serializing_uncertain_state() {
     let (directory, mut writer, _driver) = fixture();
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Recover this draft.".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Recover this draft.".into());
     writer
         .localisation
         .slot
@@ -86,7 +90,7 @@ fn caught_panic_closes_using_the_last_admitted_recovery_without_serializing_unce
 fn failed_close_flush_restores_the_owner_and_resolves_the_close_prompt() {
     let (_directory, mut writer, _driver) = fixture();
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Keep the owner.".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Keep the owner.".into());
     let checkout = writer.localisation.slot.checkout(Some(key.id)).unwrap();
     writer.phase = Phase::Closing;
     let mut completed = Checked::new(checkout, Action::FlushForClose, Query::default(), None)
@@ -102,7 +106,7 @@ fn failed_close_flush_restores_the_owner_and_resolves_the_close_prompt() {
 fn cancellation_returns_the_exact_catalogue_owner_and_frozen_draft() {
     let (_directory, mut writer, _driver) = fixture();
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Keep on cancellation.".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Keep on cancellation.".into());
     let checkout = writer.localisation.slot.checkout(Some(key.id)).unwrap();
     checkout.ticket.cancel();
     let mut completed = Checked::new(checkout, Action::Query, Query::default(), None).execute();
@@ -116,7 +120,7 @@ fn cancellation_returns_the_exact_catalogue_owner_and_frozen_draft() {
 fn failed_recovery_preflight_prevents_exclusive_mutation_and_retains_newer_drafts() {
     let (directory, mut writer, _driver) = fixture();
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Previously admitted.".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Previously admitted.".into());
     writer
         .localisation
         .slot
@@ -127,7 +131,7 @@ fn failed_recovery_preflight_prevents_exclusive_mutation_and_retains_newer_draft
     let recovery = directory.path().join("fr.po.recite-editor-recovery.json");
     fs::remove_file(&recovery).unwrap();
     fs::create_dir(&recovery).unwrap();
-    writer.update_translation(&key, 0, "Newer undurable draft.".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Newer undurable draft.".into());
     let checkout = writer.localisation.slot.checkout(Some(key.id)).unwrap();
     let mut performed = false;
     let mut completed =

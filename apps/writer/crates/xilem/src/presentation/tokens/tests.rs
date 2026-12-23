@@ -1,4 +1,5 @@
 use super::*;
+use recite_writer_app::reading::ReplyNumber;
 
 #[test]
 fn the_spacing_scale_is_the_agreed_seven_steps() {
@@ -63,7 +64,7 @@ fn sheet_roles_follow_the_reading_size_but_never_fall_below_their_floors() {
         18.,
         epsilon = 1e-4
     ));
-    assert_eq!(Sheet::text(Some(1)), Sheet::Reply);
+    assert_eq!(Sheet::text(Some(ReplyNumber::FIRST)), Sheet::Reply);
     assert_eq!(Sheet::text(None), Sheet::Dialogue);
     assert!(approx::abs_diff_eq!(
         Sheet::Label.tracking(page(20.)),

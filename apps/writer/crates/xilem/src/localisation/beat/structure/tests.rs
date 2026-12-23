@@ -1,5 +1,7 @@
 use super::super::*;
 use crate::test_support as support;
+use recite_writer_app::reading::ReplyNumber;
+use recite_writer_session::PageIndex;
 use std::fmt::Write as _;
 
 #[test]
@@ -18,18 +20,18 @@ fn mixed_beat_keeps_conditions_effects_plural_fragments_and_continuations_in_sou
         &Selection {
             name: None,
             anchor: Some("m3ffvrt".into()),
-            page: 0,
+            page: PageIndex::FIRST,
         },
     )
     .unwrap();
-    assert!(selected.page > 0);
+    assert_ne!(selected.page, PageIndex::FIRST);
     let reply = selected
         .rows
         .iter()
         .filter_map(Row::passage)
         .find(|row| row.source.id == "m3ffvrt")
         .unwrap();
-    assert_eq!(reply.reply, Some(1));
+    assert_eq!(reply.reply, Some(ReplyNumber::FIRST));
     assert_eq!(reply.groups.as_ref(), [":if ready()"]);
     let mut records = Vec::new();
     for page in 0..selected.total.div_ceil(PAGE) {
@@ -39,7 +41,7 @@ fn mixed_beat_keeps_conditions_effects_plural_fragments_and_continuations_in_sou
             &Selection {
                 name: None,
                 anchor: None,
-                page,
+                page: PageIndex::new(page),
             },
         )
         .unwrap();
@@ -82,7 +84,7 @@ fn captured_beat_selection_wins_over_the_retained_manuscript_selection() {
         &Selection {
             name: Some("second".into()),
             anchor: None,
-            page: 0,
+            page: PageIndex::FIRST,
         },
     )
     .unwrap();

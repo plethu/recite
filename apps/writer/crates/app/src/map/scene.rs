@@ -1,7 +1,7 @@
 //! Selection, visibility and camera invariants for one accepted scene.
 use super::*;
 use recite_writer_session::map::layout;
-use recite_writer_session::map::topology;
+use recite_writer_session::map::topology::{self, LinkIndex, NodeIndex};
 
 impl Scene {
     pub fn detail(&self) -> Detail {
@@ -19,12 +19,12 @@ impl Scene {
             _ => None,
         }
     }
-    pub fn visible_indices(&self) -> impl Iterator<Item = usize> + '_ {
+    pub fn visible_indices(&self) -> impl Iterator<Item = NodeIndex> + '_ {
         self.node_indices().filter(|index| self.shows(*index))
     }
     /// Whether node `index` is selected or within the camera's view and overscan.
-    fn shows(&self, index: usize) -> bool {
-        self.selected.as_deref() == Some(&self.projection.graph.blocks[index].id)
+    fn shows(&self, index: NodeIndex) -> bool {
+        self.selected.as_deref() == Some(&self.projection.graph.block(index).id)
             || topology::visible(
                 (
                     self.node(index).x,
@@ -39,7 +39,7 @@ impl Scene {
     /// The visible cards and each one's neighbours in beat order. A screen reader steps only
     /// to mounted cards, in this order, and asks to see the one it reaches, so the next beat
     /// past the viewport's edge has to be mounted.
-    pub fn reachable_indices(&self) -> impl Iterator<Item = usize> + '_ {
+    pub fn reachable_indices(&self) -> impl Iterator<Item = NodeIndex> + '_ {
         let mut nodes = self
             .node_indices()
             .map(|index| (index, self.shows(index)))
@@ -56,7 +56,7 @@ impl Scene {
             }
         })
     }
-    pub fn mounted_indices(&self) -> impl Iterator<Item = usize> + '_ {
+    pub fn mounted_indices(&self) -> impl Iterator<Item = NodeIndex> + '_ {
         self.gesture
             .mounted()
             .into_iter()
@@ -76,28 +76,34 @@ impl Scene {
                 0
             })
     }
-    pub(super) fn node_indices(&self) -> impl Iterator<Item = usize> + '_ {
+    pub(super) fn node_indices(&self) -> impl Iterator<Item = NodeIndex> + '_ {
         self.scope
             .iter()
             .flat_map(|scope| scope.node_indices.iter().copied())
             .chain(
-                (0..self.projection.graph.nodes.len()).take(if self.scope.is_none() {
-                    self.projection.graph.nodes.len()
-                } else {
-                    0
-                }),
+                self.projection
+                    .graph
+                    .node_indices()
+                    .take(if self.scope.is_none() {
+                        self.projection.graph.nodes.len()
+                    } else {
+                        0
+                    }),
             )
     }
-    pub fn edge_indices(&self) -> impl Iterator<Item = usize> + '_ {
+    pub fn link_indices(&self) -> impl Iterator<Item = LinkIndex> + '_ {
         self.scope
             .iter()
-            .flat_map(|scope| scope.edge_indices.iter().copied())
+            .flat_map(|scope| scope.link_indices.iter().copied())
             .chain(
-                (0..self.projection.graph.links.len()).take(if self.scope.is_none() {
-                    self.projection.graph.links.len()
-                } else {
-                    0
-                }),
+                self.projection
+                    .graph
+                    .link_indices()
+                    .take(if self.scope.is_none() {
+                        self.projection.graph.links.len()
+                    } else {
+                        0
+                    }),
             )
     }
     pub(super) fn select(&mut self, selected: Option<String>) {
@@ -125,7 +131,7 @@ impl Scene {
             .graph
             .ids
             .get(id)
-            .and_then(|index| self.projection.graph.nodes.get(*index))
+            .map(|index| self.projection.graph.node(*index))
         {
             navigation::reveal(&mut self.camera, node, self.viewport);
         }
@@ -165,17 +171,17 @@ impl Scene {
             .as_ref()
             .map_or(self.projection.graph.bounds, |scope| scope.bounds)
     }
-    pub fn node(&self, index: usize) -> &Node {
+    pub fn node(&self, index: NodeIndex) -> &Node {
         if let Gesture::Moving { beat, current, .. } = &self.gesture
-            && self.projection.graph.blocks[index].id == *beat
+            && self.projection.graph.block(index).id == *beat
         {
             return current;
         }
         if let Some(placement::Change::Move { beat, node, .. }) = &self.placement
-            && self.projection.graph.blocks[index].id == *beat
+            && self.projection.graph.block(index).id == *beat
         {
             return node;
         }
-        &self.projection.graph.nodes[index]
+        self.projection.graph.node(index)
     }
 }

@@ -19,7 +19,10 @@ fn directions_name_their_end_of_a_link() {
 #[test]
 fn each_direction_keeps_its_own_page() {
     let mut connections = Connections::default();
-    connections.list_mut(Direction::Incoming).page = 2;
-    assert_eq!(connections.list(Direction::Incoming).page, 2);
-    assert_eq!(connections.list(Direction::Outgoing).page, 0);
+    connections.list_mut(Direction::Incoming).page = PageIndex::new(2);
+    assert_eq!(
+        connections.list(Direction::Incoming).page,
+        PageIndex::new(2)
+    );
+    assert_eq!(connections.list(Direction::Outgoing).page, PageIndex::FIRST);
 }

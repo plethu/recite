@@ -13,7 +13,7 @@ pub struct Settings {
     pub feedback: Option<String>,
 }
 /// How far one press moves a presentation setting.
-pub fn presentation_step(field: WriterPresentationField) -> u16 {
+pub fn presentation_increment(field: WriterPresentationField) -> u16 {
     match field {
         WriterPresentationField::UiScale
         | WriterPresentationField::DrawerWidth
@@ -82,7 +82,7 @@ impl Shell {
     pub fn set_presentation(&mut self, field: WriterPresentationField, target: u16) {
         let presentation = self.preferences.config.writer.presentation;
         let (min, max) = field.bounds();
-        let step = presentation_step(field);
+        let step = presentation_increment(field);
         let target = target.clamp(min, max);
         let target = min + (target - min) / step * step;
         if presentation.value(field) == target {
@@ -95,7 +95,7 @@ impl Shell {
     }
     pub fn adjust_presentation(&mut self, field: WriterPresentationField, increase: bool) {
         let presentation = self.preferences.config.writer.presentation;
-        let step = presentation_step(field);
+        let step = presentation_increment(field);
         let value = if increase {
             presentation.value(field).checked_add(step)
         } else {

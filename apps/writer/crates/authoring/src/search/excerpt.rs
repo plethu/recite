@@ -20,17 +20,17 @@ pub fn passage_excerpt(text: &str, query: &str, limit: usize) -> String {
     excerpt_at(text, first_substring(text, &terms).unwrap_or(0), limit)
 }
 
-fn excerpt_at(text: &str, matched: usize, limit: usize) -> String {
+fn excerpt_at(text: &str, match_start: usize, limit: usize) -> String {
     if limit < 4 {
         return text.chars().take(limit).collect();
     }
-    let mut start = text[..matched]
+    let mut start = text[..match_start]
         .char_indices()
         .rev()
         .nth(limit / 3)
         .map_or(0, |(offset, _)| offset);
     if start != 0
-        && let Some(boundary) = text[start..matched].find(char::is_whitespace)
+        && let Some(boundary) = text[start..match_start].find(char::is_whitespace)
     {
         start += boundary;
     }

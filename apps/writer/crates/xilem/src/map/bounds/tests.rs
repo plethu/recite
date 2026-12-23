@@ -5,6 +5,7 @@
 )]
 use super::*;
 use crate::tests::support::writer::mount_writer_with;
+use recite_writer_session::map::topology::NodeIndex;
 use std::fmt::Write as _;
 use xilem::masonry::testing::TestHarnessParams;
 use xilem::masonry::{core::WindowEvent, kurbo};
@@ -112,7 +113,7 @@ fn large_scene_mounts_only_visible_neighbourhood_and_camera_changes_reuse_the_gr
             .map
             .scene(mounted.state())
             .unwrap()
-            .overview_bounds(middle)
+            .overview_bounds(NodeIndex::new(middle))
             .center();
         mounted.state_mut().select_overview_beat(point);
         assert_eq!(

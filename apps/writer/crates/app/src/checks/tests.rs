@@ -2,6 +2,7 @@ use super::*;
 use crate::localisation::EntryKey;
 use crate::test_support::{open, save};
 use crate::workspaces::tests::ToolDriver;
+use recite_core::po::PluralArm;
 use recite_writer_model::View;
 use std::error::Error;
 use std::fs;
@@ -249,7 +250,7 @@ fn translating_a_line_in_writer_clears_its_beat() -> Result<(), Box<dyn Error>> 
     };
     writer.inspect_translation(&key);
     driver.finish(writer);
-    writer.update_translation(&key, 0, "Le ferry accoste.".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Le ferry accoste.".into());
     writer.save_translation_drafts();
     driver.finish(writer);
     bound.settle();

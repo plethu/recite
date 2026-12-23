@@ -2,6 +2,8 @@ use super::*;
 use crate::tests::support;
 use crate::tests::support::mounted::{Logic, ViewHarness, mount_with};
 use recite_config::WriterPresentationField;
+use recite_writer_session::PageIndex;
+use recite_writer_session::preview::trace::{FieldIndex, RECORDS, RecordIndex};
 use xilem::masonry::{accesskit::Role, testing::TestHarnessParams};
 use xilem::view::sized_box;
 
@@ -25,7 +27,9 @@ fn trace_render_cost_depends_on_visible_records_not_retained_history() {
             .unwrap();
         writer.trial.visible = true;
         writer.trial.trace.open = true;
-        writer.trial.trace.place = Place::List { page: 10 };
+        writer.trial.trace.place = Place::List {
+            page: PageIndex::new(10),
+        };
         let mut mounted = mount_with(
             writer,
             |writer: &mut Writer| sized_box(flex_col((panel(writer, false),))),
@@ -95,13 +99,13 @@ fn selected_argument_render_cost_is_independent_of_argument_count_and_text_lengt
         );
         for place in [
             Place::Value(ValuePosition {
-                record,
-                field: 4,
-                part: 3,
+                record: RecordIndex::new(record),
+                field: FieldIndex::new(4),
+                part: PageIndex::new(3),
             }),
             Place::Record {
-                index: record,
-                page: 0,
+                index: RecordIndex::new(record),
+                page: PageIndex::FIRST,
             },
         ] {
             mounted.state_mut().trial.trace.place = place;
@@ -127,7 +131,7 @@ fn selected_argument_render_cost_is_independent_of_argument_count_and_text_lengt
                     .unwrap()
                     .field(4)
                     .unwrap()
-                    .part(3);
+                    .part(PageIndex::new(3));
                 assert!(value.contains(&part.value));
                 assert!(!part.value.is_empty() && part.value.len() <= 1_003);
                 assert!(values.iter().all(|text| text.len() <= 1_003));
@@ -177,14 +181,25 @@ fn trace_list_record_and_complete_value_render_at_personal_scales() {
     );
     for scale in [100, 200] {
         for (stage, place) in [
-            ("list", Place::List { page: 0 }),
-            ("record", Place::Record { index: 0, page: 0 }),
+            (
+                "list",
+                Place::List {
+                    page: PageIndex::FIRST,
+                },
+            ),
+            (
+                "record",
+                Place::Record {
+                    index: RecordIndex::new(0),
+                    page: PageIndex::FIRST,
+                },
+            ),
             (
                 "value",
                 Place::Value(ValuePosition {
-                    record: 0,
-                    field: 4,
-                    part: 1,
+                    record: RecordIndex::new(0),
+                    field: FieldIndex::new(4),
+                    part: PageIndex::new(1),
                 }),
             ),
         ] {

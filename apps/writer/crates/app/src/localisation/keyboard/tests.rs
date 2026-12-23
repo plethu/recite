@@ -1,5 +1,6 @@
 use super::*;
 use crate::localisation::tests::{fixture, key};
+use recite_core::po::PluralArm;
 use std::fs;
 
 #[test]
@@ -13,7 +14,11 @@ fn translation_field_save_publishes_only_its_entry_without_applying_manuscript()
     });
     let before = writer.session.model().recovery();
     let source = fs::read(directory.path().join("scene.recite")).unwrap();
-    writer.update_translation(&key, 0, "Translation shortcut saved this.".into());
+    writer.update_translation(
+        &key,
+        PluralArm::FIRST,
+        "Translation shortcut saved this.".into(),
+    );
     writer.save_focused_translation(&target);
     assert!(writer.localisation.saving());
     assert!(!writer.work.busy() && !writer.navigation.busy());
@@ -37,7 +42,11 @@ fn queued_translation_save_rejects_replaced_owner_hidden_entry_and_closing_scope
         let (directory, mut writer, _driver) = fixture();
         let key = key(&writer);
         let target = TranslationTarget(key.clone());
-        writer.update_translation(&key, 0, "Never published by a stale command.".into());
+        writer.update_translation(
+            &key,
+            PluralArm::FIRST,
+            "Never published by a stale command.".into(),
+        );
         match change {
             0 => writer
                 .localisation

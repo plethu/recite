@@ -10,7 +10,7 @@ pub enum Choice {
 }
 #[derive(Clone)]
 pub enum Target {
-    AddCondition(Option<Vec<usize>>),
+    AddCondition(Option<ConditionPath>),
     AddEffect,
     Argument(ArgumentTarget),
 }
@@ -55,7 +55,7 @@ impl Request {
                         .iter()
                         .position(|item| *item == condition)
                     {
-                        rules.add_condition(index, path.as_deref());
+                        rules.add_condition(index, path.as_ref());
                     }
                 });
             }

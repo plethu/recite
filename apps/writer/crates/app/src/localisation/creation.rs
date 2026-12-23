@@ -1,5 +1,6 @@
 use super::*;
 use recite_writer_session::{
+    PageIndex,
     choices::PickerOption,
     localisation::{create, setup::languages},
 };
@@ -8,7 +9,7 @@ use recite_writer_session::{
 pub struct Creation {
     pub query: String,
     pub choices: Vec<PickerOption>,
-    pub page: usize,
+    pub page: PageIndex,
     pub selected: String,
 }
 impl Writer {
@@ -20,7 +21,7 @@ impl Writer {
     pub fn search_catalogue_languages(&mut self) {
         let state = &mut self.localisation.creation;
         state.choices = languages::matches(&state.query);
-        state.page = 0;
+        state.page = PageIndex::FIRST;
         state.selected.clear();
     }
     pub fn create_catalogue(&mut self) {

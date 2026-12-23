@@ -22,14 +22,14 @@ pub(super) fn comparison(writer: &Writer) -> Option<impl WidgetView<Writer> + us
                 |writer: &mut Writer| writer.catalogue_action(work::Action::Query),
             )
             .disabled(blocked),
-            comparison.changes.get(comparison.page).map(|row| {
+            comparison.changes.get(comparison.page.index()).map(|row| {
                 flex_col((
                     paragraph(
                         scale,
                         format!(
                             "{} · part {} of {}",
                             row.caption,
-                            comparison.page + 1,
+                            comparison.page.number(),
                             comparison.changes.len()
                         ),
                         size::MEASURE,
@@ -59,17 +59,17 @@ pub(super) fn comparison(writer: &Writer) -> Option<impl WidgetView<Writer> + us
                         "Previous catalogue comparison",
                         |writer: &mut Writer| {
                             if let Some(comparison) = &mut writer.localisation.comparison {
-                                comparison.page = comparison.page.saturating_sub(1);
+                                comparison.page = comparison.page.previous();
                             }
                         },
                     )
-                    .disabled(comparison.page == 0),
+                    .disabled(comparison.page.is_first()),
                     text_button(scale, "More catalogue comparison", |writer: &mut Writer| {
                         if let Some(comparison) = &mut writer.localisation.comparison {
-                            comparison.page += 1;
+                            comparison.page = comparison.page.next();
                         }
                     })
-                    .disabled(comparison.page + 1 >= comparison.changes.len()),
+                    .disabled(comparison.page.is_last_of(comparison.changes.len())),
                 ))
                 .cross_axis_alignment(CrossAxisAlignment::Start)
                 .gap(space::SIBLINGS.px())

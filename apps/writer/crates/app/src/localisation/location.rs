@@ -25,7 +25,8 @@ pub enum Target {
     Queue,
     Entry(String),
     Compare,
-    Updates(usize),
+    /// The row whose diff opens, when the link names one.
+    Updates(Option<usize>),
 }
 pub(crate) struct Plan {
     installation: Installation,
@@ -108,7 +109,7 @@ impl Plan {
                     .ok_or("A translation link needs an entry context.")?,
             ),
             LinkedScreen::Compare => Target::Compare,
-            LinkedScreen::Updates => Target::Updates(location.page),
+            LinkedScreen::Updates => Target::Updates(location.page.index().checked_sub(1)),
             LinkedScreen::Write
             | LinkedScreen::Preview
             | LinkedScreen::Rules

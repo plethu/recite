@@ -9,6 +9,7 @@ use crate::presentation::{Icon, SMALL, Type, excerpt, mark, print};
 use crate::presentation::{group, space};
 use crate::workspaces::rename::inline::{self as rename, Place, Target};
 use recite_writer_app::map::actions::Press;
+use recite_writer_session::map::topology::NodeIndex;
 use recite_writer_session::messages::{MsgId, format};
 use recite_writer_session::typography::FONT_UI;
 use xilem::accessibility::Accessibility as _;
@@ -29,8 +30,12 @@ const STOCK: f64 = 4.;
 const GRIP_END: f64 = 30.;
 const GRIP_MIDDLE: f64 = 18.;
 
-pub(super) fn card(state: &Writer, scene: &Scene, index: usize) -> impl WidgetView<Writer> + use<> {
-    let block = &scene.projection.graph.blocks[index];
+pub(super) fn card(
+    state: &Writer,
+    scene: &Scene,
+    index: NodeIndex,
+) -> impl WidgetView<Writer> + use<> {
+    let block = scene.projection.graph.block(index);
     let id = block.id.clone();
     let mut title = block.id.clone();
     if scene.projection.graph.endings.contains(&block.id) {
@@ -219,7 +224,7 @@ pub(super) fn card(state: &Writer, scene: &Scene, index: usize) -> impl WidgetVi
 fn contents<T: WidgetView<Writer>>(
     state: &Writer,
     scene: &Scene,
-    index: usize,
+    index: NodeIndex,
     title: T,
 ) -> impl WidgetView<Writer> + use<T> {
     let (lines, annotations) = lines(state, scene, index, false);
@@ -236,7 +241,7 @@ fn contents<T: WidgetView<Writer>>(
 fn renaming<T: WidgetView<Writer>>(
     state: &Writer,
     scene: &Scene,
-    index: usize,
+    index: NodeIndex,
     field: T,
 ) -> impl WidgetView<Writer> + use<T> {
     let (lines, annotations) = lines(state, scene, index, true);
@@ -256,13 +261,13 @@ fn renaming<T: WidgetView<Writer>>(
 fn lines(
     state: &Writer,
     scene: &Scene,
-    index: usize,
+    index: NodeIndex,
     shorter: bool,
 ) -> (
     impl WidgetView<Writer> + use<>,
     Option<impl WidgetView<Writer> + use<>>,
 ) {
-    let synopsis = &scene.projection.synopsis[index];
+    let synopsis = &scene.projection.synopsis[index.index()];
     let zoom = scene.camera.relative();
     let width = f64::from(scene.node(index).width);
     let excerpt = excerpt(synopsis.prose.clone(), zoom);

@@ -5,7 +5,7 @@ use xilem::masonry::imaging::record;
 pub(super) fn draw(state: &Writer, scene: &Scene, recording: &mut record::Scene) {
     let mut painter = Painter::new(recording);
     for index in scene.visible_indices() {
-        let selected = scene.selected.as_deref() == Some(&scene.projection.graph.blocks[index].id);
+        let selected = scene.selected.as_deref() == Some(&scene.projection.graph.block(index).id);
         let bounds = scene.overview_bounds(index);
         painter
             .fill(

@@ -6,7 +6,7 @@ pub fn panel(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
     let page = writer
         .workspaces
         .schema_feedback
-        .get(writer.workspaces.schema_feedback_page)?;
+        .get(writer.workspaces.schema_feedback_page.index())?;
     let scale = writer.ui_scale();
     Some(
         flex_col((
@@ -15,14 +15,15 @@ pub fn panel(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
             flex_row((
                 text_button(scale, "Previous schema result", |writer: &mut Writer| {
                     writer.workspaces.schema_feedback_page =
-                        writer.workspaces.schema_feedback_page.saturating_sub(1)
+                        writer.workspaces.schema_feedback_page.previous()
                 })
-                .disabled(writer.workspaces.schema_feedback_page == 0),
+                .disabled(writer.workspaces.schema_feedback_page.is_first()),
                 text_button(scale, "More schema result", |writer: &mut Writer| {
-                    writer.workspaces.schema_feedback_page += 1
+                    writer.workspaces.schema_feedback_page =
+                        writer.workspaces.schema_feedback_page.next()
                 })
                 .disabled(
-                    writer.workspaces.schema_feedback_page + 1
+                    writer.workspaces.schema_feedback_page.number()
                         >= writer.workspaces.schema_feedback.len(),
                 ),
             )),

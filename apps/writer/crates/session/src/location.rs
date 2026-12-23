@@ -1,5 +1,7 @@
 //! Linkable workspace locations; no edits or manuscript content in URLs.
 use std::{fmt, str::FromStr};
+
+use crate::PageIndex;
 pub mod history;
 mod selection;
 pub use selection::{catalogue_path, select, select_reusing_rules};
@@ -35,7 +37,7 @@ pub struct Location {
     pub query: String,
     pub entry: Option<String>,
     pub attention: bool,
-    pub page: usize,
+    pub page: PageIndex,
 }
 impl Location {
     pub fn same_place(&self, other: &Self) -> bool {
@@ -104,8 +106,8 @@ impl fmt::Display for Location {
         if self.attention {
             query.append_pair("filter", "attention");
         }
-        if self.page != 0 {
-            query.append_pair("page", &self.page.to_string());
+        if !self.page.is_first() {
+            query.append_pair("page", &self.page.index().to_string());
         }
         let query = query.finish();
         write!(
@@ -173,7 +175,12 @@ impl FromStr for Location {
                 "view" if value == "map" => result.view = Some(recite_config::WriterView::Map),
                 "q" => result.query = value.into_owned(),
                 "filter" if value == "attention" => result.attention = true,
-                "page" => result.page = value.parse().map_err(|_| "Invalid queue page")?,
+                "page" => {
+                    result.page = value
+                        .parse()
+                        .map(PageIndex::new)
+                        .map_err(|_| "Invalid queue page")?
+                }
                 _ => return Err("Unknown writer link parameter"),
             }
         }

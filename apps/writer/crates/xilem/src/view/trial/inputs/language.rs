@@ -67,11 +67,11 @@ fn choices(state: &Writer, disabled: bool) -> impl WidgetView<Writer> + use<> {
     let settings = &state.trial.settings;
     let scale = state.ui_scale();
     let pages = settings.languages.len().div_ceil(8).max(1);
-    let page = settings.language_page.min(pages - 1);
+    let page = settings.language_page.within(pages);
     let choices = settings
         .languages
         .iter()
-        .skip(page * 8)
+        .skip(page.first_item(8))
         .take(8)
         .map(|choice| {
             let locale = choice.value.clone();
@@ -91,22 +91,20 @@ fn choices(state: &Writer, disabled: bool) -> impl WidgetView<Writer> + use<> {
             flex_col((
                 label(
                     scale,
-                    format!("Preview language page {} of {pages}", page + 1),
+                    format!("Preview language page {} of {pages}", page.number()),
                 ),
                 text_button(
                     scale,
                     "Previous preview languages",
-                    move |state: &mut Writer| {
-                        state.trial.settings.language_page = page.saturating_sub(1)
-                    },
+                    move |state: &mut Writer| state.trial.settings.language_page = page.previous(),
                 )
-                .disabled(disabled || page == 0),
+                .disabled(disabled || page.is_first()),
                 text_button(
                     scale,
                     "More preview languages",
-                    move |state: &mut Writer| state.trial.settings.language_page = page + 1,
+                    move |state: &mut Writer| state.trial.settings.language_page = page.next(),
                 )
-                .disabled(disabled || page + 1 >= pages),
+                .disabled(disabled || page.is_last_of(pages)),
             ))
             .cross_axis_alignment(CrossAxisAlignment::Start)
             .gap(space::SIBLINGS.px())

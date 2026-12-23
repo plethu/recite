@@ -1,4 +1,5 @@
 use super::*;
+use recite_core::po::PluralArm;
 
 #[test]
 fn replacing_a_project_accepts_clean_catalogues_but_preserves_drafts_and_exclusive_owners() {
@@ -8,7 +9,7 @@ fn replacing_a_project_accepts_clean_catalogues_but_preserves_drafts_and_exclusi
         match state {
             "draft" => {
                 let key = key(&writer);
-                writer.update_translation(&key, 0, "Keep this translation.".into());
+                writer.update_translation(&key, PluralArm::FIRST, "Keep this translation.".into());
             }
             "working" => writer.search_catalogue(),
             "saving" => {

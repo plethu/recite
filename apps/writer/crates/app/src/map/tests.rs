@@ -86,13 +86,19 @@ pub fn move_previews_do_not_rebuild_graph_and_cancellation_does_not_write_placem
         Source::Grip("start".into()),
         Input::Move(Point::new(100., 80.)),
     );
-    assert_eq!(writer.map.scene(writer).unwrap().node(0).x, old.x + 100.);
+    assert_eq!(
+        writer.map.scene(writer).unwrap().node(NodeIndex::new(0)).x,
+        old.x + 100.
+    );
     assert!(Arc::ptr_eq(
         &graph,
         &writer.map.scene(writer).unwrap().projection.graph
     ));
     writer.map_input(Source::Grip("start".into()), Input::Cancel);
-    assert_eq!(writer.map.scene(writer).unwrap().node(0).x, old.x);
+    assert_eq!(
+        writer.map.scene(writer).unwrap().node(NodeIndex::new(0)).x,
+        old.x
+    );
     assert!(
         writer
             .map
@@ -175,7 +181,10 @@ pub fn completed_placement_write_is_reconciled_when_a_newer_script_choice_cancel
         Input::Direction(kurbo::Vec2::new(1., 0.)),
     );
     support::finish_navigation(writer, &mut fixture.jobs).unwrap();
-    assert_eq!(writer.map.scene(writer).unwrap().node(0).x, saved_x + 24.);
+    assert_eq!(
+        writer.map.scene(writer).unwrap().node(NodeIndex::new(0)).x,
+        saved_x + 24.
+    );
     assert_eq!(writer.session.model().document().source(), SOURCE);
 }
 
@@ -226,7 +235,7 @@ pub fn active_gesture_keeps_mount_membership_and_zoom_cancels_its_old_coordinate
         Input::Move(Point::new(20_000., 20_000.)),
     );
     assert_eq!(
-        writer.map.scene(writer).unwrap().node(0),
+        writer.map.scene(writer).unwrap().node(NodeIndex::new(0)),
         &writer.map.scene(writer).unwrap().projection.graph.nodes[0]
     );
     assert!(fixture.jobs.try_recv().is_err());
@@ -237,24 +246,36 @@ pub fn the_beats_beside_a_visible_card_mount_however_far_past_the_viewport_they_
     let writer = &mut fixture.writer;
     let scene = writer.map_scene_mut().unwrap();
     // A small, close view of the first beat, so the next lies far past the overscan.
-    let first = scene.node(0).clone();
+    let first = scene.node(NodeIndex::new(0)).clone();
     scene.selected = Some(scene.projection.graph.blocks[0].id.clone());
     scene.viewport = (100., 100.);
     scene.camera.zoom = 4.;
     scene.camera.x = -first.x * scene.camera.zoom;
     scene.camera.y = -first.y * scene.camera.zoom;
     let scene = &*scene;
-    assert_eq!(scene.visible_indices().collect::<Vec<_>>(), [0]);
-    assert_eq!(scene.mounted_indices().collect::<Vec<_>>(), [0, 1]);
+    assert_eq!(
+        scene.visible_indices().collect::<Vec<_>>(),
+        [NodeIndex::new(0)]
+    );
+    assert_eq!(
+        scene.mounted_indices().collect::<Vec<_>>(),
+        [0, 1].map(NodeIndex::new)
+    );
     // And the beat before one in view.
     let scene = writer.map_scene_mut().unwrap();
-    let last = scene.node(1).clone();
+    let last = scene.node(NodeIndex::new(1)).clone();
     scene.selected = Some(scene.projection.graph.blocks[1].id.clone());
     scene.camera.x = -last.x * scene.camera.zoom;
     scene.camera.y = -last.y * scene.camera.zoom;
     let scene = &*scene;
-    assert_eq!(scene.visible_indices().collect::<Vec<_>>(), [1]);
-    assert_eq!(scene.mounted_indices().collect::<Vec<_>>(), [0, 1]);
+    assert_eq!(
+        scene.visible_indices().collect::<Vec<_>>(),
+        [NodeIndex::new(1)]
+    );
+    assert_eq!(
+        scene.mounted_indices().collect::<Vec<_>>(),
+        [0, 1].map(NodeIndex::new)
+    );
 }
 fn scene(writer: &Writer) -> &Scene {
     writer.map.scene(writer).unwrap()

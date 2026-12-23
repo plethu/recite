@@ -1,8 +1,8 @@
 //! Borrowed inspection of the running trace; pagination carries no publication authority.
 mod browser;
 pub use browser::{
-    Browser, FIELDS, FieldPreview, ListPage, Place, Projection, RECORDS, RecordPage, ValuePage,
-    ValuePosition,
+    Browser, FIELDS, FieldIndex, FieldPreview, ListPage, Place, Projection, RECORDS, RecordIndex,
+    RecordPage, ValuePage, ValuePosition,
 };
 mod error;
 mod event;
@@ -12,7 +12,9 @@ use recite_runtime::{
     LocalizedLookupTrace, PluralLineTrace,
     preview::{PreviewEvent, PreviewTrace},
 };
-use std::borrow::Cow;
+use std::{borrow::Cow, ops::Range};
+
+use crate::PageIndex;
 pub use values::{condition, effect};
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -120,8 +122,8 @@ impl<'a> Field<'a> {
     fn optional(name: &'static str, value: Option<&'a str>) -> Self {
         Self::text(name, value.unwrap_or("None"))
     }
-    fn argument(mut self, ordinal: usize) -> Self {
-        self.name = format!("Argument {ordinal} · {}", self.name).into();
+    fn argument(mut self, position: usize) -> Self {
+        self.name = format!("Argument {position} · {}", self.name).into();
         self
     }
     fn excerpt(&self) -> (String, bool) {
@@ -137,29 +139,27 @@ impl<'a> Field<'a> {
         }
     }
     /// Byte windows seek directly into long UTF-8 text, adjusting at most three bytes at each edge.
-    pub fn part(&self, part: usize) -> Part {
+    pub fn part(&self, part: PageIndex) -> Part {
         match &self.value {
             Value::Text(text) => self.text_part(text, part),
             Value::Hex(bytes) => {
                 let parts = bytes.len().div_ceil(500).max(1);
-                let part = part.min(parts - 1);
-                let start = part * 500;
-                let end = start + (bytes.len() - start).min(500);
+                let part = part.within(parts);
+                let window = part.items(500, bytes.len());
                 Part {
                     name: self.name.clone(),
-                    value: hex(&bytes[start..end]),
+                    value: hex(&bytes[window]),
                     part,
                     parts,
                 }
             }
         }
     }
-    fn text_part(&self, text: &str, part: usize) -> Part {
+    fn text_part(&self, text: &str, part: PageIndex) -> Part {
         const BYTES: usize = 1_000;
         let parts = text.len().div_ceil(BYTES).max(1);
-        let part = part.min(parts - 1);
-        let mut start = part * BYTES;
-        let mut end = ((part + 1) * BYTES).min(text.len());
+        let part = part.within(parts);
+        let Range { mut start, mut end } = part.items(BYTES, text.len());
         while !text.is_char_boundary(start) {
             start -= 1;
         }
@@ -186,7 +186,7 @@ fn hex(bytes: &[u8]) -> String {
 pub struct Part {
     pub name: Cow<'static, str>,
     pub value: String,
-    pub part: usize,
+    pub part: PageIndex,
     pub parts: usize,
 }
 

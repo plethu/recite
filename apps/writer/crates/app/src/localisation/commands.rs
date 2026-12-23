@@ -1,6 +1,7 @@
 //! The Localise screen's commands: opening it, catalogue actions and their feedback, search,
 //! inspection and settling an external catalogue change.
 use super::*;
+use recite_writer_session::PageIndex;
 
 impl Writer {
     pub fn open_localisation(&mut self) {
@@ -8,7 +9,7 @@ impl Writer {
             return;
         }
         if self.localisation.has_catalogue() {
-            self.open_translation_beat(0);
+            self.open_translation_beat(PageIndex::FIRST);
         } else {
             self.enter_localisation();
         }
@@ -42,7 +43,7 @@ impl Writer {
         } else {
             Vec::new()
         };
-        self.localisation.report_page = 0;
+        self.localisation.report_page = PageIndex::FIRST;
     }
     pub fn catalogue_action(&mut self, action: work::Action) {
         let closing = matches!(

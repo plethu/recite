@@ -84,28 +84,39 @@ pub struct Entry {
     pub found: Option<Found>,
     pub detail: String,
 }
+/// An entry, by its place among all the picker offers.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct EntryIndex(usize);
+impl EntryIndex {
+    fn all(entries: &[Entry]) -> Vec<Self> {
+        (0..entries.len()).map(Self).collect()
+    }
+    pub fn of(self, entries: &[Entry]) -> &Entry {
+        &entries[self.0]
+    }
+}
 pub struct Picker {
     pub purpose: Purpose,
     pub(super) revision: PickerRevision,
     pub instance: PickerInstance,
     pub query: String,
     pub entries: Vec<Entry>,
-    pub matches: Vec<usize>,
-    pub active: usize,
+    pub matches: Vec<EntryIndex>,
+    pub active_index: usize,
     limit: usize,
     pub total: usize,
     pub previews: previews::Previews,
     /// The results the list shows, as it last reported them.
     visible: Range<usize>,
     /// The first result the list shows; it moves only to keep the active result in view.
-    pub anchor: usize,
+    pub anchor_index: usize,
     /// Where a combobox slip hangs from the label that opened it, in window pixels; a picker
     /// opened any other way sits below the tab row.
     pub placement: Option<(u32, u32)>,
 }
 impl Picker {
     pub fn new(purpose: Purpose, entries: Vec<Entry>) -> Self {
-        let matches = (0..entries.len()).collect();
+        let matches = EntryIndex::all(&entries);
         let mut picker = Self {
             purpose,
             instance: PickerInstance::default(),
@@ -114,11 +125,11 @@ impl Picker {
             total: entries.len(),
             entries,
             matches,
-            active: 0,
+            active_index: 0,
             limit: 100,
             previews: Default::default(),
             visible: 0..0,
-            anchor: 0,
+            anchor_index: 0,
             placement: None,
         };
         picker.prepare_previews();
@@ -143,19 +154,19 @@ impl Picker {
     fn step(&mut self, forward: bool) {
         let count = self.matches.len();
         if count != 0 {
-            self.select((self.active + if forward { 1 } else { count - 1 }) % count);
+            self.select((self.active_index + if forward { 1 } else { count - 1 }) % count);
         }
     }
-    fn select(&mut self, active: usize) {
-        self.active = active;
+    fn select(&mut self, index: usize) {
+        self.active_index = index;
         self.revision.advance();
         // Keep the active result in the list: bring it in at the edge it left by, or to the top
         // before the list has reported what it shows.
-        if !self.visible.contains(&active) {
-            self.anchor = if self.visible.is_empty() || active < self.visible.start {
-                active
+        if !self.visible.contains(&index) {
+            self.anchor_index = if self.visible.is_empty() || index < self.visible.start {
+                index
             } else {
-                active + 1 - self.visible.len()
+                index + 1 - self.visible.len()
             };
         }
     }

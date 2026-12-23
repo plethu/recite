@@ -1,4 +1,5 @@
 //! A bounded bilingual beat projects source order without owning translation drafts.
+use crate::reading::RowIndex;
 pub mod incoming;
 pub mod rows;
 pub use super::{EntryKey, Localisation, Writer, slot::Owner, text};
@@ -6,13 +7,14 @@ pub use crate::reading::{self, Content};
 use incoming::Incoming;
 use recite_core::po::PoEntryId;
 use recite_writer_model::{AnalysisStamp, Workbench};
+use recite_writer_session::PageIndex;
 pub use rows::{Context, PassageRow, Row, Translation};
 
 pub const PAGE: usize = 8;
 pub struct Selection {
     pub name: Option<String>,
     pub anchor: Option<String>,
-    pub page: usize,
+    pub page: PageIndex,
 }
 pub struct Beat {
     pub name: String,
@@ -20,7 +22,7 @@ pub struct Beat {
     pub rows: Vec<Row>,
     pub incoming: Incoming,
     pub total: usize,
-    pub page: usize,
+    pub page: PageIndex,
 }
 impl Beat {
     pub fn is_current(&self, model: &Workbench) -> bool {
@@ -64,13 +66,14 @@ impl Beat {
         let reading = reading::flatten(&block.entries);
         let total = reading.len();
         let page = anchor.and_then(|anchor| reading.iter().position(|row| matches!(&row.content, Content::Passage { passage, .. } if passage.id == anchor)))
-            .map_or(selection.page, |index| index / PAGE).min(total.saturating_sub(1) / PAGE);
+            .map_or(selection.page, |index| PageIndex::holding(index, PAGE))
+            .within(total.div_ceil(PAGE));
         let rows = reading
             .iter()
             .enumerate()
-            .skip(page * PAGE)
+            .skip(page.first_item(PAGE))
             .take(PAGE)
-            .map(|(index, row)| Row::prepare(owner, row, index))
+            .map(|(index, row)| Row::prepare(owner, row, RowIndex::new(index)))
             .collect();
         Ok(Self {
             name: name.clone(),
@@ -129,7 +132,7 @@ impl Writer {
                     .as_ref()
                     .is_some_and(|beat| beat.is_current(self.session.model())))
     }
-    pub fn open_translation_beat(&mut self, page: usize) {
+    pub fn open_translation_beat(&mut self, page: PageIndex) {
         if let Err(error) = self.show_current_catalogue_beat(page) {
             self.catalogue_feedback(&error);
         }
@@ -153,7 +156,7 @@ impl Writer {
 
 impl Localisation {
     /// The mounted source-context row at `index` in the open passage, if any.
-    pub fn context_row_mut(&mut self, index: usize) -> Option<&mut Context> {
+    pub fn context_row_mut(&mut self, index: RowIndex) -> Option<&mut Context> {
         self.passage
             .as_mut()?
             .rows

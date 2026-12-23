@@ -1,9 +1,10 @@
 use recite_config::ProducerRegistration;
+use recite_writer_session::PageIndex;
 use std::fmt::Write;
 #[derive(Default)]
 pub struct Panel {
     pub pages: Vec<String>,
-    pub page: usize,
+    pub page: PageIndex,
 }
 pub fn description(registration: &Result<Option<ProducerRegistration>, String>) -> Vec<String> {
     let text = match registration {

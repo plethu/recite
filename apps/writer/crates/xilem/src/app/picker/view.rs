@@ -105,10 +105,10 @@ fn line(app: &App, position: usize, width: f64) -> impl WidgetView<App> + use<> 
         picker
             .matches
             .get(position)
-            .map(|index| (&picker.entries[*index], picker.active))
+            .map(|entry| (entry.of(&picker.entries), picker.active_index))
     });
     match entry {
-        Some((entry, active)) => Either::A(result(app, entry, position, active, width)),
+        Some((entry, active_index)) => Either::A(result(app, entry, position, active_index, width)),
         None => Either::B(flex_col(())),
     }
 }
@@ -120,7 +120,7 @@ pub(in crate::app) fn picker(app: &App) -> impl WidgetView<App> + use<> {
     let picker = app.picker.as_ref();
     let mode = picker.map_or(Mode::Commands, Picker::mode);
     let count = picker.map_or(0, |picker| picker.matches.len());
-    let anchor = picker.map_or(0, |picker| picker.anchor);
+    let anchor = picker.map_or(0, |picker| picker.anchor_index);
     // Every match is one 32px line. Only the lines in view are mounted; the rest scroll, and
     // the list gives up lines before the slip would reach the status bar.
     let scoped = picker.is_some_and(|picker| {

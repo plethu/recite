@@ -86,7 +86,7 @@ pub(super) fn outline(state: &Writer) -> impl WidgetView<Writer> + use<> {
     // A longer scene scrolls its beats in a virtual list that builds only the rows in view and
     // one either side, and follows the selected beat, so a scene of thousands of beats mounts
     // about ten rows.
-    let selected = blocks
+    let selected_index = blocks
         .iter()
         .position(|block| Some(block.id().as_str()) == rows.selected);
     let height = size::count(LIST_ROWS) * pitch(f64::from(state.ui_scale()));
@@ -99,7 +99,7 @@ pub(super) fn outline(state: &Writer) -> impl WidgetView<Writer> + use<> {
             // Each beat is a Tab stop; the list itself is not.
             .focusable(false)
             .overscan(OVERSCAN, OVERSCAN)
-            .reveal(selected)
+            .reveal(selected_index)
             // The selected beat comes to the middle, so half a row shows past either edge while
             // more beats lie beyond it; at the scene's ends the list stops half a row in.
             .reveal_align(ScrollAlign::Center)
@@ -110,7 +110,7 @@ pub(super) fn outline(state: &Writer) -> impl WidgetView<Writer> + use<> {
             })
             .dims(((sidebar_width(state) - sidebar::COLUMN).px(), height.px()))
             .accessible_label(BEATS),
-            thumb(state, count, selected, height),
+            thumb(state, count, selected_index, height),
         ))
         .alignment(UnitPoint::TOP_RIGHT)
         // A gap under the scene's row, so no beat is cut off flush against it.
@@ -132,11 +132,11 @@ fn pitch(scale: f64) -> f64 {
 fn thumb(
     state: &Writer,
     count: usize,
-    selected: Option<usize>,
+    selected_index: Option<usize>,
     height: f64,
 ) -> impl WidgetView<Writer> + use<> {
     let range = state.attention.beats_in_view().unwrap_or_else(|| {
-        let start = selected.unwrap_or(0);
+        let start = selected_index.unwrap_or(0);
         start..start + LIST_ROWS
     });
     let (length, top) = thumb_place(count, range, height);

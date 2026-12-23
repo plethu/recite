@@ -7,7 +7,7 @@ use crate::presentation::marks::{Dot, Marks, marked};
 use crate::presentation::space;
 use crate::presentation::{Page, Sheet, disclosure_width, overhang, route_name, route_toggle};
 use crate::presentation::{control_inset, label_inset};
-use crate::reading::PassageNumber;
+use crate::reading::{PassageNumber, ReplyNumber};
 use crate::view::workspace::Layout;
 use recite_core::STABLE_ID_FIELD_PREFIX;
 use recite_writer_model::{Passage, PassageKind, RouteOwner};
@@ -50,8 +50,8 @@ pub(in crate::view) fn margin_end(state: &Writer) -> f64 {
 pub(in crate::view) fn margin_label(
     state: &Writer,
     passage: &Passage,
-    reply: Option<usize>,
-) -> (String, Option<usize>) {
+    reply: Option<ReplyNumber>,
+) -> (String, Option<ReplyNumber>) {
     match &passage.kind {
         PassageKind::Dialogue { speaker } => (
             speaker
@@ -60,7 +60,7 @@ pub(in crate::view) fn margin_label(
             None,
         ),
         PassageKind::Choice { .. } => (
-            if reply == Some(1) {
+            if reply == Some(ReplyNumber::FIRST) {
                 "REPLIES".into()
             } else {
                 String::new()
@@ -84,7 +84,7 @@ pub(in crate::view) fn margin<S: 'static>(
     state: &Writer,
     grid: &Grid,
     label: String,
-    number: Option<usize>,
+    number: Option<ReplyNumber>,
 ) -> impl WidgetView<S> + use<S> {
     let page = Page::of(state);
     let width = if grid.margin > 0. {
@@ -155,7 +155,7 @@ pub(super) fn row(
     state: &Writer,
     number: PassageNumber,
     passage: &Passage,
-    reply: Option<usize>,
+    reply: Option<ReplyNumber>,
     (width, continuation): (f64, Option<(&str, &str)>),
 ) -> impl WidgetView<Writer> + use<> {
     let page = Page::of(state);
@@ -292,7 +292,12 @@ pub(super) fn row(
     .gap(space::UNIT.px())
     // Replies open as a group 24px below the dialogue; each further reply keeps the 12px rhythm.
     .padding(Padding::top(
-        if reply == Some(1) { space::TEXT } else { 0. }.px(),
+        if reply == Some(ReplyNumber::FIRST) {
+            space::TEXT
+        } else {
+            0.
+        }
+        .px(),
     ))
 }
 

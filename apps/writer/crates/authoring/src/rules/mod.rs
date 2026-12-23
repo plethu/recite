@@ -6,6 +6,7 @@ mod expression;
 mod tree;
 pub use effect::RuleEffect;
 pub use expression::RuleExpression;
+pub use tree::{ConditionPath, EffectIndex};
 mod projection;
 mod request;
 pub use request::ReplyRulesRequest;

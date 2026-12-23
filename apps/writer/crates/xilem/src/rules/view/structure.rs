@@ -2,17 +2,17 @@ use super::*;
 use crate::WriterLayout;
 use crate::presentation::segments::{segment, segments};
 use crate::presentation::space;
-use recite_writer_model::RuleEffect;
+use recite_writer_model::{ConditionPath, EffectIndex, RuleEffect};
 use xilem::masonry::properties;
 
 pub(super) fn condition(
     state: &Writer,
     reply: &ReplySession,
-    path: &[usize],
+    path: &ConditionPath,
     title: &str,
     node: &RuleExpression,
 ) -> impl WidgetView<Writer> + use<> {
-    let target = CallTarget::Condition(path.to_vec());
+    let target = CallTarget::Condition(path.clone());
     let expanded = reply.controls.expanded.as_ref() == Some(&target);
     flex_col((
         actions(state, &format!("Condition: {title}"), target, expanded),
@@ -24,14 +24,14 @@ pub(super) fn condition(
 }
 fn grouping(
     state: &Writer,
-    path: &[usize],
+    path: &ConditionPath,
     node: &RuleExpression,
 ) -> impl WidgetView<Writer> + use<> {
     let disabled = !state.rules_editable();
     let group = matches!(node, RuleExpression::All(_) | RuleExpression::Any(_));
-    let all = path.to_vec();
-    let any = path.to_vec();
-    let not = path.to_vec();
+    let all = path.clone();
+    let any = path.clone();
+    let not = path.clone();
     flex_row((
         text_button(
             state.ui_scale(),
@@ -61,12 +61,12 @@ fn grouping(
 }
 fn condition_actions(
     state: &Writer,
-    path: &[usize],
+    path: &ConditionPath,
     title: &str,
     node: &RuleExpression,
 ) -> impl WidgetView<Writer> + use<> {
-    let add = path.to_vec();
-    let remove = path.to_vec();
+    let add = path.clone();
+    let remove = path.clone();
     flex_col((
         matches!(node, RuleExpression::All(_) | RuleExpression::Any(_)).then(|| {
             text_button(
@@ -91,7 +91,7 @@ fn condition_actions(
 pub(super) fn effect(
     state: &Writer,
     reply: &ReplySession,
-    index: usize,
+    index: EffectIndex,
     effect: &RuleEffect,
 ) -> impl WidgetView<Writer> + use<> {
     let target = CallTarget::Effect(index);
@@ -101,7 +101,7 @@ pub(super) fn effect(
             state,
             &format!(
                 "Effect {}: {} · {}",
-                index + 1,
+                index.index() + 1,
                 effect.function,
                 recite_writer_app::rules::effect_mode_name(effect.mode)
             ),
@@ -117,7 +117,7 @@ pub(super) fn effect(
 fn effect_order(
     state: &Writer,
     rules: &ReplyRules,
-    index: usize,
+    index: EffectIndex,
 ) -> impl WidgetView<Writer> + use<> {
     let disabled = !state.rules_editable() || !rules.effect_order_editable;
     flex_col((
@@ -126,13 +126,13 @@ fn effect_order(
             "Move effect up",
             move |state: &mut Writer| state.move_effect(index, false),
         )
-        .disabled(disabled || index == 0),
+        .disabled(disabled || index.index() == 0),
         text_button(
             state.ui_scale(),
             "Move effect down",
             move |state: &mut Writer| state.move_effect(index, true),
         )
-        .disabled(disabled || index + 1 >= rules.effects.len()),
+        .disabled(disabled || index.index() + 1 >= rules.effects.len()),
         text_button(
             state.ui_scale(),
             "Remove effect",
@@ -145,7 +145,7 @@ fn effect_order(
 }
 fn delivery_modes(
     state: &Writer,
-    index: usize,
+    index: EffectIndex,
     effect: &RuleEffect,
 ) -> impl WidgetView<Writer> + use<> {
     // One choice of several: a segmented track, the current mode chosen.

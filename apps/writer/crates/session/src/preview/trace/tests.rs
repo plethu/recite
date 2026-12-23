@@ -8,16 +8,19 @@ fn long_utf8_values_use_direct_nonempty_windows_without_loss_or_unbounded_output
         "駅🚉".repeat(30_000),
     ] {
         let field = Field::text("String argument", text.as_str());
-        let parts = field.part(0).parts;
+        let parts = field.part(PageIndex::FIRST).parts;
         let mut restored = String::new();
         for index in 0..parts {
-            let part = field.part(index);
+            let part = field.part(PageIndex::new(index));
             assert!(part.value.len() <= 1_003);
             assert!(text.is_empty() || !part.value.is_empty());
             restored.push_str(&part.value);
         }
         assert_eq!(restored, text);
-        assert_eq!(field.part(usize::MAX).part, parts - 1);
+        assert_eq!(
+            field.part(PageIndex::new(usize::MAX)).part,
+            PageIndex::new(parts - 1)
+        );
     }
 }
 
@@ -54,9 +57,9 @@ fn large_condition_and_nested_runtime_error_reasons_stay_borrowed_and_paged() {
             matches!(field.value, Value::Text(Cow::Borrowed(_))),
             "error text must not be copied before selecting its visible part"
         );
-        let parts = field.part(0).parts;
+        let parts = field.part(PageIndex::FIRST).parts;
         for index in [0, parts / 2, parts - 1] {
-            let part = field.part(index);
+            let part = field.part(PageIndex::new(index));
             assert!(!part.value.is_empty() && part.value.len() <= 1_003);
             assert!(reason.contains(&part.value));
         }
@@ -104,13 +107,21 @@ fn schema_fingerprint_differences_remain_inspectable_beyond_the_first_hex_page()
         let (excerpt, truncated) = actual.excerpt();
         assert!(excerpt.len() <= 160);
         assert_eq!(truncated, length > 80);
-        let last = actual.part(usize::MAX);
+        let last = actual.part(PageIndex::new(usize::MAX));
         assert!(last.value.len() <= 1_000);
         assert!(last.value.ends_with("ff"));
-        assert!(expected.part(usize::MAX).value.ends_with("00"));
+        assert!(
+            expected
+                .part(PageIndex::new(usize::MAX))
+                .value
+                .ends_with("00")
+        );
         if length > 500 {
-            assert_eq!(expected.part(0).value, actual.part(0).value);
-            assert!(last.part > 0);
+            assert_eq!(
+                expected.part(PageIndex::FIRST).value,
+                actual.part(PageIndex::FIRST).value
+            );
+            assert_ne!(last.part, PageIndex::FIRST);
         }
     }
     let error = PreviewError::SessionSnapshot(DialogueSessionSnapshotError::SchemaMismatch {
@@ -120,7 +131,7 @@ fn schema_fingerprint_differences_remain_inspectable_beyond_the_first_hex_page()
     });
     let fields = error::fields(&error);
     assert_eq!(fields.len(), 4);
-    assert_eq!(fields[2].part(0).value, "No schema");
+    assert_eq!(fields[2].part(PageIndex::FIRST).value, "No schema");
 }
 
 #[test]
@@ -409,7 +420,7 @@ fn runtime_errors_name_their_category_and_the_values_a_writer_needs() {
         let error = PreviewError::Runtime(runtime);
         let fields: Vec<_> = error::fields(&error)
             .iter()
-            .map(|field| (field.name.to_string(), field.part(0).value))
+            .map(|field| (field.name.to_string(), field.part(PageIndex::FIRST).value))
             .collect();
         let expected: Vec<_> = expected
             .into_iter()

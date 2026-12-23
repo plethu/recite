@@ -162,7 +162,7 @@ fn long_beat_lookup_shares_prose_and_keeps_native_result_mounting_constant() {
                 .contains(&format!("Courier {passages}"))
         );
         assert!(picker.previews.get(1).is_none());
-        let Item::Passage { passage, .. } = &picker.entries[picker.matches[0]].item else {
+        let Item::Passage { passage, .. } = &picker.matches[0].of(&picker.entries).item else {
             panic!("accepted passage result");
         };
         let original = app

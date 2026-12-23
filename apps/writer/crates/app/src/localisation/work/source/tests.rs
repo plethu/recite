@@ -1,5 +1,6 @@
 use super::*;
 use crate::localisation::tests::{fixture, form, key};
+use recite_core::po::PluralArm;
 use std::fs;
 
 #[test]
@@ -151,7 +152,7 @@ fn source_review_is_observational_and_apply_writes_only_catalogue() {
         original_source
     );
     assert!(writer.localisation.slot.identity() != Some(&old.catalogue));
-    writer.update_translation(&old, 0, "Stale input".into());
+    writer.update_translation(&old, PluralArm::FIRST, "Stale input".into());
     let id = writer.localisation.queue.rows[0].id;
     assert_eq!(
         writer.localisation.slot.draft(id).unwrap().forms,
@@ -163,7 +164,7 @@ fn source_review_is_observational_and_apply_writes_only_catalogue() {
 fn cancelled_source_action_returns_both_owners_and_keeps_the_native_draft() {
     let (_directory, mut writer, mut driver) = fixture();
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Translation draft".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Translation draft".into());
     writer.review_catalogue_sources();
     writer.cancel_catalogue_action();
     driver.finish(&mut writer);

@@ -113,18 +113,18 @@ pub(crate) fn dialog<S: 'static, V: WidgetView<S>>(
     dialog_while(true, name, child)
 }
 
-/// `child`, the words of a heading, in the Heading role at `level`, named by those words, so
+/// `child`, the words of a heading, in the Heading role at `depth`, named by those words, so
 /// assistive tech can move between headings: 1 for a page or scene title, 2 for a beat or a
 /// section, 3 for a section within one.
 pub(crate) fn heading<S: 'static, V: WidgetView<S>>(
-    level: usize,
+    depth: usize,
     name: impl Into<ArcStr>,
     child: V,
 ) -> Heading<S, V> {
     region(child)
         .accessibility_role(Role::Heading)
         .accessible_label(name)
-        .prop(AccessibleLevel::new(level))
+        .prop(AccessibleLevel::new(depth))
 }
 
 /// `child` drawn but kept out of the accessibility tree: a face that repeats words a control

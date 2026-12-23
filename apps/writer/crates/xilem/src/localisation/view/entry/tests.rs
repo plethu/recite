@@ -7,6 +7,7 @@ use crate::{
     workspaces::tests::ToolDriver,
 };
 use recite_core::po::PoDocument;
+use recite_writer_session::PageIndex;
 use std::fmt::Write as _;
 use std::fs;
 use xilem::masonry::widgets::Passthrough;
@@ -107,7 +108,7 @@ fn plural_pages_keep_every_form_and_save_the_reviewed_entry_without_changing_sou
             .as_ref()
             .unwrap()
             .form_page,
-        1
+        PageIndex::new(1)
     );
     mounted.replace_text("Translation, Form 5: 4, 10, 16 and more", "Cinq billets.");
     mounted.activate("Previous plural forms");
@@ -132,7 +133,7 @@ fn plural_pages_keep_every_form_and_save_the_reviewed_entry_without_changing_sou
             .unwrap()
             .rule
             .page,
-        1
+        PageIndex::new(1)
     );
     mounted.activate("Previous plural rule part");
     mounted.activate("Hide plural rule");
@@ -145,7 +146,7 @@ fn plural_pages_keep_every_form_and_save_the_reviewed_entry_without_changing_sou
             .as_ref()
             .unwrap()
             .source_page,
-        1
+        PageIndex::new(1)
     );
     mounted.activate("Previous translation source part");
     mounted.activate("Reviewed translation");

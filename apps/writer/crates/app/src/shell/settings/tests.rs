@@ -70,16 +70,16 @@ fn presentation_values_are_set_within_bounds_on_their_step_and_steps_stop_at_the
         assert_eq!(app.preferences.config.writer.presentation.value(field), max);
         app.set_presentation(field, 0);
         assert_eq!(app.preferences.config.writer.presentation.value(field), min);
-        app.set_presentation(field, min + presentation_step(field) * 3 / 2);
+        app.set_presentation(field, min + presentation_increment(field) * 3 / 2);
         assert_eq!(
             app.preferences.config.writer.presentation.value(field),
-            min + presentation_step(field)
+            min + presentation_increment(field)
         );
         app.set_presentation(field, min);
         app.adjust_presentation(field, true);
         assert_eq!(
             app.preferences.config.writer.presentation.value(field),
-            min + presentation_step(field)
+            min + presentation_increment(field)
         );
     }
 }

@@ -1,5 +1,6 @@
 use super::*;
 use recite_compiler::authoring::WorkControl;
+use recite_writer_session::PageIndex;
 use recite_writer_session::localisation::{catalogue::RefreshPreview, extraction};
 pub use slot::Owner;
 
@@ -80,10 +81,10 @@ impl Plan {
                 Ok(Projection::Compare(Some(Comparison {
                     inspection: compared.inspection,
                     changes,
-                    page: 0,
+                    page: PageIndex::FIRST,
                 })))
             }
-            Target::Updates(page) => {
+            Target::Updates(row) => {
                 let catalogue = &owner
                     .ok_or("The linked source review needs a catalogue.")?
                     .catalogue;
@@ -98,7 +99,7 @@ impl Plan {
                     RefreshPreview::prepare(catalogue, template)?,
                     model.document().speaker_names(),
                 );
-                if let Some(row) = page.checked_sub(1).filter(|row| *row < refresh.rows.len()) {
+                if let Some(row) = row.filter(|row| *row < refresh.rows.len()) {
                     refresh.open.insert(row);
                 }
                 Ok(Projection::Updates(Some(refresh)))

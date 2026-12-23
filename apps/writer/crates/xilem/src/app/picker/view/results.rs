@@ -25,7 +25,7 @@ pub(super) fn result(
     app: &App,
     entry: &Entry,
     position: usize,
-    active: usize,
+    active_index: usize,
     width: f64,
 ) -> impl WidgetView<App> + use<> {
     let scale = crate::presentation::scale(&app.preferences.config.writer);
@@ -34,7 +34,7 @@ pub(super) fn result(
         .picker
         .as_ref()
         .map_or_else(String::new, |picker| picker.query.clone());
-    let selected = position == active;
+    let selected = position == active_index;
     let enabled = match entry.item {
         Item::Command(command) => app.command_enabled(command),
         Item::Location(_) | Item::Lookup(_) | Item::Passage { .. } => app

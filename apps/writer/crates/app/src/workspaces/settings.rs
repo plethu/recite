@@ -1,31 +1,32 @@
 //! Presentation only; the shared project owner retains the manifest baseline and review.
 pub use super::{Writer, text};
+use recite_writer_session::PageIndex;
 use recite_writer_session::project::settings::Session;
 use std::path::PathBuf;
 
 #[derive(Default)]
 pub struct Panel {
     pub preview: Vec<String>,
-    pub page: usize,
+    pub page: PageIndex,
     pub preview_open: bool,
     pub import: String,
     pub release: String,
     pub naming_release: bool,
     pub artifact: Option<PathBuf>,
     pub feedback: Vec<String>,
-    pub feedback_page: usize,
+    pub feedback_page: PageIndex,
 }
 impl Panel {
     pub(super) fn clear_feedback(&mut self) {
         self.feedback.clear();
-        self.feedback_page = 0;
+        self.feedback_page = PageIndex::FIRST;
     }
     pub fn toggle_preview(&mut self) {
         self.preview_open.toggle();
     }
     pub(super) fn replace_preview(&mut self, preview: Vec<String>) {
         self.preview = preview;
-        self.page = 0;
+        self.page = PageIndex::FIRST;
     }
     pub(super) fn record_artifact(&mut self, artifact: PathBuf) {
         self.import = artifact.display().to_string();
@@ -60,7 +61,7 @@ impl Writer {
             .take(240)
             .collect();
         self.workspaces.settings.feedback = text::pages(message);
-        self.workspaces.settings.feedback_page = 0;
+        self.workspaces.settings.feedback_page = PageIndex::FIRST;
     }
     pub fn cancel_project_settings(&mut self) {
         if let Some(session) = self.project_settings() {

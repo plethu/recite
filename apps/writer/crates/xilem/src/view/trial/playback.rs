@@ -15,21 +15,21 @@ pub(super) fn playback(
     const PAGE: usize = 16;
     let measure = grid.measure;
     let choice_pages = page.choices.len().div_ceil(PAGE).max(1);
-    let choice_page = state.trial.choice_page.min(choice_pages - 1);
+    let choice_page = state.trial.choice_page.within(choice_pages);
     let effect_pages = page.effects.len().div_ceil(PAGE).max(1);
-    let effect_page = state.trial.effect_page.min(effect_pages - 1);
+    let effect_page = state.trial.effect_page.within(effect_pages);
     let choices = page
         .choices
         .iter()
         .enumerate()
-        .skip(choice_page * PAGE)
+        .skip(choice_page.first_item(PAGE))
         .take(PAGE)
         .map(|(index, choice)| reply(state, grid, index, choice.text.clone(), disabled))
         .collect::<Vec<_>>();
     let effects = page
         .effects
         .iter()
-        .skip(effect_page * PAGE)
+        .skip(effect_page.first_item(PAGE))
         .take(PAGE)
         .map(|effect| paragraph(scale, captions::effect(effect), measure))
         .collect::<Vec<_>>();
@@ -68,14 +68,14 @@ pub(super) fn playback(
                 (effect_pages > 1).then(|| {
                     flex_row((
                         text_button(scale, "Previous effect requests", |state: &mut Writer| {
-                            state.trial.effect_page = state.trial.effect_page.saturating_sub(1)
+                            state.trial.effect_page = state.trial.effect_page.previous()
                         })
-                        .disabled(disabled || effect_page == 0),
-                        label(scale, format!("{} of {effect_pages}", effect_page + 1)),
+                        .disabled(disabled || effect_page.is_first()),
+                        label(scale, format!("{} of {effect_pages}", effect_page.number())),
                         text_button(scale, "Next effect requests", |state: &mut Writer| {
-                            state.trial.effect_page += 1
+                            state.trial.effect_page = state.trial.effect_page.next()
                         })
-                        .disabled(disabled || effect_page + 1 >= effect_pages),
+                        .disabled(disabled || effect_page.is_last_of(effect_pages)),
                     ))
                     .gap(space::SIBLINGS.px())
                 }),
@@ -94,14 +94,14 @@ pub(super) fn playback(
                 grid,
                 flex_row((
                     text_button(scale, "Previous preview choices", |state: &mut Writer| {
-                        state.trial.choice_page = state.trial.choice_page.saturating_sub(1)
+                        state.trial.choice_page = state.trial.choice_page.previous()
                     })
-                    .disabled(disabled || choice_page == 0),
-                    label(scale, format!("{} of {choice_pages}", choice_page + 1)),
+                    .disabled(disabled || choice_page.is_first()),
+                    label(scale, format!("{} of {choice_pages}", choice_page.number())),
                     text_button(scale, "Next preview choices", |state: &mut Writer| {
-                        state.trial.choice_page += 1
+                        state.trial.choice_page = state.trial.choice_page.next()
                     })
-                    .disabled(disabled || choice_page + 1 >= choice_pages),
+                    .disabled(disabled || choice_page.is_last_of(choice_pages)),
                 ))
                 .gap(space::SIBLINGS.px()),
             )

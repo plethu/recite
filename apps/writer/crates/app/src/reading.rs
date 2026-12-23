@@ -10,7 +10,7 @@ pub mod navigation;
 mod rows;
 pub mod surface;
 pub(crate) use rows::flatten;
-pub use rows::{Content, PassageNumber, Row};
+pub use rows::{Content, PassageNumber, ReplyNumber, Row, RowIndex};
 pub(crate) mod window;
 pub use window::CAPACITY as PAGE;
 pub use window::{Direction, ReadingWindow};

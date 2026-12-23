@@ -142,12 +142,12 @@ fn coverage_lists_what_the_project_fixtures_miss_from_the_first_scene() {
             .map(|passage| passage.id.as_str()),
         Some("kq3mz8a")
     );
-    assert_eq!(writer.workspaces.coverage.opened, Some(0));
+    assert_eq!(writer.workspaces.coverage.opened_position, Some(0));
     writer.history_step(false);
     support::finish_navigation(&mut writer, &mut jobs).unwrap();
     assert!(writer.workspaces.screen == Screen::Coverage);
     assert_eq!(
-        writer.workspaces.coverage.opened,
+        writer.workspaces.coverage.opened_position,
         Some(0),
         "returning runs the fixtures again and keeps the row opened"
     );
@@ -168,7 +168,7 @@ fn coverage_lists_what_the_project_fixtures_miss_from_the_first_scene() {
     assert_eq!(writer.workspaces.coverage.scene.as_deref(), Some("cellar"));
     assert_eq!(gaps(&writer), []);
     assert_eq!(
-        writer.workspaces.coverage.opened, None,
+        writer.workspaces.coverage.opened_position, None,
         "another scene forgets the opened row"
     );
     assert!(!writer.coverage_is_stale());

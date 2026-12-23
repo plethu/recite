@@ -26,6 +26,7 @@ use recite_core::po::PoEntryId;
 use recite_writer_session::localisation::context_data::NearbyLine;
 use recite_writer_session::localisation::status::TranslationStatus;
 use recite_writer_session::{
+    PageIndex,
     comparison::ComparisonRow,
     localisation::catalogue::{Catalogue, EntryDetails, ExternalDecision, Inspection},
 };
@@ -72,17 +73,17 @@ pub struct Entry {
     pub source: Vec<String>,
     /// The nearby lines, paged; a long line's pages each keep its speaker.
     pub context: Vec<NearbyLine>,
-    pub source_page: usize,
-    pub context_page: usize,
-    pub form_page: usize,
+    pub source_page: PageIndex,
+    pub context_page: PageIndex,
+    pub form_page: PageIndex,
     pub details: Arc<EntryDetails>,
-    pub wording_page: usize,
+    pub wording_page: PageIndex,
     pub rule: PluralRuleView,
     pub source_location: Option<String>,
 }
 pub struct PluralRuleView {
     pub pages: Vec<String>,
-    pub page: usize,
+    pub page: PageIndex,
     pub expanded: bool,
 }
 
@@ -99,7 +100,7 @@ pub enum Destination {
 pub struct Comparison {
     pub inspection: Inspection,
     pub changes: Vec<ComparisonRow>,
-    pub page: usize,
+    pub page: PageIndex,
 }
 #[derive(Default)]
 pub struct Localisation {
@@ -112,7 +113,7 @@ pub struct Localisation {
     pub entry: Option<Entry>,
     pub comparison: Option<Comparison>,
     pub report: Vec<String>,
-    pub report_page: usize,
+    pub report_page: PageIndex,
     after_save: work::AfterSave,
     /// The queue's filter text changed while the catalogue was checked out; the query runs again
     /// when its owner returns.

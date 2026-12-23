@@ -18,8 +18,14 @@ fn directional_navigation_uses_geometry_and_reveal_preserves_zoom() {
             width: 200.,
         },
     ];
-    assert_eq!(nearest(&nodes, 0, (0., 1.)), Some(2));
-    assert_eq!(nearest(&nodes, 2, (-1., 0.)), Some(1));
+    assert_eq!(
+        nearest(&nodes, NodeIndex::new(0), (0., 1.)),
+        Some(NodeIndex::new(2))
+    );
+    assert_eq!(
+        nearest(&nodes, NodeIndex::new(2), (-1., 0.)),
+        Some(NodeIndex::new(1))
+    );
     let mut camera = Camera {
         zoom: 0.7,
         ..Camera::default()

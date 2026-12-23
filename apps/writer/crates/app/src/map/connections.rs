@@ -1,5 +1,7 @@
 //! Accepted incident-link indices and their independent bounded list pages.
 use super::*;
+use recite_writer_session::PageIndex;
+use recite_writer_session::map::topology::LinkIndex;
 #[derive(Clone, Copy)]
 pub enum Direction {
     Outgoing,
@@ -21,8 +23,8 @@ impl Direction {
 }
 #[derive(Default)]
 pub struct List {
-    pub indices: Vec<usize>,
-    pub page: usize,
+    pub links: Vec<LinkIndex>,
+    pub page: PageIndex,
 }
 #[derive(Default)]
 pub struct Connections {
@@ -33,10 +35,10 @@ pub struct Connections {
 impl Connections {
     pub fn refresh(&mut self, graph: &Topology, selected: Option<&str>) {
         let next = Self::for_selection(graph, selected);
-        if self.outgoing.indices != next.outgoing.indices {
+        if self.outgoing.links != next.outgoing.links {
             self.outgoing = next.outgoing;
         }
-        if self.incoming.indices != next.incoming.indices {
+        if self.incoming.links != next.incoming.links {
             self.incoming = next.incoming;
         }
     }
@@ -45,12 +47,12 @@ impl Connections {
         if let Some(selected) = selected
             && let Some(index) = graph.ids.get(selected)
         {
-            for index in &graph.incident[*index] {
-                let link = &graph.links[*index];
+            for index in &graph.incident[index.index()] {
+                let link = graph.link(*index);
                 if link.origin == selected {
-                    lists.outgoing.indices.push(*index);
+                    lists.outgoing.links.push(*index);
                 } else if link.destination == selected {
-                    lists.incoming.indices.push(*index);
+                    lists.incoming.links.push(*index);
                 }
             }
         }

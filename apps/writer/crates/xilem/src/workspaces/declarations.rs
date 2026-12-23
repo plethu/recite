@@ -200,7 +200,7 @@ fn declaration_row(
     let Some(index) = panel.matches.get(position).copied() else {
         return Either::B(flex_col(()));
     };
-    let Row { name, kind, .. } = &panel.rows[index];
+    let Row { name, kind, .. } = index.of(&panel.rows);
     let (name, kind) = (name.clone(), kind.clone());
     let selected = panel.selected == Some(index);
     // The row's padding and border either side, so the line fills the row.

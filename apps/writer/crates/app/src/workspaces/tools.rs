@@ -8,6 +8,7 @@ pub use super::{Phase, Writer, declarations::Row};
 use crate::trial::fixture;
 pub use project::Action as ProjectAction;
 pub use project::ExternalAction;
+use recite_writer_session::PageIndex;
 use recite_writer_session::{
     declarations::{
         DeclarationAction, DeclarationFinish, DeclarationFinished, DeclarationReceipt,
@@ -158,7 +159,7 @@ impl Writer {
             return;
         }
         self.workspaces.schema_feedback.clear();
-        self.workspaces.schema_feedback_page = 0;
+        self.workspaces.schema_feedback_page = PageIndex::FIRST;
         let result = self
             .declaration_session_mut()
             .ok_or("Open declarations first.".to_owned())
@@ -196,7 +197,7 @@ impl Writer {
             .take(240)
             .collect();
         self.workspaces.schema_feedback = super::text::pages(message);
-        self.workspaces.schema_feedback_page = 0;
+        self.workspaces.schema_feedback_page = PageIndex::FIRST;
     }
     pub fn refresh_project_context(&mut self) {
         if self.phase != Phase::Writing || self.workspaces.tools.busy() || self.work.busy() {

@@ -1,9 +1,12 @@
-use super::{SearchHit, region::RegionIndex};
+use super::{
+    SearchHit,
+    region::{HitIndex, RegionIndex},
+};
 use std::sync::Arc;
 
 pub(super) struct SearchMatch {
     pub document: Arc<RegionIndex>,
-    pub index: usize,
+    pub index: HitIndex,
 }
 
 /// Saved search results share prose and keep their originating shards alive.
@@ -41,8 +44,6 @@ impl SearchResults {
     }
 
     pub fn get(&self, index: usize) -> Option<&SearchHit> {
-        self.hits
-            .get(index)
-            .map(|hit| &hit.document.hits[hit.index])
+        self.hits.get(index).map(|hit| hit.document.hit(hit.index))
     }
 }

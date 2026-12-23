@@ -21,7 +21,7 @@ impl Document {
             return None;
         }
         let current = source_regions(next);
-        let index = matching_region(&previous, &current, replacement)?;
+        let index = matching_region_index(&previous, &current, replacement)?;
         let old = &previous[index];
         let new = &current[index];
         let passages = self.passage_snapshot().ok()?;
@@ -106,7 +106,7 @@ impl Document {
     }
 }
 
-fn matching_region(
+fn matching_region_index(
     previous: &[SourceRegion<'_>],
     current: &[SourceRegion<'_>],
     replacement: &Range<usize>,
