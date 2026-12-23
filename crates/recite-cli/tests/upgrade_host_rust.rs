@@ -195,3 +195,38 @@ fn a_copied_answer_becomes_a_clone_of_the_whole_value() {
         );
     }
 }
+
+#[test]
+fn names_reached_by_a_glob_or_a_full_path_are_renamed() {
+    let glob = concat!(
+        "use recite_runtime::preview::*;\n",
+        "fn ask(result: ConditionAnswer) { PreviewSession::answer(session, id, result, inputs); }\n",
+    );
+    let path = "fn ask() { recite_runtime::preview::PreviewSession::answer(s, id, r, inputs); }\n";
+    let own = "use crate::own::PreviewSession;\nfn ask() { PreviewSession::answer(1, 2, 3, 4); }\n";
+    let temp = game(&[
+        ("Cargo.toml", PACKAGE),
+        (
+            "src/own.rs",
+            "pub struct ConditionAnswer;\npub struct PreviewSession;\n",
+        ),
+        ("src/glob.rs", glob),
+        ("src/path.rs", path),
+        ("src/uses_own.rs", own),
+    ]);
+    recite()
+        .current_dir(temp.path())
+        .args(["project", "upgrade", "dialogue"])
+        .assert_success()
+        .assert_stderr("changed ../src/glob.rs\nchanged ../src/path.rs\n");
+    assert_eq!(
+        read(&temp, "src/glob.rs"),
+        glob.replace("ConditionAnswer", "PreviewConditionResult")
+            .replace("::answer", "::resolve")
+    );
+    assert_eq!(
+        read(&temp, "src/path.rs"),
+        path.replace("::answer", "::resolve")
+    );
+    assert_eq!(read(&temp, "src/uses_own.rs"), own);
+}
