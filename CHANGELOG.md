@@ -13,6 +13,9 @@ versions before 1.0.
   their place.
 - `recite-bevy` can now play more than one dialogue at once, such as barks during the main
   conversation. Each extra one is a `ReciteSession` component on its own entity.
+- In Bevy, you can define each effect and condition as a Rust type with a handler. A rename or a
+  missing handler then shows up when you build the game, validate its dialogue or load a scene, not
+  when the line plays.
 - In Bevy debug builds and the Godot and Unity editors, dialogue edits now show up in a running
   conversation without restarting it.
 - `recite export` writes a project's dialogue as a Markdown or HTML script for table reads and
