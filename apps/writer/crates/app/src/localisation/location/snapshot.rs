@@ -42,7 +42,7 @@ impl Localisation {
                     .refresh
                     .as_ref()
                     .and_then(|refresh| refresh.open.first())
-                    .map_or(PageIndex::FIRST, |row| PageIndex::new(row + 1));
+                    .map_or(PageIndex::FIRST, |row| row.page());
                 LinkedScreen::Updates
             }
             Destination::Create => LinkedScreen::Localise,

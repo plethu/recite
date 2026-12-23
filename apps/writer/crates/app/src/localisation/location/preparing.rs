@@ -99,7 +99,7 @@ impl Plan {
                     RefreshPreview::prepare(catalogue, template)?,
                     model.document().speaker_names(),
                 );
-                if let Some(row) = row.filter(|row| *row < refresh.rows.len()) {
+                if let Some(row) = row.filter(|row| row.of(&refresh.rows).is_some()) {
                     refresh.open.insert(row);
                 }
                 Ok(Projection::Updates(Some(refresh)))

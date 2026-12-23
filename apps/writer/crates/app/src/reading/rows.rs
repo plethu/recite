@@ -35,6 +35,9 @@ impl RowIndex {
     pub const fn new(index: usize) -> Self {
         Self(index)
     }
+    pub const fn index(self) -> usize {
+        self.0
+    }
 }
 
 pub enum Content {

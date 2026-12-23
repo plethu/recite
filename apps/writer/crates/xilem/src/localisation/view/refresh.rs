@@ -7,7 +7,7 @@ use crate::presentation::sheet_text::one_line;
 use crate::presentation::space;
 use crate::presentation::tokens::size;
 use crate::presentation::{Page, Sheet, Type, disclosure, print};
-use recite_writer_app::localisation::refresh::Update;
+use recite_writer_app::localisation::refresh::{Update, UpdateIndex};
 use recite_writer_session::typography::FONT_PROSE;
 use xilem::accessibility::Accessibility;
 use xilem::masonry::parley::style::FontWeight;
@@ -91,7 +91,7 @@ fn updates(writer: &Writer, blocked: bool) -> impl WidgetView<Writer> + use<> {
         .take(SHOWN_ROWS)
         .enumerate()
     {
-        let row = row(writer, index, update, blocked);
+        let row = row(writer, UpdateIndex::new(index), update, blocked);
         match groups.last_mut() {
             Some((file, rows)) if *file == update.file => rows.push(row),
             _ => groups.push((update.file.clone(), vec![row])),
@@ -147,7 +147,7 @@ fn name(update: &Update) -> String {
 }
 fn row(
     writer: &Writer,
-    index: usize,
+    index: UpdateIndex,
     update: &Update,
     blocked: bool,
 ) -> impl WidgetView<Writer> + use<> {

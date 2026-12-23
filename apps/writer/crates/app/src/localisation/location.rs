@@ -26,7 +26,7 @@ pub enum Target {
     Entry(String),
     Compare,
     /// The row whose diff opens, when the link names one.
-    Updates(Option<usize>),
+    Updates(Option<refresh::UpdateIndex>),
 }
 pub(crate) struct Plan {
     installation: Installation,
@@ -109,7 +109,9 @@ impl Plan {
                     .ok_or("A translation link needs an entry context.")?,
             ),
             LinkedScreen::Compare => Target::Compare,
-            LinkedScreen::Updates => Target::Updates(location.page.index().checked_sub(1)),
+            LinkedScreen::Updates => {
+                Target::Updates(refresh::UpdateIndex::from_page(location.page))
+            }
             LinkedScreen::Write
             | LinkedScreen::Preview
             | LinkedScreen::Rules
