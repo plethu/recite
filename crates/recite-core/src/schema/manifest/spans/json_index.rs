@@ -30,9 +30,14 @@ impl JsonStringIndex {
         Self { values }
     }
 
-    pub(super) fn find(&self, needle: &str, role: StringRole, after: usize) -> Option<SourceRange> {
+    pub(super) fn find(
+        &self,
+        needle: &str,
+        role: StringRole,
+        search_start: usize,
+    ) -> Option<SourceRange> {
         let values = self.values.get(needle)?;
-        let start = values.partition_point(|value| value.range.start < after);
+        let start = values.partition_point(|value| value.range.start < search_start);
         values[start..]
             .iter()
             .find(|value| match role {

@@ -36,6 +36,7 @@ pub struct SaveImpactReport {
 pub struct SaveImpactSummary {
     pub total: usize,
     pub exact: usize,
+    // ast-grep-ignore: rust-numeric-identities — compatibility: a published count
     pub unchanged_block: usize,
     pub text_edited: usize,
     pub relocated: usize,

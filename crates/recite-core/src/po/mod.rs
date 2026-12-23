@@ -11,6 +11,7 @@ mod entry;
 mod escape;
 mod parser;
 mod placeholder_rename;
+mod plural_arm;
 mod pot;
 mod refresh;
 mod review;
@@ -27,6 +28,7 @@ pub use parser::{
     PoComment, PoCommentKind, PoDiagnosticKind, PoHeader, PoParseError, PoParseReport,
     PoPreviousField, PoPreviousValue, PoUnknownField,
 };
+pub use plural_arm::PluralArm;
 pub use pot::{PotDocument, PotEntry, PotReference};
 pub use refresh::PoRefreshError;
 pub use review::PoReviewState;
@@ -70,6 +72,7 @@ pub enum PoEntryField {
     SourceText,
     PluralSourceText,
     Translation,
+    // ast-grep-ignore: rust-usize-identity — compatibility: a published signature
     PluralTranslation(usize),
     Variant,
 }
@@ -94,6 +97,7 @@ impl PoEdit {
         Self::new(entry, PoEntryField::Translation, value)
     }
     #[must_use]
+    // ast-grep-ignore: rust-usize-identity, rust-numeric-identities — compatibility: a published signature
     pub fn plural_translation(entry: PoEntryId, arm: usize, value: impl Into<String>) -> Self {
         Self::new(entry, PoEntryField::PluralTranslation(arm), value)
     }

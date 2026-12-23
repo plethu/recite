@@ -62,7 +62,7 @@ fn choice_navigation_skips_hidden_and_unavailable_choices() {
                 is_visible: true,
             },
         ],
-        selected: 0,
+        selected_index: 0,
         interaction: TuiInteractionState::new(PromptMode::Insert),
         input: TextBuffer::default(),
     };
@@ -93,7 +93,7 @@ fn help_mode_closes_for_choice_condition_effect_and_finished_prompts() {
         TuiPrompt::Choice {
             line: None,
             choices: Vec::new(),
-            selected: 0,
+            selected_index: 0,
             interaction: TuiInteractionState::new(PromptMode::Insert).with_help(true),
             input: TextBuffer::default(),
         },

@@ -189,9 +189,9 @@ fn drop_redundant_blank_lines(lines: &[LogicalLine<'_>], output: &mut [Option<St
     output[..first].iter_mut().for_each(|line| *line = None);
     output[last + 1..].iter_mut().for_each(|line| *line = None);
     for pair in content.windows(2) {
-        let (before, after) = (pair[0], pair[1]);
-        let blank = before + 1..after;
-        if blank.is_empty() || within_prose(lines, output, before, after) {
+        let (previous_line, next_line) = (pair[0], pair[1]);
+        let blank = previous_line + 1..next_line;
+        if blank.is_empty() || within_prose(lines, output, previous_line, next_line) {
             continue;
         }
         output[blank.start + 1..blank.end]
@@ -204,8 +204,8 @@ fn drop_redundant_blank_lines(lines: &[LogicalLine<'_>], output: &mut [Option<St
 fn within_prose(
     lines: &[LogicalLine<'_>],
     output: &[Option<String>],
-    before: usize,
-    after: usize,
+    previous_line: usize,
+    next_line: usize,
 ) -> bool {
     let prose = |index: usize| classify_line(lines[index]) == ClassifiedLine::Prose;
     let depth = |index: usize| {
@@ -213,7 +213,7 @@ fn within_prose(
             .as_deref()
             .map(|line| recite_core::indentation(line).len())
     };
-    prose(before) && prose(after) && depth(before) == depth(after)
+    prose(previous_line) && prose(next_line) && depth(previous_line) == depth(next_line)
 }
 
 /// `text` without trailing spaces and tabs, the only whitespace the parser reads as layout.

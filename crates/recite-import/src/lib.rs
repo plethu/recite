@@ -20,7 +20,7 @@ pub use model::{
 
 use builder::Builder;
 use ids::ImportedIds;
-use names::BlockNames;
+use names::{BlockNames, FileIndex};
 use recite_core::Indent;
 use recite_core::schema::ProjectSchema;
 use text::TextFamily;
@@ -105,7 +105,13 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
         .enumerate()
         .map(|(index, file)| {
             let mut ids = ImportedIds::default();
-            let mut builder = Builder::new(index, file, request.indent, &unresolved, &mut ids);
+            let mut builder = Builder::new(
+                FileIndex::new(index),
+                file,
+                request.indent,
+                &unresolved,
+                &mut ids,
+            );
             read(request, file, &mut builder)?;
             Ok(builder.finish()?.defined_blocks())
         })
@@ -114,7 +120,13 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
     let mut ids = ImportedIds::default();
     let mut generated = Vec::with_capacity(request.files.len());
     for (index, file) in request.files.iter().enumerate() {
-        let mut builder = Builder::new(index, file, request.indent, &names, &mut ids);
+        let mut builder = Builder::new(
+            FileIndex::new(index),
+            file,
+            request.indent,
+            &names,
+            &mut ids,
+        );
         read(request, file, &mut builder)?;
         generated.push(builder.finish()?);
     }

@@ -1,11 +1,13 @@
 //! Questions `recite import` asks in a terminal. Enter accepts the default shown in brackets, an
 //! answer that can't be used is asked again, and the end of input comes back as `None` so the
 //! caller can stop before writing anything.
+use std::fmt::Display;
 use std::io::{BufRead, Write};
 
 use crate::error::CliError;
 use crate::i18n::{Messages, MsgId};
 use crate::ink::Ink;
+use crate::item_number::ItemNumber;
 
 pub(super) struct Prompt<'a> {
     input: &'a mut dyn BufRead,
@@ -43,7 +45,7 @@ impl<'a> Prompt<'a> {
     pub(super) fn list(&mut self, items: &[String]) -> Result<(), CliError> {
         let width = items.len().to_string().len();
         for (index, item) in items.iter().enumerate() {
-            self.item(index + 1, width, item)?;
+            self.item(&ItemNumber::of_index(index), width, item)?;
         }
         Ok(())
     }
@@ -52,10 +54,10 @@ impl<'a> Prompt<'a> {
     pub(super) fn list_or_none(&mut self, items: &[String]) -> Result<(), CliError> {
         self.list(items)?;
         let none = self.messages.text(MsgId::CliImportGuideNone);
-        self.item(0, items.len().to_string().len(), &none)
+        self.item(&0, items.len().to_string().len(), &none)
     }
 
-    fn item(&mut self, number: usize, width: usize, text: &str) -> Result<(), CliError> {
+    fn item(&mut self, number: &dyn Display, width: usize, text: &str) -> Result<(), CliError> {
         let number = format!("{number:>width$}");
         writeln!(self.output, "  {}  {text}", self.ink.teal_strong(number))?;
         Ok(())
@@ -90,16 +92,20 @@ impl<'a> Prompt<'a> {
         &mut self,
         question: &str,
         items: &[String],
-        default: usize,
+        default_index: usize,
     ) -> Result<Option<usize>, CliError> {
         let count = items.len();
-        let hint = format!("[{}: {}]", default + 1, items[default]);
+        let hint = format!(
+            "[{}: {}]",
+            ItemNumber::of_index(default_index),
+            items[default_index]
+        );
         loop {
             let Some(answer) = self.ask(question, &hint)? else {
                 return Ok(None);
             };
             if answer.is_empty() {
-                return Ok(Some(default));
+                return Ok(Some(default_index));
             }
             match number_in(&answer, count) {
                 Some(index) => return Ok(Some(index)),
@@ -117,11 +123,11 @@ impl<'a> Prompt<'a> {
         &mut self,
         question: &str,
         items: &[String],
-        default: Option<usize>,
+        default_index: Option<usize>,
     ) -> Result<Option<Option<usize>>, CliError> {
         let count = items.len();
-        let hint = match default {
-            Some(index) => format!("[{}: {}]", index + 1, items[index]),
+        let hint = match default_index {
+            Some(index) => format!("[{}: {}]", ItemNumber::of_index(index), items[index]),
             None => format!("[0: {}]", self.messages.text(MsgId::CliImportGuideNone)),
         };
         loop {
@@ -129,7 +135,7 @@ impl<'a> Prompt<'a> {
                 return Ok(None);
             };
             if answer.is_empty() {
-                return Ok(Some(default));
+                return Ok(Some(default_index));
             }
             match answer.parse::<usize>() {
                 Ok(0) => return Ok(Some(None)),

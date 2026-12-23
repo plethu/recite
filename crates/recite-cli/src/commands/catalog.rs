@@ -149,7 +149,7 @@ pub(super) struct Item {
 pub(super) struct Status {
     pub(super) locale: Option<String>,
     pub(super) refresh_needed: bool,
-    pub(super) reviewed: usize,
+    pub(super) reviewed_entries: usize,
     pub(super) removed: usize,
     pub(super) items: Vec<Item>,
 }
@@ -192,7 +192,7 @@ fn catalog_status(project: &Project, catalog: &Catalog) -> Result<Status, CliErr
     Ok(Status {
         locale: catalog.locale(),
         refresh_needed: refreshed.source() != catalog.source,
-        reviewed,
+        reviewed_entries: reviewed,
         removed: before.difference(&after).count(),
         items,
     })

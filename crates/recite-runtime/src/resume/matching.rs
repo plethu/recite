@@ -68,11 +68,11 @@ pub(super) fn signature_matches(
         (
             Signature::If { condition },
             DialogueStatementSignatureSnapshot::If { condition: saved },
-        ) => condition.as_slice() == saved.as_slice(),
+        ) => condition.as_bytes().as_slice() == saved.as_slice(),
         (
             Signature::Match { scrutinee },
             DialogueStatementSignatureSnapshot::Match { scrutinee: saved },
-        ) => scrutinee.as_slice() == saved.as_slice(),
+        ) => scrutinee.as_bytes().as_slice() == saved.as_slice(),
         (
             Signature::Effect {
                 mode,
@@ -87,7 +87,7 @@ pub(super) fn signature_matches(
         ) => {
             DialogueEffectModeSnapshot::from(*mode) == *saved_mode
                 && function == saved_function
-                && arguments.as_slice() == saved_arguments.as_slice()
+                && arguments.as_bytes().as_slice() == saved_arguments.as_slice()
         }
         _ => false,
     }

@@ -168,7 +168,7 @@ fn compile_command(
         stderr,
         messages,
     )?;
-    if compiled.reported == 0 {
+    if compiled.reported_diagnostics == 0 {
         report_success(
             stderr,
             messages,
@@ -197,7 +197,7 @@ fn compile_project_here(
 
 struct Compiled {
     files: usize,
-    reported: usize,
+    reported_diagnostics: usize,
 }
 
 /// Compiles the sources to `output`, reporting their diagnostics but not the success.
@@ -225,7 +225,7 @@ fn write_compiled(
     write_staged(output, &messagepack)?;
     Ok(Compiled {
         files: sources.named.len(),
-        reported,
+        reported_diagnostics: reported,
     })
 }
 

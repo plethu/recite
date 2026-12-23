@@ -1,6 +1,7 @@
 use super::super::diagnostics::{PoDiagnostic, PoPluralDiagnostic, error};
 use super::super::syntax::parse_quoted;
 use super::super::types::PoFieldTarget;
+use crate::po::PluralArm;
 
 pub(crate) fn directive(
     name: &str,
@@ -22,7 +23,7 @@ pub(crate) fn directive(
         "msgid_plural" => PoFieldTarget::PluralSourceText,
         "msgstr" => PoFieldTarget::Translation,
         _ if keyword.starts_with("msgstr[") => {
-            let index = keyword
+            let arm = keyword
                 .strip_prefix("msgstr[")
                 .and_then(|value| value.strip_suffix(']'))
                 .and_then(|value| value.parse().ok())
@@ -35,7 +36,7 @@ pub(crate) fn directive(
                         )),
                     )
                 })?;
-            PoFieldTarget::PluralTranslation(index)
+            PoFieldTarget::PluralTranslation(PluralArm::new(arm))
         }
         _ => PoFieldTarget::Unknown,
     };

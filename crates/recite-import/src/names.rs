@@ -10,6 +10,19 @@ use recite_core::{ast::END_DIVERT_TARGET, is_valid_source_name};
 
 use crate::ImportFile;
 
+/// One of an import's files, by its place in the request.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct FileIndex(usize);
+
+impl FileIndex {
+    /// The file whose first block is the project's default.
+    pub(crate) const FIRST: Self = Self(0);
+
+    pub(crate) const fn new(index: usize) -> Self {
+        Self(index)
+    }
+}
+
 pub(crate) struct BlockNames {
     paths: Vec<String>,
     /// Per file: original name to Recite name.
@@ -42,9 +55,9 @@ impl BlockNames {
     }
 
     /// The name block `original` is declared with in file `file`.
-    pub(crate) fn local(&self, file: usize, original: &str) -> String {
+    pub(crate) fn local(&self, file: FileIndex, original: &str) -> String {
         self.files
-            .get(file)
+            .get(file.0)
             .and_then(|names| names.get(original))
             .cloned()
             .unwrap_or_else(|| source_name(original))
@@ -52,32 +65,37 @@ impl BlockNames {
 
     /// How a jump in file `file` names block `original`. A block no imported file defines keeps
     /// its own name, so validation reports it as unknown.
-    pub(crate) fn target(&self, file: usize, original: &str) -> Result<String, AmbiguousTarget> {
+    pub(crate) fn target(
+        &self,
+        file: FileIndex,
+        original: &str,
+    ) -> Result<String, AmbiguousTarget> {
         if self.defines(file, original) {
             return Ok(self.local(file, original));
         }
-        let mut defining =
-            (0..self.files.len()).filter(|other| *other != file && self.defines(*other, original));
+        let mut defining = (0..self.files.len())
+            .map(FileIndex)
+            .filter(|other| *other != file && self.defines(*other, original));
         match (defining.next(), defining.next()) {
             (None, _) => Ok(source_name(original)),
             (Some(other), None) => Ok(format!(
                 "{}::{}",
-                self.paths[other],
+                self.paths[other.0],
                 self.local(other, original)
             )),
             (Some(first), Some(second)) => Err(AmbiguousTarget {
                 paths: [first, second]
                     .into_iter()
                     .chain(defining)
-                    .map(|index| self.paths[index].clone())
+                    .map(|file| self.paths[file.0].clone())
                     .collect(),
             }),
         }
     }
 
-    fn defines(&self, file: usize, original: &str) -> bool {
+    fn defines(&self, file: FileIndex, original: &str) -> bool {
         self.files
-            .get(file)
+            .get(file.0)
             .is_some_and(|names| names.contains_key(original))
     }
 }

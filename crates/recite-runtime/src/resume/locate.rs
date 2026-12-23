@@ -222,7 +222,7 @@ fn locate(
             let mut found = None;
             let mut changed_kind = false;
             for index in search.candidates(view, start..end, saved) {
-                let Some(landmark) = statement_landmark(view, StatementIndex::new(index))? else {
+                let Some(landmark) = statement_landmark(view, index)? else {
                     continue;
                 };
                 changed_kind |= landmark_changed_kind(landmark, saved);
@@ -236,7 +236,7 @@ fn locate(
                 }
             }
             match found {
-                Some(index) => index + 1,
+                Some(index) => index.as_u32() + 1,
                 None => {
                     let landmark = landmark_from_snapshot(saved)?;
                     // A line that became a prompt, or the reverse, is still

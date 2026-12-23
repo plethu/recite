@@ -11,6 +11,7 @@ use serde::Serialize;
 
 use super::command::StructuredCommand;
 use super::errors::StructuredError;
+use crate::commands::prose::DiagnosticIndex;
 use crate::error::CliError;
 use crate::runtime_fixture::TraceDocument;
 use crate::schema_inspection::{MachinePathProjection, machine_path};
@@ -227,8 +228,7 @@ pub(crate) fn artifact_metadata(path: &Path) -> Result<ArtifactMetadata, CliErro
 /// the UTF-8 source file; applying the edit changes prose only.
 #[derive(Serialize)]
 pub(super) struct ProseFixRecord {
-    /// Index of the diagnostic in the same result's `diagnostics`.
-    pub(super) diagnostic: usize,
+    pub(super) diagnostic: DiagnosticIndex,
     pub(super) file: String,
     pub(super) start_byte: usize,
     pub(super) end_byte: usize,

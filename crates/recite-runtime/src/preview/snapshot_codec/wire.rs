@@ -1,3 +1,4 @@
+use recite_core::po::PluralArm;
 use serde::{Deserialize, Serialize};
 
 use crate::snapshot::DialogueContentFingerprintSnapshot;
@@ -93,7 +94,7 @@ pub(super) struct PluralWire {
     pub(super) singular_source_text: String,
     pub(super) plural_source_text: String,
     pub(super) count: i64,
-    pub(super) selected_arm: usize,
+    pub(super) selected_arm: PluralArm,
     pub(super) resolution: PluralResolutionWire,
 }
 
@@ -104,8 +105,8 @@ pub(super) struct PluralResolutionWire {
     pub(super) matched_locale: Option<String>,
     pub(super) matched_context: Option<String>,
     pub(super) matched_key: Option<String>,
-    pub(super) matched_arm: Option<usize>,
-    pub(super) source_fallback_arm: Option<usize>,
+    pub(super) matched_arm: Option<PluralArm>,
+    pub(super) source_fallback_arm: Option<PluralArm>,
     pub(super) outcome: PluralOutcomeWire,
 }
 
@@ -115,7 +116,7 @@ pub(super) struct PluralAttemptWire {
     pub(super) locale: String,
     pub(super) context: String,
     pub(super) key: String,
-    pub(super) selected_arm: Option<usize>,
+    pub(super) selected_arm: Option<PluralArm>,
     pub(super) outcome: PluralOutcomeWire,
 }
 

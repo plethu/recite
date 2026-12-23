@@ -8,8 +8,13 @@ enum Kind {
     Word(String),
     Mark(char),
     Literal,
-    Open { delimiter: Delimiter, close: usize },
-    Close { open: usize },
+    Open {
+        delimiter: Delimiter,
+        close_index: usize,
+    },
+    Close {
+        open_index: usize,
+    },
 }
 
 struct Token {
@@ -39,16 +44,19 @@ impl Tokens {
                 TokenTree::Punct(mark) => (Kind::Mark(mark.as_char()), mark.span()),
                 TokenTree::Literal(literal) => (Kind::Literal, literal.span()),
                 TokenTree::Group(group) => {
-                    let open = self.0.len();
+                    let open_index = self.0.len();
                     let delimiter = group.delimiter();
                     self.0.push(Token {
                         kind: Kind::Literal,
                         bytes: bytes(group.span_open()),
                     });
                     self.push_all(group.stream(), offset);
-                    let close = self.0.len();
-                    self.0[open].kind = Kind::Open { delimiter, close };
-                    (Kind::Close { open }, group.span_close())
+                    let close_index = self.0.len();
+                    self.0[open_index].kind = Kind::Open {
+                        delimiter,
+                        close_index,
+                    };
+                    (Kind::Close { open_index }, group.span_close())
                 }
             };
             self.0.push(Token {
@@ -92,15 +100,15 @@ impl Tokens {
         match self.0.get(index)?.kind {
             Kind::Open {
                 delimiter: found,
-                close,
-            } if found == delimiter => Some(close),
+                close_index,
+            } if found == delimiter => Some(close_index),
             _ => None,
         }
     }
 
     pub(super) fn open_of(&self, index: usize) -> Option<usize> {
         match self.0.get(index)?.kind {
-            Kind::Close { open } => Some(open),
+            Kind::Close { open_index } => Some(open_index),
             _ => None,
         }
     }
@@ -112,20 +120,20 @@ impl Tokens {
         (self.is_path_separator(separator) && self.word(word).is_some()).then_some(word)
     }
 
-    /// The comma-separated parts of the group opened at `open`. Commas between a closure's
+    /// The comma-separated parts of the group opened at `open_index`. Commas between a closure's
     /// parameters or in a generic argument list separate parts too.
-    pub(super) fn parts(&self, open: usize, close: usize) -> Vec<Range<usize>> {
+    pub(super) fn parts(&self, open_index: usize, close_index: usize) -> Vec<Range<usize>> {
         let mut parts = Vec::new();
-        let mut start = open + 1;
+        let mut start = open_index + 1;
         let mut index = start;
-        while index < close {
+        while index < close_index {
             if self.is_mark(index, ',') {
                 parts.push(start..index);
                 start = index + 1;
             }
             index = self.after(index);
         }
-        parts.push(start..close);
+        parts.push(start..close_index);
         parts.retain(|part| !part.is_empty());
         parts
     }
@@ -133,7 +141,7 @@ impl Tokens {
     /// The token after `index`, or after the group it opens.
     pub(super) fn after(&self, index: usize) -> usize {
         match self.0[index].kind {
-            Kind::Open { close, .. } => close + 1,
+            Kind::Open { close_index, .. } => close_index + 1,
             _ => index + 1,
         }
     }

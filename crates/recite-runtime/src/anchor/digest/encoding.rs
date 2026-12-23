@@ -47,7 +47,7 @@ impl Encoding {
 
     pub(super) fn digest(mut self) -> Digest {
         self.hasher.update(&self.buffer[..self.filled]);
-        *self.hasher.finalize().as_bytes()
+        Digest(*self.hasher.finalize().as_bytes())
     }
 }
 

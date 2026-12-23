@@ -28,7 +28,7 @@ pub(super) fn write_text(
             [
                 ("catalog", UiArg::from(catalog.display.clone())),
                 ("locale", UiArg::from(locale)),
-                ("reviewed", UiArg::from(status.reviewed)),
+                ("reviewed", UiArg::from(status.reviewed_entries)),
                 ("attention", UiArg::from(status.items.len())),
             ],
         )
@@ -66,7 +66,7 @@ pub(super) fn json_status(catalog: &Catalog, status: &Status) -> serde_json::Val
         "locale": status.locale,
         "refresh_needed": status.refresh_needed,
         "counts": {
-            "reviewed": status.reviewed,
+            "reviewed": status.reviewed_entries,
             "missing": count(PoAttention::Missing),
             "untranslated": count(PoAttention::Review(PoReviewState::Untranslated)),
             "needs_review": count(PoAttention::Review(PoReviewState::NeedsReview)),

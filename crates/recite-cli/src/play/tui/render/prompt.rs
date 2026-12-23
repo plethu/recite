@@ -101,7 +101,7 @@ pub(super) fn render_prompt<'a>(
         TuiPrompt::Choice {
             line,
             choices,
-            selected,
+            selected_index,
             interaction,
             ..
         } => {
@@ -131,14 +131,14 @@ pub(super) fn render_prompt<'a>(
                     palette,
                 ));
             }
-            let selected_index = choices.get(*selected).map(|choice| choice.index);
+            let selected = choices.get(*selected_index).map(|choice| choice.index);
             for choice in choices.iter().filter(|choice| choice.is_visible) {
                 let style = if choice.is_available {
                     palette.plain()
                 } else {
                     palette.disabled()
                 };
-                let is_selected = Some(choice.index) == selected_index;
+                let is_selected = Some(choice.index) == selected;
                 let marker = if is_selected { ">" } else { " " };
                 let choice_chrome_style = palette.choice_chrome(is_selected, choice.is_available);
                 let text_style = if is_selected {

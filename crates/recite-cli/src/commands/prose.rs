@@ -13,6 +13,7 @@ use recite_core::Diagnostic;
 use recite_core::project::ProjectProse;
 use recite_core::schema::ProjectSchema;
 use recite_prose::{LoadedProseSettings, ProseEdit, ProseSettings};
+use serde::Serialize;
 
 use crate::args::{ProseCheckArgs, ProseCommand};
 use crate::diagnostics::{Subject, report_diagnostics, report_success};
@@ -57,13 +58,18 @@ fn check(
     Err(CliError::Diagnostics)
 }
 
+/// A diagnostic, by its place in the same report's `diagnostics`.
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(transparent)]
+pub(crate) struct DiagnosticIndex(usize);
+
 /// Prose diagnostics for a set of inputs, with the fixes each one offers.
 pub(crate) struct ProseReport {
     pub(crate) file_count: usize,
     /// Setup errors first, then findings in file and source order.
     pub(crate) diagnostics: Vec<Diagnostic>,
-    /// `(diagnostic index, file, edit)` for every offered fix.
-    pub(crate) fixes: Vec<(usize, String, ProseEdit)>,
+    /// The diagnostic, file and edit of every offered fix.
+    pub(crate) fixes: Vec<(DiagnosticIndex, String, ProseEdit)>,
     /// Spelling findings with exactly one suggestion, which `--fix` applies.
     pub(crate) unambiguous: Vec<SpellingFix>,
 }
@@ -125,7 +131,7 @@ pub(crate) fn check_prose(paths: &[PathBuf]) -> Result<ProseReport, CliError> {
     for checked in checked {
         unambiguous.extend(checked.unambiguous);
         for finding in checked.findings {
-            let index = diagnostics.len();
+            let index = DiagnosticIndex(diagnostics.len());
             fixes.extend(
                 finding
                     .fixes

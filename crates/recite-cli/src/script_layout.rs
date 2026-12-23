@@ -10,6 +10,7 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::error::CliError;
 use crate::ink::Ink;
+use crate::item_number::ItemNumber;
 
 /// Wider terminals keep this measure so the right-hand column stays near the words.
 const MAX_COLUMNS: usize = 100;
@@ -30,7 +31,7 @@ pub(crate) enum Label {
     Speaker(String),
     Unspoken,
     Choice {
-        number: usize,
+        number: ItemNumber,
         selected: bool,
         available: bool,
     },
@@ -73,16 +74,16 @@ impl SpeakerRun {
 }
 
 pub(crate) struct Layout {
-    label: usize,
+    label_width: usize,
     columns: Option<usize>,
 }
 
 impl Layout {
-    /// `label` is the widest label to fit, clamped to a usable column; `columns` is the terminal
+    /// `label_width` is that of the widest label to fit, clamped to a usable column; `columns` is the terminal
     /// width, or `None` to keep each row on one line.
-    pub(crate) fn new(label: usize, columns: Option<usize>) -> Self {
+    pub(crate) fn new(label_width: usize, columns: Option<usize>) -> Self {
         Self {
-            label: label.clamp(LABEL_MIN, LABEL_MAX),
+            label_width: label_width.clamp(LABEL_MIN, LABEL_MAX),
             columns: columns.map(|columns| columns.min(MAX_COLUMNS)),
         }
     }
@@ -96,7 +97,7 @@ impl Layout {
         question: &str,
     ) -> Result<(), CliError> {
         let (label_text, label) = self.label(ink, label);
-        let pad = " ".repeat(self.label.saturating_sub(label_text.width()) + GAP);
+        let pad = " ".repeat(self.label_width.saturating_sub(label_text.width()) + GAP);
         write!(writer, "{label}{pad}{question} {} ", ink.plum(">"))?;
         writer.flush()?;
         Ok(())
@@ -109,8 +110,8 @@ impl Layout {
         row: &Row,
     ) -> Result<(), CliError> {
         let (label_text, label) = self.label(ink, &row.label);
-        let pad = " ".repeat(self.label.saturating_sub(label_text.width()) + GAP);
-        let indent = " ".repeat(self.label + GAP);
+        let pad = " ".repeat(self.label_width.saturating_sub(label_text.width()) + GAP);
+        let indent = " ".repeat(self.label_width + GAP);
         // An event row's right-hand column is its result; every other row's is an ID.
         let trailing = match (&row.label, row.trailing.is_empty()) {
             (_, true) => String::new(),
@@ -125,7 +126,7 @@ impl Layout {
         };
         // Each row keeps the terminal's width for its words and sets its own ID or result at the
         // right edge; one too wide to leave a usable measure follows its words instead.
-        let room = columns.saturating_sub(self.label + GAP);
+        let room = columns.saturating_sub(self.label_width + GAP);
         if !row.trailing.is_empty() && room.saturating_sub(row.trailing.width() + GAP) < MIN_MEASURE
         {
             let joined = Row {
@@ -186,7 +187,7 @@ impl Layout {
         match label {
             Label::Kind(text) => (text.clone(), ink.teal(text)),
             Label::Speaker(text) => {
-                let text = truncate(text, self.label);
+                let text = truncate(text, self.label_width);
                 (text.clone(), ink.plum(&text))
             }
             Label::Unspoken => (String::new(), String::new()),
@@ -197,7 +198,7 @@ impl Layout {
             } => {
                 let marker = if *selected { ">" } else { " " };
                 let text = format!("{marker} {number:>2}");
-                let text = format!("{text:>width$}", width = self.label);
+                let text = format!("{text:>width$}", width = self.label_width);
                 // Every number that can be typed takes the plum; an unavailable one stays plain.
                 let inked = if *available {
                     ink.plum(&text)

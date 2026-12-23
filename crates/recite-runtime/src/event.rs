@@ -45,6 +45,7 @@ pub struct DialoguePlural {
     pub singular_source_text: String,
     pub plural_source_text: String,
     pub count: i64,
+    // ast-grep-ignore: rust-usize-identity, rust-numeric-identities — compatibility: a published signature
     pub selected_arm: usize,
     pub resolution: DialoguePluralResolution,
 }
@@ -87,6 +88,7 @@ impl DialoguePluralResolutionOutcome {
     }
 
     #[must_use]
+    // ast-grep-ignore: rust-usize-identity, rust-numeric-identities — compatibility: a published signature
     pub const fn matched_arm(&self, selected_arm: usize) -> Option<usize> {
         match self {
             Self::Translated { .. } => Some(selected_arm),
@@ -95,6 +97,7 @@ impl DialoguePluralResolutionOutcome {
     }
 
     #[must_use]
+    // ast-grep-ignore: rust-usize-identity, rust-numeric-identities — compatibility: a published signature
     pub const fn source_fallback_arm(&self, selected_arm: usize) -> Option<usize> {
         match self {
             Self::Translated { .. } => None,

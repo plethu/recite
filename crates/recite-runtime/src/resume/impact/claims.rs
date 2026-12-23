@@ -58,7 +58,7 @@ pub(super) fn points<W: BlockWalk>(
         let others = (1..workers)
             .map(|_| scope.spawn(|| claims.walk(&mut walker(), None, || false)))
             .collect::<Vec<_>>();
-        let mut walked = claims.walk(&mut walker(), Some(0), stop);
+        let mut walked = claims.walk(&mut walker(), Some(Claim(0)), stop);
         for other in others {
             walked.extend(
                 other
@@ -79,8 +79,12 @@ pub(super) fn points<W: BlockWalk>(
     Ok(Some(points))
 }
 
+/// One run of [`BLOCKS_PER_CLAIM`] blocks, numbered in block order.
+#[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+struct Claim(usize);
+
 type Walked<W> = Vec<(
-    usize,
+    Claim,
     Result<Vec<<W as BlockWalk>::Point>, <W as BlockWalk>::Error>,
 )>;
 
@@ -98,18 +102,18 @@ impl Claims {
     fn walk<W: BlockWalk>(
         &self,
         walker: &mut W,
-        mut held: Option<usize>,
+        mut held: Option<Claim>,
         stop: impl Fn() -> bool,
     ) -> Walked<W> {
         let mut walked = Vec::new();
         while !self.failed.load(Ordering::Relaxed) {
             let claim = held
                 .take()
-                .unwrap_or_else(|| self.next.fetch_add(1, Ordering::Relaxed));
-            if claim >= self.count {
+                .unwrap_or_else(|| Claim(self.next.fetch_add(1, Ordering::Relaxed)));
+            if claim.0 >= self.count {
                 break;
             }
-            let start = claim * BLOCKS_PER_CLAIM;
+            let start = claim.0 * BLOCKS_PER_CLAIM;
             for index in start..(start + BLOCKS_PER_CLAIM).min(self.blocks) {
                 if stop() {
                     self.stopped.store(true, Ordering::Relaxed);

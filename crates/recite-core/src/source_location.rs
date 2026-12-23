@@ -146,11 +146,11 @@ pub fn byte_offset_for_position(source: &str, position: SourcePosition) -> Optio
     None
 }
 
-pub(super) fn scalar_offset(line: &str, scalar: usize) -> Option<usize> {
+pub(super) fn scalar_offset(line: &str, scalar_index: usize) -> Option<usize> {
     line.char_indices()
-        .nth(scalar)
+        .nth(scalar_index)
         .map(|(offset, _)| offset)
-        .or_else(|| (line.chars().count() == scalar).then_some(line.len()))
+        .or_else(|| (line.chars().count() == scalar_index).then_some(line.len()))
 }
 
 pub(crate) fn position_for_byte_offset(source: &str, offset: usize) -> SourcePosition {

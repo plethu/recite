@@ -1,7 +1,10 @@
 use self::builder::{field_name, header_message, plural_message};
 use super::types::{PoDiagnosticKind, PoFieldTarget};
 use crate::diagnostic_contracts::{arguments, po as po_contracts};
-use crate::{Diagnostic, SourceSpan, po::PluralRuleError};
+use crate::{
+    Diagnostic, SourceSpan,
+    po::{PluralArm, PluralRuleError},
+};
 
 mod builder;
 mod markup;
@@ -33,7 +36,7 @@ pub(super) enum PoDiagnostic {
 
 pub(super) enum PoPluralDiagnostic {
     ContiguousArms,
-    ExpectedArm(usize),
+    ExpectedArm(PluralArm),
     RequiresPluralSource,
     Count { expected: usize, actual: usize },
     InvalidArm(String),
@@ -127,7 +130,7 @@ impl PoDiagnostic {
                         message,
                         span,
                         arguments::Expected {
-                            expected: *expected,
+                            expected: expected.index(),
                         },
                     ),
                 PoPluralDiagnostic::RequiresPluralSource => {

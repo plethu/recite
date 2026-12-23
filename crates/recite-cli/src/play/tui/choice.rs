@@ -38,7 +38,7 @@ impl<B: ratatui::backend::Backend<Error: Send + Sync + 'static>> TuiPlayUi<'_, B
                 id: line.id.as_str().to_owned(),
                 text: line.text.clone(),
             }),
-            selected: initial_choice_selection(&rows),
+            selected_index: initial_choice_selection(&rows),
             choices: rows,
             interaction: initial_interaction(self.settings.keymap),
             input: Default::default(),
