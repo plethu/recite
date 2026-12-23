@@ -23,7 +23,7 @@ import time
 import traceback
 from pathlib import Path
 
-from frame_timing import KEY_DELAY_MS, protocol_events, timings, unwrap, wayland_ms
+from frame_timing import KEY_DELAY_MS, protocol_events, protocol_log, timings, unwrap, wayland_ms
 from large_budgets import check
 from native_window import attach, key
 from project_interactions import manuscript
@@ -299,8 +299,7 @@ def run(api, bus, registry, binary, output):
                 process.terminate()
                 process.wait(timeout=10)
                 process = None
-            log_path = output.with_suffix(".writer.log")
-            with log_path.open("w") as log:
+            with protocol_log(output) as log:
                 process, profiler, launched, started = launch(
                     command, environment, log, output, True
                 )
@@ -339,7 +338,8 @@ def run(api, bus, registry, binary, output):
                         "data": str(output.with_suffix(".perf.data")),
                         "phases": phases,
                     }
-            events = protocol_events(log_path.read_text(errors="replace"))
+            log_text = output.with_suffix(".writer.log").read_text(errors="replace")
+            events = protocol_events(log_text)
             base = events[0]["t"]
             commits = [
                 event["t"]
@@ -355,7 +355,7 @@ def run(api, bus, registry, binary, output):
                 {
                     f"typing_{name}": value
                     for name, value in timings(
-                        events, unwrap(start, base), unwrap(end, base), KEY_DELAY_MS
+                        events, unwrap(start, base), unwrap(end, base)
                     ).items()
                 }
             )

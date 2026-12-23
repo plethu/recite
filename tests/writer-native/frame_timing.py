@@ -15,6 +15,7 @@ import subprocess
 import tempfile
 import time
 import traceback
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -43,6 +44,20 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 # and names objects interface@id. Later releases print local wall-clock time, read back into the
 # same modulus, and name objects interface#id.
 WRAP_MS = 2**32 / 1000
+
+
+@contextmanager
+def protocol_log(output):
+    """Writer's log, kept in memory while Writer runs and saved beside the receipt afterwards.
+
+    Writer's threads write every protocol message here, so a busy disk would hold up the painting
+    being timed.
+    """
+    with tempfile.NamedTemporaryFile("w", dir="/dev/shm", prefix="recite-writer-") as log:
+        try:
+            yield log
+        finally:
+            shutil.copyfile(log.name, output.with_suffix(".writer.log"))
 
 
 def wayland_ms():
@@ -105,7 +120,7 @@ def summary(values):
     }
 
 
-def timings(events, start, end, key_delay_ms):
+def timings(events, start, end):
     commits = {}
     for event in events:
         if event["request"] and event["interface"] == "wl_surface" and event["message"] == "commit":
@@ -121,8 +136,7 @@ def timings(events, start, end, key_delay_ms):
             attached = False
             frames.append(event["t"])
     # Writer binds two wl_keyboard objects, so each keystroke arrives once on each with the same
-    # serial; the later delivery is the keystroke. A runner stall can bunch real keystrokes together,
-    # so they are told apart by serial rather than by spacing.
+    # serial; the later delivery is the keystroke.
     keystrokes = {}
     for e in events:
         if (
@@ -135,18 +149,15 @@ def timings(events, start, end, key_delay_ms):
             keystrokes[e["args"].split(",", 1)[0]] = e["t"]
     presses = sorted(keystrokes.values())
     painted = [t for t in frames if start <= t]
-    # After a stall the compositor can deliver several keys at once, and Writer rightly draws them
-    # in one frame. Only a key whose successor came at the typing pace can be painted late.
-    bunched_gap_ms = key_delay_ms / 2
-    latencies, unpainted, late = [], 0, 0
-    for press, following in zip(presses, presses[1:] + [None]):
+    latencies, unpainted, late = [], 0, []
+    for index, (press, following) in enumerate(zip(presses, presses[1:] + [None])):
         frame = next((t for t in painted if t >= press), None)
         if frame is None:
             unpainted += 1
         else:
             latencies.append(frame - press)
-            paced = following is not None and following - press >= bunched_gap_ms
-            late += paced and frame > following
+            if following is not None and frame > following:
+                late.append({"key": index, "paint_ms": round(frame - press, 2)})
     window = [t for t in painted if t <= end]
     return {
         "key_presses": len(presses),
@@ -189,7 +200,6 @@ def run(api, bus, registry, binary, output):
         },
     }
     process = None
-    log_path = output.with_suffix(".writer.log")
     try:
         with tempfile.TemporaryDirectory(prefix="recite-frames-", dir="/tmp") as temporary:
             root = project(temporary)
@@ -201,7 +211,7 @@ def run(api, bus, registry, binary, output):
             environment = dict(os.environ, RECITE_CONFIG=str(config), WAYLAND_DEBUG="client")
             environment.pop("RUST_LOG", None)
             route = "recite://writer/write?scene=src/relay_hub.recite&view=script"
-            with log_path.open("w") as log:
+            with protocol_log(output) as log:
                 process = subprocess.Popen(
                     [str(binary), "--project", str(root), "--document", "src/relay_hub.recite"]
                     + ["--route", route],
@@ -239,11 +249,11 @@ def run(api, bus, registry, binary, output):
                 process.terminate()
                 process.wait(timeout=10)
                 process = None
-        text = log_path.read_text(errors="replace")
+        text = output.with_suffix(".writer.log").read_text(errors="replace")
         events = protocol_events(text)
         base = events[0]["t"]
-        results.update(timings(events, unwrap(start, base), unwrap(end, base), KEY_DELAY_MS))
-        stepping = timings(events, unwrap(step_start, base), unwrap(step_end, base), STEP_DELAY_MS)
+        results.update(timings(events, unwrap(start, base), unwrap(end, base)))
+        stepping = timings(events, unwrap(step_start, base), unwrap(step_end, base))
         results["stepping"] = {
             "steps": stepping["key_presses"],
             "unpainted_steps": stepping["unpainted_presses"],
@@ -259,7 +269,11 @@ def run(api, bus, registry, binary, output):
         if results["key_presses"] != len(TEXT) or results["unpainted_presses"]:
             failures.append("every typed key must be followed by a painted frame")
         if results["late_presses"]:
-            failures.append(f"{results['late_presses']} typed keys painted after the next key")
+            late = ", ".join(
+                f"key {press['key']} ({TEXT[press['key']]!r}) took {press['paint_ms']} ms"
+                for press in results["late_presses"]
+            )
+            failures.append(f"typed keys painted after the next key: {late}")
         latency = results["edit_to_paint_ms"].get("p50")
         if latency is None or latency > EDIT_TO_PAINT_P50_BUDGET_MS:
             failures.append(f"edit-to-paint p50 {latency} ms exceeds its budget")
