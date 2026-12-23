@@ -1,6 +1,6 @@
 //! Make a raw or patched program valid, and visit its statements.
 
-use crate::program::{ChoiceSpec, LineSpec, Program, Stmt, Target};
+use crate::program::{BlockPosition, ChoiceSpec, LineSpec, Program, Stmt, Target};
 use crate::strategy::RAW_FILE;
 
 impl Program {
@@ -10,19 +10,19 @@ impl Program {
     /// statement that is not a comment.
     pub fn normalize(&mut self) {
         let positions = self.block_positions();
-        for (file, block) in positions.clone() {
-            let current = self.global_index(file, block);
-            let mut body = std::mem::take(&mut self.files[file].blocks[block].body);
-            self.fix_list(&mut body, current, &positions, true);
-            self.files[file].blocks[block].body = body;
+        for &position in &positions {
+            let current_index = self.global_index(position);
+            let mut body = std::mem::take(&mut self.block_mut(position).body);
+            self.fix_list(&mut body, current_index, &positions, true);
+            self.block_mut(position).body = body;
         }
     }
 
     fn fix_list(
         &mut self,
         statements: &mut Vec<Stmt>,
-        current: usize,
-        positions: &[(usize, usize)],
+        current_index: usize,
+        positions: &[BlockPosition],
         required: bool,
     ) {
         if let Some(end) = statements.iter().position(Stmt::is_terminal) {
@@ -53,16 +53,16 @@ impl Program {
                         self.fix_choice(choice, positions);
                     }
                 }
-                Stmt::Divert(target) => *target = divert_target(*target, current, positions),
+                Stmt::Divert(target) => *target = divert_target(*target, current_index, positions),
                 Stmt::If {
                     then, otherwise, ..
                 } => {
-                    self.fix_list(then, current, positions, true);
-                    self.fix_list(otherwise, current, positions, false);
+                    self.fix_list(then, current_index, positions, true);
+                    self.fix_list(otherwise, current_index, positions, false);
                 }
                 Stmt::Match { arms, .. } => {
                     for arm in arms {
-                        self.fix_list(&mut arm.body, current, positions, true);
+                        self.fix_list(&mut arm.body, current_index, positions, true);
                     }
                 }
                 Stmt::Effect(_) | Stmt::Comment => {}
@@ -70,18 +70,18 @@ impl Program {
         }
     }
 
-    fn fix_choice(&mut self, choice: &mut ChoiceSpec, positions: &[(usize, usize)]) {
+    fn fix_choice(&mut self, choice: &mut ChoiceSpec, positions: &[BlockPosition]) {
         if choice.id.is_empty() {
             choice.id = self.fresh_id('c');
         }
         choice.target = match choice.target {
-            Target::Block {
+            Target::Block(BlockPosition {
                 file: RAW_FILE,
-                block,
-            } => positions
-                .get(block % positions.len().max(1))
-                .map_or(Target::End, |&(file, block)| Target::Block { file, block }),
-            Target::Block { file, block } if !positions.contains(&(file, block)) => Target::End,
+                index,
+            }) => positions
+                .get(index % positions.len().max(1))
+                .map_or(Target::End, |&position| Target::Block(position)),
+            Target::Block(position) if !positions.contains(&position) => Target::End,
             target => target,
         };
     }
@@ -184,17 +184,14 @@ impl Program {
     }
 }
 
-fn divert_target(target: Target, current: usize, positions: &[(usize, usize)]) -> Target {
-    let later = positions.get(current + 1..).unwrap_or_default();
+fn divert_target(target: Target, current_index: usize, positions: &[BlockPosition]) -> Target {
+    let later = positions.get(current_index + 1..).unwrap_or_default();
     match target {
-        Target::Block {
+        Target::Block(BlockPosition {
             file: RAW_FILE,
-            block,
-        } if !later.is_empty() => {
-            let (file, block) = later[block % later.len()];
-            Target::Block { file, block }
-        }
-        Target::Block { file, block } if later.contains(&(file, block)) => target,
+            index,
+        }) if !later.is_empty() => Target::Block(later[index % later.len()]),
+        Target::Block(position) if later.contains(&position) => target,
         _ => Target::End,
     }
 }

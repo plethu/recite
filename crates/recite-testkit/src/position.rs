@@ -11,13 +11,14 @@ use recite_core::ast::{Block, ConditionExpression, MatchPattern, Statement};
 
 use crate::observation::EffectObservation;
 use crate::oracle::{OracleSession, ReferenceProgram, effect_observation};
+use crate::program::FileIndex;
 
 /// One level of a position: the spans of a compiled range's statements and
 /// how many of them have run.
 #[derive(Clone, Debug)]
 pub struct RangePosition {
     pub spans: Vec<SourceSpan>,
-    pub next: usize,
+    pub next_index: usize,
 }
 
 /// What a host observed or traversal decided before a position, back to the
@@ -40,7 +41,7 @@ pub enum HistoryItem {
 /// A mapped position: the block, and for each level its statement list and
 /// the source index traversal continues at.
 pub(crate) struct Located<'a> {
-    pub(crate) file: usize,
+    pub(crate) file: FileIndex,
     pub(crate) block: &'a Block,
     pub(crate) frames: Vec<(&'a [Statement], usize)>,
 }
@@ -55,12 +56,12 @@ impl ReferenceProgram {
             .files
             .iter()
             .enumerate()
-            .find_map(|(file, source)| {
+            .find_map(|(index, source)| {
                 source
                     .blocks
                     .iter()
                     .find(|block| block.id.as_str() == block_id)
-                    .map(|block| (file, block))
+                    .map(|block| (FileIndex::new(index), block))
             })
             .ok_or_else(|| format!("no block `{block_id}`"))?;
         let mut frames = Vec::with_capacity(levels.len());
@@ -77,7 +78,7 @@ impl ReferenceProgram {
             };
             let units = units(list);
             let next = units
-                .get(level.next)
+                .get(level.next_index)
                 .map_or(list.len(), |(index, _)| *index);
             frames.push((list, next));
         }

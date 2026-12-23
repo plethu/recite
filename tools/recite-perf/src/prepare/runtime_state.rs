@@ -74,14 +74,7 @@ pub(super) fn adapt(control: &Path) -> Result<(), Box<dyn std::error::Error>> {
     )?;
     rewrite_harness(
         &harness.join("preview_hash_plural.rs"),
-        &[
-            (
-                "    selected_arm: usize,\n) {",
-                "    _selected_arm: usize,\n) {",
-                1,
-            ),
-            (PLURAL_OUTCOME_HASH, HISTORICAL_PLURAL_OUTCOME_HASH, 1),
-        ],
+        &[(PLURAL_OUTCOME_HASH, HISTORICAL_PLURAL_OUTCOME_HASH, 1)],
         "plural resolution hash",
     )?;
     rewrite_harness(
@@ -125,12 +118,14 @@ const PLURAL_OUTCOME_HASH: &str = "    let outcome = &resolution.outcome;
     hash_optional_text(hasher, matched.map(|matched| matched.key.as_str()));
     hash_optional_u64(
         hasher,
-        outcome.matched_arm(selected_arm).map(|arm| arm as u64),
+        outcome
+            .matched_arm(plural.selected_arm)
+            .map(|arm| arm as u64),
     );
     hash_optional_u64(
         hasher,
         outcome
-            .source_fallback_arm(selected_arm)
+            .source_fallback_arm(plural.selected_arm)
             .map(|arm| arm as u64),
     );
     tag(

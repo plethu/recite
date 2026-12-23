@@ -11,7 +11,7 @@ use crate::observation::{
     ChoiceObservation, Dialogue, EffectObservation, LineObservation, Observation, Outcome,
     Rejection,
 };
-use crate::program::EffectMode;
+use crate::program::{EffectMode, FileIndex};
 
 mod evaluate;
 pub(crate) use evaluate::effect_observation;
@@ -45,12 +45,12 @@ impl ReferenceProgram {
             .files
             .iter()
             .enumerate()
-            .find_map(|(file, source)| {
+            .find_map(|(index, source)| {
                 source
                     .blocks
                     .iter()
                     .find(|block| block.is_default)
-                    .map(|block| (file, block))
+                    .map(|block| (FileIndex::new(index), block))
             })
             .ok_or_else(|| Rejection::Other("no default block".to_owned()))?;
         let mut session = OracleSession {
@@ -66,15 +66,15 @@ impl ReferenceProgram {
         Ok(session)
     }
 
-    fn resolve(&self, from: usize, target: &DivertTarget) -> Option<(usize, &Block)> {
+    fn resolve(&self, from: FileIndex, target: &DivertTarget) -> Option<(FileIndex, &Block)> {
         let DivertTarget::Block(reference) = target else {
             return None;
         };
         let file = match &reference.file {
-            Some(path) => self.files.iter().position(|file| file.path == *path)?,
+            Some(path) => FileIndex::new(self.files.iter().position(|file| file.path == *path)?),
             None => from,
         };
-        self.files[file]
+        self.files[file.index()]
             .blocks
             .iter()
             .find(|block| block.id == reference.block_id)
@@ -84,7 +84,7 @@ impl ReferenceProgram {
 
 struct Frame<'a> {
     statements: &'a [Statement],
-    next: usize,
+    next_index: usize,
 }
 
 enum Phase<'a> {
@@ -98,7 +98,7 @@ enum Phase<'a> {
 pub struct OracleSession<'a> {
     program: &'a ReferenceProgram,
     host: &'a HostState,
-    file: usize,
+    file: FileIndex,
     speaker: Option<String>,
     stack: Vec<Frame<'a>>,
     phase: Phase<'a>,
@@ -124,14 +124,17 @@ impl<'a> OracleSession<'a> {
             stack: located
                 .frames
                 .into_iter()
-                .map(|(statements, next)| Frame { statements, next })
+                .map(|(statements, next_index)| Frame {
+                    statements,
+                    next_index,
+                })
                 .collect(),
             phase: Phase::Running,
             deferred,
         }
     }
 
-    fn enter(&mut self, file: usize, block: &'a Block) {
+    fn enter(&mut self, file: FileIndex, block: &'a Block) {
         self.file = file;
         self.speaker = block
             .default_speaker
@@ -139,7 +142,7 @@ impl<'a> OracleSession<'a> {
             .map(|id| id.as_str().to_owned());
         self.stack = vec![Frame {
             statements: &block.statements,
-            next: 0,
+            next_index: 0,
         }];
     }
 
@@ -165,13 +168,13 @@ impl<'a> OracleSession<'a> {
             let Some(frame) = self.stack.last_mut() else {
                 return self.end();
             };
-            let Some(statement) = frame.statements.get(frame.next) else {
+            let Some(statement) = frame.statements.get(frame.next_index) else {
                 self.stack.pop();
                 continue;
             };
             let statements = frame.statements;
-            let index = frame.next;
-            frame.next += 1;
+            let index = frame.next_index;
+            frame.next_index += 1;
             match statement {
                 Statement::Comment(_) => {}
                 Statement::Line(line) if line.statements.is_empty() => {
@@ -201,7 +204,7 @@ impl<'a> OracleSession<'a> {
                         end += 1;
                     }
                     if let Some(frame) = self.stack.last_mut() {
-                        frame.next = end;
+                        frame.next_index = end;
                     }
                     return self.prompt(None, choices);
                 }
@@ -217,7 +220,7 @@ impl<'a> OracleSession<'a> {
                     };
                     self.stack.push(Frame {
                         statements: body,
-                        next: 0,
+                        next_index: 0,
                     });
                 }
                 Statement::Match(branch) => {
@@ -237,7 +240,7 @@ impl<'a> OracleSession<'a> {
                         .ok_or_else(|| Rejection::Other(format!("no arm for {variant}")))?;
                     self.stack.push(Frame {
                         statements: &arm.statements,
-                        next: 0,
+                        next_index: 0,
                     });
                 }
                 Statement::Effect(effect) => {

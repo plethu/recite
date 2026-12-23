@@ -112,7 +112,7 @@ impl Checker<'_> {
                     line.speaker
                         .as_ref()
                         .map(|speaker| speaker.as_str().to_owned()),
-                    spec.speaker.map(|speaker| format!("s{speaker}")),
+                    spec.speaker.map(|speaker| speaker.to_string()),
                 )?;
                 same("line text", line.source_text.text.clone(), line_text(spec))?;
                 same(
@@ -248,11 +248,11 @@ impl Checker<'_> {
     fn target(&self, lowered: &DivertTarget, model: Target) -> Result<(), String> {
         let expected = match model {
             Target::End => None,
-            Target::Block { file, block } => {
-                let spec = &self.program.files[file];
+            Target::Block(position) => {
+                let path = &self.program.files[position.file.index()].path;
                 Some((
-                    (spec.path != self.file).then_some(spec.path.as_str()),
-                    spec.blocks[block].id.as_str(),
+                    (path != self.file).then_some(path.as_str()),
+                    self.program.block(position).id.as_str(),
                 ))
             }
         };
