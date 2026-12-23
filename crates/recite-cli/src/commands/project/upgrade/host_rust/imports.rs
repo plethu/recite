@@ -9,8 +9,8 @@ use super::tokens::Tokens;
 pub(super) struct Import {
     /// The full path; `*` for a glob, and the module itself for `self`.
     path: Vec<String>,
-    /// The token that names it.
-    pub(super) token: usize,
+    /// Where its name is among the tokens.
+    pub(super) name_index: usize,
     /// Whether `as` gives it another name.
     pub(super) renamed: bool,
     /// The brace of the module or block it is in.
@@ -87,7 +87,7 @@ impl Reader<'_> {
             if !tokens.is_path_separator(index + 1) {
                 self.imports.push(Import {
                     path,
-                    token: index,
+                    name_index: index,
                     renamed: tokens.word(index + 1) == Some("as"),
                     scope,
                     removal,
@@ -100,7 +100,7 @@ impl Reader<'_> {
             path.push("*".to_owned());
             self.imports.push(Import {
                 path,
-                token: index,
+                name_index: index,
                 renamed: false,
                 scope,
                 removal,

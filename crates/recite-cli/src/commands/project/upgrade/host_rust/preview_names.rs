@@ -168,21 +168,21 @@ impl Rewrite<'_> {
     fn repeated_imports(&self) -> Vec<(usize, Range<usize>)> {
         let tokens = self.tokens;
         let named = |import: &&Import, name: &str| {
-            !import.renamed && tokens.word(import.token) == Some(name)
+            !import.renamed && tokens.word(import.name_index) == Some(name)
         };
         self.imports
             .iter()
-            .filter(|import| named(import, ANSWER) && self.is_recites(ANSWER, import.token))
+            .filter(|import| named(import, ANSWER) && self.is_recites(ANSWER, import.name_index))
             .filter(|import| {
                 self.imports
                     .iter()
                     .filter(|other| other.scope == import.scope)
                     .any(|other| {
                         named(&other, RESULT)
-                            || (named(&other, ANSWER) && other.token < import.token)
+                            || (named(&other, ANSWER) && other.name_index < import.name_index)
                     })
             })
-            .map(|import| (import.token, import.removal.clone()))
+            .map(|import| (import.name_index, import.removal.clone()))
             .collect()
     }
 
