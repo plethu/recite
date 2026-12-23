@@ -20,6 +20,7 @@ static var _next_export := 0
 
 static func begin_export(resource: Resource, manifest_path: String, cli_path: String) -> ExportJob:
 	var prepared := _prepare(resource, manifest_path)
+	prepared["cli"] = cli_path
 	return ExportJob.new(prepared, cli_path, _finish_export)
 
 
@@ -135,7 +136,31 @@ static func _finish_export(prepared: Dictionary, exit_code: int, stream: String)
 			"error": "cannot publish schema manifest (%d)" % published
 		}
 	result.path = output
+	var project := _project_with_bindings(output)
+	if not project.is_empty():
+		var messages: Array = []
+		var arguments := PackedStringArray(["schema", "bindings", project])
+		if OS.execute(prepared.cli, arguments, messages, true) != 0:
+			return {
+				"ok": false,
+				"category": "bindings",
+				"error":
+				"could not write the dialogue bindings: %s" % "".join(messages).strip_edges()
+			}
 	return result
+
+
+# The folder of the recite.project.toml the manifest belongs to, if it asks for a script.
+static func _project_with_bindings(manifest: String) -> String:
+	var folder := manifest.get_base_dir()
+	while not FileAccess.file_exists(folder.path_join("recite.project.toml")):
+		var parent := folder.get_base_dir()
+		if parent == folder:
+			return ""
+		folder = parent
+	var section := RegEx.create_from_string("(?m)^\\s*\\[\\s*bindings\\s*\\.\\s*godot\\s*\\]")
+	var settings := FileAccess.get_file_as_string(folder.path_join("recite.project.toml"))
+	return folder if section.search(settings) != null else ""
 
 
 static func _read_cli_result(exit_code: int, stream: String, output: String) -> Dictionary:

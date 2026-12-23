@@ -23,6 +23,7 @@ func _ready() -> void:
 	failures.append_array(preload("res://output_isolation.gd").run(self))
 	_run_schema_export_checks()
 	failures.append_array(await preload("res://typed_calls.gd").run(self))
+	failures.append_array(preload("res://schema_export_bindings.gd").run())
 	failures.append_array(await preload("res://live_reload.gd").run(self))
 	failures.append_array(await preload("res://schema_export_jobs.gd").run(self))
 	_run_information_profile()
