@@ -85,8 +85,8 @@ impl CompileOptions {
 
 /// One compilation: its sources, asset header options and schema.
 ///
-/// Every output runs the same complete source and schema validation, and content
-/// diagnostics prevent output. Choose the output with [`asset`](Self::asset),
+/// Every output runs the same complete source and schema validation. Errors prevent
+/// output, and warnings are reported with it. Choose the output with [`asset`](Self::asset),
 /// [`messagepack`](Self::messagepack), [`model`](Self::model) or
 /// [`catalogued_model`](Self::catalogued_model).
 #[derive(Clone, Debug)]

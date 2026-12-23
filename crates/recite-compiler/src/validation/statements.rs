@@ -5,6 +5,7 @@ use recite_core::{
     schema::MetadataTarget,
 };
 
+use super::arguments::argument_spans;
 use super::metadata::MetadataValidationContext;
 use super::participation::ValidationCompleteness;
 use super::state::Validator;
@@ -50,7 +51,7 @@ impl<'a> Validator<'a> {
         value: Option<recite_core::SourceExtent>,
         fallback: &recite_core::SourceSpan,
     ) {
-        let Some(schema) = self.schema else {
+        let Some(schema) = self.schema.loaded() else {
             return;
         };
         if schema.speakers.is_empty() || schema.speakers.contains_key(speaker) {
@@ -313,7 +314,7 @@ impl<'a> Validator<'a> {
             if let Some(span) = &effect.call_span {
                 self.validate_span(source_file, span, O::EffectCall);
             }
-            for span in &effect.arg_spans {
+            for span in effect.args.iter().flat_map(argument_spans) {
                 self.validate_span(source_file, span, O::EffectArgument);
             }
         }
@@ -321,7 +322,7 @@ impl<'a> Validator<'a> {
             && self.participation.effect_functions() == ValidationCompleteness::Complete
         {
             self.validate_arguments(&effect.args, effect.span.clone(), A::Effect);
-            self.validate_effect_schema(source_file, effect);
+            self.validate_effect_schema(effect);
         }
     }
 }

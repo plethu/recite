@@ -77,10 +77,10 @@ pub(super) fn publishes_choice_availability_schema_diagnostics() {
             "? requires=(thread_stage(hazel_intro)) @non_bool\n",
             "  Non bool?\n",
             "  -> END\n",
-            "? requires=(trust_gte(hazel, rhea, 3)) reason=missing_reason @unknown_reason\n",
+            "? requires=(trust_gte(hazel, actor_b=rhea, threshold=3)) reason=missing_reason @unknown_reason\n",
             "  Unknown reason?\n",
             "  -> END\n",
-            "? requires=(trust_gte(hazel, rhea, 3)) reason=trust_too_low @parameterized_reason\n",
+            "? requires=(trust_gte(hazel, actor_b=rhea, threshold=3)) reason=trust_too_low @parameterized_reason\n",
             "  Parameterized reason?\n",
             "  -> END\n",
         ),
@@ -104,8 +104,8 @@ pub(super) fn publishes_choice_availability_schema_diagnostics() {
     );
     assert_eq!(published.diagnostics[0].range.start, Position::new(1, 12));
     assert_eq!(published.diagnostics[1].range.start, Position::new(4, 12));
-    assert_eq!(published.diagnostics[2].range.start, Position::new(7, 46));
-    assert_eq!(published.diagnostics[3].range.start, Position::new(10, 46));
+    assert_eq!(published.diagnostics[2].range.start, Position::new(7, 64));
+    assert_eq!(published.diagnostics[3].range.start, Position::new(10, 64));
 
     harness.finish();
 }
@@ -148,7 +148,7 @@ pub(super) fn schema_diagnostics_validate_live_project_before_filtering_to_uri()
         1,
         concat!(
             ":: start\n",
-            "? requires=(trust_gte(hazel, rhea, 3)) reason=innkeeper_trust_hint @ask\n",
+            "? requires=(trust_gte(hazel, actor_b=rhea, threshold=3)) reason=innkeeper_trust_hint @ask\n",
             "  Ask?\n",
             "  -> dialogue/target.recite::target\n",
         ),

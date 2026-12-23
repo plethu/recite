@@ -46,6 +46,8 @@ macro_rules! edit_message_ids {
         | MsgId::CliHelpArgUpgradeDryRun
         | MsgId::CliUpgradeMoved
         | MsgId::CliUpgradeWouldMove
+        | MsgId::CliUpgradeNamed
+        | MsgId::CliUpgradeWouldName
         | MsgId::CliUpgradeNothing
         | MsgId::CliUpgradeDeclared
         | MsgId::CliUpgradeWouldDeclare

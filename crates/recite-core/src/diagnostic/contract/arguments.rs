@@ -91,8 +91,10 @@ pub struct Field { field: String }
 pub struct Function { function: String }
 pub struct FunctionActual { function: String, actual: String }
 pub struct FunctionExpectedActual { function: String, expected: usize, actual: usize }
-pub struct FunctionIndexExpectedActual { function: String, index: usize, expected: String, actual: String }
-pub struct FunctionIndexExpectedValue { function: String, index: usize, expected: String, value: String }
+pub struct FunctionArgumentExpectedActual { function: String, argument: String, expected: String, actual: String }
+pub struct FunctionArgumentExpectedValue { function: String, argument: String, expected: String, value: String }
+pub struct FunctionName { function: String, name: String }
+pub struct FunctionNameParameters { function: String, name: String, parameters: String }
 pub struct FunctionMode { function: String, mode: String }
 pub struct FunctionTypeRef { function: String, type_ref: String }
 pub struct Id { id: String }

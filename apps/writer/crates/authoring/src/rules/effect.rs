@@ -49,8 +49,9 @@ impl RuleEffect {
                 mode.into(),
             ));
         }
-        for (argument, span) in self.arguments.iter().zip(&original.arg_spans) {
+        for (argument, written) in self.arguments.iter().zip(&original.args) {
             if argument.changed() {
+                let span = written.value_span.as_ref().ok_or(EditError::Position)?;
                 patches.push((relative(span)?, argument.source()?));
             }
         }

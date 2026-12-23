@@ -26,7 +26,7 @@ impl<'a> Validator<'a> {
         source_file: &'a SourceFile,
         context: MetadataValidationContext<'a>,
     ) {
-        let Some(schema) = self.schema else {
+        let Some(schema) = self.schema.loaded() else {
             return;
         };
 
@@ -65,7 +65,7 @@ impl<'a> Validator<'a> {
         span: SourceSpan,
         context: &MetadataValidationContext<'a>,
     ) {
-        let Some(schema) = self.schema else {
+        let Some(schema) = self.schema.loaded() else {
             return;
         };
 

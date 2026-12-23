@@ -35,6 +35,8 @@ pub enum AuthoringEditOperation {
     },
     /// Every `bind=` line and choice that can move reads the game's inputs instead.
     UpgradeInputs,
+    /// Every call that gives two values of one type by position names them.
+    NameArguments,
     /// A misspelt name at `line` becomes the diagnostic's suggested `replacement`.
     ApplySuggestion {
         document: DocumentKey,

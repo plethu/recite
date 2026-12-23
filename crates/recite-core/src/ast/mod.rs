@@ -9,7 +9,10 @@ mod condition;
 mod effect;
 mod source;
 
-pub use condition::{Argument, ConditionCall, ConditionExpression, ConditionGroup, ConditionUnary};
+pub use condition::{
+    Argument, ArgumentName, CallArgument, ConditionCall, ConditionExpression, ConditionGroup,
+    ConditionUnary,
+};
 pub use effect::{Effect, EffectMode};
 pub use source::{
     Block, BlockReference, Choice, ChoiceAvailabilityReasonOverride, ChoiceAvailabilityRequirement,

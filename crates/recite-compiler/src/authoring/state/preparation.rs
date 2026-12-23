@@ -70,7 +70,7 @@ impl AuthoringKernel {
             &self.analyses,
             &old_effective,
             &new_effective,
-            self.schema.as_deref(),
+            self.schema.evidence(),
             control,
         )?;
         if cfg!(test) && (!project_changed.is_empty() || project_complete != self.project_complete)
@@ -122,7 +122,7 @@ impl AuthoringKernel {
                 generation,
                 documents,
                 catalogs,
-                self.schema.clone(),
+                self.schema.loaded().cloned(),
                 project_complete,
             ),
         };

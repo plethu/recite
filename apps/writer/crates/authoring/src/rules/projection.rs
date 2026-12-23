@@ -1,4 +1,4 @@
-use super::{ReplyRules, RuleArgument, RuleEffect, RuleExpression};
+use super::{ReplyRules, RuleEffect, RuleExpression};
 use crate::{Document, EditError, projection::offset};
 use recite_core::{
     SourceId,
@@ -70,9 +70,6 @@ impl Document {
         for (index, statement) in statements.iter().enumerate() {
             match statement {
                 Statement::Effect(effect) => {
-                    if effect.args.len() != effect.arg_spans.len() {
-                        return Err(EditError::Position);
-                    }
                     let definition = self.schema().and_then(|s| s.effects.get(&effect.function));
                     let range = offset(self.source(), effect.span.start)?
                         ..super::span_range(
@@ -87,19 +84,11 @@ impl Document {
                             || vec![effect.mode],
                             |d| d.modes.iter().copied().collect(),
                         ),
-                        arguments: effect
-                            .args
-                            .iter()
-                            .enumerate()
-                            .map(|(i, a)| {
-                                RuleArgument::new(
-                                    a,
-                                    definition.and_then(|d| d.params.get(i)),
-                                    self.schema(),
-                                    i,
-                                )
-                            })
-                            .collect(),
+                        arguments: super::values::call_arguments(
+                            &effect.args,
+                            definition.map(|d| d.params.as_slice()),
+                            self.schema(),
+                        ),
                         original: Some(effect.clone()),
                         raw: self
                             .source()
@@ -152,11 +141,7 @@ impl Document {
                     .filter(|(_, d)| d.returns == recite_core::schema::ConditionReturnType::Bool)
                     .map(|(name, d)| RuleExpression::Call {
                         function: name.clone(),
-                        arguments: d
-                            .params
-                            .iter()
-                            .map(|p| super::values::default_argument(p, schema))
-                            .collect(),
+                        arguments: super::values::default_arguments(&d.params, schema),
                     })
                     .collect()
             })
@@ -171,11 +156,7 @@ impl Document {
                         let mode = d.modes.iter().next().copied()?;
                         Some(RuleEffect {
                             function: name.clone(),
-                            arguments: d
-                                .params
-                                .iter()
-                                .map(|p| super::values::default_argument(p, schema))
-                                .collect(),
+                            arguments: super::values::default_arguments(&d.params, schema),
                             mode,
                             allowed_modes: d.modes.iter().copied().collect(),
                             original: None,
@@ -227,21 +208,13 @@ fn project_condition(
     match condition {
         ConditionExpression::Call(call) => RuleExpression::Call {
             function: call.function.clone(),
-            arguments: call
-                .args
-                .iter()
-                .enumerate()
-                .map(|(i, a)| {
-                    RuleArgument::new(
-                        a,
-                        schema
-                            .and_then(|s| s.conditions.get(&call.function))
-                            .and_then(|d| d.params.get(i)),
-                        schema,
-                        i,
-                    )
-                })
-                .collect(),
+            arguments: super::values::call_arguments(
+                &call.args,
+                schema
+                    .and_then(|s| s.conditions.get(&call.function))
+                    .map(|d| d.params.as_slice()),
+                schema,
+            ),
         },
         ConditionExpression::And(group) => RuleExpression::All(
             group

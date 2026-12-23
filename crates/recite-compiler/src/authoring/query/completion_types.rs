@@ -45,6 +45,8 @@ pub enum CompletionCandidateKind {
     MetadataValue,
     Condition,
     Effect,
+    /// A parameter of the call being written, for `name=value`.
+    ArgumentName,
     AvailabilityReason,
     ProjectionQuery,
     ProjectionProjector,
@@ -66,6 +68,12 @@ pub enum CompletionCandidateDetail {
     Metadata {
         type_ref: SchemaTypeRef,
         domain: Option<String>,
+    },
+    /// A parameter of the call being written.
+    Argument {
+        type_ref: SchemaTypeRef,
+        /// Whether the `=` after the name is already written.
+        assigned: bool,
     },
     Parameters(usize),
     AvailabilityReason {

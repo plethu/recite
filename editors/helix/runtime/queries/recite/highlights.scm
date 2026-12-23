@@ -34,6 +34,7 @@
 
 ; Values, calls, and their delimiters.
 ((function_name) @function.call)
+((argument_name) @variable.parameter)
 ((string) @string)
 ((number) @number)
 ((boolean) @boolean)

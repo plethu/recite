@@ -77,17 +77,27 @@ diagnostic-validate-046-single-form
 diagnostic-validate-046-input-type	input	string
 diagnostic-validate-046-input-type	type_ref	string
 diagnostic-validate-046-count-placeholder	name	string
+diagnostic-validate-056	function	string
+diagnostic-validate-056	name	string
+diagnostic-validate-056	parameters	string
+diagnostic-validate-057	function	string
+diagnostic-validate-057	name	string
+diagnostic-validate-058	function	string
+diagnostic-validate-058	name	string
+diagnostic-validate-059	function	string
+diagnostic-validate-060	function	string
+diagnostic-validate-060	type_ref	string
 diagnostic-validate-034	function	string
 diagnostic-validate-035	actual	integer
 diagnostic-validate-035	expected	integer
 diagnostic-validate-035	function	string
 diagnostic-validate-036	actual	string
+diagnostic-validate-036	argument	string
 diagnostic-validate-036	expected	string
 diagnostic-validate-036	function	string
-diagnostic-validate-036	index	integer
+diagnostic-validate-037	argument	string
 diagnostic-validate-037	expected	string
 diagnostic-validate-037	function	string
-diagnostic-validate-037	index	integer
 diagnostic-validate-037	value	string
 diagnostic-validate-038-bool	actual	string
 diagnostic-validate-038-bool	function	string
@@ -102,14 +112,14 @@ diagnostic-validate-018	actual	integer
 diagnostic-validate-018	expected	integer
 diagnostic-validate-018	function	string
 diagnostic-validate-019	actual	string
+diagnostic-validate-019	argument	string
 diagnostic-validate-019	expected	string
 diagnostic-validate-019	function	string
-diagnostic-validate-019	index	integer
 diagnostic-validate-020	function	string
 diagnostic-validate-020	mode	string
+diagnostic-validate-021	argument	string
 diagnostic-validate-021	expected	string
 diagnostic-validate-021	function	string
-diagnostic-validate-021	index	integer
 diagnostic-validate-021	value	string
 diagnostic-id-001
 diagnostic-id-002
@@ -506,6 +516,8 @@ diagnostic-validate-014-related
 diagnostic-validate-014-help
 diagnostic-validate-015-help
 diagnostic-validate-016-help
+diagnostic-validate-059-help
+diagnostic-validate-060-help	name	string
 diagnostic-validate-034-help
 diagnostic-validate-035-help
 diagnostic-validate-037-help
@@ -942,4 +954,19 @@ diagnostic-validate-054-remediation-001
 diagnostic-validate-055-meaning
 diagnostic-validate-055-cause-001
 diagnostic-validate-055-remediation-001
+diagnostic-validate-056-meaning
+diagnostic-validate-056-cause-001
+diagnostic-validate-056-remediation-001
+diagnostic-validate-057-meaning
+diagnostic-validate-057-cause-001
+diagnostic-validate-057-remediation-001
+diagnostic-validate-058-meaning
+diagnostic-validate-058-cause-001
+diagnostic-validate-058-remediation-001
+diagnostic-validate-059-meaning
+diagnostic-validate-059-cause-001
+diagnostic-validate-059-remediation-001
+diagnostic-validate-060-meaning
+diagnostic-validate-060-cause-001
+diagnostic-validate-060-remediation-001
 diagnostic-legacy-message	message	string

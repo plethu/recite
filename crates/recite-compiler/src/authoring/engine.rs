@@ -2,7 +2,6 @@ use crate::validation::incremental;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use recite_core::schema::ProjectSchema;
 mod regions;
 pub(crate) use regions::CachedRegion;
 
@@ -11,6 +10,7 @@ use super::snapshot::{AuthoringSnapshot, DocumentDelta, DocumentSnapshot, delta,
 use super::state::DocumentAnalysis;
 use super::{Interrupted, WorkControl};
 use crate::validation::project::sort_diagnostics_by_source;
+use crate::validation::state::SchemaEvidence;
 
 use std::cell::Cell;
 
@@ -23,7 +23,7 @@ pub(super) fn rebuild_analyses(
     old: &BTreeMap<recite_core::DocumentKey, DocumentAnalysis>,
     old_effective: &BTreeMap<&recite_core::DocumentKey, EffectiveDocument<'_>>,
     new_effective: &BTreeMap<&recite_core::DocumentKey, EffectiveDocument<'_>>,
-    schema: Option<&ProjectSchema>,
+    schema: SchemaEvidence<'_>,
     control: &dyn WorkControl,
 ) -> Result<
     (
@@ -73,7 +73,7 @@ pub(super) fn rebuild_analyses(
 fn analyze(
     document: &EffectiveDocument<'_>,
     previous: Option<&DocumentAnalysis>,
-    schema: Option<&ProjectSchema>,
+    schema: SchemaEvidence<'_>,
     control: &dyn WorkControl,
 ) -> Result<DocumentAnalysis, Interrupted> {
     if cfg!(test) {

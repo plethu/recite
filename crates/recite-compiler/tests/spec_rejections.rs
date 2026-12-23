@@ -173,6 +173,19 @@ rejects! {
     effect_wrong_argument_type: block("! immediate note(3)\n") => ["RECITE_VALIDATE019"];
     effect_invalid_enum_value: block("! immediate note(nobody)\n") => ["RECITE_VALIDATE021"];
     effect_unsupported_mode: block("! deferred ping()\n") => ["RECITE_VALIDATE020"];
+    effect_unknown_argument_name: block("! immediate pass(from=rhea, too=player)\n")
+        => ["RECITE_VALIDATE056"];
+    effect_argument_named_twice: block("! immediate pass(from=rhea, from=player)\n")
+        => ["RECITE_VALIDATE057"];
+    effect_argument_by_position_and_name: block("! immediate pass(rhea, from=player)\n")
+        => ["RECITE_VALIDATE057"];
+    effect_missing_named_argument: block("! immediate pass(to=rhea)\n") => ["RECITE_VALIDATE058"];
+    effect_named_argument_without_parameters: block("! immediate ping(who=rhea)\n")
+        => ["RECITE_VALIDATE018"];
+    effect_wrong_named_value: block("! immediate pass(to=nobody, from=rhea)\n")
+        => ["RECITE_VALIDATE021"];
+    condition_unknown_argument_name: block(":if flag(whom=rhea)\n  -> END\n")
+        => ["RECITE_VALIDATE056"];
 }
 
 // Interpolation bindings and plural lines.

@@ -40,54 +40,54 @@
     },
     {
       "path": "src/shard-000.recite",
-      "bytes": 183790,
-      "blake3": "90dbee628aee4b58ce5eb9629f1eacd586587865c0bf52ef63ab3c17df633eaf"
+      "bytes": 184334,
+      "blake3": "088b4d1023a4ac92cad0e397093c1c24bba869b5f06e070fcd8592f151297d0d"
     },
     {
       "path": "src/shard-001.recite",
-      "bytes": 183628,
-      "blake3": "a7ac88ccdaf1a51c2683741e23982589a746ec59d3c21132f44c381335355e23"
+      "bytes": 184156,
+      "blake3": "68abb26e7b185e21980a22f500bc04e1bc76b7d9ad4d6a4675e951d396f0cb00"
     },
     {
       "path": "src/shard-002.recite",
-      "bytes": 183535,
-      "blake3": "2ad3ee820bf3598aaab0a9bb01c7cbb6ae4a23d90499bc77f6f2aa88fee7ee33"
+      "bytes": 184063,
+      "blake3": "688fcfcc62549111bbee6aeb96493812b4639c56b1c9cd86e4de62f1290f8217"
     },
     {
       "path": "src/shard-003.recite",
-      "bytes": 183848,
-      "blake3": "c2f2020a26643f6e802fd532f7c828d248cea285bb2058b71db0eacd0524cb80"
+      "bytes": 184392,
+      "blake3": "3162cb507aba6e736de89907bc1997a8c357dc6a3025a12e2d70efde993af423"
     },
     {
       "path": "src/shard-004.recite",
-      "bytes": 183694,
-      "blake3": "c38eeafb4e50feafc99ec7c75981a7fbf6963489ecb070c0e2df39121c2b0c4f"
+      "bytes": 184222,
+      "blake3": "f5f42a6e6602df55ab0ff1b13a1c8d6f92d7b3ad8760f46f769d0dffec4352f7"
     },
     {
       "path": "src/shard-005.recite",
-      "bytes": 183683,
-      "blake3": "d9dbce72e90c473af230957c6ded49523a43a4b461200bed34974ce21ebf9b78"
+      "bytes": 184211,
+      "blake3": "c36fb8e61ac952384e221cc771075011174c9164f156f3df735f31c6ebb70869"
     },
     {
       "path": "src/shard-006.recite",
-      "bytes": 183729,
-      "blake3": "45f79e077705b04fd9cf233a858907e4e4f26f5308ddc32f176893082f9a7367"
+      "bytes": 184273,
+      "blake3": "0dae0c57bed6aafeb449c60854853ce3e679113dc6b76d6e9d5b29cccb548285"
     },
     {
       "path": "src/shard-007.recite",
-      "bytes": 183561,
-      "blake3": "25de5df84865fc46c72123608ede3da005289914cc9cef692c099568fe9baed1"
+      "bytes": 184089,
+      "blake3": "2f23156ea30c6015423125f00bb343186e865c779f12407df8f1a87af3daa856"
     },
     {
       "path": "src/shard-008.recite",
-      "bytes": 183532,
-      "blake3": "ecc9cfc4cc36b32da3f77f75cdaa7be01fed33b5c3d442fac56a6e5c4bd43096"
+      "bytes": 184060,
+      "blake3": "7ce48affae1b27f41e36f7647938bc37591a50af1694e03244e2497df1807439"
     },
     {
       "path": "src/shard-009.recite",
-      "bytes": 183591,
-      "blake3": "5dd1e78d0484ed11ff82e58040bdef6ea5aa39af1ee7fa8ad56099a1c437d91c"
+      "bytes": 184135,
+      "blake3": "8f52b13e40db92c6e631bf2231ce04197f38266687aadc05ee59d26d0e30ebd4"
     }
   ],
-  "summary_hash": "89e7a70ca51d8fda4b80890bc4cd942518c4148a10a0c2be6bcefeb181d79b05"
+  "summary_hash": "1b2e40da72a634be414ac5a248ef62592da664bafcc0e7f759f3bbd807ab2da5"
 }

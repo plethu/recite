@@ -25,6 +25,12 @@ impl Site {
             Self::Effects(span) => {
                 CompletionSite::new(CompletionSiteKind::Effect, span.clone(), None)
             }
+            Self::ArgumentName { span, .. } => {
+                CompletionSite::new(CompletionSiteKind::ArgumentName, span.clone(), None)
+            }
+            Self::ArgumentValue { span, .. } => {
+                CompletionSite::new(CompletionSiteKind::ArgumentValue, span.clone(), None)
+            }
             Self::AvailabilityReasons { token, .. } => {
                 CompletionSite::new(CompletionSiteKind::AvailabilityReason, token.clone(), None)
             }
@@ -36,15 +42,13 @@ impl Site {
 
     pub(crate) fn clause(&self) -> Option<(ClauseKind, SourceSpan)> {
         match self {
-            Self::Conditions {
-                clause: Some(clause),
-                ..
-            } => Some(clause.clone()),
+            Self::Conditions { clause, .. }
+            | Self::ArgumentName { clause, .. }
+            | Self::ArgumentValue { clause, .. } => clause.clone(),
             Self::Blocks { .. }
             | Self::Speakers(_)
             | Self::MetadataKey { .. }
             | Self::MetadataValue { .. }
-            | Self::Conditions { clause: None, .. }
             | Self::Effects(_)
             | Self::AvailabilityReasons { .. }
             | Self::Inputs { .. } => None,

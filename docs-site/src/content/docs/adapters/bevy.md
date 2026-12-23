@@ -155,8 +155,9 @@ When a `.recitec` loads, Recite logs an error for any effect or condition with n
 mismatched arguments. In tests, check that `unhandled_calls(world, asset)` is empty. If an effect
 can't be handled, Recite sends `ReciteEffectFailed` and the conversation continues.
 
-Arguments are passed in field order, so swapping two fields of the same type changes what existing
-dialogue does.
+If a call takes two arguments of the same type,
+[name them](/reference/source-format/#naming-arguments) in dialogue so reordering the fields can't
+swap them.
 
 | Type or attribute                                | Use                                                                           |
 | ------------------------------------------------ | ----------------------------------------------------------------------------- |

@@ -192,6 +192,7 @@ fn parse_reason(kind: ParseErrorKind) -> &'static str {
         ParseErrorKind::ExpectedFunctionNameParen => "expected_function_name_paren",
         ParseErrorKind::ExpectedRightParen => "expected_right_paren",
         ParseErrorKind::ExpectedScalarArgument => "expected_scalar_argument",
+        ParseErrorKind::PositionalAfterNamed => "positional_after_named",
         ParseErrorKind::UnexpectedTrailingTokens => "unexpected_trailing_tokens",
         ParseErrorKind::NestingLimitExceeded => "nesting_limit_exceeded",
     }

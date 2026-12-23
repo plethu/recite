@@ -89,8 +89,8 @@ pub(super) fn compile_schema_tag_surface_asset() -> CompiledAssetOutput {
     .asset()
     .expect("schema tag-surface compile does not hard-fail");
     assert!(
-        report.diagnostics.is_empty(),
-        "tag-surface fixture should compile without diagnostics: {:?}",
+        report.is_ok(),
+        "tag-surface fixture should compile without errors: {:?}",
         report.diagnostics
     );
     report.asset.expect("valid fixture emits an asset")

@@ -1,0 +1,67 @@
+==================
+Named arguments follow those given by position
+==================
+! blocking transfer(bay_two, to=bay_four, count = 3)
+:if near(player, item=key
+  -> END
+
+---
+
+(source_file
+  (effect_statement
+    (effect_marker)
+    (hspace)
+    (effect_mode)
+    (hspace)
+    (call
+      (function_name
+        (identifier))
+      (arguments
+        (argument
+          (value
+            (symbol
+              (identifier))))
+        (hspace)
+        (argument
+          (argument_name
+            (identifier))
+          (value
+            (symbol
+              (identifier))))
+        (hspace)
+        (argument
+          (argument_name
+            (identifier))
+          (hspace)
+          (hspace)
+          (value
+            (number)))))
+    (newline))
+  (if_statement
+    (if_marker)
+    (hspace)
+    (condition_expression
+      (expression_part
+        (call
+          (function_name
+            (identifier))
+          (arguments
+            (argument
+              (value
+                (symbol
+                  (identifier))))
+            (hspace)
+            (argument
+              (argument_name
+                (identifier))
+              (value
+                (symbol
+                  (identifier))))))))
+    (newline))
+  (divert_statement
+    (indent)
+    (divert_marker)
+    (hspace)
+    (target
+      (end_target))
+    (newline)))

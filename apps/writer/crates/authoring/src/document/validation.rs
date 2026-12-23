@@ -1,4 +1,5 @@
 use super::{Document, EditError};
+use recite_core::DiagnosticSeverity;
 
 impl Document {
     pub(crate) fn validate_source_change(&self, source: &str) -> Result<(), EditError> {
@@ -11,7 +12,11 @@ impl Document {
             return Err(EditError::InvalidSourceChange(diagnostic.message.clone()));
         }
         let mut remaining = self.diagnostics();
-        for diagnostic in candidate.diagnostics() {
+        for diagnostic in candidate
+            .diagnostics()
+            .into_iter()
+            .filter(|diagnostic| diagnostic.severity == DiagnosticSeverity::Error)
+        {
             let Some(index) = remaining
                 .iter()
                 .position(|old| old.code == diagnostic.code && old.message == diagnostic.message)

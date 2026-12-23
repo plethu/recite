@@ -1,9 +1,11 @@
 //! The authoring kernel separates local checks from project-index checks.
 //! Batch validation still executes both through the same validation methods.
 use super::{
-    ValidationInput, ValidationReport, project::sort_diagnostics_by_source, state::Validator,
+    ValidationInput, ValidationReport,
+    project::sort_diagnostics_by_source,
+    state::{SchemaEvidence, Validator},
 };
-use recite_core::{ast::Statement, schema::ProjectSchema};
+use recite_core::ast::Statement;
 
 mod borrowed;
 mod reports;
@@ -22,7 +24,7 @@ pub(crate) enum ValidationPhase {
 
 pub(crate) fn validate_local(
     input: ValidationInput<'_>,
-    schema: Option<&ProjectSchema>,
+    schema: SchemaEvidence<'_>,
 ) -> ValidationReport {
     let mut validator = Validator::for_phase([input], schema, true, ValidationPhase::Local);
     validator.validate();

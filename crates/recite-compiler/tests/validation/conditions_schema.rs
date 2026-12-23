@@ -111,7 +111,7 @@ fn reports_non_bool_conditions_for_if_and_requires_and_bool_scrutinee_for_match(
             "? requires=(thread_stage(hazel_intro)) @ask_stage\n",
             "  Stage?\n",
             "  -> END\n",
-            ":match trust_gte(hazel, rhea, 3)\n",
+            ":match trust_gte(hazel, actor_b=rhea, threshold=3)\n",
             "  :case _\n",
             "    > @fallback\n",
             "      Fallback.\n",
@@ -144,13 +144,13 @@ fn reports_availability_reason_override_errors() {
         "dialogue/start.recite",
         concat!(
             ":: start default\n",
-            "? requires=(trust_gte(hazel, rhea, 3)) reason=missing_reason @unknown\n",
+            "? requires=(trust_gte(hazel, actor_b=rhea, threshold=3)) reason=missing_reason @unknown\n",
             "  Unknown?\n",
             "  -> END\n",
-            "? requires=(trust_gte(hazel, rhea, 3)) reason=trust_too_low @parameterized_definition\n",
+            "? requires=(trust_gte(hazel, actor_b=rhea, threshold=3)) reason=trust_too_low @parameterized_definition\n",
             "  Definition?\n",
             "  -> END\n",
-            "? requires=(trust_gte(hazel, rhea, 3)) reason=innkeeper_trust_hint(hazel) @parameterized_syntax\n",
+            "? requires=(trust_gte(hazel, actor_b=rhea, threshold=3)) reason=innkeeper_trust_hint(hazel) @parameterized_syntax\n",
             "  Syntax?\n",
             "  -> END\n",
             "? reason=innkeeper_trust_hint @no_requires\n",
@@ -176,5 +176,5 @@ fn reports_availability_reason_override_errors() {
             "RECITE_VALIDATE041",
         ],
     );
-    assert_spans(&report, [(2, 47), (5, 47), (8, 67), (11, 3)]);
+    assert_spans(&report, [(2, 65), (5, 65), (8, 85), (11, 3)]);
 }

@@ -49,6 +49,8 @@ mod fmt;
 mod help;
 #[path = "migration.rs"]
 mod migration;
+#[path = "named_arguments.rs"]
+mod named_arguments;
 #[path = "new_project.rs"]
 mod new_project;
 #[path = "play_project.rs"]

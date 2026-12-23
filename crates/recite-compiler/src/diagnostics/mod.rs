@@ -1,4 +1,5 @@
 mod asset;
+mod call_arguments;
 mod calls;
 mod conditions;
 mod effects;
@@ -12,6 +13,8 @@ mod project;
 mod tests;
 
 pub(crate) use asset::*;
+pub(crate) use call_arguments::*;
+pub(crate) use calls::CallDiagnostics;
 pub(crate) use conditions::*;
 pub(crate) use effects::*;
 pub(crate) use ids::*;

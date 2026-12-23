@@ -37,7 +37,7 @@ pub(super) fn run(
         paths.insert(key, (input.path, input.source));
     }
 
-    let mut kernel = AuthoringKernel::new();
+    let mut kernel = AuthoringKernel::with_unavailable_schema();
     let generation = kernel.snapshot().generation();
     kernel
         .apply(AuthoringRequest::new(generation, documents, []))

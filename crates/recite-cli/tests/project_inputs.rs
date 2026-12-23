@@ -3,36 +3,12 @@
 //! and commands default to the project's sources and schema.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use tempfile::TempDir;
 
 use crate::support;
 use support::*;
-
-/// A copy of the realistic pack, whose scenes link across files with `src/...` targets.
-fn v1_pack() -> (TempDir, PathBuf) {
-    let temp = TempDir::new().expect("tempdir");
-    let root = temp.path().join("dialogue");
-    copy_dir(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/realistic/v1-pack"),
-        &root,
-    );
-    (temp, root)
-}
-
-fn copy_dir(from: &Path, to: &Path) {
-    fs::create_dir_all(to).expect("create directory");
-    for entry in fs::read_dir(from).expect("read fixture") {
-        let entry = entry.expect("fixture entry");
-        let target = to.join(entry.file_name());
-        if entry.file_type().expect("file type").is_dir() {
-            copy_dir(&entry.path(), &target);
-        } else {
-            fs::copy(entry.path(), target).expect("copy fixture file");
-        }
-    }
-}
 
 fn validate_in(directory: &Path, args: &[&str]) -> std::process::Output {
     run(recite().current_dir(directory).arg("validate").args(args))

@@ -90,8 +90,8 @@ pub(super) fn compile_asset_with_schema(
     .expect("compile does not hard fail");
 
     assert!(
-        report.diagnostics.is_empty(),
-        "test source should compile without diagnostics: {:?}",
+        report.is_ok(),
+        "test source should compile without errors: {:?}",
         report.diagnostics
     );
 
@@ -111,8 +111,8 @@ pub(super) fn compile_asset_with_id(path: &str, source: &str, asset_id: &str) ->
     .expect("compile does not hard fail");
 
     assert!(
-        report.diagnostics.is_empty(),
-        "test source should compile without diagnostics: {:?}",
+        report.is_ok(),
+        "test source should compile without errors: {:?}",
         report.diagnostics
     );
 

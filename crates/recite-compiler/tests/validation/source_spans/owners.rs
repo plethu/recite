@@ -1,8 +1,8 @@
 use recite_core::{
     AvailabilityReasonId,
     ast::{
-        Argument, ChoiceAvailabilityReasonOverride, ChoiceAvailabilityRequirement, Comment,
-        ConditionCall, ConditionExpression, Divert, Effect, EffectMode, IfBranch,
+        Argument, CallArgument, ChoiceAvailabilityReasonOverride, ChoiceAvailabilityRequirement,
+        Comment, ConditionCall, ConditionExpression, Divert, Effect, EffectMode, IfBranch,
         InterpolationBinding, InterpolationType, LineInterpolation, MatchArm, MatchBranch,
         MatchPattern,
     },
@@ -86,12 +86,16 @@ fn at(line: u32) -> SourceSpan {
     span_range("dialogue/source.recite", line, 2, line, 7)
 }
 
+fn player_argument(span: SourceSpan) -> CallArgument {
+    CallArgument::from(Argument::identifier("player")).with_value_span(span)
+}
+
 fn nested_source() -> SourceFile {
     let requirement = ConditionExpression::grouped(
         ConditionExpression::not(
             ConditionExpression::Call(
-                ConditionCall::new("ready", vec![Argument::identifier("player")], at(9))
-                    .with_source_spans(at(10), vec![at(11)]),
+                ConditionCall::new("ready", vec![player_argument(at(11))], at(9))
+                    .with_function_span(at(10)),
             ),
             at(12),
         ),
@@ -130,10 +134,10 @@ fn nested_source() -> SourceFile {
     let effect = Effect::new(
         EffectMode::Immediate,
         "record",
-        vec![Argument::identifier("player")],
+        vec![player_argument(at(29))],
         at(25),
     )
-    .with_source_spans(at(26), at(28), at(27), vec![at(29)]);
+    .with_source_spans(at(26), at(28), at(27));
     let branch = IfBranch::new(
         ConditionExpression::and(
             vec![ConditionExpression::call("ready", Vec::new(), at(20))],

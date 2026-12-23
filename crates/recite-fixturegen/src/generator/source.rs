@@ -53,7 +53,7 @@ impl FixtureGenerator {
             if line == 0 && self.uses_relationship_match(block) {
                 append_line(
                     source,
-                    format_args!(":match relationship(speaker_00, speaker_01)"),
+                    format_args!(":match relationship(actor_a=speaker_00, actor_b=speaker_01)"),
                 );
                 append_line(source, format_args!("  :case active"));
                 self.emit_line(block, line, speaker, 4, source)?;

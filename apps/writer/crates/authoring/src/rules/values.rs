@@ -1,8 +1,11 @@
 use crate::EditError;
 use recite_core::{
     ScalarValue,
-    ast::Argument,
-    schema::{ParameterDefinition, ProjectSchema, SchemaTypeDefinition, SchemaTypeRef},
+    ast::{Argument, CallArgument},
+    schema::{
+        ArgumentPlaces, ParameterDefinition, ProjectSchema, SchemaTypeDefinition, SchemaTypeRef,
+        first_shared_type,
+    },
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -11,6 +14,8 @@ pub struct RuleArgument {
     pub value: String,
     pub type_name: String,
     pub choices: Vec<String>,
+    /// The parameter's name, when the source gives the argument by name.
+    name: Option<String>,
     original: String,
     kind: SchemaTypeRef,
     quoted: bool,
@@ -63,6 +68,7 @@ impl RuleArgument {
             value,
             type_name,
             choices,
+            name: None,
             kind,
             quoted,
         }
@@ -109,15 +115,55 @@ impl RuleArgument {
 pub(super) fn arguments_source(arguments: &[RuleArgument]) -> Result<String, EditError> {
     Ok(arguments
         .iter()
-        .map(RuleArgument::source)
-        .collect::<Result<Vec<_>, _>>()?
+        .map(|argument| {
+            let value = argument.source()?;
+            Ok(match &argument.name {
+                Some(name) => format!("{name}={value}"),
+                None => value,
+            })
+        })
+        .collect::<Result<Vec<_>, EditError>>()?
         .join(", "))
 }
 
-pub(super) fn default_argument(
-    parameter: &ParameterDefinition,
+/// The arguments of a written call, each labelled and typed by the parameter it is for.
+pub(super) fn call_arguments(
+    args: &[CallArgument],
+    params: Option<&[ParameterDefinition]>,
+    schema: Option<&ProjectSchema>,
+) -> Vec<RuleArgument> {
+    let params = params.unwrap_or_default();
+    let places = ArgumentPlaces::new(params, args);
+    args.iter()
+        .zip(places.parameters())
+        .enumerate()
+        .map(|(index, (argument, place))| {
+            let parameter = place.ok().map(|parameter| &params[parameter]);
+            RuleArgument {
+                name: argument.name.as_ref().map(|name| name.text.clone()),
+                ..RuleArgument::new(&argument.value, parameter, schema, index)
+            }
+        })
+        .collect()
+}
+
+/// Starting values for a new call, named where two parameters share a type.
+pub(super) fn default_arguments(
+    params: &[ParameterDefinition],
     schema: &ProjectSchema,
-) -> RuleArgument {
+) -> Vec<RuleArgument> {
+    let named_from = first_shared_type(params).unwrap_or(params.len());
+    params
+        .iter()
+        .enumerate()
+        .map(|(index, parameter)| RuleArgument {
+            name: (index >= named_from).then(|| parameter.name.clone()),
+            ..default_argument(parameter, schema)
+        })
+        .collect()
+}
+
+fn default_argument(parameter: &ParameterDefinition, schema: &ProjectSchema) -> RuleArgument {
     let initial = match parameter.type_ref {
         SchemaTypeRef::String => Argument::Value(ScalarValue::String(String::new())),
         SchemaTypeRef::Int => Argument::Value(ScalarValue::Integer(0)),

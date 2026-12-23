@@ -129,7 +129,7 @@ impl AssetBuilder<'_> {
         let then_statements = self.compile_statement_range(&branch.then_statements)?;
         let else_statements = self.compile_statement_range(&branch.else_statements)?;
         Ok(CompiledStatementKind::If {
-            condition: compile_condition_expression(&branch.condition),
+            condition: compile_condition_expression(&branch.condition, self.schema)?,
             then_statements,
             else_statements,
         })
@@ -141,7 +141,7 @@ impl AssetBuilder<'_> {
     ) -> Result<CompiledStatementKind, CompileError> {
         let arms = self.compile_match_arms(&branch.arms)?;
         Ok(CompiledStatementKind::Match {
-            scrutinee: compile_condition_call(&branch.scrutinee),
+            scrutinee: compile_condition_call(&branch.scrutinee, self.schema)?,
             arms,
         })
     }

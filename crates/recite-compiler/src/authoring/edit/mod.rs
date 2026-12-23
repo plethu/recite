@@ -1,3 +1,4 @@
+mod argument_names;
 mod error;
 mod fingerprint;
 mod helpers;
@@ -20,6 +21,7 @@ mod types;
 mod validate;
 
 mod synchronous;
+pub use argument_names::ArgumentNamesUpgrade;
 pub use inputs_upgrade::{
     HeldStatement, HoldReason, InputDeclaration, InputsUpgrade, UpgradeSchemaAccess,
 };

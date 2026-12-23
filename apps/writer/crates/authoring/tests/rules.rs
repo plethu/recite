@@ -229,3 +229,41 @@ fn schema_choices_additions_and_delivery_are_validated() -> TestResult {
     assert_eq!(rules.source()?, source);
     Ok(())
 }
+
+#[test]
+fn argument_names_survive_edits_and_new_calls_name_arguments_of_one_type() -> TestResult {
+    let schema = recite_core::schema::load_schema_manifest_str(
+        "schema.json",
+        r#"{"schema_version":1,"conditions":{"near":{"params":[{"name":"from","type":"int"},{"name":"to","type":"int"}]}},"effects":{"move":{"modes":["blocking"],"params":[{"name":"who","type":"string"},{"name":"x","type":"int"},{"name":"y","type":"int"}]}}}"#,
+    )
+    .schema;
+    let document = Document::in_project(
+        recite_core::DocumentKey::new("test.recite")?,
+        ":: start default\n? requires=(near(to=2, from=1)) @rthh7ab\n  Go.\n  -> accepted\n:: accepted\n! blocking move(\"rhea\", y=4, x=3)\n-> END\n",
+        recite_writer_model::ProjectContext {
+            schema,
+            documents: vec![],
+            ..Default::default()
+        },
+    )?;
+    let mut rules = document.reply_rules("rthh7ab")?;
+    let Some(RuleExpression::Group(inner)) = &mut rules.condition else {
+        return Err("outer group".into());
+    };
+    let RuleExpression::Call { arguments, .. } = inner.as_mut() else {
+        return Err("call".into());
+    };
+    assert_eq!(arguments[0].label, "to");
+    arguments[0].value = "5".into();
+    assert_eq!(rules.effects[0].arguments[1].label, "y");
+    rules.effects[0].arguments[1].value = "6".into();
+    rules.effects.push(rules.available_effects[0].clone());
+
+    let edited = rules.validate(&document)?;
+    assert!(edited.contains("requires=(near(to=5, from=1))"), "{edited}");
+    assert!(
+        edited.contains("move(\"rhea\", y=6, x=3)\n! blocking move(\"\", x=0, y=0)\n"),
+        "{edited}"
+    );
+    Ok(())
+}

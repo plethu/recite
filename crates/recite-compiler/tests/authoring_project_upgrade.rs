@@ -81,3 +81,41 @@ fn errors_no_migration_removes_stop_the_upgrade_with_their_diagnostics() {
     assert_eq!(migration, ProjectMigration::Inputs);
     assert_ne!(diagnostics, []);
 }
+
+#[test]
+fn calls_that_rely_on_the_order_of_one_type_gain_names() {
+    let schema = || {
+        UpgradeSchema::ReadOnly(Box::new(
+            SchemaSource::load_str(
+                "inn.toml",
+                concat!(
+                    "schema_version = 1\n[producer]\nid = \"inn\"\n",
+                    "[conditions.near]\nreturns = \"bool\"\n",
+                    "params = [{ name = \"from\", type = \"int\" }, { name = \"to\", type = \"int\" }]\n",
+                    "[effects.move]\nmodes = [\"immediate\"]\n",
+                    "params = [{ name = \"who\", type = \"string\" }, { name = \"x\", type = \"int\" }, ",
+                    "{ name = \"y\", type = \"int\" }]\n",
+                ),
+            )
+            .source
+            .expect("valid schema")
+            .schema()
+            .clone(),
+        ))
+    };
+    let scene = |near: &str, call: &str| {
+        format!(
+            ":: start default\n? requires=({near} or not {near}) @look\n  Look.\n  -> END\n! immediate {call}\n-> END\n"
+        )
+    };
+    let upgrade = upgrade_project(
+        texts(&scene("near(1, 2)", "move(\"é, x\", 3,4)"), ""),
+        schema(),
+    )
+    .expect("upgrade runs");
+    let named = scene("near(from=1, to=2)", "move(\"é, x\", x=3,y=4)");
+    assert_eq!(upgrade.texts, texts(&named, ""));
+
+    let again = upgrade_project(upgrade.texts, schema()).expect("upgrade runs again");
+    assert!(!again.changes_anything());
+}

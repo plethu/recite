@@ -36,6 +36,8 @@ module.exports = grammar({
   conflicts: ($) => [
     [$.markup_tag, $.prose_start],
     [$.markup_tag, $.prose_content],
+    // `name` and `name = value` differ only after the spaces that may follow the name.
+    [$.argument_name, $.symbol],
   ],
 
   rules: {
@@ -186,7 +188,17 @@ module.exports = grammar({
 
     arguments: ($) => prec.right(seq($.argument, repeat(seq(",", optional($.hspace), $.argument)))),
 
-    argument: ($) => $.value,
+    argument: ($) =>
+      choice(
+        $.value,
+        seq(
+          field("name", $.argument_name),
+          optional($.hspace),
+          "=",
+          optional($.hspace),
+          field("value", $.value),
+        ),
+      ),
 
     binding: ($) =>
       seq(
@@ -258,6 +270,7 @@ module.exports = grammar({
 
     block_name: ($) => $.identifier,
     function_name: ($) => prec(1, $.identifier),
+    argument_name: ($) => $.identifier,
     metadata_key: ($) => $.identifier,
     type_name: ($) => $.identifier,
     markup_name: (_$) => /[A-Za-z][A-Za-z0-9_-]*/,

@@ -1,6 +1,7 @@
 use recite_core::{
     Diagnostic, SourceSpan, SpeakerId,
     ast::{Block, SourceFile, Statement},
+    has_errors,
     po::{PotDocument, PotEntry, PotReference},
     schema::ProjectSchema,
 };
@@ -21,7 +22,7 @@ pub struct PotExtractionReport {
 impl PotExtractionReport {
     #[must_use]
     pub fn is_ok(&self) -> bool {
-        self.diagnostics.is_empty() && self.catalog.is_some()
+        !has_errors(&self.diagnostics) && self.catalog.is_some()
     }
 }
 
@@ -109,7 +110,7 @@ fn extract_pot_with_optional_schema(
     }
 
     PotExtractionReport {
-        diagnostics: Vec::new(),
+        diagnostics: validation.diagnostics,
         catalog: Some(collect_pot(&source_files, schema)),
     }
 }

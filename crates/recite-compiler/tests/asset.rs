@@ -209,7 +209,7 @@ fn schema_availability_reasons_compile_into_runtime_asset() {
             "dialogue/start.recite",
             concat!(
                 ":: start default\n",
-                "? requires=(trust_gte(hazel, rhea, 3)) reason=innkeeper_trust_hint @z58rq7p\n",
+                "? requires=(trust_gte(hazel, actor_b=rhea, threshold=3)) reason=innkeeper_trust_hint @z58rq7p\n",
                 "  What's the news?\n",
                 "  -> END\n",
             ),
@@ -231,7 +231,7 @@ fn schema_availability_reasons_compile_into_runtime_asset() {
         asset.dialogue.choices[0]
             .availability_requirement_source_text
             .as_deref(),
-        Some("requires=(trust_gte(hazel, rhea, 3))")
+        Some("requires=(trust_gte(hazel, actor_b=rhea, threshold=3))")
     );
     assert_eq!(asset.dialogue.availability_reasons.len(), 2);
     assert_eq!(

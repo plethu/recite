@@ -193,7 +193,7 @@ fn validate(args: &ValidateArgs) -> Result<StructuredOutcome, CliError> {
         None => inputs.into_all(),
     };
     let records = diagnostic_records(&diagnostics)?;
-    Ok(if records.is_empty() {
+    Ok(if !recite_core::has_errors(&diagnostics) {
         StructuredOutcome::success(SuccessData::Validate {
             diagnostics: records,
         })

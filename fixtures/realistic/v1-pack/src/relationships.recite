@@ -1,5 +1,5 @@
 :: relationships speaker=lacuna scene="interrogation" beat="pressure"
-:match relationship(operator, lacuna)
+:match relationship(actor_a=operator, actor_b=lacuna)
   :case trusted
     > speaker=lacuna portrait="steady" camera="two_shot" @trusted_line
       OPERATOR, you know my silences. This one was bought, not chosen.
@@ -11,10 +11,10 @@
       Then file me with the other useful lies and be done.
 > speaker=operator portrait="still" beat="choice" @relationship_prompt
   You can hear her, or you can hear the evidence that refuses her.
-  ? quest=missing_train tone="firm" requires=(trust_at_least(operator, lacuna, 2)) @press_manifest
+  ? quest=missing_train tone="firm" requires=(trust_at_least(actor_a=operator, actor_b=lacuna, threshold=2)) @press_manifest
     Press the missing train report against her timeline.
     -> src/localization.recite::localization
-  ? quest=operator_oath tone="low" requires=(trust_at_least(operator, lacuna, 2)) @honor_promise
+  ? quest=operator_oath tone="low" requires=(trust_at_least(actor_a=operator, actor_b=lacuna, threshold=2)) @honor_promise
     Let the old field oath stand for one more answer.
     -> src/localization.recite::localization
   ? quest=case_lamplight tone="cold" @move_on

@@ -1,16 +1,16 @@
 use super::super::arguments::{
-    Function, FunctionExpectedActual, FunctionIndexExpectedActual, FunctionIndexExpectedValue,
-    FunctionMode,
+    Function, FunctionArgumentExpectedActual, FunctionArgumentExpectedValue,
+    FunctionExpectedActual, FunctionMode,
 };
 
 diagnostic_contracts! {
     primary(explained) {
         UNKNOWN_FUNCTION: Function = ("RECITE_VALIDATE017", "diagnostic-validate-017");
         WRONG_ARITY: FunctionExpectedActual = ("RECITE_VALIDATE018", "diagnostic-validate-018");
-        WRONG_ARGUMENT_TYPE: FunctionIndexExpectedActual =
+        WRONG_ARGUMENT_TYPE: FunctionArgumentExpectedActual =
             ("RECITE_VALIDATE019", "diagnostic-validate-019");
         UNSUPPORTED_MODE: FunctionMode = ("RECITE_VALIDATE020", "diagnostic-validate-020");
-        INVALID_ARGUMENT_VALUE: FunctionIndexExpectedValue =
+        INVALID_ARGUMENT_VALUE: FunctionArgumentExpectedValue =
             ("RECITE_VALIDATE021", "diagnostic-validate-021");
     }
     auxiliary {

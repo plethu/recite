@@ -1262,7 +1262,7 @@
                   "text": "The innkeeper is not ready to share that.",
                   "origin": {
                     "kind": "requirement_expression",
-                    "source_text": "requires=(trust_gte(hazel, rhea, 3))"
+                    "source_text": "requires=(trust_gte(actor_a=hazel, actor_b=rhea, threshold=3))"
                   },
                   "args": []
                 },

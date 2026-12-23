@@ -1,15 +1,15 @@
 use super::super::arguments::{
-    Function, FunctionActual, FunctionExpectedActual, FunctionIndexExpectedActual,
-    FunctionIndexExpectedValue, Limit, Reason,
+    Function, FunctionActual, FunctionArgumentExpectedActual, FunctionArgumentExpectedValue,
+    FunctionExpectedActual, Limit, Reason,
 };
 
 diagnostic_contracts! {
     primary(explained) {
         UNKNOWN_FUNCTION: Function = ("RECITE_VALIDATE034", "diagnostic-validate-034");
         WRONG_ARITY: FunctionExpectedActual = ("RECITE_VALIDATE035", "diagnostic-validate-035");
-        WRONG_ARGUMENT_TYPE: FunctionIndexExpectedActual =
+        WRONG_ARGUMENT_TYPE: FunctionArgumentExpectedActual =
             ("RECITE_VALIDATE036", "diagnostic-validate-036");
-        INVALID_ARGUMENT_VALUE: FunctionIndexExpectedValue =
+        INVALID_ARGUMENT_VALUE: FunctionArgumentExpectedValue =
             ("RECITE_VALIDATE037", "diagnostic-validate-037");
         WRONG_RETURN_BOOL: FunctionActual = ("RECITE_VALIDATE038", "diagnostic-validate-038-bool");
         WRONG_RETURN_ENUM: FunctionActual = ("RECITE_VALIDATE038", "diagnostic-validate-038-enum");

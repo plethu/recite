@@ -13,6 +13,7 @@ pub(super) enum TokenKind {
     LeftParen,
     RightParen,
     Comma,
+    Equals,
     End,
 }
 
@@ -35,10 +36,24 @@ pub(super) enum TokenKindDiscriminant {
     LeftParen,
     RightParen,
     Comma,
+    Equals,
     End,
 }
 
 impl TokenKind {
+    /// The word this token was read from, for a place where keywords are ordinary names.
+    pub(super) fn word(&self) -> Option<&str> {
+        match self {
+            Self::Ident(word) => Some(word),
+            Self::And => Some("and"),
+            Self::Or => Some("or"),
+            Self::Not => Some("not"),
+            Self::Boolean(true) => Some("true"),
+            Self::Boolean(false) => Some("false"),
+            _ => None,
+        }
+    }
+
     pub(super) fn discriminant(&self) -> TokenKindDiscriminant {
         match self {
             Self::Ident(_) => TokenKindDiscriminant::Ident,
@@ -52,6 +67,7 @@ impl TokenKind {
             Self::LeftParen => TokenKindDiscriminant::LeftParen,
             Self::RightParen => TokenKindDiscriminant::RightParen,
             Self::Comma => TokenKindDiscriminant::Comma,
+            Self::Equals => TokenKindDiscriminant::Equals,
             Self::End => TokenKindDiscriminant::End,
         }
     }

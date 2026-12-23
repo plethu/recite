@@ -104,11 +104,11 @@ fn asset_with_reason() -> Result<recite_core::compiled::CompiledDialogue, String
             "dialogue/preview.recite",
             concat!(
                 ":: start default\n",
-                ":if trust_gte(hazel, rhea, 3)\n",
+                ":if trust_gte(hazel, actor_b=rhea, threshold=3)\n",
                 "  > @hidden_line\n    Hidden.\n",
                 "    ? @hidden_choice\n      Hidden choice.\n      -> END\n",
                 "> @w3xnt5r\n  Choose.\n",
-                "  ? requires=(trust_gte(hazel, rhea, 3)) reason=innkeeper_trust_hint @rbgkhpf\n",
+                "  ? requires=(trust_gte(hazel, actor_b=rhea, threshold=3)) reason=innkeeper_trust_hint @rbgkhpf\n",
                 "    Locked.\n    -> END\n",
                 "  ? @dzy442e\n    Leave.\n    -> END\n",
             ),

@@ -910,6 +910,12 @@ count = "integer"
 [arguments."cli-upgrade-would-move"]
 count = "integer"
 
+[arguments."cli-upgrade-named"]
+count = "integer"
+
+[arguments."cli-upgrade-would-name"]
+count = "integer"
+
 [arguments."cli-upgrade-declared"]
 name = "string"
 type = "string"

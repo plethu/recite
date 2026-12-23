@@ -22,3 +22,4 @@
   :match exact directive
   :case exact
 > plural=count @plural1
+! blocking transfer(bay_two, to=bay_four)

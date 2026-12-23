@@ -7,8 +7,11 @@
 use recite_core::schema::{InputDefinition, SchemaSourceEdit};
 use recite_core::{Diagnostic, DiagnosticPresentationContract, DiagnosticSeverity};
 
+use super::argument_names::plan_argument_names;
 use super::inputs_upgrade::plan_inputs_upgrade;
-use super::{AuthoringEditError, AuthoringEditPlan, InputsUpgrade, UpgradeSchemaAccess};
+use super::{
+    ArgumentNamesUpgrade, AuthoringEditError, AuthoringEditPlan, InputsUpgrade, UpgradeSchemaAccess,
+};
 use crate::authoring::AuthoringQuery;
 
 mod runner;
@@ -22,17 +25,20 @@ pub use runner::{
 pub enum ProjectMigration {
     /// `bind=` lines and choices read the game's inputs instead.
     Inputs,
+    /// Calls that give two values of one type by position name them.
+    ArgumentNames,
 }
 
 impl ProjectMigration {
     /// Every migration, oldest first.
-    pub const ALL: [Self; 1] = [Self::Inputs];
+    pub const ALL: [Self; 2] = [Self::Inputs, Self::ArgumentNames];
 
     /// The name reports and commands use.
     #[must_use]
     pub const fn id(self) -> &'static str {
         match self {
             Self::Inputs => "inputs",
+            Self::ArgumentNames => "argument-names",
         }
     }
 
@@ -40,7 +46,7 @@ impl ProjectMigration {
     /// project has that error until the migration runs, so it must not stop the upgrade.
     const fn resolves(self) -> &'static [&'static DiagnosticPresentationContract] {
         match self {
-            Self::Inputs => &[],
+            Self::Inputs | Self::ArgumentNames => &[],
         }
     }
 
@@ -56,6 +62,7 @@ impl ProjectMigration {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum MigrationOutcome {
     Inputs(InputsUpgrade),
+    ArgumentNames(ArgumentNamesUpgrade),
 }
 
 impl MigrationOutcome {
@@ -64,6 +71,7 @@ impl MigrationOutcome {
     pub fn plan(&self) -> Option<&AuthoringEditPlan> {
         match self {
             Self::Inputs(upgrade) => upgrade.plan.as_ref(),
+            Self::ArgumentNames(upgrade) => upgrade.plan.as_ref(),
         }
     }
 
@@ -79,6 +87,7 @@ impl MigrationOutcome {
                     definition: InputDefinition::new(declaration.value_type),
                 })
                 .collect(),
+            Self::ArgumentNames(_) => Vec::new(),
         }
     }
 }
@@ -101,6 +110,9 @@ impl AuthoringQuery<'_> {
         match migration {
             ProjectMigration::Inputs => {
                 plan_inputs_upgrade(self, access).map(MigrationOutcome::Inputs)
+            }
+            ProjectMigration::ArgumentNames => {
+                plan_argument_names(self).map(MigrationOutcome::ArgumentNames)
             }
         }
     }

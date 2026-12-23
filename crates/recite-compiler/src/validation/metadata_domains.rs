@@ -19,7 +19,7 @@ impl<'a> Validator<'a> {
         span: &SourceSpan,
         context: &MetadataValidationContext<'a>,
     ) {
-        let Some(schema) = self.schema else {
+        let Some(schema) = self.schema.loaded() else {
             return;
         };
         let Some(domain) = schema.metadata_domains.get(domain_name) else {
@@ -52,7 +52,7 @@ impl<'a> Validator<'a> {
         span: SourceSpan,
         context: &MetadataValidationContext<'a>,
     ) -> Option<&'a BTreeSet<String>> {
-        let schema = self.schema?;
+        let schema = self.schema.loaded()?;
         match domain {
             MetadataDomainDefinition::Flat(domain) => Some(&domain.values),
             MetadataDomainDefinition::Contextual(domain) => {

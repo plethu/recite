@@ -168,3 +168,89 @@ pub(super) fn inputs_complete_and_hover_in_placeholders_and_plural_counts() {
     assert!(shown.contains("input `toll` -> float"), "{shown}");
     harness.finish();
 }
+
+const CALLS: &str = concat!(
+    ":: start default\n",
+    "? requires=(trust_gte(hazel, \n",
+    "? requires=(trust_gte(threshold=3, \n",
+    "! deferred advance_thread(thread_id=\n",
+    ":if (\n",
+    "! deferred advance_thread(thread_id=hazel_intro, stage=fresh)\n",
+);
+
+fn calls_project(schema: &str) -> (TempDir, Harness, Uri, Vec<lsp_types::Diagnostic>) {
+    let temp = TempDir::new().unwrap_or_else(|error| panic!("tempdir: {error}"));
+    write_file(
+        temp.path(),
+        "recite.project.toml",
+        "format_version = 1\n[project]\nschema = \"schema.json\"\n",
+    );
+    write_file(temp.path(), "schema.json", schema);
+    write_file(temp.path(), "calls.recite", CALLS);
+    let harness = harness_for_root(temp.path());
+    let calls = file_uri(&temp.path().join("calls.recite"));
+    harness.did_open(calls.clone(), 1, CALLS);
+    loop {
+        let published = harness.recv_publish_diagnostics_within(Duration::from_secs(120));
+        if published.uri == calls {
+            return (temp, harness, calls, published.diagnostics);
+        }
+    }
+}
+
+pub(super) fn argument_names_complete_inside_a_call() {
+    let (_temp, mut harness, calls, _) = calls_project(include_str!(
+        "../../../../fixtures/schema/valid/generated_manifest.json"
+    ));
+
+    let after_position = offered(&mut harness, &calls, 1, 22, "(");
+    assert_eq!(
+        after_position
+            .iter()
+            .map(|item| (item.label.as_str(), item.insert_text.as_deref()))
+            .collect::<Vec<_>>(),
+        [
+            ("actor_a", Some("actor_a=")),
+            ("actor_b", Some("actor_b=")),
+            ("threshold", Some("threshold=")),
+        ]
+    );
+    assert_eq!(after_position[0].detail.as_deref(), Some("speaker"));
+    assert_eq!(
+        typed(&mut harness, &calls, 1, 29, ","),
+        ["actor_b", "threshold"]
+    );
+    assert_eq!(
+        typed(&mut harness, &calls, 2, 35, ","),
+        ["actor_a", "actor_b"]
+    );
+    assert_eq!(
+        typed(&mut harness, &calls, 3, 36, "="),
+        Vec::<String>::new()
+    );
+    // Replacing a name that already has its `=` adds no second one.
+    let renamed = offered(&mut harness, &calls, 5, 26, "(");
+    assert_eq!(
+        renamed
+            .iter()
+            .map(|item| (item.label.as_str(), item.insert_text.as_deref()))
+            .collect::<Vec<_>>(),
+        [("thread_id", None)]
+    );
+    // A grouping parenthesis still starts a condition.
+    assert!(typed(&mut harness, &calls, 4, 5, "(").contains(&"trust_gte".to_owned()));
+    harness.finish();
+}
+
+pub(super) fn a_broken_schema_does_not_report_named_arguments() {
+    let (_temp, harness, _, diagnostics) = calls_project("{");
+    assert_ne!(diagnostics, []);
+    assert!(
+        diagnostics.iter().all(|diagnostic| diagnostic.code
+            != Some(lsp_types::NumberOrString::String(
+                "RECITE_VALIDATE059".to_owned()
+            ))),
+        "{diagnostics:?}"
+    );
+    harness.finish();
+}

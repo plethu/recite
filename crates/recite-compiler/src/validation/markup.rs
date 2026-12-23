@@ -5,7 +5,7 @@ use crate::diagnostics;
 
 impl<'a> Validator<'a> {
     pub(crate) fn validate_markup(&mut self, source_text: &'a SourceText) {
-        let Some(schema) = self.schema else {
+        let Some(schema) = self.schema.loaded() else {
             return;
         };
 

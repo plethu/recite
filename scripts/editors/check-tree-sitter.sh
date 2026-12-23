@@ -199,6 +199,7 @@ exact_captures=(
   ' - number, start: (7, 32), end: (7, 37), text: `-4.25`'
   ' - constant.builtin, start: (9, 5), end: (9, 8), text: `END`'
   ' - property, start: (23, 2), end: (23, 8), text: `plural`'
+  ' - variable.parameter, start: (24, 29), end: (24, 31), text: `to`'
   ' - variable.parameter, start: (23, 9), end: (23, 14), text: `count`'
   ' - string.special, start: (10, 2), end: (10, 21), text: `- Hyphen-led prose.`'
   ' - string.special, start: (11, 2), end: (11, 21), text: `:ifx this is prose.`'

@@ -2611,8 +2611,62 @@
       }
     },
     "argument": {
-      "type": "SYMBOL",
-      "name": "value"
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "value"
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "name",
+              "content": {
+                "type": "SYMBOL",
+                "name": "argument_name"
+              }
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "hspace"
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            },
+            {
+              "type": "STRING",
+              "value": "="
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "hspace"
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            },
+            {
+              "type": "FIELD",
+              "name": "value",
+              "content": {
+                "type": "SYMBOL",
+                "name": "value"
+              }
+            }
+          ]
+        }
+      ]
     },
     "binding": {
       "type": "SEQ",
@@ -3026,6 +3080,10 @@
         "name": "identifier"
       }
     },
+    "argument_name": {
+      "type": "SYMBOL",
+      "name": "identifier"
+    },
     "metadata_key": {
       "type": "SYMBOL",
       "name": "identifier"
@@ -3339,6 +3397,10 @@
     [
       "markup_tag",
       "prose_content"
+    ],
+    [
+      "argument_name",
+      "symbol"
     ]
   ],
   "precedences": [],

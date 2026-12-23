@@ -352,7 +352,7 @@ internal static class ReciteUnityNativeCases
             var availability = prompt.Choices[0].Availability;
             Assert(!availability.IsAvailable, "restored condition result changed");
             Assert(availability.PrimaryReason.Origin is ReciteRequirementExpressionOrigin expression &&
-                expression.SourceText == "requires=(trust_gte(hazel, rhea, 3))", "requirement origin was lost");
+                expression.SourceText == "requires=(trust_gte(actor_a=hazel, actor_b=rhea, threshold=3))", "requirement origin was lost");
             Assert(availability.ReasonTree.Reason.Origin is ReciteConditionCallOrigin call &&
                 call.Function == "trust_gte" && call.Args.Count == 3 &&
                 call.Args[0].Kind == "identifier" && (string)call.Args[0].Value == "hazel" &&

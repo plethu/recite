@@ -1,6 +1,6 @@
 use std::io::Write;
 
-use recite_core::{Diagnostic, DiagnosticCategory, DiagnosticRecord};
+use recite_core::{Diagnostic, DiagnosticCategory, DiagnosticRecord, has_errors};
 
 use crate::{error::CliError, i18n::Messages};
 
@@ -132,6 +132,10 @@ pub(crate) fn report_targeted_diagnostics(
         return report_success(writer, messages, Subject::Files(diagnostics.file_count));
     }
 
+    let failed = has_errors(targeted.iter().copied());
     report_diagnostics(writer, messages, targeted.into_iter())?;
-    Err(CliError::Diagnostics)
+    if failed {
+        return Err(CliError::Diagnostics);
+    }
+    Ok(())
 }

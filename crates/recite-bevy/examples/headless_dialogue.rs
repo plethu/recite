@@ -87,7 +87,7 @@ fn compile(
         Some(schema.schema()),
     )
     .asset()?;
-    if !report.diagnostics.is_empty() {
+    if !report.is_ok() {
         return Err(io::Error::other(format!(
             "schema or dialogue diagnostics: {:?}",
             report.diagnostics

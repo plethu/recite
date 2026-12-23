@@ -12,7 +12,7 @@
     "effects": 8,
     "conditions": 7
   },
-  "bytes": 12832,
+  "bytes": 12926,
   "files": [
     {
       "path": "locales/en-US.po",
@@ -36,8 +36,8 @@
     },
     {
       "path": "src/arrival.recite",
-      "bytes": 1046,
-      "blake3": "ebbaff8f3a72a818c9f41516ae40c0a3bb80c5de07a98434647985be1eb1334d"
+      "bytes": 1072,
+      "blake3": "3cb89ae8abb050f27ae34c10ed5eb19b5ffe0fa24e568ee7381757a45cbaf3a7"
     },
     {
       "path": "src/effects.recite",
@@ -56,8 +56,8 @@
     },
     {
       "path": "src/relationships.recite",
-      "bytes": 1252,
-      "blake3": "53164b8f12d41a9f41629e4f75e3abe3a8c831aeb8de4801c7c86892cb5b5f76"
+      "bytes": 1320,
+      "blake3": "5afbb1866bc91014fb6ac5a39ced83e9030c4e9e83e2c31912bfe8c9df288c86"
     }
   ]
 }

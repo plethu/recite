@@ -3,7 +3,7 @@
 ! immediate play_sfx(ping)
 ! deferred advance_thread(main, active)
 ! blocking advance_thread(main, active)
-:match relationship(speaker_00, speaker_01)
+:match relationship(actor_a=speaker_00, actor_b=speaker_01)
   :case active
     > speaker=speaker_00 portrait="portrait_00" @line_00000_000
       line 00000 000 meadow garden signal ion umbra thicket xenial harbor ripple.
@@ -102,7 +102,7 @@
 
 :: block_00003 speaker=speaker_03 tier="tiny"
 # synthetic block 00003
-:match relationship(speaker_00, speaker_01)
+:match relationship(actor_a=speaker_00, actor_b=speaker_01)
   :case active
     > speaker=speaker_03 portrait="portrait_03" @line_00003_000
       line 00003 000 willow ion velvet amber zenith fable yonder signal quartz.

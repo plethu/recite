@@ -20,6 +20,10 @@ versions before 1.0.
   schema, and `ReciteDialogueRunner` and `ReciteDialogueNode` take a handler for each. Exporting the
   schema and `recite watch` update the file, and `recite project validate` fails when it is out of
   date.
+- You can name condition and effect arguments, as in `transfer(from=bay_two, to=bay_four)`. Passing
+  two arguments of the same type without names now warns, because reordering the schema would swap
+  them without an error. The dialogue still compiles, and `recite project upgrade` adds the names.
+  Editors complete them as you type.
 - In Bevy debug builds and the Godot and Unity editors, dialogue edits now show up in a running
   conversation without restarting it.
 - `recite export` writes a project's dialogue as a Markdown or HTML script for table reads and

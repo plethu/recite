@@ -38,6 +38,7 @@ impl<'a> Lexer<'a> {
                 '(' => tokens.push(self.single_char(TokenKind::LeftParen)),
                 ')' => tokens.push(self.single_char(TokenKind::RightParen)),
                 ',' => tokens.push(self.single_char(TokenKind::Comma)),
+                '=' => tokens.push(self.single_char(TokenKind::Equals)),
                 '"' => tokens.push(self.string()?),
                 '-' | '0'..='9' if self.starts_number() => tokens.push(self.number()?),
                 _ if is_symbol_start(character) => tokens.push(self.identifier()),

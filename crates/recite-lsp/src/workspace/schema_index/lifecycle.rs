@@ -8,6 +8,11 @@ use crate::paths::uri_to_file_path;
 use crate::workspace::{DiagnosticRefresh, DocumentDiagnostics, SnapshotGeneration};
 
 impl SchemaIndex {
+    /// Whether the project has a schema that couldn't be loaded.
+    pub(crate) fn is_unavailable(&self) -> bool {
+        self.schema.is_none() && (self.configured_path.is_some() || !self.diagnostics.is_empty())
+    }
+
     pub(crate) fn needs_refresh(&self) -> bool {
         !self.diagnostics.is_empty() || self.active_version.is_some()
     }

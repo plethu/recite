@@ -1,6 +1,6 @@
 use recite_core::{
     ScalarValue, SourceSpan,
-    ast::{Argument, ConditionCall, ConditionExpression},
+    ast::{Argument, ArgumentName, CallArgument, ConditionCall, ConditionExpression},
 };
 
 use super::token::{Token, TokenKind, TokenKindDiscriminant};
@@ -133,13 +133,18 @@ impl<'a> Parser<'a> {
             ParseErrorKind::ExpectedFunctionNameParen,
         )?;
 
-        let mut args = Vec::new();
-        let mut arg_spans = Vec::new();
+        let mut args = Vec::<CallArgument>::new();
         if !self.at(TokenKindDiscriminant::RightParen) {
             loop {
-                let (argument, span) = self.parse_argument()?;
+                let argument_span = self.current().span.clone();
+                let argument = self.parse_argument()?;
+                if argument.name.is_none() && args.last().is_some_and(|last| last.name.is_some()) {
+                    return Err(ParseError::new(
+                        argument_span,
+                        ParseErrorKind::PositionalAfterNamed,
+                    ));
+                }
                 args.push(argument);
-                arg_spans.push(span);
                 if !self.at(TokenKindDiscriminant::Comma) {
                     break;
                 }
@@ -154,10 +159,31 @@ impl<'a> Parser<'a> {
             )?
             .clone();
         let span = join_spans(self.path, &function_span, &right.span);
-        Ok(ConditionCall::new(function, args, span).with_source_spans(function_span, arg_spans))
+        Ok(ConditionCall::new(function, args, span).with_function_span(function_span))
     }
 
-    fn parse_argument(&mut self) -> Result<(Argument, SourceSpan), ParseError> {
+    fn parse_argument(&mut self) -> Result<CallArgument, ParseError> {
+        let name = self.parse_argument_name();
+        let (value, span) = self.parse_argument_value()?;
+        let argument = CallArgument::from(value).with_value_span(span);
+        Ok(match name {
+            Some(name) => argument.with_name(name),
+            None => argument,
+        })
+    }
+
+    fn parse_argument_name(&mut self) -> Option<ArgumentName> {
+        let next = self.tokens.get(self.cursor + 1)?;
+        if next.kind != TokenKind::Equals {
+            return None;
+        }
+        let token = self.current();
+        let name = ArgumentName::new(token.kind.word()?, token.span.clone());
+        self.cursor += 2;
+        Some(name)
+    }
+
+    fn parse_argument_value(&mut self) -> Result<(Argument, SourceSpan), ParseError> {
         let token = self.current().clone();
         let span = token.span;
         match token.kind {

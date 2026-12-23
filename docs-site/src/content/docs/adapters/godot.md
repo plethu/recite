@@ -89,8 +89,9 @@ can't be handled or its handler stops on an error, the node emits `effect_failed
 conversation continues.
 
 Schema enums become GDScript enums and speakers become constants on `Speakers`. Registry IDs stay
-strings. Arguments are passed in schema order, so swapping two parameters of the same type changes
-what existing dialogue does.
+strings. If a call takes two arguments of the same type,
+[name them](/reference/source-format/#naming-arguments) in dialogue so reordering the schema can't
+swap them.
 
 You can still match effects by name in `output` and use `register_condition`. Its callable returns a
 `bool`, a `String` (for schema enums) or a `ReciteConditionFailure` with `message` set. Once you add

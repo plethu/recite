@@ -4,7 +4,7 @@ use std::str::FromStr;
 use crate::SourceSpan;
 use crate::lexical::UnknownSpelling;
 
-use super::Argument;
+use super::CallArgument;
 
 /// A standalone effect request statement.
 #[derive(Clone, Debug, PartialEq)]
@@ -13,8 +13,7 @@ pub struct Effect {
     pub mode_span: Option<SourceSpan>,
     pub function: String,
     pub function_span: Option<SourceSpan>,
-    pub args: Vec<Argument>,
-    pub arg_spans: Vec<SourceSpan>,
+    pub args: Vec<CallArgument>,
     pub call_span: Option<SourceSpan>,
     pub span: SourceSpan,
 }
@@ -24,7 +23,7 @@ impl Effect {
     pub fn new(
         mode: EffectMode,
         function: impl Into<String>,
-        args: Vec<Argument>,
+        args: Vec<CallArgument>,
         span: SourceSpan,
     ) -> Self {
         Self {
@@ -33,7 +32,6 @@ impl Effect {
             function: function.into(),
             function_span: None,
             args,
-            arg_spans: Vec::new(),
             call_span: None,
             span,
         }
@@ -45,12 +43,10 @@ impl Effect {
         mode_span: SourceSpan,
         call_span: SourceSpan,
         function_span: SourceSpan,
-        arg_spans: Vec<SourceSpan>,
     ) -> Self {
         self.mode_span = Some(mode_span);
         self.call_span = Some(call_span);
         self.function_span = Some(function_span);
-        self.arg_spans = arg_spans;
         self
     }
 }
