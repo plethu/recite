@@ -25,6 +25,8 @@ const RESERVED_FIELDS: &str = "and as assert await bool break breakpoint class c
      var void while yield";
 
 const GDSCRIPT_BOOL: &str = "bool";
+const GDSCRIPT_FLOAT: &str = "float";
+const GDSCRIPT_INT: &str = "int";
 const SPEAKERS_CLASS: &str = "Speakers";
 
 /// The script at `path`, whose file name gives its class name.
@@ -118,8 +120,8 @@ fn fields<'a>(
             | SchemaTypeRef::Symbol
             | SchemaTypeRef::Speaker
             | SchemaTypeRef::Registry(_) => ("String", "TYPE_STRING"),
-            SchemaTypeRef::Int => ("int", "TYPE_INT"),
-            SchemaTypeRef::Float => ("float", "TYPE_FLOAT"),
+            SchemaTypeRef::Int => (GDSCRIPT_INT, "TYPE_INT"),
+            SchemaTypeRef::Float => (GDSCRIPT_FLOAT, "TYPE_FLOAT"),
             SchemaTypeRef::Bool => (GDSCRIPT_BOOL, "TYPE_BOOL"),
             SchemaTypeRef::Enum(name) => {
                 let definition = &enums[name.as_str()];

@@ -23,29 +23,37 @@ project.
 
 ## Run a scene
 
-Load a compiled `.recitec` as a `ReciteDialogueResource`, connect `output` and `adapter_error` on a
-`ReciteDialogueNode`, and start a block:
+Add a `ReciteDialogueNode`, register effect and condition handlers, and start a block. The types
+below are [written from your schema](#effects-and-conditions):
 
 ```gdscript title="dialogue_ui.gd"
 extends Control
 
 var recite: ReciteDialogueNode
 var asset: ReciteDialogueResource
+var items: Array[String] = []
 
 func _ready() -> void:
 	recite = ReciteDialogueNode.new()
 	add_child(recite)
 	recite.output.connect(_on_recite_output)
 	recite.adapter_error.connect(_on_recite_error)
+	recite.add_condition(DialogueCalls.HasItemCondition, _has_item)
+	recite.add_effect(DialogueCalls.GiveItemEffect, _give_item)
 
 	asset = ResourceLoader.load("res://dialogue/basic.recitec") as ReciteDialogueResource
-	var started := recite.start(asset, "start", "en-GB")
-	if not started.is_ok():
-		push_error(started.error())
+	recite.start(asset, "start", "en-GB")
+
+func _has_item(has: DialogueCalls.HasItemCondition) -> bool:
+	return has.item in items
+
+func _give_item(give: DialogueCalls.GiveItemEffect, ack: ReciteAck) -> void:
+	items.append(give.item)
+	ack.complete()
 
 func _on_recite_output(output: ReciteOutput) -> void:
 	var data := output.data()
-	match data.get("kind", ""):
+	match output.kind():
 		"line":
 			print(data["line"]["text"])
 		"prompt":
@@ -53,20 +61,40 @@ func _on_recite_output(output: ReciteOutput) -> void:
 				if choice["availability"]["is_available"]:
 					recite.select_choice(choice["id"])
 					break
-		"effect":
-			var effect: Dictionary = data["effect"]
-			if effect["mode"] == "blocking":
-				recite.acknowledge_effect(effect["id"], true, "")
-		"end":
-			for effect in data["deferred_effects"]:
-				print("deferred: %s" % effect["function"])
 
 func _on_recite_error(error: ReciteAdapterError) -> void:
 	push_error(error.data())
 ```
 
-Condition callables return a `bool`, a `String` (for schema enums), or a `ReciteConditionFailure`
-with its `message` set.
+### Effects and conditions
+
+Recite writes a GDScript type for each effect and condition in your schema. Set the path in
+`recite.project.toml` and commit the file. The file name sets the class name (`DialogueCalls` here):
+
+```toml
+[bindings.godot]
+path = "scripts/dialogue_calls.gd"
+```
+
+**Project → Tools → Export Recite Schema**, `recite watch` and `recite schema bindings` update the
+file. `recite project validate` fails when the file doesn't match the schema.
+
+Dialogue calls the handlers above as `:if has_item("lamp")` and `! blocking give_item("lamp")`. A
+blocking effect pauses the conversation until you call `ack.complete()`. To wait for an animation,
+`await` it first. If you free the waiting node, the conversation stays paused.
+
+When dialogue starts, the node logs an error for any effect or condition with no handler or
+mismatched arguments. In tests, check that `recite.unhandled_calls(asset)` is empty. If an effect
+can't be handled or its handler stops on an error, the node emits `effect_failed` and the
+conversation continues.
+
+Schema enums become GDScript enums and speakers become constants on `Speakers`. Registry IDs stay
+strings. Arguments are passed in schema order, so swapping two parameters of the same type changes
+what existing dialogue does.
+
+You can still match effects by name in `output` and use `register_condition`. Its callable returns a
+`bool`, a `String` (for schema enums) or a `ReciteConditionFailure` with `message` set. Once you add
+a typed effect, call `recite.leave_effect("name")` for each effect you still handle in `output`.
 
 For saves, call `recite.snapshot()` and persist the bytes beside your game save. Restore with
 `recite.restore(asset, bytes)` or `recite.restore_with_options(...)`, then check
