@@ -11,7 +11,7 @@ pub(super) fn placeholder_names(
     target: PoFieldTarget,
     text: &str,
 ) -> Result<Vec<String>, super::super::PoParseError> {
-    crate::extract_placeholder_occurrences(text).map_err(|error| {
+    crate::text::translated_placeholder_occurrences(text).map_err(|error| {
         field_error(
             name,
             source,

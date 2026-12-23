@@ -1,4 +1,7 @@
-use crate::{LineId, SourceExtent, SourceId, SourceSpan, SpeakerId, StableId};
+use std::ops::Range;
+
+use crate::source_location::span_for_byte_range;
+use crate::{LineId, SourceExtent, SourceId, SourcePosition, SourceSpan, SpeakerId, StableId};
 
 use crate::schema::ProjectSchema;
 
@@ -18,6 +21,23 @@ impl SourceText {
             text: text.into(),
             span,
         }
+    }
+
+    /// Where a byte range of the text sits in its file. Every body line of a statement has the
+    /// first one's indentation.
+    #[must_use]
+    pub fn span_of(&self, range: Range<usize>) -> SourceSpan {
+        let first = self.span.start;
+        let in_file = |position: SourcePosition| {
+            SourcePosition::from_zero_based(
+                (first.line() + position.line()) as usize - 2,
+                (first.column() + position.column()) as usize - 2,
+            )
+        };
+        let mut span = span_for_byte_range(&self.span.file, &self.text, range);
+        span.start = in_file(span.start);
+        span.end = span.end.map(in_file);
+        span
     }
 }
 

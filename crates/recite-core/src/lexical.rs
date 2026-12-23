@@ -8,7 +8,11 @@ use std::fmt;
 
 mod name;
 
-pub use name::{NameProblem, check_name, is_name, is_name_continue, is_name_start};
+pub use name::{
+    NameProblem, PlaceholderSuggestion, check_name, is_name, is_name_continue, is_name_start,
+    is_placeholder_continue, is_placeholder_name, is_placeholder_start, suggest_placeholder_name,
+};
+pub(crate) use name::{has_name_shape, has_placeholder_shape};
 
 /// The header field that names a block's default speaker or a line's speaker.
 pub const SPEAKER_FIELD: &str = "speaker";
@@ -38,17 +42,6 @@ pub const fn is_symbol_continue(character: char) -> bool {
 pub fn is_symbol(value: &str) -> bool {
     let mut chars = value.chars();
     chars.next().is_some_and(is_symbol_start) && chars.all(is_symbol_continue)
-}
-
-/// Returns whether `value` is a text placeholder name: an ASCII lowercase
-/// letter followed by ASCII lowercase letters, digits or `_`.
-#[must_use]
-pub fn is_placeholder_name(value: &str) -> bool {
-    let mut chars = value.chars();
-    chars.next().is_some_and(|first| first.is_ascii_lowercase())
-        && chars.all(|character| {
-            character.is_ascii_lowercase() || character.is_ascii_digit() || character == '_'
-        })
 }
 
 /// A source spelling that does not name any variant of a language enum.

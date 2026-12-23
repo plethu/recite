@@ -1,3 +1,4 @@
+use recite_core::lexical::{PlaceholderSuggestion, suggest_placeholder_name};
 use recite_core::{Diagnostic, SourceSpan};
 
 use recite_core::diagnostic_contracts::arguments;
@@ -29,11 +30,7 @@ pub(crate) fn invalid_interpolation(span: SourceSpan, error: InterpolationError)
                 (),
             )
         }
-        InterpolationError::InvalidName(name) => asset_contracts::INVALID_INTERPOLATION_NAME.error(
-            format!("invalid interpolation binding: invalid placeholder name '{name}'"),
-            span,
-            arguments::Key { key: name },
-        ),
+        InterpolationError::InvalidName(name) => invalid_placeholder_name(span, name),
         InterpolationError::Duplicate(name) => asset_contracts::INVALID_INTERPOLATION_DUPLICATE
             .error(
                 format!(
@@ -57,5 +54,28 @@ pub(crate) fn invalid_interpolation(span: SourceSpan, error: InterpolationError)
             span,
             arguments::Name { name },
         ),
+    }
+}
+
+/// `span` covers only the name, which is what the suggestion's fix replaces.
+fn invalid_placeholder_name(span: SourceSpan, name: String) -> Diagnostic {
+    let help = suggest_placeholder_name(&name).map(|suggestion| match suggestion {
+        PlaceholderSuggestion::Respelled(suggestion) => {
+            asset_contracts::INTERPOLATION_NAME_SUGGESTION
+                .presentation(arguments::Suggestion { suggestion })
+        }
+        PlaceholderSuggestion::LooksTheSame(suggestion) => {
+            asset_contracts::INTERPOLATION_NAME_LOOKS_THE_SAME
+                .presentation(arguments::Suggestion { suggestion })
+        }
+    });
+    let diagnostic = asset_contracts::INVALID_INTERPOLATION_NAME.error(
+        format!("invalid interpolation binding: invalid placeholder name '{name}'"),
+        span,
+        arguments::Key { key: name },
+    );
+    match help {
+        Some(help) => diagnostic.with_help_presentation(help),
+        None => diagnostic,
     }
 }

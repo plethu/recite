@@ -1,7 +1,9 @@
 #![cfg(test)]
 
 use recite_core::ast::EffectMode;
-use recite_core::lexical::{SPEAKER_FIELD, is_placeholder_name, is_symbol};
+use recite_core::lexical::{
+    PlaceholderSuggestion, SPEAKER_FIELD, is_placeholder_name, is_symbol, suggest_placeholder_name,
+};
 use recite_core::schema::{
     ConditionReturnType, MetadataContextSelector, MetadataTarget, SchemaTypeRef,
 };
@@ -161,14 +163,54 @@ fn symbols_allow_dots_and_dashes_after_a_letter_or_underscore() {
 }
 
 #[test]
-fn placeholder_names_are_lowercase_snake_case() {
-    for name in ["n", "player_name", "item2"] {
+fn placeholder_names_have_no_capitals_dots_or_dashes() {
+    for name in [
+        "n",
+        "player_name",
+        "item2",
+        "prénom",
+        "имя_героя",
+        "鍵の数",
+        "हिन्दी",
+        "ᏣᎳᎩ",
+    ] {
         assert!(is_placeholder_name(name), "{name} should be a placeholder");
     }
-    for value in ["", "Name", "_name", "2x", "player-name", "player.name"] {
+    for value in [
+        "",
+        "Name",
+        "_name",
+        "2x",
+        "player-name",
+        "player.name",
+        "Имя",
+        "cle\u{301}",
+        "🦊",
+    ] {
         assert!(
             !is_placeholder_name(value),
             "{value} should not be a placeholder"
         );
+    }
+}
+
+#[test]
+fn an_invalid_placeholder_name_suggests_the_closest_valid_one() {
+    let respelled = |name: &str| Some(PlaceholderSuggestion::Respelled(name.to_owned()));
+    let same = |name: &str| Some(PlaceholderSuggestion::LooksTheSame(name.to_owned()));
+    for (value, expected) in [
+        ("Name", respelled("name")),
+        ("_name", respelled("name")),
+        (" player-name ", respelled("player_name")),
+        ("Имя.Героя", respelled("имя_героя")),
+        ("鍵１", respelled("鍵1")),
+        ("cle\u{301}", same("clé")),
+        ("Cle\u{301}", respelled("clé")),
+        ("name", None),
+        ("2x", None),
+        ("na\u{200b}me", None),
+        ("", None),
+    ] {
+        assert_eq!(suggest_placeholder_name(value), expected, "{value:?}");
     }
 }

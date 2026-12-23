@@ -142,8 +142,9 @@ type = "string"
 type = "int"
 ```
 
-Types are `string`, `int`, `float` and `bool`. With a schema, a placeholder must name a declared
-input, and a plural line's input must be an `int`:
+An input's name starts with a letter and can have letters, digits and `_`, in any script but without
+capitals. Types are `string`, `int`, `float` and `bool`. With a schema, a placeholder must name a
+declared input, and a plural line's input must be an `int`:
 
 ```text
 error[RECITE_VALIDATE045]: `plyer_name` is not an input the schema declares

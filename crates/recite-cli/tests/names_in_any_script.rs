@@ -14,6 +14,7 @@ struct Names {
     value: &'static str,
     speaker: &'static str,
     metadata: &'static str,
+    input: &'static str,
 }
 
 const SCRIPTS: [Names; 5] = [
@@ -25,6 +26,7 @@ const SCRIPTS: [Names; 5] = [
         value: "dorée",
         speaker: "Élodie",
         metadata: "humeur_générale",
+        input: "prénom",
     },
     Names {
         condition: "есть_ключ",
@@ -34,6 +36,7 @@ const SCRIPTS: [Names; 5] = [
         value: "золотой",
         speaker: "Мара",
         metadata: "тон",
+        input: "имя",
     },
     Names {
         condition: "鍵がある",
@@ -43,6 +46,7 @@ const SCRIPTS: [Names; 5] = [
         value: "金の鍵",
         speaker: "花子",
         metadata: "口調",
+        input: "名前",
     },
     Names {
         condition: "کلید_دارد",
@@ -52,6 +56,7 @@ const SCRIPTS: [Names; 5] = [
         value: "طلایی",
         speaker: "مینا",
         metadata: "لحن",
+        input: "نام",
     },
     Names {
         condition: "चाबी_है",
@@ -61,6 +66,7 @@ const SCRIPTS: [Names; 5] = [
         value: "सुनहरी",
         speaker: "हिन्दी",
         metadata: "स्वर",
+        input: "हिन्दी_नाम",
     },
 ];
 
@@ -75,6 +81,7 @@ fn names_in_any_script_play_from_source() {
             value,
             speaker,
             metadata,
+            input,
         } = names;
         let temp = TempDir::new().expect("tempdir");
         let parameters =
@@ -87,6 +94,7 @@ fn names_in_any_script_play_from_source() {
   "schema_version": 1,
   "types": {{"{enumeration}": {{"kind": "enum", "values": ["{value}"]}}}},
   "speakers": {{"{speaker}": {{}}}},
+  "inputs": {{"{input}": {{"type": "string"}}}},
   "conditions": {{"{condition}": {{{parameters}}}}},
   "effects": {{"{effect}": {{"modes": ["immediate"], {parameters}}}}},
   "metadata": {{"{metadata}": {{"type": "enum:{enumeration}", "targets": ["line"]}}}}
@@ -99,7 +107,7 @@ fn names_in_any_script_play_from_source() {
             &format!(
                 ":: start default speaker={speaker}\n\
                  :if {condition}({value})\n  \
-                   > {metadata}={value} @unlocked\n    Open.\n  \
+                   > {metadata}={value} @unlocked\n    Open, {{{input}}}.\n  \
                    ! immediate {effect}({parameter}={value})\n\
                  -> END\n"
             ),
@@ -108,7 +116,10 @@ fn names_in_any_script_play_from_source() {
         let fixture = write_file(
             temp.path(),
             "fixture.toml",
-            &format!("[conditions]\n\"{condition}({value})\" = true\n"),
+            &format!(
+                "[conditions]\n\"{condition}({value})\" = true\n\n\
+                 [interpolation_values]\n\"{input}\" = {{ string = \"Ada\" }}\n"
+            ),
         );
         let play = |command: &str| {
             run(recite()
@@ -119,7 +130,7 @@ fn names_in_any_script_play_from_source() {
         };
         let played = play("run");
         played.assert_success().assert_stderr("");
-        played.assert_stdout_contains("Open.  unlocked");
+        played.assert_stdout_contains("Open, Ada.  unlocked");
         played.assert_stdout_contains(&format!("{condition}({value})  true"));
         played.assert_stdout_contains(&format!("{effect}({value})"));
         let traced = play("trace");
@@ -166,6 +177,42 @@ fn a_schema_says_what_is_wrong_with_a_name() {
         output.assert_stderr_contains(message);
         if let Some(help) = help {
             output.assert_stderr_contains(help);
+        }
+    }
+}
+
+#[test]
+fn a_translation_keeps_a_placeholder_in_any_script() {
+    let source = ":: start default\n> @greeting\n  Привет, {имя}.\n-> END\n";
+    for (translation, accepted) in [("Hello, {имя}.", true), ("Hello, {name}.", false)] {
+        let temp = TempDir::new().expect("tempdir");
+        let source = write_recite(temp.path(), "dialogue.recite", source);
+        let asset = compile_project_asset(temp.path(), &source, "dialogue.recitec", None);
+        write_file(
+            temp.path(),
+            "en.po",
+            &format!(
+                "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\n\
+                 msgctxt \"greeting\"\nmsgid \"Привет, {{имя}}.\"\nmsgstr \"{translation}\"\n"
+            ),
+        );
+        let fixture = write_file(
+            temp.path(),
+            "fixture.toml",
+            "[dialogue]\nlocale = \"en\"\n\n[dialogue.catalogs]\nen = [\"en.po\"]\n\n\
+             [interpolation_values]\n\"имя\" = { string = \"Ada\" }\n",
+        );
+        let output = run(recite()
+            .args(["run", "--block", "start"])
+            .arg(&asset)
+            .arg("--fixture")
+            .arg(&fixture));
+        if accepted {
+            output.assert_success().assert_stderr("");
+            output.assert_stdout_contains("Hello, Ada.");
+        } else {
+            output.assert_failure();
+            output.assert_stderr_contains("{имя}");
         }
     }
 }

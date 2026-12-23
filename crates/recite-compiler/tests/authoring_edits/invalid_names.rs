@@ -108,3 +108,42 @@ fn a_character_no_name_can_have_is_pointed_at() {
         assert_eq!(problem(&source), (id.to_owned(), pointed.to_owned(), None));
     }
 }
+
+#[test]
+fn an_invalid_placeholder_name_is_replaced_without_touching_the_text_around_it() {
+    let lines = |name: &str| {
+        format!(
+            ":: start default\n> @greeting\n  {{gold}} left.\n\n  Crème for {{{name}}}, please.\n-> END\n"
+        )
+    };
+    let plural = |name: &str| {
+        format!(
+            ":: start default\n> plural=gold @greeting\n  One coin.\n  | Des pièces : {{{name}}}.\n-> END\n"
+        )
+    };
+    for (name, fixed) in [("Name", "name"), ("cle\u{301}", "clé"), ("鍵１", "鍵1")] {
+        for (source, fixed) in [(lines(name), lines(fixed)), (plural(name), plural(fixed))] {
+            assert_eq!(
+                problem(&source),
+                (
+                    "diagnostic-validate-045-invalid-name".to_owned(),
+                    name.to_owned(),
+                    Some(fixed)
+                )
+            );
+        }
+    }
+    let (_, pointed, fixed) = problem(&lines("🦊"));
+    assert_eq!((pointed.as_str(), fixed), ("🦊", None));
+}
+
+#[test]
+fn an_unmatched_brace_is_pointed_at() {
+    for (text, id, pointed) in [
+        ("Ça va }?", "diagnostic-validate-045-unescaped", "}"),
+        ("Ça va {name", "diagnostic-validate-045-unterminated", "{"),
+    ] {
+        let source = format!(":: start default\n> @greeting\n  First.\n  {text}\n-> END\n");
+        assert_eq!(problem(&source), (id.to_owned(), pointed.to_owned(), None));
+    }
+}

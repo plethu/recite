@@ -9,6 +9,10 @@
   "speakers": {
     "हिन्दी": {}
   },
+  "inputs": {
+    "имя": { "type": "string" },
+    "鍵の数": { "type": "int" }
+  },
   "conditions": {
     "鍵がある": {
       "params": [{ "name": "品物", "type": "enum:鍵の種類" }],

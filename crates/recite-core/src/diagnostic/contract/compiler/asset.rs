@@ -1,5 +1,5 @@
 use super::super::arguments::{
-    ChoiceIdStatementKind, InputTypeRef, Key, LineId, LineIdStatementKind, Name, Owner,
+    ChoiceIdStatementKind, InputTypeRef, Key, LineId, LineIdStatementKind, Name, Owner, Suggestion,
 };
 
 diagnostic_contracts! {
@@ -50,5 +50,9 @@ diagnostic_contracts! {
         UNSUPPORTED_CHOICE_CHILD_HELP: () = "diagnostic-validate-014-help";
         UNKNOWN_CHOICE_ECHO_HELP: () = "diagnostic-validate-015-help";
         NON_FINITE_FLOAT_HELP: () = "diagnostic-validate-016-help";
+        INTERPOLATION_NAME_SUGGESTION: Suggestion =
+            "diagnostic-validate-045-invalid-name-help-suggestion";
+        INTERPOLATION_NAME_LOOKS_THE_SAME: Suggestion =
+            "diagnostic-validate-045-invalid-name-looks-the-same-help-suggestion";
     }
 }

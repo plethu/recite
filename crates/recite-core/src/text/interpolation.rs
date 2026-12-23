@@ -4,13 +4,14 @@ use std::ops::Range;
 
 use memchr::{memchr, memchr2};
 
-use crate::lexical::is_placeholder_name;
+use crate::lexical::{has_placeholder_shape, is_placeholder_name};
 
 /// Placeholder syntax error in localisable project text.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PlaceholderSyntaxError {
     message: String,
     kind: PlaceholderSyntaxKind,
+    range: Range<usize>,
 }
 
 /// The finite syntax-error taxonomy used by compiler diagnostics. It is exhaustive so that a new
@@ -32,12 +33,26 @@ impl PlaceholderSyntaxError {
     pub fn kind(&self) -> &PlaceholderSyntaxKind {
         &self.kind
     }
+
+    /// The bytes of the text at fault: the invalid name inside its braces, or the unmatched brace.
+    #[must_use]
+    pub fn range(&self) -> Range<usize> {
+        self.range.clone()
+    }
 }
 
 /// Extract Recite interpolation placeholders from localisable text.
 pub fn extract_placeholder_names(source: &str) -> Result<BTreeSet<String>, PlaceholderSyntaxError> {
+    placeholder_names_where(source, is_placeholder_name)
+}
+
+/// Extract placeholder names, with `is_name` deciding what a name is.
+pub(crate) fn placeholder_names_where(
+    source: &str,
+    is_name: impl Fn(&str) -> bool,
+) -> Result<BTreeSet<String>, PlaceholderSyntaxError> {
     let mut placeholders = BTreeSet::new();
-    scan_placeholders(source, |_, name| {
+    scan_placeholders(source, is_name, |_, name| {
         placeholders.insert(name.to_owned());
     })?;
     Ok(placeholders)
@@ -47,8 +62,23 @@ pub fn extract_placeholder_names(source: &str) -> Result<BTreeSet<String>, Place
 pub fn extract_placeholder_occurrences(
     source: &str,
 ) -> Result<Vec<String>, PlaceholderSyntaxError> {
+    placeholder_occurrences_where(source, is_placeholder_name)
+}
+
+/// The placeholders of a line and its translations, which only have to match each other. The game's
+/// runtime checks them too, so this leaves out the Unicode tables the full rule needs.
+pub(crate) fn translated_placeholder_occurrences(
+    source: &str,
+) -> Result<Vec<String>, PlaceholderSyntaxError> {
+    placeholder_occurrences_where(source, has_placeholder_shape)
+}
+
+fn placeholder_occurrences_where(
+    source: &str,
+    is_name: impl Fn(&str) -> bool,
+) -> Result<Vec<String>, PlaceholderSyntaxError> {
     let mut occurrences = Vec::new();
-    scan_placeholders(source, |_, name| occurrences.push(name.to_owned()))?;
+    scan_placeholders(source, is_name, |_, name| occurrences.push(name.to_owned()))?;
     Ok(occurrences)
 }
 
@@ -59,7 +89,7 @@ pub fn rename_placeholders<'a>(
     renames: &BTreeMap<String, String>,
 ) -> Result<Cow<'a, str>, PlaceholderSyntaxError> {
     let mut renamed = Vec::new();
-    scan_placeholders(source, |name_range, name| {
+    scan_placeholders(source, is_placeholder_name, |name_range, name| {
         if let Some(new_name) = renames.get(name).filter(|new_name| *new_name != name) {
             renamed.push((name_range, new_name.as_str()));
         }
@@ -81,6 +111,7 @@ pub fn rename_placeholders<'a>(
 /// Calls `found` with the byte range of each placeholder's name, inside its braces, and the name.
 fn scan_placeholders(
     source: &str,
+    is_name: impl Fn(&str) -> bool,
     mut found: impl FnMut(Range<usize>, &str),
 ) -> Result<(), PlaceholderSyntaxError> {
     if memchr2(b'{', b'}', source.as_bytes()).is_none() {
@@ -100,13 +131,15 @@ fn scan_placeholders(
                     return Err(placeholder_error(
                         PlaceholderSyntaxKind::Unterminated,
                         "unterminated placeholder",
+                        index..start,
                     ));
                 };
                 let name = &source[start..end];
-                if !is_placeholder_name(name) {
+                if !is_name(name) {
                     return Err(placeholder_error(
                         PlaceholderSyntaxKind::InvalidName(name.to_owned()),
                         format!("invalid placeholder name '{name}'"),
+                        start..end,
                     ));
                 }
                 found(start..end, name);
@@ -115,6 +148,7 @@ fn scan_placeholders(
                 return Err(placeholder_error(
                     PlaceholderSyntaxKind::UnescapedClosingBrace,
                     "unescaped closing brace",
+                    index..index + 1,
                 ));
             }
             _ => {}
@@ -156,9 +190,11 @@ pub(crate) fn decode_interpolation_text_borrowed(source: &str) -> Cow<'_, str> {
 fn placeholder_error(
     kind: PlaceholderSyntaxKind,
     message: impl Into<String>,
+    range: Range<usize>,
 ) -> PlaceholderSyntaxError {
     PlaceholderSyntaxError {
         message: message.into(),
         kind,
+        range,
     }
 }

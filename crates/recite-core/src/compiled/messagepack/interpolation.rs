@@ -6,8 +6,9 @@ use super::CompiledAssetDecodeError;
 use crate::ast::{InterpolationType, PLURAL_COUNT_BINDING};
 use crate::compiled::CompiledInterpolationBinding;
 use crate::compiled::{CompiledChoice, CompiledLine};
-use crate::lexical::is_placeholder_name;
+use crate::lexical::has_placeholder_shape;
 use crate::text::decode_interpolation_text_borrowed;
+use crate::text::placeholder_names_where;
 
 #[derive(Deserialize)]
 pub(crate) struct MsgInterpolationBinding(pub(crate) String, pub(crate) String, pub(crate) String);
@@ -144,10 +145,10 @@ fn plural_unused_bindings<'a>(
     other_source_text: &str,
     bindings: &'a [CompiledInterpolationBinding],
 ) -> Vec<&'a str> {
-    let Ok(source_names) = crate::extract_placeholder_names(source_text) else {
+    let Ok(source_names) = placeholder_names_where(source_text, has_placeholder_shape) else {
         return Vec::new();
     };
-    let Ok(other_names) = crate::extract_placeholder_names(other_source_text) else {
+    let Ok(other_names) = placeholder_names_where(other_source_text, has_placeholder_shape) else {
         return Vec::new();
     };
     bindings
@@ -171,21 +172,22 @@ fn validate_interpolation_row_inner(
             "compiled interpolation source text does not match authored source text".to_owned(),
         ));
     }
-    let used_names = crate::extract_placeholder_names(authored_source_text).map_err(|error| {
-        CompiledAssetDecodeError::MalformedAsset(format!(
-            "invalid authored interpolation source text: {}",
-            error.message()
-        ))
-    })?;
+    let used_names =
+        placeholder_names_where(authored_source_text, has_placeholder_shape).map_err(|error| {
+            CompiledAssetDecodeError::MalformedAsset(format!(
+                "invalid authored interpolation source text: {}",
+                error.message()
+            ))
+        })?;
     let mut declared = BTreeSet::new();
     for binding in bindings {
-        if !is_placeholder_name(&binding.name) {
+        if !has_placeholder_shape(&binding.name) {
             return Err(CompiledAssetDecodeError::MalformedAsset(format!(
                 "invalid interpolation binding name `{}`",
                 binding.name
             )));
         }
-        if !is_placeholder_name(&binding.value) {
+        if !has_placeholder_shape(&binding.value) {
             return Err(CompiledAssetDecodeError::MalformedAsset(format!(
                 "invalid interpolation value name `{}`",
                 binding.value

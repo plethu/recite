@@ -15,8 +15,9 @@ use super::producer::{
     validate_origin_keys,
 };
 use crate::Diagnostic;
+use crate::SourceSpan;
 use crate::ast::InterpolationType;
-use crate::lexical::is_placeholder_name;
+use crate::lexical::{PlaceholderSuggestion, is_placeholder_name, suggest_placeholder_name};
 use crate::schema::{
     EnumTypeDefinition, InputDefinition, ProjectSchema, RegistryDefinition, SchemaTypeDefinition,
     SpeakerDefinition,
@@ -207,14 +208,7 @@ pub(super) fn lower_inputs(
         let name_span = spans.key_span_at(file, source, &entry_path, &entry.name);
         // A placeholder names the input, so the input takes the placeholder's spelling.
         if !is_placeholder_name(&entry.name) {
-            diagnostics.push(manifest_contracts::INVALID_INPUT_NAME.error(
-                format!(
-                    "input `{}` must be a lowercase letter followed by lowercase letters, digits or `_`",
-                    entry.name
-                ),
-                name_span,
-                arguments::Name { name: entry.name },
-            ));
+            diagnostics.push(invalid_input_name(entry.name, name_span));
             continue;
         }
         if !seen.insert(entry.name.clone()) {
@@ -275,4 +269,25 @@ pub(super) fn canonical_string_values_at(
         }
     }
     canonical
+}
+
+fn invalid_input_name(name: String, span: SourceSpan) -> Diagnostic {
+    let help =
+        suggest_placeholder_name(&name).map(|suggestion| match suggestion {
+            PlaceholderSuggestion::Respelled(suggestion) => manifest_contracts::NAME_SUGGESTION
+                .presentation(arguments::Suggestion { suggestion }),
+            PlaceholderSuggestion::LooksTheSame(suggestion) => manifest_contracts::NAME_NORMALIZED
+                .presentation(arguments::Suggestion { suggestion }),
+        });
+    let diagnostic = manifest_contracts::INVALID_INPUT_NAME.error(
+        format!(
+            "input `{name}` must start with a letter, then have letters, digits or `_`, with no capitals"
+        ),
+        span,
+        arguments::Name { name },
+    );
+    match help {
+        Some(help) => diagnostic.with_help_presentation(help),
+        None => diagnostic,
+    }
 }

@@ -2,6 +2,7 @@
 
 use std::ops::{Range, RangeInclusive};
 
+use super::{is_symbol_continue, is_symbol_start};
 use unicode_ident::{is_xid_continue, is_xid_start};
 use unicode_normalization::char::canonical_combining_class;
 use unicode_normalization::{UnicodeNormalization, is_nfc};
@@ -10,6 +11,8 @@ const ZERO_WIDTH_NON_JOINER: char = '\u{200c}';
 const ZERO_WIDTH_JOINER: char = '\u{200d}';
 const IDEOGRAPHIC_SPACE: char = '\u{3000}';
 const FULL_WIDTH_FORMS: RangeInclusive<char> = '\u{ff01}'..='\u{ff5e}';
+/// Cherokee is ordinarily written in the letters Unicode calls uppercase.
+const CHEROKEE: RangeInclusive<char> = '\u{13a0}'..='\u{13f5}';
 const FULL_WIDTH_OFFSET: u32 = 0xff01 - '!' as u32;
 /// The combining class of the signs that join two consonants, such as the Hindi virama.
 const VIRAMA_CLASS: u8 = 9;
@@ -104,6 +107,85 @@ pub fn check_name(value: &str) -> Result<(), NameProblem> {
 #[must_use]
 pub fn is_name(value: &str) -> bool {
     check_name(value).is_ok()
+}
+
+/// Returns whether `character` may begin a text placeholder's name.
+#[must_use]
+pub fn is_placeholder_start(character: char) -> bool {
+    is_xid_start(character) && !is_capital(character)
+}
+
+/// Returns whether `character` may appear in a text placeholder's name after its first character.
+#[must_use]
+pub fn is_placeholder_continue(character: char) -> bool {
+    !matches!(character, '.' | '-') && is_name_continue(character) && !is_capital(character)
+}
+
+/// Returns whether `value` can name a text placeholder: a [name](check_name) that starts with a
+/// letter and has no capitals, `.` or `-`.
+#[must_use]
+pub fn is_placeholder_name(value: &str) -> bool {
+    value.starts_with(is_placeholder_start)
+        && value.chars().all(is_placeholder_continue)
+        && is_name(value)
+}
+
+/// A valid placeholder name close to one that isn't.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum PlaceholderSuggestion {
+    /// Spelled differently, such as `name` for `Name`.
+    Respelled(String),
+    /// Looks the same, and is stored differently.
+    LooksTheSame(String),
+}
+
+/// The placeholder name closest to `value`, when `value` isn't one and a close one exists.
+#[must_use]
+pub fn suggest_placeholder_name(value: &str) -> Option<PlaceholderSuggestion> {
+    let mut suggestion = String::with_capacity(value.len());
+    for character in value.trim().trim_start_matches('_').chars() {
+        match full_width_ascii(character).unwrap_or(character) {
+            '.' | '-' | ' ' => suggestion.push('_'),
+            capital if is_capital(capital) => suggestion.extend(capital.to_lowercase()),
+            other => suggestion.push(other),
+        }
+    }
+    let suggestion: String = suggestion.nfc().collect();
+    if suggestion == value || !is_placeholder_name(&suggestion) {
+        None
+    } else if value.nfc().eq(suggestion.chars()) {
+        Some(PlaceholderSuggestion::LooksTheSame(suggestion))
+    } else {
+        Some(PlaceholderSuggestion::Respelled(suggestion))
+    }
+}
+
+/// Whether a compiled asset's name could be a [name](check_name). The compiler owns the full rule:
+/// checking other scripts' characters here would tie an asset to the runtime's Unicode version.
+pub(crate) fn has_name_shape(value: &str) -> bool {
+    let mut characters = value.chars();
+    characters
+        .next()
+        .is_some_and(|first| is_symbol_start(first) || is_visible_beyond_ascii(first))
+        && characters
+            .all(|character| is_symbol_continue(character) || is_visible_beyond_ascii(character))
+}
+
+/// [`has_name_shape`] for a [placeholder's name](is_placeholder_name).
+pub(crate) fn has_placeholder_shape(value: &str) -> bool {
+    has_name_shape(value)
+        && !value.starts_with('_')
+        && !value.contains(|character: char| {
+            character.is_ascii_uppercase() || matches!(character, '.' | '-')
+        })
+}
+
+fn is_visible_beyond_ascii(character: char) -> bool {
+    !character.is_ascii() && !character.is_whitespace() && !character.is_control()
+}
+
+fn is_capital(character: char) -> bool {
+    !CHEROKEE.contains(&character) && character.to_lowercase().ne([character])
 }
 
 fn full_width_ascii(character: char) -> Option<char> {
