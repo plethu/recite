@@ -24,10 +24,12 @@ sample.
 
 ## Run a scene
 
-Use `ReciteDialogueRunner` on a GameObject for UnityEvent-driven scenes. Register condition
-callbacks in `Start` (or later, after the runner's `Awake` creates its service):
+Put a `ReciteDialogueRunner` on a GameObject and register handlers for its effects and conditions.
+The types below are [written from your schema](#effects-and-conditions):
 
 ```csharp title="DialogueDriver.cs"
+using System.Collections.Generic;
+using Game.Dialogue;
 using Recite.Unity;
 using Recite.Unity.GameObjects;
 using UnityEngine;
@@ -35,35 +37,65 @@ using UnityEngine;
 public sealed class DialogueDriver : MonoBehaviour
 {
     [SerializeField] private ReciteDialogueRunner runner;
-    private bool hasCellarKey;
+    private readonly HashSet<string> items = new HashSet<string>();
 
     private void Start()
     {
-        runner.Service.RegisterCondition("has_key", _ => hasCellarKey);
+        runner.AddCondition((HasItemCondition has) => items.Contains(has.Item));
+        runner.AddEffect((GiveItemEffect give, ReciteAck ack) =>
+        {
+            items.Add(give.Item);
+            ack.Complete();
+        });
         runner.StartDialogue();
     }
 
+    // Connect this to the runner's Output event.
     public void OnReciteOutput(ReciteOutput output)
     {
-        if (output is ReciteEffectOutput effectOutput
-            && effectOutput.Effect.Mode == "blocking"
-            && effectOutput.Effect.Function == "grant_item")
-        {
-            hasCellarKey = true;
-            runner.AcknowledgeEffect(effectOutput.Effect.Id);
-        }
+        if (output is ReciteLineOutput line) Debug.Log(line.Line.Text);
     }
 
     public void Choose(string choiceId) => runner.SelectChoice(choiceId);
 }
 ```
 
+### Effects and conditions
+
+Recite writes a C# type for each effect and condition in your schema. Set the path and namespace in
+`recite.project.toml` and commit the file:
+
+```toml
+[bindings.unity]
+path = "Assets/Scripts/DialogueCalls.cs"
+namespace = "Game.Dialogue"
+```
+
+**Tools &gt; Recite &gt; Export Schema**, `recite watch` and `recite schema bindings` update the
+file. `recite project validate` fails when the file doesn't match the schema.
+
+Dialogue calls the handlers above as `:if has_item("lamp")` and `! blocking give_item("lamp")`. A
+blocking effect pauses the conversation until you call `ack.Complete()`. To wait for an animation,
+keep `ack` until it ends.
+
+When dialogue starts, the runner logs an error for any effect or condition with no handler or
+mismatched arguments. In tests, check that `runner.UnhandledCalls(asset)` is empty. If an effect
+can't be handled, the runner raises **Effect Failed** and the conversation continues.
+
+Schema enums become C# enums and speakers become constants on `Speakers`. Registry IDs stay strings.
+Arguments are passed in schema order, so swapping two parameters of the same type changes what
+existing dialogue does.
+
+You can still match effects by name in `Output` and register conditions by name on `runner.Service`.
+Once you add a typed effect, call `runner.LeaveEffect("name")` for each effect you still handle in
+`Output`.
+
 For plain C# code without a MonoBehaviour, drive `ReciteDialogueService` directly (all calls and
 `Dispose` must stay on the owner thread):
 
 ```csharp
 using var service = new ReciteDialogueService();
-service.RegisterCondition("has_key", args => inventory.Has((string)args[0]));
+service.AddCondition((HasItemCondition has) => inventory.Has(has.Item));
 service.SetInterpolationValues(new[] { ReciteInterpolationValue.String("name", "Ada") });
 service.SetPoCatalog(new[] { new RecitePoDocument("fr", File.ReadAllBytes("fr.po")) });
 

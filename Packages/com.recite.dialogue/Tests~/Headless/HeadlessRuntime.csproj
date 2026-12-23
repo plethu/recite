@@ -10,6 +10,8 @@
       Include="../../Runtime/**/*.cs"
       Exclude="../../Runtime/GameObjects/**/*.cs;../../Runtime/ReciteCompiledAsset.cs"
     />
-    <Compile Include="ReciteUnityHeadless.cs;ReciteUnityNativeCases.cs" />
+    <Compile
+      Include="ReciteUnityHeadless.cs;ReciteUnityNativeCases.cs;ReciteUnityCallCases.cs;Calls/GeneratedCalls.cs"
+    />
   </ItemGroup>
 </Project>

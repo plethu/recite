@@ -354,6 +354,12 @@ fn cases() -> Vec<Case> {
             "compiled asset 'dialogue.msgpack' is out of date: 1 source was added since it was built (new.recite)",
         ),
         case(
+            "RECITE_FRESH005",
+            "diagnostic-fresh-005",
+            [("path", string("Assets/Dialogue.cs"))],
+            "'Assets/Dialogue.cs' doesn't match the schema",
+        ),
+        case(
             "RECITE_FRESH002",
             "diagnostic-fresh-002",
             [("asset", string("dialogue.msgpack"))],
@@ -381,7 +387,7 @@ fn every_remaining_resource_preserves_its_compatibility_message() {
     let catalog =
         UiCatalog::load_default().unwrap_or_else(|error| panic!("default catalog: {error}"));
     let cases = cases();
-    assert_eq!(cases.len(), 45);
+    assert_eq!(cases.len(), 46);
     for case in cases {
         let expected = case.expected.clone();
         assert_eq!(render(&catalog, case), expected);

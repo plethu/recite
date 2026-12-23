@@ -187,7 +187,7 @@ impl WatchState {
                 } else {
                     self.project_root.join(path)
                 };
-                is_generated_output_path(&path) || self.is_generated_output_container(&path)
+                self.is_generated_output(&path) || self.is_generated_output_container(&path)
             })
         {
             return false;
@@ -203,7 +203,7 @@ impl WatchState {
             self.project_root.join(path)
         };
 
-        if is_generated_output_path(&path) {
+        if self.is_generated_output(&path) {
             return false;
         }
         if path == self.manifest_path() {
@@ -220,6 +220,12 @@ impl WatchState {
             || recite_config::allows_unscoped_source_path(&self.project_root, &path),
             |manifest| manifest.allows_event_path(&path),
         )
+    }
+
+    fn is_generated_output(&self, path: &Path) -> bool {
+        let bindings = self.manifest.as_ref().map(crate::schema_bindings::paths);
+        is_generated_output_path(path)
+            || bindings.is_some_and(|bindings| bindings.iter().any(|output| output == path))
     }
 
     fn is_generated_output_container(&self, path: &Path) -> bool {

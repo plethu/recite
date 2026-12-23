@@ -114,6 +114,7 @@ pub(crate) enum SchemaCommand {
     Inspect(InspectSchemaArgs),
     Export(ExportSchemaArgs),
     Check(ProducerFreshnessArgs),
+    Bindings(SchemaBindingsArgs),
 }
 
 #[derive(Debug, Subcommand)]
@@ -202,6 +203,12 @@ pub(crate) struct ProducerFreshnessArgs {
 pub(crate) struct InspectSchemaArgs {
     /// Standalone Recite TOML or generated schema manifest JSON.
     pub(crate) schema: PathBuf,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct SchemaBindingsArgs {
+    /// Project whose `[bindings]` settings say what to write.
+    pub(crate) project_root: Option<PathBuf>,
 }
 
 #[derive(Debug, Args)]

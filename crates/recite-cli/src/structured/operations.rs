@@ -124,7 +124,9 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
         | Command::Export(_)
         | Command::Stats(_)
         | Command::Recording(_)
-        | Command::Schema(SchemaCommand::Inspect(_) | SchemaCommand::Check(_))
+        | Command::Schema(
+            SchemaCommand::Inspect(_) | SchemaCommand::Check(_) | SchemaCommand::Bindings(_),
+        )
         | Command::Project(ProjectCommand::Validate(_) | ProjectCommand::Upgrade(_))
         | Command::Save(_)
         | Command::New(_)

@@ -114,6 +114,7 @@ export default Object.freeze({
   "diagnostic-validate-046-single-form": {"template":"`plural=` picks between two forms, and this line has no `|` form","arguments":[]},
   "diagnostic-validate-046-input-type": {"template":"invalid plural line: plural input `{$input}` is a {$type_ref}; it must be an int","arguments":[{"name":"input","type":"string"},{"name":"type_ref","type":"string"}]},
   "diagnostic-fresh-002": {"template":"compiled asset '{$asset}' has a stale schema fingerprint","arguments":[{"name":"asset","type":"string"}]},
+  "diagnostic-fresh-005": {"template":"'{$path}' doesn't match the schema","arguments":[{"name":"path","type":"string"}]},
   "diagnostic-fresh-003": {"template":"compiled asset '{$asset}' uses compiler compatibility version {$version}, expected {$expected}","arguments":[{"name":"asset","type":"string"},{"name":"expected","type":"integer"},{"name":"version","type":"integer"}]},
   "diagnostic-project-001": {"template":"malformed project manifest: {$detail}","arguments":[{"name":"detail","type":"string"}]},
   "diagnostic-project-002": {"template":"duplicate scene id '{$scene_id}'","arguments":[{"name":"scene_id","type":"string"}]},

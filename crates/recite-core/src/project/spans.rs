@@ -67,6 +67,19 @@ pub(super) fn scene_key_span_with_index(
     )
 }
 
+pub(super) fn key_span(
+    file: &str,
+    source: &str,
+    spans: &TomlSpanIndex,
+    path: &[&str],
+) -> SourceSpan {
+    let path = path.iter().map(|&key| key.to_owned()).collect::<Vec<_>>();
+    spans.key_range(&path).map_or_else(
+        || manifest_span(file),
+        |range| source_span(file, source, range),
+    )
+}
+
 fn manifest_span(file: &str) -> SourceSpan {
     SourceSpan::point(file.to_owned(), SourcePosition::START)
 }

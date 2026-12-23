@@ -355,6 +355,7 @@ diagnostic-fresh-004 = compiled asset '{$asset}' is out of date: { $count ->
         [one] {$count} source was added since it was built ({$sources})
        *[other] {$count} sources were added since it was built ({$sources})
     }
+diagnostic-fresh-005 = '{$path}' doesn't match the schema
 diagnostic-fresh-003 = compiled asset '{$asset}' uses compiler compatibility version {$version}, expected {$expected}
 
 # RECITE_PROJECT001-016
@@ -471,6 +472,11 @@ diagnostic-fresh-003-remediation-001 = run `recite compile` again with this vers
 diagnostic-fresh-004-meaning = A compiled asset does not include source files that were added to the project after it was built.
 diagnostic-fresh-004-cause-001 = A `.recite` file was created inside the project's source roots after the last compile.
 diagnostic-fresh-004-remediation-001 = run `recite compile` again, or keep `recite watch .` running so it rebuilds on save
+
+# RECITE_FRESH005
+diagnostic-fresh-005-meaning = A generated bindings file was written from another version of the schema.
+diagnostic-fresh-005-cause-001 = The schema or the `[bindings]` settings changed after the file was written, or the file was edited by hand.
+diagnostic-fresh-005-remediation-001 = run `recite schema bindings`, or keep `recite watch .` running so it updates the file on save
 
 # RECITE_ID001
 diagnostic-id-001-meaning = A dialogue line is missing its required stable line ID.

@@ -8,7 +8,9 @@ namespace Recite.Unity.GameObjects
     public sealed partial class ReciteDialogueRunner : MonoBehaviour
     {
         private ReciteDialogueService service;
-        private readonly Queue<ReciteOutputBatch> pendingOutput = new Queue<ReciteOutputBatch>();
+        private readonly EffectHandlers effects = new EffectHandlers();
+        private readonly HashSet<string> checkedAssets = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Queue<(ReciteOutputBatch Batch, int Conversation)> pendingOutput = new Queue<(ReciteOutputBatch, int)>();
         private bool emitting;
 
         [SerializeField]
@@ -39,6 +41,9 @@ namespace Recite.Unity.GameObjects
         [SerializeField]
         private ReciteReloadedEvent reloaded = new ReciteReloadedEvent();
 
+        [SerializeField]
+        private ReciteEffectFailedEvent effectFailed = new ReciteEffectFailedEvent();
+
         public ReciteDialogueService Service => service ?? throw new InvalidOperationException("ReciteDialogueRunner is not awake yet");
         public ReciteOutputEvent Output => output;
         public ReciteErrorEvent Error => error;
@@ -54,6 +59,51 @@ namespace Recite.Unity.GameObjects
         /// screen as they read now. Replace the text of the same IDs.
         /// </summary>
         public ReciteReloadedEvent Reloaded => reloaded;
+
+        /// <summary>
+        /// Raised when an effect had no handler, or its handler threw. A blocking effect has been
+        /// failed, so the conversation continues.
+        /// </summary>
+        public ReciteEffectFailedEvent EffectFailed => effectFailed;
+
+        /// <summary>
+        /// Carries out an effect with <paramref name="handler"/>. Name the effect by its generated
+        /// type: <c>AddEffect((GiveItemEffect give, ReciteAck ack) => { … })</c>. A blocking effect
+        /// holds the conversation until the handler completes <c>ack</c>.
+        /// </summary>
+        public void AddEffect<TEffect>(Action<TEffect, ReciteAck> handler) where TEffect : struct, IReciteEffect
+        {
+            effects.Add(handler);
+        }
+
+        /// <summary>Leaves an effect for a listener on <see cref="Output"/> to handle by name.</summary>
+        public void LeaveEffect(string name)
+        {
+            effects.Leave(name);
+        }
+
+        /// <inheritdoc cref="ReciteDialogueService.AddCondition{TCondition, TAnswer}"/>
+        public void AddCondition<TCondition, TAnswer>(Func<TCondition, TAnswer> handler)
+            where TCondition : struct, IReciteCondition<TAnswer>
+        {
+            Service.AddCondition(handler);
+        }
+
+        /// <summary>
+        /// The effects and conditions <paramref name="asset"/> uses that have no handler, or that pass
+        /// arguments the handler's type doesn't take. A test can check that this is empty.
+        /// </summary>
+        public IReadOnlyList<string> UnhandledCalls(ReciteDialogueAsset asset)
+        {
+            return Service.UnhandledCalls(asset, effects);
+        }
+
+        private void LogUnhandledCalls(ReciteDialogueAsset asset)
+        {
+            if (effects.IsEmpty || !checkedAssets.Add(compiledAsset.AssetId)) return;
+            foreach (var problem in UnhandledCalls(asset))
+                Debug.LogError(compiledAsset.AssetId + ": " + problem, this);
+        }
 
         public ReciteResumeLevel MaxResumeLevel { get => maxResumeLevel; set => maxResumeLevel = value; }
 
@@ -76,6 +126,7 @@ namespace Recite.Unity.GameObjects
             try
             {
                 var asset = compiledAsset.ToDialogueAsset();
+                LogUnhandledCalls(asset);
                 var batch = Service.Start(asset, string.IsNullOrEmpty(startBlock) ? null : startBlock, string.IsNullOrEmpty(locale) ? null : locale, string.IsNullOrEmpty(localeVariant) ? null : localeVariant);
                 ForgetLines();
                 Emit(batch);
@@ -154,6 +205,7 @@ namespace Recite.Unity.GameObjects
             try
             {
                 var asset = compiledAsset.ToDialogueAsset();
+                LogUnhandledCalls(asset);
                 var result = Service.Resume(
                     asset,
                     snapshot,
@@ -188,6 +240,8 @@ namespace Recite.Unity.GameObjects
             if (service == null || service.ActiveAssetInfo?.AssetId != asset.AssetId) return;
             try
             {
+                checkedAssets.Remove(asset.AssetId);
+                LogUnhandledCalls(asset.ToDialogueAsset());
                 var result = service.Reload(asset.ToDialogueAsset(), shownLineIds);
                 if (result.Batch != null)
                 {
@@ -248,15 +302,19 @@ namespace Recite.Unity.GameObjects
         private void Emit(ReciteOutputBatch batch)
         {
             RememberLines(batch);
-            pendingOutput.Enqueue(batch);
+            pendingOutput.Enqueue((batch, Service.Conversation));
             if (emitting) return;
             emitting = true;
             try
             {
                 while (pendingOutput.Count != 0)
                 {
-                    foreach (var item in pendingOutput.Dequeue().Events)
+                    var (next, conversation) = pendingOutput.Dequeue();
+                    foreach (var item in next.Events)
+                    {
                         output.Invoke(item);
+                        foreach (var effect in EffectHandlers.Requested(item)) Deliver(effect, conversation);
+                    }
                 }
             }
             finally
@@ -266,6 +324,19 @@ namespace Recite.Unity.GameObjects
                 pendingOutput.Clear();
                 emitting = false;
             }
+        }
+
+        private void Deliver(ReciteEffect effect, int conversation)
+        {
+            var problem = effects.Deliver(effect, (completed, reason) =>
+            {
+                if (Service.Conversation != conversation) return;
+                if (completed) AcknowledgeEffect(effect.Id);
+                else FailEffect(effect.Id, reason);
+            });
+            if (problem == null) return;
+            Debug.LogError("The effect `" + effect.Function + "` was skipped: " + problem, this);
+            effectFailed.Invoke(effect);
         }
 
         private void EmitError(ReciteAdapterException exception)
@@ -280,6 +351,11 @@ namespace Recite.Unity.GameObjects
 
         [Serializable]
         public sealed class ReciteReloadedEvent : UnityEvent<ReciteOutputBatch>
+        {
+        }
+
+        [Serializable]
+        public sealed class ReciteEffectFailedEvent : UnityEvent<ReciteEffect>
         {
         }
 

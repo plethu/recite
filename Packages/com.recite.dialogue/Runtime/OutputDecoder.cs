@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Recite.Unity.Native;
 
 namespace Recite.Unity
@@ -20,6 +21,13 @@ namespace Recite.Unity
         {
             var bytes = ReciteNativeBridge.CopyAndFree(ref report);
             return Decode(() => ReciteMessagePack.DecodeResumeReport(bytes));
+        }
+
+        internal static (IReadOnlyList<ReciteMessagePack.Call> Effects, IReadOnlyList<ReciteMessagePack.Call> Conditions)
+            DecodeAssetCalls(ref ReciteNativeBridge.ReciteBuffer calls)
+        {
+            var bytes = ReciteNativeBridge.CopyAndFree(ref calls);
+            return Decode(() => ReciteMessagePack.DecodeAssetCalls(bytes));
         }
 
         internal static string DecodeReloadFallbackReason(ref ReciteNativeBridge.ReciteBuffer report)
@@ -46,7 +54,7 @@ namespace Recite.Unity
             {
                 throw new ReciteAdapterException(ReciteStatus.Validation, error.Message);
             }
-            catch (System.Collections.Generic.KeyNotFoundException error)
+            catch (KeyNotFoundException error)
             {
                 throw new ReciteAdapterException(ReciteStatus.Validation, error.Message);
             }

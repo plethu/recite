@@ -13,6 +13,7 @@ namespace Recite.Unity
     {
         private readonly Dictionary<string, Func<IReadOnlyList<object>, ReciteConditionValue>> conditions = new Dictionary<string, Func<IReadOnlyList<object>, ReciteConditionValue>>(StringComparer.Ordinal);
         private readonly Dictionary<string, Func<IReadOnlyList<ReciteConditionArgument>, ReciteConditionValue>> typedConditions = new Dictionary<string, Func<IReadOnlyList<ReciteConditionArgument>, ReciteConditionValue>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Action<IReadOnlyList<ReciteConditionArgument>>> checks = new Dictionary<string, Action<IReadOnlyList<ReciteConditionArgument>>>(StringComparer.Ordinal);
         private static readonly ReciteNativeBridge.ReciteConditionFn conditionCallback = ConditionCallbackEntry;
         private GCHandle pinnedConditionValue;
         private GCHandle pinnedConditionError;
@@ -45,6 +46,7 @@ namespace Recite.Unity
 
             conditions[name] = handler ?? throw new ArgumentNullException(nameof(handler));
             typedConditions.Remove(name);
+            checks.Remove(name);
         }
 
         internal void RegisterTypedCondition(string name, Func<IReadOnlyList<ReciteConditionArgument>, bool> handler)
@@ -67,6 +69,37 @@ namespace Recite.Unity
 
             typedConditions[name] = handler ?? throw new ArgumentNullException(nameof(handler));
             conditions.Remove(name);
+            checks.Remove(name);
+        }
+
+        internal void Add<TCondition, TAnswer>(Func<TCondition, TAnswer> handler)
+            where TCondition : struct, IReciteCondition<TAnswer>
+        {
+            if (handler == null) throw new ArgumentNullException(nameof(handler));
+            var name = default(TCondition).Name;
+            RegisterTypedConditionValue(name, arguments =>
+            {
+                var condition = ReciteArguments.ReadCondition<TCondition, TAnswer>(arguments);
+                return condition.Answer(handler(condition));
+            });
+            checks[name] = arguments => ReciteArguments.ReadCondition<TCondition, TAnswer>(arguments);
+        }
+
+        /// <summary>Why the call can't be handled, or null when it can.</summary>
+        internal string Problem(string name, IReadOnlyList<ReciteConditionArgument> arguments)
+        {
+            if (!conditions.ContainsKey(name) && !typedConditions.ContainsKey(name))
+                return "condition `" + name + "` has no handler";
+            if (!checks.TryGetValue(name, out var check)) return null;
+            try
+            {
+                check(arguments);
+                return null;
+            }
+            catch (ReciteArgumentException error)
+            {
+                return "condition `" + name + "`: " + error.Message;
+            }
         }
 
         internal void Register(ulong sessionHandle)

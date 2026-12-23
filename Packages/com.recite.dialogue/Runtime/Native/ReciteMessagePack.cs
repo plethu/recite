@@ -175,6 +175,33 @@ namespace Recite.Unity.Native
             return args;
         }
 
+        internal readonly struct Call
+        {
+            internal readonly string Function;
+            internal readonly IReadOnlyList<ReciteConditionArgument> Arguments;
+
+            internal Call(string function, IReadOnlyList<ReciteConditionArgument> arguments)
+            {
+                Function = function;
+                Arguments = arguments;
+            }
+        }
+
+        internal static (IReadOnlyList<Call> Effects, IReadOnlyList<Call> Conditions) DecodeAssetCalls(byte[] bytes)
+        {
+            var reader = new ReciteMessagePackReader(bytes);
+            var map = reader.ReadMap();
+            reader.EnsureEnd();
+            EnsureExactKeys(map, "effects", "conditions");
+            return (ReadList(map, "effects", ReadCall), ReadList(map, "conditions", ReadCall));
+        }
+
+        private static Call ReadCall(IReadOnlyDictionary<string, object> map)
+        {
+            EnsureExactKeys(map, "function", "args");
+            return new Call(RequiredString(map, "function"), ReadList(map, "args", ReadConditionArgument));
+        }
+
         internal static byte[] EncodeConditionBool(bool value)
         {
             var writer = new ReciteMessagePackWriter();

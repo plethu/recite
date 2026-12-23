@@ -1,0 +1,190 @@
+//! Source files that give a game one type for each effect and condition in its schema.
+
+mod csharp;
+mod names;
+mod output;
+#[cfg(test)]
+mod tests;
+
+use std::fmt;
+
+use std::io::Write;
+use std::path::Path;
+
+use recite_config::ProjectManifest;
+
+use crate::args::SchemaBindingsArgs;
+use crate::diagnostics::report_diagnostics;
+use crate::error::CliError;
+use crate::fs::display_path;
+use crate::i18n::{Messages, MsgId};
+
+use csharp::unity;
+pub(crate) use output::{files, paths};
+
+/// Why a schema has no bindings.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum BindingsError {
+    Clash {
+        name: String,
+        first: String,
+        second: String,
+    },
+    NoName {
+        item: String,
+    },
+    Array {
+        item: String,
+    },
+    Namespace(String),
+    /// A `[bindings]` path that leaves the project or names another kind of file.
+    Path {
+        path: String,
+        extension: &'static str,
+    },
+    /// The project has no schema to write types for.
+    NoSchema,
+    /// The project doesn't say where to write.
+    NoSettings,
+}
+
+pub(crate) fn run(
+    args: &SchemaBindingsArgs,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+    messages: &Messages,
+) -> Result<(), CliError> {
+    let root = args.project_root.as_deref().unwrap_or(Path::new("."));
+    let project = recite_config::discover_project(root)
+        .map_err(|source| CliError::ProjectDiscovery { source })?;
+    let manifest = project.manifest();
+    if paths(manifest).is_empty() {
+        return Err(BindingsError::NoSettings.into());
+    }
+    let loaded = manifest
+        .load_schema()
+        .map_err(|source| CliError::ProjectSchema { source })?
+        .ok_or(BindingsError::NoSchema)?
+        .into_report();
+    if !loaded.diagnostics.is_empty() {
+        report_diagnostics(stderr, messages, loaded.diagnostics.iter())?;
+        return Err(CliError::Diagnostics);
+    }
+    let schema = loaded.schema.ok_or(BindingsError::NoSchema)?;
+    for file in files(manifest, &schema)? {
+        let message = if file.update()? {
+            MsgId::CliSchemaBindingsWritten
+        } else {
+            MsgId::CliSchemaBindingsCurrent
+        };
+        let message = messages.format(message, [("path", display_path(file.path()))]);
+        writeln!(stdout, "{message}")?;
+    }
+    Ok(())
+}
+
+/// Updates the files after a schema change. Dialogue still builds without them, so a problem is
+/// reported and doesn't stop the caller.
+pub(crate) fn refresh(
+    manifest: &ProjectManifest,
+    stderr: &mut dyn Write,
+    messages: &Messages,
+) -> Result<(), CliError> {
+    if paths(manifest).is_empty() {
+        return Ok(());
+    }
+    let Ok(Some(loaded)) = manifest.load_schema() else {
+        return Ok(());
+    };
+    let loaded = loaded.into_report();
+    let (Some(schema), true) = (loaded.schema, loaded.diagnostics.is_empty()) else {
+        return Ok(());
+    };
+    let updated = files(manifest, &schema)
+        .map_err(CliError::from)
+        .and_then(|files| files.iter().try_for_each(|file| file.update().map(drop)));
+    if let Err(error) = updated {
+        writeln!(stderr, "{}", error.to_user_message(messages))?;
+    }
+    Ok(())
+}
+
+impl From<BindingsError> for CliError {
+    fn from(error: BindingsError) -> Self {
+        Self::SchemaBindings(error)
+    }
+}
+
+impl BindingsError {
+    pub(crate) fn to_user_message(&self, messages: &Messages) -> String {
+        match self {
+            Self::Clash {
+                name,
+                first,
+                second,
+            } => messages.format(
+                MsgId::CliErrorSchemaBindingsClash,
+                [
+                    ("name", name.clone()),
+                    ("first", first.clone()),
+                    ("second", second.clone()),
+                ],
+            ),
+            Self::NoName { item } => messages.format(
+                MsgId::CliErrorSchemaBindingsNoName,
+                [("item", item.clone())],
+            ),
+            Self::Array { item } => {
+                messages.format(MsgId::CliErrorSchemaBindingsArray, [("item", item.clone())])
+            }
+            Self::Namespace(namespace) => messages.format(
+                MsgId::CliErrorSchemaBindingsNamespace,
+                [("namespace", namespace.clone())],
+            ),
+            Self::Path { path, extension } => messages.format(
+                MsgId::CliErrorSchemaBindingsPath,
+                [
+                    ("path", path.clone()),
+                    ("extension", (*extension).to_owned()),
+                ],
+            ),
+            Self::NoSchema => messages.text(MsgId::CliErrorSchemaBindingsNoSchema),
+            Self::NoSettings => messages.text(MsgId::CliErrorSchemaBindingsNoSettings),
+        }
+    }
+}
+
+impl fmt::Display for BindingsError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Clash {
+                name,
+                first,
+                second,
+            } => write!(
+                formatter,
+                "{first} and {second} would both be called `{name}`; rename one in the schema"
+            ),
+            Self::NoName { item } => {
+                write!(formatter, "{item} has no letters or digits to name it by")
+            }
+            Self::Array { item } => {
+                write!(formatter, "{item} is an array, which dialogue can't pass")
+            }
+            Self::Namespace(namespace) => {
+                write!(formatter, "`{namespace}` isn't a C# namespace")
+            }
+            Self::Path { path, extension } => write!(
+                formatter,
+                "bindings path `{path}` has to be a .{extension} file inside the project"
+            ),
+            Self::NoSchema => formatter
+                .write_str("recite.project.toml declares no [project].schema to write types for"),
+            Self::NoSettings => formatter.write_str(
+                "recite.project.toml doesn't say where to write; set path under [bindings.unity]",
+            ),
+        }
+    }
+}
+
+impl std::error::Error for BindingsError {}

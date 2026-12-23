@@ -7,10 +7,7 @@ use bevy_asset::{AssetId, Assets};
 use bevy_ecs::message::MessageReader;
 use bevy_ecs::system::Local;
 use bevy_ecs::world::World;
-use recite_core::compiled::{
-    CompiledArgument, CompiledConditionCall, CompiledConditionExpression, CompiledDialoguePayload,
-    CompiledStatementKind,
-};
+use recite_core::compiled::{CompiledArgument, CompiledDialoguePayload};
 use recite_runtime::DialogueArgument;
 
 use super::ReciteHandlers;
@@ -73,7 +70,7 @@ pub fn unhandled_calls(world: &World, asset: &ReciteDialogueAsset) -> Vec<Recite
         }
     }
     let untyped = world.get_resource::<ReciteConditions>();
-    for call in condition_calls(payload) {
+    for call in payload.condition_calls() {
         let check = handlers.and_then(|handlers| handlers.conditions.get(&call.function));
         let arguments = check.map(|check| check(&owned(&call.args)));
         let has_untyped = untyped.is_some_and(|conditions| conditions.has(&call.function));
@@ -101,34 +98,6 @@ fn problem(
 
 fn owned(arguments: &[CompiledArgument]) -> Vec<DialogueArgument> {
     arguments.iter().map(DialogueArgument::from).collect()
-}
-
-fn condition_calls(payload: &CompiledDialoguePayload) -> Vec<&CompiledConditionCall> {
-    let mut calls = Vec::new();
-    let mut pending = Vec::new();
-    for statement in &payload.statements {
-        match &statement.kind {
-            CompiledStatementKind::If { condition, .. } => pending.push(condition),
-            CompiledStatementKind::Match { scrutinee, .. } => calls.push(scrutinee),
-            _ => {}
-        }
-    }
-    let requirements = payload
-        .choices
-        .iter()
-        .filter_map(|choice| choice.availability_requirement.as_ref());
-    pending.extend(requirements);
-    while let Some(condition) = pending.pop() {
-        match condition {
-            CompiledConditionExpression::Call(call) => calls.push(call),
-            CompiledConditionExpression::And(parts) | CompiledConditionExpression::Or(parts) => {
-                pending.extend(parts);
-            }
-            CompiledConditionExpression::Not(inner) => pending.push(inner),
-        }
-    }
-    calls.sort_by(|left, right| left.function.cmp(&right.function));
-    calls
 }
 
 type Checked = BTreeMap<AssetId<ReciteDialogueAsset>, ReciteRevision>;

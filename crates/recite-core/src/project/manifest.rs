@@ -130,6 +130,13 @@ impl ProjectManifestSource {
         &self.manifest
     }
 
+    /// Where a setting is, such as `["bindings", "unity", "path"]`; the file's start when it isn't
+    /// set.
+    #[must_use]
+    pub fn key_span(&self, path: &[&str]) -> crate::SourceSpan {
+        super::spans::key_span(&self.file, &self.source_text, &self.spans, path)
+    }
+
     /// Resolve a scene field through its decoded TOML path.
     #[must_use]
     pub fn scene_key_span(&self, scene_index: usize, key: &str) -> crate::SourceSpan {
@@ -160,6 +167,8 @@ struct RawProjectManifest {
     #[serde(default)]
     saves: RawProjectSaves,
     #[serde(default)]
+    bindings: RawProjectBindings,
+    #[serde(default)]
     scenes: Vec<RawProjectScene>,
 }
 
@@ -181,6 +190,19 @@ struct RawProjectFormat {
 #[serde(deny_unknown_fields)]
 struct RawProjectSaves {
     baseline: Option<String>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawProjectBindings {
+    unity: Option<RawUnityBindings>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawUnityBindings {
+    path: String,
+    namespace: Option<String>,
 }
 
 #[derive(Default, Deserialize)]
@@ -251,6 +273,12 @@ impl RawProjectManifest {
             },
             saves: super::ProjectSaves {
                 baseline: self.saves.baseline,
+            },
+            bindings: super::ProjectBindings {
+                unity: self.bindings.unity.map(|unity| super::UnityBindings {
+                    path: unity.path,
+                    namespace: unity.namespace,
+                }),
             },
             scenes: self
                 .scenes

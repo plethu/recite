@@ -190,6 +190,17 @@ TOML
     cp "$tmpdir/schema-shared.recitec" "$tmpdir/schema-$schema.recitec"
   done
 
+  cp -r "$headless_dir/Calls" "$tmpdir/calls"
+  (
+    cd "$tmpdir/calls"
+    "$target_dir/debug/recite" schema export --schema schema.toml --output schema.json
+    "$target_dir/debug/recite" schema bindings
+    "$target_dir/debug/recite" compile --schema schema.json -o "$tmpdir/calls.recitec" calls.recite
+  ) || fail "Unity typed call fixture failed to build"
+  diff -u "$headless_dir/Calls/GeneratedCalls.cs" "$tmpdir/calls/GeneratedCalls.cs" \
+    || fail "Unity typed call fixture is out of date; run recite schema bindings in $headless_dir/Calls"
+  export RECITE_UNITY_CALLS_ASSET="$tmpdir/calls.recitec"
+
   export RECITE_UNITY_SAMPLE_ASSET="$sample_dir/Dialogue/basic.recitec"
   export RECITE_UNITY_REVISION_OLD="$tmpdir/old.recitec" RECITE_UNITY_REVISION_NEW="$tmpdir/revision.recitec"
   export RECITE_UNITY_PLURAL_ASSET="$tmpdir/plural.recitec" RECITE_UNITY_CONFORMANCE_ASSET="$tmpdir/conformance.recitec"

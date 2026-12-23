@@ -103,6 +103,7 @@ pub(crate) enum ErrorCode {
     BenchJson,
     TraceJson,
     SchemaInspection,
+    SchemaBindings,
     UserConfig,
     ProjectDiscovery,
     ProjectSchema,

@@ -16,6 +16,9 @@ versions before 1.0.
 - In Bevy, you can define each effect and condition as a Rust type with a handler. A rename or a
   missing handler then shows up when you build the game, validate its dialogue or load a scene, not
   when the line plays.
+- In Unity, `recite schema bindings` writes a C# type for each effect and condition in your schema,
+  and `ReciteDialogueRunner` takes a handler for each. Exporting the schema and `recite watch`
+  update the file, and `recite project validate` fails when it is out of date.
 - In Bevy debug builds and the Godot and Unity editors, dialogue edits now show up in a running
   conversation without restarting it.
 - `recite export` writes a project's dialogue as a Markdown or HTML script for table reads and

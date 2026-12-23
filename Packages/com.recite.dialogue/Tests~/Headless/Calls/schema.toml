@@ -1,0 +1,29 @@
+schema_version = 1
+
+[producer]
+id = "unity-calls"
+
+[types.mood]
+kind = "enum"
+values = ["calm", "angry"]
+
+[registries.item]
+values = ["lamp", "rope"]
+
+[speakers.ferry-man]
+
+[effects.give_item]
+modes = ["blocking"]
+params = [{ name = "item", type = "registry:item" }, { name = "count", type = "int" }]
+
+[effects.ring]
+modes = ["immediate", "deferred"]
+params = [{ name = "loud", type = "bool" }, { name = "pitch", type = "float" }]
+
+[conditions.mood_of]
+returns = "enum:mood"
+params = [{ name = "who", type = "speaker" }]
+
+[conditions.feels]
+returns = "bool"
+params = [{ name = "mood", type = "enum:mood" }]

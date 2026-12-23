@@ -90,6 +90,7 @@ internal static class ReciteSchemaExporterTests
             var canonical = File.ReadAllText(output);
             Require(ReciteSchemaExporter.Export(registration) && File.ReadAllText(output) == canonical,
                 "private staging paths changed canonical schema output");
+            UpdateBindings(registration, project);
         }
         finally
         {
@@ -97,6 +98,23 @@ internal static class ReciteSchemaExporterTests
             Environment.SetEnvironmentVariable("RECITE_EXPORT_RELEASE", null);
             if (File.Exists(release)) File.Delete(release);
         }
+    }
+
+    private static void UpdateBindings(ReciteSchemaRegistration registration, string project)
+    {
+        var manifest = Path.Combine(project, "recite.project.toml");
+        var bindings = Path.Combine(project, "Assets", "Calls.cs");
+        const string settings = "format_version = 1\n[project]\nschema = \"Assets/schema.json\"\n";
+        File.WriteAllText(manifest, settings);
+        Require(ReciteSchemaExporter.Export(registration) && !File.Exists(bindings),
+            "export wrote bindings that the project does not ask for");
+        File.WriteAllText(manifest, settings + "[bindings.unity]\npath = \"Assets/Calls.cs\"\n");
+        Require(ReciteSchemaExporter.Export(registration) && File.ReadAllText(bindings).Contains("ChangedCondition"),
+            "export did not update the bindings: " + string.Join("; ", UnityEngine.Debug.Messages));
+        File.WriteAllText(manifest, settings + "[bindings.unity]\npath = \"Calls.txt\"\n");
+        Require(!ReciteSchemaExporter.Export(registration) && UnityEngine.Debug.Messages.Last().Contains("Calls.txt"),
+            "export hid a bindings problem");
+        File.Delete(manifest);
     }
 
     private static void Require(bool condition, string message)

@@ -30,6 +30,7 @@ internal static class ReciteUnityHeadless
             NativeTraversalThroughRawBridge();
             ManagedTraversalAndRestore();
             ReciteUnityNativeCases.Run();
+            ReciteUnityCallCases.Run();
             RejectInvalidLocaleStringsAndPluralCounts();
             PreservePluralOutputTrace();
             PreserveLegacyNonPluralLine();
@@ -272,7 +273,7 @@ internal static class ReciteUnityHeadless
     private static void PreserveTypedInterpolationValues()
     {
         Assert(ReciteNativeBridge.AbiMajor == 0, "FFI ABI major version changed");
-        Assert(ReciteNativeBridge.AbiMinor == 10, "FFI ABI minor version changed");
+        Assert(ReciteNativeBridge.AbiMinor == 11, "FFI ABI minor version changed");
         Assert(ReciteNativeBridge.AbiPatch == 0, "FFI ABI patch version changed");
 
         var values = new List<ReciteInterpolationValue>

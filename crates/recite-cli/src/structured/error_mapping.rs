@@ -302,6 +302,12 @@ pub(crate) fn structured_error(
             fallback_operation,
             fallback_path,
         ),
+        CliError::SchemaBindings(_) => generic(
+            ErrorCategory::Schema,
+            ErrorCode::SchemaBindings,
+            fallback_operation,
+            fallback_path,
+        ),
         CliError::UserConfig { .. } => generic(
             ErrorCategory::Configuration,
             ErrorCode::UserConfig,

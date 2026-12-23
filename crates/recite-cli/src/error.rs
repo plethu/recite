@@ -163,6 +163,7 @@ pub(crate) enum CliError {
     BenchJson(serde_json::Error),
     TraceJson(serde_json::Error),
     SchemaInspection(error::SchemaInspectionError),
+    SchemaBindings(crate::schema_bindings::BindingsError),
     UserConfig {
         source: recite_config::ConfigError,
     },

@@ -77,6 +77,7 @@ export const errorCodes = new Set([
   "bench_json",
   "trace_json",
   "schema_inspection",
+  "schema_bindings",
   "user_config",
   "project_discovery",
   "project_schema",

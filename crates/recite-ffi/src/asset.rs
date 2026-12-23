@@ -1,3 +1,6 @@
+use recite_adapter::host_output::TaggedValue;
+use recite_core::compiled::CompiledArgument;
+use recite_runtime::DialogueArgument;
 use std::collections::BTreeMap;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
@@ -162,6 +165,75 @@ pub unsafe extern "C" fn recite_asset_info(
             }
             Err(error) => {
                 set_last_error(&format!("failed to encode asset info: {error}"));
+                crate::ReciteStatus::DialogueFault
+            }
+        }
+    })
+}
+
+#[derive(serde::Serialize)]
+struct AssetCalls<'a> {
+    effects: Vec<AssetCall<'a>>,
+    conditions: Vec<AssetCall<'a>>,
+}
+
+#[derive(serde::Serialize)]
+struct AssetCall<'a> {
+    function: &'a str,
+    args: Vec<TaggedValue>,
+}
+
+impl<'a> AssetCall<'a> {
+    fn new(function: &'a str, args: &[CompiledArgument]) -> Self {
+        let args = args.iter().map(DialogueArgument::from);
+        Self {
+            function,
+            args: args.map(TaggedValue::from).collect(),
+        }
+    }
+}
+
+/// Lists the effects and conditions a compiled asset uses, so a host can check it handles them.
+///
+/// On success, `calls_out` owns a MessagePack map of `effects` and `conditions`, each an array of
+/// `function` and `args` maps, and must be freed with `recite_buffer_free`. Arguments are encoded
+/// as a condition callback receives them.
+///
+/// # Safety
+/// `calls_out` must be a valid non-null pointer.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn recite_asset_calls(
+    asset_handle: u64,
+    calls_out: *mut crate::buffer::ReciteBuffer,
+) -> crate::ReciteStatus {
+    crate::boundary::contain_panics(|| {
+        if calls_out.is_null() {
+            set_last_error("null pointer argument");
+            return crate::ReciteStatus::Validation;
+        }
+        let asset_handle = AssetHandle::from_abi(asset_handle);
+        let guard = lock_assets();
+        let Some(dialogue) = guard.get(&asset_handle) else {
+            set_last_error("unknown asset handle");
+            return crate::ReciteStatus::InvalidHandle;
+        };
+        let effects = dialogue.effects.iter();
+        let conditions = dialogue.condition_calls().into_iter();
+        let calls = AssetCalls {
+            effects: effects
+                .map(|effect| AssetCall::new(&effect.function, &effect.args))
+                .collect(),
+            conditions: conditions
+                .map(|call| AssetCall::new(&call.function, &call.args))
+                .collect(),
+        };
+        match rmp_serde::to_vec_named(&calls) {
+            Ok(bytes) => {
+                unsafe { *calls_out = crate::buffer::ReciteBuffer::from_bytes(bytes) };
+                crate::ReciteStatus::Ok
+            }
+            Err(error) => {
+                set_last_error(&format!("failed to encode asset calls: {error}"));
                 crate::ReciteStatus::DialogueFault
             }
         }

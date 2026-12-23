@@ -1,0 +1,8 @@
+format_version = 1
+
+[project]
+schema = "schema.json"
+
+[bindings.unity]
+path = "GeneratedCalls.cs"
+namespace = "Recite.Tests"

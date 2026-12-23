@@ -44,6 +44,39 @@ vim.notify = function(message, level)
     end
   end
 end
+-- Records the delays the integration asks for. Measuring how long a restart takes would include
+-- starting the server, which depends on how busy the machine is.
+local STABILITY_MS = 1000
+local timer = require("recite.timer")
+local start_timer, stop_timer = timer.after, timer.stop
+local pending_stability, pending_restarts, restart_delays = {}, {}, {}
+local slowed_restart_ms
+timer.after = function(milliseconds, callback)
+  local pending = milliseconds == STABILITY_MS and pending_stability or pending_restarts
+  if pending == pending_restarts then
+    table.insert(restart_delays, milliseconds)
+    milliseconds = slowed_restart_ms or milliseconds
+  end
+  local handle
+  handle = start_timer(milliseconds, function()
+    pending[handle] = nil
+    callback()
+  end)
+  pending[handle] = true
+  return handle
+end
+timer.stop = function(handle)
+  if handle then
+    pending_stability[handle] = nil
+    pending_restarts[handle] = nil
+  end
+  stop_timer(handle)
+end
+local function wait_until_stable()
+  wait_for(function()
+    return next(pending_stability) == nil
+  end, "the stability window did not end")
+end
 local capabilities = { workspace = { configuration = true } }
 local init_options = { smoke = true }
 recite.setup({
@@ -160,13 +193,9 @@ assert_true(
 
 -- Wait past the stability window, then verify the next crash uses the first
 -- backoff interval rather than accumulating an old retry count.
-vim.wait(1300, function()
-  return false
-end, 50)
+wait_until_stable()
 local stable_client = restarted_b[1]
 local stable_id = stable_client.id
-local clock = vim.uv or vim.loop
-local crash_time = clock.hrtime()
 stable_client.rpc:terminate()
 local stable_restart
 wait_for(function()
@@ -174,10 +203,7 @@ wait_for(function()
   stable_restart = candidates[1]
   return stable_restart ~= nil and stable_restart.initialized and stable_restart.id ~= stable_id
 end, "stable client did not recover after a second crash")
-assert_true(
-  (clock.hrtime() - crash_time) / 1e6 < 500,
-  "stable recovery retained an excessive backoff"
-)
+assert_true(restart_delays[#restart_delays] == 100, "stable recovery retained an excessive backoff")
 
 -- Reusing an active owned client must preserve the lifecycle's pending
 -- stability timer. Without that, the timer is orphaned after the first crash
@@ -187,10 +213,7 @@ assert_true(
   recite.start(buffer_b) == reused_before_stable_id,
   "Recite did not reuse the active owned client for the lifecycle probe"
 )
-vim.wait(1200, function()
-  return false
-end, 50)
-local reuse_crash_time = clock.hrtime()
+wait_until_stable()
 stable_restart.rpc:terminate()
 local reuse_restart
 wait_for(function()
@@ -200,9 +223,8 @@ wait_for(function()
     and reuse_restart.initialized
     and reuse_restart.id ~= reused_before_stable_id
 end, "reused active client did not recover after a second crash")
-local reuse_elapsed = (clock.hrtime() - reuse_crash_time) / 1e6
 assert_true(
-  reuse_elapsed < 180,
+  restart_delays[#restart_delays] == 100,
   "reusing an active client orphaned its stability timer and retained the second backoff"
 )
 stable_restart = reuse_restart
@@ -213,18 +235,14 @@ stable_restart = reuse_restart
 -- hostile ordering that used to leave the timer owner unreachable.
 callback_seen = false
 local pending_disable_client = stable_restart
-local pending_disable_crash_time = clock.hrtime()
+slowed_restart_ms = 2000
 pending_disable_client.rpc:terminate()
 wait_for(function()
   return callback_seen
 end, "pending-restart exit callback was not observed")
-vim.wait(10, function()
-  return false
-end, 5)
-assert_true(
-  (clock.hrtime() - pending_disable_crash_time) / 1e6 < 100,
-  "pending-restart probe did not reach setup during the initial backoff"
-)
+wait_for(function()
+  return next(pending_restarts) ~= nil
+end, "pending-restart probe did not reach setup during the initial backoff")
 recite.setup({
   lsp = {
     autostart = false,
@@ -233,9 +251,10 @@ recite.setup({
     end,
   },
 })
-vim.wait(350, function()
+vim.wait(slowed_restart_ms + 250, function()
   return false
 end, 50)
+slowed_restart_ms = nil
 assert_true(
   #vim.lsp.get_clients({ bufnr = buffer_b, name = "recite-lsp" }) == 0,
   "disabled autostart resurrected a client after pending crash recovery"

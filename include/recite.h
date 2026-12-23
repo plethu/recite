@@ -47,7 +47,7 @@
 /**
  * Pre-release ABI revision; hosts must ship matching headers and libraries.
  */
-#define RECITE_FFI_VERSION_MINOR 10
+#define RECITE_FFI_VERSION_MINOR 11
 
 /**
  * ABI patch version for documentation-only or implementation-only releases.
@@ -444,6 +444,18 @@ typedef ReciteLocaleResult (*ReciteLocaleFn)(const ReciteLocaleQuery *query, voi
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
+
+/**
+ * Lists the effects and conditions a compiled asset uses, so a host can check it handles them.
+ *
+ * On success, `calls_out` owns a MessagePack map of `effects` and `conditions`, each an array of
+ * `function` and `args` maps, and must be freed with `recite_buffer_free`. Arguments are encoded
+ * as a condition callback receives them.
+ *
+ * # Safety
+ * `calls_out` must be a valid non-null pointer.
+ */
+ReciteStatus recite_asset_calls(uint64_t asset_handle, ReciteBuffer *calls_out);
 
 /**
  * Frees an asset handle.

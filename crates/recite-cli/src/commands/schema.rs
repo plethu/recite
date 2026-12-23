@@ -1,4 +1,4 @@
-//! `schema inspect`, `schema export` and `schema check`.
+//! `schema inspect`, `schema export`, `schema check` and `schema bindings`.
 //!
 //! The implementations stay beside the schema projections they own; this
 //! module is the single place the command tree reaches them.
@@ -22,6 +22,9 @@ pub(super) fn run(
         SchemaCommand::Export(args) => crate::schema_export::run(&args, stdout, stderr, messages),
         SchemaCommand::Check(args) => {
             crate::schema_freshness::check(args, stdout, stderr, messages)
+        }
+        SchemaCommand::Bindings(args) => {
+            crate::schema_bindings::run(&args, stdout, stderr, messages)
         }
     }
 }
