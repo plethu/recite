@@ -1,10 +1,12 @@
 use recite_core::{
     SourceSpan,
     ast::{
-        Argument, ConditionCall, ConditionExpression, SourceFile, SourceMetadataEntry, SourceText,
+        CallArgument, ConditionCall, ConditionExpression, SourceFile, SourceMetadataEntry,
+        SourceText,
     },
 };
 
+use super::arguments::argument_spans;
 use super::metadata::MetadataValidationContext;
 use super::participation::{ValidationCompleteness, ValidationParticipation};
 use super::project;
@@ -115,7 +117,7 @@ impl<'a> Validator<'a> {
                 diagnostics::SourceSpanOwner::ConditionFunction,
             );
         }
-        for span in &call.arg_spans {
+        for span in call.args.iter().flat_map(argument_spans) {
             self.validate_span(
                 source_file,
                 span,
@@ -149,7 +151,7 @@ impl<'a> Validator<'a> {
     }
     pub(super) fn validate_arguments(
         &mut self,
-        arguments: &'a [Argument],
+        arguments: &'a [CallArgument],
         span: SourceSpan,
         owner: diagnostics::ArgumentOwner,
     ) {

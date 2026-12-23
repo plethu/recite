@@ -18,7 +18,7 @@ mod values;
 
 use std::borrow::Borrow;
 
-use recite_core::{Diagnostic, ast::SourceFile, schema::ProjectSchema};
+use recite_core::{Diagnostic, ast::SourceFile, has_errors, schema::ProjectSchema};
 
 pub use self::participation::{ValidationCompleteness, ValidationInput, ValidationParticipation};
 use self::project::sort_diagnostics_by_source;
@@ -32,9 +32,10 @@ pub struct ValidationReport {
 }
 
 impl ValidationReport {
+    /// Whether the sources can be compiled. They may still have warnings.
     #[must_use]
     pub fn is_ok(&self) -> bool {
-        self.diagnostics.is_empty()
+        !has_errors(&self.diagnostics)
     }
 }
 

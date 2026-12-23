@@ -38,12 +38,6 @@ else
     exit 2
   }
 fi
-# Tree-sitter and its parser-generation dependencies use XDG cache locations.
-# Keep direct invocations writable and scoped to this checkout; mise tasks
-# provide the same value explicitly for nested verification commands.
-if [[ -z "${XDG_CACHE_HOME:-}" ]]; then
-  export XDG_CACHE_HOME="$repo_root/target/tree-sitter-cache"
-fi
 grammar_dir="$repo_root/editors/recite-tree-sitter"
 parser_abi=14
 canonical_fixture="$repo_root/fixtures/recite/valid/language_pressure.recite"
@@ -95,6 +89,10 @@ cleanup() {
   rm -rf "$scratch"
 }
 trap cleanup EXIT
+# `tree-sitter test` prefers a cached parser over --lib-path, so a shared cache can test the grammar
+# of another checkout.
+export XDG_CACHE_HOME="$scratch/cache"
+mkdir -p "$XDG_CACHE_HOME"
 
 echo "== generated parser reproducibility =="
 mkdir -p "$scratch/grammar"
@@ -144,7 +142,6 @@ fi
 echo "== corpus =="
 (
   cd "$grammar_dir"
-  # Test the library built above, rather than a shared cache from another checkout.
   tree-sitter test --lib-path "$scratch/recite-tree-sitter.so" --lang-name recite --overview-only
 )
 
@@ -199,6 +196,7 @@ exact_captures=(
   ' - number, start: (7, 32), end: (7, 37), text: `-4.25`'
   ' - constant.builtin, start: (9, 5), end: (9, 8), text: `END`'
   ' - property, start: (23, 2), end: (23, 8), text: `plural`'
+  ' - variable.parameter, start: (24, 29), end: (24, 31), text: `to`'
   ' - variable.parameter, start: (23, 9), end: (23, 14), text: `count`'
   ' - string.special, start: (10, 2), end: (10, 21), text: `- Hyphen-led prose.`'
   ' - string.special, start: (11, 2), end: (11, 21), text: `:ifx this is prose.`'

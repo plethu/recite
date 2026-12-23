@@ -137,7 +137,8 @@ fn validate_project_sources(
                 ));
             }
         },
-        _ => AuthoringKernel::new(),
+        (None, true) => AuthoringKernel::new(),
+        (_, false) => AuthoringKernel::with_unavailable_schema(),
     };
     let request = AuthoringRequest::new(
         SnapshotGeneration::initial(),

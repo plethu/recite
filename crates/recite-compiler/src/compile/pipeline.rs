@@ -40,7 +40,7 @@ pub(super) fn compile_inputs_with_output<'a, T>(
     };
     let dialogue = build_dialogue(&lowered_inputs, options, schema)?;
     Ok(PipelineReport {
-        diagnostics: Vec::new(),
+        diagnostics: prepared.diagnostics,
         output: Some(emit(dialogue, &lowered_inputs)?),
     })
 }
@@ -109,7 +109,7 @@ pub(super) fn prepare_inputs<'a>(
     });
 
     PipelineReport {
-        diagnostics: Vec::new(),
+        diagnostics: validation.diagnostics,
         output: Some(lowered_inputs),
     }
 }

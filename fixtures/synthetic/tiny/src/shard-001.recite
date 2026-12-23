@@ -25,7 +25,7 @@
 
 :: block_00006 speaker=speaker_06 tier="tiny"
 # synthetic block 00006
-:match relationship(speaker_00, speaker_01)
+:match relationship(actor_a=speaker_00, actor_b=speaker_01)
   :case active
     > speaker=speaker_06 portrait="portrait_06" @line_00006_000
       line 00006 000 xenial fable umbra prairie ember amber velvet needle garden.
@@ -125,7 +125,7 @@
 
 :: block_00009 speaker=speaker_01 tier="tiny"
 # synthetic block 00009
-:match relationship(speaker_00, speaker_01)
+:match relationship(actor_a=speaker_00, actor_b=speaker_01)
   :case active
     > speaker=speaker_01 portrait="portrait_01" @line_00009_000
       line 00009 000 umbra signal ripple willow signal meadow ripple lantern ember.

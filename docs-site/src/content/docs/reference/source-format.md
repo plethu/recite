@@ -240,6 +240,24 @@ animation, or inventory change.
 | `deferred`  | Collected and returned on `END`    | Queued during the scene and delivered together when the conversation finishes. |
 | `blocking`  | As traversal reaches the statement | Pauses traversal until your game acknowledges the request by its stable ID.    |
 
+### Naming arguments
+
+You can name arguments, in any order. Unnamed arguments come first, in schema order:
+
+```recite
+! blocking transfer(from=bay_two, to=bay_four)
+
+? requires=(has_item(player, item=brass_key)) @unlock
+  Try the brass key.
+  -> open_door
+```
+
+Name arguments when two have the same type. Otherwise, reordering the schema swaps them and the
+dialogue still compiles. Recite warns about these calls, and
+[`recite project upgrade`](/reference/cli/#upgrading-recite) adds the names.
+
+Named arguments need a [schema](/adapters/authoring/).
+
 ## Stable IDs
 
 Every line and choice needs a stable ID before compilation:

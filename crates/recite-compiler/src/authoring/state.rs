@@ -9,6 +9,7 @@ use super::{AuthoringSummary, Interrupted, WorkControl};
 mod preparation;
 use crate::validation::ValidationParticipation;
 use crate::validation::incremental::{ProjectDiagnostics, ProjectFacts, ProjectIndex};
+use crate::validation::state::SchemaEvidence;
 use recite_core::{Diagnostic, DocumentKey, schema::ProjectSchema};
 
 /// A monotonic generation identifying one accepted authoring state.
@@ -81,6 +82,30 @@ pub enum AuthoringError {
     },
 }
 
+#[derive(Clone)]
+enum KernelSchema {
+    Absent,
+    Unavailable,
+    Loaded(Arc<ProjectSchema>),
+}
+
+impl KernelSchema {
+    fn loaded(&self) -> Option<&Arc<ProjectSchema>> {
+        match self {
+            Self::Loaded(schema) => Some(schema),
+            Self::Absent | Self::Unavailable => None,
+        }
+    }
+
+    fn evidence(&self) -> SchemaEvidence<'_> {
+        match self {
+            Self::Absent => SchemaEvidence::Absent,
+            Self::Unavailable => SchemaEvidence::Unavailable,
+            Self::Loaded(schema) => SchemaEvidence::Loaded(schema),
+        }
+    }
+}
+
 /// One concrete synchronous owner for effective authoring analysis state.
 pub struct AuthoringKernel {
     saved: BTreeMap<DocumentKey, SavedDocument>,
@@ -91,7 +116,7 @@ pub struct AuthoringKernel {
     snapshot: AuthoringSnapshot,
     project_diagnostics: Arc<ProjectDiagnostics>,
     project_index: Arc<ProjectIndex>,
-    schema: Option<Arc<ProjectSchema>>,
+    schema: KernelSchema,
     project_complete: bool,
 }
 
@@ -102,7 +127,7 @@ impl Default for AuthoringKernel {
 }
 
 impl AuthoringKernel {
-    /// Creates an empty kernel with schema-free compiler validation.
+    /// Creates an empty kernel for a project without a schema.
     #[must_use]
     pub fn new() -> Self {
         let generation = SnapshotGeneration::initial();
@@ -115,8 +140,18 @@ impl AuthoringKernel {
             project_diagnostics: Arc::default(),
             project_index: Arc::default(),
             snapshot: AuthoringSnapshot::new(generation, Vec::new(), Vec::new(), None, true),
-            schema: None,
+            schema: KernelSchema::Absent,
             project_complete: true,
+        }
+    }
+
+    /// Creates an empty kernel for a project whose schema, if it has one, isn't loaded. Checks that
+    /// need the schema report nothing.
+    #[must_use]
+    pub fn with_unavailable_schema() -> Self {
+        Self {
+            schema: KernelSchema::Unavailable,
+            ..Self::new()
         }
     }
 
@@ -126,7 +161,7 @@ impl AuthoringKernel {
             .map_err(|diagnostics| AuthoringError::InvalidSchema { diagnostics })?;
         let mut kernel = Self::new();
         let schema = Arc::new(schema);
-        kernel.schema = Some(Arc::clone(&schema));
+        kernel.schema = KernelSchema::Loaded(Arc::clone(&schema));
         kernel.snapshot.schema = Some(schema);
         Ok(kernel)
     }

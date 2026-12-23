@@ -37,7 +37,7 @@ pub(super) fn run(
     messages: &Messages,
 ) -> Result<(), CliError> {
     let project = EditProject::load(&args.paths, &args.catalogs, stderr, messages)?;
-    let mut kernel = AuthoringKernel::new();
+    let mut kernel = AuthoringKernel::with_unavailable_schema();
     let generation = kernel.snapshot().generation();
     kernel
         .apply(

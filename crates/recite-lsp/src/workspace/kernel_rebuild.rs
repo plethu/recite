@@ -166,6 +166,7 @@ impl LspWorkspace {
                 let fresh;
                 let base = if let Some(old) = old.filter(|old| {
                     old.schema.schema() == schema.schema()
+                        && old.schema.is_unavailable() == schema.is_unavailable()
                         && old
                             .open_owners
                             .iter()
@@ -173,10 +174,13 @@ impl LspWorkspace {
                 }) {
                     old.kernel.as_ref()
                 } else {
-                    fresh = schema
-                        .schema()
-                        .cloned()
-                        .map_or_else(|| Ok(AuthoringKernel::new()), AuthoringKernel::with_schema)?;
+                    fresh = match schema.schema().cloned() {
+                        Some(schema) => AuthoringKernel::with_schema(schema)?,
+                        None if schema.is_unavailable() => {
+                            AuthoringKernel::with_unavailable_schema()
+                        }
+                        None => AuthoringKernel::new(),
+                    };
                     &fresh
                 };
                 let request = super::kernel::authoring_request(

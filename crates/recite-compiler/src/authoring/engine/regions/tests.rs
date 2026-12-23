@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use crate::authoring::{
     AuthoringKernel, AuthoringRequest, Interrupted, SavedDocument, WorkControl,
 };
+use crate::validation::state::SchemaEvidence;
 use recite_core::{DocumentKey, StableIdGenerator, StatementHeader};
 
 fn request(kernel: &AuthoringKernel, source: &str) -> AuthoringRequest {
@@ -92,7 +93,7 @@ fn invalid_cached_coordinates_fall_back_to_cold_analysis() {
         layer: DocumentLayer::Saved,
         version: None,
     };
-    let mut old = super::analyze(&document, None, None, &control).unwrap();
+    let mut old = super::analyze(&document, None, SchemaEvidence::Absent, &control).unwrap();
     let ranges = old.summary.region_ranges();
     Arc::make_mut(&mut old.summary).relocate_region(&ranges, |span| {
         span.start = recite_core::SourcePosition::new(u32::MAX, 1).unwrap();
@@ -103,8 +104,8 @@ fn invalid_cached_coordinates_fall_back_to_cold_analysis() {
         text: &edited,
         ..document
     };
-    let warm = super::analyze(&next, Some(&old), None, &control).unwrap();
-    let cold = super::analyze(&next, None, None, &control).unwrap();
+    let warm = super::analyze(&next, Some(&old), SchemaEvidence::Absent, &control).unwrap();
+    let cold = super::analyze(&next, None, SchemaEvidence::Absent, &control).unwrap();
     assert_eq!(warm.summary, cold.summary);
     assert_eq!(warm.project_facts, cold.project_facts);
     assert_eq!(warm.parse_diagnostics, cold.parse_diagnostics);

@@ -286,8 +286,8 @@ if [[ ! -f "$pinned_grammar_dir/grammar.js" || ! -f "$pinned_grammar_dir/test/fi
   echo "pinned grammar materialization is incomplete" >&2
   exit 1
 fi
-tree-sitter query --grammar-path "$pinned_grammar_dir" --captures "$query" "$fixture" >"$query_output"
-tree-sitter query --grammar-path "$pinned_grammar_dir" --captures "$query" "$pinned_grammar_dir/test/fixtures/capture-values.recite" >>"$query_output"
+XDG_CACHE_HOME="$pinned_grammar_dir/cache" tree-sitter query --grammar-path "$pinned_grammar_dir" --captures "$query" "$fixture" >"$query_output"
+XDG_CACHE_HOME="$pinned_grammar_dir/cache" tree-sitter query --grammar-path "$pinned_grammar_dir" --captures "$query" "$pinned_grammar_dir/test/fixtures/capture-values.recite" >>"$query_output"
 for capture in keyword punctuation.special label string.special variable.parameter; do
   if ! grep -Fq " - $capture," "$query_output"; then
     echo "Zed highlights query did not emit required capture @$capture" >&2

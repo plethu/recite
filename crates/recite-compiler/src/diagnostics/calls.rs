@@ -17,8 +17,8 @@ pub(crate) struct CallDiagnostics {
     pub(super) noun: &'static str,
     pub(super) unknown_function: CallContract<arguments::Function>,
     pub(super) wrong_arity: CallContract<arguments::FunctionExpectedActual>,
-    pub(super) wrong_argument_type: CallContract<arguments::FunctionIndexExpectedActual>,
-    pub(super) invalid_argument_value: CallContract<arguments::FunctionIndexExpectedValue>,
+    pub(super) wrong_argument_type: CallContract<arguments::FunctionArgumentExpectedActual>,
+    pub(super) invalid_argument_value: CallContract<arguments::FunctionArgumentExpectedValue>,
 }
 
 impl CallDiagnostics {
@@ -59,7 +59,7 @@ impl CallDiagnostics {
     pub(crate) fn wrong_argument_type(
         &self,
         function: &str,
-        index: usize,
+        argument: &str,
         expected: &SchemaTypeRef,
         actual: &str,
         span: SourceSpan,
@@ -68,14 +68,13 @@ impl CallDiagnostics {
         self.build(
             &self.wrong_argument_type,
             format!(
-                "argument {} for {} `{function}` expects {expected}, but got {actual}",
-                index + 1,
+                "argument `{argument}` for {} `{function}` expects {expected}, but got {actual}",
                 self.noun,
             ),
             span,
-            arguments::FunctionIndexExpectedActual {
+            arguments::FunctionArgumentExpectedActual {
                 function: function.to_owned(),
-                index: index + 1,
+                argument: argument.to_owned(),
                 expected,
                 actual: actual.to_owned(),
             },
@@ -85,7 +84,7 @@ impl CallDiagnostics {
     pub(crate) fn invalid_argument_value(
         &self,
         function: &str,
-        index: usize,
+        argument: &str,
         expected: &SchemaTypeRef,
         value: &str,
         span: SourceSpan,
@@ -94,14 +93,13 @@ impl CallDiagnostics {
         self.build(
             &self.invalid_argument_value,
             format!(
-                "argument {} for {} `{function}` uses unknown {expected} value `{value}`",
-                index + 1,
+                "argument `{argument}` for {} `{function}` uses unknown {expected} value `{value}`",
                 self.noun,
             ),
             span,
-            arguments::FunctionIndexExpectedValue {
+            arguments::FunctionArgumentExpectedValue {
                 function: function.to_owned(),
-                index: index + 1,
+                argument: argument.to_owned(),
                 expected,
                 value: value.to_owned(),
             },

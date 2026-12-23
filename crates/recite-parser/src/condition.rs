@@ -44,6 +44,7 @@ pub(crate) enum ParseErrorKind {
     ExpectedFunctionNameParen,
     ExpectedRightParen,
     ExpectedScalarArgument,
+    PositionalAfterNamed,
     UnexpectedTrailingTokens,
     NestingLimitExceeded,
 }
@@ -63,6 +64,9 @@ impl fmt::Display for ParseErrorKind {
             }
             Self::ExpectedRightParen => formatter.write_str("expected ')'"),
             Self::ExpectedScalarArgument => formatter.write_str("expected scalar argument"),
+            Self::PositionalAfterNamed => {
+                formatter.write_str("unnamed arguments must come before named ones")
+            }
             Self::UnexpectedTrailingTokens => formatter.write_str("unexpected trailing tokens"),
             Self::NestingLimitExceeded => write!(
                 formatter,

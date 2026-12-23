@@ -35,7 +35,11 @@ impl OracleSession<'_> {
     }
 
     pub(super) fn call(&self, call: &ast::ConditionCall) -> Result<HostValue, Rejection> {
-        let args: Vec<String> = call.args.iter().map(argument).collect();
+        let args: Vec<String> = call
+            .args
+            .iter()
+            .map(|given| argument(&given.value))
+            .collect();
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
         self.host
             .value(&call.function, &args)
@@ -47,7 +51,11 @@ pub(crate) fn effect_observation(effect: &Effect) -> EffectObservation {
     EffectObservation {
         mode: effect.mode,
         function: effect.function.clone(),
-        args: effect.args.iter().map(argument).collect(),
+        args: effect
+            .args
+            .iter()
+            .map(|given| argument(&given.value))
+            .collect(),
     }
 }
 

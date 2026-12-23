@@ -2,6 +2,7 @@
 //! that rule's diagnostic, wherever the broken statement is nested.
 
 use proptest::prelude::*;
+use recite_core::DiagnosticSeverity;
 use recite_testkit::{Actor, ArmSpec, Program, Scrutinee, Stage, Stmt, Target, program};
 
 use super::{compile_sources, schema};
@@ -188,6 +189,7 @@ proptest! {
         let codes: Vec<_> = report
             .diagnostics
             .iter()
+            .filter(|diagnostic| diagnostic.severity == DiagnosticSeverity::Error)
             .map(|diagnostic| diagnostic.code.as_str())
             .collect();
         // A rule broken in several places, such as two arms after `:case _`,

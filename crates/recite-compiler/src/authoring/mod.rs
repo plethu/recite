@@ -45,11 +45,11 @@ pub use coverage::{
     UnmetReason, UnmetRequirement, coverage_report, quoted, reached,
 };
 pub use edit::{
-    AuthoringEditError, AuthoringEditOperation, AuthoringEditPlan, EditPrecondition, HeldStatement,
-    HoldReason, InputDeclaration, InputsUpgrade, MigrationOutcome, ProjectMigration, ProjectTexts,
-    ProjectUpgrade, ProjectUpgradeError, SourceEdit, SourceFingerprint, SourceRange,
-    StableIdOccurrence, StableIdRefusal, StableIdTarget, UpgradeSchema, UpgradeSchemaAccess,
-    upgrade_project,
+    ArgumentNamesUpgrade, AuthoringEditError, AuthoringEditOperation, AuthoringEditPlan,
+    EditPrecondition, HeldStatement, HoldReason, InputDeclaration, InputsUpgrade, MigrationOutcome,
+    ProjectMigration, ProjectTexts, ProjectUpgrade, ProjectUpgradeError, SourceEdit,
+    SourceFingerprint, SourceRange, StableIdOccurrence, StableIdRefusal, StableIdTarget,
+    UpgradeSchema, UpgradeSchemaAccess, upgrade_project,
 };
 pub use fixture::{FixtureChecker, FixtureSource, OfferedChoice, WrittenId};
 pub use input::{AuthoringRequest, DocumentVersion, OpenDocument, SavedDocument};

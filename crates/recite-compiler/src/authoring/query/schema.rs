@@ -1,3 +1,5 @@
+#[path = "schema/arguments.rs"]
+mod arguments;
 #[path = "schema/dialogue.rs"]
 mod dialogue;
 #[path = "schema/inputs.rs"]
@@ -81,6 +83,10 @@ pub(super) fn complete_site(
         (Site::Effects(_), Some(schema)) => {
             metadata::effect_candidates(schema, kind, &span, &mut candidates);
         }
+        (Site::ArgumentName { call, .. }, Some(schema)) => {
+            arguments::name_candidates(schema, &call, &span, &mut candidates);
+        }
+        (Site::ArgumentValue { .. }, Some(_)) => return QueryResult::NoMatch,
         (Site::AvailabilityReasons { .. }, Some(schema)) => {
             metadata::reason_candidates(schema, kind, &span, &mut candidates);
         }
@@ -146,6 +152,7 @@ fn candidate_kind_rank(kind: CompletionCandidateKind) -> u8 {
         CompletionCandidateKind::ProjectionOutput => 11,
         CompletionCandidateKind::ProjectionLabel => 12,
         CompletionCandidateKind::Input => 13,
+        CompletionCandidateKind::ArgumentName => 14,
     }
 }
 
@@ -174,6 +181,9 @@ fn site_span_kind(site: &Site) -> (SourceSpan, CompletionCandidateKind) {
         }
         Site::Conditions { span, .. } => (span.clone(), CompletionCandidateKind::Condition),
         Site::Effects(span) => (span.clone(), CompletionCandidateKind::Effect),
+        Site::ArgumentName { span, .. } | Site::ArgumentValue { span, .. } => {
+            (span.clone(), CompletionCandidateKind::ArgumentName)
+        }
         Site::AvailabilityReasons { token, .. } => {
             (token.clone(), CompletionCandidateKind::AvailabilityReason)
         }

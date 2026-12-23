@@ -11,8 +11,21 @@ pub enum ConditionExpression {
 }
 
 impl ConditionExpression {
+    /// Visits every call in the expression, in source order.
+    pub fn visit_calls<'a>(&'a self, visitor: &mut impl FnMut(&'a ConditionCall)) {
+        match self {
+            Self::Call(call) => visitor(call),
+            Self::And(group) | Self::Or(group) => {
+                for expression in &group.expressions {
+                    expression.visit_calls(visitor);
+                }
+            }
+            Self::Not(unary) | Self::Grouped(unary) => unary.expression.visit_calls(visitor),
+        }
+    }
+
     #[must_use]
-    pub fn call(function: impl Into<String>, args: Vec<Argument>, span: SourceSpan) -> Self {
+    pub fn call(function: impl Into<String>, args: Vec<CallArgument>, span: SourceSpan) -> Self {
         Self::Call(ConditionCall::new(function, args, span))
     }
 
@@ -82,32 +95,81 @@ impl ConditionUnary {
 pub struct ConditionCall {
     pub function: String,
     pub function_span: Option<SourceSpan>,
-    pub args: Vec<Argument>,
-    pub arg_spans: Vec<SourceSpan>,
+    pub args: Vec<CallArgument>,
     pub span: SourceSpan,
 }
 
 impl ConditionCall {
     #[must_use]
-    pub fn new(function: impl Into<String>, args: Vec<Argument>, span: SourceSpan) -> Self {
+    pub fn new(function: impl Into<String>, args: Vec<CallArgument>, span: SourceSpan) -> Self {
         Self {
             function: function.into(),
             function_span: None,
             args,
-            arg_spans: Vec::new(),
             span,
         }
     }
 
     #[must_use]
-    pub fn with_source_spans(
-        mut self,
-        function_span: SourceSpan,
-        arg_spans: Vec<SourceSpan>,
-    ) -> Self {
+    pub fn with_function_span(mut self, function_span: SourceSpan) -> Self {
         self.function_span = Some(function_span);
-        self.arg_spans = arg_spans;
         self
+    }
+}
+
+/// One argument of a call, given by position or by its parameter's name.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CallArgument {
+    pub name: Option<ArgumentName>,
+    pub value: Argument,
+    /// Where the value is written, without the name.
+    pub value_span: Option<SourceSpan>,
+}
+
+impl CallArgument {
+    #[must_use]
+    pub fn with_name(mut self, name: ArgumentName) -> Self {
+        self.name = Some(name);
+        self
+    }
+
+    #[must_use]
+    pub fn with_value_span(mut self, span: SourceSpan) -> Self {
+        self.value_span = Some(span);
+        self
+    }
+}
+
+impl From<Argument> for CallArgument {
+    fn from(value: Argument) -> Self {
+        Self {
+            name: None,
+            value,
+            value_span: None,
+        }
+    }
+}
+
+impl From<ScalarValue> for CallArgument {
+    fn from(value: ScalarValue) -> Self {
+        Argument::from(value).into()
+    }
+}
+
+/// The parameter a named argument is for.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ArgumentName {
+    pub text: String,
+    pub span: SourceSpan,
+}
+
+impl ArgumentName {
+    #[must_use]
+    pub fn new(text: impl Into<String>, span: SourceSpan) -> Self {
+        Self {
+            text: text.into(),
+            span,
+        }
     }
 }
 

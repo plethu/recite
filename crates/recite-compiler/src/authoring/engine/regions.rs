@@ -2,7 +2,9 @@
 //! Only ranges into document-owned outputs survive a candidate commit.
 use std::ops::Range;
 
-use recite_core::{Diagnostic, schema::ProjectSchema};
+use recite_core::Diagnostic;
+
+use crate::validation::state::SchemaEvidence;
 use recite_parser::{LoweredSourceFile, SourceRegion, source_regions};
 
 use super::{DocumentAnalysis, EffectiveDocument};
@@ -134,7 +136,7 @@ impl RegionAnalysis<'_> {
 pub(super) fn analyze(
     document: &EffectiveDocument<'_>,
     previous: Option<&DocumentAnalysis>,
-    schema: Option<&ProjectSchema>,
+    schema: SchemaEvidence<'_>,
     control: &dyn WorkControl,
 ) -> Result<DocumentAnalysis, Interrupted> {
     let mut pending = Vec::new();
@@ -169,7 +171,7 @@ pub(super) fn analyze(
             };
             let input = ValidationInput::new(&lowered.source_file, participation);
             RegionAnalysis::Fresh(Box::new(FreshAnalysis {
-                summary: AuthoringSummary::from_source_file(&lowered.source_file, schema),
+                summary: AuthoringSummary::from_source_file(&lowered.source_file, schema.loaded()),
                 facts: ProjectFacts::collect(input),
                 parse: lowered.diagnostics,
                 local: validate_local(input, schema).diagnostics,

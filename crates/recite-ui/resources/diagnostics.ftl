@@ -41,6 +41,7 @@ diagnostic-parse-012 = { $reason ->
     [expected_function_name_paren] malformed effect statement: expected '(' after function name
     [expected_right_paren] malformed effect statement: expected ')'
     [expected_scalar_argument] malformed effect statement: expected scalar argument
+    [positional_after_named] malformed effect statement: unnamed arguments must come before named ones
     [unexpected_trailing_tokens] malformed effect statement: unexpected trailing tokens
    *[other] malformed effect statement: invalid syntax
 }
@@ -55,6 +56,7 @@ diagnostic-parse-013 = { $reason ->
     [expected_function_name_paren] malformed condition expression: expected '(' after function name
     [expected_right_paren] malformed condition expression: expected ')'
     [expected_scalar_argument] malformed condition expression: expected scalar argument
+    [positional_after_named] malformed condition expression: unnamed arguments must come before named ones
     [unexpected_trailing_tokens] malformed condition expression: unexpected trailing tokens
    *[other] malformed condition expression: invalid syntax
 }
@@ -132,6 +134,13 @@ diagnostic-validate-054-help = use a variant the enum declares, or add this one 
 diagnostic-validate-054-help-suggestion = did you mean `{$suggestion}`?
 diagnostic-validate-055 = match on enum `{$enum}` has no arm for {$missing}
 diagnostic-validate-055-help = add an arm for each missing variant, or add `:case _` as the last arm
+diagnostic-validate-056 = `{$function}` has no parameter `{$name}`; it takes {$parameters}
+diagnostic-validate-057 = `{$function}` is given `{$name}` more than once
+diagnostic-validate-058 = `{$function}` needs a value for `{$name}`
+diagnostic-validate-059 = `{$function}` can't use named arguments without a schema
+diagnostic-validate-059-help = set `schema` in recite.project.toml, pass `--schema`, or write the arguments in order without names
+diagnostic-validate-060 = `{$function}` takes more than one {$type_ref}, and this call relies on their order
+diagnostic-validate-060-help = name the arguments, starting with `{$name}=`; `recite project upgrade` adds the names
 
 # Compiler diagnostic primary presentations. These resources are deliberately
 # kept beside the parser presentations; their exact arguments come from the
@@ -275,10 +284,10 @@ diagnostic-validate-018 = effect `{$function}` expects {$expected} { $expected -
    *[other] arguments
 }, but got {$actual}
 diagnostic-validate-018-help = match the effect parameters declared in the project schema manifest
-diagnostic-validate-019 = argument {$index} for effect `{$function}` expects {$expected}, but got {$actual}
+diagnostic-validate-019 = argument `{$argument}` for effect `{$function}` expects {$expected}, but got {$actual}
 diagnostic-validate-020 = effect `{$function}` does not support {$mode} mode
 diagnostic-validate-020-help = use a mode declared for this effect in the project schema manifest
-diagnostic-validate-021 = argument {$index} for effect `{$function}` uses unknown {$expected} value `{$value}`
+diagnostic-validate-021 = argument `{$argument}` for effect `{$function}` uses unknown {$expected} value `{$value}`
 diagnostic-validate-021-help = use a value exported in the project schema manifest
 diagnostic-validate-022 = unknown inline markup tag `{$tag}`
 diagnostic-validate-022-help = declare the tag in the project schema manifest or remove the markup
@@ -318,8 +327,8 @@ diagnostic-validate-035 = condition `{$function}` expects {$expected} { $expecte
    *[other] arguments
 }, but got {$actual}
 diagnostic-validate-035-help = match the condition parameters declared in the project schema manifest
-diagnostic-validate-036 = argument {$index} for condition `{$function}` expects {$expected}, but got {$actual}
-diagnostic-validate-037 = argument {$index} for condition `{$function}` uses unknown {$expected} value `{$value}`
+diagnostic-validate-036 = argument `{$argument}` for condition `{$function}` expects {$expected}, but got {$actual}
+diagnostic-validate-037 = argument `{$argument}` for condition `{$function}` uses unknown {$expected} value `{$value}`
 diagnostic-validate-037-help = use a value exported in the project schema manifest
 diagnostic-validate-038-bool = condition `{$function}` returns {$actual}, but bool is required
 diagnostic-validate-038-enum = condition `{$function}` returns {$actual}, but enum is required
@@ -1168,6 +1177,21 @@ diagnostic-validate-054-remediation-001 = Use a variant the enum declares, or ad
 diagnostic-validate-055-meaning = A `:match` has no `:case _` and leaves variants of the scrutinee's enum without an arm.
 diagnostic-validate-055-cause-001 = A variant was added to the schema enum, or an arm was never written for it.
 diagnostic-validate-055-remediation-001 = Add an arm for each missing variant, or add `:case _` as the last arm.
+diagnostic-validate-056-meaning = A condition or effect has no parameter with this name.
+diagnostic-validate-056-cause-001 = The name is misspelled, or the parameter was renamed or removed in the schema.
+diagnostic-validate-056-remediation-001 = Use one of the listed parameters, or add this one to the schema.
+diagnostic-validate-057-meaning = A condition or effect is given the same argument more than once.
+diagnostic-validate-057-cause-001 = A name is repeated, or names a parameter that an unnamed argument already fills.
+diagnostic-validate-057-remediation-001 = Keep one value for the parameter.
+diagnostic-validate-058-meaning = A condition or effect with named arguments is missing one.
+diagnostic-validate-058-cause-001 = The argument was left out, or a parameter was added to the schema.
+diagnostic-validate-058-remediation-001 = Add the missing argument.
+diagnostic-validate-059-meaning = A condition or effect names its arguments, but there is no schema to match them to.
+diagnostic-validate-059-cause-001 = The project has no schema, or the command was not given one.
+diagnostic-validate-059-remediation-001 = Set `schema` in recite.project.toml, pass `--schema`, or write the arguments in order without names.
+diagnostic-validate-060-meaning = Two arguments of the same type are given without names.
+diagnostic-validate-060-cause-001 = Reordering the schema's parameters would swap them, and the dialogue would still compile.
+diagnostic-validate-060-remediation-001 = Name the arguments, or run `recite project upgrade` to add the names.
 
 diagnostic-import-001 = Invalid import input: {$detail}
 diagnostic-import-002 = Not imported: {$detail}

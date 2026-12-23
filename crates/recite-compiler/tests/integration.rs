@@ -100,6 +100,8 @@ mod generated_programs;
 mod messagepack_compile;
 #[path = "model_compile.rs"]
 mod model_compile;
+#[path = "named_arguments.rs"]
+mod named_arguments;
 #[path = "pot_extraction.rs"]
 mod pot_extraction;
 #[path = "schema_ingress.rs"]

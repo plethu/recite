@@ -3,12 +3,12 @@ use std::collections::BTreeSet;
 use recite_core::{
     SourceExtent, SourceSpan,
     ast::{
-        Argument, Block, ConditionCall, ConditionExpression, MatchPattern, SourceFile,
-        SourceMetadata, SourceMetadataScalar, SourceMetadataValue, Statement,
+        Argument, Block, CallArgument, ConditionCall, ConditionExpression, MatchPattern,
+        SourceFile, SourceMetadata, SourceMetadataScalar, SourceMetadataValue, Statement,
     },
     schema::{
-        ConditionReturnType, ParameterDefinition, ProjectSchema, SchemaTypeDefinition,
-        SchemaTypeRef,
+        ArgumentPlaces, ConditionReturnType, ParameterDefinition, ProjectSchema,
+        SchemaTypeDefinition, SchemaTypeRef,
     },
 };
 
@@ -96,7 +96,7 @@ impl<'a> Highlights<'a> {
                 if let (Some(_), Some(span)) = (params, &effect.function_span) {
                     self.push(HighlightKind::Effect, span);
                 }
-                self.arguments(&effect.args, &effect.arg_spans, params);
+                self.arguments(&effect.args, params);
             }
             Statement::Divert(_) | Statement::Comment(_) => {}
         }
@@ -125,22 +125,19 @@ impl<'a> Highlights<'a> {
         if let (Some(_), Some(span)) = (params, &call.function_span) {
             self.push(HighlightKind::Condition, span);
         }
-        self.arguments(&call.args, &call.arg_spans, params);
+        self.arguments(&call.args, params);
     }
 
     /// Identifier arguments that name a speaker or enum value their parameter expects.
-    fn arguments(
-        &mut self,
-        args: &[Argument],
-        spans: &[SourceSpan],
-        params: Option<&'a [ParameterDefinition]>,
-    ) {
+    fn arguments(&mut self, args: &[CallArgument], params: Option<&'a [ParameterDefinition]>) {
         let (Some(schema), Some(params)) = (self.schema, params) else {
             return;
         };
-        for ((arg, span), param) in args.iter().zip(spans).zip(params) {
-            if let Argument::Identifier(name) = arg
-                && let Some(kind) = named_kind(schema, &param.type_ref, name)
+        let places = ArgumentPlaces::new(params, args);
+        for (argument, place) in args.iter().zip(places.parameters()) {
+            if let (Argument::Identifier(name), Some(span), Ok(parameter)) =
+                (&argument.value, &argument.value_span, place)
+                && let Some(kind) = named_kind(schema, &params[*parameter].type_ref, name)
             {
                 self.push(kind, span);
             }

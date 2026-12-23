@@ -17,7 +17,7 @@ impl Validator<'_> {
         {
             return;
         }
-        let Some(schema) = self.schema else {
+        let Some(schema) = self.schema.loaded() else {
             return;
         };
         // An unknown scrutinee or a non-enum return is reported by the

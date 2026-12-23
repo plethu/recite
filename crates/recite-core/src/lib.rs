@@ -122,7 +122,7 @@ pub use diagnostic::{
     DiagnosticExplanation, DiagnosticPresentationContract,
     DiagnosticPresentationContractRegistryError, DiagnosticSeverity, RelatedSpan,
     auxiliary_contract_for, contract_for, contracts_for_code, default_presentation_id_for_code,
-    explain_diagnostic_code, known_diagnostic_explanations,
+    explain_diagnostic_code, has_errors, known_diagnostic_explanations,
     migrated_diagnostic_auxiliary_presentation_contracts,
     migrated_diagnostic_presentation_contracts, presentation_for, suggest_diagnostic_code,
     validate_auxiliary_diagnostic_presentation_contracts,

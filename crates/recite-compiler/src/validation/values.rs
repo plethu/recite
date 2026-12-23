@@ -1,6 +1,6 @@
 use recite_core::{
     ScalarValue,
-    ast::{Argument, SourceMetadataScalar, SourceMetadataValue},
+    ast::{Argument, CallArgument, SourceMetadataScalar, SourceMetadataValue},
 };
 
 pub(super) fn source_metadata_value_has_non_finite_float(value: &SourceMetadataValue) -> bool {
@@ -12,8 +12,8 @@ pub(super) fn source_metadata_value_has_non_finite_float(value: &SourceMetadataV
     }
 }
 
-pub(super) fn argument_has_non_finite_float(argument: &Argument) -> bool {
-    match argument {
+pub(super) fn argument_has_non_finite_float(argument: &CallArgument) -> bool {
+    match &argument.value {
         Argument::Identifier(_) => false,
         Argument::Value(value) => scalar_has_non_finite_float(value),
     }

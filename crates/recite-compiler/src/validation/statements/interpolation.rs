@@ -97,7 +97,7 @@ impl<'a> Validator<'a> {
         placeholders: &BTreeSet<String>,
         reported: &[&str],
     ) {
-        let Some(schema) = self.schema else {
+        let Some(schema) = self.schema.loaded() else {
             return;
         };
         for name in placeholders {
@@ -158,7 +158,7 @@ impl<'a> Validator<'a> {
     }
 
     fn validate_plural_input_type(&mut self, input: &PluralInput, span: SourceSpan) {
-        let Some(schema) = self.schema else {
+        let Some(schema) = self.schema.loaded() else {
             return;
         };
         let error = match schema.inputs.get(&input.name) {

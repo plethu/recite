@@ -61,7 +61,7 @@ pub(super) fn compile_sources(
     )
     .asset()
     .map_err(failure)?;
-    prop_assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    prop_assert!(report.is_ok(), "{:?}", report.diagnostics);
     report
         .asset
         .map(|asset| asset.dialogue)

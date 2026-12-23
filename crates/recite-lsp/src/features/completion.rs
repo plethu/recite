@@ -172,6 +172,14 @@ fn completion_item(
                 catalog.text(MsgId::LspCompletionEffectDocumentation),
             ));
         }
+        CompletionCandidateKind::ArgumentName => {
+            let CompletionCandidateDetail::Argument { type_ref, assigned } = candidate.detail()
+            else {
+                return None;
+            };
+            item.insert_text = (!assigned).then(|| format!("{}=", candidate.name()));
+            item.detail = Some(type_ref.to_string());
+        }
         CompletionCandidateKind::AvailabilityReason => {
             let CompletionCandidateDetail::AvailabilityReason {
                 template,
@@ -224,7 +232,9 @@ fn candidate_kind(kind: CompletionCandidateKind) -> CompletionItemKind {
         CompletionCandidateKind::Speaker | CompletionCandidateKind::AvailabilityReason => {
             CompletionItemKind::CONSTANT
         }
-        CompletionCandidateKind::MetadataKey => CompletionItemKind::FIELD,
+        CompletionCandidateKind::MetadataKey | CompletionCandidateKind::ArgumentName => {
+            CompletionItemKind::FIELD
+        }
         CompletionCandidateKind::MetadataValue | CompletionCandidateKind::ProjectionOutput => {
             CompletionItemKind::VALUE
         }

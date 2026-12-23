@@ -116,6 +116,8 @@ pub enum CompletionSiteKind {
     MetadataValue,
     Condition,
     Effect,
+    ArgumentName,
+    ArgumentValue,
     AvailabilityReason,
     Input,
 }

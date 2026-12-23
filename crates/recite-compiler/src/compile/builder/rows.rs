@@ -18,7 +18,7 @@ use recite_core::{
 use super::AssetBuilder;
 use crate::compile::CompileError;
 use crate::compile::convert::{
-    compile_argument, compile_choice_echo, compile_condition_expression,
+    compile_arguments, compile_choice_echo, compile_condition_expression,
     compile_interpolation_bindings, compile_match_pattern, effect_id_for, required_choice_id,
     required_line_id,
 };
@@ -80,7 +80,8 @@ impl AssetBuilder<'_> {
         let availability_requirement = choice
             .availability_requirement
             .as_ref()
-            .map(|requirement| compile_condition_expression(&requirement.condition));
+            .map(|requirement| compile_condition_expression(&requirement.condition, self.schema))
+            .transpose()?;
         let availability_requirement_source_text = choice
             .availability_requirement
             .as_ref()
@@ -180,11 +181,15 @@ impl AssetBuilder<'_> {
     ) -> Result<EffectIndex, CompileError> {
         let index = EffectIndex::new(usize_to_u32("effects", self.effects.len())?);
         let source_map = self.push_source_map(&effect.span)?;
+        let params = self
+            .schema
+            .and_then(|schema| schema.effects.get(&effect.function))
+            .map(|definition| definition.params.as_slice());
         self.effects.push(CompiledEffect {
             id: effect_id_for(effect)?,
             mode: effect.mode,
             function: effect.function.clone(),
-            args: effect.args.iter().map(compile_argument).collect(),
+            args: compile_arguments(&effect.function, &effect.args, params)?,
             source_map,
         });
 

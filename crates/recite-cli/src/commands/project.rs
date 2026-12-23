@@ -37,10 +37,7 @@ fn project_check(
 ) -> Result<(), CliError> {
     let diagnostics = validate(project_root)?;
     let reported = report_diagnostics(stderr, messages, diagnostics.iter())?;
-    if diagnostics
-        .iter()
-        .any(|diagnostic| diagnostic.severity == recite_core::DiagnosticSeverity::Error)
-    {
+    if recite_core::has_errors(&diagnostics) {
         return Err(CliError::Diagnostics);
     }
     if reported == 0 {

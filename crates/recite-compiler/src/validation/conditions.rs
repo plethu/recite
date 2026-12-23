@@ -1,10 +1,10 @@
 use recite_core::{
     SourceSpan,
-    ast::{Argument, Choice, ConditionCall, ConditionExpression},
-    schema::{ConditionDefinition, ConditionReturnType, SchemaTypeRef},
+    ast::{Choice, ConditionCall, ConditionExpression},
+    schema::ConditionReturnType,
 };
 
-use super::arguments::{ArgumentMismatch, check_argument};
+use super::arguments::Call;
 use super::state::Validator;
 use crate::diagnostics;
 
@@ -48,7 +48,7 @@ impl Validator<'_> {
                 ));
         }
 
-        let Some(schema) = self.schema else {
+        let Some(schema) = self.schema.loaded() else {
             return;
         };
         let Some(definition) = schema.availability_reasons.get(&reason.reason_id) else {
@@ -70,7 +70,13 @@ impl Validator<'_> {
     }
 
     fn validate_condition_call_schema(&mut self, call: &ConditionCall, requires_bool: bool) {
-        let Some(schema) = self.schema else {
+        let arguments = Call {
+            function: &call.function,
+            args: &call.args,
+            span: &call.span,
+        };
+        let Some(schema) = self.schema.loaded() else {
+            self.reject_named_arguments_without_schema(&arguments);
             return;
         };
 
@@ -81,14 +87,13 @@ impl Validator<'_> {
             );
             return;
         };
-        let definition = definition.clone();
 
-        self.validate_condition_arity(call, &definition);
-        for (index, (argument, parameter)) in
-            call.args.iter().zip(definition.params.iter()).enumerate()
-        {
-            self.validate_condition_argument(call, index, argument, &parameter.type_ref);
-        }
+        self.validate_call_arguments(
+            schema,
+            &arguments,
+            &definition.params,
+            &diagnostics::CONDITION_CALLS,
+        );
 
         match (&definition.returns, requires_bool) {
             (ConditionReturnType::Bool, true) | (ConditionReturnType::Enum(_), false) => {}
@@ -110,55 +115,10 @@ impl Validator<'_> {
                 )),
         }
     }
-
-    fn validate_condition_arity(&mut self, call: &ConditionCall, definition: &ConditionDefinition) {
-        let actual = call.args.len();
-        let expected = definition.params.len();
-        if actual == expected {
-            return;
-        }
-
-        let span = if actual > expected {
-            condition_arg_span(call, expected)
-        } else {
-            call.span.clone()
-        };
-        self.diagnostics
-            .push(diagnostics::CONDITION_CALLS.wrong_arity(&call.function, expected, actual, span));
-    }
-
-    fn validate_condition_argument(
-        &mut self,
-        call: &ConditionCall,
-        index: usize,
-        argument: &Argument,
-        type_ref: &SchemaTypeRef,
-    ) {
-        let Some(schema) = self.schema else {
-            return;
-        };
-        let Err(mismatch) = check_argument(schema, argument, type_ref) else {
-            return;
-        };
-        let span = condition_arg_span(call, index);
-        self.diagnostics.push(match mismatch {
-            ArgumentMismatch::WrongType(actual) => diagnostics::CONDITION_CALLS
-                .wrong_argument_type(&call.function, index, type_ref, actual, span),
-            ArgumentMismatch::UnknownValue(value) => diagnostics::CONDITION_CALLS
-                .invalid_argument_value(&call.function, index, type_ref, value, span),
-        });
-    }
 }
 
 fn condition_function_span(call: &ConditionCall) -> SourceSpan {
     call.function_span
         .clone()
-        .unwrap_or_else(|| call.span.clone())
-}
-
-fn condition_arg_span(call: &ConditionCall, index: usize) -> SourceSpan {
-    call.arg_spans
-        .get(index)
-        .cloned()
         .unwrap_or_else(|| call.span.clone())
 }

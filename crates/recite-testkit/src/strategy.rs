@@ -99,6 +99,7 @@ fn effect() -> impl Strategy<Value = EffectSpec> {
         3 => (mode, actor()).prop_map(|(mode, actor)| EffectSpec::Note(mode, actor)),
         1 => Just(EffectSpec::Ping),
         1 => actor().prop_map(EffectSpec::Grant),
+        1 => (actor(), actor()).prop_map(|(from, to)| EffectSpec::Pass(from, to)),
     ]
 }
 

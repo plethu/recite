@@ -17,12 +17,37 @@ use super::project::{
 use super::suggest::Names;
 use crate::diagnostics;
 
+/// What a check knows of the project's schema.
+#[derive(Clone, Copy)]
+pub(crate) enum SchemaEvidence<'a> {
+    /// The project has none.
+    Absent,
+    /// The project may have one, but it couldn't be loaded.
+    Unavailable,
+    Loaded(&'a ProjectSchema),
+}
+
+impl<'a> SchemaEvidence<'a> {
+    pub(crate) fn loaded(self) -> Option<&'a ProjectSchema> {
+        match self {
+            Self::Loaded(schema) => Some(schema),
+            Self::Absent | Self::Unavailable => None,
+        }
+    }
+}
+
+impl<'a> From<Option<&'a ProjectSchema>> for SchemaEvidence<'a> {
+    fn from(schema: Option<&'a ProjectSchema>) -> Self {
+        schema.map_or(Self::Absent, Self::Loaded)
+    }
+}
+
 pub(crate) struct Validator<'a> {
     pub(super) phase: ValidationPhase,
     pub(super) stable_ids_complete: bool,
     pub(crate) source_files: Vec<ValidationInput<'a>>,
     pub(crate) diagnostics: Vec<Diagnostic>,
-    pub(super) schema: Option<&'a ProjectSchema>,
+    pub(super) schema: SchemaEvidence<'a>,
     pub(super) project_complete: bool,
     pub(super) participation: super::participation::ValidationParticipation,
     pub(super) blocks: BTreeMap<&'a str, BTreeSet<&'a str>>,
@@ -45,14 +70,14 @@ impl<'a> Validator<'a> {
     ) -> Self {
         Self::for_phase(
             source_files,
-            schema,
+            schema.into(),
             project_complete,
             ValidationPhase::Complete,
         )
     }
     pub(super) fn for_phase(
         source_files: impl IntoIterator<Item = ValidationInput<'a>>,
-        schema: Option<&'a ProjectSchema>,
+        schema: SchemaEvidence<'a>,
         project_complete: bool,
         phase: ValidationPhase,
     ) -> Self {
@@ -137,7 +162,7 @@ impl<'a> Validator<'a> {
             stable_ids_complete: true,
             source_files: Vec::new(),
             diagnostics: Vec::new(),
-            schema,
+            schema: schema.into(),
             project_complete: true,
             participation: ValidationParticipation::all_complete(),
             blocks: BTreeMap::new(),

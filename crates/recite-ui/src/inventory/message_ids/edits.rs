@@ -48,6 +48,8 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliHelpArgUpgradeDryRun => Some("cli-help-arg-upgrade-dry-run"),
         super::MsgId::CliUpgradeMoved => Some("cli-upgrade-moved"),
         super::MsgId::CliUpgradeWouldMove => Some("cli-upgrade-would-move"),
+        super::MsgId::CliUpgradeNamed => Some("cli-upgrade-named"),
+        super::MsgId::CliUpgradeWouldName => Some("cli-upgrade-would-name"),
         super::MsgId::CliUpgradeNothing => Some("cli-upgrade-nothing"),
         super::MsgId::CliUpgradeDeclared => Some("cli-upgrade-declared"),
         super::MsgId::CliUpgradeWouldDeclare => Some("cli-upgrade-would-declare"),

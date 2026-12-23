@@ -149,6 +149,9 @@ impl Program {
                             crate::Actor::Player,
                         ),
                         crate::EffectSpec::Grant(actor) => crate::EffectSpec::Grant(other(actor)),
+                        crate::EffectSpec::Pass(from, to) => {
+                            crate::EffectSpec::Pass(to, other(from))
+                        }
                     };
                     true
                 }

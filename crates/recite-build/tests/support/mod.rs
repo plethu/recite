@@ -26,7 +26,7 @@ pub(super) fn project(
     std::fs::write(directory.path().join("recite.project.toml"), manifest)?;
     let mut source = String::from(":: start default speaker=hazel\n> @ffee6p8\n  Bonjour, café.\n");
     if with_schema {
-        source.push_str("? requires=(trust_gte(hazel, rhea, 3)) reason=innkeeper_trust_hint @z58rq7p\n  What's the news?\n  -> dialogue/other.recite::other\n");
+        source.push_str("? requires=(trust_gte(hazel, actor_b=rhea, threshold=3)) reason=innkeeper_trust_hint @z58rq7p\n  What's the news?\n  -> dialogue/other.recite::other\n");
     }
     source.push_str("-> dialogue/other.recite::other\n");
     std::fs::write(directory.path().join("dialogue/start.recite"), source)?;

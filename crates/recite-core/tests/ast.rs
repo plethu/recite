@@ -54,7 +54,7 @@ fn source_ast_represents_dialogue_constructs_with_spans() {
 fn condition_expressions_preserve_composite_spans() {
     let completed = ConditionExpression::call(
         "thread_completed",
-        vec![Argument::identifier("rhea_job_response")],
+        vec![Argument::identifier("rhea_job_response").into()],
         span(3, 9),
     );
     let grouped = ConditionExpression::grouped(completed, span(3, 8));
@@ -62,8 +62,8 @@ fn condition_expressions_preserve_composite_spans() {
     let known = ConditionExpression::call(
         "familiarity_gte",
         vec![
-            Argument::identifier("hazel"),
-            Argument::identifier("rhea"),
+            Argument::identifier("hazel").into(),
+            Argument::identifier("rhea").into(),
             ScalarValue::from(3_i64).into(),
         ],
         span(3, 40),
@@ -153,8 +153,8 @@ fn representative_source_file() -> SourceFile {
         ConditionExpression::call(
             "familiarity_gte",
             vec![
-                Argument::identifier("hazel"),
-                Argument::identifier("innkeeper"),
+                Argument::identifier("hazel").into(),
+                Argument::identifier("innkeeper").into(),
                 ScalarValue::from(3_i64).into(),
             ],
             span(7, 19),
@@ -182,7 +182,7 @@ fn representative_source_file() -> SourceFile {
         ConditionExpression::not(
             ConditionExpression::call(
                 "thread_completed",
-                vec![Argument::identifier("rhea_job_response")],
+                vec![Argument::identifier("rhea_job_response").into()],
                 span(11, 5),
             ),
             span(11, 1),
@@ -203,7 +203,7 @@ fn representative_source_file() -> SourceFile {
     let match_branch = MatchBranch::new(
         ConditionCall::new(
             "thread_stage",
-            vec![Argument::identifier("rhea_job_response")],
+            vec![Argument::identifier("rhea_job_response").into()],
             span(18, 8),
         ),
         vec![
@@ -219,8 +219,8 @@ fn representative_source_file() -> SourceFile {
                         EffectMode::Deferred,
                         "advance_thread",
                         vec![
-                            Argument::identifier("rhea_job_response"),
-                            Argument::identifier("tired"),
+                            Argument::identifier("rhea_job_response").into(),
+                            Argument::identifier("tired").into(),
                         ],
                         span(21, 7),
                     )),
@@ -252,13 +252,13 @@ fn representative_source_file() -> SourceFile {
                     Statement::Effect(Effect::new(
                         EffectMode::Immediate,
                         "play_sfx",
-                        vec![Argument::identifier("snap")],
+                        vec![Argument::identifier("snap").into()],
                         span(16, 1),
                     )),
                     Statement::Effect(Effect::new(
                         EffectMode::Blocking,
                         "mark_map",
-                        vec![Argument::identifier("old_watchtower")],
+                        vec![Argument::identifier("old_watchtower").into()],
                         span(17, 1),
                     )),
                     Statement::Match(match_branch),

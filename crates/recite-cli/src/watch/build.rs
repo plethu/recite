@@ -6,6 +6,7 @@ use recite_compiler::authoring::{
     PublishOutcome, RecoveryNeeded,
 };
 use recite_config::discover_project;
+use recite_core::has_errors;
 
 use super::events::WatchState;
 use super::{
@@ -206,7 +207,7 @@ where
                 telemetry: result.telemetry().clone(),
             });
         }
-        if !result.diagnostics().is_empty() {
+        if has_errors(result.diagnostics()) {
             return if recovery.is_empty() {
                 Ok(BuildStatus::Diagnostics {
                     telemetry: result.telemetry().clone(),

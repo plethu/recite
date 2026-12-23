@@ -1,5 +1,5 @@
 //! Outputs of one fully checked compilation.
-use recite_core::{Diagnostic, compiled::CompiledDialogue, po::PotDocument};
+use recite_core::{Diagnostic, compiled::CompiledDialogue, has_errors, po::PotDocument};
 
 /// Output of [`CompileRequest::asset`](super::CompileRequest::asset) and
 /// [`compile_inputs`](super::compile_inputs).
@@ -12,13 +12,13 @@ pub struct CompileReport {
 impl CompileReport {
     #[must_use]
     pub fn is_ok(&self) -> bool {
-        self.diagnostics.is_empty() && self.asset.is_some()
+        !has_errors(&self.diagnostics) && self.asset.is_some()
     }
 }
 
 /// Result of compiling only the runtime-facing canonical MessagePack bytes.
 ///
-/// Content diagnostics prevent output, just as in [`CompileReport`]. This
+/// Content errors prevent output, just as in [`CompileReport`]. This
 /// operation performs complete compilation and validation without retaining
 /// the compiled model or producing inspection JSON.
 #[non_exhaustive]
@@ -31,7 +31,7 @@ pub struct MessagepackCompileReport {
 impl MessagepackCompileReport {
     #[must_use]
     pub fn is_ok(&self) -> bool {
-        self.diagnostics.is_empty() && self.messagepack.is_some()
+        !has_errors(&self.diagnostics) && self.messagepack.is_some()
     }
 }
 
@@ -39,7 +39,7 @@ impl MessagepackCompileReport {
 ///
 /// No asset bytes, inspection JSON or canonical fingerprint are produced.
 /// Encode the model with the core codec to validate its compiled payload and
-/// produce canonical runtime bytes. Content diagnostics prevent output.
+/// produce canonical runtime bytes. Content errors prevent output.
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ModelCompileReport {
@@ -50,7 +50,7 @@ pub struct ModelCompileReport {
 impl ModelCompileReport {
     #[must_use]
     pub fn is_ok(&self) -> bool {
-        self.diagnostics.is_empty() && self.dialogue.is_some()
+        !has_errors(&self.diagnostics) && self.dialogue.is_some()
     }
 }
 
@@ -72,7 +72,7 @@ pub struct CataloguedModel {
 
 /// Output of [`CompileRequest::catalogued_model`](super::CompileRequest::catalogued_model).
 ///
-/// Complete source/schema diagnostics prevent both outputs.
+/// Source and schema errors prevent both outputs.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct CataloguedModelCompileReport {

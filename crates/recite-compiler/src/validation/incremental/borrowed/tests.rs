@@ -18,7 +18,12 @@ fn legacy(facts: &[&ProjectFacts], complete: bool, stable: bool) -> Vec<Diagnost
         .iter()
         .zip(facts)
         .map(|(source, facts)| ValidationInput::new(source, facts.participation));
-    let mut validator = Validator::for_phase(inputs, None, complete, ValidationPhase::Project);
+    let mut validator = Validator::for_phase(
+        inputs,
+        SchemaEvidence::Absent,
+        complete,
+        ValidationPhase::Project,
+    );
     validator.stable_ids_complete = stable;
     for input in validator.source_files.clone() {
         validator.validate_source_file(input);

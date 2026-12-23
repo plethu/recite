@@ -23,6 +23,7 @@ use crate::error::{CliError, SchemaSourceRefusal};
 use crate::fs::display_path;
 use crate::i18n::{Messages, MsgId};
 
+mod argument_names;
 mod files;
 mod fixtures;
 mod host_rust;
@@ -85,6 +86,9 @@ pub(super) fn run(
     for outcome in &upgrade.outcomes {
         reported |= match outcome {
             MigrationOutcome::Inputs(inputs) => inputs::report(inputs, report, stderr, messages)?,
+            MigrationOutcome::ArgumentNames(names) => {
+                argument_names::report(names, report, stderr, messages)?
+            }
         };
     }
     reported |= fixtures::report(&notes, stderr, messages)?;

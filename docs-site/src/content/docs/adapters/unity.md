@@ -83,8 +83,9 @@ mismatched arguments. In tests, check that `runner.UnhandledCalls(asset)` is emp
 can't be handled, the runner raises **Effect Failed** and the conversation continues.
 
 Schema enums become C# enums and speakers become constants on `Speakers`. Registry IDs stay strings.
-Arguments are passed in schema order, so swapping two parameters of the same type changes what
-existing dialogue does.
+If a call takes two arguments of the same type,
+[name them](/reference/source-format/#naming-arguments) in dialogue so reordering the schema can't
+swap them.
 
 You can still match effects by name in `Output` and register conditions by name on `runner.Service`.
 Once you add a typed effect, call `runner.LeaveEffect("name")` for each effect you still handle in

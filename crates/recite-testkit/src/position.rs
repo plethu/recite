@@ -280,7 +280,7 @@ fn call(call: &recite_core::ast::ConditionCall) -> String {
     let args: Vec<String> = call
         .args
         .iter()
-        .map(|argument| format!("{argument:?}"))
+        .map(|argument| format!("{:?}", argument.value))
         .collect();
     format!("{}({})", call.function, args.join(", "))
 }

@@ -29,7 +29,8 @@ pub const SCHEMA_JSON: &str = r#"{
   "effects": {
     "note": {"modes": ["immediate", "deferred", "blocking"], "params": [{"name": "who", "type": "enum:actor"}]},
     "ping": {"modes": ["immediate"], "params": []},
-    "grant": {"modes": ["blocking"], "params": [{"name": "who", "type": "enum:actor"}]}
+    "grant": {"modes": ["blocking"], "params": [{"name": "who", "type": "enum:actor"}]},
+    "pass": {"modes": ["immediate"], "params": [{"name": "from", "type": "enum:actor"}, {"name": "to", "type": "enum:actor"}]}
   }
 }"#;
 
@@ -132,6 +133,8 @@ pub enum EffectSpec {
     Note(EffectMode, Actor),
     Ping,
     Grant(Actor),
+    /// Two arguments of one type, which only their order tells apart.
+    Pass(Actor, Actor),
 }
 
 impl EffectSpec {
@@ -139,7 +142,7 @@ impl EffectSpec {
     pub fn mode(self) -> EffectMode {
         match self {
             Self::Note(mode, _) => mode,
-            Self::Ping => EffectMode::Immediate,
+            Self::Ping | Self::Pass(..) => EffectMode::Immediate,
             Self::Grant(_) => EffectMode::Blocking,
         }
     }
@@ -150,14 +153,16 @@ impl EffectSpec {
             Self::Note(..) => "note",
             Self::Ping => "ping",
             Self::Grant(_) => "grant",
+            Self::Pass(..) => "pass",
         }
     }
 
     #[must_use]
-    pub fn actor(self) -> Option<Actor> {
+    pub fn actors(self) -> Vec<Actor> {
         match self {
-            Self::Note(_, actor) | Self::Grant(actor) => Some(actor),
-            Self::Ping => None,
+            Self::Note(_, actor) | Self::Grant(actor) => vec![actor],
+            Self::Ping => Vec::new(),
+            Self::Pass(from, to) => vec![from, to],
         }
     }
 }

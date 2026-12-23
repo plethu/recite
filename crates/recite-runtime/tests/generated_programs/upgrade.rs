@@ -22,8 +22,9 @@ fn upgraded(sources: &[(String, String)]) -> Result<Vec<(String, String)>, TestC
         upgrade_project(texts, UpgradeSchema::ReadOnly(Box::new(schema()))).map_err(failure)?;
     // The generated schema declares `count`, so the inputs migration holds nothing back.
     for outcome in &upgrade.outcomes {
-        let MigrationOutcome::Inputs(inputs) = outcome;
-        prop_assert_eq!(&inputs.held, &[]);
+        if let MigrationOutcome::Inputs(inputs) = outcome {
+            prop_assert_eq!(&inputs.held, &[]);
+        }
     }
     Ok(upgrade
         .texts
@@ -40,6 +41,12 @@ proptest! {
         let upgraded = upgraded(&sources)?;
         prop_assert!(
             upgraded.iter().all(|(_, text)| !text.contains("bind=")),
+            "{upgraded:#?}"
+        );
+        prop_assert!(
+            upgraded.iter().all(|(_, text)| {
+                text.matches("pass(").count() == text.matches("pass(from=").count()
+            }),
             "{upgraded:#?}"
         );
 

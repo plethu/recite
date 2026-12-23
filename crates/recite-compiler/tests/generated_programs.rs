@@ -43,7 +43,7 @@ fn assert_compiles(program: &Program, schema: &ProjectSchema) -> Result<Vec<u8>,
     let sources = program.sources();
     let report = compile_sources(&sources, schema);
     prop_assert!(
-        report.diagnostics.is_empty(),
+        report.is_ok(),
         "generated program must be valid: {:?}\n{}",
         report
             .diagnostics

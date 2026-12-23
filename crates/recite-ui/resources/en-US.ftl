@@ -633,6 +633,14 @@ cli-upgrade-would-move = would move { $count ->
         [one] { $count } line or choice
        *[other] { $count } lines and choices
     } to the game's inputs
+cli-upgrade-named = named the arguments of { $count ->
+        [one] { $count } condition or effect
+       *[other] { $count } conditions and effects
+    }
+cli-upgrade-would-name = would name the arguments of { $count ->
+        [one] { $count } condition or effect
+       *[other] { $count } conditions and effects
+    }
 cli-upgrade-nothing = nothing to upgrade; the project is current
 cli-upgrade-declared = declared input `{$name}` as {$type} in {$schema}
 cli-upgrade-would-declare = would declare input `{$name}` as {$type} in {$schema}

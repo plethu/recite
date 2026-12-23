@@ -29,9 +29,12 @@ pub(super) fn run(
     }
     let file_count = inputs.file_count;
     let diagnostics = inputs.into_all();
-    report_diagnostics(stderr, messages, diagnostics.iter())?;
-    if !diagnostics.is_empty() {
+    let reported = report_diagnostics(stderr, messages, diagnostics.iter())?;
+    if recite_core::has_errors(&diagnostics) {
         return Err(CliError::Diagnostics);
+    }
+    if reported > 0 {
+        return Ok(());
     }
     report_success(stderr, messages, Subject::Files(file_count))
 }

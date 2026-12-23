@@ -319,4 +319,43 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
         &["A variant was added to the schema enum, or an arm was never written for it."],
         &["Add an arm for each missing variant, or add `:case _` as the last arm."],
     ),
+    DiagnosticExplanation::new(
+        "RECITE_VALIDATE056",
+        DiagnosticCategory::Validation,
+        "A condition or effect has no parameter with this name.",
+        &["The name is misspelled, or the parameter was renamed or removed in the schema."],
+        &["Use one of the listed parameters, or add this one to the schema."],
+    ),
+    DiagnosticExplanation::new(
+        "RECITE_VALIDATE057",
+        DiagnosticCategory::Validation,
+        "A condition or effect is given the same argument more than once.",
+        &["A name is repeated, or names a parameter that an unnamed argument already fills."],
+        &["Keep one value for the parameter."],
+    ),
+    DiagnosticExplanation::new(
+        "RECITE_VALIDATE058",
+        DiagnosticCategory::Validation,
+        "A condition or effect with named arguments is missing one.",
+        &["The argument was left out, or a parameter was added to the schema."],
+        &["Add the missing argument."],
+    ),
+    DiagnosticExplanation::new(
+        "RECITE_VALIDATE059",
+        DiagnosticCategory::Validation,
+        "A condition or effect names its arguments, but there is no schema to match them to.",
+        &["The project has no schema, or the command was not given one."],
+        &[
+            "Set `schema` in recite.project.toml, pass `--schema`, or write the arguments in order without names.",
+        ],
+    ),
+    DiagnosticExplanation::new(
+        "RECITE_VALIDATE060",
+        DiagnosticCategory::Validation,
+        "Two arguments of the same type are given without names.",
+        &[
+            "Reordering the schema's parameters would swap them, and the dialogue would still compile.",
+        ],
+        &["Name the arguments, or run `recite project upgrade` to add the names."],
+    ),
 ];

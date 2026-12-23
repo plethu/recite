@@ -1,4 +1,5 @@
 use super::*;
+use crate::validation::state::SchemaEvidence;
 use recite_core::SourcePosition;
 
 #[test]
@@ -12,7 +13,8 @@ fn remembered_duplicate_span_respects_project_completeness_and_source_order() {
     .map(|(file, line)| {
         SourceSpan::new(file, SourcePosition::new(line, 1).expect("position"), None)
     });
-    let mut complete = Validator::for_phase([], None, true, ValidationPhase::Project);
+    let mut complete =
+        Validator::for_phase([], SchemaEvidence::Absent, true, ValidationPhase::Project);
     assert_eq!(complete.record_localisable_id("shared", &spans[0]), None);
     for span in &spans[1..] {
         assert_eq!(
@@ -21,7 +23,8 @@ fn remembered_duplicate_span_respects_project_completeness_and_source_order() {
         );
     }
 
-    let mut incomplete = Validator::for_phase([], None, false, ValidationPhase::Project);
+    let mut incomplete =
+        Validator::for_phase([], SchemaEvidence::Absent, false, ValidationPhase::Project);
     assert_eq!(incomplete.record_localisable_id("shared", &spans[0]), None);
     assert_eq!(incomplete.record_localisable_id("shared", &spans[1]), None);
     assert_eq!(incomplete.record_localisable_id("shared", &spans[2]), None);

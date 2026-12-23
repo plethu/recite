@@ -77,7 +77,6 @@ impl Lowerer<'_, '_> {
                         mode_field.span(self.path),
                         call.span,
                         function_span,
-                        call.arg_spans,
                     ),
                 )
             }

@@ -4,6 +4,7 @@ use crate::ast::InterpolationType;
 use crate::compiled::SchemaFingerprint;
 use crate::{AvailabilityReasonId, compiled::ContentFingerprint};
 
+mod call_arguments;
 mod canonical;
 mod freshness;
 mod functions;
@@ -13,6 +14,9 @@ mod producer_validation;
 mod projection;
 mod spelling;
 
+pub use call_arguments::{
+    ArgumentPlaces, MisplacedArgument, first_ambiguous_argument, first_shared_type,
+};
 pub use freshness::{
     ContentFingerprintFreshness, SchemaProducerFreshness, compare_schema_producer_freshness,
     compare_schema_producer_freshness_detailed,

@@ -56,7 +56,9 @@ fn upgrade(kernel: &AuthoringKernel, access: UpgradeSchemaAccess) -> InputsUpgra
         .snapshot()
         .plan_migration(ProjectMigration::Inputs, access)
         .expect("upgrade plans");
-    let MigrationOutcome::Inputs(upgrade) = outcome;
+    let MigrationOutcome::Inputs(upgrade) = outcome else {
+        panic!("the inputs migration plans inputs");
+    };
     upgrade
 }
 

@@ -102,7 +102,7 @@ fn lowering_parses_statement_vocabulary_and_conditions() {
     assert_eq!(effect.mode, EffectMode::Deferred);
     assert_eq!(effect.function, "advance_thread");
     assert_eq!(
-        effect.args,
+        values(&effect.args),
         [
             Argument::identifier("rhea_job_response"),
             Argument::identifier("tired")
@@ -152,7 +152,7 @@ fn choice_requires_and_reason_clauses_are_not_metadata() {
     };
     assert_eq!(call.function, "trust_gte");
     assert_eq!(
-        call.args,
+        values(&call.args),
         [
             Argument::identifier("hazel"),
             Argument::identifier("rhea"),
@@ -282,7 +282,7 @@ fn effect_arguments_preserve_scalar_types() {
     assert_eq!(effect.mode, EffectMode::Immediate);
     assert_eq!(effect.function, "debug_effect");
     assert_eq!(
-        effect.args,
+        values(&effect.args),
         [
             ScalarValue::from("door slam").into(),
             ScalarValue::from(-3_i64).into(),
@@ -366,4 +366,79 @@ fn dialogue_on_a_header_is_one_diagnostic_with_help() {
     assert!(prose.record().is_ok());
     let line = line_statement(single_block(&lowered), 0);
     assert_eq!(line.metadata.iter().count(), 1, "mood=tired survives");
+}
+
+fn values(args: &[CallArgument]) -> Vec<Argument> {
+    args.iter().map(|argument| argument.value.clone()).collect()
+}
+
+fn names(args: &[CallArgument]) -> Vec<Option<&str>> {
+    args.iter()
+        .map(|argument| argument.name.as_ref().map(|name| name.text.as_str()))
+        .collect()
+}
+
+#[test]
+fn arguments_can_be_named_after_those_given_by_position() {
+    let lowered = lower(concat!(
+        ":: start default\n",
+        "! blocking transfer(bay_two, to=bay_four, not = true)\n",
+        "? requires=(near(player, item=\"a=b, c\")) @va0w2vn\n",
+        "  Look.\n",
+        "  -> END\n",
+    ));
+
+    assert_eq!(lowered.diagnostics, []);
+    let block = single_block(&lowered);
+    let Statement::Effect(effect) = &block.statements[0] else {
+        panic!("expected effect");
+    };
+    assert_eq!(names(&effect.args), [None, Some("to"), Some("not")]);
+    assert_eq!(
+        values(&effect.args),
+        [
+            Argument::identifier("bay_two"),
+            Argument::identifier("bay_four"),
+            ScalarValue::from(true).into(),
+        ]
+    );
+    let to = &effect.args[1];
+    assert_eq!(
+        to.name.as_ref().map(|name| name.span.start.column()),
+        Some(30)
+    );
+    assert_eq!(
+        to.value_span.as_ref().map(|span| span.start.column()),
+        Some(33)
+    );
+
+    let requirement = choice_statement(block, 1)
+        .availability_requirement
+        .as_ref()
+        .expect("requires clause lowers");
+    let mut calls = Vec::new();
+    requirement
+        .condition
+        .visit_calls(&mut |call| calls.push(call));
+    assert_eq!(names(&calls[0].args), [None, Some("item")]);
+}
+
+#[test]
+fn malformed_named_arguments_are_errors() {
+    for (call, reason) in [
+        (
+            "transfer(to=bay_four, bay_two)",
+            "unnamed arguments must come before named ones",
+        ),
+        ("transfer(to=)", "expected scalar argument"),
+        ("transfer(\"to\"=bay_two)", "expected ')'"),
+    ] {
+        let lowered = lower(&format!(":: start default\n! blocking {call}\n"));
+        assert_eq!(lowered.diagnostics.len(), 1, "{call}");
+        assert!(
+            lowered.diagnostics[0].message.contains(reason),
+            "{call}: {}",
+            lowered.diagnostics[0].message
+        );
+    }
 }

@@ -398,3 +398,13 @@ fn colons_and_arrows_complete_targets_but_not_punctuation() {
 fn inputs_complete_and_hover_in_placeholders_and_plural_counts() {
     super::completion_triggers::inputs_complete_and_hover_in_placeholders_and_plural_counts();
 }
+
+#[test]
+fn argument_names_complete_inside_a_call() {
+    super::completion_triggers::argument_names_complete_inside_a_call();
+}
+
+#[test]
+fn a_broken_schema_does_not_report_named_arguments() {
+    super::completion_triggers::a_broken_schema_does_not_report_named_arguments();
+}

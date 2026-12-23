@@ -30,11 +30,15 @@ pub(super) fn reading(effect: &Effect) -> String {
     }
     if !effect.args.is_empty() {
         reading.push_str(" (");
-        for (index, value) in effect.args.iter().enumerate() {
+        for (index, given) in effect.args.iter().enumerate() {
             if index > 0 {
                 reading.push_str(", ");
             }
-            argument(value, &mut reading);
+            if let Some(name) = &given.name {
+                reading.push_str(&name.text);
+                reading.push_str(": ");
+            }
+            argument(&given.value, &mut reading);
         }
         reading.push(')');
     }

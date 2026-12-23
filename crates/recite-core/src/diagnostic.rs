@@ -78,6 +78,14 @@ pub struct Diagnostic {
     pub explanation_presentation: Option<DiagnosticExplanationPresentation>,
 }
 
+/// Whether any of `diagnostics` is an error, which stops output. Warnings don't.
+#[must_use]
+pub fn has_errors<'a>(diagnostics: impl IntoIterator<Item = &'a Diagnostic>) -> bool {
+    diagnostics
+        .into_iter()
+        .any(|diagnostic| diagnostic.severity == DiagnosticSeverity::Error)
+}
+
 impl Diagnostic {
     /// Construct a diagnostic without checking that `code` has a registered
     /// structured presentation contract. Extension producers may use this

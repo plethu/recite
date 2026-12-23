@@ -198,10 +198,9 @@ pub fn plural_line_text(line: &LineSpec) -> Option<String> {
 /// The source form of an effect call.
 #[must_use]
 pub fn call(effect: EffectSpec) -> String {
-    match effect.actor() {
-        Some(actor) => format!("{}({})", effect.function(), actor.name()),
-        None => format!("{}()", effect.function()),
-    }
+    let actors = effect.actors();
+    let names = actors.iter().map(|actor| actor.name()).collect::<Vec<_>>();
+    format!("{}({})", effect.function(), names.join(", "))
 }
 
 /// The source form of a `:match` scrutinee.

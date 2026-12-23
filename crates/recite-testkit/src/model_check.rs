@@ -173,9 +173,9 @@ impl Checker<'_> {
                 same("effect mode", effect.mode, spec.mode())?;
                 same("effect function", effect.function.as_str(), spec.function())?;
                 let args: Vec<_> = spec
-                    .actor()
-                    .map(|actor| actor.name().to_owned())
+                    .actors()
                     .into_iter()
+                    .map(|actor| actor.name().to_owned())
                     .collect();
                 same("effect arguments", effect.args, args)
             }
@@ -286,7 +286,7 @@ fn lowered_call(call: &ConditionCall) -> String {
     let args: Vec<_> = call
         .args
         .iter()
-        .map(|argument| match argument {
+        .map(|argument| match &argument.value {
             Argument::Identifier(value) => value.clone(),
             Argument::Value(value) => format!("{value:?}"),
         })

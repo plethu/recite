@@ -1,20 +1,19 @@
-use recite_core::{
-    SourceSpan,
-    ast::{Argument, Effect, SourceFile},
-    schema::{EffectDefinition, SchemaTypeRef},
-};
+use recite_core::{SourceSpan, ast::Effect};
 
-use super::arguments::{ArgumentMismatch, check_argument};
+use super::arguments::Call;
 use super::state::Validator;
 use crate::diagnostics;
 
-impl<'a> Validator<'a> {
-    pub(super) fn validate_effect_schema(
-        &mut self,
-        _source_file: &'a SourceFile,
-        effect: &'a Effect,
-    ) {
-        let Some(schema) = self.schema else {
+impl Validator<'_> {
+    pub(super) fn validate_effect_schema(&mut self, effect: &Effect) {
+        let call_span = self.effect_call_span(effect);
+        let call = Call {
+            function: &effect.function,
+            args: &effect.args,
+            span: &call_span,
+        };
+        let Some(schema) = self.schema.loaded() else {
+            self.reject_named_arguments_without_schema(&call);
             return;
         };
 
@@ -34,59 +33,12 @@ impl<'a> Validator<'a> {
             ));
         }
 
-        self.validate_effect_arity(effect, definition);
-        for (index, (argument, parameter)) in
-            effect.args.iter().zip(definition.params.iter()).enumerate()
-        {
-            self.validate_effect_argument(effect, index, argument, &parameter.type_ref);
-        }
-    }
-
-    fn validate_effect_arity(&mut self, effect: &Effect, definition: &EffectDefinition) {
-        let actual = effect.args.len();
-        let expected = definition.params.len();
-        if actual == expected {
-            return;
-        }
-
-        let span = if actual > expected {
-            self.effect_arg_span(effect, expected)
-        } else {
-            self.effect_call_span(effect)
-        };
-        self.diagnostics.push(diagnostics::EFFECT_CALLS.wrong_arity(
-            &effect.function,
-            expected,
-            actual,
-            span,
-        ));
-    }
-
-    fn validate_effect_argument(
-        &mut self,
-        effect: &Effect,
-        index: usize,
-        argument: &Argument,
-        type_ref: &SchemaTypeRef,
-    ) {
-        let Some(schema) = self.schema else {
-            return;
-        };
-        let Err(mismatch) = check_argument(schema, argument, type_ref) else {
-            return;
-        };
-        let span = self.effect_arg_span(effect, index);
-        self.diagnostics.push(match mismatch {
-            ArgumentMismatch::WrongType(actual) => diagnostics::EFFECT_CALLS.wrong_argument_type(
-                &effect.function,
-                index,
-                type_ref,
-                actual,
-                span,
-            ),
-            ArgumentMismatch::UnknownValue(value) => diagnostics::EFFECT_CALLS
-                .invalid_argument_value(&effect.function, index, type_ref, value, span),
-        });
+        self.validate_call_arguments(
+            schema,
+            &call,
+            &definition.params,
+            &diagnostics::EFFECT_CALLS,
+        );
     }
 
     fn effect_mode_span(&self, effect: &Effect) -> SourceSpan {
@@ -107,14 +59,6 @@ impl<'a> Validator<'a> {
         effect
             .call_span
             .clone()
-            .unwrap_or_else(|| effect.span.clone())
-    }
-
-    fn effect_arg_span(&self, effect: &Effect, index: usize) -> SourceSpan {
-        effect
-            .arg_spans
-            .get(index)
-            .cloned()
             .unwrap_or_else(|| effect.span.clone())
     }
 }

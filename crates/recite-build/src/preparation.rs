@@ -5,7 +5,7 @@ use recite_compiler::authoring::{
     AuthoringKernel, AuthoringRequest, BuildGeneration, SnapshotGeneration,
 };
 use recite_config::{ProjectDiscoveryError, ProjectDiscoveryReport, discover_project};
-use recite_core::{Diagnostic, DiagnosticSeverity, schema::ProjectSchema};
+use recite_core::{Diagnostic, has_errors, schema::ProjectSchema};
 
 use super::request::{
     ProjectBuildPreparation, ProjectBuildPreparationError, ProjectBuildRequest, ProjectBuildTarget,
@@ -187,7 +187,9 @@ fn validate_sources(
             }
             Err(error) => return Err(error.to_string()),
         },
-        None => AuthoringKernel::new(),
+        None if project_complete => AuthoringKernel::new(),
+        // The schema is loaded only once every source can be read.
+        None => AuthoringKernel::with_unavailable_schema(),
     };
     let saved = documents.iter().map(|document| {
         recite_compiler::authoring::SavedDocument::from_shared(
@@ -224,12 +226,6 @@ pub fn classify_discovery_error(
         }),
         _ => Err(ProjectBuildPreparationError::Discovery(error)),
     }
-}
-
-fn has_errors(diagnostics: &[Diagnostic]) -> bool {
-    diagnostics
-        .iter()
-        .any(|diagnostic| diagnostic.severity == DiagnosticSeverity::Error)
 }
 
 fn schema_failure(error: recite_config::ProjectSchemaError) -> ProjectBuildPreparationError {

@@ -76,7 +76,7 @@ pub(crate) fn rename(
     messages: &Messages,
 ) -> Result<RenameOutcome, CliError> {
     let project = EditProject::load(&args.paths, &[], stderr, messages)?;
-    let mut kernel = AuthoringKernel::new();
+    let mut kernel = AuthoringKernel::with_unavailable_schema();
     let generation = kernel.snapshot().generation();
     kernel
         .apply(AuthoringRequest::new(

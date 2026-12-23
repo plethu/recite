@@ -321,10 +321,14 @@ fn condition_call_summary(call: &recite_core::ast::ConditionCall) -> String {
     )
 }
 
-fn argument_summary(argument: &Argument) -> String {
-    match argument {
+fn argument_summary(argument: &CallArgument) -> String {
+    let value = match &argument.value {
         Argument::Identifier(identifier) => identifier.clone(),
         Argument::Value(value) => scalar_summary(value),
+    };
+    match &argument.name {
+        Some(name) => format!("{}={value}", name.text),
+        None => value,
     }
 }
 

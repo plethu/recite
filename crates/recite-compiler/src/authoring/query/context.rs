@@ -5,8 +5,10 @@ use recite_core::{
 
 use super::types::{BlockTarget, ClauseKind};
 
+mod call;
 mod position;
 mod site;
+pub(super) use call::OpenCall;
 use position::{assignment_span, byte_at_column, line_at, span, token_span};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -31,6 +33,17 @@ pub(super) enum Site {
         clause: Option<(ClauseKind, SourceSpan)>,
     },
     Effects(SourceSpan),
+    /// Inside a call's parentheses, where an argument's name can go.
+    ArgumentName {
+        span: SourceSpan,
+        call: OpenCall,
+        clause: Option<(ClauseKind, SourceSpan)>,
+    },
+    /// After an argument's name, where only its value can go.
+    ArgumentValue {
+        span: SourceSpan,
+        clause: Option<(ClauseKind, SourceSpan)>,
+    },
     AvailabilityReasons {
         value: String,
         token: SourceSpan,
@@ -111,9 +124,13 @@ pub(super) fn at(
     {
         if assignment.key == "requires" {
             let clause = assignment_span(key, source, assignment);
-            return Some(Site::Conditions {
-                span: token_span(key, source, assignment.value_start, cursor),
-                clause: Some((ClauseKind::Requires, clause)),
+            let clause = Some((ClauseKind::Requires, clause));
+            let start = assignment.value_start;
+            return argument_site(key, source, start, cursor, clause.clone()).or_else(|| {
+                Some(Site::Conditions {
+                    span: token_span(key, source, start, cursor),
+                    clause,
+                })
             });
         }
         if assignment.key == "reason" {
@@ -133,14 +150,17 @@ pub(super) fn at(
             && marker_start <= cursor
             && cursor < marker_end)
             .then(|| (ClauseKind::If, span(key, source, marker_start, marker_end)));
-        return Some(Site::Conditions {
-            span: token_span(key, source, start, cursor),
-            clause,
+        return argument_site(key, source, start, cursor, clause.clone()).or_else(|| {
+            Some(Site::Conditions {
+                span: token_span(key, source, start, cursor),
+                clause,
+            })
         });
     }
     if trimmed.starts_with("!") {
         let start = trim_offset + 1;
-        return Some(Site::Effects(token_span(key, source, start, cursor)));
+        return argument_site(key, source, start, cursor, None)
+            .or_else(|| Some(Site::Effects(token_span(key, source, start, cursor))));
     }
     if let Some(assignment) = assignment_at(line, cursor) {
         let token_start = assignment.value_start;
@@ -183,6 +203,23 @@ pub(super) fn at(
         });
     }
     None
+}
+
+/// The argument being written when the cursor is inside a call that starts after `start`.
+fn argument_site(
+    key: &DocumentKey,
+    source: position::Line<'_>,
+    start: usize,
+    cursor: usize,
+    clause: Option<(ClauseKind, SourceSpan)>,
+) -> Option<Site> {
+    let argument =
+        call::open_argument(source.text.get(start..cursor)?, source.text.get(cursor..)?)?;
+    let span = token_span(key, source, start, cursor);
+    Some(match argument {
+        call::OpenArgument::Name(call) => Site::ArgumentName { span, call, clause },
+        call::OpenArgument::Value => Site::ArgumentValue { span, clause },
+    })
 }
 
 fn assignment_at(line: &str, cursor: usize) -> Option<recite_parser::MetadataAssignment<'_>> {

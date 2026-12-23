@@ -1,6 +1,9 @@
 //! Compact project facts use the same checks as batch AST validation.
 use super::{ProjectFacts, ProjectReports, ValidationPhase, facts::Identity};
-use crate::validation::{ValidationInput, state::Validator};
+use crate::validation::{
+    ValidationInput,
+    state::{SchemaEvidence, Validator},
+};
 use recite_core::{
     Diagnostic,
     ast::{ChoiceEcho, SourceFile},
@@ -18,7 +21,12 @@ pub(super) fn validate(
         .iter()
         .zip(&ordered)
         .map(|(header, facts)| ValidationInput::new(header, facts.participation));
-    let mut validator = Validator::for_phase(inputs, None, complete, ValidationPhase::Project);
+    let mut validator = Validator::for_phase(
+        inputs,
+        SchemaEvidence::Absent,
+        complete,
+        ValidationPhase::Project,
+    );
     validator.stable_ids_complete = stable_complete;
     prime_echo_targets(&mut validator, &ordered);
     let mut references = Vec::new();
@@ -41,7 +49,12 @@ pub(super) fn validate_references(
         .iter()
         .zip(context)
         .map(|(header, facts)| ValidationInput::new(header, facts.participation));
-    let mut validator = Validator::for_phase(inputs, None, complete, ValidationPhase::Project);
+    let mut validator = Validator::for_phase(
+        inputs,
+        SchemaEvidence::Absent,
+        complete,
+        ValidationPhase::Project,
+    );
     for (header, facts) in headers.iter().zip(context) {
         if targets.contains(facts.path.as_str()) {
             validate_document_references(&mut validator, header, facts);

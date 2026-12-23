@@ -943,6 +943,8 @@ resource_ids = [
     "cli-help-arg-upgrade-dry-run",
     "cli-upgrade-moved",
     "cli-upgrade-would-move",
+    "cli-upgrade-named",
+    "cli-upgrade-would-name",
     "cli-upgrade-nothing",
     "cli-upgrade-declared",
     "cli-upgrade-would-declare",
@@ -1369,6 +1371,11 @@ diagnostic_presentation_ids = [
     "diagnostic-validate-053",
     "diagnostic-validate-054",
     "diagnostic-validate-055",
+    "diagnostic-validate-056",
+    "diagnostic-validate-057",
+    "diagnostic-validate-058",
+    "diagnostic-validate-059",
+    "diagnostic-validate-060",
 ]
 
 [clients.cli]

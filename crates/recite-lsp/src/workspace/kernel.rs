@@ -38,7 +38,7 @@ pub(crate) struct KernelPartition {
 
 impl LspWorkspace {
     pub(crate) fn new_kernel(&self) -> AuthoringKernel {
-        AuthoringKernel::new()
+        AuthoringKernel::with_unavailable_schema()
     }
 
     pub(crate) fn partition_schemas(&self) -> BTreeMap<String, SchemaIndex> {
