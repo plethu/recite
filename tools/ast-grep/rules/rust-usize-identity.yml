@@ -1,0 +1,62 @@
+id: rust-usize-identity
+language: Rust
+severity: error
+files:
+  - "crates/*/src/**/*.rs"
+  - "apps/writer/crates/*/src/**/*.rs"
+  - "editors/zed/src/**/*.rs"
+  - "tools/*/src/**/*.rs"
+ignores:
+  - "**/tests.rs"
+  - "**/tests/**"
+message: A `usize` named for one thing is that thing's identity; give it a type, such as `FileIndex`.
+note: |
+  A `usize` is a count or a position. A count's name is plural or a counting
+  word (`blocks`, `len`, `depth`), and a position's says so (`index`, `row`,
+  `offset`). Any other name, such as `block: usize`, is one of several
+  things, and nothing stops it reaching a function that wanted another.
+  Wrap it in a newtype, which costs nothing at run time; if it does count or
+  place something, name it for that. Covers fields, parameters, enum variants
+  with a `usize` anywhere in them, and closures that take one after another type.
+  Names of one or two letters are left to local arithmetic.
+  In fields and parameters it doesn't see collections, map keys or tuples, and it
+  sees no return types or tests. It takes a singular that ends in `s`, such as
+  `axis`, for a plural. The counting words are listed twice, for names and for
+  variants: keep the lists alike. A bare adjective that counts, such as `exact`,
+  passes only as the whole name.
+
+utils:
+  counting-name:
+    regex: "[^su]s$|(^|_|#|&)(len|length|count|size|capacity|index|idx|offset|width|height|depth|limit|max|min|maximum|minimum|expected|actual|required|found|used|cap|total|budget|position|start|end|cursor|line|column|row|stride|rank|radius|degree|threshold|remaining|next|attempted|removed|added|filled|saved|taken|listed|allocated|skipped|written|read|mtu|indent|byte|line_number|longest|visited|upgraded|relocated|edited)$|^(exact|fallback|unchanged_block|offered_only|already_present|deferred|immediate|blocking)$|^bytes_|^(r#)?[a-z][a-z0-9]?$|^_"
+
+rule:
+  any:
+    - all:
+        - any:
+            - kind: field_declaration
+            - kind: parameter
+        - has:
+            field: type
+            regex: "^&?(mut )?(Option<)?usize>?$"
+        - not:
+            any:
+              - has:
+                  field: name
+                  matches: counting-name
+              - has:
+                  field: pattern
+                  matches: counting-name
+    - all:
+        - kind: enum_variant
+        - has:
+            kind: ordered_field_declaration_list
+            regex: "\\busize\\b"
+        - not:
+            has:
+              field: name
+              regex: "[^su]s$|(Len|Length|Count|Size|Capacity|Index|Idx|Offset|Width|Height|Depth|Limit|Max|Min|Maximum|Minimum|Expected|Actual|Required|Found|Used|Cap|Total|Budget|Position|Start|End|Cursor|Line|Column|Row|Stride|Rank|Radius|Degree|Threshold|Remaining|Next|Attempted|Removed|Added|Filled|Saved|Taken|Listed|Allocated|Skipped|Written|Read|Mtu|Indent|Byte|LineNumber|Longest|Visited|Upgraded|Relocated|Edited|TooLarge|TooLong|TooMany)$"
+    - kind: function_type
+      has:
+        kind: parameters
+        # After a type that isn't itself `usize`: `Fn(usize, usize)` is a grid.
+        regex: "([^e\\s]|[^z]e),\\s*usize\\b"
