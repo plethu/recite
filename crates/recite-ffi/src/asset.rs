@@ -211,6 +211,7 @@ pub unsafe extern "C" fn recite_asset_calls(
             set_last_error("null pointer argument");
             return crate::ReciteStatus::Validation;
         }
+        let asset_handle = AssetHandle::from_abi(asset_handle);
         let guard = lock_assets();
         let Some(dialogue) = guard.get(&asset_handle) else {
             set_last_error("unknown asset handle");
