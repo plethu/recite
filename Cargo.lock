@@ -5776,6 +5776,7 @@ dependencies = [
  "crossterm",
  "hex",
  "notify",
+ "proc-macro2",
  "ratatui",
  "recite-adapter",
  "recite-benchmarks",

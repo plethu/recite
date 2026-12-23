@@ -3,7 +3,7 @@
 //! The authoring kernel plans every migration, so sources and catalogues change exactly as an
 //! editor would change them, and nothing is written until all of them have planned. Declarations a
 //! migration needs go into `--schema-source`, and the schema the manifest names is exported again
-//! from it.
+//! from it. The game's own Rust code follows renames in Recite's API.
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -25,6 +25,7 @@ use crate::i18n::{Messages, MsgId};
 
 mod files;
 mod fixtures;
+mod host_rust;
 mod inputs;
 mod recordings;
 
@@ -72,6 +73,7 @@ pub(super) fn run(
         .map_err(|source| CliError::ProjectDiscovery { source })?;
     let (fixture_changes, notes) = fixtures::changes(&project, &discovery, &upgrade, messages)?;
     changes.extend(fixture_changes);
+    changes.extend(host_rust::changes(&project.root)?);
     if !args.dry_run {
         files::write(&changes)?;
     }

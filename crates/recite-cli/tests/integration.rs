@@ -103,6 +103,8 @@ mod structured_watch;
 mod support;
 #[path = "trace_metrics.rs"]
 mod trace_metrics;
+#[path = "upgrade_host_rust.rs"]
+mod upgrade_host_rust;
 #[path = "user_config.rs"]
 mod user_config;
 #[path = "validate_checks.rs"]

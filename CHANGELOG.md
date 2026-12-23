@@ -113,8 +113,8 @@ versions before 1.0.
   - `PreviewConditionResult::from_answer` and the conversion from `&ConditionAnswer` are removed,
     because the two are now the same type.
 
-  `ConditionAnswer` is deprecated and will be removed in 0.4.0. I'm investigating a codemod for this
-  under [#653](https://github.com/plethu/recite/issues/653).
+  Run `recite project upgrade` to apply these changes to your Rust code. `ConditionAnswer` is
+  deprecated and will be removed in 0.4.0.
 - The Writer Flatpak bundle is back.
 - Editors that use the language server now colour `@id`s and the names your schema declares, even
   without Recite's syntax highlighting, so a misspelled speaker or effect stays plain. A line that
