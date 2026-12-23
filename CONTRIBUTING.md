@@ -237,7 +237,8 @@ those procedures directly; no personal configuration is required.
 
 Pull requests run the fast correctness set; merge once `required-check` passes. Coverage floors,
 critical mutations, Writer timing and the performance comparisons run after merge on `main` and in
-the weekly run, where a failure opens the `ci-canary` issue.
+the weekly run, where a failure opens the `ci-canary` issue. The installed Neovim and VS Code checks
+run only in weekly, manual and release runs; Zed's needs a graphics device, so run it locally.
 
 Jobs that need native packages run in `ghcr.io/plethu/recite-ci`, built from `scripts/ci/Dockerfile`
 and `scripts/ci/apt-install.sh`. To change a package set, edit the script, push the branch, run `gh
