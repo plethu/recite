@@ -250,8 +250,9 @@ fn a_schema_change_updates_the_bindings_without_waking_watch_again() {
         let text = fs::read_to_string(&written).expect("reads the bindings");
         assert!(text.contains(&format!("string {constant} = ")), "{text}");
     }
-    assert!(!state.is_relevant_path(&written));
-    assert!(state.is_relevant_path(&temp.path().join("dialogue/main.recite")));
+    let watched = state.project_root.join("dialogue");
+    assert!(!state.is_relevant_path(&watched.join("Calls.cs")));
+    assert!(state.is_relevant_path(&watched.join("main.recite")));
 }
 
 #[test]
