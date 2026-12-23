@@ -83,9 +83,10 @@ group_processes() {
   if [[ ! "$process_group" =~ ^[0-9]+$ || "$process_group" -le 1 ]]; then
     return 0
   fi
-  ps -eo pid=,ppid=,pgid=,comm=,args= | awk \
+  # A container's first process may never reap exited children; those are not leaks.
+  ps -eo pid=,ppid=,pgid=,stat=,comm=,args= | awk \
     -v process_group="$process_group" -v self="$$" \
-    '$3 == process_group && $1 != self { print }'
+    '$3 == process_group && $1 != self && $4 !~ /^Z/ { print }'
 }
 
 cleanup_process_group() {
@@ -501,7 +502,7 @@ run_host_process() {
     RECITE_HOST_PROBE_HOST_LABEL="$host_label" \
     RECITE_HOST_PROBE_PROFILE_MARKER="$profile/profile.marker" \
     cage -- \
-    "$host_bin" --no-sandbox --disable-gpu --disable-updates --skip-welcome \
+    "$host_bin" --ozone-platform=wayland --no-sandbox --disable-gpu --disable-updates --skip-welcome \
     --skip-release-notes --disable-telemetry --disable-crash-reporter \
     --password-store=basic --user-data-dir="$profile/user-data" \
     --extensions-dir="$profile/extensions" --shared-data-dir="$profile/shared" \
