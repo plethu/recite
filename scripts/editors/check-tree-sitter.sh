@@ -38,12 +38,6 @@ else
     exit 2
   }
 fi
-# Tree-sitter and its parser-generation dependencies use XDG cache locations.
-# Keep direct invocations writable and scoped to this checkout; mise tasks
-# provide the same value explicitly for nested verification commands.
-if [[ -z "${XDG_CACHE_HOME:-}" ]]; then
-  export XDG_CACHE_HOME="$repo_root/target/tree-sitter-cache"
-fi
 grammar_dir="$repo_root/editors/recite-tree-sitter"
 parser_abi=14
 canonical_fixture="$repo_root/fixtures/recite/valid/language_pressure.recite"
@@ -95,6 +89,10 @@ cleanup() {
   rm -rf "$scratch"
 }
 trap cleanup EXIT
+# `tree-sitter test` prefers a cached parser over --lib-path, so a shared cache can test the grammar
+# of another checkout.
+export XDG_CACHE_HOME="$scratch/cache"
+mkdir -p "$XDG_CACHE_HOME"
 
 echo "== generated parser reproducibility =="
 mkdir -p "$scratch/grammar"
@@ -144,7 +142,6 @@ fi
 echo "== corpus =="
 (
   cd "$grammar_dir"
-  # Test the library built above, rather than a shared cache from another checkout.
   tree-sitter test --lib-path "$scratch/recite-tree-sitter.so" --lang-name recite --overview-only
 )
 
