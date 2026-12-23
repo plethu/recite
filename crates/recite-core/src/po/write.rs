@@ -1,4 +1,5 @@
 use super::{PoDocument, PoDocumentFingerprint, PoParseError};
+use crate::text_file::with_mark_of;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -50,7 +51,7 @@ impl PoDocument {
             path: path.clone(),
             source,
         })?;
-        let source = String::from_utf8(bytes).map_err(|source| PoIoError::Utf8 {
+        let source = crate::decode_text(bytes).map_err(|source| PoIoError::Utf8 {
             path: path.clone(),
             source,
         })?;
@@ -119,7 +120,8 @@ impl PoDocument {
                 path: path.clone(),
                 source,
             })?;
-        write_and_sync(temporary.as_file_mut(), self.source.as_bytes()).map_err(|source| {
+        let replacement = with_mark_of(&current, self.source.as_bytes());
+        write_and_sync(temporary.as_file_mut(), &replacement).map_err(|source| {
             PoWriteError::Write {
                 path: path.clone(),
                 source,

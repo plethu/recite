@@ -29,4 +29,4 @@ pub(crate) use schema::{
     LoadedSchema, load_optional_schema, load_schema, load_schema_for_freshness, warn_schema_choice,
 };
 pub(crate) use sources::{LooseKeys, SchemaChoice, SourceSet};
-pub(crate) use write::{write_new, write_staged, write_staged_together};
+pub(crate) use write::{write_new, write_staged, write_staged_asset, write_staged_together};

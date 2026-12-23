@@ -103,7 +103,7 @@ pub(super) fn changes(
 pub(super) fn write(changes: &[Change]) -> Result<(), CliError> {
     let files = changes
         .iter()
-        .map(|change| (change.path.as_path(), change.after.as_bytes()))
+        .map(|change| (change.path.as_path(), change.after.as_str()))
         .collect::<Vec<_>>();
     write_staged_together(&files)
 }
@@ -146,7 +146,7 @@ pub(super) fn report(
 }
 
 fn read(path: &Path) -> Result<String, CliError> {
-    std::fs::read_to_string(path).map_err(|source| CliError::Read {
+    recite_core::read_text(path).map_err(|source| CliError::Read {
         path: path.to_owned(),
         source,
     })

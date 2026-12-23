@@ -47,7 +47,7 @@ impl TranslationService {
             files
                 .iter()
                 .filter_map(|file| {
-                    let text = std::fs::read_to_string(file.path()).ok()?;
+                    let text = recite_core::read_text(file.path()).ok()?;
                     let status = PoStatusIndex::new(PoDocument::parse(text).ok()?).ok()?;
                     Some(TranslationCatalog::new(file.key().as_str(), status))
                 })

@@ -1,5 +1,5 @@
 use std::{
-    fs, io,
+    io,
     path::{Path, PathBuf},
 };
 
@@ -56,7 +56,7 @@ pub(super) fn load_source(
         ConfigPathSource::ExplicitOverride => ConfigProvenance::ExplicitOverride,
         ConfigPathSource::PlatformDefault => ConfigProvenance::PlatformDefault,
     };
-    let source = match fs::read_to_string(path.path()) {
+    let source = match recite_core::read_text(path.path()) {
         Ok(source) => source,
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             if path.is_explicit() {

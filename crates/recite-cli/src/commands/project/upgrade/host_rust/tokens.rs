@@ -27,17 +27,12 @@ pub(super) struct Tokens(Vec<Token>);
 impl Tokens {
     /// None when the text isn't Rust.
     pub(super) fn read(text: &str) -> Option<Self> {
-        let source = text.trim_prefix('\u{feff}');
         let mut tokens = Self(Vec::new());
-        tokens.push_all(source.parse().ok()?, text.len() - source.len());
+        tokens.push_all(text.parse().ok()?);
         Some(tokens)
     }
 
-    fn push_all(&mut self, stream: TokenStream, offset: usize) {
-        let bytes = |span: proc_macro2::Span| {
-            let range = span.byte_range();
-            range.start + offset..range.end + offset
-        };
+    fn push_all(&mut self, stream: TokenStream) {
         for tree in stream {
             let (kind, span) = match tree {
                 TokenTree::Ident(word) => (Kind::Word(word.to_string()), word.span()),
@@ -48,9 +43,9 @@ impl Tokens {
                     let delimiter = group.delimiter();
                     self.0.push(Token {
                         kind: Kind::Literal,
-                        bytes: bytes(group.span_open()),
+                        bytes: group.span_open().byte_range(),
                     });
-                    self.push_all(group.stream(), offset);
+                    self.push_all(group.stream());
                     let close_index = self.0.len();
                     self.0[open_index].kind = Kind::Open {
                         delimiter,
@@ -61,7 +56,7 @@ impl Tokens {
             };
             self.0.push(Token {
                 kind,
-                bytes: bytes(span),
+                bytes: span.byte_range(),
             });
         }
     }

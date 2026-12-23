@@ -4,7 +4,6 @@
 //! with the authoritative `SchemaSource` and generated-manifest loaders; the
 //! DTOs below never parse schema documents or execute a producer.
 
-use std::fs;
 use std::io::Write;
 
 use crate::args::InspectSchemaArgs;
@@ -55,7 +54,7 @@ pub(crate) fn run(
                 .to_owned(),
         })
     })?;
-    let source = fs::read_to_string(&args.schema).map_err(|source| CliError::Read {
+    let source = recite_core::read_text(&args.schema).map_err(|source| CliError::Read {
         path: args.schema.clone(),
         source,
     })?;

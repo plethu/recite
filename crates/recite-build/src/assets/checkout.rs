@@ -53,7 +53,7 @@ impl RevisionCheckout {
         .map_err(baseline_error)?;
         // A manifest that doesn't parse is left for discovery of the checkout to report.
         let manifest = manifest
-            .and_then(|contents| String::from_utf8(contents).ok())
+            .and_then(|contents| recite_core::decode_text(contents).ok())
             .and_then(|source| ProjectManifest::load_str(&manifest_path, &source).manifest);
         let schema_path = manifest
             .as_ref()

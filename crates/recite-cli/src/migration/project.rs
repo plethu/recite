@@ -8,7 +8,7 @@ use recite_import::ImportReport;
 use toml_edit::{Array, ArrayOfTables, DocumentMut, Item, Table, value};
 
 use crate::error::CliError;
-use crate::fs::{LooseKeys, SourceSet, compile_options, write_new, write_staged};
+use crate::fs::{LooseKeys, SourceSet, compile_options, write_new, write_staged_asset};
 
 const MANIFEST: &str = "recite.project.toml";
 const SCHEMA: &str = "schema.json";
@@ -69,7 +69,7 @@ fn build(
     let options = compile_options(sources.asset_id(&asset), schema)?;
     let compiled = CompileRequest::new(sources.named_inputs(), options, schema).messagepack()?;
     match compiled.messagepack {
-        Some(bytes) => write_staged(&asset, &bytes),
+        Some(bytes) => write_staged_asset(&asset, &bytes),
         None => Ok(()),
     }
 }

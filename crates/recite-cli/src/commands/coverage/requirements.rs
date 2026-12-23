@@ -23,7 +23,7 @@ struct Requirements {
 }
 
 pub(super) fn load(path: &Path) -> Result<Vec<CoverageUnit>, CliError> {
-    let source = std::fs::read_to_string(path).map_err(|source| CliError::Read {
+    let source = recite_core::read_text(path).map_err(|source| CliError::Read {
         path: path.to_owned(),
         source,
     })?;

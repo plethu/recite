@@ -8,6 +8,7 @@ use crate::error::{CliError, ProjectDefaultError};
 use crate::fs::{
     LooseKeys, SourceSet, compile_options, load_optional_schema, project_here_or,
     reject_output_input_alias, warn_keyed_choices, warn_schema_choice, write_staged,
+    write_staged_asset,
 };
 use crate::i18n::{Messages, MsgId};
 use crate::ink::Ink;
@@ -237,7 +238,7 @@ fn write_compiled(
     let Some(messagepack) = report.messagepack else {
         return Err(CliError::Diagnostics);
     };
-    write_staged(output, &messagepack)?;
+    write_staged_asset(output, &messagepack)?;
     Ok(Compiled {
         files: sources.named.len(),
         reported_diagnostics: reported,
@@ -272,7 +273,7 @@ fn extract_command(
 
     let pot = catalog.to_pot_string();
     if let Some(output) = args.output {
-        write_staged(&output, pot.as_bytes())?;
+        write_staged(&output, &pot)?;
         if reported == 0 {
             report_success(
                 stderr,

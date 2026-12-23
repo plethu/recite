@@ -70,7 +70,7 @@ fn project_exports(root: &Path) -> Result<(LoadedSchema, LoadedSchema), CliError
     let project_root = manifest.project_root();
     let expected = load_schema_for_freshness(&project_root.join(declared.as_str()))?;
     let registration_path = project_root.join(recite_config::PRODUCER_REGISTRATION_FILE);
-    let registration = std::fs::read_to_string(&registration_path)
+    let registration = recite_core::read_text(&registration_path)
         .map_err(|_| ProjectDefaultError::SchemaFreshNoProducer)?;
     let registration =
         recite_config::ProducerRegistration::parse(&registration).map_err(|error| {

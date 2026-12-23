@@ -77,7 +77,7 @@ pub(super) fn classify(path: &Path) -> Option<Kind> {
     if family == Family::Json && (name == "schema.json" || name.ends_with(".schema.json")) {
         return Some(Kind::Schema);
     }
-    let source = fs::read_to_string(path).ok()?;
+    let source = recite_core::read_text(path).ok()?;
     if record_fields(family.into(), &source).is_some() {
         Some(Kind::Story(family))
     } else if family == Family::Json && serde_json::from_str::<FieldMapping>(&source).is_ok() {

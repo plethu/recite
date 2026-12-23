@@ -40,7 +40,7 @@ fn read_manifest(path: &Path) -> Result<(PathBuf, PathBuf, String), ProjectDisco
             message: error.to_string(),
         })?;
     let source_text =
-        String::from_utf8(source_text).map_err(|_| ProjectDiscoveryError::NonUtf8 {
+        recite_core::decode_text(source_text).map_err(|_| ProjectDiscoveryError::NonUtf8 {
             path: manifest_path.clone(),
         })?;
     Ok((project_root, manifest_path, source_text))

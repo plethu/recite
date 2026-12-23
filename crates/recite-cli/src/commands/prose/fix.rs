@@ -66,7 +66,7 @@ pub(super) fn apply(
     };
     let mut fixed = Vec::new();
     for (file, fixes) in by_file {
-        let mut source = std::fs::read_to_string(&file).map_err(|source| CliError::Read {
+        let mut source = recite_core::read_text(&file).map_err(|source| CliError::Read {
             path: file.clone(),
             source,
         })?;
@@ -88,7 +88,7 @@ pub(super) fn apply(
             for fix in fixes.iter().rev() {
                 source.replace_range(fix.edit.range.clone(), &fix.edit.replacement);
             }
-            write_staged(&file, source.as_bytes())?;
+            write_staged(&file, &source)?;
         }
     }
     report

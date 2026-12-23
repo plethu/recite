@@ -1,4 +1,3 @@
-use std::fs;
 use std::io::Write;
 use std::path::Path;
 
@@ -58,7 +57,7 @@ pub(crate) fn warn_schema_choice(
 }
 
 pub(crate) fn load_schema(schema_path: &Path) -> Result<LoadedSchema, CliError> {
-    let source = fs::read_to_string(schema_path).map_err(|source| CliError::Read {
+    let source = recite_core::read_text(schema_path).map_err(|source| CliError::Read {
         path: schema_path.to_owned(),
         source,
     })?;
@@ -70,7 +69,7 @@ pub(crate) fn load_schema(schema_path: &Path) -> Result<LoadedSchema, CliError> 
 }
 
 pub(crate) fn load_schema_for_freshness(schema_path: &Path) -> Result<LoadedSchema, CliError> {
-    let source = fs::read_to_string(schema_path).map_err(|source| CliError::Read {
+    let source = recite_core::read_text(schema_path).map_err(|source| CliError::Read {
         path: schema_path.to_owned(),
         source,
     })?;

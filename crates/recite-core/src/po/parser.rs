@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use super::{PoDocument, PoEntry, PoEntryId, PoTranslation};
+use crate::text_file::without_byte_order_mark;
 
 mod plural;
 pub use plural::{PluralRule, PluralRuleError, evaluate_plural_form, validate_plural_rule};
@@ -25,6 +26,7 @@ pub use types::{
 pub(crate) use types::{PoFieldRange, PoFieldTarget};
 
 pub(super) fn parse_document(name: String, source: String) -> Result<PoDocument, PoParseError> {
+    let source = without_byte_order_mark(source);
     let lines = source_lines(&source);
     let line_ending = lines
         .first()

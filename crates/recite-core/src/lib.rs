@@ -101,6 +101,7 @@ mod source_location;
 mod source_recovery;
 mod statement_header;
 mod text;
+mod text_file;
 mod toml_spans;
 mod value;
 
@@ -157,4 +158,5 @@ pub use text::{
     decode_interpolation_text, extract_placeholder_names, extract_placeholder_occurrences,
     rename_placeholders, validate_translation_placeholders,
 };
+pub use text_file::{decode_text, keep_byte_order_mark, read_text};
 pub use value::{Metadata, MetadataEntry, ScalarValue, Value};

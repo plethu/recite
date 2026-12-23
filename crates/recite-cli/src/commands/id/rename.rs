@@ -71,11 +71,11 @@ pub(super) fn run(
     };
     for (key, text) in plan.apply(snapshot).map_err(|_| CliError::Diagnostics)? {
         if let Some(path) = project.path(&key) {
-            write_staged(path, text.as_bytes())?;
+            write_staged(path, &text)?;
         }
     }
     for (path, text) in &fixtures {
-        write_staged(path, text.as_bytes())?;
+        write_staged(path, text)?;
     }
     match plan.operation() {
         AuthoringEditOperation::ReassignDuplicateStableId { from, to } => writeln!(
@@ -131,7 +131,7 @@ fn renamed_fixtures(
     let mut renamed = Vec::new();
     for fixture in fixtures {
         let path = fixture.path().to_owned();
-        let text = std::fs::read_to_string(&path).map_err(|source| CliError::Read {
+        let text = recite_core::read_text(&path).map_err(|source| CliError::Read {
             path: path.clone(),
             source,
         })?;

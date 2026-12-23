@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::fs;
 use std::path::Path;
 
 use lsp_types::Uri;
@@ -77,7 +76,7 @@ impl SavedProjectIndex {
             return true;
         }
 
-        let Ok(text) = fs::read_to_string(path) else {
+        let Ok(text) = recite_core::read_text(path) else {
             self.documents.remove(path);
             return true;
         };

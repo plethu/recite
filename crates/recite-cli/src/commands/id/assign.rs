@@ -79,7 +79,7 @@ pub(super) fn run(
     let mut written = Vec::new();
     for (key, text) in plan.apply(snapshot).map_err(|_| CliError::Diagnostics)? {
         if let Some((path, _)) = paths.get(&key) {
-            write_staged(path, text.as_bytes())?;
+            write_staged(path, &text)?;
             written.push(crate::diagnostics::display_path(&path.to_string_lossy()));
         }
     }

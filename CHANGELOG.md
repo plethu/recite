@@ -183,6 +183,9 @@ versions before 1.0.
   could still succeed.
 - An image, sound or other non-dialogue file no longer stops a project compiling because it's linked
   from outside or its name isn't valid UTF-8.
+- Recite and Writer now accept project files that start with a UTF-8
+  [byte order mark](https://en.wikipedia.org/wiki/Byte_order_mark). Saving a file that had one keeps
+  the mark.
 - `recite coverage`, `run` and `trace` now name the missing asset when a project hasn't been
   compiled, instead of saying it has no fixtures.
 - In `recite-config`, `ProjectDiscoveryReport::files`, `ProjectManifest::find_catalogs` and

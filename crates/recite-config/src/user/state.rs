@@ -38,7 +38,7 @@ impl TextFileStore {
             }
             _ => {}
         }
-        fs::read_to_string(&self.path)
+        recite_core::read_text(&self.path)
             .map(Some)
             .map_err(|source| ConfigWriteError::Io {
                 path: self.path.clone(),

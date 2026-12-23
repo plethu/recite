@@ -1,5 +1,4 @@
 use std::collections::BTreeMap;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::authoring::{CatalogueIdentity, FixtureIdentity};
@@ -45,7 +44,7 @@ pub fn load_identified_fixture(
 }
 
 fn read_text(path: &Path) -> Result<String, FixtureLoadError> {
-    fs::read_to_string(path).map_err(|source| FixtureLoadError::Read {
+    recite_core::read_text(path).map_err(|source| FixtureLoadError::Read {
         path: path.to_owned(),
         source,
     })

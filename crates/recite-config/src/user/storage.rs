@@ -92,8 +92,10 @@ impl<'a> UserFileTransaction<'a> {
                 .set_permissions(permissions)
                 .map_err(|error| failure(self.path, "preserve permissions for", error))?;
         }
+        let contents = recite_core::keep_byte_order_mark(self.path, replacement.as_bytes())
+            .map_err(|error| failure(self.path, "read", error))?;
         output
-            .write_all(replacement.as_bytes())
+            .write_all(&contents)
             .map_err(|error| failure(self.path, "write replacement for", error))?;
         self.check_current(expected)?;
         // commit syncs the file and performs the platform-specific replacement.
@@ -106,7 +108,7 @@ impl<'a> UserFileTransaction<'a> {
 
     fn check_current(&self, expected: Option<&str>) -> Result<(), ConfigWriteError> {
         writable_permissions(self.path)?;
-        let current = match fs::read_to_string(self.path) {
+        let current = match recite_core::read_text(self.path) {
             Ok(source) => Some(source),
             Err(error) if error.kind() == io::ErrorKind::NotFound => None,
             Err(error) => return Err(failure(self.path, "recheck", error)),

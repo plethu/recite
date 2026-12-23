@@ -106,7 +106,7 @@ impl StoredSidecar {
                 detail,
             })
         };
-        let source = match std::fs::read_to_string(&path) {
+        let source = match recite_core::read_text(&path) {
             Ok(source) => Some(source),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
             Err(source) => return Err(CliError::Read { path, source }),
@@ -360,7 +360,7 @@ fn export(
         HandoffFormat::Csv => HandoffRow::to_csv(&rows),
         HandoffFormat::Json => HandoffRow::to_json(&rows),
     };
-    write_staged(output, encoded.as_bytes())?;
+    write_staged(output, &encoded)?;
     writeln!(
         stderr,
         "{}",

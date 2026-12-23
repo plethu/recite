@@ -104,7 +104,7 @@ impl ProjectManifest {
                 resolved: path,
             });
         }
-        let text = std::fs::read_to_string(&path).map_err(|source| ProjectSchemaError::Read {
+        let text = recite_core::read_text(&path).map_err(|source| ProjectSchemaError::Read {
             path: path.clone(),
             source,
         })?;

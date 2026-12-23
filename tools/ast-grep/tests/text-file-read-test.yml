@@ -1,0 +1,8 @@
+id: text-file-read
+valid:
+  - "let text = recite_core::read_text(path)?;"
+  - "let bytes = std::fs::read(path)?;"
+invalid:
+  - "let text = std::fs::read_to_string(path)?;"
+  - "let text = fs::read_to_string(&path)?;"
+  - "let text = path.map(fs::read_to_string);"

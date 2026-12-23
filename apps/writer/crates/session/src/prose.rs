@@ -61,7 +61,7 @@ impl Configuration {
                 "the project's [prose] table names no dictionary",
             )
         })?;
-        let existing = match std::fs::read_to_string(path) {
+        let existing = match recite_core::read_text(path) {
             Ok(text) => Some(text),
             Err(error) if error.kind() == io::ErrorKind::NotFound => None,
             Err(error) => return Err(error),
@@ -75,8 +75,9 @@ impl Configuration {
             io::Error::new(io::ErrorKind::InvalidInput, "dictionary has no parent")
         })?;
         std::fs::create_dir_all(parent)?;
+        let contents = recite_core::keep_byte_order_mark(path, text.as_bytes())?;
         let mut file = atomic_write_file::AtomicWriteFile::open(path)?;
-        file.write_all(text.as_bytes())?;
+        file.write_all(&contents)?;
         file.commit()?;
         crate::sync_directory(parent)?;
         Ok(true)

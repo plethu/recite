@@ -105,7 +105,7 @@ fn schema_source(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<SchemaSource, CliError> {
-    let text = std::fs::read_to_string(path).map_err(|source| CliError::Read {
+    let text = recite_core::read_text(path).map_err(|source| CliError::Read {
         path: path.to_owned(),
         source,
     })?;

@@ -32,8 +32,8 @@ impl<'a> Excerpts<'a> {
     /// working directory, such as a checkout of an earlier revision.
     pub(super) fn line(&mut self, span: &SourceSpan, root: Option<&Path>) -> Option<&str> {
         self.load(span, |file| match root {
-            Some(root) => std::fs::read_to_string(root.join(file)).ok(),
-            None => std::fs::read_to_string(file).ok(),
+            Some(root) => recite_core::read_text(root.join(file)).ok(),
+            None => recite_core::read_text(file).ok(),
         })
     }
 

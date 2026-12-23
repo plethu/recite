@@ -1,6 +1,5 @@
 //! `recite import`: brings dialogue from another tool into a new Recite project, previewing what
 //! carries over until `--output` names where to write it.
-use std::fs;
 use std::io::{self, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 
@@ -183,7 +182,7 @@ fn suggested_output(inputs: &[PathBuf]) -> PathBuf {
 }
 
 fn read_mapping(path: &Path) -> Result<FieldMapping, CliError> {
-    let text = fs::read_to_string(path).map_err(|source| CliError::Read {
+    let text = recite_core::read_text(path).map_err(|source| CliError::Read {
         path: path.to_owned(),
         source,
     })?;

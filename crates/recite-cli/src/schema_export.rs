@@ -1,6 +1,5 @@
 //! Canonical schema export for engine authoring tools.
 
-use std::fs;
 use std::io::Write;
 use std::path::Path;
 
@@ -24,7 +23,7 @@ pub(crate) enum PreparedExport {
 
 pub(crate) fn prepare(args: &ExportSchemaArgs) -> Result<PreparedExport, CliError> {
     reject_output_input_alias(&args.output, std::slice::from_ref(&args.schema))?;
-    let source = fs::read_to_string(&args.schema).map_err(|source| CliError::Read {
+    let source = recite_core::read_text(&args.schema).map_err(|source| CliError::Read {
         path: args.schema.clone(),
         source,
     })?;
@@ -84,7 +83,7 @@ pub(crate) fn prepare(args: &ExportSchemaArgs) -> Result<PreparedExport, CliErro
 }
 
 pub(crate) fn write(output: &Path, json: &str) -> Result<(), CliError> {
-    write_staged(output, json.as_bytes())
+    write_staged(output, json)
 }
 
 pub(crate) fn run(

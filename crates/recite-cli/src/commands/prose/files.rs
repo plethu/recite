@@ -51,7 +51,7 @@ pub(super) fn check(inputs: &[Input<'_>], projects: usize) -> Result<Vec<Checked
 }
 
 fn check_file(input: &Input<'_>, checker: &mut ProseChecker) -> Result<Checked, CliError> {
-    let source = std::fs::read_to_string(input.file).map_err(|source| CliError::Read {
+    let source = recite_core::read_text(input.file).map_err(|source| CliError::Read {
         path: input.file.to_owned(),
         source,
     })?;

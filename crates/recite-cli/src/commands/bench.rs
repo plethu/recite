@@ -23,7 +23,7 @@ pub(super) fn bench_command(args: BenchArgs, stdout: &mut dyn Write) -> Result<(
         .with_groups(groups)
         .with_samples(args.samples);
     if let Some(baseline) = &args.baseline {
-        let source = std::fs::read_to_string(baseline).map_err(|source| CliError::Read {
+        let source = recite_core::read_text(baseline).map_err(|source| CliError::Read {
             path: baseline.clone(),
             source,
         })?;
@@ -41,7 +41,7 @@ pub(super) fn bench_command(args: BenchArgs, stdout: &mut dyn Write) -> Result<(
     };
 
     if let Some(output) = args.output {
-        write_staged(&output, rendered.as_bytes())?;
+        write_staged(&output, &rendered)?;
     } else {
         stdout.write_all(rendered.as_bytes())?;
     }

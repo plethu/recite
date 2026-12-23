@@ -229,7 +229,7 @@ fn add_word_changes(
     encoding: PositionEncoding,
 ) -> Option<DocumentChanges> {
     let uri = crate::paths::file_path_to_uri(path)?;
-    let existing = match std::fs::read_to_string(path) {
+    let existing = match recite_core::read_text(path) {
         Ok(text) => Some(text),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
         Err(_) => return None,

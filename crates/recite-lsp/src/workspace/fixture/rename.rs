@@ -150,7 +150,7 @@ impl LspWorkspace {
             }
             match (
                 file_path_to_uri(file.path()),
-                std::fs::read_to_string(file.path()),
+                recite_core::read_text(file.path()),
             ) {
                 (Some(uri), Ok(text)) => fixtures.push(ProjectFixture {
                     uri,

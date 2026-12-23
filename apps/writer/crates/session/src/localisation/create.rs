@@ -108,7 +108,7 @@ pub fn prepare(
         })?;
     wait_for_initialiser(&mut child, &errors, control)?;
     control.checkpoint().map_err(|e| e.to_string())?;
-    let text = fs::read_to_string(output).map_err(|e| e.to_string())?;
+    let text = recite_core::read_text(output).map_err(|e| e.to_string())?;
     let document = PoDocument::parse(text).map_err(|error| match error.kind() {
         PoDiagnosticKind::InvalidHeader(_) | PoDiagnosticKind::InvalidPluralRule(_) => {
             wording(MsgId::WriterPluralUnknown)
@@ -136,7 +136,7 @@ fn wait_for_initialiser(
         match child.wait_timeout(Duration::from_millis(50)) {
             Ok(Some(status)) if status.success() => return Ok(()),
             Ok(None) => continue,
-            Ok(Some(_)) => break fs::read_to_string(errors).unwrap_or_default(),
+            Ok(Some(_)) => break recite_core::read_text(errors).unwrap_or_default(),
             Err(error) => break error.to_string(),
         }
     };

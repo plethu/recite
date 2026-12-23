@@ -171,7 +171,7 @@ fn discover_workspace_root(root: &Path, roots: &[PathBuf]) -> WorkspaceDiscovery
             {
                 return WorkspaceDiscoveryState::Manifestless;
             }
-            let text = fs::read_to_string(&manifest_path).unwrap_or_default();
+            let text = recite_core::read_text(&manifest_path).unwrap_or_default();
             WorkspaceDiscoveryState::Failed {
                 manifest_path,
                 text,

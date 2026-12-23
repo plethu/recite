@@ -1,0 +1,24 @@
+id: text-file-read
+language: Rust
+severity: error
+files:
+  - "crates/**/src/**/*.rs"
+  - "apps/writer/crates/**/src/**/*.rs"
+ignores:
+  - "**/tests.rs"
+  - "**/tests/**"
+  - "**/test_support.rs"
+  - "**/bench_support/**"
+  - "crates/recite-benchmarks/**"
+  - "crates/recite-fixturegen/**"
+message: Read text files with `recite_core::read_text`.
+note: |
+  A UTF-8 file can start with a byte order mark. `fs::read_to_string` leaves it
+  in the text, where it reads as part of the first line. `read_text` leaves it
+  out, and `keep_byte_order_mark` puts it back when the file is replaced. Decode
+  bytes that came from a file with `decode_text`.
+rule:
+  any:
+    - pattern: fs::read_to_string
+    - pattern: std::fs::read_to_string
+    - pattern: String::from_utf8(std::fs::read($$$))

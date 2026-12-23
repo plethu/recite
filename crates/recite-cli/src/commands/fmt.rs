@@ -109,7 +109,7 @@ pub(crate) fn format_files(paths: &[PathBuf], mode: FmtMode) -> Result<FmtReport
                 indent
             }
         };
-        let source = std::fs::read_to_string(file).map_err(|source| CliError::Read {
+        let source = recite_core::read_text(file).map_err(|source| CliError::Read {
             path: file.clone(),
             source,
         })?;
@@ -122,9 +122,9 @@ pub(crate) fn format_files(paths: &[PathBuf], mode: FmtMode) -> Result<FmtReport
         }
     }
     if mode == FmtMode::Write {
-        let writes: Vec<(&Path, &[u8])> = changed
+        let writes: Vec<(&Path, &str)> = changed
             .iter()
-            .map(|(path, text)| (path.as_path(), text.as_bytes()))
+            .map(|(path, text)| (path.as_path(), text.as_str()))
             .collect();
         write_staged_together(&writes)?;
     }

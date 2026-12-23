@@ -126,7 +126,7 @@ impl<'a> FixtureUpgrader<'a> {
                 return Ok(None);
             }
         };
-        let before = std::fs::read_to_string(path).map_err(|source| CliError::Read {
+        let before = recite_core::read_text(path).map_err(|source| CliError::Read {
             path: path.to_owned(),
             source,
         })?;
