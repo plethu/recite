@@ -106,6 +106,13 @@ class ScopeTests(unittest.TestCase):
         )
         for path in ("crates/recite-lsp/src/server.rs", "crates/recite-compiler/src/lib.rs"):
             self.assertIn("lsp-sessions", selected(path))
+        for path in (
+            "scripts/download.sh",
+            "scripts/editors/download-vscode.sh",
+            "scripts/editors/vscode-release.sh",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(selected(path), {"lsp-sessions", "maintainability"})
         self.assertEqual(
             {
                 lane

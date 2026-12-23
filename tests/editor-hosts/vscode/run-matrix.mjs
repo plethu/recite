@@ -1,4 +1,4 @@
-// The official runner owns host download, platform launch, and exit status.
+// The official runner owns platform launch and exit status.
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
@@ -9,6 +9,9 @@ const require = createRequire(path.join(repo, "editors/vscode/package.json"));
 const { runTests } = require("@vscode/test-electron");
 const [projectArg, binaryArg, outputArg] = process.argv.slice(2);
 if (!outputArg) throw new Error("Usage: run-matrix.mjs PROJECT LSP OUTPUT_JSON");
+if (!process.env.RECITE_TEST_VSCODE) {
+  throw new Error("Set RECITE_TEST_VSCODE to the path scripts/editors/download-vscode.sh prints");
+}
 const root = path.resolve(projectArg);
 const output = path.resolve(outputArg);
 fs.mkdirSync(path.dirname(output), { recursive: true });
@@ -30,8 +33,7 @@ try {
     );
   }
   await runTests({
-    version: "1.136.1",
-    vscodeExecutablePath: process.env.RECITE_TEST_VSCODE || undefined,
+    vscodeExecutablePath: path.resolve(process.env.RECITE_TEST_VSCODE),
     extensionDevelopmentPath: [path.join(repo, "editors/vscode"), path.join(profile, "probe")],
     extensionTestsPath: path.join(profile, "probe/latency-probe.cjs"),
     extensionTestsEnv: {

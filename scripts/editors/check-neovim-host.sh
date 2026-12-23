@@ -91,8 +91,7 @@ if [[ -z "$minimum_binary" ]]; then
   release_url="https://github.com/neovim/neovim/releases/download/v0.10.4/nvim-linux-x86_64.tar.gz"
   expected_sha256="95aaa8e89473f5421114f2787c13ae0ec6e11ebbd1a13a1bd6fcf63420f8073f"
   echo "Downloading official Neovim 0.10.4 Linux x86_64 release asset"
-  curl --fail --location --silent --show-error --retry 2 --output "$archive" "$release_url"
-  printf '%s  %s\n' "$expected_sha256" "$archive" | sha256sum --check --status
+  "$repo_root/scripts/download.sh" "$release_url" "$expected_sha256" "$archive"
   tar -xzf "$archive" -C "$scratch"
   minimum_binary="$scratch/nvim-linux-x86_64/bin/nvim"
   echo "Verified official asset: $release_url"

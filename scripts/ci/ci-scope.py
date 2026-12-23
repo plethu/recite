@@ -72,6 +72,12 @@ def lanes_for_path(path, *, base=None, head=None):
         return WRITER_DISTRIBUTION | {"writer", "maintainability", "docs"}
     if path == ".github/workflows/lsp-sessions.yml":
         return frozenset({"lsp-sessions", "maintainability"})
+    if path in {
+        "scripts/download.sh",
+        "scripts/editors/download-vscode.sh",
+        "scripts/editors/vscode-release.sh",
+    }:
+        return frozenset({"lsp-sessions", "maintainability"})
     if path == "clippy.toml":
         return frozenset({"rust", "maintainability"})
     if path == "scripts/check-dependencies.sh":

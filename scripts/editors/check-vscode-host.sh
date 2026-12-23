@@ -62,10 +62,8 @@ hash_file() {
   fi
 }
 
-VSCODE_VERSION="1.136.1"
-VSCODE_COMMIT="a44adf7f53e00964ab890f9f8758a334f1fc15bc"
-VSCODE_URL="https://vscode.download.prss.microsoft.com/dbazure/download/stable/${VSCODE_COMMIT}/code-stable-x64-1788413682.tar.gz"
-VSCODE_SHA256="9b4a54f0d49beaa413eda137d00c6541a639300d479efcac566ad13419409218"
+# shellcheck source=scripts/editors/vscode-release.sh
+source "$repo_root/scripts/editors/vscode-release.sh"
 VSCODIUM_VERSION="1.126.04524"
 VSCODIUM_URL="https://github.com/VSCodium/vscodium/releases/download/${VSCODIUM_VERSION}/VSCodium-linux-x64-${VSCODIUM_VERSION}.tar.gz"
 VSCODIUM_SHA256="adf3548df055d18e476cdee887488ba7486b879ad99a31a546c6b5c5ff296c24"
@@ -145,31 +143,6 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-download_host() {
-  local name="$1"
-  local url="$2"
-  local expected_hash="$3"
-  local host_name="$4"
-  local archive="$run_root/${name}.tar.gz"
-  local extraction="$run_root/$name"
-  local actual_hash
-
-  echo "== download $name from official source ==" >&2
-  curl --fail --location --silent --show-error --retry 2 "$url" -o "$archive"
-  actual_hash="$(hash_file "$archive")"
-  if [[ "$actual_hash" != "$expected_hash" ]]; then
-    echo "$name archive hash mismatch: expected $expected_hash, got $actual_hash" >&2
-    return 1
-  fi
-  mkdir -p "$extraction"
-  tar -xzf "$archive" --strip-components=1 -C "$extraction"
-  if [[ ! -x "$extraction/$host_name" ]]; then
-    echo "$name archive does not contain executable $host_name" >&2
-    return 1
-  fi
-  printf '%s\n' "$extraction/$host_name"
-}
-
 host_bin_from_override() {
   local host_bin="$1"
   if [[ ! -x "$host_bin" ]]; then
@@ -196,14 +169,19 @@ if [[ -n "${RECITE_VSCODE_HOST_BIN:-}" ]]; then
   vscode_bin="$(host_bin_from_override "$RECITE_VSCODE_HOST_BIN")"
   vscode_archive_hash="caller-supplied-host-binary"
 else
-  vscode_bin="$(download_host vscode "$VSCODE_URL" "$VSCODE_SHA256" code)"
+  echo "== download VS Code from official source ==" >&2
+  vscode_bin="$("$repo_root/scripts/editors/download-vscode.sh" "$run_root/vscode")"
   vscode_archive_hash="$VSCODE_SHA256"
 fi
 if [[ -n "${RECITE_VSCODIUM_HOST_BIN:-}" ]]; then
   vscodium_bin="$(host_bin_from_override "$RECITE_VSCODIUM_HOST_BIN")"
   vscodium_archive_hash="caller-supplied-host-binary"
 else
-  vscodium_bin="$(download_host vscodium "$VSCODIUM_URL" "$VSCODIUM_SHA256" codium)"
+  echo "== download VSCodium from official source ==" >&2
+  "$repo_root/scripts/download.sh" "$VSCODIUM_URL" "$VSCODIUM_SHA256" "$run_root/vscodium.tar.gz"
+  mkdir "$run_root/vscodium"
+  tar -xzf "$run_root/vscodium.tar.gz" --strip-components=1 -C "$run_root/vscodium"
+  vscodium_bin="$(host_bin_from_override "$run_root/vscodium/codium")"
   vscodium_archive_hash="$VSCODIUM_SHA256"
 fi
 
