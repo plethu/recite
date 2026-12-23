@@ -49,5 +49,15 @@ fn project_relative_key(project_root: &std::path::Path, path: &std::path::Path) 
     Some(key)
 }
 
+/// [`project_relative_key`] with any bytes that aren't UTF-8 replaced. It says whether a path could
+/// be one the project uses, so only those need a real key.
+fn approximate_key(project_root: &std::path::Path, path: &std::path::Path) -> Option<String> {
+    let relative = path.strip_prefix(project_root).ok()?;
+    let components = relative
+        .components()
+        .map(|component| component.as_os_str().to_string_lossy());
+    Some(components.collect::<Vec<_>>().join("/"))
+}
+
 #[cfg(test)]
 mod tests;

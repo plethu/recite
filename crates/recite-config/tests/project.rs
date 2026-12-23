@@ -446,3 +446,36 @@ fn only_linked_sources_and_folders_from_outside_make_a_project_incomplete() {
         [DiscoveryDiagnostic::FileOutsideProject { path, .. }] if path.ends_with("shared")
     ));
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_name_that_is_not_utf8_matters_only_for_a_file_the_project_uses() {
+    use std::os::unix::ffi::OsStrExt;
+
+    let named = |bytes| std::ffi::OsStr::from_bytes(bytes);
+    let temp = TempDir::new().expect("tempdir");
+    write(
+        temp.path(),
+        "recite.project.toml",
+        "format_version = 1\n\n[discovery]\ncatalogs = [\"**/*.po\"]\n",
+    );
+    write(temp.path(), "main.recite", ":: main\n");
+    let folder = temp.path().join(named(b"caf\xe9"));
+    fs::create_dir(&folder).expect("folder");
+    fs::write(folder.join("song.ogg"), "").expect("asset");
+    fs::write(temp.path().join(named(b"\xe9.png")), "").expect("asset");
+    let report = discover_project(temp.path()).expect("project discovery");
+    assert_eq!(documents(&report).len(), 1);
+
+    fs::write(folder.join("menu.recite"), ":: menu\n").expect("source");
+    fs::write(folder.join("fr.po"), "").expect("catalogue");
+    let report = discover_project(temp.path()).expect("project discovery");
+    assert_eq!(readable(&report).len(), 1);
+    assert!(matches!(
+        report.diagnostics(),
+        [
+            DiscoveryDiagnostic::NonUtf8Path { path: catalog },
+            DiscoveryDiagnostic::NonUtf8Path { path: source },
+        ] if catalog.ends_with("fr.po") && source.ends_with("menu.recite")
+    ));
+}

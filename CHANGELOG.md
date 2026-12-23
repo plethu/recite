@@ -181,6 +181,8 @@ versions before 1.0.
 - When Recite can't read one of a project's files, such as a `.recite` file that isn't UTF-8,
   commands that read the whole project now name the file and stop. Before, several skipped it and
   could still succeed.
+- An image, sound or other non-dialogue file no longer stops a project compiling because it's linked
+  from outside or its name isn't valid UTF-8.
 - `recite coverage`, `run` and `trace` now name the missing asset when a project hasn't been
   compiled, instead of saying it has no fixtures.
 - In `recite-config`, `ProjectDiscoveryReport::files`, `ProjectManifest::find_catalogs` and
