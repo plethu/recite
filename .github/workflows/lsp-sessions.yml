@@ -84,8 +84,9 @@ jobs:
           scripts/install-js-dependencies.sh
           bun run --filter recite-vscode build
       - name: Download VS Code
+        # Outside target, which the Rust cache saves and restores.
         run: |
-          vscode="$(scripts/editors/download-vscode.sh target/vscode)"
+          vscode="$(scripts/editors/download-vscode.sh "$RUNNER_TEMP/vscode")"
           echo "RECITE_TEST_VSCODE=$vscode" >> "$GITHUB_ENV"
       - name: Exercise live resource and latency faults
         run: uv run --locked python scripts/lsp/lsp.py faults --output target/lsp-sessions/faults.json
