@@ -20,7 +20,11 @@ pub enum PluralRuleError {
     #[error("plural expression divided by zero")]
     DivisionByZero,
     #[error("plural expression selected arm {arm}, but nplurals is {nplurals}")]
-    ArmOutOfRange { arm: i64, nplurals: usize },
+    ArmOutOfRange {
+        // ast-grep-ignore: rust-numeric-identities — compatibility: a published error field
+        arm: i64,
+        nplurals: usize,
+    },
 }
 
 pub(super) fn validate_header(value: &str) -> Result<(usize, String), PluralRuleError> {

@@ -28,11 +28,12 @@ pub use observation::{
     Rejection, Step, drive,
 };
 pub use oracle::{OracleSession, ReferenceProgram};
-pub use patch::{PatchOp, apply_patch, patch};
+pub use patch::{PatchOp, Selector, apply_patch, patch};
 pub use position::{HistoryItem, RangePosition};
 pub use program::{
-    ASSET_ID, Actor, ArmSpec, BlockSpec, ChoiceSpec, Cond, CountSource, EffectMode, EffectSpec,
-    FileSpec, LineSpec, Program, SCHEMA_JSON, SCHEMA_PATH, Scrutinee, Stmt, Target,
+    ASSET_ID, Actor, ArmSpec, BlockPosition, BlockSpec, ChoiceSpec, Cond, CountSource, EffectMode,
+    EffectSpec, FileIndex, FileSpec, LineSpec, Mood, Program, SCHEMA_JSON, SCHEMA_PATH, Scrutinee,
+    Stage, Stmt, Target,
 };
 pub use render::{call, cond, line_text, plural_line_text, scrutinee_call};
 pub use save_points::SavePointKey;

@@ -141,7 +141,7 @@ pub(super) fn source_lines(source: &str) -> Vec<SourceLine> {
             content_end -= 1;
         }
         lines.push(SourceLine {
-            number: lines.len() + 1,
+            line_number: lines.len() + 1,
             start,
             content_end,
             end,

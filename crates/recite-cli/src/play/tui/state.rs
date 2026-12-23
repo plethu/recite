@@ -58,7 +58,7 @@ pub(super) enum TuiPrompt {
     Choice {
         line: Option<TuiPromptLine>,
         choices: Vec<TuiChoiceRow>,
-        selected: usize,
+        selected_index: usize,
         interaction: TuiInteractionState,
         input: TextBuffer,
     },
@@ -209,8 +209,12 @@ pub(super) fn mutate_prompt_input(prompt: &mut TuiPrompt, intent: TuiIntent) {
 pub(super) fn selected_choice_id(prompt: &TuiPrompt) -> Option<&str> {
     match prompt {
         TuiPrompt::Choice {
-            choices, selected, ..
-        } => choices.get(*selected).map(|choice| choice.id.as_str()),
+            choices,
+            selected_index,
+            ..
+        } => choices
+            .get(*selected_index)
+            .map(|choice| choice.id.as_str()),
         TuiPrompt::None
         | TuiPrompt::Condition { .. }
         | TuiPrompt::EnumCondition { .. }
@@ -220,10 +224,12 @@ pub(super) fn selected_choice_id(prompt: &TuiPrompt) -> Option<&str> {
 }
 
 pub(super) fn move_choice_selection(prompt: &mut TuiPrompt, direction: isize) {
-    let (choices, selected) = match prompt {
+    let (choices, selected_index) = match prompt {
         TuiPrompt::Choice {
-            choices, selected, ..
-        } => (choices, selected),
+            choices,
+            selected_index,
+            ..
+        } => (choices, selected_index),
         TuiPrompt::None
         | TuiPrompt::Condition { .. }
         | TuiPrompt::EnumCondition { .. }
@@ -234,7 +240,7 @@ pub(super) fn move_choice_selection(prompt: &mut TuiPrompt, direction: isize) {
         return;
     }
     let len = choices.len();
-    let mut next = *selected;
+    let mut next = *selected_index;
     for _ in 0..len {
         next = if direction > 0 {
             (next + 1) % len
@@ -242,7 +248,7 @@ pub(super) fn move_choice_selection(prompt: &mut TuiPrompt, direction: isize) {
             (next + len - 1) % len
         };
         if choices[next].is_visible && choices[next].is_available {
-            *selected = next;
+            *selected_index = next;
             return;
         }
     }

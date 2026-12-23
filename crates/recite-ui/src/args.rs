@@ -95,8 +95,8 @@ impl From<f64> for UiArg {
 }
 
 impl From<usize> for UiArg {
-    fn from(value: usize) -> Self {
-        Self::Integer(value as i64)
+    fn from(count: usize) -> Self {
+        Self::Integer(count as i64)
     }
 }
 

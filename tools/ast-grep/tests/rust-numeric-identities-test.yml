@@ -1,6 +1,20 @@
 id: rust-numeric-identities
 valid:
   - |
+    struct EffectKey { cause: CauseId, effect: EffectId }
+    fn region(&self, name: &str) -> Option<RegionId> { None }
+    fn step(self) -> i32 { 1 }
+    fn step(self) -> [i32; 2] { self.0 }
+    fn node(&self) -> Option<NodeId> { None }
+    enum Tally { Nodes(usize) }
+    enum Part { Digest(Vec<u8>), Mesh(Box<[u8]>) }
+    type Mesh = Arc<[u8]>;
+    fn digest(&self) -> &[u8; 32] { &self.0 }
+    fn players(&self) -> usize { 0 }
+    fn parse(mesh: &[u8], digest: Vec<u8>, handle: Option<&'static [u8]>) {}
+    fn slow(steps: u16, generations: Option<u32>) {}
+    struct Session { players: usize }
+  - |
     struct CommandGeneration(u64);
     struct RecoverySequence(u64);
     struct Pending {
@@ -13,6 +27,10 @@ valid:
     }
     fn accept(generation: CommandGeneration, count: u64) {}
   - |
+    struct Step(u64);
+    struct Smooth { step: Duration }
+    fn tick_of(step: Step, steps_per_second: u32) {}
+  - |
     struct Mounted { child_id: xilem::core::ViewId }
     struct Options { enabled: Option<bool>, caption: String }
     type ByteCount = u64;
@@ -22,6 +40,11 @@ valid:
         by_generation: BTreeMap<Generation, usize>,
         by_id: HashMap<RequestId, u64>,
     }
+  - |
+    struct Report { blocks: usize, choices: u32, replies: usize }
+    fn arms(&self) -> usize { 0 }
+    pub unsafe extern "C" fn recite_asset_free(asset: u64) {}
+    extern "C" fn advance(session: u64, choice: usize) {}
 invalid:
   - "struct Context { generation: u64 }"
   - "struct Buffer { pub(crate) expected_revision: i64 }"
@@ -44,3 +67,52 @@ invalid:
   - "fn accept(revision: &u64) {}"
   - "struct Pending { ids: [u64; 4] }"
   - "fn accept(ids: &[u64]) {}"
+  - "fn tick_of(step: u64) {}"
+  - "struct Log { steps: Vec<u64> }"
+  - "type FixedStep = u64;"
+  - "struct EffectKey { cause: u64 }"
+  - "fn mark(after: Step, digest: u64) {}"
+  - "fn region(&self, name: &str) -> Option<usize> { None }"
+  - "trait Session { fn player(&self) -> u8; }"
+  - "struct Match { players: Vec<u16> }"
+  - "fn drop_all(entities: &[u32]) {}"
+  - "fn digest(&self) -> u64 { 0 }"
+  - "fn owner(&self) -> Result<u32, Lost> { Ok(0) }"
+  - "enum Place { Region(u32) }"
+  - "type Player = usize;"
+  - "type Digest = [u8; 32];"
+  - "type Meshes = Vec<u32>;"
+  - "struct Held { owner: Rc<u32> }"
+  - "fn node(&self) -> [u32; 3] { self.0 }"
+  - "fn nodes(&self) -> Vec<[u32; 3]> { vec![] }"
+  - "fn peers(&self) -> impl Iterator<Item = usize> { 0..2 }"
+  - "fn region(&self) -> &u32 { &self.0 }"
+  - "fn player(&self) -> Result<Option<usize>, Lost> { Ok(None) }"
+  - "fn epoch(&self) -> std::num::NonZeroU16 { self.0 }"
+  - "enum Lost { Nodes([u32; 3]) }"
+  - "fn node(&mut self) -> &mut u32 { &mut self.0 }"
+  - "fn owner(&self) -> Option<&u32> { None }"
+  - "fn nodes(&self) -> impl ExactSizeIterator<Item = &u32> { self.0.iter() }"
+  - "fn peers(&self) -> Box<dyn Iterator<Item = u32>> { todo!() }"
+  - "fn selected_arm(&self) -> usize { 0 }"
+  - "struct Beat { source_page: usize }"
+  - "fn open(file: usize) {}"
+  - "fn exits(blocks: &mut Vec<usize>) {}"
+  - "enum Action { Choice(usize) }"
+  - "struct Row { reply: Option<usize> }"
+  - "fn replies(&self) -> Vec<u32> { vec![] }"
+  - "enum Shown { Replies(Vec<u32>) }"
+  - "type Scene = u32;"
+  - "struct Loaded { asset: u64 }"
+  - "fn session(&self) -> u64 { 0 }"
+  - "struct Entry { catalog: u32 }"
+  - "type Catalogues = Vec<u32>;"
+  - "fn open(record: usize) {}"
+  - "struct Snapshot { next_statement: u32 }"
+  - "enum Problem { Finding(usize) }"
+  - "fn show(diagnostics: &[usize]) {}"
+  - "struct Stop { passage: usize }"
+  - "fn focus(beat: Option<usize>) {}"
+  - "struct Line { speaker: Option<u8> }"
+  - "fn entries(&self) -> impl Iterator<Item = usize> { 0..2 }"
+  - "extern \"C\" fn open() { fn inner(handle: u64) {} }"

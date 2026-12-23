@@ -15,7 +15,7 @@ pub(super) enum TextFamily {
 }
 
 struct Line<'a> {
-    number: usize,
+    line_number: usize,
     text: &'a str,
 }
 struct Node<'a> {
@@ -53,13 +53,13 @@ fn unsupported_node(
 ) -> Result<(), ImportError> {
     builder.issue(
         ImportIssue::Unsupported,
-        builder.text_provenance(node.header.number, node.header.text)?,
+        builder.text_provenance(node.header.line_number, node.header.text)?,
         "block",
         reason,
     )?;
     for line in &node.lines {
         if !line.text.trim().is_empty() {
-            builder.issue(ImportIssue::Unsupported, builder.text_provenance(line.number, line.text)?, "held_back", "Block contains unsupported syntax; migrate it as a whole to preserve control flow.")?;
+            builder.issue(ImportIssue::Unsupported, builder.text_provenance(line.line_number, line.text)?, "held_back", "Block contains unsupported syntax; migrate it as a whole to preserve control flow.")?;
         }
     }
     Ok(())

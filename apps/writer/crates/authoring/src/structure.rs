@@ -196,11 +196,11 @@ impl Document {
     pub(crate) fn freeze_inserted_passage(
         &self,
         next: String,
-        insertion: usize,
+        insertion_offset: usize,
         ids: &mut StableIdGenerator,
     ) -> Result<(String, String), EditError> {
         let line = u32::try_from(
-            next.get(..insertion)
+            next.get(..insertion_offset)
                 .ok_or(EditError::Position)?
                 .bytes()
                 .filter(|b| *b == b'\n')

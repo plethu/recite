@@ -3,7 +3,8 @@
 use std::fmt::Write as _;
 
 use crate::program::{
-    ArmSpec, ChoiceSpec, Cond, CountSource, EffectSpec, LineSpec, Program, Scrutinee, Stmt, Target,
+    ArmSpec, ChoiceSpec, Cond, CountSource, EffectSpec, FileIndex, LineSpec, Program, Scrutinee,
+    Stmt, Target,
 };
 
 impl Program {
@@ -13,13 +14,14 @@ impl Program {
         self.files
             .iter()
             .enumerate()
-            .map(|(file, spec)| {
+            .map(|(index, spec)| {
+                let file = FileIndex::new(index);
                 let mut out = String::new();
                 for (block, block_spec) in spec.blocks.iter().enumerate() {
                     if block > 0 {
                         out.push('\n');
                     }
-                    let default = if file == 0 && block == 0 {
+                    let default = if index == 0 && block == 0 {
                         " default"
                     } else {
                         ""
@@ -42,12 +44,12 @@ impl Program {
     /// means the block was not changed between two revisions.
     #[must_use]
     pub fn block_source(&self, id: &str) -> Option<String> {
-        self.files.iter().enumerate().find_map(|(file, spec)| {
+        self.files.iter().enumerate().find_map(|(index, spec)| {
             let block = spec.blocks.iter().find(|block| block.id == id)?;
             let mut out = format!("{} :: {}\n", spec.path, block.id);
             Renderer {
                 program: self,
-                file,
+                file: FileIndex::new(index),
                 out: &mut out,
             }
             .statements(0, &block.body);
@@ -58,7 +60,7 @@ impl Program {
 
 struct Renderer<'a> {
     program: &'a Program,
-    file: usize,
+    file: FileIndex,
     out: &'a mut String,
 }
 
@@ -122,7 +124,7 @@ impl Renderer<'_> {
         let pad = " ".repeat(indent);
         let mut header = String::new();
         if let Some(speaker) = line.speaker {
-            let _ = write!(header, "speaker=s{speaker} ");
+            let _ = write!(header, "speaker={speaker} ");
         }
         match line.count {
             Some(CountSource::Bound) => header.push_str("bind=(tally:int=$count) "),
@@ -156,12 +158,13 @@ impl Renderer<'_> {
     fn target(&self, target: Target) -> String {
         match target {
             Target::End => "END".to_owned(),
-            Target::Block { file, block } => {
-                let spec = &self.program.files[file];
-                if file == self.file {
-                    spec.blocks[block].id.clone()
+            Target::Block(position) => {
+                let block = &self.program.block(position).id;
+                if position.file == self.file {
+                    block.clone()
                 } else {
-                    format!("{}::{}", spec.path, spec.blocks[block].id)
+                    let path = &self.program.files[position.file.index()].path;
+                    format!("{path}::{block}")
                 }
             }
         }

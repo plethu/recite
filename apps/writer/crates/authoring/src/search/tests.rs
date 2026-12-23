@@ -40,7 +40,7 @@ fn assert_whole_file_parity(source: &str) {
     ] {
         let actual = &index.documents[0].1;
         let mut hits = Vec::new();
-        let mut words: std::collections::BTreeMap<String, Vec<usize>> = Default::default();
+        let mut words: std::collections::BTreeMap<String, Vec<HitIndex>> = Default::default();
         for shard in &actual.shards {
             let region = &shard.index;
             let offset = hits.len();
@@ -49,7 +49,7 @@ fn assert_whole_file_parity(source: &str) {
                 words
                     .entry(word.clone())
                     .or_default()
-                    .extend(ids.iter().map(|id| id + offset));
+                    .extend(ids.iter().map(|id| HitIndex(id.0 + offset)));
             }
         }
         assert_eq!(hits, expected.hits, "source: {source:?}");

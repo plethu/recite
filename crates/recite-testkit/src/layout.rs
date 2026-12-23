@@ -10,14 +10,14 @@ use proptest::prelude::*;
 #[derive(Clone, Debug)]
 pub struct Scramble {
     /// How much deeper than its header each new body goes, taken in turn and repeated.
-    pub body_steps: Vec<usize>,
+    pub body_indents: Vec<usize>,
     pub body_offset: usize,
     pub header_indent: usize,
     pub tabs: bool,
-    pub gap: usize,
-    pub trailing: usize,
+    pub gap_width: usize,
+    pub trailing_spaces: usize,
     pub blank_spaces: usize,
-    pub extra_blank: usize,
+    pub extra_blank_lines: usize,
     pub crlf: bool,
     pub final_newline: bool,
 }
@@ -37,25 +37,25 @@ pub fn scramble() -> impl Strategy<Value = Scramble> {
     )
         .prop_map(
             |(
-                body_steps,
+                body_indents,
                 body_offset,
                 header_indent,
                 tabs,
-                gap,
-                trailing,
+                gap_width,
+                trailing_spaces,
                 blank_spaces,
-                extra_blank,
+                extra_blank_lines,
                 crlf,
                 final_newline,
             )| Scramble {
-                body_steps,
+                body_indents,
                 body_offset,
                 header_indent,
                 tabs,
-                gap,
-                trailing,
+                gap_width,
+                trailing_spaces,
                 blank_spaces,
-                extra_blank,
+                extra_blank_lines,
                 crlf,
                 final_newline,
             },
@@ -73,8 +73,8 @@ impl Scramble {
     pub fn apply(&self, canonical: &str) -> String {
         let lines: Vec<&str> = canonical.lines().collect();
         let blank = " ".repeat(self.blank_spaces);
-        let mut out = vec![blank.clone(); self.extra_blank];
-        let mut steps = self.body_steps.iter().copied().cycle();
+        let mut out = vec![blank.clone(); self.extra_blank_lines];
+        let mut indents = self.body_indents.iter().copied().cycle();
         // The scrambled indentation of each open body, outermost first.
         let mut widths: Vec<usize> = Vec::new();
         let mut in_blocks = false;
@@ -83,7 +83,7 @@ impl Scramble {
             if content.is_empty() {
                 out.push(blank.clone());
                 if next_is_statement(&lines[index + 1..]) {
-                    out.extend(std::iter::repeat_n(blank.clone(), self.extra_blank));
+                    out.extend(std::iter::repeat_n(blank.clone(), self.extra_blank_lines));
                 }
                 continue;
             }
@@ -101,7 +101,7 @@ impl Scramble {
                 widths.truncate(level + 1);
                 while widths.len() <= level {
                     let width = widths.last().map_or(self.body_offset, |header| {
-                        header + steps.next().unwrap_or(1)
+                        header + indents.next().unwrap_or(1)
                     });
                     widths.push(width);
                 }
@@ -111,7 +111,7 @@ impl Scramble {
             };
             out.push(self.indentation(indent) + &text);
         }
-        out.extend(std::iter::repeat_n(blank, self.extra_blank));
+        out.extend(std::iter::repeat_n(blank, self.extra_blank_lines));
         let newline = if self.crlf { "\r\n" } else { "\n" };
         let mut text = out.join(newline);
         if self.final_newline {
@@ -145,7 +145,7 @@ impl Scramble {
 
     /// A statement with wider gaps where the formatter normalises spacing, and trailing spaces.
     fn widened(&self, marker: &str, content: &str) -> String {
-        let gap = " ".repeat(self.gap);
+        let gap = " ".repeat(self.gap_width);
         let rest = &content[marker.len()..];
         let widened = match marker {
             // A comment's spacing after its marker is part of its text.
@@ -159,7 +159,7 @@ impl Scramble {
             _ if !rest.contains(['"', '[', '(']) => rest.replace(' ', &gap),
             _ => rest.replacen(' ', &gap, 1),
         };
-        format!("{marker}{widened}{}", " ".repeat(self.trailing))
+        format!("{marker}{widened}{}", " ".repeat(self.trailing_spaces))
     }
 }
 

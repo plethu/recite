@@ -207,7 +207,7 @@ pub(crate) fn block_digests_snapshot(digests: BlockDigests) -> DialogueBlockDige
 fn digest_snapshot(digest: &Digest) -> DialogueContentFingerprintSnapshot {
     DialogueContentFingerprintSnapshot {
         algorithm: DIGEST_ALGORITHM.to_owned(),
-        digest: digest.to_vec(),
+        digest: digest.as_bytes().to_vec(),
     }
 }
 
@@ -268,10 +268,10 @@ fn signature_snapshot(signature: &Signature<'_>) -> DialogueStatementSignatureSn
         },
         Signature::End => DialogueStatementSignatureSnapshot::End,
         Signature::If { condition } => DialogueStatementSignatureSnapshot::If {
-            condition: condition.to_vec(),
+            condition: condition.as_bytes().to_vec(),
         },
         Signature::Match { scrutinee } => DialogueStatementSignatureSnapshot::Match {
-            scrutinee: scrutinee.to_vec(),
+            scrutinee: scrutinee.as_bytes().to_vec(),
         },
         Signature::Effect {
             mode,
@@ -280,7 +280,7 @@ fn signature_snapshot(signature: &Signature<'_>) -> DialogueStatementSignatureSn
         } => DialogueStatementSignatureSnapshot::Effect {
             mode: (*mode).into(),
             function: (*function).to_owned(),
-            arguments: arguments.to_vec(),
+            arguments: arguments.as_bytes().to_vec(),
         },
     }
 }

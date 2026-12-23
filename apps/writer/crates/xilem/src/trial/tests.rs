@@ -8,8 +8,9 @@ use crate::{
 };
 use preparation::{Outcome, Preparation};
 use recite_runtime::{EffectAck, preview::PreviewEvent};
+use recite_writer_session::PageIndex;
 use recite_writer_session::preview::Request;
-use recite_writer_session::preview::trace::{Place, ValuePosition};
+use recite_writer_session::preview::trace::{FieldIndex, Place, RecordIndex, ValuePosition};
 use std::sync::{Arc, mpsc};
 use tokio::sync::mpsc as async_mpsc;
 
@@ -102,20 +103,25 @@ fn successful_restart_returns_the_old_run_to_the_worker_and_failure_preserves_it
     let mut writer = open(&directory).unwrap();
     install(&mut writer).unwrap();
     writer.trial.trace.place = Place::Value(ValuePosition {
-        record: 0,
-        field: 2,
-        part: 0,
+        record: RecordIndex::new(0),
+        field: FieldIndex::new(2),
+        part: PageIndex::FIRST,
     });
     let request = begin(&mut writer).unwrap();
     assert!(matches!(
         finish(&mut writer, request).unwrap(),
         Some(Retired::Preview(_))
     ));
-    assert!(matches!(writer.trial.trace.place, Place::List { page: 0 }));
+    assert!(matches!(
+        writer.trial.trace.place,
+        Place::List {
+            page: PageIndex::FIRST
+        }
+    ));
     writer.trial.trace.place = Place::Value(ValuePosition {
-        record: 0,
-        field: 2,
-        part: 0,
+        record: RecordIndex::new(0),
+        field: FieldIndex::new(2),
+        part: PageIndex::FIRST,
     });
     let request = begin(&mut writer).unwrap();
     let (receipt, returned) = mpsc::sync_channel(1);
@@ -127,7 +133,7 @@ fn successful_restart_returns_the_old_run_to_the_worker_and_failure_preserves_it
     assert!(returned.recv().unwrap().1.is_none());
     assert!(matches!(
         writer.trial.trace.place,
-        Place::Value(ValuePosition { field: 2, .. })
+        Place::Value(ValuePosition { field, .. }) if field == FieldIndex::new(2)
     ));
     assert_eq!(
         writer.trial.status,

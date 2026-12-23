@@ -32,7 +32,7 @@ impl<'a> PromptCardinality<'a> {
         self.asset
     }
 
-    fn for_block(&self, block: &BlockId) -> Result<usize, FixtureError> {
+    fn prompt_count(&self, block: &BlockId) -> Result<usize, FixtureError> {
         let lookup = self.asset.block_lookup.as_slice();
         let Ok(entry) = lookup.binary_search_by(|entry| entry.id.as_str().cmp(block.as_str()))
         else {
@@ -59,7 +59,7 @@ impl<'a> PromptCardinality<'a> {
         &self,
         identity: &PreviewPromptIdentity,
     ) -> Result<Vec<String>, FixtureError> {
-        Ok(keys_for(identity, self.for_block(identity.block())?))
+        Ok(keys_for(identity, self.prompt_count(identity.block())?))
     }
 }
 
@@ -82,7 +82,7 @@ pub(crate) fn select_keyed_choice<'f>(
 ) -> Result<(&'f str, ChoiceId), FixtureError> {
     let identity = prompt.identity();
     let block = identity.block().as_str();
-    let block_prompt_count = cardinality.for_block(identity.block())?;
+    let block_prompt_count = cardinality.prompt_count(identity.block())?;
     let prompt_keys = || keys_for(identity, block_prompt_count);
     let by_line = identity
         .line()

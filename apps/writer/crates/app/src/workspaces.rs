@@ -2,6 +2,7 @@
 mod builds;
 pub mod coverage;
 pub use builds::BuildResult;
+use recite_writer_session::PageIndex;
 pub mod declarations;
 pub mod external;
 pub mod location;
@@ -62,7 +63,7 @@ pub struct Workspaces {
     pub tools: tools::Tools,
     pub context_refresh: Option<ContextUpdate>,
     pub schema_feedback: Vec<String>,
-    pub schema_feedback_page: usize,
+    pub schema_feedback_page: PageIndex,
 }
 impl Writer {
     pub(crate) fn invalidate_declaration_output(&mut self) {

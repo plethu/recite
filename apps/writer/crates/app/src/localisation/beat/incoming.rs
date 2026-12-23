@@ -1,10 +1,11 @@
 //! Incoming prompts retain source order; only the selected context page is mounted.
 use recite_writer_model::{SceneLink, Workbench, scene_links};
+use recite_writer_session::PageIndex;
 #[derive(Default)]
 pub struct Incoming {
     pub links: Vec<SceneLink>,
     pub expanded: bool,
-    pub page: usize,
+    pub page: PageIndex,
 }
 impl Incoming {
     pub fn prepare(model: &Workbench, beat: &str) -> Self {

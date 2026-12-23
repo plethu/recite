@@ -1,5 +1,6 @@
 //! Accepted scene/beat search survives its transient picker; requests carry fresh locations.
 pub use crate::{Phase, Writer, navigation::Target};
+use recite_writer_session::PageIndex;
 use recite_writer_session::commands::{search::repeat_target, targets};
 
 #[derive(Clone)]
@@ -12,7 +13,7 @@ impl Writer {
         let mut location = target.location(self.current_location());
         if self.workspaces.screen == crate::workspaces::Screen::Localisation {
             location.screen = recite_writer_session::location::Screen::Localise;
-            location.page = 0;
+            location.page = PageIndex::FIRST;
         }
         self.navigate(Target::Lookup {
             location,

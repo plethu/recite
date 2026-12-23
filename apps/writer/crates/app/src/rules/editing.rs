@@ -34,12 +34,12 @@ impl Writer {
             }
         });
     }
-    pub fn remove_condition(&mut self, path: &[usize]) {
+    pub fn remove_condition(&mut self, path: &ConditionPath) {
         self.stage_rules(true, |rules| {
             rules.condition = rules.condition.take().and_then(|root| root.remove_at(path));
         });
     }
-    pub fn group_condition(&mut self, path: &[usize], grouping: Grouping) {
+    pub fn group_condition(&mut self, path: &ConditionPath, grouping: Grouping) {
         self.stage_rules(true, |rules| {
             if let Some(node) = rules.condition.as_mut().and_then(|root| root.at_mut(path)) {
                 let old = node.clone();
@@ -60,14 +60,16 @@ impl Writer {
             }
         });
     }
-    pub fn remove_effect(&mut self, index: usize) {
+    pub fn remove_effect(&mut self, index: EffectIndex) {
+        let index = index.index();
         self.stage_rules(true, |rules| {
             if rules.effect_order_editable && index < rules.effects.len() {
                 rules.effects.remove(index);
             }
         });
     }
-    pub fn move_effect(&mut self, index: usize, forward: bool) {
+    pub fn move_effect(&mut self, index: EffectIndex, forward: bool) {
+        let index = index.index();
         self.stage_rules(true, |rules| {
             let next = if forward {
                 index.checked_add(1)
@@ -82,9 +84,9 @@ impl Writer {
             }
         });
     }
-    pub fn effect_mode(&mut self, index: usize, mode: EffectMode) {
+    pub fn effect_mode(&mut self, index: EffectIndex, mode: EffectMode) {
         self.stage_rules(false, |rules| {
-            if let Some(effect) = rules.effects.get_mut(index)
+            if let Some(effect) = rules.effects.get_mut(index.index())
                 && effect.allowed_modes.contains(&mode)
             {
                 effect.mode = mode;

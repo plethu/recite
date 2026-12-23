@@ -31,7 +31,7 @@ pub fn played_replies(
     let mut answers = Answers::new(fixture);
     let mut observer = ReplyObserver {
         played: Vec::new(),
-        steps_left: step_limit,
+        steps_remaining: step_limit,
     };
     match drive_with(
         &mut session,
@@ -51,7 +51,7 @@ pub fn played_replies(
 
 struct ReplyObserver {
     played: Vec<ChoiceId>,
-    steps_left: usize,
+    steps_remaining: usize,
 }
 
 impl FixtureObserver for ReplyObserver {
@@ -66,8 +66,8 @@ impl FixtureObserver for ReplyObserver {
     }
 
     fn operation(&mut self, _session: &DialogueSession) -> Result<ControlFlow<()>, !> {
-        self.steps_left = self.steps_left.saturating_sub(1);
-        Ok(if self.steps_left == 0 {
+        self.steps_remaining = self.steps_remaining.saturating_sub(1);
+        Ok(if self.steps_remaining == 0 {
             ControlFlow::Break(())
         } else {
             ControlFlow::Continue(())

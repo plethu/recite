@@ -8,10 +8,16 @@ use crate::{Phase, Writer, feedback};
 use recite_compiler::authoring::CancellationToken;
 use recite_writer_model::SourceValidation;
 use recite_writer_session::messages::{MsgId, format, text};
+use recite_writer_session::prose::{FindingIndex, FixIndex};
 
 impl Writer {
     /// Replace finding `finding` of check `generation` with its fix `fix`.
-    pub fn apply_prose_fix(&mut self, generation: CheckGeneration, finding: usize, fix: usize) {
+    pub fn apply_prose_fix(
+        &mut self,
+        generation: CheckGeneration,
+        finding: FindingIndex,
+        fix: FixIndex,
+    ) {
         let result = self
             .prose_fix_source(generation, finding, fix)
             .and_then(|source| self.replace_prose(source));
@@ -22,7 +28,7 @@ impl Writer {
     }
 
     /// Append the word of finding `finding` of check `generation` to the project dictionary.
-    pub fn add_prose_word(&mut self, generation: CheckGeneration, finding: usize) {
+    pub fn add_prose_word(&mut self, generation: CheckGeneration, finding: FindingIndex) {
         let Some((configuration, word)) = self
             .current_prose()
             .filter(|checked| checked.generation == generation)
@@ -51,8 +57,8 @@ impl Writer {
     fn prose_fix_source(
         &self,
         generation: CheckGeneration,
-        finding: usize,
-        fix: usize,
+        finding: FindingIndex,
+        fix: FixIndex,
     ) -> Result<String, String> {
         if self.phase != Phase::Writing
             || self.navigation.busy()
@@ -72,7 +78,7 @@ impl Writer {
         let edit = checked
             .outcome
             .finding(finding)
-            .and_then(|finding| finding.fixes.get(fix))
+            .and_then(|finding| fix.of(&finding.fixes))
             .ok_or_else(stale)?;
         let source = checked.source.as_ref();
         let (Some(before), Some(after)) =

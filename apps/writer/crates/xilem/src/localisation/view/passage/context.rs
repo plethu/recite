@@ -22,7 +22,7 @@ pub(super) fn context(
             Either::A(
                 label(
                     writer.ui_scale(),
-                    row.pages.get(row.page).cloned().unwrap_or_default(),
+                    row.pages.get(row.page.index()).cloned().unwrap_or_default(),
                 )
                 .prop(LineBreaking::WordWrap)
                 .width(width.px()),
@@ -30,7 +30,7 @@ pub(super) fn context(
         } else {
             Either::B(paragraph(
                 writer.ui_scale(),
-                row.pages.get(row.page).cloned().unwrap_or_default(),
+                row.pages.get(row.page.index()).cloned().unwrap_or_default(),
                 width,
             ))
         },
@@ -41,21 +41,21 @@ pub(super) fn context(
                     "Previous beat context part",
                     move |writer: &mut Writer| {
                         if let Some(row) = writer.localisation.context_row_mut(index) {
-                            row.page = row.page.saturating_sub(1);
+                            row.page = row.page.previous();
                         }
                     },
                 )
-                .disabled(row.page == 0),
+                .disabled(row.page.is_first()),
                 text_button(
                     writer.ui_scale(),
                     "More beat context",
                     move |writer: &mut Writer| {
                         if let Some(row) = writer.localisation.context_row_mut(index) {
-                            row.page = (row.page + 1).min(row.pages.len().saturating_sub(1));
+                            row.page = row.page.next().within(row.pages.len());
                         }
                     },
                 )
-                .disabled(row.page + 1 >= row.pages.len()),
+                .disabled(row.page.is_last_of(row.pages.len())),
             ))
             .gap(space::SIBLINGS.px())
         }),

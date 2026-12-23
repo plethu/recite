@@ -20,10 +20,10 @@ pub(super) fn values(
     let settings = &state.trial.settings;
     let bindings = state.session.model().document().preview_bindings();
     let pages = bindings.len().div_ceil(VALUE_PAGE).max(1);
-    let page = settings.binding_page.min(pages - 1);
+    let page = settings.binding_page.within(pages);
     let fields = bindings
         .iter()
-        .skip(page * VALUE_PAGE)
+        .skip(page.first_item(VALUE_PAGE))
         .take(VALUE_PAGE)
         .map(|binding| {
             keyed(
@@ -43,19 +43,17 @@ pub(super) fn values(
             .gap(space::TEXT.px()),
         (pages > 1).then(|| {
             flex_col((
-                label(scale, format!("Value page {} of {pages}", page + 1)),
+                label(scale, format!("Value page {} of {pages}", page.number())),
                 text_button(
                     scale,
                     "Previous preview values",
-                    move |state: &mut Writer| {
-                        state.trial.settings.binding_page = page.saturating_sub(1)
-                    },
+                    move |state: &mut Writer| state.trial.settings.binding_page = page.previous(),
                 )
-                .disabled(disabled || page == 0),
+                .disabled(disabled || page.is_first()),
                 text_button(scale, "More preview values", move |state: &mut Writer| {
-                    state.trial.settings.binding_page = page + 1
+                    state.trial.settings.binding_page = page.next()
                 })
-                .disabled(disabled || page + 1 >= pages),
+                .disabled(disabled || page.is_last_of(pages)),
             ))
             .cross_axis_alignment(CrossAxisAlignment::Start)
             .gap(space::SIBLINGS.px())

@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use super::super::{PoDocument, PoEntryField, PoTranslation};
+use super::super::{PluralArm, PoDocument, PoEntryField, PoTranslation};
 use crate::Diagnostic;
 
 mod diagnostic_kind;
@@ -49,6 +49,7 @@ pub enum PoPreviousField {
     SourceText,
     PluralSourceText,
     Translation,
+    // ast-grep-ignore: rust-usize-identity — compatibility: a published signature
     PluralTranslation(usize),
 }
 
@@ -169,7 +170,7 @@ pub(crate) enum PoFieldTarget {
     SourceText,
     PluralSourceText,
     Translation,
-    PluralTranslation(usize),
+    PluralTranslation(PluralArm),
     Previous(PoPreviousField),
     Unknown,
 }
@@ -181,7 +182,9 @@ impl PoFieldTarget {
             PoEntryField::SourceText => Self::SourceText,
             PoEntryField::PluralSourceText => Self::PluralSourceText,
             PoEntryField::Translation => Self::Translation,
-            PoEntryField::PluralTranslation(index) => Self::PluralTranslation(*index),
+            PoEntryField::PluralTranslation(index) => {
+                Self::PluralTranslation(PluralArm::new(*index))
+            }
         }
     }
 }
@@ -198,7 +201,7 @@ pub(crate) struct PoFieldRange {
 
 #[derive(Clone, Debug)]
 pub(super) struct SourceLine {
-    pub(super) number: usize,
+    pub(super) line_number: usize,
     pub(super) start: usize,
     pub(super) content_end: usize,
     pub(super) end: usize,

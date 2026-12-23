@@ -1,4 +1,4 @@
-use recite_core::{ChoiceId, LocaleId, compiled::CompiledChoiceEcho};
+use recite_core::{ChoiceId, LocaleId, compiled::CompiledChoiceEcho, po::PluralArm};
 
 use super::model::{PreviewState, PreviewStatus};
 use crate::{DialogueChoice, DialogueLine, DialogueSession, snapshot::DialogueSessionSnapshot};
@@ -117,9 +117,9 @@ fn prompt_matches_line(
         (None, None) => true,
         (Some(line), Some(compiled)) => {
             let expected_source = if line.source_text == compiled.source_text {
-                Some(0)
+                Some(SourceForm::Singular)
             } else if compiled.plural_source_text.as_deref() == Some(line.source_text.as_str()) {
-                Some(1)
+                Some(SourceForm::Plural)
             } else {
                 None
             };
@@ -149,9 +149,27 @@ fn prompt_matches_line(
     }
 }
 
+/// Which of a plural line's two authored texts was shown.
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum SourceForm {
+    Singular,
+    Plural,
+}
+
+impl SourceForm {
+    /// The authored text behind a delivered arm: the first is the singular.
+    fn of_arm(selected_arm: PluralArm) -> Self {
+        if selected_arm.index() == 0 {
+            Self::Singular
+        } else {
+            Self::Plural
+        }
+    }
+}
+
 fn plural_arm_matches_resolution(
     plural: &crate::DialoguePlural,
-    expected_source: Option<usize>,
+    expected_source: Option<SourceForm>,
     arm_count: Option<usize>,
 ) -> bool {
     // The compiled source has two authored forms, while a translated
@@ -166,15 +184,14 @@ fn plural_arm_matches_resolution(
     if arm_count == 0 || plural.selected_arm >= arm_count {
         return false;
     }
-    let expected_source = expected_source.map(|source| usize::from(source != 0));
+    let same_form =
+        expected_source == Some(SourceForm::of_arm(PluralArm::new(plural.selected_arm)));
     // Decoding already ties the outcome's arm and match data to
     // `selected_arm`; what remains is agreement with the compiled source.
     match plural.resolution.outcome {
-        crate::DialoguePluralResolutionOutcome::Translated { .. } => {
-            expected_source == Some(usize::from(plural.selected_arm != 0))
-        }
+        crate::DialoguePluralResolutionOutcome::Translated { .. } => same_form,
         crate::DialoguePluralResolutionOutcome::EnglishSourceFallback => {
-            arm_count == 2 && expected_source == Some(plural.selected_arm)
+            arm_count == 2 && same_form
         }
     }
 }

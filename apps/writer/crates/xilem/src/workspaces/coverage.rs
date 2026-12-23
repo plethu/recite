@@ -43,7 +43,7 @@ pub(super) fn panel(writer: &Writer) -> impl WidgetView<Writer> + use<> {
             ),),
         )
         .prop(PaneEntry(
-            writer.workspaces.coverage.opened.is_none()
+            writer.workspaces.coverage.opened_position.is_none()
                 && !writer.workspaces.coverage.needs_project_file(),
         )),
         scenes(writer),
@@ -302,7 +302,7 @@ fn gap_list(
     })
     // Each row is a Tab stop; the list itself is not.
     .focusable(false)
-    .jump_to(writer.workspaces.coverage.opened)
+    .jump_to(writer.workspaces.coverage.opened_position)
     .dims((width.px(), lines.px()))
     .accessible_label("Not reached")
 }
@@ -316,7 +316,7 @@ fn gap_row(writer: &Writer, position: usize, width: f64) -> impl WidgetView<Writ
     let Some(gap) = panel.gaps().get(position) else {
         return Either::B(flex_col(()));
     };
-    let selected = panel.opened == Some(position);
+    let selected = panel.opened_position == Some(position);
     let (words, context) = (gap_words(gap), gap_context(gap));
     // The script's own words are quoted in its face; beats and branches are named by the sheet.
     let role = match gap.item.unit {

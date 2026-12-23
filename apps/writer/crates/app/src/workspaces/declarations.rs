@@ -1,5 +1,6 @@
 //! Bounded declaration inspection; the shared Session remains the canonical schema/source owner.
 use super::*;
+use recite_writer_session::PageIndex;
 use recite_writer_session::declarations::entries;
 mod producer;
 pub mod source;
@@ -48,6 +49,14 @@ impl Row {
         }
     }
 }
+/// A declaration's row, by its place among them all.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct RowIndex(usize);
+impl RowIndex {
+    pub fn of(self, rows: &[Row]) -> &Row {
+        &rows[self.0]
+    }
+}
 #[derive(Default)]
 pub struct Panel {
     pub mode: Mode,
@@ -55,12 +64,15 @@ pub struct Panel {
     pub source: source::Panel,
     pub rows: Vec<Row>,
     pub query: String,
-    pub matches: Vec<usize>,
-    pub selected: Option<usize>,
+    pub matches: Vec<RowIndex>,
+    pub selected: Option<RowIndex>,
 }
 impl Panel {
     pub(crate) fn describe_producer(&mut self, pages: Vec<String>) {
-        self.producer = producer::Panel { pages, page: 0 };
+        self.producer = producer::Panel {
+            pages,
+            page: PageIndex::FIRST,
+        };
     }
     pub(crate) fn replace(&mut self, rows: Vec<Row>) {
         self.rows = rows;
@@ -72,7 +84,7 @@ impl Panel {
             .rows
             .iter()
             .enumerate()
-            .filter_map(|(index, row)| row.folded.contains(&needle).then_some(index))
+            .filter_map(|(index, row)| row.folded.contains(&needle).then_some(RowIndex(index)))
             .collect();
         self.query = query;
         self.selected = self.matches.first().copied();
@@ -81,12 +93,13 @@ impl Panel {
         self.selected = self
             .rows
             .iter()
-            .position(|row| row.name == name && row.kind == kind);
+            .position(|row| row.name == name && row.kind == kind)
+            .map(RowIndex);
     }
     /// Where the chosen declaration sits among the matches, so the list can scroll to it.
     pub fn chosen_position(&self) -> usize {
         self.selected
-            .and_then(|selected| self.matches.iter().position(|index| *index == selected))
+            .and_then(|selected| self.matches.iter().position(|row| *row == selected))
             .unwrap_or_default()
     }
 }

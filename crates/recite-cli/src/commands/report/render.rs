@@ -51,10 +51,10 @@ impl Markup {
     }
 
     /// A heading, followed by the blank line Markdown needs before a list.
-    fn heading(self, out: &mut dyn Write, level: usize, text: &str) -> std::io::Result<()> {
+    fn heading(self, out: &mut dyn Write, depth: usize, text: &str) -> std::io::Result<()> {
         match self {
             Self::Text => writeln!(out, "{text}"),
-            Self::Markdown => writeln!(out, "{} {text}\n", "#".repeat(level)),
+            Self::Markdown => writeln!(out, "{} {text}\n", "#".repeat(depth)),
         }
     }
 
@@ -157,7 +157,7 @@ fn summary(messages: &Messages, changed: &Changed, markup: Markup) -> Vec<String
     if let Some(saves) = changed.saves.as_ref().filter(|saves| saves.total > 0) {
         lines.push(messages.format(
             MsgId::CliReportSaves,
-            [("resumed", saves.resumed), ("total", saves.total)],
+            [("resumed", saves.resumed_points), ("total", saves.total)],
         ));
         if !saves.fallback_blocks.is_empty() {
             let blocks = saves.fallback_blocks.iter().map(String::as_str);
@@ -216,7 +216,7 @@ fn changed_json(changed: &Changed) -> Value {
         "choices": changes_json(&changed.changes.choices),
         "saves": changed.saves.as_ref().map(|saves| json!({
             "total": saves.total,
-            "resumed": saves.resumed,
+            "resumed": saves.resumed_points,
             "fallback_blocks": saves.fallback_blocks,
         })),
         "reach": changed.reach.as_ref().map(|reach| json!({

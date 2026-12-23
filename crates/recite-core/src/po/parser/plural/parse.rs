@@ -138,7 +138,7 @@ impl Parser<'_> {
     fn binary<Operator>(
         &mut self,
         depth: usize,
-        parse_operand: fn(&mut Self, usize) -> Result<Expr, ()>,
+        parse_operand: fn(&mut Self, depth: usize) -> Result<Expr, ()>,
         mut consume_operator: impl FnMut(&mut Self) -> Option<Operator>,
         node: fn(Operator, Box<Expr>, Box<Expr>) -> Expr,
     ) -> Result<Expr, ()> {

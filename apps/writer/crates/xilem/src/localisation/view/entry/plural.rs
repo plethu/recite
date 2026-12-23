@@ -49,7 +49,7 @@ pub(super) fn guide(
 
 fn rule(writer: &Writer, entry: &Entry, blocked: bool) -> impl WidgetView<Writer> + use<> {
     flex_col((
-        entry.rule.pages.get(entry.rule.page).map(|rule| {
+        entry.rule.pages.get(entry.rule.page.index()).map(|rule| {
             flex_row((
                 sized_box(source_text(14. * writer.ui_scale(), rule.clone()))
                     .width(entry_width(writer).px()),
@@ -61,7 +61,7 @@ fn rule(writer: &Writer, entry: &Entry, blocked: bool) -> impl WidgetView<Writer
                     writer.ui_scale(),
                     format!(
                         "Plural rule part {} of {}",
-                        entry.rule.page + 1,
+                        entry.rule.page.number(),
                         entry.rule.pages.len()
                     ),
                 ),
@@ -70,21 +70,21 @@ fn rule(writer: &Writer, entry: &Entry, blocked: bool) -> impl WidgetView<Writer
                     "Previous plural rule part",
                     |writer: &mut Writer| {
                         if let Some(entry) = &mut writer.localisation.entry {
-                            entry.rule.page = entry.rule.page.saturating_sub(1);
+                            entry.rule.page = entry.rule.page.previous();
                         }
                     },
                 )
-                .disabled(blocked || entry.rule.page == 0),
+                .disabled(blocked || entry.rule.page.is_first()),
                 text_button(
                     writer.ui_scale(),
                     "More plural rule",
                     |writer: &mut Writer| {
                         if let Some(entry) = &mut writer.localisation.entry {
-                            entry.rule.page += 1;
+                            entry.rule.page = entry.rule.page.next();
                         }
                     },
                 )
-                .disabled(blocked || entry.rule.page + 1 >= entry.rule.pages.len()),
+                .disabled(blocked || entry.rule.page.is_last_of(entry.rule.pages.len())),
             ))
             .cross_axis_alignment(CrossAxisAlignment::Start)
             .gap(space::SIBLINGS.px())

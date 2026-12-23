@@ -189,7 +189,7 @@ pub(crate) fn close_details(writer: &Writer) -> Option<impl WidgetView<Writer> +
 }
 fn report(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
     let state = &writer.localisation;
-    let report = state.report.get(state.report_page)?;
+    let report = state.report.get(state.report_page.index())?;
     let scale = writer.ui_scale();
     Some(
         flex_col((
@@ -200,7 +200,7 @@ fn report(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
                         scale,
                         format!(
                             "Report part {} of {}",
-                            state.report_page + 1,
+                            state.report_page.number(),
                             state.report.len()
                         ),
                     ),
@@ -209,14 +209,14 @@ fn report(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
                         "Previous catalogue report part",
                         |writer: &mut Writer| {
                             writer.localisation.report_page =
-                                writer.localisation.report_page.saturating_sub(1)
+                                writer.localisation.report_page.previous()
                         },
                     )
-                    .disabled(state.report_page == 0),
+                    .disabled(state.report_page.is_first()),
                     text_button(scale, "More catalogue report", |writer: &mut Writer| {
-                        writer.localisation.report_page += 1
+                        writer.localisation.report_page = writer.localisation.report_page.next()
                     })
-                    .disabled(state.report_page + 1 >= state.report.len()),
+                    .disabled(state.report_page.is_last_of(state.report.len())),
                 ))
                 .cross_axis_alignment(CrossAxisAlignment::Start)
                 .gap(space::SIBLINGS.px())

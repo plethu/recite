@@ -131,7 +131,7 @@ impl Picker {
                     }
                 })
                 .collect();
-            self.matches = (0..self.entries.len()).collect();
+            self.matches = EntryIndex::all(&self.entries);
         } else {
             let alias = (self.mode() == Mode::Commands && keymap == recite_config::Keymap::Vim)
                 .then(|| commands::vim_alias(&self.query))
@@ -160,7 +160,7 @@ impl Picker {
                                 _ => None,
                             }),
                     };
-                    rank.map(|rank| (rank, index))
+                    rank.map(|rank| (rank, EntryIndex(index)))
                 })
                 .collect::<Vec<_>>();
             ranked.sort_by_key(|(rank, _)| *rank);

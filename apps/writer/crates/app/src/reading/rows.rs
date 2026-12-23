@@ -1,12 +1,41 @@
 //! A beat's script flattened into rows: passages numbered in order, group headings, notes and
 //! continuations, each with the groups it sits in and its reply number.
 use recite_writer_model::{Passage, PassageKind, ScriptEntry};
-use std::sync::Arc;
+use std::{fmt, sync::Arc};
 
 #[derive(Clone, Copy)]
 pub struct PassageNumber(usize);
 impl PassageNumber {
     pub fn ordinal(self) -> usize {
+        self.0
+    }
+}
+
+/// A reply's number among its beat's replies, from one.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ReplyNumber(usize);
+impl ReplyNumber {
+    pub const FIRST: Self = Self::at(0);
+
+    /// The number of the reply at `index`.
+    pub const fn at(index: usize) -> Self {
+        Self(index + 1)
+    }
+}
+impl fmt::Display for ReplyNumber {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(formatter)
+    }
+}
+
+/// A row, by its place in its beat's reading.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct RowIndex(usize);
+impl RowIndex {
+    pub const fn new(index: usize) -> Self {
+        Self(index)
+    }
+    pub const fn index(self) -> usize {
         self.0
     }
 }
@@ -29,7 +58,7 @@ pub enum Content {
 pub struct Row {
     pub content: Content,
     pub groups: Arc<[String]>,
-    pub reply: Option<usize>,
+    pub reply: Option<ReplyNumber>,
 }
 
 pub(crate) fn flatten(entries: &[ScriptEntry]) -> Arc<[Row]> {
@@ -69,7 +98,7 @@ pub(crate) fn flatten(entries: &[ScriptEntry]) -> Arc<[Row]> {
         let reply = if matches!(&content, Content::Passage { passage, .. } if matches!(passage.kind, PassageKind::Choice { .. }))
         {
             replies += 1;
-            Some(replies)
+            Some(ReplyNumber(replies))
         } else {
             None
         };

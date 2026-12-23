@@ -3,6 +3,7 @@
 //! beat, so the galley never shows text the document does not hold.
 use super::{Content, Reading, Row, flatten};
 use crate::{Phase, Writer, navigation::Target};
+use recite_writer_session::PageIndex;
 use recite_writer_session::location::{Location, Screen};
 use std::ops::Range;
 use std::sync::Arc;
@@ -91,7 +92,7 @@ impl Writer {
             passage: Some(passage),
             source: false,
             view: Some(recite_config::WriterView::Script),
-            page: 0,
+            page: PageIndex::FIRST,
             ..self.current_location()
         };
         self.navigate(Target::Selection(location));

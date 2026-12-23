@@ -1,6 +1,7 @@
 use super::*;
 use crate::presentation::manuscript_text;
 use crate::presentation::space;
+use recite_core::po::PluralArm;
 use recite_writer_session::localisation::catalogue::Draft;
 
 pub(super) fn forms(
@@ -13,7 +14,7 @@ pub(super) fn forms(
         .forms
         .iter()
         .enumerate()
-        .skip(entry.form_page * 4)
+        .skip(entry.form_page.first_item(4))
         .take(4)
         .map(|(index, value)| form(writer, entry, index, value, blocked))
         .collect::<Vec<_>>();
@@ -27,8 +28,8 @@ pub(super) fn forms(
                     writer.ui_scale(),
                     format!(
                         "Plural forms {}–{} of {}",
-                        entry.form_page * 4 + 1,
-                        ((entry.form_page + 1) * 4).min(draft.forms.len()),
+                        entry.form_page.first_item(4) + 1,
+                        entry.form_page.next().first_item(4).min(draft.forms.len()),
                         draft.forms.len()
                     ),
                 ),
@@ -37,21 +38,21 @@ pub(super) fn forms(
                     "Previous plural forms",
                     |writer: &mut Writer| {
                         if let Some(entry) = &mut writer.localisation.entry {
-                            entry.form_page = entry.form_page.saturating_sub(1);
+                            entry.form_page = entry.form_page.previous();
                         }
                     },
                 )
-                .disabled(blocked || entry.form_page == 0),
+                .disabled(blocked || entry.form_page.is_first()),
                 text_button(
                     writer.ui_scale(),
                     "More plural forms",
                     |writer: &mut Writer| {
                         if let Some(entry) = &mut writer.localisation.entry {
-                            entry.form_page += 1;
+                            entry.form_page = entry.form_page.next();
                         }
                     },
                 )
-                .disabled(blocked || (entry.form_page + 1) * 4 >= draft.forms.len()),
+                .disabled(blocked || entry.form_page.is_last_of(draft.forms.len().div_ceil(4))),
             ))
             .cross_axis_alignment(CrossAxisAlignment::Start)
             .gap(space::SIBLINGS.px())
@@ -70,7 +71,7 @@ fn form(
 ) -> impl WidgetView<Writer> + use<> {
     let key = entry.key.clone();
     let input = text_input(value.to_owned(), move |writer: &mut Writer, value| {
-        writer.update_translation(&key, index, value)
+        writer.update_translation(&key, PluralArm::new(index), value)
     })
     .insert_newline(InsertNewline::OnEnter)
     .font("Literata")
@@ -82,7 +83,7 @@ fn form(
         (!wide(writer)).then(|| {
             let source = entry
                 .source
-                .get(entry.source_page)
+                .get(entry.source_page.index())
                 .map(String::as_str)
                 .unwrap_or("");
             let mut excerpt = source.chars().take(180).collect::<String>();

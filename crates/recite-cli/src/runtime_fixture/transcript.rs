@@ -8,6 +8,7 @@ use unicode_width::UnicodeWidthStr;
 use crate::error::CliError;
 use crate::i18n::{Messages, MsgId};
 use crate::ink::Ink;
+use crate::item_number::ItemNumber;
 use crate::script_layout::{Label, Layout, Row, SpeakerRun};
 
 #[derive(Debug, Default)]
@@ -196,7 +197,7 @@ impl RunTranscript {
                     }
                     rows.push(Row {
                         label: Label::Choice {
-                            number: index + 1,
+                            number: ItemNumber::of_index(index),
                             selected: is_selected,
                             available: choice.available,
                         },

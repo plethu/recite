@@ -1,5 +1,6 @@
 use super::*;
 use crate::test_support;
+use recite_writer_model::OfferedChoice;
 use welcome::ProjectAction;
 
 const SOURCE: &str = ":: start default\n> @ffee6p8\n  Hello.\n-> END\n";
@@ -264,7 +265,7 @@ fn rename_beat_from_commands_asks_which_beat_while_its_shortcut_renames_the_sele
         .iter()
         .position(|&entry| {
             matches!(
-                shell.picker.as_ref().unwrap().entries[entry].item,
+                entry.of(&shell.picker.as_ref().unwrap().entries).item,
                 picker::Item::Command(recite_config::WriterCommand::Rename)
             )
         })
@@ -384,7 +385,10 @@ fn stale_invocations_are_refused_and_current_ones_reach_their_surface() {
             place: Place::Heading,
         })
     ));
-    assert!(invoke(&mut shell, Action::ChoosePreview(0)));
+    assert!(invoke(
+        &mut shell,
+        Action::ChoosePreview(OfferedChoice::new(0))
+    ));
     assert!(invoke(&mut shell, Action::FieldFocus(None)));
     assert!(invoke(
         &mut shell,

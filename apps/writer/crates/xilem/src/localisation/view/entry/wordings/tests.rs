@@ -2,7 +2,8 @@ use super::*;
 use crate::localisation::tests::{fixture, key};
 use crate::tests::support::mounted::mount_with;
 use crate::tests::support::writer::{Writing, mount_writer};
-use recite_core::po::PoEntryId;
+use recite_core::po::{PluralArm, PoEntryId};
+use recite_writer_session::PageIndex;
 use std::fmt::Write as _;
 use xilem::masonry::{accesskit::Role, testing::TestHarnessParams};
 
@@ -68,7 +69,7 @@ fn wording_controls_stay_fixed_for_thousands_of_variants() {
 fn wording_pages_preserve_the_current_translation_and_expose_later_entries() {
     let (_directory, mut writer) = family(24);
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Retained draft".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Retained draft".into());
     let mut mounted = mount_writer(writer);
     mounted.click(&["More wordings"]);
     assert!(
@@ -96,6 +97,6 @@ fn wording_pages_preserve_the_current_translation_and_expose_later_entries() {
             .as_ref()
             .unwrap()
             .wording_page,
-        0
+        PageIndex::FIRST
     );
 }

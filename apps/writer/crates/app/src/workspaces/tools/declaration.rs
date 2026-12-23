@@ -2,6 +2,7 @@
 pub use super::super::{ContextUpdate, declarations::producer_description, text};
 use super::*;
 use crate::external_editor::Request as EditorRequest;
+use recite_writer_session::PageIndex;
 use recite_writer_session::declarations::SourceStatus;
 pub struct Prepared {
     receipt: DeclarationReceipt,
@@ -90,7 +91,7 @@ impl Writer {
             return;
         }
         self.workspaces.schema_feedback.clear();
-        self.workspaces.schema_feedback_page = 0;
+        self.workspaces.schema_feedback_page = PageIndex::FIRST;
         if matches!(&action, DeclarationAction::ReloadGenerated) {
             self.workspaces.declarations.source.invalidate_output();
         }

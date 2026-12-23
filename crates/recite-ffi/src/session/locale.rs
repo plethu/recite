@@ -2,6 +2,7 @@ use std::ffi::c_void;
 
 use super::FfiLocaleSource;
 use crate::error::{ReciteStatus, set_last_error};
+use crate::handle::SessionHandle;
 use crate::locale::FfiLocaleProvider;
 
 /// Installs the typed host locale callback used by subsequent traversal.
@@ -29,6 +30,7 @@ pub unsafe extern "C" fn recite_session_set_locale_provider(
     userdata: *mut c_void,
 ) -> ReciteStatus {
     crate::boundary::contain_panics(|| {
+        let session_handle = SessionHandle::from_abi(session_handle);
         let Some(callback) = callback else {
             set_last_error("locale callback is null");
             return ReciteStatus::Validation;
@@ -58,6 +60,7 @@ pub unsafe extern "C" fn recite_session_set_locale_provider(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn recite_session_clear_locale_provider(session_handle: u64) -> ReciteStatus {
     crate::boundary::contain_panics(|| {
+        let session_handle = SessionHandle::from_abi(session_handle);
         let mut guard = match super::lock_sessions() {
             Ok(guard) => guard,
             Err(status) => return status,
@@ -88,6 +91,7 @@ pub unsafe extern "C" fn recite_session_set_locale_variant(
     variant: *const std::ffi::c_char,
 ) -> ReciteStatus {
     crate::boundary::contain_panics(|| {
+        let session_handle = SessionHandle::from_abi(session_handle);
         let variant =
             match unsafe { super::parse_optional_session_string(variant, "locale variant") } {
                 Ok(variant) => variant,
@@ -97,7 +101,10 @@ pub unsafe extern "C" fn recite_session_set_locale_variant(
     })
 }
 
-fn set_locale_variant_value(session_handle: u64, variant: Option<String>) -> ReciteStatus {
+fn set_locale_variant_value(
+    session_handle: SessionHandle,
+    variant: Option<String>,
+) -> ReciteStatus {
     let mut guard = match super::lock_sessions() {
         Ok(guard) => guard,
         Err(status) => return status,

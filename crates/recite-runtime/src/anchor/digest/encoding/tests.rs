@@ -22,5 +22,8 @@ fn buffering_does_not_change_the_digest() {
         encoding.update(&bytes);
         whole.extend(bytes);
     }
-    assert_eq!(encoding.digest(), *blake3::hash(&whole).as_bytes());
+    assert_eq!(
+        encoding.digest().as_bytes(),
+        blake3::hash(&whole).as_bytes()
+    );
 }

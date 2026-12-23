@@ -14,7 +14,7 @@ pub(super) struct Import {
     /// Whether `as` gives it another name.
     pub(super) renamed: bool,
     /// The brace of the module or block it is in.
-    pub(super) scope: Option<usize>,
+    pub(super) scope_index: Option<usize>,
     /// The text to delete to remove it.
     pub(super) removal: Range<usize>,
 }
@@ -73,7 +73,7 @@ impl Reader<'_> {
         &mut self,
         mut index: usize,
         mut path: Vec<String>,
-        scope: Option<usize>,
+        scope_index: Option<usize>,
         removal: Range<usize>,
     ) {
         let tokens = self.tokens;
@@ -89,7 +89,7 @@ impl Reader<'_> {
                     path,
                     name_index: index,
                     renamed: tokens.word(index + 1) == Some("as"),
-                    scope,
+                    scope_index,
                     removal,
                 });
                 return;
@@ -102,7 +102,7 @@ impl Reader<'_> {
                 path,
                 name_index: index,
                 renamed: false,
-                scope,
+                scope_index,
                 removal,
             });
         } else if let Some(close) = tokens.close(index, Delimiter::Brace) {
@@ -118,15 +118,15 @@ impl Reader<'_> {
                             ..tokens.bytes(part.end - 1).end
                     }
                 };
-                self.tree(part.start, path.clone(), scope, removal);
+                self.tree(part.start, path.clone(), scope_index, removal);
             }
         }
     }
 
     /// The whole declaration, with its attributes, visibility and line.
-    fn statement(&self, keyword: usize) -> Range<usize> {
+    fn statement(&self, keyword_index: usize) -> Range<usize> {
         let tokens = self.tokens;
-        let mut start = keyword;
+        let mut start = keyword_index;
         let before = |index: usize| index.checked_sub(1);
         let restricted = before(start).and_then(|close| tokens.open_of(close));
         if let Some(public) = before(restricted.unwrap_or(start))
@@ -141,7 +141,7 @@ impl Reader<'_> {
         {
             start = hash;
         }
-        let mut end = keyword;
+        let mut end = keyword_index;
         while end + 1 < tokens.len() && !tokens.is_mark(end, ';') {
             end = tokens.after(end);
         }

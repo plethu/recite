@@ -5,6 +5,7 @@ use crate::tests::support::{
     mounted::{Drive, mount},
     native_label,
 };
+use recite_writer_session::map::topology::NodeIndex;
 use xilem::masonry::accesskit::{Role, Toggled};
 use xilem::masonry::core;
 use xilem::masonry::testing::TestHarness;
@@ -115,7 +116,9 @@ fn scene_map_renders_at_personal_scales_and_split_workspace() {
                     .window_transform()
                     .transform_rect_bbox(card.ctx().border_box());
                 assert!(
-                    (bounds.width() - f64::from(scene.node(0).width * scene.camera.zoom)).abs()
+                    (bounds.width()
+                        - f64::from(scene.node(NodeIndex::new(0)).width * scene.camera.zoom))
+                    .abs()
                         < 0.01,
                     "{scale}% UI, {dpi} DPI: camera zoom must be the sole world-to-logical scale: {bounds:?}"
                 );

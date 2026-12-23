@@ -2,6 +2,7 @@
 use super::*;
 use crate::presentation::group;
 use crate::view::workspace;
+use recite_writer_session::map::topology::LinkIndex;
 use xilem::masonry::imaging::record;
 use xilem::masonry::kurbo::{self, CubicBez, Line, Point, Vec2};
 use xilem::masonry::properties;
@@ -94,8 +95,8 @@ fn draw_edges(state: &Writer, scene: &Scene, recording: &mut record::Scene) {
     let transform = Affine::scale(f64::from(scene.camera.zoom))
         .then_translate((f64::from(scene.camera.x), f64::from(scene.camera.y)).into());
     let mut painter = Painter::new(recording);
-    for index in scene.edge_indices() {
-        let link = &scene.projection.graph.links[index];
+    for index in scene.link_indices() {
+        let link = scene.projection.graph.link(index);
         let active = [scene.selected.as_deref(), scene.hovered.as_deref()]
             .into_iter()
             .flatten()
@@ -144,13 +145,13 @@ fn draw_edges(state: &Writer, scene: &Scene, recording: &mut record::Scene) {
             }
             continue;
         }
-        let Some(route) = &scene.projection.graph.routes[index] else {
+        let Some(route) = scene.projection.graph.route(index) else {
             continue;
         };
         if !topology::visible(route.bounds, scene.camera, scene.viewport) {
             continue;
         }
-        if let Some((path, arrow)) = &scene.projection.paths[index] {
+        if let Some((path, arrow)) = &scene.projection.paths[index.index()] {
             painter
                 .stroke(path, &route_stroke, color)
                 .transform(transform)
@@ -162,9 +163,9 @@ fn draw_edges(state: &Writer, scene: &Scene, recording: &mut record::Scene) {
         }
     }
 }
-fn provisional_edge(scene: &Scene, index: usize) -> Option<CubicBez> {
+fn provisional_edge(scene: &Scene, index: LinkIndex) -> Option<CubicBez> {
     let moved = scene.moved_beat()?;
-    let link = &scene.projection.graph.links[index];
+    let link = scene.projection.graph.link(index);
     if link.origin != moved && link.destination != moved {
         return None;
     }

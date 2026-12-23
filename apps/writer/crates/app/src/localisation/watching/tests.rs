@@ -2,13 +2,14 @@ use crate::localisation::{
     tests::{fixture, form, key},
     work,
 };
+use recite_core::po::PluralArm;
 use std::fs;
 
 #[test]
 fn catalogue_scope_survives_checkout_and_rejects_reopened_same_path_and_saved_baselines() {
     let (directory, mut writer, mut driver) = fixture();
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Pending translation.".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Pending translation.".into());
     let request = writer.localisation.watch_request().unwrap();
     let scope = writer.localisation.watch_scope().unwrap();
     let mut checkout = writer.localisation.slot.checkout(Some(key.id)).unwrap();

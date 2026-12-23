@@ -2,6 +2,7 @@ use super::{CheckGeneration, Checker, Request};
 use crate::Writer;
 use crate::test_support::open;
 use recite_writer_session::messages::{MsgId, text};
+use recite_writer_session::prose::{FindingIndex, FixIndex};
 use std::error::Error;
 use std::fs;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
@@ -38,7 +39,7 @@ fn finish(writer: &mut Writer, requests: &mut UnboundedReceiver<Request>, checke
 }
 
 /// The first prose problem's check generation and index.
-fn first_prose(writer: &Writer) -> Option<(CheckGeneration, usize)> {
+fn first_prose(writer: &Writer) -> Option<(CheckGeneration, FindingIndex)> {
     writer
         .problems()
         .iter()
@@ -113,19 +114,19 @@ fn replacements_fix_the_text_as_one_undoable_step() -> Result<(), Box<dyn Error>
     let (range, replacement) = {
         let problems = writer.problems();
         let problem = problems
-            .get(problems.document_len() + index)
+            .get(problems.document_len() + index.index())
             .ok_or("problem")?;
         let fix = &problem.prose.ok_or("prose")?.finding.fixes[0];
         (fix.range.clone(), fix.replacement.clone())
     };
     let mut expected = SOURCE.to_owned();
     expected.replace_range(range, &replacement);
-    writer.apply_prose_fix(generation, index, 0);
+    writer.apply_prose_fix(generation, index, FixIndex::new(0));
     assert_eq!(writer.status, text(MsgId::WriterProseApplied));
     assert_eq!(writer.session.model().document().source(), expected);
     // The finding belonged to the replaced source: it is gone and cannot be applied again.
     assert!(first_prose(&writer).is_none());
-    writer.apply_prose_fix(generation, index, 0);
+    writer.apply_prose_fix(generation, index, FixIndex::new(0));
     assert_eq!(writer.status, text(MsgId::WriterProseStale));
     assert_eq!(writer.session.model().document().source(), expected);
     writer.check_prose_if_needed();
@@ -212,7 +213,7 @@ fn fixes_and_words_are_refused_when_stale_pending_or_unwritable() -> Result<(), 
         model.set_draft("Pending typing.".into());
         Ok(())
     });
-    writer.apply_prose_fix(generation, index, 0);
+    writer.apply_prose_fix(generation, index, FixIndex::new(0));
     assert_eq!(writer.status, text(MsgId::WriterProseDraftPending));
     assert_eq!(writer.session.model().document().source(), SOURCE);
     Ok(())

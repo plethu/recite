@@ -1,3 +1,4 @@
+use recite_writer_session::PageIndex;
 use recite_writer_session::location::{Location, history::History};
 
 fn beat(name: &str) -> Location {
@@ -33,7 +34,7 @@ fn query_updates_coalesce_and_history_retains_a_bounded_number_of_places() {
     history.record(beat("first"));
     history.record(Location {
         query: "new query".into(),
-        page: 4,
+        page: PageIndex::new(4),
         ..beat("first")
     });
     assert!(history.step(false).is_none());

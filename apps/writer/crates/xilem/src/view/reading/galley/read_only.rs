@@ -2,6 +2,7 @@
 //! grid and at the same sizes as the editable beat, so choosing a beat never reflows the page.
 use super::*;
 use crate::view::reading::passage::{RouteFace, absorbed, continuation_row, ends, joined};
+use recite_writer_app::reading::ReplyNumber;
 use recite_writer_model::Passage;
 use xilem::masonry::properties::Dimensions;
 use xilem::view::{Label, MainAxisAlignment};
@@ -133,7 +134,7 @@ fn passage_row(
     state: &Writer,
     grid: &Grid,
     passage: &Passage,
-    reply: Option<usize>,
+    reply: Option<ReplyNumber>,
     joined: Option<&str>,
 ) -> impl WidgetView<Writer> + use<> {
     let (label, number) = margin_label(state, passage, reply);
@@ -169,7 +170,12 @@ fn passage_row(
     .cross_axis_alignment(CrossAxisAlignment::Start)
     .gap(space::UNIT.px())
     .padding(Padding::top(
-        if reply == Some(1) { space::TEXT } else { 0. }.px(),
+        if reply == Some(ReplyNumber::FIRST) {
+            space::TEXT
+        } else {
+            0.
+        }
+        .px(),
     ))
 }
 

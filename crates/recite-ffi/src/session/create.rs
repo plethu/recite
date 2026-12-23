@@ -1,5 +1,6 @@
-use crate::asset::{alloc_handle, lock_assets};
+use crate::asset::lock_assets;
 use crate::error::{ReciteStatus, set_last_error};
+use crate::handle::{AssetHandle, SessionHandle};
 
 use super::{FfiSession, parse_session_params};
 use recite_adapter::{LoadedDialogue, SessionDriver, StartRequest};
@@ -24,6 +25,7 @@ pub unsafe extern "C" fn recite_session_create(
     session_handle_out: *mut u64,
 ) -> ReciteStatus {
     crate::boundary::contain_panics(|| {
+        let asset_handle = AssetHandle::from_abi(asset_handle);
         if session_handle_out.is_null() {
             set_last_error("null pointer argument");
             return ReciteStatus::Validation;
@@ -64,13 +66,13 @@ pub unsafe extern "C" fn recite_session_create(
             return ReciteStatus::from(error);
         }
 
-        let handle = alloc_handle();
+        let handle = SessionHandle::allocate();
         let mut guard = match super::lock_sessions() {
             Ok(guard) => guard,
             Err(status) => return status,
         };
         guard.insert(handle, FfiSession::prepared(driver));
-        unsafe { *session_handle_out = handle };
+        unsafe { *session_handle_out = handle.to_abi() };
         ReciteStatus::Ok
     })
 }

@@ -1,5 +1,5 @@
 use recite_writer_model::{
-    PreparedPreview, PreviewRequest, PreviewSetup, PreviewTurn, View, Workbench,
+    OfferedChoice, PreparedPreview, PreviewRequest, PreviewSetup, PreviewTurn, View, Workbench,
 };
 
 const SOURCE: &str =
@@ -118,7 +118,7 @@ fn a_preview_keeps_a_transcript_of_shown_lines_and_chosen_replies()
         speaker: page.speaker.clone(),
         reply: Some(reply),
     });
-    model.advance_preview(Some(0))?;
+    model.advance_preview(Some(OfferedChoice::new(0)))?;
     assert_eq!(model.preview_transcript(), expected.as_slice());
     // Each shown line keeps who spoke it, as the script names them.
     assert_eq!(expected[0].speaker.as_deref(), Some("alice"));

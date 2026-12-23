@@ -2,13 +2,15 @@
 use super::{
     camera::{Camera, Framing},
     layout::{HEIGHT, Node},
+    topology::NodeIndex,
 };
 
-pub fn nearest(nodes: &[Node], current: usize, direction: (f32, f32)) -> Option<usize> {
-    let from = nodes.get(current)?;
+pub fn nearest(nodes: &[Node], current: NodeIndex, direction: (f32, f32)) -> Option<NodeIndex> {
+    let from = nodes.get(current.index())?;
     nodes
         .iter()
         .enumerate()
+        .map(|(index, node)| (NodeIndex::new(index), node))
         .filter(|(i, _)| *i != current)
         .filter_map(|(i, node)| {
             let dx = node.x + node.width / 2. - from.x - from.width / 2.;

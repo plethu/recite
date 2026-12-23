@@ -11,9 +11,9 @@ use xilem::{
 };
 
 pub(crate) struct Revealed<V>(V, usize);
-/// `child`, scrolled into its viewport each time `key` changes.
-pub(crate) fn revealed<V>(key: usize, child: V) -> Revealed<V> {
-    Revealed(child, key)
+/// `child`, scrolled into its viewport each time `count` changes.
+pub(crate) fn revealed<V>(count: usize, child: V) -> Revealed<V> {
+    Revealed(child, count)
 }
 impl<V> ViewMarker for Revealed<V> {}
 impl<S: 'static, V: WidgetView<S>> View<S, (), ViewCtx> for Revealed<V> {

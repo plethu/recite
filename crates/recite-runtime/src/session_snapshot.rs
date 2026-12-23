@@ -56,8 +56,10 @@ pub struct DialogueSessionSnapshot {
     /// Authored ID of the block the session was saved in.
     pub block_id: String,
     pub block_digests: DialogueBlockDigestsSnapshot,
+    // ast-grep-ignore: rust-numeric-identities — compatibility: a published save field
     pub current_block: u32,
     pub current_range: DialogueSessionRangeSnapshot,
+    // ast-grep-ignore: rust-numeric-identities — compatibility: a published save field
     pub next_statement: u32,
     pub continuation_stack: Vec<DialogueSessionFrameSnapshot>,
     /// The saved position expressed through stable IDs, used to resume the
@@ -86,12 +88,14 @@ pub struct DialogueSessionRangeSnapshot {
 #[serde(deny_unknown_fields)]
 pub struct DialogueSessionFrameSnapshot {
     pub range: DialogueSessionRangeSnapshot,
+    // ast-grep-ignore: rust-numeric-identities — compatibility: a published save field
     pub next_statement: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DialogueSessionPendingPromptSnapshot {
+    // ast-grep-ignore: rust-numeric-identities — compatibility: a published save field
     pub statement: u32,
     pub choices: Vec<DialogueSessionPendingChoiceSnapshot>,
 }
@@ -197,6 +201,7 @@ pub enum DialogueChoiceAvailabilityReasonTreeSnapshot {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DialogueSessionPendingEffectSnapshot {
+    // ast-grep-ignore: rust-numeric-identities — compatibility: a published save field
     pub statement: u32,
     pub request: DialogueEffectRequestSnapshot,
 }

@@ -51,6 +51,7 @@ impl PoEntry {
         &self.plural_translations
     }
     #[must_use]
+    // ast-grep-ignore: rust-usize-identity, rust-numeric-identities — compatibility: a published signature
     pub fn plural_translation(&self, arm: usize) -> Option<&str> {
         self.plural_translations
             .iter()

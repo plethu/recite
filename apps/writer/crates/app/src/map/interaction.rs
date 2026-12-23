@@ -130,7 +130,7 @@ impl Writer {
                 let Some(index) = scene.projection.graph.ids.get(&beat) else {
                     return;
                 };
-                let node = scene.projection.graph.nodes[*index].clone();
+                let node = scene.projection.graph.node(*index).clone();
                 Gesture::Moving {
                     start: point,
                     beat,
@@ -174,7 +174,7 @@ impl Writer {
             let Some(index) = scene.projection.graph.ids.get(&beat) else {
                 return;
             };
-            let card = card_key(&scene.projection.graph.blocks[*index]);
+            let card = card_key(scene.projection.graph.block(*index));
             scene.placement = Some(placement::Change::Move {
                 beat,
                 card,
@@ -202,7 +202,7 @@ impl Writer {
                 let mut node = scene.node(*index).clone();
                 node.x = (node.x + narrow(direction.x) * 24.).clamp(8., 100_000.);
                 node.y = (node.y + narrow(direction.y) * 24.).clamp(12., 100_000.);
-                let card = card_key(&scene.projection.graph.blocks[*index]);
+                let card = card_key(scene.projection.graph.block(*index));
                 scene.placement = Some(placement::Change::Move { beat, card, node });
                 self.refresh_map_layout();
             }
@@ -212,13 +212,13 @@ impl Writer {
                     .as_ref()
                     .and_then(|id| scene.projection.graph.ids.get(id))
                     .copied()
-                    .unwrap_or(0);
+                    .unwrap_or_default();
                 if let Some(next) = navigation::nearest(
                     &scene.projection.graph.nodes,
                     index,
                     (narrow(direction.x), narrow(direction.y)),
                 ) {
-                    let beat = scene.projection.graph.blocks[next].id.clone();
+                    let beat = scene.projection.graph.block(next).id.clone();
                     self.focus_map_beat(beat);
                 }
             }

@@ -2,6 +2,7 @@
 use super::*;
 use recite_compiler::authoring::{CoverageKind, CoverageState, CoverageUnit};
 use recite_writer_model::{DocumentVersion, FixtureCoverage, Gap, Inside};
+use recite_writer_session::PageIndex;
 use recite_writer_session::location::{Location, Screen as LinkedScreen};
 
 mod notes;
@@ -34,7 +35,7 @@ pub struct Panel {
     pub scene: Option<String>,
     pub outcome: Option<Outcome>,
     /// The gap last opened from this run, held so a return lands on it.
-    pub opened: Option<usize>,
+    pub opened_position: Option<usize>,
     /// A run asked for while another was pending, with its scene; it starts once that one lands.
     queued: Option<Option<String>>,
 }
@@ -51,14 +52,14 @@ impl Panel {
     /// returning to the sheet, which runs the fixtures again, lands where the writer left.
     pub(super) fn accept(&mut self, scenes: Vec<Scene>, scene: Option<String>, outcome: Outcome) {
         let opened = self
-            .opened
+            .opened_position
             .and_then(|index| self.gaps().get(index))
             .map(|gap| gap.item.unit.clone())
             .filter(|_| self.scene == scene);
         self.scenes = scenes;
         self.scene = scene;
         self.outcome = Some(outcome);
-        self.opened =
+        self.opened_position =
             opened.and_then(|unit| self.gaps().iter().position(|gap| gap.item.unit == unit));
     }
 
@@ -188,7 +189,7 @@ impl Writer {
                 "That line is no longer in the script. Run fixtures to update the list.".into();
             return;
         }
-        self.workspaces.coverage.opened = Some(index);
+        self.workspaces.coverage.opened_position = Some(index);
         let location = Location {
             screen: LinkedScreen::Write,
             document: item.location.file.clone(),
@@ -196,7 +197,7 @@ impl Writer {
             passage,
             source: false,
             view: Some(recite_config::WriterView::Script),
-            page: 0,
+            page: PageIndex::FIRST,
             ..self.current_location()
         };
         self.navigate(crate::navigation::Target::Selection(location));

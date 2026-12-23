@@ -25,7 +25,15 @@ use encoding::{
 pub(crate) use encoding::{arguments_digest, call_digest, condition_digest};
 
 pub(crate) const DIGEST_LEN: usize = blake3::OUT_LEN;
-pub(crate) type Digest = [u8; DIGEST_LEN];
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct Digest([u8; DIGEST_LEN]);
+
+impl Digest {
+    pub(crate) const fn as_bytes(&self) -> &[u8; DIGEST_LEN] {
+        &self.0
+    }
+}
 
 /// Content and structure digests of one block.
 ///
@@ -104,8 +112,8 @@ impl BlockWriter<'_> {
     }
 
     fn structural_digest(&mut self, digest: &Digest) {
-        self.structure.update(digest);
-        self.content.update(digest);
+        self.structure.update(digest.as_bytes());
+        self.content.update(digest.as_bytes());
     }
 
     fn statements(&mut self, range: StatementRange) -> Result<(), DialogueError> {

@@ -12,12 +12,20 @@ ignores:
 message: Use a distinct value type for identities and freshness markers instead of an integer or primitive alias.
 note: |
   Coordination code must distinguish unrelated revisions, generations,
-  recovery sequences and request identities. Reuse a meaningful ecosystem type
+  handles and digests, and the files, blocks, choices, plural arms, pages and
+  other things a script or a session numbers. Reuse a meaningful ecosystem type
   where one exists; otherwise keep primitive storage inside a domain newtype.
-  Counts and indexes remain numeric. This naming-based backstop covers named
-  fields, parameters and identity aliases. Keep numeric wire encodings through
-  transparent serialization. The rule cannot infer identities hidden behind
-  arbitrary names or distinguish the roles of values in mixed containers.
+  Counts and indexes remain numeric, as do byte buffers of any length. A
+  fixed `[u8; 32]` named as an identity is one, except where a function returns
+  it: a newtype gives its bytes out that way. A verb such as
+  `fn step(&mut self) -> usize` reads as an identity too: name what it returns.
+  Keep numeric wire encodings through transparent serialization. Parameters of
+  an `extern "C"` function stay plain: type them in its body.
+  This naming-based backstop covers named fields, parameters, enum variants,
+  functions that return one or several in the common forms, and identity
+  aliases. It doesn't see map keys, tuples, closures' types, tests, or
+  identities under other names; `rust-usize-identity` catches a `usize` under
+  any.
 
 utils:
   numeric-storage:
@@ -43,35 +51,120 @@ utils:
           - kind: generic_type
           - has:
               field: type
-              regex: "(^|::)(Option|Box|Arc|Weak|Cell|RefCell|Mutex|RwLock|Vec|VecDeque|BTreeSet|HashSet|Wrapping|Saturating|Pin)$"
+              regex: "(^|::)(Option|Box|Rc|Arc|Weak|Cell|RefCell|Mutex|RwLock|Vec|VecDeque|BTreeSet|HashSet|Wrapping|Saturating|Pin)$"
           - has:
               kind: type_arguments
               has:
                 matches: contains-numeric-storage
+  # C hosts pass identities as plain integers; the function body gives them their types.
+  c-abi-parameter:
+    kind: parameter
+    inside:
+      kind: parameters
+      inside:
+        kind: function_item
+        has:
+          kind: function_modifiers
+          regex: 'extern "C"'
+  byte-buffer:
+    regex: "^(Option<)?(&('[a-z_]+ )?(mut )?|(Box|Rc|Arc)<)?(Vec<u8>|\\[u8\\])>*$"
+  # As return types are written, through references and wrappers.
+  unsigned:
+    regex: "^(&('[a-z_]+ )?(mut )?)?((\\w+::)*(Option|Result|Box|Rc|Arc)<&?)*(\\w+::)*(NonZeroU|u)(8|16|32|64|128|size)\\b"
+  # Not `u8`: a newtype gives its bytes out this way.
+  several-unsigned:
+    regex: "^(&('[a-z_]+ )?(mut )?)?((\\w+::)*(Option|Result|Box|Rc|Arc)<&?)*((\\w+::)*(Vec|VecDeque|BTreeSet|HashSet)<|(impl|dyn) (\\w+::)*\\w*Iterator<Item = &?|\\[)+(\\w+::)*(NonZeroU|u)(16|32|64|128|size)\\b"
 
 rule:
   any:
+    # One of something, whatever holds the number.
     - all:
-        - kind: field_declaration
+        - any:
+            - kind: field_declaration
+              has:
+                field: name
+                regex: "(^|_|#)(id|generation|revision|sequence|epoch|token|ticket|serial|step|player|peer|entity|actor|seat|owner|region|space|room|cause|effect|digest|fingerprint|handle|node|mesh|arm|page|file|block|choice|reply|scene|asset|session|catalog|catalogue|record|statement|finding|diagnostic|passage|beat|speaker|entry)$"
+            - kind: parameter
+              has:
+                field: pattern
+                regex: "(^|_|#)(id|generation|revision|sequence|epoch|token|ticket|serial|step|player|peer|entity|actor|seat|owner|region|space|room|cause|effect|digest|fingerprint|handle|node|mesh|arm|page|file|block|choice|reply|scene|asset|session|catalog|catalogue|record|statement|finding|diagnostic|passage|beat|speaker|entry)$"
+        - has:
+            field: type
+            matches: contains-numeric-storage
+            not:
+              matches: byte-buffer
+        - not:
+            matches: c-abi-parameter
+    # Several, in a collection. A plural name on a plain number is a count.
+    - all:
+        - any:
+            - kind: field_declaration
+              has:
+                field: name
+                regex: "(^|_|#)(id|generation|revision|sequence|epoch|token|ticket|serial|step|player|peer|actor|seat|owner|region|space|room|cause|effect|digest|fingerprint|handle|node|arm|page|file|block|choice|scene|asset|session|catalog|catalogue|record|statement|finding|diagnostic|passage|beat|speaker)s$|(^|_|#)(entities|meshes|replies|entries)$"
+            - kind: parameter
+              has:
+                field: pattern
+                regex: "(^|_|#)(id|generation|revision|sequence|epoch|token|ticket|serial|step|player|peer|actor|seat|owner|region|space|room|cause|effect|digest|fingerprint|handle|node|arm|page|file|block|choice|scene|asset|session|catalog|catalogue|record|statement|finding|diagnostic|passage|beat|speaker)s$|(^|_|#)(entities|meshes|replies|entries)$"
+        - has:
+            field: type
+            all:
+              - matches: contains-numeric-storage
+              - regex: "\\[|(Vec|VecDeque|BTreeSet|HashSet)<"
+              - not:
+                  matches: byte-buffer
+    # Unsigned only: a signed `step` or `region` is a direction or a sign.
+    - all:
+        - any:
+            - kind: function_item
+            - kind: function_signature_item
+        - any:
+            - all:
+                - has:
+                    field: name
+                    regex: "(^|_)(id|generation|revision|sequence|epoch|token|ticket|serial|step|player|peer|entity|actor|seat|owner|region|space|room|cause|effect|digest|fingerprint|handle|node|mesh|arm|page|file|block|choice|reply|scene|asset|session|catalog|catalogue|record|statement|finding|diagnostic|passage|beat|speaker|entry)$"
+                - has:
+                    field: return_type
+                    any:
+                      - matches: unsigned
+                      - matches: several-unsigned
+            - all:
+                - has:
+                    field: name
+                    regex: "(^|_)(id|generation|revision|sequence|epoch|token|ticket|serial|step|player|peer|actor|seat|owner|region|space|room|cause|effect|digest|fingerprint|handle|node|arm|page|file|block|choice|scene|asset|session|catalog|catalogue|record|statement|finding|diagnostic|passage|beat|speaker)s$|(^|_)(entities|meshes|replies|entries)$"
+                - has:
+                    field: return_type
+                    matches: several-unsigned
+    - all:
+        - kind: enum_variant
         - has:
             field: name
-            regex: "(^|_|#)(id|generation|revision|sequence|epoch|token|ticket|serial)s?$"
+            regex: "(Id|ID|Generation|Revision|Sequence|Epoch|Token|Ticket|Serial|Step|Player|Peer|Entity|Actor|Seat|Owner|Region|Space|Room|Cause|Effect|Digest|Fingerprint|Handle|Node|Mesh|Arm|Page|File|Block|Choice|Reply|Scene|Asset|Session|Catalog|Catalogue|Record|Statement|Finding|Diagnostic|Passage|Beat|Speaker|Entry)$"
         - has:
-            field: type
-            matches: contains-numeric-storage
+            kind: ordered_field_declaration_list
+            has:
+              matches: contains-numeric-storage
+              not:
+                matches: byte-buffer
     - all:
-        - kind: parameter
+        - kind: enum_variant
         - has:
-            field: pattern
-            regex: "(^|_|#)(id|generation|revision|sequence|epoch|token|ticket|serial)s?$"
+            field: name
+            regex: "(Id|ID|Generation|Revision|Sequence|Epoch|Token|Ticket|Serial|Step|Player|Peer|Actor|Seat|Owner|Region|Space|Room|Cause|Effect|Digest|Fingerprint|Handle|Node|Arm|Page|File|Block|Choice|Scene|Asset|Session|Catalog|Catalogue|Record|Statement|Finding|Diagnostic|Passage|Beat|Speaker)s$|(Entities|Meshes|Replies|Entries)$"
         - has:
-            field: type
-            matches: contains-numeric-storage
+            kind: ordered_field_declaration_list
+            has:
+              matches: contains-numeric-storage
+              regex: "\\[|(Vec|VecDeque|BTreeSet|HashSet)<"
+              not:
+                matches: byte-buffer
     - all:
         - kind: type_item
         - has:
             field: name
-            regex: "(Id|ID|Generation|Revision|Sequence|Epoch|Token|Ticket|Serial)s?$"
+            regex: "(Id|ID|Generation|Revision|Sequence|Epoch|Token|Ticket|Serial|Step|Player|Peer|Entity|Actor|Seat|Owner|Region|Space|Room|Cause|Effect|Digest|Fingerprint|Handle|Node|Mesh|Arm|Page|File|Block|Choice|Reply|Scene|Asset|Session|Catalog|Catalogue|Record|Statement|Finding|Diagnostic|Passage|Beat|Speaker|Entry)s?$|(Entities|Meshes|Replies|Entries)$"
         - has:
             field: type
             matches: contains-numeric-storage
+            not:
+              matches: byte-buffer

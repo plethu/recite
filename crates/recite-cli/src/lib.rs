@@ -33,6 +33,7 @@ mod error;
 mod fs;
 mod i18n;
 mod ink;
+mod item_number;
 mod migration;
 mod play;
 mod runtime_fixture;

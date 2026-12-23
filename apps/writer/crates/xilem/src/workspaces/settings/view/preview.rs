@@ -18,7 +18,7 @@ pub(super) fn preview(writer: &Writer) -> impl WidgetView<Writer> + use<> {
         ),
         panel
             .preview
-            .get(panel.page)
+            .get(panel.page.index())
             .filter(|_| panel.preview_open)
             .map(|page| {
                 sized_box(
@@ -37,7 +37,7 @@ pub(super) fn preview(writer: &Writer) -> impl WidgetView<Writer> + use<> {
                             scale,
                             format!(
                                 "Read-only TOML preview · part {} of {}",
-                                panel.page + 1,
+                                panel.page.number(),
                                 panel.preview.len()
                             ),
                         ),
@@ -47,14 +47,15 @@ pub(super) fn preview(writer: &Writer) -> impl WidgetView<Writer> + use<> {
                                 "Previous settings preview",
                                 |writer: &mut Writer| {
                                     writer.workspaces.settings.page =
-                                        writer.workspaces.settings.page.saturating_sub(1)
+                                        writer.workspaces.settings.page.previous()
                                 },
                             )
-                            .disabled(panel.page == 0),
+                            .disabled(panel.page.is_first()),
                             text_button(scale, "More settings preview", |writer: &mut Writer| {
-                                writer.workspaces.settings.page += 1
+                                writer.workspaces.settings.page =
+                                    writer.workspaces.settings.page.next()
                             })
-                            .disabled(panel.page + 1 >= panel.preview.len()),
+                            .disabled(panel.page.is_last_of(panel.preview.len())),
                         )),
                         flex_row((sized_box(source_text(14. * scale, page.clone()))
                             .width((writer.page_width() - 24.).min(960.).px()),)),

@@ -18,17 +18,21 @@ use xilem::view::task_raw;
 /// Each card's proxies, in the order its rows were built.
 type Proxies = Arc<Mutex<BTreeMap<String, Vec<MessageProxy<String>>>>>;
 
+fn nodes<const N: usize>(indices: [usize; N]) -> Vec<NodeIndex> {
+    indices.map(NodeIndex::new).to_vec()
+}
+
 /// Cards whose rows each run a task, as a row with background work would: the task's proxy
 /// addresses the row that built it, and its messages set the status.
 fn collection(
     graph: &Topology,
-    indices: &[usize],
+    indices: &[NodeIndex],
     proxies: &Proxies,
 ) -> impl WidgetView<Writer, Widget = Passthrough> + use<> {
     let children = indices
         .iter()
         .map(|index| {
-            let prose = synopsis::synopsis(&graph.blocks[*index].entries).prose;
+            let prose = synopsis::synopsis(&graph.block(*index).entries).prose;
             let (response, proxies, name) = (prose.clone(), proxies.clone(), prose.clone());
             (
                 key(graph, *index),
@@ -70,7 +74,7 @@ fn duplicate_rows_reconcile_independently_and_retired_messages_cannot_reach_remo
         writer.session.model().document().script_snapshot().unwrap(),
         &Default::default(),
     );
-    let shown = Arc::new(Mutex::new((graph.clone(), vec![0, 1, 2])));
+    let shown = Arc::new(Mutex::new((graph.clone(), nodes([0, 1, 2]))));
     let proxies = Proxies::default();
     let mut mounted = ViewHarness::with_params(
         writer,
@@ -90,12 +94,12 @@ fn duplicate_rows_reconcile_independently_and_retired_messages_cannot_reach_remo
     mounted.settle();
     assert_eq!(button(mounted.harness(), "First twin."), Some(first));
     assert_eq!(button(mounted.harness(), "Second twin."), Some(second));
-    shown.lock().unwrap().1 = vec![1, 2];
+    shown.lock().unwrap().1 = nodes([1, 2]);
     mounted.settle();
     assert!(button(mounted.harness(), "First twin.").is_none());
     assert_eq!(button(mounted.harness(), "Second twin."), Some(second));
     assert_eq!(button(mounted.harness(), "Neighbour."), Some(neighbour));
-    shown.lock().unwrap().1 = vec![0, 1, 2];
+    shown.lock().unwrap().1 = nodes([0, 1, 2]);
     mounted.settle();
     assert_ne!(button(mounted.harness(), "First twin.").unwrap(), first);
     assert_eq!(button(mounted.harness(), "Second twin."), Some(second));
@@ -118,7 +122,7 @@ fn duplicate_rows_reconcile_independently_and_retired_messages_cannot_reach_remo
     blocks.insert(0, inserted);
     *shown.lock().unwrap() = (
         Topology::new(blocks.into(), &Default::default()),
-        vec![1, 2, 3],
+        nodes([1, 2, 3]),
     );
     mounted.settle();
     assert_eq!(button(mounted.harness(), "Neighbour."), Some(neighbour));

@@ -4,6 +4,7 @@
 use super::{super::label, Type, size};
 use crate::presentation::print::font;
 use recite_writer_app::Writer;
+use recite_writer_app::reading::ReplyNumber;
 use recite_writer_session::typography::{FONT_MONO, FONT_PROSE, FONT_UI};
 use xilem::{
     masonry::{
@@ -83,7 +84,7 @@ impl Sheet {
     /// same lines whether or not its fields are mounted.
     pub const LEADING: LineHeight = LineHeight::FontSizeRelative(1.45);
     /// The role of a manuscript row's text: a reply when it has a reply number, a line otherwise.
-    pub const fn text(reply: Option<usize>) -> Self {
+    pub const fn text(reply: Option<ReplyNumber>) -> Self {
         if reply.is_some() {
             Self::Reply
         } else {

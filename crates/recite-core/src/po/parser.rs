@@ -167,7 +167,7 @@ fn parse_entry(name: &str, source: &str, lines: &[SourceLine]) -> Result<PoEntry
             {
                 current
                     .value
-                    .push_str(&syntax::parse_quoted(name, line.number, input)?);
+                    .push_str(&syntax::parse_quoted(name, line.line_number, input)?);
                 current.end = line.content_end;
                 current.multiline = true;
                 continue;
@@ -178,20 +178,25 @@ fn parse_entry(name: &str, source: &str, lines: &[SourceLine]) -> Result<PoEntry
             let Some(current) = active.as_mut() else {
                 return Err(error(
                     name,
-                    line.number,
+                    line.line_number,
                     PoDiagnostic::QuotedContinuationWithoutField,
                 ));
             };
             current
                 .value
-                .push_str(&syntax::parse_quoted(name, line.number, trimmed)?);
+                .push_str(&syntax::parse_quoted(name, line.line_number, trimmed)?);
             current.end = line.content_end;
             current.multiline = true;
         } else {
             finish(&mut active, &mut builder, name, source)?;
-            let Some((keyword, value, target)) = records::directive(name, line.number, trimmed)?
+            let Some((keyword, value, target)) =
+                records::directive(name, line.line_number, trimmed)?
             else {
-                return Err(error(name, line.number, PoDiagnostic::ExpectedDirective));
+                return Err(error(
+                    name,
+                    line.line_number,
+                    PoDiagnostic::ExpectedDirective,
+                ));
             };
             validate_field_order(&builder, target, name, source, line)?;
             active = Some(ActiveField {
@@ -207,14 +212,14 @@ fn parse_entry(name: &str, source: &str, lines: &[SourceLine]) -> Result<PoEntry
         }
     }
     finish(&mut active, &mut builder, name, source)?;
-    validate::validate(name, source, lines[0].number, &builder)?;
+    validate::validate(name, source, lines[0].line_number, &builder)?;
     let source_text = builder.source_text.clone().unwrap_or_default();
     let header =
         source_text.is_empty() && builder.context.is_none() && builder.plural_source_text.is_none();
     Ok(PoEntry {
         id: PoEntryId::new(0),
         range: builder.start..builder.end,
-        start_line: lines[0].number,
+        start_line: lines[0].line_number,
         context: builder.context,
         source_text,
         plural_source_text: builder.plural_source_text,

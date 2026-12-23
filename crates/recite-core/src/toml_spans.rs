@@ -115,7 +115,7 @@ impl TomlSpanIndex {
         section: Option<&str>,
         needle: &str,
         value: bool,
-        after: usize,
+        start: usize,
     ) -> Option<Range<usize>> {
         self.entries.iter().find_map(|entry| {
             if section
@@ -123,7 +123,7 @@ impl TomlSpanIndex {
                 || entry
                     .key_range
                     .as_ref()
-                    .is_none_or(|range| range.end <= after)
+                    .is_none_or(|range| range.end <= start)
             {
                 return None;
             }

@@ -3,9 +3,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Numbers each block by the loop it belongs to. A block in no loop is a loop of its own, so two
-/// blocks share a number exactly when each can reach the other.
-pub(super) fn loops<'a>(jumps: &BTreeMap<&'a str, BTreeSet<&'a str>>) -> BTreeMap<&'a str, usize> {
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) struct LoopId(usize);
+
+/// The loop each block belongs to. A block in no loop is a loop of its own, so two blocks share an
+/// ID exactly when each can reach the other.
+pub(super) fn loops<'a>(jumps: &BTreeMap<&'a str, BTreeSet<&'a str>>) -> BTreeMap<&'a str, LoopId> {
     let mut search = Search {
         jumps,
         order: BTreeMap::new(),
@@ -31,7 +34,7 @@ struct Search<'s, 'a> {
     lowest: BTreeMap<&'a str, usize>,
     stack: Vec<&'a str>,
     on_stack: BTreeSet<&'a str>,
-    loops: BTreeMap<&'a str, usize>,
+    loops: BTreeMap<&'a str, LoopId>,
     count: usize,
 }
 
@@ -61,7 +64,7 @@ impl<'a> Search<'_, 'a> {
         if self.lowest[block] == order {
             while let Some(member) = self.stack.pop() {
                 self.on_stack.remove(member);
-                self.loops.insert(member, self.count);
+                self.loops.insert(member, LoopId(self.count));
                 if member == block {
                     break;
                 }

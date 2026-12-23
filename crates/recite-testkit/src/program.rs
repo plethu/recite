@@ -63,6 +63,41 @@ impl Actor {
     }
 }
 
+/// What `mood()` returns.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Mood {
+    Calm,
+    Tired,
+    Wary,
+}
+
+impl Mood {
+    pub const ALL: [Self; 3] = [Self::Calm, Self::Tired, Self::Wary];
+    pub const NAMES: [&'static str; 3] = ["calm", "tired", "wary"];
+
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        Self::NAMES[self as usize]
+    }
+}
+
+/// What `stage(who)` returns.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Stage {
+    Early,
+    Late,
+}
+
+impl Stage {
+    pub const ALL: [Self; 2] = [Self::Early, Self::Late];
+    pub const NAMES: [&'static str; 2] = ["early", "late"];
+
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        Self::NAMES[self as usize]
+    }
+}
+
 /// An enum-returning condition a `:match` dispatches on.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Scrutinee {
@@ -71,15 +106,12 @@ pub enum Scrutinee {
 }
 
 impl Scrutinee {
-    pub const MOODS: [&'static str; 3] = ["calm", "tired", "wary"];
-    pub const STAGES: [&'static str; 2] = ["early", "late"];
-
     /// The declared variants of the scrutinee's enum, in schema order.
     #[must_use]
     pub fn variants(self) -> &'static [&'static str] {
         match self {
-            Self::Mood => &Self::MOODS,
-            Self::Stage(_) => &Self::STAGES,
+            Self::Mood => &Mood::NAMES,
+            Self::Stage(_) => &Stage::NAMES,
         }
     }
 }
@@ -130,18 +162,56 @@ impl EffectSpec {
     }
 }
 
-/// Where a divert or choice leads: a block, by file and block index, or the
-/// end of the scene.
+/// A file, by its place in the program.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct FileIndex(usize);
+
+impl FileIndex {
+    #[must_use]
+    pub const fn new(index: usize) -> Self {
+        Self(index)
+    }
+
+    #[must_use]
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
+/// A block, by its file and its place there.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct BlockPosition {
+    pub file: FileIndex,
+    pub index: usize,
+}
+
+/// Where a divert or choice leads.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Target {
     End,
-    Block { file: usize, block: usize },
+    Block(BlockPosition),
+}
+
+/// One of the generated speakers, written `s0`, `s1` and so on.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SpeakerIndex(u8);
+
+impl SpeakerIndex {
+    pub(crate) const fn new(index: u8) -> Self {
+        Self(index)
+    }
+}
+
+impl std::fmt::Display for SpeakerIndex {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "s{}", self.0)
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LineSpec {
     pub id: String,
-    pub speaker: Option<u8>,
+    pub speaker: Option<SpeakerIndex>,
     /// Where the line's `{count}` gets the caller-supplied count, when it shows one.
     pub count: Option<CountSource>,
     pub text: String,
@@ -237,22 +307,37 @@ impl Program {
     /// Block positions in declaration order, which is also the order diverts
     /// may move forward in.
     #[must_use]
-    pub fn block_positions(&self) -> Vec<(usize, usize)> {
+    pub fn block_positions(&self) -> Vec<BlockPosition> {
         self.files
             .iter()
             .enumerate()
-            .flat_map(|(file, spec)| (0..spec.blocks.len()).map(move |block| (file, block)))
+            .flat_map(|(file, spec)| {
+                let file = FileIndex(file);
+                (0..spec.blocks.len()).map(move |index| BlockPosition { file, index })
+            })
             .collect()
+    }
+
+    /// # Panics
+    ///
+    /// When the program has no such block.
+    #[must_use]
+    pub fn block(&self, position: BlockPosition) -> &BlockSpec {
+        &self.files[position.file.0].blocks[position.index]
+    }
+
+    pub(crate) fn block_mut(&mut self, position: BlockPosition) -> &mut BlockSpec {
+        &mut self.files[position.file.0].blocks[position.index]
     }
 
     /// The block's position in declaration order.
     #[must_use]
-    pub fn global_index(&self, file: usize, block: usize) -> usize {
-        self.files[..file]
+    pub fn global_index(&self, position: BlockPosition) -> usize {
+        self.files[..position.file.0]
             .iter()
             .map(|spec| spec.blocks.len())
             .sum::<usize>()
-            + block
+            + position.index
     }
 
     /// Takes the next fresh line or choice ID with `prefix`.

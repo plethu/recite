@@ -30,7 +30,7 @@ pub(super) fn choice_prompt(show_help: bool) -> TuiPrompt {
             unavailable_reason: None,
             is_visible: true,
         }],
-        selected: 0,
+        selected_index: 0,
         interaction: TuiInteractionState::new(PromptMode::Normal).with_help(show_help),
         input: TextBuffer::default(),
     }

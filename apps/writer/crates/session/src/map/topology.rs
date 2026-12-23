@@ -11,6 +11,32 @@ use std::{
     sync::Arc,
 };
 
+/// A beat's card, by its place in source order. Repeated beat names keep a card each.
+#[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd)]
+pub struct NodeIndex(usize);
+
+impl NodeIndex {
+    pub const fn new(index: usize) -> Self {
+        Self(index)
+    }
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
+/// A link between beats, by its place in source order.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub struct LinkIndex(usize);
+
+impl LinkIndex {
+    pub const fn new(index: usize) -> Self {
+        Self(index)
+    }
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
 #[derive(Clone, PartialEq)]
 pub struct Topology {
     pub blocks: Arc<[ScriptBlock]>,
@@ -21,9 +47,9 @@ pub struct Topology {
 #[derive(PartialEq)]
 pub struct Geometry {
     positions: placement::Positions,
-    pub ids: BTreeMap<String, usize>,
-    pub adjacency: Vec<Vec<usize>>,
-    pub incident: Vec<Vec<usize>>,
+    pub ids: BTreeMap<String, NodeIndex>,
+    pub adjacency: Vec<Vec<NodeIndex>>,
+    pub incident: Vec<Vec<LinkIndex>>,
     pub nodes: Arc<[Node]>,
     pub routes: Vec<Option<Route>>,
     pub bounds: (f32, f32, f32, f32),
@@ -38,6 +64,30 @@ impl Deref for Topology {
 }
 
 impl Topology {
+    pub fn block(&self, index: NodeIndex) -> &ScriptBlock {
+        &self.blocks[index.0]
+    }
+
+    pub fn node(&self, index: NodeIndex) -> &Node {
+        &self.nodes[index.0]
+    }
+
+    pub fn link(&self, index: LinkIndex) -> &SceneLink {
+        &self.links[index.0]
+    }
+
+    pub fn route(&self, index: LinkIndex) -> Option<&Route> {
+        self.routes[index.0].as_ref()
+    }
+
+    pub fn node_indices(&self) -> impl Iterator<Item = NodeIndex> + use<> {
+        (0..self.nodes.len()).map(NodeIndex)
+    }
+
+    pub fn link_indices(&self) -> impl Iterator<Item = LinkIndex> + use<> {
+        (0..self.links.len()).map(LinkIndex)
+    }
+
     pub fn new(blocks: Arc<[ScriptBlock]>, saved: &placement::Positions) -> Self {
         let links = recite_writer_model::scene_links(&blocks);
         let geometry = Arc::new(Geometry::new(&blocks, &links, saved));
@@ -106,22 +156,23 @@ impl Geometry {
         let ids: BTreeMap<_, _> = blocks
             .iter()
             .enumerate()
-            .map(|(i, b)| (b.id.clone(), i))
+            .map(|(i, b)| (b.id.clone(), NodeIndex(i)))
             .collect();
         let mut adjacency = vec![Vec::new(); blocks.len()];
         let mut incident = vec![Vec::new(); blocks.len()];
         for (index, link) in links.iter().enumerate() {
+            let index = LinkIndex(index);
             if let Some(&from) = ids.get(&link.origin) {
-                incident[from].push(index);
+                incident[from.0].push(index);
             }
             if let Some(&to) = ids.get(&link.destination)
                 && link.origin != link.destination
             {
-                incident[to].push(index);
+                incident[to.0].push(index);
             }
             if let (Some(&from), Some(&to)) = (ids.get(&link.origin), ids.get(&link.destination)) {
-                adjacency[from].push(to);
-                adjacency[to].push(from);
+                adjacency[from.0].push(to);
+                adjacency[to.0].push(from);
             }
         }
         let mut nodes = layout::layout(blocks, links, WIDTH);

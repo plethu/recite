@@ -2,12 +2,18 @@ use super::{HitOrigin, SearchHit, SearchQuery, words};
 use recite_compiler::authoring::SavedDocument;
 use recite_core::ast::Statement;
 use std::{collections::BTreeMap, sync::Arc};
+/// A hit, by its place in its region's source order.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub(super) struct HitIndex(pub(super) usize);
 #[derive(Default)]
 pub(super) struct RegionIndex {
     pub(super) hits: Vec<SearchHit>,
-    pub(super) words: BTreeMap<String, Vec<usize>>,
+    pub(super) words: BTreeMap<String, Vec<HitIndex>>,
 }
 impl RegionIndex {
+    pub(super) fn hit(&self, index: HitIndex) -> &SearchHit {
+        &self.hits[index.0]
+    }
     pub(super) fn build<E>(
         document: &SavedDocument,
         regions: &[recite_parser::SourceRegion<'_>],
@@ -58,7 +64,7 @@ impl RegionIndex {
                 ),
                 _ => return,
             };
-            let id = self.hits.len();
+            let id = HitIndex(self.hits.len());
             let hit = SearchHit {
                 origin,
                 passage: passage.cloned(),
@@ -84,7 +90,7 @@ impl RegionIndex {
         query: &'a SearchQuery,
         postings: &mut Postings<'a>,
         limit: usize,
-        mut push: impl FnMut(usize),
+        mut push: impl FnMut(HitIndex),
     ) -> usize {
         postings.plain.clear();
         postings.naming.clear();
@@ -100,7 +106,7 @@ impl RegionIndex {
             }
         }
         postings.plain.sort_by_key(|items| items.len());
-        let candidate = |hit: &usize| {
+        let candidate = |hit: &HitIndex| {
             postings
                 .plain
                 .iter()
@@ -110,7 +116,7 @@ impl RegionIndex {
                     own.is_some_and(|own| own.binary_search(hit).is_ok())
                         || speakers
                             .iter()
-                            .any(|speaker| speaker == self.hits[*hit].speaker())
+                            .any(|speaker| speaker == self.hits[hit.0].speaker())
                 })
         };
         let mut total = 0;
@@ -134,7 +140,10 @@ impl RegionIndex {
                 .for_each(&mut found),
             // Every word names a speaker, so no one posting holds all the matches.
             None if !postings.naming.is_empty() => {
-                (0..self.hits.len()).filter(candidate).for_each(&mut found);
+                (0..self.hits.len())
+                    .map(HitIndex)
+                    .filter(candidate)
+                    .for_each(&mut found);
             }
             None => {}
         }
@@ -144,8 +153,8 @@ impl RegionIndex {
 
 /// One query's postings in a region, reused across regions.
 pub(super) struct Postings<'a> {
-    plain: Vec<&'a [usize]>,
-    naming: Vec<(Option<&'a [usize]>, &'a [String])>,
+    plain: Vec<&'a [HitIndex]>,
+    naming: Vec<(Option<&'a [HitIndex]>, &'a [String])>,
 }
 impl Postings<'_> {
     pub(super) fn with_capacity(words: usize) -> Self {

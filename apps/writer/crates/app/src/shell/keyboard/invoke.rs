@@ -65,9 +65,9 @@ impl Shell {
                     writer.keep_editing();
                 }
             }
-            Action::ChoosePreview(index) => {
+            Action::ChoosePreview(choice) => {
                 if let Some(writer) = &mut self.writer {
-                    writer.choose_preview(index);
+                    writer.choose_preview(choice);
                 }
             }
             Action::PaneHint(pending) => self.pane_hint = pending,

@@ -73,7 +73,7 @@ impl<'a> DialoguePaths<'a> {
         let items = inventory(dialogue);
         let mut inside = vec![0..0; dialogue.blocks.len()];
         for (index, item) in items.iter().enumerate().skip(dialogue.blocks.len()) {
-            let range = &mut inside[item.block];
+            let range = &mut inside[item.block.as_u32() as usize];
             if range.start == range.end {
                 range.start = index;
             }

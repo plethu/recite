@@ -1,4 +1,5 @@
 use super::*;
+use recite_writer_session::PageIndex;
 
 impl Localisation {
     pub(crate) fn describe_location(
@@ -41,7 +42,7 @@ impl Localisation {
                     .refresh
                     .as_ref()
                     .and_then(|refresh| refresh.open.first())
-                    .map_or(0, |row| row + 1);
+                    .map_or(PageIndex::FIRST, |row| row.page());
                 LinkedScreen::Updates
             }
             Destination::Create => LinkedScreen::Localise,

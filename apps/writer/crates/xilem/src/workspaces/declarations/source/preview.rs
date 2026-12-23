@@ -26,7 +26,7 @@ pub fn panel(writer: &Writer) -> impl WidgetView<Writer> + use<> {
 }
 fn content(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
     let panel = &writer.workspaces.declarations.source;
-    let page = panel.preview.get(panel.page)?;
+    let page = panel.preview.get(panel.page.index())?;
     let scale = writer.ui_scale();
     Some(
         xilem::view::sized_box(
@@ -35,20 +35,21 @@ fn content(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
                     scale,
                     format!(
                         "Read-only TOML preview · part {} of {}",
-                        panel.page + 1,
+                        panel.page.number(),
                         panel.preview.len()
                     ),
                 ),
                 flex_row((
                     text_button(scale, "Previous source preview", |writer: &mut Writer| {
                         writer.workspaces.declarations.source.page =
-                            writer.workspaces.declarations.source.page.saturating_sub(1)
+                            writer.workspaces.declarations.source.page.previous()
                     })
-                    .disabled(panel.page == 0),
+                    .disabled(panel.page.is_first()),
                     text_button(scale, "More source preview", |writer: &mut Writer| {
-                        writer.workspaces.declarations.source.page += 1
+                        writer.workspaces.declarations.source.page =
+                            writer.workspaces.declarations.source.page.next()
                     })
-                    .disabled(panel.page + 1 >= panel.preview.len()),
+                    .disabled(panel.page.is_last_of(panel.preview.len())),
                 )),
                 paragraph(scale, page.clone(), size::MEASURE),
             ))

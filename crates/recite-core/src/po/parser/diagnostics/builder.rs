@@ -10,7 +10,7 @@ pub(super) fn field_name(target: PoFieldTarget) -> String {
         PoFieldTarget::SourceText => "msgid".to_owned(),
         PoFieldTarget::PluralSourceText => "msgid_plural".to_owned(),
         PoFieldTarget::Translation => "msgstr".to_owned(),
-        PoFieldTarget::PluralTranslation(index) => format!("msgstr[{index}]"),
+        PoFieldTarget::PluralTranslation(arm) => format!("msgstr[{arm}]"),
         PoFieldTarget::Previous(field) => format!("previous {field:?}"),
         PoFieldTarget::Unknown => "unknown".to_owned(),
     }

@@ -8,6 +8,7 @@ mod catalog;
 mod condition;
 mod condition_codec;
 mod error;
+mod handle;
 mod interpolation;
 mod locale;
 mod output;

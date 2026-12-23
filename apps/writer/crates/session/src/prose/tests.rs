@@ -1,5 +1,6 @@
 use super::{Checker, Configuration, Outcome};
 use crate::ProjectSession;
+use crate::prose::FindingIndex;
 use std::error::Error;
 use std::fs;
 use std::path::Path;
@@ -54,7 +55,7 @@ fn enabled_projects_check_prose_and_reuse_unchanged_findings() -> Result<(), Box
     let source: Arc<str> = SOURCE.into();
     let first = checker.check(configuration, "scene.recite", &source);
     assert_eq!(spelling(&first), ["flickerd"]);
-    let finding = first.finding(0).ok_or("finding")?;
+    let finding = first.finding(FindingIndex::new(0)).ok_or("finding")?;
     assert_eq!(finding.diagnostic.span.file, "scene.recite");
     assert_eq!(&SOURCE[finding.fixes[0].range.clone()], "flickerd");
     assert_eq!(first.len(), 1);
@@ -104,6 +105,6 @@ fn setup_problems_are_one_warning_and_have_no_dictionary() -> Result<(), Box<dyn
         recite_core::DiagnosticSeverity::Warning
     );
     assert_eq!(diagnostic.span.file, "scene.recite");
-    assert!(outcome.finding(0).is_none());
+    assert!(outcome.finding(FindingIndex::new(0)).is_none());
     Ok(())
 }

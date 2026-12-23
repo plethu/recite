@@ -17,6 +17,9 @@ pub mod location;
 pub mod map;
 pub mod preferences;
 
+mod page;
+pub use page::PageIndex;
+
 pub mod builds;
 pub mod comparison;
 pub mod declarations;

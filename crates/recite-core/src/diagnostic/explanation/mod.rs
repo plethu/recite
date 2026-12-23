@@ -134,11 +134,11 @@ pub fn default_presentation_id_for_code(code: &DiagnosticCode) -> DiagnosticPres
 fn detail_presentation_id(
     code: &DiagnosticCode,
     kind: &str,
-    ordinal: Option<usize>,
+    position: Option<usize>,
 ) -> DiagnosticPresentationId {
     let default_id = default_presentation_id_for_code(code);
-    let value = match ordinal {
-        Some(ordinal) => format!("{}-{kind}-{ordinal:03}", default_id.as_str()),
+    let value = match position {
+        Some(position) => format!("{}-{kind}-{position:03}", default_id.as_str()),
         None => format!("{}-{kind}", default_id.as_str()),
     };
     DiagnosticPresentationId::new(value).expect("generated detail presentation ID is valid")

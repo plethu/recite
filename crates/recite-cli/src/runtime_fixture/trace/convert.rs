@@ -1,3 +1,4 @@
+use recite_core::po::PluralArm;
 use recite_core::{MetadataEntry, ScalarValue, SourceSpan, Value};
 use recite_runtime::{
     DialogueArgument, DialogueChoice, DialogueEffectRequest, DialogueLine, preview::PreviewTrace,
@@ -38,7 +39,7 @@ fn trace_plural(trace: recite_runtime::PluralLineTrace) -> TracePlural {
         trace.singular_source_text,
         trace.plural_source_text,
         trace.count,
-        trace.selected_arm,
+        PluralArm::new(trace.selected_arm),
         trace
             .resolution
             .attempts
@@ -47,7 +48,7 @@ fn trace_plural(trace: recite_runtime::PluralLineTrace) -> TracePlural {
                 locale: attempt.locale.into(),
                 context: attempt.context,
                 key: attempt.key,
-                selected_arm: attempt.selected_arm,
+                selected_arm: attempt.selected_arm.map(PluralArm::new),
                 outcome: match attempt.outcome {
                     recite_runtime::localisation::PluralResolutionOutcome::MissingPluralForms => {
                         "missing_plural_forms"

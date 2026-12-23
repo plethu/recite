@@ -167,7 +167,7 @@ struct Changed {
 
 struct Saves {
     total: usize,
-    resumed: usize,
+    resumed_points: usize,
     /// Blocks holding a save point that falls back, each once, in baseline order.
     fallback_blocks: Vec<String>,
 }
@@ -232,7 +232,7 @@ fn saves(before: &CompiledDialogue, after: &CompiledDialogue) -> Result<Saves, C
         .collect();
     Ok(Saves {
         total: summary.total,
-        resumed: summary.total - summary.fallback,
+        resumed_points: summary.total - summary.fallback,
         fallback_blocks,
     })
 }

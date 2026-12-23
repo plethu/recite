@@ -26,10 +26,11 @@ const EPSILON: f32 = 0.001;
 const ELLIPSIS: char = '…';
 
 impl Abbreviator<'_> {
-    /// The text with the parts before `part` cut to an ellipsis and `part` kept up to `end`,
-    /// its kept text trimmed, then an ellipsis unless `ellipsis` is false. Each ellipsis keeps the style of the
-    /// character it follows, and every other character keeps its own.
-    fn candidate(&mut self, part: usize, end: usize, ellipsis: bool) -> Abbreviation {
+    /// The text with the parts before the one at `part_index` cut to an ellipsis and that one
+    /// kept up to `end`, its kept text trimmed, then an ellipsis unless `ellipsis` is false.
+    /// Each ellipsis keeps the style of the character it follows, and every other character
+    /// keeps its own.
+    fn candidate(&mut self, part_index: usize, end: usize, ellipsis: bool) -> Abbreviation {
         self.shapes += 1;
         // Each kept piece of the original, and where it starts in the candidate.
         let mut pieces: Vec<(Range<usize>, usize)> = Vec::new();
@@ -37,13 +38,13 @@ impl Abbreviator<'_> {
         let mut marks: Vec<(usize, usize)> = Vec::new();
         let mut text = String::new();
         let mut from = 0;
-        for (index, cut) in self.parts[..=part].iter().enumerate() {
+        for (index, cut) in self.parts[..=part_index].iter().enumerate() {
             // Only the part's own kept text is trimmed: the text before it stays as written.
-            let until = if index == part { end } else { cut.start };
+            let until = if index == part_index { end } else { cut.start };
             let kept = from..cut.start + self.text[cut.start..until].trim_end().len();
             pieces.push((kept.clone(), text.len()));
             text.push_str(&self.text[kept.clone()]);
-            if ellipsis || index < part {
+            if ellipsis || index < part_index {
                 marks.push((text.len(), kept.end.saturating_sub(1)));
                 text.push(ELLIPSIS);
             }

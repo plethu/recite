@@ -138,15 +138,15 @@ pub(in crate::runtime_fixture) struct TracePlural {
     pub(in crate::runtime_fixture) singular_source_text: String,
     pub(in crate::runtime_fixture) plural_source_text: String,
     pub(in crate::runtime_fixture) count: i64,
-    pub(in crate::runtime_fixture) selected_arm: usize,
+    pub(in crate::runtime_fixture) selected_arm: PluralArm,
     pub(in crate::runtime_fixture) attempts: Vec<TracePluralAttempt>,
     // The resolution fields below are private: `new` derives them together
     // from one outcome so they cannot disagree.
     matched_locale: Option<String>,
     matched_context: Option<String>,
     matched_key: Option<String>,
-    matched_arm: Option<usize>,
-    source_fallback_arm: Option<usize>,
+    matched_arm: Option<PluralArm>,
+    source_fallback_arm: Option<PluralArm>,
     outcome: &'static str,
 }
 
@@ -155,7 +155,7 @@ impl TracePlural {
         singular_source_text: String,
         plural_source_text: String,
         count: i64,
-        selected_arm: usize,
+        selected_arm: PluralArm,
         attempts: Vec<TracePluralAttempt>,
         outcome: &DialoguePluralResolutionOutcome,
     ) -> Self {
@@ -169,8 +169,12 @@ impl TracePlural {
             matched_locale,
             matched_context,
             matched_key,
-            matched_arm: outcome.matched_arm(selected_arm),
-            source_fallback_arm: outcome.source_fallback_arm(selected_arm),
+            matched_arm: outcome
+                .matched_arm(selected_arm.index())
+                .map(PluralArm::new),
+            source_fallback_arm: outcome
+                .source_fallback_arm(selected_arm.index())
+                .map(PluralArm::new),
             outcome: outcome.as_str(),
         }
     }
@@ -189,7 +193,7 @@ pub(in crate::runtime_fixture) struct TracePluralAttempt {
     pub(in crate::runtime_fixture) locale: String,
     pub(in crate::runtime_fixture) context: String,
     pub(in crate::runtime_fixture) key: String,
-    pub(in crate::runtime_fixture) selected_arm: Option<usize>,
+    pub(in crate::runtime_fixture) selected_arm: Option<PluralArm>,
     pub(in crate::runtime_fixture) outcome: &'static str,
 }
 
@@ -315,6 +319,7 @@ pub(in crate::runtime_fixture) struct TraceSourceSpan {
     pub(in crate::runtime_fixture) end_line: Option<u32>,
     pub(in crate::runtime_fixture) end_column: Option<u32>,
 }
+use recite_core::po::PluralArm;
 use recite_runtime::{
     DialoguePluralResolutionOutcome,
     localisation::{LocaleMatch, LocaleTranslation},

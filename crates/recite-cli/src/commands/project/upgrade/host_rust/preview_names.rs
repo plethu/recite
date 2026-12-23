@@ -176,7 +176,7 @@ impl Rewrite<'_> {
             .filter(|import| {
                 self.imports
                     .iter()
-                    .filter(|other| other.scope == import.scope)
+                    .filter(|other| other.scope_index == import.scope_index)
                     .any(|other| {
                         named(&other, RESULT)
                             || (named(&other, ANSWER) && other.name_index < import.name_index)
@@ -197,14 +197,14 @@ impl Rewrite<'_> {
                 .is_some_and(|close| tokens.parts(index + 1, close).len() == 3)
     }
 
-    /// `answer` becomes `result` in the braces opened at `open`, whether they build the command or
+    /// `answer` becomes `result` in the braces opened at `open_index`, whether they build the command or
     /// match on it.
-    fn rename_field(&mut self, open: usize) {
+    fn rename_field(&mut self, open_index: usize) {
         let tokens = self.tokens;
-        let Some(close) = tokens.close(open, Delimiter::Brace) else {
+        let Some(close) = tokens.close(open_index, Delimiter::Brace) else {
             return;
         };
-        for field in tokens.parts(open, close) {
+        for field in tokens.parts(open_index, close) {
             let start = tokens.after_attributes(field.start);
             if tokens.word(start) == Some("answer") && tokens.is_mark(start + 1, ':') {
                 self.replace(start, "result");

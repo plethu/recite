@@ -10,7 +10,7 @@ fn links_round_trip_unicode_paths_and_queue_state() {
         catalogue: Some("locale/fr-CA.po".into()),
         query: "bonjour & café?".into(),
         attention: true,
-        page: 2,
+        page: PageIndex::new(2),
         ..Location::default()
     };
     let relative = location.to_string();
@@ -44,7 +44,7 @@ fn source_update_links_keep_the_selected_change() {
         .parse()
         .expect("source update link");
     assert_eq!(location.screen, Screen::Updates);
-    assert_eq!(location.page, 25);
+    assert_eq!(location.page, PageIndex::new(25));
     assert_eq!(location.to_string().parse::<Location>(), Ok(location));
 }
 

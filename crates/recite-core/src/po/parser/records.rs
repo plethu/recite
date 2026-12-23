@@ -12,7 +12,7 @@ pub(super) fn comment(
     builder: &mut EntryBuilder,
     active: &mut Option<ActiveField>,
 ) -> Result<(), super::PoParseError> {
-    let number = line.number;
+    let number = line.line_number;
     let (body, obsolete) = if let Some(rest) = trimmed.strip_prefix("#~") {
         builder.obsolete = true;
         (rest.trim_start(), true)
@@ -33,8 +33,8 @@ pub(super) fn comment(
                 PoFieldTarget::Previous(PoPreviousField::PluralSourceText)
             }
             PoFieldTarget::Translation => PoFieldTarget::Previous(PoPreviousField::Translation),
-            PoFieldTarget::PluralTranslation(index) => {
-                PoFieldTarget::Previous(PoPreviousField::PluralTranslation(index))
+            PoFieldTarget::PluralTranslation(arm) => {
+                PoFieldTarget::Previous(PoPreviousField::PluralTranslation(arm.index()))
             }
             _ => return Err(error(name, number, PoDiagnostic::ExpectedDirective)),
         };
@@ -155,10 +155,10 @@ pub(super) fn finish(
                 text: active.value,
             });
         }
-        PoFieldTarget::PluralTranslation(index) => {
+        PoFieldTarget::PluralTranslation(arm) => {
             if b.plural_translations
                 .iter()
-                .any(|arm| arm.index == Some(index))
+                .any(|translation| translation.index == Some(arm.index()))
             {
                 return Err(error_span(
                     name,
@@ -168,7 +168,7 @@ pub(super) fn finish(
                 ));
             }
             b.plural_translations.push(super::PoTranslation {
-                index: Some(index),
+                index: Some(arm.index()),
                 text: active.value,
             });
         }

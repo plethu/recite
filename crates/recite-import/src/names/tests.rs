@@ -41,17 +41,25 @@ fn a_jump_reaches_a_block_in_one_other_file_by_its_path() {
         vec!["Shared".to_owned()],
     ];
     let table = BlockNames::new(&files, &defined);
-    assert_eq!(table.target(0, "Start").ok().as_deref(), Some("Start"));
     assert_eq!(
-        table.target(0, "The Docks").ok().as_deref(),
+        table.target(FileIndex::new(0), "Start").ok().as_deref(),
+        Some("Start")
+    );
+    assert_eq!(
+        table.target(FileIndex::new(0), "The Docks").ok().as_deref(),
         Some("src/south.recite::The_Docks")
     );
     assert_eq!(
-        table.target(1, "Shared").ok().as_deref(),
+        table.target(FileIndex::new(1), "Shared").ok().as_deref(),
         Some("Shared"),
         "a file's own block wins over another file's"
     );
-    assert_eq!(table.target(0, "Missing").ok().as_deref(), Some("Missing"));
-    let ambiguous = table.target(0, "Shared").expect_err("two files define it");
+    assert_eq!(
+        table.target(FileIndex::new(0), "Missing").ok().as_deref(),
+        Some("Missing")
+    );
+    let ambiguous = table
+        .target(FileIndex::new(0), "Shared")
+        .expect_err("two files define it");
     assert_eq!(ambiguous.paths, ["src/south.recite", "src/east.recite"]);
 }

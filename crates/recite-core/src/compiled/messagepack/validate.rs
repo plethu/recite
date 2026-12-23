@@ -202,11 +202,12 @@ pub(super) fn validate_dialogue(
 /// Expects every range to be in bounds already.
 fn validate_statement_tree(dialogue: &CompiledDialogue) -> Result<(), CompiledAssetDecodeError> {
     let mut owned = vec![false; dialogue.statements.len()];
-    let mut claim = |parent: Option<usize>, range: StatementRange| {
+    let mut claim = |parent: Option<StatementIndex>, range: StatementRange| {
         let start = range.start.as_u32() as usize;
-        if let Some(parent) = parent.filter(|&parent| !range.is_empty() && start <= parent) {
+        if let Some(parent) = parent.filter(|&parent| !range.is_empty() && range.start <= parent) {
             return Err(malformed(format!(
-                "statement {parent} owns a nested statement range that does not follow it"
+                "statement {} owns a nested statement range that does not follow it",
+                parent.as_u32()
             )));
         }
         let end = start + range.len as usize;
@@ -223,7 +224,8 @@ fn validate_statement_tree(dialogue: &CompiledDialogue) -> Result<(), CompiledAs
     for block in &dialogue.blocks {
         claim(None, block.statements)?;
     }
-    for (parent, statement) in dialogue.statements.iter().enumerate() {
+    for (index, statement) in (0..).zip(&dialogue.statements) {
+        let parent = StatementIndex::new(index);
         match &statement.kind {
             CompiledStatementKind::If {
                 then_statements,

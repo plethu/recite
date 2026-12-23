@@ -31,7 +31,7 @@ pub(super) fn reading(app: &App, width: f64) -> impl WidgetView<App> + use<> {
                     value: f64::from(value),
                     min: f64::from(min),
                     max: f64::from(max),
-                    step: f64::from(presentation_step(field)),
+                    step: f64::from(presentation_increment(field)),
                 },
                 app.theme.palette.ink,
                 move |app: &mut App, spin| match spin {

@@ -2,7 +2,7 @@
 //! that rule's diagnostic, wherever the broken statement is nested.
 
 use proptest::prelude::*;
-use recite_testkit::{Actor, ArmSpec, Program, Scrutinee, Stmt, Target, program};
+use recite_testkit::{Actor, ArmSpec, Program, Scrutinee, Stage, Stmt, Target, program};
 
 use super::{compile_sources, schema};
 
@@ -149,7 +149,7 @@ fn ensure_site(program: &mut Program, breakage: Breakage, site: usize) {
         Breakage::DuplicateLineId => return,
         _ if matches > 0 => return,
         _ => {
-            let arms = Scrutinee::STAGES
+            let arms = Stage::NAMES
                 .iter()
                 .map(|variant| ArmSpec {
                     pattern: Some(variant),

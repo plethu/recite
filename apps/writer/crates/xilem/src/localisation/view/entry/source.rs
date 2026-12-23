@@ -25,7 +25,7 @@ pub(super) fn source(
                 entry_width(writer),
             )
         }),
-        entry.source.get(entry.source_page).map(|source| {
+        entry.source.get(entry.source_page.index()).map(|source| {
             flex_row((
                 sized_box(manuscript_text(prose_size(writer), source.clone()))
                     .width(entry_width(writer).px()),
@@ -38,56 +38,59 @@ pub(super) fn source(
                     "Previous translation source part",
                     |writer: &mut Writer| {
                         if let Some(entry) = &mut writer.localisation.entry {
-                            entry.source_page = entry.source_page.saturating_sub(1);
+                            entry.source_page = entry.source_page.previous();
                         }
                     },
                 )
-                .disabled(entry.source_page == 0),
+                .disabled(entry.source_page.is_first()),
                 text_button(scale, "More translation source", |writer: &mut Writer| {
                     if let Some(entry) = &mut writer.localisation.entry {
-                        entry.source_page += 1;
+                        entry.source_page = entry.source_page.next();
                     }
                 })
-                .disabled(entry.source_page + 1 >= entry.source.len()),
+                .disabled(entry.source_page.is_last_of(entry.source.len())),
             ))
             .gap(space::SIBLINGS.px())
         }),
-        entry.context.get(entry.context_page).map(|context| {
-            // The neighbouring lines are the script's words, so they are quoted under a label that
-            // names who says them.
-            let heading = context.speaker.as_deref().map_or_else(
-                || "Nearby source".to_owned(),
-                |id| format!("Nearby source · {}", writer.speaker_name(id)),
-            );
-            flex_col((
-                label(scale, heading).color(writer.palette.muted),
-                quoted(scale, context.text.clone(), entry_width(writer)),
-            ))
-            .cross_axis_alignment(CrossAxisAlignment::Start)
-            .gap(space::UNIT.px())
-        }),
+        entry
+            .context
+            .get(entry.context_page.index())
+            .map(|context| {
+                // The neighbouring lines are the script's words, so they are quoted under a label that
+                // names who says them.
+                let heading = context.speaker.as_deref().map_or_else(
+                    || "Nearby source".to_owned(),
+                    |id| format!("Nearby source · {}", writer.speaker_name(id)),
+                );
+                flex_col((
+                    label(scale, heading).color(writer.palette.muted),
+                    quoted(scale, context.text.clone(), entry_width(writer)),
+                ))
+                .cross_axis_alignment(CrossAxisAlignment::Start)
+                .gap(space::UNIT.px())
+            }),
         (entry.context.len() > 1).then(|| {
             flex_col((
                 label(
                     scale,
                     format!(
                         "Source context part {} of {}",
-                        entry.context_page + 1,
+                        entry.context_page.number(),
                         entry.context.len()
                     ),
                 ),
                 text_button(scale, "Previous source context", |writer: &mut Writer| {
                     if let Some(entry) = &mut writer.localisation.entry {
-                        entry.context_page = entry.context_page.saturating_sub(1);
+                        entry.context_page = entry.context_page.previous();
                     }
                 })
-                .disabled(entry.context_page == 0),
+                .disabled(entry.context_page.is_first()),
                 text_button(scale, "More source context", |writer: &mut Writer| {
                     if let Some(entry) = &mut writer.localisation.entry {
-                        entry.context_page += 1;
+                        entry.context_page = entry.context_page.next();
                     }
                 })
-                .disabled(entry.context_page + 1 >= entry.context.len()),
+                .disabled(entry.context_page.is_last_of(entry.context.len())),
             ))
             .cross_axis_alignment(CrossAxisAlignment::Start)
             .gap(space::SIBLINGS.px())

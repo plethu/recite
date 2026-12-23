@@ -1,33 +1,72 @@
 //! Structural condition edits shared by native presentation adapters.
 use super::{ReplyRules, RuleExpression};
 
+/// Where a condition sits in its rule: the child taken at each level from the root.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ConditionPath(Vec<usize>);
+
+impl ConditionPath {
+    pub const ROOT: Self = Self(Vec::new());
+
+    #[must_use]
+    pub fn child(mut self, index: usize) -> Self {
+        self.0.push(index);
+        self
+    }
+}
+
+/// An effect, by its place in its reply's delivery order.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct EffectIndex(usize);
+
+impl EffectIndex {
+    #[must_use]
+    pub const fn new(index: usize) -> Self {
+        Self(index)
+    }
+
+    #[must_use]
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
 impl RuleExpression {
-    pub fn at(&self, path: &[usize]) -> Option<&Self> {
+    pub fn at(&self, path: &ConditionPath) -> Option<&Self> {
+        self.descendant(&path.0)
+    }
+    pub fn at_mut(&mut self, path: &ConditionPath) -> Option<&mut Self> {
+        self.descendant_mut(&path.0)
+    }
+    pub fn remove_at(self, path: &ConditionPath) -> Option<Self> {
+        self.without(&path.0)
+    }
+    fn descendant(&self, path: &[usize]) -> Option<&Self> {
         let Some((first, rest)) = path.split_first() else {
             return Some(self);
         };
         match self {
-            Self::All(items) | Self::Any(items) => items.get(*first)?.at(rest),
-            Self::Not(inner) | Self::Group(inner) if *first == 0 => inner.at(rest),
+            Self::All(items) | Self::Any(items) => items.get(*first)?.descendant(rest),
+            Self::Not(inner) | Self::Group(inner) if *first == 0 => inner.descendant(rest),
             _ => None,
         }
     }
-    pub fn at_mut(&mut self, path: &[usize]) -> Option<&mut Self> {
+    fn descendant_mut(&mut self, path: &[usize]) -> Option<&mut Self> {
         let Some((first, rest)) = path.split_first() else {
             return Some(self);
         };
         match self {
-            Self::All(items) | Self::Any(items) => items.get_mut(*first)?.at_mut(rest),
-            Self::Not(inner) | Self::Group(inner) if *first == 0 => inner.at_mut(rest),
+            Self::All(items) | Self::Any(items) => items.get_mut(*first)?.descendant_mut(rest),
+            Self::Not(inner) | Self::Group(inner) if *first == 0 => inner.descendant_mut(rest),
             _ => None,
         }
     }
-    pub fn remove_at(mut self, path: &[usize]) -> Option<Self> {
+    fn without(mut self, path: &[usize]) -> Option<Self> {
         let (index, rest) = path.split_first()?;
         match &mut self {
             Self::All(items) | Self::Any(items) if *index < items.len() => {
                 let child = items.remove(*index);
-                if let Some(child) = child.remove_at(rest) {
+                if let Some(child) = child.without(rest) {
                     items.insert(*index, child);
                 }
                 if items.is_empty() {
@@ -35,7 +74,7 @@ impl RuleExpression {
                 }
             }
             Self::Group(inner) | Self::Not(inner) if *index == 0 => {
-                **inner = inner.as_ref().clone().remove_at(rest)?;
+                **inner = inner.as_ref().clone().without(rest)?;
             }
             _ => {}
         }
@@ -44,7 +83,7 @@ impl RuleExpression {
 }
 impl ReplyRules {
     /// Stale picker indices or paths leave the current condition unchanged.
-    pub fn add_condition(&mut self, index: usize, path: Option<&[usize]>) {
+    pub fn add_condition(&mut self, index: usize, path: Option<&ConditionPath>) {
         let Some(condition) = self.available_conditions.get(index).cloned() else {
             return;
         };

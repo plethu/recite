@@ -1,5 +1,6 @@
 use super::*;
 use crate::tests::support::writer::{Writing, mount_writer};
+use recite_writer_session::PageIndex;
 
 #[test]
 fn five_hundred_twelve_choices_mount_sixteen_controls_and_keep_runtime_indices() {
@@ -56,7 +57,7 @@ fn five_hundred_twelve_choices_mount_sixteen_controls_and_keep_runtime_indices()
             .unwrap()
             .ended
     );
-    assert_eq!(mounted.state().trial.choice_page, 0);
+    assert_eq!(mounted.state().trial.choice_page, PageIndex::FIRST);
 }
 
 #[test]
@@ -126,5 +127,5 @@ fn deferred_effect_pages_keep_every_request_available_without_mounting_the_whole
     );
     assert!(shown.iter().any(|label| label.contains("effect_32(")));
     mounted.click(&["Previous effect requests"]);
-    assert_eq!(mounted.state().trial.effect_page, 1);
+    assert_eq!(mounted.state().trial.effect_page, PageIndex::new(1));
 }

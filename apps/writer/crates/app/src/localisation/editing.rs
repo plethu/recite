@@ -1,6 +1,7 @@
 use super::*;
+use recite_core::po::PluralArm;
 impl Writer {
-    pub fn update_translation(&mut self, key: &EntryKey, arm: usize, text: String) {
+    pub fn update_translation(&mut self, key: &EntryKey, arm: PluralArm, text: String) {
         if !self.translation_entry_active(key) {
             return;
         }
@@ -15,7 +16,7 @@ impl Writer {
         let Some(mut draft) = owner.catalogue.draft(key.id) else {
             return;
         };
-        let Some(form) = draft.forms.get_mut(arm) else {
+        let Some(form) = draft.forms.get_mut(arm.index()) else {
             return;
         };
         *form = text;

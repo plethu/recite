@@ -1,4 +1,4 @@
-use recite_writer_model::{Document, ProjectContext, ReplyRules, RuleExpression};
+use recite_writer_model::{ConditionPath, Document, ProjectContext, ReplyRules, RuleExpression};
 
 fn rules() -> Result<ReplyRules, Box<dyn std::error::Error>> {
     let schema = recite_core::schema::load_schema_manifest_str(
@@ -44,7 +44,7 @@ fn adding_conditions_preserves_existing_groups_and_rejects_stale_picker_indices(
     );
     let before = rules.clone();
     rules.add_condition(usize::MAX, None);
-    rules.add_condition(0, Some(&[999]));
+    rules.add_condition(0, Some(&ConditionPath::ROOT.child(999)));
     assert_eq!(rules, before);
     Ok(())
 }
@@ -58,7 +58,7 @@ fn nested_addition_changes_only_the_selected_group_and_effect_append_keeps_order
         condition.clone(),
         RuleExpression::Any(vec![condition.clone()]),
     ]));
-    rules.add_condition(0, Some(&[1]));
+    rules.add_condition(0, Some(&ConditionPath::ROOT.child(1)));
     assert_eq!(
         rules.condition,
         Some(RuleExpression::All(vec![
@@ -67,10 +67,10 @@ fn nested_addition_changes_only_the_selected_group_and_effect_append_keeps_order
         ]))
     );
     let before = rules.condition.clone();
-    rules.add_condition(0, Some(&[0]));
+    rules.add_condition(0, Some(&ConditionPath::ROOT.child(0)));
     assert_eq!(rules.condition, before, "a leaf is not an add destination");
     rules.condition = None;
-    rules.add_condition(0, Some(&[]));
+    rules.add_condition(0, Some(&ConditionPath::ROOT));
     assert!(
         rules.condition.is_none(),
         "a removed group must not become a root condition"

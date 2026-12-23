@@ -206,12 +206,12 @@ pub fn body_header<'a>(lines_above: impl IntoIterator<Item = &'a str>) -> Option
 fn scan_line(text: &mut ProseText, line: &str, offset: usize, string_escapes: bool) {
     let mut prose_start = 0;
     let mut index = 0;
-    let flush = |text: &mut ProseText, from: usize, to: usize| {
-        if from < to {
+    let flush = |text: &mut ProseText, start: usize, end: usize| {
+        if start < end {
             text.push(
                 ProsePieceKind::Prose,
-                &line[from..to],
-                offset + from..offset + to,
+                &line[start..end],
+                offset + start..offset + end,
             );
         }
     };

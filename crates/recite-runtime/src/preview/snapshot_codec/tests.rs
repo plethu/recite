@@ -4,7 +4,7 @@ use super::wire::{
     WaitingForChoiceWire, WaitingForEffectWire,
 };
 use crate::{DialogueArgument, DialogueEffectRequest};
-use recite_core::{EffectId, SourcePosition, SourceSpan, ast::EffectMode};
+use recite_core::{EffectId, SourcePosition, SourceSpan, ast::EffectMode, po::PluralArm};
 use serde::Serialize;
 
 #[test]
@@ -39,15 +39,18 @@ fn with_match(mut wire: PluralResolutionWire) -> PluralResolutionWire {
 #[test]
 fn plural_resolution_rejects_attempt_only_outcome() {
     let wire = plural_resolution_wire(PluralOutcomeWire::Matched);
-    assert!(wire.into_resolution(0).is_err());
+    assert!(wire.into_resolution(PluralArm::new(0)).is_err());
 }
 
 #[test]
 fn plural_resolution_decodes_consistent_outcomes() {
     let mut translated = with_match(plural_resolution_wire(PluralOutcomeWire::Translated));
-    translated.matched_arm = Some(2);
+    translated.matched_arm = Some(PluralArm::new(2));
     assert_eq!(
-        translated.into_resolution(2).expect("translated").outcome,
+        translated
+            .into_resolution(PluralArm::new(2))
+            .expect("translated")
+            .outcome,
         crate::DialoguePluralResolutionOutcome::Translated {
             matched: Some(crate::localisation::LocaleMatch::new(
                 recite_core::LocaleId::new("fr").expect("locale"),
@@ -57,24 +60,27 @@ fn plural_resolution_decodes_consistent_outcomes() {
         }
     );
     let mut fallback = plural_resolution_wire(PluralOutcomeWire::EnglishSourceFallback);
-    fallback.source_fallback_arm = Some(1);
+    fallback.source_fallback_arm = Some(PluralArm::new(1));
     assert_eq!(
-        fallback.into_resolution(1).expect("fallback").outcome,
+        fallback
+            .into_resolution(PluralArm::new(1))
+            .expect("fallback")
+            .outcome,
         crate::DialoguePluralResolutionOutcome::EnglishSourceFallback
     );
 }
 
 #[test]
 fn plural_resolution_rejects_contradictory_saved_fields() {
-    let translated = |matched_arm, source_fallback_arm| {
+    let translated = |matched_arm: Option<usize>, source_fallback_arm: Option<usize>| {
         let mut wire = plural_resolution_wire(PluralOutcomeWire::Translated);
-        wire.matched_arm = matched_arm;
-        wire.source_fallback_arm = source_fallback_arm;
+        wire.matched_arm = matched_arm.map(PluralArm::new);
+        wire.source_fallback_arm = source_fallback_arm.map(PluralArm::new);
         wire
     };
-    let fallback = |source_fallback_arm| {
+    let fallback = |source_fallback_arm: Option<usize>| {
         let mut wire = plural_resolution_wire(PluralOutcomeWire::EnglishSourceFallback);
-        wire.source_fallback_arm = source_fallback_arm;
+        wire.source_fallback_arm = source_fallback_arm.map(PluralArm::new);
         wire
     };
     let mut partial_match = translated(Some(1), None);
@@ -88,7 +94,7 @@ fn plural_resolution_rejects_contradictory_saved_fields() {
         ("fallback with match", with_match(fallback(Some(1)))),
         ("partial match", partial_match),
     ] {
-        assert!(wire.into_resolution(1).is_err(), "{case}");
+        assert!(wire.into_resolution(PluralArm::new(1)).is_err(), "{case}");
     }
 }
 

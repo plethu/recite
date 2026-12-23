@@ -71,6 +71,7 @@ pub struct PluralLineTrace {
     pub singular_source_text: String,
     pub plural_source_text: String,
     pub count: i64,
+    // ast-grep-ignore: rust-usize-identity, rust-numeric-identities — compatibility: a published signature
     pub selected_arm: usize,
     pub resolution: DialoguePluralResolution,
 }

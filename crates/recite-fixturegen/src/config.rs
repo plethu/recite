@@ -77,7 +77,7 @@ impl FixtureProfile {
         Ok(())
     }
 
-    pub(crate) fn words_per_entry(&self) -> u32 {
+    pub(crate) fn entry_word_count(&self) -> u32 {
         self.generated_words.div_ceil(self.localisable_entries)
     }
 }

@@ -5,7 +5,7 @@ use recite_core::{
     },
 };
 
-use super::{AssetBuilder, ReservedStatement, StatementPlan};
+use super::{AssetBuilder, ReservedStatement, StatementPlan, StatementSlot};
 use crate::compile::CompileError;
 use crate::compile::convert::{compile_condition_call, compile_condition_expression};
 use crate::compile::table::usize_to_u32;
@@ -36,7 +36,7 @@ impl AssetBuilder<'_> {
             };
             let source_map = self.push_source_map(span)?;
             reserved.push(ReservedStatement {
-                index: self.reserve_statement(source_map),
+                slot: self.reserve_statement(source_map),
                 plan,
             });
         }
@@ -66,7 +66,7 @@ impl AssetBuilder<'_> {
             StatementPlan::Match(branch) => self.compile_match_statement_kind(branch)?,
             StatementPlan::Effect(effect) => self.compile_effect_statement_kind(effect)?,
         };
-        self.statements[statement.index].kind = kind;
+        self.statements[statement.slot.0].kind = kind;
 
         Ok(())
     }
@@ -154,13 +154,13 @@ impl AssetBuilder<'_> {
         Ok(CompiledStatementKind::Effect(effect_index))
     }
 
-    fn reserve_statement(&mut self, source_map: SourceMapIndex) -> usize {
-        let index = self.statements.len();
+    fn reserve_statement(&mut self, source_map: SourceMapIndex) -> StatementSlot {
+        let slot = StatementSlot(self.statements.len());
         self.statements.push(CompiledStatement {
             kind: CompiledStatementKind::End,
             source_map,
         });
-        index
+        slot
     }
 }
 

@@ -61,7 +61,7 @@ fn saved_span(
     let level = levels(asset, snapshot)
         .pop()
         .ok_or_else(|| TestCaseError::fail("a save has a position"))?;
-    if level.next == 0 && snapshot.continuation_stack.is_empty() {
+    if level.next_index == 0 && snapshot.continuation_stack.is_empty() {
         let block = &asset.blocks[snapshot.current_block as usize];
         return Ok(asset.source_maps[block.source_map.as_u32() as usize]
             .span
@@ -69,7 +69,7 @@ fn saved_span(
     }
     level
         .spans
-        .get(level.next.wrapping_sub(1))
+        .get(level.next_index.wrapping_sub(1))
         .cloned()
         .ok_or_else(|| TestCaseError::fail("a save follows a statement in its range"))
 }

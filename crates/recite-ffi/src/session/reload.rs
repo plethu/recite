@@ -9,6 +9,7 @@ use crate::asset::lock_assets;
 use crate::buffer::{ReciteBuffer, recite_buffer_free};
 use crate::condition::FfiContext;
 use crate::error::{ReciteStatus, set_last_error};
+use crate::handle::{AssetHandle, SessionHandle};
 use crate::output::{encode_batch, encode_batch_output};
 
 /// Continues a running session from the same line using a rebuilt revision of its asset.
@@ -35,6 +36,8 @@ pub unsafe extern "C" fn recite_session_reload(
     batch_out: *mut ReciteBuffer,
 ) -> ReciteStatus {
     crate::boundary::contain_panics(|| {
+        let session_handle = SessionHandle::from_abi(session_handle);
+        let asset_handle = AssetHandle::from_abi(asset_handle);
         if report_out.is_null() || batch_out.is_null() {
             set_last_error("null pointer argument");
             return ReciteStatus::Validation;
@@ -60,8 +63,8 @@ pub unsafe extern "C" fn recite_session_reload(
 }
 
 fn reload(
-    session_handle: u64,
-    asset_handle: u64,
+    session_handle: SessionHandle,
+    asset_handle: AssetHandle,
     shown_lines: &[LineId],
 ) -> Result<(ReciteBuffer, ReciteBuffer), ReciteStatus> {
     let Some(dialogue) = lock_assets().get(&asset_handle).cloned() else {

@@ -1,6 +1,7 @@
 //! What a map card says of its first passage, on the card and to assistive technology.
 use super::*;
 use recite_writer_session::map::synopsis::Voice;
+use recite_writer_session::map::topology::NodeIndex;
 
 impl crate::Writer {
     /// A card's voice: its first passage's speaker by name, or what kind of passage it is.
@@ -14,8 +15,8 @@ impl crate::Writer {
     }
     /// What card `index` of `scene` reads as: its title, voice, opening prose and annotations as
     /// separate phrases, so a listener hears where a speaker's name ends and the line begins.
-    pub fn card_name(&self, scene: &Scene, index: usize, title: &str) -> String {
-        let synopsis = &scene.projection.synopsis[index];
+    pub fn card_name(&self, scene: &Scene, index: NodeIndex, title: &str) -> String {
+        let synopsis = &scene.projection.synopsis[index.index()];
         [
             title,
             self.voice_name(&synopsis.voice),

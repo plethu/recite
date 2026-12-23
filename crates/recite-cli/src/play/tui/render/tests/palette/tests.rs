@@ -83,7 +83,7 @@ fn colorless_render_omits_foreground_colors_and_keeps_choice_affordances() {
                     is_visible: true,
                 },
             ],
-            selected: 0,
+            selected_index: 0,
             interaction: TuiInteractionState::new(PromptMode::Insert).with_help(false),
             input: TextBuffer::default(),
         },

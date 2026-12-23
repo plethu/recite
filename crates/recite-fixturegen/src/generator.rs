@@ -4,6 +4,7 @@ use std::fs;
 use std::path::Path;
 
 use crate::config::{FixtureError, FixtureProfile};
+use crate::numbers::{BlockNumber, SpeakerNumber};
 use crate::summary::{FileSummary, FixtureCounts, FixtureSummary, hash_hex, summary_hash};
 
 mod source;
@@ -88,7 +89,7 @@ impl FixtureGenerator {
             lines: self.profile.lines,
             choices: self.profile.choices,
             localisable_entries: self.profile.localisable_entries,
-            generated_words: self.profile.localisable_entries * self.profile.words_per_entry(),
+            generated_words: self.profile.localisable_entries * self.profile.entry_word_count(),
             shards: self.profile.shards,
         };
         let summary_hash = summary_hash(&self.profile, &counts, &files)?;
@@ -109,11 +110,11 @@ impl FixtureGenerator {
 
     fn emit_schema(&mut self) {
         let mut speakers = String::new();
-        for index in 0..8 {
+        for speaker in SpeakerNumber::all() {
             append_line(
                 &mut speakers,
                 format_args!(
-                    r#"    "speaker_{index:02}": {{"display_name": "Synthetic Speaker {index:02}"}},"#,
+                    r#"    "speaker_{speaker:02}": {{"display_name": "Synthetic Speaker {speaker:02}"}},"#,
                 ),
             );
         }
@@ -188,7 +189,7 @@ impl FixtureGenerator {
             &mut fixture,
             format_args!("[dialogue]\nlocale = \"en-US\"\nchoices = ["),
         );
-        for block in 0..self.profile.blocks {
+        for block in BlockNumber::all(self.profile.blocks) {
             if self.block_has_choices(block) {
                 append_line(
                     &mut fixture,

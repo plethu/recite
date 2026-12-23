@@ -17,12 +17,12 @@ const EXACT_STEPS: usize = 256;
 pub(super) struct Step {
     pub(super) place: Place,
     pub(super) need: Option<NeedId>,
-    pub(super) before: Option<usize>,
+    pub(super) before_index: Option<usize>,
 }
 
-pub(super) fn back(steps: &[Step], last: Option<usize>) -> impl Iterator<Item = &Step> {
-    std::iter::successors(last.map(|index| &steps[index]), |step| {
-        step.before.map(|index| &steps[index])
+pub(super) fn back(steps: &[Step], last_index: Option<usize>) -> impl Iterator<Item = &Step> {
+    std::iter::successors(last_index.map(|index| &steps[index]), |step| {
+        step.before_index.map(|index| &steps[index])
     })
 }
 
@@ -31,7 +31,7 @@ pub(super) fn back(steps: &[Step], last: Option<usize>) -> impl Iterator<Item = 
 pub(super) struct Way {
     pub(super) at: Point,
     /// The last of the places passed so far, in the walk's trail.
-    pub(super) last: Option<usize>,
+    pub(super) last_index: Option<usize>,
     /// Whether some state of the game is known to come this way.
     pub(super) certain: bool,
 }
@@ -41,7 +41,7 @@ pub(super) struct Trail {
     pub(super) from: Point,
     pub(super) steps: Vec<Step>,
     pub(super) ways: Vec<Way>,
-    pub(super) followed: usize,
+    pub(super) statement_count: usize,
     pub(super) legs: usize,
     /// The choices that a leg takes.
     pub(super) taken: BTreeSet<ChoiceIndex>,
@@ -49,7 +49,7 @@ pub(super) struct Trail {
 
 impl Trail {
     pub(super) fn exact(&self) -> bool {
-        self.followed <= EXACT_STEPS
+        self.statement_count <= EXACT_STEPS
     }
 
     pub(super) fn pass(&mut self, place: Place, need: Option<NeedId>, way: Way) -> Way {
@@ -59,16 +59,16 @@ impl Trail {
         self.steps.push(Step {
             place,
             need,
-            before: way.last,
+            before_index: way.last_index,
         });
         Way {
-            last: Some(self.steps.len() - 1),
+            last_index: Some(self.steps.len() - 1),
             ..way
         }
     }
 
     pub(super) fn places(&self, way: Way) -> Vec<Place> {
-        let mut places = back(&self.steps, way.last)
+        let mut places = back(&self.steps, way.last_index)
             .map(|step| step.place)
             .collect::<Vec<_>>();
         places.reverse();
@@ -80,7 +80,7 @@ impl Trail {
         if !self.exact() {
             return Vec::new();
         }
-        let mut needs = back(&self.steps, way.last)
+        let mut needs = back(&self.steps, way.last_index)
             .filter_map(|step| step.need)
             .collect::<Vec<_>>();
         needs.reverse();

@@ -20,8 +20,8 @@ pub use crate::{attention::EditingTarget, workspaces::Screen as WorkspaceScreen}
 use recite_compiler::authoring::{CancellationToken, Interrupted, WorkControl};
 use recite_writer_model::StructuralCommand;
 use recite_writer_model::{EditOperation, View};
-use recite_writer_session::FileError;
 use recite_writer_session::location::{Location, Screen as LinkedScreen};
+use recite_writer_session::{FileError, PageIndex};
 use std::sync::atomic;
 use std::{path::PathBuf, sync::Arc};
 use tokio::sync::mpsc::UnboundedSender;
@@ -160,7 +160,7 @@ impl Writer {
                     document,
                     beat: None,
                     passage: None,
-                    page: 0,
+                    page: PageIndex::FIRST,
                     screen: LinkedScreen::Localise,
                     ..self.current_location()
                 }));
@@ -187,7 +187,7 @@ impl Writer {
             passage: None,
             source: false,
             view: Some(recite_config::WriterView::Script),
-            page: 0,
+            page: PageIndex::FIRST,
             ..self.current_location()
         };
         self.navigate(if translating {

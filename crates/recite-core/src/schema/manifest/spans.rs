@@ -240,9 +240,8 @@ fn next_json_string_range(
     })
 }
 
-fn string_role_matches(source: &str, after_string: usize, role: StringRole, depth: usize) -> bool {
-    let is_key = skip_whitespace(source, after_string)
-        .and_then(|index| source.as_bytes().get(index))
+fn string_role_matches(source: &str, string_end: usize, role: StringRole, depth: usize) -> bool {
+    let is_key = skip_whitespace(source, string_end).and_then(|index| source.as_bytes().get(index))
         == Some(&b':');
     match role {
         StringRole::Key => is_key && depth == 1,

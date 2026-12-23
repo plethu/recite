@@ -1,6 +1,6 @@
 use std::ffi::{CStr, CString, c_char, c_void};
 
-use recite_core::LocaleId;
+use recite_core::{LocaleId, po::PluralArm};
 use recite_runtime::localisation::{
     LocaleError, LocaleMatch, LocaleProvider, PluralResolution, PluralResolutionAttempt,
     PluralTranslation, TextDomain,
@@ -163,7 +163,7 @@ impl LocaleProvider for FfiLocaleProvider {
         let translation = match (template, selected_arm) {
             (Some(template), Some(selected_arm)) => Some(PluralTranslation {
                 template,
-                selected_arm,
+                selected_arm: selected_arm.index(),
                 matched,
             }),
             (None, None) if matched.is_none() => None,
@@ -238,13 +238,13 @@ fn optional_utf8(pointer: *const c_char, label: &str) -> Result<Option<String>, 
     Ok(Some(value.to_owned()))
 }
 
-fn selected_arm(value: i32) -> Result<Option<usize>, LocaleError> {
+fn selected_arm(value: i32) -> Result<Option<PluralArm>, LocaleError> {
     if value < -1 {
         return Err(LocaleError::new(format!(
             "locale plural callback returned invalid selected arm {value}"
         )));
     }
-    usize::try_from(value).map_or(Ok(None), |value| Ok(Some(value)))
+    Ok(usize::try_from(value).ok().map(PluralArm::new))
 }
 
 fn attempts(
@@ -278,7 +278,7 @@ fn attempts(
                 )?,
                 context: required_utf8(attempt.context, "locale plural attempt context")?,
                 key: required_utf8(attempt.key, "locale plural attempt key")?,
-                selected_arm: selected_arm(attempt.selected_arm)?,
+                selected_arm: selected_arm(attempt.selected_arm)?.map(PluralArm::index),
                 outcome: ReciteLocaleAttemptOutcome::try_from(attempt.outcome)
                     .map_err(|_| {
                         LocaleError::new("locale plural callback returned unknown outcome")

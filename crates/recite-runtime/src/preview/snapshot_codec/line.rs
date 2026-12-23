@@ -1,3 +1,4 @@
+use recite_core::po::PluralArm;
 use recite_core::{LocaleId, MetadataEntry, ScalarValue, SpeakerId, Value};
 
 use super::super::model::PreviewError;
@@ -111,15 +112,13 @@ impl ArgumentWire {
 
 impl PluralWire {
     fn from_plural(plural: &DialoguePlural) -> Self {
+        let selected_arm = PluralArm::new(plural.selected_arm);
         Self {
             singular_source_text: plural.singular_source_text.clone(),
             plural_source_text: plural.plural_source_text.clone(),
             count: plural.count,
-            selected_arm: plural.selected_arm,
-            resolution: PluralResolutionWire::from_resolution(
-                &plural.resolution,
-                plural.selected_arm,
-            ),
+            selected_arm,
+            resolution: PluralResolutionWire::from_resolution(&plural.resolution, selected_arm),
         }
     }
 
@@ -128,7 +127,7 @@ impl PluralWire {
             singular_source_text: self.singular_source_text,
             plural_source_text: self.plural_source_text,
             count: self.count,
-            selected_arm: self.selected_arm,
+            selected_arm: self.selected_arm.index(),
             resolution: self.resolution.into_resolution(self.selected_arm)?,
         })
     }
@@ -137,7 +136,7 @@ impl PluralWire {
 impl PluralResolutionWire {
     /// Encodes the outcome into the saved record, which repeats the selected
     /// arm as either the matched or the source-fallback arm.
-    fn from_resolution(resolution: &DialoguePluralResolution, selected_arm: usize) -> Self {
+    fn from_resolution(resolution: &DialoguePluralResolution, selected_arm: PluralArm) -> Self {
         let attempts = resolution
             .attempts
             .iter()
@@ -150,8 +149,12 @@ impl PluralResolutionWire {
             matched_locale: matched.map(|matched| matched.locale.to_string()),
             matched_context: matched.map(|matched| matched.context.clone()),
             matched_key: matched.map(|matched| matched.key.clone()),
-            matched_arm: outcome.matched_arm(selected_arm),
-            source_fallback_arm: outcome.source_fallback_arm(selected_arm),
+            matched_arm: outcome
+                .matched_arm(selected_arm.index())
+                .map(PluralArm::new),
+            source_fallback_arm: outcome
+                .source_fallback_arm(selected_arm.index())
+                .map(PluralArm::new),
             outcome: match outcome {
                 DialoguePluralResolutionOutcome::Translated { .. } => PluralOutcomeWire::Translated,
                 DialoguePluralResolutionOutcome::EnglishSourceFallback => {
@@ -165,7 +168,7 @@ impl PluralResolutionWire {
     /// selected arm and match fields that disagree with the outcome.
     pub(super) fn into_resolution(
         self,
-        selected_arm: usize,
+        selected_arm: PluralArm,
     ) -> Result<DialoguePluralResolution, PreviewError> {
         let attempts = self
             .attempts
@@ -202,7 +205,7 @@ impl PluralAttemptWire {
             locale: attempt.locale.to_string(),
             context: attempt.context.clone(),
             key: attempt.key.clone(),
-            selected_arm: attempt.selected_arm,
+            selected_arm: attempt.selected_arm.map(PluralArm::new),
             outcome: match attempt.outcome {
                 PluralResolutionOutcome::MissingPluralForms => {
                     PluralOutcomeWire::MissingPluralForms
@@ -221,7 +224,7 @@ impl PluralAttemptWire {
             locale: LocaleId::new(self.locale).map_err(invalid)?,
             context: self.context,
             key: self.key,
-            selected_arm: self.selected_arm,
+            selected_arm: self.selected_arm.map(PluralArm::index),
             outcome: match self.outcome {
                 PluralOutcomeWire::MissingPluralForms => {
                     PluralResolutionOutcome::MissingPluralForms

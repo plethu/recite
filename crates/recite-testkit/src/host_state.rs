@@ -3,7 +3,7 @@
 
 use proptest::prelude::*;
 
-use crate::program::{Actor, Scrutinee};
+use crate::program::{Actor, Mood, Stage};
 
 /// One fixed assignment of every generated condition, so conditions stay
 /// pure: the same call returns the same value for the whole run.
@@ -11,8 +11,8 @@ use crate::program::{Actor, Scrutinee};
 pub struct HostState {
     pub flags: [bool; 2],
     pub ready: bool,
-    pub mood: usize,
-    pub stages: [usize; 2],
+    pub mood: Mood,
+    pub stages: [Stage; 2],
     pub count: i64,
     /// Seeds the choice policy.
     pub decisions: u64,
@@ -38,9 +38,10 @@ impl HostState {
         match function {
             "flag" => actor(args).map(|actor| HostValue::Bool(self.flags[actor.index()])),
             "ready" if args.is_empty() => Some(HostValue::Bool(self.ready)),
-            "mood" if args.is_empty() => Some(HostValue::Variant(Scrutinee::MOODS[self.mood])),
-            "stage" => actor(args)
-                .map(|actor| HostValue::Variant(Scrutinee::STAGES[self.stages[actor.index()]])),
+            "mood" if args.is_empty() => Some(HostValue::Variant(self.mood.name())),
+            "stage" => {
+                actor(args).map(|actor| HostValue::Variant(self.stages[actor.index()].name()))
+            }
             _ => None,
         }
     }
@@ -70,8 +71,8 @@ pub fn host_states() -> impl Strategy<Value = HostState> {
     (
         any::<[bool; 2]>(),
         any::<bool>(),
-        0_usize..3,
-        [0_usize..2, 0_usize..2],
+        (0_usize..3).prop_map(|index| Mood::ALL[index]),
+        [0_usize..2, 0_usize..2].prop_map(|indices| indices.map(|index| Stage::ALL[index])),
         0_i64..5,
         any::<u64>(),
     )

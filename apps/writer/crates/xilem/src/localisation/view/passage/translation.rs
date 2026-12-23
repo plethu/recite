@@ -2,6 +2,7 @@
 use super::*;
 use crate::presentation::space;
 use crate::presentation::tokens::size;
+use recite_core::po::PluralArm;
 use recite_writer_session::localisation::catalogue::Draft;
 mod review;
 
@@ -69,13 +70,13 @@ fn fields(
         .forms
         .iter()
         .enumerate()
-        .skip(row.form_page * 4)
+        .skip(row.form_page.first_item(4))
         .take(4)
         .map(|(arm, value)| {
             let update = key.clone();
             let height = field_height(value, prose_size(writer), width);
             let input = text_input(value.clone(), move |writer: &mut Writer, value| {
-                writer.update_translation(&update, arm, value)
+                writer.update_translation(&update, PluralArm::new(arm), value)
             })
             .insert_newline(InsertNewline::OnEnter)
             .font("Literata")
@@ -158,28 +159,28 @@ fn form_pages(
     (draft.forms.len() > 4).then(|| {
         let previous = row.source.id.clone();
         let next = previous.clone();
-        let last_page = draft.forms.len().saturating_sub(1) / 4;
+        let form_pages = draft.forms.len().div_ceil(4);
         flex_row((
             text_button(
                 writer.ui_scale(),
                 "Previous plural forms",
                 move |writer: &mut Writer| {
                     if let Some(row) = writer.translation_row_mut(&previous) {
-                        row.form_page = row.form_page.saturating_sub(1);
+                        row.form_page = row.form_page.previous();
                     }
                 },
             )
-            .disabled(blocked || row.form_page == 0),
+            .disabled(blocked || row.form_page.is_first()),
             text_button(
                 writer.ui_scale(),
                 "More plural forms",
                 move |writer: &mut Writer| {
                     if let Some(row) = writer.translation_row_mut(&next) {
-                        row.form_page = (row.form_page + 1).min(last_page);
+                        row.form_page = row.form_page.next().within(form_pages);
                     }
                 },
             )
-            .disabled(blocked || (row.form_page + 1) * 4 >= draft.forms.len()),
+            .disabled(blocked || row.form_page.is_last_of(form_pages)),
         ))
         .gap(space::SIBLINGS.px())
     })

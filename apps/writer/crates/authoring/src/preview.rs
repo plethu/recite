@@ -59,6 +59,21 @@ pub struct PreviewPage {
     pub prompt: bool,
 }
 
+/// A choice a preview page offers, by its place there.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct OfferedChoice(usize);
+
+impl OfferedChoice {
+    #[must_use]
+    pub const fn new(index: usize) -> Self {
+        Self(index)
+    }
+
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
 /// What a page offering replies says when its prompt has no line of its own.
 pub const REPLY_PROMPT: &str = "Choose a reply";
 

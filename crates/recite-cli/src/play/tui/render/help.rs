@@ -84,12 +84,12 @@ fn table_row(
     key: &str,
     description: &str,
     key_width: usize,
-    measure: usize,
+    description_width: usize,
     key_style: Style,
     description_style: Style,
 ) -> Vec<Line<'static>> {
     let keys = textwrap::wrap(key, key_width.max(1));
-    let descriptions = textwrap::wrap(description, measure);
+    let descriptions = textwrap::wrap(description, description_width);
     let height = keys.len().max(descriptions.len());
     (0..height)
         .map(|index| {

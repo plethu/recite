@@ -174,6 +174,7 @@ pub struct PluralResolutionAttempt {
     /// variant/base lookup form while this key remains independently usable by
     /// host diagnostics and adapters.
     pub key: String,
+    // ast-grep-ignore: rust-usize-identity, rust-numeric-identities — compatibility: a published signature
     pub selected_arm: Option<usize>,
     pub outcome: PluralResolutionOutcome,
 }
@@ -183,6 +184,7 @@ pub struct PluralResolutionAttempt {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PluralTranslation {
     pub template: String,
+    // ast-grep-ignore: rust-usize-identity, rust-numeric-identities — compatibility: a published signature
     pub selected_arm: usize,
     pub matched: Option<LocaleMatch>,
 }

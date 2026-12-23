@@ -123,8 +123,8 @@ fn header_lines<'a>(
 }
 
 /// Rows the transcript needs at this width, capped by the room left above the prompt.
-fn transcript_height(lines: &Text<'_>, width: u16, room: u16) -> u16 {
-    if room == 0 || lines.lines.is_empty() {
+fn transcript_height(lines: &Text<'_>, width: u16, max_height: u16) -> u16 {
+    if max_height == 0 || lines.lines.is_empty() {
         return 0;
     }
     let width = usize::from(width.max(1));
@@ -133,7 +133,7 @@ fn transcript_height(lines: &Text<'_>, width: u16, room: u16) -> u16 {
         .iter()
         .map(|line| line.width().max(1).div_ceil(width))
         .sum();
-    u16::try_from(rows).unwrap_or(u16::MAX).min(room)
+    u16::try_from(rows).unwrap_or(u16::MAX).min(max_height)
 }
 
 /// The prompt's line was just shown as the last transcript entry, so its text is not repeated.

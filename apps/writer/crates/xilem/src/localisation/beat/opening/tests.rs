@@ -1,5 +1,6 @@
 use super::*;
 use crate::localisation::{Destination, tests::form};
+use recite_core::po::PluralArm;
 use recite_writer_model::View;
 
 #[test]
@@ -48,7 +49,7 @@ fn ordinary_bilingual_entry_preserves_unapplied_prose_and_source_recovery_withou
             Some(recite_config::WriterView::Script)
         );
         assert!(!writer.external.busy());
-        writer.update_translation(&key, 0, "Independent translation.".into());
+        writer.update_translation(&key, PluralArm::FIRST, "Independent translation.".into());
         assert_eq!(form(&writer, &key), "Independent translation.");
         writer.return_to_writing();
         assert_eq!(writer.session.model().recovery(), before);

@@ -68,7 +68,7 @@ fn digits_choose_the_previews_numbered_replies_outside_text_fields() {
     context.preview_choices = 3;
     assert_eq!(
         preview_key(&context, &focus::Kind::Other, &two, Modifiers::default()),
-        Some(Action::ChoosePreview(1))
+        Some(Action::ChoosePreview(OfferedChoice::new(1)))
     );
     let four = keyboard::Key::Character("4".into());
     assert!(preview_key(&context, &focus::Kind::Other, &four, Modifiers::default()).is_none());

@@ -2,6 +2,7 @@ use super::*;
 use crate::tests::support::mounted::mount_with;
 use recite_config::WriterPresentationField;
 use recite_core::po::PoDocument;
+use recite_writer_app::localisation::refresh::UpdateIndex;
 use recite_writer_model::SpeakerNames;
 use recite_writer_session::localisation::catalogue::RefreshPreview;
 use std::fmt::Write as _;
@@ -136,12 +137,14 @@ fn source_updates_are_rows_that_accept_or_keep_and_open_their_diff() {
     let preview = RefreshPreview::prepare(&owner.catalogue, after.into()).unwrap();
     writer.localisation.refresh = Some(refresh::Refresh::new(preview, &SpeakerNames::default()));
     writer.localisation.destination = Destination::Refresh;
-    writer.keep_source_update(0, true);
-    writer.toggle_source_update(1);
+    writer.keep_source_update(UpdateIndex::new(0), true);
+    writer.toggle_source_update(UpdateIndex::new(1));
     let refresh = writer.localisation.refresh.as_ref().unwrap();
-    assert!(refresh.is_kept(0) && !refresh.is_kept(1));
+    assert!(refresh.is_kept(UpdateIndex::new(0)) && !refresh.is_kept(UpdateIndex::new(1)));
     assert!(refresh.kept.contains("a"));
-    assert!(refresh.open.contains(&1) && !refresh.open.contains(&0));
+    assert!(
+        refresh.open.contains(&UpdateIndex::new(1)) && !refresh.open.contains(&UpdateIndex::new(0))
+    );
     let mut mounted = mount_with(
         writer,
         |writer: &mut Writer| crate::view::writer(writer),
@@ -177,8 +180,8 @@ fn source_updates_are_rows_that_accept_or_keep_and_open_their_diff() {
         assert!(names.contains(name), "{name} in {names:?}");
     }
     let writer = mounted.state_mut();
-    writer.toggle_source_update(1);
-    writer.keep_source_update(0, false);
+    writer.toggle_source_update(UpdateIndex::new(1));
+    writer.keep_source_update(UpdateIndex::new(0), false);
     let refresh = writer.localisation.refresh.as_ref().unwrap();
     assert!(refresh.open.is_empty() && refresh.kept.is_empty());
 }

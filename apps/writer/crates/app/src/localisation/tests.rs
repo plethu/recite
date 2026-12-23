@@ -2,6 +2,7 @@
 #![allow(unused_imports, dead_code, clippy::unwrap_used, clippy::expect_used)]
 pub use super::*;
 pub use crate::{test_support as support, workspaces::tests::ToolDriver};
+use recite_core::po::PluralArm;
 pub use recite_writer_model::View;
 pub use recite_writer_session::localisation::catalogue::Catalogue;
 pub use std::fs;
@@ -40,13 +41,13 @@ pub fn form(writer: &Writer, key: &EntryKey) -> String {
 pub fn catalogue_save_retains_newer_typing_and_recovery_and_preserves_po_metadata() {
     let (directory, mut writer, mut driver) = fixture();
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Salut.".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Salut.".into());
     writer.save_translation_drafts();
     assert!(writer.localisation.saving());
     writer.request_close();
     assert_eq!(writer.phase, Phase::Writing);
     driver.complete_after(&mut writer, |writer| {
-        writer.update_translation(&key, 0, "Newer translation.".into())
+        writer.update_translation(&key, PluralArm::FIRST, "Newer translation.".into())
     });
     assert!(!writer.localisation.saving());
     assert_eq!(form(&writer, &key), "Newer translation.");
@@ -69,7 +70,7 @@ pub fn catalogue_save_retains_newer_typing_and_recovery_and_preserves_po_metadat
 pub fn save_all_then_close_publishes_translations_and_source_through_the_normal_source_worker() {
     let (directory, mut writer, mut driver) = fixture();
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Salut.".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Salut.".into());
     writer
         .session
         .edit(|model| {
@@ -103,7 +104,7 @@ pub fn save_all_then_close_publishes_translations_and_source_through_the_normal_
 pub fn cancelling_close_intent_during_the_recovery_flush_keeps_writer_open() {
     let (_directory, mut writer, mut driver) = fixture();
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Keep this translation.".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Keep this translation.".into());
     writer.request_close();
     writer.close_with_recovery();
     driver.complete_after(&mut writer, |writer| {
@@ -120,7 +121,11 @@ pub fn a_new_catalogue_lifetime_rejects_queued_field_actions_from_the_previous_o
     let old = key(&writer);
     writer.catalogue_action(work::Action::Reload);
     driver.finish(&mut writer);
-    writer.update_translation(&old, 0, "Must not replace reloaded text.".into());
+    writer.update_translation(
+        &old,
+        PluralArm::FIRST,
+        "Must not replace reloaded text.".into(),
+    );
     assert_eq!(form(&writer, &old), "Bonjour.");
     assert!(!writer.localisation.dirty());
     assert!(writer.localisation.slot.identity() != Some(&old.catalogue));
@@ -130,7 +135,7 @@ pub fn a_new_catalogue_lifetime_rejects_queued_field_actions_from_the_previous_o
 pub fn save_all_cannot_skip_translation_drafts_while_a_query_owns_the_catalogue() {
     let (directory, mut writer, mut driver) = fixture();
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Saved together.".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Saved together.".into());
     let (sender, mut source_jobs) = mpsc::unbounded_channel();
     writer.work.sender = Some(sender);
     writer.search_catalogue();
@@ -159,14 +164,14 @@ pub fn save_all_cannot_skip_translation_drafts_while_a_query_owns_the_catalogue(
 pub fn newer_translation_typing_during_save_all_and_close_keeps_writer_open() {
     let (_directory, mut writer, mut driver) = fixture();
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Captured translation.".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Captured translation.".into());
     let (sender, mut source_jobs) = mpsc::unbounded_channel();
     writer.work.sender = Some(sender);
     writer.request_close();
     writer.save_and_close();
     driver.complete_after(&mut writer, |writer| {
         writer.phase = Phase::Writing;
-        writer.update_translation(&key, 0, "Newer translation.".into());
+        writer.update_translation(&key, PluralArm::FIRST, "Newer translation.".into());
     });
     support::finish_work(&mut writer, &mut source_jobs).unwrap();
     assert_eq!(writer.phase, Phase::ConfirmClose);
@@ -178,7 +183,7 @@ pub fn newer_translation_typing_during_save_all_and_close_keeps_writer_open() {
 pub fn keep_editing_cancels_close_continuation_during_translation_save() {
     let (_directory, mut writer, mut driver) = fixture();
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Saved translation.".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Saved translation.".into());
     let (sender, mut source_jobs) = mpsc::unbounded_channel();
     writer.work.sender = Some(sender);
     writer.request_close();
@@ -197,7 +202,7 @@ pub fn keep_editing_cancels_close_continuation_during_translation_save() {
 pub fn catalogue_disk_resolution_rechecks_local_drafts_and_preserves_external_metadata() {
     let (directory, mut writer, mut driver) = fixture();
     let old = key(&writer);
-    writer.update_translation(&old, 0, "Local draft.".into());
+    writer.update_translation(&old, PluralArm::FIRST, "Local draft.".into());
     writer.review_translation(&old, true);
     let disk = PO
         .replace("Bonjour.", "External translation.")
@@ -241,7 +246,11 @@ pub fn catalogue_disk_resolution_rechecks_local_drafts_and_preserves_external_me
     assert_eq!(fs::read_to_string(&path).unwrap(), disk);
     assert_eq!(form(&writer, &old), "Newer draft.");
     assert!(!writer.localisation.slot.draft(old.id).unwrap().reviewed);
-    writer.update_translation(&old, 0, "Stale field must not overwrite.".into());
+    writer.update_translation(
+        &old,
+        PluralArm::FIRST,
+        "Stale field must not overwrite.".into(),
+    );
     assert_eq!(form(&writer, &old), "Newer draft.");
     writer.save_translation_drafts();
     driver.finish(&mut writer);
