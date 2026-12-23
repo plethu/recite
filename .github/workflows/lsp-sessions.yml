@@ -83,6 +83,10 @@ jobs:
           uv sync --locked --python "$(mise which python)" --no-python-downloads
           scripts/install-js-dependencies.sh
           bun run --filter recite-vscode build
+      - name: Download VS Code
+        run: |
+          vscode="$(scripts/editors/download-vscode.sh target/vscode)"
+          echo "RECITE_TEST_VSCODE=$vscode" >> "$GITHUB_ENV"
       - name: Exercise live resource and latency faults
         run: uv run --locked python scripts/lsp/lsp.py faults --output target/lsp-sessions/faults.json
       - name: Exercise fixed working set and document churn

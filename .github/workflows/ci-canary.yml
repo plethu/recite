@@ -2,7 +2,8 @@ name: CI canary
 
 # One open issue labelled ci-canary means main has an unresolved CI failure, from the weekly run of
 # every lane or from a push to main. Push runs cover only the lanes their change selects, so only the
-# next passing scheduled run, which covers every lane, closes it.
+# next passing scheduled run, which covers every lane, closes it. A job that passes only when rerun
+# is still an unresolved failure.
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] No checkout; reads run metadata and writes one issue.
     workflows: [CI]
@@ -30,20 +31,47 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           OWNER: ${{ github.repository_owner }}
           EVENT: ${{ github.event.workflow_run.event }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
+          # required-check only repeats the other jobs' results.
+          jobs() {
+            gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$1/jobs?per_page=100" \
+              --jq '[.jobs[] | select(.name != "required-check") | {name, html_url, conclusion}]'
+          }
+          jobs "$ATTEMPT" > current.json
+          echo '[]' > previous.json
+          if ((ATTEMPT > 1)); then jobs "$((ATTEMPT - 1))" > previous.json; fi
+
+          intermittent="$(jq -r --slurpfile current current.json '
+            ($current[0] | map(select(.conclusion == "success").name)) as $passed
+            | .[] | select(.conclusion == "failure" and IN(.name; $passed[]))
+            | "- [\(.name)](\(.html_url))"' previous.json)"
+          failed="$(jq -r '.[] | select(.conclusion != "success" and .conclusion != "skipped")
+            | "- [\(.name)](\(.html_url)): \(.conclusion)"' current.json)"
+
+          run_failed=true
+          if [[ "$CONCLUSION" == success ]]; then run_failed=false; fi
+          # A newer push to main cancels the older run; that is not a failure unless a job had
+          # already failed.
+          if [[ "$EVENT" == push && "$CONCLUSION" == cancelled ]]; then
+            run_failed="$(jq 'any(.conclusion == "failure")' current.json)"
+          fi
+
+          report=""
+          if [[ -n "$intermittent" ]]; then
+            report="$(printf 'These jobs failed, then passed on attempt %s at the same commit, %s, so they fail intermittently: %s\n\n%s' \
+              "$ATTEMPT" "$HEAD_SHA" "$RUN_URL" "$intermittent")"$'\n\n'
+          fi
+          if [[ "$run_failed" == true ]]; then
+            report+="$(printf 'The %s run ended %s at %s: %s\n\n%s' "$EVENT" "$CONCLUSION" "$HEAD_SHA" "$RUN_URL" "$failed")"
+          fi
+
           issue="$(gh issue list --label ci-canary --state open --limit 1 --json number --jq '.[0].number // empty')"
-          if [[ "$CONCLUSION" == success ]]; then
+          if [[ -z "$report" ]]; then
             if [[ "$EVENT" == schedule && -n "$issue" ]]; then
               gh issue close "$issue" --comment "The scheduled run passed at $HEAD_SHA: $RUN_URL"
             fi
-            exit 0
-          fi
-          # A newer push to main cancels the older run; that is not a failure.
-          [[ "$EVENT" == push && "$CONCLUSION" == cancelled ]] && exit 0
-          failed="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
-            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "- [\(.name)](\(.html_url)): \(.conclusion)"')"
-          report="$(printf 'The %s run ended %s at %s: %s\n\n%s\n' "$EVENT" "$CONCLUSION" "$HEAD_SHA" "$RUN_URL" "$failed")"
-          if [[ -n "$issue" ]]; then
+          elif [[ -n "$issue" ]]; then
             gh issue comment "$issue" --body "$report"
           else
             gh label create ci-canary --force --color B60205 \
