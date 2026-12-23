@@ -228,6 +228,33 @@ fn invalid_schema_reports_diagnostics_without_overwriting_existing_asset() {
 }
 
 #[test]
+fn a_schema_change_updates_the_bindings_without_waking_watch_again() {
+    let temp = TempDir::new().expect("tempdir");
+    write_project_with_schema(temp.path());
+    let manifest = temp.path().join("recite.project.toml");
+    let settings = fs::read_to_string(&manifest).expect("reads the manifest");
+    let bindings = "\n[bindings.unity]\npath = \"dialogue/Calls.cs\"\n";
+    fs::write(&manifest, settings + bindings).expect("adds bindings");
+    write_file(temp.path(), "dialogue/main.recite", valid_source());
+    let schema = |speaker: &str| {
+        format!(r#"{{"schema_version":1,"speakers":{{"hazel":{{}},"{speaker}":{{}}}}}}"#)
+    };
+    write_file(temp.path(), "schema.json", &schema("rowan"));
+
+    let mut state = WatchState::new(temp.path().to_owned());
+    let written = temp.path().join("dialogue/Calls.cs");
+    for (speaker, constant) in [("rowan", "Rowan"), ("alder", "Alder")] {
+        write_file(temp.path(), "schema.json", &schema(speaker));
+        let mut stderr = Vec::new();
+        build_once(&mut state, &mut stderr).expect("builds");
+        let text = fs::read_to_string(&written).expect("reads the bindings");
+        assert!(text.contains(&format!("string {constant} = ")), "{text}");
+    }
+    assert!(!state.is_relevant_path(&written));
+    assert!(state.is_relevant_path(&temp.path().join("dialogue/main.recite")));
+}
+
+#[test]
 fn missing_schema_path_is_tracked_for_later_recovery() {
     let temp = TempDir::new().expect("tempdir");
     write_project_with_schema(temp.path());

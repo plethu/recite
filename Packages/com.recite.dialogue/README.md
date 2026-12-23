@@ -60,7 +60,7 @@ with the same request ID, so hosts should reconcile their game operation before 
 
 ```csharp
 using var service = new ReciteDialogueService();
-service.RegisterCondition("has_key", args => inventory.Has((string)args[0]));
+service.AddCondition((HasItemCondition has) => inventory.Has(has.Item));
 service.SetInterpolationValues(new[] { ReciteInterpolationValue.String("name", "Ada") });
 service.SetPoCatalog(new[] { new RecitePoDocument("fr", File.ReadAllBytes("fr.po")) });
 var first = service.Start(compiledAsset.ToDialogueAsset(), locale: "fr-CA");
