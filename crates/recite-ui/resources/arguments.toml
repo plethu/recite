@@ -376,6 +376,30 @@ format = "string"
 [arguments."cli-error-schema-inspection-invalid-summary"]
 reason = "string"
 
+[arguments."cli-schema-bindings-written"]
+path = "string"
+
+[arguments."cli-schema-bindings-current"]
+path = "string"
+
+[arguments."cli-error-schema-bindings-clash"]
+name = "string"
+first = "string"
+second = "string"
+
+[arguments."cli-error-schema-bindings-no-name"]
+item = "string"
+
+[arguments."cli-error-schema-bindings-array"]
+item = "string"
+
+[arguments."cli-error-schema-bindings-namespace"]
+namespace = "string"
+
+[arguments."cli-error-schema-bindings-path"]
+path = "string"
+extension = "string"
+
 [arguments."cli-error-unknown-prompt"]
 line = "string"
 choices = "string"

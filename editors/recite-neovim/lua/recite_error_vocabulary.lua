@@ -78,6 +78,7 @@ return {
     ["bench_json"] = true,
     ["trace_json"] = true,
     ["schema_inspection"] = true,
+    ["schema_bindings"] = true,
     ["user_config"] = true,
     ["project_discovery"] = true,
     ["project_schema"] = true,

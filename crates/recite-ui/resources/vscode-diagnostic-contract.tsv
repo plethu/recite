@@ -215,6 +215,7 @@ diagnostic-fresh-003	version	integer
 diagnostic-fresh-004	asset	string
 diagnostic-fresh-004	count	integer
 diagnostic-fresh-004	sources	string
+diagnostic-fresh-005	path	string
 diagnostic-schema-001-native-invalid	detail	string
 diagnostic-schema-001-json-parse	detail	string
 diagnostic-schema-001-toml-parse	detail	string
@@ -576,6 +577,9 @@ diagnostic-fresh-003-remediation-001
 diagnostic-fresh-004-meaning
 diagnostic-fresh-004-cause-001
 diagnostic-fresh-004-remediation-001
+diagnostic-fresh-005-meaning
+diagnostic-fresh-005-cause-001
+diagnostic-fresh-005-remediation-001
 diagnostic-id-001-meaning
 diagnostic-id-001-cause-001
 diagnostic-id-001-remediation-001

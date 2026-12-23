@@ -87,6 +87,8 @@ mod runtime;
 mod save_commands;
 #[path = "scale_stress.rs"]
 mod scale_stress;
+#[path = "schema_bindings.rs"]
+mod schema_bindings;
 #[path = "schema_export.rs"]
 mod schema_export;
 #[path = "schema_inspection.rs"]

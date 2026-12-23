@@ -12,6 +12,7 @@ use crate::fs::write_staged;
 
 /// A bindings file as the schema says it should be.
 pub(crate) struct BindingsFile {
+    declared: String,
     path: PathBuf,
     text: String,
 }
@@ -19,6 +20,11 @@ pub(crate) struct BindingsFile {
 impl BindingsFile {
     pub(crate) fn path(&self) -> &Path {
         &self.path
+    }
+
+    /// The path as recite.project.toml gives it.
+    pub(crate) fn declared(&self) -> &str {
+        &self.declared
     }
 
     /// Whether the file on disk matches, ignoring line endings, which git may have changed.
@@ -53,6 +59,7 @@ pub(crate) fn files(
     let mut files = Vec::new();
     if let Some(settings) = &bindings.unity {
         files.push(BindingsFile {
+            declared: settings.path.clone(),
             path: resolve(manifest.project_root(), &settings.path, "cs")?,
             text: unity(schema, settings.namespace.as_deref())?,
         });

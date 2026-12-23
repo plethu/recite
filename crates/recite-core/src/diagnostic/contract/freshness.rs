@@ -1,4 +1,4 @@
-use super::arguments::{Asset, AssetSourcesCount, AssetVersionExpected};
+use super::arguments::{Asset, AssetSourcesCount, AssetVersionExpected, Path};
 
 diagnostic_contracts! {
     primary {
@@ -6,5 +6,6 @@ diagnostic_contracts! {
         STALE_SCHEMA: Asset = ("RECITE_FRESH002", "diagnostic-fresh-002");
         STALE_COMPILER: AssetVersionExpected = ("RECITE_FRESH003", "diagnostic-fresh-003");
         ADDED_SOURCE: AssetSourcesCount = ("RECITE_FRESH004", "diagnostic-fresh-004");
+        STALE_BINDINGS: Path = ("RECITE_FRESH005", "diagnostic-fresh-005");
     }
 }

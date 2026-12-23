@@ -32,4 +32,15 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
         &["A `.recite` file was created inside the project's source roots after the last compile."],
         &["run `recite compile` again, or keep `recite watch .` running so it rebuilds on save"],
     ),
+    DiagnosticExplanation::new(
+        "RECITE_FRESH005",
+        DiagnosticCategory::Freshness,
+        "A generated bindings file was written from another version of the schema.",
+        &[
+            "The schema or the `[bindings]` settings changed after the file was written, or the file was edited by hand.",
+        ],
+        &[
+            "run `recite schema bindings`, or keep `recite watch .` running so it updates the file on save",
+        ],
+    ),
 ];

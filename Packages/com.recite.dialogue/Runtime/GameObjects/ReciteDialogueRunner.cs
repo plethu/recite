@@ -240,6 +240,8 @@ namespace Recite.Unity.GameObjects
             if (service == null || service.ActiveAssetInfo?.AssetId != asset.AssetId) return;
             try
             {
+                checkedAssets.Remove(asset.AssetId);
+                LogUnhandledCalls(asset.ToDialogueAsset());
                 var result = service.Reload(asset.ToDialogueAsset(), shownLineIds);
                 if (result.Batch != null)
                 {

@@ -8,7 +8,8 @@ use recite_config::{ProjectDiscoveryReport, ProjectManifest, discover_project};
 use recite_core::{
     Diagnostic,
     compiled::SchemaFingerprint,
-    project::validate_project_manifest_source,
+    diagnostic_contracts::{arguments, freshness::STALE_BINDINGS},
+    project::{ProjectManifestSource, validate_project_manifest_source},
     schema::{ProjectSchema, SchemaLoadReport},
 };
 
@@ -88,8 +89,27 @@ fn validate_project_with_mode(
         manifest_source,
         current_schema.as_ref(),
     )?);
+    if let (Some(schema), true) = (&loaded_schema.schema, loaded_schema.diagnostics.is_empty()) {
+        for file in crate::schema_bindings::files(discovered, schema)? {
+            if !file.is_current() {
+                diagnostics.push(stale_bindings(manifest_source, file.declared()));
+            }
+        }
+    }
 
     Ok(diagnostics)
+}
+
+fn stale_bindings(manifest: &ProjectManifestSource, path: &str) -> Diagnostic {
+    STALE_BINDINGS
+        .error(
+            format!("'{path}' doesn't match the schema"),
+            manifest.key_span(&["bindings", "unity", "path"]),
+            arguments::Path {
+                path: path.to_owned(),
+            },
+        )
+        .with_registered_remediation_help()
 }
 
 fn validate_project_sources(

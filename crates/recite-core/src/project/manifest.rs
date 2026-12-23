@@ -130,6 +130,13 @@ impl ProjectManifestSource {
         &self.manifest
     }
 
+    /// Where a setting is, such as `["bindings", "unity", "path"]`; the file's start when it isn't
+    /// set.
+    #[must_use]
+    pub fn key_span(&self, path: &[&str]) -> crate::SourceSpan {
+        super::spans::key_span(&self.file, &self.source_text, &self.spans, path)
+    }
+
     /// Resolve a scene field through its decoded TOML path.
     #[must_use]
     pub fn scene_key_span(&self, scene_index: usize, key: &str) -> crate::SourceSpan {
