@@ -5,6 +5,7 @@ mod token;
 use recite_core::{
     SourceSpan,
     ast::{ConditionCall, ConditionExpression},
+    lexical::NameProblem,
 };
 use std::fmt;
 
@@ -34,9 +35,10 @@ impl ParseError {
 
 /// Stable parser error selectors. The parser keeps these structured until the
 /// diagnostic presentation builder chooses typed localisable arguments.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum ParseErrorKind {
     UnexpectedCharacter(char),
+    InvalidName { name: String, problem: NameProblem },
     UnterminatedString,
     InvalidFloat,
     InvalidInteger,
@@ -55,6 +57,7 @@ impl fmt::Display for ParseErrorKind {
             Self::UnexpectedCharacter(character) => {
                 write!(formatter, "unexpected character {character:?}")
             }
+            Self::InvalidName { .. } => formatter.write_str("invalid name"),
             Self::UnterminatedString => formatter.write_str("unterminated string literal"),
             Self::InvalidFloat => formatter.write_str("invalid float literal"),
             Self::InvalidInteger => formatter.write_str("invalid integer literal"),

@@ -1,6 +1,6 @@
 //! Finding the call a cursor is writing an argument of.
 
-use recite_core::lexical::is_symbol_continue;
+use recite_core::lexical::is_name_continue;
 
 /// The call a cursor is in, seen from the argument it is writing.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -39,7 +39,7 @@ pub(super) fn open_argument(before: &str, after: &str) -> Option<OpenArgument> {
     let start = open.pop()?;
     let function = before[..start]
         .trim_end()
-        .rsplit(|character| !is_symbol_continue(character))
+        .rsplit(|character| !is_name_continue(character))
         .next()
         .filter(|function| !matches!(*function, "" | "and" | "or" | "not"))?;
     let mut previous = split_arguments(&before[start + 1..]);
@@ -52,7 +52,7 @@ pub(super) fn open_argument(before: &str, after: &str) -> Option<OpenArgument> {
         .map_or(after.len(), |(index, _)| index);
     let following = split_arguments(&after[..end]);
     let assigned = following.first().is_some_and(|rest| {
-        rest.trim_start_matches(is_symbol_continue)
+        rest.trim_start_matches(is_name_continue)
             .trim_start()
             .starts_with('=')
     });

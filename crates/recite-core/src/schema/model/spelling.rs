@@ -8,7 +8,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use super::{ConditionReturnType, MetadataContextSelector, MetadataTarget, SchemaTypeRef};
-use crate::lexical::{SPEAKER_FIELD, UnknownSpelling, is_symbol};
+use crate::lexical::{SPEAKER_FIELD, UnknownSpelling, is_name};
 
 /// Nested `array:` prefixes accepted before a type reference is rejected.
 const MAX_TYPE_REF_ARRAY_DEPTH: usize = 8;
@@ -191,5 +191,5 @@ impl FromStr for MetadataContextSelector {
 }
 
 fn symbol(value: &str) -> Option<String> {
-    is_symbol(value).then(|| value.to_owned())
+    is_name(value).then(|| value.to_owned())
 }

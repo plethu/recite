@@ -1,4 +1,4 @@
-use crate::lexical::is_symbol;
+use crate::lexical::{is_symbol_continue, is_symbol_start};
 use crate::{ScalarValue, SourceSpan, Value};
 
 use super::tables::{ensure_index, ensure_range};
@@ -222,11 +222,24 @@ pub(super) fn validate_choice_echo(
     )))
 }
 
+/// The compiler owns the full rule. Checking other scripts' characters here would tie an asset to
+/// the runtime's Unicode version.
+fn has_name_shape(value: &str) -> bool {
+    let visible = |character: char| {
+        !character.is_ascii() && !character.is_whitespace() && !character.is_control()
+    };
+    let mut characters = value.chars();
+    characters
+        .next()
+        .is_some_and(|first| is_symbol_start(first) || visible(first))
+        && characters.all(|character| is_symbol_continue(character) || visible(character))
+}
+
 fn validate_identifier(field: &'static str, value: &str) -> Result<(), CompiledAssetDecodeError> {
     if value.is_empty() {
         return Err(malformed(format!("{field} must not be empty")));
     }
-    if is_symbol(value) {
+    if has_name_shape(value) {
         Ok(())
     } else {
         Err(malformed(format!(

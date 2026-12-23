@@ -1,11 +1,13 @@
 use recite_core::{
-    LineId, SourceSpan,
+    Diagnostic, LineId, SourceSpan,
     ast::{ChoiceEcho, SourceMetadataEntry},
 };
 
 use crate::header::HeaderKeyValue;
 
-pub(super) fn metadata_entry(kv: HeaderKeyValue<'_>) -> Result<SourceMetadataEntry, SourceSpan> {
+pub(super) fn metadata_entry(
+    kv: HeaderKeyValue<'_>,
+) -> Result<SourceMetadataEntry, Box<Diagnostic>> {
     let value = kv.parse_value()?;
 
     let element_spans = array_element_spans(kv.value, &kv.value_span);

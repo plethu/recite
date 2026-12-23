@@ -1,5 +1,5 @@
 use recite_core::SourceSpan;
-use recite_core::lexical::{is_symbol_continue, is_symbol_start};
+use recite_core::lexical::{NameProblem, check_name, is_name_continue, is_name_start};
 
 use crate::source::span_for_text;
 
@@ -41,7 +41,9 @@ impl<'a> Lexer<'a> {
                 '=' => tokens.push(self.single_char(TokenKind::Equals)),
                 '"' => tokens.push(self.string()?),
                 '-' | '0'..='9' if self.starts_number() => tokens.push(self.number()?),
-                _ if is_symbol_start(character) => tokens.push(self.identifier()),
+                _ if is_name_start(character) || !character.is_ascii() => {
+                    tokens.push(self.identifier()?);
+                }
                 _ => {
                     return Err(ParseError::new(
                         self.span_at_current(),
@@ -75,17 +77,19 @@ impl<'a> Lexer<'a> {
         self.token(kind, start, self.cursor)
     }
 
-    fn identifier(&mut self) -> Token {
+    /// Takes other characters outside ASCII too, so that the error can say what is wrong with them.
+    fn identifier(&mut self) -> Result<Token, ParseError> {
         let start = self.cursor;
         self.advance_char();
         while let Some(character) = self.current_char() {
-            if !is_symbol_continue(character) {
+            if character.is_ascii() && !is_name_continue(character) {
                 break;
             }
             self.advance_char();
         }
 
         let text = &self.text[start..self.cursor];
+        check_name(text).map_err(|problem| self.invalid_name(start, text, problem))?;
         let kind = match text {
             "and" => TokenKind::And,
             "or" => TokenKind::Or,
@@ -95,7 +99,22 @@ impl<'a> Lexer<'a> {
             _ => TokenKind::Ident(text.to_owned()),
         };
 
-        self.token(kind, start, self.cursor)
+        Ok(self.token(kind, start, self.cursor))
+    }
+
+    fn invalid_name(&self, start: usize, name: &str, problem: NameProblem) -> ParseError {
+        let range = problem.range(name);
+        let kind = match problem {
+            NameProblem::Character { character, .. } => {
+                ParseErrorKind::UnexpectedCharacter(character)
+            }
+            problem => ParseErrorKind::InvalidName {
+                name: name.to_owned(),
+                problem,
+            },
+        };
+        let span = self.span_for_range(start + range.start, start + range.end);
+        ParseError::new(span, kind)
     }
 
     fn string(&mut self) -> Result<Token, ParseError> {

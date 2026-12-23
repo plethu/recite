@@ -88,6 +88,8 @@ pub struct Escape { escape: String }
 pub struct Expected { expected: usize }
 pub struct ExpectedActual { expected: usize, actual: usize }
 pub struct Field { field: String }
+pub struct FieldCharacter { field: String, character: String }
+pub struct FieldName { field: String, name: String }
 pub struct Function { function: String }
 pub struct FunctionActual { function: String, actual: String }
 pub struct FunctionExpectedActual { function: String, expected: usize, actual: usize }

@@ -271,9 +271,9 @@ impl Lowerer<'_, '_> {
     pub(super) fn metadata_entry(&mut self, kv: HeaderKeyValue<'_>) -> Option<SourceMetadataEntry> {
         match metadata_entry(kv) {
             Ok(entry) => Some(entry),
-            Err(span) => {
+            Err(diagnostic) => {
                 self.mark(SourceRecoveryClass::Metadata);
-                self.diagnostics.push(malformed_header(span));
+                self.diagnostics.push(*diagnostic);
                 None
             }
         }

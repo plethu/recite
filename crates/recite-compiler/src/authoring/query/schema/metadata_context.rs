@@ -1,5 +1,5 @@
 use recite_core::SourceLineIndex;
-use recite_core::lexical::{SPEAKER_FIELD, is_symbol};
+use recite_core::lexical::{SPEAKER_FIELD, is_name};
 use recite_core::schema::{MetadataContextSelector, MetadataTarget};
 
 pub(super) enum SelectorResolution<'a> {
@@ -54,7 +54,7 @@ fn selector_symbol<'a>(line: &'a str, key: &str) -> SelectorResolution<'a> {
 }
 
 fn scalar_symbol(value: &str) -> Option<&str> {
-    is_symbol(value).then_some(value)
+    is_name(value).then_some(value)
 }
 
 pub(super) fn empty_values() -> &'static std::collections::BTreeSet<String> {

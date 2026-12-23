@@ -151,6 +151,20 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
         ],
     ),
     DiagnosticExplanation::new(
+        "RECITE_PARSE022",
+        DiagnosticCategory::Parse,
+        "A name has a character it can't have, or is stored in a form that may not match.",
+        &[
+            "The name has an emoji, or a character that can't be seen.",
+            "An East Asian input method typed a full-width letter, digit or bracket.",
+            "An accent is stored apart from its letter, so the name can look the same as another and not match it.",
+        ],
+        &[
+            "Use letters, digits, `_`, `.` and `-`, in any script.",
+            "Apply the editor's quick fix, or type the name again.",
+        ],
+    ),
+    DiagnosticExplanation::new(
         "RECITE_PARSE034",
         DiagnosticCategory::Parse,
         "A gettext PO record is not structurally valid.",

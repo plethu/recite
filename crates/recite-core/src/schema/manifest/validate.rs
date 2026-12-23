@@ -1,6 +1,6 @@
 use crate::diagnostic_contracts::arguments;
 use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
-use crate::lexical::is_symbol;
+use crate::lexical::{NameProblem, check_name, is_symbol};
 use crate::{Diagnostic, SourceSpan};
 
 use crate::schema::{MetadataDomainDefinition, ProjectSchema, SchemaTypeRef};
@@ -151,16 +151,79 @@ pub(crate) fn validate_manifest_name(
     value: &str,
     span: SourceSpan,
 ) -> bool {
-    if is_symbol(value) {
+    let Err(problem) = check_name(value) else {
         return true;
-    }
+    };
+    diagnostics.push(invalid_name(field, value, span, problem));
+    false
+}
 
-    diagnostics.push(manifest_contracts::INVALID_NAME.error(
+/// Markup scanners read ASCII tag names.
+pub(crate) fn validate_markup_name(
+    diagnostics: &mut Vec<Diagnostic>,
+    value: &str,
+    span: SourceSpan,
+) -> bool {
+    let valid = is_symbol(value);
+    if !valid {
+        diagnostics.push(not_a_name("markup name", span));
+    }
+    valid
+}
+
+fn not_a_name(field: &str, span: SourceSpan) -> Diagnostic {
+    manifest_contracts::INVALID_NAME.error(
         format!("{field} must be an identifier-like schema name"),
         span,
         arguments::Field {
             field: field.to_owned(),
         },
-    ));
-    false
+    )
+}
+
+fn invalid_name(field: &str, name: &str, span: SourceSpan, problem: NameProblem) -> Diagnostic {
+    match problem {
+        NameProblem::Empty => not_a_name(field, span),
+        NameProblem::Character { character, .. } => {
+            let character = character.escape_debug().to_string();
+            manifest_contracts::NAME_CHARACTER.error(
+                format!("{field} can't have '{character}' there"),
+                span,
+                arguments::FieldCharacter {
+                    field: field.to_owned(),
+                    character,
+                },
+            )
+        }
+        NameProblem::FullWidth {
+            character, ascii, ..
+        } => manifest_contracts::NAME_FULL_WIDTH
+            .error(
+                format!("{field} has a full-width '{character}'"),
+                span,
+                arguments::FieldCharacter {
+                    field: field.to_owned(),
+                    character: character.to_string(),
+                },
+            )
+            .with_help_presentation(manifest_contracts::NAME_SUGGESTION.presentation(
+                arguments::Suggestion {
+                    suggestion: ascii.to_string(),
+                },
+            )),
+        NameProblem::NotNormalized { normalized } => manifest_contracts::NAME_NOT_NORMALIZED
+            .error(
+                format!("{field} `{name}` is stored in an unusual form, so it may not match the same name elsewhere"),
+                span,
+                arguments::FieldName {
+                    field: field.to_owned(),
+                    name: name.to_owned(),
+                },
+            )
+            .with_help_presentation(manifest_contracts::NAME_NORMALIZED.presentation(
+                arguments::Suggestion {
+                    suggestion: normalized,
+                },
+            )),
+    }
 }

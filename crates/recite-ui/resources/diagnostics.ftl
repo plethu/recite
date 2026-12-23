@@ -88,6 +88,13 @@ diagnostic-parse-020 = a plural line has one body line followed directly by one 
 diagnostic-parse-021-with-bind = `plural=` names an input, so it can't share a line with `bind=`
 diagnostic-parse-021-on-choice = `plural=` picks between a line's two forms, and a choice has one
 
+# RECITE_PARSE022
+diagnostic-parse-022 = a name can't have '{$character}' here
+diagnostic-parse-022-full-width = '{$character}' is a full-width character
+diagnostic-parse-022-not-normalized = `{$name}` is stored in an unusual form, so it may not match the same name elsewhere
+diagnostic-parse-022-help-suggestion = use `{$suggestion}`
+diagnostic-parse-022-not-normalized-help-suggestion = type it again as `{$suggestion}`, which looks the same
+
 # RECITE_PARSE034
 diagnostic-parse-034-expected-directive = expected PO directive
 diagnostic-parse-034-expected-quoted-string = expected quoted PO string
@@ -621,6 +628,14 @@ diagnostic-parse-021-cause-002 = The field is on a choice, which has only one fo
 diagnostic-parse-021-remediation-001 = Replace the line's `bind=` fields with inputs declared in the schema, then keep `plural=`.
 diagnostic-parse-021-remediation-002 = Remove `plural=` from the choice.
 
+# RECITE_PARSE022
+diagnostic-parse-022-meaning = A name has a character it can't have, or is stored in a form that may not match.
+diagnostic-parse-022-cause-001 = The name has an emoji, or a character that can't be seen.
+diagnostic-parse-022-cause-002 = An East Asian input method typed a full-width letter, digit or bracket.
+diagnostic-parse-022-cause-003 = An accent is stored apart from its letter, so the name can look the same as another and not match it.
+diagnostic-parse-022-remediation-001 = Use letters, digits, `_`, `.` and `-`, in any script.
+diagnostic-parse-022-remediation-002 = Apply the editor's quick fix, or type the name again.
+
 # RECITE_PARSE034
 diagnostic-parse-034-meaning = A gettext PO record is not structurally valid.
 diagnostic-parse-034-cause-001 = A PO directive, quoted string, continuation, or field boundary is malformed.
@@ -835,6 +850,11 @@ diagnostic-schema-004-unknown-registry = {$owner} references unknown registry '{
 diagnostic-schema-003-duplicate-definition = duplicate {$kind} definition '{$name}'
 diagnostic-schema-001-empty-value = {$field} must not be empty
 diagnostic-schema-001-invalid-name = {$field} must be an identifier-like schema name
+diagnostic-schema-001-name-character = {$field} can't have '{$character}' there
+diagnostic-schema-001-name-full-width = {$field} has a full-width '{$character}'
+diagnostic-schema-001-name-not-normalized = {$field} `{$name}` is stored in an unusual form, so it may not match the same name elsewhere
+diagnostic-schema-001-name-help-suggestion = use `{$suggestion}`
+diagnostic-schema-001-name-not-normalized-help-suggestion = type it again as `{$suggestion}`, which looks the same
 diagnostic-schema-001-input-name = input `{$name}` must be a lowercase letter followed by lowercase letters, digits or `_`
 diagnostic-schema-001-availability-non-bool-mapping = condition '{$condition}' availability_reason mapping is only allowed on bool-returning conditions
 diagnostic-schema-004-unknown-availability-reason = condition '{$condition}' availability_reason references unknown reason '{$reason}'

@@ -72,12 +72,17 @@
     },
     "markup": {
       "type": "object",
-      "propertyNames": { "$ref": "#/$defs/definitionName" },
+      "propertyNames": { "$ref": "#/$defs/markupName" },
       "additionalProperties": { "$ref": "#/$defs/markupDefinition" }
     }
   },
   "$defs": {
     "definitionName": {
+      "description": "A letter of any script or `_`, then letters, digits, `_`, `.` or `-`. This pattern checks ASCII only; Recite checks the rest.",
+      "type": "string",
+      "pattern": "^[^\\u0000-@\\u005B-\\u005E`\\u007B-\\u007F][^\\u0000-,/:-@\\u005B-\\u005E`\\u007B-\\u007F]*$"
+    },
+    "markupName": {
       "type": "string",
       "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
     },
@@ -86,11 +91,11 @@
         { "enum": ["string", "symbol", "int", "float", "bool", "speaker"] },
         {
           "type": "string",
-          "pattern": "^(enum|registry):[A-Za-z_][A-Za-z0-9_.-]*$"
+          "pattern": "^(enum|registry):[^\\u0000-@\\u005B-\\u005E`\\u007B-\\u007F][^\\u0000-,/:-@\\u005B-\\u005E`\\u007B-\\u007F]*$"
         },
         {
           "type": "string",
-          "pattern": "^(array:){1,8}(string|symbol|int|float|bool|speaker|enum:[A-Za-z_][A-Za-z0-9_.-]*|registry:[A-Za-z_][A-Za-z0-9_.-]*)$"
+          "pattern": "^(array:){1,8}(string|symbol|int|float|bool|speaker|enum:[^\\u0000-@\\u005B-\\u005E`\\u007B-\\u007F][^\\u0000-,/:-@\\u005B-\\u005E`\\u007B-\\u007F]*|registry:[^\\u0000-@\\u005B-\\u005E`\\u007B-\\u007F][^\\u0000-,/:-@\\u005B-\\u005E`\\u007B-\\u007F]*)$"
         }
       ]
     },
@@ -217,7 +222,7 @@
         },
         "returns": {
           "type": "string",
-          "pattern": "^(bool|enum:[A-Za-z_][A-Za-z0-9_.-]*)$",
+          "pattern": "^(bool|enum:[^\\u0000-@\\u005B-\\u005E`\\u007B-\\u007F][^\\u0000-,/:-@\\u005B-\\u005E`\\u007B-\\u007F]*)$",
           "default": "bool"
         },
         "availability_reason": { "$ref": "#/$defs/conditionAvailabilityReason" }
@@ -297,7 +302,7 @@
         "kind": { "const": "contextual" },
         "selector": {
           "type": "string",
-          "pattern": "^(field:speaker|metadata:[A-Za-z_][A-Za-z0-9_.-]*)$"
+          "pattern": "^(field:speaker|metadata:[^\\u0000-@\\u005B-\\u005E`\\u007B-\\u007F][^\\u0000-,/:-@\\u005B-\\u005E`\\u007B-\\u007F]*)$"
         },
         "values_by_context": {
           "type": "object",

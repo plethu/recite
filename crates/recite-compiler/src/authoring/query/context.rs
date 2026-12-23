@@ -1,4 +1,4 @@
-use recite_core::lexical::{BIND_FIELD, PLURAL_FIELD, SPEAKER_FIELD};
+use recite_core::lexical::{BIND_FIELD, PLURAL_FIELD, SPEAKER_FIELD, is_name_continue};
 use recite_core::{
     DocumentKey, SourceLineIndex, SourcePosition, SourceSpan, schema::MetadataTarget,
 };
@@ -253,19 +253,17 @@ pub(super) fn token_at(
     let source = line_at(index, position.line())?;
     let line = source.text;
     let cursor = byte_at_column(line, position.column());
-    let is_token =
-        |character: char| character.is_alphanumeric() || matches!(character, '_' | '.' | '-');
     let mut start = cursor;
     while start > 0 {
         let (index, character) = line[..start].char_indices().next_back()?;
-        if !is_token(character) {
+        if !is_name_continue(character) {
             break;
         }
         start = index;
     }
     let mut end = cursor;
     while let Some(character) = line.get(end..)?.chars().next() {
-        if !is_token(character) {
+        if !is_name_continue(character) {
             break;
         }
         end += character.len_utf8();

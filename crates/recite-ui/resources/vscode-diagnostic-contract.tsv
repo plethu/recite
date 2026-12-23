@@ -21,6 +21,9 @@ diagnostic-parse-019
 diagnostic-parse-020
 diagnostic-parse-021-with-bind
 diagnostic-parse-021-on-choice
+diagnostic-parse-022	character	string
+diagnostic-parse-022-full-width	character	string
+diagnostic-parse-022-not-normalized	name	string
 diagnostic-parse-034-expected-directive
 diagnostic-parse-034-expected-quoted-string
 diagnostic-parse-034-missing-field	field	string
@@ -304,6 +307,12 @@ diagnostic-schema-003-duplicate-definition	kind	string
 diagnostic-schema-003-duplicate-definition	name	string
 diagnostic-schema-001-empty-value	field	string
 diagnostic-schema-001-invalid-name	field	string
+diagnostic-schema-001-name-character	character	string
+diagnostic-schema-001-name-character	field	string
+diagnostic-schema-001-name-full-width	character	string
+diagnostic-schema-001-name-full-width	field	string
+diagnostic-schema-001-name-not-normalized	field	string
+diagnostic-schema-001-name-not-normalized	name	string
 diagnostic-schema-001-input-name	name	string
 diagnostic-schema-004-invalid-input-type	input	string
 diagnostic-schema-004-invalid-input-type	type_ref	string
@@ -577,6 +586,10 @@ diagnostic-project-013-related	condition	string
 diagnostic-project-013-help-schema	function	string
 diagnostic-project-016-related	condition	string
 diagnostic-translation-001-related	languages	string
+diagnostic-parse-022-help-suggestion	suggestion	string
+diagnostic-parse-022-not-normalized-help-suggestion	suggestion	string
+diagnostic-schema-001-name-help-suggestion	suggestion	string
+diagnostic-schema-001-name-not-normalized-help-suggestion	suggestion	string
 diagnostic-fresh-001-meaning
 diagnostic-fresh-001-cause-001
 diagnostic-fresh-001-remediation-001
@@ -683,6 +696,12 @@ diagnostic-parse-021-cause-001
 diagnostic-parse-021-cause-002
 diagnostic-parse-021-remediation-001
 diagnostic-parse-021-remediation-002
+diagnostic-parse-022-meaning
+diagnostic-parse-022-cause-001
+diagnostic-parse-022-cause-002
+diagnostic-parse-022-cause-003
+diagnostic-parse-022-remediation-001
+diagnostic-parse-022-remediation-002
 diagnostic-parse-034-meaning
 diagnostic-parse-034-cause-001
 diagnostic-parse-034-remediation-001
