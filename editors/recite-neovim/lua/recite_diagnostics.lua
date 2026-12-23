@@ -15,7 +15,7 @@ return {
   ["diagnostic-config-112"] = { arguments = { { name = "detail", type = "string" } }, template = "could not read project source directory: {$detail}" },
   ["diagnostic-config-113"] = { arguments = { { name = "detail", type = "string" } }, template = "project discovery encountered a non-UTF-8 path: {$detail}" },
   ["diagnostic-config-114"] = { arguments = { { name = "detail", type = "string" } }, template = "project source symlink escapes the project: {$detail}" },
-  ["diagnostic-config-115"] = { arguments = { { name = "detail", type = "string" } }, template = "project source is not valid UTF-8: {$detail}" },
+  ["diagnostic-config-115"] = { arguments = { { name = "detail", type = "string" } }, template = "{$detail}" },
   ["diagnostic-config-116"] = { arguments = { { name = "detail", type = "string" } }, template = "project source root is not a directory: {$detail}" },
   ["diagnostic-config-117"] = { arguments = { { name = "detail", type = "string" } }, template = "project source has an invalid document key: {$detail}" },
   ["diagnostic-config-118"] = { arguments = { { name = "detail", type = "string" } }, template = "invalid project catalogue pattern: {$detail}" },

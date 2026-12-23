@@ -156,7 +156,7 @@ export default Object.freeze({
   "diagnostic-config-112": {"template":"could not read project source directory: {$detail}","arguments":[{"name":"detail","type":"string"}]},
   "diagnostic-config-113": {"template":"project discovery encountered a non-UTF-8 path: {$detail}","arguments":[{"name":"detail","type":"string"}]},
   "diagnostic-config-114": {"template":"project source symlink escapes the project: {$detail}","arguments":[{"name":"detail","type":"string"}]},
-  "diagnostic-config-115": {"template":"project source is not valid UTF-8: {$detail}","arguments":[{"name":"detail","type":"string"}]},
+  "diagnostic-config-115": {"template":"{$detail}","arguments":[{"name":"detail","type":"string"}]},
   "diagnostic-config-116": {"template":"project source root is not a directory: {$detail}","arguments":[{"name":"detail","type":"string"}]},
   "diagnostic-config-117": {"template":"project source has an invalid document key: {$detail}","arguments":[{"name":"detail","type":"string"}]},
   "diagnostic-config-118": {"template":"invalid project catalogue pattern: {$detail}","arguments":[{"name":"detail","type":"string"}]},

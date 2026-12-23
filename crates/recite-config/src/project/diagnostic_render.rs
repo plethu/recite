@@ -113,7 +113,10 @@ impl DiscoveryDiagnostic {
             ),
             Self::NonUtf8Source { path } => (
                 path,
-                format!("project source is not valid UTF-8: {}", display(path)),
+                format!(
+                    "{} isn't saved as UTF-8. Reopen it with its original encoding, then save it as UTF-8.",
+                    display(path)
+                ),
             ),
             Self::InvalidDocumentKey { path, reason } => (
                 path,
