@@ -104,6 +104,7 @@ where
         }
     };
     state.update_from_discovery(&discovery);
+    crate::schema_bindings::refresh(discovery.manifest(), stderr, messages)?;
     state.set_preparation_inputs(discovery_input_keys(&discovery));
     let preparation = recite_build::prepare_discovered(
         &discovery,

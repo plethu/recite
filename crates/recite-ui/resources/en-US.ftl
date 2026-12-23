@@ -94,6 +94,7 @@ explain-how-to-fix = How to fix
 explain-list-item = {"  "}• {$item}
 
 cli-help-command-schema-check = Check that the project schema matches what its producer exports now
+cli-help-command-schema-bindings = Write a type for each effect and condition in the project's schema
 cli-help-arg-schema-fresh-root = Project whose declared schema is checked against a fresh export from its registered producer
 cli-help-group-authoring = Authoring checks
 cli-help-group-building = Building
@@ -782,6 +783,15 @@ cli-error-schema-inspection-json = failed to encode schema inspection JSON: {$er
 cli-error-schema-inspection-unsupported-format = unsupported schema inspection format `{$format}` for {$path}
 cli-error-schema-inspection-malformed = malformed {$format} schema input {$path}
 cli-error-schema-inspection-invalid-summary = invalid schema inspection summary: {$reason}
+cli-schema-bindings-written = Wrote {$path}
+cli-schema-bindings-current = {$path} is up to date
+cli-error-schema-bindings-clash = {$first} and {$second} would both be called `{$name}`; rename one in the schema
+cli-error-schema-bindings-no-name = {$item} has no letters or digits to name it by
+cli-error-schema-bindings-array = {$item} is an array, which dialogue can't pass
+cli-error-schema-bindings-namespace = `{$namespace}` isn't a C# namespace
+cli-error-schema-bindings-path = bindings path `{$path}` has to be a .{$extension} file inside the project
+cli-error-schema-bindings-no-schema = recite.project.toml declares no [project].schema to write types for
+cli-error-schema-bindings-no-settings = recite.project.toml doesn't say where to write; set path under [bindings.unity]
 cli-error-unknown-prompt = runtime emitted an unknown prompt line={$line} choices=[{$choices}]
 cli-error-read = failed to read {$path}: {$source}
 cli-error-read-dir = failed to read directory {$path}: {$source}

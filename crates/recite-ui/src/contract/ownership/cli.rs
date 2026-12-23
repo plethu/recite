@@ -83,6 +83,16 @@ macro_rules! cli_message_ids {
         | MsgId::CliHelpArgProjectFresh
         | MsgId::CliHelpCommandSchemaInspect
         | MsgId::CliHelpCommandSchemaExport
+        | MsgId::CliHelpCommandSchemaBindings
+        | MsgId::CliSchemaBindingsWritten
+        | MsgId::CliSchemaBindingsCurrent
+        | MsgId::CliErrorSchemaBindingsClash
+        | MsgId::CliErrorSchemaBindingsNoName
+        | MsgId::CliErrorSchemaBindingsArray
+        | MsgId::CliErrorSchemaBindingsNamespace
+        | MsgId::CliErrorSchemaBindingsPath
+        | MsgId::CliErrorSchemaBindingsNoSchema
+        | MsgId::CliErrorSchemaBindingsNoSettings
         | MsgId::CliHelpCommandExplain
         | MsgId::CliHelpCommandNew
         | MsgId::CliHelpArgNewPath

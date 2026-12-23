@@ -185,6 +185,15 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
                 messages,
             );
         }
+        "schema bindings" => {
+            set_about(command, messages.text(MsgId::CliHelpCommandSchemaBindings));
+            set_positional_arg_help(
+                command,
+                "project_root",
+                messages.text(MsgId::CliHelpArgProjectRoot),
+                messages,
+            );
+        }
         "catalog status" | "catalog refresh" => {
             let about = if path == "catalog status" {
                 MsgId::CliHelpCommandCatalogStatus

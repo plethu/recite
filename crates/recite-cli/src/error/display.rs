@@ -183,6 +183,7 @@ impl std::fmt::Display for CliError {
             Self::BenchJson(error) => write!(formatter, "failed to read or write benchmark JSON: {error}"),
             Self::TraceJson(error) => write!(formatter, "failed to encode trace JSON: {error}"),
             Self::SchemaInspection(error) => write!(formatter, "{error}"),
+            Self::SchemaBindings(error) => write!(formatter, "{error}"),
             Self::UserConfig { source } => write!(formatter, "{source}"),
             Self::ProjectDiscovery { source } => write!(formatter, "{source}"),
             Self::ProjectSchema { source } => write!(formatter, "{source}"),

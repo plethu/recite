@@ -132,7 +132,9 @@ impl Command {
             | Self::Export(_)
             | Self::Stats(_)
             | Self::Recording(_)
-            | Self::Schema(SchemaCommand::Inspect(_) | SchemaCommand::Check(_))
+            | Self::Schema(
+                SchemaCommand::Inspect(_) | SchemaCommand::Check(_) | SchemaCommand::Bindings(_),
+            )
             | Self::Project(ProjectCommand::Validate(_) | ProjectCommand::Upgrade(_))
             | Self::Save(_)
             | Self::New(_)
