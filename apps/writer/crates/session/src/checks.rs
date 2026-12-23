@@ -85,7 +85,7 @@ impl TranslationChecker {
 }
 
 fn read(name: &str, path: &Path) -> Option<TranslationCatalog> {
-    let document = PoDocument::parse(std::fs::read_to_string(path).ok()?).ok()?;
+    let document = PoDocument::parse(recite_core::read_text(path).ok()?).ok()?;
     Some(TranslationCatalog::new(
         name,
         PoStatusIndex::new(document).ok()?,

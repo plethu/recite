@@ -1,6 +1,6 @@
 //! Writing answers into a fixture file, keeping the comments and layout around them.
 
-use std::fmt::{self, Write as _};
+use std::fmt;
 use std::path::Path;
 
 use recite_core::{ChoiceId, ScalarValue};
@@ -13,13 +13,11 @@ use crate::fixture::RuntimeFixture;
 use crate::take::Take;
 
 const LINE_WIDTH: usize = 100;
-const BYTE_ORDER_MARK: char = '\u{feff}';
 
 #[derive(Debug, Default)]
 pub struct FixtureDocument {
     fixture: RuntimeFixture,
     toml: DocumentMut,
-    marked: bool,
     carriage_returns: bool,
 }
 
@@ -35,7 +33,6 @@ impl FixtureDocument {
         Ok(Self {
             fixture,
             toml,
-            marked: source.starts_with(BYTE_ORDER_MARK),
             carriage_returns: source.contains("\r\n"),
         })
     }
@@ -153,9 +150,6 @@ impl FixtureDocument {
 impl fmt::Display for FixtureDocument {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         let text = self.toml.to_string();
-        if self.marked && !text.starts_with(BYTE_ORDER_MARK) {
-            formatter.write_char(BYTE_ORDER_MARK)?;
-        }
         if self.carriage_returns {
             // The parser reads every line ending as a plain newline.
             return formatter.write_str(&text.replace('\n', "\r\n"));

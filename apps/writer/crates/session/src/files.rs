@@ -1,6 +1,7 @@
 //! Checked, durable replacement shared by native Writer frontends.
 use crate::FileError;
 use atomic_write_file::AtomicWriteFile;
+use recite_core::keep_byte_order_mark;
 use std::{
     fs::{self, OpenOptions},
     io::{self, Write},
@@ -71,7 +72,7 @@ pub fn read_regular(path: &Path) -> Result<String, FileError> {
     if !metadata.file_type().is_file() {
         return Err(FileError::FileKind);
     }
-    Ok(fs::read_to_string(path)?)
+    Ok(recite_core::read_text(path)?)
 }
 
 /// Checked replacement shared by manuscript and standalone declaration sources.
@@ -115,13 +116,13 @@ fn replace_checked_with_sync(
     }
     let mut replacement = AtomicWriteFile::open(path)?;
     replacement.as_file().set_permissions(permissions.clone())?;
-    replacement.write_all(source.as_bytes())?;
+    replacement.write_all(&keep_byte_order_mark(path, source.as_bytes())?)?;
     // Keep the last observed source even after successful replacement.
     let mut backup = tempfile::Builder::new()
         .prefix(".recite-editor-backup-")
         .tempfile_in(parent)?;
     backup.as_file().set_permissions(permissions)?;
-    backup.write_all(old.as_bytes())?;
+    backup.write_all(&keep_byte_order_mark(path, old.as_bytes())?)?;
     backup.as_file().sync_all()?;
     if read_regular(path)? != baseline {
         return Err(FileError::Conflict);

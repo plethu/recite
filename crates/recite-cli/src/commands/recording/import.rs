@@ -24,7 +24,7 @@ pub(super) fn run(
         stderr,
         messages,
     )?;
-    let text = std::fs::read_to_string(&args.file).map_err(|source| CliError::Read {
+    let text = recite_core::read_text(&args.file).map_err(|source| CliError::Read {
         path: args.file.clone(),
         source,
     })?;
@@ -123,10 +123,7 @@ pub(super) fn run(
         if let Some(parent) = recording.sidecar_path.parent() {
             std::fs::create_dir_all(parent).map_err(CliError::Io)?;
         }
-        write_staged(
-            &recording.sidecar_path,
-            plan.sidecar.to_toml_string().as_bytes(),
-        )?;
+        write_staged(&recording.sidecar_path, &plan.sidecar.to_toml_string())?;
     }
     writeln!(
         stderr,
@@ -144,7 +141,7 @@ fn media_in_project(root: &Path, reference: &str) -> bool {
 
 /// Refuse to replace a sidecar that someone changed after it was read.
 fn unchanged_since_read(recording: &Recording) -> Result<(), CliError> {
-    let current = match std::fs::read_to_string(&recording.sidecar_path) {
+    let current = match recite_core::read_text(&recording.sidecar_path) {
         Ok(text) => Some(text),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
         Err(source) => {

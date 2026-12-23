@@ -276,8 +276,8 @@ fn files_written_together_all_change_or_none_do() {
 
     let missing = temp.path().join("missing/third.txt");
     let failed = super::write_staged_together(&[
-        (first.as_path(), b"new first".as_slice()),
-        (missing.as_path(), b"new third".as_slice()),
+        (first.as_path(), "new first"),
+        (missing.as_path(), "new third"),
     ]);
     assert!(failed.is_err());
     assert_eq!(fs::read_to_string(&first).expect("read first"), "old first");
@@ -288,8 +288,8 @@ fn files_written_together_all_change_or_none_do() {
     );
 
     super::write_staged_together(&[
-        (first.as_path(), b"new first".as_slice()),
-        (second.as_path(), b"new second".as_slice()),
+        (first.as_path(), "new first"),
+        (second.as_path(), "new second"),
     ])
     .expect("both write");
     assert_eq!(fs::read_to_string(&first).expect("read first"), "new first");

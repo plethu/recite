@@ -116,3 +116,24 @@ fn a_lock_another_writer_keeps_still_refuses_a_save() -> Result<(), Box<dyn std:
     assert_eq!(fs::read_to_string(&path)?, "before");
     Ok(())
 }
+
+#[test]
+fn a_byte_order_mark_is_ignored_and_kept() -> Result<(), Box<dyn std::error::Error>> {
+    let root = tempfile::tempdir()?;
+    let path = root.path().join("scene.recite");
+    fs::write(&path, "\u{feff}before")?;
+    assert_eq!(read_regular(&path)?, "before");
+    replace_checked(&path, "before", "after")?;
+    assert_eq!(fs::read_to_string(&path)?, "\u{feff}after");
+    let backup = fs::read_dir(root.path())?
+        .filter_map(Result::ok)
+        .find(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".recite-editor-backup-")
+        })
+        .ok_or("no backup")?;
+    assert_eq!(fs::read_to_string(backup.path())?, "\u{feff}before");
+    Ok(())
+}

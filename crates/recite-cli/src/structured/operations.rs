@@ -11,7 +11,7 @@ use crate::commands::block::{RenameOutcome, rename as rename_block};
 use crate::error::{CliError, ProjectDefaultError};
 use crate::fs::{
     LooseKeys, SourceSet, compile_options, load_schema, reject_output_input_alias,
-    validate_sources, write_staged,
+    validate_sources, write_staged, write_staged_asset,
 };
 use crate::runtime_fixture::{
     RuntimeFixtureOptions, RuntimeInputs, dialogue_preview_from_fixture, execute_runtime_fixture,
@@ -244,7 +244,7 @@ fn compile(args: &CompileArgs) -> Result<StructuredOutcome, CliError> {
         ));
     };
 
-    write_artifact(output, &messagepack)?;
+    naming_output(output, write_staged_asset(output, &messagepack))?;
     let artifact = artifact_metadata(output)?;
     Ok(StructuredOutcome::success(SuccessData::Compile {
         diagnostics,
@@ -326,7 +326,7 @@ fn extract_report(
     };
 
     if let Some(output) = output {
-        write_artifact(output, catalog.to_pot_string().as_bytes())?;
+        naming_output(output, write_staged(output, &catalog.to_pot_string()))?;
         let artifact = artifact_metadata(output)?;
         return Ok(StructuredOutcome::success(SuccessData::ExtractArtifact {
             diagnostics,
@@ -386,8 +386,9 @@ fn run_inputs(
     }))
 }
 
-fn write_artifact(output: &Path, contents: &[u8]) -> Result<(), CliError> {
-    write_staged(output, contents).map_err(|error| match error {
+/// A failed write names the output asked for, not the temporary file beside it.
+fn naming_output(output: &Path, written: Result<(), CliError>) -> Result<(), CliError> {
+    written.map_err(|error| match error {
         CliError::Write { source, .. } => CliError::Write {
             path: output.to_owned(),
             source,

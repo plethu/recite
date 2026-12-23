@@ -55,7 +55,7 @@ pub(super) fn added_project_sources(
 
 fn read_source_candidates(candidates: Vec<PathBuf>) -> Result<Option<String>, CliError> {
     for path in candidates {
-        match fs::read_to_string(&path) {
+        match recite_core::read_text(&path) {
             Ok(source) => return Ok(Some(source)),
             Err(source) if source.kind() == std::io::ErrorKind::NotFound => continue,
             Err(source) => return Err(CliError::Read { path, source }),

@@ -188,5 +188,5 @@ fn read_regular(path: &Path) -> std::io::Result<String> {
             "not a regular file",
         ));
     }
-    std::fs::read_to_string(path)
+    recite_core::read_text(path)
 }

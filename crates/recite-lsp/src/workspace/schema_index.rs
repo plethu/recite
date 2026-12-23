@@ -81,7 +81,7 @@ impl SchemaIndex {
         let path = fs::canonicalize(&declared_path).unwrap_or(path);
         let uri = configured_uri.clone().or_else(|| file_path_to_uri(&path));
         let display_path = path.display().to_string();
-        let text = match fs::read_to_string(&path) {
+        let text = match recite_core::read_text(&path) {
             Ok(source) => source,
             Err(error) => {
                 return Self {

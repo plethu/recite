@@ -112,7 +112,7 @@ impl Session {
         producer: Option<&recite_core::schema::ProducerIdentity>,
     ) -> Result<Option<recite_config::ProducerRegistration>, String> {
         let path = root.join(recite_config::PRODUCER_REGISTRATION_FILE);
-        let text = match std::fs::read_to_string(path) {
+        let text = match recite_core::read_text(path) {
             Ok(text) => text,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(e.to_string()),

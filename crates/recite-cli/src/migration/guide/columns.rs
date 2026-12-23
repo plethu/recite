@@ -1,6 +1,5 @@
 //! Which JSON field or CSV column holds what, for the guided import: a mapping file found beside
 //! the records, or a guess from the column names that the writer confirms or corrects.
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use recite_import::{FieldMapping, record_fields};
@@ -86,7 +85,7 @@ pub(super) fn choose(
             Some(false) => {}
         }
     }
-    let source = fs::read_to_string(records).map_err(|source| CliError::Read {
+    let source = recite_core::read_text(records).map_err(|source| CliError::Read {
         path: records.to_owned(),
         source,
     })?;

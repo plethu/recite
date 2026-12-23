@@ -9,6 +9,8 @@ mod bench;
 mod block_rename;
 #[path = "broken_pipe.rs"]
 mod broken_pipe;
+#[path = "byte_order_mark.rs"]
+mod byte_order_mark;
 #[path = "catalog_review.rs"]
 mod catalog_review;
 #[path = "check_ids_since.rs"]

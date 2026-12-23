@@ -319,7 +319,7 @@ fn refresh(
             continue;
         }
         unchanged_since_read(catalog)?;
-        write_staged(&catalog.path, document.source().as_bytes())?;
+        write_staged(&catalog.path, document.source())?;
         writeln!(
             stderr,
             "{}",
@@ -334,7 +334,7 @@ fn refresh(
 
 /// Refuse to replace a catalogue that someone saved after it was read.
 fn unchanged_since_read(catalog: &Catalog) -> Result<(), CliError> {
-    let current = std::fs::read_to_string(&catalog.path).map_err(|source| CliError::Read {
+    let current = recite_core::read_text(&catalog.path).map_err(|source| CliError::Read {
         path: catalog.path.clone(),
         source,
     })?;

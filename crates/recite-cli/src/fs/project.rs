@@ -190,7 +190,7 @@ fn validate_project_fixtures(
     for file in fixtures {
         let key = file.key().as_str();
         let path = file.path();
-        let text = match std::fs::read_to_string(path) {
+        let text = match recite_core::read_text(path) {
             Ok(text) => text,
             Err(source) => {
                 let path = path.to_owned();

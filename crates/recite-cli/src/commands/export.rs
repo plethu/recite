@@ -60,7 +60,7 @@ pub(super) fn run(
         Medium::Markdown => markdown::render(&document),
         Medium::Html => html::render(&document),
     };
-    write_staged(output, contents.as_bytes())?;
+    write_staged(output, &contents)?;
     writeln!(
         stderr,
         "{}",

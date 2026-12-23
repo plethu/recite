@@ -1,6 +1,5 @@
 //! The files a project's `[bindings]` settings ask for.
 
-use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use recite_config::ProjectManifest;
@@ -35,7 +34,8 @@ impl BindingsFile {
 
     /// Whether the file on disk matches, ignoring line endings, which git may have changed.
     pub(crate) fn is_current(&self) -> bool {
-        fs::read_to_string(&self.path).is_ok_and(|written| written.lines().eq(self.text.lines()))
+        recite_core::read_text(&self.path)
+            .is_ok_and(|written| written.lines().eq(self.text.lines()))
     }
 
     /// Leaves a current file alone, so an engine doesn't recompile for nothing.
@@ -43,7 +43,7 @@ impl BindingsFile {
         if self.is_current() {
             return Ok(false);
         }
-        write_staged(&self.path, self.text.as_bytes())?;
+        write_staged(&self.path, &self.text)?;
         Ok(true)
     }
 }

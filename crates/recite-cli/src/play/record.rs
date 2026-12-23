@@ -98,12 +98,12 @@ impl FixtureFile {
                 source,
             })?;
         }
-        write_staged(&self.path, document.to_string().as_bytes())
+        write_staged(&self.path, &document.to_string())
     }
 }
 
 fn saved_text(path: &Path) -> Result<String, CliError> {
-    match fs::read_to_string(path) {
+    match recite_core::read_text(path) {
         Ok(text) => Ok(text),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(String::new()),
         Err(source) => Err(CliError::Read {

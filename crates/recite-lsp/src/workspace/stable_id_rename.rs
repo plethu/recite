@@ -161,7 +161,7 @@ impl LspWorkspace {
                 Some(open) => (Some(open.version()), open.text().to_owned()),
                 None => (
                     None,
-                    std::fs::read_to_string(catalog.path()).map_err(|_| unreadable())?,
+                    recite_core::read_text(catalog.path()).map_err(|_| unreadable())?,
                 ),
             };
             catalogs.push(LoadedCatalog {

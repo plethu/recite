@@ -78,7 +78,7 @@ fn report_failures_only(
 fn current_ids(paths: &[PathBuf]) -> Result<BTreeSet<String>, CliError> {
     let mut ids = BTreeSet::new();
     for path in collect_input_files(paths)? {
-        let source = std::fs::read_to_string(&path).map_err(|source| CliError::Read {
+        let source = recite_core::read_text(&path).map_err(|source| CliError::Read {
             path: path.clone(),
             source,
         })?;
@@ -131,7 +131,7 @@ fn baseline_ids(paths: &[PathBuf], reference: &str) -> Result<BTreeSet<String>, 
     })
     .map_err(baseline_error)?;
     for (file, contents) in sources {
-        let source = String::from_utf8(contents)
+        let source = recite_core::decode_text(contents)
             .map_err(|_| baseline_error(format!("{file} is not valid UTF-8")))?;
         collect_ids(
             &parse("", &source).lower_source_file().source_file,

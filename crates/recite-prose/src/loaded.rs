@@ -1,7 +1,7 @@
 //! A project's settings with its words read, from which checkers are built.
 
 #[cfg(feature = "harper")]
-use std::{collections::BTreeSet, fs, io::ErrorKind, path::Path};
+use std::{collections::BTreeSet, io::ErrorKind, path::Path};
 
 #[cfg(feature = "harper")]
 use crate::parse_words;
@@ -48,7 +48,7 @@ fn load_words(paths: &[impl AsRef<Path>]) -> Result<BTreeSet<String>, ProseSetup
     let mut words = BTreeSet::new();
     for path in paths {
         let path = path.as_ref();
-        let text = match fs::read_to_string(path) {
+        let text = match recite_core::read_text(path) {
             Ok(text) => text,
             Err(error) if error.kind() == ErrorKind::NotFound => continue,
             Err(error) => {

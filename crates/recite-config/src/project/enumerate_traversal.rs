@@ -143,11 +143,7 @@ impl Enumeration<'_> {
         if is_excluded_relative(&key, self.excludes) {
             return;
         }
-        let text = match std::fs::read(&canonical).and_then(|bytes| {
-            String::from_utf8(bytes).map_err(|error| {
-                std::io::Error::new(std::io::ErrorKind::InvalidData, error.utf8_error())
-            })
-        }) {
+        let text = match recite_core::read_text(&canonical) {
             Ok(text) => text,
             Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
                 self.diagnostics

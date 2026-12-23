@@ -51,7 +51,7 @@ pub(super) fn changes(project_root: &Path) -> Result<Vec<Change>, CliError> {
 fn host_root(project_root: &Path) -> HostRoot {
     let mut package = None;
     for (levels, directory) in project_root.ancestors().enumerate() {
-        let Ok(manifest) = fs::read_to_string(directory.join("Cargo.toml")) else {
+        let Ok(manifest) = recite_core::read_text(directory.join("Cargo.toml")) else {
             continue;
         };
         let found = HostRoot {
@@ -80,7 +80,7 @@ fn rust_files(root: &HostRoot) -> Vec<RustFile> {
     paths
         .into_iter()
         .filter_map(|path| {
-            let text = fs::read_to_string(&path).ok()?;
+            let text = recite_core::read_text(&path).ok()?;
             if !preview_names::may_use(&text) {
                 return None;
             }

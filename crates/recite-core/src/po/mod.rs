@@ -5,6 +5,8 @@
 
 use std::{ops::Range, sync::Arc};
 
+use crate::text_file::bytes_without_mark;
+
 mod context_rename;
 mod document;
 mod entry;
@@ -124,7 +126,7 @@ impl PoDocumentFingerprint {
     }
     #[must_use]
     pub fn from_bytes(bytes: &[u8]) -> Self {
-        Self(*blake3::hash(bytes).as_bytes())
+        Self(*blake3::hash(bytes_without_mark(bytes)).as_bytes())
     }
     #[must_use]
     pub const fn as_bytes(&self) -> &[u8; 32] {

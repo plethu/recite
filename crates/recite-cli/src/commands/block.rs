@@ -117,12 +117,12 @@ pub(crate) fn rename(args: &RenameBlockArgs) -> Result<RenameOutcome, CliError> 
     let mut edited = Vec::new();
     for (key, text) in plan.apply(snapshot).map_err(|_| CliError::Diagnostics)? {
         if let Some(path) = project.path(&key) {
-            write_staged(path, text.as_bytes())?;
+            write_staged(path, &text)?;
             edited.push(path.to_owned());
         }
     }
     for rewrite in rewrites {
-        write_staged(&rewrite.path, rewrite.text.as_bytes())?;
+        write_staged(&rewrite.path, &rewrite.text)?;
         edited.push(rewrite.path);
     }
     Ok(RenameOutcome::Renamed(Renamed {

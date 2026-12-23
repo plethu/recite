@@ -1,5 +1,4 @@
 use std::collections::BTreeMap;
-use std::fs;
 use std::path::PathBuf;
 
 use recite_core::LocaleId;
@@ -72,10 +71,11 @@ impl DialogueCatalogProvider {
         let mut validation = CatalogValidation::default();
         let mut captured = Vec::with_capacity(catalogs.len());
         for catalog in catalogs {
-            let source = fs::read_to_string(&catalog.path).map_err(|source| CliError::Read {
-                path: catalog.path.clone(),
-                source,
-            })?;
+            let source =
+                recite_core::read_text(&catalog.path).map_err(|source| CliError::Read {
+                    path: catalog.path.clone(),
+                    source,
+                })?;
             validation.load_catalog(&catalog, &source)?;
             captured.push((catalog, source));
         }

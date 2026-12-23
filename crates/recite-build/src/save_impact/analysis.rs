@@ -89,7 +89,7 @@ impl ImpactAnalyzer {
         control: &BuildControl,
     ) -> Result<(), Failure> {
         let manifest_path = root.join(PROJECT_MANIFEST_FILE);
-        let Ok(text) = std::fs::read_to_string(&manifest_path) else {
+        let Ok(text) = recite_core::read_text(&manifest_path) else {
             return Ok(());
         };
         // Most projects configure no baseline; read only the manifest for them.
